@@ -18,31 +18,34 @@ import { getDb } from "@/server/db";
 import { listAccounts } from "@/server/services/accounts";
 import { listGroups } from "@/server/services/groups";
 import { listLines } from "@/server/services/lines";
-import { listMonths, loadMonthInput } from "@/server/services/months";
+import {
+  listCarriedInto,
+  listMonths,
+  loadMonthInput,
+} from "@/server/services/months";
 import { listPots } from "@/server/services/pots";
 import { getSettingsResponse } from "@/server/services/settings";
 import { transactionsOnInstalmentLines } from "@/server/services/transactions";
 import { serverToday } from "@/server/today";
+import { buildPlanView, planContext } from "@/ui/plan/plan-view";
 
 export type PlanData = Awaited<ReturnType<typeof loadPlanData>>;
 
 /**
- * A closed month's live close, whose snapshot Plan reads its planned
- * amounts from (plan.md § States), and the entries carried into it (a
- * rollover row's _dont 30 € reportés de novembre_); null for an open month.
+ * The entries carried into the month, which its rollover rows add to their
+ * planned amount (_150 € en décembre, dont 30 € reportés de novembre_), open
+ * month or closed; and a closed month's live close, whose snapshot Plan reads
+ * its planned amounts from (plan.md § States), null for an open month.
  */
-export async function loadPlanClose(
+async function loadPlanMonth(
   data: Pick<PlanData, "closedMonths" | "today">,
   month: MonthKey,
-): Promise<{ close: MonthClose; carried: CarriedEntry[] } | null> {
-  if (!data.closedMonths.includes(month)) return null;
-  const input = await loadMonthInput(getDb(), month, data.today);
-  const close = liveClose(input.closes, month);
-  if (!close) return null;
-  return {
-    close,
-    carried: input.carried.filter((c) => c.intoMonth === month),
-  };
+): Promise<{ close: MonthClose | null; carried: CarriedEntry[] }> {
+  const db = getDb();
+  const carried = await listCarriedInto(db, month);
+  if (!data.closedMonths.includes(month)) return { close: null, carried };
+  const input = await loadMonthInput(db, month, data.today);
+  return { close: liveClose(input.closes, month) ?? null, carried };
 }
 
 /**
@@ -116,4 +119,30 @@ export async function loadPlanData() {
     pots,
     instalmentTransactions,
   };
+}
+
+/** What /plan lists for `month` (plan.md § Data, § States). */
+export async function loadPlanView(
+  data: PlanData,
+  month: MonthKey,
+  opts: { showNotStarted: boolean },
+) {
+  const { close, carried } = await loadPlanMonth(data, month);
+  const ctx = {
+    ...planContext({
+      rules: data.rules,
+      groups: [...data.groups, ...data.archivedGroups],
+      lines: [...data.lines, ...data.archivedLines],
+      overrides: data.overrides,
+    }),
+    // Rollover rows carry what the last close sent on, open month or closed.
+    carried,
+  };
+  return buildPlanView({
+    month,
+    current: data.current,
+    ctx,
+    showNotStarted: opts.showNotStarted,
+    close,
+  });
 }

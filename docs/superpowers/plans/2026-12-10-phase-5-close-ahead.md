@@ -135,7 +135,7 @@ Each has a recommendation; the plan is written with it.
 ### Task K3: alerts and updates
 
 - [x] **Step 1:** triage the two `minimatch` alerts: `pnpm why minimatch`; bump through `pnpm.overrides` or the parent if a patched version fits, else record why not here.
-- [ ] **Step 2 (only on the owner's word):** `npx expo install --check` from `apps/mobile`, apply the six patch updates, one commit; the emulator needs a new dev build.
+- [x] **Step 2 (only on the owner's word):** `npx expo install --check` from `apps/mobile`, apply the six patch updates, one commit; the emulator needs a new dev build.
 
 ### Outcome of wave K (10 December)
 
@@ -158,18 +158,18 @@ The owner asked to start wave K the same day ("Start wave K now"), still in budg
 
 ### Task E1: the preview and the snapshot
 
-- [ ] **Step 1:** turn on the `it.todo`s and add, on the example world with novembre reopened (its close removed from `closes`, Électricité unresolved): `closePreview(input, [{ lineId: Électricité, resolution: "validated", amount: 7120 }])` gives the totals of the seed figures above, Cadeaux's `rolloverCarry` 3000, `leftover` 12640, `unresolved` empty; with no resolution, Électricité counts as skipped (actual 0, planned 0) and `unresolved` lists it; a rollover line 30 € over plan carries −3000; a pot-paid bill counts only its uncovered part; before-Pocket entries count (first month). `closeSnapshot` drops `unresolved`, `closeFirst`, `alreadySent`, `lateChange`.
-- [ ] **Step 2:** implement.
+- [x] **Step 1:** turn on the `it.todo`s and add, on the example world with novembre reopened (its close removed from `closes`, Électricité unresolved): `closePreview(input, [{ lineId: Électricité, resolution: "validated", amount: 7120 }])` gives the totals of the seed figures above, Cadeaux's `rolloverCarry` 3000, `leftover` 12640, `unresolved` empty; with no resolution, Électricité counts as skipped (actual 0, planned 0) and `unresolved` lists it; a rollover line 30 € over plan carries −3000; a pot-paid bill counts only its uncovered part; before-Pocket entries count (first month). `closeSnapshot` drops `unresolved`, `closeFirst`, `alreadySent`, `lateChange`.
+- [x] **Step 2:** implement.
 
 ### Task E2: late changes
 
-- [ ] **Step 1:** tests: novembre's snapshot vs a recompute with a 12 € hors plan expense dated 3 déc. → −1200; the expense moved to décembre → 0 for novembre; edited to 20 € → −2000; a refund in a closed month → positive; an expense on Cadeaux after close changes `leftToSpend` (the carry already made is not redone: the test pins that `lateChange` reads `leftToSpend`, not `leftover`).
-- [ ] **Step 2:** implement.
+- [x] **Step 1:** tests: novembre's snapshot vs a recompute with a 12 € hors plan expense dated 3 déc. → −1200; the expense moved to décembre → 0 for novembre; edited to 20 € → −2000; a refund in a closed month → positive; an expense on Cadeaux after close changes `leftToSpend` (the carry already made is not redone: the test pins that `lateChange` reads `leftToSpend`, not `leftover`).
+- [x] **Step 2:** implement.
 
 ### Task E3: reports
 
-- [ ] **Step 1:** `monthlyTotals(ctx, "2026-07", "2026-12")` equals reports.md's table to the cent (novembre's _Dépenses_ 210643 with the late change, _Reste du mois_ 12640; décembre in progress); `spendingByGroup` for novembre and décembre: each group's real excludes pot-paid, planned excludes pot-paid bills. Check line of reports.md § Data holds for juillet and novembre.
-- [ ] **Step 2:** implement. `pnpm --filter @pocket/shared test`. Commit `feat(shared): the month close, late changes and reports in the engine`.
+- [x] **Step 1:** `monthlyTotals(ctx, "2026-07", "2026-12")` equals reports.md's table to the cent (novembre's _Dépenses_ 210643 with the late change, _Reste du mois_ 12640; décembre in progress); `spendingByGroup` for novembre and décembre: each group's real excludes pot-paid, planned excludes pot-paid bills. Check line of reports.md § Data holds for juillet and novembre.
+- [x] **Step 2:** implement. `pnpm --filter @pocket/shared test`. Commit `feat(shared): the month close, late changes and reports in the engine`.
 
 ## Lane engine-ahead (wave 5a)
 
@@ -181,13 +181,13 @@ The owner asked to start wave K the same day ("Start wave K now"), still in budg
 
 ### Task E4: coming months and milestones
 
-- [ ] **Step 1:** turn on the `it.todo`s: the seed figures above (margins, pots, loans) for 13 months from `2027-01`; Courses on Wednesdays → janvier 56235; milestones: `loanEnd` Prêt étudiant `2027-12`, `potPaysBill` Assurance auto `2027-07`, no `potTarget` for Voyage, `potShort` when the bill comes before the last saving (ahead.md § States: 320,87 € covered, 29,13 € in juillet's margin), `overPlanned` with its amount for a negative margin.
-- [ ] **Step 2:** implement.
+- [x] **Step 1:** turn on the `it.todo`s: the seed figures above (margins, pots, loans) for 13 months from `2027-01`; Courses on Wednesdays → janvier 56235; milestones: `loanEnd` Prêt étudiant `2027-12`, `potPaysBill` Assurance auto `2027-07`, no `potTarget` for Voyage, `potShort` when the bill comes before the last saving (ahead.md § States: 320,87 € covered, 29,13 € in juillet's margin), `overPlanned` with its amount for a negative margin.
+- [x] **Step 2:** implement.
 
 ### Task E5: the year grid
 
-- [ ] **Step 1:** `yearGrid(ctx, 2026, "2026-12-10")`: columns juillet–novembre `closed` (actuals over the snapshot's planned, novembre's hors plan cell marked changed), décembre `current` (real so far / planned), no later column in 2026; `2027` → 12 `future` columns, pencil; a past month without a close → `toClose`; rows per group, line and hors plan in plan order; _Fin du mois_ = leftover as closed / _Reste à dépenser_ / _Marge prévue_.
-- [ ] **Step 2:** implement. Commit `feat(shared): coming months, milestones and the year grid`.
+- [x] **Step 1:** `yearGrid(ctx, 2026, "2026-12-10")`: columns juillet–novembre `closed` (actuals over the snapshot's planned, novembre's hors plan cell marked changed), décembre `current` (real so far / planned), no later column in 2026; `2027` → 12 `future` columns, pencil; a past month without a close → `toClose`; rows per group, line and hors plan in plan order; _Fin du mois_ = leftover as closed / _Reste à dépenser_ / _Marge prévue_.
+- [x] **Step 2:** implement. Commit `feat(shared): coming months, milestones and the year grid`.
 
 ## Lane close-shared (wave 5a)
 
@@ -197,8 +197,8 @@ The owner asked to start wave K the same day ("Start wave K now"), still in budg
 
 ### Task S1: helpers
 
-- [ ] **Step 1:** tests then code, French typography included: `leftoverExplanation(snapshot, lines, rules)` (_156,40 € restaient le 4 déc., moins 30 € reportés sur Cadeaux._, the no-carry and _sur 2 lignes_ forms); `rolloverCarryText` (_30 € reportés sur décembre_ / _… en moins sur …_); `leftoverTitle` (positive, _Comment couvrir ces 150 € ?_, _Rien à reporter._); `closeSnackbar` (_Novembre clôturé. Virement à faire : 126,40 €._ / _Novembre clôturé_); `lateChangeNote` (_Modifié après clôture : −12 €_); `closedMonthStatus` (_Clôturé, envoyé à la poche Voyage_, _Clôturé, gardé pour décembre_, _Clôturé le [date]_); `milestoneText` per kind; `yearColumnLabel` (_[mois], clôturé_ / _à clôturer_ / _en cours_); `snapshotPlanned(close, lineId)`; `monthToClose(closes, rules, today)` (the earliest past unclosed month from the first month, for `bannerFor`).
-- [ ] **Step 2:** commit `feat(shared): the wording of a month close and of the months ahead`.
+- [x] **Step 1:** tests then code, French typography included: `leftoverExplanation(snapshot, lines, rules)` (_156,40 € restaient le 4 déc., moins 30 € reportés sur Cadeaux._, the no-carry and _sur 2 lignes_ forms); `rolloverCarryText` (_30 € reportés sur décembre_ / _… en moins sur …_); `leftoverTitle` (positive, _Comment couvrir ces 150 € ?_, _Rien à reporter._); `closeSnackbar` (_Novembre clôturé. Virement à faire : 126,40 €._ / _Novembre clôturé_); `lateChangeNote` (_Modifié après clôture : −12 €_); `closedMonthStatus` (_Clôturé, envoyé à la poche Voyage_, _Clôturé, gardé pour décembre_, _Clôturé le [date]_); `milestoneText` per kind; `yearColumnLabel` (_[mois], clôturé_ / _à clôturer_ / _en cours_); `snapshotPlanned(close, lineId)`; `monthToClose(closes, rules, today)` (the earliest past unclosed month from the first month, for `bannerFor`).
+- [x] **Step 2:** commit `feat(shared): the wording of a month close and of the months ahead`.
 
 ---
 
@@ -221,18 +221,18 @@ The owner asked to start wave K the same day ("Start wave K now"), still in budg
 
 ### Task A1: preview and close
 
-- [ ] **Step 1:** integration tests against `createTestDb()`: `GET close` for novembre reopened equals Task E1's figures, `closeFirst` null; octobre reopened too → novembre's `closeFirst` is octobre and `POST` is 409; décembre → 409; `POST` with Voyage → one close, Cadeaux's rollover entry, one `leftoverToPot` of 12640 from Compte courant, Électricité's override 0 if unresolved, `effects` filled; the same `POST` twice in `Promise.all` → one of each; carry → a `leftover` entry; a negative leftover each way; zero → `leftoverChoice` null; a paid-off loan and a finished instalment archived.
-- [ ] **Step 2:** implement `closePreview`/`closeMonth` and the routes.
+- [x] **Step 1:** integration tests against `createTestDb()`: `GET close` for novembre reopened equals Task E1's figures, `closeFirst` null; octobre reopened too → novembre's `closeFirst` is octobre and `POST` is 409; décembre → 409; `POST` with Voyage → one close, Cadeaux's rollover entry, one `leftoverToPot` of 12640 from Compte courant, Électricité's override 0 if unresolved, `effects` filled; the same `POST` twice in `Promise.all` → one of each; carry → a `leftover` entry; a negative leftover each way; zero → `leftoverChoice` null; a paid-off loan and a finished instalment archived.
+- [x] **Step 2:** implement `closePreview`/`closeMonth` and the routes.
 
 ### Task A2: late changes
 
-- [ ] **Step 1:** one integration test per case of Review Focus 1, through the route **and** the sync (`tx.upsert` replayed twice): add, edit, delete, restore, re-date into the open month, re-date from one closed month to another, _counts for_ changed, `due.validate` into a closed month, _C’est fait_ dated in a closed month. Each: the stored snapshot unchanged, one `lateChange` entry per closed month into décembre with the right net, décembre's `leftToSpend` moved by it, the note `closedMonth` still answered.
-- [ ] **Step 2:** implement `carryLateChanges` and call it from every writer.
+- [x] **Step 1:** one integration test per case of Review Focus 1, through the route **and** the sync (`tx.upsert` replayed twice): add, edit, delete, restore, re-date into the open month, re-date from one closed month to another, _counts for_ changed, `due.validate` into a closed month, _C’est fait_ dated in a closed month. Each: the stored snapshot unchanged, one `lateChange` entry per closed month into décembre with the right net, décembre's `leftToSpend` moved by it, the note `closedMonth` still answered.
+- [x] **Step 2:** implement `carryLateChanges` and call it from every writer.
 
 ### Task A3: reopen and automatic lines
 
-- [ ] **Step 1:** tests: reopen novembre → its carries and late changes gone, its undone transfer soft-deleted, a done one kept, its skips and archives undone; reopen octobre while novembre is closed → 409; close again → `alreadySent` 12640, only the difference creates a transfer; a reopened month past the purge with a deleted automatic Loyer → `ensureAutomaticLogged` logs nothing, `dueItems` shows Loyer `due`.
-- [ ] **Step 2:** implement. Commit `feat(api): close, reopen and late-change carries`.
+- [x] **Step 1:** tests: reopen novembre → its carries and late changes gone, its undone transfer soft-deleted, a done one kept, its skips and archives undone; reopen octobre while novembre is closed → 409; close again → `alreadySent` 12640, only the difference creates a transfer; a reopened month past the purge with a deleted automatic Loyer → `ensureAutomaticLogged` logs nothing, `dueItems` shows Loyer `due`.
+- [x] **Step 2:** implement. Commit `feat(api): close, reopen and late-change carries`.
 
 ## Lane api-ahead (wave 5b)
 
@@ -242,8 +242,8 @@ The owner asked to start wave K the same day ("Start wave K now"), still in budg
 
 ### Task AH1: routes
 
-- [ ] **Step 1:** integration tests on the seed: `GET ahead` (default from `2027-01`, count 12) equals Task E4's figures; `GET ahead/year?year=2026` and `2027`; `GET reports/monthly`, `GET reports/groups?month=2026-11`; each response parses with its `apiRoutes` schema.
-- [ ] **Step 2:** implement (`loadMonthInput` per month where needed; one query per table for the year, not per month). Commit `feat(api): the months ahead, the year grid and reports`.
+- [x] **Step 1:** integration tests on the seed: `GET ahead` (default from `2027-01`, count 12) equals Task E4's figures; `GET ahead/year?year=2026` and `2027`; `GET reports/monthly`, `GET reports/groups?month=2026-11`; each response parses with its `apiRoutes` schema.
+- [x] **Step 2:** implement (`loadMonthInput` per month where needed; one query per table for the year, not per month). Commit `feat(api): the months ahead, the year grid and reports`.
 
 ## Lane mobile-close-data (wave 5b)
 
@@ -253,13 +253,13 @@ The owner asked to start wave K the same day ("Start wave K now"), still in budg
 
 ### Task D1: mutations
 
-- [ ] **Step 1:** tests: `closeMonth` sends the queue first, then `POST close`, then writes the answer (close, carries, pending transfer) into the cache; offline → rejected with the online-only marker; `reopenMonth` likewise.
-- [ ] **Step 2:** implement.
+- [x] **Step 1:** tests: `closeMonth` sends the queue first, then `POST close`, then writes the answer (close, carries, pending transfer) into the cache; offline → rejected with the online-only marker; `reopenMonth` likewise.
+- [x] **Step 2:** implement.
 
 ### Task D2: offline figures
 
-- [ ] **Step 1:** tests: a queued expense in a closed month → the phone's décembre `leftToSpend` moves by `lateChange` and the closed month's note reads it; after a bootstrap with the server's carry, no double count; `comingMonthsInput` from the cache equals the server's `GET ahead` on the seed.
-- [ ] **Step 2:** implement. Commit `feat(mobile): close data and offline late changes`.
+- [x] **Step 1:** tests: a queued expense in a closed month → the phone's décembre `leftToSpend` moves by `lateChange` and the closed month's note reads it; after a bootstrap with the server's carry, no double count; `comingMonthsInput` from the cache equals the server's `GET ahead` on the seed.
+- [x] **Step 2:** implement. Commit `feat(mobile): close data and offline late changes`.
 
 ---
 
@@ -296,9 +296,9 @@ After 5b merges: run the owner round's wave B review of the plan-week lanes only
 
 **Reads:** month-close.md in full, home.md § Banners, plan.md (closed months), patterns.md § Month close, close-shared's helpers.
 
-- [ ] **Task W1:** the three steps and the summary per month-close.md § Web layout, every state of § States, the reopen dialog, the snackbar; keyboard per § Interactions.
-- [ ] **Task W2:** Home's banner and hero buttons; Plan on a closed month from its snapshot.
-- [ ] **Task W3:** `e2e/close.spec.ts`: the gate's close, reopen, late change, with axe; screenshots 375 and 1280, light and dark.
+- [x] **Task W1:** the three steps and the summary per month-close.md § Web layout, every state of § States, the reopen dialog, the snackbar; keyboard per § Interactions.
+- [x] **Task W2:** Home's banner and hero buttons; Plan on a closed month from its snapshot.
+- [x] **Task W3:** `e2e/close.spec.ts`: the gate's close, reopen, late change, with axe; screenshots 375 and 1280, light and dark.
 
 ## Lane web-ahead (wave 5c)
 
@@ -306,10 +306,10 @@ After 5b merges: run the owner round's wave B review of the plan-week lanes only
 
 **Reads:** ahead.md and reports.md in full, 08-data-viz, the dataviz rules in 08.
 
-- [ ] **Task WA1:** Les mois à venir (table with pots and loans, milestone chips, negative margin).
-- [ ] **Task WA2:** the year grid `<table>` as an ARIA grid (roving tabindex, the keys in ahead.md), ink for closed and pencil for future, `edit_calendar` on changed cells, compact web scroll.
-- [ ] **Task WA3:** the two reports per reports.md and 08-data-viz.
-- [ ] **Task WA4:** `e2e/ahead.spec.ts` and `e2e/reports.spec.ts` on the seed figures, with axe; screenshots.
+- [x] **Task WA1:** Les mois à venir (table with pots and loans, milestone chips, negative margin).
+- [x] **Task WA2:** the year grid `<table>` as an ARIA grid (roving tabindex, the keys in ahead.md), ink for closed and pencil for future, `edit_calendar` on changed cells, compact web scroll.
+- [x] **Task WA3:** the two reports per reports.md and 08-data-viz.
+- [x] **Task WA4:** `e2e/ahead.spec.ts` and `e2e/reports.spec.ts` on the seed figures, with axe; screenshots.
 
 ## Lane mobile-close (wave 5c)
 
@@ -317,10 +317,10 @@ After 5b merges: run the owner round's wave B review of the plan-week lanes only
 
 **Reads:** month-close.md § Android layout and every state, home.md § Banners, close-shared's helpers.
 
-- [ ] **Task MC1:** the three steps (shared axis X between steps, back to the previous step), the summary with _Rouvrir_ in the overflow, the reopen dialog, offline states.
-- [ ] **Task MC2:** Home's banner and hero buttons; Plan on a closed month from its snapshot.
-- [ ] **Task MC3:** component tests for each state.
-- [ ] **Task MC4 (emulator, lock):** first the owner round's _Jour_ select at 360 dp, 100 % and 200 % (Add's name row and emoji sheet moved to the quick-add redesign); then close novembre on the seed (equal to the web), airplane mode (_Disponible en ligne_), an expense queued into the closed month and synced. Screenshots.
+- [x] **Task MC1:** the three steps (shared axis X between steps, back to the previous step), the summary with _Rouvrir_ in the overflow, the reopen dialog, offline states.
+- [x] **Task MC2:** Home's banner and hero buttons; Plan on a closed month from its snapshot.
+- [x] **Task MC3:** component tests for each state.
+- [x] **Task MC4 (emulator, lock):** first the owner round's _Jour_ select at 360 dp, 100 % and 200 % (Add's name row and emoji sheet moved to the quick-add redesign); then close novembre on the seed (equal to the web), airplane mode (_Disponible en ligne_), an expense queued into the closed month and synced. Screenshots.
 
 ## Lane mobile-ahead (wave 5c)
 
@@ -328,8 +328,8 @@ After 5b merges: run the owner round's wave B review of the plan-week lanes only
 
 **Reads:** ahead.md § Android layout, § States.
 
-- [ ] **Task MA1:** the coming months list with margins and milestone chips, offline from the cache; tap a month → Home's future-month view.
-- [ ] **Task MA2:** component tests; emulator screenshots (after mobile-close, the lock in turn).
+- [x] **Task MA1:** the coming months list with margins and milestone chips, offline from the cache; tap a month → Home's future-month view.
+- [x] **Task MA2:** component tests; emulator screenshots (after mobile-close, the lock in turn).
 
 ---
 
@@ -429,6 +429,34 @@ Before the wave, the gate fixes (`e63fc9e`): report 1 at compact is one row per 
 - **An operation moved out of a closed month** stays in _Ajoutée après clôture_ only until its edit syncs: the server keeps no record that it left (the close stores figures, not operation ids; a lateChange entry has no operation). Listing it for good needs a per-operation late-change log on the server, or the close's operation ids. **Carried to Phase 6** (data), with the roadmap.
 
 **CI on the lanes:** each lane's `check.sh` green (web+shared 2331, mobile+shared 2425, all three 3838 at `8867f34`) and the close, reports, plan and home E2E specs green.
+
+### Gate (11 December)
+
+- **First pass** on `43ae373` (pass with nits): the close end to end on web and Android, figures equal to the cent, airplane mode, a queued op, the 12 € late change carried. Its findings (reports at 375, step 3's pot figure, report 2 on a closed month, and nits) went to the gate fixes and wave 5d.
+- **Second pass** on `413db2b` (every functional check passes): wave 5d's decisions on both platforms, a failed op's _Réessayer_ on the device, reports 1 and 2 agreeing on novembre. Its nine findings were fixed (`ab83f14`, `4ac0e47`, `552702e`): the _À venir_ bars grow once measured and Plan gets pull to refresh (system-components § Pull to refresh); a close's first step registers no entering animation and its Back listener only while focused; the after-close list is pushed over the summary (`/after-close/[month]`), so Back returns to it; a reopen refused for unsent ops has its own words with _Réessayer_; a select's menu is as wide as its field; _rien dépensé_; Home's footer can't shift at 375 (CLS 0); the year grid's year label is sticky. Not reproduced on the device, fixed from the code: the blank step 1 and the Back loop after a reopen in place.
+- **Merged before the ship:** `main` (quick add, shipped this morning, `2c93be6`) and, on the owner's word ("Yes merge, clean and aim for full shipping"), `e2e/faster` (`8ca4a04`): `pnpm e2e` ≈ 1:50 instead of ≈ 7:30, `pnpm verify --docker` ≈ 2 min instead of ≈ 9.
+- **Final `pnpm verify --docker`** on `670cf0f` in a clean worktree: all checks passed in 127 s (112 E2E, the unit suites, the Android bundle, Docker images and migrations). It caught three things first, fixed: a test file differing from `Refreshable.tsx` only by case, a plain space before a colon in the reopen refusal, and Home's CLS test matching three navigations.
+
+### Shipped (11 December, on the owner's word: "Yes merge, clean and aim for full shipping")
+
+**Merged:** `phase-5` pushed to origin; `main` fast-forwarded to `670cf0f` and pushed.
+
+**Deployed** (11 December, 12:39 Paris):
+
+- **Before:** production ran `41a7add` (quick add). `.env.production` sets neither `POCKET_E2E` nor `POCKET_TODAY` (checked by name), so the date pin and `/kit` stay off. A standalone backup first (`pocket-20261211-113833.sql.gz`): 14 transactions, 10 lines, 3 accounts, 1 pot, 0 pending transfers, 0 month closes, 0 carried entries, 20 `sync_ops`, 6 migrations.
+- **Deploy of `670cf0f`:** `deploy/deploy.sh` (its own backup `pocket-20261211-113944.sql.gz`), migration `0006_close_effects_and_late_change_key`, web container healthy; `/api/health` reports `670cf0f`.
+- **After:** 7 migrations; `month_closes.effects` exists with its default; `carried_entries_late_change_key` exists; row counts unchanged. `/`, `/plan`, `/activity`, `/accounts`, `/ahead`, `/ahead/year`, `/reports`, `/close/2026-11`, `/api/bootstrap`, `/api/ahead`, `/api/reports/monthly`, `/api/reports/groups?month=2026-12` answer 200; `GET /api/months/2026-12/close` answers _Décembre se termine le 4 janvier._ (409, right); novembre's close and report 2 answer 404 because the owner's plan starts in décembre. No error in the web logs.
+
+**APK:** built from `670cf0f` by `deploy/publish-apk.sh` in a clean worktree with no `apps/mobile/.env` (46 MB), published at `https://pocket.matthieu-mnz.fr/pocket.apk` (200, `application/vnd.android.package-archive`); the served file's SHA-256 matches the build (`df3e2187ef43d07a…`).
+
+**Still open, on the roadmap:**
+
+- **The owner's gate:** closing a real month on the phone. The owner's first month in production is décembre, which ends on 4 janvier 2027: the gate waits for it (Decisions, The owner's gate).
+- **The Phase 4 loans check:** production still has no loan account; it waits for the owner's real loans.
+- **To Phase 6:** an operation moved out of a closed month stays in _Ajoutée après clôture_ only until its edit syncs (needs a server-side late-change log or the close's operation ids).
+- **Unchanged:** the five Dependabot alerts have no fix that fits (K3); the six Expo patch updates wait for the owner's word; the font-size-after-display-size relaunch goes to Phase 7.
+
+**Cleaned up:** every lane (`lane.sh rm`, databases dropped), every workflow, agent, gate and ship worktree of waves 5a–5d and the gates. Lane branches stay locally.
 
 ## Orchestrator, after wave 5c
 

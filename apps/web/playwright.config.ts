@@ -16,6 +16,7 @@ const SEEDED = [
   "close.spec.ts",
   "home.spec.ts",
   "plan-instalments.spec.ts",
+  "plan-rollover.spec.ts",
   "pot-flows.spec.ts",
   "reports.spec.ts",
 ];
