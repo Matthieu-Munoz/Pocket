@@ -5,6 +5,8 @@
 import { schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
+  CSV_FILES,
+  csvFiles,
   type ExportJson,
   exportJsonSchema,
   type IsoDate,
@@ -15,15 +17,7 @@ import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { unzipSync } from "fflate";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { insertBaselineWorld } from "./baseline.fixture";
-import {
-  CSV_FILES,
-  csvAmount,
-  csvFile,
-  csvFiles,
-  exportJsonResponse,
-  exportZipResponse,
-  readExport,
-} from "./export";
+import { exportJsonResponse, exportZipResponse, readExport } from "./export";
 
 const A = exampleIds.accounts;
 const L = exampleIds.lines;
@@ -342,36 +336,6 @@ const HEADERS: Record<string, string[]> = {
   "debut-du-mois.csv": ["À partir de", "Jour"],
   "points-de-la-semaine.csv": ["Semaine du", "Fait le", "Id"],
 };
-
-describe("csvAmount", () => {
-  it("formats cents with a decimal comma, a plain minus and nothing else", () => {
-    expect(csvAmount(123456)).toBe("1234,56");
-    expect(csvAmount(-1200)).toBe("-12,00");
-    expect(csvAmount(5)).toBe("0,05");
-    expect(csvAmount(-5)).toBe("-0,05");
-    expect(csvAmount(0)).toBe("0,00");
-    expect(csvAmount(9_999_999_999)).toBe("99999999,99");
-  });
-});
-
-describe("csvFile", () => {
-  it("starts with the BOM, separates with ; and quotes what needs it", () => {
-    const text = csvFile(
-      ["Nom", "Id"],
-      [
-        ['a;b "c"\nd', "1"],
-        ["plain", ""],
-      ],
-    );
-    expect(text.startsWith("﻿")).toBe(true);
-    expect(text).toBe('﻿Nom;Id\r\n"a;b ""c""\nd";1\r\nplain;\r\n');
-    expect(parseCsv(text.slice(1))).toEqual([
-      ["Nom", "Id"],
-      ['a;b "c"\nd', "1"],
-      ["plain", ""],
-    ]);
-  });
-});
 
 describe("csvFiles", () => {
   let data: ExportJson;

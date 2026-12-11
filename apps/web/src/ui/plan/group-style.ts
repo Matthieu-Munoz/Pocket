@@ -18,19 +18,8 @@ export const GROUP_COLOR_ORDER: readonly GroupColor[] = [
   "lilas",
 ];
 
-/** The names the group editor shows (and speaks) for each swatch. */
-export const GROUP_COLOR_LABELS: Record<GroupColor, string> = {
-  ardoise: "Ardoise",
-  bleuet: "Bleuet",
-  lagon: "Lagon",
-  menthe: "Menthe",
-  olive: "Olive",
-  mimosa: "Mimosa",
-  abricot: "Abricot",
-  cacao: "Cacao",
-  pivoine: "Pivoine",
-  lilas: "Lilas",
-};
+/** The names the group editor shows (and speaks) for each swatch (shared with the export). */
+export { GROUP_COLOR_LABELS } from "@pocket/shared";
 
 /** Full class names, so Tailwind sees them in the source. */
 export const GROUP_COLOR_CLASSES: Record<

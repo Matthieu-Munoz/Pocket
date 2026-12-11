@@ -2,6 +2,8 @@ export * from "./api";
 export * from "./brand";
 export * from "./domain";
 export * from "./engine";
+// Phase 6: the export's files from the data alone (local-first: the apps reuse them).
+export * from "./export";
 export { buildMonthInput } from "./fixtures/month-input";
 export * from "./format";
 export { type Cents, fromCents, toCents } from "./money";

@@ -4,11 +4,10 @@
 // services/export.test.ts.
 import type { Db } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
-import { apiRoutes } from "@pocket/shared";
+import { apiRoutes, CSV_FILES } from "@pocket/shared";
 import { unzipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { insertBaselineWorld } from "@/server/services/baseline.fixture";
-import { CSV_FILES } from "@/server/services/export";
 
 const state = vi.hoisted(() => ({ db: undefined as Db | undefined }));
 vi.mock("@/server/db", () => ({

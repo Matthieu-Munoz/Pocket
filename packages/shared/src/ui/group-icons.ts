@@ -1,6 +1,7 @@
 // The curated group icons (07-iconography § Group icons) with their French
 // names (R15): the icon picker shows them as a grid by theme and uses the
 // names as labels and accessible names, on both apps.
+import type { GroupColor } from "../domain/groups";
 
 /** Each theme and its icons, in the book's order; `label` and the icon names are French UI copy. */
 export const GROUP_ICON_THEMES = [
@@ -174,3 +175,17 @@ export function isGroupIcon(icon: string): icon is GroupIcon {
 export function groupIconLabel(icon: string): string {
   return isGroupIcon(icon) ? LABELS[icon] : "Icône";
 }
+
+/** The ten group colors' French names (02-color § Group colors): the group editor's swatches and the export. */
+export const GROUP_COLOR_LABELS: Record<GroupColor, string> = {
+  ardoise: "Ardoise",
+  bleuet: "Bleuet",
+  lagon: "Lagon",
+  menthe: "Menthe",
+  olive: "Olive",
+  mimosa: "Mimosa",
+  abricot: "Abricot",
+  cacao: "Cacao",
+  pivoine: "Pivoine",
+  lilas: "Lilas",
+};

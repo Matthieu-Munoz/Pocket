@@ -6,6 +6,7 @@ export { brandPocket } from "./brand-pocket";
 export { emojiFile } from "./emoji-file";
 export { guessEmoji, recentEmojis, searchEmojis } from "./emoji-guess";
 export {
+  GROUP_COLOR_LABELS,
   GROUP_ICON_THEMES,
   GROUP_ICONS,
   type GroupIcon,
