@@ -63,6 +63,45 @@ describe("spokenResult", () => {
     );
   });
 
+  it("says a suffix after the figure's words, before prévu(s)", () => {
+    expect(
+      spokenResult({
+        label: "À mettre de côté",
+        amount: 2917,
+        suffix: "par mois",
+        kind: "planned",
+      }),
+    ).toBe("À mettre de côté : 29 euros 17 par mois prévus");
+    expect(
+      spokenResult({
+        label: "À mettre de côté",
+        amount: 100,
+        suffix: "par mois",
+        kind: "planned",
+      }),
+    ).toBe("À mettre de côté : 1 euro par mois prévu");
+    expect(
+      spokenResult({
+        label: "Mensualité",
+        amount: 21600,
+        suffix: "par mois",
+        kind: "real",
+      }),
+    ).toBe("Mensualité : 216 euros par mois");
+  });
+
+  it("says the label, then a sentence figure in words (setup step 5 below zero)", () => {
+    expect(
+      spokenResult({
+        label: "Marge prévue en décembre",
+        sentence: `${m(31100)} de plus que les revenus prévus`,
+        kind: "planned",
+      }),
+    ).toBe(
+      "Marge prévue en décembre : 311 euros prévus de plus que les revenus prévus",
+    );
+  });
+
   it("reads a sentence with each amount in words", () => {
     expect(
       spokenResult({

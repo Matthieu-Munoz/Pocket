@@ -9,6 +9,7 @@ import { spokenAmount } from "./spoken";
 export type ResultContent = {
   label?: string;
   amount?: Cents;
+  suffix?: string;
   sentence?: string;
   kind: AmountKind;
 };
@@ -51,28 +52,39 @@ function readAmount(match: RegExpMatchArray): {
 }
 
 /**
- * What the live region says: _À mettre de côté : 29 euros 17 prévus_, a
- * sentence with its amounts in words, or the label alone. Amounts are read
- * from their cents (spoken.ts), planned ones with _prévu(s)_.
+ * What the live region says: _À mettre de côté : 29 euros 17 par mois
+ * prévus_ (a figure, its suffix before _prévu(s)_), a sentence with its
+ * amounts in words after the label if there is one (_Marge prévue en
+ * décembre : 311 euros prévus de plus que les revenus prévus_), or the label
+ * alone. Amounts are read from their cents (spoken.ts), planned ones with
+ * _prévu(s)_.
  */
 export function spokenResult({
   label,
   amount,
+  suffix,
   sentence,
   kind,
 }: ResultContent): string {
+  const labelled = (figure: string) =>
+    label ? `${label} : ${figure}` : figure;
   if (sentence !== undefined)
-    return sentence.replace(AMOUNT, (...args) => {
-      const { cents, withCents } = readAmount(args as RegExpMatchArray);
-      const sign = args[1] === "+" ? "ledger" : "negativeOnly";
-      return spokenAmount(cents, kind, {
-        sign,
-        centsMode: withCents ? "always" : "hideZero",
-      });
-    });
+    return labelled(
+      sentence.replace(AMOUNT, (...args) => {
+        const { cents, withCents } = readAmount(args as RegExpMatchArray);
+        const sign = args[1] === "+" ? "ledger" : "negativeOnly";
+        return spokenAmount(cents, kind, {
+          sign,
+          centsMode: withCents ? "always" : "hideZero",
+        });
+      }),
+    );
   if (amount === undefined) return label ?? "";
-  const figure = spokenAmount(amount, kind);
-  return label ? `${label} : ${figure}` : figure;
+  if (!suffix) return labelled(spokenAmount(amount, kind));
+  // _29 euros 17_, then _par mois_, then what planned adds (_ prévus_).
+  const words = spokenAmount(amount, "real");
+  const planned = spokenAmount(amount, kind).slice(words.length);
+  return labelled(`${words} ${suffix}${planned}`);
 }
 
 /** The pause in typing after which the strip speaks (as the Amount display). */

@@ -7,7 +7,12 @@
 // - `size="display"`: setup step 6's large strip, the label above its figure
 //   in `amount.display`;
 // - a sentence, `bodyMedium`, in pencil (upright) for a planned result with
-//   its amounts in the slanted pencil figures, in ink for a real one.
+//   its amounts in the slanted pencil figures, in ink for a real one; with a
+//   label, the label above it (setup step 5's margin below zero, said in
+//   words: _Marge prévue en décembre_ over _311 € de plus que les revenus
+//   prévus_, never a minus).
+// A figure can take a suffix after it, in the sentence's upright words
+// (_29,17 € par mois_), spoken before _prévu(s)_.
 // With no figure yet, the label alone. The figure cross-fades to a new value
 // (`spring.effects.default`), never rolls. TalkBack hears one polite live
 // region laid over the strip, which speaks the result once typing pauses
@@ -42,7 +47,12 @@ export type ResultStripProps = {
   label?: string;
   /** The figure; left out while it can't be computed (the label shows alone). */
   amount?: Cents;
-  /** A result that is a schedule or a comparison, in place of label and figure. */
+  /** Words after the figure, part of it: _par mois_ (_29,17 € par mois_). */
+  suffix?: string;
+  /**
+   * A result that is a schedule or a comparison, in place of the figure; under
+   * the label when there is one (a figure said in words).
+   */
   sentence?: string;
   /** A plan figure is pencil, a real one ink. */
   kind: AmountKind;
@@ -53,12 +63,16 @@ export type ResultStripProps = {
 export function ResultStrip({
   label,
   amount,
+  suffix,
   sentence,
   kind,
   size = "title",
 }: ResultStripProps) {
   const { colors, pocket } = useTheme();
-  const spoken = useSettled(spokenResult({ label, amount, sentence, kind }));
+  const spoken = useSettled(
+    spokenResult({ label, amount, suffix, sentence, kind }),
+  );
+  const words = kind === "planned" ? pocket.pencil : pocket.ink;
   const labelText = label ? (
     <Text
       style={[
@@ -75,9 +89,17 @@ export function ResultStrip({
       <Animated.View
         key={`${kind}-${amount}`}
         entering={FADE_IN}
-        style={size === "title" && styles.rowFigure}
+        style={[
+          size === "title" && styles.rowFigure,
+          suffix ? styles.withSuffix : null,
+        ]}
       >
         <MoneyText cents={amount} kind={kind} amountStyle={size} />
+        {suffix ? (
+          <Text style={[textStyle("bodyMedium"), { color: words }]}>
+            {suffix}
+          </Text>
+        ) : null}
       </Animated.View>
     );
   return (
@@ -92,11 +114,10 @@ export function ResultStrip({
             {figure}
           </>
         ) : (
-          <Sentence
-            sentence={sentence}
-            kind={kind}
-            color={kind === "planned" ? pocket.pencil : pocket.ink}
-          />
+          <>
+            {labelText}
+            <Sentence sentence={sentence} kind={kind} color={words} />
+          </>
         )}
       </View>
       <View
@@ -166,4 +187,10 @@ const styles = StyleSheet.create({
   rowLabel: { flexShrink: 1 },
   // At the end; on a line of its own, still at the end. Money never shrinks.
   rowFigure: { marginStart: "auto", flexShrink: 0 },
+  // A suffix sits on the figure's baseline, a word space after it.
+  withSuffix: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    columnGap: space[1],
+  },
 });

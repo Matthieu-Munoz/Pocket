@@ -82,6 +82,68 @@ describe("ResultStrip", () => {
     expect(tree.itemIn(row, figure).style.marginStart).toBe("auto");
   });
 
+  it("writes a suffix after the figure, at the end with it, in upright pencil words (set-aside)", () => {
+    const tree = render(
+      <ResultStrip
+        label="À mettre de côté"
+        amount={2917}
+        suffix="par mois"
+        kind="planned"
+      />,
+    );
+    const label = tree.text("À mettre de côté");
+    const figure = money(tree);
+    const suffix = tree.text("par mois");
+    expect(suffix.style).toMatchObject({
+      fontFamily: "PocketText-Regular",
+      fontSize: type.bodyMedium.fontSize,
+      color: theme.pocket.pencil,
+    });
+    expect(figure.id).toBeLessThan(suffix.id);
+    // Figure and suffix are one end slot, on a shared baseline.
+    const end = tree.commonParent(figure, suffix);
+    expect(end.style).toMatchObject({
+      flexDirection: "row",
+      alignItems: "baseline",
+    });
+    const row = tree.commonParent(label, figure);
+    expect(row.style.flexDirection).toBe("row");
+    expect(tree.itemIn(row, figure).style.marginStart).toBe("auto");
+    expect(liveRegion(tree).props.accessibilityLabel).toBe(
+      "À mettre de côté : 29 euros 17 par mois prévus",
+    );
+  });
+
+  it("puts a label above a sentence figure, never a minus (setup step 5 below zero)", () => {
+    const amount = formatMoney(31100);
+    const tree = render(
+      <ResultStrip
+        label="Marge prévue en décembre"
+        sentence={`${amount} de plus que les revenus prévus`}
+        kind="planned"
+      />,
+    );
+    const label = tree.text("Marge prévue en décembre");
+    expect(label.style).toMatchObject({
+      fontSize: type.bodyMedium.fontSize,
+      color: theme.colors.onSurfaceVariant,
+    });
+    const outer = tree.nodes.find(
+      (n) => n.type === "Text" && n.text.includes("de plus que"),
+    ) as HostNode;
+    expect(outer.text).toBe(" de plus que les revenus prévus");
+    expect(outer.style.color).toBe(theme.pocket.pencil);
+    const [figure] = textsIn(tree, outer);
+    expect(figure?.text).toBe(amount);
+    expect(label.id).toBeLessThan(outer.id);
+    expect(tree.commonParent(label, outer).style.flexDirection).not.toBe(
+      "row",
+    );
+    expect(liveRegion(tree).props.accessibilityLabel).toBe(
+      "Marge prévue en décembre : 311 euros prévus de plus que les revenus prévus",
+    );
+  });
+
   it("draws a real figure in ink", () => {
     const tree = render(
       <ResultStrip label="Reste à dépenser" amount={78565} kind="real" />,
