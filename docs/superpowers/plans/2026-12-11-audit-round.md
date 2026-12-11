@@ -320,4 +320,40 @@ Six lanes, one review and one fix round each: five ready, web-plan with one impo
 
 ## Gate
 
-_(written at the gate)_
+Run on 11 December. `audit-round` is 79 commits ahead of `main`; the gate added seven fixes on top of wave B (39e6c15 → 5ca35a5). Nothing is pushed, merged into `main`, deployed or published.
+
+**Local CI.** `E2E_SHOTS=1 pnpm verify --docker` in a clean worktree (`.claude/worktrees/gate-verify`): on 39e6c15, all checks passed in 184 s, 133 E2E passed. On the final commit 5ca35a5: unit and integration tests, the Android bundle, the Docker images and smoke test passed; the E2E step had one failure, `bars.spec.ts` compact Home timing out in its scroll wait. The spec alone then passed 12 of 12, and the whole suite again 133 of 133 (`pnpm --filter @pocket/web e2e`), so a timeout under load, not a code fault (nothing on Home changed since 39e6c15). The gate's fix agents ran `scripts/swarm/check.sh web` (1 818 tests, E2E 23 of 23) and `check.sh mobile` (2 150 tests): pass.
+
+**Fixed at the gate.**
+
+- Web: the bolt in a line's meta trimmed to its ink (S11); dark draws the selected segment tonal (P13); the pot detail pane's figures widen the separator (X3); the line editor's pinned _Annuler_ / _Enregistrer_ sit on the pane's surface.
+- Android, at 200 % text: a group header's name wraps and its total goes under it from 130 % (_Abonnements_ was cut); detail screens' titles wrap from 130 % instead of ending in an ellipsis (_Paiement en plusieurs fois_); opening a select puts the keyboard away, so it no longer comes back after picking a month on _Mettre de côté_. Screenshots in `/private/tmp/pocket-shots/audit-gate-a11y/`.
+- Doc, decided by the orchestrator: system-components' detail bar title is "one line, ellipsis; from 130 % font scale it wraps", as 10-accessibility forbids clipped text at 200 %.
+
+**Android figures** (emulator, 100/200 %, light/dark, `/private/tmp/pocket-shots/audit-gate-android/`, 294 files). Every seed figure matches: Plan's receipt 2 580 / 2 027,65 / 552,35 and its bands (2 580, 1 188,48, 329,17, 510), Transport's two rows in _Dépenses courantes_, the five one-row groups, Cadeaux's _150 € en décembre, dont 30 € reportés de novembre_, Comptes' Livret A 6 200,00 = 1 800,00 + 4 080,00 + 116,68 + 203,32, novembre's close 126,40 €, décembre's close on 6 January 777,82 € (_882,82 € restaient le 4 janvier, moins 105 € reportés sur Cadeaux_), Home negative −114,35 € _dont 942,50 € hors plan_. Setup step 5's _Marge prévue_ 582,35 € is 30 € above Plan's 552,35 €: setup has no carry, and setup.md draws 582,35.
+
+**Validations inside the close** (wave B's follow-up): on the emulator, Électricité and Provision validated inside décembre's close were sent (`POST /api/sync 200`) before the close and show in Activity with no unsent mark. Not reproduced; the follow-up is closed.
+
+**Installer (IF2) on this round's code: passed.** Release 3000 → 3001 through a local `pocket.apk.json`: _Rechercher une mise à jour_ → _Installer_ → the permission sentence and _Ouvrir les réglages_ (a double tap opened one settings page, not marked failed) → allowed → Android's installer opened by itself → _Cancel_ left _Nouvelle version disponible_ / _Installer_ → _Installer_ again opened the installer without restarting Pocket → Play Protect → 3001 installed and relaunched; _Réglages_ shows _Pocket 0.1.0 (3001)_.
+
+**3-second test, web** (after the gate's fixes). Fixed: P1, P2, P4, P6, P8, P11, P12, P13, P15, S1, S3, S4, S11, A1, C1, C3, C4, C5, M1, H1, X3, X9. Partly: P9 (the 1 440 px list cuts names), A2 (180 € still shows three times, as accounts.md draws it), C7 (the equation's _Reste du mois_ then the big figure in the open flow), R1 (the chart's Dépenses bars still the heaviest). Can't judge: P10, P16.
+
+**3-second test, Android.** Fixed: P1, P2, P6, P7, P10, P11, P13, C1, C3, C5, M1, M2, S1, S2, S3, S4, S7, S11. Partly: P3 (the group total stays small, off the amount column; the band subtotal carries the weight), P4 (one-row groups, each still with its _Ajouter une ligne_), P12 (the instalment strip is body text), P15 (see owner item 9), A1 and S6 (the pots are as big as their account; nesting is the only cue), C2 (line amounts about as heavy as the kind totals, equal at 200 %), X4. Not fixed: A4 (the loan row still says _33 paiements sur 48_), M4 (Home's banner pushes the hero down; at 200 % banner and hero fill the screen), S8 (_Espèces / Espèces_). Can't judge (not shot): P14, P16, P17, A2, A5, M3, M5, M6, S9, S10, the Activity and Add findings.
+
+**For the owner (not fixed; each needs a design decision the docs don't make, or changes what they draw):**
+
+1. Ahead's rows are rounded to the euro per cell (Phase 5 rule, exact amount in the tooltip), so they don't add up to the rounded margin (583 vs 582).
+2. The close equation shows _− 0,00 €_ rows in an empty month.
+3. At compact width the web close has two real-amount columns.
+4. The web over-plan tag breaks the _Prévu_ column.
+5. Web dialog titles scroll out of view (as designed: only the footer is pinned).
+6. One pot, two wordings: _prélevé en juillet_ on Comptes, _objectif juillet_ in setup; its avatar differs too.
+7. Web layout: Comptes is cramped at 375 px; Plan's list is narrow at 1 440 px (P9).
+8. Plan, both apps: a band and its only group show the same name and figure one under the other (_Revenus 2 580 €_ twice, _Épargne 329,17 €_ twice), as plan.md draws it.
+9. The month override's strip compares with the line's usual amount (_Cadeaux : 200 € en décembre au lieu de 120 €_) while décembre plans 150 € with the carry; plan.md's rule says "usual amount", its examples have no carry.
+10. Android at 200 %: Plan's receipt stacks and _Marge prévue_ loses its lead over the lines above it; the instalment form leaves only a sliver above the keyboard with the strip and button pinned.
+11. Android close step 2 shows no figure on first view: the result (777,82 €) comes after _Toutes les lignes_, and the pinned _Continuer_ covers the equation's start.
+12. Comptes, Android: under the 180 € transfer card, Voyage's 1 800,00 € and Épargne générale's 4 080,00 € outweigh Livret A's 6 200,00 €.
+13. The line editor's sentence keeps a past start month (_Loyer : … automatique, à partir de janvier_, start 2026-01), as plan.md draws it.
+
+**Follow-ups (not this round).** Wave B's list stands, less the validations item. Added: the set-aside field's € sits below the figure's baseline (cosmetic); Épargne's group lacks a divider between its rows on Android; the emulator's debug build lost its app data in the installer run (a new session points it at Metro with `debug_http_host=localhost:8081`).
