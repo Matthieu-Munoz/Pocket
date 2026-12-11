@@ -100,17 +100,25 @@ Each has a recommendation; the plan is written with it.
 
 ### Task K1: round tooling
 
-- [ ] **Step 1:** `scripts/swarm/lane.sh` `cmd_new`, `scripts/swarm/enter.sh` and `.claude/workflows/pocket-wave.js`: a phase id matching `^[0-9]+$` keeps `phase-N` / `pN/<lane>`; one matching `^[a-z][a-z-]*$` gives base `<id>-round` and lane branches `<id>/<lane>`. Run `lane.sh new audit probe` then `lane.sh rm probe` and check the branch and base; delete the probe branch.
-- [ ] **Step 2:** commit `chore(swarm): lanes for a named round`.
+- [x] **Step 1:** `scripts/swarm/lane.sh` `cmd_new`, `scripts/swarm/enter.sh` and `.claude/workflows/pocket-wave.js`: a phase id matching `^[0-9]+$` keeps `phase-N` / `pN/<lane>`; one matching `^[a-z][a-z-]*$` gives base `<id>-round` and lane branches `<id>/<lane>`. Run `lane.sh new audit probe` then `lane.sh rm probe` and check the branch and base; delete the probe branch.
+- [x] **Step 2:** commit `chore(swarm): lanes for a named round`.
 
 ### Task K2: copy and docs
 
-- [ ] **Step 1:** 09-content: the installer's failure string (point 2); step 5's negative margin in words (point 3, if taken). Check that every string the decided specs name is in 09-content (the band titles, _[montant] d’habitude_, _Genre : Charge_, _Changer le genre_, _Choisis une ligne pour la modifier_, the result sentences' templates, _rien de prévu_, the equation's labels _Reporté de [mois]_ / _Reporté sur [mois]_, _Pas ce mois-ci_, the hero's _dont [montant] hors plan_, the _Groupe_ menu section); add any missing one here, not in a lane.
-- [ ] **Step 2:** 03-typography § Money: the separator rule (point 4). patterns.md § App update and settings.md § Version: the installer's failed state.
-- [ ] **Step 3:** the roadmap: the audit round's card between Phase 6 and local-first (this plan's link, waves, gate), its row in §1, and the backlog note for point 1's findings.
-- [ ] **Step 4:** commit `docs(content): audit round strings` and `docs(plan): the audit round on the roadmap`.
+- [x] **Step 1:** 09-content: the installer's failure string (point 2); step 5's negative margin in words (point 3, if taken). Check that every string the decided specs name is in 09-content (the band titles, _[montant] d’habitude_, _Genre : Charge_, _Changer le genre_, _Choisis une ligne pour la modifier_, the result sentences' templates, _rien de prévu_, the equation's labels _Reporté de [mois]_ / _Reporté sur [mois]_, _Pas ce mois-ci_, the hero's _dont [montant] hors plan_, the _Groupe_ menu section); add any missing one here, not in a lane.
+- [x] **Step 2:** 03-typography § Money: the separator rule (point 4). patterns.md § App update and settings.md § Version: the installer's failed state.
+- [x] **Step 3:** the roadmap: the audit round's card between Phase 6 and local-first (this plan's link, waves, gate), its row in §1, and the backlog note for point 1's findings.
+- [x] **Step 4:** commit `docs(content): audit round strings` and `docs(plan): the audit round on the roadmap`.
 
 ---
+
+### Outcome of wave K (11 December)
+
+The owner reviewed the plan and said "Proceed": every recommendation of the five open questions is taken.
+
+- **K1** (`bf0cc87`): `lane.sh new`, `enter.sh` and `pocket-wave.js` take a named round: `audit` → base `audit-round`, lane branches `audit/<lane>` (`args.phase: "audit"`). A phase number is unchanged. Checked for real: `lane.sh new audit probe` made `audit/probe` from `audit-round`, `enter.sh audit probe audit/probe` set up an isolated worktree on it; both removed after.
+- **K2** (`cd3509f`, and the roadmap commit): 09-content gains the installer's failure row and the Plan sentences plan.md already listed but 09-content lacked (_[montant] · en [mois]_, the editor's month part, the override's result and its weekly label, _Choisis une ligne pour la modifier_), and setup step 5's _[montant] de plus que les revenus prévus_. 03-typography § Money: U+202F widened on screen to about 0,2 em where the font draws it under 0,15 em; the string never changes. patterns.md § App update and settings.md: the allowance read again at each return to the front, the installer reopened after a cancel, the new failure. setup.md: S4. The roadmap has the audit round's card and row, and the backlog holds the undecided findings and Android's group reordering.
+- **Checks:** Biome format on every changed doc; `bash -n` on both scripts. No code changed, so no test run.
 
 ## Lane shared-views (wave A)
 
