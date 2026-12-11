@@ -45,7 +45,7 @@ import {
   type Transaction,
   type TransactionUpsert,
 } from "@pocket/shared";
-import { withLateChanges } from "./close";
+import { countedBefore, withLateChanges } from "./close";
 import { type QueuedOp, type QueueState, txIdOf } from "./queue";
 
 export type Delivery = "sent" | "queued" | "failed";
@@ -65,6 +65,12 @@ export type LocalData = BootstrapResponse & {
   delivery: Record<Id, Delivery>;
   /** Rejected operations by transaction: the op and the server's reason. */
   failures: Record<Id, { opId: Id; reason: string }>;
+  /**
+   * Rows a queued edit moved to another budget month: the month their
+   * server version counts for (close.ts, `countedBefore`). Activity's
+   * _Ajoutée après clôture_ reads it. Absent on data built without the queue.
+   */
+  countedBefore?: Record<Id, MonthKey>;
 };
 
 /** The engine's balance functions (injected by tests). */
@@ -523,5 +529,9 @@ export function applyQueue(
     delivery,
     failures,
   };
-  return { ...local, carried: withLateChanges(bootstrap, local, today) };
+  return {
+    ...local,
+    carried: withLateChanges(bootstrap, local, today),
+    countedBefore: countedBefore(bootstrap, local),
+  };
 }

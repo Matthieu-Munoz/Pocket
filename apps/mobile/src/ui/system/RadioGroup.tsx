@@ -9,6 +9,7 @@ import { type ReactNode, useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   interpolateColor,
+  LinearTransition,
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
@@ -253,7 +254,8 @@ function RadioRing({
  * One option as an outlined card (pocket-components § Leftover choice): the
  * whole card is the target; selected, its fill turns `secondaryContainer`
  * (`spring.effects.fast`; at once under reduced motion) and the option's
- * `content` shows inside it, under the consequence line.
+ * `content` expands inside it, under the consequence line
+ * (`spring.standard.spatial.default`; at once under reduced motion).
  */
 function RadioCard<V extends string>({
   option,
@@ -290,7 +292,13 @@ function RadioCard<V extends string>({
     ),
   }));
   return (
-    <Animated.View style={[styles.card, card]}>
+    <Animated.View
+      testID="radio-card"
+      // The content expands inside the card (the card clips it as it
+      // grows) and the cards below follow; reduced motion: at once.
+      layout={reducedMotion ? undefined : cardExpand()}
+      style={[styles.card, card]}
+    >
       <Pressable
         onPress={onSelect}
         disabled={disabled}
@@ -329,6 +337,13 @@ function RadioCard<V extends string>({
 }
 
 const CARD_FILL = springFor(motion.expressive.effectsFast);
+
+/** The chosen card's content expanding: `spring.standard.spatial.default` (Leftover choice, Behavior). */
+function cardExpand() {
+  return LinearTransition.springify()
+    .dampingRatio(motion.standard.spatialDefault.dampingRatio)
+    .stiffness(motion.standard.spatialDefault.stiffness);
+}
 
 const styles = StyleSheet.create({
   group: { gap: space[1], alignSelf: "stretch" },

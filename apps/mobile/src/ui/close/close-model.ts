@@ -62,7 +62,8 @@ import {
 import { queuedAtCloseText } from "@/data/close";
 import { monthInputFor } from "@/data/month-input";
 import type { LocalData } from "@/data/view";
-import { CLOSE_SCREEN_COPY as C } from "./copy";
+
+const C = CLOSE_COPY;
 
 const ALWAYS = { centsMode: "always" } as const;
 
@@ -213,16 +214,17 @@ export function unsentText(status: {
 export type UnsentNote = {
   text: string;
   /**
-   * _Réessayer_ when one of the waiting ops failed (wave 5d, decision 2):
-   * the close never waits on something out of sight. It retries as the sync
-   * sheet does: the failed rows, then the rest of the queue.
+   * _Réessayer_ when one of the waiting ops failed or the phone's storage is
+   * in trouble (wave 5d, decision 2): the close never waits on something
+   * out of sight. It is the sync sheet's (`retryPending`): the storage
+   * first when in trouble, the failed rows, then the rest of the queue.
    */
-  retry: { label: string; failedIds: Id[] } | null;
+  retry: { label: string; failedIds: Id[]; storage: boolean } | null;
 };
 
 /** Step 2's note (and the last step's, under the waiting button). */
 export function unsentNote(
-  status: { queued: number; failed: number },
+  status: { queued: number; failed: number; storageTrouble?: boolean },
   delivery: Record<Id, "sent" | "queued" | "failed"> | undefined,
 ): UnsentNote | null {
   const text = unsentText(status);
@@ -231,10 +233,11 @@ export function unsentNote(
   const failedIds = (Object.keys(states) as Id[]).filter(
     (id) => states[id] === "failed",
   );
+  const storage = status.storageTrouble === true;
   const failed = status.failed > 0 || failedIds.length > 0;
   return {
     text,
-    retry: failed ? { label: C.retry, failedIds } : null,
+    retry: failed || storage ? { label: C.retry, failedIds, storage } : null,
   };
 }
 
@@ -367,7 +370,7 @@ export function closeLinesView(
     unplanned: {
       real: formatMoney(snapshot.unplanned, ALWAYS),
       count,
-      spoken: `${C.unplanned}, ${spokenMoney(snapshot.unplanned)}, ${count}.`,
+      spoken: `${C.kinds.unplanned}, ${spokenMoney(snapshot.unplanned)}, ${count}.`,
     },
     hidden: sections.flatMap((s) => s.rows).filter((r) => r.collapsed).length,
     note: ctx.firstMonth ? C.firstMonth : null,
@@ -453,8 +456,8 @@ export function leftoverView(
   };
   const pot: LeftoverOption = {
     value: "pot",
-    label: covering ? C.cover : C.toPot,
-    description: covering ? C.coverBody : C.toPotBody,
+    label: covering ? C.coverFromPot : C.toPot,
+    description: covering ? C.fromPotConsequence : C.toPotConsequence,
     disabled: noPots,
     note: noPots ? C.noPots : null,
   };

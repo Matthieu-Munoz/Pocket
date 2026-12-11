@@ -70,7 +70,11 @@ import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { ArrivalScope, Arrive } from "./Arrival";
-import { monthDirection, SKELETON_AFTER_MS } from "./choreography";
+import {
+  firstArrival,
+  monthDirection,
+  SKELETON_AFTER_MS,
+} from "./choreography";
 import { addLineIn, notStartedYet, PLAN_COPY } from "./copy";
 import { EmptyGroup, GroupHeader } from "./GroupHeader";
 import { instalmentViewOf } from "./instalments";
@@ -408,8 +412,10 @@ function PlanContent({
   layout: PlanLayoutEvents;
 }) {
   const reduced = useReducedMotion();
-  // Back from À venir: the lines come in from the left (shared axis X).
-  const [viewEnter] = useState(() => viewEntering(takeViewSwitch(), reduced));
+  // Back from À venir: the lines come in from the left (shared axis X), and
+  // that slide plays alone: no first arrival with it.
+  const [switched] = useState(takeViewSwitch);
+  const [viewEnter] = useState(() => viewEntering(switched, reduced));
   const { data } = useLocalData();
   const guard = useGuard();
   const snackbar = useSnackbar();
@@ -598,7 +604,7 @@ function PlanContent({
       ) : null}
       <PlanViewSegment value="lines" />
       <Animated.View entering={viewEnter}>
-        <ArrivalScope>
+        <ArrivalScope first={firstArrival(switched)}>
           <Animated.View
             key={month}
             entering={slides.current ? slide.entering : undefined}

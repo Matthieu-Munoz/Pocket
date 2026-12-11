@@ -10,6 +10,7 @@ import {
   TextButton,
 } from "@expo/ui/jetpack-compose";
 import {
+  CLOSE_COPY as C,
   dueSkippedMessage,
   dueValidatedMessage,
   ERROR_MESSAGES,
@@ -37,12 +38,11 @@ import { useLocalData } from "@/data/local";
 import {
   closeMonth,
   reopenMonth,
-  retryFailed,
   skipDue,
   undoSkip,
   validateDue,
 } from "@/data/mutations";
-import { retrySync, syncNow, useSyncStatus } from "@/data/sync";
+import { syncNow, useSyncStatus } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { openAfterClose } from "../activity/routes";
@@ -60,6 +60,7 @@ import { BAR_MENU_ANCHOR, OverflowMenu } from "../plan/OverflowMenu";
 import { useOnline } from "../plan/useOnline";
 import { EmptyState } from "../pocket/EmptyState";
 import { settle } from "../settle";
+import { useRetryPending } from "../sync/useRetryPending";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
@@ -80,7 +81,6 @@ import {
 import {
   closedSummaryActions,
   leavingOnce,
-  retryUnsent,
   runCloseRequest,
 } from "./close-actions";
 import {
@@ -104,7 +104,7 @@ import {
   stepText,
   unsentNote,
 } from "./close-model";
-import { CLOSE_SCREEN_COPY as C } from "./copy";
+import { CLOSE_ANDROID_COPY as A } from "./copy";
 
 /** Back to where the close was opened (Home in most cases). */
 function leave() {
@@ -154,7 +154,7 @@ export function CloseStateView({
 }) {
   const title = /^\d{4}-\d{2}$/.test(param)
     ? closeTitle(param as MonthKey)
-    : C.close;
+    : A.close;
   switch (state.kind) {
     case "loading":
       return (
@@ -199,7 +199,7 @@ export function CloseStateView({
     case "unavailable":
       return (
         <Screen title={title} onBack={leave} navIcon="close">
-          <EmptyState icon="cloud_off" title={C.online} />
+          <EmptyState icon="cloud_off" title={A.online} />
         </Screen>
       );
     case "closed":
@@ -282,12 +282,14 @@ function CloseFlow({
   const sync = useSyncStatus();
   const note = unsentNote(sync, data.delivery);
   const unsent = note?.text ?? null;
+  // The sync sheet's _Réessayer_ (useRetryPending): busy while it runs.
+  const pending = useRetryPending();
   const retry = note?.retry
     ? {
         label: note.retry.label,
+        loading: pending.retrying,
         onPress: () => {
-          const ids = note.retry?.failedIds ?? [];
-          settle(retryUnsent(ids, { retryFailed, retrySync }));
+          if (note.retry) pending.retry(note.retry);
         },
       }
     : null;
@@ -528,7 +530,11 @@ function StepHeading({
   );
 }
 
-type RetryAction = { label: string; onPress: () => void } | null;
+type RetryAction = {
+  label: string;
+  loading: boolean;
+  onPress: () => void;
+} | null;
 
 /**
  * Step 2's _[n] opérations pas encore envoyées seront comptées à l’envoi._,
@@ -550,6 +556,7 @@ function UnsentNote({ text, retry }: { text: string; retry: RetryAction }) {
           <Button
             variant="text"
             label={retry.label}
+            loading={retry.loading}
             onPress={retry.onPress}
             testID="close-unsent-retry"
           />
@@ -631,7 +638,7 @@ export function LeftoverStepContent({
   const theme = useTheme();
   return (
     <>
-      <FormError message={online ? null : C.offline} icon="cloud_off" />
+      <FormError message={online ? null : A.offline} icon="cloud_off" />
       <View accessible accessibilityLabel={view.spoken} style={styles.leftover}>
         <Text
           accessibilityRole="header"
@@ -722,7 +729,7 @@ export function CloseStepBar({
   onClose: () => void;
 }) {
   const { colors } = useTheme();
-  const note = last ? (online ? unsent : C.online) : remaining;
+  const note = last ? (online ? unsent : A.online) : remaining;
   const noteId = !last
     ? "close-remaining"
     : online
@@ -743,7 +750,7 @@ export function CloseStepBar({
       ) : (
         <Button
           variant="primary"
-          label={C.continue}
+          label={C.next}
           fullWidth
           onPress={onContinue}
           testID="close-continue"
@@ -765,6 +772,7 @@ export function CloseStepBar({
         <Button
           variant="text"
           label={retry.label}
+          loading={retry.loading}
           onPress={retry.onPress}
           testID="close-bar-retry"
         />
@@ -840,6 +848,7 @@ function ClosedSummary({
             // Opens Activity on _Ajoutée après clôture_ (decision 1).
             <Pressable
               accessibilityRole="button"
+              accessibilityHint={A.lateChangeHint}
               onPress={() => openAfterClose(close)}
               android_ripple={{
                 color: withOpacity(

@@ -17,7 +17,6 @@ import {
   Text,
   useWindowDimensions,
   View,
-  type ViewStyle,
 } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -35,10 +34,10 @@ import { withOpacity } from "../theme-map";
 import {
   AHEAD_COPY,
   type BarGeometry,
-  barFillStyle,
-  barGrowDelay,
-  barGrowStyle,
-  barTarget,
+  barAnimation,
+  barEdges,
+  barFirstEdges,
+  barLayers,
   type ComingMonthRowView,
 } from "./ahead-model";
 
@@ -164,76 +163,89 @@ function PencilBar({
   const window = useWindowDimensions();
   const id = `hatch-${month}`;
   const pct = (n: number) => `${(n * 100).toFixed(4)}%`;
-  const target = barTarget(bar);
-  // The fill sits at its value; the bar inside slides out of it from the
-  // anchor. A transform, not an animated width: Android drew a width
-  // animated on the UI thread at its first frames' size.
-  const [width, setWidth] = useState(0);
-  const progress = useSharedValue(reduced ? 1 : 0);
-  const grown = useRef(reduced);
+  // The edges animate, never a width (barLayers): from nothing at the anchor
+  // on first display, then from wherever they are to a changed plan.
+  const [rowWidth, setRowWidth] = useState(0);
+  const first = barFirstEdges(bar, reduced);
+  const left = useSharedValue(first.left);
+  const right = useSharedValue(first.right);
+  const shown = useRef(false);
+  const { left: toLeft, right: toRight } = barEdges(bar);
   useEffect(() => {
-    if (reduced) {
-      progress.value = 1;
-    } else if (!grown.current) {
-      grown.current = true;
-      progress.value = withDelay(barGrowDelay(index), withSpring(1, GROW));
+    const how = barAnimation(!shown.current, reduced, index);
+    shown.current = true;
+    if (how === null) {
+      left.value = toLeft;
+      right.value = toRight;
+      return;
     }
-  }, [reduced, index, progress]);
-  const fill = barFillStyle(target.anchor, target.extent);
-  const side = target.extent < 0 ? 1 : -1;
-  const grow = useAnimatedStyle(() =>
-    barGrowStyle(progress.value, width, side, reduced),
+    left.value = withDelay(how.delay, withSpring(toLeft, GROW));
+    right.value = withDelay(how.delay, withSpring(toRight, GROW));
+  }, [toLeft, toRight, reduced, index, left, right]);
+  const clip = useAnimatedStyle(
+    () => barLayers(left.value, right.value, rowWidth).clip,
   );
+  const slide = useAnimatedStyle(
+    () => barLayers(left.value, right.value, rowWidth).slide,
+  );
+  const cap = useAnimatedStyle(
+    () => barLayers(left.value, right.value, rowWidth).cap,
+  );
+  const outline = [styles.outline, { borderColor: theme.pocket.pencilLine }];
   return (
     <View
       testID="coming-bar"
       accessible={false}
       importantForAccessibility="no-hide-descendants"
+      onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}
       style={styles.bar}
     >
-      {bar.width > 0 ? (
-        <View
-          testID="coming-bar-fill"
-          onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-          style={[styles.fill, fill as ViewStyle]}
-        >
-          <Animated.View testID="coming-bar-grow" style={[styles.grow, grow]}>
-            {/* The hatch spans the window and the fill clips it. */}
-            <Svg width={window.width} height={BAR} style={styles.hatch}>
-              <Defs>
-                <Pattern
-                  id={id}
-                  patternUnits="userSpaceOnUse"
-                  width={4}
-                  height={4}
-                  patternTransform="rotate(45)"
-                >
-                  <Line
-                    x1={0}
-                    y1={0}
-                    x2={0}
-                    y2={4}
-                    stroke={theme.pocket.pencilHatch}
-                    strokeWidth={OUTLINE}
-                  />
-                </Pattern>
-              </Defs>
-              <Rect
-                x={0}
-                y={0}
-                width={window.width}
-                height={BAR}
-                fill={`url(#${id})`}
-              />
-            </Svg>
-            <View
-              testID="coming-bar-outline"
-              pointerEvents="none"
-              style={[styles.outline, { borderColor: theme.pocket.pencilLine }]}
+      <Animated.View
+        testID="coming-bar-clip"
+        pointerEvents="none"
+        style={[styles.layer, clip]}
+      >
+        <Animated.View testID="coming-bar-grow" style={[styles.layer, slide]}>
+          {/* The hatch spans the window and the fill clips it. */}
+          <Svg width={window.width} height={BAR} style={styles.hatch}>
+            <Defs>
+              <Pattern
+                id={id}
+                patternUnits="userSpaceOnUse"
+                width={4}
+                height={4}
+                patternTransform="rotate(45)"
+              >
+                <Line
+                  x1={0}
+                  y1={0}
+                  x2={0}
+                  y2={4}
+                  stroke={theme.pocket.pencilHatch}
+                  strokeWidth={OUTLINE}
+                />
+              </Pattern>
+            </Defs>
+            <Rect
+              x={0}
+              y={0}
+              width={window.width}
+              height={BAR}
+              fill={`url(#${id})`}
             />
-          </Animated.View>
-        </View>
-      ) : null}
+          </Svg>
+          <View
+            testID="coming-bar-outline"
+            pointerEvents="none"
+            style={outline}
+          />
+          <Animated.View
+            testID="coming-bar-cap"
+            pointerEvents="none"
+            style={[outline, cap]}
+          />
+        </Animated.View>
+      </Animated.View>
       {bar.zero !== null ? (
         <View
           style={[
@@ -269,14 +281,15 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   bar: { height: BAR, justifyContent: "center" },
-  fill: {
+  layer: {
     position: "absolute",
     top: 0,
+    left: 0,
+    right: 0,
     height: BAR,
     borderRadius: BAR / 2,
     overflow: "hidden",
   },
-  grow: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
   hatch: { position: "absolute", top: 0, left: 0 },
   outline: {
     position: "absolute",

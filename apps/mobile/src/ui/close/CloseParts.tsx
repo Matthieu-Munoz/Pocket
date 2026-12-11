@@ -4,7 +4,7 @@
 // rows, step 2's content (also the closed summary's) and the leftover
 // choice. Real amounts ink, planned pencil; differences are words,
 // never a color.
-import type { Id } from "@pocket/shared";
+import { CLOSE_COPY as C, type Id } from "@pocket/shared";
 import { motion, size, space } from "@pocket/tokens";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type {
@@ -28,7 +28,6 @@ import type {
   LeftoverOption,
   LeftoverView,
 } from "./close-model";
-import { CLOSE_SCREEN_COPY as C } from "./copy";
 
 // ---- the bar ----
 
@@ -263,7 +262,7 @@ export function LinesContent({
               { color: theme.colors.onSurface },
             ]}
           >
-            {C.unplanned}
+            {C.kinds.unplanned}
           </Text>
           <Text
             style={[

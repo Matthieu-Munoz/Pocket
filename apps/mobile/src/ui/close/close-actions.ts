@@ -12,15 +12,15 @@
 //   releases it.
 import {
   ApiError,
+  CLOSE_COPY as C,
   type CloseResponse,
   closeSnackbar,
   ERROR_MESSAGES,
-  type Id,
   type MonthKey,
 } from "@pocket/shared";
 import { type Report, settle } from "../settle";
 import type { SnackbarRequest } from "../system/snackbar/model";
-import { CLOSE_SCREEN_COPY as C } from "./copy";
+import { CLOSE_ANDROID_COPY as A } from "./copy";
 
 /** After a close, the header's `task_alt` shows this long before leaving. */
 export const CLOSED_PAUSE_MS = 600;
@@ -120,22 +120,6 @@ export function leavingOnce<T>(
   };
 }
 
-/**
- * Step 2's _Réessayer_ (wave 5d, decision 2), the sync sheet's action: each
- * failed row again, then the queue (and the failed ops with no row, such as
- * a skip).
- */
-export async function retryUnsent(
-  failedIds: readonly Id[],
-  deps: {
-    retryFailed: (id: Id) => Promise<unknown>;
-    retrySync: () => Promise<unknown>;
-  },
-): Promise<void> {
-  await Promise.all(failedIds.map((id) => deps.retryFailed(id)));
-  await deps.retrySync();
-}
-
 /** The closed summary's overflow item and its dialog's buttons. */
 export function closedSummaryActions(i: {
   month: MonthKey;
@@ -160,7 +144,7 @@ export function closedSummaryActions(i: {
     confirm: () => {
       i.setAsking(false);
       if (!i.online) {
-        i.show({ message: C.online });
+        i.show({ message: A.online });
         return;
       }
       if (i.busy.current) return;

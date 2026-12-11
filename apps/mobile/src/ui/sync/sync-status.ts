@@ -22,6 +22,7 @@ import {
   rowText,
 } from "../activity/days";
 import { deletedMessage } from "../activity/detail";
+import { type Report, settle } from "../settle";
 
 export type SyncStatusView = {
   icon: "cloud_off" | "sync" | "sync_problem";
@@ -275,6 +276,58 @@ export function sheetRetry(
     shown: failedIds.length > 0 || status.state === "failed" || storage,
     failedIds,
     storage,
+  };
+}
+
+/** What a _Réessayer_ retries: `sheetRetry`'s, or step 2's of a close. */
+export type PendingRetry = { storage: boolean; failedIds: readonly Id[] };
+
+export type RetryDeps = {
+  retryStorage: () => Promise<unknown>;
+  retryFailed: (id: Id) => Promise<unknown>;
+  retrySync: () => Promise<unknown>;
+};
+
+/**
+ * The one _Réessayer_ (the sync sheet's, and step 2's of a close): the
+ * storage first when in trouble (it works offline), then each failed row,
+ * then a sync (which does nothing offline), so failed ops with no row (a
+ * skip) go too.
+ */
+export async function retryPending(
+  action: PendingRetry,
+  deps: RetryDeps,
+): Promise<void> {
+  if (action.storage) await deps.retryStorage();
+  await Promise.all(action.failedIds.map((id) => deps.retryFailed(id)));
+  await deps.retrySync();
+}
+
+/**
+ * A _Réessayer_ button's tap: busy (`setBusy(true)`, the button's loading
+ * state) until the retry settles; a tap while one runs does nothing. A
+ * failure is reported (`settle`) and frees the button.
+ */
+export function retryRunner(
+  run: (action: PendingRetry) => Promise<unknown>,
+  setBusy: (busy: boolean) => void,
+  report?: Report,
+): (action: PendingRetry) => void {
+  let busy = false;
+  return (action) => {
+    if (busy) return;
+    busy = true;
+    setBusy(true);
+    settle(
+      run(action),
+      {
+        always: () => {
+          busy = false;
+          setBusy(false);
+        },
+      },
+      report,
+    );
   };
 }
 

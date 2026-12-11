@@ -48,13 +48,16 @@ const REDUCED_FADE = { ...FADE, reduceMotion: ReduceMotion.Never };
 export function ArrivalScope({
   children,
   style,
+  first = true,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  /** False: the first mount doesn't arrive (a view switch's slide plays alone); later returns do. */
+  first?: boolean;
 }) {
   const reduced = useReducedMotion();
   // The first pass starts with the first render, so nothing shows before it.
-  const [pass, setPass] = useState<Pass>({ id: 1, active: true });
+  const [pass, setPass] = useState<Pass>({ id: 1, active: first });
   const focused = useRef(false);
   useFocusEffect(
     useCallback(() => {
@@ -67,7 +70,7 @@ export function ArrivalScope({
     if (pass.active) setPass({ id: pass.id, active: false });
   }, [pass]);
 
-  const opacity = useSharedValue(reduced ? 0 : 1);
+  const opacity = useSharedValue(reduced && pass.active ? 0 : 1);
   useEffect(() => {
     if (!reduced || !pass.active) return;
     opacity.value = 0;

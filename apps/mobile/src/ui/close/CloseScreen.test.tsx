@@ -18,7 +18,12 @@ import { render, type Tree } from "@/test/native-host";
 const local = vi.hoisted(() => ({
   online: true,
   show: vi.fn<(r: { message: string }) => void>(),
-  sync: { state: "idle", queued: 0, failed: 0 },
+  sync: { state: "idle", queued: 0, failed: 0 } as {
+    state: string;
+    queued: number;
+    failed: number;
+    storageTrouble?: boolean;
+  },
 }));
 
 vi.mock("react-native", async () => {
@@ -88,6 +93,7 @@ vi.mock("@/data/mutations", () => ({
   closeMonth: vi.fn(),
   reopenMonth: vi.fn(),
   retryFailed: vi.fn(() => Promise.resolve()),
+  retryStorage: vi.fn(() => Promise.resolve()),
   skipDue: vi.fn(),
   undoSkip: vi.fn(),
   validateDue: vi.fn(),
@@ -366,6 +372,11 @@ describe("the route's states", () => {
     const tree = screen(seed(), NOV);
     const late = byId(tree, "close-late-change");
     expect(late?.props.accessibilityRole).toBe("button");
+    // TalkBack hears where it goes (09-content: _Voir les opérations_,
+    // _Ajoutée après clôture_).
+    expect(late?.props.accessibilityHint).toBe(
+      "Voir les opérations ajoutées après clôture",
+    );
     const open = late?.props.onPress as () => void;
     open();
     const { router } = await import("expo-router");
@@ -508,6 +519,33 @@ describe("the route's states", () => {
     const sync = await import("@/data/sync");
     expect(mutations.retryFailed).toHaveBeenCalledWith(failedId);
     expect(sync.retrySync).toHaveBeenCalled();
+    expect(mutations.retryStorage).not.toHaveBeenCalled();
+    local.sync = { state: "idle", queued: 0, failed: 0 };
+  });
+
+  it("the phone's storage in trouble: _Réessayer_ retries the storage first, as the sync sheet does", async () => {
+    local.sync = {
+      state: "failed",
+      queued: 2,
+      failed: 0,
+      storageTrouble: true,
+    };
+    const data = reopened(NOV);
+    const order: string[] = [];
+    vi.mocked(mutations.retryStorage).mockImplementationOnce(async () => {
+      order.push("storage");
+    });
+    const sync = await import("@/data/sync");
+    vi.mocked(sync.retrySync).mockImplementationOnce(async () => {
+      order.push("sync");
+    });
+    const tree = render(
+      <CloseStateView state={linesFirst(data)} data={data} param={NOV} />,
+    );
+    const again = byId(tree, "close-unsent-retry")?.props.onPress as () => void;
+    again();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(order).toEqual(["storage", "sync"]);
     local.sync = { state: "idle", queued: 0, failed: 0 };
   });
 
