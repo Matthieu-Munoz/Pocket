@@ -1,6 +1,6 @@
 # Pocket local-first, end-to-end encrypted, with an optional Cloud Sync: design
 
-Date: 11 December 2026. Status: **draft for the owner's review.** It is the audit, research and planning step only: no code was written, and the roadmap, the spec files and the `phase-6` files are untouched. The draft phase card and roadmap changes are at the end of this file, in [§13](#13-draft-the-phase-card) and [§14](#14-draft-the-roadmap-changes), for the owner to approve first. The audit it builds on is [docs/audits/2026-12-11-local-first-e2ee.md](../../audits/2026-12-11-local-first-e2ee.md).
+Date: 11 December 2026. Status: **decided on 11 December 2026** (the 19 questions are answered in [§16](#16-decisions-on-the-open-questions); the phase card and roadmap changes still wait for the coordinator to apply them). It is the audit, research and planning step only: no code was written, and the roadmap, the spec files and the `phase-6` files are untouched. The draft phase card and roadmap changes are at the end of this file, in [§13](#13-draft-the-phase-card) and [§14](#14-draft-the-roadmap-changes), for the owner to approve first. The audit it builds on is [docs/audits/2026-12-11-local-first-e2ee.md](../../audits/2026-12-11-local-first-e2ee.md).
 
 ## Contents
 
@@ -19,7 +19,7 @@ Date: 11 December 2026. Status: **draft for the owner's review.** It is the audi
 13. [Draft: the phase card](#13-draft-the-phase-card)
 14. [Draft: the roadmap changes](#14-draft-the-roadmap-changes)
 15. [Decisions log](#15-decisions-log)
-16. [Open questions for the owner](#16-open-questions-for-the-owner)
+16. [Decisions on the open questions](#16-decisions-on-the-open-questions)
 
 ---
 
@@ -55,7 +55,7 @@ This reverses a recorded decision: [03-features](../../spec/03-features.md) list
 - Data lost because a key was lost and nobody told the person that this could happen, in plain words, before it did.
 - A second dataset growing silently on another device while the first one sits elsewhere.
 - Slower logging. The five-second Add and the 1,5 s cold start of the quick-add shortcut stay as they are.
-- A password under another name. The Google accounts design forbids it ("No password anywhere, ever"). A 24-word recovery phrase you write down once is not a password you type at each sign-in, and the design keeps it that way.
+- A password under another name. The Google accounts design forbids it ("No password anywhere, ever"). A 12-word recovery phrase you write down once is not a password you type at each sign-in, and the design keeps it that way.
 
 ## 2. What changes, in one page
 
@@ -102,7 +102,7 @@ Research ran on 11 December 2026 with current sources. The findings, with a sour
 - **@noble/ciphers** passed a Cure53 audit in 2024; `@noble/hashes`' audit excludes Argon2, which its README says "can't be fast in JS".
 - **The web:** WebCrypto has AES-GCM, HKDF, PBKDF2, and now X25519 and Ed25519 in Chrome, Firefox and Safari. Argon2 needs WASM. ChaCha20-Poly1305 in WebCrypto is Chrome-only and not XChaCha (unverified ship date).
 - **Cipher choice:** AES-256-GCM with random 96-bit nonces is safe far beyond Pocket's volume. The limit is about 2³² messages per key; a heavy user writes a few thousand records a year. It is the one cipher both WebCrypto and react-native-quick-crypto run natively, and it lets the web keep keys as non-extractable `CryptoKey`s.
-- **Recovery phrases:** `@scure/bip39` encodes 256 bits as 24 words (`entropyToMnemonic`, not the BIP39 seed function). An official French word list exists.
+- **Recovery phrases:** `@scure/bip39` encodes 128 bits as 12 words or 256 bits as 24 (`entropyToMnemonic`, not the BIP39 seed function). An official French word list exists; its words carry accents.
 
 ### 3.3 Storage on the device
 
@@ -139,7 +139,7 @@ A heavy year is about 2 000 transactions, plus about 100 plan rows, a dozen clos
 
 ### 4.3 Where the key comes from
 
-- **A. Random data key, a 24-word recovery phrase, and pairing by QR code (recommended).** No password. A new device gets the key from a device you already have, or from the phrase. The phrase is shown once, checked by retyping a few words, and offered as a printable recovery kit.
+- **A. Random data key, a 12-word recovery phrase, and pairing by QR code (recommended).** No password. A new device gets the key from a device you already have, or from the phrase. The phrase is shown once, checked by retyping a few words, and offered as a printable recovery kit.
 - **B. A passphrase stretched with Argon2id.** Familiar, but it is a password, which the accounts design rules out, and people pick weak ones.
 - **C. Passkey PRF.** Smooth where it works, but the research couldn't confirm that the browser and Android's Credential Manager return the same PRF output, and no maintained React Native library covers it. Later, as an extra copy of the key, never the only one.
 - **D. Key escrow on the server.** Not end-to-end. Rejected.
@@ -274,7 +274,7 @@ The 14 domain tables and `sync_ops` are dropped once the migration is confirmed 
 | Area | Routes |
 | --- | --- |
 | Public | `GET health`, `GET app/release`, `GET /pocket.apk`, the privacy and deletion pages |
-| Auth | the accounts design's: `GET auth/google/start`, `/callback`, `POST auth/google/token`, `GET auth/session`, `POST auth/logout`, `/logout-all`, `POST auth/dev` (never in production) |
+| Auth | the accounts design's: `GET auth/google/start`, `/callback`, `POST auth/google/token`, `GET auth/session`, `POST auth/logout`, `/logout-all`, `POST auth/dev` (never in production). A first sign-in creates a user only if its email is in `POCKET_SIGNUP_ALLOWLIST` (the owner's, in this project; [§9.4](#94-compliance)); the accounts design's cap of 50 applies once sign-up opens |
 | Account | `GET me` (user, Pocket: `syncMode`, home device, devices), `POST me/delete`, `PATCH devices/[id]` (label), `DELETE devices/[id]` (revoke) |
 | Data home | `POST pocket/sync-mode` `{ mode }`, `POST pocket/home` (start fresh here, [§8.4](#84-a-new-device-while-cloud-sync-is-off)) |
 | Sync | `GET sync/changes?after=<seq>` → `{ records: [{ slot, epoch, hlc, blob }], seq, more }`; `POST sync/changes` `{ records }` → `{ seq, superseded: [{ slot, hlc }] }` |
@@ -289,7 +289,7 @@ The 14 domain tables and `sync_ops` are dropped once the migration is confirmed 
 ### 6.1 The key hierarchy
 
 ```
-recovery phrase (24 words, 256 bits, BIP39 French list)
+recovery phrase (12 words, 128 bits, BIP39 French list, typed with or without accents)
    │ HKDF("pocket/recovery/v1")
    ▼
 recovery key ──wraps──► data key DK[epoch]  (256-bit random, made by the first device)
@@ -300,7 +300,7 @@ device keys (one X25519 pair per device) ──receive──► DK at pairing an
 ```
 
 - **The data key** is random, made once per Pocket by the first device. It never leaves a device unwrapped.
-- **The recovery phrase** wraps the data key into the `recovery` envelope. The phrase is high-entropy, so no Argon2 is needed. A new phrase rewraps the data key; the data isn't re-encrypted.
+- **The recovery phrase** wraps the data key into the `recovery` envelope. 128 random bits is the standard security level and can't be guessed, so no Argon2 is needed, and 12 words are half the typing of 24 on a new browser. The phrase is typed with or without accents and completed from its first four letters; the crypto lane's tests check that the French list stays unambiguous once accents are stripped, and fall back to the English list if it doesn't. A new phrase rewraps the data key; the data isn't re-encrypted.
 - **Records:** `blob = nonce (12) ‖ AES-256-GCM(recordKey, pad(JSON(record)), aad)`, with `aad = "pocket/v1" ‖ pocketId ‖ slot ‖ epoch ‖ hlc`. Binding the slot, the epoch and the clock means the server can't swap two records, replay a record into another slot, or relabel an old version as new. The plaintext is padded to a multiple of 64 bytes, which hides the length of names and descriptions.
 - **Slot ids:** `slot = HMAC-SHA-256(slotKey, kind ‖ ":" ‖ id)`, truncated to 16 bytes. The server never sees a record's kind or its UUID v7 (which carries a creation time).
 
@@ -319,7 +319,7 @@ A non-extractable key stops a script from **copying** the key out of the browser
 
 The first device is the phone, for the owner, and Android or the web for a new user. The web needs Cloud Sync, [§4.4](#44-the-web-with-cloud-sync-off). After Google sign-in and before setup's first step, the device makes the data key.
 
-- **Cloud Sync on:** it shows the recovery phrase (24 words in a grid), asks for three of the words back, offers the recovery kit as a PDF or a print, uploads the envelope, then setup runs as today.
+- **Cloud Sync on:** it makes the recovery phrase and uploads the envelope at once, then setup runs as today. Saving the phrase doesn't block setup: Home shows a banner, _Note tes 12 mots de récupération_, above every other banner, until the person has written them down and typed three of them back (or printed the recovery kit). A second paired device lowers the risk meanwhile; the banner stays until the phrase is checked.
 - **Cloud Sync off:** no phrase yet. It is made the first time the person turns sync on or saves a backup file, since nothing outside the device can be restored without one.
 
 ### 6.4 Adding a device: pairing by QR code
@@ -332,7 +332,7 @@ The new device shows a QR code, and a device that already has the key scans it. 
 
 `S` never passes through the server, because it travels optically, so the server can't substitute a key of its own. Without `S`, a hostile server could answer step 3 with a key it chose and then read whatever the new device writes. The pairing lives 5 minutes and is read once.
 
-**Fallback:** type the 24 words (_Je n’ai pas mon téléphone_).
+**Fallback:** type the 12 words (_Je n’ai pas mon téléphone_).
 
 For tests, a development-only deep link `pocket://dev/pair?payload=…` stands in for the camera (never in a release build).
 
@@ -415,6 +415,7 @@ Only possible from the data home, online, from _Réglages › Synchronisation_.
 From any device, online.
 
 1. _Quel appareil garde tes données ?_ The default is this device if it is Android. The chosen device must be online and caught up.
+1. _Sauvegarde chiffrée_: the flow saves a backup file first, preselected, because after this step the home device is the only copy. Skipping it takes a deliberate tap.
 2. _Les autres appareils ne verront plus tes données. La copie chiffrée sur le serveur sera supprimée._ On confirm, the server sets `local` with the home device, then deletes `sync_records` and `key_envelopes`.
 3. The other devices learn it at their next contact. They push nothing more: the server refuses pushes in `local`. They show the popup, and an Android device among them offers to delete its copy (_Supprimer les données de cet appareil_), with the plain export first.
 
@@ -506,7 +507,7 @@ From the research of 11 December 2026. This is not legal advice. ANSSI's and Lé
 | EU trader status | Declare by 1 February 2027; "non-trader" is plausible while Pocket is free | Play policy |
 | Android developer verification (sideloaded APKs) | Enforced since 30 September 2026 in a few countries, worldwide in 2027 (month not given). A free limited-distribution account (up to 50 devices) covers the owner's APK; Play App Signing registers the app automatically. ADB installs stay exempt | secondary sources |
 
-**France, supplying encryption (ANSSI).** French law (LCEN art. 30, décret 2007-663) frees means of cryptology that only authenticate. Means that provide **confidentiality**, which Pocket's E2EE does, need a prior declaration to ANSSI unless an exemption in the décret's annex applies, and the research found none that clearly fits. The declaration is free and online, filed a month before supply, and can ask for the "grand public" classification, which also covers export. **Ask** ANSSI before anyone other than the owner gets the app (the Play listing, or the sign-up opening beyond the owner): does a free app from an individual count as "supply", and does a sync relay holding no keys count as a cryptology service (the research's reading: no). **Recommended:** file the declaration as part of the Play Store preparation, not in this project; nothing is supplied to anyone else until then.
+**France, supplying encryption (ANSSI).** French law (LCEN art. 30, décret 2007-663) frees means of cryptology that only authenticate. Means that provide **confidentiality**, which Pocket's E2EE does, need a prior declaration to ANSSI unless an exemption in the décret's annex applies, and the research found none that clearly fits. The declaration is free and online, filed a month before supply, and can ask for the "grand public" classification, which also covers export. **Ask** ANSSI before anyone other than the owner gets the app (the Play listing, or the sign-up opening beyond the owner): does a free app from an individual count as "supply", and does a sync relay holding no keys count as a cryptology service (the research's reading: no). **Decided:** sign-up stays limited to an allowlist (the owner's Google address, `POCKET_SIGNUP_ALLOWLIST`) in this project, so nothing is supplied to anyone else. Opening sign-up, and the Play listing, wait for ANSSI's answer and the declaration if it is needed.
 
 **EU and US export.** No licence is needed within the EU. The EU mass-market note speaks of items "sold", which a free app may not meet (**ask**, low stakes inside the EU). A free, public mass-market app isn't subject to US export rules once published ([BIS](https://www.bis.gov/learn-support/encryption-controls/encryption-items-not-subject-to-ear)); a one-page internal classification note is enough.
 
@@ -567,7 +568,7 @@ Production has the owner's real budget: 14 transactions, 10 lines, 3 accounts an
    - make the key and the recovery phrase (the owner writes it down);
    - upload every record encrypted, with Cloud Sync on.
 4. **On the web:** sign in, pair with the phone (QR), check the same figures.
-5. **The owner uses both apps for a period they choose** (recommended: until décembre is closed on 4 janvier 2027, which also exercises the close). Rollback stays possible throughout: an export from the phone in the Phase 6 JSON format, imported back into the legacy tables by a script (`legacy:import`, tested in the rehearsal), then the previous images (`deploy/README.md`, Rollback).
+5. **The owner uses both apps until the first real month close on the new store, and at least 14 days** (décembre closes on 4 janvier 2027; if the project ships later, the next close). Rollback stays possible throughout: an export from the phone in the Phase 6 JSON format, imported back into the legacy tables by a script (`legacy:import`, tested in the rehearsal), then the previous images (`deploy/README.md`, Rollback).
 6. **On the owner's word:**
    - a final backup;
    - a migration that drops the 14 legacy tables and `sync_ops`;
@@ -576,7 +577,7 @@ Production has the owner's real budget: 14 transactions, 10 lines, 3 accounts an
    - delete the ones from before step 6 on that day;
    - keep **one** plaintext dump encrypted with `age` to a key on the owner's Mac for 30 days, then delete it;
    - check that no other copy exists (no offsite copy exists today; the owner's Mac may hold downloaded ones).
-   From then on, the nightly dumps hold ciphertext and account rows only.
+   From then on, the nightly dumps hold ciphertext and account rows only. No offsite copy is added: with Cloud Sync on, every paired device holds the whole data, so the VPS is no longer the only place it lives. Losing the VPS costs the account rows, which a new sign-in rebuilds.
 
 **Rehearsal before production** (wave D): the whole path runs against the seed with a synthetic year of data (about 2 000 transactions), on the emulator and the web, in a scratch database. A copy of a production dump on the Mac is used only if the owner allows it, and deleted after.
 
@@ -600,11 +601,11 @@ To go into the roadmap as an unnumbered phase-sized section between Phase 6 and 
 >
 > Design: [2026-12-11-local-first-e2ee-design.md](../specs/2026-12-11-local-first-e2ee-design.md). Audit: [2026-12-11-local-first-e2ee.md](../../audits/2026-12-11-local-first-e2ee.md). Absorbs the [Google accounts plan](2026-12-08-google-accounts.md) (its tenancy lane is dropped: the domain tables leave the server; its wipe becomes a migration).
 >
-> Waves: **K** contracts, copy, the design pass (mockups the owner approves) and two spikes (orchestrator) · **LA** crypto ‖ store-core ‖ commands-ledger ‖ commands-plan ‖ relay-server ‖ auth-server · **LB** mobile-store ‖ web-store ‖ mobile-auth ‖ web-auth ‖ legacy-bridge · **LC** web-rewire-today ‖ web-rewire-plan ‖ web-rewire-months ‖ mobile-rewire ‖ keys-ux · **LD** local-only ‖ device-safety ‖ cleanup-docs. LD is the cut line: if the phase runs long, the owner can ship LA–LC (E2EE sync always on) and move LD after v1 without reworking anything.
+> Waves: **K** contracts, copy, the design pass (mockups the owner approves) and two spikes (orchestrator) · **LA** crypto ‖ store-core ‖ commands-ledger ‖ commands-plan ‖ relay-server ‖ auth-server · **LB** mobile-store ‖ web-store ‖ mobile-auth ‖ web-auth ‖ legacy-bridge · **LC** web-rewire-today ‖ web-rewire-plan ‖ web-rewire-months ‖ mobile-rewire ‖ keys-ux · **LD** local-only ‖ device-safety ‖ cleanup-docs. local-only and device-safety are the cut line: if the phase runs long, the owner can ship LA–LC (E2EE sync always on) and move those two lanes after v1 without reworking anything. cleanup-docs always runs.
 >
 > | Lane | Owns | Deliverable | Proven by |
 > | --- | --- | --- | --- |
-> | **crypto** | `packages/shared/src/crypto/**` | Envelope (AES-256-GCM, AAD, 64-byte padding), HKDF subkeys, slot ids, the BIP39 phrase (French list), envelopes, pairing (X25519 + QR secret), one `crypto.subtle` provider for Node, browsers and react-native-quick-crypto | Shared test vectors pass in Node; tampering tests; the emulator self-test matches byte for byte |
+> | **crypto** | `packages/shared/src/crypto/**` | Envelope (AES-256-GCM, AAD, 64-byte padding), HKDF subkeys, slot ids, the 12-word BIP39 phrase (French list, accent-insensitive input), envelopes, pairing (X25519 + QR secret), one `crypto.subtle` provider for Node, browsers and react-native-quick-crypto | Shared test vectors pass in Node; tampering tests; the emulator self-test matches byte for byte |
 > | **store-core** | `packages/shared/src/local/**` | Records, HLC, LWW merge, tombstones with wiped data after 30 days, quarantine, outbox coalescing, cursor, persistence adapter interface, deterministic ids | Property tests: random multi-device histories converge to identical stores and figures |
 > | **commands-ledger** | `packages/shared/src/commands/{transactions,due,transfers,correct,before-pocket,automatic,closed-edits}.ts` | The write rules of the matching services, as commands; `materializeAutomatic` at the zero clock; derived late changes | The services' integration tests, ported; Review Focus 2–5 |
 > | **commands-plan** | `packages/shared/src/commands/{settings,setup,start-day,accounts,pots,groups,lines,overrides,instalment,set-aside,move,close,checkin,export,import}.ts`, `packages/shared/src/views/**` | The rest of the services as commands; close and reopen; the export and import (Phase 6 JSON, CSV zip); `monthInputFor` and search moved to shared | Ported tests; the golden test from a store built by commands; export → import round trip is identity |
@@ -639,7 +640,7 @@ To go into the roadmap as an unnumbered phase-sized section between Phase 6 and 
 1. **react-native-quick-crypto** builds on SDK 58 with the dev client and runs the vectors. Fallback: expo-crypto's AES-GCM plus `@noble/hashes` (HKDF) and `@noble/curves` (X25519).
 2. **Cold start:** decrypting 10 000 records on a mid-range emulator profile in under 300 ms. If it misses, SQLCipher with plaintext bodies on the phone ([§4.5](#45-encryption-at-rest-on-the-phone)).
 
-**Order with the audit's second half** (the round planned after Phase 6 ships and before Phase 7): waves K, LA and LB touch no screen, so they can run beside that round; LC rewires screens, so it starts after the round merges, on the final layouts.
+**Order with the audit's second half** (the round planned after Phase 6 ships and before Phase 7): one after the other, as phase-sessions.md runs one phase session at a time in the main checkout. Phase 6, then the audit round, then this project, then Phase 7. Only two things start early, in a side worktree, because they write no file the round touches: wave K's two spikes (throwaway code) and its design pass (new mockup files for the owner to approve).
 
 ## 14. Draft: the roadmap changes
 
@@ -654,7 +655,7 @@ For the coordinator to apply once the owner approves (not applied here: Phase 6 
    - **resilience-pass:** new machines in `states.md`: unlock and key, pairing, sync mode (cloud, local, switching), data home (home, not home, start fresh), the migration's first run, the outbox and cursor, the app lock. Hostile cases add: a key missing with the store present, a pairing expired mid-scan, sync turned off on another device with unsent changes, the clock set to 2030.
    - **security-pass:** the threat model of [§10](#10-threat-model) replaces "End-to-end encryption stays out". The crypto review list; the web's CSP, SRI and static shell; the published build hash; the server metadata and logs; the backups now ciphertext and the plaintext dumps' deletion checked; ANSSI and Play items of [§9.4](#94-compliance); "the open API, accepted" becomes "closed: check every route needs a session". `allowBackup` is already off; the fingerprint lock is no longer _Later_.
    - **perf-pass:** add cold start with 10 000 records (decrypt), the web's first unlock and first sync, memory with five years of data. The `summary`, `bootstrap` and `loadMonthInput` timings go: those routes no longer exist.
-   - **a11y-pass:** add the phrase grid, the QR screens (an alternative to scanning: the 24 words), the popup, the lock.
+   - **a11y-pass:** add the phrase grid, the QR screens (an alternative to scanning: the 12 words), the popup, the lock.
    - **ship:** no migration left by then (done in this project), unless the owner chose option C.
 6. **Backlog:** remove _Modifiée ailleurs, puis remplacée par cette version_ (built here). Add passkey PRF as a second way to unlock, sharing a Pocket (still **Never** in 03-features unless the owner changes it), and per-field merging (only if per-record conflicts ever bite).
 7. **The Google accounts design and plan:** a note at the top that they are absorbed here: the tenancy lane dropped, the wipe replaced by the migration, the sign-out and session rules changed by [§8.5](#85-signing-out-switching-users-deleting-the-account), the Play Store data safety answers by [§9.4](#94-compliance).
@@ -674,43 +675,50 @@ Everything else in Phase 6 (the check-in route, `checkIn.done`, `settings.remind
 
 ## 15. Decisions log
 
-| # | Decision | By | Why |
-| --- | --- | --- | --- |
-| 1 | Reverse "E2EE: Never" (03-features) | owner, 11 December | the request |
-| 2 | Hand-rolled encrypted record store over the existing stack, not Evolu or PowerSync | builder (recommended) | keeps contracts and engine; dumb relay; tiny data; Evolu's relay lacks access control and rotation |
-| 3 | Last write wins per record by HLC, the same rule on every device and the server | builder | matches today's contract; no compaction; enables the conflict note |
-| 4 | Deterministic ids for every natural key; materializations at the zero clock | builder | replaces the unique indexes; deletes beat materializations |
-| 5 | Late changes derived; a close freezes `lateChangesIn` (contract addition) | builder | a stored carry diverges across devices |
-| 6 | Tombstones forever, contents wiped after 30 days | builder | a long-offline device can't resurrect a purged row |
-| 7 | Close and reopen need the device caught up when Cloud Sync is on | builder | multi-record writes; today the close is online-only on the phone anyway |
-| 8 | AES-256-GCM, HKDF, X25519, one `crypto.subtle` path (react-native-quick-crypto on Android) | builder | native on both platforms; non-extractable keys on the web |
-| 9 | Random data key, 24-word recovery phrase (French list), QR pairing with an optical secret; no passphrase | builder (owner to confirm, Q5) | Google sign-in gives no secret; "no password, ever" |
-| 10 | The web needs Cloud Sync | builder (owner to confirm, Q6) | browser storage is a poor only copy |
-| 11 | Turning sync off deletes the server copy; no automatic merge of two datasets | builder (owner to confirm, Q8, Q9) | one meaning of "off"; a union doubles plans and balances |
-| 12 | `allowBackup: false`, encrypted store, an optional app lock, a `.pocket` backup file | builder (owner to confirm, Q11, Q12) | point 3's "secured storage" |
-| 13 | Google sign-in comes into this project; its wipe becomes a migration | builder (owner to confirm, Q4) | sync needs an identity; the data is real now |
-| 14 | No analytics or error tracking added; operational metrics only | builder (owner to confirm, Q16) | point 4, with nothing leaking past the boundary |
+Every decision below was taken on 11 December 2026. The owner asked the builder to answer the open questions critically; [§16](#16-decisions-on-the-open-questions) gives each answer and what changed from the first draft.
 
-## 16. Open questions for the owner
+| # | Decision | Why |
+| --- | --- | --- |
+| 1 | Reverse "E2EE: Never" (03-features) | the owner's request |
+| 2 | Hand-rolled encrypted record store over the existing stack, not Evolu or PowerSync | keeps contracts and engine; dumb relay; tiny data; Evolu's relay lacks access control and rotation |
+| 3 | Last write wins per record by HLC, the same rule on every device and the server | matches today's contract; no compaction; enables the conflict note |
+| 4 | Deterministic ids for every natural key; materializations at the zero clock | replaces the unique indexes; deletes beat materializations |
+| 5 | Late changes derived; a close freezes `lateChangesIn` (contract addition) | a stored carry diverges across devices |
+| 6 | Tombstones forever, contents wiped after 30 days | a long-offline device can't resurrect a purged row |
+| 7 | Close and reopen need the device caught up when Cloud Sync is on | multi-record writes; today the close is online-only on the phone anyway |
+| 8 | AES-256-GCM, HKDF, X25519, one `crypto.subtle` path (react-native-quick-crypto on Android) | native on both platforms; non-extractable keys on the web |
+| 9 | Random data key, **12-word** recovery phrase (French list, accent-insensitive), QR pairing with an optical secret; no passphrase (Q5) | Google sign-in gives no secret; "no password, ever"; 128 bits is enough for a random secret |
+| 10 | Saving the phrase doesn't block setup; a top-priority Home banner until it is checked (Q7) | onboarding stays fast; the risk window is short and visible |
+| 11 | Cloud Sync preselected at setup; _Garder sur ce téléphone_ is the other choice (Q7) | the biggest risk for a budget is losing the phone, not the server reading ciphertext |
+| 12 | The web needs Cloud Sync (Q6) | browser storage is a poor only copy |
+| 13 | Turning sync off saves a backup file first, then deletes the server copy; no automatic merge of two datasets (Q8, Q9) | one meaning of "off"; a union doubles plans and balances |
+| 14 | `allowBackup: false`, encrypted store, an optional app lock, a `.pocket` backup file (Q11, Q12) | point 3's "secured storage" |
+| 15 | Google sign-in comes into this project; its wipe becomes a migration (Q4) | sync needs an identity; the data is real now |
+| 16 | Sign-up limited to an allowlist (the owner) until ANSSI answers (Q18) | nothing is supplied to anyone else before the declaration question is settled |
+| 17 | Sequential: Phase 6, the audit round, this project, Phase 7; only wave K's spikes and design pass start early (Q3) | one phase session at a time in the main checkout |
+| 18 | No analytics or error tracking added; operational metrics only (Q16) | point 4, with nothing leaking past the boundary |
+| 19 | No offsite copy of the server's dumps (Q13) | with Cloud Sync on, every device is a full replica |
 
-Each has a recommended answer; the design is written with it.
+## 16. Decisions on the open questions
 
-1. **Staging.** (A) everything before Phase 7, with the local-only toggle in the last wave as a cut line; (B) E2EE sync always on before Phase 7, the toggle after v1; (C) v1 first, all of this after. **Recommended: A.** It is what you asked for, and if it runs long, B is a clean fallback at the LD boundary with nothing to redo. C would make Phase 7 audit an architecture about to be replaced.
-2. **Where it sits.** An unnumbered phase-sized section between Phase 6 and Phase 7 (like the owner rounds), with its own phase session, branch `local-first` and plan file, or renumber Release to Phase 8. **Recommended: unnumbered.** The Phase 6 docs already hand things to "Phase 7", and renumbering would rewrite them mid-phase.
-3. **Order with the audit's second half** (planned after Phase 6, before Phase 7). **Recommended:** run waves K–LB beside it (no screens), and start LC after it merges, so the rewiring lands on the final layouts.
-4. **Google sign-in moves into this project** (the Google accounts plan, minus its tenancy lane), and the decided **wipe becomes a migration** of your real data. **Recommended: yes.** Sync needs an identity, and your data is real now.
-5. **The key: a 24-word recovery phrase plus QR pairing, no passphrase.** You'd write the 24 words down once (or print the kit). A new browser is paired by scanning a code with your phone; without the phone, you type the 24 words. **Recommended: yes.** A passphrase would be a password under another name, and passkey unlock can come later as an extra.
-6. **The web needs Cloud Sync.** With sync off, the web shows the popup and never holds the only copy. **Recommended: yes.**
-7. **Cloud Sync at first sign-in.** Ask on Android at the start of setup (_Synchroniser, chiffré_ listed first, _Garder sur ce téléphone_ second), with no preselection; on the web, sync is on by necessity. For your own migration it's on. **Recommended: ask, sync listed first.**
-8. **Turning Cloud Sync off deletes the server copy** (after the chosen device is caught up), rather than leaving a frozen copy. **Recommended: delete.**
-9. **Two datasets** (a phone that came back after _Recommencer ici_): pick one, with the other exported first; no automatic merge. **Recommended: pick one.**
-10. **The web remembers the key** on your own computer (unlock once, revoke from the phone), with a _Ne pas se souvenir_ choice for a shared computer that keeps the key only until the tab closes. **Recommended: remember by default.**
-11. **The fingerprint lock** moves from _Later_ into this project, as an option off by default. **Recommended: yes**; it is half of "secured storage" for local-only users.
-12. **Android backup:** `allowBackup: false`, with the `.pocket` backup file and the reminder at close for local-only users. **Recommended: yes.**
-13. **The plaintext dumps** in `/opt/pocket-backups`, after you confirm the migration: delete them, keep one `age`-encrypted dump on your Mac for 30 days, then delete it. **Recommended: yes.** Also: should the ciphertext dumps get an offsite copy? There is none today. Recommended later, as a separate small task.
-14. **How long the rollback stays open** before the legacy tables are dropped. **Recommended: until décembre is closed** (4 janvier 2027), so a real close runs on the new store first.
-15. **A rehearsal on a copy of a production dump** on the Mac, deleted after. **Recommended: no.** The seed plus a synthetic year is enough, and production data stays off the dev machine.
-16. **Metrics:** operational counts only (§9.2); no PostHog or Sentry in this project. **Recommended: yes.**
-17. **Phase 6 tweaks now** (pure export builders in shared, the closed-month rule as a pure function, the update dialog's wording). **Recommended: relay them to the Phase 6 session now**; they cost nothing there and save rework.
-18. **The ANSSI declaration** for supplying encryption (§9.4). The likely reading is that a confidentiality app supplied in France needs a free prior declaration, but whether your own use and a free APK count as "supply" is unclear. **Recommended:** nothing in this project. Ask ANSSI, and file the declaration (with the "grand public" classification) as part of the Play Store preparation, before anyone other than you gets the app.
-19. **A deletion journal** for backups (the ids of purged accounts, re-applied after any restore), added with the accounts' purge. **Recommended: yes.** It is small, and it keeps a restored dump from bringing back a deleted account.
+Answered on 11 December 2026. The owner asked the builder to decide, critically. Where a first-draft recommendation didn't hold up, the answer says what changed and why, and the body of this design is updated to match.
+
+1. **Staging: A, everything before Phase 7.** v1 has no outside deadline (one user), and Phase 7's sync, resilience, security and perf passes would otherwise audit an architecture about to be replaced. **Changed:** the cut line is two lanes, local-only and device-safety, not the whole of wave LD. cleanup-docs always runs, since leaving the old services and the stale docs in place isn't an option.
+2. **Where it sits: an unnumbered phase-sized section between Phase 6 and Phase 7**, with its own phase session, branch `local-first` and plan file. Renumbering would rewrite the Phase 6 docs that hand things to "Phase 7" while Phase 6 is running.
+3. **Order: one after the other.** **Changed.** The draft ran waves K–LB beside the audit round. phase-sessions.md runs one phase session at a time in the main checkout, and the memory of past sessions says why: other sessions merge there mid-run. Two phase sessions writing to `packages/shared` at once saves little wall-clock time and adds merge risk. So the order is Phase 6, then the audit round, then this project, then Phase 7. Two things start early in a side worktree, because they touch nothing the round touches: wave K's spikes (throwaway code that only records a decision) and its design pass (new mockup files the owner approves before wave LC).
+4. **Google sign-in comes in, and the wipe becomes a migration.** Sync needs an identity, and the owner's data is real now. The accounts plan's tenancy lane is dropped with the domain tables.
+5. **Key: a 12-word recovery phrase plus QR pairing, no passphrase.** **Changed** from 24 words. The phrase wraps a random key, so its only job is to be unguessable, and 128 random bits is the standard security level. Twelve words halve what a person types on a new browser, which is the moment the phrase is most used. Two more points the draft missed. The French list has accents, so input is accent-insensitive with completion from the first four letters, and a test checks the list stays unambiguous without accents (else the English list). Passkey PRF stays in the backlog as an extra way to unlock, never the only one.
+6. **The web needs Cloud Sync.** Kept. A browser can lose its storage to eviction, a cleared history or a new profile. It mustn't hold anyone's only copy.
+7. **Cloud Sync at setup: preselected, and saving the phrase doesn't block.** **Changed** from "ask, no preselection". The realistic way a person loses a budget is a lost or broken phone, not a server reading ciphertext. The safe choice should be the default, with _Garder sur ce téléphone_ one tap away. Forcing the person to write down 12 words before entering a single line would make the first minute the worst one. So the phrase is made at once, and Home's top banner (_Note tes 12 mots de récupération_) stays until it is checked. The owner's own migration checks it on the spot.
+8. **Turning Cloud Sync off: a backup file first, then the server copy is deleted.** **Changed:** the draft deleted at once. After this step the home device is the only copy, so the flow saves an encrypted backup file first, preselected, and skipping it takes a deliberate tap. No server-side grace period: "off" means gone, which is also what the privacy page and the Play form will say.
+9. **Two datasets: pick one, export the other.** Kept. A union would double every plan line and starting balance, and no automatic rule can tell which is right.
+10. **The web remembers the key by default** on one's own computer, with _Ne pas se souvenir_ for a shared one, and revocation from the phone. No idle lock on a remembered browser: the key unwraps without any input, so a lock would only add a click. The browser's own session is the boundary, as it is today.
+11. **The fingerprint lock: in, off by default, in the cut-able device-safety lane.** It is cheap, and it is the half of "secured storage" that covers an unlocked phone. It is cut-able because at-rest encryption, the other half, doesn't depend on it.
+12. **`allowBackup: false`.** Kept. A Google backup can't restore the Keystore key, so it would restore nothing usable and only add a copy. The `.pocket` file is the backup that works.
+13. **The plaintext dumps:** delete them once the migration is confirmed, and keep one `age`-encrypted dump on the owner's Mac for 30 days. **Changed:** no offsite copy of the server's dumps, which the draft left for later. With Cloud Sync on, the phone and the web each hold the whole dataset, so the VPS stops being the only copy. What it alone holds (account rows) a new sign-in rebuilds.
+14. **The rollback window: until the first real close on the new store, and at least 14 days.** **Changed** from a fixed date. Décembre closes on 4 janvier 2027 if the project ships before then; otherwise the next close. A close is the most complex write, so it should run once on the new store before the legacy tables go.
+15. **No rehearsal on a copy of production.** Kept. The data is a few dozen rows. The live check during the migration (figures equal to the cent) and the rollback cover what a rehearsal on real rows would catch. Production data stays off the dev machine.
+16. **Metrics: operational counts only; no PostHog or Sentry.** Kept for this project. **Revisit before the Play listing:** with other people's devices, silent client errors (a failed decrypt, a quarantined record) would go unseen. Error tracking would then need the EU region, scrubbing and a consent check (§9.4).
+17. **Relay the Phase 6 tweaks now.** Kept, and narrowed to the five in [§14](#14-draft-the-roadmap-changes): pure export builders, the closed-month rule as a pure function, the update dialog's wording, the helpers in shared, the last manual APK before this ships. Phase 6 shouldn't drop its server routes. The web needs them until this project lands, and `export.json` is the migration's bridge.
+18. **ANSSI: sign-up limited to the owner until it is settled.** **Changed.** The draft said "nothing is supplied to anyone else until the Play listing", but the accounts design opens sign-up to any Google account (cap 50), and the APK is public. Opening sign-up would be "supply" before any declaration. So this project ships with `POCKET_SIGNUP_ALLOWLIST` (the owner's address). Opening it waits for ANSSI's answer, and the declaration with the "grand public" classification if needed. That belongs to the Play Store preparation.
+19. **A deletion journal: yes.** Kept. The ids of purged accounts, kept by the purge script and re-applied after any restore, so a restored dump can't bring back a deleted account. It is a few lines in the auth-server lane.
