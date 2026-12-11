@@ -11,7 +11,7 @@ import { motion } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { monthInputFor } from "@/data/month-input";
-import { bootstrapFixture, date, month } from "@/data/test-fixtures";
+import { bootstrapFixture, date, ids, month } from "@/data/test-fixtures";
 import type { LocalData } from "@/data/view";
 import { render, type Tree } from "@/test/native-host";
 
@@ -46,6 +46,17 @@ vi.mock("react-native-reanimated", async () => {
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
+// The over tag's module draws its hatch with SVG (round 2, item 7).
+vi.mock("react-native-svg", async () => {
+  const { View } = await import("@/test/native-host");
+  const part = () => (p: { children?: ReactNode }) => <View>{p.children}</View>;
+  return {
+    default: part(),
+    Defs: part(),
+    Pattern: part(),
+    Rect: part(),
+  };
+});
 // Compose's dialog as host nodes: its slots in order, each text button a
 // Pressable whose `onPress` is the button's `onClick`.
 vi.mock("@expo/ui/jetpack-compose", async () => {
@@ -367,6 +378,50 @@ describe("the route's states", () => {
     // Read-only: no step button.
     expect(byId(tree, "close-submit")).toBeUndefined();
     expect(byId(tree, "close-continue")).toBeUndefined();
+  });
+
+  it("a line over its plan: Home's `+3,20 €` tag after _prévu 68 €_, the words in ink (round 2, item 7)", () => {
+    const tree = screen(seed(), NOV);
+    expect(hasText(tree, "+3,20 €")).toBe(true);
+    const words = tree.nodes.find(
+      (n) => plain(n.text) === "3,20 € de plus que prévu",
+    );
+    const over = themeFor("light").pocket.over;
+    const color = (n: Tree["nodes"][number] | undefined) => n?.style.color;
+    expect(color(words)).toBe(over);
+    const under = tree.nodes.find(
+      (n) => plain(n.text) === "8,70 € de moins que prévu",
+    );
+    expect(color(under)).toBe(themeFor("light").colors.onSurfaceVariant);
+    // Not spoken on its own: the row's label says the difference.
+    const row = byId(tree, `close-line-${ids.lines.electricite}`);
+    expect(String(row?.props.accessibilityLabel)).toContain("3 euros 20");
+    expect(String(row?.props.accessibilityLabel)).not.toContain("+");
+  });
+
+  it("a close's transfer ignored: the choice stays and the note says the money stayed on the account (round 2, item 9)", () => {
+    const data = seed();
+    data.pendingTransfers = data.pendingTransfers.map((p) =>
+      p.sourceMonth === NOV && p.kind === "leftoverToPot"
+        ? {
+            ...p,
+            doneAt: null,
+            transferTransactionId: null,
+            deletedAt: "2026-12-08T10:00:00.000Z",
+          }
+        : p,
+    );
+    const tree = screen(data, NOV);
+    expect(hasText(tree, "Mis dans la poche Voyage")).toBe(true);
+    const note = byId(tree, "close-summary-ignored");
+    const said =
+      "Mis dans la poche Voyage, virement ignoré : l’argent est resté sur le compte courant.";
+    expect(plain(note?.text ?? "")).toBe(said);
+    expect(plain(byId(tree, "close-summary-leftover")?.text ?? "")).toBe(
+      "126,40 €",
+    );
+    // Without the ignore: no note.
+    expect(byId(screen(seed(), NOV), "close-summary-ignored")).toBeUndefined();
   });
 
   it("_Modifié après clôture_ opens Activity on _Ajoutée après clôture_ (decision 1)", async () => {

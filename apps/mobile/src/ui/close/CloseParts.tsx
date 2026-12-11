@@ -13,6 +13,7 @@ import type {
 } from "react-native-reanimated";
 import { ReduceMotion, withSpring } from "react-native-reanimated";
 import { amountTextStyle, textStyle } from "../fonts";
+import { OverTag } from "../home/Overspend";
 import { springFor } from "../motion";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { Button } from "../system/Button";
@@ -185,22 +186,38 @@ export function CloseLineRow({
         </View>
         {/* _prévu_ and the words side by side when they fit, else wrapped. */}
         <View style={styles.rowMeta}>
-          <Text style={[textStyle("bodyMedium"), { color: muted }]}>
-            {"prévu "}
-            <Text
-              style={[
-                amountTextStyle("body", "planned"),
-                { color: theme.pocket.pencil },
-              ]}
-            >
-              {row.plannedAmount}
+          <View style={styles.planned}>
+            <Text style={[textStyle("bodyMedium"), { color: muted }]}>
+              {"prévu "}
+              <Text
+                style={[
+                  amountTextStyle("body", "planned"),
+                  { color: theme.pocket.pencil },
+                ]}
+              >
+                {row.plannedAmount}
+              </Text>
             </Text>
-          </Text>
+            {row.overTag ? (
+              // Home's `+20 €` tag (round 2, item 7): not spoken on its own,
+              // the row's label says the difference.
+              <OverTag text={row.overTag} />
+            ) : null}
+          </View>
           <View style={styles.difference}>
             {row.carry ? (
-              <Icon name="redo" size={size.iconInline} color={muted} />
+              <Icon
+                name="redo"
+                size={size.iconInline}
+                color={row.over ? theme.pocket.over : muted}
+              />
             ) : null}
-            <Text style={[textStyle("bodyMedium"), { color: muted }]}>
+            <Text
+              style={[
+                textStyle("bodyMedium"),
+                { color: row.over ? theme.pocket.over : muted },
+              ]}
+            >
               {row.difference}
             </Text>
           </View>
@@ -482,6 +499,11 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     justifyContent: "space-between",
     columnGap: space[2],
+  },
+  planned: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space["1half"],
   },
   difference: { flexDirection: "row", alignItems: "center", gap: space[1] },
   unplanned: { paddingVertical: space[2], gap: space[1], minHeight: 72 },

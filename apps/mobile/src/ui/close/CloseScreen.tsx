@@ -825,6 +825,7 @@ function ClosedSummary({
         carried: data.carried,
         closes: data.closes,
         pendingTransfers: data.pendingTransfers,
+        accounts: data.accounts,
         firstMonth: state.firstMonth,
       }),
     [close, data, state.firstMonth],
@@ -906,7 +907,7 @@ function ClosedSummary({
           ) : null}
           <View
             accessible
-            accessibilityLabel={`${view.leftoverSpoken}${view.choice ? ` ${view.choice}.` : ""}`}
+            accessibilityLabel={`${view.leftoverSpoken}${view.choice ? ` ${view.choice}.` : ""}${view.ignored ? ` ${view.ignored}` : ""}`}
             style={styles.summaryLeftover}
           >
             <View style={styles.summaryRow}>
@@ -937,6 +938,19 @@ function ClosedSummary({
                 ]}
               >
                 {view.choice}
+              </Text>
+            ) : null}
+            {view.ignored ? (
+              // Its transfer ignored (round 2, item 9): the money wasn't
+              // moved; the month and its figures stand.
+              <Text
+                style={[
+                  textStyle("bodySmall"),
+                  { color: theme.colors.onSurfaceVariant },
+                ]}
+                testID="close-summary-ignored"
+              >
+                {view.ignored}
               </Text>
             ) : null}
           </View>
