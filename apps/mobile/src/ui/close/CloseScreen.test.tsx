@@ -380,7 +380,12 @@ describe("the route's states", () => {
     const open = late?.props.onPress as () => void;
     open();
     const { router } = await import("expo-router");
-    expect(router.navigate).toHaveBeenCalledWith("/activity");
+    // Pushed over the summary: Back returns to it (gate 5c).
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/after-close/[month]",
+      params: { month: NOV },
+    });
+    expect(router.navigate).not.toHaveBeenCalledWith("/activity");
   });
 
   it("the summary's tappable rows draw the pressed state layer like the app's other rows", () => {
