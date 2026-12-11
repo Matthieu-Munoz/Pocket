@@ -5,6 +5,7 @@ import {
   type IsoDate,
   type MonthClose,
   type MonthKey,
+  type PendingTransfer,
 } from "@pocket/shared";
 import {
   exampleIds,
@@ -174,6 +175,7 @@ describe("a closed month's summary (month-close.md § Closed month summary)", ()
     close,
     lateChange: -1200,
     transfers: [],
+    accounts: [],
     latestClosed,
   });
 
@@ -202,5 +204,56 @@ describe("a closed month's summary (month-close.md § Closed month summary)", ()
     expect(html).toMatch(
       /<td class="[^"]*max-medium:hidden[^"]*">(<[^>]*>)*3,20 € de plus que prévu/,
     );
+  });
+
+  it("a line over its plan: Home's `+3,20 €` tag after the planned figure, the words in ink (round 2, item 7)", () => {
+    const html = render(<ClosedSummary data={data(NOV)} />);
+    // In the Prévu column, after 68 €; hidden from screen readers.
+    expect(html).toMatch(
+      /68 €<\/span><span aria-hidden="true"><span class="[^"]*text-over[^"]*"[^>]*>\+3,20 €/,
+    );
+    expect(html).toMatch(
+      /<td class="[^"]*text-over[^"]*max-medium:hidden[^"]*">(<[^>]*>)*3,20 € de plus que prévu/,
+    );
+    expect(html).toMatch(
+      /<td class="[^"]*text-on-surface-variant[^"]*max-medium:hidden[^"]*">(<[^>]*>)*8,70 € de moins que prévu/,
+    );
+  });
+
+  it("its transfer ignored: the choice stays and the note says where the money stayed (round 2, item 9)", () => {
+    const reste = exampleWorld.pendingTransfers.find(
+      (p) => p.kind === "leftoverToPot",
+    ) as PendingTransfer;
+    const ignored: PendingTransfer = {
+      ...reste,
+      doneAt: null,
+      transferTransactionId: null,
+      deletedAt: "2026-12-08T10:00:00.000Z",
+    };
+    const html = render(
+      <ClosedSummary
+        data={{
+          ...data(NOV),
+          transfers: [ignored],
+          accounts: exampleWorld.accounts,
+        }}
+      />,
+    );
+    expect(html).toContain("Mis dans la poche Voyage</p>");
+    expect(html).toMatch(
+      /<p class="text-body-small text-on-surface-variant">Mis dans la poche Voyage, virement ignoré : l’argent est resté sur le compte courant\.<\/p>/,
+    );
+    expect(html).toContain("126,40 €");
+    // Waiting, not ignored: no note.
+    const waiting = render(
+      <ClosedSummary
+        data={{
+          ...data(NOV),
+          transfers: [{ ...ignored, deletedAt: null }],
+          accounts: exampleWorld.accounts,
+        }}
+      />,
+    );
+    expect(waiting).not.toContain("virement ignoré");
   });
 });

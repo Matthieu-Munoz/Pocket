@@ -117,6 +117,30 @@ describe("the close table (month-close.md § Web layout, Close line row)", () =>
     expect(table.hiddenCount).toBeGreaterThan(0);
   });
 
+  it("a line over its plan carries Home's `+20 €` tag in the Prévu column (round 2, item 7); others none", () => {
+    const rows = table.kinds.flatMap((k) => [...k.shown, ...k.hidden]);
+    const row = (name: string) => rows.find((r) => r.name === name);
+    expect(s(row("Électricité")?.overTag)).toBe("+3,20 €");
+    expect(row("Électricité")?.over).toBe(true);
+    expect(row("Courses")?.overTag).toBeNull();
+    expect(row("Courses")?.over).toBe(false);
+    expect(row("Cadeaux")?.overTag).toBeNull();
+    const sorties = closeTable(
+      {
+        ...closeSnapshot(preview),
+        lines: closeSnapshot(preview).lines.map((l) =>
+          l.lineId === L.sorties ? { ...l, actual: 8000 as Cents } : l,
+        ),
+      },
+      lines,
+      NOV,
+    )
+      .kinds.flatMap((k) => k.shown)
+      .find((r) => r.name === "Sorties");
+    expect(s(sorties?.overTag)).toBe("+20 €");
+    expect(s(sorties?.difference)).toBe("20 € de plus que prévu");
+  });
+
   it("each row links to Activity for its line and month", () => {
     const courses = table.kinds
       .flatMap((k) => k.shown)

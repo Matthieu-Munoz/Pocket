@@ -14,6 +14,7 @@ import {
   formatRange,
   HOME_COPY,
   type Id,
+  ignoredCloseTransferText,
   type LeftoverChoice as LeftoverChoiceValue,
   lateChangeNote,
   mayHaveLanded,
@@ -661,6 +662,7 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
   const table = closeTable(close.snapshot, data.lines, month);
   const late = lateChangeNote(data.lateChange);
   const where = keptOrSentText(close, data.pots, data.transfers);
+  const ignored = ignoredCloseTransferText(close, data.transfers, data);
   const latest = data.latestClosed === month;
 
   const reopen = async () => {
@@ -732,6 +734,11 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
         />
         {where ? (
           <p className="text-body-medium text-on-surface-variant">{where}</p>
+        ) : null}
+        {ignored ? (
+          // Its transfer ignored (round 2, item 9): the money wasn't moved;
+          // the month and its figures stand.
+          <p className="text-body-small text-on-surface-variant">{ignored}</p>
         ) : null}
       </div>
       <section aria-labelledby="close-lines" className="flex flex-col gap-3">
