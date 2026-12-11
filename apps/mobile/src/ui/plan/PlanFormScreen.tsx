@@ -1,5 +1,6 @@
 // A Plan form on its own full screen (plan.md § Instalment purchase, §
-// Set-aside: `close`, the title, _Enregistrer_ pinned at the bottom), online
+// Set-aside: `close`, the title, _Enregistrer_ pinned at the bottom, the
+// form's result strip pinned just above it, audit P12), online
 // only: offline it says _Disponible en ligne_ and _Enregistrer_ is off.
 // Leaving with changes asks once (patterns § Leaving unsaved changes); a
 // save leaves as soon as the server has it, and the cache is fetched again
@@ -70,6 +71,7 @@ export function PlanFormScreen({
   scrollRef,
   onScrollY,
   onSave,
+  strip,
   children,
 }: {
   title: string;
@@ -78,6 +80,8 @@ export function PlanFormScreen({
   scrollRef: RefObject<ScrollViewInstance | null>;
   onScrollY: (y: number) => void;
   onSave: () => void;
+  /** The form's live result (`ResultStrip`), pinned above _Enregistrer_. */
+  strip?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -94,6 +98,7 @@ export function PlanFormScreen({
           {children}
         </ScreenScrollView>
         <BottomBar>
+          {strip}
           <Button
             variant="primary"
             label={C.save}

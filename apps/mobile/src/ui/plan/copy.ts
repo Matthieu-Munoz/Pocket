@@ -49,6 +49,9 @@ export const PLAN_COPY = {
   // plan.md § Copy: the editor's fields
   name: "Nom",
   kind: "Genre",
+  /** An existing line's collapsed _Genre_ row (09-content § Actions, § Labels). */
+  change: "Changer",
+  changeKind: "Changer le genre",
   group: "Groupe",
   amount: "Montant",
   frequency: "Fréquence",
@@ -93,6 +96,8 @@ export const PLAN_COPY = {
   account: "Compte",
   forWhichBill: "Pour quelle charge ?",
   toSetAside: "À mettre de côté",
+  /** After the strip's monthly amount: _29,17 € par mois_ (09-content § Screen copy). */
+  perMonth: "par mois",
   since: "depuis",
   setAsideEachMonth: "Mettre de côté chaque mois",
 } as const;

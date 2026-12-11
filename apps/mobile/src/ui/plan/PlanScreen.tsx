@@ -5,7 +5,8 @@
 // month's receipt (P1), then the bands by kind with their subtotals (P2),
 // each group in its own container (P6) with its total and its rows, a yearly
 // line not due this month among them (S3). A group with one row is that row,
-// no header (P4). A line opens its editor; each group ends with the quiet
+// no header (P4); its long-press opens the editor's menu (`lineMenu`, with
+// the _Groupe_ section). A line opens its editor; each group ends with the quiet
 // _Ajouter une ligne_ and a group header has its own overflow (_Modifier le
 // groupe_, _Ajouter une ligne_, _Archiver le groupe_, _Supprimer_ when it
 // holds no line); the bar's overflow has _Nouvelle ligne_ and _Nouveau
@@ -25,14 +26,10 @@
 // (reduced: a cross-fade); a group's rows fade in and out while the groups
 // below move (reduced: rows fade only).
 import {
-  AlertDialog,
-  Text as ComposeText,
-  TextButton,
-} from "@expo/ui/jetpack-compose";
-import {
   backToNowLabel,
   type Group,
   type IsoDate,
+  type Line,
   type MonthKey,
   monthSwitcherText,
   monthWords,
@@ -72,7 +69,6 @@ import { setupSteps } from "../setup/steps";
 import { useSharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
-import { PocketHost } from "../system/PocketHost";
 import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
@@ -90,10 +86,17 @@ import { EmptyGroup, GroupHeader } from "./GroupHeader";
 import { instalmentViewOf } from "./instalments";
 import { groupInView, headerTop } from "./new-line-group";
 import { BAR_MENU_ANCHOR, type MenuItem, OverflowMenu } from "./OverflowMenu";
+import { ConfirmDialog, DeleteDialog } from "./PlanDialogs";
 import { PlanLineRow } from "./PlanLineRow";
 import { PlanSkeleton } from "./PlanSkeleton";
 import { PlanSummaryFigures } from "./PlanSummaryFigures";
-import { groupArchiveAsk, groupDeletable } from "./plan-actions";
+import {
+  countLineOperations,
+  groupArchiveAsk,
+  groupDeletable,
+  lineMenu,
+  recreateLineBody,
+} from "./plan-actions";
 import { archiveGroupTitle } from "./plan-copy";
 import {
   buildPlanContext,
@@ -464,6 +467,12 @@ function PlanContent({
     group: Group;
     lines: number;
   } | null>(null);
+  /** The one-line group whose row's menu is open (long-press, P4). */
+  const [rowMenu, setRowMenu] = useState<string | null>(null);
+  const [deleteAsk, setDeleteAsk] = useState<{
+    line: Line;
+    count: number;
+  } | null>(null);
   /** The group just opened: only its rows fade in (not every group on arrival). */
   const [opened, setOpened] = useState<string | null>(null);
   const axis = useSharedValue(0);
@@ -544,9 +553,88 @@ function PlanContent({
       snackbar.show({ message: writeErrorMessage(error) });
     }
   };
-  const groupMenu = (group: Group): MenuItem[][] => {
+  // A one-line group's long-press: the editor's menu, run from the list.
+  const archiveLine = async (line: Line) => {
+    try {
+      await api.linesArchive({ params: { id: line.id } });
+      await refresh().catch(() => {});
+      snackbar.show({
+        message: PLAN_COPY.lineArchived,
+        action: {
+          label: PLAN_COPY.undo,
+          onPress: () => {
+            api.linesUnarchive({ params: { id: line.id } }).then(
+              () => refresh().catch(() => {}),
+              (e) => snackbar.show({ message: writeErrorMessage(e) }),
+            );
+          },
+        },
+      });
+    } catch (error) {
+      snackbar.show({ message: writeErrorMessage(error) });
+    }
+  };
+  /** Without history: deleted with undo. With: only after the dialog, no undo. */
+  const deleteLine = async (line: Line, withUndo: boolean) => {
+    const saved = ctx.overrides.filter((o) => o.lineId === line.id);
+    try {
+      await api.linesDelete({ params: { id: line.id } });
+      await refresh().catch(() => {});
+      if (!withUndo) return;
+      snackbar.show({
+        message: PLAN_COPY.lineDeleted,
+        action: {
+          label: PLAN_COPY.undo,
+          onPress: () => {
+            api
+              .linesCreate({ body: recreateLineBody(line) })
+              .then(() =>
+                Promise.all(
+                  saved.map((o) =>
+                    api.lineOverridesPut({
+                      params: { id: line.id, month: o.month },
+                      body: { amount: o.amount },
+                    }),
+                  ),
+                ),
+              )
+              .then(
+                () => refresh().catch(() => {}),
+                (e) => snackbar.show({ message: writeErrorMessage(e) }),
+              );
+          },
+        },
+      });
+    } catch (error) {
+      snackbar.show({ message: writeErrorMessage(error) });
+    }
+  };
+  const askDelete = async (line: Line) => {
+    try {
+      const count = await countLineOperations(api, line.id);
+      if (count === 0) await deleteLine(line, true);
+      else setDeleteAsk({ line, count });
+    } catch (error) {
+      snackbar.show({ message: writeErrorMessage(error) });
+    }
+  };
+  const archiveGroupAsking = (group: Group) => {
     // With active lines, the dialog first; with none, archived directly.
     const ask = groupArchiveAsk(group, ctx.lines);
+    if (ask) setArchiveAsk(ask);
+    else void archiveGroup(group);
+  };
+  const rowMenuOf = (group: Group, line: Line) =>
+    lineMenu({
+      archiveLine: guard(() => void archiveLine(line)),
+      deleteLine: guard(() => void askDelete(line)),
+      group: {
+        edit: guard(() => openGroup(group.id)),
+        archive: guard(() => archiveGroupAsking(group)),
+      },
+    });
+
+  const groupMenu = (group: Group): MenuItem[][] => {
     return [
       [
         {
@@ -559,9 +647,7 @@ function PlanContent({
         },
         {
           label: PLAN_COPY.archiveGroup,
-          onPress: guard(() =>
-            ask ? setArchiveAsk(ask) : void archiveGroup(group),
-          ),
+          onPress: guard(() => archiveGroupAsking(group)),
         },
       ],
       groupDeletable(group.id, ctx.lines)
@@ -678,9 +764,22 @@ function PlanContent({
               }
               divider={false}
               onPress={() => openLine(only.planned.line.id)}
+              onLongPress={
+                section.group.archivedAt === null
+                  ? () => setRowMenu(section.group.id)
+                  : undefined
+              }
             />
           </Arrive>
           {addButton(section)}
+          {section.group.archivedAt === null ? (
+            <OverflowMenu
+              open={rowMenu === section.group.id}
+              onClose={() => setRowMenu(null)}
+              anchor={styles.rowMenu}
+              groups={rowMenuOf(section.group, only.planned.line)}
+            />
+          ) : null}
         </Animated.View>
       );
     const expanded = !collapsed.has(section.group.id);
@@ -744,6 +843,23 @@ function PlanContent({
               void archiveGroup(ask.group);
             }}
             onClose={() => setArchiveAsk(null)}
+          />
+        ) : null}
+        {deleteAsk ? (
+          <DeleteDialog
+            line={deleteAsk.line}
+            count={deleteAsk.count}
+            onClose={() => setDeleteAsk(null)}
+            onArchive={() => {
+              const { line } = deleteAsk;
+              setDeleteAsk(null);
+              void archiveLine(line);
+            }}
+            onDelete={() => {
+              const { line } = deleteAsk;
+              setDeleteAsk(null);
+              void deleteLine(line, false);
+            }}
           />
         ) : null}
         <PlanViewSegment value="lines" />
@@ -830,45 +946,6 @@ function GroupMenuButton({
   );
 }
 
-/** A two-button confirmation (09-content § Confirmation dialogs). */
-function ConfirmDialog({
-  title,
-  confirm,
-  cancel,
-  onConfirm,
-  onClose,
-}: {
-  title: string;
-  confirm: string;
-  cancel: string;
-  onConfirm: () => void;
-  onClose: () => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <PocketHost style={styles.dialogHost}>
-      <AlertDialog
-        onDismissRequest={onClose}
-        colors={{ containerColor: colors.surfaceContainerHigh }}
-      >
-        <AlertDialog.Title>
-          <ComposeText>{title}</ComposeText>
-        </AlertDialog.Title>
-        <AlertDialog.ConfirmButton>
-          <TextButton onClick={onConfirm}>
-            <ComposeText>{confirm}</ComposeText>
-          </TextButton>
-        </AlertDialog.ConfirmButton>
-        <AlertDialog.DismissButton>
-          <TextButton onClick={onClose}>
-            <ComposeText>{cancel}</ComposeText>
-          </TextButton>
-        </AlertDialog.DismissButton>
-      </AlertDialog>
-    </PocketHost>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
   resume: {
@@ -877,7 +954,8 @@ const styles = StyleSheet.create({
     marginTop: space[2],
   },
   groupMenu: { top: size.touchTarget, right: 0, width: size.touchTarget },
-  dialogHost: { position: "absolute", width: 1, height: 1 },
+  // A one-line group's row menu: under the row's top end, as a header's.
+  rowMenu: { top: size.touchTarget, right: 0, width: size.touchTarget },
   // Each group in its own container (P6): `surfaceContainerLow`,
   // `corner.large`, `space.3` between containers (and under a band's name).
   container: {

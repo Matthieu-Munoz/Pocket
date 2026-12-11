@@ -4,7 +4,9 @@
 // quelle charge ?_, _Montant_, _Fréquence_, _Mois_, _Prélevé le_, _Groupe_,
 // _Poche_ (both unset at first), _À mettre de côté_ (proposed, editable;
 // the catch-up figure when the bill comes sooner), _depuis_, then _Pocket
-// crée :_; _Enregistrer_ pinned. Online only. The state, the proposal and
+// crée :_; _À mettre de côté_ again as a result strip pinned just above
+// _Enregistrer_ (audit P12: the monthly amount the save will use, _29,17 €
+// par mois_). Online only. The state, the proposal and
 // the request are `set-aside-form`'s.
 //
 // From a bill: the API creates the bill paid from the pot with the savings
@@ -32,6 +34,7 @@ import { api } from "@/data/api";
 import { type LocalData, useLocalData } from "@/data/local";
 import { deviceToday } from "@/data/today";
 import { textStyle } from "../fonts";
+import { ResultStrip } from "../pocket/ResultStrip";
 import { AmountField } from "../system/AmountField";
 import { haptic } from "../system/haptics";
 import { Screen } from "../system/Screen";
@@ -165,6 +168,14 @@ function SetAsideEditor({
       scrollRef={scrollRef}
       onScrollY={anchors.onScrollY}
       onSave={onSave}
+      strip={
+        <ResultStrip
+          label={C.toSetAside}
+          amount={monthlyOf(form) ?? undefined}
+          suffix={C.perMonth}
+          kind="planned"
+        />
+      }
     >
       <FieldAnchors registry={anchors.registry}>
         <View style={styles.fields}>

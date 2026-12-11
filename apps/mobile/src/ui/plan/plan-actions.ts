@@ -1,7 +1,8 @@
 // What Plan's write flows need besides the API calls themselves (plan.md §
 // Archive and delete, § Group editor): the delete dialog's operation count,
-// the body that undoes a delete, and the group editor's draft rules. Pure,
-// with the API passed in.
+// the body that undoes a delete, the group editor's draft rules, and the
+// line's menu that the editor and a one-line group's row share. Pure, with
+// the API passed in.
 import {
   type ApiClient,
   type Group,
@@ -10,7 +11,9 @@ import {
   type Line,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
+import { PLAN_COPY as C } from "./copy";
 import { type GroupLook, nextGroupColor } from "./group-style";
+import type { MenuSection } from "./OverflowMenu";
 
 /** The largest page the transactions list serves. */
 const PAGE = 500;
@@ -94,4 +97,39 @@ export function groupArchiveAsk(
     (l) => l.groupId === group.id && l.archivedAt === null,
   ).length;
   return active > 0 ? { group, lines: active } : null;
+}
+
+/**
+ * The line's `more_vert` menu (plan.md § Line editor): _Archiver la ligne_;
+ * when the line is its group's only row, the group's actions in a section
+ * headed _Groupe_ (_Modifier le groupe_, _Archiver le groupe_; Android has
+ * no _Déplacer_, it never built group reordering); then after a divider
+ * _Supprimer la ligne_, last, in `error`. The editor's `more_vert` and a
+ * one-line group's long-press on Plan open this same menu (audit P4).
+ */
+export function lineMenu({
+  archiveLine,
+  deleteLine,
+  group,
+}: {
+  archiveLine: () => void;
+  deleteLine: () => void;
+  /** The line is its group's only row in the month: the group has no header. */
+  group: { edit: () => void; archive: () => void } | null;
+}): MenuSection[] {
+  return [
+    { items: [{ label: C.archiveLine, onPress: archiveLine }] },
+    ...(group
+      ? [
+          {
+            title: C.group,
+            items: [
+              { label: C.editGroup, onPress: group.edit },
+              { label: C.archiveGroup, onPress: group.archive },
+            ],
+          },
+        ]
+      : []),
+    { items: [{ label: C.deleteLine, danger: true, onPress: deleteLine }] },
+  ];
 }

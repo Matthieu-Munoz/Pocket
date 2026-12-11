@@ -1,10 +1,11 @@
-// _Changer pour un mois_'s amount (plan.md § Month overrides; audit P15): a
-// monthly line's is the month's amount, _Montant_, the usual amount under
-// it; a weekly line's is an extra on top of its month base, and the label
-// says so for the month picked (_En plus ou en moins en décembre_), signed
-// placeholder _+0_. The fields are recorders: each records its props on a
-// host View.
-import type { Line, MonthKey } from "@pocket/shared";
+// _Changer pour un mois_'s amount (plan.md § Month overrides; audit P15,
+// P16, P17): a monthly line's is the month's amount, _Montant_, the usual
+// amount its placeholder (pencil, P17); a weekly line's is an extra on top
+// of its month base, and the label says so for the month picked (_En plus
+// ou en moins en décembre_), signed placeholder _+0_. The result strip sits
+// above _Enregistrer_ in pencil; the months are the open ones (P16). The
+// fields are recorders: each records its props on a host View.
+import { type Line, type MonthKey, NBSP } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -14,12 +15,41 @@ vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
 vi.mock("./FormSheet", () => ({
-  FormSheet: ({ children }: { children: ReactNode }) => children,
+  FormSheet: ({
+    children,
+    action,
+  }: {
+    children: ReactNode;
+    action: (close: () => void) => ReactNode;
+  }) => (
+    <>
+      {children}
+      {action(() => {})}
+    </>
+  ),
   SheetButton: () => null,
 }));
+vi.mock("../pocket/ResultStrip", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    ResultStrip: (p: Record<string, unknown>) => <View testID="strip" {...p} />,
+  };
+});
+vi.mock("@/data/local", async () => {
+  const { exampleWorld: W } = await import(
+    "@pocket/shared/fixtures/example-world"
+  );
+  return { useLocalData: () => ({ data: { rules: W.rules, closes: [] } }) };
+});
+vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
 vi.mock("./FormError", () => ({ FormError: () => null }));
 vi.mock("./useOnline", () => ({ writeErrorMessage: () => "" }));
-vi.mock("../system/SelectField", () => ({ SelectField: () => null }));
+vi.mock("../system/SelectField", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    SelectField: (p: Record<string, unknown>) => <View testID="month" {...p} />,
+  };
+});
 vi.mock("../system/AmountField", async () => {
   const { View } = await import("@/test/native-host");
   return {
@@ -35,8 +65,8 @@ const DEC = "2026-12" as MonthKey;
 const line = (name: string) =>
   exampleWorld.lines.find((l) => l.name === name) as Line;
 
-function amountField(name: string, month: MonthKey = DEC): HostNode["props"] {
-  const tree = render(
+function sheet(name: string, month: MonthKey = DEC) {
+  return render(
     <OverrideSheet
       line={line(name)}
       month={month}
@@ -45,10 +75,16 @@ function amountField(name: string, month: MonthKey = DEC): HostNode["props"] {
       onSave={async () => {}}
     />,
   );
-  const field = tree.nodes.find((n) => n.props.testID === "amount");
-  if (!field) throw new Error("no amount field");
-  return field.props;
 }
+
+function part(name: string, testID: string, month: MonthKey = DEC) {
+  const found = sheet(name, month).nodes.find((n) => n.props.testID === testID);
+  if (!found) throw new Error(`no ${testID}`);
+  return found.props as HostNode["props"];
+}
+
+const amountField = (name: string, month?: MonthKey) =>
+  part(name, "amount", month);
 
 describe("the override sheet's amount (audit P15)", () => {
   it("a weekly line: an extra for that month, signed", () => {
@@ -62,10 +98,25 @@ describe("the override sheet's amount (audit P15)", () => {
     );
   });
 
-  it("a monthly line: the month's amount, the usual one under it", () => {
+  it("a monthly line: the month's amount, the usual one its placeholder (P17)", () => {
     const loyer = amountField("Loyer");
     expect(loyer.label).toBe("Montant");
-    expect(loyer.placeholder ?? null).toBeNull();
-    expect(String(loyer.supportingText)).toMatch(/^780/);
+    expect(loyer.placeholder).toBe("780");
+    expect(loyer.supportingText ?? null).toBeNull();
+  });
+
+  it("ends with the result strip, pencil, the usual amount while the field is empty (P15)", () => {
+    const strip = part("Loyer", "strip");
+    expect(strip.kind).toBe("planned");
+    expect(strip.sentence).toBe(`Loyer${NBSP}: 780${NBSP}€ en décembre`);
+    expect(part("Courses", "strip").sentence).toBe(
+      `Courses${NBSP}: 155${NBSP}€ en décembre`,
+    );
+  });
+
+  it("offers the open months from the current one (P16)", () => {
+    const options = part("Loyer", "month").options as { value: string }[];
+    expect(options.map((o) => o.value).slice(-12)[0]).toBe("2026-12");
+    expect(options.at(-1)?.value).toBe("2027-11");
   });
 });

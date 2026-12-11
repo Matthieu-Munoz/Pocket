@@ -29,8 +29,8 @@ import { LineFields } from "../../plan/LineFields";
 import {
   emptyLineForm,
   formChanged,
+  LINE_FIELD_ORDER,
   type LineErrors,
-  type LineField,
   type LineForm,
   lineBody,
   lineFormFromLine,
@@ -49,18 +49,6 @@ import { StepButtons, StepLayout, useSetup, useSetupNav } from "../frame";
 type Editing =
   | { kind: "new"; group: Group; round: number }
   | { kind: "line"; line: Line };
-
-const FIELD_ORDER: readonly LineField[] = [
-  "name",
-  "groupId",
-  "amount",
-  "frequency",
-  "weekDay",
-  "anchorMonth",
-  "dueDay",
-  "potId",
-  "endMonth",
-];
 
 export function LinesStep() {
   const { colors } = useTheme();
@@ -257,7 +245,7 @@ function QuickLineSheet({
     if (!result.ok) {
       haptic("reject");
       setErrors(result.errors);
-      const wrong = invalidFields(FIELD_ORDER, result.errors);
+      const wrong = invalidFields(LINE_FIELD_ORDER.new, result.errors);
       if (wrong.includes("endMonth")) setMoreOpen(true);
       const said = invalidAnnouncement(wrong.length);
       if (said) AccessibilityInfo.announceForAccessibility(said);
@@ -328,6 +316,7 @@ function QuickLineSheet({
         onRetry={() => last.current()}
       />
       <LineFields
+        order="new"
         form={form}
         update={update}
         errors={errors}

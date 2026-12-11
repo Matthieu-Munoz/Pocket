@@ -2,7 +2,9 @@
 // full screen from Plan's _Ajouter_ menu. _Nom_, _Montant total_, the
 // segmented _Nombre de mois_ / _Chaque paiement_, the count or one amount
 // per month, _Premier paiement_, _Prélevé le_, _Groupe_ (unset at first),
-// _Compte_, then the preview in pencil; _Enregistrer_ pinned. Online only.
+// _Compte_; the preview in pencil is a result strip pinned just above
+// _Enregistrer_ (audit P12), so it stays in view as the fields change.
+// Online only.
 // The state and its checks are `instalment-form`'s.
 import {
   addMonths,
@@ -19,20 +21,18 @@ import {
   AccessibilityInfo,
   type ScrollViewInstance,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { api } from "@/data/api";
 import { type LocalData, useLocalData } from "@/data/local";
 import { deviceToday } from "@/data/today";
-import { textStyle } from "../fonts";
+import { ResultStrip } from "../pocket/ResultStrip";
 import { AmountField } from "../system/AmountField";
 import { haptic } from "../system/haptics";
 import { Screen } from "../system/Screen";
 import { SegmentedButtons } from "../system/SegmentedButtons";
 import { SelectField } from "../system/SelectField";
 import { TextField } from "../system/TextField";
-import { useTheme } from "../theme";
 import { PLAN_COPY as C } from "./copy";
 import { FieldAnchor, FieldAnchors, useFieldAnchors } from "./FieldAnchor";
 import { invalidAnnouncement } from "./form-errors";
@@ -65,7 +65,6 @@ export function InstalmentScreen() {
 }
 
 function InstalmentEditor({ data }: { data: LocalData }) {
-  const { pocket } = useTheme();
   const online = useOnline();
   const today = deviceToday();
   const current = budgetMonthOf(today, rulesOrDefault(data.rules, today));
@@ -131,6 +130,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
       scrollRef={scrollRef}
       onScrollY={anchors.onScrollY}
       onSave={onSave}
+      strip={<ResultStrip sentence={preview ?? undefined} kind="planned" />}
     >
       <FieldAnchors registry={anchors.registry}>
         <View style={styles.fields}>
@@ -239,14 +239,6 @@ function InstalmentEditor({ data }: { data: LocalData }) {
           ) : null}
         </View>
       </FieldAnchors>
-      {preview ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={[textStyle("bodyLarge"), { color: pocket.pencil }]}
-        >
-          {preview}
-        </Text>
-      ) : null}
     </PlanFormScreen>
   );
 }

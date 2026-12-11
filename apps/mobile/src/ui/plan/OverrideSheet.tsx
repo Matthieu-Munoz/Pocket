@@ -1,13 +1,15 @@
 // _Changer pour un mois_ (plan.md § Month overrides): a sheet with the month
-// (defaults to the month shown in Plan) and the amount, the usual amount in
-// pencil as its hint. A weekly line asks for an extra for that month,
-// positive or negative, on top of the weekly amount, and its label says so
-// (_En plus ou en moins en janvier_, placeholder _+0_). From outside Plan
-// (Activity filtered by a line) it is _Changer pour ce mois seulement_, with
-// the month fixed (`fixed`).
+// (defaults to the month shown in Plan; the open months, audit P16) and the
+// amount, the usual amount in pencil as its placeholder (P17). A weekly line
+// asks for an extra for that month, positive or negative, on top of the
+// weekly amount, and its label says so (_En plus ou en moins en janvier_,
+// placeholder _+0_). A result strip in pencil, pinned above _Enregistrer_,
+// says what the month becomes (P15): _Loyer : 820 € en janvier au lieu de
+// 780 €_, a weekly line's base read from the cache's month rules. From
+// outside Plan (Activity filtered by a line) it is _Changer pour ce mois
+// seulement_, with the month fixed (`fixed`).
 import {
   type Cents,
-  formatMoney,
   type Line,
   type MonthKey,
   OVERRIDE_EXTRA_PLACEHOLDER,
@@ -15,12 +17,17 @@ import {
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
 import { useRef, useState } from "react";
+import { useLocalData } from "@/data/local";
+import { deviceToday } from "@/data/today";
+import { ResultStrip } from "../pocket/ResultStrip";
 import { AmountField } from "../system/AmountField";
+import { amountInputText } from "../system/amount";
 import { SelectField } from "../system/SelectField";
 import { PLAN_COPY as C } from "./copy";
 import { FormError } from "./FormError";
 import { FormSheet, SheetButton } from "./FormSheet";
-import { overrideMonthOptions } from "./line-form";
+import { overrideSheetMonths, overrideStripSentence } from "./override-sheet";
+import { rulesOrDefault } from "./plan-data";
 import { writeErrorMessage } from "./useOnline";
 
 export function OverrideSheet({
@@ -40,6 +47,9 @@ export function OverrideSheet({
   onSave: (month: MonthKey, amount: Cents) => Promise<void>;
 }) {
   const weekly = line.frequency === "weekly";
+  const { data } = useLocalData();
+  const today = deviceToday();
+  const rules = rulesOrDefault(data?.rules ?? [], today);
   const [m, setM] = useState<MonthKey>(month);
   const [amount, setAmount] = useState<Cents | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
@@ -74,11 +84,17 @@ export function OverrideSheet({
       dirty={dirty && !saving}
       onClose={onClose}
       action={(close) => (
-        <SheetButton
-          label={C.save}
-          loading={saving}
-          onPress={() => void save(close)}
-        />
+        <>
+          <ResultStrip
+            sentence={overrideStripSentence({ line, month: m, amount, rules })}
+            kind="planned"
+          />
+          <SheetButton
+            label={C.save}
+            loading={saving}
+            onPress={() => void save(close)}
+          />
+        </>
       )}
     >
       <FormError
@@ -88,7 +104,7 @@ export function OverrideSheet({
       <SelectField<MonthKey>
         label={C.month}
         value={m}
-        options={overrideMonthOptions(current, month)}
+        options={overrideSheetMonths(today, rules, data?.closes ?? [], month)}
         disabled={saving || fixed}
         onChange={setM}
       />
@@ -98,9 +114,10 @@ export function OverrideSheet({
         allowZero
         allowNegative={weekly}
         disabled={saving}
-        // The usual amount in pencil; a weekly extra, signed, from +0.
-        placeholder={weekly ? OVERRIDE_EXTRA_PLACEHOLDER : undefined}
-        supportingText={weekly ? null : formatMoney(line.amount)}
+        // The usual amount in pencil (P17); a weekly extra, signed, from +0.
+        placeholder={
+          weekly ? OVERRIDE_EXTRA_PLACEHOLDER : amountInputText(line.amount)
+        }
         errorText={error}
         onChange={(cents, message) => {
           setAmount(cents);
