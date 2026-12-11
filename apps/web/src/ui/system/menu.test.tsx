@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import {
+  contextMenuHandler,
   Menu,
   type MenuItem,
   type MenuSection,
@@ -186,5 +187,26 @@ describe("Menu opened from a right-click (plan.md: the one-line group's row)", (
         { width: 390, height: 640 },
       ),
     ).toEqual({ left: 40, top: 8 });
+  });
+
+  // Offline, a one-line group's row menu loses every write (plan-screen's
+  // `writable`): a right-click then leaves the browser's own menu, it
+  // doesn't open an empty popover.
+  it("a right-click with no item to show: no handler, the browser's menu stays", () => {
+    const open = vi.fn();
+    expect(
+      contextMenuHandler(
+        { sections: [{ items: [] }, { title: "Groupe", items: [] }] },
+        open,
+      ),
+    ).toBeUndefined();
+  });
+
+  it("a right-click with items opens the menu at the pointer", () => {
+    const open = vi.fn();
+    const handler = contextMenuHandler({ sections: editorSections }, open);
+    const event = { clientX: 4, clientY: 8 };
+    handler?.(event);
+    expect(open).toHaveBeenCalledWith(event);
   });
 });

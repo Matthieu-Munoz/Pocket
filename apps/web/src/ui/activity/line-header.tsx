@@ -31,6 +31,8 @@ export type LineHeaderData = {
   /** The Plan editor's sentence: _35 € chaque semaine, soit 155 € en décembre_. */
   schedule: string;
   group: Group | undefined;
+  /** The line is planned in `month` (`plannedIn`): else no month override. */
+  planned: boolean;
   /** _Prendre sur une autre ligne_, when the line is over its plan. */
   move: MoveOffer | null;
   lines: MoveLine[];
@@ -65,6 +67,7 @@ export function LineHeader({ data }: { data: LineHeaderData }) {
   const menu: MenuItem[] = lineHeaderMenu({
     closed: data.kind === "closed",
     canMove: offer !== null,
+    planned: data.planned,
   }).map(({ label, action, writes }) => {
     if (action === "edit") return { label, icon: "edit", href: editHref };
     if (action === "overrideMonth") {

@@ -9,6 +9,7 @@ import {
   lineProgressView,
   type MonthKey,
   moveSources,
+  plannedIn,
 } from "@pocket/shared";
 import { getDb } from "@/server/db";
 import { listGroups } from "@/server/services/groups";
@@ -85,6 +86,7 @@ export async function loadLineHeader(
       current,
       rules,
     }),
+    planned: plannedIn(line, info.month, rules),
     group: [...groups, ...archivedGroups].find((g) => g.id === line.groupId),
     move,
     lines: lines.map((l) => ({

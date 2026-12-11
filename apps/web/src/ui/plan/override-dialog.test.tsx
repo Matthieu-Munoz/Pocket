@@ -132,7 +132,7 @@ describe("the sheet's months: only those the line falls in", () => {
       exampleWorld.rules,
       closed,
       DEC,
-    );
+    ) ?? { months: [], opensOn: null };
     expect(opensOn).toBe("2027-07");
     expect(months).toEqual(["2027-07"]);
   });
@@ -160,7 +160,7 @@ describe("the sheet's months: only those the line falls in", () => {
       exampleWorld.rules,
       closed,
       DEC,
-    );
+    ) ?? { months: [], opensOn: null };
     expect(opensOn).toBe(DEC);
     expect(months).toHaveLength(12);
   });

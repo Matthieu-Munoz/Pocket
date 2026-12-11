@@ -1,4 +1,4 @@
-import type { Id, MonthKey } from "@pocket/shared";
+import { type Id, type MonthKey, plannedIn } from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld,
@@ -26,12 +26,18 @@ const ctx = {
 describe("lineHeaderMenu (activity.md § Filtered by a line)", () => {
   it("has Modifier la ligne and Changer pour ce mois seulement in an open month", () => {
     expect(
-      lineHeaderMenu({ closed: false, canMove: false }).map((i) => i.label),
+      lineHeaderMenu({ closed: false, canMove: false, planned: true }).map(
+        (i) => i.label,
+      ),
     ).toEqual(["Modifier la ligne", "Changer pour ce mois seulement"]);
   });
 
   it("adds Prendre sur une autre ligne, last, when the line is over plan", () => {
-    const menu = lineHeaderMenu({ closed: false, canMove: true });
+    const menu = lineHeaderMenu({
+      closed: false,
+      canMove: true,
+      planned: true,
+    });
     expect(menu.map((i) => i.label)).toEqual([
       "Modifier la ligne",
       "Changer pour ce mois seulement",
@@ -46,12 +52,34 @@ describe("lineHeaderMenu (activity.md § Filtered by a line)", () => {
 
   it("offers no month override in a closed month: its amounts don't change", () => {
     expect(
-      lineHeaderMenu({ closed: true, canMove: false }).map((i) => i.action),
+      lineHeaderMenu({ closed: true, canMove: false, planned: true }).map(
+        (i) => i.action,
+      ),
+    ).toEqual(["edit"]);
+  });
+
+  // The engine plans 0 in a month the line isn't planned in, before it looks
+  // at an override: one there would change nothing.
+  it("offers no month override in a month the line isn't planned in: Assurance auto in décembre", () => {
+    const assurance = exampleWorld.lines.find(
+      (l) => l.name === "Assurance auto",
+    );
+    if (!assurance) throw new Error("no Assurance auto");
+    const planned = plannedIn(assurance, ctx.month, ctx.rules);
+    expect(planned).toBe(false);
+    expect(
+      lineHeaderMenu({ closed: false, canMove: false, planned }).map(
+        (i) => i.action,
+      ),
     ).toEqual(["edit"]);
   });
 
   it("marks the two writes, so the menu disables them offline", () => {
-    const menu = lineHeaderMenu({ closed: false, canMove: true });
+    const menu = lineHeaderMenu({
+      closed: false,
+      canMove: true,
+      planned: true,
+    });
     expect(menu.filter((i) => i.writes).map((i) => i.action)).toEqual([
       "overrideMonth",
       "move",

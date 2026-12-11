@@ -365,10 +365,16 @@ export function NestedPotRow({
       <PotAvatar icon={item.pot.icon} color={item.color} size="dense" />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex min-h-avatar-dense items-center gap-3">
-          <span className="min-w-0 flex-1 text-body-large text-on-surface">
+          {/* A long name wraps, even one long word; the balance keeps
+              its width (lines wrap, money is never cut). */}
+          <span className="min-w-0 flex-1 wrap-break-word text-body-large text-on-surface">
             {v.name}
           </span>
-          <MoneyText cents={item.pot.balance} inRow />
+          <MoneyText
+            cents={item.pot.balance}
+            inRow
+            className="shrink-0 whitespace-nowrap"
+          />
         </span>
         {v.bar ? (
           <PotBar bar={v.bar} color={item.color} className="my-1" />
@@ -445,7 +451,11 @@ export function UnassignedRow({
         <span className="min-w-0 flex-1 text-body-large text-on-surface">
           {ACCOUNTS_COPY.unassigned}
         </span>
-        <MoneyText cents={unassigned.amount} inRow />
+        <MoneyText
+          cents={unassigned.amount}
+          inRow
+          className="shrink-0 whitespace-nowrap"
+        />
       </Spoken>
     </div>
   );

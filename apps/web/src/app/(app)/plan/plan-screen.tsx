@@ -38,6 +38,10 @@ import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { GroupEditorDialog } from "@/ui/plan/group-editor";
 import { GroupHeader } from "@/ui/plan/group-header";
 import {
+  bandNeighbour as bandNeighbourOf,
+  groupMovePatches,
+} from "@/ui/plan/group-moves";
+import {
   type GroupLook,
   kindForGroup,
   nextGroupColor,
@@ -78,6 +82,7 @@ import { Dialog } from "@/ui/system/dialog";
 import { IconButton } from "@/ui/system/icon-button";
 import type { IconName } from "@/ui/system/icon-names";
 import {
+  contextMenuHandler,
   Menu,
   type MenuHandle,
   type MenuItem,
@@ -353,38 +358,20 @@ export function PlanScreen(props: PlanScreenProps) {
     refresh();
   };
 
-  // A group moves among its band's groups only (plan.md: a group can't be
-  // dragged into another band); the other bands keep their order.
+  // A group moves among its band's groups only (plan.md, `group-moves`).
   const bandOf = new Map<string, LineKind>(
     view.bands.flatMap((b) => b.groups.map((g) => [g.group.id, b.kind])),
   );
-  const orderedGroups = [...groups].sort((a, b) => a.sortOrder - b.sortOrder);
-  /** The group `by` places away in its band, or null at the band's edge. */
-  const bandNeighbour = (group: Group, by: -1 | 1): Group | null => {
-    const band = bandOf.get(group.id);
-    if (band === undefined) return null;
-    const peers = orderedGroups.filter((g) => bandOf.get(g.id) === band);
-    const k = peers.findIndex((g) => g.id === group.id);
-    return k < 0 ? null : (peers[k + by] ?? null);
-  };
+  const bandNeighbour = (group: Group, by: -1 | 1) =>
+    bandNeighbourOf(groups, bandOf, group, by);
 
   const moveGroup = async (group: Group, by: -1 | 1) => {
-    const ordered = [...orderedGroups];
-    const other = bandNeighbour(group, by);
-    const i = ordered.findIndex((g) => g.id === group.id);
-    const j = other ? ordered.findIndex((g) => g.id === other.id) : -1;
-    if (i < 0 || j < 0 || !other) return;
-    ordered[i] = other;
-    ordered[j] = group;
+    const patches = groupMovePatches(groups, bandOf, group, by);
+    if (patches.length === 0) return;
     try {
       await Promise.all(
-        ordered.map((g, index) =>
-          g.sortOrder === index
-            ? null
-            : api.groupsPatch({
-                params: { id: g.id },
-                body: { sortOrder: index },
-              }),
+        patches.map(({ id, sortOrder }) =>
+          api.groupsPatch({ params: { id }, body: { sortOrder } }),
         ),
       );
       refresh();
@@ -836,8 +823,11 @@ export function PlanScreen(props: PlanScreenProps) {
         onKeyDown={onRowKeyDown(id)}
         onContextMenu={
           oneLine && !row.line.archivedAt
-            ? (event: MouseEvent<HTMLElement>) =>
-                contextMenus.current.get(id)?.openAt(event)
+            ? contextMenuHandler(
+                { sections: lineMenu(row.line, null) },
+                (event: MouseEvent<HTMLElement>) =>
+                  contextMenus.current.get(id)?.openAt(event),
+              )
             : undefined
         }
       />
