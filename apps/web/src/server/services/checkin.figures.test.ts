@@ -179,7 +179,7 @@ it("the balance check is settings' default account, with its real balance, not t
     id: joint,
     name: "Compte joint",
     startingBalance: 50000,
-    startingDate: "2025-01-01",
+    startingDate: "2025-01-01" as IsoDate,
     sortOrder: 6,
   });
   await upsertTransaction(
