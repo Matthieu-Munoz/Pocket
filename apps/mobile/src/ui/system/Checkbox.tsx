@@ -35,6 +35,11 @@ export type CheckboxProps = {
   /** The row's value is refused: `error` border, and fill when checked. */
   error?: boolean;
   supportingText?: string;
+  /**
+   * Under the label, inside the toggle: what would sit beside it but goes on
+   * its own line at large font sizes (setup step 6's amount).
+   */
+  detail?: ReactNode;
   /** A trailing action outside the toggle (an edit icon button). */
   trailing?: ReactNode;
   testID?: string;
@@ -56,6 +61,7 @@ export function Checkbox({
   disabled = false,
   error = false,
   supportingText,
+  detail,
   trailing,
   testID,
 }: CheckboxProps) {
@@ -112,6 +118,7 @@ export function Checkbox({
         </View>
         <View style={styles.text}>
           <Text style={[textStyle("bodyLarge"), { color: text }]}>{label}</Text>
+          {detail}
           {supportingText ? (
             <Text
               style={[

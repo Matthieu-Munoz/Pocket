@@ -31,7 +31,9 @@ vi.mock("../system/SelectField", () => ({ SelectField: () => null }));
 vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: () => null }));
 vi.mock("../home/Overspend", () => ({ OverTag: () => null }));
 
-const { LeftoverBlock, LinesContent } = await import("./CloseParts");
+const { CloseBarTitle, LeftoverBlock, LinesContent } = await import(
+  "./CloseParts"
+);
 const { themeFor } = await import("../theme-map");
 const { NNBSP } = await import("../pocket/separator");
 
@@ -270,6 +272,28 @@ describe("step 2's rows, Hors plan and the equation (C3)", () => {
     });
     expect(tree.text("2580,00 €")).toBeTruthy();
     expect(tree.nodes.some((n) => n.text === NNBSP)).toBe(true);
+  });
+});
+
+// 200 % font (Review Focus 4): the bar's title cut _Clôture de décembr…_ on
+// one line; it wraps to a second line instead, the done mark after it.
+describe("the bar's title at font scale 2", () => {
+  beforeEach(() => {
+    device.fontScale = 2;
+  });
+
+  it("wraps to two lines, never cut on the first", () => {
+    const tree = render(
+      <CloseBarTitle
+        title="Clôture de décembre"
+        subtitle="Étape 2 sur 3"
+        spoken="étape 2 sur 3, Lignes"
+        done
+      />,
+    );
+    const title = tree.text("Clôture de décembre");
+    expect(title.props.numberOfLines).toBe(2);
+    expect(title.style.flexShrink).toBe(1);
   });
 });
 

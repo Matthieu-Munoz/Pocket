@@ -63,9 +63,14 @@ export function CloseBarTitle({
       testID="close-bar-title"
     >
       <View style={styles.barTitleRow}>
+        {/* At 200 % _Clôture de décembre_ takes a second line, not an ellipsis. */}
         <Text
-          numberOfLines={1}
-          style={[textStyle("titleLarge"), { color: colors.onSurface }]}
+          numberOfLines={2}
+          style={[
+            textStyle("titleLarge"),
+            styles.barTitleText,
+            { color: colors.onSurface },
+          ]}
         >
           {title}
         </Text>
@@ -635,6 +640,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   barTitle: { flex: 1, justifyContent: "center" },
   barTitleRow: { flexDirection: "row", alignItems: "center", gap: space[1] },
+  barTitleText: { flexShrink: 1 },
   lines: { gap: space[1] },
   kindHeader: {
     flexDirection: "row",

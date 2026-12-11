@@ -6,8 +6,8 @@
 import type { IsoDate, PlanContext } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
-import { render } from "@/test/native-host";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { device, render } from "@/test/native-host";
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -34,7 +34,12 @@ vi.mock("../../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 // What the rows sit in, and what they hold beside the checkbox, as stubs.
-vi.mock("../../pocket/MoneyText", () => ({ MoneyText: () => null }));
+vi.mock("../../pocket/MoneyText", async () => {
+  const { Text } = await import("@/test/native-host");
+  return {
+    MoneyText: ({ cents }: { cents: number }) => <Text>{`money:${cents}`}</Text>,
+  };
+});
 vi.mock("../../system/AmountField", () => ({ AmountField: () => null }));
 vi.mock("../../system/Button", () => ({ Button: () => null }));
 vi.mock("../../system/IconButton", () => ({ IconButton: () => null }));
@@ -118,4 +123,42 @@ describe("Step 6's preview (setup.md § Step 6, audit S1)", () => {
     });
     expect(typeof strip?.props.amount).toBe("number");
   });
+});
+
+// 200 % font (10-accessibility § Text size and zoom; audit round Review
+// Focus 4): the amount beside the name squeezed _Titres-restaurant_ until
+// Android broke it mid-word. From 130 % (`stacksAt`) the amount goes on its
+// own line under the name, inside the row; the edit button stays at the end.
+describe.each([
+  [1, false],
+  [2, true],
+] as const)("Step 6's check rows at font scale %s", (scale, under) => {
+  beforeEach(() => {
+    device.fontScale = scale;
+  });
+  afterEach(() => {
+    device.fontScale = 1;
+  });
+
+  it(
+    under
+      ? "put the amount under the name, the name keeping the row's width"
+      : "keep the amount beside the name",
+    () => {
+      const tree = render(<AlreadyStep />);
+      const name = tree.text("Titres-restaurant");
+      expect(name.props.numberOfLines).toBeUndefined();
+      const money = tree.nodes.find(
+        (n) => n.type === "Text" && n.text === "money:18000",
+      );
+      if (!money) throw new Error("no amount");
+      const column = tree.parentOf(name);
+      if (under) {
+        expect(tree.commonParent(name, money).id).toBe(column.id);
+        expect(name.id).toBeLessThan(money.id);
+      } else {
+        expect(tree.commonParent(name, money).id).not.toBe(column.id);
+      }
+    },
+  );
 });
