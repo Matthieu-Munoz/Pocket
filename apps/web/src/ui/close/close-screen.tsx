@@ -2,9 +2,9 @@
 
 import {
   CLOSE_COPY,
-  closeMenuLabel,
   closedOnText,
   closeFirstText,
+  closeMenuLabel,
   closeSnackbar,
   closeSnapshot,
   type DueItem,

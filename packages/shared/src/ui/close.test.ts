@@ -10,10 +10,10 @@ import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import {
   alreadySentText,
   CLOSE_COPY,
-  closeMenuLabel,
   closedMonthStatus,
   closedOnText,
   closeFirstText,
+  closeMenuLabel,
   closeSnackbar,
   lateChangeNote,
   leftoverExplanation,

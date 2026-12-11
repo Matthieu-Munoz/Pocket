@@ -92,7 +92,8 @@ export async function loadPlanData() {
   // _Modifié après clôture_ under the month strip, by closed month.
   const lateChanges: Partial<Record<MonthKey, Cents>> = {};
   for (const m of monthInfos) {
-    if (m.status === "closed" && m.lateChange) lateChanges[m.month] = m.lateChange;
+    if (m.status === "closed" && m.lateChange)
+      lateChanges[m.month] = m.lateChange;
   }
   const first = storedRules[0]?.fromMonth;
   return {
