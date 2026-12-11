@@ -12,6 +12,7 @@ import {
   type CloseResponse,
   comingMonths,
   type Id,
+  idSchema,
   leftToSpend,
   type MonthClose,
   milestones,
@@ -28,6 +29,7 @@ import {
   comingMonthsInput,
   lateChangeOf,
   monthToCloseFor,
+  withClose,
 } from "./close";
 import { monthInputFor } from "./month-input";
 import { createMemoryStorage, type Storage } from "./storage";
@@ -131,6 +133,8 @@ function fakeServer() {
   let base = bootstrapFixture;
   /** The D1 tests read the cache as the answer patched it: no bootstrap lands. */
   let bootstrapFails = false;
+  /** How `sync` answers: normally, a 5xx, or every op rejected. */
+  let syncMode: "ok" | "server" | "reject" = "ok";
 
   const applyOp = (op: SyncOp): SyncResult => {
     const replay = ledger.get(op.opId);
@@ -160,6 +164,15 @@ function fakeServer() {
   const api: DataStoreDeps["api"] = {
     async sync({ body }) {
       calls.push(`sync:${body.ops.length}`);
+      if (syncMode === "server") throw new ApiError(503, "server", "x");
+      if (syncMode === "reject")
+        return {
+          results: (body.ops as SyncOp[]).map((op) => ({
+            opId: op.opId,
+            status: "rejected" as const,
+            reason: "Refusé",
+          })),
+        };
       return { results: (body.ops as SyncOp[]).map(applyOp) };
     },
     async bootstrap() {
@@ -196,6 +209,9 @@ function fakeServer() {
     rows,
     failBootstraps() {
       bootstrapFails = true;
+    },
+    syncAnswers(mode: typeof syncMode) {
+      syncMode = mode;
     },
     setBase(next: typeof bootstrapFixture) {
       base = next;
@@ -305,6 +321,42 @@ describe("closeMonth (Task D1)", () => {
     ).not.toBeNull();
   });
 
+  it.each([
+    ["a 5xx", "server", 2],
+    ["a rejected op", "reject", 1],
+  ] as const)(
+    "ops still unsent after the sync (%s): refused with the queued sentence, no POST close",
+    async (_label, mode, n) => {
+      const store = await cachedStore(reopenedBootstrap());
+      store.setOnline(false);
+      await store.saveTransaction(EXPENSE, upsertBody({ amount: 500 }));
+      if (n === 2)
+        await store.saveTransaction(tid(2), upsertBody({ amount: 700 }));
+      server.syncAnswers(mode);
+      store.setOnline(true);
+
+      const refused = store.closeMonth(NOV, {
+        leftoverChoice: { kind: "carry" },
+      });
+      await expect(refused).rejects.toMatchObject({
+        code: "queued",
+        message:
+          n === 1
+            ? "1 opération pas encore envoyée sera comptée à l’envoi."
+            : "2 opérations pas encore envoyées seront comptées à l’envoi.",
+      });
+      expect(server.api.closeMonth).not.toHaveBeenCalled();
+      expect(
+        data(store).closes.find((c) => c.month === NOV)?.reopenedAt,
+      ).not.toBeNull();
+      // Reopening waits the same way.
+      await expect(store.reopenMonth(NOV)).rejects.toMatchObject({
+        code: "queued",
+      });
+      expect(server.api.reopenMonth).not.toHaveBeenCalled();
+    },
+  );
+
   it("a refusal (409, close octobre first) changes nothing in the cache", async () => {
     const store = await cachedStore(reopenedBootstrap());
     const before = data(store);
@@ -316,6 +368,37 @@ describe("closeMonth (Task D1)", () => {
     ).rejects.toMatchObject({ code: "conflict" });
     expect(data(store).closes).toEqual(before.closes);
     expect(data(store).carried).toEqual(before.carried);
+  });
+});
+
+describe("withClose's skips", () => {
+  it("each skip override gets its own id, apart from the close's and other months'", () => {
+    const answer = CLOSE_ANSWER();
+    answer.close.effects.skippedLineIds = [
+      ids.lines.electricite,
+      ids.lines.cadeaux,
+    ];
+    const nov = withClose(reopenedBootstrap(), answer);
+    const dec = withClose(nov, {
+      ...answer,
+      close: { ...answer.close, id: tid("dc"), month: DEC },
+      carried: [],
+    });
+    const skips = dec.overrides.filter(
+      (o) =>
+        (o.month === NOV || o.month === DEC) &&
+        answer.close.effects.skippedLineIds.includes(o.lineId) &&
+        o.amount === 0,
+    );
+    expect(skips).toHaveLength(4);
+    const skipIds = skips.map((o) => o.id);
+    expect(new Set(skipIds).size).toBe(4);
+    expect(skipIds).not.toContain(answer.close.id);
+    expect(new Set(dec.overrides.map((o) => o.id)).size).toBe(
+      dec.overrides.length,
+    );
+    // Still ids a stored cache parses.
+    for (const id of skipIds) expect(idSchema.safeParse(id).success).toBe(true);
   });
 });
 
@@ -482,6 +565,13 @@ describe("the projections' input (Task D2)", () => {
       58235, 59735, 55236, 58735, 58235, 58735, 78235,
     ]);
     expect(ahead?.milestones).toEqual(milestones(server(), JAN, 12));
+    // The whole answer, as apps/web's api/ahead/routes.test.ts pins the real
+    // route's (GET ahead on the seed = this same expression). The route
+    // itself can't run here: it needs Postgres and the web's server modules.
+    expect(ahead).toEqual({
+      months: comingMonths(server(), JAN, 12),
+      milestones: milestones(server(), JAN, 12),
+    });
   });
 
   it("starts each loan from the phone's remaining, even with payments older than the cache", () => {
