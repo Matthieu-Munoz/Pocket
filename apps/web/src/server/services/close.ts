@@ -19,7 +19,8 @@
 // - `POST reopen`: the latest live close only (409 _Rouvre d’abord [mois]._
 //   otherwise). Its carries and every late-change carry from the month go,
 //   its undone leftover transfer is soft-deleted (a done one stays), its
-//   skips and archives are undone.
+//   skips and archives are undone, and its closed-month edit log is emptied
+//   (Phase 6).
 // - Late changes (`carryLateChanges`): the transactions, due and transfers
 //   services call it inside every write that touches a closed month. Each
 //   closed month keeps one `lateChange` carry into today's month: its whole
@@ -75,6 +76,7 @@ import {
   validate,
 } from "@/server/api";
 import { ensureAutomaticLogged } from "./automatic";
+import { deleteClosedMonthEdits } from "./closed-month-edits";
 import { firstBudgetMonth, loadWithRules } from "./months";
 import { requireRules } from "./settings";
 import { availableIn, lockPots } from "./transactions";
@@ -479,6 +481,8 @@ export async function reopenMonth(
       throw conflict(reopenFirstText(latest.month));
     }
     const at = nowIso();
+    // Its edit log: the next close starts a new snapshot (Phase 6).
+    await deleteClosedMonthEdits(tx, month);
     // Its carries and late changes all went into open months.
     await tx
       .delete(carriedEntries)

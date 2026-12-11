@@ -28,6 +28,7 @@ import {
   listTransactions,
   MAX_LIST_LIMIT,
   transactionsForMonths,
+  transactionsMovedOutOf,
 } from "@/server/services/transactions";
 import { allPendingTransfers } from "@/server/services/transfers";
 import { serverToday } from "@/server/today";
@@ -106,12 +107,24 @@ export async function loadActivity(query: ActivityQuery) {
       ? await getMonthSummary(db, month, today)
       : null;
     const close = summaryOf?.close ?? null;
-    let rows = close
-      ? addedAfterClose(
-          await transactionsForMonths(db, [month], rules),
-          close.closedAt,
-        )
-      : [];
+    // Plus, for good, what left the month after its close (the closed-month
+    // log's `movedOut`, Phase 6), shown in the month it counts for now.
+    let rows: Transaction[] = [];
+    if (close) {
+      rows = addedAfterClose(
+        await transactionsForMonths(db, [month], rules),
+        close.closedAt,
+      );
+      const listed = new Set(rows.map((tx) => tx.id));
+      for (const tx of await transactionsMovedOutOf(db, month)) {
+        if (!listed.has(tx.id)) rows.push(tx);
+      }
+      rows.sort(
+        (a, b) =>
+          b.date.localeCompare(a.date) ||
+          b.createdAt.localeCompare(a.createdAt),
+      );
+    }
     if (isSearching({ ...query, afterClose: false }) && rows.length > 0) {
       const matching = new Set(
         (await allResults(request, rules)).map((tx) => tx.id),
