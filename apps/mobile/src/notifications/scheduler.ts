@@ -11,7 +11,7 @@
 //   isn't opened; each run extends the horizon.
 // - _Rappel du soir_ skips today once something is logged today.
 // - The weekly text is frozen at scheduling (local notifications keep their
-//   content), so only the next one is scheduled, with the figures now; it is
+//   content), so only the next one is scheduled, with the text now; it is
 //   replaced whenever its text changes.
 // - _Clôture du mois_ fires at 09:00 on the new budget month's first day if
 //   the month before isn't closed (a reopened one counts as open), and goes
@@ -80,9 +80,9 @@ export type SchedulerState = {
   rules: readonly MonthStartRule[];
   closes: readonly Pick<MonthClose, "month" | "reopenedAt">[];
   /**
-   * The weekly notification's text for the week holding `day`, from the
-   * figures now (`weeklyReminder` of the phone's review); null when there is
-   * nothing to say it with.
+   * The weekly notification's text for the week holding `day`
+   * (`weeklyReminder` of the phone's review, no figures); null when there
+   * is nothing to say it with.
    */
   weekly: (day: IsoDate) => NotificationText | null;
   /** What the phone has scheduled now (ours only). */
