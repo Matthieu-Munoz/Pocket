@@ -432,6 +432,13 @@
     display: none;
   }
 
+  /* The customizable select lays its button out itself: the value text
+     sits in the field's vertical middle, like the native one. */
+  .pocket-select {
+    display: flex;
+    align-items: center;
+  }
+
   .pocket-select::picker(select) {
     margin-block: 0.25rem;
     border: none;

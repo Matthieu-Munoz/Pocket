@@ -29,7 +29,7 @@ export type LineForm = {
   frequency: Frequency;
   /**
    * Weekly: the ISO day (1 Monday … 7 Sunday), or null for _Pas de jour
-   * fixe_. Kept while another frequency is chosen; sent only for weekly.
+   * fixe_. Cleared when another frequency is chosen (`formWithFrequency`).
    */
   weekDay: number | null;
   /** Yearly: the month of the year, 1–12 (_Mois_). */
@@ -107,6 +107,21 @@ export function emptyLineForm({
     loanAccountId: null,
     instalmentTotal: null,
     instalmentCount: null,
+  };
+}
+
+/**
+ * _Fréquence_ changed: the day belongs to weekly only, so leaving weekly
+ * clears it (back to weekly reads _Pas de jour fixe_; wave 5d).
+ */
+export function formWithFrequency(
+  form: LineForm,
+  frequency: LineForm["frequency"],
+): LineForm {
+  return {
+    ...form,
+    frequency,
+    weekDay: frequency === "weekly" ? form.weekDay : null,
   };
 }
 

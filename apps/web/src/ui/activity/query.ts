@@ -64,6 +64,12 @@ export type ActivityQuery = {
   /** …and pots. */
   pots: Id[];
   types: TransactionTypeFilter[];
+  /**
+   * _Ajoutée après clôture_ (wave 5d, decision 1): the closed `month`'s
+   * operations created or edited after its close. Opened from _Modifié
+   * après clôture_; the month is fixed by it.
+   */
+  afterClose: boolean;
   /** The selected transaction (the detail). */
   tx: Id | null;
 };
@@ -80,6 +86,7 @@ export const EMPTY_QUERY: ActivityQuery = {
   accounts: [],
   pots: [],
   types: [],
+  afterClose: false,
   tx: null,
 };
 
@@ -142,6 +149,7 @@ export function parseActivityQuery(params: Params): ActivityQuery {
         }),
       ),
     ],
+    afterClose: first(params.afterClose) === "1",
     tx: tx.success ? tx.data : null,
   };
 }
@@ -154,6 +162,7 @@ export function activityHref(
   const q = { ...query, ...patch };
   const search = new URLSearchParams();
   if (q.month) search.set("month", q.month);
+  if (q.afterClose) search.set("afterClose", "1");
   if (q.q) search.set("q", q.q);
   if (q.period && q.period !== "custom") search.set("period", q.period);
   if (q.period === "custom") {
@@ -171,6 +180,14 @@ export function activityHref(
   return text ? `/activity?${text}` : "/activity";
 }
 
+/**
+ * _Modifié après clôture_'s link (wave 5d, decision 1): Activity on the
+ * closed month's operations added or edited after its close.
+ */
+export function afterCloseHref(month: MonthKey): string {
+  return activityHref({ ...EMPTY_QUERY, month, afterClose: true });
+}
+
 /** How many chips are set (_Effacer les filtres_ shows from two). */
 export function filterCount(q: ActivityQuery): number {
   return [
@@ -179,6 +196,7 @@ export function filterCount(q: ActivityQuery): number {
     q.tags.length > 0,
     q.accounts.length > 0 || q.pots.length > 0,
     q.types.length > 0,
+    q.afterClose,
   ].filter(Boolean).length;
 }
 
@@ -190,6 +208,22 @@ export function isSearching(q: ActivityQuery): boolean {
 /** The same view with no filter (the search and the month stay). */
 export function withoutFilters(q: ActivityQuery): ActivityQuery {
   return { ...EMPTY_QUERY, month: q.month, q: q.q };
+}
+
+/**
+ * _Ajoutée après clôture_: the live rows created or edited after the close
+ * (`closedAt`). A deleted one can't be listed; the late change still counts
+ * it.
+ */
+export function addedAfterClose<
+  T extends { createdAt: string; updatedAt: string; deletedAt: string | null },
+>(rows: readonly T[], closedAt: string): T[] {
+  const at = Date.parse(closedAt);
+  return rows.filter(
+    (r) =>
+      r.deletedAt === null &&
+      (Date.parse(r.createdAt) > at || Date.parse(r.updatedAt) > at),
+  );
 }
 
 /** _Période_'s days; null for _Tout_ (or none). */

@@ -31,8 +31,11 @@ import {
   heroBreakdownHref,
   homeMonthToClose,
   keptOrSentText,
+  lateChangeHref,
   leftoverChoiceView,
   potsLastUsedFirst,
+  remainingNotCounted,
+  returnAfterClose,
   stepsOf,
 } from "./close-view";
 
@@ -101,7 +104,7 @@ describe("the close table (month-close.md § Web layout, Close line row)", () =>
       ["Courses", "141,30 €", "150 €", "8,70 € de moins que prévu"],
       ["Carburant", "72,00 €", "80 €", "8 € de moins que prévu"],
       ["Sorties", "48,50 €", "60 €", "11,50 € de moins que prévu"],
-      ["Coiffeur", "–", "25 €", "Rien dépensé"],
+      ["Coiffeur", "0,00 €", "25 €", "Rien dépensé"],
       ["Animaux", "38,90 €", "40 €", "1,10 € de moins que prévu"],
       ["Cadeaux", "90,00 €", "120 €", "30 € reportés sur décembre"],
     ]);
@@ -265,6 +268,19 @@ describe("the leftover choice (pocket-components § Leftover choice)", () => {
     expect(view.amount).toBe(1000);
     expect(s(view.title)).toBe("Que faire des 10 € ?");
   });
+
+  it("a reclose after a done cover reads Déjà couvert par la poche (wave 5d)", () => {
+    const view = leftoverChoiceView({
+      leftover: -5000 as Cents,
+      alreadySent: { potId: P.voyage as Id, amount: -15000 as Cents },
+      month: NOV,
+      pots: [voyage],
+    });
+    expect(s(view.alreadySent)).toBe(
+      "Déjà couvert par la poche Voyage : 150,00 €",
+    );
+    expect(view.amount).toBe(10000);
+  });
 });
 
 describe("the closed summary's leftover line", () => {
@@ -420,5 +436,40 @@ describe("Plan on a closed month (plan.md § States)", () => {
         snapshot: { ...close.snapshot, lines: [] },
       }),
     ).toBeNull();
+  });
+});
+
+describe("after the close (wave 5d, decision 5)", () => {
+  const origin = "http://localhost:3000";
+  it("returns to the page the close was opened from", () => {
+    expect(returnAfterClose(`${origin}/?month=2026-11`, origin)).toBe(
+      "/?month=2026-11",
+    );
+    expect(returnAfterClose(`${origin}/ahead?view=year`, origin)).toBe(
+      "/ahead?view=year",
+    );
+  });
+  it("Home when it can't tell: no entry, another site, another close", () => {
+    expect(returnAfterClose(null, origin)).toBe("/");
+    expect(returnAfterClose("about:blank", origin)).toBe("/");
+    expect(returnAfterClose("https://example.com/", origin)).toBe("/");
+    expect(returnAfterClose(`${origin}/close/2026-10`, origin)).toBe("/");
+  });
+});
+
+describe("the late change's link (wave 5d, decision 1)", () => {
+  it("opens Activity on the month's operations added after its close", () => {
+    expect(lateChangeHref(NOV)).toBe("/activity?month=2026-11&afterClose=1");
+  });
+});
+
+describe("remainingNotCounted on the web", () => {
+  it("reads the shared wording, the singular too", () => {
+    expect(remainingNotCounted(1)).toBe(
+      "Le dernier élément restant ne sera pas compté.",
+    );
+    expect(remainingNotCounted(2)).toBe(
+      "Les 2 éléments restants ne seront pas comptés.",
+    );
   });
 });

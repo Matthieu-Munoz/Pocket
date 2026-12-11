@@ -1,54 +1,18 @@
 // The month close's screen strings on the web (month-close.md § Copy, from
-// docs/design/09-content.md § Month close, § Screen copy). The sentences
-// both apps build come from @pocket/shared's ui/close.ts; these fixed labels
-// aren't there yet (contract change request in the lane's report: move them
-// into CLOSE_COPY so Android reads the same ones).
-import { capitalize, type MonthKey, monthName } from "@pocket/shared";
+// docs/design/09-content.md § Month close, § Screen copy). The labels and
+// sentences both apps show come from @pocket/shared's ui/close.ts
+// (`CLOSE_COPY`, wave 5d decision 7); this file only names the web's view
+// of them.
+import {
+  CLOSE_COPY,
+  capitalize,
+  type MonthKey,
+  monthName,
+  remainingNotCounted,
+} from "@pocket/shared";
 
-export const CLOSE_TEXT = {
-  steps: {
-    due: "Toujours à valider",
-    lines: "Lignes",
-    leftover: "Reste du mois",
-  },
-  dueBody: "Ces éléments comptent encore au montant prévu.",
-  skip: "Pas ce mois-ci",
-  validate: "Valider",
-  columns: {
-    line: "Ligne",
-    real: "Réel",
-    planned: "Prévu",
-    diff: "Différence",
-  },
-  kinds: {
-    income: "Revenus",
-    bill: "Charges",
-    spending: "Dépenses courantes",
-    savings: "Épargne",
-    unplanned: "Hors plan",
-  },
-  allLines: "Toutes les lignes",
-  next: "Continuer",
-  asPlanned: "Comme prévu",
-  nothingSpent: "Rien dépensé",
-  firstMonth: "Inclut ce qui s’est passé avant Pocket.",
-  toPot: "Mettre dans une poche",
-  coverFromPot: "Couvrir avec une poche",
-  toPotConsequence: "Un virement à faire du compte courant vers la poche.",
-  fromPotConsequence: "Un virement à faire de la poche vers le compte courant.",
-  noPots: "Crée d’abord une poche",
-  createPot: "Créer une poche",
-  pot: "Poche",
-  loading: "Calcul du mois…",
-  reopen: "Rouvrir",
-  reopenBody:
-    "Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé.",
-  cancel: "Annuler",
-  more: "Plus d’options",
-  serverDown: "Le serveur ne répond pas. Réessaie dans un moment.",
-  retry: "Réessayer",
-  seeClose: "Voir la clôture",
-} as const;
+/** The close's labels: the shared `CLOSE_COPY`, under the web's older name. */
+export const CLOSE_TEXT = CLOSE_COPY;
 
 /** _novembre_. */
 export function monthWord(month: MonthKey): string {
@@ -75,11 +39,5 @@ export function summaryTitle(month: MonthKey): string {
   return capitalize(monthWord(month));
 }
 
-/**
- * _Les 2 éléments restants ne seront pas comptés._ 09-content has no
- * singular form: with one item left the note waits for one (contract
- * change request), rather than reading _Les 1 éléments_.
- */
-export function remainingNotCounted(n: number): string | null {
-  return n >= 2 ? `Les ${n} éléments restants ne seront pas comptés.` : null;
-}
+/** _Les 2 éléments restants ne seront pas comptés._; one: _Le dernier élément restant ne sera pas compté._ */
+export { remainingNotCounted };

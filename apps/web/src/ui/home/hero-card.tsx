@@ -8,6 +8,7 @@ import {
 } from "@pocket/shared";
 import Link from "next/link";
 import { type CSSProperties, type ReactNode, useId } from "react";
+import { afterCloseHref } from "@/ui/activity/query";
 import { heroBreakdownHref } from "@/ui/close/close-view";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -222,10 +223,18 @@ export function HeroCard({
         <p className="mt-5 text-body-large text-brand-pencil">{view.status}</p>
       ) : null}
       {view.lateChange ? (
-        <p className="mt-1 flex items-center gap-1 text-body-medium text-brand-pencil">
-          <Icon name="edit_calendar" size={18} />
+        // Opens Activity on what changed (_Ajoutée après clôture_, wave 5d
+        // decision 1): an on-brand text button like the card's other actions
+        // (pocket-controls § On a brand surface).
+        <Button
+          variant="text"
+          tone="onBrand"
+          icon="edit_calendar"
+          href={afterCloseHref(month)}
+          className="-ms-3 mt-1"
+        >
           {view.lateChange}
-        </p>
+        </Button>
       ) : null}
       {view.button === "move" ? (
         <Button

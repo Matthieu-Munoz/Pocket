@@ -40,3 +40,19 @@ describe("FilterBar's Période (bars spec, B9 as amended)", () => {
     );
   });
 });
+
+// Wave 5d, decision 1: opened from _Modifié après clôture_.
+describe("FilterBar's Ajoutée après clôture", () => {
+  it("shows as a set chip, first; the month is fixed, so no Période", () => {
+    const html = bar({ month: "2026-11" as never, afterClose: true });
+    expect(html).toContain(">Ajoutée après clôture<");
+    expect(html).not.toContain("Période");
+    expect(html.indexOf("Ajoutée après clôture")).toBeLessThan(
+      html.indexOf(">Ligne<"),
+    );
+  });
+
+  it("isn't offered otherwise", () => {
+    expect(bar({ types: ["expense"] })).not.toContain("Ajoutée après clôture");
+  });
+});

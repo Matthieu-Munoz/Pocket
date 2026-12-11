@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
+import { afterCloseHref } from "@/ui/activity/query";
 import { useOnline } from "@/ui/pocket/use-online";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -26,16 +28,28 @@ const BLEED = "-mx-4 medium:mx-0";
 /**
  * The line under the header, first in the content: _Mois à venir :
  * seulement le plan._, or _Modifié après clôture : −12 €_ (pocket-components
- * § Month switcher).
+ * § Month switcher), a link to the operations added after the close
+ * (_Ajoutée après clôture_, wave 5d decision 1).
  */
 function MonthNote({ nav }: { nav: MonthNav }) {
   const { text } = useMonthWords(nav);
   if (!text.note) return null;
-  const changed = !text.isFuture;
+  if (text.isFuture) {
+    return (
+      <p className="flex items-center gap-1 pb-2 text-label-small text-on-surface-variant medium:-mt-4 medium:pb-4">
+        {text.note}
+      </p>
+    );
+  }
   return (
-    <p className="flex items-center gap-1 pb-2 text-label-small text-on-surface-variant medium:-mt-4 medium:pb-4">
-      {changed ? <Icon name="edit_calendar" size={18} /> : null}
-      {text.note}
+    <p className="flex pb-2 medium:-mt-4 medium:pb-4">
+      <Link
+        href={afterCloseHref(nav.month)}
+        className="state-layer -mx-1 flex min-h-6 items-center gap-1 rounded-small px-1 text-label-small text-on-surface-variant underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+      >
+        <Icon name="edit_calendar" size={18} />
+        {text.note}
+      </Link>
     </p>
   );
 }

@@ -185,7 +185,9 @@ describe("a closed month's summary (month-close.md § Closed month summary)", ()
     expect(html).toContain("Mis dans la poche Voyage");
     expect(html).toContain("126,40 €");
     expect(html).toContain(">Différence</th>");
-    expect(html).toContain('aria-label="Plus d’options"');
+    expect(html).toContain('aria-label="Plus d’actions pour novembre"');
+    // The late change opens Activity on what changed (wave 5d, decision 1).
+    expect(html).toContain('href="/activity?month=2026-11&amp;afterClose=1"');
   });
 
   it("compact: the difference under the line's name, no Différence column (Close line row)", () => {

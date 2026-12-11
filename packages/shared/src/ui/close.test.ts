@@ -8,10 +8,12 @@ import type { MonthClose, MonthSnapshot } from "../domain/months";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import {
+  alreadySentText,
   CLOSE_COPY,
   closedMonthStatus,
   closedOnText,
   closeFirstText,
+  closeMenuLabel,
   closeSnackbar,
   lateChangeNote,
   leftoverExplanation,
@@ -20,6 +22,7 @@ import {
   monthToClose,
   partialCoverText,
   potAfterMoveText,
+  remainingNotCounted,
   reopenFirstText,
   rolloverCarryText,
   snapshotPlanned,
@@ -396,5 +399,74 @@ describe("CLOSE_COPY", () => {
   it("has the fixed strings", () => {
     expect(CLOSE_COPY.nothingToCarry).toBe("Rien à reporter.");
     expect(CLOSE_COPY.toClose).toBe("à clôturer");
+  });
+});
+
+// Wave 5d, decision 7: the close's labels, once for both apps.
+describe("CLOSE_COPY's labels (wave 5d)", () => {
+  it("holds the steps, the table and the actions", () => {
+    expect(CLOSE_COPY.steps).toEqual({
+      due: "Toujours à valider",
+      lines: "Lignes",
+      leftover: "Reste du mois",
+    });
+    expect(CLOSE_COPY.columns).toEqual({
+      line: "Ligne",
+      real: "Réel",
+      planned: "Prévu",
+      diff: "Différence",
+    });
+    expect(CLOSE_COPY.kinds.unplanned).toBe("Hors plan");
+    expect(CLOSE_COPY.nothingSpent).toBe("Rien dépensé");
+    expect(CLOSE_COPY.next).toBe("Continuer");
+    expect(CLOSE_COPY.reopen).toBe("Rouvrir");
+    expect(CLOSE_COPY.reopenBody).toBe(
+      "Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé.",
+    );
+    expect(CLOSE_COPY.afterClose).toBe("Ajoutée après clôture");
+  });
+
+  it("keeps the earlier keys", () => {
+    expect(CLOSE_COPY.nothingToCarry).toBe("Rien à reporter.");
+    expect(CLOSE_COPY.noChoice).toBe("Choisis quoi faire du reste");
+    expect(CLOSE_COPY.closed).toBe("clôturé");
+  });
+});
+
+describe("remainingNotCounted", () => {
+  it("speaks of one item in the singular", () => {
+    expect(remainingNotCounted(1)).toBe(
+      "Le dernier élément restant ne sera pas compté.",
+    );
+  });
+  it("counts several", () => {
+    expect(remainingNotCounted(8)).toBe(
+      "Les 8 éléments restants ne seront pas comptés.",
+    );
+  });
+  it("says nothing with none left", () => {
+    expect(remainingNotCounted(0)).toBeNull();
+  });
+});
+
+describe("alreadySentText", () => {
+  it("a done transfer into the pot", () => {
+    expect(alreadySentText("Voyage", 12640)).toBe(
+      `Déjà mis dans la poche Voyage${NB}: 126,40${NB}€`,
+    );
+  });
+  it("a done cover from the pot (netted negative)", () => {
+    expect(alreadySentText("Voyage", -15000)).toBe(
+      `Déjà couvert par la poche Voyage${NB}: 150,00${NB}€`,
+    );
+  });
+  it("nothing moved", () => {
+    expect(alreadySentText("Voyage", 0)).toBeNull();
+  });
+});
+
+describe("closeMenuLabel", () => {
+  it("names the month: Plus d’actions pour novembre", () => {
+    expect(closeMenuLabel(M("2026-11"))).toBe("Plus d’actions pour novembre");
   });
 });

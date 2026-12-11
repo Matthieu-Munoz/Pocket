@@ -140,7 +140,9 @@ async function validate(page: Page, name: string, amount?: string) {
 
 /** The overflow's _Rouvrir_, then the dialog's. */
 async function reopen(page: Page, shot?: string) {
-  await page.getByRole("button", { name: "Plus d’options" }).click();
+  await page
+    .getByRole("button", { name: "Plus d’actions pour novembre" })
+    .click();
   await page.getByRole("menuitem", { name: "Rouvrir" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Rouvrir novembre ?" });
   await expect(dialog).toContainText(
@@ -193,6 +195,70 @@ test("novembre's summary, as the seed closed it", async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`${NOV}$`));
 });
 
+/**
+ * Activity on _Ajoutée après clôture_ (wave 5d, decision 1): the set chip,
+ * the summary row and the seed's one late operation, the 12 € hors plan.
+ */
+async function expectAfterClose(page: Page) {
+  await expect(page).toHaveURL(/\/activity\?month=2026-11&afterClose=1$/);
+  await expect(
+    page.getByRole("button", { name: "Ajoutée après clôture" }).first(),
+  ).toBeVisible();
+  await expect(page.getByText(/^1 opération, 12,00\s€/)).toBeVisible();
+  await expect(page.getByText("12,00 €").first()).toBeVisible();
+}
+
+test("Modifié après clôture opens Activity on the operations added after the close", async ({
+  page,
+}) => {
+  // From the summary's line.
+  await page.goto(NOV);
+  await page
+    .getByRole("link", { name: "Modifié après clôture : −12 €" })
+    .click();
+  await expectAfterClose(page);
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+    await expectAccessible(page, `Activity, Ajoutée après clôture at ${width}`);
+  }
+  // The chips scroll in their own row; the page itself never sideways.
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await shoot(page, "activity-after-close");
+
+  // Removing the chip leaves novembre's month view.
+  await page
+    .getByRole("button", { name: /Retirer|Effacer|Supprimer/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/activity\?month=2026-11$/);
+
+  // From the month strip's line, on Activity and on Plan.
+  await page
+    .getByRole("link", { name: "Modifié après clôture : −12 €" })
+    .click();
+  await expectAfterClose(page);
+  await page.goto("/plan?month=2026-11");
+  await page
+    .getByRole("link", { name: "Modifié après clôture : −12 €" })
+    .click();
+  await expectAfterClose(page);
+
+  // From Home's hero on novembre.
+  await page.goto("/?month=2026-11");
+  await hero(page, "Reste du mois")
+    .getByRole("link", { name: /Modifié après clôture/ })
+    .click();
+  await expectAfterClose(page);
+});
+
 test("reopen novembre: the steps, Home's banner and Clôturer novembre", async ({
   page,
 }) => {
@@ -236,7 +302,10 @@ test("close novembre: Électricité at 71,20 €, the lines, Mettre dans une poc
   page,
 }) => {
   const pending = await pendingCount(page);
-  await page.goto(NOV);
+  // Opened from Home on novembre: the close returns there (decision 5).
+  await page.goto("/?month=2026-11");
+  await page.getByRole("link", { name: "Clôturer novembre" }).click();
+  await expect(page).toHaveURL(new RegExp(`${NOV}$`));
   const due = await expectRemainingNote(page);
   await validate(page, "Salaire");
   await validate(page, "Titres-restaurant");
@@ -251,9 +320,10 @@ test("close novembre: Électricité at 71,20 €, the lines, Mettre dans une poc
   await expect(electricite).toContainText("71,20 €");
   await expect(electricite).toContainText("68 €");
   await expect(electricite).toContainText("3,20 € de plus que prévu");
-  await expect(
-    table.getByRole("row").filter({ hasText: "Coiffeur" }),
-  ).toContainText("Rien dépensé");
+  const coiffeur = table.getByRole("row").filter({ hasText: "Coiffeur" });
+  await expect(coiffeur).toContainText("Rien dépensé");
+  // Nothing spent reads 0,00 € (wave 5d, decision 6).
+  await expect(coiffeur).toContainText("0,00 €");
   // Nothing spent on Cadeaux: its 120 € roll over.
   await expect(
     table.getByRole("row").filter({ hasText: "Cadeaux" }),
@@ -309,7 +379,11 @@ test("close novembre: Électricité at 71,20 €, the lines, Mettre dans une poc
   await expect(snackbar(page)).toContainText(
     "Novembre clôturé. Virement à faire : 2 250,40 €.",
   );
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/\?month=2026-11$/);
+  await expect(
+    hero(page, "Reste du mois").getByRole("link", { name: "Voir la clôture" }),
+  ).toBeVisible();
+  await page.goto("/");
   // The close banner is gone; the transfers' one takes its place.
   await expect(homeBanner(page)).toContainText(transfersText(pending + 1));
   await expect(homeBanner(page)).not.toContainText("est terminé");
