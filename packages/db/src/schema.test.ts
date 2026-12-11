@@ -148,7 +148,11 @@ describe("seedExampleWorld", () => {
     expect(byId(await db.select().from(s.carriedEntries))).toEqual(
       byId(W.carried),
     );
-    expect(byId(await db.select().from(s.monthCloses))).toEqual(byId(W.closes));
+    // No `lateChangesIn` column: the web's legacy services read it as `{}`.
+    const closeRows = await db.select().from(s.monthCloses);
+    expect(byId(closeRows.map((c) => ({ ...c, lateChangesIn: {} })))).toEqual(
+      byId(W.closes),
+    );
 
     const tagRows = await db
       .select({
