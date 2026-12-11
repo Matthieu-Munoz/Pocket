@@ -268,8 +268,10 @@ function fromSnapshot(
 /**
  * The month's plan by group, in plan order. A group shows when it plans
  * something this month, or when it is active and has no active line at all
- * (_Aucune ligne dans ce groupe_). A group whose lines all skip the month
- * (a yearly bill, a line not started yet) is hidden with them. `reveal`
+ * (_Aucune ligne dans ce groupe_). A yearly line not due this month stays
+ * listed as a not-due row counted nowhere (S3), so a group of only such
+ * lines shows with those rows; a group whose lines all start later (or end
+ * before) is hidden with them. `reveal`
  * adds the lines the footer counts to their groups (the footer's button).
  * `summary` (a month older than the cache) gives the amounts the server
  * computed, carry included. A closed month (a live close in `ctx.closes`)
