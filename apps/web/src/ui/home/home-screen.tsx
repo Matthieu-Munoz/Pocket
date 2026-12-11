@@ -272,6 +272,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
             month={month}
             announcement={voice.said}
             onMove={() => openMove(HERO_MOVE)}
+            aheadLink={kind === "future"}
           />
 
           <section aria-labelledby={linesId}>
