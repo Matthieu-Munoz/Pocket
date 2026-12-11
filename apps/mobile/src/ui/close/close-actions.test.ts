@@ -236,7 +236,7 @@ describe("closedSummaryActions, ops still unsent", () => {
           new ApiError(
             0,
             "queued",
-            "1 opération pas encore envoyée : envoie-la avant de rouvrir.",
+            "1 opération pas encore envoyée : envoie-la avant de rouvrir.",
           ),
         ),
     });
@@ -245,7 +245,7 @@ describe("closedSummaryActions, ops still unsent", () => {
     expect(run.show).toHaveBeenCalledOnce();
     const shown = run.show.mock.calls[0]?.[0];
     expect(shown.message).toBe(
-      "1 opération pas encore envoyée : envoie-la avant de rouvrir.",
+      "1 opération pas encore envoyée : envoie-la avant de rouvrir.",
     );
     expect(shown.action.label).toBe("Réessayer");
     expect(retryUnsent).not.toHaveBeenCalled();

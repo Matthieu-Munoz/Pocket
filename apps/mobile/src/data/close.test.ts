@@ -354,8 +354,8 @@ describe("closeMonth (Task D1)", () => {
         code: "queued",
         message:
           n === 1
-            ? "1 opération pas encore envoyée : envoie-la avant de rouvrir."
-            : "2 opérations pas encore envoyées : envoie-les avant de rouvrir.",
+            ? "1 opération pas encore envoyée : envoie-la avant de rouvrir."
+            : "2 opérations pas encore envoyées : envoie-les avant de rouvrir.",
       });
       expect(server.api.reopenMonth).not.toHaveBeenCalled();
     },
