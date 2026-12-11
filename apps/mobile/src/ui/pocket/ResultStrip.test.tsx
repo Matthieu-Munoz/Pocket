@@ -187,6 +187,14 @@ describe("ResultStrip", () => {
     expect(liveRegion(tree).props.accessibilityLabel).toBe("À mettre de côté");
   });
 
+  it("draws nothing, and no live region, with neither a label nor a result (the instalment before its fields are filled)", () => {
+    const tree = render(<ResultStrip kind="planned" />);
+    expect(tree.nodes).toEqual([]);
+    expect(
+      render(<ResultStrip sentence={undefined} kind="planned" />).nodes,
+    ).toEqual([]);
+  });
+
   it("writes a planned sentence in pencil, upright, with its amounts in the slanted pencil figures", () => {
     const amount = formatMoney(30000);
     const sentence = `4 paiements de ${amount}, de novembre 2026 à février 2027`;
