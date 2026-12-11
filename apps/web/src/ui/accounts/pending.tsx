@@ -6,26 +6,39 @@ import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
+import { Icon } from "@/ui/system/icon";
 import { MoneyField } from "@/ui/system/money-field";
-import type { PendingItem } from "./accounts-view";
+import type { PendingAvatar, PendingItem } from "./accounts-view";
 import { AccountAvatar, PotAvatar } from "./parts";
 
+function RowAvatar({ avatar }: { avatar: PendingAvatar }) {
+  return avatar.kind === "pot" ? (
+    <PotAvatar icon={avatar.icon} color={avatar.color} size="dense" />
+  ) : (
+    <AccountAvatar kind={avatar.account} size="dense" />
+  );
+}
+
 /**
- * A _virement à faire_ (pocket-components § Pending transfer row): the
- * dashed `pocket.pencilLine` outline, the source's avatar, the title, the
- * pencil amount, the direction and its age, and _C’est fait_. The row opens
- * its detail; _C’est fait_ is its own focus stop. `state`: `done` turns the
- * outline solid and the amount ink (pencil → ink), `gone` collapses it.
+ * A _virement à faire_ (pocket-components § Pending transfer row; owner
+ * round 2, item 9): the dashed `pocket.pencilLine` outline; the source's
+ * avatar → the destination's, the amount in `amount.title` pencil; the
+ * direction as the title; why and since when; _Ignorer_ (muted text button)
+ * and _C’est fait_ (tonal, `check`). The row opens its detail; each button is
+ * its own focus stop. `state`: `done` turns the outline solid and the amount
+ * ink (pencil → ink), `gone` collapses it (after _C’est fait_ or _Ignorer_).
  */
 export function PendingRow({
   item,
   state = "idle",
   onDone,
+  onIgnore,
   onOpen,
 }: {
   item: PendingItem;
   state?: "idle" | "done" | "gone";
   onDone: () => void;
+  onIgnore: () => void;
   onOpen: () => void;
 }) {
   const v = item.view;
@@ -41,57 +54,66 @@ export function PendingRow({
       <div className="min-h-0 overflow-hidden">
         <div
           className={cx(
-            "relative flex gap-4 rounded-medium border-[1.5px] px-4 py-3 motion-safe:transition-colors motion-safe:duration-(--duration-effects-default)",
+            "relative flex flex-col gap-1 rounded-medium border-[1.5px] px-4 py-3 motion-safe:transition-colors motion-safe:duration-(--duration-effects-default)",
             done
               ? "border-solid border-ink"
               : "border-dashed border-pencil-line",
           )}
         >
-          {item.avatar.kind === "pot" ? (
-            <PotAvatar icon={item.avatar.icon} color={item.avatar.color} />
-          ) : (
-            <AccountAvatar kind={item.avatar.account} />
-          )}
-          <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex items-baseline gap-3">
-              {/* The row's tap target: a button stretched over the row, under
-                  _C’est fait_, reading the row's sentence. */}
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                onClick={onOpen}
-                className="min-w-0 flex-1 text-start text-body-large text-on-surface outline-none after:absolute after:inset-0 after:rounded-medium focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-primary"
-              >
-                <span aria-hidden>{v.title}</span>
-                <span className="sr-only">{v.spoken}</span>
-              </button>
-              <MoneyText
-                cents={item.transfer.amount}
-                style={done ? "plain" : "pencil"}
-                centsMode={done ? "always" : undefined}
-                inRow
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span aria-hidden className="flex items-center gap-1">
+              <RowAvatar avatar={item.avatar} />
+              <Icon
+                name="arrow_forward"
+                size={18}
+                className="text-on-surface-variant"
               />
-            </div>
-            <span aria-hidden className="text-body-medium text-on-surface">
-              {v.direction}
+              <RowAvatar avatar={item.target} />
             </span>
-            <div className="flex items-center justify-between gap-3">
-              <span
-                aria-hidden
-                className="text-body-small text-on-surface-variant"
-              >
-                {v.age}
-              </span>
-              <Button
-                variant="text"
-                writes
-                className="relative z-10 -me-3"
-                disabled={done}
-                onClick={onDone}
-              >
-                {v.doneLabel}
-              </Button>
-            </div>
+            <MoneyText
+              cents={item.transfer.amount}
+              size="title"
+              style={done ? "plain" : "pencil"}
+              centsMode={done ? "always" : undefined}
+              inRow
+              className="ms-auto"
+            />
+          </div>
+          {/* The row's tap target: a button stretched over the row, under
+              its two buttons, reading the row's sentence. */}
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={onOpen}
+            className="mt-1 min-w-0 text-start text-body-large text-on-surface outline-none after:absolute after:inset-0 after:rounded-medium focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-primary"
+          >
+            <span aria-hidden>{v.heading}</span>
+            <span className="sr-only">{v.spoken}</span>
+          </button>
+          <span aria-hidden className="text-body-small text-on-surface-variant">
+            {v.why}
+          </span>
+          <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
+            <Button
+              variant="text"
+              tone="muted"
+              writes
+              className="relative z-10"
+              disabled={done}
+              onClick={onIgnore}
+            >
+              {v.ignoreLabel}
+            </Button>
+            <Button
+              variant="tonal"
+              icon="check"
+              writes
+              className="relative z-10"
+              disabled={done}
+              onClick={onDone}
+            >
+              {v.doneLabel}
+            </Button>
           </div>
         </div>
       </div>

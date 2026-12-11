@@ -37,6 +37,8 @@ vi.mock("react-native-svg", () => {
 });
 vi.mock("../activity/DayHeader", () => ({ DayHeader: () => null }));
 vi.mock("../activity/ActivityAvatar", () => ({ ActivityAvatar: () => null }));
+// The pending row's swipe (gesture handler, worklets): not in a history.
+vi.mock("../activity/SwipeRow", () => ({ SwipeAction: () => null }));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => false,

@@ -93,6 +93,13 @@ vi.mock("./routes", () => {
 vi.mock("./usePendingDone", () => ({
   usePendingDone: () => ({ confirming: new Set(), done: () => {} }),
 }));
+vi.mock("./usePendingIgnore", () => ({
+  usePendingIgnore: () => ({
+    online: true,
+    ignore: () => {},
+    generation: () => 0,
+  }),
+}));
 
 const { ComptesScreen } = await import("./ComptesScreen");
 

@@ -31,6 +31,31 @@ describe("comptesView (accounts.md § Android layout, § Web layout)", () => {
     expect(item?.view.age).toBe("Depuis le 1er déc.");
     expect(item?.view.origin).toBe("Billets de train");
     expect(item?.avatar).toMatchObject({ kind: "pot" });
+    // Round 2, item 9: source → destination, the direction as the title.
+    expect(item?.target).toEqual({ kind: "account", account: "current" });
+    expect(item?.view.heading).toBe("Poche Voyage vers Compte courant");
+    expect(item?.view.why).toBe(
+      "Pour Billets de train, payé avec la poche · depuis le 1er déc.",
+    );
+  });
+
+  it("a close's leftover into a pot: the account's avatar, then the pot's", () => {
+    const [seedRow] = data.pending;
+    if (!seedRow) throw new Error("no pending transfer");
+    const reste = {
+      ...seedRow,
+      id: "reste" as Id,
+      kind: "leftoverToPot" as const,
+      fromAccountId: X.accounts.compteCourant,
+      fromPotId: null,
+      toAccountId: X.accounts.livretA,
+      toPotId: X.pots.voyage,
+      sourceTransactionId: null,
+    };
+    const [item] = comptesView({ ...data, pending: [reste] }).pending;
+    expect(item?.avatar).toEqual({ kind: "account", account: "current" });
+    expect(item?.target).toMatchObject({ kind: "pot" });
+    expect(item?.view.heading).toBe("Compte courant vers Poche Voyage");
   });
 
   it("lists the accounts without loans, the default first, Livret A's three pots", () => {
@@ -107,7 +132,28 @@ describe("pendingNames", () => {
       pot: "Voyage",
       account: "Compte courant",
       expense: "Billets de train",
+      forExpense: "Billets de train",
     });
+  });
+
+  it("the why's name (round 2, item 9): the name, else the description, else the line, else none", () => {
+    const [p] = data.pending;
+    if (!p?.sourceTransactionId) throw new Error("no pending transfer");
+    const id = p.sourceTransactionId;
+    const named = (expense: AccountsData["expenses"][Id]) =>
+      pendingNames(p, { ...data, expenses: { [id]: expense } }).forExpense;
+    const L = X.lines;
+    expect(
+      named({ description: "Resto", lineId: L.sorties, name: "Pharmacie" }),
+    ).toBe("Pharmacie");
+    expect(named({ description: "Resto", lineId: L.sorties, name: null })).toBe(
+      "Resto",
+    );
+    expect(named({ description: null, lineId: L.sorties, name: null })).toBe(
+      "Sorties",
+    );
+    expect(named({ description: null, lineId: null, name: null })).toBeNull();
+    expect(pendingNames(p, { ...data, expenses: {} }).forExpense).toBeNull();
   });
 
   it("an expense with no description: its line, else its own name, else Hors plan", () => {

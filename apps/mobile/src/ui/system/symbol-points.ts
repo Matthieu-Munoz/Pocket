@@ -43,6 +43,7 @@ export const SYMBOL_POINTS: Readonly<Record<string, number>> = {
   description: 0xe873,
   directions_bus: 0xe530,
   directions_car: 0xe531,
+  do_not_disturb_on: 0xe644,
   done: 0xe876,
   edit: 0xe3c9,
   edit_calendar: 0xe742,

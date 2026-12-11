@@ -5,8 +5,8 @@
 // takes the whole line, so the amount always goes under it. Below, the name
 // keeps a long word's width scaled by the font (88dp at 100 %): when both
 // don't fit the amount goes under the name instead of squeezing the name to
-// a few letters a line. A pending row's foot (its age and _C’est fait_) has
-// no amount: it keeps the word's-width rule at every size.
+// a few letters a line. The pending transfer row (owner round 2, item 9) has
+// its own block: its amount trails the avatars, its buttons wrap at the end.
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { device, render, type Tree } from "@/test/native-host";
@@ -53,8 +53,15 @@ vi.mock("../system/PocketShape", async () => {
 vi.mock("../system/Button", async () => {
   const { Pressable, Text } = await import("@/test/native-host");
   return {
-    Button: ({ label, style }: { label: string; style?: unknown }) => (
-      <Pressable style={style}>
+    Button: ({
+      label,
+      style,
+      ...props
+    }: {
+      label: string;
+      style?: unknown;
+    }) => (
+      <Pressable style={style} {...props}>
         <Text>{label}</Text>
       </Pressable>
     ),
@@ -64,10 +71,21 @@ vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
 });
+/** Activity's swipe: its props, and its row drawn with `remove` = the action. */
+const swipe = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
+vi.mock("../activity/SwipeRow", () => ({
+  SwipeAction: (props: {
+    onAction: () => void;
+    children: (remove: () => void) => ReactNode;
+  }) => {
+    swipe.props = props;
+    return props.children(props.onAction);
+  },
+}));
 
-const { AccountRowItem, LoanRowItem, PendingRow, PotTile } = await import(
-  "./parts"
-);
+const { AccountRowItem, LoanRowItem, PendingRow, PotTile, SectionTitle } =
+  await import("./parts");
+const { themeFor } = await import("../theme-map");
 type Props<T extends (p: never) => unknown> = Parameters<T>[0];
 
 const pot = {
@@ -128,13 +146,18 @@ const instalment = {
 const pending = {
   id: "pt-1",
   avatar: { kind: "account", icon: "account_balance" },
+  target: { kind: "account", icon: "savings" },
   view: {
     title: "Virement à faire",
+    heading: "Compte courant vers Livret A",
+    why: "Reste de novembre, mis de côté à la clôture · depuis le 5 déc.",
     direction: "Du compte courant vers le Livret A",
-    age: "Depuis le 1er déc.",
+    age: "Depuis le 5 déc.",
     amount: "50,00 €",
-    spoken: "Virement à faire, 50,00 €.",
+    spoken:
+      "Virement à faire, 50 euros prévus, du compte courant vers Livret A, reste de novembre, mis de côté à la clôture, depuis le 5 décembre.",
     doneLabel: "C’est fait",
+    ignoreLabel: "Ignorer",
   },
 } as unknown as Props<typeof PendingRow>["item"];
 
@@ -173,37 +196,7 @@ const cases: [string, () => ReactNode, string, string][] = [
     "Payé 150,00 €",
     "Reste 450,00 €",
   ],
-  [
-    "pending row",
-    () => (
-      <PendingRow
-        item={pending}
-        confirming={false}
-        onDone={noop}
-        onOpen={noop}
-      />
-    ),
-    "Virement à faire",
-    "50,00 €",
-  ],
-  [
-    "pending row's foot",
-    () => (
-      <PendingRow
-        item={pending}
-        confirming={false}
-        onDone={noop}
-        onOpen={noop}
-      />
-    ),
-    "Depuis le 1er déc.",
-    "C’est fait",
-  ],
 ];
-
-/** The rows whose name and amount stack from 130 % (all but the pending foot). */
-const amountCases = cases.filter(([name]) => name !== "pending row's foot");
-const footCase = cases.filter(([name]) => name === "pending row's foot");
 
 function expectSplitRow(parts: ReturnType<typeof split>) {
   expect(parts.row.style).toMatchObject({
@@ -247,7 +240,7 @@ describe.each([Math.fround(1.3), 2])(
       device.fontScale = fontScale;
     });
 
-    it.each(amountCases)(
+    it.each(cases)(
       "%s: the amount stacks under the name",
       (_, element, name, amount) => {
         const parts = split(render(element()), name, amount);
@@ -256,14 +249,116 @@ describe.each([Math.fround(1.3), 2])(
         expect(parts.name.style.minWidth).toBe("100%");
       },
     );
-
-    it.each(footCase)(
-      "%s: the age keeps a word's width, the button wraps under it when both don't fit",
-      (_, element, name, amount) => {
-        const parts = split(render(element()), name, amount);
-        expectSplitRow(parts);
-        expect(parts.name.style.minWidth).toBeCloseTo(88 * fontScale);
-      },
-    );
   },
 );
+
+describe("the pending transfer row (owner round 2, item 9)", () => {
+  beforeEach(() => {
+    device.fontScale = 1;
+    swipe.props = {};
+  });
+
+  const row = (props: Partial<Props<typeof PendingRow>> = {}) =>
+    render(
+      <PendingRow
+        item={pending}
+        confirming={false}
+        onDone={noop}
+        onIgnore={noop}
+        onOpen={noop}
+        {...props}
+      />,
+    );
+
+  it("reads top to bottom: the amount by the avatars, the direction, why and since when", () => {
+    const tree = row();
+    const texts = tree.nodes
+      .filter((n) => n.type === "Text" && n.text)
+      .map((n) => n.text);
+    expect(texts).toEqual([
+      "50,00 €",
+      "Compte courant vers Livret A",
+      "Reste de novembre, mis de côté à la clôture · depuis le 5 déc.",
+      "Ignorer",
+      "C’est fait",
+    ]);
+    // The amount trails the avatars in a row that wraps; never shrunk.
+    const amount = tree.text("50,00 €");
+    const head = tree.parentOf(amount);
+    expect(head.style).toMatchObject({
+      flexDirection: "row",
+      flexWrap: "wrap",
+    });
+    expect(amount.style.marginStart).toBe("auto");
+    expect(amount.style.flexShrink ?? 0).toBe(0);
+  });
+
+  it("the amount is amount.title, pencil until C’est fait", () => {
+    const { pocket } = themeFor("light");
+    expect(row().text("50,00 €").style.color).toBe(pocket.pencil);
+    expect(row({ confirming: true }).text("50,00 €").style.color).toBe(
+      pocket.ink,
+    );
+  });
+
+  it("Ignorer is a muted text button, C’est fait a tonal one with check, at the end", () => {
+    const tree = row();
+    const ignore = tree.parentOf(tree.text("Ignorer"));
+    const done = tree.parentOf(tree.text("C’est fait"));
+    expect(ignore.props).toMatchObject({ variant: "text", tone: "muted" });
+    expect(done.props).toMatchObject({ variant: "tonal", icon: "check" });
+    expect(tree.commonParent(ignore, done).style).toMatchObject({
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "flex-end",
+    });
+  });
+
+  it("speaks the why; C’est fait and Ignorer are custom actions", () => {
+    const onDone = vi.fn();
+    const onIgnore = vi.fn();
+    const tree = row({ onDone, onIgnore });
+    const card = tree.nodes.find(
+      (n) => n.props.accessibilityLabel === pending.view.spoken,
+    );
+    expect(card?.props.accessibilityActions).toEqual([
+      { name: "done", label: "C’est fait" },
+      { name: "ignore", label: "Ignorer" },
+    ]);
+    const act = card?.props.onAccessibilityAction as (e: unknown) => void;
+    act({ nativeEvent: { actionName: "ignore" } });
+    expect(onIgnore).toHaveBeenCalledTimes(1);
+    act({ nativeEvent: { actionName: "done" } });
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("swipes left to Ignorer on a neutral panel; no swipe offline or while confirming", () => {
+    row();
+    expect(swipe.props.panel).toEqual({
+      tone: "neutral",
+      icon: "do_not_disturb_on",
+      label: "Ignorer",
+    });
+    expect(swipe.props.enabled).toBe(true);
+    row({ online: false });
+    expect(swipe.props.enabled).toBe(false);
+    row({ confirming: true });
+    expect(swipe.props.enabled).toBe(false);
+  });
+});
+
+describe("SectionTitle's count", () => {
+  it("a plain number at the end, bodySmall onSurfaceVariant, spoken with the title", () => {
+    const { colors } = themeFor("light");
+    const title = "Virements à faire";
+    const tree = render(<SectionTitle count={2}>{title}</SectionTitle>);
+    const count = tree.text("2");
+    expect(count.style.color).toBe(colors.onSurfaceVariant);
+    const header = tree.parentOf(count);
+    expect(header.props).toMatchObject({
+      accessibilityRole: "header",
+      accessibilityLabel: "Virements à faire, 2",
+    });
+    expect(header.style).toMatchObject({ flexDirection: "row" });
+  });
+});

@@ -29,6 +29,7 @@ import {
   instalmentPreview,
   instalmentView,
   loanRowView,
+  pendingExpenseName,
   pendingRowView,
   pendingTransfersKey,
   potOverdrawnError,
@@ -905,20 +906,25 @@ describe("pendingRowView (pocket-components § Pending transfer row)", () => {
           pot: "Voyage",
           account: "Compte courant",
           expense: "Billets de train",
+          forExpense: "Restaurant",
         },
         CURRENT,
       ),
     ).toEqual({
       title: "Virement à faire",
+      heading: "Poche Voyage vers Compte courant",
+      why: "Pour Restaurant, payé avec la poche · depuis le 1er déc.",
       direction: "De la poche Voyage vers le compte courant",
       age: "Depuis le 1er déc.",
       amount: `180${NB}€`,
       origin: "Billets de train",
       spoken:
-        "Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, depuis le 1er décembre.",
+        "Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, pour Restaurant, depuis le 1er décembre.",
       doneLabel: "C’est fait",
+      ignoreLabel: "Ignorer",
       doneMessage: "Virement noté",
       deletedMessage: "Virement supprimé",
+      ignoredMessage: "Virement ignoré. Restaurant compte dans novembre.",
       deleteNote: "La dépense comptera dans le budget de novembre.",
     });
   });
@@ -1000,6 +1006,158 @@ describe("pendingRowView (pocket-components § Pending transfer row)", () => {
         CURRENT,
       ).age,
     ).toBe("Depuis le 2 déc.");
+  });
+});
+
+describe("pendingRowView, round 2 (item 9: it reads well and can be ignored)", () => {
+  const billets = pending(X.pendingTransfers.voyageBilletsDeTrain);
+  const reste = {
+    ...pending(X.pendingTransfers.resteNovembre),
+    doneAt: null,
+    transferTransactionId: null,
+  };
+  /** novembre's deficit covered by the Voyage pot (a Phase 5 close). */
+  const couvrir: PendingTransfer = {
+    ...billets,
+    kind: "coverFromPot",
+    amount: 5000,
+    sourceTransactionId: null,
+    sourceMonth: m("2026-11"),
+    createdAt: "2026-12-05T09:00:00.000Z",
+  };
+  const names = { pot: "Voyage", account: "Compte courant" };
+
+  it("the title is the direction, the account's name as it is", () => {
+    expect(pendingRowView(billets, names, CURRENT).heading).toBe(
+      "Poche Voyage vers Compte courant",
+    );
+    expect(pendingRowView(reste, names, CURRENT).heading).toBe(
+      "Compte courant vers Poche Voyage",
+    );
+    expect(pendingRowView(couvrir, names, CURRENT).heading).toBe(
+      "Poche Voyage vers Compte courant",
+    );
+    expect(
+      pendingRowView(billets, { pot: "Voyage", account: "Boursorama" }, CURRENT)
+        .heading,
+    ).toBe("Poche Voyage vers Boursorama");
+  });
+
+  it("potRepay on the seed: Billets de train (its description), then its age", () => {
+    const view = pendingRowView(
+      billets,
+      { ...names, forExpense: "Billets de train" },
+      CURRENT,
+    );
+    expect(view.why).toBe(
+      "Pour Billets de train, payé avec la poche · depuis le 1er déc.",
+    );
+    expect(view.ignoredMessage).toBe(
+      "Virement ignoré. Billets de train compte dans novembre.",
+    );
+    expect(view.spoken).toBe(
+      "Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, pour Billets de train, depuis le 1er décembre.",
+    );
+  });
+
+  it("pendingExpenseName: the name, else the description, else the line, else none", () => {
+    const tx = (name: string | null, description: string | null) => ({
+      name,
+      description,
+    });
+    expect(pendingExpenseName(tx("Pizza", "Chez Luigi"), "Sorties")).toBe(
+      "Pizza",
+    );
+    expect(pendingExpenseName(tx(null, "Billets de train"), "Voyage")).toBe(
+      "Billets de train",
+    );
+    expect(pendingExpenseName(tx(null, null), "Sorties")).toBe("Sorties");
+    expect(pendingExpenseName(tx("", ""), "Sorties")).toBe("Sorties");
+    expect(pendingExpenseName(tx(null, null), null)).toBeNull();
+    expect(pendingExpenseName(undefined, "Sorties")).toBeNull();
+  });
+
+  it("potRepay: the snackbar names the month the expense counts in", () => {
+    const named = { ...names, forExpense: "Restaurant" };
+    expect(
+      pendingRowView({ ...billets, sourceMonth: m("2026-12") }, named, CURRENT)
+        .ignoredMessage,
+    ).toBe("Virement ignoré. Restaurant compte dans décembre.");
+    expect(
+      pendingRowView({ ...billets, sourceMonth: m("2025-11") }, named, CURRENT)
+        .ignoredMessage,
+    ).toBe("Virement ignoré. Restaurant compte dans novembre 2025.");
+  });
+
+  it("potRepay with no name, description or line: the why is its age, the snackbar says Hors plan", () => {
+    const view = pendingRowView(billets, names, CURRENT);
+    expect(view.why).toBe("Depuis le 1er déc.");
+    expect(view.ignoredMessage).toBe(
+      "Virement ignoré. Hors plan compte dans novembre.",
+    );
+    expect(view.spoken).toBe(
+      "Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, depuis le 1er décembre.",
+    );
+    expect(
+      pendingRowView(billets, { ...names, forExpense: "" }, CURRENT).why,
+    ).toBe("Depuis le 1er déc.");
+    expect(
+      pendingRowView({ ...billets, sourceMonth: null }, names, CURRENT)
+        .ignoredMessage,
+    ).toBe("Virement ignoré.");
+  });
+
+  it("leftoverToPot: _Reste de novembre, mis de côté à la clôture_; the money stays on the account", () => {
+    const view = pendingRowView(reste, names, CURRENT);
+    expect(view.why).toBe(
+      "Reste de novembre, mis de côté à la clôture · depuis le 5 déc.",
+    );
+    expect(view.ignoredMessage).toBe(
+      `Virement ignoré. Les 126,40${NB}€ restent sur le compte courant.`,
+    );
+    expect(view.spoken).toBe(
+      "Virement à faire, 126 euros 40 prévus, du compte courant vers la poche Voyage, reste de novembre, mis de côté à la clôture, depuis le 5 décembre.",
+    );
+    expect(
+      pendingRowView(
+        { ...reste, sourceMonth: m("2026-10"), amount: 18000 },
+        { pot: "Voyage", account: "Boursorama" },
+        CURRENT,
+      ),
+    ).toMatchObject({
+      why: "Reste d’octobre, mis de côté à la clôture · depuis le 5 déc.",
+      ignoredMessage: `Virement ignoré. Les 180${NB}€ restent sur Boursorama.`,
+    });
+  });
+
+  it("coverFromPot: _Pour couvrir novembre_; the pot keeps its money", () => {
+    const view = pendingRowView(couvrir, names, CURRENT);
+    expect(view.why).toBe("Pour couvrir novembre · depuis le 5 déc.");
+    expect(view.ignoredMessage).toBe(
+      `Virement ignoré. La poche Voyage garde ses 50${NB}€.`,
+    );
+    expect(view.spoken).toBe(
+      "Virement à faire, 50 euros prévus, de la poche Voyage vers le compte courant, pour couvrir novembre, depuis le 5 décembre.",
+    );
+    expect(
+      pendingRowView({ ...couvrir, sourceMonth: m("2026-04") }, names, CURRENT)
+        .why,
+    ).toBe("Pour couvrir avril · depuis le 5 déc.");
+  });
+
+  it("a close's transfer with no month: its age alone", () => {
+    expect(
+      pendingRowView({ ...couvrir, sourceMonth: null }, names, CURRENT).why,
+    ).toBe("Depuis le 5 déc.");
+    expect(
+      pendingRowView({ ...reste, sourceMonth: null }, names, CURRENT).spoken,
+    ).toBe(
+      "Virement à faire, 126 euros 40 prévus, du compte courant vers la poche Voyage, depuis le 5 décembre.",
+    );
+  });
+
+  it("_Ignorer_ is in the copy", () => {
+    expect(ACCOUNTS_COPY.ignore).toBe("Ignorer");
   });
 });
 

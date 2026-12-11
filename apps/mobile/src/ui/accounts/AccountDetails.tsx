@@ -58,6 +58,7 @@ import {
   openTransferFrom,
 } from "./routes";
 import { usePendingDone } from "./usePendingDone";
+import { usePendingIgnore } from "./usePendingIgnore";
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -396,6 +397,7 @@ export function PotDetailScreen({ id }: { id: Id }) {
     [data, acc, id, today],
   );
   const { confirming, done } = usePendingDone();
+  const { online: canIgnore, ignore, generation } = usePendingIgnore();
   const [openPending, setOpenPending] = useState<PendingItem | null>(null);
   if (!data) return <Screen onBack={goBack} />;
   if (!detail) return <NotFound />;
@@ -477,10 +479,12 @@ export function PotDetailScreen({ id }: { id: Id }) {
           <View style={styles.pendingList}>
             {detail.pending.map((item) => (
               <PendingRow
-                key={item.id}
+                key={`${item.id}:${generation(item.id)}`}
                 item={item}
                 confirming={confirming.has(item.id)}
+                online={canIgnore}
                 onDone={() => done(item.id)}
+                onIgnore={() => ignore(item)}
                 onOpen={() => setOpenPending(item)}
               />
             ))}

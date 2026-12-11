@@ -63,6 +63,7 @@ import {
   showPendingRequest,
 } from "./routes";
 import { usePendingDone } from "./usePendingDone";
+import { usePendingIgnore } from "./usePendingIgnore";
 
 /** The account types _Ajouter un compte_ offers (loans have _Ajouter un prêt_). */
 const NEW_ACCOUNT_KINDS: readonly AccountKind[] = [
@@ -82,6 +83,7 @@ export function ComptesScreen() {
     [data, acc, today],
   );
   const { confirming, done } = usePendingDone();
+  const { online: canIgnore, ignore, generation } = usePendingIgnore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [addMenu, setAddMenu] = useState<{ top: number; left: number } | null>(
     null,
@@ -162,14 +164,18 @@ export function ComptesScreen() {
                   scrollToPending();
                 }}
               >
-                <SectionTitle>{ACCOUNTS_COPY.sections.pending}</SectionTitle>
+                <SectionTitle count={model.pending.length}>
+                  {ACCOUNTS_COPY.sections.pending}
+                </SectionTitle>
                 <View style={styles.pendingList}>
                   {model.pending.map((item) => (
                     <PendingRow
-                      key={item.id}
+                      key={`${item.id}:${generation(item.id)}`}
                       item={item}
                       confirming={confirming.has(item.id)}
+                      online={canIgnore}
                       onDone={() => done(item.id)}
+                      onIgnore={() => ignore(item)}
                       onOpen={() => setOpenPending(item)}
                     />
                   ))}

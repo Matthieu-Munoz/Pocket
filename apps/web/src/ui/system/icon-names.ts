@@ -55,6 +55,7 @@ export const ICON_NAMES = [
   "more_horiz",
   "close",
   "arrow_back",
+  "arrow_forward", // a pending transfer's source → destination
   "check",
   "backspace",
   "expand_more",
