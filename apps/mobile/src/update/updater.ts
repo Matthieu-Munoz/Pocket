@@ -123,6 +123,19 @@ function isCancel(error: unknown): boolean {
   );
 }
 
+/**
+ * expo-intent-launcher refused the call: one it started is still open
+ * (`E_ACTIVITY_ALREADY_STARTED`). Nothing new opened, and nothing failed.
+ */
+function isAlreadyStarted(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const { message, code } = error as { message?: unknown; code?: unknown };
+  return (
+    code === "E_ACTIVITY_ALREADY_STARTED" ||
+    (typeof message === "string" && /already started/i.test(message))
+  );
+}
+
 function readInt(raw: string | null): number | null {
   if (raw === null) return null;
   const n = Number(raw);
@@ -319,11 +332,15 @@ export function createUpdater(deps: UpdaterDeps): Updater {
     },
     async openSettings() {
       const s = model.status;
-      if (s.kind !== "permission") return;
+      // Already on its way (a second tap while the page opens): the next
+      // return to the front goes on, nothing else to do.
+      if (s.kind !== "permission" || detour) return;
       detour = true;
       // Not chained onto the page's answer: it can come late or never, and
       // the installer opened behind it was refused (Phase 6's known issue).
-      deps.openInstallSettings().catch(() => {
+      deps.openInstallSettings().catch((error: unknown) => {
+        // Refused because a page is already open: that one is the detour.
+        if (isAlreadyStarted(error)) return;
         // The page didn't open: Android's installer asks for the allowance itself.
         detour = false;
         void openInstaller(s.file);

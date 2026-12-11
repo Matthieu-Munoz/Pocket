@@ -492,6 +492,58 @@ describe("the installer after the permission detour", () => {
     expect(installs()).toBe(2);
   });
 
+  // expo-intent-launcher keeps one call at a time: a second one, while the
+  // first page is still opening, is refused with E_ACTIVITY_ALREADY_STARTED.
+  const alreadyStarted = () =>
+    Object.assign(
+      new Error(
+        "IntentLauncher activity is already started. You need to wait for its result before starting another activity.",
+      ),
+      { code: "E_ACTIVITY_ALREADY_STARTED" },
+    );
+
+  it("Ouvrir les réglages twice while the page opens: still the permission state, and back in front the install goes on", async () => {
+    const u = await inPermission();
+    let calls = 0;
+    f.openInstallSettings = () => {
+      calls += 1;
+      f.log.push("settings");
+      return calls === 1
+        ? new Promise<void>(() => {})
+        : Promise.reject(alreadyStarted());
+    };
+    await u.openSettings();
+    await u.openSettings();
+    // Let a refused second call settle before looking.
+    await new Promise((r) => setTimeout(r, 0));
+    expect(installs()).toBe(0);
+    expect(u.get().status.kind).toBe("permission");
+    f.allowed = true;
+    await u.onForeground();
+    expect(installs()).toBe(1);
+    expect(u.get().status).toEqual({
+      kind: "ready",
+      release: release(101),
+      file: FILE,
+    });
+  });
+
+  it("a page refused as already started counts as open: no installer behind it, back in front goes on", async () => {
+    const u = await inPermission();
+    f.openInstallSettings = () => {
+      f.log.push("settings");
+      return Promise.reject(alreadyStarted());
+    };
+    await u.openSettings();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(f.log).toEqual(["settings"]);
+    expect(u.get().status.kind).toBe("permission");
+    f.allowed = true;
+    await u.onForeground();
+    expect(f.log).toEqual(["settings", "allowed true", `install ${FILE}`]);
+    expect(u.get().status.kind).toBe("ready");
+  });
+
   it("allowed from elsewhere: back in front, ready without opening the installer", async () => {
     const u = await inPermission();
     f.allowed = true;
