@@ -10,6 +10,16 @@ export function arrivalDelay(index: number): number {
   return Math.min(index, motion.stagger.cap - 1) * motion.stagger.list;
 }
 
+/**
+ * Whether content's first mount plays the screen arrival: not when a
+ * _Lignes ↔ À venir_ switch (`direction` ≠ 0) opened it, where the shared
+ * axis X plays alone (ahead.md § Motion). Later returns to the tab still
+ * arrive.
+ */
+export function firstArrival(direction: number): boolean {
+  return direction === 0;
+}
+
 /** +1 when `to` is later than `from` (content slides in from the end), −1 earlier, 0 same. */
 export function monthDirection(from: MonthKey, to: MonthKey): 1 | -1 | 0 {
   return to > from ? 1 : to < from ? -1 : 0;
