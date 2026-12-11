@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CHECKIN_COPY,
   type Id,
   monthName,
   parseMonthKey,
@@ -722,6 +723,12 @@ export function ActivityScreen({
       <div className={cx("contents", hasDetail && "max-large:hidden")}>
         <PageMonthHeader
           title="Activité"
+          // _Faire le point_, any day (weekly-check-in.md § Entry points).
+          actions={
+            <Button variant="text" href="/check-in">
+              {CHECKIN_COPY.open}
+            </Button>
+          }
           nav={
             searching
               ? undefined

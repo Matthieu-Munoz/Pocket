@@ -2,6 +2,7 @@
 
 import {
   bannerFor,
+  type CheckInBanner,
   type Id,
   type IsoDate,
   type MonthKey,
@@ -11,6 +12,7 @@ import {
 import { useId, useState, useSyncExternalStore } from "react";
 import type { PendingLook } from "@/ui/accounts/accounts-view";
 import { PendingRowAvatar, usePendingActions } from "@/ui/accounts/pending";
+import { checkInBannerTarget } from "@/ui/checkin/checkin-view";
 import { bannerTarget } from "@/ui/close/close-view";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
@@ -21,12 +23,14 @@ import { bannerShown } from "./home-view";
 
 /**
  * What ✕ closed: the pending transfers' set (`pendingTransfersKey`, kept
- * until it changes) and the month to close (`close:2026-11`, kept for the
- * session: until the next app start, home.md § Banners).
+ * until it changes), the month to close (`close:2026-11`) and the week to
+ * review (`checkIn:2026-12-07`), both kept for the session: until the next
+ * app start, home.md § Banners.
  */
 const DISMISSED_KEY = {
   local: "pocket.home.pendingBanner",
   session: "pocket.home.closeBanner",
+  checkIn: "pocket.home.checkInBanner",
 } as const;
 type BannerStorage = keyof typeof DISMISSED_KEY;
 const CHANGED = "pocket:pending-banner";
@@ -41,7 +45,7 @@ function subscribe(listener: () => void) {
 }
 
 function storageOf(kind: BannerStorage): Storage {
-  return kind === "session" ? window.sessionStorage : window.localStorage;
+  return kind === "local" ? window.localStorage : window.sessionStorage;
 }
 
 function readDismissed(kind: BannerStorage): string | null {
@@ -70,9 +74,11 @@ const UNKNOWN = "\u0000";
 /**
  * Home's banner (pocket-components § Home banner; home.md § Banners): on the
  * web the month to close (_Novembre est terminé_, _Clôturer_ → its close,
- * ✕ hides it for the session) and the pending transfers' one, ✕ hiding it
- * until the set changes; no queue, and the check-in comes in Phase 6. A
- * region named by its headline, before the hero.
+ * ✕ hides it for the session), the week's check-in (_Le point de la
+ * semaine_, _189 € dépensés cette semaine._, _Faire le point_ → the check-in,
+ * ✕ hides that week's for the session; Phase 6) and the pending transfers'
+ * one, ✕ hiding it until the set changes; no queue. A region named by its
+ * headline, before the hero.
  *
  * The pending transfers' banner takes the pending row's look, the dashed
  * `pocket.pencilLine` outline (owner round 2, item 9; home.md § The
@@ -87,6 +93,7 @@ export function HomeBanner({
   pending,
   pots,
   monthToClose = null,
+  checkIn = null,
   one,
   today,
 }: {
@@ -95,6 +102,8 @@ export function HomeBanner({
   pots: { id: Id; name: string }[];
   /** The earliest past month not closed (Phase 5): _Novembre est terminé_. */
   monthToClose?: MonthKey | null;
+  /** The month summary's `checkIn` while the week's check-in is due (Phase 6). */
+  checkIn?: CheckInBanner | null;
   /** The one pending transfer's row (load-home), null unless exactly one. */
   one: PendingLook | null;
   /** _C’est fait_ records the transfer today. */
@@ -104,15 +113,18 @@ export function HomeBanner({
   const banner = bannerFor({
     syncFailed: 0,
     monthToClose,
-    checkIn: null,
+    checkIn: checkIn ? { spent: checkIn.spent } : null,
     pendingTransfers: pending,
     pots,
   });
-  const target = bannerTarget(
-    banner?.kind ?? "pendingTransfers",
-    monthToClose,
-    pendingTransfersKey(pending),
-  );
+  const target =
+    banner?.kind === "checkIn" && checkIn
+      ? checkInBannerTarget(checkIn.week)
+      : bannerTarget(
+          banner?.kind ?? "pendingTransfers",
+          monthToClose,
+          pendingTransfersKey(pending),
+        );
   const dismissed = useSyncExternalStore(
     subscribe,
     () => readDismissed(target.storage),
