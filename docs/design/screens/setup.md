@@ -95,11 +95,15 @@ Every step shares a frame: the top app bar (`arrow_back` to the previous step, f
 │  (⊟) Livret A                6 200,00 €  │ the account leads, with its balance
 │      Compte épargne, 3 poches            │
 │      ⌓ Voyage                1 800,00 €  │ pots nested under it, amount.body,
-│        Objectif 3 000 € en juin 2027     │ the same balance style as the account
+│        ━━━━━━━━━━━━━━━━─────────         │ the same balance style as the account;
+│        1 800,00 € sur 3 000 € (objectif  │ Comptes' nested pot row (pocket-components
+│        juin)                             │ § Account row, Nested pots)
 │      ⌓ Épargne générale      4 080,00 €  │
 │      ⌓ Provision assurance     116,68 €  │
 │        auto                              │
-│        Objectif 350 € en juillet 2027    │
+│        ━━━━━━━━━━──────────────          │
+│        116,68 € sur 350 € (objectif      │
+│        juillet)                          │
 │        Non attribué            203,32 €  │ ink, no avatar: what's left, last row
 │  Créer une poche                         │
 │                                          │

@@ -242,7 +242,7 @@ A bottom sheet (Android) or dialog (web), from an account's detail, the weekly c
 
 ## Web layout
 
-Large and up (1200px): list-detail. The list pane shows the same sections as Android, pots nested under their account with _Non attribué_ (in the narrow pane a pot row is 72px, two lines: avatar, name and balance, the target bar under the name); the detail pane shows the selected account, pot or loan. One row style in both states, with or without a selection.
+Large and up (1200px): list-detail. The list pane shows the same sections as Android, pots nested under their account with _Non attribué_ (the same nested pot row as on Android, its bar, target line, projection and _à reprendre_ included, in the narrow pane too); the detail pane shows the selected account, pot or loan. One row style in both states, with or without a selection.
 
 ```
 ┌────────────┬────────────────────────────────────┬─────────────────────────────────────────┐

@@ -170,7 +170,7 @@ Same content as step 2 on one page, read-only, with a header:
 │                                          │
 │  ✎ Modifié après clôture : −12 €         │ edit_calendar, labelSmall; late changes only
 │                                          │
-│  Reste du mois        126,40 €           │ amount.title
+│  Reste du mois        126,40 €           │ amount.display: step 3's block (C1)
 │  Mis dans la poche Voyage                │ or Gardé pour décembre : 126,40 €
 │  Mis dans la poche Voyage, virement      │ its transfer ignored only:
 │  ignoré : l’argent est resté sur le      │ bodySmall, onSurfaceVariant
