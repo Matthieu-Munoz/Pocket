@@ -24,6 +24,7 @@ import {
   View,
   type ViewInstance,
 } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAccounts } from "@/data/accounts";
 import { useLocalData } from "@/data/local";
@@ -139,7 +140,7 @@ export function ComptesScreen() {
   );
 
   return (
-    <View style={styles.screen}>
+    <GestureHandlerRootView style={styles.screen}>
       <Screen header={header} tab="accounts">
         {!model ? (
           loading ? (
@@ -295,7 +296,7 @@ export function ComptesScreen() {
           onClose={() => setOpenPending(null)}
         />
       ) : null}
-    </View>
+    </GestureHandlerRootView>
   );
 }
 

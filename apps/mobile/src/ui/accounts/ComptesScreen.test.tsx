@@ -21,6 +21,10 @@ const local = vi.hoisted(() => ({
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
+vi.mock("react-native-gesture-handler", async () => {
+  const { View } = await import("@/test/native-host");
+  return { GestureHandlerRootView: View };
+});
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
