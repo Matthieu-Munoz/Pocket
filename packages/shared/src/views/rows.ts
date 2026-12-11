@@ -56,7 +56,8 @@ export function transactionsOf(state: LocalState): Transaction[] {
       })
       .sort(byNameFolded);
     const lineId = t.lineId && state.get("line", t.lineId) ? t.lineId : null;
-    rows.push({ ...t, lineId, tags });
+    // A tombstone with its data is a soft delete: the row's own deletedAt is the record's.
+    rows.push({ ...t, lineId, tags, deletedAt: t.deletedAt ?? r.deletedAt });
   }
   return rows.sort(newestFirst);
 }
@@ -79,7 +80,9 @@ export function countedMonth(
 export function pendingTransfersOf(state: LocalState): PendingTransfer[] {
   return state
     .records("pendingTransfer")
-    .flatMap((r) => (r.data ? [r.data] : []))
+    .flatMap((r) =>
+      r.data ? [{ ...r.data, deletedAt: r.data.deletedAt ?? r.deletedAt }] : [],
+    )
     .sort((a, b) =>
       a.createdAt !== b.createdAt
         ? a.createdAt < b.createdAt
