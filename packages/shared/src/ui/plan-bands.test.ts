@@ -291,9 +291,7 @@ describe("notDueLines (S3)", () => {
 describe("Transport in décembre on the seed, under the round's Decisions", () => {
   const notDue = notDueLines(input.lines, DEC, input);
   const rowsOf = (groupId: Id) => [
-    ...planned
-      .filter((p) => p.line.groupId === groupId)
-      .map((p) => p.line.id),
+    ...planned.filter((p) => p.line.groupId === groupId).map((p) => p.line.id),
     ...notDue
       .filter((n) => lineOf(n.lineId).groupId === groupId)
       .map((n) => n.lineId),
@@ -303,9 +301,9 @@ describe("Transport in décembre on the seed, under the round's Decisions", () =
     expect(bands.find((b) => b.kind === "bill")?.groupIds).toContain(
       G.transport,
     );
-    expect(
-      bands.find((b) => b.kind === "spending")?.groupIds,
-    ).not.toContain(G.transport);
+    expect(bands.find((b) => b.kind === "spending")?.groupIds).not.toContain(
+      G.transport,
+    );
   });
 
   it("has two rows: Carburant due, Assurance auto listed not due", () => {

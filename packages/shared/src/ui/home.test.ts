@@ -339,7 +339,10 @@ describe("heroView's biggest contributor (M1)", () => {
     expect(Math.max(...lines900.map((l) => l.over))).toBeLessThan(
       unplanned900.amount,
     );
-    const v = hero({ lines: lines900, unplanned: unplanned900, lineNames }, f900);
+    const v = hero(
+      { lines: lines900, unplanned: unplanned900, lineNames },
+      f900,
+    );
     expect(v.sentence).toBe(
       `114,35${NB}€ de plus que le plan ce mois-ci, dont 942,50${NB}€ hors plan.`,
     );
@@ -356,7 +359,10 @@ describe("heroView's biggest contributor (M1)", () => {
   });
 
   it("a real amount keeps its cents: hors plan at exactly 900 € reads _dont 900,00 € hors plan_", () => {
-    const v = hero({ lines: lines900, unplanned: amount(90000), lineNames }, f900);
+    const v = hero(
+      { lines: lines900, unplanned: amount(90000), lineNames },
+      f900,
+    );
     expect(v.contributor?.text).toBe(`dont 900,00${NB}€ hors plan`);
     expect(v.contributor?.spoken).toBe("dont 900 euros hors plan");
   });
