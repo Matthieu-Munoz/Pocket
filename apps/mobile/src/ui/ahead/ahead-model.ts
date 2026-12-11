@@ -63,8 +63,6 @@ export type ComingMonthRowView = {
   /** Charges, épargne and dépenses courantes planned. */
   expenses: Cents;
   marginText: string;
-  incomeText: string;
-  expensesText: string;
   bar: BarGeometry;
   chips: ProjectionChip[];
   /** Chips not shown (_+2_); 0 when all fit. */
@@ -163,8 +161,6 @@ export function comingMonthRows(
       income: m.income,
       expenses,
       marginText: planned(m.margin),
-      incomeText: `Revenus ${planned(m.income)}`,
-      expensesText: `Dépenses prévues ${planned(expenses)}`,
       bar: barGeometry(m.margin, largest, deepest),
       chips,
       more: allChips.length - chips.length,

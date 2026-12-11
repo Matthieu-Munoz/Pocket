@@ -45,8 +45,6 @@ const JAN: ComingMonthRowView = {
   income: 258000,
   expenses: 199765,
   marginText: "582,35 €",
-  incomeText: "Revenus 2 580 €",
-  expensesText: "Dépenses prévues 1 997,65 €",
   bar: { start: 0, width: 0.74, zero: null },
   chips: [],
   more: 0,
