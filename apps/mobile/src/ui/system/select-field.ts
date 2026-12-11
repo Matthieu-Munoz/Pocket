@@ -12,3 +12,12 @@ export function selectMenuColors(theme: Pick<Theme, "colors">) {
     selectedTrailingContentColor: c.onSecondaryContainer,
   };
 }
+
+/**
+ * A select's menu width (system-components § Menus and selects, Width): the
+ * field's, so the options line up under it; null until the field is
+ * measured (the menu's own width then).
+ */
+export function selectMenuWidth(fieldWidth: number): number | null {
+  return fieldWidth > 0 ? fieldWidth : null;
+}
