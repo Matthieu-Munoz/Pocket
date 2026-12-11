@@ -357,3 +357,21 @@ Run on 11 December. `audit-round` is 79 commits ahead of `main`; the gate added 
 13. The line editor's sentence keeps a past start month (_Loyer : … automatique, à partir de janvier_, start 2026-01), as plan.md draws it.
 
 **Follow-ups (not this round).** Wave B's list stands, less the validations item. Added: the set-aside field's € sits below the figure's baseline (cosmetic); Épargne's group lacks a divider between its rows on Android; the emulator's debug build lost its app data in the installer run (a new session points it at Metro with `debug_http_host=localhost:8081`).
+
+## Shipped
+
+Shipped on 11 December, on the owner's word ("Ship fully", relayed by the coordinator).
+
+**Merged:** `audit-round` pushed to origin; `main` fast-forwarded from `f9345a3` to `bbed03e` and pushed.
+
+**Deployed** (11 December, 23:19 Paris):
+
+- **Before:** production ran `b1b8828` (Phase 6). `.env.production` sets neither `POCKET_E2E` nor `POCKET_TODAY`. A standalone backup first (`pocket-20261211-221831.sql.gz`): 16 transactions, 10 lines, 3 accounts, 1 pot, 0 month closes, 24 `sync_ops`, 0 check-ins, 8 migrations. The round has no migration.
+- **Deploy of `bbed03e`:** `deploy/deploy.sh` from a clean worktree (its own backup `pocket-20261211-221925.sql.gz`); web container healthy; `/api/health` reports `bbed03e`.
+- **After:** every row count unchanged, 8 migrations, no error in the web logs. `/`, `/plan`, `/activity`, `/accounts`, `/accounts/pots/…`, `/ahead`, `/ahead/year`, `/reports`, `/subscriptions`, `/check-in`, `/settings`, `/add`, `/close/2026-11`, `/close/2026-12`, `/setup/lines`, `/setup/already`, `/api/bootstrap`, `/api/settings`, `/api/months/2026-12/summary`, `/api/export.json`, `/api/app/release` answer 200.
+
+**APK:** built from `bbed03e` by `deploy/publish-apk.sh` in the same clean worktree (no `apps/mobile/.env`), signed with Pocket's release key (the pinned certificate), `versionCode` 1119 (47 MB). Published at `https://pocket.matthieu-mnz.fr/pocket.apk` (200, `application/vnd.android.package-archive`); `GET /api/app/release` answers `{versionCode: 1119, commit: bbed03e, sha256: 3f6f886c…}`, and the served file's SHA-256 matches it. Phones on 1038 are offered it through the in-app update.
+
+**Still open, on the roadmap** (Phase 7 card, _From the audit round_): the gate's 13 design questions for the owner, asked at Phase 7's kick-off, and the follow-ups for the polish lane and the a11y-pass. Local-first's wave LC reads _Outcome of wave B_ above.
+
+**Cleaned up:** every wave A and B lane, both gate lanes, the fix agents' worktrees, the verify and ship worktrees. Lane branches stay locally.
