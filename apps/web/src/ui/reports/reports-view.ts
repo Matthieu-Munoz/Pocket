@@ -349,6 +349,21 @@ export function changedAfterClose(
   return { lines: [...lines], unplanned };
 }
 
+/**
+ * Report 2's marks on a closed month (decision 3): its group bars are the
+ * close's snapshot, so no group bar changed; every late change, on a line
+ * or not, is counted in Hors plan, which carries the mark alone.
+ */
+export function closedMonthChanged(
+  rows: { lines: Id[]; unplanned: boolean },
+  lateCarried: boolean,
+): { lines: Id[]; unplanned: boolean } {
+  return {
+    lines: [],
+    unplanned: rows.unplanned || rows.lines.length > 0 || lateCarried,
+  };
+}
+
 /** Report 2's month switcher, from the first month to today's. */
 export function monthSwitch(
   month: MonthKey,
