@@ -47,8 +47,10 @@ import {
   unplannedView,
   upcomingView,
 } from "@pocket/shared";
+import { monthToCloseFor } from "@/data/close";
 import type { LocalData } from "@/data/view";
 import { potChipLabel } from "../add/pot-payment";
+import { closeLabel } from "../close/close-model";
 import { resumeTarget, rulesForSetup, setupStateOf } from "../setup/route";
 import { SETUP_PHASE_STEPS, setupSteps } from "../setup/steps";
 
@@ -174,6 +176,31 @@ export type HomeModel = {
   unplanned: UnplannedView;
 };
 
+/** A due item as an Upcoming row (Home's À venir, the close's step 1); null for an unknown line. */
+export function upcomingRowFor(
+  item: DueItem,
+  ctx: Pick<HomeContext, "lines" | "groups" | "pots" | "today">,
+): HomeUpcomingRow | null {
+  const line = ctx.lines.find((l) => l.id === item.lineId);
+  if (!line) return null;
+  const view = upcomingView(item, line, ctx.today);
+  const pot =
+    line.paidFromPotId === null
+      ? undefined
+      : ctx.pots.find((p) => p.id === line.paidFromPotId);
+  const potNote = pot ? potChipLabel(pot.name) : null;
+  return {
+    item,
+    line,
+    group: ctx.groups.find((g) => g.id === line.groupId) ?? null,
+    view,
+    potNote,
+    spoken: potNote
+      ? `${view.spoken.replace(/\.$/, "")}, ${potNote.charAt(0).toLocaleLowerCase("fr-FR")}${potNote.slice(1)}.`
+      : view.spoken,
+  };
+}
+
 export function homeModel(summary: MonthSummary, ctx: HomeContext): HomeModel {
   const kind = homeMonthKind(
     summary.month,
@@ -211,24 +238,8 @@ export function homeModel(summary: MonthSummary, ctx: HomeContext): HomeModel {
   if (showUpcoming) {
     for (const item of summary.due) {
       if (item.status !== "due" && item.status !== "upcoming") continue;
-      const line = lineById.get(item.lineId);
-      if (!line) continue;
-      const view = upcomingView(item, line, ctx.today);
-      const pot =
-        line.paidFromPotId === null
-          ? undefined
-          : ctx.pots.find((p) => p.id === line.paidFromPotId);
-      const potNote = pot ? potChipLabel(pot.name) : null;
-      upcoming.push({
-        item,
-        line,
-        group: groupOf(line),
-        view,
-        potNote,
-        spoken: potNote
-          ? `${view.spoken.replace(/\.$/, "")}, ${potNote.charAt(0).toLocaleLowerCase("fr-FR")}${potNote.slice(1)}.`
-          : view.spoken,
-      });
+      const row = upcomingRowFor(item, ctx);
+      if (row) upcoming.push(row);
     }
   }
 
@@ -279,48 +290,68 @@ export function setupPrompt(
 // ---- the banner ----
 
 /**
- * Home's one banner (home.md § Banners): sync failed, then the pending
- * transfers (_180 € à reprendre de la poche Voyage_, _2 virements à faire_;
- * _Voir_ opens Comptes there). The month close and the check-in come in
- * Phases 5 and 6. ✕ hides one until its own state changes: the sync-failed
- * banner until its count changes, the pending one until the set of pending
- * transfers changes. Each kind keeps its own dismissed key
- * (`BannersDismissed`), so closing one never brings the other back.
+ * Home's one banner (home.md § Banners): sync failed, then the month to
+ * close (_Novembre est terminé_, the earliest past month without a live
+ * close; _Clôturer_ opens its close), then the pending transfers (_180 € à
+ * reprendre de la poche Voyage_, _2 virements à faire_; _Voir_ opens Comptes
+ * there). The check-in comes in Phase 6. ✕ hides one until its own state
+ * changes: the sync-failed banner until its count changes, the month to
+ * close for that month until the app starts again (Home's state), the
+ * pending one until the set of pending transfers changes. Each kind keeps
+ * its own dismissed key (`BannersDismissed`), so closing one never brings
+ * another back.
  */
 export function homeBanner(
-  data: Pick<LocalData, "pendingTransfers">,
-  ctx: Pick<HomeContext, "pots">,
+  data: Pick<LocalData, "pendingTransfers" | "closes">,
+  ctx: Pick<HomeContext, "pots" | "rules" | "today">,
   state: { failed: number; dismissed: BannersDismissed },
 ): ShownBanner | null {
   const failedKey = String(state.failed);
   const pendingKey = pendingTransfersKey(data.pendingTransfers);
+  const toClose = monthToCloseFor(
+    { closes: data.closes, rules: ctx.rules },
+    ctx.today,
+  );
   const banner = bannerFor({
     syncFailed:
       state.failed > 0 && state.dismissed.syncFailed !== failedKey
         ? state.failed
         : 0,
-    monthToClose: null,
+    monthToClose:
+      toClose !== null && state.dismissed.monthToClose !== toClose
+        ? toClose
+        : null,
     checkIn: null,
     pendingTransfers:
       state.dismissed.pending === pendingKey ? [] : data.pendingTransfers,
     pots: ctx.pots,
   });
   if (!banner) return null;
-  return banner.kind === "syncFailed"
-    ? { banner, slot: "syncFailed", dismissKey: failedKey }
-    : { banner, slot: "pending", dismissKey: pendingKey };
+  if (banner.kind === "syncFailed")
+    return { banner, slot: "syncFailed", dismissKey: failedKey, month: null };
+  if (banner.kind === "monthToClose" && toClose !== null)
+    return {
+      banner,
+      slot: "monthToClose",
+      dismissKey: toClose,
+      month: toClose,
+    };
+  return { banner, slot: "pending", dismissKey: pendingKey, month: null };
 }
 
 /** Per banner kind, the state its ✕ was pressed on (null: never closed). */
 export type BannersDismissed = {
   /** The failed count when closed. */
   syncFailed: string | null;
+  /** The month the close banner named when closed. */
+  monthToClose: string | null;
   /** `pendingTransfersKey` of the set when closed. */
   pending: string | null;
 };
 
 export const NONE_DISMISSED: BannersDismissed = {
   syncFailed: null,
+  monthToClose: null,
   pending: null,
 };
 
@@ -328,6 +359,8 @@ export type ShownBanner = {
   banner: HomeBanner;
   slot: keyof BannersDismissed;
   dismissKey: string;
+  /** The month to close, for _Clôturer_ (null on the other kinds). */
+  month: MonthKey | null;
 };
 
 /** ✕ on the banner shown: only its own kind's key changes. */
@@ -336,6 +369,40 @@ export function dismissBanner(
   shown: ShownBanner,
 ): BannersDismissed {
   return { ...dismissed, [shown.slot]: shown.dismissKey };
+}
+
+// ---- the hero's button ----
+
+export type HeroAction = {
+  /** _Clôturer novembre_, _Voir la clôture_, _Voir les mois à venir_. */
+  label: string;
+  /** The month close (`/close/[month]`) or Plan's _À venir_. */
+  target: { kind: "close" | "ahead"; month: MonthKey };
+};
+
+/**
+ * The text button inside the hero card on a month other than the current
+ * one (home.md § States): a past unclosed month _Clôturer [mois]_, a closed
+ * one _Voir la clôture_, a future one _Voir les mois à venir_. The current
+ * month has none (its _Prendre sur une autre ligne_ is the hero's own).
+ */
+export function heroAction(
+  kind: HomeMonthKind,
+  month: MonthKey,
+): HeroAction | null {
+  switch (kind) {
+    case "pastOpen":
+      return { label: closeLabel(month), target: { kind: "close", month } };
+    case "closed":
+      return { label: "Voir la clôture", target: { kind: "close", month } };
+    case "future":
+      return {
+        label: "Voir les mois à venir",
+        target: { kind: "ahead", month },
+      };
+    default:
+      return null;
+  }
 }
 
 // ---- the Valider sheet ----
