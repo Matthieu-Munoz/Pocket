@@ -194,7 +194,7 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   const { pots } = useAccounts();
 
   const failed = syncCounts(status, data.delivery).failed;
-  const checkIn = useCheckInBanner(data, today);
+  const checkIn = useCheckInBanner(data);
   const shown = homeBanner(data, ctx, {
     failed,
     dismissed: bannerDismissed,

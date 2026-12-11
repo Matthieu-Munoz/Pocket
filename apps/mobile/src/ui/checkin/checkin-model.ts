@@ -43,7 +43,7 @@ import {
 } from "@pocket/shared";
 import { localWeekReview } from "@/data/checkin";
 import { monthToCloseFor } from "@/data/close";
-import { dayOf } from "@/data/today";
+import { dayOf, deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { type RowText, rowContext, rowText } from "../activity/days";
 import {
@@ -150,6 +150,19 @@ export function homeCheckIn(
     { week, spent: review.spent },
     setupDay,
   );
+}
+
+/**
+ * The banner at `now` on its own day: `deviceToday(now)` (the pinned day in a
+ * development build), so Home left open across midnight follows the clock
+ * (Monday 00:01 keeps last week's banner, Tuesday 00:01 takes it away)
+ * instead of a `today` read when Home last rendered.
+ */
+export function homeCheckInAt(
+  data: LocalData,
+  now: Date,
+): CheckInBanner | null {
+  return homeCheckIn(data, deviceToday(now), now);
 }
 
 // ---- the page ----

@@ -11,7 +11,7 @@ import type {
   Transaction,
 } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { localWeekReview } from "@/data/checkin";
 import { emptyQueue } from "@/data/storage";
 import { bootstrapFixture, date, month, tid } from "@/data/test-fixtures";
@@ -21,6 +21,7 @@ import {
   checkInView,
   clockOn,
   homeCheckIn,
+  homeCheckInAt,
   reviewDay,
   unplannedRow,
   withHeld,
@@ -147,6 +148,52 @@ describe("reviewDay (which week the page opens on)", () => {
       b.checkIns = [done("2026-12-07")];
     });
     expect(reviewDay(undefined, doneData, monday)).toBe("2026-12-14");
+  });
+});
+
+// Home open across midnight (review fix): the banner's day is the ticking
+// clock's, not a `today` read when Home last rendered. With a stale Sunday,
+// Monday 00:01 read as Sunday 00:01 (before 19:00) and the banner went; with
+// a stale Monday, Tuesday 00:01 read as Monday 00:01 and last week's stayed.
+describe("homeCheckInAt (the banner at the clock's minute, its own day)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("release build: Sunday 23:58 → Monday 00:01 keeps the banner", () => {
+    vi.stubGlobal("__DEV__", false);
+    const data = phone(SUNDAY);
+    expect(
+      homeCheckInAt(data, new Date("2026-12-13T22:58:00.000Z")),
+    ).toMatchObject({ week: "2026-12-07" });
+    expect(
+      homeCheckInAt(data, new Date("2026-12-13T23:01:00.000Z")),
+    ).toMatchObject({ week: "2026-12-07" });
+  });
+
+  it("release build: Monday 23:59 → Tuesday 00:01 takes it away", () => {
+    vi.stubGlobal("__DEV__", false);
+    const data = phone(date("2026-12-14"));
+    expect(
+      homeCheckInAt(data, new Date("2026-12-14T22:59:00.000Z")),
+    ).toMatchObject({ week: "2026-12-07" });
+    expect(
+      homeCheckInAt(data, new Date("2026-12-14T23:01:00.000Z")),
+    ).toBeNull();
+  });
+
+  it("dev build: a pinned day stays pinned, the time of day still ticks", () => {
+    vi.stubGlobal("__DEV__", true);
+    vi.stubEnv("EXPO_PUBLIC_POCKET_TODAY", "2026-12-13");
+    const data = phone(SUNDAY);
+    // 18:59 and 19:05 Paris on a later real day, read on the pinned Sunday.
+    expect(
+      homeCheckInAt(data, new Date("2027-01-05T17:59:00.000Z")),
+    ).toBeNull();
+    expect(
+      homeCheckInAt(data, new Date("2027-01-05T18:05:00.000Z")),
+    ).toMatchObject({ week: "2026-12-07" });
   });
 });
 
