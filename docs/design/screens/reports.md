@@ -78,7 +78,7 @@ Wide page (max 1440px). The two reports stack; no dashboard grid.
 
 ## Content hierarchy
 
-Report 1 answers the most important question (_did I save money?_), so it comes first. Report 2 drills into one month. Each chart has a title that says what it shows, in sentence case; no subtitles, no annotations beyond the month states (_à clôturer_, _en cours_). No highlighter on this page.
+Report 1 answers the most important question (_did I save money?_), so it comes first. Report 2 drills into one month. Each chart has a title that says what it shows, in sentence case; no subtitles, no annotations beyond the month states (_à clôturer_, _en cours_). The highlighter appears only where it marks _now_: the current month's label in the charts, as on every chart and in the year grid ([The highlighter: where it's allowed](../02-color.md#the-highlighter-where-its-allowed); owner's decision on the [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), R2). Nothing else on the page carries it.
 
 ## Components
 

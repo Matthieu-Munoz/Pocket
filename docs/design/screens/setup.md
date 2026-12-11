@@ -92,19 +92,15 @@ Every step shares a frame: the top app bar (`arrow_back` to the previous step, f
 │  un projet. Elle vit dans un compte      │
 │  épargne.                                │
 │                                          │
-│  ╭──────────────────────────────────────╮│ Pot tile, one column, space.3 gaps
-│  │ ⌓ Voyage                  1 800,00 € ││
-│  │   Objectif 3 000 € en juin 2027      ││
-│  ╰──────────────────────────────────────╯│
-│  ╭──────────────────────────────────────╮│
-│  │ ⌓ Épargne générale        4 080,00 € ││
-│  ╰──────────────────────────────────────╯│
-│  ╭──────────────────────────────────────╮│
-│  │ ⌓ Provision assurance auto  116,68 € ││
-│  │   Objectif 350 € en juillet 2027     ││
-│  ╰──────────────────────────────────────╯│
-│  Livret A : 6 200,00 €, dont 203,32 €    │ remaining unassigned, ink
-│  non attribués                           │
+│  (⊟) Livret A                6 200,00 €  │ the account leads, with its balance
+│      Compte épargne, 3 poches            │
+│      ⌓ Voyage                1 800,00 €  │ pots nested under it, amount.body,
+│        Objectif 3 000 € en juin 2027     │ the same balance style as the account
+│      ⌓ Épargne générale      4 080,00 €  │
+│      ⌓ Provision assurance     116,68 €  │
+│        auto                              │
+│        Objectif 350 € en juillet 2027    │
+│        Non attribué            203,32 €  │ ink, no avatar: what's left, last row
 │  Créer une poche                         │
 │                                          │
 │  [ Passer ]              [ Continuer ]   │
@@ -112,6 +108,7 @@ Every step shares a frame: the top app bar (`arrow_back` to the previous step, f
 
 - The pot sheet, titled with its trigger's label (_Créer une poche_; _Modifier la poche_ when editing): _Nom_, _Dans le compte_ (savings accounts only), _Solde aujourd’hui_, _Objectif_ (optional amount and month), icon and color.
 - A provision's pot can be created here with what it already holds (Provision assurance auto, 116,68 €); its bill and savings line are linked at step 5 (_Mettre de côté chaque mois_ on the yearly bill) or later from Plan ([Set-aside](plan.md#set-aside-provision)).
+- The step shows pots the way Comptes does (owner's decision on the [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), A1): each savings account as the header with its balance, its pots nested under it in the same balance style, and _Non attribué_ as the last row, so the check this step asks for (do the pots fit in the account?) is the list itself. With two savings accounts, each has its own nested list.
 - Livret A in the example: 1 800,00 + 4 080,00 + 116,68 = 5 996,68 € in 3 poches, so 203,32 € of its 6 200,00 € are _non attribués_.
 - Skipped entirely if no savings account exists (the step shows _Ajoute d’abord un compte épargne pour créer une poche._ and _Continuer_).
 
@@ -167,8 +164,8 @@ Every step shares a frame: the top app bar (`arrow_back` to the previous step, f
 └──────────────────────────────────────────┘
 ```
 
-- _Ajouter une ligne_ opens the **quick line form** in a sheet: _Nom_, _Genre_ (pre-set from the group: _Revenus_ → Revenu, _Épargne_ → Épargne, otherwise Dépense courante, with Charge one tap away), _Montant_, _Fréquence_ (default _Tous les mois_), _Prélevé le_ / _Reçu le_ / _Versé le_ for dated kinds, _Plus d’options_ (opens the full [line editor](plan.md#line-editor)). Saving keeps the sheet open with a fresh form (_Enregistrer et ajouter_) so several lines go in quickly; _Enregistrer_ closes it.
-- The sticky footer shows the plan's margin for the current month, updating as lines are added. It's the feedback that the plan adds up. With all the example's lines entered: 2 580 − 1 188,48 − 329,17 − 480 = 582,35 €. It's 30 € more than Plan's 552,35 € in the example world because a first month has no rollover: Cadeaux plans 120 €, not 150 €.
+- _Ajouter une ligne_ is Plan's quiet text button, icon and label in `onSurfaceVariant` ([Decisions](README.md#decisions), 11). It opens the **quick line form** in a sheet: _Nom_, _Genre_ (pre-set from the group: _Revenus_ → Revenu, _Épargne_ → Épargne, otherwise Dépense courante, with Charge one tap away), _Montant_, _Fréquence_ (default _Tous les mois_), _Prélevé le_ / _Reçu le_ / _Versé le_ for dated kinds, _Plus d’options_ (opens the full [line editor](plan.md#line-editor)). Saving keeps the sheet open with a fresh form (_Enregistrer et ajouter_) so several lines go in quickly; _Enregistrer_ closes it.
+- The sticky footer is a [Result strip](../components/pocket-components.md#result-strip) and shows the plan's margin for the current month, updating as lines are added. It's the feedback that the plan adds up. With all the example's lines entered: 2 580 − 1 188,48 − 329,17 − 480 = 582,35 €. It's 30 € more than Plan's 552,35 € in the example world because a first month has no rollover: Cadeaux plans 120 €, not 150 €.
 - A yearly bill offers _Mettre de côté chaque mois_ right in the quick form (creates the set-aside, see [Set-aside](plan.md#set-aside-provision)).
 
 ### Step 6: already happened this month
@@ -238,7 +235,7 @@ One step, one question, one title. The live preview at the bottom of steps 1, 5 
 
 ## Components
 
-[Setup progress](../components/pocket-components.md#setup-progress), [Selection controls](../components/pocket-controls.md#selection-controls), [Chips](../components/pocket-controls.md#chips), [Text fields](../components/pocket-controls.md#text-field-family), [Menus and selects](../components/system-components.md#menus-and-selects), [Bottom sheets](../components/system-components.md#bottom-sheets), [Account row](../components/pocket-components.md#account-row), [Pot tile](../components/pocket-components.md#pot-tile), [Line row](../components/pocket-components.md#line-row), [Group header](../components/pocket-components.md#group-header), [Avatars](../components/pocket-components.md#avatars), [Summary figures](../components/pocket-components.md#summary-figures), [Buttons](../components/pocket-controls.md#buttons).
+[Setup progress](../components/pocket-components.md#setup-progress), [Selection controls](../components/pocket-controls.md#selection-controls), [Chips](../components/pocket-controls.md#chips), [Text fields](../components/pocket-controls.md#text-field-family), [Menus and selects](../components/system-components.md#menus-and-selects), [Bottom sheets](../components/system-components.md#bottom-sheets), [Account row](../components/pocket-components.md#account-row) (with its nested pot variant), [Line row](../components/pocket-components.md#line-row), [Group header](../components/pocket-components.md#group-header), [Avatars](../components/pocket-components.md#avatars), [Summary figures](../components/pocket-components.md#summary-figures), [Result strip](../components/pocket-components.md#result-strip), [Buttons](../components/pocket-controls.md#buttons).
 
 ## Data
 

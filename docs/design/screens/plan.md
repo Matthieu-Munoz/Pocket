@@ -41,35 +41,59 @@ Routes:
 │  │ ✓ Lignes         │ À venir         │  │
 │  └──────────────────┴─────────────────┘  │
 │                                          │
-│  Revenus prévus             2 580 €      │ Summary figures, all pencil
-│  Dépenses prévues           2 027,65 €   │ bills + savings + spending
-│  Marge prévue                 552,35 €   │ titleMedium weight
+│  Revenus prévus               2 580 €    │ Summary: a receipt, pencil, amount.title,
+│  Dépenses prévues         − 2 027,65 €   │ right-aligned on the amount column
+│  ──────────────────────────────────────  │ rule, outlineVariant
+│  Marge prévue                 552,35 €   │ the screen's figure: amount.display, pencil
 │                                          │
-│  ⌂ Logement                  848 €    ⌃  │ Group header: icon, name, total; expand_more
-│    (⌂) Loyer                    780 €    │ line row, pencil amount; avatar = group icon
-│        Tous les mois, prélevé le 5  ↯    │ schedule summary (mode drops when too long)
-│    (⌂) Électricité               68 €    │
-│        Tous les mois, prélevé le 10 ◷    │ schedule = à valider
-│       + Ajouter une ligne                │ text button, ends every expanded group
+│  Revenus                      2 580 €    │ band: titleMedium, subtotal amount.title
+│ ╭──────────────────────────────────────╮ │ group container, surfaceContainerLow
+│ │ € Revenus                2 580 €   ⌃ │ │ Group header: icon, name, total; expand_more
+│ │   (€) Salaire              2 400 €   │ │ line row, pencil amount; avatar = group icon
+│ │       Tous les mois, reçu le 5       │ │ schedule summary (mode drops when too long)
+│ │   (€) Titres-restaurant      180 €   │ │
+│ │       Tous les mois, reçu le 5       │ │
+│ │      + Ajouter une ligne             │ │ quiet text button, onSurfaceVariant
+│ ╰──────────────────────────────────────╯ │
 │                                          │
-│  ⊕ Courses                    155 €   ⌃  │
-│    (⊕) Courses                  155 €    │
-│        35 € par semaine  ▥               │ weekly: month total, weekly amount as meta
-│       + Ajouter une ligne                │
+│  Charges                   1 188,48 €    │ Logement 848 + Abonnements 29,48 + Prêts 311
+│ ╭──────────────────────────────────────╮ │
+│ │ ⌂ Logement                 848 €   ⌃ │ │
+│ │   (⌂) Loyer                  780 €   │ │
+│ │       Tous les mois, prélevé le 5 ↯  │ │
+│ │   (⌂) Électricité             68 €   │ │
+│ │       Tous les mois, prélevé le 10 ◷ │ │ schedule = à valider
+│ │      + Ajouter une ligne             │ │
+│ ╰──────────────────────────────────────╯ │
+│ ╭──────────────────────────────────────╮ │
+│ │ ↻ Abonnements             29,48 €  ⌄ │ │ collapsed group (chevron turned back)
+│ ╰──────────────────────────────────────╯ │
+│ ╭──────────────────────────────────────╮ │
+│ │ ▤ Prêts                     311 €  ⌄ │ │ Prêt auto 216, Prêt étudiant 95
+│ ╰──────────────────────────────────────╯ │
 │                                          │
-│  ◎ Transport                    80 €  ⌃  │
-│    (◎) Carburant                 80 €    │
-│        Tous les mois                     │
-│  ...                                     │ Abonnements, Sorties, Santé, Animaux
+│  Épargne                     329,17 €    │
+│ ╭──────────────────────────────────────╮ │
+│ │ ♡ Épargne                329,17 €  ⌄ │ │ Voyage 200, Épargne générale 100,
+│ ╰──────────────────────────────────────╯ │ Provision assurance auto 29,17
 │                                          │
-│  ⌘ Cadeaux                     150 €  ⌃  │
-│    (⌘) Cadeaux                  150 €    │ 120 € + 30 € carried from novembre
-│        Tous les mois  ↷                  │ redo = rollover
-│       + Ajouter une ligne                │
-│                                          │
-│  ♡ Épargne                   329,17 €  ⌄ │ collapsed group (chevron turned back)
-│  € Revenus                  2 580 €   ⌄  │
-│  ▤ Prêts                      311 €   ⌄  │ Prêt auto 216, Prêt étudiant 95
+│  Dépenses courantes             510 €    │
+│ ╭──────────────────────────────────────╮ │
+│ │ (⊕) Courses                  155 €   │ │ one-line group: one row, no header
+│ │     35 € par semaine  ▥              │ │ weekly: month total, weekly amount as meta
+│ │      + Ajouter une ligne             │ │
+│ ╰──────────────────────────────────────╯ │
+│ ╭──────────────────────────────────────╮ │
+│ │ (◎) Transport                 80 €   │ │ the line's name leads the meta when it
+│ │     Carburant, tous les mois         │ │ isn't the group's
+│ │      + Ajouter une ligne             │ │
+│ ╰──────────────────────────────────────╯ │
+│  ...                                     │ Sorties, Santé, Animaux
+│ ╭──────────────────────────────────────╮ │
+│ │ (⌘) Cadeaux                  150 €   │ │ 120 € + 30 € carried from novembre
+│ │     Tous les mois  ↷                 │ │ redo = rollover
+│ │      + Ajouter une ligne             │ │
+│ ╰──────────────────────────────────────╯ │
 │                                          │ new groups and special lines in ⋮
 │ ╭─────────────────────────────╮ ▔▔▔▔▔▔   │ navigation dock, Plan selected; the Add
 │ │  ⌂    ▤    (✎ Plan)     ▣   │ │ +  │   │ button beside it adds an expense, as on
@@ -79,13 +103,17 @@ Routes:
 
 Notes:
 
+- **The summary is a receipt** (owner's decision, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), P1): _Revenus prévus_ and _Dépenses prévues_ as two rows, labels `bodyLarge` and figures `amount.title`, right-aligned on the amount column; then a 1dp `outlineVariant` rule; then _Marge prévue_, label `titleMedium` and figure `amount.display`, so the margin reads as the result of the two rows above it: 2 580 − 2 027,65 = 552,35 €. All three are pencil. The minus before _Dépenses prévues_ is the equation's operator, not a sign on an amount; a negative margin keeps its own sign (§ States). On the web the receipt is sized to its content, not stretched across the list pane.
+- **Groups are banded by kind** (P2): _Revenus_, _Charges_, _Épargne_, _Dépenses courantes_, in that order, the order of the summary's terms. Each band starts with its name (`titleMedium`, `onSurface`) and its subtotal (`amount.title`, pencil) on the same amount column as the receipt, so the bands add up to the summary: _Revenus_ is _Revenus prévus_, and _Charges_ + _Épargne_ + _Dépenses courantes_ is _Dépenses prévues_ (1 188,48 + 329,17 + 510 = 2 027,65 €). A group sits in the band of its lines' kind; inside a band the groups keep the owner's order. A band with no group is not shown.
+- **A group with one line is one row** (P4): the group's avatar and name, the line's schedule as meta, the amount once. When the line's name differs from the group's, the meta starts with it (_Carburant, tous les mois_). The row opens the line editor, like a line row. It has no chevron (there is nothing to collapse) and is still followed by the group's _Ajouter une ligne_. At two lines the group becomes a header and line rows.
+- **Each group sits in its own container** (P6): `surfaceContainerLow`, `corner.large`, like grouped settings blocks, `space.3` between containers and `space.6` above a band's name. The containers separate the groups; the add button no longer does that job.
 - Cadeaux shows a rollover: 120 € a month plus 30 € carried from novembre, so 150 € for décembre, with the `redo` marker; the spoken label and the editor add _dont 30 € reportés de novembre_. A month override shows the month's amount with _[montant] d’habitude_ and the `edit_calendar` marker (the example has none).
 - Courses has no day, so it plans 155 € (35 € × 31 ÷ 7) with _35 € par semaine_ as meta. A weekly line with a day keeps its month total as the figure and names the day in the meta: Courses on Wednesdays shows _140 €_ (four Wednesdays in décembre) over _35 € chaque mercredi_.
 - The groups are the example's ([Example data](../components/pocket-components.md#example-data)): Prêts holds Prêt auto (216 €, le 10, until mars 2028) and Prêt étudiant (95 €, le 15, until décembre 2027). Ordinateur, the instalment example, would also sit in Prêts; it's left out of the figures on this page ([Instalment purchase](#instalment-purchase)).
-- Groups are ordered by the owner (drag in the group's overflow _Déplacer_, or on web by drag handle). Within a group, a new line takes its place by kind (income, bills, savings, spending), then due day, then name; the owner can then drag lines to any order, which is kept. The plan's order is the order of Home's spending lines.
+- Groups are ordered by the owner within their band (drag in the group's overflow _Déplacer_, or on web by drag handle); a group can't be dragged into another band. Within a group, a new line takes its place by kind (income, bills, savings, spending), then due day, then name; the owner can then drag lines to any order, which is kept. The plan's order is the order of Home's spending lines.
 - Group header total = Σ planned amounts of its lines this month; income lines count positive, everything else positive too (the header shows what the group plans, not a margin).
 - Groups expand and collapse; the state is remembered per device. All expanded by default the first time.
-- The [Add button](../components/pocket-controls.md#add-button) beside the dock adds an expense here too, as on every tab: it never changes meaning (D38, [bars spec](../../superpowers/specs/2026-12-09-bars-design.md), B3). Plan's own adds are text buttons and menus: every expanded group ends with a text button _Ajouter une ligne_ (leading `add` 18, [Text button](../components/pocket-controls.md#buttons)): it opens the line editor with that group pre-selected and _Genre_ pre-set from the group (_Revenus_ → Revenu, _Épargne_ → Épargne, otherwise Dépense courante), as in setup. The button sits after the group's last line with its icon on the line names' edge (72; the button starts at 60, M3's 12 padding before an icon), 40 tall in a 48 target; the next group header keeps its `space.8` above. A collapsed group hides it with its lines. The overflow `⋮` keeps the adds that don't belong to one group: its first section is _Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_; a group header's own overflow also has _Ajouter une ligne_ ([Decisions](README.md#decisions)).
+- The [Add button](../components/pocket-controls.md#add-button) beside the dock adds an expense here too, as on every tab: it never changes meaning (D38, [bars spec](../../superpowers/specs/2026-12-09-bars-design.md), B3). Plan's own adds are text buttons and menus: every expanded group ends with a text button _Ajouter une ligne_ (leading `add` 18, [Text button](../components/pocket-controls.md#buttons)) in the quiet style, icon and label in `onSurfaceVariant` rather than `primary`, so eleven of them don't outshout the figures (P6): it opens the line editor with that group pre-selected and _Genre_ pre-set from the group (_Revenus_ → Revenu, _Épargne_ → Épargne, otherwise Dépense courante), as in setup. The button sits after the group's last line with its icon on the line names' edge (72; the button starts at 60, M3's 12 padding before an icon), 40 tall in a 48 target, inside the group's container. A collapsed group hides it with its lines. The overflow `⋮` keeps the adds that don't belong to one group: its first section is _Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_; a group header's own overflow also has _Ajouter une ligne_ ([Decisions](README.md#decisions)).
 - Overflow `⋮`, after a divider: _Lignes archivées_, _Réorganiser les groupes_; on compact web also _Rapports_ (the only way to reach Reports at that width, since the dock has four items).
 - The title row's `autorenew` icon opens [Subscriptions](subscriptions.md) (content description _Abonnements_).
 - The month strip stays when the title row collapses on scroll ([Top app bars](../components/system-components.md#top-app-bars)). Away from the current month, the back-to-now accessory _Revenir à décembre_ rises above the dock. On the _À venir_ segment, which shows many months, there is no month strip ([ahead.md](ahead.md)).
@@ -96,26 +124,16 @@ A full screen on Android (pushed); on web the detail pane from large width, a pa
 
 Like every full-screen form, the top app bar has `close`, the title and no save action; the primary _Enregistrer_ is pinned at the bottom ([Top app bars](../components/system-components.md#top-app-bars), [Buttons](../components/pocket-controls.md#buttons)). The `more_vert` menu holds _Archiver la ligne_, then after a divider _Supprimer la ligne_ (last, `error`). _Genre_ is a radio group ([Radio button](../components/pocket-controls.md#radio-button)), not a select: four options, all visible.
 
+**Field order depends on what's being edited** (owner's decision, audit P11). People open an existing line to change its amount or its schedule, so an **existing line** starts with _Montant_ and _Fréquence_ (with the fields that hang off it: _Jour_, _Mois_, the day), then _Nom_, then _Genre_ collapsed to one row, the kind's name and the text button _Changer_, then _Groupe_. _Changer_ expands the full radio group in place, focused on the selected option. A **new line** keeps the full radio group first: _Nom_, _Genre_, _Groupe_, then _Montant_ and _Fréquence_, since the kind decides which fields follow. The web detail pane uses the same two orders.
+
+An existing line, Loyer:
+
 ```
 ┌──────────────────────────────────────────┐
 │  ✕  Loyer                           ⋮    │ top app bar: close, title, more_vert
 │                                          │
 │  780 € tous les mois, prélevé le 5,      │ Schedule summary, live, pencil
 │  automatique, à partir de janvier        │
-│                                          │
-│  Nom                                     │
-│  ┌────────────────────────────────────┐  │
-│  │ Loyer                              │  │ Pocket text field, label above
-│  └────────────────────────────────────┘  │
-│  Genre                                   │ radio group
-│  ○ Revenu                                │
-│  ◉ Charge                                │
-│  ○ Dépense courante                      │
-│  ○ Épargne                               │
-│  Groupe                                  │
-│  ┌────────────────────────────────────┐  │
-│  │ ⌂ Logement                      ▾ │  │
-│  └────────────────────────────────────┘  │
 │                                          │
 │  Montant                                 │
 │  ┌──────────────┐                        │
@@ -129,6 +147,17 @@ Like every full-screen form, the top app bar has `close`, the title and no save 
 │  ┌──────┐                                │
 │  │  5   │  du mois                       │ day 1 to 31
 │  └──────┘                                │
+│  Nom                                     │
+│  ┌────────────────────────────────────┐  │
+│  │ Loyer                              │  │ Pocket text field, label above
+│  └────────────────────────────────────┘  │
+│  Genre                                   │
+│  Charge                         Changer  │ one row: bodyLarge, text button; Changer
+│                                          │ opens the radio group in place
+│  Groupe                                  │
+│  ┌────────────────────────────────────┐  │
+│  │ ⌂ Logement                      ▾ │  │
+│  └────────────────────────────────────┘  │
 │  Abonnement                       [ ]    │ bills only
 │  Payé avec une poche              [ ]    │ bills only (set-asides)
 │  Plus d’options                       ⌄  │ text button; expands in place:
@@ -154,7 +183,7 @@ A weekly line (_Chaque semaine_) gets one more field under _Fréquence_, the sel
 │                                          │
 │  35 € chaque mercredi, soit 140 € en     │ Schedule summary: the count says why
 │  décembre (4 mercredis)                  │ 140 € and not 155 €
-│  ...                                     │ Nom, Genre, Groupe as above
+│                                          │
 │  Montant                                 │
 │  ┌──────────────┐                        │
 │  │ 35,00      € │                        │ per week
@@ -167,7 +196,7 @@ A weekly line (_Chaque semaine_) gets one more field under _Fréquence_, the sel
 │  ┌────────────────────────────────────┐  │
 │  │ Mercredi                        ▾ │  │ Pas de jour fixe (default),
 │  └────────────────────────────────────┘  │ Lundi … Dimanche
-│  ...                                     │
+│  ...                                     │ Nom, Genre, Groupe as above
 ```
 
 ### Fields by kind
@@ -175,7 +204,7 @@ A weekly line (_Chaque semaine_) gets one more field under _Fréquence_, the sel
 | Field                             | Revenu         | Charge         | Dépense courante            | Épargne                  | Notes                                                                                                                                                                                                                                                                                                                                                          |
 | --------------------------------- | -------------- | -------------- | --------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Nom                               | yes            | yes            | yes                         | yes                      | Required: _Donne un nom à cette ligne_                                                                                                                                                                                                                                                                                                                         |
-| Genre                             | yes            | yes            | yes                         | yes                      | Changing kind keeps compatible fields, clears the rest after a confirm                                                                                                                                                                                                                                                                                         |
+| Genre                             | yes            | yes            | yes                         | yes                      | Changing kind keeps compatible fields, clears the rest after a confirm. Editing an existing line: one row with _Changer_, which opens the radio group                                                                                                                                                                                                          |
 | Groupe                            | yes            | yes            | yes                         | yes                      | Defaults to the group the editor was opened from                                                                                                                                                                                                                                                                                                               |
 | Montant                           | yes            | yes            | yes, per week if weekly     | yes                      | Integer cents; planned amounts display without zero cents                                                                                                                                                                                                                                                                                                      |
 | Fréquence                         | all but weekly | all but weekly | all, incl. _Chaque semaine_ | all but weekly           | _Tous les mois_, _Chaque semaine_, _Tous les 2 mois_, _Tous les 3 mois_, _Tous les 6 mois_, _Tous les ans_, _Une seule fois_                                                                                                                                                                                                                                   |
@@ -248,13 +277,15 @@ The example is the canonical Ordinateur ([Example data](../components/pocket-com
 │  Prélevé le      [ 8 ]                   │
 │  Groupe          [ Prêts ▾ ]             │
 │  Compte          [ Compte courant ▾ ]    │
-│                                          │
-│  4 paiements de 300 €, de novembre 2026  │ preview, pencil
+├──────────────────────────────────────────┤
+│  4 paiements de 300 €, de novembre 2026  │ Result strip, pinned, live, pencil
 │  à février 2027                          │
 │  ┌────────────────────────────────────┐  │
 │  │            Enregistrer             │  │ primary, pinned at the bottom
 │  └────────────────────────────────────┘  │
 ```
+
+The preview is a [Result strip](../components/pocket-components.md#result-strip) pinned just above _Enregistrer_ (owner's decision, audit P12): it stays in view while the fields scroll under it and changes as each field does, so the form never fills in blind. On the web dialog it sits above the dialog's buttons.
 
 - _Chaque paiement_ mode lists one amount field per month, for uneven schedules; the total updates from them. A total that doesn't divide evenly gets an uneven last payment, and the preview says so: 899,99 € in 4 reads _4 paiements : 3 de 225 € puis 224,99 €, de janvier à avril 2027_.
 - Creates a bill line with start and end months, automatic on ([Instalment purchase](../../spec/02-concepts.md#instalment-purchase)). An uneven last payment needs no override: the schedule plans the last month at the remainder (899,99 € in 4 → 224,99 € in avril). _Chaque paiement_ with payments that differ otherwise writes one override per month whose payment isn't the line's amount.
@@ -282,10 +313,14 @@ _Provision_, from the _Ajouter_ menu or from a yearly bill's editor (_Mettre de 
 │  la ligne d’épargne Provision assurance  │
 │  auto, 29,17 € par mois ;                │
 │  la poche Provision assurance auto.      │
+├──────────────────────────────────────────┤
+│  À mettre de côté      29,17 € par mois  │ Result strip, pinned, live, pencil
 │  ┌────────────────────────────────────┐  │
 │  │            Enregistrer             │  │ primary, pinned at the bottom
 │  └────────────────────────────────────┘  │
 ```
+
+- _À mettre de côté_ is also a [Result strip](../components/pocket-components.md#result-strip) pinned just above _Enregistrer_ (audit P12): label at the start, the monthly amount at the end in pencil `amount.title`, updating as the bill, its frequency, its month or the field above change. The editable field stays in the form; the strip shows the amount the save will use, the owner's own figure once it's been changed.
 
 - The proposed amount is the bill amount ÷ months between occurrences (12 for yearly, 3 for quarterly), rounded up to the cent so the pot is never short ([Set-aside](../../spec/02-concepts.md#set-aside-sinking-fund)). The example's provision is set up this way: 29,17 € a month from août 2026, twelve payments (350,04 €) ready for the bill on 30 juillet 2027. If the first bill comes sooner than a full cycle, Pocket shows the catch-up figure instead and lets the owner pick: with seven months to go before a bill in juillet, _Pour être prêt en juillet : 50 € par mois pendant 7 mois_ (350 ÷ 7).
 - In the plan, the bill and its savings line sit in their own groups; both show a `savings` meta linking them.
@@ -298,41 +333,51 @@ Large and up (1200px): list-detail ([List-detail on web](../04-layout.md#list-de
 ┌────────────┬────────────────────────────────────────────┬────────────────────────────────────┐
 │ Sidebar    │ Plan                                                                          ⋮ │
 │            │ Décembre  5 déc. → 4 janv.  ( ‹ │ › )                                           │
-│            │ Revenus prévus 2 580 €   Dépenses prévues 2 027,65 €  Marge prévue 552,35 €     │
+│            │            Revenus prévus      2 580 €     │                                    │
+│            │            Dépenses prévues − 2 027,65 €   │                                    │
+│            │            ───────────────────────────     │                                    │
+│            │            Marge prévue      552,35 €      │                                    │
 │            │                                            │                                    │
-│            │ ⌂ Logement                         848 €   │  Loyer                     ⋮       │
-│            │ ▌ Loyer       Prélevé le 5  ↯      780 € ◀ │  780 € tous les mois, prélevé le 5,│
-│            │   Électricité Prélevé le 10 ◷       68 €   │  automatique, à partir de janvier  │
-│            │   + Ajouter une ligne                      │                                    │
-│            │ ⊕ Courses                          155 €   │  Nom                               │
-│            │   Courses     35 € par semaine ▥   155 €   │  [Loyer                       ]    │
-│            │   + Ajouter une ligne                      │  Genre                             │
-│            │ ⌘ Cadeaux                          150 €   │  ◉ Charge  ○ Revenu  …             │
-│            │   Cadeaux     Tous les mois ↷      150 €   │  Groupe                            │
-│            │ ◎ Transport                         80 €   │  [Logement                   ▾]    │
-│            │   Carburant   Tous les mois         80 €   │  Montant                           │
-│            │   ...                                      │  [780,00 €]                        │
-│            │ ▤ Prêts                            311 €   │  ...                               │
-│            │                                            │  Plus d’options               ⌄    │
-│            │                                            │  Montants différents               │
-│            │                                            │  Annuler   [Enregistrer]           │
+│            │ Revenus                          2 580 €   │  Loyer                     ⋮       │
+│            │ ╭────────────────────────────────────────╮ │  780 € tous les mois, prélevé le 5,│
+│            │ │ € Revenus                      2 580 € │ │  automatique, à partir de janvier  │
+│            │ │   Salaire     Reçu le 5        2 400 € │ │  Montant                           │
+│            │ │   ...                                  │ │  [780,00 €]                        │
+│            │ ╰────────────────────────────────────────╯ │  Fréquence                         │
+│            │ Charges                       1 188,48 €   │  [Tous les mois               ▾]   │
+│            │ ╭────────────────────────────────────────╮ │  Prélevé le                        │
+│            │ │ ⌂ Logement                       848 € │ │  [5] du mois                       │
+│            │ │▌ Loyer       Prélevé le 5  ↯   780 € ◀ │ │  Nom                               │
+│            │ │  Électricité Prélevé le 10 ◷    68 €   │ │  [Loyer                       ]    │
+│            │ │  + Ajouter une ligne                   │ │  Genre                             │
+│            │ ╰────────────────────────────────────────╯ │  Charge                  Changer   │
+│            │ ...                                        │  Groupe                            │
+│            │ Dépenses courantes                 510 €   │  [Logement                   ▾]    │
+│            │ ╭────────────────────────────────────────╮ │  ...                               │
+│            │ │ ⊕ Courses  35 € par semaine ▥    155 € │ │  Plus d’options               ⌄    │
+│            │ │   + Ajouter une ligne                  │ │  Montants différents               │
+│            │ ╰────────────────────────────────────────╯ │  Annuler   [Enregistrer]           │
 └────────────┴────────────────────────────────────────────┴────────────────────────────────────┘
 ```
 
 - List pane 480px; each line is one 56px row, the [Line row](../components/pocket-components.md#line-row) _Plan, web_ dense variant: 32px avatar, name, schedule summary inline, amount, a 48px target. Group headers are sticky.
+- The summary is the same receipt as on Android, at the top of the list pane and sized to its content, its figures on the list's amount column. The list is banded by kind, groups sit in containers, and a one-line group is one row, as on Android.
 - The editor is one column with labels above the fields at every width, as on Android ([Alignment](../04-layout.md#alignment)).
 - The page title _Plan_ (`headlineLarge`, no swipe) comes first and the month row (name `titleLarge`, range, capsule) under it; away from the current month the row ends with the text button _Revenir à décembre_ ([bars spec](../../superpowers/specs/2026-12-09-bars-design.md#web)).
 - The page header ends with the same `more_vert` menu as Android (_Nouvelle ligne_ adds to the selected line's group). No split button ([Not used in v1](../components/system-components.md#not-used-in-v1)).
-- Each expanded group ends with the same _Ajouter une ligne_ text button as on Android (icon on the line names' edge); it opens an empty editor in the detail pane with that group pre-selected.
+- Each expanded group ends with the same quiet _Ajouter une ligne_ text button as on Android (`onSurfaceVariant`, icon on the line names' edge); it opens an empty editor in the detail pane with that group pre-selected.
 - Drag handles appear on hover to reorder groups and lines.
 - Below large (expanded, medium, compact): list only; selecting a line opens the editor as a page with `close`, at the same URL.
 - No _Lignes | À venir_ segmented button on web: _À venir_ is its own sidebar item.
 
 ## Content hierarchy
 
-1. The three summary figures for the chosen month (pencil, `amount.title`): the plan's bottom line.
-2. Groups as the primary structure, each with its total.
-3. Lines with their amount for the month and their schedule in one sentence.
+1. _Marge prévue_ for the chosen month (pencil, `amount.display`): the plan's bottom line, explained by income and expenses above it as a receipt (pencil, `amount.title`).
+2. The four bands by kind (_Revenus_, _Charges_, _Épargne_, _Dépenses courantes_), each with a subtotal that adds up to the receipt.
+3. Groups inside each band, in the owner's order, each with its total; a group with one line is one row, so no figure shows twice.
+4. Lines with their amount for the month and their schedule in one sentence.
+
+No action is louder than a figure: the _Ajouter une ligne_ buttons are quiet (`onSurfaceVariant`), and the containers, not the buttons, separate the groups.
 
 Everything on Plan is pencil: amounts slanted and `onSurfaceVariant`, avatars normal. Real figures don't appear here; the year grid and Activity hold them.
 
@@ -348,7 +393,8 @@ Everything on Plan is pencil: amounts slanted and `onSurfaceVariant`, avatars no
 | _Revenus prévus_          | Σ income lines planned for the month                                                                                                                                                                                                                                                                                                                                                                                                                |
 | _Dépenses prévues_        | Σ bills planned (except bills paid from a pot) + Σ savings planned + Σ spending planned                                                                                                                                                                                                                                                                                                                                                             |
 | _Marge prévue_            | _Revenus prévus_ − _Dépenses prévues_, same as [Coming months](../../spec/02-concepts.md#coming-months)                                                                                                                                                                                                                                                                                                                                             |
-| Example, décembre         | 2 580 − (1 188,48 + 329,17 + 510) = 552,35 €                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Band subtotals            | _Revenus_ = _Revenus prévus_; _Charges_ = Σ bills planned (except bills paid from a pot); _Épargne_ = Σ savings planned; _Dépenses courantes_ = Σ spending planned. The last three add up to _Dépenses prévues_                                                                                                                                                                                                                                     |
+| Example, décembre         | 2 580 − (1 188,48 + 329,17 + 510) = 552,35 €; _Charges_ 1 188,48 = Logement 848 + Abonnements 29,48 + Prêts 311                                                                                                                                                                                                                                                                                                                                     |
 
 For the current month these are plan figures, not _Reste à dépenser_: Plan never shows real amounts.
 
@@ -378,6 +424,8 @@ For the current month these are plan figures, not _Reste à dépenser_: Plan nev
 | Group header                           | Tap                                                            | Expand / collapse.                                                                                                                                                                                    |
 | Group header overflow                  | Tap                                                            | _Modifier le groupe_, _Ajouter une ligne_, _Déplacer_, _Archiver le groupe_.                                                                                                                          |
 | Line row                               | Tap                                                            | Line editor.                                                                                                                                                                                          |
+| One-line group row                     | Tap                                                            | Line editor for its line.                                                                                                                                                                             |
+| _Changer_ (editor, _Genre_ row)        | Tap                                                            | Replaces the row with the full _Genre_ radio group, focus on the selected option.                                                                                                                     |
 | _Ajouter une ligne_ (end of a group)   | Tap                                                            | Line editor, empty, with the group pre-selected and _Genre_ pre-set from it.                                                                                                                          |
 | Line row                               | Long-press (Android)                                           | Starts drag to reorder within its group (with _Déplacer_ accessibility actions as the alternative).                                                                                                   |
 | Overflow `⋮`                           | Tap                                                            | Menu: _Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_, then the list items.                                                                                             |
@@ -392,8 +440,10 @@ Group expand/collapse: height spring and the `expand_more` chevron turning 180°
 
 ## Accessibility
 
-- Headings: _Plan_ (h1), summary region labelled _Plan de décembre_, group names as h2 (groups are this screen's sections; [Group header](../components/pocket-components.md#group-header)).
-- Group header label: _Logement, 2 lignes, 848 euros prévus._ (the expanded state is the control's own, not part of the label)
+- Headings: _Plan_ (h1), summary region labelled _Plan de décembre_, band names as h2 (the bands are this screen's sections), group names as h3 ([Group header](../components/pocket-components.md#group-header)).
+- Summary label, read as one stop in the receipt's order: _Revenus prévus 2580 euros, dépenses prévues 2027 euros 65, marge prévue 552 euros 35._ Band label: _Charges, 1188 euros 48 prévus._
+- Group header label: _Logement, 2 lignes, 848 euros prévus._ (the expanded state is the control's own, not part of the label). A one-line group is a line row and reads like one, the group first when the names differ: _Transport, Carburant, 80 euros prévus, tous les mois._
+- Line editor, existing line: the collapsed kind reads _Genre : Charge_, and its button _Changer le genre_.
 - Line row label: _Loyer, 780 euros prévus, tous les mois, prélevé le 5, automatique._ Weekly: _Courses, 155 euros prévus, 35 euros par semaine._ (with a day: _Courses, 140 euros prévus, 35 euros chaque mercredi._) Rollover: _Cadeaux, 150 euros prévus en décembre, dont 30 reportés de novembre._ Override: _[ligne], [montant] prévus en [mois], [montant] d’habitude._ Instalment: _Ordinateur, 300 euros prévus, 2 paiements sur 4._ Both apps build these labels, the archived and rollover forms included, with the same function from `@pocket/shared`, so web and Android say the same thing.
 - Every planned figure is announced with _prévu(s)_.
 - Each group's _Ajouter une ligne_ button is named with its group so the buttons differ in a list of controls: _Ajouter une ligne dans Logement_ (`aria-label` on web, content description on Android). It comes after the group's last line in focus order.
@@ -406,4 +456,4 @@ Group expand/collapse: height spring and the `expand_more` chevron turning 180°
 
 From [09-content.md](../09-content.md): _Plan_, _Ligne_, _Groupe_, _Revenu_, _Charge_, _Dépense courante_, _Épargne_, _Revenus_, _Charges_, _Dépenses courantes_, _Fréquence_ and its options, _Prélevé le_, _Reçu le_, _À partir de_, _Jusqu’à_, _Montant différent pour [mois]_, _Changer pour ce mois seulement_, _Automatique_, _Enregistré tout seul le jour prévu._, _Abonnement_, _Report_, _Reporter le reste au mois suivant_, _Archivée_, _Archiver_, _Désarchiver_, _Paiement en plusieurs fois_, _Ordinateur : 2 paiements sur 4_, _Provision_, _Compte par défaut_, _Marge prévue_, _Donne un nom à cette ligne_, _Choisis un jour entre 1 et 31_, _La fin doit être après le début_, _Aucune ligne dans ce groupe_, _Ajouter une ligne_, _Ajouter une ligne dans [groupe]_, _Ligne archivée_, _Supprimer « Courses » ?_ dialog.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Lignes_, _À venir_, _Revenus prévus_, _Dépenses prévues_, _[montant] d’habitude_, _dont 30 € reportés de novembre_, _Ajouter_, _Nouvelle ligne_, _Nouveau groupe_, _Lignes archivées_, _Réorganiser les groupes_, _Nom_, _Genre_, _Montant_, _du mois_, _Sans fin_, _Versé le_, _Vers la poche_, _Payé avec une poche_, _Premier mois_, _Mois_, _Montants différents_, _Changer pour un mois_, _40 € par semaine en décembre_, _Archiver la ligne_, _Supprimer la ligne_, _35 € chaque semaine, soit 155 € en décembre_, _35 € chaque mercredi, soit 140 € en décembre (4 mercredis)_, _35 € chaque mercredi_, _Jour_, _Pas de jour fixe_, _Lundi_ … _Dimanche_, _350 € tous les ans en juillet, payé par la provision_, _Icône_, _Couleur_, _Archiver le groupe_, _Modifier le groupe_, _Déplacer_, _Archiver « Sorties » et ses 2 lignes ?_, _Montant total_, _Nombre de mois_, _Chaque paiement_, _Premier paiement_, _4 paiements de 300 €, de novembre 2026 à février 2027_, _4 paiements : 3 de 225 € puis 224,99 €, de janvier à avril 2027_, _2 paiements sur 4_, _Déjà payé 600,00 €_, _Reste à payer 600 €_, _Dernier paiement en février_, _Pour quelle charge ?_, _Poche_, _Nouvelle poche dans Livret A_, _À mettre de côté_, _29,17 € par mois_, _depuis_, _Pocket crée :_, _Mettre de côté chaque mois_, _Pour être prêt en juillet : 50 € par mois pendant 7 mois_, _Ton plan est vide_, _Novembre est clôturé : ses montants ne changeront pas._, _2 lignes ne commencent qu’en mars_, _Le plan dépasse les revenus de 120 €._, _Pas de connexion. Le plan se modifie en ligne._, _Plan de décembre_, _Monter_, _Descendre_.
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Lignes_, _À venir_, _Revenus prévus_, _Dépenses prévues_, _[montant] d’habitude_, _dont 30 € reportés de novembre_, _Ajouter_, _Nouvelle ligne_, _Nouveau groupe_, _Lignes archivées_, _Réorganiser les groupes_, _Nom_, _Genre_, _Genre : Charge_, _Changer le genre_, _Montant_, _du mois_, _Sans fin_, _Versé le_, _Vers la poche_, _Payé avec une poche_, _Premier mois_, _Mois_, _Montants différents_, _Changer pour un mois_, _40 € par semaine en décembre_, _Archiver la ligne_, _Supprimer la ligne_, _35 € chaque semaine, soit 155 € en décembre_, _35 € chaque mercredi, soit 140 € en décembre (4 mercredis)_, _35 € chaque mercredi_, _Jour_, _Pas de jour fixe_, _Lundi_ … _Dimanche_, _350 € tous les ans en juillet, payé par la provision_, _Icône_, _Couleur_, _Archiver le groupe_, _Modifier le groupe_, _Déplacer_, _Archiver « Sorties » et ses 2 lignes ?_, _Montant total_, _Nombre de mois_, _Chaque paiement_, _Premier paiement_, _4 paiements de 300 €, de novembre 2026 à février 2027_, _4 paiements : 3 de 225 € puis 224,99 €, de janvier à avril 2027_, _2 paiements sur 4_, _Déjà payé 600,00 €_, _Reste à payer 600 €_, _Dernier paiement en février_, _Pour quelle charge ?_, _Poche_, _Nouvelle poche dans Livret A_, _À mettre de côté_, _29,17 € par mois_, _depuis_, _Pocket crée :_, _Mettre de côté chaque mois_, _Pour être prêt en juillet : 50 € par mois pendant 7 mois_, _Ton plan est vide_, _Novembre est clôturé : ses montants ne changeront pas._, _2 lignes ne commencent qu’en mars_, _Le plan dépasse les revenus de 120 €._, _Pas de connexion. Le plan se modifie en ligne._, _Plan de décembre_, _Monter_, _Descendre_.

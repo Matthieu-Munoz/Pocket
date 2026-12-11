@@ -206,17 +206,27 @@ On Home, saving an expense shows **no snackbar**: the number settling is the con
 
 ### Overspend and calm states
 
-| State                                      | Copy                                                                          |
-| ------------------------------------------ | ----------------------------------------------------------------------------- |
-| Line over plan                             | _20 € de plus que prévu_                                                      |
-| Weekly line over its week                  | _8 € de plus cette semaine_                                                   |
-| Line over plan, tag before the plan        | `+20 €` (`+[montant]`), before _sur 60 €_; not spoken                         |
-| Line over plan, in quick-add's line choice | _20 € de plus_ (_[montant] de plus_), after the hatch swatch                  |
-| Left to spend at zero                      | _Plus rien à dépenser jusqu’au 4 janvier._                                    |
-| Left to spend negative                     | _48 € de plus que le plan ce mois-ci._ + action _Prendre sur une autre ligne_ |
-| Past month, not closed, negative           | _48 € de plus que le plan en novembre._ + action _Clôturer novembre_          |
-| Line exactly on plan                       | _Tout est dépensé_                                                            |
-| Line unused                                | _Rien dépensé_                                                                |
+| State                                           | Copy                                                                                                                                                             |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Line over plan                                  | _20 € de plus que prévu_                                                                                                                                         |
+| Weekly line over its week                       | _8 € de plus cette semaine_                                                                                                                                      |
+| Line over plan, tag before the plan             | `+20 €` (`+[montant]`), before _sur 60 €_; not spoken                                                                                                            |
+| Line over plan, in quick-add's line choice      | _20 € de plus_ (_[montant] de plus_), after the hatch swatch                                                                                                     |
+| Left to spend at zero                           | _Plus rien à dépenser jusqu’au 4 janvier._                                                                                                                       |
+| Left to spend negative                          | _48 € de plus que le plan ce mois-ci._ + action _Prendre sur une autre ligne_                                                                                    |
+| Left to spend negative, its biggest contributor | _114,35 € de plus que le plan ce mois-ci, dont 900,00 € hors plan._ (_[montant] de plus que le plan ce mois-ci, dont [montant] [cause]._), the named part a link |
+| Past month, not closed, negative                | _48 € de plus que le plan en novembre._ + action _Clôturer novembre_                                                                                             |
+| Line exactly on plan                            | _Tout est dépensé_                                                                                                                                               |
+| Line unused                                     | _Rien dépensé_                                                                                                                                                   |
+
+**Two framings of a line's budget, on purpose** (owner's decision, [visual hierarchy audit](../audits/2026-12-11-visual-hierarchy.md), D1). Each screen answers its own question, so the same line reads two ways:
+
+| Screen                | Framing                         | Example (Courses this week, Sorties over)    | Why                                                      |
+| --------------------- | ------------------------------- | -------------------------------------------- | -------------------------------------------------------- |
+| Home, weekly check-in | spent _sur_ planned, real first | _22,00 € sur 35 €_; _20 € de plus que prévu_ | "how is this line going?": the pair and its bar          |
+| Add (the line choice) | what's left, _reste_            | _reste 13 €_; over its plan, _20 € de plus_  | "where can this expense go?": the room left on each line |
+
+Overspend is in words on both, never a negative number (_−20 €_ is wrong everywhere).
 
 ### Home banners
 
@@ -666,7 +676,7 @@ _Nom_, _Genre_, _Montant_, _Montant total_, _Icône_, _Couleur_, _Ligne_, _Compt
 
 #### Figures and summaries
 
-_Revenus attendus_, _Charges et épargne_, _Déjà dépensé_, _Dont avant Pocket_, _Reporté de [mois]_, _[montant] pour [n] jours_, _[n] jours restants cette semaine_, _[montant] sur [montant] ce mois-ci_, _[n] dépenses_, _Revenus prévus_, _Dépenses prévues_, _Marge prévue en [mois]_, _[montant] d’habitude_, _[montant] d’habitude, [montant] en [mois]_, _[montant] par semaine en [mois]_, _[montant] chaque semaine, soit [montant] en [mois]_, _[montant] chaque [jour], soit [montant] en [mois] ([n] [jours])_ (_35 € chaque mercredi, soit 140 € en décembre (4 mercredis)_, the line editor's sentence for a weekly line with a day), _[montant] tous les ans en [mois], payé par la provision_, _[montant] par mois_, _[montant] par an_, _[montant] par mois, fin en [mois année]_, _[n] poches_, _[n] paiements_, _[n] paiements de [montant], de [mois année] à [mois année]_, _[n] paiements : [n] de [montant] puis [montant], de [mois] à [mois année]_, _Déjà payé [montant]_, _Reste à payer [montant]_, _par défaut_, _Non attribué_, _dont [montant] à reprendre_, _[compte] : [montant], dont [montant] non attribués_, _Le [jour]_, _Tous les ans, en [mois]_, _Jusqu’à [mois année]_, _À partir de [mois]_, _Pour [mois], il faudrait [montant] par mois_, _Objectif de [mois] dépassé de [montant]_, _Il manquait [montant] en [mois]_, _Objectif atteint_, _Objectif [poche] atteint_, _Remboursé_, _Ajustement de [montant]_, _Ne compte pas dans le budget._, _Vérifié le [date]_, _Solde vérifié_, _[montant] dépensés cette semaine._, _dépensés du [jour] au [jour]_, _Reste à dépenser en [mois]_, _Reste à dépenser aujourd’hui_, _[montant] par jour jusqu’au [date]_, _[montant] reportés sur [mois]_, _[montant] restaient le [date], moins [montant] reportés sur [ligne]._, _Ajoute [montant] au reste à dépenser de [mois]._, _Retire [montant] du reste à dépenser de [mois]._, _[montant] de plus que le plan en [mois]._, _[montant] à mettre dans la poche [poche]_, _[poche] : [montant] sur [montant]_, _Mis dans la poche [poche]_, _Gardé pour [mois]_, _Clôturé, envoyé à la poche [poche]_, _Clôturé, gardé pour [mois]_, _Clôturé le [date]_, _[mois], clôturé_, _[mois], à clôturer_, _en cours_, _à clôturer_, _[montant] sur [montant] prévus, hors plan compris_, _Calculés à partir du plan._, _Ce mois-ci : [ligne] [montant]_, _Assurance auto payée par la provision_ (pattern: _[ligne] payée par la provision_), _Dernier paiement du [prêt]_, _Au rythme actuel, le prêt finirait en [mois année]._, _Synchronisé à [heure]_, _Serveur : [hôte]_, _À [heure], si rien n’est noté_, _[Jour] à [heure]_, _Le lendemain de la fin du mois_, _Le [jour] ([plage])_.
+_Revenus attendus_, _Charges et épargne_, _Déjà dépensé_, _Dont avant Pocket_, _Reporté de [mois]_, _[montant] pour [n] jours_, _[n] jours restants cette semaine_, _[montant] sur [montant] ce mois-ci_, _[n] dépenses_, _Revenus prévus_, _Dépenses prévues_, _Marge prévue en [mois]_, _rien de prévu_ (month close, _Hors plan_'s plan), _Reporté sur [mois]_ (month close equation), _[montant] d’habitude_, _[montant] d’habitude, [montant] en [mois]_, _[montant] par semaine en [mois]_, _[montant] chaque semaine, soit [montant] en [mois]_, _[montant] chaque [jour], soit [montant] en [mois] ([n] [jours])_ (_35 € chaque mercredi, soit 140 € en décembre (4 mercredis)_, the line editor's sentence for a weekly line with a day), _[montant] tous les ans en [mois], payé par la provision_, _[montant] par mois_, _[montant] par an_, _[montant] par mois, fin en [mois année]_, _[n] poches_, _[n] paiements_, _[n] paiements de [montant], de [mois année] à [mois année]_, _[n] paiements : [n] de [montant] puis [montant], de [mois] à [mois année]_, _Déjà payé [montant]_, _Reste à payer [montant]_, _par défaut_, _Non attribué_, _dont [montant] à reprendre_, _[compte] : [montant], dont [montant] non attribués_, _Le [jour]_, _Tous les ans, en [mois]_, _Jusqu’à [mois année]_, _À partir de [mois]_, _Pour [mois], il faudrait [montant] par mois_, _Objectif de [mois] dépassé de [montant]_, _Il manquait [montant] en [mois]_, _Objectif atteint_, _Objectif [poche] atteint_, _Remboursé_, _Ajustement de [montant]_, _Ne compte pas dans le budget._, _Vérifié le [date]_, _Solde vérifié_, _[montant] dépensés cette semaine._, _dépensés du [jour] au [jour]_, _Reste à dépenser en [mois]_, _Reste à dépenser aujourd’hui_, _[montant] par jour jusqu’au [date]_, _[montant] reportés sur [mois]_, _[montant] restaient le [date], moins [montant] reportés sur [ligne]._, _Ajoute [montant] au reste à dépenser de [mois]._, _Retire [montant] du reste à dépenser de [mois]._, _[montant] de plus que le plan en [mois]._, _[montant] à mettre dans la poche [poche]_, _[poche] : [montant] sur [montant]_, _Mis dans la poche [poche]_, _Gardé pour [mois]_, _Clôturé, envoyé à la poche [poche]_, _Clôturé, gardé pour [mois]_, _Clôturé le [date]_, _[mois], clôturé_, _[mois], à clôturer_, _en cours_, _à clôturer_, _[montant] sur [montant] prévus, hors plan compris_, _Calculés à partir du plan._, _Ce mois-ci : [ligne] [montant]_, _Assurance auto payée par la provision_ (pattern: _[ligne] payée par la provision_), _Dernier paiement du [prêt]_, _Au rythme actuel, le prêt finirait en [mois année]._, _Synchronisé à [heure]_, _Serveur : [hôte]_, _À [heure], si rien n’est noté_, _[Jour] à [heure]_, _Le lendemain de la fin du mois_, _Le [jour] ([plage])_.
 
 #### Operation details and meta
 
@@ -690,7 +700,7 @@ _Virement enregistré_, _Revenu enregistré_ (both with _Annuler_), _Compte arch
 
 #### Screen titles and content descriptions
 
-_Modifier la dépense_, _Modifier le revenu_, _Modifier le virement_, _Montant_, keypad keys _Virgule_, _Double zéro_, _Effacer_, _Tout effacer_.
+_Modifier la dépense_, _Modifier le revenu_, _Modifier le virement_, _Montant_, _Changer le genre_ (line editor, the collapsed _Genre_ row's button), _Genre : [genre]_, keypad keys _Virgule_, _Double zéro_, _Effacer_, _Tout effacer_.
 
 #### Notification text variant
 

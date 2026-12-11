@@ -97,6 +97,8 @@ Text-labelled actions. One primary button per view, the rest quieter.
 
 A native dialog's actions are not Pocket buttons: they stay the `AlertDialog`'s own text buttons, destructive ones in `error` text, and web confirmation dialogs match them. A form sheet (Android, web compact) and a web form dialog end with one Pocket primary button (D31, [Bottom sheets](system-components.md#bottom-sheets), [Dialogs](system-components.md#dialogs)). The Add button has its own section ([Add button](#add-button)).
 
+_Ajouter une ligne_ at the end of a Plan group, and in setup's step 5, is a quiet text button: its icon and label are `onSurfaceVariant`, not `primary`, so that eleven of them don't outshout the figures; brand color stays for the page's one primary action ([screens/README.md](../screens/README.md#decisions), 11).
+
 Not used: elevated buttons, split buttons, connected button groups (segmented buttons cover that job), a danger pill.
 
 ### Sizes

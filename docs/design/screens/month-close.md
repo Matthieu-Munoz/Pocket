@@ -96,10 +96,19 @@ Up to three steps, one per screen, in the order of [Month close](../patterns.md#
 │      prévu 120 €                         │
 │      ⟲ 30 € reportés sur décembre        │ rollover carry, redo icon
 │  Épargne          329,17 € sur 329,17 €  │
-│  Hors plan                     512,05 €  │ real only
-│  6 dépenses                              │
+│  Hors plan                     512,05 €  │ same anatomy as the rows: real in ink,
+│  rien de prévu · 6 dépenses              │ the plan in pencil, here rien de prévu
 │                                          │
 │  Toutes les lignes                    ▾  │ expands lines equal to plan
+│                                          │
+│  Revenus                     2 580,00 €  │ the reconciliation, at the end: real
+│  Charges                   − 1 191,68 €  │ figures, ink, amount.body, on the
+│  Dépenses courantes          − 390,70 €  │ amount column, in the table's order;
+│  Épargne                     − 329,17 €  │ the minus is the equation's operator
+│  Hors plan                   − 512,05 €  │
+│  Reporté sur décembre         − 30,00 €  │ rollover carries out (Cadeaux)
+│  ──────────────────────────────────────  │ rule, outlineVariant
+│  Reste du mois                 126,40 €  │ the result, weight 600
 │                                          │
 │  [             Continuer              ]  │ primary, Medium (56dp), full width, bottom
 └──────────────────────────────────────────┘
@@ -107,6 +116,8 @@ Up to three steps, one per screen, in the order of [Month close](../patterns.md#
 
 - Kinds in plan order (_Revenus_, _Charges_, _Dépenses courantes_, _Épargne_), then _Hors plan_. Each kind header is a [Group header](../components/pocket-components.md#group-header) (progress variant) with the real total in ink, then the planned total in pencil ([Visual principles](../01-direction.md#visual-principles)).
 - Bills and savings that matched their plan exactly are collapsed under _Toutes les lignes_; lines that differ, all spending lines and rollover lines are always shown. Most months, the step fits a screen and a half.
+- **_Hors plan_ reads like the kinds** (owner's decision, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), C3): its real total in ink on the amount column, and under its name, where a line has _prévu 68 €_, _rien de prévu_ in pencil, then its count (_6 dépenses_). On the web it fills the _Prévu_ column with _rien de prévu_.
+- **The table ends with its equation** (C3), so the parts visibly make _Reste du mois_: the kinds' real totals, _Hors plan_ and the rollover carries out of the month, each on the amount column with the operator before it, then a rule and the result. Two more terms appear when they exist: what the previous month carried in (_+ 18,00 € Reporté de novembre_ in décembre: Cadeaux +30, the late change −12), right after _Revenus_; and the items left _à valider_ and skipped at close, which stay in the table as rows of their kind, _Pas ce mois-ci_ with their usual amount in pencil (_68 € d’habitude_), counting 0 € in both columns, so their kind's planned total and the equation both leave them out where the reader can see it. The equation's figures are real, so they're ink; the same block closes the web table and the closed month's summary.
 - Differences are words ([Close line row](../components/pocket-components.md#close-line-row)): _3,20 € de plus que prévu_, _8,70 € de moins que prévu_, _Rien dépensé_, never a signed number or a color. When the words don't fit beside _prévu_, they wrap to a third line.
 - A bill, spending or savings line over its plan (an overspent rollover line too) adds the [Line row](../components/pocket-components.md#line-row)'s `+3,20 €` tag `space.1half` after _prévu 68 €_, and its words turn `pocket.over` (ink, a tone step). The tag isn't spoken: the row's label already says _3 euros 20 de plus que prévu_. Income over plan keeps its calm words and gets no tag.
 
@@ -194,8 +205,17 @@ Reading page, 720px, all steps as sections of one scrolling page at medium and u
 │              │     Coiffeur                  –       25 €   Rien dépensé                │
 │              │     Cadeaux             90,00 €      120 €   ⟲ 30 € reportés sur décembre│
 │              │   Épargne              329,17 €   329,17 €                               │
-│              │   Hors plan            512,05 €              6 dépenses                  │
+│              │   Hors plan            512,05 €  rien de prévu  6 dépenses               │ same anatomy as the kinds
 │              │   Toutes les lignes ▾                                                    │
+│              │                                                                          │
+│              │   Revenus                                   2 580,00 €                   │ the equation closes the table
+│              │   Charges                                 − 1 191,68 €                   │
+│              │   Dépenses courantes                        − 390,70 €                   │
+│              │   Épargne                                   − 329,17 €                   │
+│              │   Hors plan                                 − 512,05 €                   │
+│              │   Reporté sur décembre                       − 30,00 €                   │
+│              │   ──────────────────────────────────────────────────                     │
+│              │   Reste du mois                               126,40 €                   │
 │              │                                                                          │
 │              │   Reste du mois                                                          │
 │              │   126,40 €                                                               │ amount.display
@@ -213,10 +233,11 @@ Reading page, 720px, all steps as sections of one scrolling page at medium and u
 - The table follows the web [Close line row](../components/pocket-components.md#close-line-row): _Ligne_, _Réel_, _Prévu_, _Différence_. A line over its plan shows the `+3,20 €` tag in the _Prévu_ column after the figure (hidden from screen readers, the difference says it) and its _Différence_ in `pocket.over`.
 - _Clôturer novembre_ stays enabled; without a leftover choice (when one is needed) it shows _Choisis quoi faire du reste_ on the choice group.
 - Step 1 items appear at the top of the page as a section _Toujours à valider_.
+- The equation's figures sit in the _Réel_ column, so they line up with the kind totals they repeat.
 
 ## Content hierarchy
 
-1. On Android step 2 and the web table, the kind totals carry the page; individual lines are secondary.
+1. On Android step 2 and the web table, the kind totals carry the page; individual lines are secondary. The equation at the end shows how the kind totals, _Hors plan_ and the carries make _Reste du mois_.
 2. _Reste du mois_ is the screen's one big figure. It's not highlighted: the highlighter belongs to Home's live number, and a closed figure is not "look here", it's a result.
 3. The choice is the only decision; everything else is reading.
 
@@ -226,18 +247,19 @@ Reading page, 720px, all steps as sections of one scrolling page at medium and u
 
 ## Data
 
-| Figure              | Formula                                                                                                                                                      |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Per line, real      | Σ its transactions in the month (bills and savings: the settling transaction; spending: expenses − refunds, excluding pot-paid)                              |
-| Per line, planned   | the month's planned amount after overrides, plus rollover carried in                                                                                         |
-| Kind totals         | Σ per kind; _Hors plan_ real only                                                                                                                            |
-| Rollover carry      | for each rollover line: planned − real (positive = unspent, carried up; negative = overspend, carried down) ([Rollover](../../spec/02-concepts.md#rollover)) |
-| _Reste du mois_     | _Reste à dépenser_ on the month's last day − Σ rollover carries                                                                                              |
-| Keep for next month | a budget-only carried entry: next month's _Reste à dépenser_ + leftover; no account changes                                                                  |
-| Put in a pot        | a pending transfer current account → the pot's account, for the leftover                                                                                     |
-| Cover with a pot    | a pending transfer pot → current account, for the deficit                                                                                                    |
-| Snapshot            | planned, real and leftover per line and in total, stored at close                                                                                            |
-| Late change         | Σ real changes after close; shown as _Modifié après clôture_ and carried into the current month automatically                                                |
+| Figure              | Formula                                                                                                                                                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Per line, real      | Σ its transactions in the month (bills and savings: the settling transaction; spending: expenses − refunds, excluding pot-paid)                                                                                                           |
+| Per line, planned   | the month's planned amount after overrides, plus rollover carried in                                                                                                                                                                      |
+| Kind totals         | Σ per kind; _Hors plan_ real only                                                                                                                                                                                                         |
+| Rollover carry      | for each rollover line: planned − real (positive = unspent, carried up; negative = overspend, carried down) ([Rollover](../../spec/02-concepts.md#rollover))                                                                              |
+| _Reste du mois_     | _Reste à dépenser_ on the month's last day − Σ rollover carries                                                                                                                                                                           |
+| Equation            | _Revenus_ (+ carried in from the previous month) − _Charges_ − _Dépenses courantes_ − _Épargne_ − _Hors plan_ − Σ rollover carries out = _Reste du mois_, all real. Novembre: 2 580 − 1 191,68 − 390,70 − 329,17 − 512,05 − 30 = 126,40 € |
+| Keep for next month | a budget-only carried entry: next month's _Reste à dépenser_ + leftover; no account changes                                                                                                                                               |
+| Put in a pot        | a pending transfer current account → the pot's account, for the leftover                                                                                                                                                                  |
+| Cover with a pot    | a pending transfer pot → current account, for the deficit                                                                                                                                                                                 |
+| Snapshot            | planned, real and leftover per line and in total, stored at close                                                                                                                                                                         |
+| Late change         | Σ real changes after close; shown as _Modifié après clôture_ and carried into the current month automatically                                                                                                                             |
 
 After closing novembre in this example, Home's décembre changes: _Cadeaux_ reads _sur 150 €_ (_dont 30 € reportés de novembre_, with the `redo` icon), and _Reporté de novembre_ is listed in the breakdown sheet. Had _Garder pour décembre_ been chosen, _Reste à dépenser_ would also rise by 126,40 €.
 
@@ -286,9 +308,10 @@ Steps slide in from the right (shared axis X). The closed moment: a filled `task
 - _Reste du mois_ label: _Reste du mois de novembre : 126 euros 40._ Negative: _Reste du mois de novembre : moins 150 euros._
 - Close line row: _Courses, 141 euros 30 dépensés, 150 prévus, 8 euros 70 de moins que prévu._ _Cadeaux, 90 euros dépensés, 120 prévus, 30 euros reportés sur décembre._
 - The web table has real column headers (_Réel_, _Prévu_) and row headers for kinds.
+- The equation is a list read in its order, the operator spoken: _Revenus 2580 euros, moins charges 1191 euros 68, moins dépenses courantes 390 euros 70, moins épargne 329 euros 17, moins hors plan 512 euros 05, moins reporté sur décembre 30 euros, reste du mois 126 euros 40._ The _Hors plan_ row: _Hors plan, 512 euros 05 dépensés, rien de prévu, 6 dépenses._
 
 ## Copy
 
-From [09-content.md](../09-content.md): _Clôture_, _Clôturer novembre_, _Clôturé_, _Reste du mois_, _Mettre dans une poche_, _Garder pour décembre_, _Couvrir avec une poche_, _Rouvrir_, _Rouvrir novembre ?_ dialog, _Modifié après clôture : −12 €_, _Novembre clôturé_, _Novembre clôturé. Virement à faire : 126,40 €._, _Novembre est terminé_, _Clôture-le en 10 secondes._, _Étape 1 sur 3_, _Toujours à valider_, _Ces éléments comptent encore au montant prévu._, _Les [n] éléments restants ne seront pas comptés._, _Pas ce mois-ci_, _3,20 € de plus que prévu_, _8,70 € de moins que prévu_, _Rien dépensé_, _Comme prévu_, _30 € reportés sur décembre_, _Ligne_, _Réel_, _Prévu_, _Différence_, _Que faire des 126,40 € ?_, _Comment couvrir ces 150 € ?_, _Un virement à faire du compte courant vers la poche._, _Un virement à faire de la poche vers le compte courant._, _126,40 € de plus à dépenser en décembre._, _150 € de moins à dépenser en décembre._, _Rien à reporter._, _Choisis quoi faire du reste_, _Déjà mis dans la poche Voyage : 126,40 €_, _Mis dans la poche Voyage, virement ignoré : l’argent est resté sur le compte courant._, _Couvert par la poche Voyage, virement ignoré : la poche a gardé son argent._, _Clôture d’abord octobre._, _Disponible en ligne_, _Hors plan_, _Valider_, _Continuer_.
+From [09-content.md](../09-content.md): _Clôture_, _Clôturer novembre_, _Clôturé_, _Reste du mois_, _Mettre dans une poche_, _Garder pour décembre_, _Couvrir avec une poche_, _Rouvrir_, _Rouvrir novembre ?_ dialog, _Modifié après clôture : −12 €_, _Novembre clôturé_, _Novembre clôturé. Virement à faire : 126,40 €._, _Novembre est terminé_, _Clôture-le en 10 secondes._, _Étape 1 sur 3_, _Toujours à valider_, _Ces éléments comptent encore au montant prévu._, _Les [n] éléments restants ne seront pas comptés._, _Pas ce mois-ci_, _3,20 € de plus que prévu_, _8,70 € de moins que prévu_, _Rien dépensé_, _Comme prévu_, _30 € reportés sur décembre_, _Ligne_, _Réel_, _Prévu_, _Différence_, _Que faire des 126,40 € ?_, _Comment couvrir ces 150 € ?_, _Un virement à faire du compte courant vers la poche._, _Un virement à faire de la poche vers le compte courant._, _126,40 € de plus à dépenser en décembre._, _150 € de moins à dépenser en décembre._, _Rien à reporter._, _Choisis quoi faire du reste_, _Déjà mis dans la poche Voyage : 126,40 €_, _Mis dans la poche Voyage, virement ignoré : l’argent est resté sur le compte courant._, _Couvert par la poche Voyage, virement ignoré : la poche a gardé son argent._, _Clôture d’abord octobre._, _Disponible en ligne_, _Hors plan_, _Valider_, _Continuer_, _rien de prévu_, _Reporté de [mois]_.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Clôture de novembre_, _Lignes_, _Toutes les lignes_, _156,40 € restaient le 4 décembre, moins 30 € reportés sur Cadeaux._, _Voyage : 1 800,00 € sur 3 000 €_, _Clôturé le 5 déc._, _Mis dans la poche Voyage_, _Calcul du mois…_, _Décembre se termine le 4 janvier._, _Crée d’abord une poche_, _Inclut ce qui s’est passé avant Pocket._, _Reporté de novembre_.
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Clôture de novembre_, _Lignes_, _Toutes les lignes_, _156,40 € restaient le 4 décembre, moins 30 € reportés sur Cadeaux._, _Voyage : 1 800,00 € sur 3 000 €_, _Clôturé le 5 déc._, _Mis dans la poche Voyage_, _Calcul du mois…_, _Décembre se termine le 4 janvier._, _Crée d’abord une poche_, _Inclut ce qui s’est passé avant Pocket._, _Reporté de novembre_, _Reporté sur décembre_, _68 € d’habitude_.
