@@ -19,6 +19,14 @@ export {
   type RangeSyncState,
   rangeSyncText,
 } from "./month-switcher";
+export {
+  OVER_HATCH,
+  OVER_HERO_HATCH,
+  OVER_SWATCH_CORNER,
+  OVER_TAG_PADDING_Y,
+  overTag,
+  PLAN_MARK,
+} from "./overspend";
 export { type RowName, rowName } from "./row-name";
 export {
   dayLabel,
