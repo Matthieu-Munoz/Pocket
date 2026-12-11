@@ -24,7 +24,12 @@ export function archivedLineItems(
   lines: readonly Line[],
   groups: readonly Group[],
 ): ArchivedLineItem[] {
-  const order = new Map(groups.map((g, i) => [g.id as string, i]));
+  // Plan's group order (plan-data.ts): by sortOrder, whatever the cache's.
+  const order = new Map(
+    [...groups]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((g, i) => [g.id as string, i]),
+  );
   const byId = new Map(groups.map((g) => [g.id as string, g]));
   return lines
     .map((line, i) => ({ line, i }))

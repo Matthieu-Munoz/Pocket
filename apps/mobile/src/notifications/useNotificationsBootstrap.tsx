@@ -27,6 +27,7 @@ import {
 } from "./device";
 import { PermissionDialog } from "./PermissionDialog";
 import { shouldExplain } from "./permission";
+import { wireReminders } from "./wiring";
 
 let started = false;
 
@@ -46,14 +47,13 @@ export function useNotificationsBootstrap(ready = true): ReactNode {
   useEffect(() => {
     if (!android || started) return;
     started = true;
-    presentInForeground();
-    refreshPermission().catch(() => {});
-    ensureChannels()
-      .catch(() => {})
-      .then(() => reschedule());
-    onDataChange(() => void reschedule());
-    AppState.addEventListener("change", (state) => {
-      if (state === "active") void refreshPermission().then(() => reschedule());
+    wireReminders({
+      presentInForeground,
+      ensureChannels,
+      refreshPermission,
+      reschedule,
+      onDataChange,
+      onAppState: (listener) => AppState.addEventListener("change", listener),
     });
   }, [android]);
 

@@ -45,7 +45,6 @@ import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { correctWriteMessage } from "../accounts/sheets-model";
 import { openTransaction } from "../activity/routes";
-import { pickerSections } from "../add/lines";
 import { LinePickerSheet } from "../add/sheets";
 import { LineRow, SectionTitle, UpcomingRow } from "../home/HomeRows";
 import { springLayout } from "../motion";
@@ -72,6 +71,7 @@ import {
   type CheckInView,
   checkInView,
   chipLines,
+  otherLineSections,
   reviewDay,
   type UnplannedRowView,
   unplannedRow,
@@ -116,6 +116,11 @@ type Assigned = {
   lineName: string;
   /** The upsert before, once `assignLine` answered (for _Annuler_). */
   previous: TransactionUpsert | null;
+  /**
+   * _Annuler_ tapped: the row stays, with its chips back, until the cache
+   * lists the expense again, so it doesn't leave and come back.
+   */
+  undoing?: true;
 };
 
 export type BalanceState = {
@@ -222,28 +227,22 @@ function CheckInLoaded({
 
   const undo = (id: Id) => {
     const at = assigned[id];
-    if (!at?.previous) return;
+    if (!at?.previous || at.undoing) return;
     const previous = at.previous;
-    forget(id);
-    settle(undoAssign(id, previous));
+    const t = timers.current.get(id);
+    if (t) clearTimeout(t);
+    timers.current.delete(id);
+    setAssigned((a) => ({ ...a, [id]: { ...at, undoing: true } }));
+    // Forgotten once the cache has it back (or the undo failed).
+    settle(undoAssign(id, previous), { always: () => forget(id) });
   };
 
   // _Autre…_: the line picker for that expense.
   const [picking, setPicking] = useState<Transaction | null>(null);
   const [query, setQuery] = useState("");
   const sections = useMemo(
-    () =>
-      picking && review
-        ? pickerSections({
-            type: "expense",
-            refund: false,
-            month: review.monthReminder.month,
-            today,
-            ctx: data,
-            query,
-          })
-        : [],
-    [picking, review, data, today, query],
+    () => (picking ? otherLineSections(picking, data, today, query) : []),
+    [picking, data, today, query],
   );
 
   // ---- the balance step ----
@@ -311,7 +310,8 @@ function CheckInLoaded({
   const month = review.monthReminder.month;
   const shown: Record<Id, { lineName: string; canUndo: boolean }> = {};
   for (const [id, a] of Object.entries(assigned) as [Id, Assigned][])
-    shown[id] = { lineName: a.lineName, canUndo: a.previous !== null };
+    if (!a.undoing)
+      shown[id] = { lineName: a.lineName, canUndo: a.previous !== null };
 
   return (
     <View style={styles.root}>

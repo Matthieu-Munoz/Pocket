@@ -94,6 +94,19 @@ describe("plan: Rappel du soir", () => {
     expect(daily[1]?.at).toBe(at("2026-12-14T19:30:00.000Z"));
   });
 
+  it("60 evenings ahead, so two months away from the app keep the nudge", () => {
+    expect(REMINDER_HORIZON_DAYS).toBe(60);
+    const { schedule } = plan(DEFAULT_REMINDERS, state(), NOW);
+    const daily = only("daily", schedule);
+    expect(daily.at(-1)).toMatchObject({
+      id: "daily:2027-02-10",
+      at: at("2027-02-10T19:30:00.000Z"),
+    });
+    // Far under Android's 500 alarms per app: the evenings, one weekly,
+    // at most two closes.
+    expect(schedule.length).toBeLessThanOrEqual(REMINDER_HORIZON_DAYS + 3);
+  });
+
   it("skipped today once something is logged today, back tomorrow", () => {
     const { schedule } = plan(
       DEFAULT_REMINDERS,
@@ -429,9 +442,9 @@ describe("plan: idempotent, and the phone's clock and zone", () => {
     );
     const daily = only("daily", after.schedule);
     expect(daily.map((n) => n.id)).toEqual([
-      "daily:2026-12-27",
-      "daily:2026-12-28",
-      "daily:2026-12-29",
+      "daily:2027-02-11",
+      "daily:2027-02-12",
+      "daily:2027-02-13",
     ]);
   });
 });

@@ -712,8 +712,13 @@ export function ArchivedScreen() {
     setBusy(id);
     settle(
       (async () => {
-        await writes();
-        await refresh().catch(() => {});
+        try {
+          await writes();
+        } finally {
+          // A failure after a first write (the group, then the pot) still
+          // shows what did change.
+          await refresh().catch(() => {});
+        }
       })(),
       {
         failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),

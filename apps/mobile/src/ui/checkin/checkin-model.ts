@@ -46,6 +46,7 @@ import { monthToCloseFor } from "@/data/close";
 import { dayOf, deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { type RowText, rowContext, rowText } from "../activity/days";
+import { type PickerSection, pickerSections } from "../add/lines";
 import {
   type HomeLineRow,
   type HomeUpcomingRow,
@@ -314,6 +315,28 @@ export function chipLines(
     .filter((c) => c.line.kind === "spending")
     .slice(0, CHIP_COUNT)
     .map((c) => c.line);
+}
+
+/**
+ * _Autre…_'s line picker for a hors plan expense: the lines of the
+ * expense's own budget month, as its chips (a week across a month's start
+ * holds expenses of both), in plan order, searched.
+ */
+export function otherLineSections(
+  tx: Pick<Transaction, "date">,
+  data: LocalData,
+  today: IsoDate,
+  query: string,
+): PickerSection[] {
+  if (data.rules.length === 0) return [];
+  return pickerSections({
+    type: "expense",
+    refund: false,
+    month: budgetMonthOf(tx.date, data.rules),
+    today,
+    ctx: data,
+    query,
+  });
 }
 
 export type UnplannedRowView = {

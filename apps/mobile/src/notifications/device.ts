@@ -37,6 +37,9 @@ import {
 /** The explanation dialog has shown once (patterns.md § Permission, step 2). */
 const EXPLAINED_KEY = "pocket.notifications.explained";
 
+/** The system prompt was answered other than granted (settings.md § States). */
+const REFUSED_KEY = "pocket.notifications.refused";
+
 const isAndroid = Platform.OS === "android";
 
 // ---- channels ----
@@ -75,16 +78,32 @@ export const permissionStore = {
   },
 };
 
+async function wasRefused(): Promise<boolean> {
+  return (await Storage.getItem(REFUSED_KEY).catch(() => null)) === "1";
+}
+
 /** Reads Android's answer again (at launch, back in front). */
 export async function refreshPermission(): Promise<NotificationPermission> {
-  const next = permissionOf(await Notifications.getPermissionsAsync());
+  const [response, refused] = await Promise.all([
+    Notifications.getPermissionsAsync(),
+    wasRefused(),
+  ]);
+  const next = permissionOf(response, refused);
   setPermission(next);
   return next;
 }
 
-/** The system prompt (from the explanation dialog, _Autoriser_, a switch). */
+/**
+ * The system prompt (from the explanation dialog, _Autoriser_, a switch).
+ * Any answer but granted is kept as a refusal: from then on a denied
+ * permission reads as denied (_Ouvrir les réglages_), not as not asked yet.
+ */
 export async function askPermission(): Promise<NotificationPermission> {
-  const next = permissionOf(await Notifications.requestPermissionsAsync());
+  const response = await Notifications.requestPermissionsAsync();
+  if (!response.granted) {
+    await Storage.setItem(REFUSED_KEY, "1").catch(() => {});
+  }
+  const next = permissionOf(response, !response.granted);
   setPermission(next);
   void reschedule();
   return next;

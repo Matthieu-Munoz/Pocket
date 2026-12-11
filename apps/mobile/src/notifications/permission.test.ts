@@ -30,6 +30,19 @@ describe("permissionOf", () => {
       permissionOf({ status: "denied", granted: false, canAskAgain: false }),
     ).toBe("denied");
   });
+
+  it("once refused, denied reads as denied though Android could ask once more", () => {
+    const denied = { status: "denied", granted: false, canAskAgain: true };
+    expect(permissionOf(denied, true)).toBe("denied");
+    expect(permissionRow(permissionOf(denied, true))?.does).toBe("settings");
+    // Allowed later from Android's settings: granted, refusal or not.
+    expect(
+      permissionOf(
+        { status: "granted", granted: true, canAskAgain: true },
+        true,
+      ),
+    ).toBe("granted");
+  });
 });
 
 describe("the explanation dialog", () => {

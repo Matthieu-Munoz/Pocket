@@ -99,12 +99,16 @@ export function ArchivedLinesScreen() {
     setBusy(item.line.id);
     settle(
       (async () => {
-        for (const step of unarchiveLineSteps(item.group)) {
-          if (step === "group" && item.group)
-            await api.groupsUnarchive({ params: { id: item.group.id } });
-          else await api.linesUnarchive({ params: { id: item.line.id } });
+        try {
+          for (const step of unarchiveLineSteps(item.group)) {
+            if (step === "group" && item.group)
+              await api.groupsUnarchive({ params: { id: item.group.id } });
+            else await api.linesUnarchive({ params: { id: item.line.id } });
+          }
+        } finally {
+          // A failure after the group came back still shows the group.
+          await refresh().catch(() => {});
         }
-        await refresh().catch(() => {});
       })(),
       {
         failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),

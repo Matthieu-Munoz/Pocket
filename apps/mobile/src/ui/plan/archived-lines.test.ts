@@ -5,12 +5,13 @@ import { describe, expect, it } from "vitest";
 import { archivedLineItems, unarchiveLineSteps } from "./archived-lines";
 
 const ARCHIVED = "2026-11-20T10:00:00.000Z";
-const group = (id: string, archived = false) =>
+const group = (id: string, archived = false, sortOrder = 0) =>
   ({
     id,
     name: id,
     icon: "home",
     color: "ardoise",
+    sortOrder,
     archivedAt: archived ? ARCHIVED : null,
   }) as unknown as Group;
 const line = (id: string, groupId: string, archived: boolean) =>
@@ -31,6 +32,14 @@ describe("archivedLineItems", () => {
 
   it("lists archived lines only, in Plan's group order", () => {
     const items = archivedLineItems(lines, groups);
+    expect(items.map((i) => i.line.name)).toEqual(["Box", "Sport"]);
+  });
+
+  it("orders the groups by their sort order, not as the cache lists them", () => {
+    const items = archivedLineItems(lines, [
+      group("Sorties", true, 1),
+      group("Logement", false, 0),
+    ]);
     expect(items.map((i) => i.line.name)).toEqual(["Box", "Sport"]);
   });
 
