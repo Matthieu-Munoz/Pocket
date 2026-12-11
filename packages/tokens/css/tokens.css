@@ -78,7 +78,7 @@
   --color-highlight: #FFE255;
   --color-on-highlight: #1A1B24;
   --color-action: #3A47E7;
-  --color-over: #444654;
+  --color-over: #1A1B24;
   --color-over-track: #E2E1EE;
   --color-divider: #C5C5D6;
   --color-object: #FFFFFF;
@@ -181,6 +181,8 @@
   --spacing-avatar: 2.5rem;
   --spacing-keypad-key-min-height: 4rem;
   --spacing-progress-bar: 0.375rem;
+  --spacing-progress-over: 0.625rem;
+  --spacing-plan-mark: 0.875rem;
   --spacing-button: 2.5rem;
   --spacing-button-medium: 3.5rem;
   --spacing-chip: 2rem;
@@ -533,7 +535,7 @@
     --color-highlight: #534600;
     --color-on-highlight: #FFE255;
     --color-action: #BEC2FF;
-    --color-over: #C5C5D6;
+    --color-over: #E2E1EE;
     --color-over-track: #252746;
     --color-divider: #444654;
     --color-object: #1A1D3B;

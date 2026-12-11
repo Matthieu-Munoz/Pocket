@@ -111,6 +111,57 @@ The questions as asked, with the recommendations:
 - **What waits for Phase 5 or quick-add** is listed in step 7 and in _Outcome_: overspend in the close's step 2, the year grid and quick-add's row; the banner's way into _Virements à faire_; month-close.md's line on a dismissed close transfer.
 - **Out of this round:** the in-app APK update (Phase 6, lane `apk-update`); polish, resilience, sync, security and performance (Phase 7); any auth guard (the owner's decision, 11 December).
 
+## Approved designs (11 December)
+
+Mockups: the canvas [Pocket round 2](https://claude.ai/artifact/CrorBCKDm39NHHqQZbHcoc) (built on the Pocket design system; "before" boards are screenshots of `main` on the seed). The owner approved all three as drawn, and capsule option **A, two keys**. This section is what the docs and the code follow; ✎ marks a string new to 09-content.
+
+### Item 7, overspending (option a)
+
+Four cues that agree, all neutral, so an over line reads as over at arm's length and in greyscale:
+
+- **The hatch is ink.** `pocket.over` moves from `onSurfaceVariant` to `onSurface` in every scheme (tokens, done). Stripes 135°, **2dp lines every 5dp** (was 1.5 every 4), on `pocket.overTrack`.
+- **The overspend segment bulges**: `size.progressOver` 10dp tall (the bar is 6dp), centred on the bar, square on its plan-mark side, round at its end; a zero-plan bar is all segment, round both ends.
+- **The plan mark is taller**: `size.planMark` 14dp (was 10), 2dp wide, `onSurface`, with a 1.5dp halo in the page colour (`surface`) so it stays visible on the hatch.
+- **A tag beside the figures**: on the trailing column's second line, before _sur 60 €_: `+20 €` in `amount.small` weight 600 `pocket.over`, on `surfaceContainerHigh`, `corner.small` 6dp, padding 1dp × 6dp. Weekly line over its week: `+8 €` before _sur 35 €_. Zero plan: `+38 €` before _sur 0 €_. Not spoken separately (the row's label already says _20 euros de plus que prévu_).
+- **The sentence is ink**: _20 € de plus que prévu_ in `bodyMedium` weight 600 `pocket.over`, led by a 12dp hatch swatch (`corner` 3dp) that ties it to the bar. Same for _8 € de plus cette semaine_.
+- **Hero, negative**: the yellow swipe is replaced by a hatched swipe of the same shape and tilt: `pocket.onBrand` stripes at 38 % (2.5dp every 7dp) on the blue, with a 2dp `pocket.onBrand` 55 % outline; the figure `−48,00 €` in `pocket.onBrand` on it. The sentence _48 € de plus que le plan ce mois-ci._ moves from `pocket.brandPencil` to `pocket.onBrand`, weight 600. The button is unchanged. A past unclosed month that is negative gets the same swipe.
+- **Elsewhere**: Activity filtered by a line repeats the sentence with its swatch under the summary; the close's step 2 adds the `+20 €` tag after _sur 60 €_; the year grid marks a cell whose real is over its plan with a 4dp hatch under the cell and the real in weight 600; quick-add's line choice shows a tag with the swatch and _20 € de plus_ ✎ in place of _−20 €_. The close and the year grid are built after Phase 5 lands, quick-add's row after quick-add lands.
+- Unchanged: no red, no warm accent, the group colour of the fill and the avatar, the action _Prendre sur une autre ligne_, the spoken labels, income lines (no bar).
+
+### Item 8, the month arrows (option A, two keys)
+
+- Two separate **keys**, each `size.monthCapsuleButtonWidth` × `size.monthCapsuleButtonHeight` (44 × 38dp), `space.1half` (6dp) apart, `corner.medium` (12dp), container `pocket.field`, chevron 24dp `onSurface`, on a **press base** `pocket.pressBaseKey` 3dp below (`pressLook` variant `key`). The keys' box is 41dp tall with the base; the 48dp target keeps its slop.
+- Pressed: the key moves down 3dp onto its base, 10 % `onSurface` state layer, `SEGMENT_TICK` on Android as today. Disabled (first month, 12 months ahead, Rapports' current month): flat, no base, container `onSurface` 6 %, chevron `onSurface` 38 %. Web focus: the 2px `primary` ring, 2px out; hover 8 %.
+- Everything else of the month switcher is unchanged: the heading, the swipe on the heading, the list, the labels _Mois précédent_ / _Mois suivant_, the wrap under the name at 200 %. The 1dp border, the divider and `size.monthCapsule`'s use for the capsule go; `size.monthCapsule` stays for the back-to-now accessory.
+- No new strings.
+
+### Item 9, _Virements à faire_
+
+- **Row** (both apps; dashed `pocket.pencilLine` outline, `corner.medium`, page background, as today): line 1, the source avatar (dense, 32dp), `arrow_forward` 18dp `onSurfaceVariant`, the destination avatar, and the amount trailing in **`amount.title` pencil**; line 2, the direction as the title, `bodyLarge`: _Poche Voyage vers Compte courant_ ✎ / _Compte courant vers Poche Voyage_ ✎ (`Poche [poche] vers [compte]`, `[compte] vers Poche [poche]`; this replaces the repeated _Virement à faire_ title); line 3, why and since when, `bodySmall` `onSurfaceVariant`: `potRepay` _Pour [dépense], payé avec la poche_ ✎, `leftoverToPot` _Reste de [mois], mis de côté à la clôture_ ✎, `coverFromPot` _Pour couvrir [mois]_ ✎, then _ · depuis le 1er déc._ (the existing age, lower case after the dot). `[dépense]` is the expense's row name (`rowName`). Line 4, end-aligned: **_Ignorer_** ✎ (text button, `onSurfaceVariant`), then **_C’est fait_** as a **tonal** button with `check` (was a text button).
+- **Section**: heading _Virements à faire_ with the count at its end (`bodySmall`, `onSurfaceVariant`, a plain number); rows `space.2` apart.
+- **Ignore** = the existing `DELETE /api/transfers/pending/[id]`; the snackbar's _Annuler_ = the existing restore. No contract change. Android queues it offline like the delete. Snackbar per kind: `potRepay` _Virement ignoré. [dépense] compte dans [mois]._ ✎; `leftoverToPot` _Virement ignoré. Les [montant] restent sur [compte]._ ✎; `coverFromPot` _Virement ignoré. La poche [poche] garde ses [montant]._ ✎. Ignoring uses the delete's own haptic; `CONFIRM` stays for _C’est fait_.
+- **Swipe (Android only)**: a swipe to the left on the row does the same as _Ignorer_, built on Activity's `SwipeRow`, revealing `do_not_disturb_on` and _Ignorer_ in `onSurface` on `surfaceContainerHigh` (neutral, never red), same threshold and haptics as Activity's delete. patterns.md's rule that pending rows take no swipe changes to this. The web has no swipe.
+- **A close's transfer ignored** (Phase 5 data): the money is simply not moved. The closed month's figures don't change and it is not reopened. Its summary keeps the choice and adds, `bodySmall` `onSurfaceVariant`: _Mis dans la poche [poche], virement ignoré : l’argent est resté sur [compte]._ ✎ or _Couvert par la poche [poche], virement ignoré : la poche a gardé son argent._ ✎. Built after Phase 5 lands.
+- **Home's banner** (after Phase 5 lands, which rewrites it): it takes the pending row's look (dashed outline, `corner.large`). One transfer: its source avatar, the existing sentence (_180 € à reprendre de la poche Voyage_; for a `leftoverToPot`, _126,40 € à mettre dans la poche Voyage_ ✎), the row's line 3 under it, and the row's two buttons as text buttons (_Ignorer_, _C’est fait_), so it is settled without leaving Home. Two or more: `pending` icon, _2 virements à faire · 306,40 €_ (the total ✎ in pencil), _Voir_ opens Comptes on the section.
+- **Spoken**: _Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, pour Restaurant, depuis le 1er décembre._ with custom actions _C’est fait_ and _Ignorer_ (Android) or two buttons (web).
+
+### New strings for 09-content
+
+| French                                                                                     | Where                                     |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| _[montant] de plus_                                                                        | quick-add's line choice, over a line      |
+| _Poche [poche] vers [compte]_, _[compte] vers Poche [poche]_                               | pending transfer row, title               |
+| _Pour [dépense], payé avec la poche_, _Reste de [mois], mis de côté à la clôture_, _Pour couvrir [mois]_ | pending transfer row, why        |
+| _Ignorer_                                                                                  | pending transfer row and banner, swipe    |
+| _Virement ignoré. [dépense] compte dans [mois]._                                           | snackbar, `potRepay` ignored              |
+| _Virement ignoré. Les [montant] restent sur [compte]._                                     | snackbar, `leftoverToPot` ignored         |
+| _Virement ignoré. La poche [poche] garde ses [montant]._                                   | snackbar, `coverFromPot` ignored          |
+| _Mis dans la poche [poche], virement ignoré : l’argent est resté sur [compte]._            | close summary                             |
+| _Couvert par la poche [poche], virement ignoré : la poche a gardé son argent._             | close summary                             |
+| _[montant] à mettre dans la poche [poche]_                                                 | Home banner, one `leftoverToPot`          |
+| _[n] virements à faire · [montant]_                                                        | Home banner, several                      |
+| _Virement à faire, [montant] prévus, de [source] vers [destination], pour [dépense], depuis le [date]._ | pending row, spoken (adds the why) |
+
 ## Item 7. Overspending (design first)
 
 - [ ] Mock every place overspend shows, in light, dark and greyscale, with option (a) and, if the owner asks, option (b): Home's line row and hero, a weekly line over its week, Activity filtered by a line, quick-add's row trailing text, the close's step 2, the year grid's cells.
