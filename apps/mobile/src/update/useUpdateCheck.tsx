@@ -5,10 +5,11 @@
 // returns for the root layout to render.
 import { getLinkingURL } from "expo-linking";
 import { type ReactNode, useEffect } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import { useOnline } from "@/ui/plan/useOnline";
 import { updater } from "./device";
 import { UpdateDialog } from "./UpdateDialog";
+import { watchForeground } from "./updater";
 import { useUpdateModel } from "./useUpdateModel";
 
 let launchChecked = false;
@@ -16,6 +17,13 @@ let launchChecked = false;
 export function useUpdateCheck(): ReactNode {
   const online = useOnline();
   const model = useUpdateModel();
+  // Each return to the front reads the install allowance again (patterns.md
+  // § App update, step 4): the _Installer des applis inconnues_ detour ends
+  // any way and _Installer_ still works.
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    return watchForeground(AppState, () => void updater().onForeground());
+  }, []);
   useEffect(() => {
     if (Platform.OS !== "android" || launchChecked || !online) return;
     launchChecked = true;

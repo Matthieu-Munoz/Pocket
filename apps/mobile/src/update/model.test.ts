@@ -250,6 +250,49 @@ describe("updateReducer", () => {
     expect(m.status).toEqual({ kind: "ready", release: R, file: FILE });
   });
 
+  it("an installer that can't open: failed with the file kept, then ready or the permission again", () => {
+    const ready = run([
+      { type: "restored", release: R, installed: 100 },
+      { type: "install" },
+      { type: "downloaded" },
+      { type: "verified", file: FILE },
+    ]);
+    const failed = run([{ type: "installerFailed" }], ready);
+    expect(failed.status).toEqual({
+      kind: "failed",
+      release: R,
+      reason: "installer",
+      file: FILE,
+    });
+    // Réessayer hands the checked file over again: no new download.
+    expect(run([{ type: "install" }], failed)).toBe(failed);
+    expect(run([{ type: "permissionGranted" }], failed).status).toEqual({
+      kind: "ready",
+      release: R,
+      file: FILE,
+    });
+    expect(run([{ type: "permissionNeeded" }], failed).status).toEqual({
+      kind: "permission",
+      release: R,
+      file: FILE,
+    });
+    // Only a hand-over fails this way.
+    const available = run([{ type: "restored", release: R, installed: 100 }]);
+    expect(run([{ type: "installerFailed" }], available)).toBe(available);
+    const permission = run([{ type: "permissionNeeded" }], ready);
+    expect(run([{ type: "installerFailed" }], permission)).toBe(permission);
+  });
+
+  it("a download or check failure never turns ready without a new download", () => {
+    const failed = run([
+      { type: "restored", release: R, installed: 100 },
+      { type: "install" },
+      { type: "downloadFailed" },
+    ]);
+    expect(run([{ type: "permissionGranted" }], failed)).toBe(failed);
+    expect(run([{ type: "permissionNeeded" }], failed)).toBe(failed);
+  });
+
   it("ignores events that don't belong to the state", () => {
     const idle = INITIAL_UPDATE;
     expect(run([{ type: "install" }], idle)).toBe(idle);
@@ -360,6 +403,23 @@ describe("versionRowView", () => {
         "Autorise Pocket à installer des applis pour finir la mise à jour.",
       action: { kind: "openSettings", label: "Ouvrir les réglages" },
     });
+  });
+
+  it("installer failed: the sentence and Réessayer, offline too (the file is here)", () => {
+    const failed: UpdateEvent[] = [
+      restored,
+      { type: "install" },
+      { type: "downloaded" },
+      { type: "verified", file: FILE },
+      { type: "installerFailed" },
+    ];
+    expect(view(failed)).toEqual({
+      status: "L’installation n’a pas pu s’ouvrir. Rien n’a été installé.",
+      action: { kind: "retry", label: "Réessayer" },
+      busy: false,
+      offline: false,
+    });
+    expect(view(failed, false).offline).toBe(false);
   });
 
   it("offline: the network actions are disabled with Disponible en ligne", () => {

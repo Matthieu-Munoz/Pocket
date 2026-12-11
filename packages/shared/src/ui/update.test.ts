@@ -30,6 +30,8 @@ describe("UPDATE_COPY", () => {
       permissionNeeded:
         "Autorise Pocket à installer des applis pour finir la mise à jour.",
       openSettings: "Ouvrir les réglages",
+      installerFailed:
+        "L’installation n’a pas pu s’ouvrir. Rien n’a été installé.",
       onlineOnly: "Disponible en ligne",
     });
   });

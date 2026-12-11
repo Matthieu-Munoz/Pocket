@@ -12,6 +12,8 @@
 //                                 downloading ─downloadFailed─▶ failed (download)
 //                                 verifying ─mismatch─▶ failed (check)
 //   ready ─permissionNeeded─▶ permission ─permissionGranted─▶ ready
+//   ready ─installerFailed─▶ failed (installer, the file kept)
+//   failed (installer) ─permissionGranted─▶ ready | ─permissionNeeded─▶ permission
 import {
   type AppRelease,
   downloadProgressLabel,
@@ -27,7 +29,9 @@ type Settled =
   | { kind: "idle" }
   | { kind: "upToDate" }
   | { kind: "available"; release: AppRelease }
-  | { kind: "failed"; release: AppRelease; reason: "download" | "check" };
+  | { kind: "failed"; release: AppRelease; reason: "download" | "check" }
+  /** Android's installer couldn't open; the checked file stays for _Réessayer_. */
+  | { kind: "failed"; release: AppRelease; reason: "installer"; file: string };
 
 export type UpdateStatus =
   | Settled
@@ -70,8 +74,12 @@ export type UpdateEvent =
   | { type: "downloadFailed" }
   | { type: "verified"; file: string }
   | { type: "mismatch" }
+  /** Pocket isn't allowed to install apps (read before each hand-over and at each return to the front). */
   | { type: "permissionNeeded" }
-  | { type: "permissionGranted" };
+  /** Pocket is allowed: the file goes (back) to Android's installer. */
+  | { type: "permissionGranted" }
+  /** The installer couldn't open, or a call to it was still pending. */
+  | { type: "installerFailed" };
 
 export const INITIAL_UPDATE: UpdateModel = {
   status: { kind: "idle" },
@@ -156,6 +164,8 @@ export function updateReducer(
       return model.dialog ? { ...model, dialog: null } : model;
     case "install":
       if (s.kind !== "available" && s.kind !== "failed") return model;
+      // The checked file is still here: the updater hands it over again.
+      if (s.kind === "failed" && s.reason === "installer") return model;
       return {
         status: { kind: "downloading", release: s.release, percent: 0 },
         dialog: null,
@@ -198,11 +208,29 @@ export function updateReducer(
         status: { kind: "failed", release: s.release, reason: "check" },
       };
     case "permissionNeeded":
+    case "permissionGranted": {
+      const kind = event.type === "permissionNeeded" ? "permission" : "ready";
+      const from =
+        s.kind === "ready" ||
+        s.kind === "permission" ||
+        (s.kind === "failed" && s.reason === "installer");
+      if (!from || s.kind === kind) return model;
+      return {
+        ...model,
+        status: { kind, release: s.release, file: s.file },
+      };
+    }
+    case "installerFailed":
       if (s.kind !== "ready") return model;
-      return { ...model, status: { ...s, kind: "permission" } };
-    case "permissionGranted":
-      if (s.kind !== "permission") return model;
-      return { ...model, status: { ...s, kind: "ready" } };
+      return {
+        ...model,
+        status: {
+          kind: "failed",
+          release: s.release,
+          reason: "installer",
+          file: s.file,
+        },
+      };
   }
 }
 
@@ -240,7 +268,9 @@ function settledView(s: Settled): Omit<VersionRowView, "busy" | "offline"> {
         status:
           s.reason === "check"
             ? UPDATE_COPY.checkFailed
-            : UPDATE_COPY.downloadFailed,
+            : s.reason === "installer"
+              ? UPDATE_COPY.installerFailed
+              : UPDATE_COPY.downloadFailed,
         action: { kind: "retry", label: UPDATE_COPY.retry },
       };
   }
@@ -284,6 +314,11 @@ export function versionRowView(
         offline: false,
       };
     default:
-      return { ...settledView(s), busy: false, offline: !online };
+      return {
+        ...settledView(s),
+        busy: false,
+        // The installer's _Réessayer_ hands over the file already here.
+        offline: !online && !(s.kind === "failed" && s.reason === "installer"),
+      };
   }
 }
