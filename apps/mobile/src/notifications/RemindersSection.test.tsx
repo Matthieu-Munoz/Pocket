@@ -1,0 +1,224 @@
+// _Réglages_' _Rappels_ block per state (Phase 6 plan, Task N2; settings.md
+// § Android layout, § States, § Accessibility; 09-content § Settings).
+import { DEFAULT_REMINDERS, type Reminders } from "@pocket/shared";
+import { describe, expect, it, vi } from "vitest";
+import { type HostNode, render, type Tree } from "@/test/native-host";
+import type { NotificationPermission } from "./scheduler";
+
+vi.mock("react-native", () =>
+  import("@/test/native-host").then((m) => m.reactNative),
+);
+vi.mock("@/ui/theme", async () => {
+  const { themeFor } = await import("@/ui/theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+// Pocket's switch row as one Pressable carrying its props.
+vi.mock("@/ui/system/Switch", async () => {
+  const { Pressable, Text } = await import("@/test/native-host");
+  return {
+    Switch: (p: {
+      label: string;
+      supportingText?: string;
+      checked: boolean;
+      onChange: (v: boolean) => void;
+    }) => (
+      <Pressable
+        testID={`switch:${p.label}`}
+        checked={p.checked}
+        onPress={() => p.onChange(!p.checked)}
+      >
+        <Text>{p.label}</Text>
+        {p.supportingText ? <Text>{p.supportingText}</Text> : null}
+      </Pressable>
+    ),
+  };
+});
+vi.mock("@/ui/system/Button", async () => {
+  const { Pressable, Text } = await import("@/test/native-host");
+  return {
+    Button: (p: { label: string; onPress: () => void; variant: string }) => (
+      <Pressable testID="button" onPress={p.onPress} variant={p.variant}>
+        <Text>{p.label}</Text>
+      </Pressable>
+    ),
+  };
+});
+
+// The wiring's modules (the phone's data, Android, the sheet and pickers)
+// stay out: the content takes its state as props.
+vi.mock("./device", () => ({
+  askPermission: vi.fn(),
+  openNotificationSettings: vi.fn(),
+  permissionStore: { get: () => null, subscribe: () => () => {} },
+}));
+vi.mock("@/data/local", () => ({ useLocalData: () => ({ data: null }) }));
+vi.mock("@/data/mutations", () => ({ setReminders: vi.fn() }));
+vi.mock("@/ui/plan/FormSheet", () => ({
+  FormSheet: () => null,
+  SheetButton: () => null,
+}));
+vi.mock("@/ui/system/SelectField", () => ({ SelectField: () => null }));
+vi.mock("./TimeDialog", () => ({ TimeDialog: () => null }));
+vi.mock("./TimeField", () => ({ TimeField: () => null }));
+
+const { RemindersSectionContent } = await import("./RemindersSection");
+
+type Calls = {
+  toggle: [string, boolean][];
+  edit: string[];
+  permission: string[];
+};
+
+function section(
+  permission: NotificationPermission,
+  reminders: Reminders = DEFAULT_REMINDERS,
+): { tree: Tree; calls: Calls } {
+  const calls: Calls = { toggle: [], edit: [], permission: [] };
+  const tree = render(
+    <RemindersSectionContent
+      reminders={reminders}
+      permission={permission}
+      onToggle={(kind, on) => calls.toggle.push([kind, on])}
+      onEdit={(kind) => calls.edit.push(kind)}
+      onPermission={(does) => calls.permission.push(does)}
+    />,
+  );
+  return { tree, calls };
+}
+
+function texts(tree: Tree): string[] {
+  return tree.nodes
+    .filter((n) => n.type === "Text" && n.text)
+    .map((n) => n.text);
+}
+
+function byTestId(tree: Tree, id: string): HostNode {
+  const found = tree.nodes.find((n) => n.props.testID === id);
+  if (!found) throw new Error(`no ${id}`);
+  return found;
+}
+
+function press(node: HostNode): void {
+  const handler = node.props.onPress;
+  if (typeof handler !== "function") throw new Error("no onPress");
+  handler();
+}
+
+describe("RemindersSectionContent", () => {
+  it("allowed: the title, three rows with their values, the switches on", () => {
+    const { tree } = section("granted");
+    expect(texts(tree)).toEqual([
+      "Rappels",
+      "Rappel du soir",
+      "À 20:30, si rien n’est noté",
+      "Point de la semaine",
+      "Dimanche à 19:00",
+      "Clôture du mois",
+      "Le lendemain de la fin du mois",
+    ]);
+    expect(tree.text("Rappels").props.accessibilityRole).toBe("header");
+    for (const label of [
+      "Rappel du soir",
+      "Point de la semaine",
+      "Clôture du mois",
+    ]) {
+      expect(byTestId(tree, `switch:${label}`).props.checked).toBe(true);
+    }
+  });
+
+  it("a switch is a single target: a tap toggles it", () => {
+    const { tree, calls } = section("granted");
+    press(byTestId(tree, "switch:Rappel du soir"));
+    press(byTestId(tree, "switch:Clôture du mois"));
+    expect(calls.toggle).toEqual([
+      ["daily", false],
+      ["close", false],
+    ]);
+  });
+
+  it("the row's value opens its picker (the time, or the day and time), spoken whole", () => {
+    const { tree, calls } = section("granted");
+    const daily = byTestId(tree, "reminder:daily");
+    expect(daily.props).toMatchObject({
+      accessibilityRole: "button",
+      accessibilityLabel:
+        "Rappel du soir, activé, à 20 heures 30, si rien n’est noté.",
+      accessibilityHint: "Heure du rappel",
+    });
+    press(daily);
+    const weekly = byTestId(tree, "reminder:weekly");
+    expect(weekly.props.accessibilityLabel).toBe(
+      "Point de la semaine, activé, dimanche à 19 heures.",
+    );
+    press(weekly);
+    expect(calls.edit).toEqual(["daily", "weekly"]);
+    // The close reminder has no time to pick.
+    expect(tree.nodes.some((n) => n.props.testID === "reminder:close")).toBe(
+      false,
+    );
+  });
+
+  it("a reminder turned off says so", () => {
+    const { tree } = section("granted", {
+      ...DEFAULT_REMINDERS,
+      dailyEnabled: false,
+    });
+    expect(byTestId(tree, "switch:Rappel du soir").props.checked).toBe(false);
+    expect(byTestId(tree, "reminder:daily").props.accessibilityLabel).toBe(
+      "Rappel du soir, désactivé.",
+    );
+  });
+
+  it("not asked yet: the row on top with Autoriser, the switches off but usable", () => {
+    const { tree, calls } = section("undetermined");
+    const t = texts(tree);
+    expect(t.slice(0, 3)).toEqual([
+      "Rappels",
+      "Les notifications sont désactivées pour Pocket.",
+      "Autoriser",
+    ]);
+    expect(byTestId(tree, "switch:Rappel du soir").props.checked).toBe(false);
+    press(byTestId(tree, "button"));
+    press(byTestId(tree, "switch:Point de la semaine"));
+    expect(calls.permission).toEqual(["ask"]);
+    expect(calls.toggle).toEqual([["weekly", true]]);
+  });
+
+  it("refused: Ouvrir les réglages", () => {
+    const { tree, calls } = section("denied");
+    expect(texts(tree).slice(1, 3)).toEqual([
+      "Les notifications sont désactivées pour Pocket.",
+      "Ouvrir les réglages",
+    ]);
+    press(byTestId(tree, "button"));
+    expect(calls.permission).toEqual(["settings"]);
+  });
+
+  it("another day and time read as set", () => {
+    const { tree } = section("granted", {
+      ...DEFAULT_REMINDERS,
+      dailyTime: "21:05",
+      weeklyDay: 1,
+      weeklyTime: "08:00",
+    });
+    expect(texts(tree)).toContain("À 21:05, si rien n’est noté");
+    expect(texts(tree)).toContain("Lundi à 08:00");
+  });
+});
+
+// The weekly sheet's day options: Lundi … Dimanche, no _Pas de jour fixe_.
+describe("weekDayOptions", async () => {
+  const { weekDayOptions } = await import("./RemindersSection");
+  it("lists the seven days", () => {
+    expect(weekDayOptions().map((o) => o.label)).toEqual([
+      "Lundi",
+      "Mardi",
+      "Mercredi",
+      "Jeudi",
+      "Vendredi",
+      "Samedi",
+      "Dimanche",
+    ]);
+    expect(weekDayOptions()[6]?.value).toBe("7");
+  });
+});
