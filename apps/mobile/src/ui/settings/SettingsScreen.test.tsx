@@ -1,0 +1,266 @@
+// _Réglages_' body in each state (settings.md § Android layout, § States,
+// § Accessibility; Phase 6 plan, Task MS1).
+import type { Id } from "@pocket/shared";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { device, type HostNode, render, type Tree } from "@/test/native-host";
+
+vi.mock("react-native", async () => {
+  const m = await import("@/test/native-host");
+  return {
+    ...m.reactNative,
+    ActivityIndicator: (p: { testID?: string }) => <m.View testID={p.testID} />,
+  };
+});
+vi.mock("expo-router", () => ({ router: {} }));
+vi.mock("@/data/api", () => ({ API_URL: "http://test", api: {} }));
+vi.mock("@/data/export-device", () => ({}));
+vi.mock("@/data/local", () => ({ useLocalData: () => ({ data: null }) }));
+vi.mock("@/data/sync", () => ({ refresh: async () => {} }));
+vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
+vi.mock("@/notifications", async () => {
+  const { View } = await import("@/test/native-host");
+  return { RemindersSection: () => <View testID="reminders" /> };
+});
+vi.mock("@/update", async () => {
+  const { View } = await import("@/test/native-host");
+  return { VersionRow: () => <View testID="version-row" /> };
+});
+vi.mock("../plan/useOnline", () => ({
+  useOnline: () => true,
+  writeErrorMessage: () => "",
+}));
+vi.mock("../system/Screen", () => ({
+  Screen: ({ children }: { children: ReactNode }) => children,
+  ScreenScrollView: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
+vi.mock("./StartDaySheet", () => ({}));
+vi.mock("./open-export", () => ({}));
+vi.mock("@expo/ui/jetpack-compose", () => {
+  const Nothing = () => null;
+  return {
+    Box: Nothing,
+    Icon: Nothing,
+    Text: Nothing,
+    DropdownMenuGroup: Nothing,
+    DropdownMenuPopup: Nothing,
+    SelectableDropdownMenuItem: Object.assign(Nothing, {
+      Text: Nothing,
+      TrailingContent: Nothing,
+    }),
+  };
+});
+vi.mock("@expo/ui/jetpack-compose/modifiers", () => ({
+  fillMaxSize: () => ({}),
+}));
+vi.mock("../system/PocketHost", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    PocketHost: ({ children }: { children: ReactNode }) => (
+      <View>{children}</View>
+    ),
+  };
+});
+vi.mock("../system/Icon", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    Icon: ({ name }: { name: string }) => <View testID={`icon-${name}`} />,
+    useSymbolSource: () => null,
+  };
+});
+vi.mock("../system/haptics", () => ({ haptic: () => {} }));
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+
+const { SettingsContent } = await import("./SettingsScreen");
+type Props = Parameters<typeof SettingsContent>[0];
+
+const ONLINE_ONLY = "Disponible en ligne";
+
+function show(over: Partial<Props> = {}): Tree {
+  const props: Props = {
+    online: true,
+    startDay: {
+      value: "Le 5 (5 déc. → 4 janv.)",
+      spoken: "Début du mois, le 5.",
+    },
+    defaultAccount: {
+      id: "a" as Id,
+      name: "Compte courant",
+      choices: [
+        { value: "a" as Id, label: "Compte courant" },
+        { value: "b" as Id, label: "Livret A" },
+      ],
+    },
+    exporting: null,
+    unsent: null,
+    server: "Serveur : pocket.exemple.fr",
+    synced: "Synchronisé à 14:32",
+    onStartDay: () => {},
+    onDefaultAccount: () => {},
+    onExport: () => {},
+    ...over,
+  };
+  return render(<SettingsContent {...props} />);
+}
+
+const byTestId = (tree: Tree, id: string): HostNode => {
+  const found = tree.nodes.find((n) => n.props.testID === id);
+  if (!found) throw new Error(`no ${id}`);
+  return found;
+};
+
+/** Whether `node` sits under `ancestor`. */
+function within(tree: Tree, node: HostNode, ancestor: HostNode): boolean {
+  let at: HostNode | undefined = node;
+  while (at) {
+    if (at.id === ancestor.id) return true;
+    const parent: number | null = at.parent;
+    at = tree.nodes.find((n) => n.id === parent);
+  }
+  return false;
+}
+
+const texts = (tree: Tree) =>
+  tree.nodes.filter((n) => n.type === "Text").map((n) => n.text);
+
+afterEach(() => {
+  device.fontScale = 1;
+});
+
+describe("SettingsContent", () => {
+  it("shows the sections in order: Budget, Rappels, Mes données, the version, the footer", () => {
+    const tree = show();
+    const order = tree.nodes
+      .map((n) =>
+        n.type === "Text" &&
+        ["Budget", "Mes données", "Serveur : pocket.exemple.fr"].includes(
+          n.text,
+        )
+          ? n.text
+          : n.props.testID === "reminders" || n.props.testID === "version-row"
+            ? String(n.props.testID)
+            : null,
+      )
+      .filter(Boolean);
+    expect(order).toEqual([
+      "Budget",
+      "reminders",
+      "Mes données",
+      "version-row",
+      "Serveur : pocket.exemple.fr",
+    ]);
+    expect(tree.text("Synchronisé à 14:32")).toBeTruthy();
+  });
+
+  it("reads each budget row's value under its label, the section titles as headers", () => {
+    const tree = show();
+    expect(tree.text("Budget").props.accessibilityRole).toBe("header");
+    expect(tree.text("Mes données").props.accessibilityRole).toBe("header");
+    const start = byTestId(tree, "settings-start-day");
+    expect(within(tree, tree.text("Le 5 (5 déc. → 4 janv.)"), start)).toBe(
+      true,
+    );
+    expect(start.props.accessibilityLabel).toBe("Début du mois, le 5.");
+    expect(start.props.disabled).toBe(false);
+    const account = byTestId(tree, "settings-default-account");
+    expect(within(tree, tree.text("Compte courant"), account)).toBe(true);
+    expect(account.props.accessibilityLabel).toBe(
+      "Compte par défaut, Compte courant",
+    );
+    expect(texts(tree)).not.toContain(ONLINE_ONLY);
+  });
+
+  it("separates the rows of a block with one hairline each", () => {
+    const tree = show();
+    expect(
+      tree.nodes.filter((n) => n.props.testID === "settings-divider"),
+    ).toHaveLength(2);
+  });
+
+  it("offers both exports with the download icon", () => {
+    const tree = show();
+    for (const kind of ["zip", "json"]) {
+      const row = byTestId(tree, `settings-export-${kind}`);
+      expect(row.props.disabled).toBe(false);
+      const icon = tree.nodes.find(
+        (n) => n.props.testID === "icon-download" && within(tree, n, row),
+      );
+      expect(icon).toBeTruthy();
+    }
+    expect(tree.text("Exporter en CSV")).toBeTruthy();
+    expect(tree.text("Exporter en JSON")).toBeTruthy();
+  });
+
+  it("offline: start day, default account and exports are disabled with _Disponible en ligne_; reminders stay", () => {
+    const tree = show({ online: false });
+    expect(texts(tree).filter((t) => t === ONLINE_ONLY)).toHaveLength(4);
+    for (const id of [
+      "settings-start-day",
+      "settings-default-account",
+      "settings-export-zip",
+      "settings-export-json",
+    ])
+      expect(byTestId(tree, id).props.disabled).toBe(true);
+    // The value still reads.
+    expect(tree.text("Le 5 (5 déc. → 4 janv.)")).toBeTruthy();
+    expect(byTestId(tree, "reminders")).toBeTruthy();
+    expect(byTestId(tree, "version-row")).toBeTruthy();
+  });
+
+  it("exporting: progress in place of the row's icon; the other row keeps its icon", () => {
+    const tree = show({ exporting: { kind: "zip", slow: false } });
+    const zip = byTestId(tree, "settings-export-zip");
+    const json = byTestId(tree, "settings-export-json");
+    const progress = byTestId(tree, "settings-row-progress");
+    expect(within(tree, progress, zip)).toBe(true);
+    expect(
+      tree.nodes.some(
+        (n) => n.props.testID === "icon-download" && within(tree, n, zip),
+      ),
+    ).toBe(false);
+    expect(
+      tree.nodes.some(
+        (n) => n.props.testID === "icon-download" && within(tree, n, json),
+      ),
+    ).toBe(true);
+    expect(zip.props.accessibilityState).toMatchObject({ busy: true });
+    expect(texts(tree)).not.toContain("Préparation de l’export…");
+  });
+
+  it("says _Préparation de l’export…_ once the export is slow", () => {
+    const tree = show({ exporting: { kind: "json", slow: true } });
+    const note = tree.text("Préparation de l’export…");
+    expect(within(tree, note, byTestId(tree, "settings-export-json"))).toBe(
+      true,
+    );
+    expect(note.props.accessibilityLiveRegion).toBe("polite");
+  });
+
+  it("notes the operations left out of the export", () => {
+    const note = "2 opérations pas encore envoyées ne sont pas dans l’export.";
+    const tree = show({ unsent: note });
+    expect(tree.text(note)).toBeTruthy();
+  });
+
+  it("has no last sync before the first one", () => {
+    const tree = show({ synced: null });
+    expect(texts(tree).some((t) => t.startsWith("Synchronisé"))).toBe(false);
+  });
+
+  it("at 200 %, rows grow with their text instead of a fixed height", () => {
+    device.fontScale = 2;
+    const tree = show();
+    const start = byTestId(tree, "settings-start-day");
+    expect(start.style.height).toBeUndefined();
+    expect(start.style.minHeight).toBe(72);
+    const label = tree.text("Début du mois");
+    expect(tree.parentOf(label).style).toMatchObject({
+      flexShrink: 1,
+      minWidth: 0,
+    });
+  });
+});
