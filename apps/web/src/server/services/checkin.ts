@@ -12,10 +12,11 @@
 // - `POST check-in/done` (and sync kind `checkIn.done`) stores the week's
 //   Monday once: a second _Terminer_, from either app, keeps the first
 //   `doneAt`.
-// - Home's banner (`checkInBannerOf`, the month summary's `checkIn`): from
-//   the weekly reminder's day and time (`settings.reminders`, on or off) to
-//   the end of the Monday after, for a week not done that didn't end before
-//   setup, in Paris time. Its `spent` is the engine's.
+// - Home's banner (`checkInBannerOf`, the month summary's `checkIn`): the
+//   shared rule, `checkInBanner` for the week `checkInWeek` reviews (from the
+//   weekly reminder's day and time, on or off, to the end of the Monday
+//   after, for a week not done that didn't end before setup, in Paris time).
+//   Its `spent` is the engine's.
 import "server-only";
 import { schema, sql } from "@pocket/db";
 import {
@@ -27,16 +28,16 @@ import {
   type CheckInBanner,
   type CheckInDoneRequest,
   type CheckInQuery,
+  checkInBanner,
   checkInDoneRequestSchema,
   checkInQuerySchema,
+  checkInWeek,
   type DateRange,
   type IsoDate,
-  isoWeekday,
   type MonthInput,
   type MonthStartRule,
   newId,
   POCKET_TIME_ZONE,
-  type Reminders,
   type Transaction,
   todayIn,
   type WeekReview,
@@ -61,46 +62,48 @@ const { checkIns } = schema;
 /** Bootstrap's check-ins: this week's and the seven before (Phase 6 plan, K1). */
 export const CHECK_INS_KEPT_WEEKS = 8;
 
-/** `now` as Paris wall time, `HH:MM` (the reminders' `weeklyTime` format). */
-export function parisTime(now: Date): string {
+/** `now`'s wall clock in Paris, as `Date.UTC` reads it (whole seconds). */
+function parisWallMs(now: Date): number {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: POCKET_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
+    second: "2-digit",
     hourCycle: "h23",
   }).formatToParts(now);
   const get = (type: string) =>
-    parts.find((p) => p.type === type)?.value ?? "00";
-  return `${get("hour")}:${get("minute")}`;
+    Number(parts.find((p) => p.type === type)?.value ?? 0);
+  return Date.UTC(
+    get("year"),
+    get("month") - 1,
+    get("day"),
+    get("hour"),
+    get("minute"),
+    get("second"),
+  );
 }
 
 /**
- * The week (its Monday) Home's banner is for at `today`, `time` (Paris), or
- * null: the week whose reminder moment (`weeklyDay` at `weeklyTime`) has
- * passed, until the end of the Monday after; last week first on a Monday.
- * Never a week in `done`, nor one that ended before `setupDay`.
+ * The clock Home's banner reads: `now`, or, when `today` is pinned
+ * (`POCKET_TODAY`, tests and the emulator) to another day than `now`'s in
+ * Paris, `today` at `now`'s Paris time of day. The shared `checkInBanner`
+ * reads its day from the clock, so a pinned day must be in it.
  */
-export function bannerWeek(
-  reminders: Pick<Reminders, "weeklyDay" | "weeklyTime">,
-  done: ReadonlySet<IsoDate>,
-  setupDay: IsoDate,
-  today: IsoDate,
-  time: string,
-): IsoDate | null {
-  const monday = weekOf(today).start;
-  const candidates: IsoDate[] = [];
-  // Last week's banner lasts to the end of Monday.
-  if (isoWeekday(today) === 1) candidates.push(addDays(monday, -7));
-  const reminderDay = addDays(monday, reminders.weeklyDay - 1);
-  if (
-    today > reminderDay ||
-    (today === reminderDay && time >= reminders.weeklyTime)
-  ) {
-    candidates.push(monday);
-  }
-  return (
-    candidates.find((w) => !done.has(w) && addDays(w, 6) >= setupDay) ?? null
-  );
+export function clockOn(today: IsoDate, now: Date): Date {
+  if (todayIn(POCKET_TIME_ZONE, now) === today) return now;
+  const ms = now.getTime() % 1000;
+  const time = (parisWallMs(now) % 86_400_000) + ms;
+  const wall = Date.parse(`${today}T00:00:00.000Z`) + time;
+  // The instant whose Paris wall clock is `wall`: guess with now's offset,
+  // then correct with the offset at the guess (a DST change between them).
+  const offsetAt = (at: number) =>
+    parisWallMs(new Date(at)) - (at - (((at % 1000) + 1000) % 1000));
+  let instant = wall - offsetAt(now.getTime());
+  instant = wall - offsetAt(instant);
+  return new Date(instant);
 }
 
 /** The engine's inputs for `week`, read as of `today` (see the header). */
@@ -235,18 +238,25 @@ export async function checkInBannerOf(
   const settings = await db.query.settings.findFirst();
   if (!settings || settings.setupDoneAt === null) return null;
   const setupDay = todayIn(POCKET_TIME_ZONE, new Date(settings.setupDoneAt));
-  const done = new Set(
-    (await recentCheckIns(db, today)).map((c) => c.week as IsoDate),
-  );
-  const monday = bannerWeek(
+  const done = await recentCheckIns(db, today);
+  const clock = clockOn(today, now);
+  const week = checkInWeek(today, clock, done);
+  // Due at this hour at all? Asked with a placeholder before the engine runs.
+  const due = checkInBanner(
     settings.reminders,
     done,
+    clock,
+    { week, spent: 0 },
     setupDay,
-    today,
-    parisTime(now),
   );
-  if (monday === null) return null;
-  const week = weekOf(monday);
+  if (due === null) return null;
   const { input, next } = await loadCheckInInputs(db, rules, week, today);
-  return { week: monday, spent: weekReview(input, week, today, next).spent };
+  const { spent } = weekReview(input, week, today, next);
+  return checkInBanner(
+    settings.reminders,
+    done,
+    clock,
+    { week, spent },
+    setupDay,
+  );
 }
