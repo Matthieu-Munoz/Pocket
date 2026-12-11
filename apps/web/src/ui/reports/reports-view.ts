@@ -44,7 +44,37 @@ export const REPORTS_COPY = {
 } as const;
 
 export type Series = "income" | "spending" | "saved";
+/** The bars' order in each month, and the legend's. */
 export const SERIES: readonly Series[] = ["income", "spending", "saved"];
+
+/**
+ * Each series' fill (08-data-viz § Series colors; audit R1): _Épargné_ is
+ * the only colored series; _Entrées_ (`outlineVariant`, with a 1px
+ * `outline` edge so the light bars hold 3:1 against the page) and
+ * _Dépenses_ (`secondary`) are neutral greys.
+ */
+export const SERIES_LOOK: Record<Series, string> = {
+  income: "bg-outline-variant shadow-[inset_0_0_0_1px_var(--color-outline)]",
+  spending: "bg-secondary",
+  saved: "bg-group-mimosa-accent",
+};
+
+/**
+ * Report 1's figures in the table and the compact rows (reports.md
+ * § Content hierarchy, audit R1): the answer first, _Épargné_ and _Reste du
+ * mois_, heavier (`strong`: `amount.body` at weight 600), then _Entrées_
+ * and _Dépenses_ at the usual weight.
+ */
+export const MONTHLY_COLUMNS: readonly {
+  key: "saved" | "leftover" | "income" | "spending";
+  label: string;
+  strong: boolean;
+}[] = [
+  { key: "saved", label: REPORTS_COPY.saved, strong: true },
+  { key: "leftover", label: REPORTS_COPY.leftover, strong: true },
+  { key: "income", label: REPORTS_COPY.income, strong: false },
+  { key: "spending", label: REPORTS_COPY.spending, strong: false },
+];
 
 export type ReportBar = {
   series: Series;

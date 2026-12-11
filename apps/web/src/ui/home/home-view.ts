@@ -69,6 +69,21 @@ export function unplannedActivityHref(month: MonthKey, range: Range): string {
   return activityOver(month, range, "unplanned=1");
 }
 
+/**
+ * The negative hero's named part (home.md § Interactions, audit M1):
+ * Activity filtered on that line, or on hors plan, for the month, the same
+ * filter as the line row's or the _Hors plan_ row's tap.
+ */
+export function heroContributorHref(
+  target: Id | "unplanned",
+  month: MonthKey,
+  range: Range,
+): string {
+  return target === "unplanned"
+    ? unplannedActivityHref(month, range)
+    : lineActivityHref(target, month, range);
+}
+
 /** An upcoming row, _Modifier la ligne_: the line editor, on the month shown. */
 export function planLineHref(
   lineId: Id,

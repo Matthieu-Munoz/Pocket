@@ -11,6 +11,7 @@ import Link from "next/link";
 import { type CSSProperties, type ReactNode, useId } from "react";
 import { afterCloseHref } from "@/ui/activity/query";
 import { heroBreakdownHref } from "@/ui/close/close-view";
+import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { PocketShape } from "@/ui/system/pocket-shape";
@@ -159,8 +160,15 @@ export function HeroCard({
   onMove,
   link = null,
   aheadLink = false,
+  contributorHref = null,
 }: {
   view: HeroView;
+  /**
+   * A negative current month's biggest contributor (`view.contributor`,
+   * audit M1): where its named part leads, Activity on that line or on hors
+   * plan for the month. Null: the sentence stays plain.
+   */
+  contributorHref?: string | null;
   /**
    * The card's text button to another screen (home.md § States): _Clôturer
    * novembre_ on a past month not closed, _Voir la clôture_ on a closed one.
@@ -226,7 +234,25 @@ export function HeroCard({
               : "text-brand-pencil",
           )}
         >
-          {view.sentence}
+          {view.contributor && contributorHref ? (
+            // The cause on the hero (home.md § States, Negative): the named
+            // part is its own focus stop, in the same onBrand, underlined.
+            <>
+              <MoneyInText text={view.contributor.lead} />
+              <Link
+                href={contributorHref}
+                className="rounded-small text-on-brand underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-on-brand"
+              >
+                <span aria-hidden="true">
+                  <MoneyInText text={view.contributor.text} />
+                </span>
+                <span className="sr-only">{view.contributor.spoken}</span>
+              </Link>
+              .
+            </>
+          ) : (
+            <MoneyInText text={view.sentence} />
+          )}
         </p>
       ) : null}
       {view.summary ? (

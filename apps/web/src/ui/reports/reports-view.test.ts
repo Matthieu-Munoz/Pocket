@@ -23,9 +23,36 @@ import {
   closedMonthChanged,
   currentPlanned,
   groupsReport,
+  MONTHLY_COLUMNS,
   monthlyReport,
   monthSwitch,
+  SERIES,
+  SERIES_LOOK,
 } from "./reports-view";
+
+// Audit round, lane web-months, Task WM2 (R1): report 1 answers _did I save
+// money?_, so the answer leads (reports.md § Content hierarchy, 08-data-viz
+// § Series colors).
+describe("report 1 leads with the answer (R1)", () => {
+  it("the table and the compact rows: Épargné and Reste du mois first, heavier; then Entrées and Dépenses", () => {
+    expect(MONTHLY_COLUMNS.map((c) => [c.key, c.label, c.strong])).toEqual([
+      ["saved", "Épargné", true],
+      ["leftover", "Reste du mois", true],
+      ["income", "Entrées", false],
+      ["spending", "Dépenses", false],
+    ]);
+  });
+
+  it("the chart: Entrées and Dépenses neutral, Épargné the only accent; the light Entrées with its outline edge", () => {
+    expect(SERIES).toEqual(["income", "spending", "saved"]);
+    expect(SERIES_LOOK).toEqual({
+      income:
+        "bg-outline-variant shadow-[inset_0_0_0_1px_var(--color-outline)]",
+      spending: "bg-secondary",
+      saved: "bg-group-mimosa-accent",
+    });
+  });
+});
 
 const m = (
   month: string,

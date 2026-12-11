@@ -24,12 +24,12 @@ async function settle(page: Page) {
   await page.waitForTimeout(300);
 }
 
-/** The screen as it stands at 375, 600 and 1280, light and dark. */
+/** The screen as it stands at 390, 600 and 1280, light and dark. */
 async function shoot(page: Page, name: string) {
-  const dir = shotsDir("p5-web-ahead");
+  const dir = shotsDir("audit-web-months");
   if (!dir) return skipShots(page, { width: 1280, height: 900 });
-  for (const width of [375, 600, 1280]) {
-    await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+  for (const width of [390, 600, 1280]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await settle(page);
@@ -90,36 +90,36 @@ test("report 1: juillet to décembre, to the cent of reports.md", async ({
   ).toBeVisible();
 
   expect(await figures(page, "Juillet")).toEqual([
-    "2 580,00 €",
-    "2 140,00 €",
     "440,00 €",
     "140,00 €",
+    "2 580,00 €",
+    "2 140,00 €",
   ]);
   expect(await figures(page, "Août")).toEqual([
-    "2 580,00 €",
-    "2 062,83 €",
     "329,17 €",
     "188,00 €",
+    "2 580,00 €",
+    "2 062,83 €",
   ]);
   expect(await figures(page, "Septembre")).toEqual([
-    "2 580,00 €",
-    "2 343,83 €",
     "424,17 €",
     "95,00 €",
+    "2 580,00 €",
+    "2 343,83 €",
   ]);
   expect(await figures(page, "Octobre")).toEqual([
-    "2 580,00 €",
-    "2 019,83 €",
     "560,17 €",
     "231,00 €",
+    "2 580,00 €",
+    "2 019,83 €",
   ]);
   // Novembre: the snapshot's 2 094,43 € plus the 12 € added after close;
   // its leftover stays the close day's, marked changed after close.
   expect(await figures(page, "Novembre")).toEqual([
-    "2 580,00 €",
-    "2 106,43 €",
     "455,57 €",
     "126,40 €",
+    "2 580,00 €",
+    "2 106,43 €",
   ]);
   await expect(
     tableRow(page, "Novembre")
@@ -129,14 +129,44 @@ test("report 1: juillet to décembre, to the cent of reports.md", async ({
   // Décembre so far: Loyer, Prêt auto and the 294,70 € spent; Voyage and
   // Épargne générale saved.
   expect(await figures(page, "Décembre")).toEqual([
-    "2 580,00 €",
-    "1 290,70 €",
     "300,00 €",
     "",
+    "2 580,00 €",
+    "1 290,70 €",
   ]);
   await expect(
     monthly.getByRole("rowheader", { name: /^Décembre/ }),
   ).toContainText("en cours");
+
+  // The answer leads (R1): Épargné and Reste du mois first, weight 600.
+  await expect(monthly.getByRole("columnheader")).toHaveText([
+    "Mois",
+    "Épargné",
+    "Reste du mois",
+    "Entrées",
+    "Dépenses",
+  ]);
+  const weights = await tableRow(page, "Juillet")
+    .getByRole("cell")
+    .evaluateAll((cells) => cells.map((c) => getComputedStyle(c).fontWeight));
+  expect(weights.slice(0, 2)).toEqual(["600", "600"]);
+  for (const w of weights.slice(2)) expect(Number(w)).toBeLessThan(600);
+  // The chart: Épargné the only accent, Entrées and Dépenses neutral greys,
+  // the light Entrées with an outline edge (08-data-viz § Series colors).
+  const swatches = await monthly
+    .getByRole("listitem")
+    .filter({ hasText: /^(Entrées|Dépenses|Épargné)$/ })
+    .locator("span[aria-hidden]")
+    .evaluateAll((spans) =>
+      spans.map((s) => {
+        const style = getComputedStyle(s);
+        return [style.backgroundColor, style.boxShadow !== "none"];
+      }),
+    );
+  expect(swatches).toHaveLength(3);
+  expect(swatches[0]?.[1]).toBe(true);
+  expect(swatches[1]?.[1]).toBe(false);
+  expect(new Set(swatches.map((s) => s[0])).size).toBe(3);
 
   // The chart: one link per month, named with its figures, to report 2.
   await expect(
@@ -152,11 +182,18 @@ test("report 1: juillet to décembre, to the cent of reports.md", async ({
   await page.setViewportSize({ width: 375, height: 812 });
   const compact = monthly.getByRole("listitem").filter({ hasText: /^Juillet/ });
   await expect(compact).toBeVisible();
-  for (const figure of ["2 580,00 €", "2 140,00 €", "440,00 €", "140,00 €"]) {
+  for (const figure of ["440,00 €", "140,00 €", "2 580,00 €", "2 140,00 €"]) {
     await expect(compact.getByText(figure, { exact: true })).toBeInViewport({
       ratio: 1,
     });
   }
+  // In the table's order, the answer first.
+  await expect(compact.locator("dt")).toHaveText([
+    "Épargné",
+    "Reste du mois",
+    "Entrées",
+    "Dépenses",
+  ]);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

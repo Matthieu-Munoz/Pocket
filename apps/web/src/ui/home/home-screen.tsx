@@ -31,6 +31,7 @@ import { HomeBanner } from "./home-banner";
 import { HERO_MOVE, type HomeMonth } from "./home-data";
 import { HomeLineRow, ROW_TARGET } from "./home-line-row";
 import {
+  heroContributorHref,
   heroVoice,
   heroVoiceStart,
   homeHref,
@@ -91,7 +92,14 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const groupOf = (groupId: Id | undefined) =>
     data.groups.find((g) => g.id === groupId);
   const provisions = new Set(data.provisions);
-  const hero = heroView({ ...summary, kind, pots: data.pots });
+  // The lines' names: a negative current month names its biggest
+  // contributor (`summary.lines` and `summary.unplanned` come with it, M1).
+  const hero = heroView({
+    ...summary,
+    kind,
+    pots: data.pots,
+    lineNames: data.lines,
+  });
   // The hero's live region: the new figure after the user's own change only.
   const [voice, hear] = useReducer(
     heroVoice,
@@ -282,6 +290,15 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
             onMove={() => openMove(HERO_MOVE)}
             link={closeHeroLink(kind, month)}
             aheadLink={kind === "future"}
+            contributorHref={
+              hero.contributor
+                ? heroContributorHref(
+                    hero.contributor.target,
+                    month,
+                    summary.range,
+                  )
+                : null
+            }
           />
 
           <section aria-labelledby={linesId}>
