@@ -58,16 +58,16 @@ Gate: `pnpm verify --docker` green in a clean worktree. Web E2E with axe and `E2
 
 **Seed figures the lanes check against** (example world, today 2026-12-10 unless said):
 
-- **Plan, décembre:** _Revenus prévus_ 2 580 €, _Dépenses prévues_ 2 027,65 €, _Marge prévue_ 552,35 €; Cadeaux 150 € with 30 € carried from novembre (editor: _120 € tous les mois ; 150 € en décembre, dont 30 € reportés de novembre_); Assurance auto (juillet) and Stockage en ligne (mars) listed but not counted; 7 of the 11 groups have one line. The band subtotals are pinned by Task SV1 from `planSummary`'s rule, and they add up to the two receipt figures.
+- **Plan, décembre:** _Revenus prévus_ 2 580 €, _Dépenses prévues_ 2 027,65 €, _Marge prévue_ 552,35 €; Cadeaux 150 € with 30 € carried from novembre (editor: _120 € tous les mois ; 150 € en décembre, dont 30 € reportés de novembre_); Assurance auto (juillet) and Stockage en ligne (mars) listed but not counted; 5 of the 11 groups have one row (Courses, Sorties, Santé, Animaux, Cadeaux; Transport has two, Carburant and the not-due Assurance auto). The band subtotals are pinned by Task SV1 from `planSummary`'s rule, and they add up to the two receipt figures.
 - **Close:** novembre's summary 126,40 € (_Mis dans la poche Voyage_); décembre on 2027-01-06, 882,82 € before the Cadeaux report and 777,82 € after it, Électricité (68 €) and Provision assurance auto (29,17 €) _à valider_.
-- **Home negative:** with a 900 € hors plan expense on 10 December, _114,35 € de plus que le plan ce mois-ci, dont 900,00 € hors plan_, the named part opening Activity filtered on hors plan for décembre.
+- **Home negative:** with a 900 € hors plan expense on 10 December, _114,35 € de plus que le plan ce mois-ci, dont 942,50 € hors plan_ (décembre already holds 42,50 € of hors plan), the named part opening Activity filtered on hors plan for décembre.
 - **Comptes:** Livret A 6 200,00 €, nested Voyage 1 800,00 €, Épargne générale 4 080,00 €, Provision assurance auto 116,68 €, _Non attribué_ 203,32 €.
 
 ## Decisions taken for this round (orchestrator)
 
 - **Scope.** The decided, documented changes (list above), plus the build fixes the audit marks **build** for screens this round already rebuilds, where the spec already says what to do: P9 (web compact rows), P13 (Android dark segmented button tonal), P14 (Plan's _· hors ligne_ and dimmed adds offline), P16 (the override's months), P17 (Android's usual amount as the placeholder), A2 (the pot detail as accounts.md draws it), C4 and C7 (the web close summary), H1 (web Ahead's _Marge prévue_ first), S11 (punctuation after the schedule icon), D2 and V2 (Android's real amounts with cents). The cross-screen patterns and polish findings the owner didn't decide (X1, X2, X4, X8, Y1, H2, M2 to M6, V1, V3, V4, A3 to A5, S7 to S10, the subscriptions row) are out, unless the owner says otherwise (Open questions, point 1).
 - **No contract change.** The close's skipped rows come from what's stored: `month_closes.effects.skippedLineIds` (closed months, cached on the phone), the preview's unresolved and skipped resolutions (open months), and the usual amount from `effects.replacedOverrides` or else the line's amount. A close with no `effects` lists no skipped row and its equation still adds up (the skipped items are 0 € in it anyway).
-- **The bands.** A group's band is the kind of its first active line in line order (`sortOrder`, the same in every month), not of the first line due in the month, so a group never jumps between bands from one month to the next. An empty group goes in _Dépenses courantes_. Subtotals count each line in its own kind with `planSummary`'s rule (a bill paid from a pot stays out of _Charges_), so the bands always add up to the receipt, even when a group's own total differs from its band's share.
+- **The bands.** A group's band is the kind of its first active line in line order (`sortOrder`, the same in every month), skipping bills paid from a pot, which never count in _Charges_ (refined between waves A and B: Transport goes with Carburant), not of the first line due in the month, so a group never jumps between bands from one month to the next. An empty group goes in _Dépenses courantes_. Subtotals count each line in its own kind with `planSummary`'s rule (a bill paid from a pot stays out of _Charges_), so the bands always add up to the receipt, even when a group's own total differs from its band's share.
 - **One-line groups (P4).** The row counts the group's lines shown that month, the not-due yearly lines included (a group with one due line and one not-due line has two rows and a header). The editor's ⋮ menu gets a _Groupe_ section with the group actions each app already has. Android has no group reordering today (plan.md's _Déplacer_ and _Réorganiser les groupes_ were never built there), so Android's _Groupe_ section has no _Déplacer_; that gap isn't this round's (Open questions, point 5).
 - **The editor's field order (P11)** changes only in Plan's editor. Setup's quick-line sheet (Android `LinesStep.tsx` uses `LineFields`) keeps the new-line order, as setup.md says.
 - **M1 on the current month only.** home.md gives the contributor for the current month's negative hero; the past open month's sentence stays as it is.
@@ -139,23 +139,23 @@ The owner reviewed the plan and said "Proceed": every recommendation of the five
 
 ### Task SV1: bands, not-due lines, the one-line row
 
-- [ ] **Step 1:** tests on the example world for décembre: the four bands in order with their groups in the owner's order; Σ(bill, savings, spending subtotals) = 202765 and income = 258000 (`planSummary`); a mixed-kind group (test fixture) sits in its first line's band while each line counts in its own kind; an empty group in spending; a bill paid from a pot outside _Charges_; Assurance auto and Stockage en ligne from `notDueLines` with their month and amount, counted nowhere; the one-line row's meta and spoken label (_Transport, Carburant, 80 euros prévus, tous les mois._); the not-due row's text and spoken label (_…prévus en mars, pas ce mois-ci_).
-- [ ] **Step 2:** implement. Commit `feat(shared): Plan's bands, the lines not due, the one-line group's row`.
+- [x] **Step 1:** tests on the example world for décembre: the four bands in order with their groups in the owner's order; Σ(bill, savings, spending subtotals) = 202765 and income = 258000 (`planSummary`); a mixed-kind group (test fixture) sits in its first line's band while each line counts in its own kind; an empty group in spending; a bill paid from a pot outside _Charges_; Assurance auto and Stockage en ligne from `notDueLines` with their month and amount, counted nowhere; the one-line row's meta and spoken label (_Transport, Carburant, 80 euros prévus, tous les mois._); the not-due row's text and spoken label (_…prévus en mars, pas ce mois-ci_).
+- [x] **Step 2:** implement. Commit `feat(shared): Plan's bands, the lines not due, the one-line group's row`.
 
 ### Task SV2: the editor's and the override's sentences
 
-- [ ] **Step 1:** tests: `editorSummary` on Cadeaux décembre (_120 € tous les mois ; 150 € en décembre, dont 30 € reportés de novembre_), on an override (_…; 820 € en juillet 2027, montant différent pour ce mois_), unchanged when equal; `overrideResult` for Loyer (_Loyer : 820 € en janvier au lieu de 780 €_) and for a weekly line with an extra; `overrideMonths` on 10 décembre with novembre closed (décembre first, no closed month, no month before the first rule).
-- [ ] **Step 2:** implement. Commit `feat(shared): the line's month amount and the override's result in words`.
+- [x] **Step 1:** tests: `editorSummary` on Cadeaux décembre (_120 € tous les mois ; 150 € en décembre, dont 30 € reportés de novembre_), on an override (_…; 820 € en juillet 2027, montant différent pour ce mois_), unchanged when equal; `overrideResult` for Loyer (_Loyer : 820 € en janvier au lieu de 780 €_) and for a weekly line with an extra; `overrideMonths` on 10 décembre with novembre closed (décembre first, no closed month, no month before the first rule).
+- [x] **Step 2:** implement. Commit `feat(shared): the line's month amount and the override's result in words`.
 
 ### Task SV3: the close's equation and skipped rows
 
-- [ ] **Step 1:** tests: novembre's snapshot → terms and 12640 (Review Focus 2); décembre's preview snapshot on 6 January with the two skipped items → 77782 and the +1800 carry term; `skippedRows` from `effects` with and without a replaced override; a snapshot whose `effects` is absent → no skipped rows, the equation still equal to `leftover`; C5's sentence singular and plural.
-- [ ] **Step 2:** implement. Commit `feat(shared): the month close's equation and skipped rows`.
+- [x] **Step 1:** tests: novembre's snapshot → terms and 12640 (Review Focus 2); décembre's preview snapshot on 6 January with the two skipped items → 77782 and the +1800 carry term; `skippedRows` from `effects` with and without a replaced override; a snapshot whose `effects` is absent → no skipped rows, the equation still equal to `leftover`; C5's sentence singular and plural.
+- [x] **Step 2:** implement. Commit `feat(shared): the month close's equation and skipped rows`.
 
 ### Task SV4: the hero's biggest contributor
 
-- [ ] **Step 1:** tests: the 900 € hors plan world → _114,35 € de plus que le plan ce mois-ci, dont 900,00 € hors plan_, target `"unplanned"`, its spoken form; a line over by more than hors plan → that line; a tie → the line (spec: hors plan only when larger); positive hero, future month, past open month → `null`.
-- [ ] **Step 2:** implement. Commit `feat(shared): the negative hero names its biggest contributor`.
+- [x] **Step 1:** tests: the 900 € hors plan world → _114,35 € de plus que le plan ce mois-ci, dont 942,50 € hors plan_, target `"unplanned"`, its spoken form; a line over by more than hors plan → that line; a tie → the line (spec: hors plan only when larger); positive hero, future month, past open month → `null`.
+- [x] **Step 2:** implement. Commit `feat(shared): the negative hero names its biggest contributor`.
 
 ## Lane web-kit (wave A)
 
@@ -165,8 +165,8 @@ The owner reviewed the plan and said "Proceed": every recommendation of the five
 
 **Interfaces (produces):** `ResultStrip({ label?: string; amount?: Cents; sentence?: string; kind: "planned" | "real"; size?: "title" | "display" })` (a polite live region, cross-fade per pocket-components); `Dialog`'s pinned `footer` slot in form mode (holds a strip and the buttons, stays above the keyboard on mobile browsers); `Menu` with `sections: { title?: string; items: MenuItem[] }[]` and an open from a context-menu event at the pointer; `StepButtons` `pinned` (the strip and the buttons fixed to the window's bottom); `MoneyText size="display"` in pencil.
 
-- [ ] **Task WK1:** tests then code for each interface (component tests; the menu's keyboard order across sections and `Escape`; the strip's live region announces once after input stops).
-- [ ] **Task WK2:** the separator: measure U+202F after a _1_ at `bodySmall` and `amount.display` in the app font (a test page in the lane's dev server, screenshot crops); widen per the Decisions if needed, with a test that the text content is unchanged. Commit `feat(web): result strip, pinned footers, menu sections`.
+- [x] **Task WK1:** tests then code for each interface (component tests; the menu's keyboard order across sections and `Escape`; the strip's live region announces once after input stops).
+- [x] **Task WK2:** the separator: measure U+202F after a _1_ at `bodySmall` and `amount.display` in the app font (a test page in the lane's dev server, screenshot crops); widen per the Decisions if needed, with a test that the text content is unchanged. Commit `feat(web): result strip, pinned footers, menu sections`.
 
 ## Lane mobile-kit (wave A)
 
@@ -176,7 +176,7 @@ The owner reviewed the plan and said "Proceed": every recommendation of the five
 
 **Interfaces (produces):** `ResultStrip({ label?: string; amount?: Cents; sentence?: string; kind: "planned" | "real"; size?: "title" | "display" })` for `FormSheet`'s `action` slot and `StepLayout`'s `bottom` slot; menu sections, if the system menu lacks them.
 
-- [ ] **Task MK1:** tests then code: `ResultStrip` per state; StartDaySheet unchanged on screen (its tests still pass); the separator measured and widened in `MoneyText` per the Decisions (the hero's odometer is mobile-months'). Commit `feat(mobile): the result strip in the kit`.
+- [x] **Task MK1:** tests then code: `ResultStrip` per state; StartDaySheet unchanged on screen (its tests still pass); the separator measured and widened in `MoneyText` per the Decisions (the hero's odometer is mobile-months'). Commit `feat(mobile): the result strip in the kit`.
 
 ## Lane installer-fix (wave A)
 
@@ -186,16 +186,43 @@ The owner reviewed the plan and said "Proceed": every recommendation of the five
 
 ### Task IF1: the reducer and the updater
 
-- [ ] **Step 1:** failing tests in `updater.test.ts` with fake deps: `openInstallSettings` resolves, then `openInstaller` rejects with _Canceled_ → `install()` calls `openInstaller` again; `openInstallSettings` never resolves → coming to the front (`onForeground()`, fed by `AppState`) reads `canInstall` again and moves to `ready`, and `install()` works; `openInstaller` rejects with anything else, or is called while one call is pending → status `failed` with the installer reason; `model.test.ts`: the new event and state.
-- [ ] **Step 2:** implement: `openSettings` stops at opening the page; an `onForeground` the hook wires to `AppState`; a pending flag for the installer call. Component test of `VersionRow` in the failed state. Commit `fix(mobile): the installer opens again after a cancel`.
+- [x] **Step 1:** failing tests in `updater.test.ts` with fake deps: `openInstallSettings` resolves, then `openInstaller` rejects with _Canceled_ → `install()` calls `openInstaller` again; `openInstallSettings` never resolves → coming to the front (`onForeground()`, fed by `AppState`) reads `canInstall` again and moves to `ready`, and `install()` works; `openInstaller` rejects with anything else, or is called while one call is pending → status `failed` with the installer reason; `model.test.ts`: the new event and state.
+- [x] **Step 2:** implement: `openSettings` stops at opening the page; an `onForeground` the hook wires to `AppState`; a pending flag for the installer call. Component test of `VersionRow` in the failed state. Commit `fix(mobile): the installer opens again after a cancel`.
 
 ### Task IF2: the emulator (lock)
 
-- [ ] As Phase 6's U3: release build N installed, a local record and APK for N+1; _Installer_ → the permission detour → back → Android's installer → _Annuler_ → _Installer_ again → the installer opens; then the install completes and Pocket relaunches on N+1. Screenshots.
+- [x] As Phase 6's U3: release build N installed, a local record and APK for N+1; _Installer_ → the permission detour → back → Android's installer → _Annuler_ → _Installer_ again → the installer opens; then the install completes and Pocket relaunches on N+1. Screenshots.
 
-### Outcome of wave A
+### Outcome of wave A (11 December)
 
-_(written after the merge)_
+Four lanes, one review and one fix round each, all four ready; merged into `audit-round` in plan order with no conflict (`8dd48a4`, `40f8577`, `deb180d` and shared-views before them). `scripts/swarm/check.sh shared web mobile` on the merge: lint, typecheck, 4 943 tests, pass.
+
+**What wave B codes against (as built):**
+
+- **shared-views.** `planBands({groups, lines, planned})` → `PlanBand[]` `{kind, subtotal, groupIds}` in the order income, bill, savings, spending, with `PLAN_BAND_TITLES`, `spokenBandLabel` and `planReceiptLabel`; seed décembre: 258000 / 118848 / 32917 / 51000. `notDueLines(lines, month, ctx)` → `{lineId, dueMonth, amount}` and `notDueAmountText` (_29,99 € · en mars_). `lineMeta`/`spokenLineLabel` take `{groupName?, notDue?}`; `LineMeta.lead`; `metaParts(meta, drop)` moved from mobile into shared (S11: no space before the comma). `editorSummary(form, ctx, monthAmount?)` adds the month's part only when a carry or an override changes the amount. `overrideResult`, `overrideMonths`. `closeEquation(snapshot, month)` → `{terms, result, spoken}` (126,40 € novembre; 777,82 € décembre opened on 6 January); `skippedRows`; `dueBodyText(n)`. `remainingNotCounted` and `CLOSE_COPY.dueBody` stay, `@deprecated`: web-months and mobile-months move their callers to `dueBodyText` and wave B's last merge deletes them. `HeroInput` takes `lines`, `unplanned`, `lineNames` (the contributor only when `lineNames` is passed, current month, negative).
+- **web-kit.** `ResultStrip({label?, amount?, suffix?, sentence?, kind, size?, spoken?, className?})` (`apps/web/src/ui/pocket/result-strip.tsx`): a label with a sentence shows the label above it; `suffix` for _par mois_. `Dialog`'s `footer` (pinned, the submit reaches its form by `form={formId}`), `StepButtons pinned`, `Menu sections` (titled sections are groups; delete items last after one divider). `MoneyInText({text, pencil?})` for amounts inside running text.
+- **mobile-kit.** `ResultStrip({label?, amount?, suffix?, sentence?, kind, size?})` (`apps/mobile/src/ui/pocket/ResultStrip.tsx`), `StartDaySheet` on it with no visible change; the system menu already had section titles. `MoneyText` widens U+202F (`widenSeparators`, `separator.ts`).
+- **installer-fix.** `openSettings` stops at opening the settings page; Pocket reads the allowance again on each return to the front (`onForeground`) and only then hands the file to the installer; a second tap while the page is opening is ignored, and `E_ACTIVITY_ALREADY_STARTED` counts as open; a cancelled installer can be opened again; a failure to open shows the new 09-content string with _Réessayer_. IF2 ran on the emulator on the lane's first commit (release 2000 → local record and APK 2001: the permission detour, the installer cancelled, opened again, the install and the relaunch on 2001; `/private/tmp/pocket-shots/audit-installer-fix/01–09`). The fix round's double-tap change is covered by unit tests only; the gate re-runs the emulator path on the final commit.
+
+**The separator, measured.** Web (Chromium, Google Sans Flex): proportional figures in running text 0,121–0,126 em, so widened to about 0,217 em through `MoneyInText` (`.money-sep`); every `MoneyText` size uses tabular figures at 0,162–0,184 em, left as is. Android (emulator, 420 dpi): 0,16 em at `bodySmall`, widened to 7 px; 0,106 em at `amount.display`, widened to 0,201 em. The strings keep U+202F everywhere; tests check it.
+
+**Decided between waves (orchestrator, from the lanes' change requests):**
+
+1. **Spoken cents under 10 keep their zero** (`a4a8a32`): `spokenMoney(51205)` is _512 euros 05_, as month-close.md says; it was _512 euros 5_, which a listener can take for 512,50 €.
+2. **A bill paid from a pot doesn't choose its group's band.** It never counts in _Charges_, so banding a group by it put Transport under _Charges_ with nothing of its own there. `bandOf` skips those lines (a group of only those keeps its first line's kind). On the seed Transport sits in _Dépenses courantes_ with two rows (Assurance auto, not due, then Carburant), so it has a header. plan.md's drawing, its band rule and its one-line example (now Santé / Coiffeur) changed to match.
+3. **Home's negative example reads _dont 942,50 € hors plan_.** The spec's rule (hors plan's total) on the seed gives 942,50 € because décembre already holds 42,50 € of hors plan; the example was wrong, not the rule. home.md, 09-content, patterns.md, pocket-components.md and this plan's seed figures changed.
+4. **5 of the 11 groups have one row in décembre**, not 7; the seed figures changed.
+5. **The strip's planned sentence is spoken with the amount's _prévus_** (_Marge prévue en décembre : 311 euros prévus de plus que les revenus prévus_), the one rule for planned amounts; the web passes the same `spoken` text.
+
+**Carried to wave B (review nits the lanes left, now owned by a wave B lane):**
+
+- mobile-plan: Android's `ResultStrip` figure and suffix can't wrap; at 200 % a large set-aside with _par mois_ overflows. Let the row wrap under the label (the file is the lane's for this fix).
+- web-plan: the web strip announces the bare label when a result goes back to not computable; it should announce nothing. `overrideResult` names the month without its year while `overrideMonths` can span two years: add the year when it isn't the current one (shared, this lane's one exception, with a test).
+- web-plan and mobile-plan: `editorSummary` explains only the carry when a month has both a carry and an override; show the override's amount and keep the carry part.
+- Every wave B lane: running text with an amount goes through `MoneyInText` (web) or `MoneyText`/`widenSeparators` (Android); `ComingMonthRow` still calls `formatMoney` directly (mobile-months).
+- Not taken: the web strip's cross-fade (a fade-in instead, never rolls, meets the spec's intent), the menu's keyboard-opened position (Chromium never sends 0,0), an archived group's band in its archive month (an edge the seed never reaches; backlog).
+
+**Tooling.** The workflow ran from a stale copy (base `phase-audit`, lane start ref `paudit/<lane>`); the lanes found `audit/<lane>` themselves. Wave B runs it by `scriptPath` from `.claude/workflows/pocket-wave.js`.
 
 ---
 
