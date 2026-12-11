@@ -4,7 +4,9 @@
 // _Changer pour ce mois seulement_ and, when the line is over plan, _Prendre
 // sur une autre ligne_. "This month only" is Plan's month override with the
 // month fixed on the month shown (plan.md § Month overrides); a closed
-// month's amounts don't change, so it isn't offered there. Pure.
+// month's amounts don't change, so it isn't offered there, nor in a month the
+// line isn't planned in (`plannedIn`: the engine plans 0 there before it
+// looks at an override). Pure.
 import {
   editorSummary,
   HOME_COPY,
@@ -33,10 +35,12 @@ export function lineHeaderMenu(args: {
   closed: boolean;
   /** The line is over plan in a month that can still change. */
   canMove: boolean;
+  /** The line is planned in the month shown (`plannedIn`). */
+  planned: boolean;
 }): LineHeaderMenuItem[] {
   return [
     { label: HOME_COPY.editLine, action: "edit", writes: false },
-    ...(args.closed
+    ...(args.closed || !args.planned
       ? []
       : [
           {
