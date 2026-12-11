@@ -8,6 +8,7 @@ import {
 } from "@pocket/shared";
 import Link from "next/link";
 import { type CSSProperties, type ReactNode, useId } from "react";
+import { heroBreakdownHref } from "@/ui/close/close-view";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -102,7 +103,7 @@ function rowHref(
 ): string | null {
   if (target === "plan") return `/plan?month=${month}`;
   if (target === "activity") return `/activity?month=${month}`;
-  // The close summary arrives with the month close (Phase 5).
+  if (target === "close") return heroBreakdownHref(month);
   return null;
 }
 
@@ -119,8 +120,14 @@ export function HeroCard({
   month,
   announcement,
   onMove,
+  link = null,
 }: {
   view: HeroView;
+  /**
+   * The card's text button to another screen (home.md § States): _Clôturer
+   * novembre_ on a past month not closed, _Voir la clôture_ on a closed one.
+   */
+  link?: { label: string; href: string } | null;
   /** Null: the figure isn't a button (a closed or future month). */
   breakdown: BreakdownView | null;
   month: MonthKey;
@@ -225,6 +232,16 @@ export function HeroCard({
           onClick={onMove}
         >
           {HOME_COPY.move}
+        </Button>
+      ) : null}
+      {link ? (
+        <Button
+          variant="text"
+          tone="onBrand"
+          href={link.href}
+          className="-ms-3 mt-2"
+        >
+          {link.label}
         </Button>
       ) : null}
       <p className="sr-only" role="status" aria-live="polite">

@@ -10,7 +10,7 @@ import { getDb } from "@/server/db";
 import { countLineTransactions } from "@/server/services/lines";
 import { PageMonthHeader } from "@/ui/bars/month-header";
 import { buildPlanView, planContext } from "@/ui/plan/plan-view";
-import { loadPlanData } from "./load-plan";
+import { loadPlanClose, loadPlanData } from "./load-plan";
 import { PlanScreen, type PlanSelection } from "./plan-screen";
 
 export const metadata: Metadata = { title: "Plan" };
@@ -55,6 +55,7 @@ async function PlanContent({
     current: data.current,
     ctx,
     showNotStarted,
+    close: await loadPlanClose(data, month),
   });
 
   let selection: PlanSelection = null;

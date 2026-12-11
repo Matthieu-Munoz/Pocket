@@ -3,19 +3,28 @@
 import {
   bannerFor,
   type Id,
+  type MonthKey,
   type PendingTransfer,
   pendingTransfersKey,
 } from "@pocket/shared";
 import { useId, useState, useSyncExternalStore } from "react";
-import { PENDING_HREF } from "@/ui/activity/detail";
+import { bannerTarget } from "@/ui/close/close-view";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { bannerShown } from "./home-view";
 
-/** The pending transfers the banner was closed for (`pendingTransfersKey`). */
-const DISMISSED_KEY = "pocket.home.pendingBanner";
+/**
+ * What ✕ closed: the pending transfers' set (`pendingTransfersKey`, kept
+ * until it changes) and the month to close (`close:2026-11`, kept for the
+ * session: until the next app start, home.md § Banners).
+ */
+const DISMISSED_KEY = {
+  local: "pocket.home.pendingBanner",
+  session: "pocket.home.closeBanner",
+} as const;
+type BannerStorage = keyof typeof DISMISSED_KEY;
 const CHANGED = "pocket:pending-banner";
 
 function subscribe(listener: () => void) {
@@ -27,17 +36,21 @@ function subscribe(listener: () => void) {
   };
 }
 
-function readDismissed(): string | null {
+function storageOf(kind: BannerStorage): Storage {
+  return kind === "session" ? window.sessionStorage : window.localStorage;
+}
+
+function readDismissed(kind: BannerStorage): string | null {
   try {
-    return window.localStorage.getItem(DISMISSED_KEY);
+    return storageOf(kind).getItem(DISMISSED_KEY[kind]);
   } catch {
     return null;
   }
 }
 
-function dismiss(key: string) {
+function dismiss(kind: BannerStorage, key: string) {
   try {
-    window.localStorage.setItem(DISMISSED_KEY, key);
+    storageOf(kind).setItem(DISMISSED_KEY[kind], key);
   } catch {}
   window.dispatchEvent(new Event(CHANGED));
 }
@@ -47,36 +60,43 @@ const UNKNOWN = "\u0000";
 
 /**
  * Home's banner (pocket-components § Home banner; home.md § Banners): on the
- * web only the pending transfers' one so far (no queue, and the month close
- * and check-in come in Phases 5 and 6). `pending` _180 € à reprendre de la
- * poche Voyage_, _Voir_ → Comptes' _Virements à faire_, and ✕, which hides
- * it until the set of pending transfers changes. A region named by its
- * headline, before the hero.
+ * web the month to close (_Novembre est terminé_, _Clôturer_ → its close,
+ * ✕ hides it for the session) and the pending transfers' one (_180 € à
+ * reprendre de la poche Voyage_, _Voir_ → Comptes' _Virements à faire_, ✕
+ * hides it until the set changes); no queue, and the check-in comes in
+ * Phase 6. A region named by its headline, before the hero.
  */
 export function HomeBanner({
   pending,
   pots,
+  monthToClose = null,
 }: {
   /** Live and undone. */
   pending: PendingTransfer[];
   pots: { id: Id; name: string }[];
+  /** The earliest past month not closed (Phase 5): _Novembre est terminé_. */
+  monthToClose?: MonthKey | null;
 }) {
   const id = useId();
-  const key = pendingTransfersKey(pending);
-  const dismissed = useSyncExternalStore(
-    subscribe,
-    readDismissed,
-    () => UNKNOWN,
-  );
-  const [closing, setClosing] = useState(false);
   const banner = bannerFor({
     syncFailed: 0,
-    monthToClose: null,
+    monthToClose,
     checkIn: null,
     pendingTransfers: pending,
     pots,
   });
-  if (!banner || dismissed === UNKNOWN || !bannerShown(key, dismissed)) {
+  const target = bannerTarget(
+    banner?.kind ?? "pendingTransfers",
+    monthToClose,
+    pendingTransfersKey(pending),
+  );
+  const dismissed = useSyncExternalStore(
+    subscribe,
+    () => readDismissed(target.storage),
+    () => UNKNOWN,
+  );
+  const [closing, setClosing] = useState(false);
+  if (!banner || dismissed === UNKNOWN || !bannerShown(target.key, dismissed)) {
     return null;
   }
   const close = () => {
@@ -85,7 +105,7 @@ export function HomeBanner({
     // Collapses within 150 ms (pocket-components § Home banner, Motion).
     setTimeout(
       () => {
-        dismiss(key);
+        dismiss(target.storage, target.key);
         setClosing(false);
       },
       reduce ? 0 : 150,
@@ -122,7 +142,7 @@ export function HomeBanner({
             </div>
             <Button
               variant="text"
-              href={PENDING_HREF}
+              href={target.href}
               aria-label={
                 banner.actionLabel === banner.action
                   ? undefined

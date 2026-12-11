@@ -221,3 +221,49 @@ describe("buildPlanView", () => {
     ]);
   });
 });
+
+describe("buildPlanView on a closed month (plan.md § States, Closed month selected)", () => {
+  const NOV = "2026-11" as MonthKey;
+  const stored = exampleWorld.closes.find((c) => c.month === NOV);
+  if (!stored) throw new Error("no novembre close");
+  // The plan changed since the close: Cadeaux planned differently, Coiffeur
+  // not in the snapshot, other planned totals.
+  const close = {
+    ...stored,
+    snapshot: {
+      ...stored.snapshot,
+      planned: { income: 100000, bills: 20000, savings: 10000, spending: 5000 },
+      lines: stored.snapshot.lines
+        .filter((l) => l.lineId !== exampleIds.lines.coiffeur)
+        .map((l) =>
+          l.lineId === exampleIds.lines.cadeaux ? { ...l, planned: 99900 } : l,
+        ),
+    },
+  } as typeof stored;
+
+  it("lines show the snapshot's planned amounts; the summary is the snapshot's plan", () => {
+    const view = buildPlanView({ month: NOV, current: DEC, ctx: ctx(), close });
+    const rows = view.groups.flatMap((g) => g.rows);
+    expect(
+      rows.find((r) => r.line.id === exampleIds.lines.cadeaux)?.amount,
+    ).toBe(99900);
+    expect(rows.some((r) => r.line.id === exampleIds.lines.coiffeur)).toBe(
+      false,
+    );
+    const p = close.snapshot.planned;
+    expect(view.summary).toEqual({
+      income: p.income,
+      expenses: p.bills + p.savings + p.spending,
+      margin: p.income - p.bills - p.savings - p.spending,
+    });
+  });
+
+  it("a line the snapshot doesn't have doesn't show", () => {
+    const listed = new Set(close.snapshot.lines.map((l) => l.lineId));
+    const view = buildPlanView({ month: NOV, current: DEC, ctx: ctx(), close });
+    const rows = view.groups.flatMap((g) => g.rows);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((r) => listed.has(r.line.id))).toBe(true);
+    expect(view.notStarted).toBeNull();
+  });
+});
