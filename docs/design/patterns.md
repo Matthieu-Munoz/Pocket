@@ -430,35 +430,40 @@ Loading regions set `aria-busy` (web) or a _Chargement_ state description (Andro
 
 ## Offline and sync
 
-### Android: the queue
+With local-first ([design § 7](../superpowers/specs/2026-12-11-local-first-e2ee-design.md#7-sync-and-conflicts), [phase plan](../superpowers/plans/2026-12-11-local-first.md)), each device holds the whole budget, encrypted, and every write to it works offline, on both apps. This section describes that model. Until the phase's rewire lanes ship, what's built is the earlier one: Android kept a cache and a queue for transactions only, and the web was online only, with the banner _Pas de connexion. Les modifications ne sont pas enregistrées._ (this file before 12 December 2026).
 
-The phone keeps two things: a **cache** of what it last received (current and previous 12 budget months, the plan, accounts, pots) and a **queue** of operations it hasn't sent.
+### Both apps: the store and the outbox
 
-What can be done offline:
+Each device keeps the whole budget in its encrypted store (Android: SQLite; web: IndexedDB, opened by one leading tab). Every screen reads the store, and every write is applied to it first, so the figures settle at once, online or not, with the same formulas everywhere.
 
-| Offline on Android |                                                                                                                                                                                              |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Works, queued      | Add any transaction; edit and delete transactions; _Valider_ a due item; _C’est fait_ on a pending transfer; assign a line to an unplanned expense in the weekly check-in; undo any of these |
-| Works, read-only   | Home, Activity, search (on cached months), Plan, Comptes, Les mois à venir                                                                                                                   |
-| Needs a connection | Plan and line edits, move money, accounts and pots edits, _Corriger le solde_, month close and reopen, setup, settings, export, log in                                                       |
+With sync on, each write also goes into the device's **outbox**: the records it hasn't sent yet. With sync off, the data home has no outbox, because there's nowhere to send to: no markers, no sync status, no _Enregistrée…_ snackbar.
 
-Actions that need a connection are shown but disabled offline, and a single line explains it where the action would be: _Disponible en ligne_ (Android: supporting text in the sheet or a tooltip-like line under the disabled button; never a dialog).
+What works offline:
 
-**Optimistic figures.** Home, line progress and account balances include queued operations, computed on the phone with the same formulas as the server (see [Decisions](#decisions)). The number settles offline exactly as online.
+|                                 |                                                                                                                                                                                                                                                                                     |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Works offline, both apps        | Every write to the budget: transactions (add, edit, delete, undo), _Valider_, _C’est fait_, _Ignorer_, the plan and its lines, month overrides, move money, accounts and pots, _Corriger le solde_, setup, settings, the weekly check-in; the export; search over the whole history |
+| Works offline with sync off too | Month close and reopen (there is only one device)                                                                                                                                                                                                                                   |
+| Needs a connection              | Month close and reopen **with sync on**; adding a device, removing one with a key change, changing the 12 words, turning sync on or off, _Repartir de zéro_, signing in and the account's actions, the app update                                                                   |
 
-**When it sends.** After each queued save (if online), when connectivity returns, when the app comes to the foreground, and on pull to refresh. Operations are sent in order, one batch per sync, each with a client-generated id so a resend is never a duplicate.
+**_Disponible en ligne_.** Of the budget's actions, only the close and the reopen with sync on use it: the device must be caught up (online, its outbox sent, pulled within the last few seconds), so two offline devices can't close the same month with different data ([design § 7.5](../superpowers/specs/2026-12-11-local-first-e2ee-design.md#75-closing-a-month)). Offline, _Clôturer_ is shown but disabled with _Disponible en ligne_ under it (never a dialog). Online but not caught up, the close sends first, _Envoi de tes modifications avant la clôture…_, then runs locally and pushes in one request. The key, device, sync-mode and account actions say the same line when offline, where the action would be.
 
-**Retries.** Network failures retry with backoff (about 5 s, 30 s, 2 min) and then wait for the next trigger. They don't count as failures: the status stays _Pas de connexion_, with the queued count. A **rejection** by the server (validation, a deleted account) is a failure: that operation stops, the others continue.
+**When it sends.** After each write (if online), when connectivity returns, when the app comes to the foreground, and on pull to refresh (Android). Several writes to one record before a send go as one. A record is sent with its id and clock, so a resend is never a duplicate. Each send also pulls what the other devices wrote since the last one and merges it.
+
+**Retries.** Network failures retry with backoff (about 5 s, 30 s, 2 min) and then wait for the next trigger. They don't count as failures: the status stays _hors ligne_, with the count. The server refusing a record is a failure: that record stops, the others continue. An expired session stops sending until the person signs in again, with Home's banner _Reconnecte-toi pour synchroniser_ ([sign-in.md](screens/sign-in.md)); sync turned off on another device shows that device's screen ([sync.md](screens/sync.md#the-other-phones-afterwards)).
 
 ### Pending markers on rows
 
-- A transaction that isn't on the server yet shows `sync` at 18dp after its meta line (date, account), in `onSurfaceVariant`, content description _Pas encore envoyée_. See [Transaction row](components/pocket-components.md#transaction-row).
-- A failed operation shows `sync_problem` instead, with _Pas envoyée_. Tapping the row opens it with a note at the top: the server's reason in plain words, and the actions _Réessayer_ and _Supprimer_.
+- A transaction that hasn't been sent yet shows `sync` at 18dp after its meta line (date, account), in `onSurfaceVariant`, content description _Pas encore envoyée_. See [Transaction row](components/pocket-components.md#transaction-row).
+- A failed one shows `sync_problem` instead, with _Pas envoyée_. Tapping the row opens it with a note at the top: the reason in plain words, and the actions _Réessayer_ and _Supprimer_.
 - An unsent transaction is still **real**: ink, upright, solid. It is never dashed or pencil, which would mean planned. Unsent is a delivery state, not a kind of money.
+- No markers with sync off.
+
+The first write saved while offline shows the snackbar _Enregistrée sur le téléphone. Envoi dès que possible._ (the web: _Enregistrée dans ce navigateur. Envoi dès que possible._), on Home too; later ones in the same offline period are silent.
 
 ### Sync status
 
-The [Sync status](components/pocket-components.md#sync-status) component (_Synchronisation_) shows only when there's something to say. Android: a segment at the end of the header's range line, after `·` (Home's month heading, Activité's month strip and Comptes' subtitle), with a 14dp icon in `onSurfaceVariant` (`error` when failed) and short words instead of a count badge. It is part of the heading's spoken label and never takes an action slot ([bars spec](../superpowers/specs/2026-12-09-bars-design.md#sync-status-in-the-range-line)). Web: offline is its only state (see [Web: online only](#web-online-only)); it shows as the sidebar item _Synchronisation_ above _App Android_ (expanded), an icon-only status above _App Android_ on the rail (medium), and _· hors ligne_ in the range line plus the banner (compact). The table below is the Android one.
+The [Sync status](components/pocket-components.md#sync-status) component (_Synchronisation_) shows only when there's something to say, with sync on. Android, and the web at compact width: a segment at the end of the header's range line, after `·` (Home's month heading, Activité's month strip and Comptes' subtitle), with a 14dp icon in `onSurfaceVariant` (`error` when failed) and short words instead of a count badge. It is part of the heading's spoken label and never takes an action slot ([bars spec](../superpowers/specs/2026-12-09-bars-design.md#sync-status-in-the-range-line)). Web at medium and expanded: the sidebar item _Synchronisation_ above _App Android_ (expanded) or an icon-only status above _App Android_ on the rail (medium), with the same states. _Réglages › Synchronisation_ repeats the state in its switch row's meta, with _à jour_ when everything is sent ([sync.md](screens/sync.md)).
 
 | State                   | Range-line segment                      | Spoken                                               | Tap                                                        |
 | ----------------------- | --------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------- |
@@ -468,28 +473,29 @@ The [Sync status](components/pocket-components.md#sync-status) component (_Synch
 | Sending (over 300 ms)   | `sync` _envoi…_                         | _Synchronisation…_                                   | Nothing                                                    |
 | Failed                  | `sync_problem` _3 non envoyées_         | _3 opérations n’ont pas pu être envoyées._           | Sheet _Pas encore envoyées_ listing them, with _Réessayer_ |
 
-Failures use `error` color on the icon only; the words stay `onSurfaceVariant`. Failed also keeps the Home banner. A failed refetch (pull to refresh, a screen load) is not a sync state: it shows the snackbar _Le serveur ne répond pas. Réessaie dans un moment._ and adds no count. There's no notification for sync state.
+Failures use `error` color on the icon only; the words stay `onSurfaceVariant`. Failed also keeps the Home banner. There's no notification for sync state.
+
+**Records from a newer Pocket.** A record another device wrote with a newer version of the app, which this one can't read yet, is kept aside (quarantine), never shown and never lost. The status sheet says so above _Réessayer_, `update` _3 éléments attendent une mise à jour de Pocket._, and the records apply after the update.
 
 ### Conflicts
 
-Pocket has one user and two devices, so conflicts are rare and **last write wins**, per record, by the time the server receives the write.
+Pocket has one person and a few devices, so conflicts are rare. **The later write wins**, per record, by a hybrid logical clock: the time the write was made on its device, kept from going backwards, not the time the server received it.
 
-- An offline edit sent after the same transaction was changed on the web replaces the web change. The transaction screen then shows a note, `info` icon: _Modifiée ailleurs, puis remplacée par cette version._ The note stays until the transaction is next edited.
-- An offline edit to a transaction deleted on the web restores it with the edit (the later write wins), with the same note.
-- An offline delete of a transaction edited on the web deletes it.
-- An expense queued on a line that was archived meanwhile is accepted (archived lines keep history). On a line that was deleted, it's accepted as _Hors plan_, with the note _Sa ligne a été supprimée entre-temps._
-- An expense queued for a month that was closed meanwhile is a late transaction: it's accepted and handled by _Modifié après clôture_ (see [Month close](#month-close)).
+- When two devices changed the same record since they last synced, the later write wins everywhere, and the operation's detail shows a note under the amount, `info`: _Modifiée ailleurs, puis remplacée par cette version._ The note stays until the operation is next edited. (The design pass's board drew `history`; `info` stays, because `history` already marks _Avant Pocket_ entries, [07-iconography](07-iconography.md#transaction-types).)
+- A delete is a write like any other: an edit later than the delete restores the operation with the edit, and a delete later than an edit deletes it.
+- An expense written on a line that was archived meanwhile is kept (archived lines keep history). On a line that was deleted, it becomes _Hors plan_, with the note _Sa ligne a été supprimée entre-temps._
+- An expense written for a month that was closed meanwhile is a late transaction: it counts through _Modifié après clôture_, now derived from the operations themselves (see [Month close](#month-close)).
 
-### Web: online only
+### The web
 
-- When the browser goes offline (or the API stops answering for more than 10 s), a banner appears at the top of the content: _Pas de connexion. Les modifications ne sont pas enregistrées._ `cloud_off` 24px, text `bodyMedium`, `surfaceContainerHigh`, `corner.large`, padding `space.3` vertical and `space.4` horizontal; not dismissable, gone automatically when back online. At expanded the sidebar item _Synchronisation_ shows `cloud_off` too, and at medium the rail's status icon.
-- The web has no sending and no failed state ([Decisions](#decisions), 14): nothing is queued, so a save either reaches the server or fails in its form ([Saving states](#saving-states)).
-- The page keeps showing what it has. Every control that writes is disabled: _Ajouter_, _Enregistrer_, _Valider_, _C’est fait_, row menus' write actions. Forms already open keep their typed values so they can be saved when the connection returns.
-- Nothing is queued on the web. That's deliberate: two queues on two devices is how conflicts start.
+- The web opens its store once its key is there: kept in the browser (_Se souvenir de ce navigateur_, the default) or in memory only, in which case a reload or a long idle time shows the locked page ([pairing.md](screens/pairing.md#web-unlocking-a-browser)). Pages show their skeletons until the store is open.
+- One tab leads: it holds the store and syncs; the other tabs go through it.
+- Offline, the web works as Android does: no banner, writes saved in the browser and sent later, the status above.
+- The web is always synced: with sync off, it shows the data-home screen instead of figures ([sync.md](screens/sync.md#the-data-home-screen)).
 
 ### Accessibility
 
-Sync status changes are announced politely on three transitions, as in [Sync status](components/pocket-components.md#sync-status): going offline (_Pas de connexion_), back online with the queue sent, and a failure. Nothing is announced while sending. The pending marker's content description is part of the row's description: _Animaux, 12 euros 90, Croquettes, compte courant, aujourd’hui, pas encore envoyée._
+Sync status changes are announced politely on three transitions, as in [Sync status](components/pocket-components.md#sync-status): going offline (_Pas de connexion_), back online with the outbox sent, and a failure. Nothing is announced while sending. The pending marker's content description is part of the row's description: _Animaux, 12 euros 90, Croquettes, compte courant, aujourd’hui, pas encore envoyée._
 
 ---
 
@@ -1147,7 +1153,7 @@ Other outcomes: a failed download shows _Le téléchargement n’a pas abouti._ 
 
 ## Authentication
 
-No sign-in for now: the login, password, sessions and log out were removed on 8 December 2026, and both apps open straight into their screens ([screens/login.md](screens/login.md)). Google sign-in comes later ([Signing in](../superpowers/specs/2026-12-08-google-accounts-design.md#signing-in)).
+Google sign-in on both apps ([screens/sign-in.md](screens/sign-in.md)), replacing the password login removed on 8 December 2026 ([screens/login.md](screens/login.md)). A session is needed to sync and for the account's actions, not to use the budget: when it expires, the app keeps working on its local data and Home asks _Reconnecte-toi pour synchroniser_. Signing out and deleting the account depend on the sync mode ([settings.md § Compte Google](screens/settings.md#compte-google)).
 
 ---
 

@@ -1,0 +1,73 @@
+# App lock (Verrouiller Pocket)
+
+**Answers:** can someone holding my unlocked phone read my budget?
+
+An option, off by default, in its own _Sécurité_ section ([design § 8.6](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md#86-at-rest-backups-and-the-app-lock)). On, Pocket asks for the fingerprint or the phone's screen lock at launch and after 5 minutes away, the quick-add shortcut included. It gates the screens, not the key: a new fingerprint never loses data. Android only; the web has no lock of its own (a browser that isn't remembered locks itself, [pairing.md](pairing.md#web-unlocking-a-browser)).
+
+Design pass board: [App lock, backups, signing out](local-first/canvas/LockBackup.dc.html). Lane: device-safety.
+
+Routes: Android `/lock` (the lock screen, over whatever was open); the switch is in `/settings`.
+
+## Entry points
+
+- _Réglages › Sécurité › Verrouiller Pocket_ turns it on or off.
+- The lock screen shows at launch (the quick-add shortcut's cold start too) and when Pocket comes back after 5 minutes in the background.
+
+## Android layout
+
+**The setting:**
+
+```
+│  Sécurité                                │ section, between Synchronisation and Mes données
+│  ┌──────────────────────────────────────┐│
+│  │ Verrouiller Pocket              [●]  ││ switch row
+│  │ Empreinte ou code du téléphone, à    ││
+│  │ l’ouverture et après 5 minutes sans  ││
+│  │ Pocket.                              ││
+│  └──────────────────────────────────────┘│
+```
+
+**The lock screen:**
+
+```
+┌──────────────────────────────────────────┐
+│           (brand surface)                │
+│              ╭─────────╮                 │ the pocket, lock inside
+│              │  lock   │                 │
+│              ╰─────────╯                 │
+│          Pocket est verrouillé           │ titleLarge, onBrand
+│        fingerprint  Déverrouiller        │ text button, onBrand (never a pill on the blue)
+└──────────────────────────────────────────┘
+```
+
+- Locked, Pocket shows only the brand surface and its pocket; nothing of the budget, in either theme.
+- The system's BiometricPrompt opens over it at once, titled _Déverrouiller Pocket_ (its _Annuler_ is the system's). Cancelled, the lock screen stays; _Déverrouiller_ opens the prompt again.
+- The prompt accepts the fingerprint or the phone's PIN, pattern or password.
+
+## States
+
+| State                           | What shows                                                                                                                                                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Off** (default)               | The switch off; no lock.                                                                                                                                                                                            |
+| **On**                          | The lock at launch and after 5 minutes away.                                                                                                                                                                        |
+| **No screen lock on the phone** | A row above the switch, as the notifications' permission row: `info` _Ajoute d’abord un verrouillage d’écran à ton téléphone._ with _Ouvrir les réglages_ (the system's security settings). The switch is disabled. |
+| **Locked**                      | The lock screen; the app switcher shows it too (`FLAG_SECURE` while locked, so the recents thumbnail shows nothing of the budget).                                                                                  |
+
+## Interactions
+
+| Target                  | Gesture | Result                                                |
+| ----------------------- | ------- | ----------------------------------------------------- |
+| _Verrouiller Pocket_    | Tap     | On or off.                                            |
+| _Ouvrir les réglages_   | Tap     | Android's security settings; back, the row re-checks. |
+| _Déverrouiller_         | Tap     | The system prompt.                                    |
+| Back on the lock screen | Gesture | Leaves Pocket (to the launcher).                      |
+
+## Accessibility
+
+- The switch row is one target: _Verrouiller Pocket, désactivé, empreinte ou code du téléphone, à l’ouverture et après 5 minutes sans Pocket._
+- The lock screen's title is announced on show; _Déverrouiller_ is the only focus stop. The system prompt brings its own accessibility.
+- Disabled switch: its reason is the row above it, read first.
+
+## Copy
+
+From [09-content.md](../09-content.md): [Settings: Synchronisation, Appareils, Sécurité](../09-content.md#settings-synchronisation-appareils-sécurité). System UI (not Pocket copy): the BiometricPrompt's _Annuler_.
