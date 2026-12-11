@@ -7,5 +7,6 @@ export * from "./keys";
 export * from "./pairing";
 export * from "./phrase";
 export * from "./provider";
+export * from "./selftest";
 export * from "./types";
 export * from "./vectors";
