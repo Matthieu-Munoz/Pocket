@@ -10,6 +10,10 @@ const COMPACT = { width: 375, height: 812 };
 const WIDE = { width: 1280, height: 900 };
 
 async function settle(page: Page) {
+  // The screens stream: their skeleton (with its "Chargement…" status)
+  // already shows the title, while the content still waits, hidden, to
+  // replace it. Measure and scroll the content, not the skeleton.
+  await expect(page.getByText("Chargement…")).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addStyleTag({
     content: "nextjs-portal { display: none !important; }",
