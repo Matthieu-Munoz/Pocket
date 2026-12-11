@@ -164,20 +164,20 @@ Four cues that agree, all neutral, so an over line reads as over at arm's length
 
 ## Item 7. Overspending (design first)
 
-- [ ] Mock every place overspend shows, in light, dark and greyscale, with option (a) and, if the owner asks, option (b): Home's line row and hero, a weekly line over its week, Activity filtered by a line, quick-add's row trailing text, the close's step 2, the year grid's cells.
-- [ ] Owner approves. Update 02-color, 08-data-viz, home.md (_Overspent line_), pocket-components (Line row, Hero amount), 09-content, 10-accessibility (the greyscale check stays); with (b), 01-direction principle 5 and 01-vision point 8.
+- [x] Mock every place overspend shows, in light, dark and greyscale, with option (a) and, if the owner asks, option (b): Home's line row and hero, a weekly line over its week, Activity filtered by a line, quick-add's row trailing text, the close's step 2, the year grid's cells.
+- [x] Owner approves. Update 02-color, 08-data-viz, home.md (_Overspent line_), pocket-components (Line row, Hero amount), 09-content, 10-accessibility (the greyscale check stays); with (b), 01-direction principle 5 and 01-vision point 8.
 - [ ] Build on both apps, test first (the row's trailing text and spoken label in `@pocket/shared` if both apps show it). Screenshots against the mockups.
 
 ## Item 8. The month capsule (design first)
 
-- [ ] Mock the capsule with Pocket's own controls (press base, pocket shapes, pocket-controls.md): header expanded and compressed, disabled ends, pressed, focus, dark, 200 % font, the web header from 600 px.
-- [ ] Owner approves. Update pocket-components § Month switcher, system-components § bars and the bars spec; tokens if a size changes.
+- [x] Mock the capsule with Pocket's own controls (press base, pocket shapes, pocket-controls.md): header expanded and compressed, disabled ends, pressed, focus, dark, 200 % font, the web header from 600 px.
+- [x] Owner approves. Update pocket-components § Month switcher, system-components § bars and the bars spec; tokens if a size changes.
 - [ ] Build on both apps; targets ≥ 44 dp wide. Screenshots against the mockups.
 
 ## Item 9. _Virements à faire_ (design first)
 
-- [ ] Mock the row, the section and the banner's way in, with the dismiss and its undo snackbar, for each kind (`potRepay`, `leftoverToPot`, `coverFromPot`), light and dark.
-- [ ] Owner approves. Update accounts.md § Pending transfers, pocket-components § Pending transfer row, patterns.md § Pots and pending transfers, 09-content (new strings first).
+- [x] Mock the row, the section and the banner's way in, with the dismiss and its undo snackbar, for each kind (`potRepay`, `leftoverToPot`, `coverFromPot`), light and dark.
+- [x] Owner approves. Update accounts.md § Pending transfers, pocket-components § Pending transfer row, patterns.md § Pots and pending transfers, 09-content (new strings first).
 - [ ] Build on both apps: the dismiss calls the existing delete, the snackbar's _Annuler_ the existing restore; Android queues it offline. Tests for each kind and for undo.
 
 ## Item 10. The dock (bug)
