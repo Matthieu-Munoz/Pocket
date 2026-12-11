@@ -8,7 +8,10 @@
 // key's 48dp target is layout (`MONTH_KEY_TARGET`), not hitSlop. At either
 // end of the range the key is disabled: flat, no base, `onSurface` 6 %, the
 // chevron at 38 %. The step plays `SEGMENT_TICK` (the header's `step`), so
-// the keys add no press-in haptic of their own.
+// the keys add no press-in haptic of their own. Once content scrolls under
+// the header (`raised`), the bar turns surfaceContainer, which is
+// `pocket.field` in dark, so the faces move one step up to
+// `pocket.fieldRaised`.
 import { corner, motion, size } from "@pocket/tokens";
 import { StyleSheet, View } from "react-native";
 import { PLAN_COPY } from "../plan/copy";
@@ -29,10 +32,13 @@ export function MonthCapsule({
   canPrevious,
   canNext,
   onStep,
+  raised = false,
 }: {
   canPrevious: boolean;
   canNext: boolean;
   onStep: (step: -1 | 1) => void;
+  /** Content is under the header: the bar is surfaceContainer. */
+  raised?: boolean;
 }) {
   return (
     <View style={styles.keys}>
@@ -40,12 +46,14 @@ export function MonthCapsule({
         icon="chevron_left"
         label={PLAN_COPY.previousMonth}
         disabled={!canPrevious}
+        raised={raised}
         onPress={() => onStep(-1)}
       />
       <MonthKey
         icon="chevron_right"
         label={PLAN_COPY.nextMonth}
         disabled={!canNext}
+        raised={raised}
         onPress={() => onStep(1)}
       />
     </View>
@@ -56,11 +64,13 @@ function MonthKey({
   icon,
   label,
   disabled,
+  raised,
   onPress,
 }: {
   icon: "chevron_left" | "chevron_right";
   label: string;
   disabled: boolean;
+  raised: boolean;
   onPress: () => void;
 }) {
   const { colors, pocket } = useTheme();
@@ -84,7 +94,9 @@ function MonthKey({
         {
           backgroundColor: disabled
             ? withOpacity(colors.onSurface, DISABLED_KEY_CONTAINER)
-            : pocket.field,
+            : raised
+              ? pocket.fieldRaised
+              : pocket.field,
         },
       ]}
     >

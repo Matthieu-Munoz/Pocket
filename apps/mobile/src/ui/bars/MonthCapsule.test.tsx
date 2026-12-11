@@ -38,9 +38,10 @@ vi.mock("../system/Tooltip", () => ({
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => false,
 }));
+const scheme = vi.hoisted(() => ({ now: "light" as "light" | "dark" }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
-  return { useTheme: () => themeFor("light") };
+  return { useTheme: () => themeFor(scheme.now) };
 });
 
 const { MonthCapsule } = await import("./MonthCapsule");
@@ -50,12 +51,14 @@ function keys(
   canPrevious: boolean,
   canNext: boolean,
   onStep: (step: -1 | 1) => void = () => {},
+  raised = false,
 ) {
   const tree = render(
     <MonthCapsule
       canPrevious={canPrevious}
       canNext={canNext}
       onStep={onStep}
+      raised={raised}
     />,
   );
   const targets = tree.nodes.filter((n) => n.type === "Pressable");
@@ -90,6 +93,34 @@ function bases(tree: Tree, target: HostNode): HostNode[] {
 describe("MonthCapsule (round 2 § Item 8, two keys)", () => {
   beforeEach(() => {
     haptics.calls = [];
+    scheme.now = "light";
+  });
+
+  // Found on the emulator: in dark, the bar content scrolls under is
+  // surfaceContainer, which is also pocket.field, so the faces vanished.
+  it("lifts the faces to pocket.fieldRaised once content is under the header", () => {
+    scheme.now = "dark";
+    const dark = themeFor("dark");
+    expect(dark.pocket.fieldRaised).not.toBe(dark.colors.surfaceContainer);
+    const atRest = keys(true, true);
+    for (const target of atRest.targets) {
+      expect(face(atRest.tree, target).style.backgroundColor).toBe(
+        dark.pocket.field,
+      );
+    }
+    const raised = keys(true, false, () => {}, true);
+    const [enabled, disabled] = raised.targets;
+    if (!enabled || !disabled) throw new Error("two keys");
+    expect(face(raised.tree, enabled).style.backgroundColor).toBe(
+      dark.pocket.fieldRaised,
+    );
+    // A disabled key stays flat onSurface 6 %, raised or not.
+    expect(face(raised.tree, disabled).style.backgroundColor).toBe(
+      withOpacity(
+        dark.colors.onSurface,
+        motion.stateLayer.disabledContainer / 2,
+      ),
+    );
   });
 
   it("is two keys in a row 6dp apart, with no capsule, border or divider", () => {

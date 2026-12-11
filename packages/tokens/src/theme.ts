@@ -82,6 +82,7 @@ export type PocketToken =
   | "onBrand"
   | "brandPencil"
   | "field"
+  | "fieldRaised"
   | "fieldBorder"
   | "focusHalo"
   | "pressBasePrimary"
@@ -339,6 +340,7 @@ export const pocket: Record<Scheme, PocketColors> = {
     onBrand: "#FFFFFF",
     brandPencil: "#E0E0FF",
     field: "#FFFFFF",
+    fieldRaised: "#FFFFFF",
     fieldBorder: "#757685",
     focusHalo: "#E0E0FF",
     pressBasePrimary: "#000BA6",
@@ -367,6 +369,7 @@ export const pocket: Record<Scheme, PocketColors> = {
     onBrand: "#E0E0FF",
     brandPencil: "#BEC2FF",
     field: "#1A1D3B",
+    fieldRaised: "#252746",
     fieldBorder: "#8F909F",
     focusHalo: "#1A27D0",
     pressBasePrimary: "#7A85FF",
@@ -395,6 +398,7 @@ export const pocket: Record<Scheme, PocketColors> = {
     onBrand: "#FFFFFF",
     brandPencil: "#FFFFFF",
     field: "#FFFFFF",
+    fieldRaised: "#FFFFFF",
     fieldBorder: "#292B38",
     focusHalo: "#F4F2FF",
     pressBasePrimary: "#000469",
@@ -423,6 +427,7 @@ export const pocket: Record<Scheme, PocketColors> = {
     onBrand: "#000000",
     brandPencil: "#000000",
     field: "#2B2E4D",
+    fieldRaised: "#363959",
     fieldBorder: "#EFEEFF",
     focusHalo: "#0D102E",
     pressBasePrimary: "#E0E0FF",

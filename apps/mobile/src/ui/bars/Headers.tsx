@@ -162,6 +162,7 @@ export function HomeHeader({
       canPrevious={h.canPrevious}
       canNext={h.canNext}
       onStep={h.step}
+      raised={scrolled}
     />
   );
   const actionRow = actions ? (
@@ -235,6 +236,7 @@ export function MonthStripHeader({
   const reduced = useReducedMotion();
   const h = useMonthHeader(model);
   const collapsed = useScrollState(titleRowCollapsed);
+  const scrolled = useScrollState(scrolledPast);
   // The row's own height, measured while it shows (larger at 200 % text).
   // A shared value, so the animated style's closure never changes (one
   // that does re-runs during render and reads `open`).
@@ -290,6 +292,7 @@ export function MonthStripHeader({
             canPrevious={h.canPrevious}
             canNext={h.canNext}
             onStep={h.step}
+            raised={scrolled}
           />
         </View>
       </View>

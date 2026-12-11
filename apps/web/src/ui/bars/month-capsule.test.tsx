@@ -36,6 +36,14 @@ describe("MonthCapsule (round 2 § Item 8, two keys)", () => {
     expect(atEnd).toContain(">chevron_right<");
   });
 
+  // Found on the emulator: in dark, the compact header content scrolls under
+  // is surfaceContainer, which is also pocket.field, so the faces vanished.
+  it("lifts an enabled face to pocket.fieldRaised under a scrolled compact header", () => {
+    const [prev, next] = keys(atEnd);
+    expect(prev).toContain("max-medium:group-data-scrolled/mh:bg-field-raised");
+    expect(next).not.toContain("bg-field-raised");
+  });
+
   it("sits an enabled key on the keypad's base (press variant key)", () => {
     const prev = keys(atEnd)[0] ?? "";
     expect(prev).toMatch(/\bpress press-base-key press-animate\b/);

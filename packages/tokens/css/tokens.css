@@ -88,6 +88,7 @@
   --color-on-brand: #FFFFFF;
   --color-brand-pencil: #E0E0FF;
   --color-field: #FFFFFF;
+  --color-field-raised: #FFFFFF;
   --color-field-border: #757685;
   --color-focus-halo: #E0E0FF;
   --color-press-base-primary: #000BA6;
@@ -545,6 +546,7 @@
     --color-on-brand: #E0E0FF;
     --color-brand-pencil: #BEC2FF;
     --color-field: #1A1D3B;
+    --color-field-raised: #252746;
     --color-field-border: #8F909F;
     --color-focus-halo: #1A27D0;
     --color-press-base-primary: #7A85FF;
@@ -680,6 +682,7 @@
     --color-on-brand: #FFFFFF;
     --color-brand-pencil: #FFFFFF;
     --color-field: #FFFFFF;
+    --color-field-raised: #FFFFFF;
     --color-field-border: #292B38;
     --color-focus-halo: #F4F2FF;
     --color-press-base-primary: #000469;
@@ -810,6 +813,7 @@
     --color-on-brand: #000000;
     --color-brand-pencil: #000000;
     --color-field: #2B2E4D;
+    --color-field-raised: #363959;
     --color-field-border: #EFEEFF;
     --color-focus-halo: #0D102E;
     --color-press-base-primary: #E0E0FF;

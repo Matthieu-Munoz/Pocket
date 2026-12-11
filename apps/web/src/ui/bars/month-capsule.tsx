@@ -27,7 +27,9 @@ export type MonthStep = {
  * with the chevron at 38 %, and the base's 3px kept below so the row stays
  * 41px. The state layer gives hover 8 % and pressed 10 %; `press` draws the
  * 2px primary focus ring 2px out around the key and its base, and the 48px
- * touch target.
+ * touch target. Under 600px, once content scrolls under the header
+ * (`data-scrolled` on `group/mh`), the bar is surfaceContainer, which is
+ * pocket.field in dark, so the face moves one step up to pocket.fieldRaised.
  */
 export function monthKeyClasses({
   disabled,
@@ -44,7 +46,7 @@ export function monthKeyClasses({
     TOOLTIP_TRIGGER,
     disabled
       ? "bg-on-surface/6 text-on-surface/38 mb-press-depth"
-      : "bg-field text-on-surface",
+      : "bg-field text-on-surface max-medium:group-data-scrolled/mh:bg-field-raised",
     press || "touch-target",
   );
 }
