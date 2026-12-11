@@ -14,9 +14,9 @@ Token names are defined in the foundations: colors in [../02-color.md](../02-col
 
 | Control                                   | Android (`ui/system`)                                                               | Web (`ui/system`)                                                                               | Where Pocket uses it                                      |
 | ----------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| [Press base](#press-base)                 | `PressBase`                                                                         | `press` utility layer, `pressClasses`                                                           | Under primary and secondary buttons, the Add button, keys |
+| [Press base](#press-base)                 | `PressBase`                                                                         | `press` utility layer, `pressClasses`                                                           | Under primary and secondary buttons, the Add button, keys (keypad, month) |
 | [Buttons](#buttons)                       | `Button` (`primary`, `secondary`, `tonal`, `text`)                                  | `Button` (same variants)                                                                        | Forms, flows, empty states, rows                          |
-| [Icon buttons](#icon-buttons)             | `IconButton`                                                                        | `IconButton`                                                                                    | Top app bars, month switcher, rows, fields                |
+| [Icon buttons](#icon-buttons)             | `IconButton`                                                                        | `IconButton`                                                                                    | Top app bars, rows, fields                                |
 | [Add button](#add-button)                 | `AddButton`, beside the navigation dock                                             | `AddButton` beside the dock (compact), in the rail, and in the sidebar (`placement: "sidebar"`) | All four tabs; the web rail and sidebar                   |
 | [Text field family](#text-field-family)   | `TextField`, `AmountField`, `SelectField`, `DateField`, `SearchField`, `NotesField` | `TextField`, `MoneyField`, `Select`, `DateField`, `SearchField`, `NotesField`                   | Every form, Activity search                               |
 | [Chips](#chips)                           | `Chip`                                                                              | `Chip`                                                                                          | Add (lines, options, tags), Activity filters              |
@@ -29,12 +29,12 @@ The keypad is a Pocket component of the Add screen built on the same press base 
 
 ### What and where
 
-Things you press sit on a solid base and press down into it (D29). It is the only hard edge in Pocket ([../05-shape-elevation.md](../05-shape-elevation.md#press-base)): primary and secondary buttons, the Add button and the keypad keys. Tonal and text buttons, icon buttons, chips, segments, selection controls, cards, sheets, dialogs and brand surfaces never have one.
+Things you press sit on a solid base and press down into it (D29). It is the only hard edge in Pocket ([../05-shape-elevation.md](../05-shape-elevation.md#press-base)): primary and secondary buttons, the Add button, the keypad keys and the month keys ([Month switcher](pocket-components.md#month-switcher), D40). Tonal and text buttons, icon buttons, chips, segments, selection controls, cards, sheets, dialogs and brand surfaces never have one.
 
 ### Anatomy
 
 ```
- ╭──────────────────────╮   the object (button, key, Add button), at rest
+ ╭──────────────────────╮   the object (button, key, month key, Add button), at rest
  │       Continuer      │
  ╰──────────────────────╯
  ╰━━━━━━━━━━━━━━━━━━━━━━╯   its base: same shape and size, 3dp lower (size.pressDepth)
@@ -53,7 +53,7 @@ Things you press sit on a solid base and press down into it (D29). It is the onl
 | `primary`                   | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat                                               |
 | `secondary`                 | `pocket.pressBaseSecondary` | offset 3, same base | offset 0, no base, flat                                               |
 | `add` (the Add button)      | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat (web offline only; never disabled on Android) |
-| `key` (keypad digits)       | `pocket.pressBaseKey`       | offset 3, same base | offset 0, no base, flat                                               |
+| `key` (keypad digits, month keys) | `pocket.pressBaseKey`       | offset 3, same base | offset 0, no base, flat                                               |
 | `keySave` (keypad save key) | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat                                               |
 | `tonal`, `text`             | none                        | offset 0            | offset 0                                                              |
 
@@ -63,7 +63,7 @@ Things you press sit on a solid base and press down into it (D29). It is the onl
 
 - **Press:** the object moves down 3dp onto its base; the base stays put and disappears under it. **Release:** it springs back with `spring.standard.spatial.fast` (no overshoot); web `standard-spatial-fast` ([Press-down](../06-motion-haptics.md#touch-reactions)).
 - **The action fires on release**, with no delay and never after the animation. **Sliding off cancels**: the object rises back and nothing happens.
-- **Haptic** (Android) on press-in: `VIRTUAL_KEY` for buttons with a base and the Add button, `KEYBOARD_TAP` for keypad keys ([../06-motion-haptics.md](../06-motion-haptics.md#haptics-android)). The action's own haptic (`CONFIRM`, `REJECT`) comes when it completes.
+- **Haptic** (Android) on press-in: `VIRTUAL_KEY` for buttons with a base and the Add button, `KEYBOARD_TAP` for keypad keys ([../06-motion-haptics.md](../06-motion-haptics.md#haptics-android)). The month keys have no press-in haptic: they keep the month switch's `SEGMENT_TICK`. The action's own haptic (`CONFIRM`, `REJECT`) comes when it completes.
 - **Reduced motion:** the pressed position shows instantly, with no travel; the haptic stays.
 - **Disabled or offline-disabled:** flat, no base, no travel, no haptic.
 
@@ -77,7 +77,7 @@ Things you press sit on a solid base and press down into it (D29). It is the onl
 
 | Do                                                     | Don't                                              |
 | ------------------------------------------------------ | -------------------------------------------------- |
-| Put a base only under primary, secondary, Add and keys | Give a card, a chip or a brand surface a hard edge |
+| Put a base only under primary, secondary, Add and keys (keypad, month) | Give a card, a chip or a brand surface a hard edge |
 | Fire the action on release                             | Fire on press-in, or wait for the spring to finish |
 | Keep the base the object's exact shape, straight down  | Offset it sideways, blur it, or make it a shadow   |
 | Take the base and travel from `pressLook`              | Hard-code a color or a 3px offset in a component   |
@@ -166,8 +166,10 @@ Icon-only actions, mostly in top app bars, rows and fields. Same M3 anatomy as b
 
 | Variant  | Pocket uses it for                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Standard | Top bar actions (`search`, `settings`, `more_vert`, `autorenew`, `edit`, `close`, `arrow_back`), the month capsule (`chevron_left`, `chevron_right`; its targets are 44 × 38dp, see [Month switcher](pocket-components.md#month-switcher)), clearing a field (`close`), row trailing actions (`more_vert`), the date field's `calendar_today`, `info` next to a computed figure, the web sidebar collapse control (`left_panel_close` / `left_panel_open`) |
+| Standard | Top bar actions (`search`, `settings`, `more_vert`, `autorenew`, `edit`, `close`, `arrow_back`), clearing a field (`close`), row trailing actions (`more_vert`), the date field's `calendar_today`, `info` next to a computed figure, the web sidebar collapse control (`left_panel_close` / `left_panel_open`)                                                                                                                                            |
 | Tonal    | Inline confirm on compact rows where a text button doesn't fit: `check` beside a due bill in dense web lists only                                                                                                                                                                                                                                                                                                                                          |
+
+The month's `chevron_left` and `chevron_right` are not icon buttons since owner round 2: they are keys on a press base ([Press base](#press-base), [Month switcher](pocket-components.md#month-switcher)).
 
 Pocket has no toggleable icon button in v1: the web sidebar collapse control is a standard icon button with `aria-expanded` and `aria-controls`. If a later view option needs one: on = `primaryContainer` container, `onPrimaryContainer` icon `FILL 1`, `corner.medium`.
 
@@ -182,7 +184,7 @@ Pocket has no toggleable icon button in v1: the web sidebar collapse control is 
 
 ### States
 
-Hover 8%, focus 10% + web focus ring (2px `primary`, 2px offset, circular; [../10-accessibility.md](../10-accessibility.md#keyboard-web)), pressed 10% (+ ripple on Android), disabled icon `onSurface` 38%. Month switcher's `chevron_right` is disabled on the month 12 months ahead of the current one (Rapports: on the current month) and `chevron_left` on the first budget month, the range in [Month switcher](pocket-components.md#month-switcher).
+Hover 8%, focus 10% + web focus ring (2px `primary`, 2px offset, circular; [../10-accessibility.md](../10-accessibility.md#keyboard-web)), pressed 10% (+ ripple on Android), disabled icon `onSurface` 38%.
 
 ### Accessibility
 
@@ -196,7 +198,7 @@ Every icon button has a content description (Android `accessibilityLabel`) / `ar
 | `search`                               | _Rechercher_                                               |
 | `settings`                             | _Réglages_                                                 |
 | `more_vert`                            | _Plus d’actions_                                           |
-| `chevron_left` / `chevron_right`       | _Mois précédent_ / _Mois suivant_                          |
+| `chevron_left` / `chevron_right` (month keys) | _Mois précédent_ / _Mois suivant_                          |
 | `check` (due bill)                     | _Valider_                                                  |
 | `edit`                                 | _Modifier_                                                 |
 | `delete`                               | _Supprimer_                                                |

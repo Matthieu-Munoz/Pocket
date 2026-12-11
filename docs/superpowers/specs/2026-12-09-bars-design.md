@@ -85,6 +85,8 @@ The note lines under the switcher stay as the first line of the content: _Mois �
 
 ### Month capsule
 
+**Changed in owner round 2 (11 December 2026).** The capsule below is replaced by two separate **month keys**: each `size.monthCapsuleButtonWidth` × `size.monthCapsuleButtonHeight` (44 × 38 dp), `space.1half` (6 dp) apart, `corner.medium`, container `pocket.field`, chevron 24 dp `onSurface`, on a `pocket.pressBaseKey` press base 3 dp below (`pressLook` variant `key`); pressed, a key moves down onto its base; disabled, it goes flat with no base. The border, the divider and `size.monthCapsule`'s use here go (the token stays for the back-to-now accessory); everything else in the header is unchanged. The current design is in [Month switcher](../../design/components/pocket-components.md#month-switcher) (D40, [round 2 plan](../plans/2026-12-11-owner-test-round-2.md#item-8-the-month-arrows-option-a-two-keys)). The bullets below are the 9 December design, kept as approved.
+
 - 40 dp tall, `corner.full`, `pocket.object`, 1 dp `outlineVariant` border.
 - Two icon targets, each 44 × 38 dp (`size.monthCapsuleButtonWidth` × `size.monthCapsuleButtonHeight`), extended to 48 dp by the hit slop: `chevron_left` (_Mois précédent_) and `chevron_right` (_Mois suivant_), 24 dp, `onSurface`.
 - A 1 × 20 dp `outlineVariant` divider sits between the two targets.

@@ -1041,26 +1041,26 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 
 **Why custom.** Budget months have custom start days, an open/closed state and a post-close note; a top app bar title or a date picker carries none of that. Since D38 it is the header's own content: the header says _when_ ([Top app bars](system-components.md#top-app-bars), [bars spec](../../superpowers/specs/2026-12-09-bars-design.md#anatomy)).
 
-**Anatomy.** Three parts: the **month heading** (a button: the name with the range line under it), the **month strip** that holds it on Activité and Plan, and the **month capsule** (the chevrons).
+**Anatomy.** Three parts: the **month heading** (a button: the name with the range line under it), the **month strip** that holds it on Activité and Plan, and the **month keys** (the two chevrons; until owner round 2 they were one outlined capsule, and the code and some older text still call them the capsule, `MonthCapsule`).
 
 ```
  Accueil
  ┌──────────────────────────────────────────────┐
- │ Décembre                   ( ‹ │ › )   ⚙    │  month heading + capsule, 66dp at rest, 56dp scrolled
+ │ Décembre                   [‹] [›]   ⚙      │  month heading + keys, 66dp at rest, 56dp scrolled
  │ 5 déc. → 4 janv.                            │
  └──────────────────────────────────────────────┘
  Activité, Plan
  ┌──────────────────────────────────────────────┐
  │ Activité                           🔍  ⋮    │  title row, 56dp, collapses on scroll
- │ Décembre                    ( ‹ │ › )       │  month strip, sticky, 54dp min
+ │ Décembre                    [‹] [›]         │  month strip, sticky, 54dp min
  │ 5 déc. → 4 janv.                            │
  └──────────────────────────────────────────────┘
   ✎ Modifié après clôture : −12 €                 ← first line of the content, only when it applies
 ```
 
 - Month heading: a button that fills its row. The name is `headlineSmall` on Accueil (`titleLarge` once the header compresses), `titleMedium` in the strip, and on web medium+ `headlineLarge` (Accueil's page header) or `titleLarge` (the month row under Activité's and Plan's titles); the year is added when it isn't the current year (_Janvier 2027_). The range line is `bodySmall`, `onSurfaceVariant`, under the name, with the arrow glyph ([03-typography.md](../03-typography.md#dates-and-time)); it ends with the sync segment when there is one ([Sync status](#sync-status)). Both lines are one line with an ellipsis.
-- Month strip (Activité, Plan): sticky under the collapsing title row, at least `size.monthStrip` (54dp), `space.4` start, `space.2` end, `space.1half` bottom, `space.2` gap. The heading grows and the capsule sits at the end of the row; the capsule wraps under the name only when the name and range don't fit (200% text, long month names).
-- Month capsule: `size.monthCapsule` (40dp), `corner.full`, `pocket.object`, 1dp `outlineVariant` border. Two icon targets, 44 × 38dp each (`size.monthCapsuleButtonWidth` × `size.monthCapsuleButtonHeight`), 48dp with the hit slop: `chevron_left` and `chevron_right`, 24dp, `onSurface`, with a 1 × 20dp `outlineVariant` divider between them.
+- Month strip (Activité, Plan): sticky under the collapsing title row, at least `size.monthStrip` (54dp), `space.4` start, `space.2` end, `space.1half` bottom, `space.2` gap. The heading grows and the keys sit at the end of the row; they wrap under the name only when the name and range don't fit (200% text, long month names).
+- Month keys: two separate keys, `chevron_left` and `chevron_right`, each `size.monthCapsuleButtonWidth` × `size.monthCapsuleButtonHeight` (44 × 38dp), `space.1half` (6dp) apart, `corner.medium` (12dp), container `pocket.field`, chevron 24dp `onSurface`, each on its own [press base](pocket-controls.md#press-base) `pocket.pressBaseKey` 3dp below (`pressLook` variant `key`, like the keypad's keys). With the base the keys' box is 41dp tall; the 48dp target keeps its hit slop. No border and no divider: each key is its own object (D40). `size.monthCapsule` no longer sizes them; it stays for the back-to-now accessory.
 
 **Month states.** The mark is on the name; the words are in the month list and the spoken label. There is no status dot (D38).
 
@@ -1077,19 +1077,21 @@ The current month's swipe is a state, not an arrival: it doesn't draw in, and it
 
 **Mois à venir.** A future month gets the same treatment: `labelSmall`, `onSurfaceVariant`, _Mois à venir : seulement le plan._ as the first line of the content (Android) or under the dates (web); no icon. The header itself never shows a _Clôturé_ or _Mois à venir_ line: `task_alt` and the pencil carry the state, the content line carries future.
 
-**Variants.** Accueil: the month heading is the page heading, with the capsule in the same row (Android and web compact). Activité and Plan: the month strip under the title row (Android and web compact). Web medium+: Accueil's page header holds the heading in `headlineLarge` (range `bodyMedium`) with the capsule at the end of its row, before the actions; on Activité, Plan and Rapports the month row (name `titleLarge`, range, capsule) sits under the page title. Static (no capsule, no list) inside the month close flow.
+**Variants.** Accueil: the month heading is the page heading, with the keys in the same row (Android and web compact). Activité and Plan: the month strip under the title row (Android and web compact). Web medium+: Accueil's page header holds the heading in `headlineLarge` (range `bodyMedium`) with the keys at the end of its row, before the actions; on Activité, Plan and Rapports the month row (name `titleLarge`, range, keys) sits under the page title. Static (no keys, no list) inside the month close flow.
 
 **Behavior.**
 
-- Capsule: previous / next budget month, shared axis X (content slides 30dp in the direction of time and fades), `SEGMENT_TICK`. Range: the first month after setup to 12 months ahead (Rapports: to the current month); at either end the chevron is disabled (38%).
+- Keys: previous / next budget month, shared axis X (content slides 30dp in the direction of time and fades), `SEGMENT_TICK`. Range: the first month after setup to 12 months ahead (Rapports: to the current month).
+- Pressed: the key moves down 3dp onto its base under a 10% `onSurface` state layer, and the month changes on release ([Press base](pocket-controls.md#press-base)); Android keeps the month switch's `SEGMENT_TICK` rather than a press-in haptic. Hover (web) 8%. Web focus: the 2px `primary` ring, 2px out, around the key; `Enter` and `Space` press it down like a click.
+- Disabled (the first month, 12 months ahead, Rapports' current month): the key goes flat, with no base and no travel, container `onSurface` at 6%, chevron `onSurface` at 38%. The other key keeps its base.
 - Swipe on the heading: a horizontal swipe of at least 40dp on the month heading steps the month (right: previous, left: next), with the same slide and `SEGMENT_TICK`. Only the heading takes it.
 - No horizontal swipe on the content to change month: it would collide with swipe-to-delete in Activity and with predictive back.
 - Heading tap: the month list, a listbox ([Date and time pickers](system-components.md#date-and-time-pickers)): bottom sheet titled _Choisir un mois_ on Android (a Compose modal bottom sheet, built with the bars) and web compact, popover listbox on web medium+; not an M3 menu. Newest first, opened scrolled to the selected month. Each row shows the month name (year when not the current year, pencil for a future month), its dates under it on every row as in the heading, and _Clôturé_, _À venir_ or _En cours_ at the end; the current month's name carries the highlighter as a text-box fill; _Revenir à ce mois-ci_ sits at the top when away from the current month. Months that can't be chosen are shown disabled, not hidden. The same list serves _À partir de_, _Jusqu’à_, _Compte pour_, overrides and pot targets.
 - Away from the current month, a way back appears: on Android and web compact, the [back-to-now accessory](system-components.md#back-to-now-accessory) _Revenir à décembre_ above the dock (Accueil, Activité, Plan); on web medium+, the text button _Revenir à décembre_ at the end of the month row. A second tap on Accueil's dock tab, once at the top, also returns ([Back to today](../patterns.md#back-to-today)).
 
-**Accessibility.** The heading is the page's heading on Accueil (`header` role on Android, `<h1>` on web). Capsule: _Mois précédent_, _Mois suivant_. Heading button: as in the states table; closed with a change: _Novembre, du 5 novembre au 4 décembre, clôturé, modifié après clôture : moins 12 euros. Choisir un mois._ The sync segment joins the label (_…, hors ligne. Choisir un mois._). The marks are not the only signal: the spoken label and the month list say _clôturé_, _à venir_ and _en cours_. The swipe always has the capsule as its single-tap alternative.
+**Accessibility.** The heading is the page's heading on Accueil (`header` role on Android, `<h1>` on web). Keys: _Mois précédent_, _Mois suivant_ (buttons; disabled ones say so). Heading button: as in the states table; closed with a change: _Novembre, du 5 novembre au 4 décembre, clôturé, modifié après clôture : moins 12 euros. Choisir un mois._ The sync segment joins the label (_…, hors ligne. Choisir un mois._). The marks are not the only signal: the spoken label and the month list say _clôturé_, _à venir_ and _en cours_. The swipe always has the keys as its single-tap alternative.
 
-**Don't.** Show calendar dates for a month that starts on the 1st (_Décembre_ alone is enough, dates appear only when they differ from the calendar month). Use color alone for the state. Highlight a month that isn't the current one. Bring back the status dot, or add a swipe under a page title.
+**Don't.** Show calendar dates for a month that starts on the 1st (_Décembre_ alone is enough, dates appear only when they differ from the calendar month). Use color alone for the state. Highlight a month that isn't the current one. Bring back the status dot, or add a swipe under a page title. Join the keys back into one bordered capsule, or keep a disabled key's base.
 
 ---
 

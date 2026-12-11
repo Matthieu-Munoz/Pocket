@@ -604,7 +604,7 @@ Rules:
 
 ## Month navigation
 
-Uses the [Month switcher](components/pocket-components.md#month-switcher): the month heading (name and range; tap opens the month list, [Pickers](#pickers)) and the month capsule at the end of its row (`chevron_left`, `chevron_right`). The header says when, the dock says where ([bars spec](../superpowers/specs/2026-12-09-bars-design.md), D38).
+Uses the [Month switcher](components/pocket-components.md#month-switcher): the month heading (name and range; tap opens the month list, [Pickers](#pickers)) and the two month keys at the end of its row (`chevron_left`, `chevron_right`, each on a press base). The header says when, the dock says where ([bars spec](../superpowers/specs/2026-12-09-bars-design.md), D38).
 
 ### Where it appears
 
@@ -622,7 +622,7 @@ The selected month is **shared** between Activity, Plan and Rapports during a se
 
 ### Moving
 
-- The capsule's chevrons step one budget month. `SEGMENT_TICK` haptic; content slides with shared axis X in the direction of time ([06-motion-haptics.md](06-motion-haptics.md#transitions-between-screens)).
+- The month keys step one budget month. `SEGMENT_TICK` haptic; content slides with shared axis X in the direction of time ([06-motion-haptics.md](06-motion-haptics.md#transitions-between-screens)).
 - Tapping the month heading opens the month list to jump.
 - A horizontal swipe on the month heading itself (at least 40dp) steps the month: right is the previous month, left the next, with `SEGMENT_TICK`. There is no swipe on the content: Activity rows already swipe, and the edges belong to the back gesture.
 - At the ends of the range, the chevron is disabled.
@@ -647,7 +647,7 @@ When a line's amount is changed while a specific month is selected in Plan, Pock
 
 ### Accessibility
 
-The capsule announces _Mois précédent_ / _Mois suivant_ for the chevrons and the month heading _Décembre, du 5 décembre au 4 janvier, en cours. Choisir un mois._ (a future month says _à venir_; the sync segment joins the label when there is one). Changing month moves no focus; the region's new heading is announced politely.
+The month keys announce _Mois précédent_ / _Mois suivant_ and the month heading _Décembre, du 5 décembre au 4 janvier, en cours. Choisir un mois._ (a future month says _à venir_; the sync segment joins the label when there is one). Changing month moves no focus; the region's new heading is announced politely.
 
 ---
 
