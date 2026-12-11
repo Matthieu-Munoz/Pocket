@@ -54,6 +54,8 @@ export type LineField =
   | "name"
   | "amount"
   | "frequency"
+  /** A weekly line's _Jour_. */
+  | "weekDay"
   | "anchorMonth"
   | "dueDay"
   | "endMonth"
@@ -191,6 +193,7 @@ const FIELDS: readonly LineField[] = [
   "name",
   "amount",
   "frequency",
+  "weekDay",
   "anchorMonth",
   "dueDay",
   "endMonth",

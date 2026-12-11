@@ -231,6 +231,14 @@ describe("a weekly line's day (plan.md § Fields by kind, _Jour_)", () => {
     expect(result.body).toMatchObject({ frequency: "monthly", weekDay: null });
   });
 
+  it("a day the schema refuses lands in _Jour_'s own error slot (wave 5d)", () => {
+    const result = validateLineForm(weekly({ weekDay: 9 }));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.errors.weekDay).toBeTruthy();
+    expect(result.first).toBe("weekDay");
+  });
+
   it("a weekly line on Wednesdays validates with its day", () => {
     const result = validateLineForm(weekly({ weekDay: 3 }));
     expect(result.ok && result.body.weekDay).toBe(3);

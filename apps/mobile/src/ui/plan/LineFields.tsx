@@ -218,15 +218,18 @@ export function LineFields({
         />
       </FieldAnchor>
       {form.frequency === "weekly" ? (
-        <SelectField
-          label={C.weekDay}
-          value={form.weekDay === null ? NO_DAY : String(form.weekDay)}
-          options={WEEK_DAYS}
-          disabled={readOnly}
-          onChange={(day) =>
-            set({ weekDay: day === NO_DAY ? null : Number(day) })
-          }
-        />
+        <FieldAnchor name="weekDay">
+          <SelectField
+            label={C.weekDay}
+            value={form.weekDay === null ? NO_DAY : String(form.weekDay)}
+            options={WEEK_DAYS}
+            errorText={errors.weekDay ?? null}
+            disabled={readOnly}
+            onChange={(day) =>
+              set({ weekDay: day === NO_DAY ? null : Number(day) })
+            }
+          />
+        </FieldAnchor>
       ) : null}
       {form.frequency === "yearly" ? (
         <SelectField
