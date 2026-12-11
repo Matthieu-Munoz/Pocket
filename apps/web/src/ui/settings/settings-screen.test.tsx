@@ -1,0 +1,163 @@
+import type { Account, Id } from "@pocket/shared";
+import {
+  exampleIds,
+  exampleWorld as W,
+} from "@pocket/shared/fixtures/example-world";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { SnackbarProvider } from "@/ui/system/snackbar";
+import { SettingsScreen } from "./settings-screen";
+import { type SettingsData, settingsAccounts } from "./settings-view";
+
+const online = vi.hoisted(() => ({ value: true }));
+vi.mock("@/ui/pocket/use-online", async (original) => ({
+  ...(await original<typeof import("@/ui/pocket/use-online")>()),
+  useOnline: () => online.value,
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh() {}, push() {} }),
+  usePathname: () => "/settings",
+}));
+
+const NBSP = " ";
+
+const data: SettingsData = {
+  today: W.today,
+  rules: W.rules,
+  defaultAccountId: exampleIds.accounts.compteCourant,
+  accounts: settingsAccounts(W.accounts as Account[]),
+  footer: "Pocket 0.1.0, synchronisé à 14:32",
+};
+
+function render(d: SettingsData = data) {
+  return renderToStaticMarkup(
+    <SnackbarProvider>
+      <SettingsScreen data={d} />
+    </SnackbarProvider>,
+  );
+}
+
+const text = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/[  ]/g, " ")
+    .replace(/\s+/g, " ");
+
+/** Every button's opening tag and its text (icons and live regions left out). */
+const buttons = (html: string) =>
+  [...html.matchAll(/<button([^>]*)>((?:(?!<\/button>).)*)<\/button>/g)].map(
+    ([, attrs = "", inner = ""]) => ({
+      attrs,
+      label:
+        /aria-label="([^"]*)"/.exec(attrs)?.[1] ??
+        text(
+          inner.replace(
+            /<span[^>]*(aria-hidden|aria-live|role="status")[^>]*>[^<]*<\/span>/g,
+            "",
+          ),
+        ).trim(),
+    }),
+  );
+
+describe("settingsAccounts", () => {
+  it("lists active accounts a payment can come from: no loan, no archived one", () => {
+    const withArchived = [
+      ...(W.accounts as Account[]),
+      {
+        ...(W.accounts[0] as Account),
+        id: "00000000-0000-4000-8000-00000000dead" as Id,
+        name: "Ancien compte",
+        archivedAt: "2026-11-01T10:00:00.000Z",
+      },
+    ];
+    const names = settingsAccounts(withArchived).map((a) => a.name);
+    expect(names).toContain("Compte courant");
+    expect(names).not.toContain("Ancien compte");
+    expect(
+      W.accounts.filter((a) => a.kind === "loan").map((a) => a.name),
+    ).not.toEqual([]);
+    for (const loan of W.accounts.filter((a) => a.kind === "loan")) {
+      expect(names).not.toContain(loan.name);
+    }
+  });
+});
+
+describe("Réglages on the web (settings.md § Web layout)", () => {
+  const html = render();
+  const t = text(html);
+
+  it("has the title and the three sections in order, as headings", () => {
+    expect(html).toMatch(/<h1[^>]*>Réglages<\/h1>/);
+    const h2 = [...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => m[1]);
+    expect(h2).toEqual(["Budget", "Rappels", "Mes données"]);
+  });
+
+  it("Budget: the start day with today's month under it, and the default account", () => {
+    expect(t).toContain("Début du mois");
+    expect(html).toContain(`Décembre${NBSP}: 5 déc. → 4 janv.`);
+    const start = buttons(html).find((b) =>
+      b.label.startsWith("Début du mois"),
+    );
+    expect(start?.label).toBe("Début du mois, le 5.");
+    expect(start?.attrs).toContain('aria-haspopup="dialog"');
+    expect(html).toMatch(/<label[^>]*>Compte par défaut<\/label>/);
+    expect(html).toMatch(
+      /<option value="[^"]+" selected="">Compte courant<\/option>/,
+    );
+  });
+
+  it("Rappels is one sentence on the web", () => {
+    expect(t).toContain("Les rappels se règlent dans l’appli Android.");
+    expect(html).not.toContain('role="switch"');
+  });
+
+  it("Mes données: the sentence and both exports", () => {
+    expect(t).toContain("Exporter toutes tes données");
+    const labels = buttons(html).map((b) => b.label);
+    expect(labels).toContain("Exporter en CSV");
+    expect(labels).toContain("Exporter en JSON");
+  });
+
+  it("ends with the footer", () => {
+    expect(t).toContain("Pocket 0.1.0, synchronisé à 14:32");
+  });
+
+  it("the start day dialog: the three choices, the live sentence above _Annuler_ and _Enregistrer_", () => {
+    const dialog = /<dialog[^>]*>[\s\S]*?<\/dialog>/.exec(html)?.[0] ?? "";
+    expect(dialog).toContain(">Début du mois</h1>");
+    const dt = text(dialog);
+    expect(dt).toContain("Le 1er du mois");
+    expect(dt).toContain("Le 5");
+    expect(dt).toContain("Un autre jour");
+    const sentence = dt.indexOf("Décembre ira du 5 décembre au 4 janvier.");
+    expect(sentence).toBeGreaterThan(-1);
+    expect(dt.indexOf("Annuler")).toBeGreaterThan(sentence);
+    expect(dt.indexOf("Enregistrer")).toBeGreaterThan(dt.indexOf("Annuler"));
+  });
+
+  it("before setup's start day: no start day row", () => {
+    const none = text(render({ ...data, rules: [] }));
+    expect(none).not.toContain("Début du mois, le");
+    expect(none).toContain("Compte par défaut");
+  });
+});
+
+describe("offline (settings.md § States: everything disabled)", () => {
+  it("disables the start day, the default account and the exports", () => {
+    online.value = false;
+    try {
+      const html = render();
+      for (const label of [
+        "Début du mois, le 5.",
+        "Exporter en CSV",
+        "Exporter en JSON",
+      ]) {
+        const b = buttons(html).find((x) => x.label === label);
+        expect(b?.attrs, label).toMatch(/disabled|aria-disabled="true"/);
+      }
+      expect(html).toMatch(/<select[^>]*disabled=""/);
+    } finally {
+      online.value = true;
+    }
+  });
+});

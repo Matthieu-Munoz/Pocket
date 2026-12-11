@@ -1,0 +1,177 @@
+"use client";
+
+import type { Id } from "@pocket/shared";
+import { useRouter } from "next/navigation";
+import { type ReactNode, useId, useState } from "react";
+import { api, apiErrorMessage } from "@/lib/api";
+import { useOnline } from "@/ui/pocket/use-online";
+import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
+import { Select } from "@/ui/system/select";
+import { useSnackbar } from "@/ui/system/snackbar";
+import { TopAppBar } from "@/ui/system/top-app-bar";
+import { ExportButtons } from "./export-section";
+import {
+  SETTINGS_COPY as C,
+  latestStartDay,
+  startDayLabel,
+  startDayRange,
+  startDaySpoken,
+} from "./settings-copy";
+import { SETTINGS_PAGE, type SettingsData } from "./settings-view";
+import { StartDayDialog } from "./start-day-dialog";
+
+/**
+ * Réglages on the web (settings.md § Web layout): _Budget_ (the start day,
+ * the default account), _Rappels_ (one sentence: the web has no
+ * notifications), _Mes données_ (both exports), then the footer. One column
+ * up to medium; at expanded, a two-column form: label and description at the
+ * start, the control at the end. Offline, the app's banner shows and every
+ * control is disabled.
+ */
+export function SettingsScreen({ data }: { data: SettingsData }) {
+  const [startDayOpen, setStartDayOpen] = useState(false);
+  const day = latestStartDay(data.rules);
+  return (
+    <div className={SETTINGS_PAGE}>
+      <TopAppBar title={C.title} />
+      <div className="flex flex-col gap-8 pb-8">
+        <Section title={C.sections.budget}>
+          {data.rules.length > 0 ? (
+            <Row
+              title={C.startDay}
+              description={startDayRange(data.rules, data.today)}
+            >
+              <Button
+                variant="secondary"
+                icon="edit_calendar"
+                writes
+                aria-haspopup="dialog"
+                aria-label={startDaySpoken(day)}
+                onClick={() => setStartDayOpen(true)}
+              >
+                {startDayLabel(day)}
+              </Button>
+            </Row>
+          ) : null}
+          <DefaultAccountRow data={data} />
+        </Section>
+
+        <Section title={C.sections.reminders}>
+          <p className="text-body-medium text-pencil">{C.remindersWeb}</p>
+        </Section>
+
+        <Section title={C.sections.data}>
+          <Row title={C.exportAll}>
+            <ExportButtons today={data.today} />
+          </Row>
+        </Section>
+
+        <p className="text-body-small text-on-surface-variant">{data.footer}</p>
+      </div>
+      {data.rules.length > 0 ? (
+        <StartDayDialog
+          open={startDayOpen}
+          rules={data.rules}
+          today={data.today}
+          onClose={() => setStartDayOpen(false)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <h2 id={id} className="text-title-medium text-on-surface">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * A setting: its label and description, then its control; side by side at
+ * expanded (04-layout § Alignment).
+ */
+function Row({
+  title,
+  description,
+  titleHiddenBelowExpanded = false,
+  children,
+}: {
+  title: string;
+  description?: string;
+  /** The control carries its own label until expanded (a select). */
+  titleHiddenBelowExpanded?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-3 py-2 expanded:grid expanded:grid-cols-[minmax(0,1fr)_auto] expanded:items-start expanded:gap-x-8">
+      <div
+        aria-hidden={titleHiddenBelowExpanded || undefined}
+        className={cx(
+          "flex-col gap-1 expanded:pt-2",
+          titleHiddenBelowExpanded ? "hidden expanded:flex" : "flex",
+        )}
+      >
+        <p className="text-body-large text-on-surface">{title}</p>
+        {description ? (
+          <p className="text-body-medium text-on-surface-variant">
+            {description}
+          </p>
+        ) : null}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * _Compte par défaut_ (settings.md § Default account): a select of active
+ * accounts; a change is saved at once and takes effect on the next Add.
+ */
+function DefaultAccountRow({ data }: { data: SettingsData }) {
+  const router = useRouter();
+  const snackbar = useSnackbar();
+  const online = useOnline();
+  const [account, setAccount] = useState<string>(data.defaultAccountId ?? "");
+  const [saving, setSaving] = useState(false);
+  const options = [
+    ...(data.accounts.some((a) => a.id === account)
+      ? []
+      : [{ value: "", label: "" }]),
+    ...data.accounts.map((a) => ({ value: a.id, label: a.name })),
+  ];
+  const change = async (id: string) => {
+    if (!id || id === account) return;
+    const before = account;
+    setAccount(id);
+    setSaving(true);
+    try {
+      await api.settingsPatch({ body: { defaultAccountId: id as Id } });
+      router.refresh();
+    } catch (problem) {
+      setAccount(before);
+      snackbar.show(apiErrorMessage(problem));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <Row title={C.defaultAccount} titleHiddenBelowExpanded>
+      <Select
+        label={C.defaultAccount}
+        className="expanded:w-72 expanded:[&>label]:sr-only"
+        value={account}
+        options={options}
+        disabled={!online}
+        readOnly={saving}
+        onChange={(event) => void change(event.target.value)}
+      />
+    </Row>
+  );
+}
