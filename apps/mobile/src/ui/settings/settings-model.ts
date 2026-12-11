@@ -50,7 +50,7 @@ function shownMonth(rules: MonthStartRule[], today: IsoDate): MonthKey {
 }
 
 /**
- * _Début du mois_'s value:_Le 5 (5 déc. → 4 janv.)_, the current budget
+ * _Début du mois_'s value: _Le 5 (5 déc. → 4 janv.)_, the current budget
  * month's range. A change made this month (in force from the month after
  * next) shows from the first month it sets: what was chosen, and when.
  */
