@@ -6,7 +6,12 @@ import {
   LOCAL_SCHEMA_VERSION,
   type SqlDb,
 } from "./sqlite-storage";
-import { createMemoryStorage, emptyQueue, type Storage } from "./storage";
+import {
+  createMemoryStorage,
+  deferredStorage,
+  emptyQueue,
+  type Storage,
+} from "./storage";
 import { bootstrapFixture, date, tid, upsertBody } from "./test-fixtures";
 
 /** node:sqlite behind the subset of expo-sqlite's API the storage uses. */
@@ -359,6 +364,29 @@ describe("sqlite storage: the local schema version", () => {
     file
       .prepare("INSERT INTO cache (key, value) VALUES ('bootstrap', '{')")
       .run();
+    expect(await storage.loadCache()).toBeNull();
+  });
+});
+
+describe("deferredStorage", () => {
+  it("forwards unreadableCount once the storage is ready, so the sync status sees rows set aside", async () => {
+    const inner: Storage = {
+      ...createMemoryStorage(),
+      unreadableCount: async () => 3,
+    };
+    const storage = deferredStorage(Promise.resolve(inner));
+    expect(await storage.unreadableCount?.()).toBe(3);
+  });
+
+  it("answers 0 when the storage behind it keeps no such rows (memory)", async () => {
+    const storage = deferredStorage(Promise.resolve(createMemoryStorage()));
+    expect(await storage.unreadableCount?.()).toBe(0);
+  });
+
+  it("forwards the cache and the queue", async () => {
+    const storage = deferredStorage(Promise.resolve(createMemoryStorage()));
+    await storage.saveQueue(emptyQueue());
+    expect(await storage.loadQueue()).toEqual(emptyQueue());
     expect(await storage.loadCache()).toBeNull();
   });
 });

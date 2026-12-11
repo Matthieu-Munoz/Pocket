@@ -13,7 +13,7 @@ import { AppState } from "react-native";
 import { API_URL } from "./api";
 import { isOnline } from "./network";
 import { createSqliteStorage } from "./sqlite-storage";
-import { createMemoryStorage, type Storage } from "./storage";
+import { createMemoryStorage, deferredStorage, type Storage } from "./storage";
 import { createDataStore, type DataStore, type StoreApi } from "./store";
 
 const DB_NAME = "pocket.db";
@@ -26,12 +26,7 @@ function deviceStorage(): Storage {
     (db) => createSqliteStorage(db),
     () => createMemoryStorage(),
   );
-  return {
-    loadCache: () => ready.then((s) => s.loadCache()),
-    saveCache: (bootstrap) => ready.then((s) => s.saveCache(bootstrap)),
-    loadQueue: () => ready.then((s) => s.loadQueue()),
-    saveQueue: (queue) => ready.then((s) => s.saveQueue(queue)),
-  };
+  return deferredStorage(ready);
 }
 
 const fetchWithTimeout: FetchLike = async (url, init) => {

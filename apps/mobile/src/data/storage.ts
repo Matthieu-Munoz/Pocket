@@ -19,6 +19,21 @@ export function emptyQueue(): QueueState {
   return { pending: [], sent: [], parked: null };
 }
 
+/**
+ * A storage that waits for `ready` (SQLite opening) on every call. Every
+ * method is forwarded, the optional ones included: `unreadableCount` was
+ * once left out, so rows set aside never reached the sync status.
+ */
+export function deferredStorage(ready: Promise<Storage>): Storage {
+  return {
+    loadCache: () => ready.then((s) => s.loadCache()),
+    saveCache: (bootstrap) => ready.then((s) => s.saveCache(bootstrap)),
+    loadQueue: () => ready.then((s) => s.loadQueue()),
+    saveQueue: (queue) => ready.then((s) => s.saveQueue(queue)),
+    unreadableCount: () => ready.then((s) => s.unreadableCount?.() ?? 0),
+  };
+}
+
 /** A deep copy (JSON data only). */
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
