@@ -11,7 +11,9 @@ import type { LocalRecord, RecordKind } from "./types";
  * version made later can bring the row back, so a device back after 60 days
  * with an edit of a row purged meanwhile loses (Review Focus 1). A
  * natural-key record (an override, a close, a tag…) can be made again after
- * its purge, so for those the clock alone decides.
+ * its purge, so for those the clock alone decides. Because the purge is
+ * final, a device wipes tombstone data only when caught up
+ * (`LocalStore.wipeTombstoneData`): a restore made elsewhere arrives first.
  */
 const PURGE_IS_FINAL: ReadonlySet<RecordKind> = new Set<RecordKind>([
   "account",

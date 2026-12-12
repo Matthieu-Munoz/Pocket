@@ -63,6 +63,14 @@ export type WipeConfirmation = "SUPPRIMER" | "RECOMMENCER";
 export const SNAPSHOT_IDLE_MS = 2_000;
 /** A tombstone keeps its data this long (undo, restore), then only id, clock and deletedAt. */
 export const TOMBSTONE_DATA_DAYS = 30;
+/**
+ * With Cloud Sync on, tombstone data is wiped only this soon after a
+ * complete pull (design §7.5's "caught up"), so a restore made elsewhere is
+ * pulled before the purge could beat it.
+ */
+export const CAUGHT_UP_MS = 30_000;
+/** The relay refuses a clock more than this far ahead of its own (design §7.1). */
+export const MAX_CLOCK_AHEAD_MS = 5 * 60_000;
 
 // The shared package has no DOM or Node types: the timers it uses, read at
 // call time (a test's fake timers replace them).
@@ -78,6 +86,7 @@ const keyOf = (kind: RecordKind, id: Id) => `${kind}:${id}`;
 const byId = (a: LocalRecord, b: LocalRecord) =>
   a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 const isLive = (r: LocalRecord) => r.deletedAt === null && r.data !== null;
+const millisOf = (hlc: Hlc) => Number(hlc.slice(0, 13));
 
 type Opened =
   | { ok: true; record: LocalRecord }
@@ -213,8 +222,13 @@ export class LocalStore {
           return { error: "invalid", message: ERROR_MESSAGES.invalid };
         }
         // A real write is newer than anything this device has seen; only a
-        // zero-clock materialization (or a write over a purged row) can lose.
-        if (before && compareVersions(record, before) <= 0) continue;
+        // zero-clock materialization or a write over a purged row can lose.
+        // The materialization is simply not needed; the write over a purged
+        // row is refused, never dropped in silence.
+        if (before && compareVersions(record, before) <= 0) {
+          if (w.zeroClock) continue;
+          return { error: "not_found", message: ERROR_MESSAGES.not_found };
+        }
         records.push(record);
       }
 
@@ -314,9 +328,21 @@ export class LocalStore {
   /**
    * Wipes the data of tombstones deleted 30 days or more before `today` (id,
    * clock and deletedAt kept), on this device only; how many.
+   *
+   * A purged row of a random-id kind beats every later version (merge.ts),
+   * so with Cloud Sync on the wipe runs only when the store is caught up: a
+   * complete pull within `CAUGHT_UP_MS`. Otherwise a restore another device
+   * made while this one was offline would be destroyed everywhere. Not caught
+   * up, it wipes nothing and leaves `tombstonesWipedOn` as it was, so the
+   * next run (after a pull) tries again. `localOnly` (Cloud Sync off: one
+   * device, nothing to pull) skips the check.
    */
-  wipeTombstoneData(today: IsoDate): Promise<number> {
+  wipeTombstoneData(
+    today: IsoDate,
+    opts: { localOnly?: boolean } = {},
+  ): Promise<number> {
     return this.enqueue(async () => {
+      if (!opts.localOnly && !this.caughtUp()) return 0;
       const cutoff = addDays(today, -TOMBSTONE_DATA_DAYS);
       const wiped: LocalRecord[] = [];
       for (const kind of RECORD_KINDS) {
@@ -346,11 +372,70 @@ export class LocalStore {
     });
   }
 
-  /** Server time − device time (the relay's `Date` header): new clocks use the corrected wall clock. */
+  /**
+   * Server time − device time (the relay's `Date` header, after a
+   * `clock_skew`): new clocks use the corrected wall clock.
+   *
+   * The clock never goes backwards, so writes made while the device's clock
+   * was ahead (set to 2030) would keep every later clock out of the relay's
+   * reach. When the last clock is more than `MAX_CLOCK_AHEAD_MS` ahead of the
+   * corrected wall clock, the outbox rows that far ahead (the relay never
+   * took them) are stamped again from the corrected clock, in their order,
+   * above every other record's clock, and the last clock comes back with
+   * them. All in one commit; then a push goes through.
+   */
   setClockOffset(ms: number): Promise<void> {
     return this.enqueue(async () => {
-      await this.adapter.commit({ meta: { clockOffsetMs: ms } });
-      this.storeMeta = { ...this.storeMeta, clockOffsetMs: ms };
+      const wall = this.ctx.wallMs() + ms;
+      const limit = wall + MAX_CLOCK_AHEAD_MS;
+      if (millisOf(this.storeMeta.lastHlc) <= limit) {
+        await this.adapter.commit({ meta: { clockOffsetMs: ms } });
+        this.storeMeta = { ...this.storeMeta, clockOffsetMs: ms };
+        return;
+      }
+
+      const ahead = new Map<string, LocalRecord>();
+      for (const row of this.outbox.values()) {
+        if (millisOf(row.hlc) <= limit) continue;
+        const opened = await this.openRow(row);
+        if (!opened.ok) continue;
+        const r = opened.record;
+        // Only the version the store holds (always the outbox's newest).
+        if (this.recordOf(r.kind, r.id)?.hlc !== r.hlc) continue;
+        ahead.set(keyOf(r.kind, r.id), r);
+      }
+      // The floor: every clock this device holds but won't stamp again,
+      // taken on this device's id.
+      let floor = hlcZero(this.ctx.deviceId);
+      for (const kind of RECORD_KINDS) {
+        for (const r of this.records.get(kind)?.values() ?? []) {
+          if (ahead.has(keyOf(r.kind, r.id))) continue;
+          if (compareHlc(r.hlc, floor) > 0) floor = r.hlc;
+        }
+      }
+      let last = hlcReceive(hlcZero(this.ctx.deviceId), floor, 0);
+      const restamped: LocalRecord[] = [];
+      for (const r of [...ahead.values()].sort((a, b) =>
+        compareHlc(a.hlc, b.hlc),
+      )) {
+        last = hlcNow(last, wall, this.ctx.deviceId);
+        restamped.push({ ...r, hlc: last } as LocalRecord);
+      }
+      const rows = await Promise.all(restamped.map((r) => this.seal(r)));
+      await this.adapter.commit({
+        ...(rows.length > 0 ? { put: rows, outboxPut: rows } : {}),
+        meta: { clockOffsetMs: ms, lastHlc: last },
+      });
+      this.journalSeq += rows.length;
+      this.storeMeta = { ...this.storeMeta, clockOffsetMs: ms, lastHlc: last };
+      rows.forEach((row, i) => {
+        this.setRecord(restamped[i] as LocalRecord);
+        this.outbox.set(hex(row.slot), row);
+      });
+      if (rows.length > 0) {
+        this.scheduleSnapshot();
+        this.emit([]);
+      }
     });
   }
 
@@ -744,6 +829,12 @@ export class LocalStore {
         // A screen's listener never breaks the store.
       }
     }
+  }
+
+  /** A complete pull within `CAUGHT_UP_MS` (Cloud Sync on). */
+  private caughtUp(): boolean {
+    const at = this.storeMeta.lastPulledAt;
+    return at !== null && this.wallNow() - Date.parse(at) <= CAUGHT_UP_MS;
   }
 
   private wallNow(): number {

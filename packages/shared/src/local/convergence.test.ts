@@ -452,8 +452,10 @@ describe("stores converge", () => {
     // B, still offline, edits it later than the delete.
     w.wall += 20 * DAY;
     await b.run(expense(id, 9_999));
-    // Thirty days on, A and C wipe the tombstone's data: purged.
+    // Thirty days on, A and C, caught up, wipe the tombstone's data: purged.
     w.wall += 15 * DAY;
+    await w.pullAll(0);
+    await w.pullAll(2);
     expect(await a.wipeTombstoneData(w.today)).toBe(1);
     expect(await c.wipeTombstoneData(w.today)).toBe(1);
     // Sixty days on, B comes back: its edit reaches the relay first.
@@ -466,6 +468,35 @@ describe("stores converge", () => {
       const r = s.state.record("transaction", id);
       expect(r?.deletedAt).not.toBeNull();
       expect(r?.data).toBeNull();
+    }
+    expectConverged(w);
+  });
+
+  it("S3: a restore made while a device is offline survives that device's 30-day wipe", async () => {
+    const w = await World.start(2);
+    const [a, b] = [w.store(0), w.store(1)];
+    const id = X.transactions.coursesDimanche;
+    // B deletes the transaction, A pulls the delete, then A goes offline.
+    await b.run({ type: "transaction.delete", id });
+    await w.pushAll(1);
+    await w.pullAll(0);
+    // Day 5: B restores it and pushes.
+    w.wall += 5 * DAY;
+    expect("error" in (await b.run({ type: "transaction.restore", id }))).toBe(
+      false,
+    );
+    await w.pushAll(1);
+    // Day 31: A, still offline, isn't caught up: its 31-day-old tombstone stays whole.
+    w.wall += 26 * DAY;
+    expect(await a.wipeTombstoneData(w.today)).toBe(0);
+    expect(a.meta.tombstonesWipedOn).toBeNull();
+    await w.fullSync();
+    // Caught up now: the restore came in, nothing left to wipe.
+    expect(await a.wipeTombstoneData(w.today)).toBe(0);
+    for (const s of [a, b]) {
+      expect(s.state.get("transaction", id)?.amount).toBe(
+        W.transactions.find((t) => t.id === id)?.amount,
+      );
     }
     expectConverged(w);
   });

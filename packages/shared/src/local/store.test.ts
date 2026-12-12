@@ -8,7 +8,12 @@ import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { idFor } from "./ids";
 import { RECORD_VERSION } from "./records";
 import { openSnapshot } from "./snapshot";
-import { LocalStore, type StoreContext } from "./store";
+import {
+  CAUGHT_UP_MS,
+  LocalStore,
+  MAX_CLOCK_AHEAD_MS,
+  type StoreContext,
+} from "./store";
 import {
   bytes,
   expense,
@@ -33,6 +38,8 @@ const env = { slotOf, sealRecord };
 const DEVICE = V.deviceId as Id;
 const OTHER = "0193a5b2-7c00-7000-8000-0000000000e2" as Id;
 const T = Date.parse("2026-12-12T09:00:00.000Z");
+const DAY = 86_400_000;
+const LOCAL_ONLY = { localOnly: true } as const;
 const TX = "0193a5b2-7c00-7000-8000-00000000f001" as Id;
 const TX2 = "0193a5b2-7c00-7000-8000-00000000f002" as Id;
 const txIds = Array.from(
@@ -394,9 +401,13 @@ describe("LocalStore", () => {
     const before = store.state.record("transaction", TX);
     const outbox = hexes(store.pending(10));
 
-    expect(await store.wipeTombstoneData("2027-01-10" as IsoDate)).toBe(0);
+    expect(
+      await store.wipeTombstoneData("2027-01-10" as IsoDate, LOCAL_ONLY),
+    ).toBe(0);
     expect(store.state.record("transaction", TX)).toEqual(before);
-    expect(await store.wipeTombstoneData("2027-01-11" as IsoDate)).toBe(1);
+    expect(
+      await store.wipeTombstoneData("2027-01-11" as IsoDate, LOCAL_ONLY),
+    ).toBe(1);
     expect(store.state.record("transaction", TX)).toEqual({
       ...before,
       data: null,
@@ -415,7 +426,51 @@ describe("LocalStore", () => {
         row.blob,
       ),
     ).toEqual({ ...before, data: null });
-    expect(await store.wipeTombstoneData("2027-02-11" as IsoDate)).toBe(0);
+    expect(
+      await store.wipeTombstoneData("2027-02-11" as IsoDate, LOCAL_ONLY),
+    ).toBe(0);
+  });
+
+  it("S2: with Cloud Sync on, tombstone data is wiped only right after a complete pull", async () => {
+    const { store } = await setup();
+    await store.run(expense(TX, 1290));
+    await store.run({ type: "transaction.delete", id: TX });
+    const day31 = "2027-01-12" as IsoDate;
+    wall = T + 31 * DAY;
+    // Never pulled: a restore made elsewhere may be on its way.
+    expect(await store.wipeTombstoneData(day31)).toBe(0);
+    expect(store.meta.tombstonesWipedOn).toBeNull();
+    // A pull that stopped mid-way isn't caught up either.
+    await store.applyPulled([], 3);
+    expect(await store.wipeTombstoneData(day31)).toBe(0);
+    await store.applyPulled([], 3, { complete: true });
+    wall += CAUGHT_UP_MS + 1;
+    expect(await store.wipeTombstoneData(day31)).toBe(0);
+    expect(store.state.record("transaction", TX)?.data).not.toBeNull();
+    await store.applyPulled([], 3, { complete: true });
+    wall += CAUGHT_UP_MS;
+    expect(await store.wipeTombstoneData(day31)).toBe(1);
+    expect(store.meta.tombstonesWipedOn).toBe(day31);
+    expect(store.state.record("transaction", TX)?.data).toBeNull();
+  });
+
+  it("S2: a write over a purged row is refused, not dropped in silence", async () => {
+    const { store } = await setup();
+    await store.run(expense(TX, 1290));
+    await store.run({ type: "transaction.delete", id: TX });
+    expect(
+      await store.wipeTombstoneData("2027-01-11" as IsoDate, LOCAL_ONLY),
+    ).toBe(1);
+    const outbox = hexes(store.pending(10));
+    const lastHlc = store.meta.lastHlc;
+    wall = T + 40 * DAY;
+    expect(await store.run(expense(TX, 5))).toEqual({
+      error: "not_found",
+      message: ERROR_MESSAGES.not_found,
+    });
+    expect(store.state.record("transaction", TX)?.data).toBeNull();
+    expect(hexes(store.pending(10))).toEqual(outbox);
+    expect(store.meta.lastHlc).toBe(lastHlc);
   });
 
   it("S2: re-opened from the adapter, the store equals the store before", async () => {
@@ -461,6 +516,79 @@ describe("LocalStore", () => {
     expect(store.state.record("transaction", TX)?.hlc).toBe(
       `${T - 2_000}-0000-${DEVICE}`,
     );
+  });
+
+  it("S2: a clock set to 2030 recovers once the offset is corrected (clock_skew)", async () => {
+    const { p, keys, adapter, store } = await setup();
+    // Another device's version, pulled while the clock was right.
+    await store.applyPulled(
+      [await sealedRow(env, p, keys, txRecord(TX2, 42, otherHlc(T - 1_000)))],
+      1,
+    );
+    const in2030 = Date.parse("2030-01-01T00:00:00.000Z");
+    wall = in2030;
+    await store.run(expense(TX, 100));
+    await store.run(expense(txIds[0] as Id, 200));
+    const sent = store.pending(10);
+    expect(sent.every((r) => Number(r.hlc.slice(0, 13)) >= in2030)).toBe(true);
+
+    // The relay answers clock_skew with its time, T: the offset is corrected.
+    await store.setClockOffset(T - in2030);
+    // An acknowledgement of the refused push, arriving late, drops nothing.
+    await store.acknowledge(
+      sent.map((r) => r.slot),
+      [],
+    );
+    const rows = store.pending(10);
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      const ms = Number(row.hlc.slice(0, 13));
+      expect(ms).toBeGreaterThanOrEqual(T);
+      expect(ms).toBeLessThan(T + MAX_CLOCK_AHEAD_MS);
+    }
+    // Re-stamped in their order, above every clock pulled, the records' too.
+    expect(rows.map((r) => r.hlc)).toEqual([
+      `${T}-0000-${DEVICE}`,
+      `${T}-0001-${DEVICE}`,
+    ]);
+    expect(store.state.record("transaction", TX)?.hlc).toBe(rows[0]?.hlc);
+    expect(store.state.get("transaction", TX)?.amount).toBe(100);
+    expect(store.meta.lastHlc).toBe(rows[1]?.hlc);
+    // Sealed under the new clock.
+    const row = rows[0] as SealedRow;
+    expect(
+      await openRecord(
+        p,
+        keys,
+        { pocketId: TEST_POCKET_ID, slot: row.slot, hlc: row.hlc },
+        row.blob,
+      ),
+    ).toEqual(store.state.record("transaction", TX));
+
+    // Later writes use the corrected clock.
+    await store.run(expense(TX2, 300));
+    expect(store.state.record("transaction", TX2)?.hlc).toBe(
+      `${T}-0002-${DEVICE}`,
+    );
+    // Re-opened, the store is the same.
+    store.close();
+    const again = await open(adapter, p, keys);
+    expect(dump(again)).toEqual(dump(store));
+    expect(again.meta).toEqual(store.meta);
+  });
+
+  it("S2: a corrected offset leaves clocks within the relay's 5 minutes alone", async () => {
+    const { p, keys, store } = await setup();
+    await store.applyPulled(
+      [await sealedRow(env, p, keys, txRecord(TX2, 42, otherHlc(T + 60_000)))],
+      1,
+    );
+    await store.run(expense(TX, 1));
+    const before = store.pending(10).map((r) => r.hlc);
+    const lastHlc = store.meta.lastHlc;
+    await store.setClockOffset(-1_000);
+    expect(store.pending(10).map((r) => r.hlc)).toEqual(before);
+    expect(store.meta.lastHlc).toBe(lastHlc);
   });
 
   it("S2: wipe only through an explicit, typed call", async () => {
