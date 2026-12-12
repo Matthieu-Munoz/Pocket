@@ -155,7 +155,7 @@ export async function runCryptoSelfTest(
         opens({ ...ctx, hlc: V.record.hlc.replace("-0001-", "-0002-") }, blob),
     ],
     [
-      "padding",
+      "padding sizes",
       async () =>
         V.padding.every(
           (c) => padPlaintext(new Uint8Array(c.length)).length === c.padded,

@@ -91,7 +91,7 @@ export function padPlaintext(bytes: Uint8Array): Uint8Array {
  */
 export function unpadPlaintext(padded: Uint8Array): Uint8Array {
   if (padded.length < PAD_BLOCK || padded.length % PAD_BLOCK !== 0) {
-    throw format("padding");
+    throw format("bad padding");
   }
   const view = new DataView(
     padded.buffer,
@@ -100,10 +100,10 @@ export function unpadPlaintext(padded: Uint8Array): Uint8Array {
   );
   const length = view.getUint32(0);
   if (Math.ceil((length + 4) / PAD_BLOCK) * PAD_BLOCK !== padded.length) {
-    throw format("padding");
+    throw format("bad padding");
   }
   for (let i = 4 + length; i < padded.length; i++) {
-    if (padded[i] !== 0) throw format("padding");
+    if (padded[i] !== 0) throw format("bad padding");
   }
   return padded.slice(4, 4 + length);
 }
