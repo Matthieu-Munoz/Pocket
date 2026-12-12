@@ -125,13 +125,24 @@ export class LocalStore {
   private closed = false;
   private readonly view: LocalState;
 
+  // Plain fields, no parameter properties: Node's type stripping (the E2E
+  // runner) refuses them.
+  private readonly adapter: PersistenceAdapter;
+  private readonly provider: CryptoProvider;
+  private readonly keys: PocketKeys;
+  private readonly ctx: StoreContext;
+
   private constructor(
-    private readonly adapter: PersistenceAdapter,
-    private readonly provider: CryptoProvider,
-    private readonly keys: PocketKeys,
-    private readonly ctx: StoreContext,
+    adapter: PersistenceAdapter,
+    provider: CryptoProvider,
+    keys: PocketKeys,
+    ctx: StoreContext,
     stored: StoredState,
   ) {
+    this.adapter = adapter;
+    this.provider = provider;
+    this.keys = keys;
+    this.ctx = ctx;
     this.storeMeta = stored.meta ?? {
       pocketId: ctx.pocketId,
       deviceId: ctx.deviceId,

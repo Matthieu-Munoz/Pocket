@@ -48,5 +48,17 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["packages/shared/src/**", "packages/db/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noParameterProperties": "error"
+          }
+        }
+      }
+    }
+  ]
 }

@@ -164,10 +164,14 @@ export function rulesOf(state: LocalState): MonthStartRule[] {
  */
 export class Draft implements LocalState {
   private readonly pending = new Map<string, RecordWrite>();
-  constructor(
-    private readonly base: LocalState,
-    private readonly now: string,
-  ) {}
+  // Plain fields, no parameter properties: Node's type stripping (the E2E
+  // runner) refuses them.
+  private readonly base: LocalState;
+  private readonly now: string;
+  constructor(base: LocalState, now: string) {
+    this.base = base;
+    this.now = now;
+  }
 
   put<K extends RecordKind>(kind: K, row: DataOf<K>): DataOf<K> {
     this.pending.set(`${kind}:${row.id}`, {

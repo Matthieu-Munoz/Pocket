@@ -68,11 +68,10 @@ type PotRow = DataOf<"pot">;
 
 /** A command's refusal, thrown inside a rule and answered by `ledgerOutcome`. */
 export class LedgerRefusal extends Error {
-  constructor(
-    readonly code: CommandErrorCode,
-    message: string,
-  ) {
+  readonly code: CommandErrorCode;
+  constructor(code: CommandErrorCode, message: string) {
     super(message);
+    this.code = code;
     this.name = "LedgerRefusal";
   }
 }
