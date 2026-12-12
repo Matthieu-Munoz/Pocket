@@ -90,17 +90,16 @@ export function requireDevice(viewer: Viewer): Id {
 export type DeviceViewer = Viewer & { deviceId: Id };
 
 /**
- * Cloud Sync is on, or this device is the data home turning it on: design
- * §8.2 has the home upload the envelope, then every record, and only then
- * switch the mode, so the server never says `cloud` with a partial copy.
- * Any other device gets sync_off while the mode is `local` (§8.3 step 4).
+ * Cloud Sync is on. With it off (`local`) the server holds no records and no
+ * envelope, and takes none from any device, the data home included (§8.3
+ * step 4): a flush that arrives after sync went off would put back a copy
+ * the owner was told is deleted. Turning sync on (§8.2) sets the mode to
+ * `cloud` first; the home then uploads its envelope and records.
  */
-export function requireSync<
-  P extends { syncMode: string; homeDeviceId: string | null },
->(pocket: P | undefined, viewer: DeviceViewer): asserts pocket is P {
-  if (!pocket) throw syncOff();
-  if (pocket.syncMode === "cloud") return;
-  if (pocket.homeDeviceId !== viewer.deviceId) throw syncOff();
+export function requireSync<P extends { syncMode: string }>(
+  pocket: P | undefined,
+): asserts pocket is P {
+  if (pocket?.syncMode !== "cloud") throw syncOff();
 }
 
 /** A SQLSTATE or driver code on the error or its causes: never data. */
