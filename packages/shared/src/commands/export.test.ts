@@ -2,6 +2,7 @@
 // is the database's, row for row. fixtures/export.json is `readExport` on the
 // seeded database (insertBaselineWorld, exported 10 December 2026 at 18:00),
 // taken once by lane commands-plan (P4).
+import { unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { exportJsonSchema } from "../api/export";
 import type { Id, IsoDate } from "../domain/primitives";
@@ -36,7 +37,8 @@ describe("exportDataFrom (JSON)", () => {
     const files = csvFiles(local());
     expect(Object.keys(files)).toEqual([...CSV_FILES]);
     expect(files).toEqual(csvFiles(db));
-    expect(exportZip(local())).toEqual(exportZip(db));
+    // The same files (each zip stamps them with the time it's made).
+    expect(unzipSync(exportZip(local()))).toEqual(unzipSync(exportZip(db)));
   });
 
   it("includes soft-deleted operations with their deletion date; deleted plan rows are gone", () => {
