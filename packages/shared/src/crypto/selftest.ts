@@ -12,7 +12,7 @@ import {
   sealRecord,
   slotOf,
 } from "./envelope";
-import { openFile, sealFile } from "./file";
+import { openFile, openFileWithRecoveryKey, sealFile } from "./file";
 import { recoveryKeyOf, unwrapDataKey, wrapDataKey } from "./keys";
 import {
   approvePairing,
@@ -331,10 +331,19 @@ export async function runCryptoSelfTest(
       "backup file",
       async () => {
         const plain = utf8Encode(V.snapshot.plaintextJson);
-        const file = await sealFile(p, k(), pocketId, plain);
+        const envelope = hexToBytes(V.recovery.envelope);
+        const file = await sealFile(p, k(), { pocketId, envelope }, plain);
+        const recoveryKey = await recoveryKeyOf(
+          p,
+          hexToBytes(V.recovery.entropy),
+        );
+        const restored = await openFileWithRecoveryKey(p, recoveryKey, file);
         return (
-          utf8Decode(await openFile(p, k(), pocketId, file)) ===
-          V.snapshot.plaintextJson
+          utf8Decode(await openFile(p, k(), file)) ===
+            V.snapshot.plaintextJson &&
+          restored.pocketId === pocketId &&
+          same(restored.dataKey, V.dataKey) &&
+          utf8Decode(restored.plain) === V.snapshot.plaintextJson
         );
       },
     ],
