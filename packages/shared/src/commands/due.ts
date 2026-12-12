@@ -1,11 +1,189 @@
-// Due items: Valider and Pas ce mois-ci (the service `due.ts`). Stub until Task L1.
-import type { CommandHandlers } from "./types";
+// Due items: _Valider_ and _Pas ce mois-ci_ (the service `due.ts`, as
+// commands; Task L1).
+//
+// - _Valider_ logs the occurrence: `source: "due"`, counting for the item's
+//   month (always, even paid in the next one), occurrence month the same; an
+//   income line logs income, a bill an expense, a savings line a transfer to
+//   its pot's account and pot. A bill with `paidFromPotId` is paid from that
+//   pot (`planBillFromPot`); an empty or archived pot covers nothing.
+//   Idempotent by the client's `transactionId`: a second validate answers the
+//   stored row and writes nothing. Early is fine, but never after today
+//   (400 `futureDate`). Into a closed month it is taken (an op made offline
+//   before the close): its late change is derived, its log written.
+// - _Pas ce mois-ci_ sets the line's override for the month to 0 (created or
+//   replaced) and answers the amount it had before (null: none), for undo. A
+//   new override is `idFor("lineOverride", [lineId, month])`; an existing one
+//   for the line and month (a legacy id) keeps its id. It refuses a closed
+//   month (409, _Novembre est clôturé : ses montants ne changeront pas._).
+// - Both refuse a spending line (400) and, before setup's start day, 409
+//   `setupNotStarted`.
+import { monthClosedMessage, VALIDATION_MESSAGES } from "../api/errors";
+import type { DueValidateRequest } from "../api/months";
+import type { Line } from "../domain/lines";
+import { SCHEMA_MESSAGES } from "../domain/messages";
+import type { Id, MonthKey } from "../domain/primitives";
+import type { TransactionType } from "../domain/transactions";
+import { idFor } from "../local/ids";
+import type { DataOf } from "../local/records";
+import type { LocalState } from "../local/types";
+import { closedMonthEditWrites } from "./closed-edits";
+import { isMonthClosedIn } from "./late-changes";
+import {
+  LedgerWrites,
+  ledgerOutcome,
+  ledgerRequireRules,
+  ledgerWithWrites,
+  planBillFromPot,
+  ledgerRefuse as refuse,
+  rowWrite,
+  storedTransaction,
+  transactionOf,
+} from "./transactions";
+import type { CommandContext, CommandHandlers, Note } from "./types";
 
-const notImplemented = (): never => {
-  throw new Error("not implemented");
-};
+/** The dated line a due item is on. */
+function dueLine(state: LocalState, lineId: Id): Line {
+  const line = state.get("line", lineId);
+  if (!line) throw refuse.notFound();
+  // Spending lines have no due date: nothing to validate or skip.
+  if (line.kind === "spending") throw refuse.invalid();
+  return line;
+}
+
+const TYPE_OF = {
+  income: "income",
+  bill: "expense",
+  savings: "transfer",
+} as const satisfies Record<Exclude<Line["kind"], "spending">, TransactionType>;
+
+/** Where a savings line's money goes: its pot and the pot's account. */
+function destination(
+  state: LocalState,
+  line: Line,
+  accountId: Id,
+): { toAccountId: Id | null; toPotId: Id | null } {
+  if (line.kind !== "savings") return { toAccountId: null, toPotId: null };
+  if (line.potId === null) {
+    throw refuse.invalid(SCHEMA_MESSAGES.savingsWithoutPot);
+  }
+  const pot = state.get("pot", line.potId);
+  if (!pot) throw refuse.notFound();
+  if (pot.accountId === accountId) {
+    throw refuse.invalid(SCHEMA_MESSAGES.transferSameAccount);
+  }
+  return { toAccountId: pot.accountId, toPotId: line.potId };
+}
+
+/** The write rule of `due.validate`, for the command and Plan's own callers. */
+export function validateDueIn(
+  state: LocalState,
+  body: DueValidateRequest,
+  ctx: CommandContext,
+) {
+  ledgerRequireRules(state);
+  const id = body.transactionId ?? ctx.newId();
+  const stored = storedTransaction(state, id);
+  if (stored) {
+    return {
+      writes: [],
+      result: { transaction: transactionOf(state, stored) },
+      notes: [] as Note[],
+    };
+  }
+  const line = dueLine(state, body.lineId);
+  if (body.date > ctx.today) {
+    throw refuse.invalid(VALIDATION_MESSAGES.futureDate);
+  }
+  const to = destination(state, line, body.accountId);
+  if (state.get("account", body.accountId) === null) throw refuse.notFound();
+  const payment = planBillFromPot(
+    state,
+    id,
+    {
+      amount: body.amount,
+      accountId: body.accountId,
+      paidFromPotId: line.kind === "bill" ? line.paidFromPotId : null,
+      month: body.month,
+      repayId: body.pendingTransferId,
+    },
+    ctx,
+  );
+  const row: DataOf<"transaction"> = {
+    id,
+    createdAt: ctx.now,
+    updatedAt: ctx.now,
+    type: TYPE_OF[line.kind as keyof typeof TYPE_OF],
+    amount: body.amount,
+    date: body.date,
+    countsFor: body.month,
+    accountId: body.accountId,
+    potId: null,
+    ...to,
+    lineId: line.id,
+    description: null,
+    name: null,
+    emoji: null,
+    paidFromPotId: payment.paidFromPotId,
+    tags: [],
+    beforePocket: false,
+    source: "due",
+    occurrenceMonth: body.month,
+    deletedAt: null,
+    clientOpId: null,
+  };
+  const writes = new LedgerWrites();
+  writes.put(
+    rowWrite("transaction", row),
+    ...payment.writes,
+    ...closedMonthEditWrites(state, null, row, ctx),
+  );
+  const notes: Note[] = isMonthClosedIn(state, body.month)
+    ? [{ code: "closedMonth", month: body.month }]
+    : [];
+  const after = ledgerWithWrites(state, writes.list(), ctx);
+  return {
+    writes: writes.list(),
+    result: { transaction: transactionOf(after, row) },
+    notes,
+  };
+}
+
+/** The month's override for a line, live, whatever its id. */
+function overrideOf(state: LocalState, lineId: Id, month: MonthKey) {
+  return (
+    state
+      .all("lineOverride")
+      .find((o) => o.lineId === lineId && o.month === month) ?? null
+  );
+}
 
 export const dueCommands: CommandHandlers<"due.validate" | "due.skip"> = {
-  "due.validate": notImplemented,
-  "due.skip": notImplemented,
+  "due.validate": (state, command, ctx) =>
+    ledgerOutcome(() => validateDueIn(state, command.body, ctx)),
+
+  "due.skip": (state, { body }, ctx) =>
+    ledgerOutcome(() => {
+      ledgerRequireRules(state);
+      dueLine(state, body.lineId);
+      if (isMonthClosedIn(state, body.month)) {
+        throw refuse.conflict(monthClosedMessage(body.month));
+      }
+      const before = overrideOf(state, body.lineId, body.month);
+      const id = before?.id ?? idFor("lineOverride", [body.lineId, body.month]);
+      const override: DataOf<"lineOverride"> = before
+        ? { ...before, amount: 0, updatedAt: ctx.now }
+        : {
+            id,
+            createdAt: ctx.now,
+            updatedAt: ctx.now,
+            lineId: body.lineId,
+            month: body.month,
+            amount: 0,
+          };
+      return {
+        writes: [{ kind: "lineOverride", id, data: override }],
+        result: { override, previous: before?.amount ?? null },
+        notes: [],
+      };
+    }),
 };
