@@ -6,7 +6,7 @@ import { type ExportJson, exportJsonSchema } from "../api/export";
 import type { IsoDate, MonthKey } from "../domain/primitives";
 import { addMonths, budgetMonthOf } from "../engine/calendar";
 import { leftToSpend } from "../engine/month";
-import { exampleWorld as W } from "../fixtures/example-world";
+import { exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
 import { stateFromWorld } from "../fixtures/state-from-world";
 import { syntheticYear } from "../fixtures/synthetic-year";
@@ -16,6 +16,7 @@ import { countLineTransactions } from "../views/rows";
 import { TestStore, testContext } from "../views/testing";
 import { exportDataFrom } from "./export";
 import { importLegacy } from "./import";
+import { lateChangeCarries } from "./late-changes";
 
 const ctx = testContext("2026-12-10" as IsoDate);
 const seed = exportJsonSchema.parse(dbExport);
@@ -112,6 +113,30 @@ describe("importLegacy", () => {
       months++;
     }
     expect(months).toBeGreaterThanOrEqual(12);
+  });
+
+  it("a legacy close whose rows don't give its snapshot back sends no late change: only what the legacy server carried (design §5.3)", () => {
+    // The seed's juillet → octobre have snapshots and no rows, and
+    // novembre only the 12 € added after its close: the legacy server
+    // carried −12 € from novembre, nothing from the others.
+    const s = imported(seed);
+    const carries = lateChangeCarries(s.state, "2026-12" as MonthKey);
+    expect(carries.map((c) => [c.fromMonth, c.amount])).toEqual([
+      ["2026-11", -1200],
+    ]);
+    // The legacy carry's id and times: the carry the legacy screens showed.
+    const legacy = seed.carried.find((c) => c.reason === "lateChange");
+    expect(carries[0]).toMatchObject({
+      id: legacy?.id,
+      createdAt: legacy?.createdAt,
+      updatedAt: legacy?.updatedAt,
+    });
+    // A later write into novembre moves its carry by what it changed.
+    s.ok({
+      type: "transaction.delete",
+      id: X.transactions.horsPlanApresCloture,
+    });
+    expect(lateChangeCarries(s.state, "2026-12" as MonthKey)).toEqual([]);
   });
 
   it("a legacy close's stored lateChange carries become lateChangesIn, no figure moving", () => {

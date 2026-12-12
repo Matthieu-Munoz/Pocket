@@ -9,6 +9,8 @@
 // rules, which have none in a world, get their natural-key ids
 // (`idFor("monthStartRule", [fromMonth])`, as the store makes them). Every record
 // is parsed by its kind's schema, so a fixture that drifts fails loudly.
+
+import { legacyBaselines, withBaseline } from "../commands/late-changes";
 import type { CheckIn, ClosedMonthEdit } from "../domain/habits";
 import type { Id, MonthKey } from "../domain/primitives";
 import { idFor } from "../local/ids";
@@ -100,8 +102,30 @@ export function fixtureRecord<K extends RecordKind>(
   return parsed.record as LocalRecord<K>;
 }
 
-/** The world's live rows as records, as the seed stores them. */
+/**
+ * The world's live rows as records, as the seed stores them and the import
+ * brings them in: each close with its legacy baseline (`legacyBaselines`;
+ * the world's closed months have snapshots their rows don't give back), so
+ * its derived late change is the one the world stores.
+ */
 export function recordsFromWorld(world: WorldRows): LocalRecord[] {
+  const records = rowsAsRecords(world);
+  const baselines = legacyBaselines(stateFromRecords(records));
+  if (baselines.size === 0) return records;
+  return records.map((r) =>
+    r.kind === "monthClose" && r.data
+      ? fixtureRecord(
+          "monthClose",
+          withBaseline(
+            r.data as DataOf<"monthClose">,
+            baselines.get((r.data as DataOf<"monthClose">).month),
+          ),
+        )
+      : r,
+  );
+}
+
+function rowsAsRecords(world: WorldRows): LocalRecord[] {
   const excludedLines = new Set<string>(world.baselineExcludes);
   const keepsLine = (lineId: Id | null) =>
     lineId === null || !excludedLines.has(lineId);

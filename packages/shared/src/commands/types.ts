@@ -248,6 +248,9 @@ export type CommandContext = {
  *   only for a row already soft-deleted elsewhere (the legacy import).
  * - `zeroClock`: stamped `hlcZero(deviceId)` instead of the next clock, so
  *   any real write beats it (automatic materialization, design §5.3).
+ * - `purge`: with `data: null`, a tombstone that keeps no data, as after the
+ *   30-day wipe: the row is gone for good, nothing reads or restores it (the
+ *   legacy hard delete: `beforePocket.set`'s replaced rows).
  */
 export type RecordWrite<K extends RecordKind = RecordKind> =
   K extends RecordKind
@@ -257,6 +260,7 @@ export type RecordWrite<K extends RecordKind = RecordKind> =
         data: DataOf<K> | null;
         deletedAt?: IsoDateTime;
         zeroClock?: true;
+        purge?: true;
       }
     : never;
 

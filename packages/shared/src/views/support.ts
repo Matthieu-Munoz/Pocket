@@ -226,7 +226,9 @@ export class Draft implements LocalState {
       v: before?.v ?? 1,
       hlc: before?.hlc ?? "",
       deletedAt: tombstone ? (w.deletedAt ?? this.now) : null,
-      data: w.data ?? before?.data ?? null,
+      // A purge keeps no data.
+      data:
+        w.data === null && w.purge ? null : (w.data ?? before?.data ?? null),
     } as LocalRecord;
   }
 }

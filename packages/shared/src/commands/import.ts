@@ -4,15 +4,19 @@
 // `lateChangesIn` is rebuilt from the late changes the legacy server carried
 // into its month, so nothing a close froze moves. The legacy lateChange
 // carries stay records (the export gives them back), which the engine leaves
-// to `lateChangeCarries` (design §5.3). A soft-deleted transaction or
+// to `lateChangeCarries` (design §5.3). A legacy close that its rows don't
+// give back gets its baseline (`legacyBaselines`), so its derived late change
+// is the one the legacy server carried. A soft-deleted transaction or
 // pending transfer comes in as a tombstone that keeps its data and its
 // deletion time. Pure.
 import type { ExportJson } from "../api/export";
 import type { Id, MonthKey } from "../domain/primitives";
 import { idFor } from "../local/ids";
 import type { DataOf } from "../local/records";
-import type { RecordKind } from "../local/types";
+import type { LocalState, RecordKind } from "../local/types";
 import { done } from "../views/support";
+import { legacyBaselines, withBaseline } from "./late-changes";
+import { ledgerWithWrites } from "./transactions";
 import type { CommandContext, CommandHandlers, RecordWrite } from "./types";
 
 export const importCommands: CommandHandlers<"legacy.import"> = {
@@ -48,7 +52,7 @@ function lateChangesInOf(
  */
 export function importLegacy(
   json: ExportJson,
-  _ctx: CommandContext,
+  ctx: CommandContext,
 ): RecordWrite[] {
   const writes: RecordWrite[] = [];
   const put = <K extends RecordKind>(kind: K, id: Id, data: DataOf<K>) => {
@@ -108,5 +112,30 @@ export function importLegacy(
   }
   for (const c of json.checkIns) put("checkIn", c.id, c);
   for (const e of json.closedMonthEdits) put("closedMonthEdit", e.id, e);
-  return writes;
+  return withLegacyBaselines(writes, ctx);
+}
+
+const NO_RECORDS: LocalState = {
+  get: () => null,
+  all: () => [],
+  record: () => null,
+  records: () => [],
+};
+
+/**
+ * The writes with each live close's legacy baseline (`legacyBaselines`) in
+ * its `lateChangesIn`: a legacy close need not recompute to its snapshot,
+ * and what it recomputes to beyond it and the legacy carries is no late
+ * change (design §5.3), so no figure moves.
+ */
+function withLegacyBaselines(
+  writes: RecordWrite[],
+  ctx: CommandContext,
+): RecordWrite[] {
+  const baselines = legacyBaselines(ledgerWithWrites(NO_RECORDS, writes, ctx));
+  return writes.map((w) =>
+    w.kind === "monthClose" && w.data !== null
+      ? { ...w, data: withBaseline(w.data, baselines.get(w.data.month)) }
+      : w,
+  );
 }

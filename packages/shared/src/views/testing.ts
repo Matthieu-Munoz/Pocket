@@ -64,7 +64,8 @@ export function applyWrites(
       v: RECORD_VERSION[w.kind],
       hlc,
       deletedAt: tombstone ? (w.deletedAt ?? ctx.now) : null,
-      data: w.data ?? before?.data ?? null,
+      data:
+        w.data === null && w.purge ? null : (w.data ?? before?.data ?? null),
     });
     if (!parsed.ok) {
       throw new Error(`write ${key} refused: ${parsed.reason}`);

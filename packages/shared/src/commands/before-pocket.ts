@@ -6,12 +6,12 @@
 // current budget month, on `settings.defaultAccountId` (balances ignore
 // before-Pocket entries). Income lines give `income`, every other line
 // `expense`; `spent` without a line is hors plan. Running it again
-// replaces the month's previous before-Pocket entries: they are tombstoned,
-// and the engine never reads a tombstoned before-Pocket row
-// (`ledgerTransactions`), so they are gone as with the legacy hard delete,
-// their lines no longer handled. The month's already deleted ones read the
-// same and are left as they are. One command at a time on a device, so two
-// runs never leave both sets.
+// replaces the month's previous before-Pocket entries, the ones deleted by
+// hand included: they are purged (a tombstone with no data, `purge`), gone
+// as with the legacy hard delete, so their lines are no longer handled and
+// no screen or export shows them. One deleted by hand and not replaced stays
+// a soft delete, as in the legacy store: its line stays handled. One command
+// at a time on a device, so two runs never leave both sets.
 import type { Id } from "../domain/primitives";
 import { budgetMonthOf } from "../engine/calendar";
 import type { DataOf } from "../local/records";
@@ -42,10 +42,16 @@ export const beforePocketCommands: CommandHandlers<"beforePocket.set"> = {
         kinds.set(line.id, line.kind);
       }
 
+      // Every before-Pocket row of the month, live or deleted by hand,
+      // purged: the legacy hard delete.
       const replaced: RecordWrite[] = state
-        .all("transaction")
-        .filter((t) => t.beforePocket && countedMonthOf(t, rules) === month)
-        .map((t) => ({ kind: "transaction", id: t.id, data: null }));
+        .records("transaction")
+        .flatMap((r) => {
+          const t = r.data;
+          return t?.beforePocket && countedMonthOf(t, rules) === month
+            ? [{ kind: "transaction", id: r.id, data: null, purge: true }]
+            : [];
+        });
 
       const entries = [
         ...body.lines.map((e) => ({

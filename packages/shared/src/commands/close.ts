@@ -55,6 +55,7 @@ import {
   type Refusal,
   settingsOf,
 } from "../views/support";
+import { withoutBaseline } from "./late-changes";
 import { overrideOf, overrideRow } from "./overrides";
 import type { CommandHandlers } from "./types";
 
@@ -105,7 +106,11 @@ export function closeResponseOf(
         reasonRank(b) - reasonRank(a) ||
         (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
     );
-  return { close, pendingTransfer: transfers[0] ?? null, carried };
+  return {
+    close: withoutBaseline(close),
+    pendingTransfer: transfers[0] ?? null,
+    carried,
+  };
 }
 
 /** Where a leftover goes from or comes back to: the settings' account, else the first current account. */

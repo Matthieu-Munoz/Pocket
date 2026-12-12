@@ -44,7 +44,6 @@ import {
   countedMonth,
   firstBudgetMonth,
   pendingTransfersOf,
-  storedCarries,
   transactionsOf,
   withAccountBalances,
   withPotBalances,
@@ -276,29 +275,17 @@ export function listCarriedIntoOf(
 /**
  * _Modifié après clôture_: the late change a closed month sent on, null when
  * none: what later closes took in from it (`lateChangesIn`) plus its carry
- * into the first open month (design §5.3).
+ * into the first open month (design §5.3). The month's own close's legacy
+ * baseline is no late change.
  */
 export function lateChangeOf(
   state: LocalState,
   rules: MonthStartRule[],
   month: MonthKey,
 ): Cents | null {
-  let derived: CarriedEntry[];
-  try {
-    derived = lateChangeCarries(state, firstOpenMonth(state, rules));
-  } catch (error) {
-    // TODO(merge lf/commands-ledger, Task L3): the stored late changes stand
-    // in for the derived ones until `lateChangeCarries` lands.
-    if (!(error instanceof Error) || error.message !== "not implemented") {
-      throw error;
-    }
-    const late = storedCarries(state).filter(
-      (c) => c.reason === "lateChange" && c.fromMonth === month,
-    );
-    return late.length === 0 ? null : late.reduce((s, c) => s + c.amount, 0);
-  }
+  const derived = lateChangeCarries(state, firstOpenMonth(state, rules));
   const frozen = closesOf(state)
-    .filter((c) => c.reopenedAt === null)
+    .filter((c) => c.reopenedAt === null && c.month !== month)
     .flatMap((c) => {
       const amount = c.lateChangesIn[month];
       return amount === undefined ? [] : [amount];
