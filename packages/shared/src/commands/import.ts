@@ -4,7 +4,9 @@
 // `lateChangesIn` is rebuilt from the late changes the legacy server carried
 // into its month, so nothing a close froze moves. The legacy lateChange
 // carries stay records (the export gives them back), which the engine leaves
-// to `lateChangeCarries` (design §5.3). Pure.
+// to `lateChangeCarries` (design §5.3). A soft-deleted transaction or
+// pending transfer comes in as a tombstone that keeps its data and its
+// deletion time. Pure.
 import type { ExportJson } from "../api/export";
 import type { Id, MonthKey } from "../domain/primitives";
 import { idFor } from "../local/ids";
@@ -52,6 +54,20 @@ export function importLegacy(
   const put = <K extends RecordKind>(kind: K, id: Id, data: DataOf<K>) => {
     writes.push({ kind, id, data, zeroClock: true } as RecordWrite);
   };
+  // A soft-deleted row comes in as the tombstone it is, keeping its data
+  // and deletion time (local/types.ts): never read as live.
+  const putRow = <K extends "transaction" | "pendingTransfer">(
+    kind: K,
+    id: Id,
+    data: DataOf<K>,
+  ) => {
+    const { deletedAt } = data;
+    writes.push(
+      (deletedAt === null
+        ? { kind, id, data, zeroClock: true }
+        : { kind, id, data, deletedAt, zeroClock: true }) as RecordWrite,
+    );
+  };
   const { settings } = json;
   put("settings", settings.id, settings);
   for (const r of json.rules) {
@@ -71,7 +87,7 @@ export function importLegacy(
   for (const t of json.tags) put("tag", t.id, t);
   const tagIds = new Map(json.tags.map((t) => [t.name.toLowerCase(), t.id]));
   for (const t of json.transactions) {
-    put("transaction", t.id, {
+    putRow("transaction", t.id, {
       ...t,
       tags: t.tags.flatMap((name) => {
         const id = tagIds.get(name.toLowerCase());
@@ -79,7 +95,7 @@ export function importLegacy(
       }),
     });
   }
-  for (const p of json.pendingTransfers) put("pendingTransfer", p.id, p);
+  for (const p of json.pendingTransfers) putRow("pendingTransfer", p.id, p);
   for (const c of json.carried) put("carriedEntry", c.id, c);
   for (const c of json.closes) {
     put("monthClose", c.id, {

@@ -12,6 +12,7 @@ import { stateFromWorld } from "../fixtures/state-from-world";
 import { syntheticYear } from "../fixtures/synthetic-year";
 import dbExport from "../views/fixtures/export.json";
 import { monthInputFor } from "../views/month-input";
+import { countLineTransactions } from "../views/rows";
 import { TestStore, testContext } from "../views/testing";
 import { exportDataFrom } from "./export";
 import { importLegacy } from "./import";
@@ -67,6 +68,35 @@ describe("importLegacy", () => {
         exportDataFrom(imported(x).state, { exportedAt: x.exportedAt }),
       ).toEqual(x);
     }
+  });
+
+  it("a soft-deleted transaction or pending transfer comes in as a tombstone with its data, and goes back out the same", () => {
+    const deletedAt = "2026-11-20T10:00:00.000Z";
+    const tx = seed.transactions.find((t) => t.lineId !== null);
+    const transfer = seed.pendingTransfers[0];
+    if (!tx?.lineId || !transfer) throw new Error("seed: no lined row");
+    const lineId = tx.lineId;
+    const live = countLineTransactions(imported(seed).state, lineId);
+    const x: ExportJson = {
+      ...seed,
+      transactions: seed.transactions.map((t) =>
+        t.id === tx.id ? { ...t, deletedAt } : t,
+      ),
+      pendingTransfers: seed.pendingTransfers.map((p) =>
+        p.id === transfer.id ? { ...p, deletedAt } : p,
+      ),
+    };
+    const s = imported(x);
+    const txRecord = s.state.record("transaction", tx.id);
+    expect(txRecord?.deletedAt).toBe(deletedAt);
+    expect(txRecord?.data?.deletedAt).toBe(deletedAt);
+    expect(s.get("transaction", tx.id)).toBeNull();
+    const transferRecord = s.state.record("pendingTransfer", transfer.id);
+    expect(transferRecord?.deletedAt).toBe(deletedAt);
+    expect(transferRecord?.data?.deletedAt).toBe(deletedAt);
+    expect(s.get("pendingTransfer", transfer.id)).toBeNull();
+    expect(countLineTransactions(s.state, lineId)).toBe(live - 1);
+    expect(exportDataFrom(s.state, { exportedAt: x.exportedAt })).toEqual(x);
   });
 
   it("the engine's figures for every month of the synthetic year equal the legacy ones", () => {
