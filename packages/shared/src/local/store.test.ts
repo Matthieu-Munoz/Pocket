@@ -1,22 +1,715 @@
-import { describe, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ERROR_MESSAGES } from "../api/errors";
+import { deriveKeys, openRecord, sealRecord, slotOf } from "../crypto/envelope";
+import type { CryptoProvider, PocketKeys } from "../crypto/types";
+import { CRYPTO_VECTORS as V } from "../crypto/vectors";
+import type { Id, IsoDate } from "../domain/primitives";
+import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
+import { idFor } from "./ids";
+import { RECORD_VERSION } from "./records";
+import { openSnapshot } from "./snapshot";
+import {
+  CAUGHT_UP_MS,
+  LocalStore,
+  MAX_CLOCK_AHEAD_MS,
+  type StoreContext,
+} from "./store";
+import {
+  bytes,
+  expense,
+  MemoryAdapter,
+  sealedRow,
+  TEST_POCKET_ID,
+  testProvider,
+  toHex,
+} from "./test-support";
+import { type LocalRecord, RECORD_KINDS, type SealedRow } from "./types";
+
+vi.mock("../crypto/envelope", async (importOriginal) =>
+  (await import("./test-support")).withFallback(await importOriginal()),
+);
+vi.mock("../commands/run", async (importOriginal) =>
+  (await import("./test-support")).withTestRules(await importOriginal()),
+);
+
+/** The mocked envelope: the crypto lane's functions, or the fallback until they land. */
+const env = { slotOf, sealRecord };
+
+const DEVICE = V.deviceId as Id;
+const OTHER = "0193a5b2-7c00-7000-8000-0000000000e2" as Id;
+const T = Date.parse("2026-12-12T09:00:00.000Z");
+const DAY = 86_400_000;
+const LOCAL_ONLY = { localOnly: true } as const;
+const TX = "0193a5b2-7c00-7000-8000-00000000f001" as Id;
+const TX2 = "0193a5b2-7c00-7000-8000-00000000f002" as Id;
+const txIds = Array.from(
+  { length: 9 },
+  (_, i) =>
+    `0193a5b2-7c00-7000-8000-00000000f1${i.toString(16).padStart(2, "0")}` as Id,
+);
+
+let wall = T;
+let today = "2026-12-12" as IsoDate;
+let stores: LocalStore[] = [];
+
+afterEach(() => {
+  for (const s of stores) s.close();
+  stores = [];
+  wall = T;
+  today = "2026-12-12" as IsoDate;
+  vi.useRealTimers();
+});
+
+function ctxFor(deviceId: Id, pocketId: Id = TEST_POCKET_ID): StoreContext {
+  let n = 0;
+  return {
+    pocketId,
+    deviceId,
+    wallMs: () => wall,
+    today: () => today,
+    newId: () =>
+      `0193a5b2-7c00-7000-8000-${deviceId.slice(-4)}${(++n).toString(16).padStart(8, "0")}` as Id,
+  };
+}
+
+async function keysOf(p: CryptoProvider): Promise<PocketKeys> {
+  return deriveKeys(p, bytes(V.dataKey), V.epoch);
+}
+
+async function open(
+  adapter: MemoryAdapter,
+  p: CryptoProvider,
+  keys: PocketKeys,
+  deviceId: Id = DEVICE,
+): Promise<LocalStore> {
+  const store = await LocalStore.open(adapter, p, keys, ctxFor(deviceId));
+  stores.push(store);
+  return store;
+}
+
+async function setup(deviceId: Id = DEVICE) {
+  const p = testProvider();
+  const keys = await keysOf(p);
+  const adapter = new MemoryAdapter();
+  const store = await open(adapter, p, keys, deviceId);
+  return { p, keys, adapter, store };
+}
+
+/** Every record, every kind, tombstones included. */
+const dump = (store: LocalStore) =>
+  RECORD_KINDS.flatMap((k) => store.state.records(k));
+const hexes = (rows: readonly SealedRow[]) =>
+  rows.map((r) => `${toHex(r.slot)}@${r.hlc}`);
+
+const coursesDimanche = W.transactions.find(
+  (t) => t.id === X.transactions.coursesDimanche,
+);
+if (!coursesDimanche) throw new Error("no transaction");
+
+/** A transaction record as another device would have written it. */
+function txRecord(
+  id: Id,
+  amount: number,
+  hlc: string,
+  patch: Partial<LocalRecord<"transaction">> = {},
+): LocalRecord<"transaction"> {
+  return {
+    kind: "transaction",
+    id,
+    v: RECORD_VERSION.transaction,
+    hlc,
+    deletedAt: null,
+    data: { ...coursesDimanche, id, amount, tags: [], deletedAt: null },
+    ...patch,
+  } as LocalRecord<"transaction">;
+}
+const otherHlc = (ms: number, counter = 0) =>
+  `${ms}-${counter.toString(16).padStart(4, "0")}-${OTHER}`;
 
 describe("LocalStore", () => {
-  it.todo(
-    "S2: a command's writes are applied atomically, stamped, sealed and put in the outbox",
-  );
-  it.todo(
-    "S2: a second write to the same record replaces its unsent outbox row",
-  );
-  it.todo(
-    "S2: acknowledge with a superseded slot pulls the winner and adds the conflict note",
-  );
-  it.todo(
-    "S2: applyPulled quarantines a blob failing to decrypt, its schema or with an unknown v; counted; cursor after the commit",
-  );
-  it.todo("S2: a pull cut mid-page resumes from the saved cursor");
-  it.todo("S2: tombstone data wiped after 30 days, id, hlc and deletedAt kept");
-  it.todo("S2: re-opened from the adapter, the store equals the store before");
-  it.todo(
-    "S2: the snapshot: written after 2 s idle, on background and after a pull; every fallback rebuilds from the journal",
-  );
+  it("S2: a command's writes are applied atomically, stamped, sealed and put in the outbox", async () => {
+    const { p, keys, adapter, store } = await setup();
+    const notes: unknown[] = [];
+    store.subscribe((n) => notes.push(n));
+
+    const out = await store.run(expense(TX, 1290, { tags: ["Courses"] }));
+    expect("error" in out).toBe(false);
+    const tx = store.state.record("transaction", TX);
+    const tagId = idFor("tag", ["courses"]);
+    expect(tx?.hlc).toBe(`${T}-0000-${DEVICE}`);
+    expect(tx?.data?.amount).toBe(1290);
+    expect(tx?.data?.tags).toEqual([tagId]);
+    expect(store.state.get("tag", tagId)?.name).toBe("Courses");
+    expect(store.state.record("tag", tagId)?.hlc).toBe(tx?.hlc);
+    expect(notes).toEqual([[]]);
+
+    // One commit: journal, outbox and the clock together.
+    const commit = adapter.commits.at(-1);
+    expect(commit?.put).toHaveLength(2);
+    expect(hexes(commit?.outboxPut ?? [])).toEqual(hexes(commit?.put ?? []));
+    expect(commit?.meta?.lastHlc).toBe(tx?.hlc);
+
+    // Sealed: each row opens to its record, in its own slot.
+    const rows = store.pending(10);
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row.epoch).toBe(V.epoch);
+      const record = (await openRecord(
+        p,
+        keys,
+        { pocketId: TEST_POCKET_ID, slot: row.slot, hlc: row.hlc },
+        row.blob,
+      )) as LocalRecord;
+      expect(store.state.record(record.kind, record.id)).toEqual(record);
+      expect(toHex(row.slot)).toBe(
+        toHex(await slotOf(p, keys, record.kind, record.id)),
+      );
+    }
+
+    // A failed commit leaves nothing behind, in memory or on disk.
+    adapter.failCommits = 1;
+    await expect(store.run(expense(TX2, 500))).rejects.toThrow();
+    expect(store.state.record("transaction", TX2)).toBeNull();
+    expect(store.pending(10)).toHaveLength(2);
+    expect(adapter.journal.size).toBe(2);
+    expect(notes).toHaveLength(1);
+    await store.run(expense(TX2, 500));
+    expect(store.state.get("transaction", TX2)?.amount).toBe(500);
+
+    // A refused command writes nothing.
+    const commits = adapter.commits.length;
+    expect(
+      await store.run({ type: "transaction.delete", id: txIds[0] as Id }),
+    ).toEqual({ error: "not_found", message: ERROR_MESSAGES.not_found });
+    expect(adapter.commits).toHaveLength(commits);
+  });
+
+  it("S2: a delete is a tombstone that keeps the row, its own deletedAt the record's", async () => {
+    const { store } = await setup();
+    await store.run(expense(TX, 1290));
+    wall += 60_000;
+    await store.run({ type: "transaction.delete", id: TX });
+    const r = store.state.record("transaction", TX);
+    expect(r?.deletedAt).toBe(new Date(wall).toISOString());
+    expect(r?.data?.deletedAt).toBe(r?.deletedAt);
+    expect(r?.data?.amount).toBe(1290);
+    expect(store.state.get("transaction", TX)).toBeNull();
+    expect(store.state.all("transaction")).toEqual([]);
+    // Restore writes the row again, newer than the tombstone.
+    wall += 60_000;
+    await store.run({ type: "transaction.restore", id: TX });
+    expect(store.state.get("transaction", TX)?.deletedAt).toBeNull();
+  });
+
+  it("S2: the zero clock: materialized entries lose to any real write, and aren't written twice", async () => {
+    const { store } = await setup();
+    await store.run({ type: "automatic.materialize" });
+    const id = idFor("transaction", [X.lines.netflix, "2026-12"]);
+    expect(store.state.record("transaction", id)?.hlc).toBe(
+      `0000000000000-0000-${DEVICE}`,
+    );
+    await store.run({ type: "transaction.delete", id });
+    await store.run({ type: "automatic.materialize" });
+    expect(store.state.get("transaction", id)).toBeNull();
+  });
+
+  it("S2: a second write to the same record replaces its unsent outbox row", async () => {
+    const { adapter, store } = await setup();
+    await store.run(expense(TX, 100));
+    wall += 1_000;
+    await store.run(expense(TX, 200));
+    const [row] = store.pending(10);
+    expect(store.pending(10)).toHaveLength(1);
+    expect(row?.hlc).toBe(store.state.record("transaction", TX)?.hlc);
+    expect(adapter.outbox.size).toBe(1);
+
+    // A write made while a push is out survives that push's acknowledgement.
+    const sent = store.pending(10);
+    wall += 1_000;
+    await store.run(expense(TX, 300));
+    await store.acknowledge(
+      sent.map((r) => r.slot),
+      [],
+    );
+    const left = store.pending(10);
+    expect(left).toHaveLength(1);
+    expect(left[0]?.hlc).toBe(store.state.record("transaction", TX)?.hlc);
+    await store.acknowledge(
+      left.map((r) => r.slot),
+      [],
+    );
+    expect(store.pending(10)).toEqual([]);
+    expect(adapter.outbox.size).toBe(0);
+  });
+
+  it("S2: acknowledge with a superseded slot pulls the winner and adds the conflict note", async () => {
+    const a = await setup();
+    const b = await setup(OTHER);
+    await a.store.run(expense(TX, 100));
+    wall += 5_000;
+    await b.store.run(expense(TX, 999));
+    const winner = b.store.pending(10);
+
+    const sent = a.store.pending(10);
+    await a.store.acknowledge(
+      [],
+      [{ slot: sent[0]?.slot as Uint8Array, hlc: winner[0]?.hlc as string }],
+    );
+    expect(a.store.pending(10)).toEqual([]);
+
+    const notes: unknown[] = [];
+    a.store.subscribe((n) => notes.push(...n));
+    await a.store.applyPulled(winner, 2);
+    expect(a.store.state.get("transaction", TX)?.amount).toBe(999);
+    expect(notes).toEqual([{ code: "conflict", kind: "transaction", id: TX }]);
+  });
+
+  it("S2: a pulled version beating an unsent write replaces it with a note; an echo of our own clears the outbox", async () => {
+    const a = await setup();
+    const b = await setup(OTHER);
+    await a.store.run(expense(TX, 100));
+    await a.store.run(expense(TX2, 200));
+    wall += 5_000;
+    await b.store.run(expense(TX, 999));
+    const notes: unknown[] = [];
+    a.store.subscribe((n) => notes.push(...n));
+
+    const own = a.store.pending(10).filter((r) => r.hlc.endsWith(DEVICE));
+    const echo = own.find(
+      (r) => r.hlc === a.store.state.record("transaction", TX2)?.hlc,
+    ) as SealedRow;
+    await a.store.applyPulled([...b.store.pending(10), echo], 3);
+    expect(a.store.state.get("transaction", TX)?.amount).toBe(999);
+    expect(notes).toEqual([{ code: "conflict", kind: "transaction", id: TX }]);
+    expect(a.store.pending(10)).toEqual([]);
+  });
+
+  it("S2: applyPulled quarantines a blob failing to decrypt, its schema or with an unknown v; counted; cursor after the commit", async () => {
+    const { p, keys, adapter, store } = await setup();
+    const seal = (r: LocalRecord) => sealedRow(env, p, keys, r);
+    const ms = T + 1_000;
+    const good = await seal(txRecord(TX2, 4200, otherHlc(ms)));
+    const [r0, r1, r2, r3, r4, r5, r6] = txIds as [Id, Id, Id, Id, Id, Id, Id];
+    const tampered = await seal(txRecord(r0, 1, otherHlc(ms)));
+    tampered.blob[30] = (tampered.blob[30] as number) ^ 1;
+    // The relay swaps two slots' blobs.
+    const x = await seal(txRecord(r1, 2, otherHlc(ms)));
+    const y = await seal(txRecord(r2, 3, otherHlc(ms)));
+    const swapped = [
+      { ...x, blob: y.blob },
+      { ...y, blob: x.blob },
+    ];
+    // The relay relabels an epoch.
+    const relabeled = {
+      ...(await seal(txRecord(r3, 4, otherHlc(ms)))),
+      epoch: 2,
+    };
+    const unparsable = txRecord(r4, 5, otherHlc(ms));
+    const badSchema = await seal({
+      ...unparsable,
+      data: { ...unparsable.data, date: "demain" },
+    } as unknown as LocalRecord);
+    const newerV = await seal(txRecord(r5, 6, otherHlc(ms), { v: 99 }));
+    const unknownKind = await seal({
+      ...txRecord(r6, 7, otherHlc(ms)),
+      kind: "budget",
+    } as unknown as LocalRecord);
+
+    await store.applyPulled(
+      [tampered, ...swapped, relabeled, good, badSchema, newerV, unknownKind],
+      7,
+    );
+    expect(store.state.get("transaction", TX2)?.amount).toBe(4200);
+    expect(store.quarantineCount).toBe(7);
+    const reasons = [...adapter.quarantine.values()].map((q) => q.reason);
+    expect(reasons.sort()).toEqual([
+      "decrypt",
+      "decrypt",
+      "decrypt",
+      "decrypt",
+      "schema",
+      "version",
+      "version",
+    ]);
+    for (const id of txIds.slice(0, 7)) {
+      expect(store.state.record("transaction", id)).toBeNull();
+    }
+    // Everything in one commit, the cursor with it.
+    const commit = adapter.commits.at(-1);
+    expect(commit?.cursor).toBe(7);
+    expect(commit?.put).toHaveLength(1);
+    expect(commit?.quarantinePut).toHaveLength(7);
+    expect(store.cursor).toBe(7);
+    // Still counted after a restart.
+    const again = await open(adapter, p, keys);
+    expect(again.quarantineCount).toBe(7);
+  });
+
+  it("S2: a quarantined row is read again at open once it parses, and leaves the quarantine", async () => {
+    const { p, keys, adapter, store } = await setup();
+    const ok = await sealedRow(env, p, keys, txRecord(TX, 10, otherHlc(T + 1)));
+    adapter.quarantine.set(toHex(ok.slot), { ...ok, reason: "version" });
+    store.close();
+    const again = await open(adapter, p, keys);
+    expect(again.quarantineCount).toBe(0);
+    expect(again.state.get("transaction", TX)?.amount).toBe(10);
+    expect(adapter.quarantine.size).toBe(0);
+  });
+
+  it("S2: a pull cut mid-page resumes from the saved cursor", async () => {
+    const { p, keys, adapter, store } = await setup();
+    const page = [
+      await sealedRow(env, p, keys, txRecord(TX, 10, otherHlc(T + 1))),
+      await sealedRow(env, p, keys, txRecord(TX2, 20, otherHlc(T + 2))),
+    ];
+    adapter.failCommits = 1;
+    await expect(store.applyPulled(page, 2)).rejects.toThrow();
+    expect(store.cursor).toBe(0);
+    expect(adapter.cursor).toBe(0);
+    expect(store.state.record("transaction", TX)).toBeNull();
+
+    // After a restart, the runner pulls from the saved cursor: the same page.
+    store.close();
+    const again = await open(adapter, p, keys);
+    expect(again.cursor).toBe(0);
+    await again.applyPulled(page, 2);
+    expect(again.cursor).toBe(2);
+    expect(again.state.get("transaction", TX)?.amount).toBe(10);
+    expect(again.state.get("transaction", TX2)?.amount).toBe(20);
+    // A page pulled twice changes nothing.
+    const before = dump(again);
+    await again.applyPulled(page, 2);
+    expect(dump(again)).toEqual(before);
+  });
+
+  it("S2: a device's own pending write survives a pull of an older version", async () => {
+    const { p, keys, store } = await setup();
+    wall = T + 10_000;
+    await store.run(expense(TX, 777));
+    await store.applyPulled(
+      [await sealedRow(env, p, keys, txRecord(TX, 1, otherHlc(T)))],
+      1,
+    );
+    expect(store.state.get("transaction", TX)?.amount).toBe(777);
+    expect(store.pending(10)).toHaveLength(1);
+  });
+
+  it("S2: tombstone data wiped after 30 days, id, hlc and deletedAt kept", async () => {
+    const { p, keys, adapter, store } = await setup();
+    await store.run(expense(TX, 1290));
+    await store.run({ type: "transaction.delete", id: TX });
+    const before = store.state.record("transaction", TX);
+    const outbox = hexes(store.pending(10));
+
+    expect(
+      await store.wipeTombstoneData("2027-01-10" as IsoDate, LOCAL_ONLY),
+    ).toBe(0);
+    expect(store.state.record("transaction", TX)).toEqual(before);
+    expect(
+      await store.wipeTombstoneData("2027-01-11" as IsoDate, LOCAL_ONLY),
+    ).toBe(1);
+    expect(store.state.record("transaction", TX)).toEqual({
+      ...before,
+      data: null,
+    });
+    expect(adapter.meta?.tombstonesWipedOn).toBe("2027-01-11");
+    // Local only: the wipe isn't pushed.
+    expect(hexes(store.pending(10))).toEqual(outbox);
+    // The journal holds the wiped version.
+    const slot = await slotOf(p, keys, "transaction", TX);
+    const row = adapter.journal.get(toHex(slot))?.row as SealedRow;
+    expect(
+      await openRecord(
+        p,
+        keys,
+        { pocketId: TEST_POCKET_ID, slot, hlc: row.hlc },
+        row.blob,
+      ),
+    ).toEqual({ ...before, data: null });
+    expect(
+      await store.wipeTombstoneData("2027-02-11" as IsoDate, LOCAL_ONLY),
+    ).toBe(0);
+  });
+
+  it("S2: with Cloud Sync on, tombstone data is wiped only right after a complete pull", async () => {
+    const { store } = await setup();
+    await store.run(expense(TX, 1290));
+    await store.run({ type: "transaction.delete", id: TX });
+    const day31 = "2027-01-12" as IsoDate;
+    wall = T + 31 * DAY;
+    // Never pulled: a restore made elsewhere may be on its way.
+    expect(await store.wipeTombstoneData(day31)).toBe(0);
+    expect(store.meta.tombstonesWipedOn).toBeNull();
+    // A pull that stopped mid-way isn't caught up either.
+    await store.applyPulled([], 3);
+    expect(await store.wipeTombstoneData(day31)).toBe(0);
+    await store.applyPulled([], 3, { complete: true });
+    wall += CAUGHT_UP_MS + 1;
+    expect(await store.wipeTombstoneData(day31)).toBe(0);
+    expect(store.state.record("transaction", TX)?.data).not.toBeNull();
+    await store.applyPulled([], 3, { complete: true });
+    wall += CAUGHT_UP_MS;
+    expect(await store.wipeTombstoneData(day31)).toBe(1);
+    expect(store.meta.tombstonesWipedOn).toBe(day31);
+    expect(store.state.record("transaction", TX)?.data).toBeNull();
+  });
+
+  it("S2: a write over a purged row is refused, not dropped in silence", async () => {
+    const { store } = await setup();
+    await store.run(expense(TX, 1290));
+    await store.run({ type: "transaction.delete", id: TX });
+    expect(
+      await store.wipeTombstoneData("2027-01-11" as IsoDate, LOCAL_ONLY),
+    ).toBe(1);
+    const outbox = hexes(store.pending(10));
+    const lastHlc = store.meta.lastHlc;
+    wall = T + 40 * DAY;
+    expect(await store.run(expense(TX, 5))).toEqual({
+      error: "not_found",
+      message: ERROR_MESSAGES.not_found,
+    });
+    expect(store.state.record("transaction", TX)?.data).toBeNull();
+    expect(hexes(store.pending(10))).toEqual(outbox);
+    expect(store.meta.lastHlc).toBe(lastHlc);
+  });
+
+  it("S2: re-opened from the adapter, the store equals the store before", async () => {
+    const { p, keys, adapter, store } = await setup();
+    await store.run(expense(TX, 1290, { tags: ["Courses"] }));
+    await store.run(expense(TX2, 500));
+    await store.run({ type: "transaction.delete", id: TX2 });
+    await store.run({ type: "automatic.materialize" });
+    const bad = await sealedRow(
+      env,
+      p,
+      keys,
+      txRecord(TX2, 1, otherHlc(T), { v: 99 }),
+    );
+    await store.applyPulled(
+      [
+        await sealedRow(
+          env,
+          p,
+          keys,
+          txRecord(txIds[0] as Id, 42, otherHlc(T + 5)),
+        ),
+        bad,
+      ],
+      9,
+    );
+    await store.setClockOffset(1_500);
+    store.close();
+
+    const again = await open(adapter, p, keys);
+    expect(dump(again)).toEqual(dump(store));
+    expect(hexes(again.pending(100))).toEqual(hexes(store.pending(100)));
+    expect(again.quarantineCount).toBe(store.quarantineCount);
+    expect(again.cursor).toBe(9);
+    expect(again.meta).toEqual(store.meta);
+    expect(again.meta.clockOffsetMs).toBe(1_500);
+  });
+
+  it("S2: the clock offset corrects the wall clock for new writes", async () => {
+    const { store } = await setup();
+    await store.setClockOffset(-2_000);
+    await store.run(expense(TX, 1));
+    expect(store.state.record("transaction", TX)?.hlc).toBe(
+      `${T - 2_000}-0000-${DEVICE}`,
+    );
+  });
+
+  it("S2: a clock set to 2030 recovers once the offset is corrected (clock_skew)", async () => {
+    const { p, keys, adapter, store } = await setup();
+    // Another device's version, pulled while the clock was right.
+    await store.applyPulled(
+      [await sealedRow(env, p, keys, txRecord(TX2, 42, otherHlc(T - 1_000)))],
+      1,
+    );
+    const in2030 = Date.parse("2030-01-01T00:00:00.000Z");
+    wall = in2030;
+    await store.run(expense(TX, 100));
+    await store.run(expense(txIds[0] as Id, 200));
+    const sent = store.pending(10);
+    expect(sent.every((r) => Number(r.hlc.slice(0, 13)) >= in2030)).toBe(true);
+
+    // The relay answers clock_skew with its time, T: the offset is corrected.
+    await store.setClockOffset(T - in2030);
+    // An acknowledgement of the refused push, arriving late, drops nothing.
+    await store.acknowledge(
+      sent.map((r) => r.slot),
+      [],
+    );
+    const rows = store.pending(10);
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      const ms = Number(row.hlc.slice(0, 13));
+      expect(ms).toBeGreaterThanOrEqual(T);
+      expect(ms).toBeLessThan(T + MAX_CLOCK_AHEAD_MS);
+    }
+    // Re-stamped in their order, above every clock pulled, the records' too.
+    expect(rows.map((r) => r.hlc)).toEqual([
+      `${T}-0000-${DEVICE}`,
+      `${T}-0001-${DEVICE}`,
+    ]);
+    expect(store.state.record("transaction", TX)?.hlc).toBe(rows[0]?.hlc);
+    expect(store.state.get("transaction", TX)?.amount).toBe(100);
+    expect(store.meta.lastHlc).toBe(rows[1]?.hlc);
+    // Sealed under the new clock.
+    const row = rows[0] as SealedRow;
+    expect(
+      await openRecord(
+        p,
+        keys,
+        { pocketId: TEST_POCKET_ID, slot: row.slot, hlc: row.hlc },
+        row.blob,
+      ),
+    ).toEqual(store.state.record("transaction", TX));
+
+    // Later writes use the corrected clock.
+    await store.run(expense(TX2, 300));
+    expect(store.state.record("transaction", TX2)?.hlc).toBe(
+      `${T}-0002-${DEVICE}`,
+    );
+    // Re-opened, the store is the same.
+    store.close();
+    const again = await open(adapter, p, keys);
+    expect(dump(again)).toEqual(dump(store));
+    expect(again.meta).toEqual(store.meta);
+  });
+
+  it("S2: a corrected offset leaves clocks within the relay's 5 minutes alone", async () => {
+    const { p, keys, store } = await setup();
+    await store.applyPulled(
+      [await sealedRow(env, p, keys, txRecord(TX2, 42, otherHlc(T + 60_000)))],
+      1,
+    );
+    await store.run(expense(TX, 1));
+    const before = store.pending(10).map((r) => r.hlc);
+    const lastHlc = store.meta.lastHlc;
+    await store.setClockOffset(-1_000);
+    expect(store.pending(10).map((r) => r.hlc)).toEqual(before);
+    expect(store.meta.lastHlc).toBe(lastHlc);
+  });
+
+  it("S2: wipe only through an explicit, typed call", async () => {
+    const { p, keys, adapter, store } = await setup();
+    await store.run(expense(TX, 1));
+    await expect(store.wipe("oui" as "SUPPRIMER")).rejects.toThrow();
+    // Another Pocket's store is refused, not wiped.
+    await expect(
+      LocalStore.open(
+        adapter,
+        p,
+        keys,
+        ctxFor(DEVICE, "0193a5b2-7c00-7000-8000-00000000eeee" as Id),
+      ),
+    ).rejects.toThrow();
+    expect(adapter.wipes).toBe(0);
+    expect(adapter.journal.size).toBe(1);
+
+    await store.wipe("SUPPRIMER");
+    expect(adapter.wipes).toBe(1);
+    expect(store.state.all("transaction")).toEqual([]);
+    expect(store.pending(10)).toEqual([]);
+  });
+
+  describe("S2: the snapshot", () => {
+    it("is written after 2 s idle", async () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      const { adapter, store } = await setup();
+      const first = adapter.snapshotWrites;
+      await store.run(expense(TX, 1));
+      await vi.advanceTimersByTimeAsync(1_000);
+      await store.run(expense(TX2, 2));
+      await vi.advanceTimersByTimeAsync(1_999);
+      await store.settled();
+      expect(adapter.snapshotWrites).toBe(first);
+      await vi.advanceTimersByTimeAsync(1);
+      await store.settled();
+      expect(adapter.snapshotWrites).toBe(first + 1);
+      expect(adapter.snapshot?.journalSeq).toBe(adapter.journalSeq);
+      // Nothing new: nothing written.
+      await vi.advanceTimersByTimeAsync(5_000);
+      await store.settled();
+      expect(adapter.snapshotWrites).toBe(first + 1);
+    });
+
+    it("is written on background and after a pull", async () => {
+      const { p, keys, adapter, store } = await setup();
+      await store.run(expense(TX, 1));
+      const first = adapter.snapshotWrites;
+      await store.background();
+      expect(adapter.snapshotWrites).toBe(first + 1);
+      expect(adapter.snapshot?.journalSeq).toBe(adapter.journalSeq);
+      await store.background();
+      expect(adapter.snapshotWrites).toBe(first + 1);
+
+      await store.applyPulled(
+        [await sealedRow(env, p, keys, txRecord(TX2, 2, otherHlc(T + 1)))],
+        1,
+        { complete: true },
+      );
+      expect(adapter.snapshotWrites).toBe(first + 2);
+      expect(adapter.snapshot?.journalSeq).toBe(adapter.journalSeq);
+      expect(store.meta.lastPulledAt).toBe(new Date(T).toISOString());
+    });
+
+    it("opens with only the newer journal rows replayed", async () => {
+      const { p, keys, adapter, store } = await setup();
+      await store.run(expense(TX, 1, { tags: ["Courses"] }));
+      await store.background();
+      wall += 1_000;
+      await store.run(expense(TX2, 2));
+      await store.run(expense(TX, 3));
+      store.close();
+      adapter.journalReads = [];
+
+      let opens = 0;
+      const counting: CryptoProvider = Object.create(p);
+      counting.aesGcmOpen = (...args) => {
+        opens++;
+        return p.aesGcmOpen(...args);
+      };
+      const again = await open(adapter, counting, keys);
+      expect(dump(again)).toEqual(dump(store));
+      expect(adapter.journalReads).toEqual([]);
+      // The snapshot, then the two rows written after it.
+      expect(opens).toBe(3);
+    });
+
+    it("every fallback rebuilds from the full journal and writes a new one, with the same state", async () => {
+      const { p, keys, adapter, store } = await setup();
+      await store.run(expense(TX, 1, { tags: ["Courses"] }));
+      await store.run({ type: "transaction.delete", id: TX });
+      await store.background();
+      await store.run(expense(TX2, 2));
+      await store.background();
+      store.close();
+      const good = adapter.snapshot;
+      if (!good) throw new Error("no snapshot");
+      const tampered = good.blob.slice();
+      tampered[40] = (tampered[40] as number) ^ 1;
+
+      for (const broken of [
+        null,
+        { ...good, epoch: 2 },
+        { ...good, recordVersions: "settings:0" },
+        { ...good, blob: tampered },
+      ]) {
+        adapter.snapshot = broken;
+        adapter.journalReads = [];
+        const writes = adapter.snapshotWrites;
+        const again = await open(adapter, p, keys);
+        expect(dump(again)).toEqual(dump(store));
+        expect(adapter.journalReads).toEqual([0]);
+        expect(adapter.snapshotWrites).toBe(writes + 1);
+        const fresh = adapter.snapshot as unknown as typeof good;
+        expect(fresh.journalSeq).toBe(adapter.journalSeq);
+        expect(await openSnapshot(p, keys, TEST_POCKET_ID, fresh)).toEqual(
+          dump(store),
+        );
+        again.close();
+      }
+    });
+  });
 });
