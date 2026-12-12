@@ -1,13 +1,33 @@
-// Réglages' data from the local state. Stub until Task P3.
-import type { IsoDate } from "../domain/primitives";
+// Réglages' data from the local state: what `load-settings.ts` reads, the
+// same shapes (the app adds its footer and the account picker's rows). Pure.
+import type { AccountWithBalance } from "../api/accounts";
+import type { Id, IsoDate } from "../domain/primitives";
+import type { Settings } from "../domain/settings";
+import type { MonthStartRule } from "../engine/calendar";
 import type { LocalState } from "../local/types";
+import { listAccountsOf, settingsResponseOf } from "./services";
 
-/** The shape `load-settings.ts` returns today; Task P3 pins it. */
-export type SettingsBundle = unknown;
+export type SettingsBundle = {
+  today: IsoDate;
+  settings: Settings;
+  rules: MonthStartRule[];
+  setupDone: boolean;
+  defaultAccountId: Id | null;
+  /** Active accounts, loans included. */
+  accounts: AccountWithBalance[];
+};
 
 export function settingsBundle(
-  _state: LocalState,
-  _args: { today: IsoDate },
+  state: LocalState,
+  { today }: { today: IsoDate },
 ): SettingsBundle {
-  throw new Error("not implemented");
+  const { settings, rules } = settingsResponseOf(state);
+  return {
+    today,
+    settings,
+    rules,
+    setupDone: settings.setupDoneAt !== null,
+    defaultAccountId: settings.defaultAccountId,
+    accounts: listAccountsOf(state),
+  };
 }

@@ -1,13 +1,229 @@
-// The close's data from the local state. Stub until Task P3.
-import type { IsoDate, MonthKey } from "../domain/primitives";
+// The close's data from the local state (the service `close.ts`,
+// getClosePreview, and the web's `load-close.ts`).
+import type { ClosePreview } from "../api/close";
+import type { PotWithBalance } from "../api/pots";
+import type { Group } from "../domain/groups";
+import type { Line } from "../domain/lines";
+import type { MonthClose } from "../domain/months";
+import {
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  parseIsoDate,
+  parseMonthKey,
+} from "../domain/primitives";
+import type { PendingTransfer } from "../domain/transfers";
+import {
+  addMonths,
+  budgetMonthOf,
+  budgetMonthRange,
+  type MonthStartRule,
+} from "../engine/calendar";
+import { closePreview, liveClose } from "../engine/close";
+import { potAvailable } from "../engine/pots";
+import { monthName } from "../format/dates";
+import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
+import { monthInputWithRules } from "./month-input";
+import { firstBudgetMonth, requireRules } from "./rows";
+import {
+  allPendingTransfersOf,
+  listAccountsOf,
+  listGroupsOf,
+  listLinesOf,
+  listMonthOverridesOf,
+  listMonthsOf,
+  listPotsOf,
+  monthSummaryOf,
+  settingsResponseOf,
+} from "./services";
+import { conflict, isRefusal, notFound, type Refusal } from "./support";
 
-/** The shape `load-close.ts` (with the month's overrides) returns today; Task P3 pins it. */
-export type CloseBundle = unknown;
+const capitalized = (text: string) =>
+  `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
+/** _Décembre se termine le 4 janvier._ (09-content § Month close). */
+export function monthNotOverText(
+  month: MonthKey,
+  rules: MonthStartRule[],
+): string {
+  const [, m] = parseMonthKey(month);
+  const [, endMonth, day] = parseIsoDate(budgetMonthRange(month, rules).end);
+  const date = `${day === 1 ? "1er" : day} ${monthName(endMonth, "long")}`;
+  return `${capitalized(monthName(m, "long"))} se termine le ${date}.`;
+}
+
+/**
+ * The month to close before `month` (null: none). 404 before the first
+ * month; 409 for today's month or a later one (_Décembre se termine le
+ * 4 janvier._).
+ */
+export function closeFirstOf(
+  rules: MonthStartRule[],
+  closes: MonthClose[],
+  month: MonthKey,
+  today: IsoDate,
+): MonthKey | null | Refusal {
+  const first = firstBudgetMonth(rules);
+  if (month < first) return notFound();
+  if (month >= budgetMonthOf(today, rules)) {
+    return conflict(monthNotOverText(month, rules));
+  }
+  for (let m = first; m < month; m = addMonths(m, 1)) {
+    if (!liveClose(closes, m)) return m;
+  }
+  return null;
+}
+
+/** `GET months/:month/close`: the snapshot the close would store, step 1's due items, the month to close first. */
+export function closePreviewOf(
+  state: LocalState,
+  month: MonthKey,
+  today: IsoDate,
+): ClosePreview | Refusal {
+  const rules = requireRules(state);
+  if (isRefusal(rules)) return rules;
+  const input = monthInputWithRules(state, rules, month);
+  const closeFirst = closeFirstOf(rules, input.closes, month, today);
+  if (isRefusal(closeFirst)) return closeFirst;
+  return { ...closePreview(input, []), closeFirst };
+}
+
+/** A pot as the close screen lists it. */
+export type ClosePot = {
+  id: Id;
+  name: string;
+  balance: Cents;
+  available: Cents;
+  targetAmount: Cents | null;
+};
+
+/**
+ * What `load-close.ts` reads, the same shapes: a month not over, one to close
+ * first, a closed month's record, or an open month's preview with the
+ * month's overrides. `lastPotId` is the pot the screen lists first
+ * (`potsLastUsedFirst` on the web).
+ */
+export type CloseBundle =
+  | { kind: "notFound" }
+  | { kind: "notOver"; month: MonthKey; text: string }
+  | { kind: "closeFirst"; month: MonthKey; first: MonthKey }
+  | {
+      kind: "closed";
+      month: MonthKey;
+      today: IsoDate;
+      lines: Line[];
+      pots: ClosePot[];
+      close: MonthClose;
+      lateChange: Cents | null;
+      transfers: PendingTransfer[];
+      accounts: { id: Id; name: string }[];
+      latestClosed: MonthKey;
+    }
+  | {
+      kind: "open";
+      month: MonthKey;
+      today: IsoDate;
+      lines: Line[];
+      pots: ClosePot[];
+      lastPotId: Id | null;
+      preview: ClosePreview;
+      firstMonth: boolean;
+      rules: MonthStartRule[];
+      groups: Group[];
+      accounts: { id: Id; name: string }[];
+      defaultAccountId: Id | null;
+      overrides: { lineId: Id; month: MonthKey; amount: Cents }[];
+    };
+
+const closePot = (p: PotWithBalance): ClosePot => ({
+  id: p.id,
+  name: p.name,
+  balance: p.balance,
+  available: potAvailable(p),
+  targetAmount: p.targetAmount,
+});
 
 export function closeBundle(
-  _state: LocalState,
-  _args: { today: IsoDate; month: MonthKey },
+  state: LocalState,
+  { today, month }: { today: IsoDate; month: MonthKey },
 ): CloseBundle {
-  throw new Error("not implemented");
+  const { settings, rules } = settingsResponseOf(state);
+  if (settings.setupDoneAt === null || rules.length === 0)
+    return { kind: "notFound" };
+  const months = listMonthsOf(state, today)?.months ?? [];
+  const first = months[0]?.month;
+  const current = months.find((m) => m.current)?.month;
+  if (!first || !current || month < first) return { kind: "notFound" };
+  if (month >= current) {
+    return { kind: "notOver", month, text: monthNotOverText(month, rules) };
+  }
+  const info = months.find((m) => m.month === month);
+  const closed = months
+    .filter((m) => m.status === "closed")
+    .map((m) => m.month);
+  const lines = [
+    ...listLinesOf(state).lines,
+    ...listLinesOf(state, { archived: true }).lines,
+  ];
+  const pots = listPotsOf(state).map(closePot);
+
+  if (info?.status === "closed") {
+    const summary = monthSummaryOf(state, month, today);
+    if (!summary?.close) return { kind: "notFound" };
+    return {
+      kind: "closed",
+      month,
+      today,
+      lines,
+      pots: [...pots, ...listPotsOf(state, { archived: true }).map(closePot)],
+      close: summary.close,
+      lateChange: summary.lateChange,
+      transfers: allPendingTransfersOf(state).filter(
+        (t) => t.sourceMonth === month,
+      ),
+      accounts: [
+        ...listAccountsOf(state),
+        ...listAccountsOf(state, { archived: true }),
+      ].map((a) => ({ id: a.id, name: a.name })),
+      latestClosed: closed.sort().at(-1) ?? month,
+    };
+  }
+
+  const preview = closePreviewOf(state, month, today);
+  if (isRefusal(preview)) return { kind: "notFound" };
+  if (preview.closeFirst)
+    return { kind: "closeFirst", month, first: preview.closeFirst };
+  const before = closed
+    .filter((m) => m < month)
+    .sort()
+    .at(-1);
+  const lastClose = before
+    ? (monthSummaryOf(state, before, today)?.close ?? null)
+    : null;
+  const lastPotId =
+    preview.alreadySent?.potId ??
+    (lastClose?.leftoverChoice?.kind === "pot"
+      ? lastClose.leftoverChoice.potId
+      : null);
+  return {
+    kind: "open",
+    month,
+    today,
+    lines,
+    pots,
+    lastPotId,
+    preview,
+    firstMonth: month === first,
+    rules,
+    groups: [
+      ...listGroupsOf(state),
+      ...listGroupsOf(state, { archived: true }),
+    ],
+    accounts: listAccountsOf(state)
+      .filter((a) => a.kind !== "loan")
+      .map((a) => ({ id: a.id, name: a.name })),
+    defaultAccountId: settings.defaultAccountId,
+    overrides: listMonthOverridesOf(state, month),
+  };
 }

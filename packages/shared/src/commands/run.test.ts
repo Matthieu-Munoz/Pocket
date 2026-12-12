@@ -40,9 +40,14 @@ describe("runCommand", () => {
   });
 
   it("hands a valid command to its rule", () => {
-    expect(() =>
-      runCommand(state, { type: "month.reopen", month: "2026-11" }, ctx),
-    ).toThrow("not implemented");
+    const outcome = runCommand(
+      state,
+      { type: "month.reopen", month: "2026-11" },
+      ctx,
+    );
+    expect(outcome).toMatchObject({
+      result: { close: { month: "2026-11", reopenedAt: ctx.now } },
+    });
   });
 
   it.todo("L1–L3, P1–P5: each command's own tests, in its file");
