@@ -97,9 +97,11 @@ async function lockPocket(tx: Tx, pocketId: Id) {
 /**
  * `POST pocket/sync-mode`. Off (`local`, from any device, §8.3) names a live
  * Android device of this Pocket as the data home, then deletes the server
- * copy; asking again for the same home changes nothing, another home goes
- * through `POST pocket/home`. On (`cloud`, §8.2) only from the home device;
- * already on, it answers the Pocket as it is.
+ * copy; asking again for the same home deletes it again (the relay takes no
+ * push in `local`, so there should be nothing), another home goes through
+ * `POST pocket/home`. On (`cloud`, §8.2) only from the home device, before
+ * its upload: the relay takes the envelope and records only once the mode
+ * is `cloud`. Already on, it answers the Pocket as it is.
  */
 export async function setSyncMode(
   db: Db,
@@ -129,12 +131,19 @@ export async function setSyncMode(
     if (home.platform !== "android") throw refused();
     if (pocket.syncMode === "local") {
       if (pocket.homeDeviceId !== home.id) throw refused();
-      return pocketInfo(tx, pocket.id);
+    } else {
+      await tx
+        .update(pockets)
+        .set({
+          syncMode: "local",
+          homeDeviceId: home.id,
+          pendingKeyEpoch: null,
+        })
+        .where(sql`${pockets.id} = ${pocket.id}`);
     }
-    await tx
-      .update(pockets)
-      .set({ syncMode: "local", homeDeviceId: home.id, pendingKeyEpoch: null })
-      .where(sql`${pockets.id} = ${pocket.id}`);
+    // Again for the same home: deleted again, so the owner's confirmation
+    // (_La copie chiffrée sur le serveur sera supprimée_) holds whatever
+    // reached the server since.
     await deleteServerCopy(tx, pocket.id);
     return pocketInfo(tx, pocket.id);
   });

@@ -316,6 +316,41 @@ describe("POST pocket/sync-mode", () => {
     expect(me.pocket.homeDevice?.lastSeenAt).toEqual(expect.any(String));
   });
 
+  it("{local} again for the same home deletes whatever the server still holds", async () => {
+    const w = await world();
+    ok(
+      "pocketSyncMode",
+      await call("pocketSyncMode", {
+        headers: w.firefox.cookie,
+        body: { mode: "local", homeDeviceId: w.pixel8.deviceId },
+      }),
+    );
+    // Rows that reached the server after sync went off (an older build's
+    // flush): asking again must still leave no server copy.
+    await storeRelayRows(w.owner.pocketId, w.pixel8.deviceId);
+    const again = ok(
+      "pocketSyncMode",
+      await call("pocketSyncMode", {
+        headers: w.pixel8.bearer,
+        body: { mode: "local", homeDeviceId: w.pixel8.deviceId },
+      }),
+    );
+    expect(again).toMatchObject({
+      syncMode: "local",
+      homeDevice: { id: w.pixel8.deviceId },
+    });
+    expect(await relayCounts(w.owner.pocketId)).toEqual({
+      records: 0,
+      envelopes: 0,
+    });
+    // Another home still goes through POST pocket/home.
+    const other = await call("pocketSyncMode", {
+      headers: w.pixel6.bearer,
+      body: { mode: "local", homeDeviceId: w.pixel6.deviceId },
+    });
+    expect(failure(other)).toBe("403 forbidden");
+  });
+
   it("{local} names an Android device of this Pocket only", async () => {
     const w = await world();
     const other = await world();
