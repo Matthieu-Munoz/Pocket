@@ -22,6 +22,11 @@ import {
 import { connection } from "next/server";
 import { ServiceError } from "@/server/api";
 import { getDb } from "@/server/db";
+import { rateLimited } from "@/server/rate/rate-limited";
+import {
+  takeToken,
+  USER_BUCKET_RETRY_SECONDS,
+} from "@/server/rate/user-bucket";
 import { readSession } from "./sessions";
 import { resolveViewer, type Viewer } from "./viewer";
 
@@ -203,6 +208,10 @@ export function withViewer<Req extends Request = Request, Ctx = unknown>(
     if (await bodyExceeds(request)) return tooLarge();
     try {
       const viewer = await requireViewer(request);
+      // The per-user API limit (accounts plan, Task A4): 300 a minute.
+      if (!takeToken(viewer.userId)) {
+        return rateLimited(USER_BUCKET_RETRY_SECONDS);
+      }
       return await handler(request, viewer, context[0] as Ctx);
     } catch (error) {
       if (error instanceof Response) return error;
