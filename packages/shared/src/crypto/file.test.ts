@@ -78,6 +78,38 @@ describe("the backup file", () => {
     expect(bytesToHex(file)).toBe(bytesToHex(expected));
   });
 
+  it("matches the vectors' file byte for byte: sealed, opened, and restored with the 12 words", async () => {
+    const plain = utf8Encode(V.file.plaintext);
+    const k = await keys();
+    expect(V.file.aad).toBe(
+      `pocket/file/v1|${V.pocketId}|${V.epoch}|${V.recovery.envelope}`,
+    );
+    const file = await sealFile(fixedRandom(p, V.file.nonce), k, header, plain);
+    expect(bytesToHex(file)).toBe(V.file.file);
+
+    const bytes = hexToBytes(V.file.file);
+    // The parts sit where the layout says.
+    expect(bytesToHex(bytes.subarray(0, AT.pocketId))).toBe(V.file.magic);
+    expect(readFileHeader(bytes)).toEqual({
+      pocketId,
+      epoch: V.epoch,
+      envelope,
+    });
+    expect(bytesToHex(bytes.subarray(AT.nonce, AT.nonce + 12))).toBe(
+      V.file.nonce,
+    );
+    expect(await openFile(p, k, bytes)).toEqual(plain);
+    const restored = await openFileWithRecoveryKey(
+      p,
+      await recoveryKey(),
+      bytes,
+    );
+    expect(restored.pocketId).toBe(pocketId);
+    expect(restored.epoch).toBe(V.epoch);
+    expect(bytesToHex(restored.dataKey)).toBe(V.dataKey);
+    expect(restored.plain).toEqual(plain);
+  });
+
   it("opens on a new phone with only the file and the 12 words", async () => {
     // Sync off: the envelope exists nowhere but in the file.
     const recovery = await recoveryKey();

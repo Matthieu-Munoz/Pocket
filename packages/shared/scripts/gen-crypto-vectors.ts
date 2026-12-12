@@ -13,8 +13,12 @@
 //   `pocket/v1|pocketId|slot hex|epoch|hlc`, snapshot
 //   `pocket/snapshot/v1|pocketId|epoch|journalSeq|recordVersions`, recovery
 //   envelope `pocket/recovery/v1|epoch`, pairing
-//   `pocket/pairing/v1|pairingId`.
+//   `pocket/pairing/v1|pairingId`, backup file
+//   `pocket/file/v1|pocketId|epoch|envelope hex`.
 // - A sealed blob is `nonce (12) ‖ ciphertext ‖ tag (16)`.
+// - The `.pocket` backup file is `magic 504f434b45540001 (8) ‖ pocketId
+//   (36, ASCII) ‖ u32 big-endian epoch (4) ‖ recovery envelope (60) ‖ nonce
+//   (12) ‖ ciphertext ‖ tag (16)`, sealed under the record key.
 // - A record's plaintext is `u32 big-endian length ‖ JSON ‖ zero bytes` to a
 //   multiple of 64 (at least 64). The snapshot isn't padded.
 // - `idFor(kind, key)`: SHA-256 of UTF-8 `JSON.stringify(["pocket/id/v1",
@@ -232,6 +236,22 @@ const envelopeNonce = seq(12, 51);
 const envelopeAad = `pocket/recovery/v1|${epoch}`;
 const envelope = await seal(recoveryKey, envelopeNonce, envelopeAad, dataKey);
 
+// ---- the backup file ----
+
+const fileMagic = Uint8Array.from(Buffer.from("504f434b45540001", "hex"));
+const fileEpoch = new Uint8Array(4);
+new DataView(fileEpoch.buffer).setUint32(0, epoch);
+const filePlaintext = '{"records":[],"note":"Sauvegarde été"}';
+const fileNonce = seq(12, 91);
+const fileAad = `pocket/file/v1|${pocketId}|${epoch}|${hex(envelope)}`;
+const file = concat(
+  fileMagic,
+  enc.encode(pocketId),
+  fileEpoch,
+  envelope,
+  await seal(recordKey, fileNonce, fileAad, enc.encode(filePlaintext)),
+);
+
 // ---- pairing ----
 
 const pairingId = "0193a5b2-7c00-7000-8000-0000000000aa";
@@ -339,6 +359,13 @@ const out = {
     nonce: hex(envelopeNonce),
     aad: envelopeAad,
     envelope: hex(envelope),
+  },
+  file: {
+    magic: hex(fileMagic),
+    plaintext: filePlaintext,
+    nonce: hex(fileNonce),
+    aad: fileAad,
+    file: hex(file),
   },
   pairing: {
     pairingId,
