@@ -501,6 +501,38 @@ describe("stores converge", () => {
     expectConverged(w);
   });
 
+  it("S3: a pull made while the clock read 2030 doesn't keep the device caught up once corrected", async () => {
+    const skew = Date.parse("2030-01-01T00:00:00.000Z") - T0;
+    const w = await World.start(2, [skew, 0]);
+    const [a, b] = [w.store(0), w.store(1)];
+    const id = X.transactions.coursesDimanche;
+    // B deletes the transaction and pushes; A, its clock in 2030, completes a pull.
+    await b.run({ type: "transaction.delete", id });
+    await w.pushAll(1);
+    await w.pullAll(0);
+    expect(a.meta.lastPulledAt?.startsWith("2030-")).toBe(true);
+    // The relay answers clock_skew: A's clock is corrected. Then A goes offline.
+    await a.setClockOffset(-skew);
+    // Day 5: B restores the transaction and pushes.
+    w.wall += 5 * DAY;
+    expect("error" in (await b.run({ type: "transaction.restore", id }))).toBe(
+      false,
+    );
+    await w.pushAll(1);
+    // Day 31: A hasn't pulled since its clock was corrected: not caught up.
+    w.wall += 26 * DAY;
+    expect(await a.wipeTombstoneData(w.today)).toBe(0);
+    expect(a.state.record("transaction", id)?.data).not.toBeNull();
+    await w.fullSync();
+    expect(await a.wipeTombstoneData(w.today)).toBe(0);
+    for (const s of [a, b]) {
+      expect(s.state.get("transaction", id)?.amount).toBe(
+        W.transactions.find((t) => t.id === id)?.amount,
+      );
+    }
+    expectConverged(w);
+  });
+
   it("S3: a device's own pending write survives a pull of an older version", async () => {
     const w = await World.start(2);
     const [a, b] = [w.store(0), w.store(1)];
