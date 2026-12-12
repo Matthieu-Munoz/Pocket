@@ -1,0 +1,145 @@
+// Devices (local-first design §5.4, §6.6, §9.1): register the session's
+// device, rename one, revoke one. The server keeps metadata only; the roster
+// other devices trust is an encrypted record.
+import "server-only";
+import { type Db, schema, sql } from "@pocket/db";
+import {
+  type Device,
+  type deviceRegisterRequestSchema,
+  type Id,
+  SCHEMA_MESSAGES,
+} from "@pocket/shared";
+import type { z } from "zod";
+import { conflict, notFound } from "@/server/api";
+import { hashToken } from "@/server/auth/sessions";
+import type { Viewer } from "@/server/auth/viewer";
+import { type DeviceViewer, refused, toBase64url } from "@/server/relay/http";
+
+const { devices, pairings, pockets, sessions } = schema;
+
+type DeviceRow = typeof devices.$inferSelect;
+
+export function deviceOut(row: DeviceRow): Device {
+  return {
+    id: row.id,
+    platform: row.platform,
+    label: row.label,
+    publicKey: toBase64url(row.publicKey),
+    appVersion: row.appVersion,
+    createdAt: row.createdAt.toISOString(),
+    lastSeenAt: row.lastSeenAt.toISOString(),
+    revokedAt: row.revokedAt?.toISOString() ?? null,
+  };
+}
+
+/** Every device of the Pocket, revoked ones included, oldest first. */
+export async function listDevices(db: Db, pocketId: Id): Promise<Device[]> {
+  const rows = await db
+    .select()
+    .from(devices)
+    .where(sql`${devices.pocketId} = ${pocketId}`)
+    .orderBy(devices.createdAt, devices.id);
+  return rows.map(deviceOut);
+}
+
+/** The Pocket's device `id`, or 404 (another Pocket's device is not found, never forbidden). */
+async function pocketDevice(db: Db, pocketId: Id, id: Id): Promise<DeviceRow> {
+  const [row] = await db
+    .select()
+    .from(devices)
+    .where(sql`${devices.id} = ${id} and ${devices.pocketId} = ${pocketId}`);
+  if (!row) throw notFound();
+  return row;
+}
+
+/**
+ * `POST devices`: registers the device and ties the session (`token`) to it.
+ * A session that already has a device gets it back when the key is the same
+ * (a retry), and a 409 for another key: a new device signs in again.
+ */
+export async function registerDevice(
+  db: Db,
+  viewer: Viewer,
+  token: string,
+  input: z.output<typeof deviceRegisterRequestSchema>,
+  now: Date = new Date(),
+): Promise<{ device: Device; created: boolean }> {
+  const publicKey = new Uint8Array(Buffer.from(input.publicKey, "base64url"));
+  if (viewer.deviceId !== null) {
+    const row = await pocketDevice(db, viewer.pocketId, viewer.deviceId);
+    if (!Buffer.from(row.publicKey).equals(Buffer.from(publicKey))) {
+      throw conflict(SCHEMA_MESSAGES.invalidRequest);
+    }
+    return { device: deviceOut(row), created: false };
+  }
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(devices)
+      .values({
+        pocketId: viewer.pocketId,
+        userId: viewer.userId,
+        platform: input.platform,
+        label: input.label,
+        publicKey,
+        appVersion: input.appVersion,
+        createdAt: now,
+        lastSeenAt: now,
+      })
+      .returning();
+    if (!row) throw new Error("registerDevice: insert failed");
+    await tx
+      .update(sessions)
+      .set({ deviceId: row.id })
+      .where(sql`${sessions.tokenHash} = ${hashToken(token)}`);
+    return { device: deviceOut(row), created: true };
+  });
+}
+
+/** `PATCH devices/[id]`: _Renommer_. */
+export async function renameDevice(
+  db: Db,
+  viewer: DeviceViewer,
+  id: Id,
+  label: string,
+): Promise<Device> {
+  await pocketDevice(db, viewer.pocketId, id);
+  const [row] = await db
+    .update(devices)
+    .set({ label })
+    .where(sql`${devices.id} = ${id}`)
+    .returning();
+  if (!row) throw notFound();
+  return deviceOut(row);
+}
+
+/**
+ * `DELETE devices/[id]` (_Retirer cet appareil_, design §6.6): sets
+ * `revoked_at`, deletes the device's sessions at once and its open pairings.
+ * Not this device (signing out is how it leaves) nor the data home (with
+ * sync off it is the only one). Revoking twice changes nothing.
+ */
+export async function revokeDevice(
+  db: Db,
+  viewer: DeviceViewer,
+  id: Id,
+  now: Date = new Date(),
+): Promise<void> {
+  const row = await pocketDevice(db, viewer.pocketId, id);
+  if (id === viewer.deviceId) throw refused();
+  const [pocket] = await db
+    .select({ homeDeviceId: pockets.homeDeviceId })
+    .from(pockets)
+    .where(sql`${pockets.id} = ${viewer.pocketId}`);
+  if (pocket?.homeDeviceId === id) throw refused();
+  await db.transaction(async (tx) => {
+    if (row.revokedAt === null) {
+      await tx
+        .update(devices)
+        .set({ revokedAt: now })
+        .where(sql`${devices.id} = ${id}`);
+    }
+    // deleteDeviceSessions, inside the transaction.
+    await tx.delete(sessions).where(sql`${sessions.deviceId} = ${id}`);
+    await tx.delete(pairings).where(sql`${pairings.createdByDevice} = ${id}`);
+  });
+}
