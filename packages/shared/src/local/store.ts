@@ -383,14 +383,23 @@ export class LocalStore {
    * took them) are stamped again from the corrected clock, in their order,
    * above every other record's clock, and the last clock comes back with
    * them. All in one commit; then a push goes through.
+   *
+   * A changed offset also forgets the last complete pull's time: it was read
+   * on a clock now known wrong (a pull made while the clock read 2030 would
+   * count as caught up for years), so tombstone data waits for the next
+   * complete pull.
    */
   setClockOffset(ms: number): Promise<void> {
     return this.enqueue(async () => {
       const wall = this.ctx.wallMs() + ms;
       const limit = wall + MAX_CLOCK_AHEAD_MS;
+      const offset: Partial<StoreMeta> = {
+        clockOffsetMs: ms,
+        ...(ms !== this.storeMeta.clockOffsetMs ? { lastPulledAt: null } : {}),
+      };
       if (millisOf(this.storeMeta.lastHlc) <= limit) {
-        await this.adapter.commit({ meta: { clockOffsetMs: ms } });
-        this.storeMeta = { ...this.storeMeta, clockOffsetMs: ms };
+        await this.adapter.commit({ meta: offset });
+        this.storeMeta = { ...this.storeMeta, ...offset };
         return;
       }
 
@@ -424,10 +433,10 @@ export class LocalStore {
       const rows = await Promise.all(restamped.map((r) => this.seal(r)));
       await this.adapter.commit({
         ...(rows.length > 0 ? { put: rows, outboxPut: rows } : {}),
-        meta: { clockOffsetMs: ms, lastHlc: last },
+        meta: { ...offset, lastHlc: last },
       });
       this.journalSeq += rows.length;
-      this.storeMeta = { ...this.storeMeta, clockOffsetMs: ms, lastHlc: last };
+      this.storeMeta = { ...this.storeMeta, ...offset, lastHlc: last };
       rows.forEach((row, i) => {
         this.setRecord(restamped[i] as LocalRecord);
         this.outbox.set(hex(row.slot), row);
@@ -831,10 +840,15 @@ export class LocalStore {
     }
   }
 
-  /** A complete pull within `CAUGHT_UP_MS` (Cloud Sync on). */
+  /**
+   * A complete pull within `CAUGHT_UP_MS` (Cloud Sync on). A pull time ahead
+   * of the corrected clock (stamped while the clock was wrong) never counts.
+   */
   private caughtUp(): boolean {
     const at = this.storeMeta.lastPulledAt;
-    return at !== null && this.wallNow() - Date.parse(at) <= CAUGHT_UP_MS;
+    if (at === null) return false;
+    const age = this.wallNow() - Date.parse(at);
+    return age >= 0 && age <= CAUGHT_UP_MS;
   }
 
   private wallNow(): number {

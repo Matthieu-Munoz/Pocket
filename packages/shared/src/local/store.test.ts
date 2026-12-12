@@ -454,6 +454,50 @@ describe("LocalStore", () => {
     expect(store.state.record("transaction", TX)?.data).toBeNull();
   });
 
+  it("S2: a complete pull stamped ahead of the clock never counts as caught up", async () => {
+    const { store } = await setup();
+    await store.run(expense(TX, 1290));
+    await store.run({ type: "transaction.delete", id: TX });
+    const day31 = "2027-01-12" as IsoDate;
+    // A complete pull while the phone's clock read 2030, then the clock is
+    // set right by hand (no offset): the pull's time is years ahead.
+    wall = Date.parse("2030-01-01T00:00:00.000Z");
+    await store.applyPulled([], 3, { complete: true });
+    wall = T + 31 * DAY;
+    expect(await store.wipeTombstoneData(day31)).toBe(0);
+    expect(store.meta.tombstonesWipedOn).toBeNull();
+    // Even a second ahead isn't caught up.
+    await store.applyPulled([], 3, { complete: true });
+    wall -= 1_000;
+    expect(await store.wipeTombstoneData(day31)).toBe(0);
+    // A pull on the right clock is.
+    await store.applyPulled([], 3, { complete: true });
+    expect(await store.wipeTombstoneData(day31)).toBe(1);
+  });
+
+  it("S2: a corrected clock offset forgets the last pull's time", async () => {
+    const { adapter, store } = await setup();
+    await store.run(expense(TX, 1290));
+    await store.run({ type: "transaction.delete", id: TX });
+    const day31 = "2027-01-12" as IsoDate;
+    const in2030 = Date.parse("2030-01-01T00:00:00.000Z");
+    wall = in2030;
+    await store.applyPulled([], 3, { complete: true });
+    expect(store.meta.lastPulledAt?.startsWith("2030-")).toBe(true);
+    // The relay answers clock_skew: the pull's time was read on a clock now
+    // known wrong, so the store waits for the next complete pull.
+    await store.setClockOffset(T + 31 * DAY - in2030);
+    expect(store.meta.lastPulledAt).toBeNull();
+    expect(adapter.meta?.lastPulledAt).toBeNull();
+    expect(await store.wipeTombstoneData(day31)).toBe(0);
+    await store.applyPulled([], 3, { complete: true });
+    expect(store.meta.lastPulledAt).toBe(new Date(T + 31 * DAY).toISOString());
+    // The same offset again changes nothing.
+    await store.setClockOffset(T + 31 * DAY - in2030);
+    expect(store.meta.lastPulledAt).toBe(new Date(T + 31 * DAY).toISOString());
+    expect(await store.wipeTombstoneData(day31)).toBe(1);
+  });
+
   it("S2: a write over a purged row is refused, not dropped in silence", async () => {
     const { store } = await setup();
     await store.run(expense(TX, 1290));
