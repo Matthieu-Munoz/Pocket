@@ -8,7 +8,9 @@
 // closed months before novembre aligned to their rows: late changes are
 // derived from every closed month, so each must recompute to its snapshot,
 // and novembre to its snapshot −12 € (the 12 € added after its close), the
-// late change the legacy world stored.
+// late change the legacy world stored. A world made here: no legacy baseline
+// on its closes and no legacy `lateChange` carry record (which would give the
+// derived carry its id and times, `lateEntry`).
 
 import { ERROR_MESSAGES } from "../api/errors";
 import type { DueItem, LeftToSpend } from "../api/months";
@@ -37,6 +39,7 @@ import {
   ledgerRules,
   ledgerTransactions,
   transactionRowOf,
+  withBaseline,
 } from "./late-changes";
 import { runCommand } from "./run";
 import { transactionOf } from "./transactions";
@@ -62,23 +65,29 @@ const key = (r: { kind: string; id: string }) => `${r.kind}:${r.id}`;
 /** The seed's records with novembre's rows, earlier closed months aligned. */
 export function worldRecords(): LocalRecord[] {
   const records = [
-    ...recordsFromWorld(W),
+    ...recordsFromWorld(W).filter(
+      (r) =>
+        !(
+          r.kind === "carriedEntry" &&
+          (r.data as { reason: string } | null)?.reason === "lateChange"
+        ),
+    ),
     ...novembreTransactions({ electricite: true }).map((t) =>
       fixtureRecord("transaction", { ...t, tags: [] }),
     ),
   ];
   const state = stateFromRecords(records);
-  const aligned = state
-    .all("monthClose")
-    .filter((c) => c.month < NOV)
-    .map((c) =>
-      fixtureRecord("monthClose", {
-        ...c,
-        snapshot: closeSnapshot(
-          closePreview(ledgerMonthInput(state, c.month), []),
-        ),
-      }),
-    );
+  // Every close recomputes to its snapshot (novembre less its 12 €): no
+  // legacy baseline left (`legacyBaselines`, which the seed's own closes need).
+  const aligned = state.all("monthClose").map((c) =>
+    fixtureRecord("monthClose", {
+      ...withBaseline(c, undefined),
+      snapshot:
+        c.month < NOV
+          ? closeSnapshot(closePreview(ledgerMonthInput(state, c.month), []))
+          : c.snapshot,
+    }),
+  );
   return [...records, ...aligned];
 }
 

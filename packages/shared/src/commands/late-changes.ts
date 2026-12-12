@@ -21,6 +21,18 @@
 // kept by the import so its export round-trips) are not read: the derived
 // carries replace them.
 //
+// A legacy close's baseline: a close the legacy server stored need not
+// recompute to its snapshot (the seed's juillet → octobre have a snapshot and
+// no rows; the server never recomputed a closed month, it carried each
+// write's delta). What its month recomputes to at the import, beyond its
+// snapshot and the late changes the legacy server carried from it, is no late
+// change: the import (`legacyBaselines`) stores it in the close's own
+// `lateChangesIn` under its own month, which reads as already taken in, never
+// as a carry into the month itself. A close made here recomputes to its
+// snapshot and has none; reopening drops it with the rest of `lateChangesIn`.
+// The export leaves it out (`withoutBaseline`), the legacy shape, and the
+// import rebuilds it.
+//
 // The ledger's reads live here too, one place for the commands that need the
 // engine's input over the local state (automatic entries, pot coverage, the
 // late changes themselves):
@@ -207,17 +219,30 @@ export function ledgerFirstOpenMonth(state: LocalState): MonthKey | null {
   return firstOpenFrom(closesOf(state), ledgerRules(state));
 }
 
-/** A late change carried from `from` into `into`, as the engine reads carried entries. */
+/**
+ * A late change carried from `from` into `into`, as the engine reads carried
+ * entries. The legacy server's stored carry from `from` into `into`, if the
+ * import brought one, gives it its id and its creation time, and its update
+ * time unless a later write moved it: the carry the legacy screens showed.
+ */
 function lateEntry(
   from: MonthKey,
   into: MonthKey,
   amount: Cents,
   at: Stamps,
+  log: Log,
 ): CarriedEntry {
+  const legacy = log.legacy.find(
+    (c) => c.fromMonth === from && c.intoMonth === into,
+  );
+  const updatedAt =
+    legacy && !(at.logged && at.updatedAt > legacy.updatedAt)
+      ? legacy.updatedAt
+      : at.updatedAt;
   return {
-    id: idFor("carriedEntry", [into, "lateChange", from]),
-    createdAt: at.createdAt,
-    updatedAt: at.updatedAt,
+    id: legacy?.id ?? idFor("carriedEntry", [into, "lateChange", from]),
+    createdAt: legacy?.createdAt ?? at.createdAt,
+    updatedAt,
     intoMonth: into,
     amount,
     reason: "lateChange",
@@ -226,7 +251,17 @@ function lateEntry(
   };
 }
 
-type Stamps = { createdAt: string; updatedAt: string };
+type Stamps = { createdAt: string; updatedAt: string; logged: boolean };
+
+/** What dates a carry: the closed-month log, and the legacy server's stored late changes. */
+type Log = { edits: ClosedMonthEdit[]; legacy: CarriedEntry[] };
+
+function logOf(state: LocalState): Log {
+  return {
+    edits: state.all("closedMonthEdit"),
+    legacy: state.all("carriedEntry").filter((c) => c.reason === "lateChange"),
+  };
+}
 
 /**
  * When the late change carried from `from` into `into` moved: the first and
@@ -237,7 +272,7 @@ type Stamps = { createdAt: string; updatedAt: string };
  */
 function stampsOf(
   closes: MonthClose[],
-  edits: ClosedMonthEdit[],
+  { edits }: Log,
   from: MonthKey,
   into: MonthKey,
   until: string | null,
@@ -260,29 +295,28 @@ function stampsOf(
   const first = times[0];
   const last = times.at(-1);
   if (first !== undefined && last !== undefined) {
-    return { createdAt: first, updatedAt: last };
+    return { createdAt: first, updatedAt: last, logged: true };
   }
   const at = until ?? since;
-  return { createdAt: at, updatedAt: at };
+  return { createdAt: at, updatedAt: at, logged: false };
 }
 
-function frozenFrom(
-  closes: MonthClose[],
-  edits: ClosedMonthEdit[],
-): CarriedEntry[] {
+function frozenFrom(closes: MonthClose[], log: Log): CarriedEntry[] {
   const out: CarriedEntry[] = [];
   for (const close of closes.filter(isLive)) {
     for (const [from, amount] of Object.entries(close.lateChangesIn).sort(
       ([a], [b]) => cmp(a, b),
     )) {
-      if (amount === 0) continue;
+      // The close's own month: its legacy baseline, not a carry.
+      if (amount === 0 || from === close.month) continue;
       const month = from as MonthKey;
       out.push(
         lateEntry(
           month,
           close.month,
           amount,
-          stampsOf(closes, edits, month, close.month, close.closedAt),
+          stampsOf(closes, log, month, close.month, close.closedAt),
+          log,
         ),
       );
     }
@@ -293,18 +327,19 @@ function frozenFrom(
 /**
  * The late changes each live close froze when it closed (`lateChangesIn`),
  * as carries into that closed month: recomputing the month reads them as its
- * close did. A reopened close's are released.
+ * close did. A reopened close's are released; a legacy baseline (under the
+ * close's own month) is none.
  */
 export function frozenLateChanges(state: LocalState): CarriedEntry[] {
-  return frozenFrom(closesOf(state), state.all("closedMonthEdit"));
+  return frozenFrom(closesOf(state), logOf(state));
 }
 
 /** What every month's input shares: the plan and history, the stored carries apart. */
 type Context = Omit<PlanContext, "carried"> & {
   /** Stored carries (rollover, leftover), legacy late changes left out. */
   stored: CarriedEntry[];
-  /** The closed-month log, for the carries' times. */
-  edits: ClosedMonthEdit[];
+  /** The closed-month log and the legacy late changes, for the carries' ids and times. */
+  log: Log;
 };
 
 function contextOf(state: LocalState): Context {
@@ -339,7 +374,7 @@ function contextOf(state: LocalState): Context {
     pots,
     accounts: state.all("account").sort(byListOrder),
     closes: closesOf(state),
-    edits: state.all("closedMonthEdit"),
+    log: logOf(state),
     stored: state
       .all("carriedEntry")
       .filter((c) => c.reason !== "lateChange")
@@ -355,7 +390,7 @@ function inputFrom(
   month: MonthKey,
   carried: CarriedEntry[],
 ): MonthInput {
-  const { stored: _stored, edits: _edits, ...plan } = ctx;
+  const { stored: _stored, log: _log, ...plan } = ctx;
   return {
     ...plan,
     month,
@@ -366,12 +401,13 @@ function inputFrom(
 
 function lateChangesFrom(ctx: Context, into: MonthKey): CarriedEntry[] {
   const live = ctx.closes.filter(isLive);
-  const frozen = frozenFrom(ctx.closes, ctx.edits);
+  const frozen = frozenFrom(ctx.closes, ctx.log);
   const out: CarriedEntry[] = [];
   for (const close of live) {
     if (close.month >= into) continue;
     const input = inputFrom(ctx, close.month, [...ctx.stored, ...frozen]);
     const total = closePreview(input, []).lateChange;
+    // What later closes took in, plus the close's own legacy baseline.
     const taken = live.reduce(
       (sum, c) => sum + (c.lateChangesIn[close.month] ?? 0),
       0,
@@ -383,12 +419,64 @@ function lateChangesFrom(ctx: Context, into: MonthKey): CarriedEntry[] {
           close.month,
           into,
           amount,
-          stampsOf(ctx.closes, ctx.edits, close.month, into, null),
+          stampsOf(ctx.closes, ctx.log, close.month, into, null),
+          ctx.log,
         ),
       );
     }
   }
   return out;
+}
+
+/**
+ * Each live close's legacy baseline, by month (nonzero ones only): what its
+ * month recomputes to beyond its snapshot's left to spend and the late
+ * changes the stored legacy `lateChange` carries sent from it, wherever they
+ * went. Read over the imported records, `lateChangesIn` already rebuilt from
+ * the legacy carries; the import stores each under the close's own month in
+ * its `lateChangesIn`, so the month's derived late change is the legacy one.
+ * A close made here gives 0.
+ */
+export function legacyBaselines(state: LocalState): Map<MonthKey, Cents> {
+  const out = new Map<MonthKey, Cents>();
+  const ctx = contextOf(state);
+  if (ctx.rules.length === 0) return out;
+  const frozen = frozenFrom(ctx.closes, ctx.log);
+  const carried = new Map<MonthKey, Cents>();
+  for (const c of state.all("carriedEntry")) {
+    if (c.reason !== "lateChange" || c.fromMonth === null) continue;
+    carried.set(c.fromMonth, (carried.get(c.fromMonth) ?? 0) + c.amount);
+  }
+  for (const close of ctx.closes.filter(isLive)) {
+    const input = inputFrom(ctx, close.month, [...ctx.stored, ...frozen]);
+    const baseline =
+      closePreview(input, []).leftToSpend -
+      close.snapshot.leftToSpend -
+      (carried.get(close.month) ?? 0);
+    if (baseline !== 0) out.set(close.month, baseline);
+  }
+  return out;
+}
+
+/** `close` with its legacy baseline (`legacyBaselines`) in `lateChangesIn`, replacing any. */
+export function withBaseline(
+  close: MonthClose,
+  baseline: Cents | undefined,
+): MonthClose {
+  const { [close.month]: _old, ...rest } = close.lateChangesIn;
+  const lateChangesIn = (
+    baseline === undefined || baseline === 0
+      ? rest
+      : { ...rest, [close.month]: baseline }
+  ) as MonthClose["lateChangesIn"];
+  return { ...close, lateChangesIn };
+}
+
+/** A close as the export gives it: its legacy baseline left out (the import rebuilds it). */
+export function withoutBaseline(close: MonthClose): MonthClose {
+  return close.month in close.lateChangesIn
+    ? withBaseline(close, undefined)
+    : close;
 }
 
 /**
@@ -424,7 +512,7 @@ export function ledgerMonthInput(
   const derived = first ? lateChangesFrom(ctx, first) : [];
   return inputFrom(ctx, month, [
     ...ctx.stored,
-    ...frozenFrom(ctx.closes, ctx.edits),
+    ...frozenFrom(ctx.closes, ctx.log),
     ...derived,
   ]);
 }

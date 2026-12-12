@@ -5,6 +5,7 @@
 import type { AccountWithBalance } from "../api/accounts";
 import { CONFLICT_MESSAGES, monthClosedMessage } from "../api/errors";
 import type { PotWithBalance } from "../api/pots";
+import { withoutBaseline } from "../commands/late-changes";
 import type { Account } from "../domain/accounts";
 import type { Line } from "../domain/lines";
 import type { CarriedEntry, MonthClose } from "../domain/months";
@@ -15,7 +16,6 @@ import type { PendingTransfer } from "../domain/transfers";
 import { accountBalance, loanRemaining, potBalance } from "../engine/balances";
 import { budgetMonthOf, type MonthStartRule } from "../engine/calendar";
 import type { Cents } from "../format/money";
-
 import type { LocalState } from "../local/types";
 import { conflict, type Refusal, rulesOf } from "./support";
 
@@ -161,11 +161,15 @@ export function withPotBalances(
 
 // ---- closes and carries ----
 
-/** Every close, by month (reopened ones included). */
+/**
+ * Every close, by month (reopened ones included), as the screens show it:
+ * a legacy baseline left out (`withoutBaseline`; only the ledger reads it).
+ */
 export function closesOf(state: LocalState): MonthClose[] {
-  return [...state.all("monthClose")].sort((a, b) =>
-    a.month < b.month ? -1 : a.month > b.month ? 1 : 0,
-  );
+  return state
+    .all("monthClose")
+    .map(withoutBaseline)
+    .sort((a, b) => (a.month < b.month ? -1 : a.month > b.month ? 1 : 0));
 }
 
 /** The month's close that wasn't reopened, if any. */

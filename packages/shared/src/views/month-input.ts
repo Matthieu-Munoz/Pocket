@@ -6,7 +6,7 @@
 // history, and the carries: the stored rollovers and leftovers plus the
 // late changes, which are derived (design §5.3), not stored: what each close
 // froze, into its month, and what is still moving, into the first open one.
-import * as lateChanges from "../commands/late-changes";
+import { frozenLateChanges, lateChangeCarries } from "../commands/late-changes";
 import type { CarriedEntry } from "../domain/months";
 import type { MonthKey } from "../domain/primitives";
 import {
@@ -15,7 +15,6 @@ import {
   type MonthStartRule,
 } from "../engine/calendar";
 import type { MonthInput } from "../engine/types";
-import { idFor } from "../local/ids";
 import type { LocalState } from "../local/types";
 import {
   activeClose,
@@ -55,8 +54,8 @@ export function carriedOf(
   const firstOpen = firstOpenMonth(state, rules);
   return [
     ...storedCarries(state).filter((c) => c.reason !== "lateChange"),
-    ...frozenCarries(state),
-    ...derivedCarries(state, firstOpen),
+    ...frozenLateChanges(state),
+    ...lateChangeCarries(state, firstOpen),
   ].sort((a, b) =>
     a.intoMonth !== b.intoMonth
       ? a.intoMonth < b.intoMonth
@@ -68,55 +67,6 @@ export function carriedOf(
           ? 1
           : 0,
   );
-}
-
-// TODO(merge lf/commands-ledger, Task L3): import `frozenLateChanges` and
-// `lateChangeCarries` from "../commands/late-changes", call them straight in
-// `carriedOf`, and remove `frozenCarries`, `derivedCarries` and the
-// namespace import. Until then (and right at the merge, before the clean-up)
-// these read L3's functions when they exist, and stand in for them when not.
-type FrozenLateChanges = (state: LocalState) => CarriedEntry[];
-
-/** L3's `frozenLateChanges`; before it lands, each live close's `lateChangesIn` stamped at its close. */
-function frozenCarries(state: LocalState): CarriedEntry[] {
-  const fromLedger = (
-    lateChanges as unknown as { frozenLateChanges?: FrozenLateChanges }
-  ).frozenLateChanges;
-  if (fromLedger) return fromLedger(state);
-  return closesOf(state)
-    .filter((c) => c.reopenedAt === null)
-    .flatMap((close) =>
-      Object.entries(close.lateChangesIn)
-        .filter(([, amount]) => amount !== 0)
-        .map(([from, amount]) => ({
-          id: idFor("carriedEntry", [close.month, "lateChange", from]),
-          createdAt: close.closedAt,
-          updatedAt: close.closedAt,
-          intoMonth: close.month,
-          amount,
-          reason: "lateChange" as const,
-          fromMonth: from as MonthKey,
-          lineId: null,
-        })),
-    );
-}
-
-/** L3's `lateChangeCarries`; before it lands, the stored late changes into a month no live close took them in. */
-function derivedCarries(
-  state: LocalState,
-  firstOpen: MonthKey,
-): CarriedEntry[] {
-  try {
-    return lateChanges.lateChangeCarries(state, firstOpen);
-  } catch (error) {
-    if (!(error instanceof Error) || error.message !== "not implemented") {
-      throw error;
-    }
-    const closes = closesOf(state);
-    return storedCarries(state).filter(
-      (c) => c.reason === "lateChange" && !activeClose(closes, c.intoMonth),
-    );
-  }
 }
 
 /** The engine's input for `month` from the local state; null before setup's start day (no budget month yet). */

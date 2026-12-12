@@ -11,6 +11,7 @@ import {
   transactionsOf,
 } from "../views/rows";
 import { inListOrder, rulesOf, settingsOrDefault } from "../views/support";
+import { withoutBaseline } from "./late-changes";
 
 const byKeys =
   <T>(...keys: ((row: T) => string)[]) =>
@@ -64,7 +65,11 @@ export function exportDataFrom(
         (c) => c.id,
       ),
     ),
-    closes: [...state.all("monthClose")].sort(byKeys((c) => c.month)),
+    // A legacy baseline left out: the import rebuilds it.
+    closes: state
+      .all("monthClose")
+      .map(withoutBaseline)
+      .sort(byKeys((c) => c.month)),
     checkIns: [...state.all("checkIn")].sort(byKeys((c) => c.week)),
     closedMonthEdits: [...state.all("closedMonthEdit")].sort(
       byKeys(
