@@ -1,13 +1,42 @@
-// Abonnements' data from the local state. Stub until Task P3.
-import type { IsoDate } from "../domain/primitives";
+// Abonnements' data from the local state: what `load-subscriptions.ts`
+// reads (the service `listSubscriptions`, the groups and today's month's
+// overrides), the same shapes. Pure.
+import type { SubscriptionsResponse } from "../api/months";
+import type { Group } from "../domain/groups";
+import type { LineOverride } from "../domain/lines";
+import type { IsoDate, MonthKey } from "../domain/primitives";
+import { budgetMonthOf } from "../engine/calendar";
 import type { LocalState } from "../local/types";
+import { listGroupsOf, listLinesOf, subscriptionsOf } from "./services";
+import { rulesOf } from "./support";
 
-/** The shape `load-subscriptions.ts` returns today; Task P3 pins it. */
-export type SubscriptionsBundle = unknown;
+export type SubscriptionsBundle =
+  | { kind: "none" }
+  | {
+      kind: "list";
+      month: MonthKey;
+      response: SubscriptionsResponse;
+      groups: Group[];
+      /** Today's month's overrides. */
+      overrides: LineOverride[];
+    };
 
 export function subscriptionsBundle(
-  _state: LocalState,
-  _args: { today: IsoDate },
+  state: LocalState,
+  { today }: { today: IsoDate },
 ): SubscriptionsBundle {
-  throw new Error("not implemented");
+  const rules = rulesOf(state);
+  const response = subscriptionsOf(state, today);
+  if (rules.length === 0 || !response) return { kind: "none" };
+  const month = budgetMonthOf(today, rules);
+  return {
+    kind: "list",
+    month,
+    response,
+    groups: [
+      ...listGroupsOf(state),
+      ...listGroupsOf(state, { archived: true }),
+    ],
+    overrides: listLinesOf(state).overrides.filter((o) => o.month === month),
+  };
 }
