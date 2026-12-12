@@ -16,6 +16,7 @@ import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
 import { monthToClose } from "../ui/close";
 import type { HomeMonthKind } from "../ui/home";
+import { checkInBannerOf } from "./checkin";
 import { type MoveOffer, movesOf, shownMonth } from "./months";
 import { closesOf } from "./rows";
 import {
@@ -70,7 +71,16 @@ export type HomeBundle =
 
 export function homeBundle(
   state: LocalState,
-  { today, month }: { today: IsoDate; month?: MonthKey | null },
+  {
+    today,
+    month,
+    now,
+  }: {
+    today: IsoDate;
+    month?: MonthKey | null;
+    /** The clock for the check-in banner; none: no banner. */
+    now?: string;
+  },
 ): HomeBundle {
   const { settings, rules } = settingsResponseOf(state);
   if (settings.setupDoneAt === null || rules.length === 0) {
@@ -78,8 +88,14 @@ export function homeBundle(
   }
   const shown = shownMonth(state, today, month);
   if (!shown) return { kind: "setup", step: settings.setupStep };
-  const summary = monthSummaryOf(state, shown.info.month, today);
-  if (!summary) return { kind: "setup", step: settings.setupStep };
+  const read = monthSummaryOf(state, shown.info.month, today);
+  if (!read) return { kind: "setup", step: settings.setupStep };
+  // The check-in banner, with a clock (`getMonthSummary`'s `now`).
+  const summary = {
+    ...read,
+    checkIn:
+      now === undefined ? null : checkInBannerOf(state, today, new Date(now)),
+  };
   const groups = [
     ...listGroupsOf(state),
     ...listGroupsOf(state, { archived: true }),
