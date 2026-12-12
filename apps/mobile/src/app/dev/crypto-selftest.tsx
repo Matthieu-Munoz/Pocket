@@ -4,7 +4,7 @@
 // C3). Open it with `pocket://dev/crypto-selftest`. A release build has no
 // such screen: it redirects home and runs nothing (a developer page, never
 // shipped, so its few words aren't in 09-content).
-import { runCryptoSelfTest, type SelfTestResult } from "@pocket/shared";
+import { NBSP, runCryptoSelfTest, type SelfTestResult } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
@@ -37,7 +37,7 @@ function SelfTest() {
   }, []);
 
   const headline =
-    result === null ? "…" : result.ok ? "OK" : `Échec : ${result.first}`;
+    result === null ? "…" : result.ok ? "OK" : `Échec${NBSP}: ${result.first}`;
   const detail =
     result === null
       ? null
