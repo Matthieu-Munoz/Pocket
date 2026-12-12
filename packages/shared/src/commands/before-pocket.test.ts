@@ -44,6 +44,12 @@ const set = (body: {
 }) => ledger.ok({ type: "beforePocket.set", body });
 const beforePocketRows = () =>
   ledger.transactions().filter((t) => t.beforePocket);
+/** Loyer's automatic entries the engine reads, as [amount, deletedAt]. */
+const automaticLoyer = () =>
+  ledger
+    .transactions()
+    .filter((t) => t.lineId === L.loyer && t.source === "automatic")
+    .map((t) => [t.amount, t.deletedAt]);
 
 describe("beforePocket.set", () => {
   it("creates the example's entries: before-Pocket, today, this month, on the default account", () => {
@@ -108,13 +114,51 @@ describe("beforePocket.set", () => {
       [DEC, 239_000],
     ]);
     expect(ledger.tx(logged)).not.toBeNull();
-    // Gone, not deleted: the engine no longer reads them.
+    // Gone, as the legacy hard delete: tombstoned, and the engine no longer
+    // reads them, not even as deleted rows.
+    const read = new Set(ledger.transactions().map((t) => t.id));
     for (const tx of first.transactions) {
-      expect(ledger.tx(tx.id)).toBeNull();
+      expect(read.has(tx.id)).toBe(false);
       expect(
         ledger.state.record("transaction", tx.id)?.deletedAt,
       ).not.toBeNull();
     }
+  });
+
+  it("a line unchecked on the second run is no longer handled: its automatic entry is logged", () => {
+    // Loyer (automatic, due the 5th) checked, then unchecked.
+    set(step6);
+    set({ ...step6, lines: step6.lines.filter((l) => l.lineId !== L.loyer) });
+    // The store copies a tombstone's deletedAt into its row.
+    const loyerRows = ledger.state
+      .records("transaction")
+      .filter((r) => r.data?.lineId === L.loyer);
+    expect(loyerRows).toHaveLength(1);
+    expect(loyerRows[0]?.data?.deletedAt).not.toBeNull();
+    ledger.ok({ type: "automatic.materialize" });
+    expect(automaticLoyer()).toEqual([[78_000, null]]);
+  });
+
+  it("a before-Pocket entry deleted, then the step run again without it: replaced too, its line not handled", () => {
+    const { transactions } = set(step6);
+    const loyer = transactions.find((t) => t.lineId === L.loyer);
+    if (!loyer) throw new Error("no loyer");
+    ledger.ok({ type: "transaction.delete", id: loyer.id });
+    set({ ...step6, lines: step6.lines.filter((l) => l.lineId !== L.loyer) });
+    expect(ledger.transactions().some((t) => t.id === loyer.id)).toBe(false);
+    ledger.ok({ type: "automatic.materialize" });
+    expect(automaticLoyer()).toEqual([[78_000, null]]);
+  });
+
+  it("a deleted before-Pocket entry can still be restored (Annuler)", () => {
+    const { transactions } = set(step6);
+    const loyer = transactions.find((t) => t.lineId === L.loyer);
+    if (!loyer) throw new Error("no loyer");
+    ledger.ok({ type: "transaction.delete", id: loyer.id });
+    ledger.ok({ type: "transaction.restore", id: loyer.id });
+    expect(ledger.tx(loyer.id)?.deletedAt).toBeNull();
+    ledger.ok({ type: "automatic.materialize" });
+    expect(automaticLoyer()).toEqual([]);
   });
 
   it("an entry in another month stays", () => {

@@ -140,6 +140,14 @@ export function rowWrite<K extends "transaction" | "pendingTransfer">(
 
 const recordKey = (kind: RecordKind, id: Id) => `${kind}:${id}`;
 
+/** A tombstone's row as the store keeps it: its own `deletedAt` is the record's. */
+function tombstoneData<D>(data: D, deletedAt: string): D {
+  if (data !== null && typeof data === "object" && "deletedAt" in data) {
+    return { ...data, deletedAt };
+  }
+  return data;
+}
+
 /**
  * The state with `writes` applied as the store would (a null `data` is a
  * tombstone keeping the last data): how a command reads what it has already
@@ -167,7 +175,7 @@ export function ledgerWithWrites(
         ? {
             ...base,
             deletedAt: prev?.deletedAt ?? ctx.now,
-            data: prev?.data ?? null,
+            data: tombstoneData(prev?.data ?? null, prev?.deletedAt ?? ctx.now),
           }
         : {
             ...base,
@@ -230,7 +238,7 @@ export function transactionOf(state: LocalState, row: TxRow): Transaction {
   };
 }
 
-/** The transaction, soft-deleted or not; null when unknown, replaced or wiped. */
+/** The transaction, soft-deleted or not; null when unknown or wiped. */
 export function storedTransaction(state: LocalState, id: Id): TxRow | null {
   return transactionRowOf(state.record("transaction", id));
 }

@@ -5,6 +5,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { TransactionUpsert } from "../domain/transactions";
+import type { DateRange } from "../engine/calendar";
+import { weekReview } from "../engine/checkin";
 import { closePreview, closeSnapshot } from "../engine/close";
 import { exampleIds as X } from "../fixtures/example-world";
 import { fixtureRecord } from "../fixtures/state-from-world";
@@ -100,6 +102,46 @@ it("the fixture: novembre's 12 € after close is its −12 € carry into déce
   });
   // Nothing about it is stored: the legacy carry record isn't read.
   expect(frozenLateChanges(ledger.state)).toEqual([]);
+});
+
+describe("the carry's time: the writes that moved it (the check-in's lateChanges)", () => {
+  /** The carry into décembre as [createdAt, updatedAt]. */
+  const stamps = () =>
+    lateChangeCarries(ledger.state, DEC).map((c) => [c.createdAt, c.updatedAt]);
+  const novClosedAt = () =>
+    ledger.state.all("monthClose").find((c) => c.month === NOV)?.closedAt;
+
+  it("nothing logged since novembre's close: its close's time", () => {
+    const at = novClosedAt();
+    expect(stamps()).toEqual([[at, at]]);
+  });
+
+  it("a write into closed novembre: the carry is stamped with it, and the week's check-in lists it", () => {
+    const id = ledger.newId();
+    upsert(id, fiveEuros());
+    const at = ledger.tx(id)?.updatedAt;
+    expect(at?.startsWith("2026-12-10T18:00")).toBe(true);
+    expect(stamps()).toEqual([[at, at]]);
+    const week = { start: "2026-12-07", end: "2026-12-13" } as DateRange;
+    expect(
+      weekReview(ledger.input(DEC), week, "2026-12-10" as IsoDate).lateChanges,
+    ).toEqual([{ fromMonth: NOV, intoMonth: DEC, amount: -1700 }]);
+    const before = { start: "2026-11-30", end: "2026-12-06" } as DateRange;
+    expect(
+      weekReview(ledger.input(DEC), before, "2026-12-10" as IsoDate)
+        .lateChanges,
+    ).toEqual([]);
+  });
+
+  it("two writes: created at the first, updated at the last", () => {
+    const first = ledger.newId();
+    upsert(first, fiveEuros());
+    const second = ledger.newId();
+    upsert(second, fiveEuros({ amount: 300 as Cents }));
+    expect(stamps()).toEqual([
+      [ledger.tx(first)?.createdAt, ledger.tx(second)?.createdAt],
+    ]);
+  });
 });
 
 describe("a new expense in novembre", () => {
@@ -268,9 +310,28 @@ describe("two devices, then décembre's close", () => {
     // Décembre recomputes to its snapshot: no late change of its own.
     expect(closePreview(ledger.input(DEC), []).lateChange).toBe(0);
 
-    // A further 3 € in novembre: only the difference goes into janvier.
-    upsert(ledger.newId(), fiveEuros({ amount: 300 as Cents }));
+    // The frozen carry keeps the time of the writes it took in, not the close's.
+    const written = ledger.state
+      .all("closedMonthEdit")
+      .map((e) => e.createdAt)
+      .sort();
+    expect(
+      frozenLateChanges(ledger.state).map((c) => [c.createdAt, c.updatedAt]),
+    ).toEqual([[written[0], written.at(-1)]]);
+    expect((written.at(-1) ?? "") < (close?.closedAt ?? "")).toBe(true);
+
+    // A further 3 € in novembre: only the difference goes into janvier,
+    // stamped with that write alone.
+    const further = ledger.newId();
+    upsert(further, fiveEuros({ amount: 300 as Cents }));
     expect(carries()).toEqual([[NOV, JAN, -300]]);
+    const furtherAt = ledger.tx(further)?.updatedAt;
+    expect(
+      lateChangeCarries(ledger.state, JAN).map((c) => [
+        c.createdAt,
+        c.updatedAt,
+      ]),
+    ).toEqual([[furtherAt, furtherAt]]);
 
     // The phone gets the close and the write: the same figures.
     Ledger.sync(ledger, phone);

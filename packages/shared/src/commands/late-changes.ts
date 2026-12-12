@@ -8,6 +8,15 @@
 // frozen amounts are carries into that closed month (`frozenLateChanges`),
 // so recomputing it gives its snapshot again.
 //
+// A carry's time comes from the records too: the closed-month log of its
+// source month (every write that moves a late change logs there), between
+// the latest live close that already took the month's late change in (the
+// month's own close, or a later one's `lateChangesIn`) and the absorbing
+// close, if any. Created at the first such write, updated at the last, as the
+// legacy carry stamped by each write that moved it; the check-in's
+// `lateChanges` lists it in that week. Nothing logged: the latest close's
+// time.
+//
 // Stored `carriedEntry` records with reason `lateChange` (the legacy store's,
 // kept by the import so its export round-trips) are not read: the derived
 // carries replace them.
@@ -16,14 +25,18 @@
 // engine's input over the local state (automatic entries, pot coverage, the
 // late changes themselves):
 //
-// - transactions: live rows, and soft-deleted ones (a tombstone whose row
-//   carries its own `deletedAt`), tag ids read as names; a tombstone whose
-//   row has no `deletedAt` was replaced (before-Pocket step redone) and is
-//   gone, as the legacy store's hard delete. A line that isn't a live record
-//   reads as none (_Hors plan_, the legacy `on delete set null`).
+// - transactions: live rows, and soft-deleted ones (a tombstone that still
+//   has its row; the row's `deletedAt` is the record's), tag ids read as
+//   names. A tombstoned before-Pocket row is gone, as the legacy store's hard
+//   delete: setup step 6 run again replaces the month's before-Pocket rows
+//   with tombstones (`beforePocket.set`), and a before-Pocket row deleted by
+//   hand reads the same, so it never keeps its line handled. A line that
+//   isn't a live record reads as none (_Hors plan_, the legacy
+//   `on delete set null`).
 // - pending transfers: live ones and every tombstone that still has its row
 //   (deleted ones), `deletedAt` set from the record when the row lacks it.
 import type { Group } from "../domain/groups";
+import type { ClosedMonthEdit } from "../domain/habits";
 import type { CarriedEntry, MonthClose } from "../domain/months";
 import type { Cents, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
@@ -81,15 +94,24 @@ type TransactionRow = DataOf<"transaction">;
 
 /**
  * A transaction record's row as commands read it: live, or soft-deleted
- * (its row's `deletedAt` set); null when it was never seen, was replaced
- * (a tombstone whose row has no `deletedAt`) or is wiped.
+ * (`deletedAt` from the record when its row lacks it); null when it was never
+ * seen or is wiped. A deleted row can be restored, a replaced before-Pocket
+ * one included (nothing offers it); the engine leaves the latter out
+ * (`ledgerTransactions`).
  */
 export function transactionRowOf(
   record: LocalRecord<"transaction"> | null,
 ): TransactionRow | null {
   if (!record?.data) return null;
-  if (record.deletedAt === null) return record.data;
-  return record.data.deletedAt === null ? null : record.data;
+  if (record.deletedAt === null || record.data.deletedAt !== null) {
+    return record.data;
+  }
+  return { ...record.data, deletedAt: record.deletedAt };
+}
+
+/** Whether the engine reads the row: a tombstoned before-Pocket row is gone. */
+export function isLedgerRow(row: TransactionRow): boolean {
+  return !(row.beforePocket && row.deletedAt !== null);
 }
 
 /** A pending transfer record's row, deleted or not (`deletedAt` from the record when its row lacks it). */
@@ -103,13 +125,17 @@ export function pendingRowOf(
   return { ...record.data, deletedAt: record.deletedAt };
 }
 
-/** The engine's rows: live and soft-deleted transactions, tag names, gone lines as none. */
+/**
+ * The engine's rows: live and soft-deleted transactions (tombstoned
+ * before-Pocket ones left out), tag names, gone lines as none. Every reader
+ * that feeds the engine goes through it.
+ */
 export function ledgerTransactions(state: LocalState): Transaction[] {
   const names = tagNamesById(state);
   const out: Transaction[] = [];
   for (const record of state.records("transaction")) {
     const row = transactionRowOf(record);
-    if (!row) continue;
+    if (!row || !isLedgerRow(row)) continue;
     const lineId =
       row.lineId !== null && state.get("line", row.lineId) === null
         ? null
@@ -186,12 +212,12 @@ function lateEntry(
   from: MonthKey,
   into: MonthKey,
   amount: Cents,
-  at: string,
+  at: Stamps,
 ): CarriedEntry {
   return {
     id: idFor("carriedEntry", [into, "lateChange", from]),
-    createdAt: at,
-    updatedAt: at,
+    createdAt: at.createdAt,
+    updatedAt: at.updatedAt,
     intoMonth: into,
     amount,
     reason: "lateChange",
@@ -200,15 +226,64 @@ function lateEntry(
   };
 }
 
-function frozenFrom(closes: MonthClose[]): CarriedEntry[] {
+type Stamps = { createdAt: string; updatedAt: string };
+
+/**
+ * When the late change carried from `from` into `into` moved: the first and
+ * last of `from`'s log since the latest live close of a month in
+ * [`from`, `into`) (what earlier closes took in is theirs), before `until`
+ * (the absorbing close's time, for a frozen carry). Nothing logged: that
+ * latest close's time, or `until`.
+ */
+function stampsOf(
+  closes: MonthClose[],
+  edits: ClosedMonthEdit[],
+  from: MonthKey,
+  into: MonthKey,
+  until: string | null,
+): Stamps {
+  let since = "";
+  for (const c of closes) {
+    if (isLive(c) && c.month >= from && c.month < into && c.closedAt > since) {
+      since = c.closedAt;
+    }
+  }
+  const times = edits
+    .filter(
+      (e) =>
+        e.month === from &&
+        e.createdAt >= since &&
+        (until === null || e.createdAt < until),
+    )
+    .map((e) => e.createdAt)
+    .sort(cmp);
+  const first = times[0];
+  const last = times.at(-1);
+  if (first !== undefined && last !== undefined) {
+    return { createdAt: first, updatedAt: last };
+  }
+  const at = until ?? since;
+  return { createdAt: at, updatedAt: at };
+}
+
+function frozenFrom(
+  closes: MonthClose[],
+  edits: ClosedMonthEdit[],
+): CarriedEntry[] {
   const out: CarriedEntry[] = [];
   for (const close of closes.filter(isLive)) {
     for (const [from, amount] of Object.entries(close.lateChangesIn).sort(
       ([a], [b]) => cmp(a, b),
     )) {
       if (amount === 0) continue;
+      const month = from as MonthKey;
       out.push(
-        lateEntry(from as MonthKey, close.month, amount, close.closedAt),
+        lateEntry(
+          month,
+          close.month,
+          amount,
+          stampsOf(closes, edits, month, close.month, close.closedAt),
+        ),
       );
     }
   }
@@ -221,13 +296,15 @@ function frozenFrom(closes: MonthClose[]): CarriedEntry[] {
  * close did. A reopened close's are released.
  */
 export function frozenLateChanges(state: LocalState): CarriedEntry[] {
-  return frozenFrom(closesOf(state));
+  return frozenFrom(closesOf(state), state.all("closedMonthEdit"));
 }
 
 /** What every month's input shares: the plan and history, the stored carries apart. */
 type Context = Omit<PlanContext, "carried"> & {
   /** Stored carries (rollover, leftover), legacy late changes left out. */
   stored: CarriedEntry[];
+  /** The closed-month log, for the carries' times. */
+  edits: ClosedMonthEdit[];
 };
 
 function contextOf(state: LocalState): Context {
@@ -262,6 +339,7 @@ function contextOf(state: LocalState): Context {
     pots,
     accounts: state.all("account").sort(byListOrder),
     closes: closesOf(state),
+    edits: state.all("closedMonthEdit"),
     stored: state
       .all("carriedEntry")
       .filter((c) => c.reason !== "lateChange")
@@ -277,7 +355,7 @@ function inputFrom(
   month: MonthKey,
   carried: CarriedEntry[],
 ): MonthInput {
-  const { stored: _stored, ...plan } = ctx;
+  const { stored: _stored, edits: _edits, ...plan } = ctx;
   return {
     ...plan,
     month,
@@ -288,7 +366,7 @@ function inputFrom(
 
 function lateChangesFrom(ctx: Context, into: MonthKey): CarriedEntry[] {
   const live = ctx.closes.filter(isLive);
-  const frozen = frozenFrom(ctx.closes);
+  const frozen = frozenFrom(ctx.closes, ctx.edits);
   const out: CarriedEntry[] = [];
   for (const close of live) {
     if (close.month >= into) continue;
@@ -300,7 +378,14 @@ function lateChangesFrom(ctx: Context, into: MonthKey): CarriedEntry[] {
     );
     const amount = total - taken;
     if (amount !== 0) {
-      out.push(lateEntry(close.month, into, amount, close.updatedAt));
+      out.push(
+        lateEntry(
+          close.month,
+          into,
+          amount,
+          stampsOf(ctx.closes, ctx.edits, close.month, into, null),
+        ),
+      );
     }
   }
   return out;
@@ -339,7 +424,7 @@ export function ledgerMonthInput(
   const derived = first ? lateChangesFrom(ctx, first) : [];
   return inputFrom(ctx, month, [
     ...ctx.stored,
-    ...frozenFrom(ctx.closes),
+    ...frozenFrom(ctx.closes, ctx.edits),
     ...derived,
   ]);
 }

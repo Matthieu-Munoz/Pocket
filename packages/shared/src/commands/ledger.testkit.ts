@@ -201,14 +201,25 @@ export class Ledger {
         ? `0000000000000-0000-${this.deviceId}`
         : this.nextHlc();
       if (prev && prev.hlc >= hlc) continue;
+      const deletedAt =
+        w.data === null ? (prev?.deletedAt ?? now) : (w.deletedAt ?? null);
+      let data: unknown = w.data === null ? (prev?.data ?? null) : w.data;
+      // As store-core's `recordFor`: a tombstone's row carries its deletedAt.
+      if (
+        deletedAt !== null &&
+        data !== null &&
+        typeof data === "object" &&
+        "deletedAt" in data
+      ) {
+        data = { ...data, deletedAt };
+      }
       const parsed = parseRecord({
         kind: w.kind,
         id: w.id,
         v: RECORD_VERSION[w.kind],
         hlc,
-        deletedAt:
-          w.data === null ? (prev?.deletedAt ?? now) : (w.deletedAt ?? null),
-        data: w.data === null ? (prev?.data ?? null) : w.data,
+        deletedAt,
+        data,
       });
       if (!parsed.ok) {
         throw new Error(

@@ -5,11 +5,13 @@
 // `beforePocket: true`, `source: "manual"`, dated today, counting for the
 // current budget month, on `settings.defaultAccountId` (balances ignore
 // before-Pocket entries). Income lines give `income`, every other line
-// `expense`; `spent` without a line is hors plan. Running it again replaces
-// the month's previous before-Pocket entries: they are tombstoned without a
-// `deletedAt` of their own (the legacy hard delete), so the engine no longer
-// reads them. One command at a time on a device, so two runs never leave
-// both sets.
+// `expense`; `spent` without a line is hors plan. Running it again
+// replaces the month's previous before-Pocket entries: they are tombstoned,
+// and the engine never reads a tombstoned before-Pocket row
+// (`ledgerTransactions`), so they are gone as with the legacy hard delete,
+// their lines no longer handled. The month's already deleted ones read the
+// same and are left as they are. One command at a time on a device, so two
+// runs never leave both sets.
 import type { Id } from "../domain/primitives";
 import { budgetMonthOf } from "../engine/calendar";
 import type { DataOf } from "../local/records";
