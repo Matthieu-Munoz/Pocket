@@ -163,10 +163,12 @@ export function webCryptoProvider(crypto: WebCrypto): CryptoProvider {
     x25519: {
       async generate() {
         // The private key stays non-extractable; the public one is read
-        // through the base point, so nothing is ever exported.
+        // through the base point, so nothing is ever exported. The pair's
+        // type is spelled out: packages that compile this file without
+        // globals.d.ts (db, under Node's types) have no CryptoKeyPair.
         const pair = (await subtle.generateKey(X25519, false, [
           "deriveBits",
-        ])) as CryptoKeyPair;
+        ])) as { privateKey: CryptoKey; publicKey: CryptoKey };
         return withPublic(pair.privateKey);
       },
 
