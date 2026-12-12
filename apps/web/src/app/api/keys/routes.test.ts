@@ -111,7 +111,7 @@ describe("GET and PUT keys/envelope", () => {
     expect(failure(await putEnvelope(w.phone, 2))).toBe("409 epoch_stale");
   });
 
-  it("with sync off, takes an envelope from the data home only (turning sync on starts with it)", async () => {
+  it("with sync off, holds no envelope: every device gets sync_off, the data home's included (§8.2 puts it after the mode)", async () => {
     const w = await world();
     ok(
       "pocketSyncMode",
@@ -120,10 +120,20 @@ describe("GET and PUT keys/envelope", () => {
         body: { mode: "local", homeDeviceId: w.phone.deviceId },
       }),
     );
-    expect(failure(await putEnvelope(w.browser, 1))).toBe("409 sync_off");
-    expect(
-      failure(await call("keysEnvelopeGet", { headers: w.browser.bearer })),
-    ).toBe("409 sync_off");
+    for (const device of [w.browser, w.phone]) {
+      expect(failure(await putEnvelope(device, 1))).toBe("409 sync_off");
+      expect(
+        failure(await call("keysEnvelopeGet", { headers: device.bearer })),
+      ).toBe("409 sync_off");
+    }
+    expect(await counts(w.owner.pocketId)).toEqual([]);
+    ok(
+      "pocketSyncMode",
+      await call("pocketSyncMode", {
+        headers: w.phone.bearer,
+        body: { mode: "cloud" },
+      }),
+    );
     ok("keysEnvelopePut", await putEnvelope(w.phone, 1));
     expect(await getEnvelope(w.phone)).not.toBeNull();
   });

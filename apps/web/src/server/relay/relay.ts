@@ -52,10 +52,9 @@ function checkPush(records: SealedRecordWire[], now: Date): void {
 
 /**
  * `POST sync/changes`. In one transaction, with the Pocket's row locked (so
- * `seq` is handed out in commit order): refused while Cloud Sync is off,
- * except from the data home uploading before it turns sync on (sync_off,
- * requireSync), or for an epoch that is neither the current nor the pending one
- * (epoch_stale); then each record is kept only if its HLC beats the stored
+ * `seq` is handed out in commit order): refused while Cloud Sync is off, from
+ * every device (sync_off, requireSync), or for an epoch that is neither the
+ * current nor the pending one (epoch_stale); then each record is kept only if its HLC beats the stored
  * one's, and gets the next `seq`. A pushed version older than the stored one
  * comes back in `superseded` with the stored HLC; the same version again (a
  * retried push) is neither kept nor superseded.
@@ -86,7 +85,7 @@ export async function pushChanges(
         .from(pockets)
         .where(sql`${pockets.id} = ${viewer.pocketId}`)
         .for("update");
-      requireSync(pocket, viewer);
+      requireSync(pocket);
       const epochs = new Set([pocket.keyEpoch, pocket.pendingKeyEpoch]);
       if (pushed.some((record) => !epochs.has(record.epoch))) {
         throw epochStale();

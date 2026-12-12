@@ -92,6 +92,14 @@ function sealed(
   };
 }
 
+/** How many records the server holds for the Pocket. */
+async function storedRecords(pocketId: Id): Promise<number> {
+  const [row] = await t.db.execute<{ n: number }>(
+    sql`select count(*)::int as n from sync_records where pocket_id = ${pocketId}`,
+  );
+  return row?.n ?? -1;
+}
+
 const push = (device: TestDevice, records: SealedRecordWire[]) =>
   call("syncPush", { headers: device.bearer, body: { records } });
 const pull = (device: TestDevice, after: number) =>
@@ -200,7 +208,7 @@ describe("POST sync/changes", () => {
     );
   });
 
-  it("while Cloud Sync is off, refuses every device's push but the data home's, and every pull (sync_off)", async () => {
+  it("while Cloud Sync is off, refuses every device's push, the data home's included, and every pull (sync_off)", async () => {
     const w = await world();
     ok("syncPush", await push(w.phone, [sealed(w.phone)]));
     ok(
@@ -213,17 +221,50 @@ describe("POST sync/changes", () => {
     expect(failure(await push(w.browser, [sealed(w.browser)]))).toBe(
       "409 sync_off",
     );
+    expect(failure(await push(w.phone, [sealed(w.phone)]))).toBe(
+      "409 sync_off",
+    );
     expect(failure(await pull(w.browser, 0))).toBe("409 sync_off");
     expect(failure(await pull(w.phone, 0))).toBe("409 sync_off");
+    expect(await storedRecords(w.owner.pocketId)).toBe(0);
   });
 
-  it("turns sync on in design §8.2's order: the home's envelope, then its records, then the mode", async () => {
+  it("keeps nothing the data home flushes after sync went off elsewhere (§8.3 step 3)", async () => {
+    // Cloud Sync on; the phone goes offline with 3 records in its outbox;
+    // the web turns sync off with the phone as data home; the phone comes
+    // back and flushes its outbox.
+    const w = await world();
+    ok("syncPush", await push(w.phone, [sealed(w.phone)]));
+    const outbox = [sealed(w.phone), sealed(w.phone), sealed(w.phone)];
+    ok(
+      "pocketSyncMode",
+      await call("pocketSyncMode", {
+        headers: w.browser.cookie,
+        body: { mode: "local", homeDeviceId: w.phone.deviceId },
+      }),
+    );
+    expect(await storedRecords(w.owner.pocketId)).toBe(0);
+    expect(failure(await push(w.phone, outbox))).toBe("409 sync_off");
+    expect(await storedRecords(w.owner.pocketId)).toBe(0);
+  });
+
+  it("turns sync on in design §8.2's order: the mode, then the home's envelope and records", async () => {
     const w = await world();
     ok(
       "pocketSyncMode",
       await call("pocketSyncMode", {
         headers: w.phone.bearer,
         body: { mode: "local", homeDeviceId: w.phone.deviceId },
+      }),
+    );
+    const records = [sealed(w.phone), sealed(w.phone)];
+    // While the mode is still local, the home's upload is refused too.
+    expect(failure(await push(w.phone, records))).toBe("409 sync_off");
+    ok(
+      "pocketSyncMode",
+      await call("pocketSyncMode", {
+        headers: w.phone.bearer,
+        body: { mode: "cloud" },
       }),
     );
     ok(
@@ -233,20 +274,10 @@ describe("POST sync/changes", () => {
         body: { kind: "recovery", epoch: 1, blob: randomB64(72) },
       }),
     );
-    const records = [sealed(w.phone), sealed(w.phone)];
     expect(ok("syncPush", await push(w.phone, records))).toEqual({
       seq: 2,
       superseded: [],
     });
-    // Until the mode switches, the other devices still see sync off.
-    expect(failure(await pull(w.browser, 0))).toBe("409 sync_off");
-    ok(
-      "pocketSyncMode",
-      await call("pocketSyncMode", {
-        headers: w.phone.bearer,
-        body: { mode: "cloud" },
-      }),
-    );
     expect(ok("syncPull", await pull(w.browser, 0))).toEqual({
       records,
       seq: 2,

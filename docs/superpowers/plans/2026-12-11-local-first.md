@@ -382,7 +382,7 @@ Routes in `apiRoutes` (zod request and response for each, design §5.4): `authGo
 
 ### Task R2: the relay
 
-- [ ] **Step 1:** tests: push keeps a record only if its HLC beats the stored one, bumps `seq`, answers `superseded`; pull pages by `seq` with `more`; a blob over 64 KB, a push over 500 records or 1 MB → `too_large`; an HLC more than 5 minutes ahead → `clock_skew` with the server's time; a stale epoch → `epoch_stale`; any push in `local` → `sync_off`; a log line never holds a blob (spy on the logger); `auth_attempts`-style rate limit per device.
+- [ ] **Step 1:** tests: push keeps a record only if its HLC beats the stored one, bumps `seq`, answers `superseded`; pull pages by `seq` with `more`; a blob over 64 KB, a push over 500 records or 1 MB → `too_large`; an HLC more than 5 minutes ahead → `clock_skew` with the server's time; a stale epoch → `epoch_stale`; any push in `local` → `sync_off`, the data home's included (§8.2's upload, envelope then records, runs after `POST pocket/sync-mode {cloud}`, so local-only's LO1 makes its calls in that order); a log line never holds a blob (spy on the logger); `auth_attempts`-style rate limit per device.
 - [ ] **Step 2:** implement. Commit `feat(api): the encrypted relay`.
 
 ### Task R3: keys, pairing, isolation

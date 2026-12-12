@@ -48,15 +48,15 @@ async function readPocket(db: Db | Tx, pocketId: Id, lock: boolean) {
 /**
  * `GET keys/envelope`: the current epoch's recovery envelope, null before
  * the phrase exists. Envelopes live with the server copy: with sync off
- * only the data home, which puts one first when it turns sync on (§8.2),
- * reads or writes them (requireSync); any other device gets sync_off.
+ * there is none and every device gets sync_off (requireSync); the data home
+ * puts one after it turns sync on (§8.2).
  */
 export async function getEnvelope(
   db: Db,
   viewer: DeviceViewer,
 ): Promise<KeyEnvelope | null> {
   const pocket = await readPocket(db, viewer.pocketId, false);
-  requireSync(pocket, viewer);
+  requireSync(pocket);
   const [row] = await db
     .select()
     .from(keyEnvelopes)
@@ -80,7 +80,7 @@ export async function putEnvelope(
   return withoutBlobs("envelope", () =>
     db.transaction(async (tx) => {
       const pocket = await readPocket(tx, viewer.pocketId, true);
-      requireSync(pocket, viewer);
+      requireSync(pocket);
       if (
         input.epoch !== pocket.keyEpoch &&
         input.epoch !== pocket.pendingKeyEpoch
