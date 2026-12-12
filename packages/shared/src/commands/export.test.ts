@@ -10,6 +10,7 @@ import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { stateFromWorld } from "../fixtures/state-from-world";
 import type { Cents } from "../format/money";
 import dbExport from "../views/fixtures/export.json";
+import { transactionsOf } from "../views/rows";
 import { TestStore, txRow } from "../views/testing";
 import { exportDataFrom } from "./export";
 
@@ -55,6 +56,31 @@ describe("exportDataFrom (JSON)", () => {
       deletedAt: "2026-12-09T08:15:00.000Z",
     });
     expect(data.transactions).toHaveLength(dbExport.transactions.length);
+  });
+
+  it("before-Pocket rows replaced by a second run of step 6 are gone, as the legacy hard delete; one deleted by hand stays, with its deletion date", () => {
+    const s = new TestStore(W, "2026-12-10" as IsoDate);
+    const run = (amount: number) =>
+      s.ok({
+        type: "beforePocket.set",
+        body: {
+          lines: [{ lineId: X.lines.loyer, amount: amount as Cents }],
+          spent: [],
+        },
+      }).transactions;
+    const [replaced] = run(78000);
+    const [kept] = run(77000);
+    if (!replaced || !kept) throw new Error("no before-Pocket row");
+    s.ok({ type: "transaction.delete", id: kept.id });
+    const ids = exportDataFrom(s.state, { exportedAt }).transactions.map(
+      (t) => [t.id, t.deletedAt !== null],
+    );
+    expect(ids).not.toContainEqual([replaced.id, true]);
+    expect(ids).not.toContainEqual([replaced.id, false]);
+    expect(ids).toContainEqual([kept.id, true]);
+    expect(transactionsOf(s.state).some((t) => t.id === replaced.id)).toBe(
+      false,
+    );
   });
 
   it("round-trips a name and a description with ;, quotes and a line break", () => {

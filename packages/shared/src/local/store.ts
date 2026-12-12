@@ -698,8 +698,10 @@ export class LocalStore {
   ): LocalRecord | null {
     const deletedAt =
       w.data === null ? (before?.deletedAt ?? now) : (w.deletedAt ?? null);
-    // A tombstone keeps the record's last data (undo, restore) until the wipe.
-    let data: unknown = w.data ?? before?.data ?? null;
+    // A tombstone keeps the record's last data (undo, restore) until the
+    // wipe; a purge keeps none, as the wipe.
+    let data: unknown =
+      w.data === null && w.purge ? null : (w.data ?? before?.data ?? null);
     if (
       deletedAt !== null &&
       data !== null &&

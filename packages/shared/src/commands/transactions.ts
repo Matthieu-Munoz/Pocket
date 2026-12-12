@@ -175,7 +175,10 @@ export function ledgerWithWrites(
         ? {
             ...base,
             deletedAt: prev?.deletedAt ?? ctx.now,
-            data: tombstoneData(prev?.data ?? null, prev?.deletedAt ?? ctx.now),
+            // A purge keeps no data.
+            data: w.purge
+              ? null
+              : tombstoneData(prev?.data ?? null, prev?.deletedAt ?? ctx.now),
           }
         : {
             ...base,

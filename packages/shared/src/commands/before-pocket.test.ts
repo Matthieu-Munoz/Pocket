@@ -114,14 +114,14 @@ describe("beforePocket.set", () => {
       [DEC, 239_000],
     ]);
     expect(ledger.tx(logged)).not.toBeNull();
-    // Gone, as the legacy hard delete: tombstoned, and the engine no longer
-    // reads them, not even as deleted rows.
+    // Gone, as the legacy hard delete: purged (a tombstone with no row), so
+    // the engine no longer reads them, not even as deleted rows.
     const read = new Set(ledger.transactions().map((t) => t.id));
     for (const tx of first.transactions) {
       expect(read.has(tx.id)).toBe(false);
-      expect(
-        ledger.state.record("transaction", tx.id)?.deletedAt,
-      ).not.toBeNull();
+      const record = ledger.state.record("transaction", tx.id);
+      expect(record?.deletedAt).not.toBeNull();
+      expect(record?.data).toBeNull();
     }
   });
 
@@ -129,14 +129,25 @@ describe("beforePocket.set", () => {
     // Loyer (automatic, due the 5th) checked, then unchecked.
     set(step6);
     set({ ...step6, lines: step6.lines.filter((l) => l.lineId !== L.loyer) });
-    // The store copies a tombstone's deletedAt into its row.
+    // The replaced row is purged: no row left on Loyer.
     const loyerRows = ledger.state
       .records("transaction")
       .filter((r) => r.data?.lineId === L.loyer);
-    expect(loyerRows).toHaveLength(1);
-    expect(loyerRows[0]?.data?.deletedAt).not.toBeNull();
+    expect(loyerRows).toHaveLength(0);
     ledger.ok({ type: "automatic.materialize" });
     expect(automaticLoyer()).toEqual([[78_000, null]]);
+  });
+
+  it("a before-Pocket entry deleted by hand stays a soft delete: its line stays handled, no automatic entry (legacy)", () => {
+    set({ lines: [{ lineId: L.loyer, amount: 78_000 }], spent: [] });
+    const loyer = beforePocketRows()[0];
+    if (!loyer) throw new Error("no loyer");
+    ledger.ok({ type: "transaction.delete", id: loyer.id });
+    expect(
+      ledger.transactions().find((t) => t.id === loyer.id)?.deletedAt,
+    ).not.toBeNull();
+    ledger.ok({ type: "automatic.materialize" });
+    expect(automaticLoyer()).toEqual([]);
   });
 
   it("a before-Pocket entry deleted, then the step run again without it: replaced too, its line not handled", () => {

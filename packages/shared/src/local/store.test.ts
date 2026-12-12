@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ERROR_MESSAGES } from "../api/errors";
+import { exportJsonSchema } from "../api/export";
 import { deriveKeys, openRecord, sealRecord, slotOf } from "../crypto/envelope";
 import type { CryptoProvider, PocketKeys } from "../crypto/types";
 import { CRYPTO_VECTORS as V } from "../crypto/vectors";
 import type { Id, IsoDate } from "../domain/primitives";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
+import seedExport from "../views/fixtures/export.json";
 import { idFor } from "./ids";
 import { RECORD_VERSION } from "./records";
 import { openSnapshot } from "./snapshot";
@@ -471,6 +473,27 @@ describe("LocalStore", () => {
     expect(store.state.record("transaction", TX)?.data).toBeNull();
     expect(hexes(store.pending(10))).toEqual(outbox);
     expect(store.meta.lastHlc).toBe(lastHlc);
+  });
+
+  it("S2: a purge write keeps no data: a before-Pocket row replaced by step 6 run again is gone, not soft-deleted", async () => {
+    const { store } = await setup();
+    await store.run({
+      type: "legacy.import",
+      body: exportJsonSchema.parse(seedExport),
+    });
+    const step6 = (amount: number) =>
+      store.run({
+        type: "beforePocket.set",
+        body: { lines: [{ lineId: X.lines.loyer, amount }], spent: [] },
+      });
+    const first = await step6(78000);
+    if ("error" in first) throw new Error(first.message);
+    const replaced = first.result.transactions[0]?.id;
+    if (!replaced) throw new Error("no before-Pocket row");
+    await step6(77000);
+    const record = store.state.record("transaction", replaced);
+    expect(record?.deletedAt).not.toBeNull();
+    expect(record?.data).toBeNull();
   });
 
   it("S2: re-opened from the adapter, the store equals the store before", async () => {

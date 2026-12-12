@@ -212,7 +212,9 @@ export class Ledger {
       if (prev && prev.hlc >= hlc) continue;
       const deletedAt =
         w.data === null ? (prev?.deletedAt ?? now) : (w.deletedAt ?? null);
-      let data: unknown = w.data === null ? (prev?.data ?? null) : w.data;
+      // A purge keeps no data.
+      let data: unknown =
+        w.data === null ? (w.purge ? null : (prev?.data ?? null)) : w.data;
       // As store-core's `recordFor`: a tombstone's row carries its deletedAt.
       if (
         deletedAt !== null &&

@@ -39,12 +39,11 @@
 //
 // - transactions: live rows, and soft-deleted ones (a tombstone that still
 //   has its row; the row's `deletedAt` is the record's), tag ids read as
-//   names. A tombstoned before-Pocket row is gone, as the legacy store's hard
-//   delete: setup step 6 run again replaces the month's before-Pocket rows
-//   with tombstones (`beforePocket.set`), and a before-Pocket row deleted by
-//   hand reads the same, so it never keeps its line handled. A line that
-//   isn't a live record reads as none (_Hors plan_, the legacy
-//   `on delete set null`).
+//   names, as the legacy store's soft delete: a before-Pocket row deleted by
+//   hand still keeps its line handled. A purged row (no data) is gone, as
+//   the legacy hard delete: setup step 6 run again purges the month's
+//   before-Pocket rows (`beforePocket.set`). A line that isn't a live record
+//   reads as none (_Hors plan_, the legacy `on delete set null`).
 // - pending transfers: live ones and every tombstone that still has its row
 //   (deleted ones), `deletedAt` set from the record when the row lacks it.
 import type { Group } from "../domain/groups";
@@ -107,9 +106,8 @@ type TransactionRow = DataOf<"transaction">;
 /**
  * A transaction record's row as commands read it: live, or soft-deleted
  * (`deletedAt` from the record when its row lacks it); null when it was never
- * seen or is wiped. A deleted row can be restored, a replaced before-Pocket
- * one included (nothing offers it); the engine leaves the latter out
- * (`ledgerTransactions`).
+ * seen, is wiped, or was purged (a before-Pocket row replaced by
+ * `beforePocket.set`, gone for good).
  */
 export function transactionRowOf(
   record: LocalRecord<"transaction"> | null,
@@ -119,11 +117,6 @@ export function transactionRowOf(
     return record.data;
   }
   return { ...record.data, deletedAt: record.deletedAt };
-}
-
-/** Whether the engine reads the row: a tombstoned before-Pocket row is gone. */
-export function isLedgerRow(row: TransactionRow): boolean {
-  return !(row.beforePocket && row.deletedAt !== null);
 }
 
 /** A pending transfer record's row, deleted or not (`deletedAt` from the record when its row lacks it). */
@@ -138,16 +131,16 @@ export function pendingRowOf(
 }
 
 /**
- * The engine's rows: live and soft-deleted transactions (tombstoned
- * before-Pocket ones left out), tag names, gone lines as none. Every reader
- * that feeds the engine goes through it.
+ * The engine's rows: live and soft-deleted transactions (purged ones are
+ * gone), tag names, gone lines as none. Every reader that feeds the engine
+ * goes through it.
  */
 export function ledgerTransactions(state: LocalState): Transaction[] {
   const names = tagNamesById(state);
   const out: Transaction[] = [];
   for (const record of state.records("transaction")) {
     const row = transactionRowOf(record);
-    if (!row || !isLedgerRow(row)) continue;
+    if (!row) continue;
     const lineId =
       row.lineId !== null && state.get("line", row.lineId) === null
         ? null
