@@ -42,6 +42,13 @@ export const ACCOUNT_COPY = {
   /** The plain export's name (09-content § Glossary, Backup file). */
   exportData: "Exporter mes données",
   typeToConfirm: "Écris SUPPRIMER pour confirmer",
+  // snackbars after the sign-out dialog's file actions (09-content §
+  // Snackbars, § Backups, § Notifications, export, web; the backup's failure
+  // reuses the phone's own save failure)
+  backupSaved: "Sauvegarde enregistrée",
+  backupFailed: "Le téléphone n’a pas pu l’enregistrer. Réessaie.",
+  exportReady: "Export prêt",
+  exportFailed: "L’export n’a pas abouti.",
   deleteTitle: `Supprimer ton compte${NNBSP}?`,
   deleteBody:
     "Ton compte et la copie chiffrée de ton budget seront supprimés dans 30 jours. Reconnecte-toi avant pour annuler.",

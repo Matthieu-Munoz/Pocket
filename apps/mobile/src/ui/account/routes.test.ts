@@ -32,7 +32,7 @@ function rootRoutes(dir = APP, prefix = ""): string[] {
 }
 
 describe("The sign-in gate", () => {
-  it("guards every screen of the app but the sign-in screen and the dev self-test", () => {
+  it("guards every screen of the app but the sign-in screen and the dev doors", () => {
     const declared = [...SIGNED_IN_ROUTES, ...OPEN_ROUTES].sort();
     expect(declared).toEqual(rootRoutes().sort());
     expect(new Set(declared).size).toBe(declared.length);
@@ -52,8 +52,12 @@ describe("The sign-in gate", () => {
       expect(SIGNED_IN_ROUTES).toContain(route);
   });
 
-  it("leaves open only the sign-in screen and the dev self-test (no data, dev builds only)", () => {
-    expect([...OPEN_ROUTES].sort()).toEqual(["dev/crypto-selftest", "sign-in"]);
+  it("leaves open only the sign-in screen and the dev doors (no app data, dev builds only)", () => {
+    expect([...OPEN_ROUTES].sort()).toEqual([
+      "dev/crypto-selftest",
+      "dev/store-bench",
+      "sign-in",
+    ]);
   });
 });
 

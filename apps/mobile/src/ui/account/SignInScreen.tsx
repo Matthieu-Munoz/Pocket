@@ -25,7 +25,7 @@ import { Icon } from "../system/Icon";
 import { useSnackbar } from "../system/snackbar";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
-import { signInNote } from "./account-model";
+import { signInNote, signInWhileBusy } from "./account-model";
 import { ACCOUNT_COPY as C } from "./copy";
 import { GoogleButton } from "./GoogleButton";
 
@@ -51,13 +51,13 @@ export function SignInScreen() {
 
   const signIn = async () => {
     if (busy) return;
-    setBusy(true);
     setResult(null);
-    const outcome =
+    // Busy always ends, even when the sign-in throws.
+    const outcome = await signInWhileBusy(setBusy, () =>
       dev && email.trim() !== ""
-        ? await auth.signInDev(email.trim())
-        : await auth.signInWithGoogle();
-    setBusy(false);
+        ? auth.signInDev(email.trim())
+        : auth.signInWithGoogle(),
+    );
     setResult(outcome);
     if (!outcome.ok) return;
     if (outcome.deletionCancelled)
