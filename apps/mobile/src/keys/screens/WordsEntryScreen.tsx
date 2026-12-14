@@ -3,11 +3,10 @@
 // the envelope opened with them, then the store with its key.
 import {
   KEYS_COPY as C,
-  PhraseError,
   resolveWord,
-  WrongWordsError,
   wordEntryErrors,
   wordLabel,
+  wordsEntryNote,
 } from "@pocket/shared";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -37,9 +36,8 @@ export function WordsEntryScreen() {
       () => router.replace("/"),
       (error: unknown) => {
         setBusy(false);
-        if (error instanceof WrongWordsError) setNote(C.wrongWords);
-        else if (error instanceof PhraseError) setNote(C.wrongWords);
-        else setNote(C.online);
+        // Wrong words, the envelope not up yet, offline (and anything else).
+        setNote(wordsEntryNote(error) ?? C.online);
       },
     );
   };

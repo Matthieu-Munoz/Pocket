@@ -19,6 +19,18 @@ export class WrongWordsError extends Error {
   }
 }
 
+/**
+ * _Tes mots ne peuvent pas encore être vérifiés._: the Pocket has no envelope
+ * on the relay yet (the short gap after the home turns sync back on, before
+ * it uploads its envelope), so no words can be checked.
+ */
+export class NoEnvelopeError extends Error {
+  constructor() {
+    super("keys: no envelope");
+    this.name = "NoEnvelopeError";
+  }
+}
+
 /** A new random data key (the first device, a rotation). */
 export function newDataKey(p: CryptoProvider): Uint8Array {
   return p.randomBytes(DATA_KEY_BYTES);

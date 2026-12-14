@@ -84,6 +84,8 @@ export const KEYS_COPY = {
   entryTitle: "J’ai mes 12 mots",
   entryHint: "Avec ou sans accents. Les 4 premières lettres suffisent.",
   wrongWords: "Ces mots n’ouvrent pas ce Pocket. Vérifie leur ordre.",
+  wordsNotYet:
+    "Tes mots ne peuvent pas encore être vérifiés. Ouvre Pocket sur le téléphone qui garde ton budget, puis réessaie.",
   openBudget: "Ouvrir mon budget",
   // The web's locked pages
   lockedTitle: "Ce navigateur ne garde pas ta clé",

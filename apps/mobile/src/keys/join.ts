@@ -8,6 +8,7 @@ import {
   base64urlToBytes,
   type CryptoProvider,
   dataKeyFromWords,
+  NoEnvelopeError,
   type OpenPairing,
   openPairing,
 } from "@pocket/shared";
@@ -33,14 +34,14 @@ export async function openThisPhonePairing(
   return openPairing(deps.provider, deps.api, pair);
 }
 
-/** _J’ai mes 12 mots_: the data key from the Pocket's envelope (WrongWordsError, PhraseError). */
+/** _J’ai mes 12 mots_: the data key from the Pocket's envelope (WrongWordsError, PhraseError, NoEnvelopeError). */
 export async function keyFromWords(
   deps: JoinDeps<"keysEnvelopeGet">,
   words: string[],
 ): Promise<{ dataKey: Uint8Array; epoch: number }> {
   await ensurePhoneDevice(deps);
   const { envelope } = await deps.api.keysEnvelopeGet();
-  if (!envelope) throw new Error("keys: no envelope");
+  if (!envelope) throw new NoEnvelopeError();
   const dataKey = await dataKeyFromWords(
     deps.provider,
     words,

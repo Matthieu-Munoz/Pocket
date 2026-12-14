@@ -27,7 +27,7 @@ import {
 import * as Device from "expo-device";
 import * as SecureStore from "expo-secure-store";
 import { cryptoProvider } from "@/crypto/provider";
-import { API_URL } from "@/data/api";
+import { API_URL, apiFetch } from "@/data/api";
 import { getSessionToken } from "@/data/auth";
 import { dataStore } from "@/data/device";
 import { refreshLocal, startLocalWithKey } from "@/data/local-store";
@@ -73,10 +73,10 @@ import {
 export const provider = cryptoProvider();
 export { keyWork };
 
-/** The relay with this session's token (the client in `@/data/api` has none). */
+/** The relay with this session's token (the client in `@/data/api` has none), with its 30 s limit. */
 export const keysApi: ApiClient = createApiClient({
   baseUrl: API_URL,
-  fetch: (url, init) => fetch(url, init),
+  fetch: apiFetch,
   getToken: getSessionToken,
 });
 
