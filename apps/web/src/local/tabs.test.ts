@@ -16,11 +16,7 @@ import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, describe, expect, it } from "vitest";
 import { KeyStore } from "./key";
 import { sealedWorld } from "./seed";
-import {
-  LeaderLostError,
-  TabStore,
-  type TabStoreOptions,
-} from "./tabs";
+import { LeaderLostError, TabStore, type TabStoreOptions } from "./tabs";
 import { FakeRelay } from "./testing";
 
 const provider = webCryptoProvider(globalThis.crypto);
@@ -301,7 +297,10 @@ describe("TabStore", () => {
       closing ??= a?.close() ?? null;
     });
     a = tab({ channel: channel.factory });
-    await until(() => ready(a as TabStore) && txCount(a as TabStore) > 0, "a synced");
+    await until(
+      () => ready(a as TabStore) && txCount(a as TabStore) > 0,
+      "a synced",
+    );
     const b = tab();
     await until(() => ready(b), "b ready");
 
