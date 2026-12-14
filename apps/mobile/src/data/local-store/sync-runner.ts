@@ -118,10 +118,16 @@ export type SyncRunnerDeps = {
   now: () => number;
   /**
    * The `Date` header of the relay's last answer and when it came, on
-   * `now`'s clock: a `clock_skew` with no time in its body, and the check
-   * before a wipe.
+   * `monoNow`'s clock: a `clock_skew` with no time in its body, and the
+   * check before a wipe.
    */
   lastServerDate?: () => { date: string; receivedAtMs: number } | null;
+  /**
+   * A monotonic clock, ms (`performance.now`): how long ago the `Date`
+   * header came, so a phone clock changed since can't hide the skew.
+   * Defaults to `now`.
+   */
+  monoNow?: () => number;
   /** Sync turned off elsewhere, with this many unsent records. */
   onSyncOff?: (unsent: number) => void;
   /** The relay answered 401: the session must be renewed. */
@@ -285,7 +291,8 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
     if (last === null) return null;
     const ms = Date.parse(last.date);
     if (!Number.isFinite(ms)) return null;
-    return ms + Math.max(0, deps.now() - last.receivedAtMs);
+    const monoNow = deps.monoNow ?? deps.now;
+    return ms + Math.max(0, monoNow() - last.receivedAtMs);
   }
 
   /** The offset from the relay's last `Date`, when the corrected clock is far off. */
@@ -325,10 +332,13 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
       const page = await relay.pull(after);
       // A page that says more without moving the cursor would loop forever.
       const stuck = page.more && page.seq <= after;
-      await store.applyPulled(page.records, page.seq, {
+      // A page below the cursor (a lying or restored relay) never moves the
+      // saved cursor back: its records are merged, the cursor stays.
+      const seq = Math.max(page.seq, after);
+      await store.applyPulled(page.records, seq, {
         complete: !page.more,
       });
-      after = page.seq;
+      after = seq;
       if (!page.more || stuck) return;
     }
   }
