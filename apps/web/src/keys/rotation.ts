@@ -5,11 +5,13 @@
 // Switching sends what changed since the last pass first, then removes this
 // browser's store, keeps the new key as the old one was kept and reloads:
 // the store opens empty under the new key and pulls the re-sealed records
-// back. One rotation runs per tab; the gate resumes a saved one at the
-// next open (before its stale check), _Appareils_ shows its progress.
+// back. One rotation runs per browser (a Web Lock across tabs); the gate
+// resumes a saved one at the next open (before its stale check),
+// _Appareils_ shows its progress.
 import {
   type ApiClient,
   ApiError,
+  canResumeRotation,
   ERROR_MESSAGES,
   forgetWordsThatDontOpen,
   type Id,
@@ -164,66 +166,81 @@ export function subscribeRotation(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
+/** One tab at a time per Pocket (a Web Lock), so two tabs never run the same rotation. */
+function oneTabAtATime(pocketId: Id, run: () => Promise<void>): Promise<void> {
+  const locks = (globalThis.navigator as Navigator | undefined)?.locks;
+  if (!locks) return run();
+  return locks.request(`pocket-rotation-${pocketId}`, run);
+}
+
 /**
- * Runs (or resumes) the rotation, once per tab: a second call while one
- * runs waits for it. `read` gives the store as it is now (null: not open);
- * `doneNote` is the snackbar after the reload.
+ * Runs (or resumes) the rotation, once per browser: a second call in the
+ * tab while one runs waits for it, another tab waits for the lock. A
+ * `resume` (the gate, from the saved state) reads the state again once the
+ * lock is its own: gone, another tab finished it, and this one reloads to
+ * open under the new key. `read` gives the store as it is now (null: not
+ * open); `doneNote` is the snackbar after the reload.
  */
 export function runWebRotation(input: {
   pocketId: Id;
   from: RotationState;
   read: () => LocalStoreHandle | null;
   doneNote: string | null;
+  resume?: boolean;
 }): Promise<void> {
   if (running) return running;
   const { pocketId, read } = input;
-  const run = (async () => {
-    setProgress(0);
-    try {
-      await rotateKey(
-        {
-          provider,
-          api: api as Pick<
-            ApiClient,
-            | "keysRotate"
-            | "syncPush"
-            | "keysEnvelopePut"
-            | "keysEnvelopeGet"
-            | "me"
-          >,
-          pocketId,
-          records: () => {
-            const state = read()?.state;
-            return state ? everyRecord(state) : null;
-          },
-          catchUp: async () => {
-            const store = read();
-            if (store?.phase === "ready") await catchUp(() => read() ?? store);
-          },
-          save: (s) => saveRotation(pocketId, s),
-          words: async () =>
-            (await phraseVault().read(pocketId))?.words ?? null,
-          keepWords: async (words) => {
-            await phraseVault().keep(pocketId, words, { remember: true });
-            phraseChanged();
-          },
-          switchKey: async (key) => {
-            if (input.doneNote) {
-              sessionStorage.setItem(ROTATION_DONE, input.doneNote);
-            }
-            await switchWebKey(pocketId, key, {
-              remember: remembersKey(pocketId),
-            });
-          },
-          onProgress: setProgress,
-        },
-        input.from,
-      );
-    } finally {
-      setProgress(null);
-      running = null;
+  const run = oneTabAtATime(pocketId, async () => {
+    const from = input.resume ? await savedRotation(pocketId) : input.from;
+    if (!from) {
+      window.location.reload();
+      return;
     }
-  })();
+    // Left halfway by a tab that closed: up to the upload it needs the store.
+    if (input.resume && !canResumeRotation(from.step, read() !== null)) return;
+    setProgress(0);
+    await rotateKey(
+      {
+        provider,
+        api: api as Pick<
+          ApiClient,
+          | "keysRotate"
+          | "syncPush"
+          | "keysEnvelopePut"
+          | "keysEnvelopeGet"
+          | "me"
+        >,
+        pocketId,
+        records: () => {
+          const state = read()?.state;
+          return state ? everyRecord(state) : null;
+        },
+        catchUp: async () => {
+          const store = read();
+          if (store?.phase === "ready") await catchUp(() => read() ?? store);
+        },
+        save: (s) => saveRotation(pocketId, s),
+        words: async () => (await phraseVault().read(pocketId))?.words ?? null,
+        keepWords: async (words) => {
+          await phraseVault().keep(pocketId, words, { remember: true });
+          phraseChanged();
+        },
+        switchKey: async (key) => {
+          if (input.doneNote) {
+            sessionStorage.setItem(ROTATION_DONE, input.doneNote);
+          }
+          await switchWebKey(pocketId, key, {
+            remember: remembersKey(pocketId),
+          });
+        },
+        onProgress: setProgress,
+      },
+      from,
+    );
+  }).finally(() => {
+    setProgress(null);
+    running = null;
+  });
   running = run;
   return run;
 }

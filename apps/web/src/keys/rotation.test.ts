@@ -21,6 +21,7 @@ const fake = vi.hoisted(() => ({
   idb: null as IDBFactory | null,
   envelope: null as null | { epoch: number; blob: string },
   pushed: 0,
+  commits: 0,
 }));
 
 vi.mock("@/local/idb", async (importOriginal) => ({
@@ -30,6 +31,14 @@ vi.mock("@/local/idb", async (importOriginal) => ({
 }));
 vi.mock("@/lib/api", () => ({
   api: {
+    keysRotate: async ({ body }: { body: { phase: string } }) => {
+      if (body.phase === "commit") {
+        fake.commits += 1;
+        // The commit takes a while: the other tab asks meanwhile.
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      return {};
+    },
     syncPush: async ({ body }: { body: { records: unknown[] } }) => {
       fake.pushed += body.records.length;
       return { seq: fake.pushed, superseded: [] };
@@ -159,5 +168,46 @@ describe("a saved rotation", () => {
     expect((await savedRotation(POCKET, keys))?.newWords).toEqual(made);
     await saveRotation(POCKET, { ...state, newWords: null }, keys);
     expect((await savedRotation(POCKET, keys))?.newWords).toBeNull();
+  });
+});
+
+describe("two tabs resuming the same rotation", () => {
+  it("one runs it; the other waits, finds it done and reloads", async () => {
+    const keys = new KeyStore({ indexedDB: fake.idb as IDBFactory });
+    await saveRotation(
+      POCKET,
+      {
+        epoch: 2,
+        dataKey: new Uint8Array(32).fill(4),
+        step: "commit",
+        uploaded: 0,
+        newWords: null,
+      },
+      keys,
+    );
+    // Each tab its own module: its own `running`.
+    const tabs = [];
+    for (let i = 0; i < 2; i++) {
+      vi.resetModules();
+      tabs.push(await import("./rotation"));
+    }
+    reload.mockClear();
+    fake.commits = 0;
+    await Promise.all(
+      tabs.map(async (tab) => {
+        const from = await tab.savedRotation(POCKET);
+        if (!from) throw new Error("no saved rotation");
+        await tab.runWebRotation({
+          pocketId: POCKET,
+          from,
+          read: () => null,
+          doneNote: null,
+          resume: true,
+        });
+      }),
+    );
+    expect(fake.commits).toBe(1);
+    expect(reload).toHaveBeenCalledTimes(2);
+    expect(await savedRotation(POCKET)).toBeNull();
   });
 });

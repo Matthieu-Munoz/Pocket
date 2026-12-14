@@ -247,6 +247,7 @@ function Lock({
           from: saved,
           read: () => null,
           doneNote: null,
+          resume: true,
         });
         return;
       }
@@ -297,6 +298,7 @@ function Lock({
           from: saved,
           read: () => storeRef.current,
           doneNote: null,
+          resume: true,
         }).catch((error: unknown) => {
           if (live) snackbar.show(apiErrorMessage(error));
         });
