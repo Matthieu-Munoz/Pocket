@@ -11,6 +11,7 @@ import {
   csvCell,
   csvDate,
   csvFile,
+  csvFiles,
   csvTime,
   exportFileName,
   exportJsonText,
@@ -97,6 +98,54 @@ describe("cells", () => {
     expect(csvCell("Courses")).toBe("Courses");
     expect(csvCell('a;"b"')).toBe('"a;""b"""');
     expect(csvCell("a\nb")).toBe('"a\nb"');
+  });
+});
+
+describe("formula cells (Phase 7, R2: a spreadsheet never runs a name)", () => {
+  it.each(["=", "+", "-", "@", "\t", "\r"])(
+    "a text cell starting with %j is prefixed with '",
+    (c) => {
+      const value = `${c}HYPERLINK("http://x";"y")`;
+      const cell = csvCell(value);
+      expect(cell.replace(/^"/, "").startsWith(`'${c}`)).toBe(true);
+      const text = csvFile(["Nom"], [[value]]);
+      expect(parseCsv(text.slice(1))[1]).toEqual([`'${value}`]);
+    },
+  );
+
+  it("an amount stays a number: a negative amount keeps its plain minus", () => {
+    expect(csvCell(csvAmount(-1200))).toBe("-12,00");
+    expect(csvCell(csvAmount(-99_999))).toBe("-999,99");
+  });
+
+  it("a cell starting with anything else is untouched", () => {
+    expect(csvCell("Courses = 12")).toBe("Courses = 12");
+    expect(csvCell("'déjà")).toBe("'déjà");
+  });
+
+  it("in the files: a name starting with = is neutralised in the CSV, the JSON keeps it", () => {
+    const data = worldExport();
+    const first = data.transactions[0];
+    if (!first) throw new Error("no transaction");
+    const evil = "=1+1";
+    const changed: ExportJson = {
+      ...data,
+      accounts: data.accounts.map((a, i) => (i === 0 ? { ...a, name: "@SUM(A1)" } : a)),
+      transactions: data.transactions.map((t) =>
+        t.id === first.id ? { ...t, name: evil, tags: ["-tag"] } : t,
+      ),
+    };
+    const files = csvFiles(changed);
+    const ops = parseCsv(files["operations.csv"].slice(1));
+    const row = ops.find((r) => r.at(-1) === first.id);
+    expect(row).toContain(`'${evil}`);
+    expect(row).toContain("'-tag");
+    expect(row).not.toContain(evil);
+    const comptes = parseCsv(files["comptes.csv"].slice(1));
+    expect(comptes[1]?.[0]).toBe("'@SUM(A1)");
+    expect(JSON.parse(exportJsonText(changed)).transactions.find(
+      (t: { id: string }) => t.id === first.id,
+    ).name).toBe(evil);
   });
 });
 
