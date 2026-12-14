@@ -448,3 +448,58 @@ describe("plan: idempotent, and the phone's clock and zone", () => {
     ]);
   });
 });
+
+// Phase 7, R2: the scheduler across a zone change, the clock set to 2030
+// and back, and Paris midnight on a budget month's first day.
+describe("plan: hostile clocks (Phase 7)", () => {
+  it("the zone changed between two runs (a flight): nothing cancelled, nothing added", () => {
+    const first = plan(DEFAULT_REMINDERS, state(), NOW);
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    expect(
+      plan(DEFAULT_REMINDERS, state({ scheduled: first.schedule }), NOW),
+    ).toEqual({ cancel: [], schedule: [] });
+  });
+
+  it("the clock set to 2030 and back: 2030's evenings go, today's horizon comes back whole", () => {
+    const now = plan(DEFAULT_REMINDERS, state(), NOW).schedule;
+    const in2030 = plan(
+      DEFAULT_REMINDERS,
+      state({ scheduled: now }),
+      new Date("2030-06-15T10:00:00.000Z"),
+    );
+    const scheduled2030 = [
+      ...now.filter((n) => !in2030.cancel.includes(n.id)),
+      ...in2030.schedule,
+    ];
+    const back = plan(
+      DEFAULT_REMINDERS,
+      state({ scheduled: scheduled2030 }),
+      NOW,
+    );
+    const after = [
+      ...scheduled2030.filter((n) => !back.cancel.includes(n.id)),
+      ...back.schedule,
+    ];
+    expect(after.map((n) => n.id).sort()).toEqual(now.map((n) => n.id).sort());
+    expect(after.every((n) => n.at < at("2027-03-01T00:00:00.000Z"))).toBe(
+      true,
+    );
+  });
+
+  it("Paris midnight on janvier's first day (the 5th): the close reminder for décembre is that morning's, not the next", () => {
+    const closes = [...CLOSED_NOVEMBER];
+    const just = (iso: string) =>
+      only(
+        "close",
+        plan(DEFAULT_REMINDERS, state({ closes }), new Date(iso)).schedule,
+      ).map((n) => [n.id, new Date(n.at).toISOString()]);
+    // 4 January 23:59:59 Paris: tomorrow 09:00.
+    const before = just("2027-01-04T22:59:59.000Z");
+    // 5 January 00:00 Paris: today 09:00, the same notification.
+    const after = just("2027-01-04T23:00:00.000Z");
+    const december = ["close:2026-12", "2027-01-05T08:00:00.000Z"];
+    expect(before).toEqual([december]);
+    // From midnight, janvier is the month running: its own reminder joins.
+    expect(after).toEqual([december, ["close:2027-01", "2027-02-05T08:00:00.000Z"]]);
+  });
+});
