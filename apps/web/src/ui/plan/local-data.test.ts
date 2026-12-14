@@ -3,7 +3,7 @@ import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 import type { SyncState } from "@/local";
-import { commandResult, hasLoaded } from "./local-data";
+import { commandResult, firstPullDone, hasLoaded } from "./local-data";
 
 const empty: LocalState = {
   get: () => null,
@@ -47,12 +47,37 @@ describe("hasLoaded", () => {
     ).toBe(true);
   });
 
-  it("stops waiting when no pull can come (offline, sync off, failed)", () => {
-    for (const state of ["offline", "off", "signedOut", "failed"] as const) {
+  it("reads a never-pulled empty store as it is only with sync off (local mode)", () => {
+    expect(hasLoaded({ phase: "ready", state: empty, sync: sync("off") })).toBe(
+      true,
+    );
+  });
+
+  it("keeps the skeleton on a never-pulled empty store when the pull failed (a new browser must not read as an empty Pocket)", () => {
+    for (const state of ["offline", "signedOut", "failed"] as const) {
       expect(
         hasLoaded({ phase: "ready", state: empty, sync: sync(state) }),
+      ).toBe(false);
+    }
+  });
+});
+
+describe("firstPullDone", () => {
+  it("is done once a pull went through, or with sync off", () => {
+    expect(firstPullDone({ sync: null })).toBe(false);
+    for (const state of [
+      "idle",
+      "syncing",
+      "offline",
+      "signedOut",
+      "failed",
+    ] as const) {
+      expect(firstPullDone({ sync: sync(state) })).toBe(false);
+      expect(
+        firstPullDone({ sync: sync(state, "2026-12-10T10:00:00.000Z") }),
       ).toBe(true);
     }
+    expect(firstPullDone({ sync: sync("off") })).toBe(true);
   });
 });
 

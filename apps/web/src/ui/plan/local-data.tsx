@@ -37,7 +37,6 @@ import {
   type LocalStoreHandle,
   LocalStoreProvider,
   NoLeaderError,
-  type SyncState,
   useStore,
 } from "@/local";
 
@@ -45,24 +44,30 @@ import {
  * Whether the screens can read the store: open, and either holding records
  * or past the first pull. A new browser opens an empty store and fills it
  * from the relay: until then it would read as an empty Pocket (Premiers
- * pas, an empty Plan), so the skeletons stay. When no pull can come
- * (offline, sync off, failed), the store is read as it is.
+ * pas, an empty Plan), so the skeletons stay, also while that pull fails
+ * (offline, failed, signed out): an unpulled store never reads as an empty
+ * Pocket (design § 7.4). Only with sync off (local mode) is the store read
+ * as it is.
  */
 export function hasLoaded(
   snapshot: Pick<LocalStoreHandle, "phase" | "state" | "sync">,
 ): boolean {
-  const { phase, state, sync } = snapshot;
+  const { phase, state } = snapshot;
   if (phase !== "ready" || state === null) return false;
   if (RECORD_KINDS.some((kind) => state.records(kind).length > 0)) return true;
+  return firstPullDone(snapshot);
+}
+
+/**
+ * Whether this tab's store has pulled to the end once (or never will: sync
+ * off), so what it lacks, the Pocket lacks too.
+ */
+export function firstPullDone(
+  snapshot: Pick<LocalStoreHandle, "sync">,
+): boolean {
+  const { sync } = snapshot;
   if (!sync) return false;
-  if (sync.lastSyncedAt !== null) return true;
-  const noPull: readonly SyncState[] = [
-    "offline",
-    "off",
-    "signedOut",
-    "failed",
-  ];
-  return noPull.includes(sync.state);
+  return sync.lastSyncedAt !== null || sync.state === "off";
 }
 
 const STATUS: Record<"invalid" | "not_found" | "conflict", number> = {
@@ -136,6 +141,12 @@ export function useStoreWriter(): {
   );
 }
 
+/** Whether the tab's store has pulled once (`firstPullDone`); false without one. */
+export function useFirstPullDone(): boolean {
+  const store = useContext(Handle);
+  return store !== null && firstPullDone(store);
+}
+
 /** The records once the store can be read (`hasLoaded`), else null. */
 export function useLoadedState(): LocalState | null {
   const store = useContext(Handle);
@@ -179,8 +190,10 @@ export function useLocalToday(): IsoDate {
 
 /**
  * The tab's store for the session's Pocket and device. Without a device
- * (this browser hasn't registered one yet: keys-ux), nothing reads yet and
- * the page waits; inside another root it adds nothing.
+ * (this browser hasn't registered one yet: keys-ux's phrase and pairing
+ * pages do it) the pages render with no store: those that read it show
+ * their skeletons, and their writes are refused. Inside another root it
+ * adds nothing.
  */
 export function LocalDataProvider({
   pocketId,
@@ -198,7 +211,11 @@ export function LocalDataProvider({
   const inside = useContext(Handle) !== null;
   if (inside) return children;
   if (!pocketId || !deviceId) {
-    return <div hidden data-skeleton="" />;
+    return (
+      <TodayContext.Provider value={pinnedToday}>
+        {children}
+      </TodayContext.Provider>
+    );
   }
   return (
     <TodayContext.Provider value={pinnedToday}>
