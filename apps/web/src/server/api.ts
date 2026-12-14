@@ -11,6 +11,8 @@
 // serviceRoute answers a thrown ServiceError with `{ error: { code, message } }`.
 // Anything else is rethrown, so a bug is a 500 and Next still sees its own
 // control-flow errors. There is no login: every route answers without credentials.
+// With POCKET_LEGACY_READ_ONLY on (local-first, design §11.2), every write
+// answers 410 `migrated` first (server/legacy/read-only.ts).
 import "server-only";
 import { type Db, type schema, sql } from "@pocket/db";
 import {
@@ -25,6 +27,7 @@ import {
 } from "@pocket/shared";
 import { connection } from "next/server";
 import type { z } from "zod";
+import { refusedLegacyWrite } from "@/server/legacy/read-only";
 
 type SQL = ReturnType<typeof sql>;
 
@@ -142,12 +145,19 @@ type ContextArg<Ctx> = unknown extends Ctx ? [context?: Ctx] : [context: Ctx];
  * ServiceError becomes its `{ error }` response. `connection()` matters with
  * `cacheComponents`: a GET that never reads the request (tags, settings,
  * setup) would otherwise be prerendered by `next build`, which has no
- * database (the production image fails to build).
+ * database (the production image fails to build). A write is refused with
+ * 410 `migrated` while the legacy routes are read-only, unless
+ * `legacyReadOnly: "own"` says the route applies its own rule (POST sync).
  */
 export function serviceRoute<Req extends Request = Request, Ctx = unknown>(
   handler: (request: Req, context: Ctx) => Response | Promise<Response>,
+  opts: { legacyReadOnly?: "refuse" | "own" } = {},
 ): (request: Req, ...context: ContextArg<Ctx>) => Promise<Response> {
   return async (request, ...context) => {
+    if (opts.legacyReadOnly !== "own") {
+      const refused = refusedLegacyWrite(request);
+      if (refused) return refused;
+    }
     await connection();
     try {
       return await handler(request, context[0] as Ctx);
