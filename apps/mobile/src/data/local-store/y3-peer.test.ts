@@ -10,7 +10,9 @@
 // `POCKET_Y3_N` writes (default 40), one every `POCKET_Y3_EVERY` ms
 // (default 1500), each synced at once; then it syncs until the relay has
 // nothing new for `POCKET_Y3_QUIET` ms (default 20 000) and logs the
-// figures (`POCKET_Y3 figures`, the bench's `y3Figures`).
+// figures (`POCKET_Y3 figures`, the bench's `y3Figures`), also appended to
+// the file `POCKET_Y3_LOG` names.
+import { appendFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import {
   bytesToBase64url,
@@ -23,8 +25,12 @@ import {
   type MonthKey,
   monthInputFor,
   newId,
+  sealRecord,
+  slotOf,
 } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
+import { recordsFromWorld } from "@pocket/shared/fixtures/state-from-world";
+import { syntheticYear } from "@pocket/shared/fixtures/synthetic-year";
 import { describe, expect, it } from "vitest";
 import { relayApiOf } from "./relay";
 import { createSqliteAdapter } from "./sqlite-adapter";
@@ -36,6 +42,8 @@ const EMAIL = process.env.POCKET_Y3_EMAIL ?? "bench@example.fr";
 const N = Number(process.env.POCKET_Y3_N ?? "40");
 const EVERY = Number(process.env.POCKET_Y3_EVERY ?? "1500");
 const QUIET = Number(process.env.POCKET_Y3_QUIET ?? "20000");
+/** `POCKET_Y3_YEAR=1`: the synthetic year onto the relay first (a new device's first sync). */
+const YEAR = process.env.POCKET_Y3_YEAR === "1";
 
 /** As the bench's `y3Figures` (StoreBench.tsx). */
 function figures(state: LocalState): string {
@@ -48,7 +56,12 @@ function figures(state: LocalState): string {
   return `transactions=${live.length} sum=${sum} left=${left}`;
 }
 
-const log = (line: string) => console.log(`POCKET_Y3 peer ${line}`);
+const LOG = process.env.POCKET_Y3_LOG ?? "";
+const log = (line: string) => {
+  const text = `${new Date().toISOString()} POCKET_Y3 peer ${line}`;
+  console.log(text);
+  if (LOG) appendFileSync(LOG, `${text}\n`);
+};
 
 describe.skipIf(!SERVER)("Y3: the other device", () => {
   it(
@@ -103,6 +116,32 @@ describe.skipIf(!SERVER)("Y3: the other device", () => {
       });
       await runner.syncNow();
       log(`start ${figures(store.state)}`);
+      if (YEAR) {
+        // The synthetic year sealed under the Pocket's key, straight to the
+        // relay: what a new device's first sync then pulls.
+        const keys = await testKeys(me.pocket.keyEpoch);
+        const rows = await Promise.all(
+          recordsFromWorld(syntheticYear(1)).map(async (r) => {
+            const slot = await slotOf(provider, keys, r.kind, r.id);
+            const hlc = r.hlc;
+            return {
+              slot,
+              epoch: keys.epoch,
+              hlc,
+              blob: await sealRecord(
+                provider,
+                keys,
+                { pocketId: me.pocket.id as Id, slot, hlc },
+                r,
+              ),
+            };
+          }),
+        );
+        for (let i = 0; i < rows.length; i += 100) {
+          await relay.push(rows.slice(i, i + 100));
+        }
+        log(`year ${rows.length} records on the relay`);
+      }
 
       const kept: Id[] = [];
       const body = (amount: number, i: number) => ({
