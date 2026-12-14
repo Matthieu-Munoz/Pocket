@@ -28,6 +28,7 @@ import {
 } from "@/data/local-store/test-support";
 import { upsertBody } from "@/data/test-fixtures";
 import { createWrites, type Writes } from "./store-writes";
+import { type HeroState, heroChange } from "./visuals";
 
 vi.mock("@/data/local-store", () => ({}));
 
@@ -277,5 +278,87 @@ describe("caughtUp (the close with Cloud Sync on)", () => {
       status = { ...status, state: "syncOff", lastSyncedAt: fresh };
     };
     expect(await writes.caughtUp()).toBe(false);
+  });
+});
+
+describe("caughtUp with a corrected clock", () => {
+  // The store stamps its last pull with the corrected clock (wall + offset).
+  const SIX_MIN = 6 * 60_000;
+
+  it("counts a fresh pull when the phone's clock is 6 min behind the relay", async () => {
+    await store.setClockOffset(SIX_MIN);
+    refresh = async () => {
+      status = {
+        ...status,
+        lastSyncedAt: new Date(NOW + SIX_MIN - 1000).toISOString(),
+      };
+    };
+    expect(await writes.caughtUp()).toBe(true);
+  });
+
+  it("counts a fresh pull when the phone's clock is 6 min ahead", async () => {
+    await store.setClockOffset(-SIX_MIN);
+    refresh = async () => {
+      status = {
+        ...status,
+        lastSyncedAt: new Date(NOW - SIX_MIN - 1000).toISOString(),
+      };
+    };
+    expect(await writes.caughtUp()).toBe(true);
+  });
+
+  it("still not an old pull on the corrected clock", async () => {
+    await store.setClockOffset(SIX_MIN);
+    refresh = async () => {
+      status = { ...status, lastSyncedAt: new Date(NOW - 1000).toISOString() };
+    };
+    expect(await writes.caughtUp()).toBe(false);
+  });
+});
+
+describe("ownWrites (the hero rolls on this phone's writes)", () => {
+  const hero = (): HeroState => ({
+    month: DEC,
+    amount: left() ?? 0,
+    key: String(writes.ownWrites()),
+  });
+
+  it("an expense saved here rolls the hero; a change from the sync fades it", async () => {
+    const before = hero();
+    await writes.saveTransaction(
+      "01939a00-0000-7000-8000-0000000c0101" as Id,
+      upsertBody({ date: today, lineId: null, amount: 2500 }),
+    );
+    const afterAdd = hero();
+    expect(afterAdd.amount).toBe(before.amount - 2500);
+    expect(heroChange(before, afterAdd)).toBe("roll");
+
+    // A row the sync brings (not through the phone's writes).
+    await store.run({
+      type: "transaction.upsert",
+      id: "01939a00-0000-7000-8000-0000000c0102" as Id,
+      body: upsertBody({ date: today, lineId: null, amount: 1000 }),
+    });
+    const afterSync = hero();
+    expect(heroChange(afterAdd, afterSync)).toBe("fade");
+  });
+
+  it("is already counted when the store tells the screens of the write", async () => {
+    let seen: number | null = null;
+    const stop = store.subscribe(() => {
+      seen = writes.ownWrites();
+    });
+    stops.push(stop);
+    const before = writes.ownWrites();
+    await writes.deleteTransaction(X.transactions.carburant);
+    expect(seen).toBe(before + 1);
+  });
+
+  it("a refused write doesn't count", async () => {
+    const before = writes.ownWrites();
+    await expect(
+      writes.deleteTransaction("01939a00-0000-7000-8000-0000000cdead" as Id),
+    ).rejects.toBeInstanceOf(ApiError);
+    expect(writes.ownWrites()).toBe(before);
   });
 });

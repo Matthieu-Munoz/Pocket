@@ -44,6 +44,7 @@ import { accountsFrom } from "@/data/accounts-data";
 import {
   refreshLocal,
   syncLocalNow,
+  useBundle,
   useLocalStore,
   useRelaySync,
 } from "@/data/local-store";
@@ -98,7 +99,6 @@ import {
 import { homeReady } from "./home-ready";
 import { relayFailed } from "./relay-status";
 import { useStoreData, useTodayBundle } from "./store-data";
-import { localWriteKey } from "./visuals";
 import { writes } from "./writes";
 
 const FADE = FadeIn.reduceMotion(ReduceMotion.Never);
@@ -189,11 +189,10 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
     [bundle, month, ctx],
   );
 
-  // Home's own writes that the queue doesn't show (a skip, a move) also
-  // roll the hero.
-  const [ownWrites, setOwnWrites] = useState(0);
-  const writeKey = `${localWriteKey(data)}#${ownWrites}`;
-  const wrote = () => setOwnWrites((n) => n + 1);
+  // This phone's writes (Add, a validation, a skip, an edit, the check-in…),
+  // read with the store's state they changed: the hero rolls on them and
+  // cross-fades on a sync.
+  const writeKey = String(useBundle(ownWritesOf) ?? 0);
 
   const [breakdown, setBreakdown] = useState(false);
   const [validating, setValidating] = useState<HomeUpcomingRow | null>(null);
@@ -263,14 +262,12 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
     const body = { lineId: row.item.lineId, month: row.item.month };
     settle(writes.skipDue(body), {
       done: ({ previous }) => {
-        wrote();
         snackbar.show({
           message: dueSkippedMessage(row.line.name),
           action: {
             label: HOME_COPY.undo,
             onPress: () =>
               settle(writes.undoSkip(body, previous), {
-                done: wrote,
                 failed: (e) => snackbar.show({ message: errorMessage(e) }),
               }),
           },
@@ -286,7 +283,6 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
       toLineId: target.lineId,
       amount,
     });
-    wrote();
     const name = (id: Id | null) =>
       id === null ? null : (data.lines.find((l) => l.id === id)?.name ?? "");
     snackbar.show({
@@ -295,7 +291,6 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
         label: HOME_COPY.undo,
         onPress: () =>
           settle(writes.undoMove(answer.previous), {
-            done: wrote,
             failed: (e) => snackbar.show({ message: errorMessage(e) }),
           }),
       },
@@ -462,6 +457,9 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
     </View>
   );
 }
+
+/** Home's write key, read after each change of the store (stable builder for `useBundle`). */
+const ownWritesOf = () => writes.ownWrites();
 
 function errorMessage(e: unknown): string {
   return e instanceof Error && e.message ? e.message : ERROR_MESSAGES.network;

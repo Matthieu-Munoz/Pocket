@@ -42,7 +42,7 @@ export type WritesDeps = {
   /** A sync now that rejects when it fails (pull to refresh). */
   refresh: () => Promise<void>;
   today: () => IsoDate;
-  /** The wall clock, ms. */
+  /** The wall clock, ms (uncorrected: `caughtUp` adds the store's offset). */
   now: () => number;
 };
 
@@ -55,14 +55,31 @@ const STATUS: Record<CommandErrorCode, number> = {
 export type Writes = ReturnType<typeof createWrites>;
 
 export function createWrites(deps: WritesDeps) {
+  /**
+   * This phone's writes through here, the one in flight included: Home's
+   * hero rolls when it changed with the figure, and cross-fades on a change
+   * it didn't cause (a sync, an automatic entry). Counted before the store
+   * runs the command, since the store tells the screens of the write before
+   * `run` answers; taken back if the store refuses it.
+   */
+  let own = 0;
+
   async function run<T extends CommandType>(
     command: Extract<CommandInput, { type: T }>,
   ): Promise<{ result: ResultOf<T>; notes: Note[] }> {
     const store = deps.store();
     // The screens write only once they show the store's data.
     if (!store) throw new ApiError(503, "network", ERROR_MESSAGES.network);
-    const outcome = await store.run<T>(command);
+    own++;
+    let outcome: Awaited<ReturnType<typeof store.run<T>>>;
+    try {
+      outcome = await store.run<T>(command);
+    } catch (e) {
+      own--;
+      throw e;
+    }
     if ("error" in outcome) {
+      own--;
       throw new ApiError(STATUS[outcome.error], outcome.error, outcome.message);
     }
     return { result: outcome.result, notes: outcome.notes };
@@ -86,6 +103,9 @@ export function createWrites(deps: WritesDeps) {
         });
 
   return {
+    /** How many writes this phone made here (see `own`). */
+    ownWrites: (): number => own,
+
     run,
 
     /** Create or edit (the id is the client's, `newId()` for a new one). */
@@ -281,7 +301,10 @@ export function createWrites(deps: WritesDeps) {
       if (s.state !== "idle" || s.outbox > 0 || s.lastSyncedAt === null) {
         return false;
       }
-      const age = deps.now() - Date.parse(s.lastSyncedAt);
+      // The store stamps its pulls with its corrected clock (the relay's
+      // time): read the age on that clock too.
+      const offset = deps.store()?.meta.clockOffsetMs ?? 0;
+      const age = deps.now() + offset - Date.parse(s.lastSyncedAt);
       return age >= 0 && age <= CAUGHT_UP_MS;
     },
   };
