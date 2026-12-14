@@ -744,6 +744,48 @@ describe("LocalStore", () => {
       expect(opens).toBe(3);
     });
 
+    it("a rebuilt snapshot is written after the open resolves, at the idle, never during it", async () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      const { p, keys, adapter, store } = await setup();
+      await store.run(expense(TX, 1));
+      await store.run(expense(TX2, 2));
+      await store.background();
+      store.close();
+      adapter.snapshot = null;
+      const writes = adapter.snapshotWrites;
+
+      const again = await open(adapter, p, keys);
+      // State ready from the journal, nothing sealed or written yet.
+      expect(dump(again)).toEqual(dump(store));
+      expect(adapter.snapshotWrites).toBe(writes);
+      await vi.advanceTimersByTimeAsync(1_999);
+      await again.settled();
+      expect(adapter.snapshotWrites).toBe(writes);
+      await vi.advanceTimersByTimeAsync(1);
+      await again.settled();
+      expect(adapter.snapshotWrites).toBe(writes + 1);
+      const fresh = adapter.snapshot as unknown as NonNullable<
+        typeof adapter.snapshot
+      >;
+      expect(fresh.journalSeq).toBe(adapter.journalSeq);
+      expect(await openSnapshot(p, keys, TEST_POCKET_ID, fresh)).toEqual(
+        dump(store),
+      );
+
+      // Closed before the idle (the app killed): nothing written; the next
+      // open rebuilds from the journal again, with the same state.
+      again.close();
+      adapter.snapshot = null;
+      const killed = await open(adapter, p, keys);
+      killed.close();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(adapter.snapshotWrites).toBe(writes + 1);
+      adapter.journalReads = [];
+      const next = await open(adapter, p, keys);
+      expect(adapter.journalReads).toEqual([0]);
+      expect(dump(next)).toEqual(dump(store));
+    });
+
     it("every fallback rebuilds from the full journal and writes a new one, with the same state", async () => {
       const { p, keys, adapter, store } = await setup();
       await store.run(expense(TX, 1, { tags: ["Courses"] }));
@@ -769,6 +811,8 @@ describe("LocalStore", () => {
         const again = await open(adapter, p, keys);
         expect(dump(again)).toEqual(dump(store));
         expect(adapter.journalReads).toEqual([0]);
+        // Written after the open, at the idle (or the background).
+        await again.background();
         expect(adapter.snapshotWrites).toBe(writes + 1);
         const fresh = adapter.snapshot as unknown as typeof good;
         expect(fresh.journalSeq).toBe(adapter.journalSeq);
