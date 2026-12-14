@@ -27,6 +27,21 @@ import {
 
 export const MAX_LIST_LIMIT = 500;
 
+/**
+ * `searchKey`, remembered (Phase 7, F1): a search folds every row's
+ * description and name again on each keystroke; the same few thousand
+ * texts come back each time.
+ */
+const folded = new Map<string, string>();
+function foldOnce(text: string): string {
+  const known = folded.get(text);
+  if (known !== undefined) return known;
+  const key = searchKey(text);
+  if (folded.size >= 20_000) folded.clear();
+  folded.set(text, key);
+  return key;
+}
+
 // ---- the cursor: base64url of `[date, createdAt (µs), id]`, as the server's ----
 
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
@@ -144,7 +159,7 @@ export function searchTransactions(
   if (cursor && isRefusal(cursor)) return cursor;
 
   // Names a row can be found by, folded once.
-  const fold = (s: string) => searchKey(s);
+  const fold = foldOnce;
   const lines = new Map(state.all("line").map((l) => [l.id, l]));
   const groups = new Map(state.all("group").map((g) => [g.id, fold(g.name)]));
   const accounts = new Map(

@@ -17,6 +17,7 @@ import { accountBalance, loanRemaining, potBalance } from "../engine/balances";
 import { budgetMonthOf, type MonthStartRule } from "../engine/calendar";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
+import { scoped } from "./read-scope";
 import { conflict, type Refusal, rulesOf } from "./support";
 
 // ---- transactions ----
@@ -44,6 +45,11 @@ export function newestFirst(
  * foreign key's `set null`, design §7.3).
  */
 export function transactionsOf(state: LocalState): Transaction[] {
+  // Once per read scope (Phase 7, F1); callers never change the list.
+  return scoped(state, "transactions", () => readTransactions(state));
+}
+
+function readTransactions(state: LocalState): Transaction[] {
   const tagNames = new Map(state.all("tag").map((t) => [t.id, t.name]));
   const rows: Transaction[] = [];
   for (const r of state.records("transaction")) {

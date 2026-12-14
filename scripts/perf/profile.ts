@@ -14,6 +14,8 @@ const run = {
   home: () => homeBundle(w.state, { today: w.today }),
   plan: () => planBundle(w.state, { today: w.today, month: w.month }),
   activity: () => activityBundle(w.state, { today: w.today, query: {} }),
+  search: () =>
+    activityBundle(w.state, { today: w.today, query: { q: "Achat" } }),
   ahead: () => aheadBundle(w.state, { today: w.today }),
   reports: () => reportsBundle(w.state, { today: w.today }),
 }[which];
