@@ -327,6 +327,7 @@ export class SyncRunner {
           slot: base64urlToBytes(s.slot),
           hlc: s.hlc,
         })),
+        answer.seq,
       );
     }
     return this.store.pending(1).length === 0;

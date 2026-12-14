@@ -348,6 +348,7 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
       await store.acknowledge(
         rows.map((r) => r.slot),
         answer.superseded,
+        answer.seq,
       );
     }
     again = true;

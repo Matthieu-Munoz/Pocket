@@ -152,6 +152,15 @@ export type StoreMeta = {
   pulledOnce?: boolean;
   /** The last day `wipeTombstoneData` ran. */
   tombstonesWipedOn: IsoDate | null;
+  /**
+   * This device's versions the relay took, by slot (hex): the relay `seq`
+   * its push was answered with (the Pocket's, so at least the row's own)
+   * and when, at the store's corrected clock. Kept 30 days. Turning sync
+   * off from a device that isn't the home keeps the ones pushed past the
+   * home's pull position (`LocalStore.keepOwnUnsent`). Absent in a store
+   * written before it.
+   */
+  pushed?: Record<string, [seq: number, ackedAtMs: number]>;
 };
 
 /** What `PersistenceAdapter.open` returns. */

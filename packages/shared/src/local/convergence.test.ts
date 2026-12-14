@@ -141,6 +141,7 @@ class World {
     await this.store(i).acknowledge(
       answer.rows.filter((r) => !lost.has(r.slot)).map((r) => r.slot),
       answer.superseded,
+      this.relay.seq,
     );
   }
 

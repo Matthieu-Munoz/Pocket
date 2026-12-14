@@ -2,7 +2,9 @@
 // device whose changes can't be sent any more (sync turned off elsewhere)
 // deletes them only with the typed SUPPRIMER; the records it holds stay.
 // `LocalStore.keepOwnUnsent`: sync turned off from a device that isn't the
-// chosen home puts its own recent changes back among the unsent ones.
+// chosen home puts its own changes pushed past the home's pull position back
+// among the unsent ones; `unsentRecords` lists them for their export, and
+// `quarantined` lists the rows kept aside (the backup file carries them).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { deriveKeys } from "../crypto/envelope";
 import { CRYPTO_VECTORS as V } from "../crypto/vectors";
@@ -94,33 +96,34 @@ describe("discardOutbox", () => {
 });
 
 describe("keepOwnUnsent", () => {
-  it("puts back this device's own changes since the time, not older ones nor another device's", async () => {
+  /** This store's outbox, acknowledged by the relay at `seq`. */
+  async function pushed(store: LocalStore, seq: number) {
+    await store.acknowledge(
+      store.pending(10).map((r) => r.slot),
+      [],
+      seq,
+    );
+  }
+
+  it("puts back this device's own changes pushed past the home's pull position, not earlier ones nor another device's", async () => {
     const { p, keys, adapter, store } = await setup();
     const other = await setup(OTHER);
-    // An old change of this device, sent: the home had it.
+    // An old change of this device, pushed at seq 3: the home pulled it.
     await store.run(expense(TX, 1));
-    await store.acknowledge(
-      store.pending(10).map((r) => r.slot),
-      [],
-    );
-    const since = wall + 60_000;
-    wall += 120_000;
-    // A recent change of this device, sent within seconds.
+    await pushed(store, 3);
+    // A later one, pushed at seq 5, after the home's last pull (seq 4).
     await store.run(expense(TX2, 2));
-    await store.acknowledge(
-      store.pending(10).map((r) => r.slot),
-      [],
-    );
-    // Another device's recent change, pulled here.
+    await pushed(store, 5);
+    // Another device's change, pulled here.
     await other.store.run(expense(TX3, 3));
-    await store.applyPulled(other.store.pending(10), 1);
+    await store.applyPulled(other.store.pending(10), 6);
     expect(store.outboxCount).toBe(0);
     let heard = 0;
     store.subscribe(() => {
       heard += 1;
     });
 
-    expect(await store.keepOwnUnsent(since)).toBe(1);
+    expect(await store.keepOwnUnsent({ pulledSeq: 4 })).toBe(1);
     expect(store.outboxCount).toBe(1);
     const [row] = store.pending(10);
     // As it is: the same version, so sending it again changes nothing.
@@ -129,7 +132,7 @@ describe("keepOwnUnsent", () => {
     expect(heard).toBe(1);
 
     // Kept on disk; a second call adds nothing.
-    expect(await store.keepOwnUnsent(since)).toBe(1);
+    expect(await store.keepOwnUnsent({ pulledSeq: 4 })).toBe(1);
     const again = await LocalStore.open(adapter, p, keys, ctx);
     stores.push(again);
     expect(again.outboxCount).toBe(1);
@@ -137,10 +140,76 @@ describe("keepOwnUnsent", () => {
     expect(await again.discardOutbox("SUPPRIMER")).toBe(1);
   });
 
-  it("nothing recent: nothing changes", async () => {
+  it("keeps a change written offline before the home's last pull but pushed after it (push time, not write time)", async () => {
+    // The review's case: written offline Monday 18:00, the home pulls
+    // Tuesday 09:00 (up to seq 7), the change is pushed at 09:20 (seq 8),
+    // sync goes off from this device at 09:25.
+    const { p, keys, adapter, store } = await setup();
+    wall = Date.parse("2026-12-14T17:00:00.000Z");
+    await store.run(expense(TX, 1));
+    wall = Date.parse("2026-12-15T08:20:00.000Z");
+    await pushed(store, 8);
+    // The push is remembered across a launch.
+    const relaunched = await LocalStore.open(adapter, p, keys, ctx);
+    stores.push(relaunched);
+    wall = Date.parse("2026-12-15T08:25:00.000Z");
+    expect(await relaunched.keepOwnUnsent({ pulledSeq: 7 })).toBe(1);
+    expect((await relaunched.unsentRecords()).map((r) => r.id)).toEqual([TX]);
+  });
+
+  it("a version the relay superseded isn't kept: the home has the newer one", async () => {
     const { store } = await setup();
     await store.run(expense(TX, 1));
-    expect(await store.keepOwnUnsent(wall + 1)).toBe(1);
+    const [row] = store.pending(10);
+    await store.acknowledge(
+      [],
+      [{ slot: row?.slot as Uint8Array, hlc: "9".repeat(13) as never }],
+      9,
+    );
+    expect(await store.keepOwnUnsent({ pulledSeq: 2 })).toBe(0);
+  });
+
+  it("nothing pushed past it: nothing changes", async () => {
+    const { store } = await setup();
+    await store.run(expense(TX, 1));
+    expect(await store.keepOwnUnsent({ pulledSeq: 0 })).toBe(1);
     expect(store.outboxCount).toBe(1);
+    await pushed(store, 1);
+    expect(await store.keepOwnUnsent({ pulledSeq: 1 })).toBe(0);
+  });
+});
+
+describe("unsentRecords", () => {
+  it("lists the records the outbox holds, as they are here", async () => {
+    const { store } = await setup();
+    await store.run(expense(TX, 1));
+    await store.acknowledge(
+      store.pending(10).map((r) => r.slot),
+      [],
+      1,
+    );
+    await store.run(expense(TX2, 2));
+    expect((await store.unsentRecords()).map((r) => [r.kind, r.id])).toEqual([
+      ["transaction", TX2],
+    ]);
+  });
+});
+
+describe("quarantined", () => {
+  it("lists a copy of the rows kept aside", async () => {
+    const { store } = await setup();
+    const other = await setup(OTHER);
+    await other.store.run(expense(TX3, 3));
+    const [row] = other.store.pending(10);
+    if (!row) throw new Error("no row");
+    const tampered = { ...row, blob: row.blob.slice() };
+    tampered.blob[30] = (tampered.blob[30] as number) ^ 1;
+    await store.applyPulled([tampered], 1);
+    const listed = store.quarantined();
+    expect(listed).toHaveLength(1);
+    expect(listed[0]).toMatchObject({ reason: "decrypt", hlc: row.hlc });
+    listed.pop();
+    expect(store.quarantineCount).toBe(1);
+    expect(store.quarantined()).toHaveLength(1);
   });
 });

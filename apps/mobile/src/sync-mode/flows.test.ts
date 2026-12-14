@@ -60,6 +60,7 @@ function relay(
         state.home = body.homeDeviceId as Id;
         state.envelope = null;
         state.pushed = [];
+        return { homeDevice: { id: state.home, pulledSeq: 7 } } as never;
       }
       return {} as never;
     },
@@ -235,8 +236,8 @@ describe("turnSyncOff (design §8.3)", () => {
       stop: async () => {
         marks.push("stop");
       },
-      keepOwnUnsent: async (since) => {
-        marks.push(`keep since ${new Date(since).toISOString()}`);
+      keepOwnUnsent: async (home) => {
+        marks.push(`keep past ${home.pulledSeq}`);
         return 1;
       },
     });
@@ -261,9 +262,9 @@ describe("turnSyncOff (design §8.3)", () => {
     expect(await off(r, OTHER, marks)).toBe("done");
     // Nothing is pushed just to be deleted: the server copy goes, then this
     // phone stops (its old copy never syncs again) and keeps its own
-    // changes made since five minutes before the home was last seen.
+    // changes pushed past what the home had pulled (the server's answer).
     expect(r.calls).toEqual(["sync-mode local"]);
-    expect(marks).toEqual(["stop", "keep since 2026-12-13T10:25:00.000Z"]);
+    expect(marks).toEqual(["stop", "keep past 7"]);
     expect(r.state).toMatchObject({ mode: "local", home: OTHER });
   });
 });
