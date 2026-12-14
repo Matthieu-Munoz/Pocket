@@ -6,10 +6,8 @@ import {
   type ApiClient,
   answerPairing,
   base64urlToBytes,
-  bytesToBase64url,
   createApiClient,
   dataKeyFromWords,
-  envelopeForWords,
   type Id,
   keyIsStale,
   type LocalRecord,
@@ -19,7 +17,6 @@ import {
   type MigrationStep,
   migrateFromLegacy,
   newDataKey,
-  newPhrase,
   type OpenPairing,
   openPairing,
   type PairingPoll,
@@ -44,6 +41,11 @@ import { deviceToday } from "@/data/today";
 import { type FirstRunChoice, startPocket } from "./first-run";
 import { takeHandover } from "./handover";
 import { keyWork } from "./key-work";
+import {
+  assertPocketHasNoKey,
+  makeMigrationKey,
+  PocketHasKeyError,
+} from "./migration-key";
 import { createMigrationProgress } from "./migration-progress";
 import { createPhraseVault } from "./phrase-vault";
 import { createRotationStore } from "./rotation-store";
@@ -279,11 +281,16 @@ export async function migrationState(): Promise<"begun" | "due" | "no"> {
   return held ? "due" : "no";
 }
 
-/** The local store open, under this phone's key (made now if it has none). */
+/**
+ * The local store open, under this phone's key: made now if it has none,
+ * only for a Pocket that has no key yet (`PocketHasKeyError` otherwise: this
+ * phone pairs).
+ */
 async function openForMigration(): Promise<LocalStore> {
   const controller = localController();
   let phase = await controller.open();
   if (phase.phase !== "ready") {
+    await assertPocketHasNoKey(keysApi);
     const { me, deviceId } = await ensurePhoneDevice({
       api: keysApi,
       provider,
@@ -353,25 +360,19 @@ export function runOwnerMigration(handlers: {
     makeKey: async () => {
       const key = await currentKey();
       if (!key) throw new Error("migration: no key");
-      let words = (await phraseVault.read(key.pocketId))?.words ?? null;
-      if (!words) {
-        words = newPhrase(provider);
-        // Kept before their envelope goes up.
-        await phraseVault.keep(key.pocketId, words);
+      try {
+        await makeMigrationKey({
+          provider,
+          api: keysApi,
+          key,
+          vault: phraseVault,
+        });
+      } catch (error) {
+        // Another device made the Pocket's key meanwhile: the import under
+        // this phone's own key goes (the Phase 6 data stays as it was).
+        if (error instanceof PocketHasKeyError) await controller.wipe();
+        throw error;
       }
-      const blob = await envelopeForWords(
-        provider,
-        words,
-        key.dataKey,
-        key.epoch,
-      );
-      await keysApi.keysEnvelopePut({
-        body: {
-          kind: "recovery",
-          epoch: key.epoch,
-          blob: bytesToBase64url(blob),
-        },
-      });
     },
     upload: async () => {
       await refreshLocal();
