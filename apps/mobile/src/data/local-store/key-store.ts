@@ -76,12 +76,16 @@ export type KeyStore = {
   remove(): Promise<void>;
 };
 
-export function createKeyStore(secure: SecureStoreLike): KeyStore {
+export function createKeyStore(
+  secure: SecureStoreLike,
+  /** Another item (the emulator bench's own key), never the app's. */
+  item: string = DATA_KEY_ITEM,
+): KeyStore {
   let cached: Promise<DataKeyEntry | null> | null = null;
   return {
     read() {
       cached ??= secure
-        .getItemAsync(DATA_KEY_ITEM, OPTIONS)
+        .getItemAsync(item, OPTIONS)
         .then((raw) => (raw === null ? null : parse(raw)))
         .catch((error: unknown) => {
           cached = null;
@@ -100,11 +104,11 @@ export function createKeyStore(secure: SecureStoreLike): KeyStore {
         epoch: entry.epoch,
         key: bytesToBase64url(entry.dataKey),
       });
-      await secure.setItemAsync(DATA_KEY_ITEM, value, OPTIONS);
+      await secure.setItemAsync(item, value, OPTIONS);
       cached = Promise.resolve({ ...entry, dataKey: entry.dataKey.slice() });
     },
     async remove() {
-      await secure.deleteItemAsync(DATA_KEY_ITEM, OPTIONS);
+      await secure.deleteItemAsync(item, OPTIONS);
       cached = Promise.resolve(null);
     },
   };
