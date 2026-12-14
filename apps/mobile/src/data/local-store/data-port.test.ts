@@ -50,8 +50,8 @@ describe("the local data port with the old cache", () => {
     expect(clear).not.toHaveBeenCalled();
   });
 
-  it("an old cache that can't be read counts nothing more", async () => {
-    const c = fakeController(1);
+  it("an old cache that can't be read counts as one unsent change: SUPPRIMER is asked", async () => {
+    const c = fakeController(0);
     const port = localDataPortOf(() => c, {
       unsent: () => Promise.reject(new Error("locked")),
       clear: async () => {},
