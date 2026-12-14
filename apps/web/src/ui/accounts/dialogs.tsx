@@ -17,7 +17,6 @@ import {
 import { useId, useRef, useState } from "react";
 import { saveAccount } from "@/app/setup/setup-writes";
 import { apiErrorMessage } from "@/lib/api";
-import { refreshPendingBadge } from "@/ui/bars/pending-badge";
 import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
 import { invalidFields } from "@/ui/plan/form-errors";
@@ -752,7 +751,6 @@ export function ArchivedDialog({
       } else {
         await run({ type: "pot.unarchive", id });
       }
-      void refreshPendingBadge();
     } catch (problem) {
       snackbar.show(apiErrorMessage(problem));
     } finally {

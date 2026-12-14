@@ -3,13 +3,16 @@
 // 250 € expense paid from Voyage, _C’est fait_ with its undo, a pending
 // edit and delete with undo, a balance correction with undo and _C’est le
 // même solde_, axe on each state, and the screenshots. It has its own copy
-// of the seed (e2e/world.ts), and still puts every row back.
+// of the seed (e2e/world.ts, the world's Pocket in the relay), and still
+// puts every row back. Rows it reads or writes itself go through the relay
+// (relay.ts), as another device's.
 import type { Locator, Page } from "@playwright/test";
-import { createDb, schema, sql } from "@pocket/db";
+import type { Id, IsoDate, LocalState, RecordWrite } from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
+import { recordsFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import {
   expect,
   expectAccessible,
@@ -17,103 +20,12 @@ import {
   skipShots,
   test,
 } from "./fixtures";
+import { relayRun, relayState, relayWrite } from "./relay";
 
 const SPEND_ID = "0000e2e4-0000-4000-8000-000000000001";
 const REPAY_ID = "0000e2e4-0000-4000-8000-000000000002";
 
 test.describe.configure({ mode: "serial" });
-
-type Snapshot = {
-  transactions: string[];
-  pending: {
-    id: string;
-    amount: number;
-    done_at: string | null;
-    deleted_at: string | null;
-    transfer_transaction_id: string | null;
-  }[];
-  accounts: { id: string; checked_on: string | null }[];
-  pots: {
-    id: string;
-    target_amount: number | null;
-    target_month: string | null;
-  }[];
-};
-
-const db = () => createDb(String(process.env.DATABASE_URL));
-
-async function snapshot(): Promise<Snapshot> {
-  const d = db();
-  try {
-    return {
-      transactions: (
-        await d.execute<{ id: string }>(sql`select id from transactions`)
-      ).map((r) => r.id),
-      pending: [
-        ...(await d.execute<Snapshot["pending"][number]>(
-          sql`select id, amount, done_at, deleted_at, transfer_transaction_id
-              from pending_transfers`,
-        )),
-      ],
-      accounts: [
-        ...(await d.execute<Snapshot["accounts"][number]>(
-          sql`select id, checked_on from accounts`,
-        )),
-      ],
-      pots: [
-        ...(await d.execute<Snapshot["pots"][number]>(
-          sql`select id, target_amount, target_month from pots`,
-        )),
-      ],
-    };
-  } finally {
-    await d.$client.end();
-  }
-}
-
-/** Puts the seed back: the rows this spec added go, the ones it changed return. */
-async function restore(before: Snapshot) {
-  const d = db();
-  try {
-    const keep = new Set(before.pending.map((p) => p.id));
-    for (const row of await d.execute<{ id: string }>(
-      sql`select id from pending_transfers`,
-    )) {
-      if (!keep.has(row.id))
-        await d.execute(
-          sql`delete from pending_transfers where id = ${row.id}`,
-        );
-    }
-    for (const p of before.pending) {
-      await d.execute(sql`update pending_transfers
-        set amount = ${p.amount}, done_at = ${p.done_at},
-            deleted_at = ${p.deleted_at},
-            transfer_transaction_id = ${p.transfer_transaction_id}
-        where id = ${p.id}`);
-    }
-    const had = new Set(before.transactions);
-    for (const row of await d.execute<{ id: string }>(
-      sql`select id from transactions`,
-    )) {
-      if (had.has(row.id)) continue;
-      await d.execute(
-        sql`delete from transaction_tags where transaction_id = ${row.id}`,
-      );
-      await d.execute(sql`delete from transactions where id = ${row.id}`);
-    }
-    for (const a of before.accounts) {
-      await d.execute(
-        sql`update accounts set checked_on = ${a.checked_on} where id = ${a.id}`,
-      );
-    }
-    for (const p of before.pots) {
-      await d.execute(sql`update pots set target_amount = ${p.target_amount},
-        target_month = ${p.target_month} where id = ${p.id}`);
-    }
-  } finally {
-    await d.$client.end();
-  }
-}
 
 async function settle(page: Page) {
   // No hover left over from the last click: no tooltip in the shots.
@@ -178,16 +90,6 @@ function comptesLink(page: Page, count: number): Locator {
   const name = new RegExp(`^Comptes ?, ${count} virements? à faire$`);
   return page.getByRole("link", { name }).filter({ visible: true }).first();
 }
-
-let before: Snapshot;
-
-test.beforeAll(async () => {
-  before = await snapshot();
-});
-
-test.afterAll(async () => {
-  await restore(before);
-});
 
 test("the seed figures", async ({ page }) => {
   await page.goto("/accounts");
@@ -323,26 +225,20 @@ test("the seed figures", async ({ page }) => {
 test("250 € from Voyage, C’est fait with undo, edit and delete with undo", async ({
   page,
 }) => {
-  const { accounts } = (await (
-    await page.request.get("/api/accounts")
-  ).json()) as { accounts: { id: string; name: string }[] };
-  const { pots } = (await (await page.request.get("/api/pots")).json()) as {
-    pots: { id: string; name: string }[];
-  };
-  const courant = accounts.find((a) => a.name === "Compte courant");
-  const voyage = pots.find((p) => p.name === "Voyage");
-  const put = await page.request.put(`/api/transactions/${SPEND_ID}`, {
-    data: {
+  // Hôtel, 250 € paid from Voyage, from another device.
+  await relayRun(page, {
+    type: "transaction.upsert",
+    id: SPEND_ID as Id,
+    body: {
       type: "expense",
       amount: 25000,
-      date: "2026-12-10",
-      accountId: courant?.id,
-      paidFromPotId: voyage?.id,
-      pendingTransferId: REPAY_ID,
+      date: "2026-12-10" as IsoDate,
+      accountId: exampleIds.accounts.compteCourant,
+      paidFromPotId: exampleIds.pots.voyage,
+      pendingTransferId: REPAY_ID as Id,
       description: "Hôtel",
     },
   });
-  expect(put.ok(), await put.text()).toBe(true);
 
   await page.goto("/accounts");
   await expect(potRow(page, "Voyage")).toContainText("430 € à reprendre");
@@ -386,19 +282,30 @@ test("250 € from Voyage, C’est fait with undo, edit and delete with undo", a
   await shoot(page, "pending-two");
 
   // The expense goes: its transfer with it.
-  const removed = await page.request.delete(`/api/transactions/${SPEND_ID}`);
-  expect(removed.ok(), await removed.text()).toBe(true);
+  await relayRun(page, { type: "transaction.delete", id: SPEND_ID as Id });
 });
+
+/** Billets de train's repay as the relay holds it: what Ignorer and Annuler change. */
+function repay(state: LocalState) {
+  const p = state.get(
+    "pendingTransfer",
+    exampleIds.pendingTransfers.voyageBilletsDeTrain,
+  );
+  return (
+    p && {
+      amount: p.amount,
+      doneAt: p.doneAt,
+      deletedAt: p.deletedAt,
+      transferTransactionId: p.transferTransactionId,
+    }
+  );
+}
 
 test("Ignorer the 180 € repay, then Annuler restores it (round 2, item 9)", async ({
   page,
 }) => {
-  const start = await snapshot();
-  expect(
-    start.pending.find(
-      (p) => p.id === exampleIds.pendingTransfers.voyageBilletsDeTrain,
-    )?.deleted_at,
-  ).toBeNull();
+  const start = repay(await relayState(page));
+  expect(start?.deletedAt).toBeNull();
   await page.goto("/accounts");
   const row = pendingRow(page, "180 €");
   await expect(row).toBeVisible();
@@ -420,11 +327,7 @@ test("Ignorer the 180 € repay, then Annuler restores it (round 2, item 9)", as
   await expect(potRow(page, "Voyage")).toContainText("180 € à reprendre");
   await expect(comptesLink(page, 1)).toBeVisible();
   // Restored exactly as it was before Ignorer.
-  const repay = (s: Snapshot) =>
-    s.pending.find(
-      (p) => p.id === exampleIds.pendingTransfers.voyageBilletsDeTrain,
-    );
-  expect(repay(await snapshot())).toEqual(repay(start));
+  expect(repay(await relayState(page))).toEqual(start);
   await expectAccessible(page, "Comptes, ignore undone");
 });
 
@@ -460,18 +363,26 @@ test("correct the balance, undo, and C’est le même solde", async ({ page }) =
   await expectAccessible(page, "Compte courant, checked");
 });
 
-// The database seed leaves Ordinateur out (`baselineExcludes`: it would move
-// every baseline figure); this test adds its line and two payments, then
-// takes them out again.
+// The seed leaves Ordinateur out (`baselineExcludes`: it would move every
+// baseline figure); this test adds its line and two payments, then takes
+// them out again.
 test("an instalment purchase under Prêts", async ({ page }) => {
-  const d = db();
   const id = exampleIds.lines.ordinateur;
-  const line = exampleWorld.lines.find((l) => l.id === id);
-  const payments = exampleWorld.transactions.filter((t) => t.lineId === id);
+  const ordinateur = recordsFromWorld({
+    ...exampleWorld,
+    baselineExcludes: [],
+  }).filter(
+    (r) =>
+      (r.kind === "line" && r.id === id) ||
+      (r.kind === "transaction" && r.data?.lineId === id),
+  );
+  const writes = (gone: boolean): RecordWrite[] =>
+    ordinateur.map(
+      (r) =>
+        ({ kind: r.kind, id: r.id, data: gone ? null : r.data }) as RecordWrite,
+    );
   try {
-    if (line) await d.insert(schema.lines).values(line);
-    if (payments.length > 0)
-      await d.insert(schema.transactions).values(payments);
+    await relayWrite(page, writes(false));
     await page.goto("/accounts");
     const loans = section(page, "Prêts");
     await expect(loans).toContainText("Ordinateur : 2 paiements sur 4");
@@ -481,11 +392,7 @@ test("an instalment purchase under Prêts", async ({ page }) => {
     await expectAccessible(page, "Comptes, instalment");
     await shoot(page, "instalment");
   } finally {
-    for (const t of payments)
-      await d.execute(sql`delete from transactions where id = ${t.id}`);
-    await d.execute(sql`delete from line_overrides where line_id = ${id}`);
-    await d.execute(sql`delete from lines where id = ${id}`);
-    await d.$client.end();
+    await relayWrite(page, writes(true));
   }
 });
 
@@ -496,7 +403,6 @@ test("a loan added from Comptes: its start unknown, only the payments left", asy
   // where Pocket learnt of the loan, so no bar and no _0 paiement sur 169_
   // (pocket-components § Loan row, start month unknown). Its _Jusqu’à_
   // reaches past 10 years (30).
-  const d = db();
   try {
     await page.goto("/accounts");
     await main(page)
@@ -517,54 +423,56 @@ test("a loan added from Comptes: its start unknown, only the payments left", asy
     await expect(row).toContainText("125 paiements restants");
     await expect(row).not.toContainText(" sur 169");
   } finally {
-    const loans = await d.execute<{ id: string }>(
-      sql`select id from accounts where name = 'Prêt immo'`,
-    );
-    for (const { id } of loans) {
-      const lines = await d.execute<{ id: string }>(
-        sql`select id from lines where loan_account_id = ${id}`,
-      );
-      for (const line of lines) {
-        await d.execute(
-          sql`delete from transactions where line_id = ${line.id}`,
-        );
-        await d.execute(sql`delete from lines where id = ${line.id}`);
+    // Prêt immo and its line go again.
+    const state = await relayState(page);
+    for (const loan of state.all("account")) {
+      if (loan.name !== "Prêt immo") continue;
+      for (const line of state.all("line")) {
+        if (line.loanAccountId === loan.id)
+          await relayRun(null, { type: "line.delete", id: line.id });
       }
-      await d.execute(sql`delete from transactions where account_id = ${id}`);
-      await d.execute(sql`delete from accounts where id = ${id}`);
+      await relayRun(null, { type: "account.archive", id: loan.id });
     }
-    await d.$client.end();
   }
 });
 
 test("empty pots, no loans and a reached target", async ({ page }) => {
-  const d = db();
   const archived = {
-    pots: [] as string[],
-    accounts: [] as string[],
-    lines: [] as string[],
+    pots: [] as Id[],
+    accounts: [] as Id[],
+    lines: [] as Id[],
   };
+  const voyage = exampleIds.pots.voyage;
+  const target = (await relayState(page)).get("pot", voyage)?.targetAmount;
   try {
-    // A reached target: Voyage's 3 000 € lowered below what it holds
-    // (restored by afterAll).
-    await d.execute(
-      sql`update pots set target_amount = 150000 where name = 'Voyage'`,
-    );
+    // A reached target: Voyage's 3 000 € lowered below what it holds.
+    await relayRun(page, {
+      type: "pot.patch",
+      id: voyage,
+      body: { targetAmount: 150000 },
+    });
     await page.goto("/accounts");
     await expect(potRow(page, "Voyage")).toContainText("Objectif atteint");
     await expectAccessible(page, "Comptes, target reached");
     await shoot(page, "target-reached");
 
     // No pots, no loans: archive them for the shot, then put them back.
-    const ids = async (query: ReturnType<typeof sql>) =>
-      (await d.execute<{ id: string }>(query)).map((r) => r.id);
-    archived.pots = await ids(
-      sql`update pots set archived_at = now() where archived_at is null returning id`,
-    );
-    archived.accounts = await ids(sql`update accounts set archived_at = now()
-      where kind = 'loan' and archived_at is null returning id`);
-    archived.lines = await ids(sql`update lines set archived_at = now()
-      where name = 'Ordinateur' and archived_at is null returning id`);
+    const state = await relayState(page);
+    for (const pot of state.all("pot")) {
+      if (pot.archivedAt !== null) continue;
+      await relayRun(null, { type: "pot.archive", id: pot.id });
+      archived.pots.push(pot.id);
+    }
+    for (const loan of state.all("account")) {
+      if (loan.kind !== "loan" || loan.archivedAt !== null) continue;
+      await relayRun(null, { type: "account.archive", id: loan.id });
+      archived.accounts.push(loan.id);
+    }
+    for (const line of state.all("line")) {
+      if (line.name !== "Ordinateur" || line.archivedAt !== null) continue;
+      await relayRun(null, { type: "line.archive", id: line.id });
+      archived.lines.push(line.id);
+    }
     await page.goto("/accounts");
     await expect(main(page)).toContainText("Pas encore de poche");
     await expect(section(page, "Prêts")).toHaveCount(0);
@@ -579,15 +487,15 @@ test("empty pots, no loans and a reached target", async ({ page }) => {
     await shoot(page, "empty-pots-no-loans");
   } finally {
     for (const id of archived.pots)
-      await d.execute(sql`update pots set archived_at = null where id = ${id}`);
+      await relayRun(page, { type: "pot.unarchive", id });
     for (const id of archived.accounts)
-      await d.execute(
-        sql`update accounts set archived_at = null where id = ${id}`,
-      );
+      await relayRun(page, { type: "account.unarchive", id });
     for (const id of archived.lines)
-      await d.execute(
-        sql`update lines set archived_at = null where id = ${id}`,
-      );
-    await d.$client.end();
+      await relayRun(page, { type: "line.unarchive", id });
+    await relayRun(page, {
+      type: "pot.patch",
+      id: voyage,
+      body: { targetAmount: target ?? null },
+    });
   }
 });

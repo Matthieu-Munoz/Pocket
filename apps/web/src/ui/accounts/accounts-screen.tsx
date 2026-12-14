@@ -8,11 +8,18 @@ import {
   type Transaction,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useId, useMemo, useState, useTransition } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  useTransition,
+} from "react";
 import { apiErrorMessage } from "@/lib/api";
 import type { ActivityWorld } from "@/ui/activity/rows";
 import { TitleHeader } from "@/ui/bars/month-header";
-import { refreshPendingBadge } from "@/ui/bars/pending-badge";
+import { showPendingBadge } from "@/ui/bars/pending-badge";
 import { useRun } from "@/ui/plan/local-data";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -112,9 +119,12 @@ export function AccountsScreen({
     remove,
   } = usePendingActions({ today: data.today, pending: data.pending });
 
-  const refresh = () => {
-    void refreshPendingBadge();
-  };
+  // The shell's badge counts the store's transfers to make, after its own
+  // read on each navigation (a later count wins).
+  useEffect(() => {
+    const timer = setTimeout(() => showPendingBadge(data.pending), 0);
+    return () => clearTimeout(timer);
+  }, [data.pending]);
 
   const savePending = async (amount: Cents): Promise<string | null> => {
     if (!opened) return null;
@@ -128,7 +138,6 @@ export function AccountsScreen({
       return apiErrorMessage(error);
     }
     setOpened(null);
-    refresh();
     return null;
   };
 
@@ -180,14 +189,12 @@ export function AccountsScreen({
       onAction: async () => {
         try {
           await run({ type: "account.unarchive", id: account.id });
-          refresh();
         } catch (error) {
           snackbar.show(apiErrorMessage(error));
         }
       },
     });
     startTransition(() => router.push("/accounts"));
-    void refreshPendingBadge();
   };
 
   /** An account row's menu (pocket-components § Account row): the detail's actions. */

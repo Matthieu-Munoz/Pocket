@@ -9,7 +9,7 @@ import {
 } from "@pocket/shared";
 import { useId, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { refreshPendingBadge, showPendingBadge } from "@/ui/bars/pending-badge";
+import { showPendingBadge } from "@/ui/bars/pending-badge";
 import { useRun } from "@/ui/plan/local-data";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
@@ -62,9 +62,6 @@ export function usePendingActions({
   const snackbar = useSnackbar();
   const [states, setStates] = useState<Record<string, PendingState>>({});
 
-  const refresh = () => {
-    void refreshPendingBadge();
-  };
   const stillPending = (gone: string): PendingTransfer[] =>
     pending.filter((p) => p.id !== gone && states[p.id] !== "gone");
   const restore = (id: string) => setStates((s) => without(s, id));
@@ -96,13 +93,11 @@ export function usePendingActions({
         try {
           await run({ type: "transaction.delete", id: transactionId });
           restore(id);
-          refresh();
         } catch (error) {
           snackbar.show(apiErrorMessage(error));
         }
       },
     });
-    refresh();
   };
 
   const remove = async (item: PendingLook, message: string) => {
@@ -121,13 +116,11 @@ export function usePendingActions({
         try {
           await run({ type: "transfer.restore", id });
           restore(id);
-          refresh();
         } catch (error) {
           snackbar.show(apiErrorMessage(error));
         }
       },
     });
-    refresh();
     return true;
   };
 

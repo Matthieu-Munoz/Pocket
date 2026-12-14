@@ -4,7 +4,6 @@
 // Home and its _Valider_, the pending transfers' banner, axe on each state
 // and the screenshots.
 import type { Locator, Page } from "@playwright/test";
-import { createDb, sql } from "@pocket/db";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import {
   expect,
@@ -13,6 +12,7 @@ import {
   skipShots,
   test,
 } from "./fixtures";
+import { relayRun } from "./relay";
 
 test.describe.configure({ mode: "serial" });
 
@@ -192,12 +192,13 @@ test("two transfers: counted with their total in pencil, Voir opens Comptes' Vir
 });
 
 test("a pot-paid bill on Home, and its Valider", async ({ page }) => {
-  const db = createDb(String(process.env.DATABASE_URL));
   const line = exampleIds.lines.electricite;
   try {
-    await db.execute(
-      sql`update lines set paid_from_pot_id = ${exampleIds.pots.voyage} where id = ${line}`,
-    );
+    await relayRun(page, {
+      type: "line.patch",
+      id: line,
+      body: { paidFromPotId: exampleIds.pots.voyage },
+    });
     await page.goto("/");
     const electricite = row(page, "À venir ce mois-ci", "Électricité");
     await expect(electricite).toContainText("Payé avec la poche Voyage");
@@ -218,9 +219,10 @@ test("a pot-paid bill on Home, and its Valider", async ({ page }) => {
     await snackbar(page).getByRole("button", { name: "Annuler" }).click();
     await expect(electricite).toBeVisible();
   } finally {
-    await db.execute(
-      sql`update lines set paid_from_pot_id = null where id = ${line}`,
-    );
-    await db.$client.end();
+    await relayRun(page, {
+      type: "line.patch",
+      id: line,
+      body: { paidFromPotId: null },
+    });
   }
 });
