@@ -48,14 +48,14 @@ Things you press sit on a solid base and press down into it (D29). It is the onl
 
 `pressLook({ variant, pressed, disabled, reducedMotion })` returns `{ offset, base, animate }`. `offset` is how far the object has moved down (0 or 3), `base` the token under it, `animate` whether the move is animated.
 
-| Variant (`PressVariant`)          | Base at rest                | Pressed             | Disabled                                                              |
-| --------------------------------- | --------------------------- | ------------------- | --------------------------------------------------------------------- |
-| `primary`                         | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat                                               |
-| `secondary`                       | `pocket.pressBaseSecondary` | offset 3, same base | offset 0, no base, flat                                               |
-| `add` (the Add button)            | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat (web offline only; never disabled on Android) |
-| `key` (keypad digits, month keys) | `pocket.pressBaseKey`       | offset 3, same base | offset 0, no base, flat                                               |
-| `keySave` (keypad save key)       | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat                                               |
-| `tonal`, `text`                   | none                        | offset 0            | offset 0                                                              |
+| Variant (`PressVariant`)          | Base at rest                | Pressed             | Disabled                                                            |
+| --------------------------------- | --------------------------- | ------------------- | ------------------------------------------------------------------- |
+| `primary`                         | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat                                             |
+| `secondary`                       | `pocket.pressBaseSecondary` | offset 3, same base | offset 0, no base, flat                                             |
+| `add` (the Add button)            | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat (only without a place to go; never offline) |
+| `key` (keypad digits, month keys) | `pocket.pressBaseKey`       | offset 3, same base | offset 0, no base, flat                                             |
+| `keySave` (keypad save key)       | `pocket.pressBasePrimary`   | offset 3, same base | offset 0, no base, flat                                             |
+| `tonal`, `text`                   | none                        | offset 0            | offset 0                                                            |
 
 `animate` is false when `reducedMotion` is on (the pressed position shows at once) and when the control is disabled. The base colors per scheme, including high contrast, are in [../02-color.md](../02-color.md#the-pocket-layer).
 
@@ -140,7 +140,7 @@ A brand surface (`pocket.brand`: the Home hero card) holds only **text buttons**
 | Hover (web, mouse) | 8% state layer of the label color on the container                                                                                                                                                                                                                                                                                                                                                                                  |
 | Focus              | 10% state layer; web adds the focus ring ([../10-accessibility.md](../10-accessibility.md#keyboard-web)): 2px `primary`, 2px offset outside, following `corner.full` around the button and its base                                                                                                                                                                                                                                 |
 | Pressed            | 10% state layer; primary and secondary press down onto their base ([Press base](#press-base)); tonal and text show the state layer only                                                                                                                                                                                                                                                                                             |
-| Disabled           | Container `onSurface` 12% (secondary: border `onSurface` 12%), label `onSurface` 38%, no base. Avoid it: prefer an enabled button that explains the problem on press (field error + `REJECT` haptic). Disabled is used only when the action makes no sense yet (_Continuer_ before a required Setup choice) and for writes while offline on web                                                                                     |
+| Disabled           | Container `onSurface` 12% (secondary: border `onSurface` 12%), label `onSurface` 38%, no base. Avoid it: prefer an enabled button that explains the problem on press (field error + `REJECT` haptic). Disabled is used only when the action makes no sense yet (_Continuer_ before a required Setup choice) and for the actions that need the server, offline                                                                       |
 | Loading            | When a server save takes over 300ms (web, and Android's server saves: [../patterns.md](../patterns.md#saving-states)): the icon (or the start of the label) is replaced by an 18px (`size.buttonProgress`) circular indicator in the label color; width doesn't change; the button stays on its base; `aria-busy="true"`, `aria-disabled="true"`. Expense logging on Android saves optimistically and closes, so it never shows one |
 
 ### Accessibility
@@ -265,12 +265,12 @@ It is not a brand surface (D24): it is on a base and acts. The Home hero card ab
 
 ### States
 
-Hover 8% (web, mouse), focus 10% + focus ring (2px `primary`, 2px offset, following the pocket and its base), pressed: press-down + 10%. Never disabled offline, on either app: offline it still opens Add and the save is kept on the device ([../patterns.md](../patterns.md#offline-and-sync)). Disabled only without a place to go (no `href`, no action): flat, no base, `onSurface` 12% container and 38% content, the bar in `onSurface` 12%. Until local-first the web disabled it while offline, focusable (`aria-disabled`) with the plain tooltip _Disponible en ligne_; as built at local-first's wave LD the web kit still does, a gap for Phase 7's sync-pass.
+Hover 8% (web, mouse), focus 10% + focus ring (2px `primary`, 2px offset, following the pocket and its base), pressed: press-down + 10%. Never disabled offline, on either app: offline it still opens Add and the save is kept on the device ([../patterns.md](../patterns.md#offline-and-sync)). Disabled only without a place to go (no `href`, no action): flat, no base, `onSurface` 12% container and 38% content, the bar in `onSurface` 12%. Until local-first the web disabled it while offline, focusable (`aria-disabled`) with the plain tooltip _Disponible en ligne_; wave LD's fixes removed that, and the intercepted `/add` reads its query in the browser so the route's prefetch opens Add offline (a full reload offline still needs the network).
 
 ### Accessibility
 
 - The accessible name is always _Ajouter une dépense_ (09-content), beside the dock, on the rail or in the sidebar: _Ajouter_ alone is too short out of context, and the name starts with the visible label's meaning.
-- Beside the dock and on the rail: tooltip _Ajouter une dépense_ on long-press (Android) and hover/focus (web), above the button beside the dock and after the rail's button. The sidebar button has its visible label and no tooltip, except offline on the web (_Disponible en ligne_, see States).
+- Beside the dock and on the rail: tooltip _Ajouter une dépense_ on long-press (Android) and hover/focus (web), above the button beside the dock and after the rail's button. The sidebar button has its visible label and no tooltip.
 - Focus order: beside the dock (Android, web compact) it comes after the main content and the dock's tabs; in the web rail and sidebar it is first in the navigation landmark, before the destinations ([Structure](../10-accessibility.md#structure)).
 - Target 56dp (48px in the sidebar), at or above the 48dp minimum.
 
