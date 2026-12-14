@@ -13,7 +13,11 @@ import {
   type ResultOf,
 } from "@pocket/shared";
 import { useEffect, useMemo, useRef } from "react";
-import { type LocalStoreHandle, useStore } from "./react";
+import {
+  type LocalStoreHandle,
+  useStoreActions,
+  useStoreSelect,
+} from "./react";
 import { NoLeaderError } from "./tabs";
 
 export type CommandRunner = Pick<LocalStoreHandle, "run">;
@@ -97,8 +101,9 @@ export function localApi(store: CommandRunner): LocalApi {
 
 /** `localApi` over this tab's store, for a screen. */
 export function useLocalApi(): LocalApi {
-  const store = useStore();
-  return useMemo(() => localApi(store), [store]);
+  // The actions only: the writes stay the same object across syncs.
+  const { run } = useStoreActions();
+  return useMemo(() => localApi({ run }), [run]);
 }
 
 /**
@@ -107,10 +112,10 @@ export function useLocalApi(): LocalApi {
  * repeatable, and a device's materialization merges with another's.
  */
 export function useAutomaticEntries(): void {
-  const store = useStore();
-  const run = useRef(store.run);
-  run.current = store.run;
-  const ready = store.phase === "ready";
+  const actions = useStoreActions();
+  const run = useRef(actions.run);
+  run.current = actions.run;
+  const ready = useStoreSelect((s) => s.phase === "ready");
   useEffect(() => {
     if (!ready) return;
     run.current({ type: "automatic.materialize" }).catch(() => undefined);
