@@ -164,7 +164,8 @@ export class LocalStore {
   /**
    * Opens the store: the snapshot and the journal rows after it, or the whole
    * journal when the snapshot is missing, of another epoch or record
-   * versions, or fails its tag (then a new snapshot is written). Rows in
+   * versions, or fails its tag (then a new snapshot is written at the idle,
+   * after the open resolves). Rows in
    * quarantine are read again (an update may read them now). A store of
    * another Pocket is refused, never wiped.
    */
@@ -532,7 +533,11 @@ export class LocalStore {
     if (!fromSnapshot) {
       this.records.clear();
       this.sorted.clear();
-      rows = await this.adapter.readJournal(0);
+      // Without a snapshot (or one at seq 0) the open's rows are already the
+      // whole journal; otherwise they're only those after it.
+      if ((stored.snapshot?.journalSeq ?? 0) > 0) {
+        rows = await this.adapter.readJournal(0);
+      }
     }
 
     // The journal holds what this device validated and merged; a row that
@@ -566,8 +571,12 @@ export class LocalStore {
         meta: { ...this.storeMeta, lastHlc: plan.lastHlc },
       });
     }
-    if (!fromSnapshot) await this.snapshotNow();
-    else if (rows.length > 0 || plan.put.size > 0) this.scheduleSnapshot();
+    // A rebuilt snapshot is written at the idle, after the open: state ready
+    // doesn't wait for sealing the whole state. Killed before then, the next
+    // launch rebuilds from the journal again.
+    if (!fromSnapshot || rows.length > 0 || plan.put.size > 0) {
+      this.scheduleSnapshot();
+    }
   }
 
   // --- merging ---------------------------------------------------------------

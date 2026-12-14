@@ -66,26 +66,35 @@ export async function openSnapshot(
   ) {
     return null;
   }
-  if (snapshot.blob.length < NONCE + TAG) throw new CryptoError("format");
+  const blob = snapshot.blob;
+  if (blob.length < NONCE + TAG) throw new CryptoError("format");
+  // Views, not copies: the body is the whole state (megabytes at launch).
   const plain = await p.aesGcmOpen(
     keys.record,
-    snapshot.blob.slice(0, NONCE),
+    blob.subarray(0, NONCE),
     snapshotAad(
       pocketId,
       snapshot.epoch,
       snapshot.journalSeq,
       snapshot.recordVersions,
     ),
-    snapshot.blob.slice(NONCE),
+    blob.subarray(NONCE),
   );
   let records: unknown;
   try {
-    records = JSON.parse(
-      new TextDecoder("utf-8", { fatal: true }).decode(plain),
-    );
+    // Straight from the decrypted bytes; still strict, so bytes that aren't
+    // UTF-8 are a format error, never a record with U+FFFD in it.
+    records = JSON.parse(utf8().decode(plain));
   } catch {
     throw new CryptoError("format");
   }
   if (!Array.isArray(records)) throw new CryptoError("format");
   return records as LocalRecord[];
+}
+
+let decoder: TextDecoder | null = null;
+/** One strict decoder, made on first use (the app installs `TextDecoder` at launch where the engine has none). */
+function utf8(): TextDecoder {
+  decoder ??= new TextDecoder("utf-8", { fatal: true });
+  return decoder;
 }

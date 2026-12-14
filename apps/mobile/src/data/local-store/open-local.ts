@@ -41,6 +41,11 @@ export type OpenDeps = {
    * the cold start counts from there. Defaults to the key's read.
    */
   startedAt?: number;
+  /**
+   * The key's read, when the launch started it before the database's open
+   * (the two overlap); read here otherwise.
+   */
+  keyRead?: Promise<DataKeyEntry | null>;
 };
 
 export type LocalOpen =
@@ -64,7 +69,7 @@ export type LocalOpen =
 /** Opens the store with the key it was sealed with; see the file's head for each case. */
 export async function openLocal(deps: OpenDeps): Promise<LocalOpen> {
   const startedAt = deps.startedAt ?? (deps.perfNow ?? Date.now)();
-  const entry = await deps.keys.read();
+  const entry = await (deps.keyRead ?? deps.keys.read());
   if (entry === null) {
     if (await deps.adapter.hasData()) {
       const aside = await deps.adapter.moveAside("key_missing");
@@ -89,6 +94,9 @@ export async function openWithKey(
   const started = deps.startedAt ?? perfNow();
   let aside: string | undefined;
   let restored: string | undefined;
+  // The derived keys don't depend on the store: derived while it's read.
+  const derived = deriveKeys(deps.provider, entry.dataKey, entry.epoch);
+  derived.catch(() => {}); // Awaited below; its failure is the open's.
   let meta = await deps.adapter.readMeta();
   if (meta !== null && meta.pocketId !== entry.pocketId) {
     aside = await deps.adapter.moveAside("other_pocket");
@@ -111,7 +119,7 @@ export async function openWithKey(
       await deps.adapter.settleAsides();
     }
   }
-  const keys = await deriveKeys(deps.provider, entry.dataKey, entry.epoch);
+  const keys = await derived;
   const store = await LocalStore.open(deps.adapter, deps.provider, keys, {
     pocketId: entry.pocketId,
     deviceId: entry.deviceId,

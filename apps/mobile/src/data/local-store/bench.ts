@@ -121,8 +121,9 @@ export async function openBench(
 }
 
 /**
- * A launch as the app's (`POCKET_COLD`): from before the database opens,
- * through the key's read, the meta, the derived keys and the store's load.
+ * A launch as the app's (`POCKET_COLD`): from before the database opens
+ * (the key read meanwhile), through the meta, the derived keys and the
+ * store's load.
  * The key is the bench's own SecureStore item, never the app's.
  */
 export async function launchBench(
@@ -132,10 +133,13 @@ export async function launchBench(
   perfNow: () => number,
 ): Promise<{ store: LocalStore; ms: number; records: number }> {
   const startedAt = perfNow();
+  const keyRead = keys.read();
+  keyRead.catch(() => {});
   const adapter = await openAdapter();
   const opened = await openLocal({
     adapter,
     keys,
+    keyRead,
     provider,
     wallMs: () => Date.now(),
     today: () => "2026-12-13" as IsoDate,
@@ -152,16 +156,17 @@ export async function launchBench(
 }
 
 /**
- * Where a cold start's time goes, opening the snapshot by hand: the
- * adapter's read, AES-GCM, UTF-8 decoding, JSON, then the store's own open.
+ * Where a cold start's time goes, step by step by hand on a store the
+ * launch hasn't touched: the key's read, the meta, the derived keys, the
+ * adapter's reads, AES-GCM, UTF-8 decoding (strict, then loose, for
+ * comparison), JSON, then the store's whole open again (warm).
  */
 export async function profileBench(
   adapter: SqliteAdapter,
+  keyStore: KeyStore,
   provider: CryptoProvider,
-  dataKey: Uint8Array,
   perfNow: () => number,
 ): Promise<Record<string, number>> {
-  const keys = await deriveKeys(provider, dataKey, 1);
   const out: Record<string, number> = {};
   let t = perfNow();
   const lap = (name: string) => {
@@ -169,6 +174,13 @@ export async function profileBench(
     out[name] = Math.round(now - t);
     t = now;
   };
+  const entry = await keyStore.read();
+  lap("key");
+  if (!entry) throw new Error("bench: no key");
+  await adapter.readMeta();
+  lap("meta");
+  const keys = await deriveKeys(provider, entry.dataKey, entry.epoch);
+  lap("derive");
   const stored = await adapter.open();
   lap("read");
   const snap = stored.snapshot;
@@ -176,22 +188,24 @@ export async function profileBench(
   out.bytes = snap.blob.length;
   const plain = await provider.aesGcmOpen(
     keys.record,
-    snap.blob.slice(0, 12),
+    snap.blob.subarray(0, 12),
     snapshotAad(
       BENCH_POCKET_ID,
       snap.epoch,
       snap.journalSeq,
       snap.recordVersions,
     ),
-    snap.blob.slice(12),
+    snap.blob.subarray(12),
   );
   lap("decrypt");
   const text = new TextDecoder("utf-8", { fatal: true }).decode(plain);
   lap("utf8");
+  new TextDecoder("utf-8").decode(plain);
+  lap("utf8Loose");
   const records = JSON.parse(text) as unknown[];
   lap("json");
   out.records = records.length;
-  const opened = await openBench(adapter, provider, dataKey, perfNow);
+  const opened = await openBench(adapter, provider, entry.dataKey, perfNow);
   opened.store.close();
   out.storeOpen = opened.ms;
   return out;

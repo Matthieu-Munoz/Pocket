@@ -302,7 +302,9 @@ describe("LocalStore on IndexedDB", () => {
     expect(again.state.records("transaction")).toEqual(
       first.state.records("transaction"),
     );
-    // A new snapshot was written: the next open reads no journal.
+    // A new snapshot is written after the open (at the idle or, here, the
+    // background): the next open reads no journal.
+    await again.background();
     const third = spied(adapterOn(idb));
     await LocalStore.open(third.adapter, provider, keys, ctx);
     expect(third.reads).toEqual([]);

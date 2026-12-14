@@ -147,6 +147,49 @@ describe("the expo-sqlite adapter", () => {
     expect(n?.n).toBe(1);
   });
 
+  it("reads at launch with the database's synchronous reads when it has them: the same answers", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const writer = createSqliteAdapter(testDb(raw));
+    const [a, b, c] = [row(1), row(2), row(3)];
+    await writer.commit({ put: [a, b], outboxPut: [b], meta, cursor: 4 });
+    await writer.writeSnapshot({
+      journalSeq: 1,
+      epoch: 1,
+      recordVersions: "v1",
+      blob: new Uint8Array([7, 8, 9]),
+    });
+    await writer.commit({
+      put: [c],
+      quarantinePut: [{ ...c, reason: "schema" }],
+    });
+    const viaAsync = await createSqliteAdapter(testDb(raw)).open();
+
+    const calls: string[] = [];
+    const db = testDb(raw);
+    const getAllAsync = db.getAllAsync.bind(db);
+    db.getAllAsync = (sql, ...params) => {
+      calls.push(`async ${sql}`);
+      return getAllAsync(sql, ...params);
+    };
+    db.getAllSync = <T>(sql: string, ...params: unknown[]) => {
+      calls.push("sync");
+      return raw.prepare(sql).all(...(params as never[])) as T[];
+    };
+    const adapter = createSqliteAdapter(db);
+    expect(await adapter.readMeta()).toEqual(meta);
+    const viaSync = await adapter.open();
+    expect(calls.filter((c) => c.startsWith("async"))).toEqual([]);
+    expect(calls.length).toBeGreaterThan(0);
+    expect(viaSync).toEqual(viaAsync);
+    same(viaSync.rows, [b, c]);
+
+    // A failing read is the open's failure, as an async one.
+    db.getAllSync = () => {
+      throw new Error("sqlite: busy");
+    };
+    await expect(adapter.open()).rejects.toThrow("sqlite: busy");
+  });
+
   it("commits atomically: a throw mid-commit leaves the previous state", async () => {
     const db = testDb();
     const adapter = createSqliteAdapter(db);

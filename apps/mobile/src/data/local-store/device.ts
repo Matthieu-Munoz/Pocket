@@ -9,7 +9,7 @@
 import { createApiClient, newId } from "@pocket/shared";
 import * as Network from "expo-network";
 import * as SecureStore from "expo-secure-store";
-import { openDatabaseAsync } from "expo-sqlite";
+import { openDatabaseSync } from "expo-sqlite";
 import { AppState } from "react-native";
 import { cryptoProvider } from "@/crypto/provider";
 import { API_URL } from "../api";
@@ -65,8 +65,9 @@ let controller: LocalController | null = null;
 export function localController(): LocalController {
   if (controller) return controller;
   const created = createLocalController({
-    adapter: () =>
-      openDatabaseAsync(STORE_DB_NAME).then((db) => createSqliteAdapter(db)),
+    // Opened and read synchronously at launch (no native round trips; the
+    // store bench's `open=`/`reads=` A/B), written asynchronously after.
+    adapter: async () => createSqliteAdapter(openDatabaseSync(STORE_DB_NAME)),
     keys: createKeyStore(SecureStore),
     provider: cryptoProvider(),
     relay: relayApiOf(api),
