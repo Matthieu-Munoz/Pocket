@@ -1,0 +1,68 @@
+// The launch removes the old cache's file once the owner's migration is
+// done (local-first, Task RMT1; keys' progress item says `done`), and the
+// sign-out then counts nothing of it without creating it again.
+import { describe, expect, it, vi } from "vitest";
+
+const secureItems = vi.hoisted(
+  () => new Map<string, string>([["pocket.migration.v1", "done"]]),
+);
+vi.mock("expo-secure-store", () => ({
+  getItemAsync: async (k: string) => secureItems.get(k) ?? null,
+  setItemAsync: async (k: string, v: string) => {
+    secureItems.set(k, v);
+  },
+  deleteItemAsync: async (k: string) => {
+    secureItems.delete(k);
+  },
+}));
+vi.mock("expo-crypto", () => ({}));
+vi.mock("../../../modules/google-sign-in", () => ({
+  signInWithGoogle: vi.fn(),
+  clearGoogleCredential: vi.fn(async () => {}),
+}));
+const controller = vi.hoisted(() => ({
+  unsentCount: async () => 0,
+  wipe: async () => {},
+  sync: () => null,
+  syncMode: async () => "cloud" as const,
+}));
+vi.mock("./device", () => ({
+  localController: () => controller,
+  setLocalSession: vi.fn(),
+}));
+const old = vi.hoisted(() => ({
+  exists: true,
+  removed: [] as string[],
+  opened: 0,
+}));
+vi.mock("expo-file-system", () => ({
+  File: class {
+    get exists() {
+      return old.exists;
+    }
+  },
+}));
+vi.mock("expo-sqlite", () => ({
+  defaultDatabaseDirectory: "/data/user/0/fr.pocket/files/SQLite",
+  deleteDatabaseAsync: async (name: string) => {
+    old.removed.push(name);
+    old.exists = false;
+  },
+  openDatabaseAsync: async () => {
+    old.opened++;
+    throw new Error("the old cache isn't opened once it is gone");
+  },
+}));
+
+const { localDataPort } = await import("../auth");
+const { oldCacheRetired } = await import("./startup");
+
+describe("the launch after the migration", () => {
+  it("removes pocket.db, then the sign-out counts nothing of it without opening it", async () => {
+    expect(await oldCacheRetired).toBe("removed");
+    expect(old.removed).toEqual(["pocket.db"]);
+    expect(await localDataPort().unsent()).toBe(0);
+    await localDataPort().wipe();
+    expect(old.opened).toBe(0);
+  });
+});

@@ -6,9 +6,19 @@
 // first use (a screen, or the account section asking what a sign-out would
 // lose).
 //
-// The old cache (`pocket.db`) is bound too: its queue's unsent operations
-// count for the sign-out, and the wipe empties it (old-cache.ts).
-import { openDatabaseAsync } from "expo-sqlite";
+// The old cache (`pocket.db`) is bound too while it is on the phone: its
+// queue's unsent operations count for the sign-out, and the wipe empties
+// it (old-cache.ts). The launch deletes the file once the owner's migration
+// no longer needs it (`retireOldCache`: the migration done, or none begun
+// and nothing of Phase 6 in it); never before.
+import { File } from "expo-file-system";
+import * as SecureStore from "expo-secure-store";
+import {
+  defaultDatabaseDirectory,
+  deleteDatabaseAsync,
+  openDatabaseAsync,
+} from "expo-sqlite";
+import { createMigrationProgress } from "@/keys/migration-progress";
 import {
   auth,
   bindLocalData,
@@ -18,7 +28,13 @@ import {
 } from "../auth";
 import { localDataPortOf, type OldCachePort } from "./data-port";
 import { localController, setLocalSession } from "./device";
-import { clearOldCache, OLD_CACHE_DB_NAME, oldCacheUnsent } from "./old-cache";
+import {
+  clearOldCache,
+  OLD_CACHE_DB_NAME,
+  oldCacheHolds,
+  oldCacheUnsent,
+  retireOldCache,
+} from "./old-cache";
 
 /** Its own connection to the old cache, closed once the work is done. */
 async function withOldCache<T>(
@@ -32,10 +48,44 @@ async function withOldCache<T>(
   }
 }
 
-const oldCache: OldCachePort = {
-  unsent: () => withOldCache(oldCacheUnsent),
-  clear: () => withOldCache(clearOldCache),
+/** Whether `pocket.db` is on the phone (opening it would create it). */
+function oldCacheExists(): boolean {
+  const dir = String(defaultDatabaseDirectory);
+  const uri = dir.startsWith("file://") ? dir : `file://${dir}`;
+  return new File(`${uri}/${OLD_CACHE_DB_NAME}`).exists;
+}
+
+/** Unknown (the check failed) counts as there: never skipped silently. */
+const oldCacheMayExist = () => {
+  try {
+    return oldCacheExists();
+  } catch {
+    return true;
+  }
 };
+
+const oldCache: OldCachePort = {
+  unsent: async () => (oldCacheMayExist() ? withOldCache(oldCacheUnsent) : 0),
+  clear: async () => {
+    if (oldCacheMayExist()) await withOldCache(clearOldCache);
+  },
+};
+
+const migration = createMigrationProgress(SecureStore);
+
+/** The old cache's fate at this launch (`kept` until the migration is past it). */
+export const oldCacheRetired = retireOldCache({
+  exists: async () => oldCacheExists(),
+  migration: async () => {
+    const saved = await migration.load();
+    return saved === "done" ? "done" : saved === null ? null : "begun";
+  },
+  holds: () => withOldCache(oldCacheHolds),
+  remove: () => deleteDatabaseAsync(OLD_CACHE_DB_NAME),
+}).then((fate) => {
+  if (fate === "removed") console.log("POCKET_OLD_CACHE removed");
+  return fate;
+});
 
 const session = { getToken: getSessionToken, onUnauthorized };
 

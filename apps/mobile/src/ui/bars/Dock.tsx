@@ -19,7 +19,7 @@
 // icon's top-end corner, _9+_ above 9, its count in the tab's name
 // (_Comptes, 2 virements à faire_). Drawn here rather than with Expo UI's
 // `BadgedBox`: the dock is an RN view, its icons RN glyphs.
-import { comptesBadge } from "@pocket/shared";
+import { allPendingTransfersOf, comptesBadge } from "@pocket/shared";
 import { corner, elevation, motion, size, space, type } from "@pocket/tokens";
 import { useEffect, useLayoutEffect, useState } from "react";
 import {
@@ -37,7 +37,7 @@ import Animated, {
   withSpring,
   ZoomIn,
 } from "react-native-reanimated";
-import { useAccounts } from "@/data/accounts";
+import { useBundle } from "@/data/local-store";
 import { textStyle } from "../fonts";
 import { springFor, springLayout } from "../motion";
 import { usePlainTooltip } from "../system/Tooltip";
@@ -81,7 +81,9 @@ export function Dock({
   const look = dockLook(theme);
   const { width, fontScale } = useWindowDimensions();
   const reduced = useReducedMotion();
-  const badge = comptesBadge(useAccounts().pending);
+  // The transfers to make, from the local store: _C’est fait_ takes the
+  // badge down at once, offline too.
+  const badge = comptesBadge(useBundle(allPendingTransfersOf) ?? []);
   // Each label's width as drawn (at the capped scale), measured off screen.
   const [labels, setLabels] = useState<Partial<Record<TabName, number>>>({});
   // The tab just tapped, until the navigation shows it.

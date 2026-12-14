@@ -4,7 +4,7 @@
 import { refreshLocal } from "@/data/local-store";
 import { localController } from "@/data/local-store/device";
 import { deviceToday } from "@/data/today";
-import { watchAutomatic } from "./automatic";
+import { nextDayTimer, watchAutomatic } from "./automatic";
 import { createWrites } from "./store-writes";
 
 const openStore = () => {
@@ -22,7 +22,7 @@ export const writes = createWrites({
 
 let stopAutomatic: (() => void) | null = null;
 
-/** Logs the automatic entries due, now and after each pull or day change (once per launch). */
+/** Logs the automatic entries due, now, after each pull and at each new day (once per launch). */
 export function startAutomatic(): void {
   if (stopAutomatic) return;
   const c = localController();
@@ -37,5 +37,6 @@ export function startAutomatic(): void {
       const store = openStore();
       if (store) await store.run({ type: "automatic.materialize" });
     },
+    nextDayTimer,
   );
 }

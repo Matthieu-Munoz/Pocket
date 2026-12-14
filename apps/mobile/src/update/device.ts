@@ -12,10 +12,10 @@ import { Directory, File, Paths } from "expo-file-system";
 import * as IntentLauncher from "expo-intent-launcher";
 import Storage from "expo-sqlite/kv-store";
 import { API_URL, api } from "@/data/api";
-import { syncNow } from "@/data/sync";
+import { syncLocalNow } from "@/data/local-store";
 import { createUpdater, type Updater } from "./updater";
 
-/** The release record's answer, or the queue's send, never waits longer than this. */
+/** The release record's answer, or the outbox's send, never waits longer than this. */
 const WAIT_MS = 15_000;
 const APK_MIME = "application/vnd.android.package-archive";
 /** `Intent.FLAG_GRANT_READ_URI_PERMISSION`: the installer reads Pocket's file. */
@@ -86,7 +86,8 @@ export function updater(): Updater {
       set: (key, value) => Storage.setItemSync(key, value),
     },
     fetchRelease,
-    sendQueue: () => within(syncNow(), WAIT_MS),
+    // The local store's outbox goes to the relay before the install.
+    sendQueue: () => within(syncLocalNow(), WAIT_MS),
     clearDownloads: () => {
       const dir = folder();
       if (dir.exists) dir.delete();

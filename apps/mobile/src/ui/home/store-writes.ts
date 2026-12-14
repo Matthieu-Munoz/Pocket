@@ -56,13 +56,18 @@ export type Writes = ReturnType<typeof createWrites>;
 
 export function createWrites(deps: WritesDeps) {
   /**
-   * This phone's writes through here, the one in flight included: Home's
-   * hero rolls when it changed with the figure, and cross-fades on a change
-   * it didn't cause (a sync, an automatic entry). Counted before the store
-   * runs the command, since the store tells the screens of the write before
-   * `run` answers; taken back if the store refuses it.
+   * This phone's writes through here: Home's hero rolls when it changed
+   * with the figure, and cross-fades on a change it didn't cause (a sync,
+   * an automatic entry). Counted by the store just before it tells the
+   * screens of the write (`beforeEmit`), so a change queued ahead of it
+   * still reads the old count, and a refused write never counts.
    */
   let own = 0;
+  const counted = {
+    beforeEmit: () => {
+      own++;
+    },
+  };
 
   async function run<T extends CommandType>(
     command: Extract<CommandInput, { type: T }>,
@@ -70,16 +75,8 @@ export function createWrites(deps: WritesDeps) {
     const store = deps.store();
     // The screens write only once they show the store's data.
     if (!store) throw new ApiError(503, "network", ERROR_MESSAGES.network);
-    own++;
-    let outcome: Awaited<ReturnType<typeof store.run<T>>>;
-    try {
-      outcome = await store.run<T>(command);
-    } catch (e) {
-      own--;
-      throw e;
-    }
+    const outcome = await store.run<T>(command, counted);
     if ("error" in outcome) {
-      own--;
       throw new ApiError(STATUS[outcome.error], outcome.error, outcome.message);
     }
     return { result: outcome.result, notes: outcome.notes };

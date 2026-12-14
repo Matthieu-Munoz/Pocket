@@ -10,9 +10,13 @@ import type { LocalController } from "./controller";
 
 /** The old cache as the sign-out sees it. */
 export type OldCachePort = {
+  /** Its queue's operations never sent; rejects when it can't be read. */
   unsent(): Promise<number>;
   clear(): Promise<void>;
 };
+
+/** What an old queue that can't be read counts as: at least one change. */
+const UNREADABLE_OLD_QUEUE = 1;
 
 export function localDataPortOf(
   controller: () => LocalController,
@@ -20,9 +24,13 @@ export function localDataPortOf(
 ): LocalDataPort {
   return {
     // The outbox, every aside's that never reached the relay, and the old
-    // queue's operations never sent.
+    // queue's operations never sent. An old queue that can't be read
+    // counts as one: the sign-out asks for SUPPRIMER rather than wipe what
+    // it couldn't count (Global Constraints: never dropped silently).
     unsent: async () => {
-      const old = oldCache ? await oldCache.unsent().catch(() => 0) : 0;
+      const old = oldCache
+        ? await oldCache.unsent().catch(() => UNREADABLE_OLD_QUEUE)
+        : 0;
       return (await controller().unsentCount()) + old;
     },
     push: async () => {

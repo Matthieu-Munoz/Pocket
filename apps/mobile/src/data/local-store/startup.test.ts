@@ -78,6 +78,23 @@ vi.mock("./device", () => ({
 
 // The old cache (`pocket.db`) with one operation its queue never sent.
 const oldRaw = vi.hoisted(() => ({ db: null as unknown }));
+const oldFile = vi.hoisted(() => ({
+  exists: true,
+  uris: [] as string[],
+  remove: vi.fn(async (_name: string) => {}),
+}));
+vi.mock("expo-file-system", () => ({
+  File: class {
+    uri: string;
+    constructor(...parts: string[]) {
+      this.uri = parts.join("/");
+      oldFile.uris.push(this.uri);
+    }
+    get exists() {
+      return oldFile.exists;
+    }
+  },
+}));
 vi.mock("expo-sqlite", async () => {
   const { DatabaseSync: Db } = await import("node:sqlite");
   const db = new Db(":memory:");
@@ -89,6 +106,8 @@ vi.mock("expo-sqlite", async () => {
   );
   oldRaw.db = db;
   return {
+    defaultDatabaseDirectory: "/data/user/0/fr.pocket/files/SQLite",
+    deleteDatabaseAsync: oldFile.remove,
     openDatabaseAsync: async () => ({
       execAsync: async (sql: string) => {
         db.exec(sql);
@@ -103,7 +122,7 @@ const authModule = await import("../auth");
 const { auth, localDataPort, SignOutNeedsConfirmation, UNBOUND_LOCAL_DATA } =
   authModule;
 const before = localDataPort();
-await import("./startup");
+const { oldCacheRetired } = await import("./startup");
 // Read now: mock calls are cleared before each test.
 const bound = setLocalSession.mock.calls[0]?.[0] as
   | { getToken: () => Promise<string | null> }
@@ -117,6 +136,14 @@ describe("startup binds the local store and the session", () => {
     expect(localDataPort()).not.toBe(UNBOUND_LOCAL_DATA);
     expect(made.calls).toBe(0);
     expect(controller.getPhase()).toEqual({ phase: "opening" });
+  });
+
+  it("keeps pocket.db at launch while it holds Phase 6 data and no migration is done", async () => {
+    expect(await oldCacheRetired).toBe("kept");
+    expect(oldFile.remove).not.toHaveBeenCalled();
+    expect(oldFile.uris).toContain(
+      "file:///data/user/0/fr.pocket/files/SQLite/pocket.db",
+    );
   });
 
   it("gives the relay the session's token", async () => {

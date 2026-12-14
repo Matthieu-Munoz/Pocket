@@ -203,9 +203,16 @@ export class LocalStore {
     return this.quarantine.size;
   }
 
-  /** Runs one command after the previous ones (serial), applies its writes atomically. */
+  /**
+   * Runs one command after the previous ones (serial), applies its writes
+   * atomically. `beforeEmit` runs just before the listeners are told of
+   * this command's change (never when it is refused or changes nothing): a
+   * caller counting its own writes counts them as the screens see them,
+   * not before a change queued ahead of it.
+   */
   run<T extends CommandType>(
     command: Extract<CommandInput, { type: T }>,
+    options: { beforeEmit?: () => void } = {},
   ): Promise<CommandOutcome<ResultOf<T>>> {
     return this.enqueue(async () => {
       const wall = this.wallNow();
@@ -259,7 +266,14 @@ export class LocalStore {
         });
         this.scheduleSnapshot();
       }
-      if (rows.length > 0 || outcome.notes.length > 0) this.emit(outcome.notes);
+      if (rows.length > 0 || outcome.notes.length > 0) {
+        try {
+          options.beforeEmit?.();
+        } catch {
+          // The caller's count never breaks the write.
+        }
+        this.emit(outcome.notes);
+      }
       return outcome;
     });
   }

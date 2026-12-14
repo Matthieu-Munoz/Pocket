@@ -1,7 +1,8 @@
-// The app's one data store, wired to the device: SQLite (`pocket.db`), the
-// network (expo-network) and the app coming back to the foreground
-// (AppState). Screens don't import this file: they use local.ts, mutations.ts
-// and sync.ts.
+// The old cache's store (Phase 6), wired to the device: SQLite (`pocket.db`),
+// the network (expo-network) and the app coming back to the foreground
+// (AppState). Only the owner's first-run migration reads it (keys/services.ts,
+// sync.ts); the screens read the local store. The launch deletes `pocket.db`
+// once the migration no longer needs it (local-store/startup.ts).
 import {
   createApiClient,
   type FetchLike,

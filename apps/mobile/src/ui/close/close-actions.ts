@@ -161,7 +161,7 @@ export function closedSummaryActions(i: {
   send: (month: MonthKey) => Promise<unknown>;
   /** A reopen on its way: a second tap does nothing. */
   busy: { current: boolean };
-  /** _Réessayer_ on the unsent ops' refusal: the sync sheet's retry (`retryPending`). */
+  /** _Réessayer_ on the unsent ops' refusal. */
   retryUnsent: () => void;
   report?: Report;
 }) {

@@ -1,13 +1,14 @@
 // The close on the local store (local-first, Task RMT1): the screen's state
 // from `closeBundle`, and steps 2's table and equation from its preview, to
 // the cent on the audit round's figures.
-import type { IsoDate, MonthKey } from "@pocket/shared";
+import type { Id, IsoDate, MonthKey } from "@pocket/shared";
 import {
   exampleWorld as W,
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
+import { upsertBody } from "@/data/test-fixtures";
 import { worldStore } from "../home/test-store";
 import { buildCloseState } from "./close-bundle";
 import { closeLinesView, stepLinesView } from "./close-model";
@@ -58,16 +59,28 @@ describe("the close's state from closeBundle", () => {
     ).toEqual({ kind: "notFound" });
   });
 
-  it("a closed month gives its close and its late change", () => {
-    const closed = W.closes.find((c) => c.reopenedAt === null);
-    if (!closed) throw new Error("the world has a close");
-    const s = buildCloseState(state, "2026-12-10" as IsoDate, closed.month);
-    expect(s).toMatchObject({ kind: "closed" });
-    if (s.kind === "closed") {
-      expect(s.close.month).toBe(closed.month);
-      expect(s.lateChange === null || typeof s.lateChange === "number").toBe(
-        true,
-      );
-    }
+  it("a closed month gives its close and its late change: novembre's -12 € as the web shows it, -22 € after a 10 € expense into it", async () => {
+    const { store } = await worldStore();
+    const today = W.today as IsoDate;
+    const before = buildCloseState(store.state, today, "2026-11");
+    if (before.kind !== "closed") throw new Error(before.kind);
+    expect(before.close.month).toBe("2026-11");
+    // The web's figure on the same seed (services.json, months.test.ts).
+    expect(before.lateChange).toBe(-1200);
+
+    // An expense written into the closed month, offline on this phone.
+    const out = await store.run({
+      type: "transaction.upsert",
+      id: "01939a00-0000-7000-8000-0000000c1101" as Id,
+      body: upsertBody({
+        date: "2026-11-20" as IsoDate,
+        lineId: null,
+        amount: 1000,
+      }),
+    });
+    expect("error" in out).toBe(false);
+    const after = buildCloseState(store.state, today, "2026-11");
+    if (after.kind !== "closed") throw new Error(after.kind);
+    expect(after.lateChange).toBe(-2200);
   });
 });

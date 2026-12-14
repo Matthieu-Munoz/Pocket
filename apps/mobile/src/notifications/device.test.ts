@@ -23,12 +23,9 @@ vi.mock("expo-sqlite/kv-store", () => ({
     setItem: async (k: string, v: string) => void kept.set(k, v),
   },
 }));
-// The phone's data, empty: a scheduler run starts the store and stops there.
-const store = vi.hoisted(() => ({
-  start: vi.fn(async () => {}),
-  getLocal: () => ({ data: null }),
-}));
-vi.mock("@/data/device", () => ({ dataStore: () => store }));
+// The phone's data, none yet: a scheduler run reads it and stops there.
+const phone = vi.hoisted(() => ({ phoneData: vi.fn(async () => null) }));
+vi.mock("./phone-data", () => phone);
 vi.mock("@/data/checkin", () => ({ localWeekReview: vi.fn() }));
 vi.mock("./link-context", () => ({
   currentLinkContext: async () => ({
@@ -132,13 +129,13 @@ describe("the permission, asked and read again", () => {
   });
 
   it("an answer reschedules", async () => {
-    store.start.mockClear();
+    phone.phoneData.mockClear();
     android.requestPermissionsAsync.mockResolvedValue({
       status: "granted",
       granted: true,
       canAskAgain: true,
     });
     expect(await askPermission()).toBe("granted");
-    await vi.waitFor(() => expect(store.start).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(phone.phoneData).toHaveBeenCalledTimes(1));
   });
 });

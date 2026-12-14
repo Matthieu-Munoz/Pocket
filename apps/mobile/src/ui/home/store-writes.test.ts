@@ -354,6 +354,28 @@ describe("ownWrites (the hero rolls on this phone's writes)", () => {
     expect(seen).toBe(before + 1);
   });
 
+  it("isn't counted yet when a change queued before it is told (a pull, an automatic entry)", async () => {
+    const seen: number[] = [];
+    const stop = store.subscribe(() => {
+      seen.push(writes.ownWrites());
+    });
+    stops.push(stop);
+    const before = writes.ownWrites();
+    // Queued first, not through the phone's writes: it lands first.
+    const other = store.run({
+      type: "transaction.upsert",
+      id: "01939a00-0000-7000-8000-0000000c0103" as Id,
+      body: upsertBody({ date: today, lineId: null, amount: 1000 }),
+    });
+    const mine = writes.saveTransaction(
+      "01939a00-0000-7000-8000-0000000c0104" as Id,
+      upsertBody({ date: today, lineId: null, amount: 2500 }),
+    );
+    await Promise.all([other, mine]);
+    // The other change faded with the old count; this phone's rolled.
+    expect(seen).toEqual([before, before + 1]);
+  });
+
   it("a refused write doesn't count", async () => {
     const before = writes.ownWrites();
     await expect(

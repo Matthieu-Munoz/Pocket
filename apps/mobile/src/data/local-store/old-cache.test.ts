@@ -6,7 +6,12 @@ import { describe, expect, it } from "vitest";
 import type { SqlDb } from "../sqlite-storage";
 import { createSqliteStorage } from "../sqlite-storage";
 import { bootstrapFixture, tid, upsertBody } from "../test-fixtures";
-import { clearOldCache, oldCacheUnsent } from "./old-cache";
+import {
+  clearOldCache,
+  oldCacheHolds,
+  oldCacheUnsent,
+  retireOldCache,
+} from "./old-cache";
 
 function nodeSqlDb(db: DatabaseSync): SqlDb {
   return {
@@ -80,5 +85,103 @@ describe("the old cache", () => {
     await expect(
       clearOldCache(nodeSqlDb(new DatabaseSync(":memory:"))),
     ).resolves.toBeUndefined();
+  });
+
+  it("an old cache that fails to read for another reason than a missing table isn't 0 unsent: it throws", async () => {
+    const locked = {
+      ...nodeSqlDb(new DatabaseSync(":memory:")),
+      getAllAsync: () => Promise.reject(new Error("database is locked")),
+    };
+    await expect(oldCacheUnsent(locked)).rejects.toThrow("locked");
+    await expect(oldCacheHolds(locked)).rejects.toThrow("locked");
+  });
+
+  it("holds something: its bootstrap, any queued operation, an unreadable row", async () => {
+    expect(await oldCacheHolds(nodeSqlDb(new DatabaseSync(":memory:")))).toBe(
+      false,
+    );
+    const empty = new DatabaseSync(":memory:");
+    const emptyStorage = createSqliteStorage(nodeSqlDb(empty));
+    await emptyStorage.loadQueue();
+    expect(await oldCacheHolds(nodeSqlDb(empty))).toBe(false);
+
+    const cached = new DatabaseSync(":memory:");
+    await createSqliteStorage(nodeSqlDb(cached)).saveCache(bootstrapFixture());
+    expect(await oldCacheHolds(nodeSqlDb(cached))).toBe(true);
+
+    const sent = new DatabaseSync(":memory:");
+    await createSqliteStorage(nodeSqlDb(sent)).saveQueue({
+      pending: [],
+      sent: [{ ...queued(3), attempted: true }],
+      parked: null,
+    });
+    expect(await oldCacheHolds(nodeSqlDb(sent))).toBe(true);
+  });
+});
+
+describe("retiring the old cache at launch", () => {
+  function deps(over: Partial<Parameters<typeof retireOldCache>[0]> = {}) {
+    const calls: string[] = [];
+    return {
+      calls,
+      deps: {
+        exists: async () => true,
+        migration: async () => null,
+        holds: async () => {
+          calls.push("holds");
+          return true;
+        },
+        remove: async () => {
+          calls.push("remove");
+        },
+        ...over,
+      } as Parameters<typeof retireOldCache>[0],
+    };
+  }
+
+  it("no old file: nothing to do", async () => {
+    const t = deps({ exists: async () => false });
+    expect(await retireOldCache(t.deps)).toBe("absent");
+    expect(t.calls).toEqual([]);
+  });
+
+  it("the migration done: the file goes, whatever it holds", async () => {
+    const t = deps({ migration: async () => "done" });
+    expect(await retireOldCache(t.deps)).toBe("removed");
+    expect(t.calls).toEqual(["remove"]);
+  });
+
+  it("the migration begun: kept, it still reads the queue", async () => {
+    const t = deps({ migration: async () => "begun" });
+    expect(await retireOldCache(t.deps)).toBe("kept");
+    expect(t.calls).toEqual([]);
+  });
+
+  it("no migration yet: removed only when it holds no Phase 6 data and no queue", async () => {
+    const holding = deps();
+    expect(await retireOldCache(holding.deps)).toBe("kept");
+    expect(holding.calls).toEqual(["holds"]);
+
+    const empty = deps({ holds: async () => false });
+    expect(await retireOldCache(empty.deps)).toBe("removed");
+    expect(empty.calls).toEqual(["remove"]);
+  });
+
+  it("anything unreadable keeps it (never before the migration is past it)", async () => {
+    for (const over of [
+      { migration: () => Promise.reject(new Error("secure store")) },
+      { holds: () => Promise.reject(new Error("locked")) },
+      { exists: () => Promise.reject(new Error("io")) },
+    ]) {
+      const t = deps(over);
+      expect(await retireOldCache(t.deps)).toBe("kept");
+      expect(t.calls).not.toContain("remove");
+    }
+    // Still open elsewhere (the migration's own connection): kept, no throw.
+    const open = deps({
+      migration: async () => "done",
+      remove: () => Promise.reject(new Error("currently open")),
+    });
+    expect(await retireOldCache(open.deps)).toBe("kept");
   });
 });
