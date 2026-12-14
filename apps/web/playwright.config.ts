@@ -9,8 +9,13 @@ import type { WorldOptions } from "./e2e/fixtures";
 const chrome = devices["Desktop Chrome"];
 
 // On the example world, the clock pinned to its Thursday 10 December 2026.
+// The screens on the browser's store read it from the relay (`seed`).
 const SEEDED = [
   "accounts.spec.ts",
+  "activity.spec.ts",
+  "activity-pages.spec.ts",
+  "add.spec.ts",
+  "subscriptions.spec.ts",
   "ahead.spec.ts",
   "bars.spec.ts",
   "close.spec.ts",

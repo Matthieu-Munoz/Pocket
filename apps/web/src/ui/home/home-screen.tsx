@@ -13,11 +13,10 @@ import {
   unplannedView,
   upcomingView,
 } from "@pocket/shared";
-import { motion } from "@pocket/tokens";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useReducer, useState, useTransition } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { useEffect, useReducer, useState } from "react";
+import { apiErrorMessage } from "@/lib/api";
+import { useLocalApi } from "@/local/run";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import { HomeHeader } from "@/ui/bars/month-header";
 import { closeHeroLink } from "@/ui/close/close-view";
@@ -51,15 +50,6 @@ import {
   type ValidateTarget,
 } from "./validate-dialog";
 
-/** Ink, then the row collapses (06 § Pencil → ink), then the hero settles. */
-const CONFIRM_MS =
-  motion.web.effectsDefault.duration +
-  motion.webStandard.spatialDefault.duration;
-
-const reducedMotion = () =>
-  typeof matchMedia === "function" &&
-  matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 /** Section titles: `titleMedium`, h2 (home.md § Accessibility). */
 function SectionTitle({ id, children }: { id: string; children: string }) {
   return (
@@ -78,10 +68,9 @@ function SectionTitle({ id, children }: { id: string; children: string }) {
 export function HomeScreen({ data }: { data: HomeMonth }) {
   const { summary, monthKind: kind, info, current, today } = data;
   const month = info.month;
-  const router = useRouter();
+  // Writes go to the browser's store; the bundle above re-reads it.
+  const api = useLocalApi();
   const snackbar = useSnackbar();
-  const [, startTransition] = useTransition();
-  const refresh = () => startTransition(() => router.refresh());
   const [validating, setValidating] = useState<ValidateTarget | null>(null);
   // Validated rows, by line and month: Next keeps this state across `?month=`,
   // so a line's row in another month must not read as validated.
@@ -172,7 +161,6 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     changed();
     setValidating(null);
     setConfirmed((s) => new Set(s).add(dueKey(item)));
-    setTimeout(refresh, reducedMotion() ? 0 : CONFIRM_MS);
     snackbar.show(dueValidatedMessage(line?.name ?? "", transaction.amount), {
       label: HOME_COPY.undo,
       onAction: () => {
@@ -184,7 +172,6 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
               next.delete(dueKey(item));
               return next;
             });
-            refresh();
           },
           (error) => snackbar.show(apiErrorMessage(error)),
         );
@@ -199,23 +186,19 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         body: { lineId: item.lineId, month: item.month },
       });
       changed();
-      refresh();
       snackbar.show(dueSkippedMessage(line?.name ?? ""), {
         label: HOME_COPY.undo,
         onAction: () => {
           changed();
           void restoreOverrides(api, [
             { lineId: item.lineId, month: item.month, amount: previous },
-          ]).then(refresh, (error) => snackbar.show(apiErrorMessage(error)));
+          ]).catch((error) => snackbar.show(apiErrorMessage(error)));
         },
       });
     } catch (error) {
-      // The skip may have landed with its answer lost: reload, so a skipped
-      // row leaves instead of inviting a second skip that would lose the undo.
-      if (mayHaveLanded(error)) {
-        changed();
-        refresh();
-      }
+      // The skip may have landed with its leader tab gone: the row leaves
+      // with the store's next change, so the hero speaks it then.
+      if (mayHaveLanded(error)) changed();
       snackbar.show(apiErrorMessage(error));
     }
   };

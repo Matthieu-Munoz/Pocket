@@ -1,6 +1,6 @@
 import { ApiError } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
-import { apiErrorMessage, trackedFetch } from "./api";
+import { apiErrorMessage, signInOnExpiry, trackedFetch } from "./api";
 
 describe("apiErrorMessage", () => {
   it("returns the French message of an API error", () => {
@@ -53,5 +53,44 @@ describe("trackedFetch (the API client reports to the online store)", () => {
     );
     await gateway("/api/lines", { method: "GET", headers: {} });
     expect(done.mock.calls).toEqual([["unanswered"], ["unanswered"]]);
+  });
+});
+
+describe("signInOnExpiry (a 401 sends to /connexion)", () => {
+  const response = (status: number) => ({
+    status,
+    ok: status < 400,
+    headers: { get: () => null },
+    text: async () => "",
+  });
+  const here = { pathname: "/activity", search: "?month=2026-11" };
+
+  it("a 401 from the API sends to sign-in, marked expired, back to this page after", async () => {
+    const go = vi.fn();
+    const f = signInOnExpiry(async () => response(401), {
+      go,
+      here: () => here,
+    });
+    const res = await f("/api/sync/changes", { method: "GET", headers: {} });
+    expect(res.status).toBe(401);
+    expect(go).toHaveBeenCalledWith(
+      "/connexion?next=%2Factivity%3Fmonth%3D2026-11&expired=1",
+    );
+  });
+
+  it("leaves the sign-in routes' own 401s to their screens, and any other status alone", async () => {
+    const go = vi.fn();
+    const unauthorized = signInOnExpiry(async () => response(401), {
+      go,
+      here: () => here,
+    });
+    await unauthorized("/api/auth/google", { method: "POST", headers: {} });
+    await unauthorized("/api/auth/session", { method: "GET", headers: {} });
+    const conflict = signInOnExpiry(async () => response(409), {
+      go,
+      here: () => here,
+    });
+    await conflict("/api/lines", { method: "GET", headers: {} });
+    expect(go).not.toHaveBeenCalled();
   });
 });

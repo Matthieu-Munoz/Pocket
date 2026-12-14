@@ -4,10 +4,10 @@
 // What a browser render does after that (a new snapshot, a new version) runs
 // the hooks against a stand-in tab, with React's hooks replaced by a small
 // harness (`renderHook`): no DOM renderer is installed.
-import type { Id, LocalState } from "@pocket/shared";
+import type { Id, IsoDate, LocalState } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LocalStoreProvider, useBundle, useStore } from "./react";
+import { LocalStoreProvider, useBundle, useStore, useToday } from "./react";
 import type { TabSnapshot, TabStore } from "./tabs";
 
 /** While `active`, React's useContext, useSyncExternalStore and useMemo are the harness's. */
@@ -103,6 +103,54 @@ describe("useStore and useBundle", () => {
       </LocalStoreProvider>,
     );
     expect(html).toBe("<p>opening/none</p>");
+  });
+
+  it("read 'locked' with no store when the session has no device yet", () => {
+    const html = renderToStaticMarkup(
+      <LocalStoreProvider
+        pocketId={"0193a5b2-7c00-7000-8000-000000000001" as Id}
+        deviceId={null}
+      >
+        <Phase />
+      </LocalStoreProvider>,
+    );
+    expect(html).toBe("<p>locked/none</p>");
+  });
+});
+
+function Today() {
+  return <p>{useToday()}</p>;
+}
+
+describe("useToday", () => {
+  it("is the server's pinned today when there is one", () => {
+    const html = renderToStaticMarkup(
+      <LocalStoreProvider
+        pocketId={"0193a5b2-7c00-7000-8000-000000000001" as Id}
+        deviceId={null}
+        pinnedToday={"2026-12-10" as IsoDate}
+      >
+        <Today />
+      </LocalStoreProvider>,
+    );
+    expect(html).toBe("<p>2026-12-10</p>");
+  });
+
+  it("is today in Paris otherwise", () => {
+    vi.useFakeTimers({ now: new Date("2026-12-31T23:30:00Z") });
+    try {
+      const html = renderToStaticMarkup(
+        <LocalStoreProvider
+          pocketId={"0193a5b2-7c00-7000-8000-000000000001" as Id}
+          deviceId={null}
+        >
+          <Today />
+        </LocalStoreProvider>,
+      );
+      expect(html).toBe("<p>2027-01-01</p>");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

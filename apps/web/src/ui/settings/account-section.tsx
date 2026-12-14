@@ -4,6 +4,8 @@ import { ApiError, type User } from "@pocket/shared";
 import { useEffect, useId, useState } from "react";
 import { SIGN_IN_PATH, signInHref } from "@/app/connexion/next-path";
 import { api, apiErrorMessage } from "@/lib/api";
+import { signOutAndWipe } from "@/local/leave";
+import { useLocalWipe } from "@/local/react";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -173,17 +175,21 @@ export function SignOutDialog({
   onClose: () => void;
 }) {
   const snackbar = useSnackbar();
+  const wipe = useLocalWipe();
   const [busy, setBusy] = useState(false);
   const unsentLine = signOutUnsentLine(unsent);
 
   const confirm = async () => {
     setBusy(true);
     try {
-      await (everywhere ? api.authLogoutAll() : api.authLogout());
+      // Already signed out (the session ended elsewhere) counts as done.
+      // Either way this browser's copy of the budget goes.
+      await signOutAndWipe({
+        logout: () => (everywhere ? api.authLogoutAll() : api.authLogout()),
+        wipe,
+      });
       toSignIn();
     } catch (error) {
-      // Already signed out (the session ended elsewhere): the same place.
-      if (error instanceof ApiError && error.status === 401) return toSignIn();
       setBusy(false);
       onClose();
       snackbar.show(apiErrorMessage(error));
@@ -234,9 +240,12 @@ export function DeleteAccountDialog({
   onClose: () => void;
 }) {
   const snackbar = useSnackbar();
+  const wipe = useLocalWipe();
   const fieldId = useId();
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
+  // Asked: the account goes in 30 days; this browser's copy is the next question.
+  const [deleted, setDeleted] = useState(false);
   const ready = deleteConfirmed(typed);
 
   const cancel = () => {
@@ -249,13 +258,27 @@ export function DeleteAccountDialog({
     setBusy(true);
     try {
       await api.meDelete();
-      toSignIn();
+      setDeleted(true);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) return toSignIn();
       setBusy(false);
       snackbar.show(apiErrorMessage(error));
     }
   };
+
+  if (deleted) {
+    return (
+      <DeleteLocalDataDialog
+        open
+        onKeep={toSignIn}
+        onDelete={() => {
+          void wipe()
+            .catch(() => undefined)
+            .then(toSignIn);
+        }}
+      />
+    );
+  }
 
   return (
     <Dialog
@@ -303,5 +326,40 @@ export function DeleteAccountDialog({
         />
       </form>
     </Dialog>
+  );
+}
+
+/**
+ * _Supprimer aussi les données de ce téléphone ?_ (09-content § Confirmation
+ * dialogs), once the deletion is asked: _Garder_ (focused, the default)
+ * keeps this browser's copy; _Supprimer_ wipes it. Either way the browser
+ * then lands on /connexion (the deletion ended every session).
+ */
+export function DeleteLocalDataDialog({
+  open,
+  onKeep,
+  onDelete,
+}: {
+  open: boolean;
+  onKeep: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <Dialog
+      open={open}
+      alert
+      onClose={onKeep}
+      title={C.deleteLocalTitle}
+      actions={
+        <>
+          <Button variant="text" autoFocus onClick={onKeep}>
+            {C.deleteLocalKeep}
+          </Button>
+          <Button variant="text" destructive onClick={onDelete}>
+            {C.deleteLocalConfirm}
+          </Button>
+        </>
+      }
+    />
   );
 }

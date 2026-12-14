@@ -1,10 +1,11 @@
-// Abonnements (subscriptions.md) on the example plan that plan.spec.ts
-// leaves behind: Téléphone, Netflix and Stockage en ligne, every one running
-// from décembre 2026 with no end, so the 12 months from today's month hold
-// 12 + 12 + 1 payments whatever the day the suite runs (phase 3, Task S1).
+// Abonnements (subscriptions.md) on the example world, in the browser's
+// store (local-first), today pinned to 10 December 2026: Téléphone, Netflix
+// and Stockage en ligne, so the 12 months from décembre hold 12 + 12 + 1
+// payments (phase 3, Task S1).
 // Screenshots, with E2E_SHOTS set (fixtures.ts, shotsDir): compact and
 // expanded, light and dark.
 import type { Page } from "@playwright/test";
+import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import {
   expect,
   expectAccessible,
@@ -12,6 +13,9 @@ import {
   skipShots,
   test,
 } from "./fixtures";
+
+// The example world, in the browser's store.
+test.use({ seed: exampleWorld });
 
 const NB = " ";
 

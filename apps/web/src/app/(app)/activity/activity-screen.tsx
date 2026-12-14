@@ -21,7 +21,10 @@ import {
   useState,
   useTransition,
 } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api";
+import { useStore } from "@/local/react";
+import { useLocalApi } from "@/local/run";
+import { type ActivityData, listPage } from "@/ui/activity/activity-local";
 import { DayHeader, MonthHeader } from "@/ui/activity/day-header";
 import { type DayGroup, groupDays, groupMonths } from "@/ui/activity/days";
 import { FilterBar } from "@/ui/activity/filter-bar";
@@ -52,7 +55,6 @@ import { Menu, type MenuItem } from "@/ui/system/menu";
 import { SearchField } from "@/ui/system/search-field";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TOOLTIPS_END } from "@/ui/system/tooltip";
-import type { ActivityData } from "./load-activity";
 
 export type ActivityScreenProps = {
   query: ActivityQuery;
@@ -110,6 +112,8 @@ export function ActivityScreen({
   lineHeader,
 }: ActivityScreenProps) {
   const router = useRouter();
+  const store = useStore();
+  const api = useLocalApi();
   const snackbar = useSnackbar();
   const online = useOnline();
   const [, startTransition] = useTransition();
@@ -268,7 +272,6 @@ export function ActivityScreen({
     },
     [router, setLatest],
   );
-  const refresh = () => startTransition(() => router.refresh());
 
   // The search field: typed now, applied 250 ms after the last keystroke.
   const [typed, setTyped] = useState(query.q);
@@ -323,7 +326,6 @@ export function ActivityScreen({
       if (isLarge() && showsList(activityHref({ ...asked, tx: null }))) {
         go({ ...asked, tx: tx.id as Id });
       }
-      refresh();
     } catch (error) {
       snackbar.show(apiErrorMessage(error));
     }
@@ -362,7 +364,6 @@ export function ActivityScreen({
       tx.type === "expense" ? "Dépense supprimée" : "Opération supprimée",
       { label: "Annuler", onAction: () => void restore(tx, latest) },
     );
-    refresh();
   };
 
   const rowMenu = (tx: Transaction): MenuItem[] => [
@@ -370,7 +371,6 @@ export function ActivityScreen({
       label: "Supprimer",
       icon: "delete",
       destructive: true,
-      writes: true,
       onSelect: () => void remove(tx),
     },
   ];
@@ -399,7 +399,7 @@ export function ActivityScreen({
       }
       if (event.key === "Delete") {
         event.preventDefault();
-        if (online) void remove(tx);
+        void remove(tx);
         return;
       }
       const next = nextRowId(rowIds, tx.id, event.key);
@@ -418,9 +418,9 @@ export function ActivityScreen({
     if (!cursor || loadingMore) return;
     setLoadingMore(true);
     try {
-      const page = await api.transactionsList({
-        query: { ...data.request, cursor },
-      });
+      const state = store.state;
+      if (!state) return;
+      const page = listPage(state, { ...data.request, cursor });
       setMore((prev) =>
         // A refresh landed meanwhile: its own reload replaces these pages.
         prev && prev.key === requestKey && prev.after !== signature
@@ -440,8 +440,16 @@ export function ActivityScreen({
     } finally {
       setLoadingMore(false);
     }
-  }, [cursor, loadingMore, data.request, signature, requestKey, snackbar]);
-  // The server data changed under the loaded pages (an add, an edit, a
+  }, [
+    cursor,
+    loadingMore,
+    data.request,
+    signature,
+    requestKey,
+    snackbar,
+    store.state,
+  ]);
+  // The store changed under the loaded pages (an add, an edit, a
   // delete): load as many rows again after the new first page, so the list
   // and the summary count the same rows. The old pages stay shown until
   // then. Selecting a row (`?tx=`) changes none of it: no reload.
@@ -461,9 +469,9 @@ export function ActivityScreen({
       const rows: Transaction[] = [];
       let next = data.nextCursor;
       while (next && rows.length < wanted) {
-        const page = await api.transactionsList({
-          query: { ...data.request, cursor: next },
-        });
+        const state = store.state;
+        if (!state) return;
+        const page = listPage(state, { ...data.request, cursor: next });
         if (cancelled) return;
         rows.push(...page.transactions);
         next = page.nextCursor;
@@ -478,7 +486,7 @@ export function ActivityScreen({
     return () => {
       cancelled = true;
     };
-  }, [more, data, signature, selectedStale, requestKey]);
+  }, [more, data, signature, selectedStale, requestKey, store.state]);
   useEffect(() => {
     const el = sentinel.current;
     if (!el || !cursor) return;

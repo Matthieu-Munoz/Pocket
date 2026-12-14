@@ -13,9 +13,9 @@ import {
   moveSheetView,
   type PlanMoveResponse,
 } from "@pocket/shared";
-import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { useId, useState } from "react";
+import { apiErrorMessage } from "@/lib/api";
+import { useLocalApi } from "@/local/run";
 import { FormError, useInvalidSubmit } from "@/ui/plan/form-feedback";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
@@ -53,15 +53,13 @@ export function useMoveMoney({
   /** A move or its undo was sent (Home's hero then says its new figure). */
   onChanged?: () => void;
 }) {
-  const router = useRouter();
+  const api = useLocalApi();
   const snackbar = useSnackbar();
-  const [, startTransition] = useTransition();
   const [request, setRequest] = useState<MoveRequest | null>(null);
-  const refresh = () => startTransition(() => router.refresh());
 
   const undo = (response: PlanMoveResponse) => {
     onChanged?.();
-    void restoreOverrides(api, response.previous).then(refresh, (error) =>
+    void restoreOverrides(api, response.previous).catch((error) =>
       snackbar.show(apiErrorMessage(error)),
     );
   };
@@ -97,13 +95,11 @@ export function useMoveMoney({
           onUncertain={(message) => {
             onChanged?.();
             setRequest(null);
-            refresh();
             snackbar.show(message);
           }}
           onMoved={(response, amount, from) => {
             onChanged?.();
             setRequest(null);
-            refresh();
             snackbar.show(
               movedMessage(amount, from, request.target?.name ?? null),
               { label: HOME_COPY.undo, onAction: () => undo(response) },
@@ -179,10 +175,11 @@ function MoveForm({
   lines: readonly MoveLine[];
   onCancel: () => void;
   onMoved: (response: PlanMoveResponse, amount: Cents, from: string) => void;
-  /** The move may have landed (no answer, server error): close and reload. */
+  /** The move may have landed (its leader tab left before answering): close. */
   onUncertain: (message: string) => void;
 }) {
   const uid = useId();
+  const api = useLocalApi();
   const invalid = useInvalidSubmit();
   const [amount, setAmount] = useState<Cents | null>(request.over);
   const [parseError, setParseError] = useState<string | null>(null);

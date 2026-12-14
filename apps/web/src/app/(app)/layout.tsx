@@ -3,6 +3,7 @@ import { type ReactNode, Suspense } from "react";
 import { DeletionCancelledSnackbar } from "@/app/connexion/deletion-cancelled";
 import { OpenSetup } from "@/app/setup/open-setup";
 import { firstRunRedirect } from "@/app/setup/setup-steps";
+import { LocalStoreSession } from "@/local/session";
 import { getDb } from "@/server/db";
 import { getSetupState } from "@/server/services/setup";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
@@ -14,7 +15,8 @@ import { SnackbarProvider } from "@/ui/system/snackbar";
  * the snackbar host around every page. The shell renders at once; the page
  * waits for the first-run check: a fresh account goes to Premiers pas first
  * (setup.md § Entry points). The `modal` slot holds Add opened over the
- * current page (`@modal/(.)add`).
+ * current page (`@modal/(.)add`). Both read the browser's local store,
+ * opened with the session's Pocket and device (`LocalStoreSession`).
  */
 export default function AppLayout({
   children,
@@ -30,9 +32,13 @@ export default function AppLayout({
         {/* Nothing shows while the gate waits, but the marker keeps the
           shell's APK link hidden until the page lands, so it never jumps. */}
         <Suspense fallback={<div hidden data-skeleton="" />}>
-          <FirstRunGate>{children}</FirstRunGate>
+          {/* The browser's store (local-first), around the page and Add's
+            dialog alike: both read and write it. */}
+          <LocalStoreSession>
+            <FirstRunGate>{children}</FirstRunGate>
+            {modal}
+          </LocalStoreSession>
         </Suspense>
-        {modal}
       </NavigationShell>
     </SnackbarProvider>
   );

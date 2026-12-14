@@ -7,14 +7,16 @@
 //
 //   const store = useStore();          // phase, run, unlock, syncNow, retry…
 //   const home = useBundle((s) => homeBundle(s, { today }), [today]);
-import type {
-  CommandInput,
-  CommandOutcome,
-  CommandType,
-  Id,
-  IsoDate,
-  LocalState,
-  ResultOf,
+import {
+  type CommandInput,
+  type CommandOutcome,
+  type CommandType,
+  type Id,
+  type IsoDate,
+  type LocalState,
+  POCKET_TIME_ZONE,
+  type ResultOf,
+  todayIn,
 } from "@pocket/shared";
 import {
   createContext,
@@ -29,6 +31,7 @@ import {
 import { api } from "@/lib/api";
 import type { DataKey } from "./key";
 import { NoLeaderError, type TabSnapshot, TabStore } from "./tabs";
+import { wipeBrowserStore } from "./wipe";
 
 /** What `useStore()` gives: the tab's snapshot and its actions. */
 export type LocalStoreHandle = TabSnapshot & {
@@ -42,6 +45,8 @@ export type LocalStoreHandle = TabSnapshot & {
   syncNow(): void;
   /** After `failed`: tries to open the store again. */
   retry(): void;
+  /** Sign-out and deletion: closes this tab's store, then deletes this browser's copy of the Pocket and its key. */
+  wipe(): Promise<void>;
 };
 
 const OPENING: TabSnapshot = {
@@ -54,13 +59,24 @@ const OPENING: TabSnapshot = {
   error: null,
 };
 
+/** A session that has no device yet: nothing to open until keys-ux registers one. */
+const LOCKED: TabSnapshot = { ...OPENING, phase: "locked" };
+
 const noSubscription = () => () => {};
 
-const Context = createContext<{ tab: TabStore | null } | null>(null);
+type ContextValue = {
+  tab: TabStore | null;
+  pocketId?: Id;
+  deviceId?: Id | null;
+  pinnedToday?: IsoDate | null;
+};
+
+const Context = createContext<ContextValue | null>(null);
 
 export type LocalStoreProviderProps = {
   pocketId: Id;
-  deviceId: Id;
+  /** The session's device; null before it has registered one (the store stays `locked`). */
+  deviceId: Id | null;
   /** `pageDevKey()` (server): POCKET_DEV_KEY outside production, else null. */
   devKey?: string | null;
   /** `todayOverride()` (server): the E2E suite's pinned today, else null. */
@@ -77,6 +93,7 @@ export function LocalStoreProvider({
 }: LocalStoreProviderProps) {
   const [tab, setTab] = useState<TabStore | null>(null);
   useEffect(() => {
+    if (deviceId === null) return;
     const started = TabStore.start({
       pocketId,
       deviceId,
@@ -90,7 +107,10 @@ export function LocalStoreProvider({
       void started.close();
     };
   }, [pocketId, deviceId, devKey, pinnedToday]);
-  const value = useMemo(() => ({ tab }), [tab]);
+  const value = useMemo(
+    () => ({ tab, pocketId, deviceId, pinnedToday }),
+    [tab, pocketId, deviceId, pinnedToday],
+  );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
@@ -100,11 +120,12 @@ export function useStore(): LocalStoreHandle {
   if (!context) {
     throw new Error("useStore: render inside a LocalStoreProvider");
   }
-  const { tab } = context;
+  const { tab, pocketId } = context;
+  const idle = context.deviceId === null ? LOCKED : OPENING;
   const snapshot = useSyncExternalStore(
     tab ? (listener) => tab.subscribe(listener) : noSubscription,
-    () => tab?.snapshot ?? OPENING,
-    () => OPENING,
+    () => tab?.snapshot ?? idle,
+    () => idle,
   );
   return useMemo(
     () => ({
@@ -117,8 +138,23 @@ export function useStore(): LocalStoreHandle {
         tab ? tab.unlock(key, options) : Promise.reject(new NoLeaderError()),
       syncNow: () => tab?.syncNow(),
       retry: () => tab?.retry(),
+      wipe: async () => {
+        await tab?.close();
+        if (pocketId) await wipeBrowserStore(pocketId);
+      },
     }),
-    [snapshot, tab],
+    [snapshot, tab, pocketId],
+  );
+}
+
+/**
+ * Today for the screens and their bundles: the server's pinned today (E2E),
+ * else today in Paris, as the store's commands read it.
+ */
+export function useToday(): IsoDate {
+  const context = useContext(Context);
+  return (
+    context?.pinnedToday ?? todayIn(POCKET_TIME_ZONE, new Date(Date.now()))
   );
 }
 
@@ -136,5 +172,22 @@ export function useBundle<T>(
   return useMemo(
     () => (state ? bundle(state) : null),
     [state, version, ...deps],
+  );
+}
+
+/**
+ * `wipe()` of this tab's store, or nothing outside a provider (a dialog
+ * rendered on its own): sign-out and deletion call it either way.
+ */
+export function useLocalWipe(): () => Promise<void> {
+  const context = useContext(Context);
+  const tab = context?.tab ?? null;
+  const pocketId = context?.pocketId;
+  return useMemo(
+    () => async () => {
+      await tab?.close();
+      if (pocketId) await wipeBrowserStore(pocketId);
+    },
+    [tab, pocketId],
   );
 }

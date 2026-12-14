@@ -7,11 +7,12 @@
 //    public pages (/connexion, /confidentialite, /compte/supprimer) stay
 //    open, and a signed-in visitor of /connexion goes on to `next`. The API
 //    checks its own sessions (withViewer).
-// 2. Before /add?edit= renders: an edit of a transaction Add can't open is an
-//    HTTP 404 (add.md § Routes). Pages stream their shell with a 200 under
-//    Cache Components, so a notFound() in the page comes too late for the
-//    status; this check runs before the response starts (Next's loading.md
-//    § Status codes).
+// 2. Before /add?edit= renders: an edit that isn't an id is an HTTP 404
+//    (add.md § Routes). Pages stream their shell with a 200 under Cache
+//    Components, so a notFound() in the page comes too late for the status;
+//    this check runs before the response starts (Next's loading.md § Status
+//    codes). Whether the id is a transaction Add can edit only the browser's
+//    store knows (local-first): Add shows its not-found state then.
 //
 // Both read the database straight: `@/server` modules are `server-only`,
 // which Proxy can't import. The session check mirrors readSession and
@@ -66,16 +67,6 @@ async function liveSession(token: string): Promise<boolean> {
   return row !== undefined;
 }
 
-/** A live transaction Add edits (not an adjustment: add.md § Edit mode). */
-async function editable(id: string): Promise<boolean> {
-  const t = schema.transactions;
-  const [row] = await proxyDb()
-    .select({ type: t.type })
-    .from(t)
-    .where(sql`${t.id} = ${id} and ${t.deletedAt} is null`);
-  return row !== undefined && row.type !== "adjustment";
-}
-
 /** An absolute URL on this site for `href` (a path with its query). */
 function here(request: NextRequest, href: string): URL {
   const url = request.nextUrl.clone();
@@ -110,9 +101,9 @@ export async function proxy(request: NextRequest) {
 
   const edit = pathname === "/add" ? searchParams.getAll("edit")[0] : undefined;
   if (edit === undefined) return NextResponse.next();
-  if (idSchema.safeParse(edit).success && (await editable(edit))) {
-    return NextResponse.next();
-  }
+  // Any id goes on: the transactions are in the browser's store, which
+  // shows Add's not-found state for one it doesn't hold (local-first).
+  if (idSchema.safeParse(edit).success) return NextResponse.next();
   // No route answers there: the app's not-found page, with a 404.
   return NextResponse.rewrite(new URL("/add/introuvable", request.url));
 }

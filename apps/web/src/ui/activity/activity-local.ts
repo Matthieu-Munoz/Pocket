@@ -1,0 +1,182 @@
+// Activity's data from the browser's store (local-first plan, Task WT1): the
+// shared `activityBundle` and `lineHeaderBundle` in the shapes the screen
+// reads (what load-activity.ts and load-line-header.ts built from the
+// services): the list request, the summary row, _Ajoutée après clôture_'s
+// rows, the line header's schedule and lines. Pure.
+import {
+  type ActivitySummary,
+  ApiError,
+  activityBundle,
+  activitySummary,
+  budgetMonthOf,
+  ERROR_STATUS,
+  type Id,
+  type IsoDate,
+  type LocalState,
+  lineHeaderBundle,
+  listLinesOf,
+  type MonthKey,
+  type MonthStartRule,
+  monthOf,
+  plannedIn,
+  searchTransactions,
+  settingsResponseOf,
+  type Transaction,
+  type TransactionsListQuery,
+} from "@pocket/shared";
+import type { LineHeaderData } from "./line-header";
+import { lineHeaderSchedule } from "./line-header-view";
+import {
+  type ActivityQuery,
+  addedAfterClose,
+  isSearching,
+  listQuery,
+} from "./query";
+import { countedRows } from "./spent";
+
+export type ActivityData = ReturnType<typeof activityOnStore>;
+
+/**
+ * The names rows read (archived ones too), tags, today, the rules and the
+ * month the switcher shows; then the list: the month's live operations, or
+ * the search's first page with the summary over every result, or the closed
+ * month's operations added after its close.
+ */
+export function activityOnStore(
+  state: LocalState,
+  query: ActivityQuery,
+  today: IsoDate,
+) {
+  // Before setup step 1 there is no rule yet: calendar months.
+  const { rules: stored } = settingsResponseOf(state);
+  const rules: MonthStartRule[] =
+    stored.length > 0 ? stored : [{ fromMonth: monthOf(today), startDay: 1 }];
+  const current = budgetMonthOf(today, rules);
+  const request: TransactionsListQuery = listQuery(query, {
+    today,
+    rules,
+    current,
+  });
+  const searching = isSearching(query);
+  const bundle = activityBundle(state, {
+    today,
+    query: request,
+    month: query.month ?? undefined,
+    afterClose: query.afterClose,
+    tx: query.tx ?? undefined,
+  });
+
+  let transactions = bundle.transactions;
+  let summary: ActivitySummary | null = null;
+  if (query.afterClose) {
+    // _Ajoutée après clôture_ (wave 5d, decision 1): the closed month's live
+    // operations created or edited after its close, plus what left the month
+    // after it (the closed-month log's `movedOut`), each once, AND the other
+    // filters.
+    let rows: Transaction[] = [];
+    if (bundle.afterClose) {
+      rows = addedAfterClose(bundle.transactions, bundle.afterClose.closedAt);
+      const listed = new Set(rows.map((tx) => tx.id));
+      for (const tx of bundle.afterClose.movedOut) {
+        if (!listed.has(tx.id)) rows.push(tx);
+      }
+      rows.sort(
+        (a, b) =>
+          b.date.localeCompare(a.date) ||
+          b.createdAt.localeCompare(a.createdAt),
+      );
+    }
+    if (isSearching({ ...query, afterClose: false }) && rows.length > 0) {
+      const matching = new Set(bundle.allResults.map((tx) => tx.id));
+      rows = rows.filter((tx) => matching.has(tx.id));
+    }
+    transactions = rows;
+    summary = activitySummary(countedRows(rows, bundle.pendingTransfers));
+  } else if (searching) {
+    // What a pot paid doesn't count (Phase 4 Decisions).
+    summary = activitySummary(
+      countedRows(bundle.allResults, bundle.pendingTransfers),
+    );
+  }
+
+  return {
+    today: bundle.today,
+    rules: bundle.rules,
+    current: bundle.current,
+    closedMonths: bundle.closedMonths,
+    /** _Modifié après clôture_ of the shown month (its note line), null when none. */
+    lateChange: bundle.lateChange,
+    month: bundle.month,
+    /** Month switcher range: the first budget month to 12 months ahead. */
+    min: bundle.min,
+    max: bundle.max,
+    defaultAccountId: bundle.defaultAccountId,
+    groups: bundle.groups,
+    lines: bundle.lines,
+    accounts: bundle.accounts,
+    pots: bundle.pots,
+    tags: bundle.tags,
+    /** Every pending transfer: what a pot paid of each expense. */
+    pendingTransfers: bundle.pendingTransfers,
+    searching,
+    request,
+    transactions,
+    nextCursor: query.afterClose ? null : bundle.nextCursor,
+    summary,
+    selected: bundle.selected,
+  };
+}
+
+/** The search's next page (`cursor`), from the store; a refused query throws as the API did. */
+export function listPage(
+  state: LocalState,
+  request: TransactionsListQuery,
+): { transactions: Transaction[]; nextCursor: string | null } {
+  const page = searchTransactions(state, request);
+  if ("error" in page) {
+    throw new ApiError(ERROR_STATUS[page.error], page.error, page.message);
+  }
+  return { transactions: page.transactions, nextCursor: page.nextCursor };
+}
+
+/**
+ * Activity filtered by one line (activity.md § Filtered by a line): that
+ * line's progress for the month asked for (the current one otherwise), its
+ * schedule in the Plan editor's words, and the sources of _Prendre sur une
+ * autre ligne_ when it is over its plan. Null when not a spending line.
+ */
+export function lineHeaderOnStore(
+  state: LocalState,
+  lineId: Id,
+  month: MonthKey | null,
+  today: IsoDate,
+): LineHeaderData | null {
+  const bundle = lineHeaderBundle(state, { today, lineId, month });
+  if (!bundle) return null;
+  const { line, rules } = bundle;
+  const provisions = new Set(bundle.provisions);
+  const lines = [
+    ...listLinesOf(state).lines,
+    ...listLinesOf(state, { archived: true }).lines,
+  ];
+  return {
+    month: bundle.month,
+    current: bundle.current,
+    kind: bundle.kind,
+    progress: bundle.progress,
+    line,
+    schedule: lineHeaderSchedule(line, {
+      month: bundle.month,
+      current: bundle.current,
+      rules,
+    }),
+    planned: plannedIn(line, bundle.month, rules),
+    group: bundle.group,
+    move: bundle.kind === "closed" ? null : bundle.move,
+    lines: lines.map((l) => ({
+      id: l.id as Id,
+      name: l.name,
+      provision: provisions.has(l.id as Id),
+    })),
+  };
+}

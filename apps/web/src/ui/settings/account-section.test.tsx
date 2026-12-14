@@ -8,9 +8,12 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: () => {}, refresh: () => {} }),
 }));
 
-const { AccountView, DeleteAccountDialog, SignOutDialog } = await import(
-  "./account-section"
-);
+const {
+  AccountView,
+  DeleteAccountDialog,
+  DeleteLocalDataDialog,
+  SignOutDialog,
+} = await import("./account-section");
 
 const { SnackbarProvider } = await import("@/ui/system/snackbar");
 const inApp = (node: ReactNode) =>
@@ -97,5 +100,20 @@ describe("DeleteAccountDialog (09-content § Account: typed confirmation)", () =
     const submit = html.match(/<button type="submit"[^>]*>/)?.[0] ?? "";
     expect(submit).toContain("text-error");
     expect(submit).toContain('disabled=""');
+  });
+});
+
+describe("DeleteLocalDataDialog (09-content § Confirmation dialogs: after asking to delete the account)", () => {
+  it("asks whether this device's data goes too, Garder focused, Supprimer in the error color", () => {
+    const html = inApp(
+      <DeleteLocalDataDialog open onKeep={noop} onDelete={noop} />,
+    );
+    expect(html).toContain('role="alertdialog"');
+    expect(html).toContain("Supprimer aussi les données de ce téléphone ?");
+    const keep = html.match(/<button[^>]*autofocus[^>]*>[\s\S]*?Garder/i)?.[0];
+    expect(keep).toBeDefined();
+    expect(html.indexOf("Garder")).toBeLessThan(html.lastIndexOf("Supprimer"));
+    const buttons = html.match(/<button[^>]*>/g) ?? [];
+    expect(buttons.some((b) => b.includes("text-error"))).toBe(true);
   });
 });

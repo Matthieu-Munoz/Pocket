@@ -18,6 +18,8 @@ export type E2eAccount = {
   email: string;
   /** The session cookie's value. */
   token: string;
+  /** The account's Pocket (its browser's store and the relay's rows). */
+  pocketId: string;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -28,9 +30,19 @@ function databaseUrl(): string {
   return url;
 }
 
-/** A new account with `sessions` live web sessions (one by default). */
+/**
+ * A new account with `sessions` live web sessions (one by default). Each
+ * session has registered its browser as a device of the Pocket (`POST
+ * devices`, as keys-ux's pairing leaves it), so the browser's store opens
+ * and syncs; `device: false` leaves them without one.
+ */
 export async function createE2eAccount(
-  options: { name?: string; email?: string; sessions?: number } = {},
+  options: {
+    name?: string;
+    email?: string;
+    sessions?: number;
+    device?: boolean;
+  } = {},
 ): Promise<E2eAccount & { tokens: string[] }> {
   const db = createDb(databaseUrl());
   try {
@@ -52,16 +64,37 @@ export async function createE2eAccount(
     for (let i = 0; i < (options.sessions ?? 1); i++) {
       const token = randomBytes(32).toString("base64url");
       const now = new Date();
+      let deviceId: (typeof user)["id"] | null = null;
+      if (options.device !== false) {
+        const [device] = await db
+          .insert(schema.devices)
+          .values({
+            pocketId: pocket.id,
+            userId: user.id,
+            platform: "web",
+            label: `Chrome ${i + 1}`,
+            publicKey: randomBytes(32),
+          })
+          .returning({ id: schema.devices.id });
+        deviceId = device?.id ?? null;
+      }
       await db.insert(schema.sessions).values({
         userId: user.id,
         tokenHash: createHash("sha256").update(token).digest("hex"),
         client: "web",
         expiresAt: new Date(now.getTime() + 30 * DAY_MS),
         lastSeenAt: now,
+        deviceId,
       });
       tokens.push(token);
     }
-    return { userId: user.id, email, token: tokens[0] ?? "", tokens };
+    return {
+      userId: user.id,
+      email,
+      token: tokens[0] ?? "",
+      tokens,
+      pocketId: pocket.id,
+    };
   } finally {
     await db.$client.end();
   }

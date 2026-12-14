@@ -15,7 +15,7 @@ export function LocalStoreRoot({
   children,
 }: {
   pocketId: Id;
-  deviceId: Id;
+  deviceId: Id | null;
   children: ReactNode;
 }) {
   return (

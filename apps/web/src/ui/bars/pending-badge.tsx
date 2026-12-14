@@ -3,43 +3,50 @@
 import {
   type ComptesBadge,
   comptesBadge,
+  type LocalState,
+  listPendingTransfersOf,
   type PendingTransfer,
 } from "@pocket/shared";
-import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
+import { useBundle } from "@/local/react";
 import { cx } from "@/ui/system/cx";
 
 /**
  * The live pending transfers the Comptes badge counts (system-components §
- * Badges), read from the API: after each navigation, when the window comes
- * back, and when a screen that changed them asks (`refreshPendingBadge`).
- * The web has no queue: no answer keeps the last count.
+ * Badges), read from the browser's store: `PendingBadgeFeed`, inside the
+ * store's provider, publishes them on every change of the records, for the
+ * navigation shell outside it.
  */
 let pending: readonly PendingTransfer[] | null = null;
 const listeners = new Set<() => void>();
-let asked = 0;
 
 function publish(next: readonly PendingTransfer[]) {
   pending = next;
   for (const listener of listeners) listener();
 }
 
-/** Reads the pending transfers again; a later call's answer wins. */
-export async function refreshPendingBadge(): Promise<void> {
-  const call = ++asked;
-  try {
-    // Loaded on first use: the shell renders (and its tests run) without it.
-    const { api } = await import("@/lib/api");
-    const { transfers } = await api.transfersPending();
-    if (call === asked) publish(transfers);
-  } catch {
-    // Offline or a server error: the badge keeps its count.
-  }
+/** The live pending transfers: not done, not deleted, oldest first. */
+export function pendingOnStore(state: LocalState): PendingTransfer[] {
+  return listPendingTransfersOf(state).transfers;
 }
+
+/** Feeds the badge from the store; renders nothing. */
+export function PendingBadgeFeed() {
+  const list = useBundle(pendingOnStore);
+  useEffect(() => {
+    if (list) publish(list);
+  }, [list]);
+  return null;
+}
+
+/**
+ * Kept for the screens that asked after a change: the store's feed already
+ * shows every change at once, so there is nothing to read again.
+ */
+export async function refreshPendingBadge(): Promise<void> {}
 
 /** A screen that already holds the list (Comptes after _C’est fait_) shows it at once. */
 export function showPendingBadge(next: readonly PendingTransfer[]): void {
-  asked++;
   publish(next);
 }
 
@@ -50,28 +57,14 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** The Comptes badge, or null before the first answer and when nothing waits. */
+/** The Comptes badge, or null before the store opens and when nothing waits. */
 export function usePendingBadge(): ComptesBadge | null {
-  const pathname = usePathname();
-  // The server never reads the API here: its snapshot is the first load's null.
+  // The server render has no store: its snapshot is the first load's null.
   const list = useSyncExternalStore(
     subscribe,
     () => pending,
     () => pending,
   );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: read again after each navigation
-  useEffect(() => {
-    void refreshPendingBadge();
-  }, [pathname]);
-  useEffect(() => {
-    const again = () => void refreshPendingBadge();
-    window.addEventListener("focus", again);
-    window.addEventListener("online", again);
-    return () => {
-      window.removeEventListener("focus", again);
-      window.removeEventListener("online", again);
-    };
-  }, []);
   if (list === null) return null;
   const badge = comptesBadge([...list]);
   return badge.count > 0 ? badge : null;

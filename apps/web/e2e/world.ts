@@ -26,6 +26,10 @@ import {
   type Id,
   webCryptoProvider,
 } from "@pocket/shared";
+import {
+  type ExampleWorld,
+  exampleWorld,
+} from "@pocket/shared/fixtures/example-world";
 import { sealedWorld } from "../src/local/seed";
 
 export type WorldName = "empty" | "seeded" | "plan";
@@ -244,11 +248,13 @@ export const E2E_DEV_KEY = bytesToBase64url(E2E_DATA_KEY);
  * database, as a device's push would leave them (design §12): a browser
  * that signs in to that Pocket and unlocks with POCKET_DEV_KEY pulls them
  * into its store. The Pocket must exist (dev sign-in makes it); its epoch is
- * the key's. Returns how many records went in.
+ * the key's. `world` (the example world by default) may be a variant of it.
+ * Returns how many records went in.
  */
 export async function seedEncrypted(
   pocket: string,
   key: Uint8Array = E2E_DATA_KEY,
+  world: ExampleWorld = exampleWorld,
 ): Promise<number> {
   const pocketId = pocket as Id;
   const url = process.env.DATABASE_URL;
@@ -266,7 +272,7 @@ export async function seedEncrypted(
     if (!pocket) throw new Error(`seedEncrypted: no Pocket ${pocketId}`);
     const provider = webCryptoProvider(globalThis.crypto);
     const keys = await deriveKeys(provider, key, pocket.epoch);
-    const rows = await sealedWorld(provider, keys, pocketId);
+    const rows = await sealedWorld(provider, keys, pocketId, world);
     await db.transaction(async (tx) => {
       let seq = pocket.lastSeq;
       for (const row of rows) {

@@ -9,10 +9,14 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
-import { signedInState } from "./session";
+import type { ExampleWorld } from "@pocket/shared/fixtures/example-world";
+import { createE2eAccount, type E2eAccount, sessionState } from "./session";
+import { unlockStore } from "./store";
 import {
+  E2E_DATA_KEY,
   type FileServer,
   fileServer,
+  seedEncrypted,
   stopFileServer,
   type WorldName,
 } from "./world";
@@ -24,12 +28,21 @@ export type WorldOptions = {
   today: string | undefined;
 };
 
+/**
+ * The budget in the browser's local store (local-first): `seed` puts this
+ * world's records in the relay for the test's Pocket and opens its browser's
+ * store with the test key, so the screens on the store read it. Null (the
+ * default): nothing in the relay, the store stays locked.
+ */
+export type StoreOptions = { seed: ExampleWorld | null };
+
 export const test = base.extend<
-  { app: Page; server: FileServer },
+  { app: Page; server: FileServer; account: E2eAccount } & StoreOptions,
   WorldOptions & { stopServers: undefined }
 >({
   world: ["empty", { option: true, scope: "worker" }],
   today: [undefined, { option: true, scope: "worker" }],
+  seed: [null, { option: true }],
   // The last file's server and database go when the worker ends.
   stopServers: [
     // biome-ignore lint/correctness/noEmptyPattern: Playwright reads a fixture's dependencies from this pattern.
@@ -49,9 +62,20 @@ export const test = base.extend<
   baseURL: async ({ server }, use) => {
     await use(server.url);
   },
+  // The test's account: its own Pocket, its browser registered as a device.
+  account: async ({ server: _ }, use) => {
+    await use(await createE2eAccount());
+  },
   // Pages need a live session (the proxy sends anyone else to /connexion).
-  storageState: async ({ server }, use) => {
-    await use(await signedInState(server.url));
+  storageState: async ({ server, account }, use) => {
+    await use(sessionState(server.url, account.token));
+  },
+  page: async ({ page, seed, account }, use) => {
+    if (seed) {
+      await seedEncrypted(account.pocketId, E2E_DATA_KEY, seed);
+      await unlockStore(page, account.pocketId);
+    }
+    await use(page);
   },
   app: async ({ page }, use) => {
     await page.goto("/plan");
