@@ -56,15 +56,15 @@ describe("hasLoaded", () => {
       "signedOut",
       "failed",
     ] as const) {
-      expect(hasLoaded({ phase: "ready", state: half, sync: sync(state) })).toBe(
-        false,
-      );
-      expect(hasLoaded({ phase: "ready", state: world, sync: sync(state) })).toBe(
-        false,
-      );
-      expect(hasLoaded({ phase: "ready", state: empty, sync: sync(state) })).toBe(
-        false,
-      );
+      expect(
+        hasLoaded({ phase: "ready", state: half, sync: sync(state) }),
+      ).toBe(false);
+      expect(
+        hasLoaded({ phase: "ready", state: world, sync: sync(state) }),
+      ).toBe(false);
+      expect(
+        hasLoaded({ phase: "ready", state: empty, sync: sync(state) }),
+      ).toBe(false);
     }
     expect(hasLoaded({ phase: "ready", state: half, sync: null })).toBe(false);
   });

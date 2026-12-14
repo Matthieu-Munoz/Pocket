@@ -88,10 +88,10 @@ const render = (node: React.ReactNode) =>
   plain(
     renderToStaticMarkup(
       <LocalStoreProvider
-          pocketId={"p" as Id}
-          deviceId={"d" as Id}
-          pinnedToday={today}
-        >
+        pocketId={"p" as Id}
+        deviceId={"d" as Id}
+        pinnedToday={today}
+      >
         <MonthsStore>
           <SnackbarProvider>{node}</SnackbarProvider>
         </MonthsStore>

@@ -26,7 +26,7 @@ import {
 } from "@pocket/shared";
 import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { validateCorrection } from "@/ui/home/home-view";
 import {
@@ -881,7 +881,7 @@ export function CloseRoute({ month }: { month: MonthKey }) {
       // Only the browser's store knows the Pocket's first month: the app's
       // not-found boundary, after the page has streamed (a 200; a month
       // that isn't one at all is the page's real 404).
-      notFound();
+      return notFound();
     case "notOver":
       return <CloseBlocked title={closeTitle(data.month)} text={data.text} />;
     case "closeFirst":

@@ -39,10 +39,10 @@ const data: SettingsData = {
 function render(d: SettingsData = data) {
   return renderToStaticMarkup(
     <LocalStoreProvider
-        pocketId={"p" as Id}
-        deviceId={"d" as Id}
-        pinnedToday={d.today}
-      >
+      pocketId={"p" as Id}
+      deviceId={"d" as Id}
+      pinnedToday={d.today}
+    >
       <MonthsStore>
         <SnackbarProvider>
           <SettingsScreen data={d} />
@@ -228,10 +228,10 @@ describe("Compte Google never waits for the store (settings.md § Offline)", () 
   it("while the store opens, the page has its title, Rappels and the account", () => {
     const html = renderToStaticMarkup(
       <LocalStoreProvider
-          pocketId={"p" as Id}
-          deviceId={"d" as Id}
-          pinnedToday={data.today}
-        >
+        pocketId={"p" as Id}
+        deviceId={"d" as Id}
+        pinnedToday={data.today}
+      >
         <MonthsStore>
           <SnackbarProvider>
             <SettingsRoute version="0.1.0" />

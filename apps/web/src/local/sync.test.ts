@@ -363,9 +363,13 @@ describe("SyncRunner", () => {
     expect(firstPullDone(null)).toBe(false);
     expect(firstPullDone(status({ state: "off" }))).toBe(true);
     expect(firstPullDone(status({ state: "offline" }))).toBe(false);
-    expect(firstPullDone(status({ lastSyncedAt: "2026-12-13T10:00:00.000Z" }))).toBe(false);
     expect(
-      firstPullDone(status({ state: "offline", lastPulledAt: "2026-12-13T10:00:00.000Z" })),
+      firstPullDone(status({ lastSyncedAt: "2026-12-13T10:00:00.000Z" })),
+    ).toBe(false);
+    expect(
+      firstPullDone(
+        status({ state: "offline", lastPulledAt: "2026-12-13T10:00:00.000Z" }),
+      ),
     ).toBe(true);
   });
 });

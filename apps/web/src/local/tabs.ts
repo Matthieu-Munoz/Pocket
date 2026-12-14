@@ -288,7 +288,10 @@ export class TabStore {
   run<T extends CommandType>(
     command: Extract<CommandInput, { type: T }>,
   ): Promise<CommandOutcome<ResultOf<T>>> {
-    if (SETTINGS_WRITES.has(command.type) && !firstPullDone(this.current.sync)) {
+    if (
+      SETTINGS_WRITES.has(command.type) &&
+      !firstPullDone(this.current.sync)
+    ) {
       return Promise.reject(new NotPulledError());
     }
     if (this.store) return this.runHere(command);

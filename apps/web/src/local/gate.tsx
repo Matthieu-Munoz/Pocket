@@ -23,10 +23,7 @@ export type StoreGate = "loading" | "failed" | "unreachable" | "ready";
  * refused: `unreachable` (nothing says the budget is empty). Sync off
  * (local only) reads the store as it is.
  */
-export function storeGate(
-  phase: TabPhase,
-  sync: SyncStatus | null,
-): StoreGate {
+export function storeGate(phase: TabPhase, sync: SyncStatus | null): StoreGate {
   if (phase === "failed") return "failed";
   if (phase !== "ready") return "loading";
   if (firstPullDone(sync)) return "ready";
