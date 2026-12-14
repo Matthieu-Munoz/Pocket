@@ -10,9 +10,11 @@
 //   as this browser keeps its key (remembered, or for the tab only).
 import {
   type ApiClient,
+  ApiError,
   bytesToBase64url,
   type CryptoProvider,
   envelopeForWords,
+  envelopeTag,
   type Id,
   newDataKey,
   newPhrase,
@@ -22,15 +24,31 @@ import type { PhraseVault } from "./vault";
 
 export type EnvelopeDeps = {
   provider: CryptoProvider;
-  api: Pick<ApiClient, "keysEnvelopePut">;
-  vault: Pick<PhraseVault, "read" | "keep">;
+  api: Pick<ApiClient, "keysEnvelopePut" | "keysEnvelopeGet">;
+  vault: Pick<PhraseVault, "read" | "keep" | "forget">;
   keys: Pick<KeyStore, "recall" | "keep">;
   storage: Pick<Storage, "getItem" | "setItem" | "removeItem">;
   /** The vault changed (Home's banner, Réglages read it again). */
   changed(): void;
 };
 
+/**
+ * The upload to do: `NEW` for a new Pocket's first envelope, else the tag
+ * of the envelope the new words replace (`PUT keys/envelope`'s `replaces`),
+ * so an envelope another device put up meanwhile is never overwritten.
+ */
 const pendingEnvelope = (pocketId: Id) => `pocket.keys.envelope.${pocketId}`;
+const NEW = "1";
+
+/**
+ * The relay refused the envelope: another device's is there (two first runs
+ * at once: this browser's key isn't the Pocket's), or it changed since this
+ * browser read it.
+ */
+export const changedElsewhere = (error: unknown): boolean =>
+  error instanceof ApiError &&
+  error.status === 409 &&
+  error.code === "conflict";
 
 /**
  * A new Pocket whose first device is this browser (design §6.3): the data
@@ -47,7 +65,7 @@ export async function startNewPocket(
   await d.vault.keep(pocketId, words, { remember: true });
   d.changed();
   await d.keys.keep(pocketId, { dataKey, epoch }, { remember: true });
-  d.storage.setItem(pendingEnvelope(pocketId), "1");
+  d.storage.setItem(pendingEnvelope(pocketId), NEW);
   return { dataKey, epoch };
 }
 
@@ -69,12 +87,17 @@ export async function startNewPocketOnce(
   return locks.request(`pocket-new-key-${pocketId}`, make);
 }
 
-/** The marked envelope, for the words kept here and the key this browser holds; once. */
+/**
+ * The marked envelope, for the words kept here and the key this browser
+ * holds; once. Refused because the envelope changed elsewhere (409
+ * conflict): not tried again, and the error goes up.
+ */
 export async function uploadPendingEnvelope(
   d: EnvelopeDeps,
   pocketId: Id,
 ): Promise<void> {
-  if (d.storage.getItem(pendingEnvelope(pocketId)) === null) return;
+  const pending = d.storage.getItem(pendingEnvelope(pocketId));
+  if (pending === null) return;
   const [kept, key] = await Promise.all([
     d.vault.read(pocketId),
     d.keys.recall(pocketId),
@@ -86,9 +109,20 @@ export async function uploadPendingEnvelope(
     key.dataKey,
     key.epoch,
   );
-  await d.api.keysEnvelopePut({
-    body: { kind: "recovery", epoch: key.epoch, blob: bytesToBase64url(blob) },
-  });
+  try {
+    await d.api.keysEnvelopePut({
+      body: {
+        kind: "recovery",
+        epoch: key.epoch,
+        blob: bytesToBase64url(blob),
+        ...(pending === NEW ? {} : { replaces: pending }),
+      },
+    });
+  } catch (error) {
+    if (changedElsewhere(error))
+      d.storage.removeItem(pendingEnvelope(pocketId));
+    throw error;
+  }
   d.storage.removeItem(pendingEnvelope(pocketId));
 }
 
@@ -105,9 +139,35 @@ export async function changeWords(
 ): Promise<void> {
   const key = await d.keys.recall(pocketId);
   if (!key) throw new Error("keys: no key on this browser");
+  // The envelope the new words replace, read first: the relay refuses the
+  // upload if another device changed it since.
+  const [{ envelope }, before] = await Promise.all([
+    d.api.keysEnvelopeGet(),
+    d.vault.read(pocketId),
+  ]);
+  const replaces =
+    envelope !== null && envelope.epoch === key.epoch
+      ? envelopeTag(envelope.blob)
+      : NEW;
   const words = newPhrase(d.provider);
   await d.vault.keep(pocketId, words, { remember });
   d.changed();
-  d.storage.setItem(pendingEnvelope(pocketId), "1");
-  await uploadPendingEnvelope(d, pocketId);
+  d.storage.setItem(pendingEnvelope(pocketId), replaces);
+  try {
+    await uploadPendingEnvelope(d, pocketId);
+  } catch (error) {
+    if (changedElsewhere(error)) {
+      // Refused: the words this browser held before come back.
+      if (before) {
+        await d.vault.keep(pocketId, before.words, {
+          remember,
+          noted: before.noted,
+        });
+      } else {
+        await d.vault.forget(pocketId);
+      }
+      d.changed();
+    }
+    throw error;
+  }
 }

@@ -687,6 +687,14 @@ export const keyEnvelopes = pgTable(
     epoch: integer("epoch").notNull(),
     blob: bytes("blob").notNull(),
     createdAt: at("created_at").notNull().defaultNow(),
+    /**
+     * The device that wrote it: only it replaces the envelope without a
+     * precondition (`PUT keys/envelope`'s `replaces`). Null: written before
+     * this column, or by a device since deleted.
+     */
+    writtenBy: ref("written_by").references(() => devices.id, {
+      onDelete: "set null",
+    }),
   },
   (t) => [primaryKey({ columns: [t.pocketId, t.kind, t.epoch] })],
 );

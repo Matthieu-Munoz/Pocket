@@ -4,14 +4,16 @@
 // and envelopes under both epochs, `commit` deletes the old epoch's.
 import "server-only";
 import { type Db, schema, sql } from "@pocket/db";
-import type {
-  Id,
-  KeyEnvelope,
-  KeyEnvelopePutRequest,
-  KeyRotateRequest,
-  KeyRotateResponse,
+import {
+  CONFLICT_MESSAGES,
+  envelopeTag,
+  type Id,
+  type KeyEnvelope,
+  type KeyEnvelopePutRequest,
+  type KeyRotateRequest,
+  type KeyRotateResponse,
 } from "@pocket/shared";
-import { notFound } from "@/server/api";
+import { conflict, notFound } from "@/server/api";
 import {
   type DeviceViewer,
   epochStale,
@@ -69,7 +71,10 @@ export async function getEnvelope(
 /**
  * `PUT keys/envelope`: stores or replaces the envelope of `kind` for
  * `epoch`, the Pocket's current or pending one (else epoch_stale). A new
- * phrase only rewraps: same epoch, new blob.
+ * phrase only rewraps: same epoch, new blob. A stored envelope is replaced
+ * only by the device that wrote it, or with `replaces` equal to its tag;
+ * else 409 conflict and the stored one stays (the row is locked with the
+ * Pocket, so two writers take turns).
  */
 export async function putEnvelope(
   db: Db,
@@ -87,6 +92,15 @@ export async function putEnvelope(
       ) {
         throw epochStale();
       }
+      const [stored] = await tx
+        .select()
+        .from(keyEnvelopes)
+        .where(
+          sql`${keyEnvelopes.pocketId} = ${pocket.id} and ${keyEnvelopes.kind} = ${input.kind} and ${keyEnvelopes.epoch} = ${input.epoch}`,
+        );
+      if (!mayReplace(stored, viewer, input)) {
+        throw conflict(CONFLICT_MESSAGES.envelopeChanged);
+      }
       const [row] = await tx
         .insert(keyEnvelopes)
         .values({
@@ -95,6 +109,7 @@ export async function putEnvelope(
           epoch: input.epoch,
           blob: fromBase64url(input.blob),
           createdAt: now,
+          writtenBy: viewer.deviceId,
         })
         .onConflictDoUpdate({
           target: [
@@ -105,6 +120,7 @@ export async function putEnvelope(
           set: {
             blob: sql`excluded.blob`,
             createdAt: sql`excluded.created_at`,
+            writtenBy: sql`excluded.written_by`,
           },
         })
         .returning();
@@ -112,6 +128,23 @@ export async function putEnvelope(
       return envelopeOut(row);
     }),
   );
+}
+
+/**
+ * Whether `input` may be written over `stored`: none stored (unless the
+ * device meant to replace one), the tag it read, or, with no tag, an
+ * envelope this device wrote.
+ */
+function mayReplace(
+  stored: typeof keyEnvelopes.$inferSelect | undefined,
+  viewer: DeviceViewer,
+  input: KeyEnvelopePutRequest,
+): boolean {
+  if (!stored) return input.replaces === undefined;
+  if (input.replaces !== undefined) {
+    return input.replaces === envelopeTag(toBase64url(stored.blob));
+  }
+  return stored.writtenBy === viewer.deviceId;
 }
 
 /**

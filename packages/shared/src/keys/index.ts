@@ -4,6 +4,7 @@
 export * from "./copy";
 export * from "./device-key";
 export * from "./devices";
+export * from "./envelope-tag";
 export * from "./first-key";
 export * from "./pairing-flow";
 export * from "./qr";
