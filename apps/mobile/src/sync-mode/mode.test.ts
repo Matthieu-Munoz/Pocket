@@ -1,6 +1,8 @@
 import type { Device, Id, MeResponse, PocketInfo } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
+  ELSEWHERE_ROUTE,
+  elsewhereShows,
   homePhones,
   modeFollowUp,
   otherHomeLabel,
@@ -9,7 +11,10 @@ import {
   STOPPED_HERE,
   stepOnePhones,
   stoppedFrom,
+  UPLOAD_ROUTE,
   unconfirmedSince,
+  watchSkips,
+  watchTarget,
 } from "./mode";
 
 const POCKET = "0190a000-0000-7000-8000-000000000001" as Id;
@@ -374,5 +379,35 @@ describe("where the stop came from (the unsent card's words)", () => {
     expect(stoppedFrom(STOPPED_HERE)).toBe("here");
     expect(stoppedFrom("1")).toBe("elsewhere");
     expect(stoppedFrom(null)).toBeNull();
+  });
+});
+
+describe("the watcher on the mode's own screens", () => {
+  it("skips the flows' own screens, not the 'after' screen", () => {
+    expect(watchSkips("/sync/off/2")).toBe(true);
+    expect(watchSkips("/sync/upload")).toBe(true);
+    expect(watchSkips("/phrase")).toBe(true);
+    expect(watchSkips(ELSEWHERE_ROUTE)).toBe(false);
+    expect(watchSkips("/")).toBe(false);
+  });
+
+  it("on the 'after' screen: back to the app once the mode lets it, to the upload when one runs, else it stays", () => {
+    expect(watchTarget(ELSEWHERE_ROUTE, null)).toBe("/");
+    expect(watchTarget(ELSEWHERE_ROUTE, UPLOAD_ROUTE)).toBe(UPLOAD_ROUTE);
+    expect(watchTarget(ELSEWHERE_ROUTE, ELSEWHERE_ROUTE)).toBeNull();
+  });
+
+  it("elsewhere: to the route the mode names, if it isn't there already", () => {
+    expect(watchTarget("/", ELSEWHERE_ROUTE)).toBe(ELSEWHERE_ROUTE);
+    expect(watchTarget("/", null)).toBeNull();
+    expect(watchTarget("/settings", UPLOAD_ROUTE)).toBe(UPLOAD_ROUTE);
+  });
+
+  it("the 'after' screen's variants; any other screen leaves it", () => {
+    expect(elsewhereShows("stopped")).toBe(true);
+    expect(elsewhereShows("notHome")).toBe(true);
+    expect(elsewhereShows("elsewhere")).toBe(true);
+    expect(elsewhereShows("normal")).toBe(false);
+    expect(elsewhereShows("home")).toBe(false);
   });
 });

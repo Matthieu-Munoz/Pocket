@@ -79,6 +79,43 @@ export const ELSEWHERE_ROUTE = "/sync/elsewhere";
 export const UPLOAD_ROUTE = "/sync/upload";
 
 /**
+ * The screens that run the mode's own work (the steps, the upload, the
+ * words, a restore, the sign-in): the watcher leaves them alone. Not the
+ * 'after' screen: a phone left on it learns a change of mode there too.
+ */
+const OWN_ROUTES = [
+  "/sync/off",
+  "/sync/upload",
+  "/phrase",
+  "/restore",
+  "/sign-in",
+];
+
+export function watchSkips(pathname: string): boolean {
+  return OWN_ROUTES.some((r) => pathname.startsWith(r));
+}
+
+/**
+ * Where the watcher sends the phone from `pathname`, given the route the
+ * mode names (`followMode`); null: nowhere. On the 'after' screen, no route
+ * means the app is open to it again (sync back on and paired, or this
+ * phone the home): Home.
+ */
+export function watchTarget(
+  pathname: string,
+  route: string | null,
+): string | null {
+  if (pathname === ELSEWHERE_ROUTE)
+    return route === null ? "/" : route === pathname ? null : route;
+  return route !== null && route !== pathname ? route : null;
+}
+
+/** The screens the 'after' screen shows; any other leaves it. */
+export function elsewhereShows(screen: PhoneModeScreen): boolean {
+  return screen === "elsewhere" || screen === "stopped" || screen === "notHome";
+}
+
+/**
  * What the watcher does with a screen: the mode this phone keeps for its
  * Pocket, where it goes (null: nowhere), and whether its copy is marked
  * stopped (first, then `local`: a kill between the two leaves it stopped,

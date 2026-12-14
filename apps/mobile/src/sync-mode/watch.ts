@@ -2,16 +2,15 @@
 // launch, when the app comes back to the foreground and when the relay
 // refuses a push (`sync_off`). The data home keeps `local`; sync back on
 // lets the outbox go; another phone that is no longer the home, or whose
-// home is elsewhere, gives way to /sync/elsewhere. A store not open yet is
+// home is elsewhere, gives way to /sync/elsewhere; a phone left there
+// leaves it once the mode lets it. A store not open yet is
 // the first run's: it sends a Pocket whose home is elsewhere there itself.
 import { router, usePathname } from "expo-router";
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { useLocalPhase, useRelaySync } from "@/data/local-store";
+import { watchSkips, watchTarget } from "./mode";
 import { followMode } from "./services";
-
-/** The screens that run the mode's own work: nothing redirects away from them. */
-const OWN_ROUTES = ["/sync/", "/phrase", "/restore", "/sign-in"];
 
 export function useSyncModeWatch(signedIn: boolean): void {
   const { phase } = useLocalPhase();
@@ -29,11 +28,12 @@ export function useSyncModeWatch(signedIn: boolean): void {
   // biome-ignore lint/correctness/useExhaustiveDependencies: read again at each launch, foreground and refusal
   useEffect(() => {
     if (!signedIn || phase !== "ready") return;
-    if (OWN_ROUTES.some((r) => pathname.startsWith(r))) return;
+    if (watchSkips(pathname)) return;
     let live = true;
     followMode().then(
       (route) => {
-        if (live && route && pathname !== route) router.replace(route as never);
+        const to = watchTarget(pathname, route);
+        if (live && to) router.replace(to as never);
       },
       // Offline or the server down: the mode stays as it was kept.
       () => {},
