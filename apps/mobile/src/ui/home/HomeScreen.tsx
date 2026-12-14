@@ -7,11 +7,10 @@
 // transfers), the hero, _Dépenses courantes_, _À
 // venir ce mois-ci_ and _Hors plan_, pull to refresh. Add is the dock's.
 //
-// Figures (Decisions: the phone's figures): a cached month comes from the
-// engine over the phone's data (`useMonthFigures` → `summaryFromInput`),
-// online or not, so a queued expense or validation moves the hero at once;
-// a past month outside the cache comes from the server, _Disponible en
-// ligne_ offline. Before setup, the empty state opens it.
+// Figures (local-first, Task RMT1): every month comes from the engine over
+// the phone's local store (`homeBundle`), online or not, so a saved expense,
+// a validation, a skip or a move changes the hero at once; every write is a
+// command (writes.ts), offline too. Before setup, the empty state opens it.
 
 import { PullToRefreshBox, RNHostView } from "@expo/ui/jetpack-compose";
 import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
@@ -22,9 +21,12 @@ import {
   dueValidatedMessage,
   ERROR_MESSAGES,
   HOME_COPY,
+  homeBundle,
   type Id,
   type IsoDate,
+  type LocalState,
   type MonthKey,
+  monthInputFor,
   movedMessage,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
@@ -38,22 +40,20 @@ import {
 } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
-import { useAccounts } from "@/data/accounts";
-import { type LocalData, useLocalData } from "@/data/local";
-import { useMonthFigures } from "@/data/month";
+import { accountsFrom } from "@/data/accounts-data";
 import {
-  moveMoneyOnline,
-  skipDue,
-  undoMove,
-  undoSkip,
-  undoValidate,
-  validateDue,
-} from "@/data/mutations";
-import { refresh, retrySync, useSyncStatus } from "@/data/sync";
+  refreshLocal,
+  syncLocalNow,
+  useLocalStore,
+  useRelaySync,
+} from "@/data/local-store";
+import { localController } from "@/data/local-store/device";
 import { deviceToday } from "@/data/today";
+import type { LocalData } from "@/data/view";
 import { useSessionBanner } from "../account/useSessionBanner";
 import { usePendingDone } from "../accounts/usePendingDone";
 import { usePendingIgnore } from "../accounts/usePendingIgnore";
+import { ACTIVITY_COPY } from "../activity/copy";
 import { openPendingTransfers } from "../activity/routes";
 import { potLookup } from "../add/pot-payment";
 import { useRequestedMonth } from "../ahead/open-month";
@@ -63,13 +63,11 @@ import { closedMonths } from "../bars/month-list";
 import { useCheckInBanner } from "../checkin/useCheckInBanner";
 import { OverflowMenu } from "../plan/OverflowMenu";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
-import { useOnline } from "../plan/useOnline";
 import { EmptyState } from "../pocket/EmptyState";
 import { useSessionStore } from "../session-store";
 import { SETTINGS_COPY } from "../settings/copy";
 import { settle } from "../settle";
 import { sharedMonth } from "../shared-month";
-import { syncCounts } from "../sync/sync-status";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
@@ -96,15 +94,17 @@ import {
   type MoveTarget,
   NONE_DISMISSED,
   setupPrompt,
-  summaryFromInput,
 } from "./home-model";
 import { homeReady } from "./home-ready";
+import { relayFailed } from "./relay-status";
+import { useStoreData, useTodayBundle } from "./store-data";
 import { localWriteKey } from "./visuals";
+import { writes } from "./writes";
 
 const FADE = FadeIn.reduceMotion(ReduceMotion.Never);
 
 export function HomeScreen() {
-  const { data, loading, error } = useLocalData();
+  const { data, loading, error } = useStoreData();
   const today = deviceToday();
   const [ready, setReady] = useSessionStore(homeReady);
   // Home has something to show (figures, the empty state or an error): the
@@ -122,7 +122,7 @@ export function HomeScreen() {
         ) : (
           <EmptyState
             icon="cloud_off"
-            title={error?.message ?? HOME_COPY.serverDown}
+            title={ACTIVITY_COPY.sectionFailed}
             action={<RetryButton />}
           />
         )}
@@ -156,8 +156,8 @@ export function HomeScreen() {
 
 function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   const snackbar = useSnackbar();
-  const online = useOnline();
-  const status = useSyncStatus();
+  const status = useRelaySync();
+  const store = useLocalStore();
   const rules = useMemo(
     () => rulesOrDefault(data.rules, today),
     [data.rules, today],
@@ -173,14 +173,21 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
     picked && picked >= bounds.first && picked <= bounds.last
       ? picked
       : bounds.current;
-  const figures = useMonthFigures(month);
+  // The month's figures from the store (`homeBundle`), rebuilt after every write.
+  const buildMonth = useCallback(
+    (state: LocalState, day: IsoDate) =>
+      homeBundle(state, { today: day, month }),
+    [month],
+  );
+  const bundle = useTodayBundle(buildMonth);
   const ctx = useMemo(() => homeContext(data, today), [data, today]);
-  const model = useMemo<HomeModel | null>(() => {
-    const summary = figures.input
-      ? summaryFromInput(figures.input, today)
-      : figures.summary;
-    return summary ? homeModel(summary, ctx) : null;
-  }, [figures, today, ctx]);
+  const model = useMemo<HomeModel | null>(
+    () =>
+      bundle?.kind === "month" && bundle.info.month === month
+        ? homeModel(bundle.summary, ctx)
+        : null,
+    [bundle, month, ctx],
+  );
 
   // Home's own writes that the queue doesn't show (a skip, a move) also
   // roll the hero.
@@ -194,9 +201,9 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   const [moving, setMoving] = useState<MoveTarget | null>(null);
   const [bannerDismissed, setBannerDismissed] =
     useState<BannersDismissed>(NONE_DISMISSED);
-  const { pots } = useAccounts();
+  const { pots } = useMemo(() => accountsFrom(data, true), [data]);
 
-  const failed = syncCounts(status, data.delivery).failed;
+  const failed = relayFailed(status);
   const checkIn = useCheckInBanner(data);
   const shown = homeBanner(data, ctx, {
     failed,
@@ -229,16 +236,14 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   };
   const openEditor = (lineId: Id) =>
     router.push({ pathname: "/plan/line/[id]", params: { id: lineId } });
-  const startMove = (target: MoveTarget) => {
-    if (!online) snackbar.show({ message: HOME_COPY.onlineOnly });
-    else setMoving(target);
-  };
+  // Moving money works offline: it is a command on the phone's store.
+  const startMove = (target: MoveTarget) => setMoving(target);
 
   const validate = async (
     row: HomeUpcomingRow,
     r: { amount: number; date: IsoDate; accountId: Id },
   ) => {
-    const { transactionId } = await validateDue({
+    const { transactionId } = await writes.validateDue({
       lineId: row.item.lineId,
       month: row.item.month,
       amount: r.amount,
@@ -250,13 +255,13 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
       message: dueValidatedMessage(row.line.name, r.amount),
       action: {
         label: HOME_COPY.undo,
-        onPress: () => settle(undoValidate(transactionId)),
+        onPress: () => settle(writes.undoValidate(transactionId)),
       },
     });
   };
   const skip = (row: HomeUpcomingRow) => {
     const body = { lineId: row.item.lineId, month: row.item.month };
-    settle(skipDue(body), {
+    settle(writes.skipDue(body), {
       done: ({ previous }) => {
         wrote();
         snackbar.show({
@@ -264,7 +269,7 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
           action: {
             label: HOME_COPY.undo,
             onPress: () =>
-              settle(undoSkip(body, previous), {
+              settle(writes.undoSkip(body, previous), {
                 done: wrote,
                 failed: (e) => snackbar.show({ message: errorMessage(e) }),
               }),
@@ -275,7 +280,7 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
     });
   };
   const move = async (target: MoveTarget, from: Id, amount: number) => {
-    const answer = await moveMoneyOnline({
+    const answer = await writes.moveMoney({
       month,
       fromLineId: from,
       toLineId: target.lineId,
@@ -289,7 +294,7 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
       action: {
         label: HOME_COPY.undo,
         onPress: () =>
-          settle(undoMove(answer.previous), {
+          settle(writes.undoMove(answer.previous), {
             done: wrote,
             failed: (e) => snackbar.show({ message: errorMessage(e) }),
           }),
@@ -366,7 +371,7 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
                       ? openClose(shown.month)
                       : banner.kind === "checkIn"
                         ? router.push("/check-in")
-                        : settle(retrySync())
+                        : settle(syncLocalNow())
                 }
                 onClose={() => {
                   if (shown) setBannerDismissed((d) => dismissBanner(d, shown));
@@ -392,10 +397,6 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
                 onValidate={setValidating}
                 onUnplanned={() => openLine("unplanned")}
               />
-            ) : figures.state === "offline" ? (
-              <EmptyState variant="section" title={HOME_COPY.onlineOnly} />
-            ) : figures.state === "error" ? (
-              <EmptyState variant="section" title={HOME_COPY.serverDown} />
             ) : (
               <HeroSkeleton />
             )}
@@ -419,15 +420,15 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
           onValidate={(r) => validate(validating, r)}
         />
       ) : null}
-      {moving && figures.input ? (
+      {moving && store ? (
         <MoveSheet
-          input={figures.input}
+          input={monthInputFor(store.state, month)}
           ctx={ctx}
           target={moving}
           onClose={() => setMoving(null)}
           onMove={(from, amount) => move(moving, from, amount)}
           onUncertain={(message) => {
-            refresh().catch(() => {});
+            refreshLocal().catch(() => {});
             snackbar.show({ message });
           }}
         />
@@ -597,7 +598,7 @@ function Refreshable({ children }: { children: ReactElement }) {
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = useCallback(() => {
     setRefreshing(true);
-    refresh()
+    refreshLocal()
       .catch(() => snackbar.show({ message: HOME_COPY.serverDown }))
       .finally(() => setRefreshing(false));
   }, [snackbar]);
@@ -628,8 +629,10 @@ function RetryButton() {
       label={HOME_COPY.retry}
       loading={busy}
       onPress={() => {
+        // The store couldn't open: open it again.
         setBusy(true);
-        refresh()
+        localController()
+          .open()
           .catch(() => {})
           .finally(() => setBusy(false));
       }}

@@ -9,7 +9,7 @@
 // First: newId() needs Web Crypto, which Hermes lacks.
 import "@/data/crypto";
 // Binds the local store to the session (sign-out's count and wipe, the
-// relay's token); opens nothing until a screen or the account asks.
+// relay's token).
 import "@/data/local-store/startup";
 import { getLinkingURL } from "expo-linking";
 import { type Href, Stack } from "expo-router";
@@ -20,6 +20,7 @@ import { AppState, Platform } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useReducedMotion } from "react-native-reanimated";
 import { routeFor, useSession } from "@/data/auth";
+import { localController } from "@/data/local-store/device";
 import { useNotificationsBootstrap } from "@/notifications";
 import { OPEN_ROUTES, SIGNED_IN_ROUTES } from "@/ui/account/routes";
 import {
@@ -28,6 +29,7 @@ import {
   opensOnHome,
   splashGate,
 } from "@/ui/home/home-ready";
+import { startAutomatic } from "@/ui/home/writes";
 import { useSessionStore } from "@/ui/session-store";
 import { useFirstRun } from "@/ui/setup/useFirstRun";
 import { watchBackground } from "@/ui/shared-month";
@@ -37,6 +39,12 @@ import { SplashTargetProvider } from "@/ui/splash/target";
 import { SnackbarHost } from "@/ui/system/snackbar";
 import { PocketThemeProvider, useTheme } from "@/ui/theme";
 import { useUpdateCheck } from "@/update";
+
+// The local store opens now, while the first frame renders, not when Home
+// first asks (the cold start, Outcome of wave LB); the automatic entries due
+// are logged once it is open, then after each pull and day change.
+void localController().open();
+startAutomatic();
 
 /** Dev only: hold the splash this many ms to watch its loop (EXPO_PUBLIC_SLOW_SPLASH). */
 const DEV_HOLD_MS = __DEV__

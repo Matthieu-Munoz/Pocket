@@ -1,0 +1,249 @@
+import { DatabaseSync } from "node:sqlite";
+import {
+  ApiError,
+  exportDataFrom,
+  type Id,
+  type IsoDate,
+  type LocalStore,
+  type MonthKey,
+  monthSummaryOf,
+} from "@pocket/shared";
+import {
+  exampleWorld as W,
+  exampleIds as X,
+} from "@pocket/shared/fixtures/example-world";
+import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { RelaySyncStatus } from "@/data/local-store";
+import { createLocalController } from "@/data/local-store/controller";
+import { createKeyStore } from "@/data/local-store/key-store";
+import { createSqliteAdapter } from "@/data/local-store/sqlite-adapter";
+import {
+  FakeRelay,
+  provider,
+  TEST_DATA_KEY,
+  TEST_DEVICE_ID,
+  TEST_POCKET_ID,
+  testDb,
+} from "@/data/local-store/test-support";
+import { upsertBody } from "@/data/test-fixtures";
+import { createWrites, type Writes } from "./store-writes";
+
+vi.mock("@/data/local-store", () => ({}));
+
+const today = W.today as IsoDate;
+const DEC = "2026-12" as MonthKey;
+const NOW = Date.parse("2026-12-10T10:00:00.000Z");
+
+let store: LocalStore;
+let status: RelaySyncStatus;
+let refresh: () => Promise<void>;
+let writes: Writes;
+const stops: (() => void)[] = [];
+
+beforeEach(async () => {
+  let n = 0;
+  const items = new Map<string, string>();
+  const relay = new FakeRelay();
+  const c = createLocalController({
+    adapter: async () =>
+      createSqliteAdapter(testDb(new DatabaseSync(":memory:"))),
+    keys: createKeyStore({
+      getItemAsync: async (k) => items.get(k) ?? null,
+      setItemAsync: async (k, v) => {
+        items.set(k, v);
+      },
+      deleteItemAsync: async (k) => {
+        items.delete(k);
+      },
+    }),
+    provider,
+    relay: {
+      pull: async (after) => relay.pull(after),
+      push: async (rows) => relay.push(rows),
+    },
+    wallMs: () => NOW + n,
+    today: () => today,
+    newId: () =>
+      `01939a00-0000-7000-8000-${(++n).toString(16).padStart(12, "0")}` as Id,
+  });
+  stops.push(() => c.sync()?.stop());
+  store = await c.startWithKey({
+    pocketId: TEST_POCKET_ID,
+    deviceId: TEST_DEVICE_ID,
+    epoch: 1,
+    dataKey: TEST_DATA_KEY,
+  });
+  await store.run({
+    type: "legacy.import",
+    body: exportDataFrom(stateFromWorld(W)),
+  });
+  status = {
+    state: "idle",
+    outbox: 0,
+    quarantine: 0,
+    lastSyncedAt: null,
+    error: null,
+  };
+  refresh = async () => {};
+  writes = createWrites({
+    store: () => store,
+    status: () => status,
+    refresh: () => refresh(),
+    today: () => today,
+    now: () => NOW,
+  });
+});
+
+afterEach(() => {
+  for (const stop of stops.splice(0)) stop();
+});
+
+const left = () =>
+  monthSummaryOf(store.state, DEC, today)?.figures.leftToSpend ?? null;
+
+describe("today's writes on the local store", () => {
+  it("starts from the golden figure", () => {
+    expect(left()).toBe(78565);
+  });
+
+  it("an expense saved offline moves the figure at once, and is told once", async () => {
+    status = { ...status, state: "offline" };
+    const id = "01939a00-0000-7000-8000-0000000c0001" as Id;
+    const saved = await writes.saveTransaction(
+      id,
+      upsertBody({ date: today, lineId: null, amount: 1290 }),
+    );
+    expect(saved.queuedOffline).toBe(true);
+    expect(left()).toBe(78565 - 1290);
+    await writes.deleteTransaction(id);
+    expect(left()).toBe(78565);
+    await writes.undoDelete(id);
+    expect(left()).toBe(78565 - 1290);
+  });
+
+  it("a save with sync off is never 'queued offline'", async () => {
+    status = { ...status, state: "local" };
+    const saved = await writes.saveTransaction(
+      "01939a00-0000-7000-8000-0000000c0002" as Id,
+      upsertBody({ date: today }),
+    );
+    expect(saved.queuedOffline).toBe(false);
+  });
+
+  it("validating early dates the transaction today; undo removes it", async () => {
+    const { transactionId } = await writes.validateDue({
+      lineId: X.lines.netflix,
+      month: DEC,
+      amount: 1799,
+      accountId: X.accounts.compteCourant,
+      date: "2026-12-28" as IsoDate,
+    });
+    const tx = store.state.get("transaction", transactionId);
+    expect(tx?.date).toBe(today);
+    await writes.undoValidate(transactionId);
+    expect(store.state.get("transaction", transactionId)).toBeNull();
+  });
+
+  it("a skip and its undo put the month's override back as it was", async () => {
+    const before = store.state
+      .all("lineOverride")
+      .filter((o) => o.lineId === X.lines.netflix && o.month === DEC);
+    const body = { lineId: X.lines.netflix, month: DEC };
+    const { previous } = await writes.skipDue(body);
+    expect(previous).toBe(before[0]?.amount ?? null);
+    await writes.undoSkip(body, previous);
+    const after = store.state
+      .all("lineOverride")
+      .filter((o) => o.lineId === X.lines.netflix && o.month === DEC);
+    expect(after.map((o) => o.amount)).toEqual(before.map((o) => o.amount));
+  });
+
+  it("moving money works offline and undoes", async () => {
+    status = { ...status, state: "offline" };
+    const plan = () =>
+      store.state
+        .all("lineOverride")
+        .filter((o) => o.month === DEC)
+        .map((o) => [o.lineId, o.amount])
+        .sort();
+    const before = plan();
+    const answer = await writes.moveMoney({
+      month: DEC,
+      fromLineId: X.lines.courses,
+      toLineId: X.lines.cadeaux,
+      amount: 1000,
+    });
+    expect(plan()).not.toEqual(before);
+    await writes.undoMove(answer.previous);
+    expect(plan()).toEqual(before);
+  });
+
+  it("a refusal is an ApiError with the command's message", async () => {
+    await expect(
+      writes.deleteTransaction("01939a00-0000-7000-8000-0000000cffff" as Id),
+    ).rejects.toMatchObject({ code: "not_found", status: 404 });
+    await expect(
+      writes.deleteTransaction("01939a00-0000-7000-8000-0000000cffff" as Id),
+    ).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it("assigning a line to a hors plan expense, and its undo", async () => {
+    const id = "01939a00-0000-7000-8000-0000000c0003" as Id;
+    await writes.saveTransaction(
+      id,
+      upsertBody({ date: today, lineId: null, tags: ["Chat"] }),
+    );
+    const { previous } = await writes.assignLine(id, X.lines.animaux);
+    expect(previous.lineId).toBeNull();
+    expect(previous.tags).toEqual(["Chat"]);
+    expect(store.state.get("transaction", id)?.lineId).toBe(X.lines.animaux);
+    await writes.undoAssign(id, previous);
+    expect(store.state.get("transaction", id)?.lineId).toBeNull();
+  });
+
+  it("closes and reopens a month on the phone", async () => {
+    const closed = await writes.closeMonth("2026-11" as MonthKey, null);
+    expect(closed.close.month).toBe("2026-11");
+    const reopened = await writes.reopenMonth("2026-11" as MonthKey);
+    expect(reopened.close.reopenedAt).not.toBeNull();
+  });
+});
+
+describe("caughtUp (the close with Cloud Sync on)", () => {
+  const fresh = new Date(NOW - 1000).toISOString();
+
+  it("always with sync off, even offline", async () => {
+    status = { ...status, state: "local" };
+    refresh = () => Promise.reject(new Error("offline"));
+    expect(await writes.caughtUp()).toBe(true);
+  });
+
+  it("once a sync has just sent everything and pulled", async () => {
+    refresh = async () => {
+      status = { ...status, lastSyncedAt: fresh };
+    };
+    expect(await writes.caughtUp()).toBe(true);
+  });
+
+  it("not when the sync fails (offline), leaves rows unsent, or the pull is old", async () => {
+    refresh = () => Promise.reject(new Error("offline"));
+    expect(await writes.caughtUp()).toBe(false);
+    refresh = async () => {
+      status = { ...status, lastSyncedAt: fresh, outbox: 2 };
+    };
+    expect(await writes.caughtUp()).toBe(false);
+    refresh = async () => {
+      status = {
+        ...status,
+        outbox: 0,
+        lastSyncedAt: new Date(NOW - 60_000).toISOString(),
+      };
+    };
+    expect(await writes.caughtUp()).toBe(false);
+    refresh = async () => {
+      status = { ...status, state: "syncOff", lastSyncedAt: fresh };
+    };
+    expect(await writes.caughtUp()).toBe(false);
+  });
+});
