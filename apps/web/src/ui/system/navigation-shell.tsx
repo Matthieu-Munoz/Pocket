@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useOptionalStore } from "@/local/react";
 import { Dock } from "@/ui/bars/dock";
 import {
   BadgeSuffix,
@@ -30,13 +31,18 @@ import {
   NAV_ITEMS,
   type NavItem,
 } from "./nav-items";
+import {
+  type NavSyncView,
+  navSyncView,
+  SENDING_SHOWN_AFTER_MS,
+} from "./nav-sync";
 import { PlainTooltip, TOOLTIP_TRIGGER } from "./tooltip";
 import { PocketGlyph, Wordmark } from "./wordmark";
 
 const NAV_LABEL = "Navigation principale";
-const SYNC_LABEL = "Synchronisation, pas de connexion";
+const SYNC_NAME = "Synchronisation";
 
-/** Where the Add button goes; without either, or offline, it is shown disabled (and flat). */
+/** Where the Add button goes; without either it is shown disabled (and flat). */
 type AddAction = { addHref?: string; onAdd?: () => void };
 
 /**
@@ -60,7 +66,7 @@ export function NavigationShell({
 } & AddAction) {
   const pathname = usePathname();
   const active = activeNavHref(pathname);
-  const online = useOnline();
+  const sync = useNavSync();
   const badge = usePendingBadge();
   const [collapsed, setCollapsed] = useState(false);
   // Focus follows the sidebar's toggle: the button that hid it goes inert
@@ -89,7 +95,7 @@ export function NavigationShell({
 
         <Sidebar
           active={active}
-          online={online}
+          sync={sync}
           collapsed={collapsed}
           onCollapse={() => toggle(true)}
           collapseRef={closeRef}
@@ -98,7 +104,7 @@ export function NavigationShell({
         />
         <Rail
           active={active}
-          online={online}
+          sync={sync}
           add={{ addHref, onAdd }}
           badge={badge}
         />
@@ -149,9 +155,59 @@ export function NavigationShell({
   );
 }
 
+/**
+ * The sidebar's and rail's sync status (`navSyncView`): the browser's
+ * connection and the store's sync. A sync shows as sending only once it
+ * has lasted 300 ms; until then the state shown before it stays, so a
+ * quick save doesn't flicker the item.
+ */
+function useNavSync(): NavSyncView | null {
+  const online = useOnline();
+  const sync = useOptionalStore()?.sync ?? null;
+  const syncing = online && sync?.state === "syncing";
+  const [sending, setSending] = useState(false);
+  useEffect(() => {
+    if (!syncing) {
+      setSending(false);
+      return;
+    }
+    const timer = setTimeout(() => setSending(true), SENDING_SHOWN_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [syncing]);
+  const view = navSyncView({ online, sync, sending });
+  const before = useRef<NavSyncView | null>(null);
+  if (syncing && !sending) return before.current;
+  before.current = view;
+  return view;
+}
+
+/** The status's icon: `error` when failed, turning while sending. */
+function SyncIcon({
+  view,
+  size,
+  label,
+}: {
+  view: NavSyncView;
+  size?: 20;
+  label?: string;
+}) {
+  return (
+    <Icon
+      name={view.icon}
+      size={size}
+      weight="navigation"
+      label={label}
+      className={cx(
+        view.error ? "text-error" : "text-on-surface-variant",
+        view.turning && "motion-safe:animate-spin",
+      )}
+    />
+  );
+}
+
 function Sidebar({
   active,
-  online,
+  sync,
   collapsed,
   onCollapse,
   collapseRef,
@@ -159,7 +215,7 @@ function Sidebar({
   badge,
 }: {
   active: string | null;
-  online: boolean;
+  sync: NavSyncView | null;
   collapsed: boolean;
   onCollapse: () => void;
   collapseRef: Ref<HTMLButtonElement>;
@@ -217,23 +273,18 @@ function Sidebar({
           ))}
         </ul>
         <ul className="mt-auto flex flex-col gap-0.5">
-          {online ? null : (
+          {sync ? (
             <li>
               <p
                 role="img"
-                aria-label={SYNC_LABEL}
+                aria-label={sync.label}
                 className="flex h-web-sidebar-item items-center gap-2 ps-3 text-label-large text-on-surface"
               >
-                <Icon
-                  name="cloud_off"
-                  size={20}
-                  weight="navigation"
-                  className="text-on-surface-variant"
-                />
-                Synchronisation
+                <SyncIcon view={sync} size={20} />
+                {SYNC_NAME}
               </p>
             </li>
-          )}
+          ) : null}
           {[APP_DOWNLOAD, ...bottom].map((item) => (
             <li key={item.href}>
               <SidebarLink item={item} selected={active === item.href} />
@@ -298,12 +349,12 @@ function SidebarLink({
 
 function Rail({
   active,
-  online,
+  sync,
   add,
   badge,
 }: {
   active: string | null;
-  online: boolean;
+  sync: NavSyncView | null;
   add: AddAction;
   badge: ComptesBadge | null;
 }) {
@@ -335,17 +386,13 @@ function Rail({
           ))}
         </ul>
         <ul className="mt-auto flex flex-col items-center gap-1">
-          {online ? null : (
+          {sync ? (
             // space.2 above App Android: the list's gap-1 plus mb-1.
             <li className={cx(TOOLTIP_TRIGGER, "relative mb-1 flex")}>
-              <Icon
-                name="cloud_off"
-                label={SYNC_LABEL}
-                className="text-on-surface-variant"
-              />
-              <PlainTooltip label={SYNC_LABEL} placement="end" />
+              <SyncIcon view={sync} label={sync.label} />
+              <PlainTooltip label={sync.label} placement="end" />
             </li>
-          )}
+          ) : null}
           {[APP_DOWNLOAD, ...bottom].map((item) => (
             <li key={item.href}>
               <IndicatorLink item={item} selected={active === item.href} />
