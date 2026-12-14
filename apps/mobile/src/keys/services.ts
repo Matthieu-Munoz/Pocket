@@ -31,6 +31,7 @@ import { API_URL } from "@/data/api";
 import { getSessionToken } from "@/data/auth";
 import { dataStore } from "@/data/device";
 import { refreshLocal, startLocalWithKey } from "@/data/local-store";
+import { SYNC_STOPPED_PREF } from "@/data/local-store/controller";
 import { localController } from "@/data/local-store/device";
 import { createKeyStore } from "@/data/local-store/key-store";
 import { oldCacheHolds } from "@/data/local-store/old-cache";
@@ -165,12 +166,16 @@ async function switchStore(entry: {
  * open under an older epoch (another device rotated the key) first sends
  * everything it holds under the new key, its unsent changes included; words
  * kept here that don't open the Pocket's envelope are forgotten
- * (`handover.ts`). Runs as key work: the launch hook waits.
+ * (`handover.ts`). A stopped copy (the store's mark, or this device's
+ * `stoppedAt` in `GET me`) goes aside instead, never pushed. Runs as key
+ * work: the launch hook waits.
  */
 export function startWithHandover(handover: {
   dataKey: Uint8Array;
   epoch: number;
 }): Promise<void> {
+  // Read with `GET me` (`device`, first): the server stopped this device.
+  let stoppedThere = false;
   return takeHandover(
     {
       provider,
@@ -183,10 +188,19 @@ export function startWithHandover(handover: {
           label: phoneLabel(),
           deviceKeys,
         });
+        stoppedThere = me.devices.some(
+          (d) => d.id === deviceId && d.stoppedAt != null,
+        );
         return { pocketId: me.pocket.id as Id, deviceId };
       },
       currentKey,
       openRecords,
+      copyStopped: async () =>
+        stoppedThere ||
+        (await localController().pocketPref(SYNC_STOPPED_PREF)) !== null,
+      setAside: async (entry) => {
+        await localController().setAside(entry);
+      },
       firstEnvelopeRefused: () =>
         localController().firstEnvelope() === "refused",
       vault: phraseVault,

@@ -186,20 +186,6 @@ export function stepOnePhones(me: Pick<MeResponse, "devices" | "deviceId">): {
 }
 
 /**
- * How far before the home's last contact this device's changes count as
- * ones the home may lack, when sync goes off from a device that isn't the
- * home. The server keeps no device's pull position yet: a home seen at 10:30
- * pulled at its launch what was sent before it, give or take the clocks; what
- * this device wrote after 10:25 may never have reached it.
- */
-export const HOME_PULL_MARGIN_MS = 5 * 60_000;
-
-/** The clock from which this device's changes may be missing on `home` (`keepOwnUnsent`). */
-export function unconfirmedSince(home: Pick<Device, "lastSeenAt">): number {
-  return Date.parse(home.lastSeenAt) - HOME_PULL_MARGIN_MS;
-}
-
-/**
  * The phone the mode's screens name: the home the server names, else (sync
  * back on, no home) the one this phone last saw as the home, else the other
  * Android phone most recently seen.

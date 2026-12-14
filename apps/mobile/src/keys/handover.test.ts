@@ -30,6 +30,8 @@ async function world(opts: {
   /** The open store's epoch (1: older than the key's). */
   openEpoch?: number;
   refused?: boolean;
+  /** The open copy was stopped (sync went off with another home). */
+  stopped?: boolean;
 }) {
   const envelopeWords = newPhrase(provider);
   const blob = bytesToBase64url(
@@ -67,6 +69,11 @@ async function world(opts: {
         log.push("forget");
         vault = null;
       },
+    },
+    copyStopped: async () => opts.stopped ?? false,
+    setAside: async (e: { epoch: number }) => {
+      busyDuring.push(work.busy());
+      log.push(`aside ${e.epoch}`);
     },
     switchStore: async (e: { epoch: number }) => {
       busyDuring.push(work.busy());
@@ -111,5 +118,34 @@ describe("takeHandover", () => {
     w.deps.vault.read = async () => ({ words: w.envelopeWords, noted: true });
     await takeHandover(w.deps, key);
     expect(w.log).toEqual(["push 1", "switch 2"]);
+  });
+
+  it("never moves a stopped copy under the new key: it goes aside, the new store starts from the relay", async () => {
+    const w = await world({
+      held: newPhrase(provider),
+      open: true,
+      stopped: true,
+    });
+    await takeHandover(w.deps, key);
+    expect(w.log).toEqual(["forget", "aside 2"]);
+    expect(w.busyDuring).toEqual([true]);
+  });
+
+  it("sets a stopped copy aside at the same epoch too (a refused first envelope)", async () => {
+    const w = await world({
+      held: null,
+      open: true,
+      openEpoch: 2,
+      refused: true,
+      stopped: true,
+    });
+    await takeHandover(w.deps, key);
+    expect(w.log).toEqual(["aside 2"]);
+  });
+
+  it("opens a stopped copy's key with no store open as any other (nothing to set aside)", async () => {
+    const w = await world({ held: null, open: false, stopped: true });
+    await takeHandover(w.deps, key);
+    expect(w.log).toEqual(["start 2"]);
   });
 });

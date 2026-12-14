@@ -107,6 +107,15 @@ export type LocalController = {
   open(): Promise<LocalPhase>;
   /** Saves a new key (first run, pairing, the migration) and opens its store. */
   startWithKey(entry: DataKeyEntry): Promise<LocalStore>;
+  /**
+   * A stopped copy (sync went off with another home) when the phone pairs
+   * anew: the store moves aside as `stopped` (never resumed; its unsent
+   * changes kept, counted and exportable), its Pocket's mode and first
+   * envelope hold go with it, then the new key is saved and its store
+   * opens empty, in cloud: the relay refills it. Nothing of the old copy
+   * is ever pushed.
+   */
+  setAside(entry: DataKeyEntry): Promise<LocalStore>;
   getPhase(): LocalPhase;
   /** Bumped on every change (the state, the phase, the sync status): the hooks' snapshot. */
   getVersion(): number;
@@ -342,6 +351,32 @@ export function createLocalController(deps: ControllerDeps): LocalController {
         }
         const opened = await openWithKey(openDeps(adapter), entry);
         await ready(opened, adapter);
+        return opened.store;
+      });
+    },
+
+    setAside(entry) {
+      return serial(async () => {
+        const a = await getAdapter();
+        runner?.stop();
+        runner = null;
+        if (phase.phase === "ready") {
+          const store = phase.store;
+          // The writes already queued land first, then nothing more.
+          await store.settled().catch(() => {});
+          store.close();
+          phase = { phase: "opening" };
+        }
+        // Aside before the new key: killed between the two, the old key
+        // opens an empty store (still stale: the phone pairs again).
+        if (await a.hasData()) await a.moveAside("stopped");
+        await a.writePref(syncModePref(entry.pocketId), "");
+        await a.writePref(firstEnvelopePref(entry.pocketId), "");
+        firstEnvelopes.delete(entry.pocketId);
+        mode = "cloud";
+        await deps.keys.save(entry);
+        const opened = await openWithKey(openDeps(a), entry);
+        await ready(opened, a);
         return opened.store;
       });
     },

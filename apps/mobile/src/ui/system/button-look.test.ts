@@ -121,6 +121,29 @@ describe("buttonLook muted (a pending row's _Ignorer_)", () => {
   });
 });
 
+describe("buttonLook error (_Supprimer les données de cet appareil_)", () => {
+  it("a text button in the theme's error, its state layer too, in both themes", () => {
+    expect(buttonLook("text", light, false, "error")).toEqual({
+      container: null,
+      content: colors.light.error,
+      border: null,
+      stateLayer: colors.light.error,
+    });
+    expect(buttonLook("text", dark, false, "error").content).toBe(
+      colors.dark.error,
+    );
+  });
+
+  it("disabled as any text button; pills ignore it", () => {
+    expect(buttonLook("text", light, true, "error")).toEqual(
+      buttonLook("text", light, true),
+    );
+    expect(buttonLook("primary", light, false, "error")).toEqual(
+      buttonLook("primary", light, false),
+    );
+  });
+});
+
 describe("BUTTON_METRICS (pocket-controls § Buttons, Sizes: small)", () => {
   it("pads every variant space.4 at the start and end, with or without an icon", () => {
     expect(BUTTON_METRICS.paddingHorizontal).toBe(space[4]);

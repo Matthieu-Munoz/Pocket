@@ -1,6 +1,11 @@
 import type { Device, Id, MeResponse } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
-import { lockedRoute, resumeAtLaunch, staleKey } from "./gate-logic";
+import {
+  lockedRoute,
+  resumeAtLaunch,
+  staleKey,
+  stoppedCopy,
+} from "./gate-logic";
 
 const THIS = "0193a5b2-7c00-7000-8000-0000000000aa" as Id;
 const OTHER = "0193a5b2-7c00-7000-8000-0000000000bb" as Id;
@@ -107,5 +112,31 @@ describe("resumeAtLaunch", () => {
     expect(resumeAtLaunch("envelope", false)).toBe(false);
     expect(resumeAtLaunch("commit", false)).toBe(true);
     expect(resumeAtLaunch("switch", false)).toBe(true);
+  });
+});
+
+describe("stoppedCopy", () => {
+  it("a browser whose copy froze when sync went off elsewhere never moves it under the new key", () => {
+    const stopped = me({}, [
+      device(THIS, {
+        platform: "web",
+        stoppedAt: "2026-12-13T11:00:00.000Z",
+      }),
+    ]);
+    expect(stoppedCopy(stopped)).toBe(true);
+  });
+
+  it("a live browser (or another device stopped) moves as before", () => {
+    expect(stoppedCopy(me({}, [device(THIS, { platform: "web" })]))).toBe(
+      false,
+    );
+    expect(
+      stoppedCopy(
+        me({}, [
+          device(THIS, { platform: "web", stoppedAt: null }),
+          device(OTHER, { stoppedAt: "2026-12-13T11:00:00.000Z" }),
+        ]),
+      ),
+    ).toBe(false);
   });
 });

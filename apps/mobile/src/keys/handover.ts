@@ -6,6 +6,11 @@
 // (`moveToNewKey`). Words this phone keeps that don't open the
 // Pocket's envelope are forgotten either way: another device's rotation made
 // new ones, and _Mots de récupération_ must never show these as checked.
+// A stopped copy (sync went off with another home: the store's mark or the
+// server's `stoppedAt`) never moves: as on the stopped screen, its old
+// budget never reaches the new one. It goes aside, its unsent changes kept
+// for the export and the sign-out's count, and the key's store starts empty
+// (the relay refills it).
 // The whole of it runs as key work (`key-work.ts`): the move wipes the store
 // and opens it again, and the launch hook must not redirect meanwhile.
 import {
@@ -32,6 +37,10 @@ export type HandoverDeps = {
   openRecords(): LocalRecord[] | null;
   /** The open store's first envelope was refused (its key isn't the Pocket's). */
   firstEnvelopeRefused(): boolean;
+  /** The open copy was stopped when sync went off with another home. */
+  copyStopped(): Promise<boolean>;
+  /** The open copy moved aside (never resumed), then the key's store opened empty. */
+  setAside(entry: KeyEntry): Promise<void>;
   vault: Pick<PhraseVault, "read" | "forget">;
   /** The store wiped, then opened under the new key. */
   switchStore(entry: KeyEntry): Promise<void>;
@@ -57,6 +66,16 @@ export function takeHandover(
     const kept = await deps.currentKey();
     const open = deps.openRecords() !== null && kept ? kept : null;
     const refused = deps.firstEnvelopeRefused();
+    if (open?.pocketId === pocketId && (await deps.copyStopped())) {
+      await forgetWordsThatDontOpen({
+        provider: deps.provider,
+        api: deps.api,
+        words,
+        forgetWords,
+      });
+      await deps.setAside({ pocketId, deviceId, ...handover });
+      return;
+    }
     if (
       handoverPath({ open, pocketId, epoch: handover.epoch, refused }) ===
       "move"

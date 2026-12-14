@@ -18,9 +18,12 @@ export type ButtonVariant = "primary" | "secondary" | "tonal" | "text";
  * `onBrand`: a text button on a brand surface (the Home hero card,
  * pocket-controls § On a brand surface): label, icon and state layer in
  * `pocket.onBrand`. `muted`: a secondary text button in `onSurfaceVariant`
- * (a pending row's _Ignorer_). Only the text variant takes either.
+ * (a pending row's _Ignorer_). `error`: a destructive text button in the
+ * theme's `error`, label, icon and state layer (_Supprimer les données de
+ * cet appareil_; the web kit's `destructive`). Only the text variant takes
+ * any of them; disabled, it is any text button's grey.
  */
-export type ButtonTone = "default" | "onBrand" | "muted";
+export type ButtonTone = "default" | "onBrand" | "muted" | "error";
 
 export type ButtonLook = {
   container: string | null;
@@ -89,7 +92,12 @@ export function buttonLook(
         stateLayer: c.onPrimaryContainer,
       };
     case "text": {
-      const content = tone === "muted" ? c.onSurfaceVariant : c.primary;
+      const content =
+        tone === "muted"
+          ? c.onSurfaceVariant
+          : tone === "error"
+            ? c.error
+            : c.primary;
       return { container: null, content, border: null, stateLayer: content };
     }
   }

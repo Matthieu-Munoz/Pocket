@@ -21,7 +21,8 @@
 //    it gets. Its push waits meanwhile (`firstEnvelope`);
 // 5. the store open: whether another device rotated the key. A stale key
 //    pairs again (`/pair?etat=nouvelle-cle`); the store stays open, and
-//    once the new key comes everything it holds goes up under it.
+//    once the new key comes everything it holds goes up under it (a
+//    stopped copy goes aside instead, never pushed: `handover.ts`).
 import { canResumeRotation, type RotationStep } from "@pocket/shared";
 import type { FirstEnvelope, LocalPhase } from "@/data/local-store";
 
