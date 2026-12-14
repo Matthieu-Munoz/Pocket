@@ -727,4 +727,69 @@ describe("the sync runner", () => {
     expect(seen).toContain("sending");
     expect(seen.at(-1)).toBe("idle");
   });
+
+  it("holds the push while the first envelope isn't on the relay; the pull still runs", async () => {
+    const relay = new FakeRelay();
+    const { api, calls } = relayApi(relay);
+    const a = await device();
+    let held = true;
+    await a.store.run(account("Compte courant"));
+    const r = started(runner(a, api, { holdPush: () => held }));
+    await r.syncNow();
+
+    expect(calls.push).toBe(0);
+    expect(calls.pull).toEqual([0]);
+    expect(relay.slots.size).toBe(0);
+    expect(r.getStatus().outbox).toBeGreaterThan(0);
+    expect(r.getStatus().state).toBe("idle");
+
+    held = false;
+    await r.syncNow();
+    expect(calls.push).toBe(1);
+    expect(relay.slots.size).toBeGreaterThan(0);
+    expect(r.getStatus().outbox).toBe(0);
+  });
+
+  it("says when the first pull is done (the store's firstPullDone, kept across a clock correction)", async () => {
+    const relay = new FakeRelay();
+    const a = await device();
+    const r = started(runner(a, relayApi(relay).api));
+    expect(r.getStatus().pulled).toBe(false);
+    await r.syncNow();
+    expect(r.getStatus().pulled).toBe(true);
+    // A clock correction forgets the pull's time, not that it happened.
+    await a.store.setClockOffset(60_000);
+    expect(a.store.meta.lastPulledAt).toBeNull();
+    await a.store.run(account("Compte courant"));
+    expect(r.getStatus().pulled).toBe(true);
+  });
+
+  it("shows how far a long pull is from the pages' head", async () => {
+    const relay = new FakeRelay();
+    const b = await device(OTHER_DEVICE_ID);
+    for (let i = 0; i < 6; i++) await b.store.run(account(`Compte ${i}`));
+    const rb = started(runner(b, relayApi(relay).api));
+    await rb.syncNow();
+    relay.pageSize = 2;
+
+    const a = await device();
+    const { api, hooks } = relayApi(relay);
+    const r = started(runner(a, api));
+    const seen: (number | null)[] = [];
+    hooks.beforePull = () => seen.push(r.getStatus().progress ?? null);
+    await r.syncNow();
+
+    // Before each page: nothing yet, then a growing fraction below 1.
+    expect(seen[0]).toBeNull();
+    const fractions = seen.slice(1) as number[];
+    expect(fractions.length).toBeGreaterThan(1);
+    expect(fractions[0]).toBeGreaterThan(0);
+    for (let i = 1; i < fractions.length; i++) {
+      expect(fractions[i]).toBeGreaterThan(fractions[i - 1] as number);
+    }
+    expect(Math.max(...fractions)).toBeLessThan(1);
+    // Done: no figure.
+    expect(r.getStatus().progress).toBeNull();
+    expect(r.getStatus().pulled).toBe(true);
+  });
 });

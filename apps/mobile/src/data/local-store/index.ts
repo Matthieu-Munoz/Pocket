@@ -3,11 +3,11 @@
 // commands on, a view built from its state, and the sync status.
 import type { LocalState, LocalStore } from "@pocket/shared";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import type { LocalPhase } from "./controller";
+import type { FirstEnvelope, LocalPhase } from "./controller";
 import { localController } from "./device";
 import type { RelaySyncStatus } from "./sync-runner";
 
-export type { LocalPhase } from "./controller";
+export type { FirstEnvelope, LocalPhase } from "./controller";
 export { setLocalSession } from "./device";
 export type { DataKeyEntry } from "./key-store";
 export type { RelaySyncState, RelaySyncStatus } from "./sync-runner";
@@ -56,6 +56,12 @@ export function useBundle<T>(build: (state: LocalState) => T): T | null {
 export function useRelaySync(): RelaySyncStatus {
   const c = localController();
   return useSyncExternalStore(c.subscribe, c.getSyncStatus, c.getSyncStatus);
+}
+
+/** The open Pocket's first envelope while it isn't on the relay (`pending`, `refused`), else null. */
+export function useFirstEnvelope(): FirstEnvelope | null {
+  const c = localController();
+  return useSyncExternalStore(c.subscribe, c.firstEnvelope, c.firstEnvelope);
 }
 
 /** Sync now (a trigger: after a save, _Réessayer_). */

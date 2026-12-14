@@ -115,7 +115,12 @@ export class FakeRelay {
     return { seq: this.seq, superseded };
   }
 
-  pull(after: number): { records: SealedRow[]; seq: number; more: boolean } {
+  pull(after: number): {
+    records: SealedRow[];
+    seq: number;
+    more: boolean;
+    head: number;
+  } {
     const all = [...this.slots.values()]
       .filter((s) => s.seq > after)
       .sort((a, b) => a.seq - b.seq);
@@ -125,6 +130,7 @@ export class FakeRelay {
       records: page.map((s) => s.row),
       seq: more ? (page.at(-1)?.seq ?? after) : this.seq,
       more,
+      head: this.seq,
     };
   }
 }

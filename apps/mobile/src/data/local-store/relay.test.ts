@@ -38,5 +38,10 @@ describe("the relay over the API client", () => {
     expect([...(pulled.records[0]?.blob ?? [])]).toEqual([...a.blob]);
     expect([...(pulled.records[0]?.slot ?? [])]).toEqual([...a.slot]);
     expect(pulled.records[0]?.hlc).toBe(a.hlc);
+    expect(pulled.head).toBeUndefined();
+
+    // The relay's newest seq, when it says it (the first sync's bar).
+    page = { records: [], seq: 9, more: true, head: 40 };
+    expect((await relay.pull(3)).head).toBe(40);
   });
 });
