@@ -1,17 +1,14 @@
 // `/plan/archived`, _Lignes archivées_ from Plan's overflow (plan.md
 // § Archive and delete; patterns § Archive versus delete): each archived
 // line with its group's avatar, muted, meta _Archivée_ and _Désarchiver_;
-// with none, the section empty state _Aucune ligne archivée._ Readable
-// offline from the cache; _Désarchiver_ is a plan write, online only like
-// Plan's (_Pas de connexion. Le plan se modifie en ligne._).
+// with none, the section empty state _Aucune ligne archivée._ From the
+// local store; _Désarchiver_ is a command, offline too (Task RMP1).
 import type { Id } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { api } from "@/data/api";
-import { useLocalData } from "@/data/local";
-import { refresh } from "@/data/sync";
+import { deviceToday } from "@/data/today";
 import { textStyle } from "../fonts";
 import { EmptyState } from "../pocket/EmptyState";
 import { settle } from "../settle";
@@ -25,9 +22,9 @@ import {
   ARCHIVED_LINES_COPY as C,
   unarchiveLineSteps,
 } from "./archived-lines";
-import { PLAN_COPY } from "./copy";
 import { GroupAvatar } from "./GroupAvatar";
-import { useOnline, writeErrorMessage } from "./useOnline";
+import { localApi as api, usePocketData } from "./pocket-store";
+import { writeErrorMessage } from "./useOnline";
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -86,28 +83,18 @@ export function ArchivedLinesList({
 }
 
 export function ArchivedLinesScreen() {
-  const { data } = useLocalData();
-  const online = useOnline();
+  const { data } = usePocketData(deviceToday());
   const snackbar = useSnackbar();
   const [busy, setBusy] = useState<Id | null>(null);
   const items = archivedLineItems(data?.lines ?? [], data?.groups ?? []);
   const unarchive = (item: ArchivedLineItem) => {
-    if (!online) {
-      snackbar.show({ message: PLAN_COPY.offlinePlan });
-      return;
-    }
     setBusy(item.line.id);
     settle(
       (async () => {
-        try {
-          for (const step of unarchiveLineSteps(item.group)) {
-            if (step === "group" && item.group)
-              await api.groupsUnarchive({ params: { id: item.group.id } });
-            else await api.linesUnarchive({ params: { id: item.line.id } });
-          }
-        } finally {
-          // A failure after the group came back still shows the group.
-          await refresh().catch(() => {});
+        for (const step of unarchiveLineSteps(item.group)) {
+          if (step === "group" && item.group)
+            await api.groupsUnarchive({ params: { id: item.group.id } });
+          else await api.linesUnarchive({ params: { id: item.line.id } });
         }
       })(),
       {

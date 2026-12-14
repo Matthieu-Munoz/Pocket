@@ -7,15 +7,17 @@ import {
   type IsoDate,
   type Line,
   type MonthKey,
+  planBundle,
 } from "@pocket/shared";
 import {
   exampleWorld as W,
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
+import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 import { editorMonth, sameMonthAmount } from "./editor-month";
 import { lineFormFromLine } from "./line-form";
-import { buildPlanContext, planView } from "./plan-data";
+import { buildPlanContext, planContextOf, planView } from "./plan-data";
 
 const DEC = "2026-12" as MonthKey;
 const ctx = buildPlanContext(
@@ -152,6 +154,35 @@ describe("editorMonth on a closed month", () => {
         ?.override,
     ).toBeNull();
     expect(say(X.lines.electricite)).not.toContain("montant différent");
+  });
+});
+
+describe("editorMonth over planBundle (local-first, Task RMP1)", () => {
+  const state = stateFromWorld(W);
+  const today = "2026-12-10" as IsoDate;
+  const fromStore = (month: MonthKey, lineId: string) => {
+    const ctx = planContextOf(planBundle(state, { today, month }));
+    return editorMonth(planView(month, ctx), lineId, ctx);
+  };
+
+  it("Cadeaux in décembre: 150 €, 30 € of it carried from novembre", () => {
+    expect(fromStore(DEC, X.lines.cadeaux).monthAmount).toEqual({
+      month: DEC,
+      planned: 12000,
+      carried: 3000,
+      override: null,
+    });
+  });
+
+  it("a closed month from the store: its snapshot's amount, no override named", () => {
+    const NOV = "2026-11" as MonthKey;
+    const b = planBundle(state, { today, month: NOV });
+    const snap = b.close?.snapshot.lines.find(
+      (l) => l.lineId === X.lines.courses,
+    );
+    const amount = fromStore(NOV, X.lines.courses).monthAmount;
+    expect(amount?.override).toBe(null);
+    expect((amount?.planned ?? 0) + (amount?.carried ?? 0)).toBe(snap?.planned);
   });
 });
 

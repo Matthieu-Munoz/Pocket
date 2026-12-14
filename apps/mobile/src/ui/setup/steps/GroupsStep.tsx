@@ -5,11 +5,11 @@
 import { space } from "@pocket/tokens";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { api } from "@/data/api";
 import { PLAN_COPY } from "../../plan/copy";
 import { GroupAvatar } from "../../plan/GroupAvatar";
 import { GroupEditorSheet } from "../../plan/GroupEditorSheet";
 import { type GroupLook, nextGroupColor } from "../../plan/group-style";
+import { localApi as api } from "../../plan/pocket-store";
 import { Button } from "../../system/Button";
 import { Checkbox } from "../../system/Checkbox";
 import { IconButton } from "../../system/IconButton";

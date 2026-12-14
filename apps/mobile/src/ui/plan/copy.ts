@@ -15,6 +15,8 @@ export const PLAN_COPY = {
   emptyGroup: "Aucune ligne dans ce groupe",
   // § Buttons and actions; § Controls (icon buttons); § Pickers and months
   retry: "Réessayer",
+  /** The local store couldn't open (09-content: Section failed to load). */
+  storeFailed: "Impossible de charger cette partie.",
   previousMonth: "Mois précédent",
   nextMonth: "Mois suivant",
   thisMonth: "Ce mois-ci",

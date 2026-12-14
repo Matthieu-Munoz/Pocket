@@ -1,18 +1,15 @@
 // `/plan/group/[id]` (plan.md § Routes: the group editor, a sheet): a
 // transparent modal route holding the group editor sheet over Plan. `new`
 // creates a group (id chosen once, so a retry never makes two); any other id
-// edits that group. Online writes, then the cache is fetched again.
+// edits that group. Its writes are commands on the local store (Task RMP1).
 import { type Id, newId } from "@pocket/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { api } from "@/data/api";
-import { useLocalData } from "@/data/local";
-import { refresh } from "@/data/sync";
-import { PLAN_COPY as C } from "./copy";
+import { deviceToday } from "@/data/today";
 import { createOrPatch } from "./create-or-patch";
 import { GroupEditorSheet } from "./GroupEditorSheet";
 import { groupWriteBody, newGroupLook } from "./plan-actions";
-import { useOnline } from "./useOnline";
+import { localApi as api, usePocketData } from "./pocket-store";
 
 function close() {
   if (router.canGoBack()) router.back();
@@ -20,8 +17,7 @@ function close() {
 }
 
 export function GroupSheetRoute({ id }: { id: string }) {
-  const { data } = useLocalData();
-  const online = useOnline();
+  const { data } = usePocketData(deviceToday());
   const [groupId] = useState<Id>(newId);
   const group =
     id === "new" ? null : (data?.groups.find((g) => g.id === id) ?? null);
@@ -37,7 +33,6 @@ export function GroupSheetRoute({ id }: { id: string }) {
     <GroupEditorSheet
       isNew={group == null}
       initial={initial}
-      disabledNote={online ? null : C.offlinePlan}
       onClose={close}
       onSave={async (look) => {
         if (group) {
@@ -58,7 +53,6 @@ export function GroupSheetRoute({ id }: { id: string }) {
               }),
           });
         }
-        await refresh().catch(() => {});
       }}
     />
   );

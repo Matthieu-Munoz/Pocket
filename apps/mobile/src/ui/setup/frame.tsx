@@ -22,11 +22,10 @@ import {
   useState,
 } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { api } from "@/data/api";
-import type { LocalData } from "@/data/local";
-import { refresh } from "@/data/sync";
+import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
 import { FormError } from "../plan/FormError";
+import { localApi as api } from "../plan/pocket-store";
 import { writeErrorMessage } from "../plan/useOnline";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
@@ -48,7 +47,6 @@ export type SetupContextValue = {
   /** The budget month setup happens in. */
   current: MonthKey;
   ctx: PlanContext;
-  online: boolean;
   help: string;
   /** 1-based steps passed with _Passer_. */
   skipped: number[];
@@ -80,13 +78,13 @@ export function leaveSetup(to: string) {
 export type Busy = "continue" | "skip" | null;
 
 /**
- * _Continuer_ / _Passer_ / _Commencer_. Offline nothing is tried: the
- * offline message shows with _Réessayer_. A failed save keeps the step and
+ * _Continuer_ / _Passer_ / _Commencer_: commands on the local store, offline
+ * too (local-first plan, Task RMP1). A failed save keeps the step and
  * its values, its message at the top with _Réessayer_ (R13). `save` may
  * return false to stay (a field to fix).
  */
 export function useSetupNav() {
-  const { step, steps, online } = useSetup();
+  const { step, steps } = useSetup();
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
   const last = useRef<() => void>(() => {});
@@ -95,10 +93,6 @@ export function useSetupNav() {
     async (kind: "continue" | "skip", save?: () => Promise<unknown>) => {
       if (busy) return;
       last.current = () => void advance(kind, save);
-      if (!online) {
-        setError(C.offline);
-        return;
-      }
       setBusy(kind);
       setError(null);
       try {
@@ -106,29 +100,23 @@ export function useSetupNav() {
         const next = nextStep(step, steps);
         if (next) {
           await api.setupPatch({ body: { step: next } });
-          await refresh().catch(() => {});
           router.replace(`/setup/${next}`);
         } else {
           await api.setupPatch({ body: { done: true } });
-          await refresh().catch(() => {});
           haptic("confirm");
           leaveSetup(SETUP_DONE_TARGET);
         }
       } catch (failure) {
-        setError(online ? writeErrorMessage(failure) : C.offline);
+        setError(writeErrorMessage(failure));
       } finally {
         setBusy(null);
       }
     },
-    [busy, step, steps, online],
+    [busy, step, steps],
   );
 
   const errorBox = (
-    <FormError
-      message={error}
-      icon={error === C.offline ? "cloud_off" : "error"}
-      onRetry={() => last.current()}
-    />
+    <FormError message={error} icon="error" onRetry={() => last.current()} />
   );
   return { busy, advance, errorBox };
 }
@@ -144,7 +132,7 @@ export function StepLayout({
   children: ReactNode;
 }) {
   const { colors } = useTheme();
-  const { step, steps, help, skipped, online } = useSetup();
+  const { step, steps, help, skipped } = useSetup();
   const index = steps.indexOf(step) + 1;
   const progress = stepLabel(step, steps);
   return (
@@ -175,7 +163,6 @@ export function StepLayout({
         >
           {help}
         </Text>
-        {online ? null : <FormError message={C.offline} icon="cloud_off" />}
         {errorBox}
         <View style={styles.body}>{children}</View>
       </ScreenScrollView>

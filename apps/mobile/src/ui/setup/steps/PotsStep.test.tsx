@@ -15,8 +15,7 @@ const setup = vi.hoisted(() => ({ data: null as unknown }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
-vi.mock("@/data/api", () => ({ api: {} }));
-vi.mock("@/data/sync", () => ({ refresh: async () => {} }));
+vi.mock("../../plan/pocket-store", () => ({ localApi: {} }));
 vi.mock("../frame", async () => {
   const { View } = await import("@/test/native-host");
   return {
@@ -24,7 +23,6 @@ vi.mock("../frame", async () => {
       data: setup.data,
       today: "2026-12-10",
       current: "2026-12",
-      online: true,
     }),
     useSetupNav: () => ({ busy: false, advance: () => {}, errorBox: null }),
     StepLayout: ({ children }: { children: ReactNode }) => (

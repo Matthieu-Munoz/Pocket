@@ -8,11 +8,10 @@
 // amount first (P11); for an edited line the scope of a
 // changed amount (patterns § Editing plan amounts from a month) and
 // _Montants différents_ with _Changer pour un mois_; _Enregistrer_ pinned at
-// the bottom. Writes go online through the API; the editor leaves as soon as
-// the server has the write, and the cache is fetched again once it has gone
-// (`refreshBehind`, `leaveGate`). A month's amount set or deleted shows in
-// _Montants différents_ at once, before the refresh lands. Offline, Plan is read only: every write control is off
-// with _Pas de connexion. Le plan se modifie en ligne._ An instalment line
+// the bottom. Writes are commands on the local store (local-first plan, Task
+// RMP1): they work offline, the editor leaves as soon as the store has the
+// write, and Plan shows it at once (`leaveGate`). A month's amount set or
+// deleted shows in _Montants différents_ at once. An instalment line
 // shows its full progress under the summary; a non-monthly bill not yet
 // paid from a pot offers _Mettre de côté chaque mois_ (the set-aside form,
 // started from it).
@@ -40,11 +39,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { api } from "@/data/api";
-import { type LocalData, useLocalData } from "@/data/local";
-import { useMonthFigures } from "@/data/month";
-import { refresh } from "@/data/sync";
 import { deviceToday } from "@/data/today";
+import type { LocalData } from "@/data/view";
 import { DiscardDialog } from "../add/sheets";
 import { textStyle } from "../fonts";
 import { EmptyState } from "../pocket/EmptyState";
@@ -75,7 +71,6 @@ import {
 } from "./editor-scope";
 import {
   leaveGate,
-  makeRefreshBehind,
   type OverrideEdit,
   overridesWithEdits,
   writeThenLeave,
@@ -112,21 +107,22 @@ import { archiveGroupTitle } from "./plan-copy";
 import {
   buildPlanContext,
   monthBounds,
-  planNeedsOnline,
+  planContextOf,
   planSourceFrom,
   planView,
   rulesOrDefault,
 } from "./plan-data";
+import { localApi as api, usePlanBundle, usePocketData } from "./pocket-store";
 import { offersSetAside } from "./set-aside-form";
-import { useOnline, writeErrorMessage } from "./useOnline";
+import { writeErrorMessage } from "./useOnline";
 
 const SCOPE_OPTIONS: { value: AmountScope; label: string }[] = [
   { value: "month", label: C.thisMonthOnly },
   { value: "all", label: C.allMonths },
 ];
 
-/** One chain for the editor's refreshes, so an undo never shares a stale fetch. */
-const refreshBehind = makeRefreshBehind(refresh);
+/** The store shows a write at once: nothing to fetch once the editor has gone. */
+const refreshBehind = () => Promise.resolve();
 const noop = () => {};
 
 function goBack() {
@@ -142,7 +138,7 @@ export function LineEditorScreen({
   id: string;
   groupId?: string;
 }) {
-  const { data } = useLocalData();
+  const { data } = usePocketData(deviceToday());
   // The last row seen: a delete refreshes the cache before the editor leaves,
   // and the editor must still be there to leave (editor-line.ts).
   const [lastSeen, setLastSeen] = useState<Line | null>(null);
@@ -195,7 +191,6 @@ function LineEditor({
   const { colors } = theme;
   const insets = useSafeAreaInsets();
   const snackbar = useSnackbar();
-  const online = useOnline();
   const today = deviceToday();
   const rules = rulesOrDefault(data.rules, today);
   const bounds = monthBounds(data.rules, today);
@@ -208,24 +203,18 @@ function LineEditor({
   const closed = data.closes.some(
     (c) => c.month === month && c.reopenedAt === null,
   );
-  // The month as Plan reads it (P10, P4): the cache, or the server's summary
-  // for a month older than the cache.
-  const source = planSourceFrom(data);
-  const needsOnline = line ? planNeedsOnline(month, source, today) : false;
-  const figures = useMonthFigures(month);
-  const serverSummary = needsOnline ? figures.summary : null;
+  // The month as Plan reads it (P10, P4): `planBundle` from the store.
+  const bundle = usePlanBundle(today, month);
   // Built from the data and the month, not the form: once per change of
   // those, never on a keystroke.
   const shownLineId = line?.id ?? null;
   const shownMonth = useMemo(() => {
     if (shownLineId === null) return null;
-    const ctx = buildPlanContext(planSourceFrom(data), today);
-    return editorMonth(
-      planView(month, ctx, { summary: serverSummary ?? undefined }),
-      shownLineId,
-      ctx,
-    );
-  }, [data, today, month, serverSummary, shownLineId]);
+    const ctx = bundle
+      ? planContextOf(bundle)
+      : buildPlanContext(planSourceFrom(data), today);
+    return editorMonth(planView(month, ctx), shownLineId, ctx);
+  }, [bundle, data, today, month, shownLineId]);
   const order = line ? "existing" : "new";
   const lineGroup = line
     ? data.groups.find((g) => g.id === line.groupId && g.archivedAt === null)
@@ -272,7 +261,7 @@ function LineEditor({
   // then the amount is the line's, every month.
   const scopeShown =
     line !== null && shownScope(offerScope, start, form) !== null;
-  const readOnly = saving || !online;
+  const readOnly = saving;
   const dirty = formChanged(start, form);
   const overrides = line
     ? overridesWithEdits(line.id, data.overrides, overrideEdits)
@@ -332,7 +321,7 @@ function LineEditor({
     setOverrideEdits((edits) => [...edits, edit]);
 
   const save = async () => {
-    if (saving || !online) return;
+    if (saving) return;
     setFormError(null);
     const result = validateLineForm(form, order);
     setSubmitted(true);
@@ -451,7 +440,7 @@ function LineEditor({
 
   const askDelete = async (target: Line) => {
     try {
-      const count = await countLineOperations(api, target.id);
+      const count = await countLineOperations(data.transactions, target.id);
       if (count === 0) await remove(target, true);
       else setDeleteAsk(count);
     } catch (error) {
@@ -520,7 +509,6 @@ function LineEditor({
             <IconButton
               icon="more_vert"
               label={C.moreActions}
-              disabled={!online}
               onPress={() => setMenuOpen(true)}
             />
           ) : null
@@ -549,7 +537,6 @@ function LineEditor({
               accent={theme.group(instalmentGroup.color).accent}
             />
           ) : null}
-          <FormError message={online ? null : C.offlinePlan} icon="cloud_off" />
           {closed ? (
             <FormError message={monthClosedMessage(month)} icon="error" />
           ) : null}
@@ -599,7 +586,6 @@ function LineEditor({
                 variant="text"
                 icon="savings"
                 label={C.setAsideEachMonth}
-                disabled={!online}
                 onPress={() =>
                   router.push({
                     pathname: "/plan/set-aside/new",
@@ -636,7 +622,7 @@ function LineEditor({
                   <IconButton
                     icon="delete"
                     label={C.remove}
-                    disabled={!online || removing === o.month}
+                    disabled={removing === o.month}
                     onPress={() => void removeOverride(line, o)}
                   />
                 </View>
@@ -648,7 +634,6 @@ function LineEditor({
                     variant="text"
                     icon="edit_calendar"
                     label={C.changeForMonth}
-                    disabled={!online}
                     onPress={() => setOverrideOpen(true)}
                   />
                 </View>
@@ -662,7 +647,6 @@ function LineEditor({
             label={C.save}
             fullWidth
             loading={saving}
-            disabled={!online}
             onPress={() => void save()}
           />
         </BottomBar>

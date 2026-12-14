@@ -6,7 +6,8 @@
 // the catch-up figure when the bill comes sooner), _depuis_, then _Pocket
 // crée :_; _À mettre de côté_ again as a result strip pinned just above
 // _Enregistrer_ (audit P12: the monthly amount the save will use, _29,17 €
-// par mois_). Online only. The state, the proposal and
+// par mois_). Offline too: the save is a command (Task RMP1). The state,
+// the proposal and
 // the request are `set-aside-form`'s.
 //
 // From a bill: the API creates the bill paid from the pot with the savings
@@ -30,9 +31,8 @@ import {
   Text,
   View,
 } from "react-native";
-import { api } from "@/data/api";
-import { type LocalData, useLocalData } from "@/data/local";
 import { deviceToday } from "@/data/today";
+import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
 import { ResultStrip } from "../pocket/ResultStrip";
 import { AmountField } from "../system/AmountField";
@@ -46,6 +46,7 @@ import { FieldAnchor, FieldAnchors, useFieldAnchors } from "./FieldAnchor";
 import { invalidAnnouncement } from "./form-errors";
 import { PlanFormScreen, usePlanFormSave } from "./PlanFormScreen";
 import { rulesOrDefault } from "./plan-data";
+import { localApi as api, usePocketData } from "./pocket-store";
 import {
   billMonthOptions,
   emptySetAsideForm,
@@ -65,10 +66,9 @@ import {
   summaryOf,
   validateSetAside,
 } from "./set-aside-form";
-import { useOnline } from "./useOnline";
 
 export function SetAsideScreen({ billId }: { billId?: string }) {
-  const { data } = useLocalData();
+  const { data } = usePocketData(deviceToday());
   if (!data) return <Screen navIcon="close" />;
   return <SetAsideEditor data={data} billId={billId} />;
 }
@@ -81,7 +81,6 @@ function SetAsideEditor({
   billId?: string;
 }) {
   const { colors } = useTheme();
-  const online = useOnline();
   const today = deviceToday();
   const rules = rulesOrDefault(data.rules, today);
   const current = budgetMonthOf(today, rules);
@@ -107,7 +106,7 @@ function SetAsideEditor({
   const scrollRef = useRef<ScrollViewInstance>(null);
   const anchors = useFieldAnchors(scrollRef);
   const save = usePlanFormSave(JSON.stringify(start) !== JSON.stringify(form));
-  const readOnly = save.saving || !online || locked;
+  const readOnly = save.saving || locked;
   const ctx = {
     groups: data.groups,
     lines: data.lines,
@@ -125,7 +124,7 @@ function SetAsideEditor({
   };
 
   const onSave = () => {
-    if (save.saving || !online) return;
+    if (save.saving) return;
     const result = validateSetAside(form, ctx);
     setSubmitted(true);
     if (!result.ok) {
@@ -163,7 +162,6 @@ function SetAsideEditor({
   return (
     <PlanFormScreen
       title={C.setAside}
-      online={online}
       form={save}
       scrollRef={scrollRef}
       onScrollY={anchors.onScrollY}

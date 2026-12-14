@@ -4,8 +4,8 @@
 import { space } from "@pocket/tokens";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { api } from "@/data/api";
 import { textStyle } from "../../fonts";
+import { localApi as api } from "../../plan/pocket-store";
 import { RadioGroup } from "../../system/RadioGroup";
 import { SelectField } from "../../system/SelectField";
 import { useTheme } from "../../theme";

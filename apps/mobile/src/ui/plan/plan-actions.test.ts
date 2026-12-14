@@ -25,31 +25,26 @@ const group = (id: string, color: Group["color"], archived = false): Group =>
   }) as Group;
 
 describe("countLineOperations (the delete dialog's count)", () => {
-  it("pages through the line's transactions", async () => {
-    const page = (n: number) =>
-      Array.from({ length: n }, (_, i) => ({ id: `t${i}` })) as Transaction[];
-    const transactionsList = vi
-      .fn()
-      .mockResolvedValueOnce({ transactions: page(500), nextCursor: "c1" })
-      .mockResolvedValueOnce({ transactions: page(12), nextCursor: null });
-    await expect(
-      countLineOperations({ transactionsList }, "l1" as Id),
-    ).resolves.toBe(512);
-    expect(transactionsList).toHaveBeenNthCalledWith(1, {
-      query: { lineId: ["l1"], limit: 500 },
-    });
-    expect(transactionsList).toHaveBeenNthCalledWith(2, {
-      query: { lineId: ["l1"], limit: 500, cursor: "c1" },
-    });
+  const tx = (id: string, lineId: string | null, deleted = false) =>
+    ({
+      id,
+      lineId,
+      deletedAt: deleted ? "2026-12-01T00:00:00.000Z" : null,
+    }) as Transaction;
+
+  it("counts the line's live transactions, every month (the whole store)", () => {
+    const rows = [
+      tx("t1", "l1"),
+      tx("t2", "l1"),
+      tx("t3", "l2"),
+      tx("t4", "l1", true),
+      tx("t5", null),
+    ];
+    expect(countLineOperations(rows, "l1" as Id)).toBe(2);
   });
 
-  it("no operation: 0", async () => {
-    const transactionsList = vi
-      .fn()
-      .mockResolvedValue({ transactions: [], nextCursor: null });
-    await expect(
-      countLineOperations({ transactionsList }, "l1" as Id),
-    ).resolves.toBe(0);
+  it("no operation: 0", () => {
+    expect(countLineOperations([], "l1" as Id)).toBe(0);
   });
 });
 

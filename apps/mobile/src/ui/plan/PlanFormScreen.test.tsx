@@ -51,7 +51,6 @@ describe("PlanFormScreen's result strip (P12)", () => {
     const tree = render(
       <PlanFormScreen
         title="Provision"
-        online
         form={{
           saving: false,
           formError: null,

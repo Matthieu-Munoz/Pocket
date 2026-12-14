@@ -4,15 +4,15 @@
 // _Virements à faire_ first (only when any), then _Comptes_, each savings
 // account with its pots nested under it and _Non attribué_ last, so the
 // parts add up to its balance (audit A1), then _Prêts_ (loans, then
-// instalment purchases). Readable offline, balances with the queue applied;
-// _C’est fait_ is queued like any operation. Home's _Voir_ lands here
+// instalment purchases). From the local store (local-first plan, Task
+// RMP1): balances from the phone's own history, every write a command that
+// works offline. Home's _Voir_ lands here
 // scrolled to _Virements à faire_.
 import {
   ACCOUNT_KIND_LABELS,
   ACCOUNTS_COPY,
   type AccountKind,
   balancesAsOf,
-  ERROR_MESSAGES,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { useIsFocused } from "expo-router";
@@ -26,9 +26,6 @@ import {
 } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useAccounts } from "@/data/accounts";
-import { useLocalData } from "@/data/local";
-import { refresh } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import { TitleHeader } from "../bars/Headers";
 import { COPY } from "../copy";
@@ -39,6 +36,11 @@ import {
   type MenuItem,
   OverflowMenu,
 } from "../plan/OverflowMenu";
+import {
+  retryOpen,
+  usePocketAccounts,
+  usePocketData,
+} from "../plan/pocket-store";
 import { EmptyState } from "../pocket/EmptyState";
 import { useSessionStore } from "../session-store";
 import { Button } from "../system/Button";
@@ -80,15 +82,15 @@ const NEW_ACCOUNT_KINDS: readonly AccountKind[] = [
 
 export function ComptesScreen() {
   const insets = useSafeAreaInsets();
-  const { data, loading, error } = useLocalData();
-  const acc = useAccounts();
   const today = deviceToday();
+  const { data, failed } = usePocketData(today);
+  const acc = usePocketAccounts(data);
   const model = useMemo(
     () => (data ? comptesModel(data, acc, today) : null),
     [data, acc, today],
   );
   const { confirming, done } = usePendingDone();
-  const { online: canIgnore, ignore, generation } = usePendingIgnore();
+  const { ignore, generation } = usePendingIgnore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [addMenu, setAddMenu] = useState<{ top: number; left: number } | null>(
     null,
@@ -143,16 +145,21 @@ export function ComptesScreen() {
     <GestureHandlerRootView style={styles.screen}>
       <Screen header={header} tab="accounts">
         {!model ? (
-          loading ? (
-            // No cache yet (first launch): skeleton rows until the bootstrap.
+          !failed ? (
+            // The store not open yet: skeleton rows until it is.
             <ComptesSkeleton />
           ) : (
-            // The first bootstrap failed with nothing cached (patterns §
-            // Errors: whole screen failed, nothing cached).
+            // The store couldn't open (patterns § Errors: whole screen failed).
             <EmptyState
-              icon="cloud_off"
-              title={error?.message ?? ERROR_MESSAGES.network}
-              action={<RetryButton />}
+              icon="error"
+              title={PLAN_COPY.storeFailed}
+              action={
+                <Button
+                  variant="text"
+                  label={PLAN_COPY.retry}
+                  onPress={retryOpen}
+                />
+              }
             />
           )
         ) : (
@@ -178,7 +185,6 @@ export function ComptesScreen() {
                       key={`${item.id}:${generation(item.id)}`}
                       item={item}
                       confirming={confirming.has(item.id)}
-                      online={canIgnore}
                       onDone={() => done(item.id)}
                       onIgnore={() => ignore(item)}
                       onOpen={() => setOpenPending(item)}
@@ -321,24 +327,6 @@ function NoPots({ onCreate }: { onCreate: () => void }) {
         />
       </View>
     </View>
-  );
-}
-
-/** _Réessayer_ after a failed first load: refetches, loading meanwhile. */
-function RetryButton() {
-  const [busy, setBusy] = useState(false);
-  return (
-    <Button
-      variant="text"
-      label={PLAN_COPY.retry}
-      loading={busy}
-      onPress={() => {
-        setBusy(true);
-        refresh()
-          .catch(() => {})
-          .finally(() => setBusy(false));
-      }}
-    />
   );
 }
 

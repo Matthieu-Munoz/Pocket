@@ -25,7 +25,7 @@ vi.mock("react-native-reanimated", async () => {
   };
 });
 vi.mock("react-native-svg", () => ({ default: () => null, Path: () => null }));
-vi.mock("@/data/api", () => ({ api: {} }));
+vi.mock("../../plan/pocket-store", () => ({ localApi: {} }));
 vi.mock("../../system/useReducedMotion", () => ({
   useReducedMotion: () => false,
 }));

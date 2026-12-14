@@ -15,8 +15,6 @@ import {
 import { corner, size, space } from "@pocket/tokens";
 import { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { api } from "@/data/api";
-import { refresh } from "@/data/sync";
 import { textStyle } from "../../fonts";
 import { FormError } from "../../plan/FormError";
 import { FormSheet, SheetButton } from "../../plan/FormSheet";
@@ -25,6 +23,7 @@ import {
   loanEndMonthOptions,
   validateLineForm,
 } from "../../plan/line-form";
+import { localApi as api } from "../../plan/pocket-store";
 import { writeErrorMessage } from "../../plan/useOnline";
 import { MoneyText } from "../../pocket/MoneyText";
 import { AmountField } from "../../system/AmountField";
@@ -174,7 +173,7 @@ function AccountSheet({
   sheet: Sheet;
   onClose: () => void;
 }) {
-  const { data, today, current, online } = useSetup();
+  const { data, today, current } = useSetup();
   const account = sheet.mode === "edit" ? sheet.account : null;
   const kind = account?.kind ?? (sheet.mode === "new" ? sheet.kind : "current");
   const loan = kind === "loan";
@@ -230,10 +229,6 @@ function AccountSheet({
     if (saving) return;
     lastClose.current = close;
     setFormError(null);
-    if (!online) {
-      setFormError(C.offline);
-      return;
-    }
     const next: Record<string, string> = {};
     if (name.trim() === "") next.name = SCHEMA_MESSAGES.accountName;
     if (balance === null)
@@ -266,12 +261,10 @@ function AccountSheet({
               }
             : null,
       });
-      await refresh().catch(() => {});
       close();
     } catch (error) {
       setFormError(writeErrorMessage(error));
       // Part of it may be stored: show it behind the sheet.
-      refresh().catch(() => {});
     } finally {
       setSaving(false);
     }
@@ -292,7 +285,7 @@ function AccountSheet({
     >
       <FormError
         message={formError}
-        icon={formError === C.offline ? "cloud_off" : "error"}
+        icon="error"
         onRetry={() => void save(lastClose.current)}
       />
       <TextField

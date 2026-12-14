@@ -17,8 +17,6 @@ import {
 import { size, space } from "@pocket/tokens";
 import { useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
-import { api } from "@/data/api";
-import { refresh } from "@/data/sync";
 import { textStyle } from "../../fonts";
 import { addLineIn, PLAN_COPY } from "../../plan/copy";
 import { createOrPatch } from "../../plan/create-or-patch";
@@ -42,6 +40,7 @@ import {
 import { PlanLineRow } from "../../plan/PlanLineRow";
 import { marginStrip } from "../../plan/plan-copy";
 import { planView } from "../../plan/plan-data";
+import { localApi as api } from "../../plan/pocket-store";
 import { writeErrorMessage } from "../../plan/useOnline";
 import { ResultStrip } from "../../pocket/ResultStrip";
 import { Button } from "../../system/Button";
@@ -184,7 +183,7 @@ function QuickLineSheet({
   onAgain: () => void;
 }) {
   const { colors } = useTheme();
-  const { data, current, rules, online } = useSetup();
+  const { data, current, rules } = useSetup();
   const line = editing.kind === "line" ? editing.line : null;
   const [start] = useState<LineForm>(() =>
     editing.kind === "line"
@@ -231,10 +230,6 @@ function QuickLineSheet({
     if (saving) return;
     last.current = () => void save(again, close);
     setFormError(null);
-    if (!online) {
-      setFormError(C.offline);
-      return;
-    }
     const result = validateLineForm(form);
     setSubmitted(true);
     if (!result.ok) {
@@ -261,7 +256,6 @@ function QuickLineSheet({
         });
       }
       haptic("confirm");
-      await refresh().catch(() => {});
       if (again) onAgain();
       else close();
     } catch (error) {
@@ -307,7 +301,7 @@ function QuickLineSheet({
       ) : null}
       <FormError
         message={formError}
-        icon={formError === C.offline ? "cloud_off" : "error"}
+        icon="error"
         onRetry={() => last.current()}
       />
       <LineFields

@@ -1,7 +1,7 @@
 // _Ignorer_ on a pending row (owner round 2, item 9) is the detail's
-// _Supprimer_: the same online delete, its snackbar saying what the dismiss
-// leaves for each kind, and _Annuler_ the same restore. Offline it writes
-// nothing and says _Disponible en ligne_ (the delete is online only).
+// _Supprimer_: the same delete, its snackbar saying what the dismiss leaves
+// for each kind, and _Annuler_ the same restore. Both are commands on the
+// local store (local-first plan, Task RMP1), so they work offline too.
 import type { Id } from "@pocket/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@/test/native-host";
@@ -11,7 +11,6 @@ vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
 const calls = vi.hoisted(() => ({
-  online: true,
   deleted: [] as string[],
   restored: [] as string[],
   fail: null as Error | null,
@@ -20,19 +19,20 @@ const calls = vi.hoisted(() => ({
     action?: { label: string; onPress: () => void };
   }[],
 }));
-vi.mock("@/data/mutations", () => ({
-  deletePendingOnline: async (id: string) => {
-    calls.deleted.push(id);
-    if (calls.fail) throw calls.fail;
-    return {};
-  },
-  restorePendingOnline: async (id: string) => {
-    calls.restored.push(id);
-    return {};
+vi.mock("../plan/pocket-store", () => ({
+  localApi: {
+    transfersDelete: async ({ params }: { params: { id: string } }) => {
+      calls.deleted.push(params.id);
+      if (calls.fail) throw calls.fail;
+      return {};
+    },
+    transfersRestore: async ({ params }: { params: { id: string } }) => {
+      calls.restored.push(params.id);
+      return {};
+    },
   },
 }));
 vi.mock("../plan/useOnline", () => ({
-  useOnline: () => calls.online,
   writeErrorMessage: (e: unknown) => (e as Error).message,
 }));
 vi.mock("../system/snackbar", () => ({
@@ -74,7 +74,6 @@ function hook() {
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(() => {
-  calls.online = true;
   calls.deleted = [];
   calls.restored = [];
   calls.fail = null;
@@ -105,14 +104,12 @@ describe("usePendingIgnore", () => {
     },
   );
 
-  it("offline: nothing written, _Disponible en ligne_", async () => {
-    calls.online = false;
-    const { ignore, online } = hook();
-    expect(online).toBe(false);
-    ignore(item("potRepay", "Virement ignoré."));
+  it("no online check: the delete is a command, offline too", async () => {
+    const got = hook();
+    expect("online" in got).toBe(false);
+    got.ignore(item("potRepay", "Virement ignoré."));
     await flush();
-    expect(calls.deleted).toEqual([]);
-    expect(calls.shown.map((s) => s.message)).toEqual(["Disponible en ligne"]);
+    expect(calls.deleted).toEqual(["pt-potRepay"]);
   });
 
   it("a refused delete: the server's words, no undo", async () => {

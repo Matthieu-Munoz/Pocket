@@ -1,7 +1,7 @@
 // Account, pot and loan details (accounts.md § Account detail, § Pot
 // detail, § Loan detail): the small TopAppBar with the name and `more_vert`,
-// the balance in amount.display ink, then the sections. Readable offline
-// with the queue applied; structure writes (archive, edits) are online.
+// the balance in amount.display ink, then the sections. From the local
+// store; every write is a command, offline too (local-first plan, Task RMP1).
 import {
   ACCOUNTS_COPY,
   accountRowView,
@@ -14,10 +14,6 @@ import { type ReactNode, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useAccounts } from "@/data/accounts";
-import { api } from "@/data/api";
-import { useLocalData } from "@/data/local";
-import { refresh } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import { AHEAD_COPY } from "../ahead/ahead-model";
 import { openProjection } from "../ahead/open-month";
@@ -28,7 +24,12 @@ import {
   type MenuItem,
   OverflowMenu,
 } from "../plan/OverflowMenu";
-import { useOnline, writeErrorMessage } from "../plan/useOnline";
+import {
+  localApi as api,
+  usePocketAccounts,
+  usePocketData,
+} from "../plan/pocket-store";
+import { writeErrorMessage } from "../plan/useOnline";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { settle } from "../settle";
@@ -167,50 +168,35 @@ function Hero({
   );
 }
 
-/** Archive with undo (_Compte archivé_, _Annuler_), online. */
+/** Archive with undo (_Compte archivé_, _Annuler_). */
 function useArchive() {
   const snackbar = useSnackbar();
   return (id: Id) =>
-    settle(
-      (async () => {
-        await api.accountsArchive({ params: { id } });
-        await refresh().catch(() => {});
-      })(),
-      {
-        done: () => {
-          goBack();
-          snackbar.show({
-            message: ACCOUNTS_COPY.accountArchived,
-            action: {
-              label: PLAN_COPY.undo,
-              onPress: () =>
-                settle(
-                  (async () => {
-                    await api.accountsUnarchive({ params: { id } });
-                    await refresh().catch(() => {});
-                  })(),
-                  {
-                    failed: (e) =>
-                      snackbar.show({ message: writeErrorMessage(e) }),
-                  },
-                ),
-            },
-          });
-        },
-        failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),
+    settle(api.accountsArchive({ params: { id } }), {
+      done: () => {
+        goBack();
+        snackbar.show({
+          message: ACCOUNTS_COPY.accountArchived,
+          action: {
+            label: PLAN_COPY.undo,
+            onPress: () =>
+              settle(api.accountsUnarchive({ params: { id } }), {
+                failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),
+              }),
+          },
+        });
       },
-    );
+      failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),
+    });
 }
 
 // ---- account ----
 
 export function AccountDetailScreen({ id }: { id: Id }) {
-  const { data } = useLocalData();
-  const acc = useAccounts();
-  const online = useOnline();
-  const snackbar = useSnackbar();
-  const archive = useArchive();
   const today = deviceToday();
+  const { data } = usePocketData(today);
+  const acc = usePocketAccounts(data);
+  const archive = useArchive();
   const detail = useMemo(
     () => (data ? accountDetail(data, acc, id, today) : null),
     [data, acc, id, today],
@@ -220,17 +206,16 @@ export function AccountDetailScreen({ id }: { id: Id }) {
   if (!detail) return <NotFound />;
   const { account } = detail;
   const archived = account.archivedAt !== null;
-  const offline = () => snackbar.show({ message: ACCOUNTS_COPY.onlineOnly });
   const menu: MenuItem[] = archived
     ? []
     : [
         {
           label: ACCOUNTS_COPY.edit,
-          onPress: () => (online ? openEditAccount(id) : offline()),
+          onPress: () => openEditAccount(id),
         },
         {
           label: ACCOUNTS_COPY.archive,
-          onPress: () => (online ? archive(id) : offline()),
+          onPress: () => archive(id),
         },
       ];
   return (
@@ -397,17 +382,15 @@ function ListRow({
 
 export function PotDetailScreen({ id }: { id: Id }) {
   const theme = useTheme();
-  const { data } = useLocalData();
-  const acc = useAccounts();
-  const online = useOnline();
-  const snackbar = useSnackbar();
   const today = deviceToday();
+  const { data } = usePocketData(today);
+  const acc = usePocketAccounts(data);
   const detail = useMemo(
     () => (data ? potDetail(data, acc, id, today) : null),
     [data, acc, id, today],
   );
   const { confirming, done } = usePendingDone();
-  const { online: canIgnore, ignore, generation } = usePendingIgnore();
+  const { ignore, generation } = usePendingIgnore();
   const [openPending, setOpenPending] = useState<PendingItem | null>(null);
   if (!data) return <Screen onBack={goBack} />;
   if (!detail) return <NotFound />;
@@ -420,10 +403,7 @@ export function PotDetailScreen({ id }: { id: Id }) {
   const menu: MenuItem[] = [
     {
       label: ACCOUNTS_COPY.edit,
-      onPress: () =>
-        online
-          ? openEditPot(id)
-          : snackbar.show({ message: ACCOUNTS_COPY.onlineOnly }),
+      onPress: () => openEditPot(id),
     },
   ];
   return (
@@ -494,7 +474,6 @@ export function PotDetailScreen({ id }: { id: Id }) {
                 key={`${item.id}:${generation(item.id)}`}
                 item={item}
                 confirming={confirming.has(item.id)}
-                online={canIgnore}
                 onDone={() => done(item.id)}
                 onIgnore={() => ignore(item)}
                 onOpen={() => setOpenPending(item)}
@@ -586,11 +565,9 @@ function LineIcon({ name }: { name: "savings" | "receipt_long" }) {
 
 export function LoanDetailScreen({ id }: { id: Id }) {
   const theme = useTheme();
-  const { data } = useLocalData();
-  const acc = useAccounts();
-  const online = useOnline();
-  const snackbar = useSnackbar();
   const today = deviceToday();
+  const { data } = usePocketData(today);
+  const acc = usePocketAccounts(data);
   const detail = useMemo(
     () => (data ? loanDetail(data, acc, id, today) : null),
     [data, acc, id, today],
@@ -611,10 +588,7 @@ export function LoanDetailScreen({ id }: { id: Id }) {
       : []),
     {
       label: ACCOUNTS_COPY.edit,
-      onPress: () =>
-        online
-          ? openEditAccount(id)
-          : snackbar.show({ message: ACCOUNTS_COPY.onlineOnly }),
+      onPress: () => openEditAccount(id),
     },
   ];
   return (
@@ -688,8 +662,7 @@ export function LoanDetailScreen({ id }: { id: Id }) {
  * brings the account back first.
  */
 export function ArchivedScreen() {
-  const { data } = useLocalData();
-  const online = useOnline();
+  const { data } = usePocketData(deviceToday());
   const snackbar = useSnackbar();
   const [busy, setBusy] = useState<Id | null>(null);
   const entries = archivedAccountEntries(
@@ -701,26 +674,11 @@ export function ArchivedScreen() {
     [data?.groups],
   );
   const run = (id: Id, writes: () => Promise<void>) => {
-    if (!online) {
-      snackbar.show({ message: ACCOUNTS_COPY.onlineOnly });
-      return;
-    }
     setBusy(id);
-    settle(
-      (async () => {
-        try {
-          await writes();
-        } finally {
-          // A failure after a first write (the group, then the pot) still
-          // shows what did change.
-          await refresh().catch(() => {});
-        }
-      })(),
-      {
-        failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),
-        always: () => setBusy(null),
-      },
-    );
+    settle(writes(), {
+      failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),
+      always: () => setBusy(null),
+    });
   };
   const unarchive = (id: Id) =>
     run(id, async () => {

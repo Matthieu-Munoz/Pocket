@@ -35,11 +35,11 @@ vi.mock("../pocket/ResultStrip", async () => {
     ResultStrip: (p: Record<string, unknown>) => <View testID="strip" {...p} />,
   };
 });
-vi.mock("@/data/local", async () => {
+vi.mock("./pocket-store", async () => {
   const { exampleWorld: W } = await import(
     "@pocket/shared/fixtures/example-world"
   );
-  return { useLocalData: () => ({ data: { rules: W.rules, closes: [] } }) };
+  return { usePocketData: () => ({ data: { rules: W.rules, closes: [] } }) };
 });
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
 vi.mock("./FormError", () => ({ FormError: () => null }));

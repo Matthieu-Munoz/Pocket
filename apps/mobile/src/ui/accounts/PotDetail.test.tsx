@@ -26,17 +26,14 @@ vi.mock("react-native-safe-area-context", () => ({
 vi.mock("expo-router", () => ({
   router: { back: () => {}, canGoBack: () => true, replace: () => {} },
 }));
-vi.mock("@/data/local", () => ({
-  useLocalData: () => ({ data: local.data, loading: false, error: null }),
-}));
-vi.mock("@/data/accounts", async () => {
+vi.mock("../plan/pocket-store", async () => {
   const { accountsFrom } = await import("@/data/accounts-data");
   return {
-    useAccounts: () => accountsFrom(local.data as LocalData, true),
+    localApi: {},
+    usePocketData: () => ({ data: local.data, loading: false, failed: false }),
+    usePocketAccounts: () => accountsFrom(local.data as LocalData, true),
   };
 });
-vi.mock("@/data/api", () => ({ api: {} }));
-vi.mock("@/data/sync", () => ({ refresh: async () => {} }));
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
 vi.mock("../ahead/open-month", () => ({ openProjection: () => {} }));
 vi.mock("../plan/OverflowMenu", () => ({
@@ -44,7 +41,6 @@ vi.mock("../plan/OverflowMenu", () => ({
   OverflowMenu: () => null,
 }));
 vi.mock("../plan/useOnline", () => ({
-  useOnline: () => true,
   writeErrorMessage: () => "",
 }));
 vi.mock("../pocket/EmptyState", () => ({ EmptyState: () => null }));
@@ -124,7 +120,6 @@ vi.mock("./usePendingDone", () => ({
 }));
 vi.mock("./usePendingIgnore", () => ({
   usePendingIgnore: () => ({
-    online: true,
     ignore: () => {},
     generation: () => 0,
   }),

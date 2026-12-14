@@ -4,15 +4,14 @@
 // - The pending transfer's detail (accounts.md § Interactions, Pending row):
 //   its amount editable before _C’est fait_, the direction, the origin, its
 //   age; _Supprimer_ with undo (a pot payment's note says its expense will
-//   count in the month). Both online only (Phase 4 Decisions): offline the
-//   sheet reads _Disponible en ligne_ and writes nothing.
+//   count in the month).
 // - Correct balance (accounts.md § Correct balance): _Solde dans Pocket_, the
-//   bank's figure, the live _Ajustement de −12,40 €_; a gap is queued
-//   offline; _C’est le même solde_ needs the route (it writes _Vérifié le_).
-//   A queued op the server may already have refuses the correction with
-//   _Le serveur ne répond pas. Réessaie dans un moment._ (nothing written).
+//   bank's figure, the live _Ajustement de −12,40 €_, or _C’est le même
+//   solde_, which writes _Vérifié le_.
+//
+// Every write is a command on the local store, offline too (local-first
+// plan, Task RMP1).
 import {
-  ACCOUNTS_COPY,
   type Cents,
   correctedMessage,
   formatMoney,
@@ -21,21 +20,18 @@ import {
 import { space } from "@pocket/tokens";
 import { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useAccounts } from "@/data/accounts";
-import { useLocalData } from "@/data/local";
-import {
-  correctBalance,
-  deletePendingOnline,
-  deleteTransaction,
-  restorePendingOnline,
-  updatePendingOnline,
-} from "@/data/mutations";
+import { deviceToday } from "@/data/today";
 import { ACTIVITY_COPY } from "../activity/copy";
 import { textStyle } from "../fonts";
 import { PLAN_COPY } from "../plan/copy";
 import { FormError } from "../plan/FormError";
 import { FormSheet, SheetButton } from "../plan/FormSheet";
-import { useOnline, writeErrorMessage } from "../plan/useOnline";
+import {
+  localApi as api,
+  usePocketAccounts,
+  usePocketData,
+} from "../plan/pocket-store";
+import { writeErrorMessage } from "../plan/useOnline";
 import { MoneyText } from "../pocket/MoneyText";
 import { settle } from "../settle";
 import { AmountField } from "../system/AmountField";
@@ -61,9 +57,8 @@ export function PendingSheet({
   const theme = useTheme();
   const muted = theme.colors.onSurfaceVariant;
   const snackbar = useSnackbar();
-  const online = useOnline();
-  const { data } = useLocalData();
-  const acc = useAccounts();
+  const { data } = usePocketData(deviceToday());
+  const acc = usePocketAccounts(data);
   const { pending, view } = item;
   const [amount, setAmount] = useState<Cents | null>(pending.amount);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +68,7 @@ export function PendingSheet({
   const dirty = amount !== pending.amount;
 
   const save = async (close: () => void) => {
-    if (busy || !online) return;
+    if (busy) return;
     lastClose.current = close;
     setFormError(null);
     if (!dirty) {
@@ -85,7 +80,10 @@ export function PendingSheet({
     if (check || amount === null) return;
     setBusy("save");
     try {
-      await updatePendingOnline(pending.id, amount);
+      await api.transfersUpdate({
+        params: { id: pending.id },
+        body: { amount },
+      });
       close();
     } catch (e) {
       setFormError(writeErrorMessage(e));
@@ -95,18 +93,18 @@ export function PendingSheet({
   };
 
   const remove = async (close: () => void) => {
-    if (busy || !online) return;
+    if (busy) return;
     setFormError(null);
     setBusy("delete");
     try {
-      await deletePendingOnline(pending.id);
+      await api.transfersDelete({ params: { id: pending.id } });
       close();
       snackbar.show({
         message: view.deletedMessage,
         action: {
           label: ACTIVITY_COPY.undo,
           onPress: () =>
-            settle(restorePendingOnline(pending.id), {
+            settle(api.transfersRestore({ params: { id: pending.id } }), {
               failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),
             }),
         },
@@ -136,23 +134,15 @@ export function PendingSheet({
               icon="delete"
               label={PLAN_COPY.remove}
               loading={busy === "delete"}
-              disabled={!online || busy !== null}
+              disabled={busy !== null}
               onPress={() => void remove(close)}
             />
           </View>
           <SheetButton
             label={PLAN_COPY.save}
             loading={busy === "save"}
-            disabled={!online}
             onPress={() => void save(close)}
           />
-          {!online ? (
-            <Text
-              style={[textStyle("bodyMedium"), styles.center, { color: muted }]}
-            >
-              {ACCOUNTS_COPY.onlineOnly}
-            </Text>
-          ) : null}
         </>
       )}
     >
@@ -173,7 +163,7 @@ export function PendingSheet({
         label={PLAN_COPY.amount}
         value={amount}
         main
-        disabled={!online || busy !== null}
+        disabled={busy !== null}
         errorText={error}
         onChange={(cents) => {
           setAmount(cents);
@@ -207,12 +197,11 @@ export function CorrectSheet({
   const theme = useTheme();
   const muted = theme.colors.onSurfaceVariant;
   const snackbar = useSnackbar();
-  const online = useOnline();
   const [typed, setTyped] = useState<Cents | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const lastClose = useRef<() => void>(() => {});
-  const sheet = correctSheet({ current, typed, loan, online });
+  const sheet = correctSheet({ current, typed, loan });
 
   const save = async (close: () => void) => {
     if (saving || !sheet.canSave || typed === null || sheet.gap === null)
@@ -222,7 +211,11 @@ export function CorrectSheet({
     setSaving(true);
     const gap = sheet.gap;
     try {
-      const { transactionId } = await correctBalance(accountId, typed, potId);
+      const { transaction } = await api.accountsCorrect({
+        params: { id: accountId },
+        body: { balance: typed, ...(potId === undefined ? {} : { potId }) },
+      });
+      const transactionId = transaction?.id ?? null;
       close();
       if (transactionId !== null && gap !== 0)
         snackbar.show({
@@ -230,7 +223,8 @@ export function CorrectSheet({
           action: {
             label: ACTIVITY_COPY.undo,
             // Deleting the adjustment; _Vérifié le_ stays (Decisions).
-            onPress: () => settle(deleteTransaction(transactionId)),
+            onPress: () =>
+              settle(api.transactionsDelete({ params: { id: transactionId } })),
           },
         });
     } catch (e) {
@@ -253,13 +247,6 @@ export function CorrectSheet({
             disabled={!sheet.canSave}
             onPress={() => void save(close)}
           />
-          {sheet.note ? (
-            <Text
-              style={[textStyle("bodyMedium"), styles.center, { color: muted }]}
-            >
-              {sheet.note}
-            </Text>
-          ) : null}
         </>
       )}
     >
@@ -314,7 +301,6 @@ export function CorrectSheet({
 
 const styles = StyleSheet.create({
   start: { alignItems: "flex-start", marginStart: -space[4] },
-  center: { textAlign: "center" },
   subtitle: { marginTop: -space[3] },
   pocketRow: { flexDirection: "row", alignItems: "center", gap: space[2] },
   grow: { flex: 1 },

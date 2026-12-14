@@ -16,9 +16,9 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { api } from "@/data/api";
 import { stacksAt } from "../../font-scale";
 import { textStyle } from "../../fonts";
+import { localApi as api } from "../../plan/pocket-store";
 import { MoneyText } from "../../pocket/MoneyText";
 import { ResultStrip } from "../../pocket/ResultStrip";
 import { AmountField } from "../../system/AmountField";

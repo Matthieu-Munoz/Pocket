@@ -10,9 +10,10 @@
 // _Ajouter une ligne_ and a group header has its own overflow (_Modifier le
 // groupe_, _Ajouter une ligne_, _Archiver le groupe_, _Supprimer_ when it
 // holds no line); the bar's overflow has _Nouvelle ligne_ and _Nouveau
-// groupe_, then _Lignes archivées_ (`/plan/archived`). Offline, Plan is read
-// only: the adds are disabled and the other write controls answer with _Pas
-// de connexion. Le plan se modifie en ligne._ While setup is unfinished,
+// groupe_, then _Lignes archivées_ (`/plan/archived`). Every month and every
+// write is on the phone (local-first plan, Task RMP1): Plan reads
+// `planBundle` from the local store, and its writes are commands that work
+// offline and show at once. While setup is unfinished,
 // _Reprendre les premiers pas_ sits above
 // the groups (Home takes it over later). The bar's `autorenew` opens
 // _Abonnements_. The segment _Lignes | À venir_ is the content's first row
@@ -51,10 +52,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { api } from "@/data/api";
-import { useLocalData } from "@/data/local";
-import { useMonthFigures } from "@/data/month";
-import { refresh } from "@/data/sync";
+import { deviceToday } from "@/data/today";
 import { PlanViewSegment } from "../ahead/PlanViewSegment";
 import { takeViewSwitch, viewEntering } from "../ahead/view-switch";
 import { useBackToNow } from "../bars/chrome";
@@ -104,22 +102,13 @@ import {
   type MonthBounds,
   monthBounds,
   type PlanSource,
-  planNeedsOnline,
+  planContextOf,
   planView,
   rulesOrDefault,
 } from "./plan-data";
-import { useOnline, writeErrorMessage } from "./useOnline";
+import { localApi as api, usePlanBundle, usePocketData } from "./pocket-store";
+import { writeErrorMessage } from "./useOnline";
 import { type PlanState, usePlan } from "./usePlan";
-
-/** Plan's writes go online; offline they say so (plan.md § States). */
-function useGuard() {
-  const online = useOnline();
-  const snackbar = useSnackbar();
-  return (action: () => void) => () => {
-    if (online) action();
-    else snackbar.show({ message: PLAN_COPY.offlinePlan });
-  };
-}
 
 const newLine = (group?: string) =>
   router.push(
@@ -154,8 +143,7 @@ type PlanLayoutEvents = {
 export function PlanScreen() {
   const { state, retry } = usePlan();
   const insets = useSafeAreaInsets();
-  const guard = useGuard();
-  const { data } = useLocalData();
+  const { data } = usePocketData(deviceToday());
   const [menuOpen, setMenuOpen] = useState(false);
   const ready = state.status === "ready" ? state : null;
   const layout = useRef<PlanLayout>({
@@ -289,22 +277,21 @@ export function PlanScreen() {
           [
             {
               label: PLAN_COPY.newLine,
-              onPress: guard(() => newLine(inView())),
+              onPress: () => newLine(inView()),
             },
             {
               label: PLAN_COPY.instalment,
-              onPress: guard(() => router.push("/plan/instalment/new")),
+              onPress: () => router.push("/plan/instalment/new"),
             },
             {
               label: PLAN_COPY.setAside,
-              onPress: guard(() => router.push("/plan/set-aside/new")),
+              onPress: () => router.push("/plan/set-aside/new"),
             },
             {
               label: PLAN_COPY.newGroup,
-              onPress: guard(() => openGroup("new")),
+              onPress: () => openGroup("new"),
             },
           ],
-          // Readable offline: the list reads the cache (its writes are online).
           [
             {
               label: ARCHIVED_LINES_COPY.title,
@@ -437,23 +424,18 @@ function PlanContent({
   // that slide plays alone: no first arrival with it.
   const [switched] = useState(takeViewSwitch);
   const [viewEnter] = useState(() => viewEntering(switched, reduced));
-  const { data } = useLocalData();
-  const guard = useGuard();
-  const online = useOnline();
+  const { data } = usePocketData(today);
   const snackbar = useSnackbar();
-  const ctx = useMemo(() => buildPlanContext(source, today), [source, today]);
+  // The month from the store (`planBundle`): its carries, its close.
+  const bundle = usePlanBundle(today, month);
+  const ctx = useMemo(
+    () => (bundle ? planContextOf(bundle) : buildPlanContext(source, today)),
+    [bundle, source, today],
+  );
   const [revealed, setRevealed] = useState<MonthKey | null>(null);
-  // Older than the cache: the server's summary gives its amounts online.
-  const needsOnline = planNeedsOnline(month, source, today);
-  const figures = useMonthFigures(month);
-  const serverSummary = needsOnline ? figures.summary : null;
   const view = useMemo(
-    () =>
-      planView(month, ctx, {
-        reveal: revealed === month,
-        summary: serverSummary ?? undefined,
-      }),
-    [month, ctx, revealed, serverSummary],
+    () => planView(month, ctx, { reveal: revealed === month }),
+    [month, ctx, revealed],
   );
   // Setup left unfinished: where _Reprendre les premiers pas_ goes.
   const resume = useMemo(() => {
@@ -507,7 +489,7 @@ function PlanContent({
             <Button
               variant="tonal"
               label={PLAN_COPY.addLine}
-              onPress={guard(() => newLine())}
+              onPress={() => newLine()}
             />
           )
         }
@@ -518,7 +500,6 @@ function PlanContent({
   const archiveGroup = async (group: Group) => {
     try {
       await api.groupsArchive({ params: { id: group.id } });
-      await refresh().catch(() => {});
     } catch (error) {
       snackbar.show({ message: writeErrorMessage(error) });
     }
@@ -526,7 +507,6 @@ function PlanContent({
   const deleteGroup = async (group: Group) => {
     try {
       await api.groupsDelete({ params: { id: group.id } });
-      await refresh().catch(() => {});
       snackbar.show({
         message: PLAN_COPY.groupDeleted,
         action: {
@@ -542,10 +522,7 @@ function PlanContent({
                   sortOrder: group.sortOrder,
                 },
               })
-              .then(
-                () => refresh().catch(() => {}),
-                (e) => snackbar.show({ message: writeErrorMessage(e) }),
-              );
+              .catch((e) => snackbar.show({ message: writeErrorMessage(e) }));
           },
         },
       });
@@ -557,16 +534,14 @@ function PlanContent({
   const archiveLine = async (line: Line) => {
     try {
       await api.linesArchive({ params: { id: line.id } });
-      await refresh().catch(() => {});
       snackbar.show({
         message: PLAN_COPY.lineArchived,
         action: {
           label: PLAN_COPY.undo,
           onPress: () => {
-            api.linesUnarchive({ params: { id: line.id } }).then(
-              () => refresh().catch(() => {}),
-              (e) => snackbar.show({ message: writeErrorMessage(e) }),
-            );
+            api
+              .linesUnarchive({ params: { id: line.id } })
+              .catch((e) => snackbar.show({ message: writeErrorMessage(e) }));
           },
         },
       });
@@ -579,7 +554,6 @@ function PlanContent({
     const saved = ctx.overrides.filter((o) => o.lineId === line.id);
     try {
       await api.linesDelete({ params: { id: line.id } });
-      await refresh().catch(() => {});
       if (!withUndo) return;
       snackbar.show({
         message: PLAN_COPY.lineDeleted,
@@ -598,10 +572,7 @@ function PlanContent({
                   ),
                 ),
               )
-              .then(
-                () => refresh().catch(() => {}),
-                (e) => snackbar.show({ message: writeErrorMessage(e) }),
-              );
+              .catch((e) => snackbar.show({ message: writeErrorMessage(e) }));
           },
         },
       });
@@ -611,7 +582,7 @@ function PlanContent({
   };
   const askDelete = async (line: Line) => {
     try {
-      const count = await countLineOperations(api, line.id);
+      const count = countLineOperations(data?.transactions ?? [], line.id);
       if (count === 0) await deleteLine(line, true);
       else setDeleteAsk({ line, count });
     } catch (error) {
@@ -626,11 +597,11 @@ function PlanContent({
   };
   const rowMenuOf = (group: Group, line: Line) =>
     lineMenu({
-      archiveLine: guard(() => void archiveLine(line)),
-      deleteLine: guard(() => void askDelete(line)),
+      archiveLine: () => void archiveLine(line),
+      deleteLine: () => void askDelete(line),
       group: {
-        edit: guard(() => openGroup(group.id)),
-        archive: guard(() => archiveGroupAsking(group)),
+        edit: () => openGroup(group.id),
+        archive: () => archiveGroupAsking(group),
       },
     });
 
@@ -639,15 +610,15 @@ function PlanContent({
       [
         {
           label: PLAN_COPY.editGroup,
-          onPress: guard(() => openGroup(group.id)),
+          onPress: () => openGroup(group.id),
         },
         {
           label: PLAN_COPY.addLine,
-          onPress: guard(() => newLine(group.id)),
+          onPress: () => newLine(group.id),
         },
         {
           label: PLAN_COPY.archiveGroup,
-          onPress: guard(() => archiveGroupAsking(group)),
+          onPress: () => archiveGroupAsking(group),
         },
       ],
       groupDeletable(group.id, ctx.lines)
@@ -655,7 +626,7 @@ function PlanContent({
             {
               label: PLAN_COPY.remove,
               danger: true,
-              onPress: guard(() => void deleteGroup(group)),
+              onPress: () => void deleteGroup(group),
             },
           ]
         : [],
@@ -670,8 +641,6 @@ function PlanContent({
     setCollapsed(new Set(collapsedGroups));
   };
   const options = { month, current: bounds.current };
-  // Older than the cache and no server summary (offline): _Disponible en ligne_.
-  const onlineOnly = needsOnline && serverSummary === null;
   const text = monthSwitcherText(month, today, ctx.rules, { menu: false });
   const footer =
     text.isFuture && view.notStarted && revealed !== month
@@ -706,7 +675,6 @@ function PlanContent({
           icon="add"
           label={PLAN_COPY.addLine}
           accessibilityLabel={addLineIn(section.group.name)}
-          disabled={!online}
           onPress={() => newLine(section.group.id)}
         />
       </View>
@@ -881,21 +849,15 @@ function PlanContent({
                   />
                 </View>
               ) : null}
-              {onlineOnly ? (
-                <Arrive index={1}>
-                  <EmptyState variant="section" title={PLAN_COPY.onlineOnly} />
-                </Arrive>
-              ) : (
-                <Arrive index={1}>
-                  {text.note ? <MonthNote note={text.note} /> : null}
-                  <PlanSummaryFigures
-                    summary={view.summary}
-                    month={month}
-                    currentMonth={bounds.current}
-                  />
-                </Arrive>
-              )}
-              {(onlineOnly ? [] : view.bands).map((band) => (
+              <Arrive index={1}>
+                {text.note ? <MonthNote note={text.note} /> : null}
+                <PlanSummaryFigures
+                  summary={view.summary}
+                  month={month}
+                  currentMonth={bounds.current}
+                />
+              </Arrive>
+              {view.bands.map((band) => (
                 <Fragment key={band.kind}>
                   <Arrive index={order.get(band.kind) ?? 0}>
                     <BandHeader kind={band.kind} subtotal={band.subtotal} />
