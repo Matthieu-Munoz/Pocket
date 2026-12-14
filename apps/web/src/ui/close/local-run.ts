@@ -76,7 +76,10 @@ const POLL_MS = 100;
 /**
  * Asks for a sync and waits until the tab is caught up (true), or Cloud
  * Sync turns out to be off (true: the close is local), or the relay
- * doesn't answer in time (false: _Disponible en ligne_).
+ * doesn't answer in time (false: _Disponible en ligne_). A state no wait
+ * can change ends it at once (false): the session gone (`signedOut`: no
+ * sync runs until sign-in), or the asked sync refused (`failed`, once a
+ * status newer than the one read before asking says so).
  */
 export async function catchUp({
   read,
@@ -90,11 +93,16 @@ export async function catchUp({
     return sync?.state === "off" || isCaughtUp(sync, now());
   };
   if (done()) return true;
+  const before = read();
+  if (before?.state === "signedOut") return false;
   syncNow();
   const deadline = now() + timeoutMs;
   while (now() < deadline) {
     await sleep(POLL_MS);
     if (done()) return true;
+    const sync = read();
+    if (sync?.state === "signedOut") return false;
+    if (sync?.state === "failed" && sync !== before) return false;
   }
   return false;
 }
