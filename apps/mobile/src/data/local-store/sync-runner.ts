@@ -32,13 +32,12 @@ import {
   type IsoDate,
   type IsoDateTime,
   MAX_CLOCK_AHEAD_MS,
-  POCKET_TIME_ZONE,
   PUSH_MAX_BYTES,
   type SealedRow,
   SYNC_BATCH_MAX,
   type SyncMode,
-  todayIn,
 } from "@pocket/shared";
+import { deviceToday } from "../today";
 
 export type { SyncMode } from "@pocket/shared";
 
@@ -112,7 +111,7 @@ export type SyncRunnerDeps = {
   syncMode: () => SyncMode;
   /**
    * The civil date in Europe/Paris at a corrected wall-clock time, ms
-   * (default: `todayIn(POCKET_TIME_ZONE, …)`; the app's pins it in dev).
+   * (default: `deviceToday` at that time, pinned in a development build).
    */
   todayAt?: (wallMs: number) => IsoDate;
   /** The device's wall clock, ms (uncorrected). */
@@ -172,8 +171,7 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
   const { store, relay } = deps;
   const timers = deps.timers ?? (globalThis as unknown as Timers);
   const batchMax = deps.batchMax ?? SYNC_BATCH_MAX;
-  const todayAt =
-    deps.todayAt ?? ((ms: number) => todayIn(POCKET_TIME_ZONE, new Date(ms)));
+  const todayAt = deps.todayAt ?? ((ms: number) => deviceToday(new Date(ms)));
 
   let online = true;
   let mode: SyncMode = deps.syncMode();

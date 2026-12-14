@@ -81,7 +81,6 @@ export function localController(): LocalController {
     relay: relayApiOf(api),
     wallMs: () => Date.now(),
     today: () => deviceToday(),
-    todayAt: (ms) => deviceToday(new Date(ms)),
     newId,
     perfNow: () => performance.now(),
     log: (line) => console.log(line),
