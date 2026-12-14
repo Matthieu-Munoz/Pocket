@@ -4,7 +4,11 @@
 // C3). Open it with `pocket://dev/crypto-selftest`. Loaded only in a dev
 // build (dev/pages.ts): a release bundle doesn't hold it. A developer page,
 // never shipped, so its few words aren't in 09-content.
-import { NBSP, runCryptoSelfTest, type SelfTestResult } from "@pocket/shared";
+import { NBSP } from "@pocket/shared";
+import {
+  runCryptoSelfTest,
+  type SelfTestResult,
+} from "@pocket/shared/crypto/selftest";
 import { space } from "@pocket/tokens";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";

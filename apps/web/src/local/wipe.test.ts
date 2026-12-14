@@ -1,6 +1,7 @@
 // Sign-out and deletion wipe this browser's copy (design §8.5): the store's
 // database and the remembered key, nothing of another Pocket's.
-import { CRYPTO_VECTORS, hexToBytes, type Id } from "@pocket/shared";
+import { hexToBytes, type Id } from "@pocket/shared";
+import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import { IndexedDbAdapter, storeDatabaseName } from "./adapter";

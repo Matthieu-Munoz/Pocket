@@ -5,13 +5,13 @@ import {
   ApiError,
   bytesToBase64url,
   type CommandInput,
-  CRYPTO_VECTORS,
   deriveKeys,
   hexToBytes,
   type Id,
   type IsoDate,
   webCryptoProvider,
 } from "@pocket/shared";
+import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, describe, expect, it } from "vitest";

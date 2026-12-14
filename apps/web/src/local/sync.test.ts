@@ -4,7 +4,6 @@ import {
   ApiError,
   base64urlToBytes,
   type CommandInput,
-  CRYPTO_VECTORS,
   deriveKeys,
   hexToBytes,
   type Id,
@@ -14,6 +13,7 @@ import {
   SYNC_BATCH_MAX,
   webCryptoProvider,
 } from "@pocket/shared";
+import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";

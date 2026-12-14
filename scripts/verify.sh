@@ -92,8 +92,11 @@ android_bundle() {
   (cd apps/mobile && CI=1 EXPO_PUBLIC_POCKET_BENCH= npx expo export --platform android --output-dir "$out" >/dev/null)
   # The dev doors' pages and what they import are not in a release bundle
   # (apps/mobile/src/dev/pages.ts): a string only they hold must be absent.
+  # The crypto self-test and its vectors, with their fixed test key, come
+  # only through `@pocket/shared/crypto/{selftest,vectors}`: one of the
+  # self-test's step names and the test key's first bytes mark them.
   local marker found=""
-  for marker in POCKET_SEED POCKET_SELFTEST POCKET_DEVPAIR POCKET_BENCH exampleWorld stateFromWorld; do
+  for marker in POCKET_SEED POCKET_SELFTEST POCKET_DEVPAIR POCKET_BENCH exampleWorld stateFromWorld "unwrap another epoch" 01080f161d242b32; do
     if grep -rqa "$marker" "$out/_expo"; then
       echo "Release bundle holds dev-only code: $marker" >&2
       found=1

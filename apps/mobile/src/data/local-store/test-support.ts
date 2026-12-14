@@ -6,7 +6,6 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import {
   bytesToHex,
-  CRYPTO_VECTORS,
   type CryptoProvider,
   compareHlc,
   deriveKeys,
@@ -17,6 +16,7 @@ import {
   type WebCrypto,
   webCryptoProvider,
 } from "@pocket/shared";
+import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
 import type { StoreDb } from "./sqlite-adapter";
 
 export type TestDb = StoreDb & {

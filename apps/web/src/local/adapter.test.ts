@@ -1,7 +1,6 @@
 // The IndexedDB adapter (local-first plan, Task WS1): sealed rows only, one
 // transaction per commit, the snapshot in its own store (Task S2's rules).
 import {
-  CRYPTO_VECTORS,
   deriveKeys,
   hexToBytes,
   type Id,
@@ -13,6 +12,7 @@ import {
   type SealedSnapshot,
   webCryptoProvider,
 } from "@pocket/shared";
+import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";

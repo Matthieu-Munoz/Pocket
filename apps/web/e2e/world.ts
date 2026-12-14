@@ -20,12 +20,12 @@ import path from "node:path";
 import { createDb, schema, sql } from "@pocket/db";
 import {
   bytesToBase64url,
-  CRYPTO_VECTORS,
   deriveKeys,
   hexToBytes,
   type Id,
   webCryptoProvider,
 } from "@pocket/shared";
+import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
 import {
   type ExampleWorld,
   exampleWorld,

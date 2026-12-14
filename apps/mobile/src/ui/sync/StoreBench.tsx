@@ -18,12 +18,12 @@
 //   and reports the outbox and the cursor; each push logs `POCKET_PUSH`.
 import {
   bytesToBase64url,
-  CRYPTO_VECTORS,
   createApiClient,
   hexToBytes,
   type Id,
   newId,
 } from "@pocket/shared";
+import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
 import { space } from "@pocket/tokens";
 import * as Network from "expo-network";
 import { useLocalSearchParams } from "expo-router";

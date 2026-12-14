@@ -20,7 +20,8 @@ vi.mock("@/ui/theme", () => ({
 vi.mock("@/ui/fonts", () => ({ textStyle: () => ({}) }));
 const run = vi.hoisted(() => vi.fn(() => new Promise(() => {})));
 vi.mock("./provider", () => ({ cryptoProvider: () => ({}), textDecoder: "" }));
-vi.mock("@pocket/shared", () => ({ runCryptoSelfTest: run, NBSP: " " }));
+vi.mock("@pocket/shared", () => ({ NBSP: " " }));
+vi.mock("@pocket/shared/crypto/selftest", () => ({ runCryptoSelfTest: run }));
 
 const { SelfTestScreen } = await import("./SelfTestScreen");
 
