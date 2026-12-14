@@ -16,9 +16,11 @@ import { QUEUED_AT_CLOSE, queuedAtCloseText } from "@/data/close";
 import { bootstrapFixture, month } from "@/data/test-fixtures";
 import {
   CLOSED_PAUSE_MS,
+  canSync,
   closedSummaryActions,
   leavingOnce,
   runCloseRequest,
+  whenCaughtUp,
 } from "./close-actions";
 
 const NOV = month("2026-11");
@@ -153,6 +155,41 @@ function summaryRun(over: {
     report: quiet,
   };
 }
+
+describe("the close with Cloud Sync on (local-first: caught up first)", () => {
+  it("not caught up: _Disponible en ligne_, no retry, nothing written, the flow released", async () => {
+    const write = vi.fn(() => Promise.resolve(answer(null)));
+    const run = closeRun(() => whenCaughtUp(async () => false, write));
+    runCloseRequest(NOV, run);
+    await flush();
+    expect(write).not.toHaveBeenCalled();
+    expect(run.closed).not.toHaveBeenCalled();
+    expect(run.show).toHaveBeenCalledWith({
+      message: "Disponible en ligne",
+      action: undefined,
+    });
+    expect(run.pin).toHaveBeenLastCalledWith(false);
+  });
+
+  it("caught up: the close is written, then the usual snackbar", async () => {
+    const write = vi.fn(() => Promise.resolve(answer(null)));
+    const run = closeRun(() => whenCaughtUp(async () => true, write));
+    runCloseRequest(NOV, run);
+    await flush();
+    expect(write).toHaveBeenCalledOnce();
+    expect(run.closed).toHaveBeenCalledOnce();
+  });
+
+  it("the button can try with sync off always, with sync on unless offline, expired or turned off elsewhere", () => {
+    expect(canSync({ state: "local" })).toBe(true);
+    expect(canSync({ state: "idle" })).toBe(true);
+    expect(canSync({ state: "sending" })).toBe(true);
+    expect(canSync({ state: "failed" })).toBe(true);
+    expect(canSync({ state: "offline" })).toBe(false);
+    expect(canSync({ state: "expired" })).toBe(false);
+    expect(canSync({ state: "syncOff" })).toBe(false);
+  });
+});
 
 describe("closedSummaryActions", () => {
   it("the overflow's _Rouvrir_: the menu closes and the dialog opens", () => {

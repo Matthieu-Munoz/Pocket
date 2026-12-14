@@ -18,12 +18,6 @@ import { render, type Tree } from "@/test/native-host";
 const local = vi.hoisted(() => ({
   online: true,
   show: vi.fn<(r: { message: string }) => void>(),
-  sync: { state: "idle", queued: 0, failed: 0 } as {
-    state: string;
-    queued: number;
-    failed: number;
-    storageTrouble?: boolean;
-  },
 }));
 
 vi.mock("react-native", async () => {
@@ -97,26 +91,31 @@ vi.mock("expo-router", () => ({
   },
   useFocusEffect: () => {},
 }));
-vi.mock("@/data/accounts", () => ({ useAccounts: () => ({ pots: [] }) }));
-vi.mock("@/data/local", () => ({
-  useLocalData: () => ({ data: null, loading: true, error: null }),
+vi.mock("@/data/local-store", () => ({
+  useRelaySync: () => ({
+    state: local.online ? "idle" : "offline",
+    outbox: 0,
+    quarantine: 0,
+    lastSyncedAt: null,
+    error: null,
+  }),
+  syncLocalNow: vi.fn(() => Promise.resolve()),
 }));
-vi.mock("@/data/mutations", () => ({
-  closeMonth: vi.fn(),
-  reopenMonth: vi.fn(),
-  retryFailed: vi.fn(() => Promise.resolve()),
-  retryStorage: vi.fn(() => Promise.resolve()),
-  skipDue: vi.fn(),
-  undoSkip: vi.fn(),
-  validateDue: vi.fn(),
+vi.mock("../home/store-data", () => ({
+  useStoreData: () => ({ data: null, loading: true, error: null }),
+  useTodayBundle: () => null,
+}));
+vi.mock("../home/writes", () => ({
+  writes: {
+    closeMonth: vi.fn(),
+    reopenMonth: vi.fn(),
+    skipDue: vi.fn(),
+    undoSkip: vi.fn(),
+    validateDue: vi.fn(),
+    caughtUp: vi.fn(async () => true),
+  },
 }));
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
-vi.mock("@/data/sync", () => ({
-  useSyncStatus: () => local.sync,
-  syncNow: vi.fn(() => Promise.resolve()),
-  retrySync: vi.fn(() => Promise.resolve()),
-}));
-vi.mock("../plan/useOnline", () => ({ useOnline: () => local.online }));
 vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({ show: local.show }),
 }));
@@ -293,7 +292,7 @@ vi.mock("../theme", async () => {
 
 const { CloseStateView, CloseStepBar, LeftoverStepContent, ReopenDialog } =
   await import("./CloseScreen");
-const mutations = await import("@/data/mutations");
+const { writes } = await import("../home/writes");
 const { closeScreenState, leftoverView } = await import("./close-model");
 const { themeFor, withOpacity } = await import("../theme-map");
 
@@ -576,82 +575,12 @@ describe("the route's states", () => {
     return { ...state, preview: { ...state.preview, unresolved: [] } };
   };
 
-  it("ops still queued: step 2 shows _2 opérations pas encore envoyées seront comptées à l’envoi._", () => {
-    local.sync = { state: "offline", queued: 1, failed: 1 };
+  it("every write is on the phone: no unsent note in step 2", () => {
     const data = reopened(NOV);
     const tree = render(
       <CloseStateView state={linesFirst(data)} data={data} param={NOV} />,
     );
     expect(hasText(tree, "Lignes")).toBe(true);
-    expect(plain(byId(tree, "close-unsent")?.text ?? "")).toBe(
-      "2 opérations pas encore envoyées seront comptées à l’envoi.",
-    );
-    local.sync = { state: "idle", queued: 0, failed: 0 };
-  });
-
-  it("queued only: no _Réessayer_ (the queue goes by itself)", () => {
-    local.sync = { state: "sending", queued: 2, failed: 0 };
-    const data = reopened(NOV);
-    const tree = render(
-      <CloseStateView state={linesFirst(data)} data={data} param={NOV} />,
-    );
-    expect(byId(tree, "close-unsent-retry")).toBeUndefined();
-    local.sync = { state: "idle", queued: 0, failed: 0 };
-  });
-
-  it("a failed op waiting: the note's _Réessayer_ retries it, as the sync sheet does (decision 2)", async () => {
-    local.sync = { state: "failed", queued: 0, failed: 1 };
-    const data = reopened(NOV);
-    const failedId = data.transactions[0]?.id as Id;
-    data.delivery = { [failedId]: "failed" };
-    const tree = render(
-      <CloseStateView state={linesFirst(data)} data={data} param={NOV} />,
-    );
-    const retry = byId(tree, "close-unsent-retry");
-    expect(retry).toBeDefined();
-    expect(hasText(tree, "Réessayer")).toBe(true);
-    const again = retry?.props.onPress as () => void;
-    again();
-    await new Promise((r) => setTimeout(r, 0));
-    const sync = await import("@/data/sync");
-    expect(mutations.retryFailed).toHaveBeenCalledWith(failedId);
-    expect(sync.retrySync).toHaveBeenCalled();
-    expect(mutations.retryStorage).not.toHaveBeenCalled();
-    local.sync = { state: "idle", queued: 0, failed: 0 };
-  });
-
-  it("the phone's storage in trouble: _Réessayer_ retries the storage first, as the sync sheet does", async () => {
-    local.sync = {
-      state: "failed",
-      queued: 2,
-      failed: 0,
-      storageTrouble: true,
-    };
-    const data = reopened(NOV);
-    const order: string[] = [];
-    vi.mocked(mutations.retryStorage).mockImplementationOnce(async () => {
-      order.push("storage");
-    });
-    const sync = await import("@/data/sync");
-    vi.mocked(sync.retrySync).mockImplementationOnce(async () => {
-      order.push("sync");
-    });
-    const tree = render(
-      <CloseStateView state={linesFirst(data)} data={data} param={NOV} />,
-    );
-    const again = byId(tree, "close-unsent-retry")?.props.onPress as () => void;
-    again();
-    await new Promise((r) => setTimeout(r, 0));
-    expect(order).toEqual(["storage", "sync"]);
-    local.sync = { state: "idle", queued: 0, failed: 0 };
-  });
-
-  it("nothing queued: no note in step 2", () => {
-    local.sync = { state: "idle", queued: 0, failed: 0 };
-    const data = reopened(NOV);
-    const tree = render(
-      <CloseStateView state={linesFirst(data)} data={data} param={NOV} />,
-    );
     expect(byId(tree, "close-unsent")).toBeUndefined();
   });
 });
@@ -858,7 +787,7 @@ describe("the summary's reopen", () => {
   beforeEach(() => {
     local.online = true;
     local.show.mockReset();
-    vi.mocked(mutations.reopenMonth).mockReset();
+    vi.mocked(writes.reopenMonth).mockReset();
   });
 
   /** Presses the Pressable around the Text `label`. */
@@ -877,7 +806,7 @@ describe("the summary's reopen", () => {
     // _Rouvrir_ opens the dialog: no snackbar, nothing sent yet.
     press(tree, "Rouvrir");
     expect(local.show).not.toHaveBeenCalled();
-    expect(mutations.reopenMonth).not.toHaveBeenCalled();
+    expect(writes.reopenMonth).not.toHaveBeenCalled();
   });
 
   it("a later month closed: _Rouvre d’abord novembre._ in the overflow, said as a snackbar, nothing sent", () => {
@@ -886,7 +815,7 @@ describe("the summary's reopen", () => {
     expect(local.show).toHaveBeenCalledWith({
       message: "Rouvre d’abord novembre.",
     });
-    expect(mutations.reopenMonth).not.toHaveBeenCalled();
+    expect(writes.reopenMonth).not.toHaveBeenCalled();
   });
 
   it("the dialog: _Rouvrir novembre ?_, its body, _Rouvrir_ reopens and _Annuler_ doesn't", () => {
