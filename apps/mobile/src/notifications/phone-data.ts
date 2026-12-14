@@ -7,9 +7,17 @@ import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { cachedLocalData } from "@/ui/home/store-data";
 
-/** The phone's data now (the store opened first), or null while it has none (first run, restore). */
+/**
+ * The phone's data now (the store opened first), or null while it has none
+ * (first run, restore, a failed open). A store that settled on not opening
+ * is left alone: opening it again sets its phase again, which tells
+ * `onDataChange`, which reschedules, which would open it again.
+ */
 export async function phoneData(): Promise<LocalData | null> {
-  const phase = await localController().open();
+  const c = localController();
+  const now = c.getPhase().phase;
+  if (now !== "opening" && now !== "ready") return null;
+  const phase = await c.open();
   if (phase.phase !== "ready") return null;
   return cachedLocalData(phase.store.state, deviceToday());
 }

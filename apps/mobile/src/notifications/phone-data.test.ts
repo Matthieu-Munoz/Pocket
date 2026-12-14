@@ -47,4 +47,17 @@ describe("the reminders' phone data", () => {
     expect(told).toHaveBeenCalled();
     stop();
   });
+
+  it("leaves a store that can't open alone: no reopen, no loop through the reschedule", async () => {
+    const saved = world.current;
+    for (const phase of ["keyMissing", "noKey", "failed"] as const) {
+      const open = vi.fn(async () => ({ phase }));
+      world.current = {
+        controller: { getPhase: () => ({ phase }), open },
+      } as unknown as WorldStore;
+      expect(await phoneData()).toBeNull();
+      expect(open).not.toHaveBeenCalled();
+    }
+    world.current = saved;
+  });
 });
