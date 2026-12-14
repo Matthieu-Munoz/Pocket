@@ -1,0 +1,212 @@
+// Réglages › _Compte Google_ (settings.md § Compte Google; design §8.5): the
+// signed-in account (picture, name, address), then _Se déconnecter_,
+// _Se déconnecter partout_ and _Supprimer mon compte_, each with its dialog.
+// Signing out depends on the mode: with sync on, unsent changes are pushed
+// first and counted if some are left; on the data home with sync off this
+// phone is the only copy, so the backup comes first and `SUPPRIMER` is typed.
+
+import { ApiError, ERROR_MESSAGES } from "@pocket/shared";
+import { size, space } from "@pocket/tokens";
+import { Image } from "expo-image";
+import { router } from "expo-router";
+import { useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import {
+  auth,
+  localDataPort,
+  planSignOut,
+  type SignOutPlan,
+  useSession,
+} from "@/data/auth";
+import { textStyle } from "../fonts";
+import { useOnline } from "../plan/useOnline";
+import { SettingsRow, SettingsSection } from "../settings/SettingsBlock";
+import { Icon } from "../system/Icon";
+import { useSnackbar } from "../system/snackbar";
+import { useTheme } from "../theme";
+import {
+  DeleteAccountDialog,
+  KeepDataDialog,
+  SignOutDialog,
+} from "./AccountDialogs";
+import { accountRows, signOutDialog } from "./account-model";
+import { ACCOUNT_COPY as C } from "./copy";
+
+type Stage =
+  | { step: "signOut"; plan: SignOutPlan; everywhere: boolean }
+  | { step: "delete" }
+  | { step: "keepData" }
+  | null;
+
+function toSignIn() {
+  router.replace("/sign-in");
+}
+
+export function AccountSection() {
+  const { colors } = useTheme();
+  const state = useSession();
+  const online = useOnline();
+  const snackbar = useSnackbar();
+  const [stage, setStage] = useState<Stage>(null);
+  const [busy, setBusy] = useState<"signOut" | "everywhere" | null>(null);
+  if (state.status !== "signedIn" && state.status !== "expired") return null;
+  const { user } = state;
+  const rows = accountRows(state, { online });
+  const failed = (error: unknown) =>
+    snackbar.show({
+      message:
+        error instanceof ApiError ? error.message : ERROR_MESSAGES.server,
+    });
+
+  const startSignOut = async (everywhere: boolean) => {
+    if (busy) return;
+    setBusy(everywhere ? "everywhere" : "signOut");
+    try {
+      const plan = await planSignOut(localDataPort(), {
+        canPush: state.status === "signedIn" && online,
+      });
+      setStage({ step: "signOut", plan, everywhere });
+    } catch (error) {
+      failed(error);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const signOut = async (everywhere: boolean) => {
+    setStage(null);
+    try {
+      await auth.signOut({ everywhere });
+      toSignIn();
+    } catch (error) {
+      failed(error);
+    }
+  };
+
+  const deleteAccount = async () => {
+    setStage(null);
+    try {
+      await auth.deleteAccount();
+      setStage({ step: "keepData" });
+    } catch (error) {
+      failed(error);
+    }
+  };
+
+  const forgetThisPhone = async () => {
+    setStage(null);
+    try {
+      await auth.forgetThisPhone();
+      toSignIn();
+    } catch (error) {
+      failed(error);
+    }
+  };
+
+  return (
+    <>
+      <SettingsSection title={C.section}>
+        <View
+          accessible
+          accessibilityLabel={`${user.name}, ${user.email}`}
+          style={styles.identity}
+        >
+          {user.pictureUrl ? (
+            <Image
+              source={{ uri: user.pictureUrl }}
+              style={styles.picture}
+              accessibilityIgnoresInvertColors
+            />
+          ) : (
+            <View style={styles.picture}>
+              <Icon
+                name="account_circle"
+                color={colors.onSurfaceVariant}
+                size={size.avatar}
+              />
+            </View>
+          )}
+          <View style={styles.text}>
+            <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
+              {user.name}
+            </Text>
+            <Text
+              style={[
+                textStyle("bodyMedium"),
+                { color: colors.onSurfaceVariant },
+              ]}
+            >
+              {user.email}
+            </Text>
+          </View>
+        </View>
+        <SettingsRow
+          testID="account-sign-out"
+          label={C.signOut}
+          icon="logout"
+          busy={busy === "signOut"}
+          onPress={() => void startSignOut(false)}
+        />
+        <SettingsRow
+          testID="account-sign-out-everywhere"
+          label={C.signOutEverywhere}
+          icon="devices"
+          busy={busy === "everywhere"}
+          disabled={rows.everywhere.disabled}
+          disabledNote={C.onlineOnly}
+          onPress={() => void startSignOut(true)}
+        />
+        <SettingsRow
+          testID="account-delete"
+          label={C.deleteAccount}
+          icon="person_remove"
+          disabled={rows.remove.disabled}
+          disabledNote={C.onlineOnly}
+          onPress={() => setStage({ step: "delete" })}
+        />
+      </SettingsSection>
+      {stage?.step === "signOut" ? (
+        <SignOutDialog
+          dialog={signOutDialog(stage.plan)}
+          onConfirm={() => void signOut(stage.everywhere)}
+          onBackup={() => {
+            void localDataPort().saveBackup?.();
+          }}
+          onClose={() => setStage(null)}
+        />
+      ) : null}
+      {stage?.step === "delete" ? (
+        <DeleteAccountDialog
+          onConfirm={() => void deleteAccount()}
+          onClose={() => setStage(null)}
+        />
+      ) : null}
+      {stage?.step === "keepData" ? (
+        <KeepDataDialog
+          onRemove={() => void forgetThisPhone()}
+          onKeep={() => setStage(null)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  identity: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[4],
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
+    minHeight: size.listTwoLine,
+  },
+  picture: {
+    width: size.avatar,
+    height: size.avatar,
+    borderRadius: size.avatar / 2,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  text: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
+});

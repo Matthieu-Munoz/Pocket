@@ -20,6 +20,7 @@ import { refresh } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import { RemindersSection } from "@/notifications";
 import { VersionRow } from "@/update";
+import { AccountSection } from "../account/AccountSection";
 import { textStyle } from "../fonts";
 import { useOnline, writeErrorMessage } from "../plan/useOnline";
 import { settle } from "../settle";
@@ -76,6 +77,8 @@ export type SettingsContentProps = {
   reminders?: ReactNode;
   /** apk-update's version row (a slot, so tests give their own). */
   version?: ReactNode;
+  /** mobile-auth's _Compte Google_ (a slot, so tests give their own). */
+  account?: ReactNode;
 };
 
 /** The screen's body, from what it shows (no data, no device). */
@@ -92,6 +95,7 @@ export function SettingsContent({
   onExport,
   reminders = <RemindersSection />,
   version = <VersionRow />,
+  account = <AccountSection />,
 }: SettingsContentProps) {
   const { colors } = useTheme();
   const footer = [textStyle("bodySmall"), { color: colors.onSurfaceVariant }];
@@ -153,6 +157,7 @@ export function SettingsContent({
           </Text>
         ) : null}
       </View>
+      {account}
       <View style={styles.footer}>
         <SettingsBlock>
           <View style={styles.version}>{version}</View>
