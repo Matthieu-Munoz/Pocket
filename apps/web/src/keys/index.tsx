@@ -1,27 +1,20 @@
 "use client";
-
-// Stubs for lane keys-ux (local-first, wave LC): other lanes render these
-// before keys-ux fills them. Each renders nothing until then.
+// Lane keys-ux (local-first, wave LC): the 12 words, pairing and unlocking,
+// _Appareils_ and the status part of _Synchronisation_. Screens render these;
+// the (app) layout renders `KeyRoot` (`@/keys/root`, server) around them.
 import type { ReactNode } from "react";
 
-/** Home's first banner until the recovery phrase is checked. */
-export function PhraseBanner(): ReactNode {
-  return null;
-}
+export { DevicesSection } from "./devices-section";
+export { KeyGate, useKeysDevice } from "./gate";
+export { KitPage, PhraseBanner, PhraseScreen, VerifyScreen } from "./phrase";
+export { SyncSection } from "./sync-section";
 
-/** The pairing QR code a phone scans (the web shows it; it never scans). */
+/**
+ * The web never scans (pairing.md: a browser shows its code, a phone reads
+ * it); kept for the stub's callers.
+ */
 export function PairingScanner(_props: {
   onCode: (code: string) => void;
 }): ReactNode {
-  return null;
-}
-
-/** Réglages › Appareils. */
-export function DevicesSection(): ReactNode {
-  return null;
-}
-
-/** Réglages › Synchronisation (its status part; the switch is local-only's). */
-export function SyncSection(): ReactNode {
   return null;
 }

@@ -1,0 +1,268 @@
+"use client";
+// The browser's key in front of the budget (docs/design/screens/pairing.md §
+// Web, sign-in.md § Where sign-in leads):
+//
+// - a browser the session hasn't registered yet registers first
+//   (`POST devices`), then its store opens;
+// - the store opens with the key this browser remembers (or POCKET_DEV_KEY);
+// - no key (`locked`): a new Pocket makes its key and 12 words here and goes
+//   on (they wait on Home's banner); an existing one shows _Ajoute cet
+//   appareil à ton Pocket_ with the code, or the 12 words; with sync off and
+//   the data home elsewhere, local-only's screen.
+//
+// The screens stay mounted under the lock (hidden), so nothing they hold is
+// lost when the key arrives.
+import {
+  ApiError,
+  bytesToBase64url,
+  type Id,
+  type IsoDate,
+  type MeResponse,
+  newDataKey,
+  newRecoveryWords,
+  webCryptoProvider,
+} from "@pocket/shared";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { api } from "@/lib/api";
+import {
+  IndexedDbAdapter,
+  KeyStore,
+  LocalStoreProvider,
+  storeDatabaseName,
+  useStore,
+} from "@/local";
+import { defaultIndexedDb, deleteDatabase } from "@/local/idb";
+import { type DeviceKeyPair, ensureDevice } from "./device";
+import { lockedRoute, staleKeyAction } from "./gate-logic";
+import { FirstSync, UnlockPage } from "./unlock";
+import { phraseVault } from "./vault";
+
+export const provider = webCryptoProvider(globalThis.crypto);
+
+/** Set when a stale key was just forgotten (sessionStorage). */
+export const STALE_KEY = "pocket.keys.stale";
+
+export type KeysDevice = {
+  pocketId: Id;
+  deviceId: Id;
+  /** The pair this page registered (the pairing code carries it), else null. */
+  keyPair: DeviceKeyPair | null;
+  /** The pairing code as text on the page (E2E only). */
+  testDoor: boolean;
+};
+
+const DeviceContext = createContext<KeysDevice | null>(null);
+
+/** This browser as a device of its Pocket; null outside the gate or before it registered. */
+export function useKeysDevice(): KeysDevice | null {
+  return useContext(DeviceContext);
+}
+
+export function KeyGate({
+  known,
+  devKey,
+  pinnedToday,
+  testDoor,
+  children,
+}: {
+  known: { pocketId: Id; deviceId: Id } | null;
+  devKey: string | null;
+  pinnedToday: IsoDate | null;
+  testDoor: boolean;
+  children: ReactNode;
+}) {
+  const [device, setDevice] = useState<KeysDevice | null>(
+    known ? { ...known, keyPair: null, testDoor } : null,
+  );
+  const [failed, setFailed] = useState(false);
+
+  const register = useCallback(() => {
+    setFailed(false);
+    ensureDevice({ api, provider, userAgent: navigator.userAgent }).then(
+      (d) =>
+        setDevice({
+          pocketId: d.me.pocket.id,
+          deviceId: d.deviceId,
+          keyPair: d.keyPair,
+          testDoor,
+        }),
+      () => setFailed(true),
+    );
+  }, [testDoor]);
+
+  useEffect(() => {
+    if (!device) register();
+  }, [device, register]);
+
+  if (!device) {
+    return (
+      <div
+        className="grid min-h-60 place-items-center"
+        aria-busy={!failed || undefined}
+        data-skeleton=""
+      >
+        {failed ? <RetryRegister onRetry={register} /> : null}
+      </div>
+    );
+  }
+  return (
+    <DeviceContext.Provider value={device}>
+      <LocalStoreProvider
+        pocketId={device.pocketId}
+        deviceId={device.deviceId}
+        devKey={devKey}
+        pinnedToday={pinnedToday}
+      >
+        <Lock>{children}</Lock>
+      </LocalStoreProvider>
+    </DeviceContext.Provider>
+  );
+}
+
+function RetryRegister({ onRetry }: { onRetry: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onRetry}
+      className="min-h-12 rounded-full px-4 text-label-large text-primary"
+    >
+      Réessayer
+    </button>
+  );
+}
+
+type LockView =
+  | { kind: "none" }
+  | { kind: "checking" }
+  | { kind: "pair" | "dataHome"; me: MeResponse | null };
+
+/** The store's lock: the screens while it opens or is ready; the right page when it has no key. */
+function Lock({ children }: { children: ReactNode }) {
+  const store = useStore();
+  const device = useKeysDevice() as KeysDevice;
+  const [view, setView] = useState<LockView>({ kind: "none" });
+  const [firstSync, setFirstSync] = useState(false);
+  const locked = store.phase === "locked";
+  const { unlock } = store;
+
+  useEffect(() => {
+    if (!locked) {
+      setView({ kind: "none" });
+      return;
+    }
+    let live = true;
+    setView({ kind: "checking" });
+    (async () => {
+      const [me, envelope] = await Promise.all([
+        api.me(),
+        api.keysEnvelopeGet(),
+      ]);
+      if (!live) return;
+      const route = lockedRoute(me, envelope.envelope !== null);
+      if (route !== "newPocket") {
+        setView({ kind: route, me });
+        return;
+      }
+      const epoch = me.pocket.keyEpoch;
+      const dataKey = await startNewPocket(device.pocketId, epoch);
+      if (live) await unlock({ dataKey, epoch }, { remember: true });
+    })().catch((error: unknown) => {
+      // Offline: the pairing page says _Disponible en ligne_. A 401 leaves
+      // for the sign-in (the API client's own handling).
+      if (live && !(error instanceof ApiError && error.status === 401)) {
+        setView({ kind: "pair", me: null });
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [locked, device.pocketId, unlock]);
+
+  // Another device rotated the key: this browser's is stale (pairs again).
+  const ready = store.phase === "ready";
+  useEffect(() => {
+    if (!ready) return;
+    void checkStaleKey(device.pocketId).catch(() => {});
+  }, [ready, device.pocketId]);
+
+  // The first sync after a pairing: until the first complete pull.
+  const syncing =
+    firstSync &&
+    store.phase === "ready" &&
+    (store.sync === null || store.sync.lastSyncedAt === null) &&
+    store.sync?.state !== "offline" &&
+    store.sync?.state !== "failed";
+  useEffect(() => {
+    if (firstSync && store.phase === "ready" && !syncing) setFirstSync(false);
+  }, [firstSync, store.phase, syncing]);
+
+  const onUnlocked = useCallback(() => setFirstSync(true), []);
+  const showLock = locked && (view.kind === "pair" || view.kind === "dataHome");
+  return (
+    <>
+      {showLock ? (
+        <UnlockPage
+          route={view.kind === "dataHome" ? "dataHome" : "pair"}
+          me={"me" in view ? view.me : null}
+          onUnlocked={onUnlocked}
+        />
+      ) : null}
+      {syncing ? <FirstSync /> : null}
+      <div hidden={locked || undefined} className="contents">
+        {children}
+      </div>
+    </>
+  );
+}
+
+/**
+ * A new Pocket whose first device is this browser (design §6.3): the data
+ * key, the 12 words and their envelope, uploaded at once; the words kept here
+ * until noted (Home's banner). Resolves with the data key.
+ */
+async function startNewPocket(
+  pocketId: Id,
+  epoch: number,
+): Promise<Uint8Array> {
+  const dataKey = newDataKey(provider);
+  const { words, envelope } = await newRecoveryWords(provider, dataKey, epoch);
+  await api.keysEnvelopePut({
+    body: { kind: "recovery", epoch, blob: bytesToBase64url(envelope) },
+  });
+  await phraseVault().keep(pocketId, words, { remember: true });
+  return dataKey;
+}
+
+/** Once per open store: a kept key older than the Pocket's epoch is forgotten, then a reload pairs again. */
+async function checkStaleKey(pocketId: Id): Promise<void> {
+  const keys = new KeyStore();
+  const kept = await keys.recall(pocketId);
+  if (!kept) return;
+  const me = await api.me();
+  let unsent = 0;
+  if (kept.epoch < me.pocket.keyEpoch) {
+    const stored = await new IndexedDbAdapter(pocketId).open();
+    unsent = stored.outbox.length;
+  }
+  const action = staleKeyAction({
+    keptEpoch: kept.epoch,
+    serverEpoch: me.pocket.keyEpoch,
+    pending: me.pocket.pendingKeyEpoch,
+    unsent,
+  });
+  if (action === "none") return;
+  await keys.forget(pocketId);
+  // The unlock page then shows the code at once (not "not remembered").
+  sessionStorage.setItem(STALE_KEY, "1");
+  if (action === "forget") {
+    await deleteDatabase(defaultIndexedDb(), storeDatabaseName(pocketId));
+  }
+  window.location.reload();
+}

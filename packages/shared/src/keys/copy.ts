@@ -1,0 +1,182 @@
+// The keys' strings, word for word from docs/design/09-content.md (§ Keys:
+// the 12 words, adding a device, unlocking; § Setup, First run and The
+// owner's migration; § Settings: Synchronisation, Appareils; § Home
+// banners; § Confirmation dialogs; § Snackbars), for both apps.
+import { type Cents, type IsoDate, parseIsoDate } from "../domain/primitives";
+import { monthName } from "../format/dates";
+import { formatMoney } from "../format/money";
+
+export const KEYS_COPY = {
+  // The 12 words
+  phraseTitle: "Tes 12 mots de récupération",
+  phraseIntro:
+    "Écris-les sur papier, dans l’ordre. Avec ton compte Google, ils ouvrent ton budget sur un nouvel appareil.",
+  phraseWarning:
+    "Sans ces mots, personne ne pourra récupérer tes données, même pas nous.",
+  phraseHint:
+    "Pas de capture d’écran ni de note dans le téléphone : si tu le perds, tu perds aussi les mots.",
+  hiddenTitle: "Personne ne regarde ?",
+  showWords: "Afficher les mots",
+  noted: "Je les ai notés",
+  printKit: "Imprimer le kit de récupération",
+  later: "Plus tard",
+  gridLabel: "Tes 12 mots",
+  // Verify
+  verifyTitle: "Vérifions trois mots",
+  verifyHint: "Avec ou sans accents. Les 4 premières lettres suffisent.",
+  verify: "Vérifier",
+  reviewWords: "Revoir les mots",
+  verified: "Mots de récupération vérifiés",
+  // Kit
+  kitTitle: "Kit de récupération Pocket",
+  kitAccount: "Compte Google",
+  kitWords: "Tes 12 mots",
+  kitHowTo:
+    "Pour retrouver ton budget : installe Pocket, connecte-toi avec ce compte Google, puis choisis « J’ai mes 12 mots ».",
+  kitCare:
+    "Range cette feuille avec tes papiers importants. Avec ces mots et ton compte Google, on peut lire ton budget.",
+  // Settings rows
+  wordsRow: "Mots de récupération",
+  wordsChecked: "Vérifiés",
+  wordsNotNoted: "Pas encore notés",
+  changeWords: "Changer mes mots de récupération",
+  changeWordsTitle: "Changer tes 12 mots ?",
+  changeWordsBody:
+    "Les anciens n’ouvriront plus ton budget. Ils ouvrent encore les sauvegardes faites avant aujourd’hui.",
+  change: "Changer",
+  cancel: "Annuler",
+  // Home banner
+  bannerTitle: "Note tes 12 mots de récupération",
+  bannerBody: "Ils ouvrent ton budget sur un nouvel appareil.",
+  bannerAction: "Les noter",
+  // Adding a device: the new one
+  addTitle: "Ajoute cet appareil à ton Pocket",
+  addSteps: [
+    "Ouvre Pocket sur ton téléphone.",
+    "Va dans Réglages › Appareils › Ajouter un appareil.",
+    "Scanne ce code.",
+  ],
+  validFor: "Valable 5 minutes",
+  expired: "Ce code a expiré.",
+  newCode: "Nouveau code",
+  remember: "Se souvenir de ce navigateur",
+  rememberHelp:
+    "Décoche-le sur un ordinateur partagé : il faudra ajouter ce navigateur à chaque visite.",
+  noPhone: "Je n’ai pas mon téléphone",
+  haveWords: "J’ai mes 12 mots",
+  confirmOnPhone: "Confirme sur ton téléphone…",
+  firstSync: "Récupération de tes données…",
+  pairingFailed: "L’ajout n’a pas abouti. Affiche un nouveau code et réessaie.",
+  // Adding a device: the approving phone
+  addDevice: "Ajouter un appareil",
+  cameraWhy: "Pocket a besoin de l’appareil photo pour scanner le code.",
+  allow: "Autoriser",
+  cameraDenied: "L’appareil photo est désactivé pour Pocket.",
+  openSettings: "Ouvrir les réglages",
+  scannerTitle: "Scanne le code de l’autre appareil",
+  notPocketCode: "Ce code n’est pas un code Pocket.",
+  approveBody:
+    "Il pourra lire et modifier ton budget. Tu pourras le retirer dans Appareils.",
+  approve: "Ajouter",
+  // The 12 words typed
+  entryTitle: "J’ai mes 12 mots",
+  entryHint: "Avec ou sans accents. Les 4 premières lettres suffisent.",
+  wrongWords: "Ces mots n’ouvrent pas ce Pocket. Vérifie leur ordre.",
+  openBudget: "Ouvrir mon budget",
+  // The web's locked pages
+  lockedTitle: "Ce navigateur ne garde pas ta clé",
+  lockedBody:
+    "Tu as choisi de ne pas t’en souvenir. Ajoute-le à nouveau avec ton téléphone, ou tape tes 12 mots.",
+  scanWithPhone: "Scanner avec mon téléphone",
+  signOut: "Se déconnecter",
+  revokedTitle: "Ce navigateur a été retiré de ton Pocket.",
+  addAgain: "L’ajouter à nouveau",
+  // Android, store present and key missing
+  keyMissingTitle: "La clé de ton budget n’est plus sur ce téléphone.",
+  keyMissingBody:
+    "Ça arrive après un transfert de téléphone. Retrouve ton budget avec un autre appareil ou tes 12 mots.",
+  addThisDevice: "Ajouter cet appareil",
+  // Devices
+  devicesTitle: "Appareils",
+  thisDevice: "Cet appareil",
+  rename: "Renommer",
+  revoke: "Retirer cet appareil",
+  deviceName: "Nom de l’appareil",
+  save: "Enregistrer",
+  revokeBody:
+    "Il ne pourra plus rien recevoir ni envoyer. Ce qu’il affiche déjà y reste.",
+  lostOrStolen: "Il a été perdu ou volé",
+  lostOrStolenHelp:
+    "Pocket change alors la clé de ton budget, pour que ce téléphone ne puisse plus rien lire de nouveau.",
+  revokeAction: "Retirer",
+  online: "Disponible en ligne",
+  // Synchronisation
+  syncTitle: "Synchronisation",
+  nextStep:
+    "Ajoute ton ordinateur : ouvre pocket.matthieu-mnz.fr et scanne le code.",
+  // First run (Android)
+  firstRunTitle: "Où garder ton budget ?",
+  syncedChoice: "Sur tes appareils, synchronisé",
+  syncedHelp:
+    "Chiffré sur ce téléphone avant d’être envoyé : le serveur ne peut pas le lire. Tu le retrouves sur ton ordinateur et sur un nouveau téléphone.",
+  recommended: "Recommandé",
+  phoneChoice: "Garder sur ce téléphone",
+  phoneHelp:
+    "Rien ne part sur le serveur. Sans sauvegarde, perdre ce téléphone, c’est perdre ton budget.",
+  changeLater: "Tu pourras changer dans Réglages › Synchronisation.",
+  continue: "Continuer",
+  // The owner's migration
+  migrateTitle: "Pocket passe en mode chiffré",
+  migrateSteps: [
+    "Envoi des opérations en attente",
+    "Copie de ton budget sur ce téléphone",
+    "Vérification des chiffres",
+  ],
+  migrateFailed:
+    "Les chiffres ne correspondent pas. Rien n’a été changé : Pocket fonctionne comme avant.",
+  retry: "Réessayer",
+} as const;
+
+/** _Mot n° 3_ (1-based). */
+export const wordLabel = (n: number): string => `Mot n° ${n}`;
+/** _Ce n’est pas le mot n° 7._ */
+export const notThatWord = (n: number): string => `Ce n’est pas le mot n° ${n}.`;
+/** _« abeil » n’est pas dans la liste._ */
+export const notInList = (typed: string): string =>
+  `« ${typed} » n’est pas dans la liste.`;
+/** _Créé le 11 décembre 2026_ */
+export const kitCreated = (date: string): string => `Créé le ${date}`;
+/** _Ajouter « Firefox sur Mac » à ton Pocket ?_ */
+export const approveTitle = (label: string): string =>
+  `Ajouter « ${label} » à ton Pocket ?`;
+/** _Firefox sur Mac ajouté_ */
+export const deviceAdded = (label: string): string => `${label} ajouté`;
+/** _Retirer « Pixel 6 » ?_ */
+export const revokeTitle = (label: string): string => `Retirer « ${label} » ?`;
+/** _Pixel 6 retiré_, _Pixel 6 retiré, nouvelle clé en place_ */
+export const deviceRevoked = (label: string, rotated: boolean): string =>
+  rotated ? `${label} retiré, nouvelle clé en place` : `${label} retiré`;
+/** _Nouvelle clé : rechiffrement de ton budget… 42 %_ */
+export const rotationProgress = (percent: number): string =>
+  `Nouvelle clé : rechiffrement de ton budget… ${percent} %`;
+/** _42 %_ */
+export const percentText = (fraction: number): string =>
+  `${Math.max(0, Math.min(100, Math.floor(fraction * 100)))} %`;
+/** _Plus d’actions pour Pixel 8_ */
+export const moreActionsFor = (label: string): string =>
+  `Plus d’actions pour ${label}`;
+/** _Tout est là : 785,65 € à dépenser jusqu’au 4 janvier, comme avant._ */
+export function migrationPassed(leftToSpend: Cents, until: IsoDate): string {
+  return `Tout est là : ${formatMoney(leftToSpend)} à dépenser jusqu’au ${dayMonth(until)}, comme avant.`;
+}
+
+/** _4 janvier_, _1er décembre_. */
+export function dayMonth(date: IsoDate): string {
+  const [, month, day] = parseIsoDate(date);
+  return `${day === 1 ? "1er" : day} ${monthName(month, "long")}`;
+}
+
+/** _11 décembre 2026_ (the kit's _Créé le_). */
+export function dayMonthYear(date: IsoDate): string {
+  return `${dayMonth(date)} ${parseIsoDate(date)[0]}`;
+}
