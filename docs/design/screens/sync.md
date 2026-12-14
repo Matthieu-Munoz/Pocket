@@ -6,7 +6,7 @@ Each Pocket has one mode ([design § 8](../../superpowers/specs/2026-12-11-local
 
 Design pass boards: [Synchronisation](local-first/canvas/SyncSettings.dc.html), [Turning sync off](local-first/canvas/SyncOff.dc.html), [The data home](local-first/canvas/DataHome.dc.html). Lanes: keys-ux (the section's status, rows and _Repartir de zéro_), local-only (the switch, both flows, the data home, the old phone), mobile-store (the key-missing check, in [backup.md](backup.md#store-present-key-missing)).
 
-Routes: the section is part of `/settings` on both apps. Android: the upload `/sync/upload`, turning off `/sync/off/[step]` (1 to 3); the web turns it off in a dialog over `/settings`. The data home and the old phone's screen replace Home at its own route (`/` on the web, Home's tab on Android), with no navigation. The new paths are proposed here; local-only updates this line if it names them otherwise.
+Routes: the section is part of `/settings` on both apps. Android: the upload `/sync/upload` (`?keep=1` for the old phone's _Garder les données de cet appareil_), turning off `/sync/off/[step]` (steps 1 and 2; step 3 is the native dialog over step 2); the web turns it off in one dialog over the page. The data home replaces the whole app on the web, at any URL (no navigation). On Android the data home, the stopped phone and the old phone share `/sync/elsewhere`, a root route that replaces Home (no tabs; back leaves the app).
 
 ## The section in Réglages
 
