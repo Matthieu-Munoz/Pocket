@@ -1,7 +1,16 @@
 import { DatabaseSync } from "node:sqlite";
 import { type Id, type IsoDate, LocalStore } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
-import { benchWrites, openBench, seedBench, worldImport } from "./bench";
+import {
+  BENCH_DEVICE_ID,
+  BENCH_POCKET_ID,
+  benchWrites,
+  launchBench,
+  openBench,
+  seedBench,
+  worldImport,
+} from "./bench";
+import { createKeyStore, type SecureStoreLike } from "./key-store";
 import { createSqliteAdapter } from "./sqlite-adapter";
 import {
   provider,
@@ -31,6 +40,46 @@ describe("the emulator bench", () => {
     expect(first.records).toBeGreaterThan(1_000);
     first.store.close();
     second.store.close();
+  });
+
+  it("times a launch as the app's: the database's open, the key, the meta and the store", async () => {
+    const raw = new DatabaseSync(":memory:");
+    await seedBench(
+      createSqliteAdapter(testDb(raw)),
+      provider,
+      TEST_DATA_KEY,
+      300,
+    );
+    const items = new Map<string, string>();
+    const secure: SecureStoreLike = {
+      getItemAsync: async (k) => items.get(k) ?? null,
+      setItemAsync: async (k, v) => {
+        items.set(k, v);
+      },
+      deleteItemAsync: async (k) => {
+        items.delete(k);
+      },
+    };
+    const keys = createKeyStore(secure, "pocket.benchColdKey.v1");
+    await keys.save({
+      pocketId: BENCH_POCKET_ID,
+      deviceId: BENCH_DEVICE_ID,
+      epoch: 1,
+      dataKey: TEST_DATA_KEY,
+    });
+    let clock = 1_000;
+    const opened = await launchBench(
+      async () => {
+        clock += 40; // the database's open
+        return createSqliteAdapter(testDb(raw));
+      },
+      keys,
+      provider,
+      () => clock,
+    );
+    expect(opened.ms).toBeGreaterThanOrEqual(40);
+    expect(opened.records).toBeGreaterThan(200);
+    opened.store.close();
   });
 
   it("every write kind runs over the imported world", async () => {

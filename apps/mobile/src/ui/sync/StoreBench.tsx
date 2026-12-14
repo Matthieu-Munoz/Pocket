@@ -30,8 +30,10 @@ import { ScrollView, StyleSheet, Text } from "react-native";
 import { cryptoProvider, textDecoder } from "@/crypto/provider";
 import { API_URL } from "@/data/api";
 import {
+  BENCH_DEVICE_ID,
+  BENCH_POCKET_ID,
   benchWrites,
-  openBench,
+  launchBench,
   profileBench,
   seedBench,
   worldImport,
@@ -48,17 +50,35 @@ import { useTheme } from "../theme";
 
 const KEY_ITEM = "pocket.benchKey.v1";
 const TOKEN_ITEM = "pocket.benchToken.v1";
+/** The cold-start store's key (the vectors' test key), apart from the app's. */
+const COLD_KEY_ITEM = "pocket.benchColdKey.v1";
 const OPTIONS = { requireAuthentication: false };
 
 type Log = (line: string) => void;
 
 async function cold(snapshot: boolean, log: Log) {
-  const db = await openDatabaseAsync("pocket-bench.db");
-  if (!snapshot) await db.runAsync("DELETE FROM snapshot");
-  const opened = await openBench(
-    createSqliteAdapter(db),
+  const keys = createKeyStore(SecureStore, COLD_KEY_ITEM);
+  if ((await keys.read()) === null) {
+    await keys.save({
+      pocketId: BENCH_POCKET_ID,
+      deviceId: BENCH_DEVICE_ID,
+      epoch: 1,
+      dataKey: hexToBytes(CRYPTO_VECTORS.dataKey),
+    });
+  }
+  if (!snapshot) {
+    const db = await openDatabaseAsync("pocket-bench.db");
+    await db.runAsync("DELETE FROM snapshot");
+    await db.closeAsync();
+  }
+  // Timed as the app's launch: the database's open, the key, the store.
+  const opened = await launchBench(
+    () =>
+      openDatabaseAsync("pocket-bench.db").then((db) =>
+        createSqliteAdapter(db),
+      ),
+    keys,
     cryptoProvider(),
-    hexToBytes(CRYPTO_VECTORS.dataKey),
     () => performance.now(),
   );
   log(`POCKET_COLD ${opened.ms}`);

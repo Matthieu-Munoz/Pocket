@@ -27,6 +27,8 @@ import {
   recordsFromWorld,
   stateFromWorld,
 } from "@pocket/shared/fixtures/state-from-world";
+import type { KeyStore } from "./key-store";
+import { openLocal } from "./open-local";
 import type { SqliteAdapter } from "./sqlite-adapter";
 
 /** The bench's own Pocket and device (the cold-start store only; the relay run registers its own). */
@@ -116,6 +118,37 @@ export async function openBench(
   });
   const ms = Math.round(perfNow() - started);
   return { store, ms, records: store.state.all("transaction").length };
+}
+
+/**
+ * A launch as the app's (`POCKET_COLD`): from before the database opens,
+ * through the key's read, the meta, the derived keys and the store's load.
+ * The key is the bench's own SecureStore item, never the app's.
+ */
+export async function launchBench(
+  openAdapter: () => Promise<SqliteAdapter>,
+  keys: KeyStore,
+  provider: CryptoProvider,
+  perfNow: () => number,
+): Promise<{ store: LocalStore; ms: number; records: number }> {
+  const startedAt = perfNow();
+  const adapter = await openAdapter();
+  const opened = await openLocal({
+    adapter,
+    keys,
+    provider,
+    wallMs: () => Date.now(),
+    today: () => "2026-12-13" as IsoDate,
+    newId: () => benchId(Math.floor(Math.random() * 0xffffffff)),
+    perfNow,
+    startedAt,
+  });
+  if (opened.status !== "ready") throw new Error(`bench: ${opened.status}`);
+  return {
+    store: opened.store,
+    ms: opened.coldMs,
+    records: opened.store.state.all("transaction").length,
+  };
 }
 
 /**
