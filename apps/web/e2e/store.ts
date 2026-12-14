@@ -8,8 +8,9 @@
 // reads what the browser sent through the relay (`relayState`).
 //
 // The production build E2E runs refuses POCKET_DEV_KEY, so the key goes in
-// the way the browser keeps a remembered one (src/local/key.ts): sealed by a
-// non-extractable AES-GCM key this browser generates, under the Pocket's id.
+// the way the browser keeps a remembered one: the app's own `rememberKeyIn`
+// (src/local/key.ts), run in the page. A test on a Pocket the next test
+// shares ends once its store has sent everything (`waitForPush`).
 import type { Page } from "@playwright/test";
 import { createDb, schema, sql } from "@pocket/db";
 import {
@@ -38,6 +39,8 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { stateFromRecords } from "@pocket/shared/fixtures/state-from-world";
 import { applyWrites, txRow } from "../../../packages/shared/src/views/testing";
+import { storeDatabaseName } from "../src/local/adapter";
+import { rememberKeyIn } from "../src/local/key";
 import { E2E_DATA_KEY } from "./world";
 
 /** The other device a spec's changes come from (never the browser's). */
@@ -51,56 +54,102 @@ function db() {
   return createDb(url);
 }
 
+/** The Pocket each test's page opens (set by the `page` fixture). */
+const pockets = new WeakMap<Page, string>();
+
+/** Notes the Pocket `page`'s store opens (the `page` fixture does it). */
+export function notePocket(page: Page, pocketId: string): void {
+  pockets.set(page, pocketId);
+}
+
+/** The Pocket the test's page opens. */
+export function pocketOf(page: Page): string {
+  const pocketId = pockets.get(page);
+  if (!pocketId) throw new Error("e2e store: this page opens no Pocket");
+  return pocketId;
+}
+
 /**
  * Remembers the test key for `pocketId` in this browser, as pairing with
- * _Se souvenir de ce navigateur_ does. Run before the app's first page:
- * from a page of the site outside the app (the store isn't open there).
+ * _Se souvenir de ce navigateur_ does: the app's own `rememberKeyIn`, run
+ * in the page. Run before the app's first page: from a page of the site
+ * outside the app (the store isn't open there).
  */
 export async function unlockStore(page: Page, pocketId: string, epoch = 1) {
   await page.goto("/confidentialite");
-  await page.evaluate(
-    async ({ pocketId, key, epoch }) => {
-      const dataKey = Uint8Array.from(key);
-      const wrappingKey = await crypto.subtle.generateKey(
-        { name: "AES-GCM", length: 256 },
-        false,
-        ["encrypt", "decrypt"],
-      );
-      const nonce = crypto.getRandomValues(new Uint8Array(12));
-      const sealed = new Uint8Array(
-        await crypto.subtle.encrypt(
-          {
-            name: "AES-GCM",
-            iv: nonce,
-            additionalData: new TextEncoder().encode(
-              `pocket/web-key/v1|${pocketId}|${epoch}`,
-            ),
-          },
-          wrappingKey,
-          dataKey,
-        ),
-      );
-      await new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open("pocket-keys", 1);
-        open.onupgradeneeded = () => open.result.createObjectStore("keys");
+  await page.evaluate(rememberKeyIn, {
+    pocketId,
+    epoch,
+    dataKey: [...E2E_DATA_KEY],
+  });
+}
+
+/**
+ * How many changes the page's store still has to send (its outbox, as the
+ * app's `unsentInBrowser` counts it); 0 when the browser never opened that
+ * Pocket's store. Throws when the page can't be read.
+ */
+export function unsent(page: Page, pocketId: string): Promise<number> {
+  return page.evaluate(
+    async (name) => {
+      const known = await indexedDB.databases();
+      if (!known.some((d) => d.name === name)) return 0;
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const open = indexedDB.open(name);
+        open.onsuccess = () => resolve(open.result);
         open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const database = open.result;
-          const tx = database.transaction(["keys"], "readwrite");
-          tx.objectStore("keys").put(
-            { epoch, wrappingKey, nonce, sealed },
-            pocketId,
-          );
-          tx.oncomplete = () => {
-            database.close();
-            resolve();
-          };
-          tx.onerror = () => reject(tx.error);
-        };
       });
+      try {
+        if (!db.objectStoreNames.contains("outbox")) return 0;
+        return await new Promise<number>((resolve, reject) => {
+          const count = db
+            .transaction(["outbox"], "readonly")
+            .objectStore("outbox")
+            .count();
+          count.onsuccess = () => resolve(count.result);
+          count.onerror = () => reject(count.error);
+        });
+      } finally {
+        db.close();
+      }
     },
-    { pocketId, key: [...E2E_DATA_KEY], epoch },
+    storeDatabaseName(pocketId as Id),
   );
+}
+
+/**
+ * Waits until the page's store has sent every change to the relay (the
+ * next test's browser, or a spec reading the relay, then has them). A page
+ * that can't be read (closed, or never on the app) is an error, never 0.
+ */
+export async function waitForPush(
+  page: Page,
+  pocketId: string = pocketOf(page),
+  timeout = 15_000,
+): Promise<void> {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    if (page.isClosed()) {
+      throw new Error("waitForPush: the page closed before its store sent");
+    }
+    let left: number | null = null;
+    let failure: unknown = null;
+    try {
+      left = await unsent(page, pocketId);
+    } catch (error) {
+      // A navigation in flight: read again.
+      failure = error;
+    }
+    if (left === 0) return;
+    if (Date.now() > deadline) {
+      throw new Error(
+        left === null
+          ? `waitForPush: the store's outbox couldn't be read (${String(failure)})`
+          : `waitForPush: the store still has ${left} changes to send`,
+      );
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
 }
 
 /** The relay's records for `pocketId`, opened with the test key. */
@@ -272,30 +321,3 @@ export function quietWorld(transactions: WorldTransaction[]): ExampleWorld {
     pendingTransfers: [],
   };
 }
-
-/**
- * A Pocket before Premiers pas: the settings row alone, setup not done (what
- * a fresh account's browser holds). For the specs that set up by hand on
- * the server (plan.spec) until setup writes to the store.
- */
-export const blankWorld: ExampleWorld = {
-  ...exampleWorld,
-  rules: [],
-  settings: {
-    ...exampleWorld.settings,
-    defaultAccountId: null,
-    setupStep: null,
-    setupDoneAt: null,
-  },
-  accounts: [],
-  pots: [],
-  groups: [],
-  lines: [],
-  overrides: [],
-  transactions: [],
-  tags: [],
-  pendingTransfers: [],
-  carried: [],
-  closes: [],
-  baselineExcludes: [],
-};

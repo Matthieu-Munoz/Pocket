@@ -20,7 +20,6 @@ export type DataKey = { dataKey: Uint8Array; epoch: number };
 
 export const keyDatabaseName = "pocket-keys";
 const KEYS = "keys";
-const NONCE_BYTES = 12;
 
 type Wrapped = {
   epoch: number;
@@ -60,29 +59,11 @@ export class KeyStore {
       this.memory.set(pocketId, copy(key));
       return;
     }
-    const subtle = this.crypto.subtle;
-    const wrappingKey = await subtle.generateKey(
-      { name: "AES-GCM", length: 256 },
-      false,
-      ["encrypt", "decrypt"],
+    await rememberKeyIn(
+      { pocketId, epoch: key.epoch, dataKey: key.dataKey },
+      this.idb,
+      this.crypto,
     );
-    const nonce = this.crypto.getRandomValues(new Uint8Array(NONCE_BYTES));
-    const sealed = new Uint8Array(
-      await subtle.encrypt(
-        {
-          name: "AES-GCM",
-          iv: nonce,
-          additionalData: buf(aadOf(pocketId, key.epoch)),
-        },
-        wrappingKey,
-        buf(key.dataKey),
-      ),
-    );
-    const entry: Wrapped = { epoch: key.epoch, wrappingKey, nonce, sealed };
-    const db = await this.database();
-    await writeTransaction(db, [KEYS], (tx) => {
-      tx.objectStore(KEYS).put(entry, pocketId);
-    });
     this.memory.delete(pocketId);
   }
 
@@ -136,6 +117,68 @@ export class KeyStore {
       db.createObjectStore(KEYS);
     });
     return this.db;
+  }
+}
+
+/**
+ * Remembers a data key for `pocketId` in a browser's IndexedDB as `keep`
+ * does with _Se souvenir de ce navigateur_ (the layout `recall` reads: the
+ * key sealed by a non-extractable AES-GCM key generated here, its AAD
+ * binding the Pocket and the epoch). Self-contained: it reads only its
+ * arguments and the globals it is given, so the E2E suite runs this very
+ * function in a page (`page.evaluate(rememberKeyIn, …)`) to put the test
+ * key where a pairing leaves it, the production build refusing
+ * POCKET_DEV_KEY.
+ */
+export async function rememberKeyIn(
+  key: {
+    pocketId: string;
+    epoch: number;
+    dataKey: Uint8Array | readonly number[];
+  },
+  idb: IDBFactory = indexedDB,
+  webCrypto: Crypto = crypto,
+): Promise<void> {
+  const raw = new Uint8Array(key.dataKey);
+  if (raw.length !== 32) throw new Error("key: not a data key");
+  const wrappingKey = await webCrypto.subtle.generateKey(
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+  const nonce = webCrypto.getRandomValues(new Uint8Array(12));
+  const sealed = new Uint8Array(
+    await webCrypto.subtle.encrypt(
+      {
+        name: "AES-GCM",
+        iv: nonce,
+        additionalData: new TextEncoder().encode(
+          `pocket/web-key/v1|${key.pocketId}|${key.epoch}`,
+        ),
+      },
+      wrappingKey,
+      raw,
+    ),
+  );
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const open = idb.open("pocket-keys", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("keys");
+    open.onsuccess = () => resolve(open.result);
+    open.onerror = () => reject(open.error);
+  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(["keys"], "readwrite");
+      tx.objectStore("keys").put(
+        { epoch: key.epoch, wrappingKey, nonce, sealed },
+        key.pocketId,
+      );
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
   }
 }
 

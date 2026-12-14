@@ -8,15 +8,14 @@
 // Screenshots, with E2E_SHOTS set: compact and expanded, light and dark.
 import { readFile } from "node:fs/promises";
 import type { Locator, Page } from "@playwright/test";
-import { createDb, sql } from "@pocket/db";
-import { exportDataFrom, exportJsonSchema } from "@pocket/shared";
+import { exportDataFrom, exportJsonSchema, type IsoDate } from "@pocket/shared";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { strFromU8, unzipSync } from "fflate";
-import { test as serverTest } from "./fixtures";
 import {
   expect,
   expectAccessible,
   relayState,
+  runOnRelay,
   shotsDir,
   skipShots,
   synced,
@@ -283,54 +282,49 @@ test("both exports download and hold every row", async ({ page, store }) => {
   }
 });
 
-// Comptes and Plan read the server's tables on this branch: these two keep
-// the server's example world until their own pages read the store.
-serverTest(
-  "an archived pot in Comptes archivés comes back with Désarchiver",
-  async ({ app: page }) => {
-    const archived = await page.request.post(
-      `/api/pots/${exampleIds.pots.voyage}/archive`,
-    );
-    expect(archived.ok()).toBe(true);
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/accounts");
-    await main(page)
-      .getByRole("button", { name: "Plus d’actions", exact: true })
-      .click();
-    await page.getByRole("menuitem", { name: "Comptes archivés" }).click();
-    const dialog = page.getByRole("dialog", { name: "Comptes archivés" });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByText("Livret A")).toBeVisible();
-    await expect(dialog.getByText("Archivée")).toBeVisible();
-    await expectAccessible(page, "Comptes archivés, a pot");
-    await shoot(page, "archived-pot", false);
-    await dialog.getByRole("button", { name: "Désarchiver Voyage" }).click();
-    await expect(dialog.getByText("Voyage")).toBeHidden();
-    const db = createDb(String(process.env.DATABASE_URL));
-    try {
-      const [pot] = await db.execute<{ archived_at: string | null }>(
-        sql`select archived_at from pots where id = ${exampleIds.pots.voyage}`,
-      );
-      expect(pot?.archived_at).toBeNull();
-    } finally {
-      await db.$client.end();
-    }
-  },
-);
+test("an archived pot in Comptes archivés comes back with Désarchiver", async ({
+  page,
+  store,
+}) => {
+  // Voyage archived on another device.
+  await runOnRelay(
+    store.pocketId,
+    { type: "pot.archive", id: exampleIds.pots.voyage },
+    "2026-12-10" as IsoDate,
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/accounts");
+  await main(page)
+    .getByRole("button", { name: "Plus d’actions", exact: true })
+    .click();
+  await page.getByRole("menuitem", { name: "Comptes archivés" }).click();
+  const dialog = page.getByRole("dialog", { name: "Comptes archivés" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("Livret A")).toBeVisible();
+  await expect(dialog.getByText("Archivée")).toBeVisible();
+  await expectAccessible(page, "Comptes archivés, a pot");
+  await shoot(page, "archived-pot", false);
+  const since = Date.now();
+  await dialog.getByRole("button", { name: "Désarchiver Voyage" }).click();
+  await expect(dialog.getByText("Voyage")).toBeHidden();
+  await synced(page, since);
+  const pot = (await relayState(store.pocketId)).get(
+    "pot",
+    exampleIds.pots.voyage,
+  );
+  expect(pot?.archivedAt).toBeNull();
+});
 
-serverTest(
-  "Lignes archivées is still reached from Plan",
-  async ({ app: page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/plan");
-    await main(page)
-      .getByRole("button", { name: "Plus d’actions", exact: true })
-      .first()
-      .click();
-    await page.getByRole("menuitem", { name: "Lignes archivées" }).click();
-    await expect(page).toHaveURL(/\/plan\?archived=1$/);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Lignes archivées" }),
-    ).toBeVisible();
-  },
-);
+test("Lignes archivées is still reached from Plan", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/plan");
+  await main(page)
+    .getByRole("button", { name: "Plus d’actions", exact: true })
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: "Lignes archivées" }).click();
+  await expect(page).toHaveURL(/\/plan\?archived=1$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Lignes archivées" }),
+  ).toBeVisible();
+});
