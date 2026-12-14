@@ -15,9 +15,10 @@ export function backupRowValue(savedOn: IsoDate | null): string {
 }
 
 /**
- * The close's line: _Dernière sauvegarde : il y a 34 jours._, or _Aucune
+ * The close's line: _Dernière sauvegarde : il y a 34 jours._, or _Aucune
  * sauvegarde pour l’instant._ Saved today (or on a day the clock is now
- * before): _aujourd’hui_, never _il y a 0 jours_.
+ * before): _aujourd’hui_, never _il y a 0 jours_; the day before: _hier_,
+ * never _il y a 1 jour_.
  */
 export function closeBackupLine(
   savedOn: IsoDate | null,
@@ -26,5 +27,6 @@ export function closeBackupLine(
   if (savedOn === null) return C.noBackupYet;
   const days = Math.round(dayNumber(today) - dayNumber(savedOn));
   if (days <= 0) return "Dernière sauvegarde : aujourd’hui.";
-  return `Dernière sauvegarde : il y a ${days} ${days === 1 ? "jour" : "jours"}.`;
+  if (days === 1) return "Dernière sauvegarde : hier.";
+  return `Dernière sauvegarde : il y a ${days} jours.`;
 }

@@ -29,12 +29,25 @@ describe("the close's last step", () => {
     expect(closeBackupLine(date("2026-11-07"), date("2026-12-11"))).toBe(
       "Dernière sauvegarde\u00a0: il y a 34 jours.",
     );
-    expect(closeBackupLine(date("2026-12-10"), date("2026-12-11"))).toBe(
-      "Dernière sauvegarde\u00a0: il y a 1 jour.",
+    expect(closeBackupLine(date("2026-12-09"), date("2026-12-11"))).toBe(
+      "Dernière sauvegarde\u00a0: il y a 2 jours.",
     );
     // Across a year, and a clock set back reads as today.
     expect(closeBackupLine(date("2025-12-11"), date("2026-12-11"))).toBe(
       "Dernière sauvegarde\u00a0: il y a 365 jours.",
+    );
+  });
+
+  it("saved yesterday: hier, never il y a 1 jour", () => {
+    expect(closeBackupLine(date("2026-12-10"), date("2026-12-11"))).toBe(
+      "Dernière sauvegarde\u00a0: hier.",
+    );
+    // Across a month and a year.
+    expect(closeBackupLine(date("2026-11-30"), date("2026-12-01"))).toBe(
+      "Dernière sauvegarde\u00a0: hier.",
+    );
+    expect(closeBackupLine(date("2025-12-31"), date("2026-01-01"))).toBe(
+      "Dernière sauvegarde\u00a0: hier.",
     );
   });
 
