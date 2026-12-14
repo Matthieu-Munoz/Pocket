@@ -69,7 +69,12 @@ export function clockOn(today: IsoDate, now: Date): Date {
   return new Date(instant);
 }
 
-/** The engine's inputs for `week` as of `today`: today's month, and the next when the week or the next one reaches it. */
+/**
+ * The engine's inputs for `week` as of `today`: today's month, and the other
+ * month the review reaches: the week's own when it starts before today's (a
+ * Monday that opens a budget month reviews the last one's end), else the next
+ * when the week or the next one reaches it.
+ */
 export function checkInInputs(
   state: LocalState,
   rules: MonthStartRule[],
@@ -78,6 +83,17 @@ export function checkInInputs(
 ): { input: MonthInput; next?: MonthInput } {
   const month = budgetMonthOf(today, rules);
   const input = monthInputWithRules(state, rules, month);
+  const weekMonth = budgetMonthOf(week.start, rules);
+  if (weekMonth < month) {
+    return {
+      input,
+      next: {
+        ...input,
+        month: weekMonth,
+        range: budgetMonthRange(weekMonth, rules),
+      },
+    };
+  }
   const following = addMonths(month, 1);
   const nextWeekEnd = addDays(week.end, 7);
   const reaches =

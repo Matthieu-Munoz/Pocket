@@ -28,7 +28,9 @@ import type { DueItem, MonthInput, WeekReview } from "./types";
  * the month in one line and the balance check. `input` is the budget month
  * `today` falls in; `next` is the following budget month's input, passed when
  * the week or next week reaches it (Phase 6 plan, K1: a week straddling two
- * budget months).
+ * budget months), or the week's own budget month when it starts before
+ * `input`'s (a Monday opening a budget month reviews the last one's end;
+ * Phase 7, F1): the months the week meets give its weekly lines.
  *
  * - Rows: `input`'s and `next`'s transactions, by id once. They must hold the
  *   reviewed week's rows (`loadMonthInput` holds the week nearest today; a
@@ -286,16 +288,20 @@ function isDone(week: DateRange, checkIns: DoneWeeks): boolean {
  *
  * `today` is the Paris day of `now` (`todayIn(POCKET_TIME_ZONE, now)`); the
  * day alone decides, so `now` is taken only to keep the pair callers pass to
- * `checkInBanner`.
+ * `checkInBanner`. `setupDay`, when given: a week that ended before it has
+ * nothing to review, so setup's own Monday reviews the week it starts
+ * (Phase 7, F1).
  */
 export function checkInWeek(
   today: IsoDate,
   _now: Date,
   checkIns: DoneWeeks,
+  setupDay?: IsoDate | null,
 ): DateRange {
   if (isoWeekday(today) === 1) {
     const last = weekOf(addDays(today, -1));
-    if (!isDone(last, checkIns)) return last;
+    const beforePocket = setupDay != null && last.end < setupDay;
+    if (!isDone(last, checkIns) && !beforePocket) return last;
   }
   return weekOf(today);
 }
