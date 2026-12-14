@@ -681,3 +681,73 @@ describe("a stopped copy set aside (Android)", () => {
     expect(names(ready(c))).toEqual([]);
   });
 });
+
+// --- Y2: never interrupt ------------------------------------------------------
+
+describe("a sync never interrupts (Android)", () => {
+  it("a pull leaves the record a screen holds as it was: the store replaces records, never changes one in place", async () => {
+    const relay = new FakeRelay();
+    relay.push(await yearRows);
+    const here = await device(TEST_DEVICE_ID, relayOf(relay));
+    const there = await device(OTHER_DEVICE_ID, relayOf(relay));
+    await here.runner.syncNow();
+    await there.runner.syncNow();
+    const TX = "0195eeee-0000-7000-8000-000000000001" as Id;
+    await there.store.run(spend(TX, 1_000, "2027-06-12"));
+    await there.runner.syncNow();
+    await here.runner.syncNow();
+
+    // The line editor (or Add in edit mode) opened on it: its draft starts
+    // from this object.
+    const held = here.store.state.get("transaction", TX);
+    const before = structuredClone(held);
+    there.clock.ms += 60_000;
+    await there.store.run(spend(TX, 2_500, "2027-06-13"));
+    await there.runner.syncNow();
+    await here.runner.syncNow();
+
+    expect(held).toEqual(before);
+    expect(here.store.state.get("transaction", TX)).toMatchObject({
+      amount: 2_500,
+    });
+  });
+
+  it("Home is built once per sync that changes the records, never for a sync that changes nothing", async () => {
+    const relay = new FakeRelay();
+    const a = phone(TEST_DEVICE_ID, relay);
+    const b = phone(OTHER_DEVICE_ID, relay);
+    const entry = (deviceId: Id) => ({
+      pocketId: TEST_POCKET_ID,
+      deviceId,
+      epoch: 1,
+      dataKey: TEST_DATA_KEY,
+    });
+    await a.startWithKey(entry(TEST_DEVICE_ID));
+    await b.startWithKey(entry(OTHER_DEVICE_ID));
+    await a.sync()?.settled();
+    await b.sync()?.settled();
+
+    // A write here: one change (the write), then its push and the pull of
+    // its own row back change nothing.
+    const writeAt = a.getStateVersion();
+    await ready(a).run(account("Compte courant"));
+    const afterWrite = a.getStateVersion();
+    expect(afterWrite).toBe(writeAt + 1);
+    await a.sync()?.syncNow();
+    await a.sync()?.settled();
+    expect(a.getStateVersion()).toBe(afterWrite);
+
+    // Nothing new on the relay: a sync (status idle → sending → idle) is no change.
+    const idle = a.getStateVersion();
+    const statusAt = a.getVersion();
+    await a.sync()?.syncNow();
+    expect(a.getVersion()).toBeGreaterThan(statusAt);
+    expect(a.getStateVersion()).toBe(idle);
+
+    // Another device's write arrives: one change.
+    await ready(b).run(account("Livret A"));
+    await b.sync()?.settled();
+    await a.sync()?.syncNow();
+    expect(a.getStateVersion()).toBe(idle + 1);
+  });
+});
