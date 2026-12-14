@@ -3,8 +3,8 @@
 import { type Id, settingsBundle } from "@pocket/shared";
 import { type ReactNode, useId, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { useBundle, useStore } from "@/local";
-import { useRun, useToday } from "@/ui/close/months-store";
+import { useStore } from "@/local";
+import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Select } from "@/ui/system/select";
@@ -200,7 +200,7 @@ export function SettingsRoute({ version }: { version: string }) {
   const today = useToday();
   const { sync } = useStore();
   const syncedAt = sync?.lastSyncedAt ?? null;
-  const data = useBundle(
+  const data = useMonthsBundle(
     (s) => settingsDataOf(settingsBundle(s, { today }), { version, syncedAt }),
     [today, version, syncedAt],
   );

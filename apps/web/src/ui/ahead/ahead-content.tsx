@@ -3,8 +3,7 @@
 // `aheadBundle` over the records, the skeletons until the store is open.
 import { aheadBundle } from "@pocket/shared";
 import { marginFirst } from "@/app/(app)/ahead/margin-first";
-import { useBundle } from "@/local";
-import { useToday } from "@/ui/close/months-store";
+import { useMonthsBundle, useToday } from "@/ui/close/months-store";
 import { NoPlan } from "./ahead-page";
 import { AHEAD_COPY, aheadNames, aheadTable, comingRows } from "./ahead-view";
 import { AheadTable, ComingMonthList, MarginStrip } from "./coming-months";
@@ -14,7 +13,7 @@ import { yearGridView } from "./year-grid-view";
 /** `{ data }` once the store is open (`data` null: no plan yet), else null. */
 function useAhead() {
   const today = useToday();
-  return useBundle((s) => ({ data: aheadBundle(s, { today }) }), [today]);
+  return useMonthsBundle((s) => ({ data: aheadBundle(s, { today }) }), [today]);
 }
 
 /** Les mois à venir: the 12 months after today's. */

@@ -35,13 +35,12 @@ import {
   useState,
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { useBundle } from "@/local";
 import { activityHref, EMPTY_QUERY } from "@/ui/activity/query";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import type { ActivityWorld } from "@/ui/activity/rows";
 import { LinePickerDialog } from "@/ui/add/line-picker";
 import { closeHref, returnAfterClose } from "@/ui/close/close-view";
-import { useRun, useToday } from "@/ui/close/months-store";
+import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
 import { HomeLineRow, ROW_TARGET } from "@/ui/home/home-line-row";
 import { lineActivityHref, planLineHref } from "@/ui/home/home-view";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
@@ -845,7 +844,7 @@ function BalanceSection({
 export function CheckInRoute({ week }: { week?: string }) {
   const today = useToday();
   const [now] = useState(() => new Date());
-  const data = useBundle(
+  const data = useMonthsBundle(
     (s) => checkInDataOf(s, { today, now, week }),
     [today, now, week],
   );

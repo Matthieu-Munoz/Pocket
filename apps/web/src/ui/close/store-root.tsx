@@ -6,6 +6,7 @@
 // these layouts keep only `MonthsStore`.
 import "server-only";
 import { SESSION_COOKIE } from "@pocket/shared";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { LocalStoreRoot } from "@/local/root";
@@ -27,6 +28,8 @@ export async function MonthsStoreRoot({
   children: ReactNode;
   fallback: ReactNode;
 }) {
+  // Request-time only: the session, today and the clock, never the build's.
+  await io();
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const db = getDb();
   const session = token ? await readSession(db, token) : null;

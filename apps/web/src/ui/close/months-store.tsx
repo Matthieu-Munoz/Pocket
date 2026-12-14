@@ -8,21 +8,25 @@ import type {
   CommandInput,
   CommandType,
   IsoDate,
+  LocalState,
   ResultOf,
 } from "@pocket/shared";
 import {
   createContext,
+  type DependencyList,
   type ReactNode,
   useContext,
   useEffect,
   useRef,
   useState,
 } from "react";
-import { useStore } from "@/local";
+import { useBundle, useStore } from "@/local";
 import { useOnline } from "@/ui/pocket/use-online";
-import { catchUp, closeGate, resultOf } from "./local-run";
+import { catchUp, closeGate, isSettled, resultOf } from "./local-run";
 
 const TodayContext = createContext<IsoDate | null>(null);
+/** Whether the store held the budget as it opened; null until it is open. */
+const OpenedContext = createContext<boolean | null>(null);
 
 export function MonthsStore({
   today,
@@ -34,14 +38,36 @@ export function MonthsStore({
   const store = useStore();
   const ready = store.phase === "ready";
   const syncedAt = store.sync?.lastSyncedAt ?? null;
+  // Read once, as the store opens: a budget filling in page by page during
+  // a fresh browser's first pull is not one to show yet.
+  const [opened, setOpened] = useState<boolean | null>(null);
+  if (ready && opened === null && store.state) {
+    setOpened(store.state.all("settings").length > 0);
+  }
+  // Every run asks for a sync, and a sync moves `syncedAt`: a pass runs only
+  // when the records or the day changed since the last one, or the loop
+  // would never stop.
+  const latest = useRef(store);
+  useEffect(() => {
+    latest.current = store;
+  });
+  const materialized = useRef<{ version: number; today: IsoDate } | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs as the store opens, after each sync and on a new day; `store.run` changes with every snapshot
   useEffect(() => {
     if (!ready) return;
-    store.run({ type: "automatic.materialize" }).catch(() => undefined);
+    const last = materialized.current;
+    if (last && last.version === latest.current.version && last.today === today)
+      return;
+    latest.current
+      .run({ type: "automatic.materialize" })
+      .then(() => {
+        materialized.current = { version: latest.current.version, today };
+      })
+      .catch(() => undefined);
   }, [ready, syncedAt, today]);
   return (
     <TodayContext value={today}>
-      {children}
+      <OpenedContext value={opened}>{children}</OpenedContext>
       {/* The store's state for the E2E suite (a spec waits for its writes
           to reach the relay before the next test's browser pulls them). */}
       <span
@@ -59,6 +85,20 @@ export function useToday(): IsoDate {
   const today = useContext(TodayContext);
   if (!today) throw new Error("useToday: render inside MonthsStore");
   return today;
+}
+
+/**
+ * `useBundle` for the months' screens: null (their loading state) until the
+ * store opened holding the budget or its first sync is over (`isSettled`).
+ */
+export function useMonthsBundle<T>(
+  bundle: (state: LocalState) => T,
+  deps: DependencyList = [],
+): T | null {
+  const { sync } = useStore();
+  const data = useBundle(bundle, deps);
+  const opened = useContext(OpenedContext);
+  return opened !== null && isSettled(opened, sync) ? data : null;
 }
 
 /** Runs a command; resolves with its result, rejects with `CommandRefused` or the store's error. */

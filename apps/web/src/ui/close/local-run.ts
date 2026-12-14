@@ -108,3 +108,20 @@ export async function catchUp({
   }
   return false;
 }
+
+/**
+ * Whether a screen may read the store: it opened holding the budget (its
+ * settings record, read once as it opens), or a first sync went through or
+ * can't come now (offline, Cloud Sync off, refused). A fresh browser shows
+ * the loading state until its first pull is complete rather than an empty
+ * or half-pulled budget (or Home's redirect).
+ */
+export function isSettled(
+  openedWithBudget: boolean,
+  sync: SyncStatus | null,
+): boolean {
+  if (openedWithBudget) return true;
+  if (!sync) return false;
+  if (sync.lastSyncedAt !== null) return true;
+  return sync.state !== "idle" && sync.state !== "syncing";
+}

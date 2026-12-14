@@ -2,8 +2,7 @@
 // Rapports on the browser's store (local-first plan, Task WM1): both
 // reports from `reportsPage` over the records, the skeleton until the store
 // is open.
-import { useBundle } from "@/local";
-import { useToday } from "@/ui/close/months-store";
+import { useMonthsBundle, useToday } from "@/ui/close/months-store";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { RangeButtons } from "./range-buttons";
 import { GroupsReport, MonthlyReport } from "./reports";
@@ -18,7 +17,7 @@ export function ReportsContent({
   month?: string;
 }) {
   const today = useToday();
-  const read = useBundle(
+  const read = useMonthsBundle(
     (s) => ({ page: reportsPage(s, { today, range, month }) }),
     [today, range, month],
   );

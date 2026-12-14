@@ -6,6 +6,7 @@ import {
   catchUp,
   closeGate,
   isCaughtUp,
+  isSettled,
   localErrorMessage,
   resultOf,
 } from "./local-run";
@@ -139,5 +140,30 @@ describe("catchUp", () => {
     const deps = { ...w.deps, read: () => status() };
     expect(await catchUp(deps)).toBe(true);
     expect(w.asked()).toBe(0);
+  });
+});
+
+describe("isSettled (a fresh browser waits for its first pull)", () => {
+  it("reads a store that holds the budget at once", () => {
+    expect(isSettled(true, null)).toBe(true);
+  });
+
+  it("waits for the first sync on an empty store", () => {
+    expect(isSettled(false, null)).toBe(false);
+    expect(
+      isSettled(false, status({ state: "syncing", lastSyncedAt: null })),
+    ).toBe(false);
+    expect(
+      isSettled(false, status({ state: "idle", lastSyncedAt: null })),
+    ).toBe(false);
+    expect(isSettled(false, status())).toBe(true);
+  });
+
+  it("stops waiting when no sync can come (offline, off, refused)", () => {
+    for (const state of ["offline", "off", "failed", "signedOut"] as const)
+      expect(
+        isSettled(false, status({ state, lastSyncedAt: null })),
+        state,
+      ).toBe(true);
   });
 });

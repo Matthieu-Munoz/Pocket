@@ -29,7 +29,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import NotFound from "@/app/not-found";
 import { apiErrorMessage } from "@/lib/api";
-import { useBundle } from "@/local";
 import { validateCorrection } from "@/ui/home/home-view";
 import {
   type ValidateBody,
@@ -74,7 +73,7 @@ import {
   titleFocusRequested,
 } from "./close-view";
 import { LeftoverChoice, type LeftoverSelection } from "./leftover-choice";
-import { useCaughtUp, useRun, useToday } from "./months-store";
+import { useCaughtUp, useMonthsBundle, useRun, useToday } from "./months-store";
 
 type OpenData = Extract<CloseData, { kind: "open" }>;
 type ClosedData = Extract<CloseData, { kind: "closed" }>;
@@ -868,7 +867,7 @@ function CloseSyncNote({
  */
 export function CloseRoute({ month }: { month: MonthKey }) {
   const today = useToday();
-  const bundle = useBundle(
+  const bundle = useMonthsBundle(
     (s) => closeBundle(s, { today, month }),
     [today, month],
   );

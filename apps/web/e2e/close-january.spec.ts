@@ -15,7 +15,7 @@ import {
   expectStackedRows,
   shoot,
 } from "./close-kit";
-import { expect, expectAccessible, test } from "./fixtures";
+import { expect, expectAccessible, test } from "./store-world";
 
 const DEC = "/close/2026-12";
 
