@@ -21,12 +21,12 @@ import * as Notifications from "expo-notifications";
 import Storage from "expo-sqlite/kv-store";
 import { Platform } from "react-native";
 import { localWeekReview } from "@/data/checkin";
-import { dataStore } from "@/data/device";
 import { loggedToday } from "@/data/logged";
 import { deviceToday } from "@/data/today";
 import { currentLinkContext } from "./link-context";
 import { notificationLinkOf, reminderPath } from "./links";
 import { permissionOf } from "./permission";
+import { phoneData } from "./phone-data";
 import {
   type ChannelId,
   type NotificationPermission,
@@ -168,9 +168,7 @@ export function requestOf(
 
 async function run(): Promise<void> {
   if (!isAndroid) return;
-  const store = dataStore();
-  await store.start();
-  const data = store.getLocal().data;
+  const data = await phoneData();
   if (!data) return;
   const granted = await refreshPermission();
   const scheduled = (

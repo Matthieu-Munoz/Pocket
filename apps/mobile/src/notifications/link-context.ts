@@ -1,12 +1,10 @@
 // What a reminder's link needs from the phone's data (setup's state, the
-// month to close), once the cache is read. Only the reminders' links wait for
-// it: the Add shortcut's never does.
-import { dataStore } from "@/data/device";
+// month to close), once the local store is open. Only the reminders' links
+// wait for it: the Add shortcut's never does.
 import { deviceToday } from "@/data/today";
 import { type LinkContext, linkContext } from "./links";
+import { phoneData } from "./phone-data";
 
 export async function currentLinkContext(): Promise<LinkContext> {
-  const store = dataStore();
-  await store.start();
-  return linkContext(store.getLocal().data, deviceToday());
+  return linkContext(await phoneData(), deviceToday());
 }

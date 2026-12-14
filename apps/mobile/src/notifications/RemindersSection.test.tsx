@@ -51,8 +51,10 @@ vi.mock("./device", () => ({
   openNotificationSettings: vi.fn(),
   permissionStore: { get: () => null, subscribe: () => () => {} },
 }));
-vi.mock("@/data/local", () => ({ useLocalData: () => ({ data: null }) }));
-vi.mock("@/data/mutations", () => ({ setReminders: vi.fn() }));
+vi.mock("@/ui/home/store-data", () => ({
+  useStoreData: () => ({ data: null }),
+}));
+vi.mock("@/ui/home/writes", () => ({ writes: { patchSettings: vi.fn() } }));
 vi.mock("@/ui/plan/FormSheet", () => ({
   FormSheet: () => null,
   SheetButton: () => null,

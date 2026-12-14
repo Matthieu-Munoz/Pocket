@@ -13,7 +13,11 @@ export { localDataOf } from "./local-data";
 /** One build per state change and day, shared by every screen mounted. */
 let memo: { version: number; today: IsoDate; data: LocalData } | null = null;
 
-function cachedLocalData(state: LocalState, today: IsoDate): LocalData {
+/**
+ * The phone's `LocalData` for this state and day, built once per change to
+ * the state and shared (the screens, the reminders).
+ */
+export function cachedLocalData(state: LocalState, today: IsoDate): LocalData {
   const version = localController().getStateVersion();
   if (memo && memo.version === version && memo.today === today) {
     return memo.data;
