@@ -3,7 +3,6 @@
 import type { ComptesBadge } from "@pocket/shared";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useOnline } from "@/ui/pocket/use-online";
 import { AddButton } from "@/ui/system/add-button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -43,7 +42,6 @@ export function Dock({
   badge?: ComptesBadge | null;
 } & DockAdd) {
   const pathname = usePathname();
-  const online = useOnline();
   const items = NAV_ITEMS.filter((i) => i.primary);
   return (
     <>
@@ -97,15 +95,7 @@ export function Dock({
             // The pocket's face (56px) centred on the dock's 64px: 4px from
             // its bottom edge, less the 3px the face stands on its base. The
             // bar above it overflows, as drawn.
-            <div
-              className={cx(
-                "flex h-dock items-end [body:has([data-full-screen-form])_&]:hidden",
-                // Offline Add is flat (no base under it): its face sits 4px up.
-                online
-                  ? "pb-[calc(--spacing(1)-var(--spacing-press-depth))]"
-                  : "pb-1",
-              )}
-            >
+            <div className="flex h-dock items-end [body:has([data-full-screen-form])_&]:hidden pb-[calc(--spacing(1)-var(--spacing-press-depth))]">
               <AddButton
                 placement="fab"
                 tooltip="aboveEnd"

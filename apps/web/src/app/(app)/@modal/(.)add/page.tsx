@@ -1,13 +1,17 @@
 import { Suspense } from "react";
 import { OnlyOnAdd } from "@/ui/add/modal-slot";
-import { AddRoute } from "../../add/add-route";
+import { AddDialogRoute } from "../../add/add-dialog-route";
 
-/** `/add` from inside the app: Add as a dialog over the current page (add.md § Routes). */
-export default function AddModal({ searchParams }: PageProps<"/add">) {
+/**
+ * `/add` from inside the app: Add as a dialog over the current page
+ * (add.md § Routes). Its query is read in the browser (`AddDialogRoute`),
+ * so the route's prefetch holds all of it and Add opens offline too.
+ */
+export default function AddModal() {
   return (
     <OnlyOnAdd>
       <Suspense fallback={null}>
-        <AddRoute searchParams={searchParams} container="dialog" />
+        <AddDialogRoute />
       </Suspense>
     </OnlyOnAdd>
   );
