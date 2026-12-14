@@ -1,0 +1,70 @@
+// What the keys do at launch on Android (sign-in.md § Where sign-in leads,
+// devices.md § Key rotation), in this order:
+//
+// 1. a rotation this phone left halfway goes on, before anything else: up
+//    to its upload with the store open, from the commit on even with the
+//    store gone (the switch wipes it, then opens it under the new key);
+// 2. the owner's migration (`/migration`) while it isn't done: a phone
+//    that holds the Phase 6 data and no key yet, or a migration begun;
+//    never the first run there, which would make an empty Pocket and leave
+//    the legacy data behind;
+// 3. no key: the first run (`/first-run`, which sends a Pocket that
+//    already exists to `/pair`); the store present but its key gone: the
+//    restore (`/pair?etat=cle`);
+// 4. the store open: whether another device rotated the key. A stale key
+//    pairs again (`/pair?etat=nouvelle-cle`); the store stays open, and
+//    once the new key comes everything it holds goes up under it.
+import { canResumeRotation, type RotationStep } from "@pocket/shared";
+import type { LocalPhase } from "@/data/local-store";
+
+export type LaunchAction =
+  | "wait"
+  | "resumeRotation"
+  | "migrate"
+  | "firstRun"
+  | "restoreKey"
+  | "checkStale"
+  | "none";
+
+export function launchAction(s: {
+  signedIn: boolean;
+  phase: LocalPhase["phase"];
+  /** The saved rotation's step; undefined while it's being read. */
+  rotation: RotationStep | null | undefined;
+  /**
+   * The owner's migration: `begun` (saved, not done), `due` (the Phase 6
+   * data on this phone, not begun), `no`; undefined while it's being read.
+   */
+  migration: "begun" | "due" | "no" | undefined;
+}): LaunchAction {
+  if (!s.signedIn) return "none";
+  if (s.rotation === undefined || s.migration === undefined) return "wait";
+  const open = s.phase === "ready";
+  if (s.rotation !== null && canResumeRotation(s.rotation, open)) {
+    return "resumeRotation";
+  }
+  if (s.migration === "begun") return "migrate";
+  if (s.phase === "noKey")
+    return s.migration === "due" ? "migrate" : "firstRun";
+  if (s.phase === "keyMissing") return "restoreKey";
+  if (open) return "checkStale";
+  return "wait";
+}
+
+/**
+ * A key that came by pairing or the 12 words: the store opens with it, or,
+ * when the store is open under an older epoch of the same Pocket (a stale
+ * key), everything it holds moves under it first.
+ */
+export function handoverPath(s: {
+  /** The key the open store holds; null when no store is open. */
+  open: { pocketId: string; epoch: number } | null;
+  pocketId: string;
+  epoch: number;
+}): "move" | "start" {
+  return s.open !== null &&
+    s.open.pocketId === s.pocketId &&
+    s.open.epoch < s.epoch
+    ? "move"
+    : "start";
+}

@@ -370,11 +370,17 @@ test.describe("signed in", () => {
   }) => {
     const { pages, close } = await freshBrowser(browser, baseURL ?? "", 2);
     const [here, elsewhere] = pages as [Page, Page];
+    // The first browser to open a new Pocket makes its key (keys-ux); the
+    // second is another device of it, on the pairing page, still signed in.
+    await here.goto("/settings");
+    const everywhere = here.getByRole("button", {
+      name: "Se déconnecter partout",
+    });
+    await expect(everywhere).toBeVisible();
     await elsewhere.goto("/plan");
     await expect(elsewhere).toHaveURL(/\/(plan|setup\/start-day)$/);
 
-    await here.goto("/settings");
-    await here.getByRole("button", { name: "Se déconnecter partout" }).click();
+    await everywhere.click();
     await here
       .getByRole("alertdialog")
       .getByRole("button", { name: "Se déconnecter" })

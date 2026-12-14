@@ -1,0 +1,237 @@
+// The key rotation on the web (devices.md § Key rotation; the steps are
+// shared `rotateKey`'s): the state between steps in localStorage, the new
+// key sealed like the data key (`KeyStore`, under the rotation's own id),
+// new words in this browser's vault, kept before their envelope goes up.
+// Switching sends what changed since the last pass first, then removes this
+// browser's store, keeps the new key as the old one was kept and reloads:
+// the store opens empty under the new key and pulls the re-sealed records
+// back. One rotation runs per tab; the gate resumes a saved one at the
+// next open (before its stale check), _Appareils_ shows its progress.
+import {
+  type ApiClient,
+  ApiError,
+  ERROR_MESSAGES,
+  type Id,
+  idFor,
+  type LocalRecord,
+  type LocalState,
+  moveToNewKey,
+  RECORD_KINDS,
+  ROTATION_STEPS,
+  type RotationState,
+  type RotationStep,
+  rotateKey,
+  webCryptoProvider,
+} from "@pocket/shared";
+import { api } from "@/lib/api";
+import { KeyStore, type LocalStoreHandle, storeDatabaseName } from "@/local";
+import { defaultIndexedDb, deleteDatabase } from "@/local/idb";
+import { remembersKey } from "./remember";
+import { phraseChanged } from "./use-phrase";
+import { phraseVault } from "./vault";
+
+const provider = webCryptoProvider(globalThis.crypto);
+const stateKey = (pocketId: Id) => `pocket.rotation.${pocketId}`;
+const keyIdOf = (pocketId: Id) => idFor("meta", ["keys-ux/rotation", pocketId]);
+/** The snackbar the page shows after the reload (_Pixel 6 retiré, nouvelle clé en place_). */
+export const ROTATION_DONE = "pocket.rotation.done";
+
+type Saved = { epoch: number; step: RotationStep; uploaded: number };
+
+export function everyRecord(state: LocalState): LocalRecord[] {
+  return RECORD_KINDS.flatMap((kind) => state.records(kind)) as LocalRecord[];
+}
+
+export async function saveRotation(
+  pocketId: Id,
+  state: RotationState | null,
+  keys: KeyStore = new KeyStore(),
+): Promise<void> {
+  if (state === null) {
+    localStorage.removeItem(stateKey(pocketId));
+    await keys.forget(keyIdOf(pocketId));
+    return;
+  }
+  await keys.keep(
+    keyIdOf(pocketId),
+    { dataKey: state.dataKey, epoch: state.epoch },
+    { remember: true },
+  );
+  const saved: Saved = {
+    epoch: state.epoch,
+    step: state.step,
+    uploaded: state.uploaded,
+  };
+  localStorage.setItem(stateKey(pocketId), JSON.stringify(saved));
+}
+
+/** A rotation this browser began and didn't finish, or null (its new words are in the vault). */
+export async function savedRotation(
+  pocketId: Id,
+  keys: KeyStore = new KeyStore(),
+): Promise<RotationState | null> {
+  const raw = localStorage.getItem(stateKey(pocketId));
+  if (!raw) return null;
+  try {
+    const saved = JSON.parse(raw) as Saved;
+    if (!ROTATION_STEPS.includes(saved.step)) return null;
+    const key = await keys.recall(keyIdOf(pocketId));
+    if (!key || key.epoch !== saved.epoch) return null;
+    return {
+      epoch: saved.epoch,
+      dataKey: key.dataKey,
+      step: saved.step,
+      uploaded: saved.uploaded,
+      newWords: null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * This browser's store gone, then the new key kept in place of the old (as
+ * the old one was: remembered or not), then a reload. Called once every
+ * record it held is on the relay under the new key; killed between the two,
+ * the next open finds the store empty and the step to do again.
+ */
+export async function switchWebKey(
+  pocketId: Id,
+  key: { dataKey: Uint8Array; epoch: number },
+  options: { remember: boolean },
+  keys: KeyStore = new KeyStore(),
+): Promise<void> {
+  await deleteDatabase(defaultIndexedDb(), storeDatabaseName(pocketId));
+  await keys.keep(pocketId, key, options);
+  window.location.reload();
+}
+
+const CATCH_UP_MS = 15_000;
+
+/**
+ * A sync that pushed everything and pulled to the end, after now (the
+ * rotation's catch-up). Throws the network error when it doesn't come.
+ */
+export async function catchUp(read: () => LocalStoreHandle): Promise<void> {
+  const before = read().sync?.lastSyncedAt ?? null;
+  read().syncNow();
+  for (let waited = 0; waited < CATCH_UP_MS; waited += 200) {
+    await new Promise((r) => setTimeout(r, 200));
+    const s = read().sync;
+    if (
+      s &&
+      s.state === "idle" &&
+      s.lastSyncedAt !== null &&
+      s.lastSyncedAt !== before
+    ) {
+      return;
+    }
+  }
+  throw new ApiError(0, "network", ERROR_MESSAGES.network);
+}
+
+type Listener = () => void;
+let progress: number | null = null;
+let running: Promise<void> | null = null;
+const listeners = new Set<Listener>();
+const setProgress = (next: number | null) => {
+  progress = next;
+  for (const l of listeners) l();
+};
+
+/** The running rotation's progress (0 → 1), or null. */
+export function rotationProgress(): number | null {
+  return progress;
+}
+
+export function subscribeRotation(listener: Listener): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/**
+ * Runs (or resumes) the rotation, once per tab: a second call while one
+ * runs waits for it. `read` gives the store as it is now (null: not open);
+ * `doneNote` is the snackbar after the reload.
+ */
+export function runWebRotation(input: {
+  pocketId: Id;
+  from: RotationState;
+  read: () => LocalStoreHandle | null;
+  doneNote: string | null;
+}): Promise<void> {
+  if (running) return running;
+  const { pocketId, read } = input;
+  const run = (async () => {
+    setProgress(0);
+    try {
+      await rotateKey(
+        {
+          provider,
+          api: api as Pick<
+            ApiClient,
+            "keysRotate" | "syncPush" | "keysEnvelopePut" | "me"
+          >,
+          pocketId,
+          records: () => {
+            const state = read()?.state;
+            return state ? everyRecord(state) : null;
+          },
+          catchUp: async () => {
+            const store = read();
+            if (store?.phase === "ready") await catchUp(() => read() ?? store);
+          },
+          save: (s) => saveRotation(pocketId, s),
+          words: async () =>
+            (await phraseVault().read(pocketId))?.words ?? null,
+          keepWords: async (words) => {
+            await phraseVault().keep(pocketId, words, { remember: true });
+            phraseChanged();
+          },
+          switchKey: async (key) => {
+            if (input.doneNote) {
+              sessionStorage.setItem(ROTATION_DONE, input.doneNote);
+            }
+            await switchWebKey(pocketId, key, {
+              remember: remembersKey(pocketId),
+            });
+          },
+          onProgress: setProgress,
+        },
+        input.from,
+      );
+    } finally {
+      setProgress(null);
+      running = null;
+    }
+  })();
+  running = run;
+  return run;
+}
+
+/**
+ * This browser's key went stale and the new one came (pairing, the 12
+ * words): everything its store holds goes up under the new key, then the
+ * store starts again under it.
+ */
+export function moveWebStore(input: {
+  pocketId: Id;
+  key: { dataKey: Uint8Array; epoch: number };
+  remember: boolean;
+  read: () => LocalStoreHandle | null;
+}): Promise<void> {
+  return moveToNewKey(
+    {
+      provider,
+      api,
+      pocketId: input.pocketId,
+      records: () => {
+        const state = input.read()?.state;
+        return state ? everyRecord(state) : null;
+      },
+      switchKey: (key) =>
+        switchWebKey(input.pocketId, key, { remember: input.remember }),
+    },
+    input.key,
+  );
+}

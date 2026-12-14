@@ -1,0 +1,372 @@
+"use client";
+// The browser's key in front of the budget (docs/design/screens/pairing.md §
+// Web, sign-in.md § Where sign-in leads):
+//
+// - a browser the session hasn't registered yet registers first
+//   (`POST devices`, with the pair it keeps: device-key.ts), then its store
+//   opens;
+// - the store opens with the key this browser remembers (or POCKET_DEV_KEY);
+// - a rotation this browser left halfway goes on first (rotation.ts);
+// - no key (`locked`): a new Pocket makes its key and 12 words here and goes
+//   on (they wait on Home's banner); an existing one (the legacy owner's
+//   before its migration included) shows _Ajoute cet appareil à ton Pocket_
+//   with the code, or the 12 words; with sync off and the data home
+//   elsewhere, local-only's screen;
+// - a key of an older epoch (another device rotated it): the same pairing
+//   page over the open store; once the new key comes, everything the store
+//   holds goes up under it, then the store starts again (gate-logic.ts).
+//
+// The screens stay mounted under the lock (hidden), so nothing they hold is
+// lost when the key arrives.
+import {
+  ApiError,
+  bytesToBase64url,
+  type Id,
+  type IsoDate,
+  KEYS_COPY,
+  type MeResponse,
+  webCryptoProvider,
+} from "@pocket/shared";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { api, apiErrorMessage } from "@/lib/api";
+import { KeyStore, LocalStoreProvider, useStore } from "@/local";
+import { Button } from "@/ui/system/button";
+import { useSnackbar } from "@/ui/system/snackbar";
+import { type DeviceKeyPair, ensureDevice } from "./device";
+import { deviceKeyCookie } from "./device-cookie";
+import { DeviceKeyStore } from "./device-key";
+import {
+  type EnvelopeDeps,
+  startNewPocket,
+  uploadPendingEnvelope,
+} from "./envelope";
+import { lockedRoute, resumeAtLaunch, staleKey } from "./gate-logic";
+import { moveWebStore, runWebRotation, savedRotation } from "./rotation";
+import { FirstSync, type OnKey, UnlockPage } from "./unlock";
+import { phraseChanged } from "./use-phrase";
+import { phraseVault } from "./vault";
+
+export const provider = webCryptoProvider(globalThis.crypto);
+
+/** Set when a stale key was just forgotten (sessionStorage). */
+export const STALE_KEY = "pocket.keys.stale";
+
+export type KeysDevice = {
+  pocketId: Id;
+  deviceId: Id;
+  /** The pair this browser keeps (the pairing code carries it); null until read. */
+  keyPair: DeviceKeyPair | null;
+  /** The pairing code as text on the page (E2E only). */
+  testDoor: boolean;
+};
+
+const DeviceContext = createContext<KeysDevice | null>(null);
+
+/** This browser as a device of its Pocket; null outside the gate or before it registered. */
+export function useKeysDevice(): KeysDevice | null {
+  return useContext(DeviceContext);
+}
+
+/** The pair this browser keeps, its public key in the cookie the server registers it with. */
+async function browserPair(): Promise<DeviceKeyPair> {
+  let pair: DeviceKeyPair;
+  try {
+    pair = await new DeviceKeyStore().pair(provider);
+  } catch {
+    // No IndexedDB (a private window that refuses it): a pair for this page.
+    return provider.x25519.generate();
+  }
+  // biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API isn't in every browser Pocket supports
+  document.cookie = deviceKeyCookie(
+    bytesToBase64url(pair.publicKey),
+    window.location.protocol === "https:",
+  );
+  return pair;
+}
+
+export function KeyGate({
+  known,
+  devKey,
+  pinnedToday,
+  testDoor,
+  legacyOwner,
+  children,
+}: {
+  known: { pocketId: Id; deviceId: Id } | null;
+  devKey: string | null;
+  pinnedToday: IsoDate | null;
+  testDoor: boolean;
+  /** The legacy owner's account: its Pocket is made by the phone's migration. */
+  legacyOwner: boolean;
+  children: ReactNode;
+}) {
+  const [device, setDevice] = useState<KeysDevice | null>(
+    known ? { ...known, keyPair: null, testDoor } : null,
+  );
+  const [failed, setFailed] = useState(false);
+  const pair = useRef<Promise<DeviceKeyPair> | null>(null);
+
+  const register = useCallback(() => {
+    setFailed(false);
+    pair.current ??= browserPair();
+    pair.current
+      .then((keyPair) =>
+        ensureDevice({ api, keyPair, userAgent: navigator.userAgent }).then(
+          (d) =>
+            setDevice({
+              pocketId: d.me.pocket.id,
+              deviceId: d.deviceId,
+              keyPair,
+              testDoor,
+            }),
+        ),
+      )
+      .catch(() => setFailed(true));
+  }, [testDoor]);
+
+  useEffect(() => {
+    if (!device) register();
+  }, [device, register]);
+
+  // A browser the server registered (from the cookie): its kept pair, read.
+  const hasPair = device?.keyPair != null;
+  useEffect(() => {
+    if (!device || hasPair) return;
+    pair.current ??= browserPair();
+    pair.current.then(
+      (keyPair) => setDevice((d) => (d ? { ...d, keyPair } : d)),
+      () => {},
+    );
+  }, [device, hasPair]);
+
+  // Until this browser is registered (once per session, right after the
+  // sign-in), the page waits hidden: it mounts again inside the store, and a
+  // page someone had started using would lose what they did.
+  if (!device) {
+    return (
+      <>
+        {failed ? <RetryRegister onRetry={register} /> : null}
+        <div hidden data-skeleton="">
+          {children}
+        </div>
+      </>
+    );
+  }
+  return (
+    <DeviceContext.Provider value={device}>
+      <LocalStoreProvider
+        pocketId={device.pocketId}
+        deviceId={device.deviceId}
+        devKey={devKey}
+        pinnedToday={pinnedToday}
+      >
+        <Lock legacyOwner={legacyOwner}>{children}</Lock>
+      </LocalStoreProvider>
+    </DeviceContext.Provider>
+  );
+}
+
+function RetryRegister({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex justify-end px-4 py-2">
+      <Button variant="text" onClick={onRetry}>
+        {KEYS_COPY.retry}
+      </Button>
+    </div>
+  );
+}
+
+type LockView =
+  | { kind: "none" }
+  | { kind: "checking" }
+  | { kind: "pair" | "dataHome"; me: MeResponse | null }
+  /** The store open with a key another device's rotation made stale: pairs again. */
+  | { kind: "stale"; me: MeResponse };
+
+/** The store's lock: the screens while it opens or is ready; the right page when it has no key, or a stale one. */
+function Lock({
+  legacyOwner,
+  children,
+}: {
+  legacyOwner: boolean;
+  children: ReactNode;
+}) {
+  const store = useStore();
+  const storeRef = useRef(store);
+  storeRef.current = store;
+  const device = useKeysDevice() as KeysDevice;
+  const snackbar = useSnackbar();
+  const [view, setView] = useState<LockView>({ kind: "none" });
+  const [firstSync, setFirstSync] = useState(false);
+  const locked = store.phase === "locked";
+  const ready = store.phase === "ready";
+  const { unlock } = store;
+  const { pocketId } = device;
+
+  useEffect(() => {
+    if (!locked) {
+      setView((v) => (v.kind === "stale" ? v : { kind: "none" }));
+      return;
+    }
+    let live = true;
+    setView({ kind: "checking" });
+    (async () => {
+      // A rotation past its upload goes on with the key it keeps (then a
+      // reload): never the pairing page while this browser holds the new key.
+      const saved = await savedRotation(pocketId);
+      if (saved && resumeAtLaunch(saved.step, false)) {
+        await runWebRotation({
+          pocketId,
+          from: saved,
+          read: () => null,
+          doneNote: null,
+        });
+        return;
+      }
+      const [me, envelope] = await Promise.all([
+        api.me(),
+        api.keysEnvelopeGet(),
+      ]);
+      if (!live) return;
+      const route = lockedRoute(me, envelope.envelope !== null, legacyOwner);
+      if (route !== "newPocket") {
+        setView({ kind: route, me });
+        return;
+      }
+      // Kept here first, so a navigation in the middle loses nothing; the
+      // envelope goes up after (and again at the next open if it didn't).
+      const key = await startNewPocket(
+        envelopeDeps(),
+        pocketId,
+        me.pocket.keyEpoch,
+      );
+      await unlock(key, { remember: true }).catch(() => {});
+      await uploadPendingEnvelope(envelopeDeps(), pocketId);
+    })().catch((error: unknown) => {
+      // Offline: the pairing page says _Disponible en ligne_. A 401 leaves
+      // for the sign-in (the API client's own handling).
+      if (live && !(error instanceof ApiError && error.status === 401)) {
+        setView({ kind: "pair", me: null });
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [locked, pocketId, unlock, legacyOwner]);
+
+  // Open: a rotation left halfway goes on (before the stale check, which
+  // it would trip); then the new Pocket's envelope, then whether another
+  // device rotated the key. Again when a push comes back `epoch_stale`.
+  const refused = store.sync?.error === "epoch_stale";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a push refused as epoch_stale checks again
+  useEffect(() => {
+    if (!ready) return;
+    let live = true;
+    (async () => {
+      const saved = await savedRotation(pocketId);
+      if (saved) {
+        await runWebRotation({
+          pocketId,
+          from: saved,
+          read: () => storeRef.current,
+          doneNote: null,
+        }).catch((error: unknown) => {
+          if (live) snackbar.show(apiErrorMessage(error));
+        });
+        return;
+      }
+      await uploadPendingEnvelope(envelopeDeps(), pocketId).catch(() => {});
+      const me = await staleKeyMe(pocketId);
+      if (live && me) {
+        // The code at once on the pairing page (not the locked panel).
+        sessionStorage.setItem(STALE_KEY, "1");
+        setView({ kind: "stale", me });
+      }
+    })().catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [ready, pocketId, refused, snackbar]);
+
+  // The first sync after a pairing: until the first complete pull.
+  const syncing =
+    firstSync &&
+    store.phase === "ready" &&
+    (store.sync === null || store.sync.lastSyncedAt === null) &&
+    store.sync?.state !== "offline" &&
+    store.sync?.state !== "failed";
+  useEffect(() => {
+    if (firstSync && store.phase === "ready" && !syncing) setFirstSync(false);
+  }, [firstSync, store.phase, syncing]);
+
+  const onUnlocked = useCallback(() => setFirstSync(true), []);
+  const stale = view.kind === "stale" && ready;
+  const onKey = useCallback<OnKey>(
+    async (key, remember) => {
+      if (stale) {
+        // Everything this store holds goes up under the new key, then the
+        // store starts again under it (a reload).
+        await moveWebStore({
+          pocketId,
+          key,
+          remember,
+          read: () => storeRef.current,
+        });
+        return;
+      }
+      await unlock(key, { remember });
+    },
+    [stale, pocketId, unlock],
+  );
+  const showLock =
+    (locked && (view.kind === "pair" || view.kind === "dataHome")) || stale;
+  return (
+    <>
+      {showLock ? (
+        <UnlockPage
+          route={view.kind === "dataHome" ? "dataHome" : "pair"}
+          me={"me" in view ? view.me : null}
+          onUnlocked={onUnlocked}
+          onKey={onKey}
+        />
+      ) : null}
+      {syncing ? <FirstSync /> : null}
+      <div hidden={showLock || undefined} className="contents">
+        {children}
+      </div>
+    </>
+  );
+}
+
+/** The envelope helpers with this page's modules. */
+export function envelopeDeps(): EnvelopeDeps {
+  return {
+    provider,
+    api,
+    vault: phraseVault(),
+    keys: new KeyStore(),
+    storage: localStorage,
+    changed: phraseChanged,
+  };
+}
+
+/** `GET me` when this browser's kept key is of an older epoch than the Pocket's, else null. */
+async function staleKeyMe(pocketId: Id): Promise<MeResponse | null> {
+  const kept = await new KeyStore().recall(pocketId);
+  if (!kept) return null;
+  const me = await api.me();
+  const stale = staleKey({
+    keptEpoch: kept.epoch,
+    serverEpoch: me.pocket.keyEpoch,
+    pending: me.pocket.pendingKeyEpoch,
+  });
+  return stale ? me : null;
+}

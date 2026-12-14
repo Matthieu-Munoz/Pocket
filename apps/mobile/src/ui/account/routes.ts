@@ -33,6 +33,19 @@ export const SIGNED_IN_ROUTES = [
   // A dev door, behind the gate: it writes the signed-in phone's budget (the
   // example world into the local store); a release build redirects home.
   "dev/seed-local",
+  // The keys (keys-ux): the first run, the owner's migration (it reads the
+  // signed-in owner's legacy data), the 12 words, adding this phone or
+  // another device, Appareils, and the dev pairing door (it hands the key
+  // over: behind the gate too, and a release build redirects home).
+  "first-run",
+  "migration",
+  "phrase/index",
+  "phrase/verify",
+  "pair/index",
+  "pair/words",
+  "pair/scan",
+  "devices",
+  "dev/pair",
 ] as const;
 
 /**
