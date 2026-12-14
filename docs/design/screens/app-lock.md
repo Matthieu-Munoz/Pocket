@@ -6,7 +6,7 @@ An option, off by default, in its own _Sécurité_ section ([design § 8.6](../.
 
 Design pass board: [App lock, backups, signing out](local-first/canvas/LockBackup.dc.html). Lane: device-safety.
 
-Routes: Android `/lock` (the lock screen, over whatever was open); the switch is in `/settings`.
+Routes: none for the lock screen: on Android it is an overlay above the whole app (over whatever was open, the splash and the quick-add keypad included), not a pushed `/lock` route, which a launch redirect could replace and which would leave the screen under it mounted on back. The switch is in `/settings`.
 
 ## Entry points
 
@@ -46,12 +46,12 @@ Routes: Android `/lock` (the lock screen, over whatever was open); the switch is
 
 ## States
 
-| State                           | What shows                                                                                                                                                                                                          |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Off** (default)               | The switch off; no lock.                                                                                                                                                                                            |
-| **On**                          | The lock at launch and after 5 minutes away.                                                                                                                                                                        |
-| **No screen lock on the phone** | A row above the switch, as the notifications' permission row: `info` _Ajoute d’abord un verrouillage d’écran à ton téléphone._ with _Ouvrir les réglages_ (the system's security settings). The switch is disabled. |
-| **Locked**                      | The lock screen; the app switcher shows it too (`FLAG_SECURE` while locked, so the recents thumbnail shows nothing of the budget).                                                                                  |
+| State                           | What shows                                                                                                                                                                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Off** (default)               | The switch off; no lock.                                                                                                                                                                                                                               |
+| **On**                          | The lock at launch and after 5 minutes away.                                                                                                                                                                                                           |
+| **No screen lock on the phone** | A row above the switch, as the notifications' permission row: `info` _Ajoute d’abord un verrouillage d’écran à ton téléphone._ with _Ouvrir les réglages_ (the system's security settings). The switch is disabled.                                    |
+| **Locked**                      | The lock screen; the app switcher shows nothing of the budget (`FLAG_SECURE` while locked, and from the moment Pocket goes to the background with the lock on, when Android takes the recents thumbnail; cleared when it comes back within 5 minutes). |
 
 ## Interactions
 

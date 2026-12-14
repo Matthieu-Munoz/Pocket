@@ -23,6 +23,7 @@ import { hasSession, routeFor, useSession } from "@/data/auth";
 import { localController } from "@/data/local-store/device";
 import { useKeysRedirect } from "@/keys";
 import { useNotificationsBootstrap } from "@/notifications";
+import { LockGate } from "@/safety";
 import { OPEN_ROUTES, SIGNED_IN_ROUTES } from "@/ui/account/routes";
 import {
   HOME_READY_CAP_MS,
@@ -74,7 +75,11 @@ export default function RootLayout() {
     <KeyboardProvider>
       <PocketThemeProvider>
         <SplashTargetProvider>
-          <RootNavigator />
+          {/* The app lock over everything, the splash and the quick-add
+              keypad included, from the first frame (app-lock.md). */}
+          <LockGate>
+            <RootNavigator />
+          </LockGate>
         </SplashTargetProvider>
       </PocketThemeProvider>
     </KeyboardProvider>

@@ -1,0 +1,162 @@
+// The app lock (app-lock.md, design §8.6): off by default; on, Pocket is
+// locked at launch (the quick-add shortcut's cold start too) and after 5
+// minutes in the background; the fingerprint or the phone's screen lock
+// opens it; FLAG_SECURE while locked. It gates the screens, never the key:
+// a phone whose screen lock went away is let in.
+import { describe, expect, it } from "vitest";
+import { type AppLockDeps, createAppLock, LOCK_AFTER_MS } from "./lock-model";
+
+function setup(over: Partial<AppLockDeps> & { on?: boolean } = {}) {
+  let now = 1_000_000;
+  let enabled = over.on ?? true;
+  const secure: boolean[] = [];
+  const asked: number[] = [];
+  let answer: "success" | "cancel" | "unavailable" = "success";
+  const lock = createAppLock({
+    enabled: () => enabled,
+    saveEnabled: async (on) => {
+      enabled = on;
+    },
+    now: () => now,
+    authenticate: async () => {
+      asked.push(now);
+      return answer;
+    },
+    setSecure: (on) => {
+      secure.push(on);
+    },
+    ...over,
+  });
+  return {
+    lock,
+    secure,
+    asked,
+    later: (ms: number) => {
+      now += ms;
+    },
+    answer: (a: typeof answer) => {
+      answer = a;
+    },
+  };
+}
+
+describe("the app lock", () => {
+  it("off (the default): never locked, nothing asked, the window not secured", async () => {
+    const t = setup({ on: false });
+    expect(t.lock.getState()).toBe("open");
+    t.lock.background();
+    t.later(LOCK_AFTER_MS * 10);
+    t.lock.foreground();
+    expect(t.lock.getState()).toBe("open");
+    await t.lock.unlock();
+    expect(t.asked).toEqual([]);
+    expect(t.secure).toEqual([]);
+  });
+
+  it("on: locked from launch (the quick-add shortcut's too), the window secured", () => {
+    const t = setup();
+    expect(t.lock.getState()).toBe("locked");
+    expect(t.secure).toEqual([true]);
+  });
+
+  it("the fingerprint or the code opens it; the window no longer secured", async () => {
+    const t = setup();
+    await t.lock.unlock();
+    expect(t.asked).toHaveLength(1);
+    expect(t.lock.getState()).toBe("open");
+    expect(t.secure.at(-1)).toBe(false);
+  });
+
+  it("cancelled: stays locked; _Déverrouiller_ asks again", async () => {
+    const t = setup();
+    t.answer("cancel");
+    await t.lock.unlock();
+    expect(t.lock.getState()).toBe("locked");
+    t.answer("success");
+    await t.lock.unlock();
+    expect(t.asked).toHaveLength(2);
+    expect(t.lock.getState()).toBe("open");
+  });
+
+  it("one prompt at a time", async () => {
+    const t = setup();
+    await Promise.all([t.lock.unlock(), t.lock.unlock()]);
+    expect(t.asked).toHaveLength(1);
+  });
+
+  it("back within 5 minutes: still open; after 5 minutes away: locked again", async () => {
+    const t = setup();
+    await t.lock.unlock();
+    t.lock.background();
+    t.later(LOCK_AFTER_MS - 1);
+    t.lock.foreground();
+    expect(t.lock.getState()).toBe("open");
+    t.lock.background();
+    t.later(LOCK_AFTER_MS);
+    t.lock.foreground();
+    expect(t.lock.getState()).toBe("locked");
+  });
+
+  it("a clock set back while away counts as away long enough", async () => {
+    const t = setup();
+    await t.lock.unlock();
+    t.lock.background();
+    t.later(-60_000);
+    t.lock.foreground();
+    expect(t.lock.getState()).toBe("locked");
+  });
+
+  it("going to the background secures the window at once (the recents thumbnail), cleared back in time", async () => {
+    const t = setup();
+    await t.lock.unlock();
+    t.lock.background();
+    expect(t.secure.at(-1)).toBe(true);
+    t.later(1_000);
+    t.lock.foreground();
+    expect(t.secure.at(-1)).toBe(false);
+  });
+
+  it("the prompt's own pauses (the phone's PIN screen) neither lock nor ask again", async () => {
+    let t: ReturnType<typeof setup>;
+    // The PIN screen sends Pocket to the background while the prompt runs.
+    t = setup({
+      authenticate: async () => {
+        t.lock.background();
+        t.later(LOCK_AFTER_MS * 2);
+        t.lock.foreground();
+        return "success";
+      },
+    });
+    await t.lock.unlock();
+    expect(t.lock.getState()).toBe("open");
+  });
+
+  it("no screen lock on the phone any more: let in, never locked out", async () => {
+    const t = setup();
+    t.answer("unavailable");
+    await t.lock.unlock();
+    expect(t.lock.getState()).toBe("open");
+  });
+
+  it("turned on: nothing locks until the next launch or 5 minutes away; turned off: open at once", async () => {
+    const t = setup({ on: false });
+    await t.lock.setEnabled(true);
+    expect(t.lock.getState()).toBe("open");
+    expect(t.lock.enabled()).toBe(true);
+    t.lock.background();
+    t.later(LOCK_AFTER_MS);
+    t.lock.foreground();
+    expect(t.lock.getState()).toBe("locked");
+    await t.lock.setEnabled(false);
+    expect(t.lock.getState()).toBe("open");
+    expect(t.secure.at(-1)).toBe(false);
+  });
+
+  it("tells who listens when it locks and opens", async () => {
+    const t = setup();
+    let told = 0;
+    t.lock.subscribe(() => told++);
+    await t.lock.unlock();
+    expect(told).toBeGreaterThan(0);
+  });
+});
