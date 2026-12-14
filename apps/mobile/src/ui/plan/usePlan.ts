@@ -1,14 +1,14 @@
-// The Plan tab's plan, from the phone's cache (`useLocalData`): readable
-// offline, and refreshed in the background with the rest of the cache. Only
-// the first launch, with no cache yet, shows the skeleton. When that first
-// load fails, _Réessayer_ keeps the error on screen with its button loading;
-// a second failure shows the same message (patterns § Errors).
-import { ERROR_MESSAGES, type IsoDate } from "@pocket/shared";
-import { useCallback, useMemo, useState } from "react";
-import { useLocalData } from "@/data/local";
-import { refresh } from "@/data/sync";
+// The Plan tab's plan, from the local store (local-first plan, Task RMP1):
+// readable and writable offline, moved at once by every write here or
+// pulled from another device. Only the store's first open shows the
+// skeleton. A store that couldn't open shows why, with _Réessayer_
+// (patterns § Errors).
+import type { IsoDate } from "@pocket/shared";
+import { useCallback, useMemo } from "react";
 import { deviceToday } from "@/data/today";
+import { PLAN_COPY } from "./copy";
 import { type PlanSource, planSourceFrom } from "./plan-data";
+import { retryOpen, usePocketData } from "./pocket-store";
 
 export type PlanState =
   | { status: "loading" }
@@ -17,32 +17,19 @@ export type PlanState =
   | { status: "ready"; source: PlanSource; today: IsoDate };
 
 export function usePlan(): { state: PlanState; retry: () => void } {
-  const { data, loading, error } = useLocalData();
-  const [retrying, setRetrying] = useState(false);
+  const today = deviceToday();
+  const { data, failed } = usePocketData(today);
   const source = useMemo(() => (data ? planSourceFrom(data) : null), [data]);
-  const retry = useCallback(() => {
-    setRetrying(true);
-    // A failure comes back through `useLocalData().error`.
-    refresh()
-      .catch(() => {})
-      .finally(() => setRetrying(false));
-  }, []);
-  if (source)
+  const retry = useCallback(() => retryOpen(), []);
+  if (source) return { state: { status: "ready", source, today }, retry };
+  if (failed)
     return {
       state: {
-        status: "ready",
-        source,
-        today: deviceToday(),
+        status: "error",
+        message: PLAN_COPY.storeFailed,
+        retrying: false,
       },
       retry,
     };
-  if (loading && !retrying) return { state: { status: "loading" }, retry };
-  return {
-    state: {
-      status: "error",
-      message: error?.message ?? ERROR_MESSAGES.network,
-      retrying,
-    },
-    retry,
-  };
+  return { state: { status: "loading" }, retry };
 }

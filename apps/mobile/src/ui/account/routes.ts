@@ -30,6 +30,9 @@ export const SIGNED_IN_ROUTES = [
   "plan/line/[id]",
   "plan/instalment/new",
   "plan/set-aside/new",
+  // A dev door, behind the gate: it writes the signed-in phone's budget (the
+  // example world into the local store); a release build redirects home.
+  "dev/seed-local",
 ] as const;
 
 /**

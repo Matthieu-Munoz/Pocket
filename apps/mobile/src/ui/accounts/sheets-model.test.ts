@@ -60,43 +60,21 @@ describe("correctSheet (accounts.md § Correct balance)", () => {
       current: 148235,
       typed: 146995,
       loan: false,
-      online: true,
     });
     expect(plain(s.preview)).toBe("Ajustement de −12,40 €");
     expect(s.button).toBe("Corriger le solde");
     expect(s.canSave).toBe(true);
-    expect(s.note).toBeNull();
   });
 
-  it("the same balance: _C’est le même solde_, online only", () => {
-    const online = correctSheet({
-      current: 148235,
-      typed: 148235,
-      loan: false,
-      online: true,
-    });
-    expect(online.button).toBe("C’est le même solde");
-    expect(online.preview).toBeNull();
-    expect(online.canSave).toBe(true);
-    const offline = correctSheet({
-      current: 148235,
-      typed: 148235,
-      loan: false,
-      online: false,
-    });
-    expect(offline.canSave).toBe(false);
-    expect(offline.note).toBe("Disponible en ligne");
-  });
-
-  it("a gap offline is queued like any operation", () => {
+  it("the same balance: _C’est le même solde_, a command like any other (offline too)", () => {
     const s = correctSheet({
       current: 148235,
-      typed: 100000,
+      typed: 148235,
       loan: false,
-      online: false,
     });
+    expect(s.button).toBe("C’est le même solde");
+    expect(s.preview).toBeNull();
     expect(s.canSave).toBe(true);
-    expect(s.note).toBeNull();
   });
 
   it("a loan: _Corriger le reste à payer_, _Reste à payer affiché par ta banque_", () => {
@@ -104,7 +82,6 @@ describe("correctSheet (accounts.md § Correct balance)", () => {
       current: 324000,
       typed: 320000,
       loan: true,
-      online: true,
     });
     expect(s.title).toBe("Corriger le reste à payer");
     expect(s.fieldLabel).toBe("Reste à payer affiché par ta banque");
@@ -116,7 +93,6 @@ describe("correctSheet (accounts.md § Correct balance)", () => {
       current: 148235,
       typed: null,
       loan: false,
-      online: true,
     });
     expect(s.preview).toBeNull();
     expect(s.canSave).toBe(false);

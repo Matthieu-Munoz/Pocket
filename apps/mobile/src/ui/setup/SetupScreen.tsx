@@ -1,25 +1,23 @@
 // Premiers pas on Android (setup.md § Android layout): one step per screen,
-// `/setup/[step]`, read from the phone's cache and written online. The top
+// `/setup/[step]`, read from the local store and written by commands, offline
+// too (local-first plan, Task RMP1). The top
 // app bar has `arrow_back` to the previous step from step 2 and `close` to
 // leave setup; the system back does the same (step 1: leaves). A step setup
 // doesn't run today, or an unknown one, goes to the resume step; a finished
-// setup goes Home. Before the first bootstrap (or without one, offline) the
-// screen says setup needs the server.
-import {
-  budgetMonthOf,
-  ERROR_MESSAGES,
-  type PlanContext,
-} from "@pocket/shared";
+// setup goes Home. Until the store is open the screen is blank; a store that
+// couldn't open says so, with _Réessayer_.
+import { budgetMonthOf, type PlanContext } from "@pocket/shared";
 import { router } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { AccessibilityInfo, BackHandler } from "react-native";
-import { api } from "@/data/api";
-import { useLocalData } from "@/data/local";
-import { refresh } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import { PLAN_COPY } from "../plan/copy";
 import { buildPlanContext } from "../plan/plan-data";
-import { useOnline } from "../plan/useOnline";
+import {
+  localApi as api,
+  retryOpen,
+  usePocketData,
+} from "../plan/pocket-store";
 import { EmptyState } from "../pocket/EmptyState";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
@@ -44,10 +42,8 @@ import { PotsStep } from "./steps/PotsStep";
 import { StartDayStep } from "./steps/StartDayStep";
 
 export function SetupScreen({ param }: { param: string | undefined }) {
-  const { data, error } = useLocalData();
-  const online = useOnline();
-  const [retrying, setRetrying] = useState(false);
   const today = deviceToday();
+  const { data, failed } = usePocketData(today);
   const rules = useMemo(
     () => rulesForSetup(data?.rules ?? [], today),
     [data?.rules, today],
@@ -68,12 +64,9 @@ export function SetupScreen({ param }: { param: string | undefined }) {
 
   const close = () => {
     const target = state ? closeTarget(state) : null;
-    if (target?.patch && online) {
+    if (target?.patch) {
       // Left before step 1 is saved: launch stops opening setup.
-      api
-        .setupPatch({ body: target.patch })
-        .then(() => refresh())
-        .catch(() => {});
+      api.setupPatch({ body: target.patch }).catch(() => {});
     }
     leaveSetup(target?.to ?? "/plan");
   };
@@ -105,23 +98,15 @@ export function SetupScreen({ param }: { param: string | undefined }) {
   if (!data || !state) {
     return (
       <Screen actions={closeButton}>
-        {error ? (
+        {failed ? (
           <EmptyState
-            icon="cloud_off"
-            title={
-              online ? (error.message ?? ERROR_MESSAGES.network) : C.offline
-            }
+            icon="error"
+            title={PLAN_COPY.storeFailed}
             action={
               <Button
                 variant="text"
                 label={PLAN_COPY.retry}
-                loading={retrying}
-                onPress={() => {
-                  setRetrying(true);
-                  refresh()
-                    .catch(() => {})
-                    .finally(() => setRetrying(false));
-                }}
+                onPress={retryOpen}
               />
             }
           />
@@ -152,7 +137,6 @@ export function SetupScreen({ param }: { param: string | undefined }) {
     rules,
     current: budgetMonthOf(today, rules),
     ctx,
-    online,
     help: step === "already" ? sinceSentence(today, rules) : STEP_HELP[step],
     skipped: skippedNow.map((s) => steps.indexOf(s) + 1),
   };

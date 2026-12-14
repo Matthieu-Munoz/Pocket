@@ -2,8 +2,8 @@
 // `/accounts/[id]/edit`, `/pots/new`, `/pots/[id]/edit`): full-screen forms
 // with `close` as navigation icon and _Enregistrer_ pinned at the bottom
 // (patterns § Forms); leaving with changes asks once (_Abandonner les
-// modifications ?_). Online only, like every structure write: offline the
-// fields read and the button says nothing is written (_Disponible en ligne_).
+// modifications ?_). Every save is a command on the local store, offline too
+// (local-first plan, Task RMP1).
 //
 // An account's balance is not edited here once it exists: _Corriger le
 // solde_ on its detail writes the adjustment (accounts.md § Correct balance).
@@ -24,10 +24,6 @@ import { space } from "@pocket/tokens";
 import { router, usePreventRemove } from "expo-router";
 import { type ReactNode, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useAccounts } from "@/data/accounts";
-import { api } from "@/data/api";
-import { useLocalData } from "@/data/local";
-import { refresh } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import { DiscardDialog } from "../add/sheets";
 import { textStyle } from "../fonts";
@@ -41,7 +37,12 @@ import {
   validateLineForm,
 } from "../plan/line-form";
 import { rulesOrDefault } from "../plan/plan-data";
-import { useOnline, writeErrorMessage } from "../plan/useOnline";
+import {
+  localApi as api,
+  usePocketAccounts,
+  usePocketData,
+} from "../plan/pocket-store";
+import { writeErrorMessage } from "../plan/useOnline";
 import { ACCOUNT_KIND_LOOK, SETUP_COPY as C } from "../setup/copy";
 import { saveAccount } from "../setup/writes";
 import { AmountField } from "../system/AmountField";
@@ -66,19 +67,16 @@ function FormFrame({
   title,
   dirty,
   saving,
-  online,
   onSave,
   children,
 }: {
   title: string;
   dirty: boolean;
   saving: boolean;
-  online: boolean;
   /** Saves; resolves true when stored (the form then closes). */
   onSave: () => Promise<boolean>;
   children: ReactNode;
 }) {
-  const { colors } = useTheme();
   const [left, setLeft] = useState(false);
   const [discard, setDiscard] = useState<(() => void) | null>(null);
   const disablePrevention = usePreventRemove(
@@ -114,24 +112,12 @@ function FormFrame({
             label={C.save}
             fullWidth
             loading={saving}
-            disabled={!online}
             onPress={() =>
               void onSave().then((stored) => {
                 if (stored) leave();
               })
             }
           />
-          {!online ? (
-            <Text
-              style={[
-                textStyle("bodyMedium"),
-                styles.center,
-                { color: colors.onSurfaceVariant },
-              ]}
-            >
-              {ACCOUNTS_COPY.onlineOnly}
-            </Text>
-          ) : null}
         </BottomBar>
       </Screen>
       {discard ? (
@@ -158,7 +144,7 @@ const NO_END = "none";
 export function AccountFormScreen(
   props: { mode: "new"; kind: AccountKind } | { mode: "edit"; id: Id },
 ) {
-  const { data } = useLocalData();
+  const { data } = usePocketData(deviceToday());
   if (!data) return <Screen navIcon="close" onBack={goBack} />;
   const account =
     props.mode === "edit"
@@ -193,7 +179,6 @@ function AccountForm({
   firstGroupId: Id | null;
   current: MonthKey;
 }) {
-  const online = useOnline();
   const loan = kind === "loan";
   const startName = account?.name ?? ACCOUNT_KIND_LOOK[kind].label;
   const startDefault =
@@ -240,7 +225,7 @@ function AccountForm({
     });
 
   const save = async (): Promise<boolean> => {
-    if (saving || !online) return false;
+    if (saving) return false;
     setFormError(null);
     const next: Record<string, string> = {};
     if (name.trim() === "") next.name = SCHEMA_MESSAGES.accountName;
@@ -283,25 +268,21 @@ function AccountForm({
               : null,
         });
       }
-      await refresh().catch(() => {});
       return true;
     } catch (error) {
       setFormError(writeErrorMessage(error));
-      // Part of it may be stored: show it behind the form.
-      refresh().catch(() => {});
       return false;
     } finally {
       setSaving(false);
     }
   };
 
-  const readOnly = saving || !online;
+  const readOnly = saving;
   return (
     <FormFrame
       title={account ? ACCOUNTS_COPY.edit : ACCOUNT_KIND_LOOK[kind].label}
       dirty={dirty}
       saving={saving}
-      online={online}
       onSave={save}
     >
       <FormError message={formError} onRetry={() => void save()} />
@@ -373,8 +354,8 @@ function AccountForm({
 export function PotFormScreen(
   props: { mode: "new"; accountId: Id | null } | { mode: "edit"; id: Id },
 ) {
-  const { data } = useLocalData();
-  const acc = useAccounts();
+  const { data } = usePocketData(deviceToday());
+  const acc = usePocketAccounts(data);
   if (!data) return <Screen navIcon="close" onBack={goBack} />;
   const pot =
     props.mode === "edit"
@@ -418,7 +399,6 @@ function PotForm({
   startAccount: Id | null;
   current: MonthKey;
 }) {
-  const online = useOnline();
   const { colors } = useTheme();
   const [name, setName] = useState(pot?.name ?? "");
   const [accountId, setAccountId] = useState<Id | null>(startAccount);
@@ -449,7 +429,7 @@ function PotForm({
   };
 
   const save = async (): Promise<boolean> => {
-    if (saving || !online) return false;
+    if (saving) return false;
     setSubmitted(true);
     setFormError(null);
     if (name.trim() === "" || (!pot && (balance === null || !accountId)))
@@ -476,7 +456,6 @@ function PotForm({
           patch: () => api.potsPatch({ params: { id }, body: fields }),
         });
       }
-      await refresh().catch(() => {});
       return true;
     } catch (error) {
       setFormError(writeErrorMessage(error));
@@ -486,13 +465,12 @@ function PotForm({
     }
   };
 
-  const readOnly = saving || !online;
+  const readOnly = saving;
   return (
     <FormFrame
       title={pot ? C.editPot : C.createPot}
       dirty={dirty}
       saving={saving}
-      online={online}
       onSave={save}
     >
       <FormError message={formError} onRetry={() => void save()} />
@@ -565,5 +543,4 @@ const styles = StyleSheet.create({
     paddingBottom: space[8],
     gap: space[4],
   },
-  center: { textAlign: "center" },
 });

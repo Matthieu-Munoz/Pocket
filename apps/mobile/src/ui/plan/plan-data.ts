@@ -1,6 +1,7 @@
 // What the Plan tab reads and computes (plan.md § Data): the stored plan and
-// its actuals from the phone's cache (`useLocalData`, readable offline), the
-// engine's PlanContext built from them, and the month's view (summary
+// its actuals from the local store (local-first: every month is on the
+// phone, offline included), the engine's PlanContext built from them
+// (`planContextOf` over `planBundle`), and the month's view (summary
 // figures, then groups with their totals and lines).
 import {
   addMonths,
@@ -15,10 +16,10 @@ import {
   type MonthClose,
   type MonthKey,
   type MonthStartRule,
-  type MonthSummary,
   monthOf,
   notDueLines,
   type PlanBand,
+  type PlanBundle,
   type PlanContext,
   type PlannedLine,
   type PlanSummary,
@@ -36,8 +37,6 @@ export type PlanSource = {
   lines: Line[];
   overrides: LineOverride[];
   setupDone: boolean;
-  /** The budget months the cache holds (`GET bootstrap`'s `months`); absent: all. */
-  months?: MonthKey[];
   /** The cache's transactions (soft-deleted ones included), carry, closes and balances. */
   actuals?: Pick<
     PlanContext,
@@ -50,12 +49,11 @@ export type PlanSource = {
   >;
 };
 
-/** The Plan tab's source from the phone's cache (the bootstrap with the queue applied). */
+/** The Plan tab's source from the phone's data (`localDataOf` over the store). */
 export function planSourceFrom(
   data: Pick<
     BootstrapResponse,
     | "settings"
-    | "months"
     | "rules"
     | "groups"
     | "lines"
@@ -74,7 +72,6 @@ export function planSourceFrom(
     lines: data.lines,
     overrides: data.overrides,
     setupDone: data.settings.setupDoneAt !== null,
-    months: data.months,
     actuals: {
       transactions: data.transactions,
       carried: data.carried,
@@ -112,21 +109,12 @@ export function buildPlanContext(
 }
 
 /**
- * A past month older than the cache: its rollover carry (and, from Phase 5,
- * its close snapshot) isn't on the phone, and nothing fetches a month's plan
- * yet (the month route is Phase 3), so Plan says _Disponible en ligne_
- * instead of figures missing their carry.
+ * The month as Plan reads it from the store (`planBundle`): the plan with the
+ * entries carried into the month, and a closed month's live close, whose
+ * snapshot `planView` then reads.
  */
-export function planNeedsOnline(
-  month: MonthKey,
-  source: PlanSource,
-  today: IsoDate,
-): boolean {
-  if (source.months === undefined) return false;
-  // A closed month reads its snapshot, which the cache has (Phase 5).
-  if (liveClose(source.actuals?.closes ?? [], month)) return false;
-  const { current } = monthBounds(source.rules, today);
-  return month < current && !source.months.includes(month);
+export function planContextOf(bundle: PlanBundle): PlanContext {
+  return { ...bundle.ctx, closes: bundle.close ? [bundle.close] : [] };
 }
 
 export type MonthBounds = {
@@ -206,35 +194,6 @@ function notPlanned(line: Line, month: MonthKey): PlannedLine {
   return { line, month, planned: 0, override: null, carried: 0, dueDate: null };
 }
 
-/** What a month's server summary says each line plans (a month older than the cache). */
-export type PlanSummaryAmounts = Pick<MonthSummary, "lines" | "due">;
-
-/**
- * The planned amounts and rollover carry of a month the phone can't compute
- * whole (older than the cache: its carry isn't on the phone), from the
- * server's summary: spending lines from `lines` (planned includes the carry),
- * dated lines from `due`.
- */
-function withSummaryAmounts(
-  planned: PlannedLine[],
-  summary: PlanSummaryAmounts,
-): PlannedLine[] {
-  const spending = new Map(summary.lines.map((l) => [l.lineId, l]));
-  const dated = new Map(summary.due.map((d) => [d.lineId, d]));
-  return planned.map((p) => {
-    const progress = spending.get(p.line.id);
-    if (progress)
-      return {
-        ...p,
-        planned: progress.planned - progress.carried,
-        carried: progress.carried,
-      };
-    const due = dated.get(p.line.id);
-    if (due) return { ...p, planned: due.planned, carried: 0 };
-    return p;
-  });
-}
-
 /**
  * A closed month's lines as it closed (Phase 5 plan, Decisions: Closed months
  * in Plan and Home): each line's planned amount from the snapshot (`planned`,
@@ -273,23 +232,21 @@ function fromSnapshot(
  * lines shows with those rows; a group whose lines all start later (or end
  * before) is hidden with them. `reveal`
  * adds the lines the footer counts to their groups (the footer's button).
- * `summary` (a month older than the cache) gives the amounts the server
- * computed, carry included. A closed month (a live close in `ctx.closes`)
- * reads its snapshot instead (`fromSnapshot`).
+ * A closed month (a live close in `ctx.closes`) reads its snapshot instead
+ * (`fromSnapshot`).
  */
 export function planView(
   month: MonthKey,
   ctx: PlanContext,
   opts: {
     reveal?: boolean;
-    summary?: PlanSummaryAmounts;
     /** Internal: the live close whose snapshot the month reads. */
     snapshot?: MonthClose;
   } = {},
 ): PlanView {
   const close = liveClose(ctx.closes, month);
   if (close) {
-    // A closed month: as it closed, whatever the server's summary says.
+    // A closed month: as it closed.
     return planView(
       month,
       { ...ctx, closes: [] },
@@ -299,13 +256,9 @@ export function planView(
       },
     );
   }
-  const fromPlan = opts.snapshot
+  const planned = opts.snapshot
     ? fromSnapshot(month, opts.snapshot, ctx)
     : planFor(month, ctx);
-  const planned =
-    opts.summary && !opts.snapshot
-      ? withSummaryAmounts(fromPlan, opts.summary)
-      : fromPlan;
   const later = ctx.lines.filter(
     (l) => l.archivedAt === null && l.startMonth > month,
   );

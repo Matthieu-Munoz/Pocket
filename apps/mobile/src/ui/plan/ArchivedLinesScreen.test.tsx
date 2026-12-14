@@ -9,9 +9,10 @@ vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
 vi.mock("expo-router", () => ({ router: {} }));
-vi.mock("@/data/api", () => ({ api: {} }));
-vi.mock("@/data/local", () => ({ useLocalData: () => ({ data: null }) }));
-vi.mock("@/data/sync", () => ({ refresh: async () => {} }));
+vi.mock("./pocket-store", () => ({
+  localApi: {},
+  usePocketData: () => ({ data: null }),
+}));
 vi.mock("./useOnline", () => ({
   useOnline: () => true,
   writeErrorMessage: () => "",

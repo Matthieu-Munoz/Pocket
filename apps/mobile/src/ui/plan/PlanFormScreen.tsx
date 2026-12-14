@@ -1,25 +1,25 @@
 // A Plan form on its own full screen (plan.md § Instalment purchase, §
 // Set-aside: `close`, the title, _Enregistrer_ pinned at the bottom, the
-// form's result strip pinned just above it, audit P12), online
-// only: offline it says _Disponible en ligne_ and _Enregistrer_ is off.
-// Leaving with changes asks once (patterns § Leaving unsaved changes); a
-// save leaves as soon as the server has it, and the cache is fetched again
-// once the screen has gone (as the line editor does).
+// form's result strip pinned just above it, audit P12). The save is a
+// command on the local store (local-first plan, Task RMP1): it works
+// offline. Leaving with changes asks once (patterns § Leaving unsaved
+// changes); a save leaves as soon as the store has it (as the line editor
+// does).
 import { space } from "@pocket/tokens";
 import { router, usePreventRemove } from "expo-router";
 import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { type ScrollViewInstance, StyleSheet, View } from "react-native";
-import { refresh } from "@/data/sync";
 import { DiscardDialog } from "../add/sheets";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { PLAN_COPY as C } from "./copy";
-import { leaveGate, makeRefreshBehind, writeThenLeave } from "./editor-writes";
+import { leaveGate, writeThenLeave } from "./editor-writes";
 import { FormError } from "./FormError";
 import { writeErrorMessage } from "./useOnline";
 
-const refreshBehind = makeRefreshBehind(refresh);
+/** The store shows a write at once: nothing to fetch once the screen has gone. */
+const refreshBehind = () => Promise.resolve();
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -66,7 +66,6 @@ export function usePlanFormSave(dirty: boolean) {
 
 export function PlanFormScreen({
   title,
-  online,
   form,
   scrollRef,
   onScrollY,
@@ -75,7 +74,6 @@ export function PlanFormScreen({
   children,
 }: {
   title: string;
-  online: boolean;
   form: ReturnType<typeof usePlanFormSave>;
   scrollRef: RefObject<ScrollViewInstance | null>;
   onScrollY: (y: number) => void;
@@ -93,7 +91,6 @@ export function PlanFormScreen({
           contentContainerStyle={styles.content}
           onScrollY={onScrollY}
         >
-          <FormError message={online ? null : C.onlineOnly} icon="cloud_off" />
           <FormError message={form.formError} onRetry={onSave} />
           {children}
         </ScreenScrollView>
@@ -104,7 +101,6 @@ export function PlanFormScreen({
             label={C.save}
             fullWidth
             loading={form.saving}
-            disabled={!online}
             onPress={onSave}
           />
         </BottomBar>

@@ -1,45 +1,29 @@
 // What Plan's write flows need besides the API calls themselves (plan.md §
 // Archive and delete, § Group editor): the delete dialog's operation count,
 // the body that undoes a delete, the group editor's draft rules, and the
-// line's menu that the editor and a one-line group's row share. Pure, with
-// the API passed in.
+// line's menu that the editor and a one-line group's row share. Pure.
 import {
-  type ApiClient,
   type Group,
   type GroupColor,
   type Id,
   type Line,
   SCHEMA_MESSAGES,
+  type Transaction,
 } from "@pocket/shared";
 import { PLAN_COPY as C } from "./copy";
 import { type GroupLook, nextGroupColor } from "./group-style";
 import type { MenuSection } from "./OverflowMenu";
 
-/** The largest page the transactions list serves. */
-const PAGE = 500;
-
 /**
- * How many operations a line has, every month included (the phone's cache
- * holds 13): _Ses 46 opérations passeront hors plan._ Online only.
+ * How many operations a line has, every month included (the local store
+ * holds them all): _Ses 46 opérations passeront hors plan._
  */
-export async function countLineOperations(
-  api: Pick<ApiClient, "transactionsList">,
+export function countLineOperations(
+  transactions: readonly Pick<Transaction, "lineId" | "deletedAt">[],
   lineId: Id,
-): Promise<number> {
-  let count = 0;
-  let cursor: string | null = null;
-  do {
-    const query: { lineId: Id[]; limit: number; cursor?: string } = {
-      lineId: [lineId],
-      limit: PAGE,
-    };
-    if (cursor) query.cursor = cursor;
-    const page: { transactions: unknown[]; nextCursor: string | null } =
-      await api.transactionsList({ query });
-    count += page.transactions.length;
-    cursor = page.nextCursor;
-  } while (cursor);
-  return count;
+): number {
+  return transactions.filter((t) => t.lineId === lineId && t.deletedAt === null)
+    .length;
 }
 
 /** The create body that puts a deleted line back, same id (_Annuler_). */

@@ -53,8 +53,6 @@ export type CorrectSheet = {
   /** _Corriger le solde_ or _C’est le même solde_. */
   button: string;
   canSave: boolean;
-  /** _Disponible en ligne_ under the button when only the route can save it. */
-  note: string | null;
   /** typed − current; null before a figure is typed. */
   gap: Cents | null;
 };
@@ -63,7 +61,6 @@ export function correctSheet(i: {
   current: Cents;
   typed: Cents | null;
   loan: boolean;
-  online: boolean;
 }): CorrectSheet {
   const C = ACCOUNTS_COPY.correct;
   const title = i.loan ? C.loanTitle : C.title;
@@ -79,18 +76,15 @@ export function correctSheet(i: {
       preview: null,
       button: C.title,
       canSave: false,
-      note: null,
       gap: null,
     };
   const p = correctPreview(i.current, i.typed);
-  // Only the route writes _Vérifié le_: the same balance needs the server.
-  const offlineSame = p.gap === 0 && !i.online;
+  // The same balance too: `account.correct` writes _Vérifié le_ on the phone.
   return {
     ...base,
     preview: p.adjustment,
     button: p.button,
-    canSave: !offlineSame,
-    note: offlineSame ? ACCOUNTS_COPY.onlineOnly : null,
+    canSave: true,
     gap: p.gap,
   };
 }

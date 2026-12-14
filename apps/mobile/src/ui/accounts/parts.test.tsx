@@ -469,7 +469,7 @@ describe("the pending transfer row (owner round 2, item 9)", () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it("swipes left to Ignorer on a neutral panel; no swipe offline or while confirming", () => {
+  it("swipes left to Ignorer on a neutral panel, offline too; no swipe while confirming", () => {
     row();
     expect(swipe.props.panel).toEqual({
       tone: "neutral",
@@ -477,8 +477,6 @@ describe("the pending transfer row (owner round 2, item 9)", () => {
       label: "Ignorer",
     });
     expect(swipe.props.enabled).toBe(true);
-    row({ online: false });
-    expect(swipe.props.enabled).toBe(false);
     row({ confirming: true });
     expect(swipe.props.enabled).toBe(false);
   });

@@ -12,8 +12,8 @@ import {
   instalmentView,
   type Line,
 } from "@pocket/shared";
-import type { LocalData } from "@/data/local";
 import { monthInputFor } from "@/data/month-input";
+import type { LocalData } from "@/data/view";
 import { rulesOrDefault } from "./plan-data";
 
 /** Whether a line is an instalment purchase. */

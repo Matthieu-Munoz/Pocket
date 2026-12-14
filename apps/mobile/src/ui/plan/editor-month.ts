@@ -1,7 +1,7 @@
 // The line editor and the Plan row it was opened from (plan.md § Line
 // editor; audit P10 and P4). The editor reads the month as Plan does
-// (`planView` over the cache, or the server's summary for a month older than
-// the cache), so its sentence names the month's amount when a rollover or an
+// (`planView` over `planBundle`, every month from the local store), so its
+// sentence names the month's amount when a rollover or an
 // override changes it (_120 € tous les mois ; 150 € en décembre, dont 30 €
 // reportés de novembre_), and its menu carries the group's actions when the
 // line is its group's only row (the group then has no header of its own).

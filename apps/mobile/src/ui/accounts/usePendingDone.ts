@@ -1,14 +1,14 @@
 // _C’est fait_ on a pending row (accounts.md § Interactions, pocket-components
 // § Pending transfer row): `CONFIRM`, the outline turns solid and the amount
-// ink for a moment, then the transfer is queued (works offline) and the row
-// leaves the list; snackbar _Virement noté_ with _Annuler_, which deletes
-// that transfer (the delete rules of Phase 2: unsent, nothing is ever sent),
-// reopening the row.
+// ink for a moment, then the transfer is written (`transfer.done`, a command
+// on the local store: offline too) and the row leaves the list; snackbar
+// _Virement noté_ with _Annuler_, which deletes that transfer, reopening the
+// row.
 import { ACCOUNTS_COPY, type Id } from "@pocket/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { markTransferDone, undoTransferDone } from "@/data/mutations";
 import { deviceToday } from "@/data/today";
 import { ACTIVITY_COPY } from "../activity/copy";
+import { localApi } from "../plan/pocket-store";
 import { settle } from "../settle";
 import { haptic } from "../system/haptics";
 import { useSnackbar } from "../system/snackbar";
@@ -34,13 +34,22 @@ export function usePendingDone(): {
 
   const write = useCallback(
     (pendingId: Id) => {
-      settle(markTransferDone(pendingId, deviceToday()), {
-        done: ({ transactionId }) =>
+      const done = localApi.transfersDone({
+        params: { id: pendingId },
+        body: { date: deviceToday() },
+      });
+      settle(done, {
+        done: ({ transaction }) =>
           snackbar.show({
             message: ACCOUNTS_COPY.doneMessage,
             action: {
               label: ACTIVITY_COPY.undo,
-              onPress: () => settle(undoTransferDone(transactionId)),
+              onPress: () =>
+                settle(
+                  localApi.transactionsDelete({
+                    params: { id: transaction.id },
+                  }),
+                ),
             },
           }),
         always: () =>

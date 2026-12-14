@@ -5,7 +5,7 @@
 // weekly amount, and its label says so (_En plus ou en moins en janvier_,
 // placeholder _+0_). A result strip in pencil, pinned above _Enregistrer_,
 // says what the month becomes (P15): _Loyer : 820 € en janvier au lieu de
-// 780 €_, a weekly line's base read from the cache's month rules. From
+// 780 €_, a weekly line's base read from the store's month rules. From
 // outside Plan (Activity filtered by a line) it is _Changer pour ce mois
 // seulement_, with the month fixed (`fixed`).
 import {
@@ -17,7 +17,6 @@ import {
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
 import { useRef, useState } from "react";
-import { useLocalData } from "@/data/local";
 import { deviceToday } from "@/data/today";
 import { ResultStrip } from "../pocket/ResultStrip";
 import { AmountField } from "../system/AmountField";
@@ -28,6 +27,7 @@ import { FormError } from "./FormError";
 import { FormSheet, SheetButton } from "./FormSheet";
 import { overrideSheetMonths, overrideStripSentence } from "./override-sheet";
 import { rulesOrDefault } from "./plan-data";
+import { usePocketData } from "./pocket-store";
 import { writeErrorMessage } from "./useOnline";
 
 export function OverrideSheet({
@@ -47,8 +47,8 @@ export function OverrideSheet({
   onSave: (month: MonthKey, amount: Cents) => Promise<void>;
 }) {
   const weekly = line.frequency === "weekly";
-  const { data } = useLocalData();
   const today = deviceToday();
+  const { data } = usePocketData(today);
   const rules = rulesOrDefault(data?.rules ?? [], today);
   // Only the months the line plans; opened on one it doesn't (a yearly bill
   // from Plan's décembre), the sheet starts on the first it does.

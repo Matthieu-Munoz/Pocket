@@ -1,17 +1,21 @@
-// The first-run redirect (setup.md § Routes): once the cache first holds the
+// The first-run redirect (setup.md § Routes): once the local store first holds the
 // settings, launch opens setup when it has not started (step 1 not saved).
 // Once only per run, and only from the first screen: a launch through the
 // Add shortcut (or any deep link) is left where it is.
+
+import { type LocalState, settingsResponseOf } from "@pocket/shared";
 import { router, usePathname } from "expo-router";
 import { useEffect, useRef } from "react";
-import { useLocalData } from "@/data/local";
+import { useStoreView } from "../plan/pocket-store";
 import { launchTarget } from "./route";
 
+/** Only the settings: the root layout rebuilds this on every change. */
+const settingsOf = (state: LocalState) => settingsResponseOf(state).settings;
+
 export function useFirstRun() {
-  const { data } = useLocalData();
+  const settings = useStoreView(settingsOf);
   const pathname = usePathname();
   const done = useRef(false);
-  const settings = data?.settings ?? null;
   useEffect(() => {
     if (done.current || !settings) return;
     done.current = true;

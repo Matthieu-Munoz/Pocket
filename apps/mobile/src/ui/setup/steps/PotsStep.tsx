@@ -19,8 +19,6 @@ import { space } from "@pocket/tokens";
 import { useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
 import { accountsFrom } from "@/data/accounts-data";
-import { api } from "@/data/api";
-import { refresh } from "@/data/sync";
 import { comptesModel } from "../../accounts/comptes-model";
 import {
   AccountRowItem,
@@ -33,6 +31,7 @@ import { FormError } from "../../plan/FormError";
 import { FormSheet, SheetButton } from "../../plan/FormSheet";
 import { IconGrid } from "../../plan/IconGrid";
 import { targetMonthOptions } from "../../plan/line-form";
+import { localApi as api } from "../../plan/pocket-store";
 import { writeErrorMessage } from "../../plan/useOnline";
 import { widenSeparators } from "../../pocket/MoneyText";
 import { AmountField } from "../../system/AmountField";
@@ -48,7 +47,7 @@ type Sheet = { pot: PotWithBalance | null };
 
 export function PotsStep() {
   const { colors } = useTheme();
-  const { data, today, online } = useSetup();
+  const { data, today } = useSetup();
   const { busy, advance, errorBox } = useSetupNav();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const savings = data.accounts.filter(
@@ -65,10 +64,10 @@ export function PotsStep() {
   // Comptes' rows for the savings accounts: the same nesting, the same words.
   const rows = useMemo(
     () =>
-      comptesModel(data, accountsFrom(data, online), today).accounts.filter(
+      comptesModel(data, accountsFrom(data, true), today).accounts.filter(
         (a) => a.account.kind === "savings",
       ),
-    [data, online, today],
+    [data, today],
   );
 
   if (savings.length === 0) {
@@ -169,7 +168,7 @@ function PotSheet({
   savings: readonly AccountWithBalance[];
   onClose: () => void;
 }) {
-  const { current, online } = useSetup();
+  const { current } = useSetup();
   const [name, setName] = useState(pot?.name ?? "");
   const [accountId, setAccountId] = useState<Id>(
     pot?.accountId ?? savings[0]?.id ?? ("" as Id),
@@ -208,10 +207,6 @@ function PotSheet({
     lastClose.current = close;
     setSubmitted(true);
     setFormError(null);
-    if (!online) {
-      setFormError(C.offline);
-      return;
-    }
     if (name.trim() === "" || balance === null) return;
     setSaving(true);
     const fields = {
@@ -233,7 +228,6 @@ function PotSheet({
           patch: () => api.potsPatch({ params: { id }, body: fields }),
         });
       }
-      await refresh().catch(() => {});
       close();
     } catch (error) {
       setFormError(writeErrorMessage(error));
@@ -257,7 +251,7 @@ function PotSheet({
     >
       <FormError
         message={formError}
-        icon={formError === C.offline ? "cloud_off" : "error"}
+        icon="error"
         onRetry={() => void save(lastClose.current)}
       />
       <TextField

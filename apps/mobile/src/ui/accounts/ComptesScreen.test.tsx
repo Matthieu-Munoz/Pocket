@@ -1,21 +1,22 @@
-// Comptes before its first data (patterns § Empty, loading and error states):
-// skeleton rows only while the first bootstrap is on its way; when it failed
-// with nothing cached, the whole-screen error (`cloud_off`, the server's
-// message, _Réessayer_ which refetches) instead of a skeleton forever. On
+// Comptes before its data (patterns § Empty, loading and error states):
+// skeleton rows only while the local store opens; when it couldn't open, the
+// whole-screen error (_Impossible de charger cette partie._, _Réessayer_
+// which opens it again) instead of a skeleton forever. On
 // the seed, a savings account's pots are nested under it with _Non
 // attribué_, and there is no _Poches_ section (accounts.md, audit A1).
 
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyQueue } from "@/data/storage";
-import type { LocalSnapshot } from "@/data/store";
 import { bootstrapFixture } from "@/data/test-fixtures";
 import { applyQueue, type LocalData } from "@/data/view";
 import { render, type Tree } from "@/test/native-host";
 
+type Snapshot = { data: LocalData | null; loading: boolean; failed: boolean };
+
 const local = vi.hoisted(() => ({
-  snapshot: { data: null, loading: true, error: null } as unknown,
-  refresh: vi.fn(async () => {}),
+  snapshot: { data: null, loading: true, failed: false } as Snapshot,
+  retryOpen: vi.fn(),
 }));
 
 vi.mock("react-native", () =>
@@ -29,16 +30,15 @@ vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 vi.mock("expo-router", () => ({ useIsFocused: () => true }));
-vi.mock("@/data/local", () => ({ useLocalData: () => local.snapshot }));
-vi.mock("@/data/accounts", async () => {
+vi.mock("../plan/pocket-store", async () => {
   const { accountsFrom } = await import("@/data/accounts-data");
   return {
-    useAccounts: () =>
-      accountsFrom((local.snapshot as LocalSnapshot).data ?? null, true),
+    usePocketData: () => local.snapshot,
+    usePocketAccounts: (data: LocalData | null) => accountsFrom(data, true),
+    retryOpen: local.retryOpen,
   };
 });
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
-vi.mock("@/data/sync", () => ({ refresh: local.refresh }));
 vi.mock("../bars/Headers", () => ({ TitleHeader: () => null }));
 vi.mock("../plan/OverflowMenu", () => ({
   BAR_MENU_ANCHOR: {},
@@ -123,7 +123,6 @@ vi.mock("./usePendingDone", () => ({
 }));
 vi.mock("./usePendingIgnore", () => ({
   usePendingIgnore: () => ({
-    online: true,
     ignore: () => {},
     generation: () => 0,
   }),
@@ -131,7 +130,7 @@ vi.mock("./usePendingIgnore", () => ({
 
 const { ComptesScreen } = await import("./ComptesScreen");
 
-function show(snapshot: LocalSnapshot) {
+function show(snapshot: Snapshot) {
   local.snapshot = snapshot;
   return render(<ComptesScreen />);
 }
@@ -140,33 +139,24 @@ const skeleton = (tree: ReturnType<typeof render>) =>
   tree.nodes.some((n) => n.props.accessibilityLabel === "Chargement…");
 
 describe("Comptes before its first data", () => {
-  beforeEach(() => local.refresh.mockClear());
+  beforeEach(() => local.retryOpen.mockClear());
 
-  it("shows skeleton rows while the first bootstrap is on its way", () => {
-    const tree = show({ data: null, loading: true, error: null });
+  it("shows skeleton rows while the local store opens", () => {
+    const tree = show({ data: null, loading: true, failed: false });
     expect(skeleton(tree)).toBe(true);
-    expect(tree.nodes.some((n) => n.props.testID === "empty-cloud_off")).toBe(
+    expect(tree.nodes.some((n) => n.props.testID === "empty-error")).toBe(
       false,
     );
   });
 
-  it("shows the server's message and Réessayer when it failed, nothing cached", () => {
-    const tree = show({
-      data: null,
-      loading: false,
-      error: {
-        code: "network",
-        message: "Le serveur ne répond pas. Réessaie dans un moment.",
-      } as LocalSnapshot["error"],
-    });
+  it("says so and offers Réessayer when the store couldn't open", () => {
+    const tree = show({ data: null, loading: false, failed: true });
     expect(skeleton(tree)).toBe(false);
-    expect(tree.nodes.some((n) => n.props.testID === "empty-cloud_off")).toBe(
-      true,
-    );
-    tree.text("Le serveur ne répond pas. Réessaie dans un moment.");
+    expect(tree.nodes.some((n) => n.props.testID === "empty-error")).toBe(true);
+    tree.text("Impossible de charger cette partie.");
     const retry = tree.parentOf(tree.text("Réessayer"));
     (retry.props.onPress as () => void)();
-    expect(local.refresh).toHaveBeenCalledOnce();
+    expect(local.retryOpen).toHaveBeenCalledOnce();
   });
 });
 
@@ -183,7 +173,7 @@ function seed(change?: (b: ReturnType<typeof bootstrapFixture>) => void) {
 
 describe("Comptes on the seed (accounts.md § Android layout, audit A1)", () => {
   it("nests Livret A's pots under it, then _Non attribué_; no _Poches_ section", () => {
-    const all = texts(show({ data: seed(), loading: false, error: null }));
+    const all = texts(show({ data: seed(), loading: false, failed: false }));
     expect(all).not.toContain("title:Poches");
     const i = all.indexOf("account:Livret A");
     expect(all.slice(i, i + 6)).toEqual([
@@ -207,7 +197,7 @@ describe("Comptes on the seed (accounts.md § Android layout, audit A1)", () => 
           b.pots = [];
         }),
         loading: false,
-        error: null,
+        failed: false,
       }),
     );
     expect(all.some((t) => t.startsWith("pot:"))).toBe(false);

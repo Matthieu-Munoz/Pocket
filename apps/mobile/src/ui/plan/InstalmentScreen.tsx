@@ -4,7 +4,7 @@
 // per month, _Premier paiement_, _Prélevé le_, _Groupe_ (unset at first),
 // _Compte_; the preview in pencil is a result strip pinned just above
 // _Enregistrer_ (audit P12), so it stays in view as the fields change.
-// Online only.
+// Offline too: the save is a command on the local store (Task RMP1).
 // The state and its checks are `instalment-form`'s.
 import {
   addMonths,
@@ -23,9 +23,8 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { api } from "@/data/api";
-import { type LocalData, useLocalData } from "@/data/local";
 import { deviceToday } from "@/data/today";
+import type { LocalData } from "@/data/view";
 import { ResultStrip } from "../pocket/ResultStrip";
 import { AmountField } from "../system/AmountField";
 import { haptic } from "../system/haptics";
@@ -51,7 +50,7 @@ import {
 import { monthOptionsKeeping } from "./line-form";
 import { PlanFormScreen, usePlanFormSave } from "./PlanFormScreen";
 import { rulesOrDefault } from "./plan-data";
-import { useOnline } from "./useOnline";
+import { localApi as api, usePocketData } from "./pocket-store";
 
 const MODES = [
   { value: "count", label: C.countMode },
@@ -59,13 +58,12 @@ const MODES = [
 ] as const;
 
 export function InstalmentScreen() {
-  const { data } = useLocalData();
+  const { data } = usePocketData(deviceToday());
   if (!data) return <Screen navIcon="close" />;
   return <InstalmentEditor data={data} />;
 }
 
 function InstalmentEditor({ data }: { data: LocalData }) {
-  const online = useOnline();
   const today = deviceToday();
   const current = budgetMonthOf(today, rulesOrDefault(data.rules, today));
   const [start] = useState(() =>
@@ -82,7 +80,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const anchors = useFieldAnchors(scrollRef);
   const save = usePlanFormSave(instalmentChanged(start, form));
-  const readOnly = save.saving || !online;
+  const readOnly = save.saving;
 
   const update = (next: InstalmentForm) => {
     if (readOnly) return;
@@ -94,7 +92,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
   };
 
   const onSave = () => {
-    if (save.saving || !online) return;
+    if (save.saving) return;
     const result = validateInstalment(form);
     setSubmitted(true);
     if (!result.ok) {
@@ -125,7 +123,6 @@ function InstalmentEditor({ data }: { data: LocalData }) {
   return (
     <PlanFormScreen
       title={C.instalment}
-      online={online}
       form={save}
       scrollRef={scrollRef}
       onScrollY={anchors.onScrollY}

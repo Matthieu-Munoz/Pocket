@@ -58,6 +58,8 @@ describe("The sign-in gate", () => {
       "dev/store-bench",
       "sign-in",
     ]);
+    // The dev seed writes the budget: behind the gate (dev builds only).
+    expect(SIGNED_IN_ROUTES).toContain("dev/seed-local");
   });
 });
 

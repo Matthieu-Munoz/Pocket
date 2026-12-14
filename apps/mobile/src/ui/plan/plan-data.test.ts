@@ -3,20 +3,21 @@ import {
   type Id,
   type IsoDate,
   type MonthKey,
+  planBundle,
   planFor,
 } from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld as W,
 } from "@pocket/shared/fixtures/example-world";
+import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 import { bootstrapFixture } from "@/data/test-fixtures";
 import {
   buildPlanContext,
   monthBounds,
   type PlanSource,
-  type PlanSummaryAmounts,
-  planNeedsOnline,
+  planContextOf,
   planSourceFrom,
   planView,
 } from "./plan-data";
@@ -45,7 +46,6 @@ describe("planSourceFrom", () => {
       lines: b.lines,
       overrides: b.overrides,
       setupDone: true,
-      months: b.months,
       actuals: {
         transactions: b.transactions,
         carried: b.carried,
@@ -436,69 +436,45 @@ describe("planView's bands (audit P2)", () => {
   });
 });
 
-describe("planNeedsOnline (a month older than the cache, U6)", () => {
-  const source = planSourceFrom(bootstrapFixture());
+describe("planView over planBundle (local-first, Task RMP1): every month from the store", () => {
+  const state = stateFromWorld(W);
   const today = d("2026-12-10");
-  it("a month older than the cache: Disponible en ligne, not figures without their carry", () => {
-    expect(planNeedsOnline(m("2025-11"), source, today)).toBe(true);
-  });
-  it("cached, current and future months show their plan", () => {
-    expect(planNeedsOnline(m("2025-12"), source, today)).toBe(false);
-    expect(planNeedsOnline(m("2026-12"), source, today)).toBe(false);
-    expect(planNeedsOnline(m("2027-03"), source, today)).toBe(false);
-  });
-  it("before setup's first bootstrap (no months): nothing is older", () => {
-    expect(
-      planNeedsOnline(m("2026-12"), { ...source, months: [] }, today),
-    ).toBe(false);
-  });
-});
+  const viewOf = (month: MonthKey) =>
+    planView(month, planContextOf(planBundle(state, { today, month })));
 
-describe("planView with the server's summary (a month older than the cache)", () => {
-  // No carry on the phone for that month; the summary has it.
-  const ctx = buildPlanContext(seeded, d("2026-12-10"));
-  const summary: PlanSummaryAmounts = {
-    lines: [
-      {
-        lineId: X.lines.cadeaux,
-        planned: 15000,
-        carried: 3000,
-        spent: 0,
-        over: 0,
-        week: null,
-      },
-    ],
-    due: [
-      {
-        lineId: X.lines.electricite,
-        kind: "bill",
-        month: m("2026-12"),
-        dueDate: d("2026-12-10"),
-        planned: 7000,
-        actual: null,
-        status: "due",
-        automatic: false,
-        transactionId: null,
-      },
-    ],
-  } as PlanSummaryAmounts;
-
-  it("takes each line's planned amount and carry from the summary", () => {
-    const view = planView(m("2026-12"), ctx, { summary });
-    const lines = view.sections.flatMap((s) => s.lines);
-    const cadeaux = lines.find((p) => p.line.id === X.lines.cadeaux);
-    expect(cadeaux).toMatchObject({ planned: 12000, carried: 3000 });
-    const elec = lines.find((p) => p.line.id === X.lines.electricite);
-    expect(elec).toMatchObject({ planned: 7000, carried: 0 });
-    expect(
-      view.sections.find((s) => s.group.id === X.groups.cadeaux)?.total,
-    ).toBe(15000);
-    // 3 000 carried on Cadeaux, 200 more on Électricité.
-    expect(view.summary).toEqual({
+  it("décembre: receipt 258000 / 202765 / 55235, bands 258000 / 118848 / 32917 / 51000", () => {
+    const view = viewOf(m("2026-12"));
+    expect(view.summary).toMatchObject({
       income: 258000,
-      expenses: 199765 + 3000 + 200,
-      margin: 58235 - 3200,
+      expenses: 202765,
+      margin: 55235,
     });
+    expect(view.bands.map((b) => b.subtotal)).toEqual([
+      258000, 118848, 32917, 51000,
+    ]);
+  });
+
+  it("Cadeaux plans 150 € in décembre, 30 € of it carried from novembre", () => {
+    const cadeaux = viewOf(m("2026-12"))
+      .sections.flatMap((s) => s.lines)
+      .find((p) => p.line.id === X.lines.cadeaux);
+    expect(cadeaux).toMatchObject({ planned: 12000, carried: 3000 });
+  });
+
+  it("a closed month reads its close's snapshot from the store", () => {
+    const b = planBundle(state, { today, month: m("2026-11") });
+    expect(b.close?.month).toBe("2026-11");
+    const lines = viewOf(m("2026-11")).sections.flatMap((s) => s.lines);
+    for (const p of lines)
+      expect(p.planned + p.carried).toBe(
+        b.close?.snapshot.lines.find((l) => l.lineId === p.line.id)?.planned,
+      );
+  });
+
+  it("the oldest month is answered from the store too: no server summary", () => {
+    const first = W.rules[0]?.fromMonth as MonthKey;
+    const view = viewOf(first);
+    expect(view.sections.length).toBeGreaterThan(0);
   });
 });
 
@@ -561,26 +537,5 @@ describe("a closed month in Plan (Phase 5, Task MC2): its planned amounts from t
         ?.planned,
     );
     expect(lines.map((p) => p.line.id)).toContain(X.lines.coiffeur);
-  });
-
-  it("a closed month older than the cache still shows offline, from its snapshot", () => {
-    const source = { ...planSourceFrom(b), months: [m("2026-12")] };
-    expect(planNeedsOnline(m("2026-11"), source, d("2026-12-10"))).toBe(false);
-    const actuals = source.actuals;
-    if (!actuals) throw new Error("no actuals");
-    const reopenedSource = {
-      ...source,
-      actuals: {
-        ...actuals,
-        closes: actuals.closes.map((c) =>
-          c.month === m("2026-11")
-            ? { ...c, reopenedAt: "2026-12-09T09:00:00.000Z" }
-            : c,
-        ),
-      },
-    };
-    expect(planNeedsOnline(m("2026-11"), reopenedSource, d("2026-12-10"))).toBe(
-      true,
-    );
   });
 });

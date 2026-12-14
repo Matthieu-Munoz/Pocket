@@ -792,21 +792,18 @@ export function LoanRowItem({
  * the source's avatar → the destination's and the amount (`amount.title`);
  * line 2 the direction as title; line 3 why and since when; line 4 _Ignorer_
  * (muted text button) and _C’est fait_ (tonal, `check`). A swipe to the left
- * is _Ignorer_ too, on a neutral panel (Activity's `SwipeAction`); offline the
- * swipe is off and _Ignorer_ says it needs the network (`onIgnore`).
+ * is _Ignorer_ too, on a neutral panel (Activity's `SwipeAction`), offline
+ * too (a command on the local store).
  */
 export function PendingRow({
   item,
   confirming,
-  online = true,
   onDone,
   onIgnore,
   onOpen,
 }: {
   item: PendingItem;
   confirming: boolean;
-  /** The dismiss is the online delete: offline, no swipe. */
-  online?: boolean;
   onDone: () => void;
   onIgnore: () => void;
   onOpen: () => void;
@@ -826,7 +823,7 @@ export function PendingRow({
     >
       <SwipeAction
         onAction={onIgnore}
-        enabled={online && !confirming}
+        enabled={!confirming}
         panel={{
           tone: "neutral",
           icon: "do_not_disturb_on",
@@ -838,8 +835,8 @@ export function PendingRow({
             item={item}
             confirming={confirming}
             onDone={onDone}
-            // Online it leaves as the swipe does; offline the hook says why not.
-            onIgnore={online ? remove : onIgnore}
+            // It leaves as the swipe does.
+            onIgnore={remove}
             onOpen={onOpen}
           />
         )}
