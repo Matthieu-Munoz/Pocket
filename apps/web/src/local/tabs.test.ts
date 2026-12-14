@@ -311,6 +311,27 @@ describe("TabStore", () => {
     await until(() => relay.pushes.length > pushes, "pushed");
   });
 
+  it("every tab's sync status counts the changes not sent yet, kept by the leader (review nit: no second IndexedDB read)", async () => {
+    const { tab, relay } = await browser();
+    const a = tab();
+    await until(() => ready(a) && txCount(a) > 0, "a synced");
+    const b = tab();
+    await until(() => ready(b), "b ready");
+    expect(a.snapshot.sync?.unsent).toBe(0);
+    expect(b.snapshot.sync?.unsent).toBe(0);
+
+    relay.failPush = [new ApiError(0, "network", "down")];
+    await b.run(expense("0193a5b2-7c00-7000-8000-00000000e00a" as Id, 1200));
+    await until(() => b.snapshot.sync?.unsent === 1, "b counts it");
+    expect(a.snapshot.sync?.unsent).toBe(1);
+
+    a.syncNow();
+    await until(
+      () => a.snapshot.sync?.unsent === 0 && b.snapshot.sync?.unsent === 0,
+      "sent",
+    );
+  });
+
   it("the leader's own write reaches the follower, and a refusal comes back as an outcome", async () => {
     const { tab } = await browser();
     const a = tab();

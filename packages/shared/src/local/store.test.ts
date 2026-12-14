@@ -244,6 +244,7 @@ describe("LocalStore", () => {
     expect(store.pending(10)).toHaveLength(1);
     expect(row?.hlc).toBe(store.state.record("transaction", TX)?.hlc);
     expect(adapter.outbox.size).toBe(1);
+    expect(store.outboxCount).toBe(1);
 
     // A write made while a push is out survives that push's acknowledgement.
     const sent = store.pending(10);
@@ -262,6 +263,7 @@ describe("LocalStore", () => {
     );
     expect(store.pending(10)).toEqual([]);
     expect(adapter.outbox.size).toBe(0);
+    expect(store.outboxCount).toBe(0);
   });
 
   it("S2: acknowledge with a superseded slot pulls the winner and adds the conflict note", async () => {

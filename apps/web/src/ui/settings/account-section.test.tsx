@@ -13,6 +13,7 @@ const {
   DeleteAccountDialog,
   DeleteLocalDataDialog,
   SignOutDialog,
+  signOutUnsent,
 } = await import("./account-section");
 
 const { SnackbarProvider } = await import("@/ui/system/snackbar");
@@ -138,5 +139,16 @@ describe("DeleteLocalDataDialog (09-content § Confirmation dialogs: after askin
     expect(html.indexOf("Garder")).toBeLessThan(html.lastIndexOf("Supprimer"));
     const buttons = html.match(/<button[^>]*>/g) ?? [];
     expect(buttons.some((b) => b.includes("text-error"))).toBe(true);
+  });
+});
+
+describe("signOutUnsent: the dialog's count (review nit: the leader's, no IndexedDB read of its own)", () => {
+  it("the store's live count when there is a store, or a refusal's count read since, whichever is more", () => {
+    expect(signOutUnsent(2, 0)).toBe(2);
+    expect(signOutUnsent(0, 0)).toBe(0);
+    expect(signOutUnsent(1, 3)).toBe(3);
+  });
+  it("no store in this tab: the count read when the dialog opened", () => {
+    expect(signOutUnsent(null, 4)).toBe(4);
   });
 });

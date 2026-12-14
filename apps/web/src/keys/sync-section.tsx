@@ -6,15 +6,14 @@
 // web lists _Appareils_ as its own section (DevicesSection).
 import {
   KEYS_COPY as C,
-  type Id,
   quarantineLine,
   syncStatusMeta,
 } from "@pocket/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { IndexedDbAdapter, useStore } from "@/local";
+import { useStore } from "@/local";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
@@ -23,30 +22,6 @@ import { changeWords } from "./envelope";
 import { envelopeDeps, useKeysDevice } from "./gate";
 import { remembersKey } from "./remember";
 import { usePhrase } from "./use-phrase";
-
-/** The changes this browser hasn't sent yet (the store's outbox), read again with each sync state. */
-function useUnsent(pocketId: Id | null, version: string): number {
-  const [unsent, setUnsent] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: read again at each sync state and write
-  useEffect(() => {
-    if (!pocketId) return;
-    let live = true;
-    const adapter = new IndexedDbAdapter(pocketId);
-    adapter
-      .open()
-      .then(
-        (stored) => {
-          if (live) setUnsent(stored.outbox.length);
-        },
-        () => {},
-      )
-      .finally(() => adapter.close());
-    return () => {
-      live = false;
-    };
-  }, [pocketId, version]);
-  return unsent;
-}
 
 export function SyncSection() {
   const device = useKeysDevice();
@@ -57,10 +32,8 @@ export function SyncSection() {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const state = store.sync?.state ?? null;
-  const unsent = useUnsent(
-    device?.pocketId ?? null,
-    `${state}|${store.sync?.lastSyncedAt}|${store.version}`,
-  );
+  // The store's outbox, counted by the leader at every write and sync.
+  const unsent = store.sync?.unsent ?? 0;
   const quarantined = store.sync?.quarantine ?? 0;
 
   const change = async () => {

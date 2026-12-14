@@ -17,6 +17,7 @@ const sync = (
   lastSyncedAt: null,
   lastPulledAt,
   quarantine: 0,
+  unsent: 0,
   error: null,
 });
 

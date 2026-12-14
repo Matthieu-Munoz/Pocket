@@ -52,6 +52,12 @@ export type SyncStatus = {
   lastPulledAt: string | null;
   /** Rows that couldn't be read (the sync status shows the count). */
   quarantine: number;
+  /**
+   * This browser's changes the relay hasn't taken yet (the store's outbox),
+   * kept by the leader at every write and sync: what Réglages and the
+   * sign-out dialog say.
+   */
+  unsent: number;
   /** The refusal's code (`failed`), for the screens' message. */
   error: string | null;
 };
@@ -81,6 +87,7 @@ export type SyncTarget = Pick<
   | "setClockOffset"
   | "wipeTombstoneData"
   | "quarantineCount"
+  | "outboxCount"
   | "meta"
 >;
 
@@ -156,6 +163,7 @@ export class SyncRunner {
       lastSyncedAt: null,
       lastPulledAt: store.meta.lastPulledAt,
       quarantine: store.quarantineCount,
+      unsent: store.outboxCount,
       error: null,
     };
   }
@@ -169,6 +177,23 @@ export class SyncRunner {
     if (this.stopped) return;
     this.wanted = true;
     if (!this.running) this.running = this.loop();
+  }
+
+  /**
+   * The store changed outside a sync (a write): its outbox and quarantine
+   * counts published again, if they moved.
+   */
+  refresh(): void {
+    if (
+      this.current.unsent === this.store.outboxCount &&
+      this.current.quarantine === this.store.quarantineCount
+    ) {
+      return;
+    }
+    this.publish({
+      ...this.current,
+      quarantine: this.store.quarantineCount,
+    });
   }
 
   /** Runs a sync now (after the current one) and resolves with its status. */
@@ -225,6 +250,7 @@ export class SyncRunner {
         lastSyncedAt: new Date(this.options.wallMs()).toISOString(),
         lastPulledAt: this.store.meta.lastPulledAt,
         quarantine: this.store.quarantineCount,
+        unsent: 0,
         error: null,
       });
     } catch (error) {
@@ -317,8 +343,9 @@ export class SyncRunner {
     }
   }
 
+  /** Every status says the outbox as it is now. */
   private publish(status: SyncStatus): void {
-    this.current = status;
-    this.options.onStatus?.(status);
+    this.current = { ...status, unsent: this.store.outboxCount };
+    this.options.onStatus?.(this.current);
   }
 }

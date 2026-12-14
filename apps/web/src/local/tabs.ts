@@ -511,6 +511,8 @@ export class TabStore {
   private leaderChanged(notes: readonly Note[]): void {
     const records = this.changedRecords();
     this.publish({ version: this.current.version + 1, notes });
+    // A write grew the outbox: every tab's count says so before the sync.
+    this.runner?.refresh();
     this.post({
       t: "changed",
       from: this.tabId,

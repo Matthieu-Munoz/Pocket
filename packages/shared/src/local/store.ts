@@ -203,6 +203,11 @@ export class LocalStore {
     return this.quarantine.size;
   }
 
+  /** The outbox's rows: this device's changes the relay hasn't taken yet. */
+  get outboxCount(): number {
+    return this.outbox.size;
+  }
+
   /**
    * Runs one command after the previous ones (serial), applies its writes
    * atomically. `beforeEmit` runs just before the listeners are told of

@@ -4,6 +4,7 @@ import { ApiError, type User } from "@pocket/shared";
 import { useEffect, useId, useState } from "react";
 import { SIGN_IN_PATH, signInHref } from "@/app/connexion/next-path";
 import { api, apiErrorMessage, holdSignInRedirect } from "@/lib/api";
+import { useOptionalStore } from "@/local";
 import {
   askAccountDeletion,
   signOutAndWipe,
@@ -170,6 +171,15 @@ function Avatar({ user }: { user: User }) {
  * decided at the merge): they go only once it is typed. `unsent` is the
  * count before the first one comes back (static renders).
  */
+/**
+ * The sign-out dialog's count of unsent changes: the store's live count
+ * (`live`, null when this tab has no store) or the one read from this
+ * browser's store since (`counted`), whichever says more.
+ */
+export function signOutUnsent(live: number | null, counted: number): number {
+  return Math.max(live ?? 0, counted);
+}
+
 export function SignOutDialog({
   open,
   everywhere,
@@ -184,27 +194,42 @@ export function SignOutDialog({
   const snackbar = useSnackbar();
   const wipe = useLocalWipe();
   const countUnsent = useLocalUnsent();
+  // The leader keeps the count in every tab's sync status (a change written
+  // while the dialog is open brings the question back); `counted` is a
+  // count read from this browser's store: at open when this tab has no
+  // store, or the refusal's at confirm.
+  const live = useOptionalStore()?.sync?.unsent ?? null;
   const fieldId = useId();
   const [busy, setBusy] = useState(false);
-  const [unsent, setUnsent] = useState(initialUnsent);
+  const [counted, setCounted] = useState(initialUnsent);
   const [typed, setTyped] = useState("");
+  const unsent = signOutUnsent(live, counted);
   const unsentLine = signOutUnsentLine(unsent);
   const ready = unsent === 0 || deleteConfirmed(typed);
+  const hasLive = live !== null;
 
   useEffect(() => {
     if (!open) return;
-    let live = true;
+    let alive = true;
     setTyped("");
+    setCounted(initialUnsent);
+    if (hasLive) return;
     countUnsent().then(
       (n) => {
-        if (live) setUnsent(n);
+        if (alive) setCounted(n);
       },
       () => undefined,
     );
     return () => {
-      live = false;
+      alive = false;
     };
-  }, [open, countUnsent]);
+  }, [open, countUnsent, hasLive, initialUnsent]);
+
+  // A new live count replaces a refusal's older one.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the live count moves
+  useEffect(() => {
+    if (hasLive) setCounted(0);
+  }, [live, hasLive]);
 
   const confirm = async () => {
     if (!ready || busy) return;
@@ -225,7 +250,7 @@ export function SignOutDialog({
       setBusy(false);
       if (error instanceof UnsentChangesError) {
         // Written since the dialog opened: say so, and ask for SUPPRIMER.
-        setUnsent(error.unsent);
+        setCounted(error.unsent);
         return;
       }
       onClose();
