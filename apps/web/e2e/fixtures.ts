@@ -122,6 +122,12 @@ export const test = base.extend<
  * failure message.
  */
 export async function expectAccessible(page: Page, label: string) {
+  // After a client navigation Next.js writes the new page's <title> from its
+  // streamed metadata, a moment after the content shows: under load axe can
+  // run in between and report an empty title. Every page has one, so wait.
+  await expect
+    .poll(() => page.title(), { message: `a <title> on ${label}` })
+    .not.toBe("");
   // A dialog or field still fading in blends its colours with the page, and
   // axe would measure the blend: wait for every running animation and
   // transition to finish first (reduced motion keeps the fades). Something
