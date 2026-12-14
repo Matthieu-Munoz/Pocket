@@ -99,9 +99,15 @@ async function routeOf(
  * The phone is registered first: the relay answers keys to the Pocket's
  * devices only (a new phone's `GET keys/envelope` is refused).
  */
-export async function firstRunRoute(
-  deps: Pick<FirstRunDeps, "api" | "provider" | "label" | "deviceKeys">,
-): Promise<KeyRoute> {
+export async function firstRunRoute(deps: {
+  api: Pick<
+    ApiClient,
+    "me" | "devicesRegister" | "keysEnvelopeGet" | "legacyExport"
+  >;
+  provider: CryptoProvider;
+  label: string;
+  deviceKeys: DeviceKeyVault;
+}): Promise<KeyRoute> {
   const { me } = await ensurePhoneDevice(deps);
   const { envelope } = await deps.api.keysEnvelopeGet();
   return routeOf(deps.api, me, envelope !== null);
