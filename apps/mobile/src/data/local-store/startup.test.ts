@@ -1,0 +1,150 @@
+// The local store and the session meet at launch (local-first, wave LB):
+// the root layout imports startup.ts, which binds the store to the auth
+// (unsent count, push, mode, wipe) and the session's token to the relay.
+// Without it the auth would fall back to the unbound port: nothing unsent,
+// no typed word, nothing removed.
+import { DatabaseSync } from "node:sqlite";
+import type { Id, IsoDate, User } from "@pocket/shared";
+import { afterAll, describe, expect, it, vi } from "vitest";
+import { createLocalController, type LocalController } from "./controller";
+import { createKeyStore, type SecureStoreLike } from "./key-store";
+import { createSqliteAdapter } from "./sqlite-adapter";
+import {
+  FakeRelay,
+  provider,
+  TEST_DATA_KEY,
+  TEST_DEVICE_ID,
+  TEST_POCKET_ID,
+  testDb,
+} from "./test-support";
+
+const OWNER: User = {
+  id: "00000000-0000-4000-8000-000000000001" as Id,
+  name: "Matthieu",
+  email: "owner@example.test",
+  pictureUrl: null,
+};
+
+// SecureStore: the session's items (auth) and the data key (the store).
+const secureItems = vi.hoisted(() => new Map<string, string>());
+vi.mock("expo-secure-store", () => ({
+  getItemAsync: async (k: string) => secureItems.get(k) ?? null,
+  setItemAsync: async (k: string, v: string) => {
+    secureItems.set(k, v);
+  },
+  deleteItemAsync: async (k: string) => {
+    secureItems.delete(k);
+  },
+}));
+vi.mock("expo-crypto", () => ({}));
+vi.mock("../../../modules/google-sign-in", () => ({
+  signInWithGoogle: vi.fn(),
+  clearGoogleCredential: vi.fn(async () => {}),
+}));
+
+const raw = new DatabaseSync(":memory:");
+const secure: SecureStoreLike = {
+  getItemAsync: async (k) => secureItems.get(k) ?? null,
+  setItemAsync: async (k, v) => {
+    secureItems.set(k, v);
+  },
+  deleteItemAsync: async (k) => {
+    secureItems.delete(k);
+  },
+};
+let n = 0;
+const controller: LocalController = createLocalController({
+  adapter: async () => createSqliteAdapter(testDb(raw)),
+  keys: createKeyStore(secure),
+  provider,
+  relay: {
+    pull: async (after) => new FakeRelay().pull(after),
+    push: async (rows) => new FakeRelay().push(rows),
+  },
+  wallMs: () => Date.parse("2026-12-13T10:00:00.000Z") + n,
+  today: () => "2026-12-13" as IsoDate,
+  newId: () =>
+    `01939a00-0000-7000-8000-${(++n).toString(16).padStart(12, "0")}` as Id,
+});
+const made = vi.hoisted(() => ({ calls: 0 }));
+const setLocalSession = vi.hoisted(() => vi.fn());
+vi.mock("./device", () => ({
+  localController: () => {
+    made.calls++;
+    return controller;
+  },
+  setLocalSession,
+}));
+
+const authModule = await import("../auth");
+const { auth, localDataPort, SignOutNeedsConfirmation, UNBOUND_LOCAL_DATA } =
+  authModule;
+const before = localDataPort();
+await import("./startup");
+// Read now: mock calls are cleared before each test.
+const bound = setLocalSession.mock.calls[0]?.[0] as
+  | { getToken: () => Promise<string | null> }
+  | undefined;
+
+afterAll(() => controller.sync()?.stop());
+
+describe("startup binds the local store and the session", () => {
+  it("binds lazily: the store isn't opened by the import", () => {
+    expect(before).toBe(UNBOUND_LOCAL_DATA);
+    expect(localDataPort()).not.toBe(UNBOUND_LOCAL_DATA);
+    expect(made.calls).toBe(0);
+    expect(controller.getPhase()).toEqual({ phase: "opening" });
+  });
+
+  it("gives the relay the session's token", async () => {
+    secureItems.set("pocket.session-token", "token-1");
+    secureItems.set("pocket.session-user", JSON.stringify(OWNER));
+    expect(await bound?.getToken()).toBe("token-1");
+  });
+
+  it("the auth's port is the store's: unsent changes need SUPPRIMER, then everything goes", async () => {
+    const store = await controller.startWithKey({
+      pocketId: TEST_POCKET_ID,
+      deviceId: TEST_DEVICE_ID,
+      epoch: 1,
+      dataKey: TEST_DATA_KEY,
+    });
+    controller.setOnline(false);
+    await store.run({
+      type: "account.create",
+      body: {
+        name: "Compte courant",
+        kind: "current",
+        startingBalance: 10_000,
+        startingDate: "2026-12-01",
+        sortOrder: 0,
+      },
+    });
+    const unsent = await controller.unsentCount();
+    expect(unsent).toBeGreaterThan(0);
+    expect(await localDataPort().unsent()).toBe(unsent);
+    expect(await localDataPort().mode()).toEqual({
+      syncMode: "cloud",
+      dataHome: false,
+    });
+
+    // The session expired (a 401): no server call, the outbox can't be sent.
+    auth.unauthorized();
+    expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
+    await expect(auth.signOut()).rejects.toBeInstanceOf(
+      SignOutNeedsConfirmation,
+    );
+    expect(controller.getPhase().phase).toBe("ready");
+
+    await auth.signOut({ confirm: "SUPPRIMER" });
+    expect(auth.getState()).toEqual({ status: "signedOut" });
+    expect(controller.getPhase()).toEqual({ phase: "noKey" });
+    expect(secureItems.size).toBe(0);
+    for (const table of ["journal", "outbox", "snapshot", "state", "prefs"]) {
+      const { n: rows } = raw
+        .prepare(`SELECT COUNT(*) AS n FROM ${table}`)
+        .get() as { n: number };
+      expect([table, rows]).toEqual([table, 0]);
+    }
+  });
+});

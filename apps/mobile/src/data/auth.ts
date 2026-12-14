@@ -71,17 +71,23 @@ export type LocalDataPort = {
   exportPlain?: () => Promise<boolean>;
 };
 
-/** Until the store binds itself: nothing unsent, sync on, nothing to remove. */
+/**
+ * Until the store binds itself (`local-store/startup.ts`, at launch):
+ * nothing unsent, sync on, and removing the data refuses (fail closed), so
+ * a sign-out never forgets the owner while the budget stays behind.
+ */
 export const UNBOUND_LOCAL_DATA: LocalDataPort = {
   unsent: async () => 0,
   push: async () => {},
   mode: async () => ({ syncMode: "cloud", dataHome: false }),
-  wipe: async () => {},
+  wipe: async () => {
+    throw new Error("auth: no local store bound; nothing was removed");
+  },
 };
 
 let localData: LocalDataPort = UNBOUND_LOCAL_DATA;
 
-/** The local store registers itself here at startup. */
+/** The local store registers itself here at startup (`local-store/startup.ts`). */
 export function bindLocalData(port: LocalDataPort): void {
   localData = port;
 }

@@ -3,15 +3,10 @@
 // QuickCrypto provider, the relay through the API client, and the
 // network and app-state triggers. Screens use the hooks in index.ts.
 //
-// The session token comes from the sign-in (mobile-auth): it registers its
-// source with `setLocalSession`; until then the relay answers 401 and the
-// sync waits (`expired`), local work going on.
-import {
-  createApiClient,
-  type FetchLike,
-  newId,
-  type ResponseLike,
-} from "@pocket/shared";
+// The session token comes from the sign-in (mobile-auth): startup.ts
+// registers its source with `setLocalSession`; until then the relay answers
+// 401 and the sync waits (`expired`), local work going on.
+import { createApiClient, newId } from "@pocket/shared";
 import * as Network from "expo-network";
 import * as SecureStore from "expo-secure-store";
 import { openDatabaseAsync } from "expo-sqlite";
@@ -23,6 +18,7 @@ import { deviceToday } from "../today";
 import { createLocalController, type LocalController } from "./controller";
 import { createKeyStore } from "./key-store";
 import { relayApiOf } from "./relay";
+import { type ServerDate, timedFetch } from "./relay-fetch";
 import { createSqliteAdapter } from "./sqlite-adapter";
 
 /** The store's database, apart from the old cache's `pocket.db` (kept for the migration). */
@@ -37,8 +33,8 @@ export type LocalSession = {
 };
 
 let session: LocalSession = { getToken: () => null };
-/** The relay's last `Date` header and when it came (the device's clock). */
-let lastDate: { date: string; receivedAtMs: number } | null = null;
+/** The relay's last `Date` header and when it came (`performance.now`, monotonic). */
+let lastDate: ServerDate | null = null;
 
 /** The sign-in's token source (mobile-auth); a new session lets the outbox go. */
 export function setLocalSession(next: LocalSession): void {
@@ -46,21 +42,16 @@ export function setLocalSession(next: LocalSession): void {
   controller?.sync()?.sessionRestored();
 }
 
-const relayFetch: FetchLike = async (url, init) => {
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    const res: ResponseLike = await fetch(url, {
-      ...init,
-      signal: abort.signal,
-    });
-    const date = res.headers.get("date");
-    if (date) lastDate = { date, receivedAtMs: Date.now() };
-    return res;
-  } finally {
-    clearTimeout(timer);
-  }
-};
+// The timeout covers the body too; the Date's age is measured on the
+// monotonic clock, so a phone clock changed meanwhile can't hide a skew.
+const relayFetch = timedFetch({
+  fetch: (url, init) => fetch(url, init),
+  timeoutMs: REQUEST_TIMEOUT_MS,
+  monoNow: () => performance.now(),
+  onDate: (date) => {
+    lastDate = date;
+  },
+});
 
 const api = createApiClient({
   baseUrl: API_URL,
@@ -85,6 +76,7 @@ export function localController(): LocalController {
     perfNow: () => performance.now(),
     log: (line) => console.log(line),
     lastServerDate: () => lastDate,
+    monoNow: () => performance.now(),
     onUnauthorized: () => session.onUnauthorized?.(),
   });
   controller = created;

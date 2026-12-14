@@ -8,6 +8,9 @@
 // background as soon as it renders.
 // First: newId() needs Web Crypto, which Hermes lacks.
 import "@/data/crypto";
+// Binds the local store to the session (sign-out's count and wipe, the
+// relay's token); opens nothing until a screen or the account asks.
+import "@/data/local-store/startup";
 import { getLinkingURL } from "expo-linking";
 import { type Href, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";

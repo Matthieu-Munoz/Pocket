@@ -399,7 +399,13 @@ describe("the expo-sqlite adapter", () => {
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name GLOB 'aside_[0-9]*'",
     );
     expect(tables).toEqual([]);
-    for (const table of ["journal", "outbox", "quarantine", "snapshot", "state"]) {
+    for (const table of [
+      "journal",
+      "outbox",
+      "quarantine",
+      "snapshot",
+      "state",
+    ]) {
       const [count] = await db.getAllAsync<{ n: number }>(
         `SELECT COUNT(*) AS n FROM ${table}`,
       );
