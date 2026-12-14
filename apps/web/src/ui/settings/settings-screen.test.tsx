@@ -5,6 +5,8 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { LocalStoreProvider } from "@/local";
+import { MonthsStore } from "@/ui/close/months-store";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import { SettingsScreen } from "./settings-screen";
 import { type SettingsData, settingsAccounts } from "./settings-view";
@@ -32,9 +34,13 @@ const data: SettingsData = {
 
 function render(d: SettingsData = data) {
   return renderToStaticMarkup(
-    <SnackbarProvider>
-      <SettingsScreen data={d} />
-    </SnackbarProvider>,
+    <LocalStoreProvider pocketId={"p" as Id} deviceId={"d" as Id}>
+      <MonthsStore today={d.today}>
+        <SnackbarProvider>
+          <SettingsScreen data={d} />
+        </SnackbarProvider>
+      </MonthsStore>
+    </LocalStoreProvider>,
   );
 }
 
@@ -161,8 +167,8 @@ describe("Réglages on the web (settings.md § Web layout)", () => {
   });
 });
 
-describe("offline (settings.md § States: everything disabled)", () => {
-  it("disables the start day, the default account and the exports", () => {
+describe("offline (local-first: Réglages' writes go to the browser's store)", () => {
+  it("keeps the start day, the default account and the exports usable", () => {
     online.value = false;
     try {
       const html = render();
@@ -172,9 +178,11 @@ describe("offline (settings.md § States: everything disabled)", () => {
         "Exporter en JSON",
       ]) {
         const b = buttons(html).find((x) => x.label === label);
-        expect(b?.attrs, label).toMatch(/disabled|aria-disabled="true"/);
+        expect(b?.attrs, label).not.toMatch(
+          / disabled=""|aria-disabled="true"/,
+        );
       }
-      expect(html).toMatch(/<select[^>]*disabled=""/);
+      expect(html).not.toMatch(/<select[^>]*disabled=""/);
     } finally {
       online.value = true;
     }

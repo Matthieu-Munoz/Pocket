@@ -1,8 +1,8 @@
 // Les mois à venir on the web (ahead.md § Web layout: coming months, § States,
 // § Accessibility; pocket-components § Coming month row; 08-data-viz §
 // Coming months): the rows of the list (compact), the bar strip and the
-// table (medium and up), from GET ahead's months and milestones. Pure: the
-// page passes the names it read.
+// table (medium and up), from the store's months and milestones
+// (`aheadBundle`). Pure.
 import {
   type AheadResponse,
   type Cents,
@@ -13,6 +13,7 @@ import {
   type Id,
   type Milestone,
   type MilestoneNames,
+  type MonthInput,
   type MonthKey,
   milestoneText,
   monthName,
@@ -48,6 +49,17 @@ export type AheadNames = Omit<MilestoneNames, "pots"> & {
   /** Pots with their own icon (the chip's leading icon). */
   pots: { id: Id; name: string; icon: string }[];
 };
+
+/** The names the rows and chips show, from today's month input. */
+export function aheadNames(input: MonthInput): AheadNames {
+  return {
+    pots: input.pots.map((p) => ({ id: p.id, name: p.name, icon: p.icon })),
+    accounts: input.accounts
+      .filter((a) => a.kind === "loan")
+      .map((a) => ({ id: a.id, name: a.name })),
+    lines: input.lines.map((l) => ({ id: l.id, name: l.name })),
+  };
+}
 
 export type ComingChip = { text: string; icon: string };
 

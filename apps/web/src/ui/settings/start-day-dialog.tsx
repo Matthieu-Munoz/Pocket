@@ -1,9 +1,9 @@
 "use client";
 
 import type { IsoDate, MonthStartRule } from "@pocket/shared";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api";
+import { useRun } from "@/ui/close/months-store";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { RadioGroup } from "@/ui/system/radio-group";
@@ -149,15 +149,14 @@ function StartDayConfirm({
   onCancel: () => void;
   onDone: () => void;
 }) {
-  const router = useRouter();
+  const run = useRun();
   const snackbar = useSnackbar();
   const [saving, setSaving] = useState(false);
   const change = async () => {
     setSaving(true);
     try {
-      await api.settingsStartDay({ body: { startDay: day } });
+      await run({ type: "settings.startDay", body: { startDay: day } });
       onDone();
-      router.refresh();
     } catch (problem) {
       snackbar.show(apiErrorMessage(problem));
     } finally {
@@ -177,12 +176,7 @@ function StartDayConfirm({
           <Button variant="text" autoFocus onClick={onCancel} disabled={saving}>
             {C.cancel}
           </Button>
-          <Button
-            variant="text"
-            writes
-            loading={saving}
-            onClick={() => void change()}
-          >
+          <Button variant="text" loading={saving} onClick={() => void change()}>
             {C.change}
           </Button>
         </>

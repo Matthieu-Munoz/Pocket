@@ -8,6 +8,7 @@ import {
   alreadySentText,
   type Cents,
   CLOSE_COPY,
+  type CloseBundle,
   type ClosePreview,
   closeEquation,
   closeLineOverTag,
@@ -514,6 +515,20 @@ export function potsLastUsedFirst(
 ): ClosePot[] {
   const first = pots.filter((p) => p.id === lastUsed);
   return [...first, ...pots.filter((p) => p.id !== lastUsed)];
+}
+
+/**
+ * What the close page reads (`closeBundle` over the local store): the month
+ * not over, one to close first, a closed month's record, or an open month's
+ * preview with the month's overrides, the pot the last close sent its
+ * leftover to listed first.
+ */
+export type CloseData = CloseBundle;
+
+export function closeDataOf(bundle: CloseBundle): CloseData {
+  return bundle.kind === "open"
+    ? { ...bundle, pots: potsLastUsedFirst(bundle.pots, bundle.lastPotId) }
+    : bundle;
 }
 
 /** Step 3's line: _156,40 € restaient le 4 décembre, moins 30 € reportés sur Cadeaux._ */

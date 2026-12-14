@@ -4,6 +4,7 @@
 // target.
 import {
   type Cents,
+  checkInReviewOf,
   type Id,
   type IsoDate,
   type MonthKey,
@@ -14,11 +15,18 @@ import {
   exampleWorld as W,
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
+import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 import type { ActivityWorld } from "@/ui/activity/rows";
+// The store's test kit isn't exported from @pocket/shared.
+import {
+  logAutomaticForTest,
+  TestStore,
+} from "../../../../../packages/shared/src/views/testing";
 import {
   assignUpsert,
   checkInBannerTarget,
+  checkInDataOf,
   chipLines,
   monthEndedInWeek,
   unplannedRowView,
@@ -239,5 +247,41 @@ describe("checkInBannerTarget", () => {
       key: "checkIn:2026-12-07",
       storage: "checkIn",
     });
+  });
+});
+
+describe("checkInDataOf (the check-in on the browser's store)", () => {
+  // As the store leaves it: the automatic entries logged up to today.
+  const store = new TestStore(W, today);
+  logAutomaticForTest(store, today);
+  const state = store.state;
+  const now = new Date("2026-12-13T18:00:00.000Z");
+
+  it("reviews this week on Sunday, the balance step on Compte courant", () => {
+    const data = checkInDataOf(state, { today, now });
+    if (data.kind !== "review") throw new Error("no review");
+    expect(data.review.week).toEqual({
+      start: "2026-12-07",
+      end: "2026-12-13",
+    });
+    expect(data.review).toEqual(
+      checkInReviewOf(state, { today, week: "2026-12-07" as IsoDate }),
+    );
+    expect(data.review.balanceCheck?.accountId).toBe(X.accounts.compteCourant);
+    expect(data.defaultAccountId).toBe(X.accounts.compteCourant);
+    expect(data.current).toBe("2026-12");
+    expect(data.chips).toHaveLength(2);
+    expect(data.monthEnded).toBeNull();
+  });
+
+  it("reviews the week ?week= names (any of its days)", () => {
+    const data = checkInDataOf(state, { today, now, week: "2026-12-02" });
+    expect(data.kind === "review" && data.review.week.start).toBe("2026-11-30");
+  });
+
+  it("before setup's start day: Home", () => {
+    expect(
+      checkInDataOf(stateFromWorld({ ...W, rules: [] }), { today, now }),
+    ).toEqual({ kind: "setup" });
   });
 });

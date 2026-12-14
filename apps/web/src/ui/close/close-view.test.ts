@@ -2,6 +2,7 @@ import {
   automaticToLog,
   buildMonthInput,
   type Cents,
+  closeBundle,
   closePreview,
   closeSnapshot,
   type Id,
@@ -15,6 +16,7 @@ import {
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
+import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 // The engine's test kit isn't exported from @pocket/shared; its novembre rows
 // are month-close.md's example (as the close service's tests read them).
@@ -27,6 +29,7 @@ import {
 import {
   bannerTarget,
   type ClosePot,
+  closeDataOf,
   closedPlanAmounts,
   closeHeroLink,
   closeTable,
@@ -719,3 +722,47 @@ function skippedOf(p: ReturnType<typeof closePreview>) {
     })),
   };
 }
+
+describe("closeDataOf (the close page on the local store)", () => {
+  const state = stateFromWorld(exampleWorld);
+  const today = "2026-12-10" as IsoDate;
+
+  it("reads the seed's novembre as closed, décembre as not over", () => {
+    const nov = closeDataOf(
+      closeBundle(state, { today, month: "2026-11" as MonthKey }),
+    );
+    expect(nov.kind).toBe("closed");
+    if (nov.kind !== "closed") return;
+    expect(nov.close.month).toBe("2026-11");
+    expect(nov.latestClosed).toBe("2026-11");
+    const dec = closeDataOf(
+      closeBundle(state, { today, month: "2026-12" as MonthKey }),
+    );
+    expect(s(dec)).toEqual({
+      kind: "notOver",
+      month: "2026-12",
+      text: "Décembre se termine le 4 janvier.",
+    });
+  });
+
+  it("lists the pot the last close sent its leftover to first", () => {
+    const voyageFirst = closeDataOf({
+      kind: "open",
+      month: "2026-11" as MonthKey,
+      today,
+      lines: [],
+      pots: [provision, voyage],
+      lastPotId: P.voyage as Id,
+      preview,
+      firstMonth: false,
+      rules: [],
+      groups: [],
+      accounts: [],
+      defaultAccountId: null,
+      overrides: [],
+    });
+    expect(
+      voyageFirst.kind === "open" && voyageFirst.pots.map((p) => p.id),
+    ).toEqual([P.voyage, P.provision]);
+  });
+});

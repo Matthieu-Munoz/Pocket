@@ -13,6 +13,15 @@ import {
 /** The close's labels: the shared `CLOSE_COPY`, under the web's older name. */
 export const CLOSE_TEXT = CLOSE_COPY;
 
+/**
+ * Closing and reopening with Cloud Sync on (09-content § Month close): the
+ * device catches up first; offline they wait for the connection.
+ */
+export const CLOSE_SYNC_TEXT = {
+  catchingUp: "Envoi de tes modifications avant la clôture…",
+  onlineOnly: "Disponible en ligne",
+} as const;
+
 /** _novembre_. */
 export function monthWord(month: MonthKey): string {
   return monthName(Number(month.slice(5, 7)), "long");

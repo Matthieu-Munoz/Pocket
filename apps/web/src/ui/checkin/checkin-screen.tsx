@@ -25,7 +25,7 @@ import {
   upcomingView,
 } from "@pocket/shared";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { redirect, useRouter } from "next/navigation";
 import {
   type KeyboardEvent,
   useEffect,
@@ -34,17 +34,18 @@ import {
   useRef,
   useState,
 } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api";
+import { useBundle } from "@/local";
 import { activityHref, EMPTY_QUERY } from "@/ui/activity/query";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import type { ActivityWorld } from "@/ui/activity/rows";
 import { LinePickerDialog } from "@/ui/add/line-picker";
 import { closeHref, returnAfterClose } from "@/ui/close/close-view";
+import { useRun, useToday } from "@/ui/close/months-store";
 import { HomeLineRow, ROW_TARGET } from "@/ui/home/home-line-row";
 import { lineActivityHref, planLineHref } from "@/ui/home/home-view";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { MoneyText } from "@/ui/pocket/money-text";
-import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { Chip } from "@/ui/system/chip";
 import { cx } from "@/ui/system/cx";
@@ -53,13 +54,15 @@ import { IconButton } from "@/ui/system/icon-button";
 import { MoneyField } from "@/ui/system/money-field";
 import { nextIndex } from "@/ui/system/segmented-logic";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { CheckInLoading } from "./checkin-loading";
 import {
   assignUpsert,
+  type CheckInData,
+  checkInDataOf,
   type UnplannedRowView,
   unplannedRowView,
   weeklyLineView,
 } from "./checkin-view";
-import type { CheckInData } from "./load-checkin";
 
 type Data = Extract<CheckInData, { kind: "review" }>;
 
@@ -101,14 +104,14 @@ type Assigned = { lineId: Id; lineName: string; gone: boolean };
  * page, _Cette semaine_, _Hors plan à ranger_ (chips as a toolbar, the
  * inline _Annuler_), _La semaine prochaine_, the default account's balance
  * (_Corriger_, _C’est le même solde_), then _Terminer_ (or _Fermer_ once
- * done), which returns to where it was opened. Offline it stays readable;
- * chips, the correction and _Terminer_ are disabled (Offline (web)).
+ * done), which returns to where it was opened. Every write goes to the
+ * browser's store, offline too (local-first plan, Task WM1).
  */
 export function CheckInScreen({ data }: { data: Data }) {
   const { review, today } = data;
   const router = useRouter();
   const snackbar = useSnackbar();
-  const online = useOnline();
+  const run = useRun();
   const [assigned, setAssigned] = useState<Record<string, Assigned>>({});
   const [picking, setPicking] = useState<Transaction | null>(null);
   // Keyed by count: every assignment adds its own node to the polite
@@ -217,14 +220,11 @@ export function CheckInScreen({ data }: { data: Data }) {
         });
         // The window over, the region empties (the next assignment adds anew).
         setAnnouncement((a) => ({ text: "", n: a.n }));
-        // The weekly lines and the month take the assignment in.
-        router.refresh();
       }, UNDO_MS),
     );
   };
 
   const assign = async (tx: Transaction, line: { id: Id; name: string }) => {
-    if (!online) return;
     const text = checkInAssigned(line.name);
     undone.current.delete(tx.id);
     clearTimer(tx.id);
@@ -234,21 +234,20 @@ export function CheckInScreen({ data }: { data: Data }) {
       [tx.id]: { lineId: line.id, lineName: line.name, gone: false },
     }));
     announce(text.announcement);
-    const put = api
-      .transactionsUpsert({
-        params: { id: tx.id },
-        body: assignUpsert(tx, line.id),
-      })
-      .then(
-        () => true,
-        (problem: unknown) => {
-          refocus.current = tx.id;
-          setAssigned(({ [tx.id]: _, ...rest }) => rest);
-          announce("");
-          snackbar.show(apiErrorMessage(problem));
-          return false;
-        },
-      );
+    const put = run({
+      type: "transaction.upsert",
+      id: tx.id,
+      body: assignUpsert(tx, line.id),
+    }).then(
+      () => true,
+      (problem: unknown) => {
+        refocus.current = tx.id;
+        setAssigned(({ [tx.id]: _, ...rest }) => rest);
+        announce("");
+        snackbar.show(apiErrorMessage(problem));
+        return false;
+      },
+    );
     inFlight.current.set(tx.id, put);
     const landed = await put;
     if (inFlight.current.get(tx.id) === put) inFlight.current.delete(tx.id);
@@ -263,14 +262,14 @@ export function CheckInScreen({ data }: { data: Data }) {
     const pending = inFlight.current.get(tx.id);
     if (pending && !(await pending)) return;
     try {
-      await api.transactionsUpsert({
-        params: { id: tx.id },
+      await run({
+        type: "transaction.upsert",
+        id: tx.id,
         body: assignUpsert(tx, null),
       });
       refocus.current = tx.id;
       setAssigned(({ [tx.id]: _, ...rest }) => rest);
       announce("");
-      router.refresh();
     } catch (problem) {
       // The assignment stands: its window runs again.
       undone.current.delete(tx.id);
@@ -292,7 +291,7 @@ export function CheckInScreen({ data }: { data: Data }) {
     if (finishing) return;
     setFinishing(true);
     try {
-      await api.checkInDone({ body: { week: review.week.start } });
+      await run({ type: "checkIn.done", body: { week: review.week.start } });
       leave();
     } catch (problem) {
       snackbar.show(apiErrorMessage(problem));
@@ -438,7 +437,6 @@ export function CheckInScreen({ data }: { data: Data }) {
                   view={unplannedRowView(tx, world, chipNames)}
                   chips={data.chips}
                   assigned={assigned[tx.id] ?? null}
-                  online={online}
                   onAssign={(line) => void assign(tx, line)}
                   onOther={() => setPicking(tx)}
                   onUndo={() => void undo(tx)}
@@ -483,7 +481,6 @@ export function CheckInScreen({ data }: { data: Data }) {
           accountId={review.balanceCheck.accountId as Id}
           accountName={balanceAccount.name}
           balance={review.balanceCheck.balance}
-          online={online}
         />
       ) : null}
 
@@ -492,7 +489,6 @@ export function CheckInScreen({ data }: { data: Data }) {
         size="medium"
         fullWidth
         className="medium:w-auto medium:self-end"
-        writes={review.doneAt === null}
         loading={finishing}
         onClick={() => void finish()}
       >
@@ -574,7 +570,6 @@ function UnplannedRow({
   view,
   chips,
   assigned,
-  online,
   onAssign,
   onOther,
   onUndo,
@@ -583,7 +578,6 @@ function UnplannedRow({
   view: UnplannedRowView;
   chips: { id: Id; name: string }[];
   assigned: Assigned | null;
-  online: boolean;
   onAssign: (line: { id: Id; name: string }) => void;
   onOther: () => void;
   onUndo: () => void;
@@ -638,7 +632,7 @@ function UnplannedRow({
               <span className="text-body-medium text-on-surface">
                 {checkInAssigned(assigned.lineName).text}
               </span>
-              <Button variant="text" writes data-checkin-undo onClick={onUndo}>
+              <Button variant="text" data-checkin-undo onClick={onUndo}>
                 {CHECKIN_COPY.undo}
               </Button>
             </span>
@@ -654,7 +648,6 @@ function UnplannedRow({
                 <Chip
                   key={chip.id}
                   tabIndex={i === active ? 0 : -1}
-                  disabled={!online}
                   onFocus={() => setActive(i)}
                   onClick={() => onAssign(chip)}
                 >
@@ -663,7 +656,6 @@ function UnplannedRow({
               ))}
               <Chip
                 tabIndex={active === chips.length ? 0 : -1}
-                disabled={!online}
                 aria-haspopup="dialog"
                 onFocus={() => setActive(chips.length)}
                 onClick={onOther}
@@ -736,20 +728,18 @@ function NextWeekRow({
  * Pocket's balance of the default account, the bank's figure with the live
  * _Ajustement de −12,40 €_ as its description and its own _Corriger_
  * (`Enter` submits), and _C’est le même solde_, which records the check.
- * Either collapses the section to _Solde vérifié_. Online only.
+ * Either collapses the section to _Solde vérifié_.
  */
 function BalanceSection({
   accountId,
   accountName,
   balance,
-  online,
 }: {
   accountId: Id;
   accountName: string;
   balance: Cents;
-  online: boolean;
 }) {
-  const router = useRouter();
+  const run = useRun();
   const snackbar = useSnackbar();
   const [typed, setTyped] = useState<Cents | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -758,12 +748,13 @@ function BalanceSection({
   const preview = correctPreview(balance, typed ?? balance);
 
   const save = async (kind: "correct" | "same") => {
-    if (saving || !online) return;
+    if (saving) return;
     if (kind === "correct" && (typed === null || error)) return;
     setSaving(kind);
     try {
-      const { transaction } = await api.accountsCorrect({
-        params: { id: accountId },
+      const { transaction } = await run({
+        type: "account.correct",
+        id: accountId,
         body: { balance: kind === "same" ? balance : (typed ?? balance) },
       });
       setChecked(true);
@@ -772,15 +763,13 @@ function BalanceSection({
           label: CHECKIN_COPY.undo,
           onAction: async () => {
             try {
-              await api.transactionsDelete({ params: { id: transaction.id } });
-              router.refresh();
+              await run({ type: "transaction.delete", id: transaction.id });
             } catch (problem) {
               snackbar.show(apiErrorMessage(problem));
             }
           },
         });
       }
-      router.refresh();
     } catch (problem) {
       snackbar.show(apiErrorMessage(problem));
     } finally {
@@ -814,7 +803,6 @@ function BalanceSection({
               value={typed}
               allowZero
               allowNegative
-              disabled={!online}
               readOnly={saving !== null}
               errorText={error}
               supportingText={typed === null ? undefined : preview.adjustment}
@@ -828,7 +816,6 @@ function BalanceSection({
               <Button
                 type="submit"
                 variant="secondary"
-                writes
                 loading={saving === "correct"}
                 className="self-start expanded:mt-6"
               >
@@ -838,7 +825,6 @@ function BalanceSection({
           </form>
           <Button
             variant="text"
-            writes
             loading={saving === "same"}
             className="-ms-3 self-start"
             onClick={() => void save("same")}
@@ -849,4 +835,21 @@ function BalanceSection({
       )}
     </Section>
   );
+}
+
+/**
+ * `/check-in` on the browser's store (local-first plan, Task WM1): the
+ * week `?week=` names, else the shared rule at this moment; the loading
+ * state until the store is open. Before setup: Home.
+ */
+export function CheckInRoute({ week }: { week?: string }) {
+  const today = useToday();
+  const [now] = useState(() => new Date());
+  const data = useBundle(
+    (s) => checkInDataOf(s, { today, now, week }),
+    [today, now, week],
+  );
+  if (!data) return <CheckInLoading />;
+  if (data.kind === "setup") redirect("/");
+  return <CheckInScreen data={data} />;
 }

@@ -2,6 +2,7 @@
 
 import {
   CLOSE_COPY,
+  closeBundle,
   closedOnText,
   closeFirstText,
   closeMenuLabel,
@@ -18,7 +19,7 @@ import {
   ignoredCloseTransferText,
   type LeftoverChoice as LeftoverChoiceValue,
   lateChangeNote,
-  mayHaveLanded,
+  type MonthKey,
   reopenFirstText,
   spokenMoney,
   upcomingView,
@@ -26,9 +27,10 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import NotFound from "@/app/not-found";
+import { apiErrorMessage } from "@/lib/api";
+import { useBundle } from "@/local";
 import { validateCorrection } from "@/ui/home/home-view";
-import { restoreOverrides } from "@/ui/home/undo";
 import {
   type ValidateBody,
   ValidateDialog,
@@ -36,7 +38,6 @@ import {
 } from "@/ui/home/validate-dialog";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { MoneyInText } from "@/ui/pocket/money-text";
-import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
@@ -46,6 +47,7 @@ import { Menu, type MenuItem } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TOOLTIPS_END } from "@/ui/system/tooltip";
 import {
+  CLOSE_SYNC_TEXT,
   CLOSE_TEXT,
   closeAction,
   closeTitle,
@@ -53,8 +55,11 @@ import {
   reopenTitle,
   summaryTitle,
 } from "./close-copy";
+import { CloseLoading } from "./close-loading";
 import { CloseTable } from "./close-table";
 import {
+  type CloseData,
+  closeDataOf,
   closeHref,
   closeTable,
   explanation,
@@ -69,7 +74,7 @@ import {
   titleFocusRequested,
 } from "./close-view";
 import { LeftoverChoice, type LeftoverSelection } from "./leftover-choice";
-import type { CloseData } from "./load-close";
+import { useCaughtUp, useRun, useToday } from "./months-store";
 
 type OpenData = Extract<CloseData, { kind: "open" }>;
 type ClosedData = Extract<CloseData, { kind: "closed" }>;
@@ -209,16 +214,17 @@ function NextStep({ onClick }: { onClick: () => void }) {
  * valider_ (only with due items left), the table of lines, _Reste du mois_
  * with its choice, and _Clôturer novembre_, always enabled and the last tab
  * stop. Without a choice (when one is needed) it shows _Choisis quoi faire
- * du reste_ on the group and moves focus there. Offline it is disabled (the
- * app-level banner explains). After the close: the snackbar, then Home.
+ * du reste_ on the group and moves focus there. With Cloud Sync on the
+ * device catches up first (_Envoi de tes modifications avant la clôture…_);
+ * offline it is disabled, _Disponible en ligne_. After the close: the
+ * snackbar, then Home.
  */
 export function CloseScreen({ data }: { data: OpenData }) {
   const { month, preview } = data;
   const router = useRouter();
   const snackbar = useSnackbar();
-  const online = useOnline();
-  const [, startTransition] = useTransition();
-  const refresh = () => startTransition(() => router.refresh());
+  const run = useRun();
+  const gate = useCaughtUp();
   const [selection, setSelection] = useState<LeftoverSelection>({
     option: null,
     potId: null,
@@ -311,8 +317,17 @@ export function CloseScreen({ data }: { data: OpenData }) {
     }
     setClosing(true);
     try {
-      const result = await api.closeMonth({
-        params: { month },
+      if (!(await gate.ensure())) {
+        setClosing(false);
+        snackbar.show(CLOSE_SYNC_TEXT.onlineOnly, {
+          label: CLOSE_TEXT.retry,
+          onAction: () => void close(),
+        });
+        return;
+      }
+      const result = await run({
+        type: "month.close",
+        month,
         body: { leftoverChoice },
       });
       snackbar.show(
@@ -324,7 +339,6 @@ export function CloseScreen({ data }: { data: OpenData }) {
       router.replace(
         returnAfterClose(previousEntryUrl(), window.location.origin),
       );
-      refresh();
     } catch (failure) {
       setClosing(false);
       snackbar.show(apiErrorMessage(failure), {
@@ -348,7 +362,6 @@ export function CloseScreen({ data }: { data: OpenData }) {
           data={data}
           id={headingIds.due}
           step={stepLabel(CLOSE_TEXT.steps.due)}
-          onChanged={refresh}
           className={stepClass(shown(CLOSE_TEXT.steps.due), "gap-3")}
           next={<NextStep onClick={() => showStep(current + 1)} />}
         />
@@ -409,17 +422,17 @@ export function CloseScreen({ data }: { data: OpenData }) {
         ) : (
           <p className="text-body-large text-on-surface">{choice.title}</p>
         )}
-        <div className="flex justify-end pt-2">
+        <div className="flex flex-col items-end gap-2 pt-2">
           <Button
             variant="primary"
-            writes
             loading={closing}
-            disabled={!online}
+            disabled={gate.offline}
             className="max-medium:w-full"
             onClick={() => void close()}
           >
             {closeAction(month)}
           </Button>
+          <CloseSyncNote catching={gate.catching} offline={gate.offline} />
         </div>
       </section>
     </ClosePage>
@@ -496,20 +509,18 @@ function DueSection({
   data,
   id,
   step,
-  onChanged,
   className,
   next,
 }: {
   data: OpenData;
   id: string;
   step: string;
-  onChanged: () => void;
   className: string;
   /** Compact: _Continuer_ to the next step. */
   next: React.ReactNode;
 }) {
   const snackbar = useSnackbar();
-  const online = useOnline();
+  const run = useRun();
   const [validating, setValidating] = useState<ValidateTarget | null>(null);
   const items = data.preview.unresolved;
   const lineOf = (lineId: string) => data.lines.find((l) => l.id === lineId);
@@ -517,26 +528,38 @@ function DueSection({
   const skip = async (item: DueItem) => {
     const line = lineOf(item.lineId);
     try {
-      const { previous } = await api.dueSkip({
+      const { previous } = await run({
+        type: "due.skip",
         body: { lineId: item.lineId, month: item.month },
       });
-      onChanged();
       snackbar.show(dueSkippedMessage(line?.name ?? ""), {
         label: HOME_COPY.undo,
+        // The month's override as it was (none: deleted).
         onAction: () =>
-          void restoreOverrides(api, [
-            { lineId: item.lineId, month: item.month, amount: previous },
-          ]).then(onChanged, (e) => snackbar.show(apiErrorMessage(e))),
+          void (
+            previous === null
+              ? run({
+                  type: "lineOverride.delete",
+                  lineId: item.lineId,
+                  month: item.month,
+                })
+              : run({
+                  type: "lineOverride.put",
+                  lineId: item.lineId,
+                  month: item.month,
+                  body: { amount: previous },
+                })
+          ).catch((e) => snackbar.show(apiErrorMessage(e))),
       });
     } catch (failure) {
-      if (mayHaveLanded(failure)) onChanged();
       snackbar.show(apiErrorMessage(failure));
     }
   };
 
   const validate = async (item: DueItem, body: ValidateBody) => {
     const line = lineOf(item.lineId);
-    const validated = await api.dueValidate({
+    const validated = await run({
+      type: "due.validate",
       body: {
         lineId: item.lineId,
         month: item.month,
@@ -548,19 +571,19 @@ function DueSection({
     });
     const correction = validateCorrection(validated.transaction, body);
     const { transaction } = correction
-      ? await api.transactionsUpsert({
-          params: { id: validated.transaction.id },
+      ? await run({
+          type: "transaction.upsert",
+          id: validated.transaction.id,
           body: correction,
         })
       : validated;
     setValidating(null);
-    onChanged();
     snackbar.show(dueValidatedMessage(line?.name ?? "", transaction.amount), {
       label: HOME_COPY.undo,
       onAction: () =>
-        void api
-          .transactionsDelete({ params: { id: transaction.id } })
-          .then(onChanged, (e) => snackbar.show(apiErrorMessage(e))),
+        void run({ type: "transaction.delete", id: transaction.id }).catch(
+          (e) => snackbar.show(apiErrorMessage(e)),
+        ),
     });
   };
 
@@ -610,8 +633,6 @@ function DueSection({
               <span className="ms-auto flex basis-full flex-wrap justify-end gap-1 medium:basis-auto">
                 <Button
                   variant="text"
-                  writes
-                  disabled={!online}
                   aria-label={`${CLOSE_TEXT.skip}, ${view.name}`}
                   onClick={() => void skip(item)}
                 >
@@ -619,8 +640,6 @@ function DueSection({
                 </Button>
                 <Button
                   variant="text"
-                  writes
-                  disabled={!online}
                   aria-haspopup="dialog"
                   aria-label={view.validateSpoken}
                   onClick={() =>
@@ -676,6 +695,8 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
   const { month, close } = data;
   const router = useRouter();
   const snackbar = useSnackbar();
+  const run = useRun();
+  const gate = useCaughtUp();
   const [, startTransition] = useTransition();
   const [asking, setAsking] = useState(false);
   const [reopening, setReopening] = useState(false);
@@ -688,7 +709,15 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
   const reopen = async () => {
     setReopening(true);
     try {
-      await api.reopenMonth({ params: { month } });
+      if (!(await gate.ensure())) {
+        setAsking(false);
+        snackbar.show(CLOSE_SYNC_TEXT.onlineOnly, {
+          label: CLOSE_TEXT.retry,
+          onAction: () => void reopen(),
+        });
+        return;
+      }
+      await run({ type: "month.reopen", month });
       setAsking(false);
       // The steps replace the summary and focus their h1 (`?reopened=1`).
       startTransition(() => router.replace(reopenedHref(month)));
@@ -706,7 +735,8 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
     ? [
         {
           label: CLOSE_TEXT.reopen,
-          writes: true,
+          // With Cloud Sync on, online only (design §7.3).
+          writes: gate.needsOnline,
           onSelect: () => setAsking(true),
         },
       ]
@@ -783,7 +813,7 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
             </Button>
             <Button
               variant="text"
-              writes
+              writes={gate.needsOnline}
               loading={reopening}
               onClick={() => void reopen()}
             >
@@ -793,7 +823,67 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
         }
       >
         {CLOSE_TEXT.reopenBody}
+        {gate.catching ? (
+          <span role="status" className="mt-2 block">
+            {CLOSE_SYNC_TEXT.catchingUp}
+          </span>
+        ) : null}
       </Dialog>
     </ClosePage>
   );
+}
+
+/**
+ * Under _Clôturer_ with Cloud Sync on (09-content § Month close): _Envoi de
+ * tes modifications avant la clôture…_ while the device catches up, and
+ * _Disponible en ligne_ while it is offline.
+ */
+function CloseSyncNote({
+  catching,
+  offline,
+}: {
+  catching: boolean;
+  offline: boolean;
+}) {
+  return (
+    <p
+      role="status"
+      className="min-h-4 text-body-small text-on-surface-variant"
+    >
+      {catching
+        ? CLOSE_SYNC_TEXT.catchingUp
+        : offline
+          ? CLOSE_SYNC_TEXT.onlineOnly
+          : ""}
+    </p>
+  );
+}
+
+// ---- the route ----
+
+/**
+ * `/close/2026-11` on the browser's store (local-first plan, Task WM1):
+ * the month's state from `closeBundle`, the loading state until the store
+ * is open. A month before the first reads as the app's 404 page.
+ */
+export function CloseRoute({ month }: { month: MonthKey }) {
+  const today = useToday();
+  const bundle = useBundle(
+    (s) => closeBundle(s, { today, month }),
+    [today, month],
+  );
+  if (!bundle) return <CloseLoading />;
+  const data = closeDataOf(bundle);
+  switch (data.kind) {
+    case "notFound":
+      return <NotFound />;
+    case "notOver":
+      return <CloseBlocked title={closeTitle(data.month)} text={data.text} />;
+    case "closeFirst":
+      return <CloseBlocked {...closeFirstProps(data.month, data.first)} />;
+    case "open":
+      return <CloseScreen data={data} />;
+    case "closed":
+      return <ClosedSummary data={data} />;
+  }
 }

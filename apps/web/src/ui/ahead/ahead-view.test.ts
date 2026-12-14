@@ -3,9 +3,11 @@
 // chips and the negative month, the pot and loan rows.
 import {
   type AheadResponse,
+  aheadBundle,
   buildMonthInput,
   comingMonths,
   type Id,
+  type IsoDate,
   type MonthKey,
   milestones,
   NARROW_NBSP,
@@ -15,9 +17,11 @@ import {
   exampleWorld as W,
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
+import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 import {
   type AheadNames,
+  aheadNames,
   aheadTable,
   barScale,
   comingBar,
@@ -192,5 +196,31 @@ describe("aheadTable", () => {
     const loan = row(`loan-${X.accounts.pretEtudiant}`);
     expect(loan?.cells[0]?.text).toBe(`1${NARROW_NBSP}045`);
     expect(loan?.cells[11]?.text).toBe("0");
+  });
+});
+
+describe("À venir on the browser's store (local-first plan, Task WM1)", () => {
+  const bundle = aheadBundle(stateFromWorld(W), {
+    today: "2026-12-10" as IsoDate,
+  });
+
+  it("names the pots with their icon, the loans and the lines", () => {
+    if (!bundle) throw new Error("no ahead bundle");
+    const names = aheadNames(bundle.input);
+    expect(names.pots.map((p) => p.name)).toEqual(W.pots.map((p) => p.name));
+    expect(names.pots[0]).toHaveProperty("icon");
+    expect(names.accounts.map((a) => a.id)).toEqual(
+      W.accounts.filter((a) => a.kind === "loan").map((a) => a.id),
+    );
+    expect(names.accounts.map((a) => a.id)).toContain(X.accounts.pretEtudiant);
+    expect(names.lines).toHaveLength(bundle.input.lines.length);
+  });
+
+  it("gives the same rows as the server's months (janvier's margin first)", () => {
+    if (!bundle) throw new Error("no ahead bundle");
+    const rows = comingRows(bundle.ahead, aheadNames(bundle.input));
+    expect(rows).toHaveLength(12);
+    expect(rows[0]?.month).toBe(JAN);
+    expect(rows).toEqual(comingRows(ahead, aheadNames(bundle.input)));
   });
 });

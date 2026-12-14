@@ -1,15 +1,9 @@
+import { monthKeySchema } from "@pocket/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { closeTitle } from "@/ui/close/close-copy";
 import { CloseLoading } from "@/ui/close/close-loading";
-import {
-  CloseBlocked,
-  ClosedSummary,
-  CloseScreen,
-  closeFirstProps,
-} from "@/ui/close/close-screen";
-import { loadClose } from "@/ui/close/load-close";
+import { CloseRoute } from "@/ui/close/close-screen";
 
 export const metadata: Metadata = { title: "Clôture" };
 
@@ -19,9 +13,9 @@ export const instant = false;
 
 /**
  * The month close (month-close.md), `/close/2026-11`: the steps of a past
- * month not closed, or the read-only summary of a closed one. Today's
- * month (or a later one) says when it ends; a month before the first is a
- * 404.
+ * month not closed, or the read-only summary of a closed one, from the
+ * browser's store. Today's month (or a later one) says when it ends; a month
+ * before the first, or no month at all, is a 404.
  */
 export default function ClosePageRoute({
   params,
@@ -38,18 +32,7 @@ async function CloseContent({
 }: {
   params: PageProps<"/close/[month]">["params"];
 }) {
-  const data = await loadClose((await params).month);
-  switch (data.kind) {
-    case "notFound":
-      notFound();
-      break;
-    case "notOver":
-      return <CloseBlocked title={closeTitle(data.month)} text={data.text} />;
-    case "closeFirst":
-      return <CloseBlocked {...closeFirstProps(data.month, data.first)} />;
-    case "open":
-      return <CloseScreen data={data} />;
-    case "closed":
-      return <ClosedSummary data={data} />;
-  }
+  const month = monthKeySchema.safeParse((await params).month);
+  if (!month.success) notFound();
+  return <CloseRoute month={month.data} />;
 }
