@@ -1,0 +1,599 @@
+// One store per origin (design §5.1; plan, Task WS1). Every tab of a Pocket
+// asks for the same Web Lock; the tab holding it is the leader: it opens the
+// IndexedDB store, runs the sync and every write. The other tabs follow:
+// they send their commands over a BroadcastChannel and keep a read-only copy
+// of the records the leader sends (the whole set when they join, then only
+// what changed). When the leader closes, the lock passes to the next tab,
+// which opens the store with the keys the leader handed it.
+//
+// Keys cross the channel only as non-extractable `CryptoKey` handles
+// (`PocketKeys`), never as bytes: a tab can use them, nobody can read them.
+import {
+  type CommandInput,
+  type CommandOutcome,
+  type CommandType,
+  type CryptoProvider,
+  deriveKeys,
+  type Id,
+  type IsoDate,
+  type LocalRecord,
+  type LocalState,
+  LocalStore,
+  type Note,
+  POCKET_TIME_ZONE,
+  type PocketKeys,
+  RECORD_KINDS,
+  type ResultOf,
+  todayIn,
+  webCryptoProvider,
+} from "@pocket/shared";
+import { IndexedDbAdapter } from "./adapter";
+import { type DataKey, KeyStore, parseDevKey } from "./key";
+import { MirrorState } from "./mirror";
+import {
+  type RelayClient,
+  SyncRunner,
+  type SyncStatus,
+  type Timers,
+} from "./sync";
+import { uuidV7 } from "./uuid";
+
+/**
+ * - `opening`: finding the leader, or the leader opening the store.
+ * - `locked`: no key on this browser: pair or type the phrase (keys-ux).
+ * - `ready`: `state` reads, `run` writes.
+ * - `failed`: the store couldn't open (`error`).
+ */
+export type TabPhase = "opening" | "locked" | "ready" | "failed";
+export type TabRole = "leader" | "follower";
+
+/** What the screens read; a new object after every change (`useSyncExternalStore`). */
+export type TabSnapshot = {
+  phase: TabPhase;
+  role: TabRole;
+  /** The records, once `ready`. The same object across changes: read `version`. */
+  state: LocalState | null;
+  /** Bumps on every change of `state`. */
+  version: number;
+  sync: SyncStatus | null;
+  /** The notes of the last change (a conflict, a closed month). */
+  notes: readonly Note[];
+  error: string | null;
+};
+
+/** A follower's command that found no leader to run it (it is not applied). */
+export class NoLeaderError extends Error {
+  constructor() {
+    super("local store: no leader tab to run the command");
+    this.name = "NoLeaderError";
+  }
+}
+
+/**
+ * A follower's command whose leader went away without answering (the browser
+ * closed its tab): it may or may not be applied. Read the state before
+ * running it again; never retry it blindly.
+ */
+export class LeaderLostError extends Error {
+  constructor() {
+    super("local store: the leader tab went away before it answered");
+    this.name = "LeaderLostError";
+  }
+}
+
+/** Sync triggers besides launch and a save: back online, the tab shown or hidden. */
+export type Triggers = (on: { sync(): void; background(): void }) => () => void;
+
+export type TabStoreOptions = {
+  pocketId: Id;
+  deviceId: Id;
+  /** POCKET_DEV_KEY as `pageDevKey()` handed it (null in production). */
+  devKey?: string | null;
+  /** The server's pinned today (`todayOverride()`, E2E); else today in Paris. */
+  pinnedToday?: IsoDate | null;
+  client: RelayClient;
+  indexedDB?: IDBFactory;
+  keyRange?: typeof IDBKeyRange;
+  keyStore?: KeyStore;
+  provider?: CryptoProvider;
+  locks?: LockManager;
+  channel?: (name: string) => BroadcastChannel;
+  triggers?: Triggers;
+  timers?: Timers;
+  wallMs?: () => number;
+  tabId?: string;
+};
+
+type Msg =
+  | { t: "hello"; from: string }
+  | {
+      t: "state";
+      from: string;
+      to: string;
+      records: LocalRecord[];
+      keys: PocketKeys;
+      sync: SyncStatus | null;
+    }
+  | { t: "changed"; from: string; records: LocalRecord[]; notes: Note[] }
+  | { t: "locked"; from: string; to: string }
+  | { t: "unlock"; keys: PocketKeys }
+  | { t: "run"; from: string; to: string; id: number; command: CommandInput }
+  | {
+      t: "outcome";
+      to: string;
+      id: number;
+      outcome?: CommandOutcome<unknown>;
+      failed?: string;
+    }
+  | { t: "sync"; from: string; status: SyncStatus }
+  | { t: "syncNow" }
+  | { t: "leaving"; from: string };
+
+const EVERYONE = "*";
+const keyOf = (r: LocalRecord) => `${r.kind}:${r.id}`;
+
+/** Back online and the tab shown: sync; the tab hidden: write the snapshot. */
+export const browserTriggers: Triggers = (on) => {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return () => {};
+  }
+  const online = () => on.sync();
+  const visibility = () => {
+    if (document.visibilityState === "visible") on.sync();
+    else on.background();
+  };
+  window.addEventListener("online", online);
+  document.addEventListener("visibilitychange", visibility);
+  return () => {
+    window.removeEventListener("online", online);
+    document.removeEventListener("visibilitychange", visibility);
+  };
+};
+
+type Pending = {
+  leader: string;
+  resolve: (o: CommandOutcome<unknown>) => void;
+  reject: (e: Error) => void;
+};
+
+export class TabStore {
+  readonly tabId: string;
+  private readonly o: TabStoreOptions;
+  private readonly provider: CryptoProvider;
+  private readonly keyStore: KeyStore;
+  private readonly ownsKeyStore: boolean;
+  private readonly channel: BroadcastChannel;
+  private readonly abort = new AbortController();
+  private current: TabSnapshot;
+  private readonly listeners = new Set<() => void>();
+  private closed = false;
+
+  // Every tab: the keys as handles, once known (unlock, or from the leader).
+  private keys: PocketKeys | null = null;
+
+  // Leader.
+  private releaseLock: (() => void) | null = null;
+  private adapter: IndexedDbAdapter | null = null;
+  private store: LocalStore | null = null;
+  private runner: SyncRunner | null = null;
+  private stopTriggers: (() => void) | null = null;
+  private sent = new Map<string, LocalRecord>();
+  private opening: Promise<void> | null = null;
+  /** Followers' commands being run: answered before the leader leaves. */
+  private answering = new Set<Promise<void>>();
+
+  // Follower.
+  private leaderId: string | null = null;
+  private mirror = new MirrorState();
+  private runs = new Map<number, Pending>();
+  private nextRun = 0;
+
+  private constructor(options: TabStoreOptions) {
+    this.o = options;
+    this.tabId = options.tabId ?? uuidV7();
+    this.provider = options.provider ?? webCryptoProvider(globalThis.crypto);
+    this.ownsKeyStore = !options.keyStore;
+    this.keyStore =
+      options.keyStore ?? new KeyStore({ indexedDB: options.indexedDB });
+    this.channel = (options.channel ?? ((n) => new BroadcastChannel(n)))(
+      `pocket-store-${options.pocketId}`,
+    );
+    this.current = {
+      phase: "opening",
+      role: "follower",
+      state: null,
+      version: 0,
+      sync: null,
+      notes: [],
+      error: null,
+    };
+  }
+
+  /** This tab's store: it follows the leader, or leads once the lock is its own. */
+  static start(options: TabStoreOptions): TabStore {
+    const tab = new TabStore(options);
+    tab.channel.onmessage = (e: MessageEvent<Msg>) => tab.receive(e.data);
+    tab.post({ t: "hello", from: tab.tabId });
+    const locks = options.locks ?? globalThis.navigator.locks;
+    locks
+      .request(
+        `pocket-store-${options.pocketId}`,
+        { signal: tab.abort.signal },
+        () =>
+          new Promise<void>((release) => {
+            tab.releaseLock = release;
+            if (tab.closed) release();
+            else void tab.lead();
+          }),
+      )
+      .catch(() => {
+        // Aborted: this tab closed while it waited for the lock.
+      });
+    return tab;
+  }
+
+  get snapshot(): TabSnapshot {
+    return this.current;
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  /** Runs a command in the leader's store (this tab's, or over the channel). */
+  run<T extends CommandType>(
+    command: Extract<CommandInput, { type: T }>,
+  ): Promise<CommandOutcome<ResultOf<T>>> {
+    if (this.store) return this.runHere(command);
+    const leader = this.leaderId;
+    if (!leader || this.current.phase !== "ready") {
+      return Promise.reject(new NoLeaderError());
+    }
+    const id = ++this.nextRun;
+    return new Promise((resolve, reject) => {
+      this.runs.set(id, {
+        leader,
+        resolve: resolve as (o: CommandOutcome<unknown>) => void,
+        reject,
+      });
+      this.post({ t: "run", from: this.tabId, to: leader, id, command });
+    });
+  }
+
+  /**
+   * Unlocks with the data key (pairing, the phrase, the dev key): kept as
+   * the person chose (_Se souvenir de ce navigateur_), then the leader's
+   * store opens.
+   */
+  async unlock(
+    key: DataKey,
+    { remember }: { remember: boolean },
+  ): Promise<void> {
+    await this.keyStore.keep(this.o.pocketId, key, { remember });
+    const keys = await deriveKeys(this.provider, key.dataKey, key.epoch);
+    this.keys = keys;
+    if (this.releaseLock) {
+      if (!this.store) await this.openWith(keys);
+    } else {
+      this.post({ t: "unlock", keys });
+    }
+  }
+
+  /** Asks the leader for a sync now (pull to refresh, _Réessayer_). */
+  syncNow(): void {
+    if (this.runner) this.runner.request();
+    else this.post({ t: "syncNow" });
+  }
+
+  /** Closes this tab's side: a leader writes its snapshot, then hands over. */
+  async close(): Promise<void> {
+    if (this.closed) return;
+    this.closed = true;
+    this.abort.abort();
+    for (const p of this.runs.values()) p.reject(new NoLeaderError());
+    this.runs.clear();
+    if (this.releaseLock) {
+      await this.opening?.catch(() => undefined);
+      this.stopTriggers?.();
+      this.runner?.stop();
+      // A command already taken is answered (`post` lets outcomes through
+      // while closing), so `leaving` only refuses commands never run.
+      await Promise.allSettled([...this.answering]);
+      if (this.store) {
+        await this.store.background().catch(() => undefined);
+        await this.store.settled().catch(() => undefined);
+        this.store.close();
+      }
+      this.adapter?.close();
+      this.post({ t: "leaving", from: this.tabId });
+      this.releaseLock();
+    }
+    this.channel.close();
+    if (this.ownsKeyStore) this.keyStore.close();
+    this.listeners.clear();
+  }
+
+  // --- leader ----------------------------------------------------------------
+
+  private async lead(): Promise<void> {
+    if (this.closed) return;
+    // Commands sent to the leader before this tab: it is gone (its lock is
+    // ours) and may not have said `leaving` (a tab the browser closed).
+    this.follow(this.tabId);
+    this.publish({ role: "leader", phase: "opening" });
+    const keys = this.keys ?? (await this.recallKeys());
+    if (this.closed || this.store) return;
+    if (!keys) {
+      this.publish({ phase: "locked" });
+      this.post({ t: "locked", from: this.tabId, to: EVERYONE });
+      return;
+    }
+    await this.openWith(keys);
+  }
+
+  private async recallKeys(): Promise<PocketKeys | null> {
+    const key =
+      (await this.keyStore.recall(this.o.pocketId).catch(() => null)) ??
+      parseDevKey(this.o.devKey);
+    if (!key) return null;
+    return deriveKeys(this.provider, key.dataKey, key.epoch);
+  }
+
+  private openWith(keys: PocketKeys): Promise<void> {
+    this.opening ??= this.open(keys).finally(() => {
+      this.opening = null;
+    });
+    return this.opening;
+  }
+
+  private async open(keys: PocketKeys): Promise<void> {
+    this.keys = keys;
+    this.publish({ phase: "opening" });
+    const wallMs = this.o.wallMs ?? (() => Date.now());
+    const today = () =>
+      this.o.pinnedToday ?? todayIn(POCKET_TIME_ZONE, new Date(wallMs()));
+    try {
+      this.adapter = new IndexedDbAdapter(this.o.pocketId, {
+        indexedDB: this.o.indexedDB,
+        keyRange: this.o.keyRange,
+      });
+      const store = await LocalStore.open(this.adapter, this.provider, keys, {
+        pocketId: this.o.pocketId,
+        deviceId: this.o.deviceId,
+        wallMs,
+        today,
+        newId: () => uuidV7(wallMs()),
+      });
+      if (this.closed) {
+        store.close();
+        return;
+      }
+      this.store = store;
+      this.sent = new Map();
+      this.changedRecords();
+      store.subscribe((notes) => this.leaderChanged(notes));
+      this.runner = new SyncRunner(store, {
+        client: this.o.client,
+        wallMs,
+        today,
+        timers: this.o.timers,
+        onStatus: (status) => {
+          this.publish({ sync: status });
+          this.post({ t: "sync", from: this.tabId, status });
+        },
+      });
+      this.stopTriggers = (this.o.triggers ?? browserTriggers)({
+        sync: () => this.runner?.request(),
+        background: () => {
+          void this.store?.background().catch(() => undefined);
+        },
+      });
+      this.publish({
+        phase: "ready",
+        state: store.state,
+        version: this.current.version + 1,
+        sync: this.runner.status,
+        error: null,
+      });
+      this.sendState(EVERYONE);
+      this.runner.request();
+    } catch (error) {
+      this.adapter?.close();
+      this.adapter = null;
+      this.publish({
+        phase: "failed",
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  private async runHere<T extends CommandType>(
+    command: Extract<CommandInput, { type: T }>,
+  ): Promise<CommandOutcome<ResultOf<T>>> {
+    const store = this.store;
+    if (!store) throw new NoLeaderError();
+    const outcome = await store.run(command);
+    if (!("error" in outcome)) this.runner?.request();
+    return outcome;
+  }
+
+  /** The records whose version changed since the last call (object identity: the store replaces a record it changes). */
+  private changedRecords(): LocalRecord[] {
+    const state = this.store?.state;
+    if (!state) return [];
+    const changed: LocalRecord[] = [];
+    for (const kind of RECORD_KINDS) {
+      for (const r of state.records(kind)) {
+        const key = keyOf(r);
+        if (this.sent.get(key) !== r) {
+          this.sent.set(key, r);
+          changed.push(r);
+        }
+      }
+    }
+    return changed;
+  }
+
+  private leaderChanged(notes: readonly Note[]): void {
+    const records = this.changedRecords();
+    this.publish({ version: this.current.version + 1, notes });
+    this.post({
+      t: "changed",
+      from: this.tabId,
+      records,
+      notes: [...notes],
+    });
+  }
+
+  private sendState(to: string): void {
+    const state = this.store?.state;
+    if (!state || !this.keys) return;
+    const records = RECORD_KINDS.flatMap((k) => state.records(k));
+    this.post({
+      t: "state",
+      from: this.tabId,
+      to,
+      records,
+      keys: this.keys,
+      sync: this.runner?.status ?? null,
+    });
+  }
+
+  private async answerRun(msg: Extract<Msg, { t: "run" }>): Promise<void> {
+    try {
+      const outcome = await this.runHere(msg.command as never);
+      this.post({ t: "outcome", to: msg.from, id: msg.id, outcome });
+    } catch (error) {
+      this.post({
+        t: "outcome",
+        to: msg.from,
+        id: msg.id,
+        failed: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  // --- messages --------------------------------------------------------------
+
+  private receive(msg: Msg): void {
+    if (this.closed) return;
+    const leading = this.releaseLock !== null;
+    switch (msg.t) {
+      case "hello":
+        if (!leading) return;
+        if (this.store) this.sendState(msg.from);
+        else if (this.current.phase === "locked") {
+          this.post({ t: "locked", from: this.tabId, to: msg.from });
+        }
+        return;
+      case "unlock":
+        if (leading && !this.store) void this.openWith(msg.keys);
+        else if (!leading) this.keys ??= msg.keys;
+        return;
+      case "run":
+        if (msg.to !== this.tabId) return;
+        if (this.store) {
+          const answer = this.answerRun(msg).finally(() => {
+            this.answering.delete(answer);
+          });
+          this.answering.add(answer);
+        } else {
+          this.post({
+            t: "outcome",
+            to: msg.from,
+            id: msg.id,
+            failed: "not ready",
+          });
+        }
+        return;
+      case "syncNow":
+        this.runner?.request();
+        return;
+      case "state":
+        if (leading || (msg.to !== EVERYONE && msg.to !== this.tabId)) return;
+        this.follow(msg.from);
+        this.keys = msg.keys;
+        this.mirror.reset(msg.records);
+        this.publish({
+          role: "follower",
+          phase: "ready",
+          state: this.mirror,
+          version: this.current.version + 1,
+          sync: msg.sync,
+          error: null,
+        });
+        return;
+      case "changed":
+        if (leading || msg.from !== this.leaderId) return;
+        if (this.current.phase !== "ready") return;
+        this.mirror.apply(msg.records);
+        this.publish({ version: this.current.version + 1, notes: msg.notes });
+        return;
+      case "locked":
+        if (leading || (msg.to !== EVERYONE && msg.to !== this.tabId)) return;
+        this.follow(msg.from);
+        this.publish({ role: "follower", phase: "locked" });
+        return;
+      case "outcome": {
+        if (msg.to !== this.tabId) return;
+        const pending = this.runs.get(msg.id);
+        if (!pending) return;
+        this.runs.delete(msg.id);
+        if (msg.outcome) pending.resolve(msg.outcome);
+        else pending.reject(new NoLeaderError());
+        return;
+      }
+      case "sync":
+        if (!leading && msg.from === this.leaderId) {
+          this.publish({ sync: msg.status });
+        }
+        return;
+      case "leaving":
+        // It answered every command it ran first: the rest were never run.
+        if (msg.from !== this.leaderId) return;
+        this.leaderId = null;
+        for (const p of this.runs.values()) p.reject(new NoLeaderError());
+        this.runs.clear();
+        return;
+    }
+  }
+
+  /**
+   * A new leader: commands sent to another one won't be answered. That one
+   * went away without `leaving` (or it would have answered them), so they
+   * may have been applied.
+   */
+  private follow(leader: string): void {
+    this.leaderId = leader;
+    for (const [id, p] of this.runs) {
+      if (p.leader !== leader) {
+        this.runs.delete(id);
+        p.reject(new LeaderLostError());
+      }
+    }
+  }
+
+  private post(msg: Msg): void {
+    // Closing, a leader still answers the commands it ran, then leaves.
+    if (this.closed && msg.t !== "leaving" && msg.t !== "outcome") return;
+    try {
+      this.channel.postMessage(msg);
+    } catch {
+      // The channel closed under us: the tab is going away.
+    }
+  }
+
+  private publish(patch: Partial<TabSnapshot>): void {
+    this.current = { ...this.current, ...patch };
+    for (const listener of this.listeners) {
+      try {
+        listener();
+      } catch {
+        // A screen's listener never breaks the store.
+      }
+    }
+  }
+}

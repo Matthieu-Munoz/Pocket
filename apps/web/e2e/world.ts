@@ -17,7 +17,16 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import path from "node:path";
-import { createDb, sql } from "@pocket/db";
+import { createDb, schema, sql } from "@pocket/db";
+import {
+  bytesToBase64url,
+  CRYPTO_VECTORS,
+  deriveKeys,
+  hexToBytes,
+  type Id,
+  webCryptoProvider,
+} from "@pocket/shared";
+import { sealedWorld } from "../src/local/seed";
 
 export type WorldName = "empty" | "seeded" | "plan";
 
@@ -217,4 +226,63 @@ export async function saveWorld(world: WorldName): Promise<void> {
   if (!running) throw new Error("saveWorld: this file has no database");
   await running.stop();
   await copyDb(running.database, templateOf(world));
+}
+
+/** The fixed test data key (the crypto vectors'), as E2E seeds and unlocks with it. */
+export const E2E_DATA_KEY = hexToBytes(CRYPTO_VECTORS.dataKey);
+/** The same key as POCKET_DEV_KEY takes it (base64url), for the server's env. */
+export const E2E_DEV_KEY = bytesToBase64url(E2E_DATA_KEY);
+
+/**
+ * The example world's records sealed with `key` (the fixed test key by
+ * default) and put in the relay for `pocketId`, in the current file's
+ * database, as a device's push would leave them (design §12): a browser
+ * that signs in to that Pocket and unlocks with POCKET_DEV_KEY pulls them
+ * into its store. The Pocket must exist (dev sign-in makes it); its epoch is
+ * the key's. Returns how many records went in.
+ */
+export async function seedEncrypted(
+  pocket: string,
+  key: Uint8Array = E2E_DATA_KEY,
+): Promise<number> {
+  const pocketId = pocket as Id;
+  const url = process.env.DATABASE_URL;
+  if (!url)
+    throw new Error("seedEncrypted: no database (call fileServer first)");
+  const db = createDb(url);
+  try {
+    const [pocket] = await db
+      .select({
+        epoch: schema.pockets.keyEpoch,
+        lastSeq: schema.pockets.lastSeq,
+      })
+      .from(schema.pockets)
+      .where(sql`${schema.pockets.id} = ${pocketId}`);
+    if (!pocket) throw new Error(`seedEncrypted: no Pocket ${pocketId}`);
+    const provider = webCryptoProvider(globalThis.crypto);
+    const keys = await deriveKeys(provider, key, pocket.epoch);
+    const rows = await sealedWorld(provider, keys, pocketId);
+    await db.transaction(async (tx) => {
+      let seq = pocket.lastSeq;
+      for (const row of rows) {
+        await tx.insert(schema.syncRecords).values({
+          pocketId,
+          slot: row.slot,
+          epoch: row.epoch,
+          hlc: row.hlc,
+          deviceId: null,
+          seq: ++seq,
+          blob: row.blob,
+          size: row.blob.length,
+        });
+      }
+      await tx
+        .update(schema.pockets)
+        .set({ lastSeq: seq })
+        .where(sql`${schema.pockets.id} = ${pocketId}`);
+    });
+    return rows.length;
+  } finally {
+    await db.$client.end();
+  }
 }
