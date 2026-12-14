@@ -9,7 +9,9 @@ import {
   notInList,
   notThatWord,
   percentText,
+  quarantineLine,
   rotationProgress,
+  syncStatusMeta,
   wordLabel,
 } from "./copy";
 
@@ -39,6 +41,33 @@ describe("the keys' strings", () => {
   it("says the migration's check passed with the hero figure", () => {
     expect(nbsp(migrationPassed(78565 as Cents, "2027-01-04" as IsoDate))).toBe(
       "Tout est là : 785,65 € à dépenser jusqu’au 4 janvier, comme avant.",
+    );
+  });
+});
+
+describe("the sync status", () => {
+  it("says the range line's states, with the counts", () => {
+    expect(syncStatusMeta("idle", 0)).toBe("Chiffrée de bout en bout · à jour");
+    expect(syncStatusMeta("syncing", 2)).toBe(
+      "Chiffrée de bout en bout · envoi…",
+    );
+    expect(syncStatusMeta("offline", 3)).toBe(
+      "Chiffrée de bout en bout · hors ligne · 3 en attente",
+    );
+    expect(syncStatusMeta("offline", 0)).toBe(
+      "Chiffrée de bout en bout · hors ligne",
+    );
+    expect(syncStatusMeta("failed", 3)).toBe(
+      "Chiffrée de bout en bout · 3 non envoyées",
+    );
+    expect(syncStatusMeta("failed", 1)).toBe(
+      "Chiffrée de bout en bout · 1 non envoyée",
+    );
+    expect(quarantineLine(3)).toBe(
+      "3 éléments attendent une mise à jour de Pocket.",
+    );
+    expect(quarantineLine(1)).toBe(
+      "1 élément attend une mise à jour de Pocket.",
     );
   });
 });

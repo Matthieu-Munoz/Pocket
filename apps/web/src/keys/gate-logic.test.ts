@@ -1,6 +1,6 @@
 import type { Device, Id, MeResponse } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
-import { lockedRoute, staleKeyAction } from "./gate-logic";
+import { lockedRoute, resumeAtLaunch, staleKey } from "./gate-logic";
 
 const THIS = "0193a5b2-7c00-7000-8000-0000000000aa" as Id;
 const OTHER = "0193a5b2-7c00-7000-8000-0000000000bb" as Id;
@@ -75,48 +75,37 @@ describe("lockedRoute", () => {
   });
 });
 
-describe("staleKeyAction", () => {
+describe("lockedRoute, the legacy owner", () => {
+  it("pairs before the migration: the owner's phone makes the key, never this browser", () => {
+    expect(lockedRoute(me({}, [device(THIS)]), false, true)).toBe("pair");
+  });
+});
+
+describe("staleKey", () => {
   it("leaves a current key alone, and a rotation still running", () => {
-    expect(
-      staleKeyAction({
-        keptEpoch: 2,
-        serverEpoch: 2,
-        pending: null,
-        unsent: 0,
-      }),
-    ).toBe("none");
-    expect(
-      staleKeyAction({ keptEpoch: 1, serverEpoch: 1, pending: 2, unsent: 0 }),
-    ).toBe("none");
-    expect(
-      staleKeyAction({
-        keptEpoch: null,
-        serverEpoch: 3,
-        pending: null,
-        unsent: 0,
-      }),
-    ).toBe("none");
+    expect(staleKey({ keptEpoch: 2, serverEpoch: 2, pending: null })).toBe(
+      false,
+    );
+    expect(staleKey({ keptEpoch: 1, serverEpoch: 1, pending: 2 })).toBe(false);
+    expect(staleKey({ keptEpoch: null, serverEpoch: 3, pending: null })).toBe(
+      false,
+    );
   });
 
-  it("forgets an older epoch's key: the browser pairs again", () => {
-    expect(
-      staleKeyAction({
-        keptEpoch: 1,
-        serverEpoch: 2,
-        pending: null,
-        unsent: 0,
-      }),
-    ).toBe("forget");
+  it("an older epoch's key is stale: the browser pairs again, its store kept", () => {
+    expect(staleKey({ keptEpoch: 1, serverEpoch: 2, pending: null })).toBe(
+      true,
+    );
   });
+});
 
-  it("keeps the store when it holds unsent changes (they go to quarantine, never dropped)", () => {
-    expect(
-      staleKeyAction({
-        keptEpoch: 1,
-        serverEpoch: 2,
-        pending: null,
-        unsent: 3,
-      }),
-    ).toBe("forgetKeepStore");
+describe("resumeAtLaunch", () => {
+  it("goes on with the store open, or from the commit on without it", () => {
+    expect(resumeAtLaunch("upload", true)).toBe(true);
+    expect(resumeAtLaunch("upload", false)).toBe(false);
+    expect(resumeAtLaunch("begin", false)).toBe(false);
+    expect(resumeAtLaunch("envelope", false)).toBe(false);
+    expect(resumeAtLaunch("commit", false)).toBe(true);
+    expect(resumeAtLaunch("switch", false)).toBe(true);
   });
 });

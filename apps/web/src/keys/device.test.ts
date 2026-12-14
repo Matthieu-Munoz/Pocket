@@ -1,5 +1,6 @@
 import {
   ApiError,
+  bytesToBase64url,
   type Device,
   type Id,
   type MeResponse,
@@ -9,6 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ensureDevice } from "./device";
 
 const provider = webCryptoProvider(crypto);
+const keyPair = await provider.x25519.generate();
 const POCKET = "0193a5b2-7c00-7000-8000-000000000001" as Id;
 const NEW = "0193a5b2-7c00-7000-8000-0000000000cc" as Id;
 
@@ -27,7 +29,7 @@ const meOf = (deviceId: Id | null) =>
   }) as unknown as MeResponse;
 
 describe("ensureDevice", () => {
-  it("registers this browser once, with its label and a fresh public key", async () => {
+  it("registers this browser once, with its label and the public key of the pair it keeps", async () => {
     const devicesRegister = vi.fn(
       async ({ body }) =>
         ({
@@ -40,26 +42,27 @@ describe("ensureDevice", () => {
     const api = { me: vi.fn(async () => meOf(null)), devicesRegister };
     const got = await ensureDevice({
       api,
-      provider,
+      keyPair,
       userAgent: "Mozilla/5.0 (Macintosh) Gecko/20100101 Firefox/133.0",
     });
     expect(got.deviceId).toBe(NEW);
     expect(got.me.pocket.id).toBe(POCKET);
-    expect(got.keyPair?.publicKey).toHaveLength(32);
     const body = devicesRegister.mock.calls[0]?.[0].body;
-    expect(body).toMatchObject({ platform: "web", label: "Firefox sur Mac" });
-    expect(body.publicKey).toHaveLength(43);
+    expect(body).toMatchObject({
+      platform: "web",
+      label: "Firefox sur Mac",
+      publicKey: bytesToBase64url(keyPair.publicKey),
+    });
   });
 
   it("keeps the device the session already has", async () => {
     const devicesRegister = vi.fn();
     const got = await ensureDevice({
       api: { me: async () => meOf(NEW), devicesRegister },
-      provider,
+      keyPair,
       userAgent: "",
     });
     expect(got.deviceId).toBe(NEW);
-    expect(got.keyPair).toBeNull();
     expect(devicesRegister).not.toHaveBeenCalled();
   });
 
@@ -72,7 +75,7 @@ describe("ensureDevice", () => {
           },
           devicesRegister: vi.fn(),
         },
-        provider,
+        keyPair,
         userAgent: "",
       }),
     ).rejects.toBeInstanceOf(ApiError);

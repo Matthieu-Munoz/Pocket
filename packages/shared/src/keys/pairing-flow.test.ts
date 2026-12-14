@@ -130,7 +130,7 @@ describe("reading a scanned code", () => {
     expect(isPocketCode("pocket:pair:v1:nope")).toBe(false);
   });
 
-  it("names the new device by the public key it registered, else the newest one", async () => {
+  it("names the new device by the public key it registered, never by a guess", async () => {
     const { api } = fakeRelay();
     const pair = await node.x25519.generate();
     const started = await openPairing(node, api, pair);
@@ -160,7 +160,8 @@ describe("reading a scanned code", () => {
     ];
     expect(labelForCode(started.qr, devices, me)).toBe("Firefox sur Mac");
     const other = await openPairing(node, api);
-    expect(labelForCode(other.qr, devices, me)).toBe("Chrome sur Windows");
+    // A code from a pair no device registered: no name, not the newest one.
+    expect(labelForCode(other.qr, devices, me)).toBeNull();
     expect(labelForCode(other.qr, [devices[0] as Device], me)).toBeNull();
   });
 });

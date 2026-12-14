@@ -111,9 +111,10 @@ export function isPocketCode(text: string): boolean {
 }
 
 /**
- * The new device's label for the dialog: the device whose registered key is
- * the code's, else the newest live device other than this one; null when
- * there is none (the dialog then can't name it).
+ * The new device's label for the dialog: the live device whose registered
+ * key is the code's (each device keeps its pair and its code carries it);
+ * null when none is (a device registered before it kept its pair): the
+ * dialog then names no device rather than guess one.
  */
 export function labelForCode(
   qr: string,
@@ -121,15 +122,10 @@ export function labelForCode(
   thisDeviceId: string | null,
 ): string | null {
   const key = bytesToBase64url(parsePairingQr(qr).publicKey);
-  const live = devices.filter(
-    (d) => d.revokedAt === null && d.id !== thisDeviceId,
+  const byKey = devices.find(
+    (d) => d.revokedAt === null && d.id !== thisDeviceId && d.publicKey === key,
   );
-  const byKey = live.find((d) => d.publicKey === key);
-  if (byKey) return byKey.label;
-  const newest = [...live].sort((a, b) =>
-    a.createdAt < b.createdAt ? 1 : -1,
-  )[0];
-  return newest?.label ?? null;
+  return byKey?.label ?? null;
 }
 
 /** _Ajouter_: seals the handover for the scanned code and puts it to the pairing. */

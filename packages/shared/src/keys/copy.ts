@@ -181,3 +181,29 @@ export function dayMonth(date: IsoDate): string {
 export function dayMonthYear(date: IsoDate): string {
   return `${dayMonth(date)} ${parseIsoDate(date)[0]}`;
 }
+
+/**
+ * _Réglages › Synchronisation_'s meta line (sync.md § The section in
+ * Réglages), in the range line's words: _Chiffrée de bout en bout · à
+ * jour_, _… · envoi…_, _… · hors ligne · 3 en attente_, _… · 3 non
+ * envoyées_ (one: _1 non envoyée_).
+ */
+export function syncStatusMeta(state: string | null, unsent: number): string {
+  const e2e = "Chiffrée de bout en bout";
+  if (state === "syncing") return `${e2e} · envoi…`;
+  if (state === "offline") {
+    return unsent > 0
+      ? `${e2e} · hors ligne · ${unsent} en attente`
+      : `${e2e} · hors ligne`;
+  }
+  if (state === "failed" && unsent > 0) {
+    return `${e2e} · ${unsent} ${unsent === 1 ? "non envoyée" : "non envoyées"}`;
+  }
+  return `${e2e} · à jour`;
+}
+
+/** _3 éléments attendent une mise à jour de Pocket._ (one: _1 élément attend…_): the quarantine. */
+export const quarantineLine = (n: number): string =>
+  n === 1
+    ? "1 élément attend une mise à jour de Pocket."
+    : `${n} éléments attendent une mise à jour de Pocket.`;

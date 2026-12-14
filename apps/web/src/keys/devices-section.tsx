@@ -6,7 +6,6 @@
 // holds _Il a été perdu ou volé_: then the key changes, with its progress
 // above the list; a rotation left halfway resumes here.
 import {
-  type ApiClient,
   KEYS_COPY as C,
   type DeviceRow,
   deviceRevoked,
@@ -15,14 +14,18 @@ import {
   moreActionsFor,
   POCKET_TIME_ZONE,
   percentText,
-  type RotationState,
   revokeTitle,
-  rotateKey,
   rotationProgress,
   startRotation,
   todayIn,
 } from "@pocket/shared";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { useStore } from "@/local";
 import { Button } from "@/ui/system/button";
@@ -34,32 +37,17 @@ import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/text-field";
 import { provider, useKeysDevice } from "./gate";
 import {
-  everyRecord,
-  savedRotation,
-  saveRotation,
-  switchWebKey,
+  catchUp,
+  ROTATION_DONE,
+  rotationProgress as runningProgress,
+  runWebRotation,
+  subscribeRotation,
 } from "./rotation";
-import { phraseChanged } from "./use-phrase";
-import { phraseVault } from "./vault";
 
 type Open =
   | { kind: "rename"; row: DeviceRow }
   | { kind: "revoke"; row: DeviceRow }
   | null;
-
-/** Waits for a sync that leaves nothing to send (the rotation's first condition). */
-async function caughtUp(
-  store: ReturnType<typeof useStore>,
-  read: () => ReturnType<typeof useStore>,
-): Promise<boolean> {
-  store.syncNow();
-  for (let i = 0; i < 50; i++) {
-    await new Promise((r) => setTimeout(r, 200));
-    const s = read().sync;
-    if (s && s.state === "idle" && s.lastSyncedAt !== null) return true;
-  }
-  return false;
-}
 
 export function DevicesSection() {
   const device = useKeysDevice();
@@ -69,80 +57,43 @@ export function DevicesSection() {
   const snackbar = useSnackbar();
   const [me, setMe] = useState<MeResponse | null>(null);
   const [open, setOpen] = useState<Open>(null);
-  const [rotating, setRotating] = useState<number | null>(null);
-  const resumed = useRef(false);
+  // The rotation runs once per tab (the gate resumes a saved one).
+  const rotating = useSyncExternalStore(
+    subscribeRotation,
+    runningProgress,
+    () => null,
+  );
+  const noted = useRef(false);
 
   const load = useCallback(() => {
     api.me().then(setMe, () => {});
   }, []);
   useEffect(load, [load]);
 
-  const rotate = useCallback(
-    async (from: RotationState, label: string | null) => {
-      if (!device) return;
-      setRotating(0);
-      try {
-        const state = storeRef.current.state;
-        if (!state) throw new Error("rotation: the store isn't open");
-        const result = await rotateKey(
-          {
-            provider,
-            api: api as Pick<
-              ApiClient,
-              "keysRotate" | "syncPush" | "keysEnvelopePut" | "me"
-            >,
-            pocketId: device.pocketId,
-            records: () => everyRecord(state),
-            save: (s) => saveRotation(device.pocketId, s),
-            words: async () =>
-              (await phraseVault().read(device.pocketId))?.words ?? null,
-            switchKey: async (key) => {
-              if (label) {
-                sessionStorage.setItem(
-                  "pocket.rotation.done",
-                  deviceRevoked(label, true),
-                );
-              }
-              await switchWebKey(device.pocketId, key);
-            },
-            onProgress: (f) => setRotating(f),
-          },
-          from,
-        );
-        if (result.newWords) {
-          await phraseVault().keep(device.pocketId, result.newWords, {
-            remember: true,
-          });
-          phraseChanged();
-        }
-      } catch (error) {
-        setRotating(null);
-        snackbar.show(apiErrorMessage(error));
-      }
-    },
-    [device, snackbar],
-  );
-
-  // A rotation left halfway (the tab closed) goes on from its step.
+  // After the switch's reload: _Pixel 6 retiré, nouvelle clé en place_.
   useEffect(() => {
-    if (!device || resumed.current || store.phase !== "ready") return;
-    resumed.current = true;
-    const done = sessionStorage.getItem("pocket.rotation.done");
+    if (noted.current) return;
+    noted.current = true;
+    const done = sessionStorage.getItem(ROTATION_DONE);
     if (done) {
-      sessionStorage.removeItem("pocket.rotation.done");
+      sessionStorage.removeItem(ROTATION_DONE);
       snackbar.show(done);
     }
-    void savedRotation(device.pocketId).then((s) => {
-      if (s) void rotate(s, null);
-    });
-  }, [device, store.phase, rotate, snackbar]);
+  }, [snackbar]);
 
   const revoke = async (row: DeviceRow, lost: boolean) => {
     setOpen(null);
     try {
-      if (lost && !(await caughtUp(store, () => storeRef.current))) {
-        snackbar.show(C.online);
-        return;
+      // The outbox empty first (the rotation's first condition).
+      if (lost) {
+        const caught = await catchUp(() => storeRef.current).then(
+          () => true,
+          () => false,
+        );
+        if (!caught) {
+          snackbar.show(C.online);
+          return;
+        }
       }
       await api.devicesRevoke({ params: { id: row.id } });
       load();
@@ -150,8 +101,14 @@ export function DevicesSection() {
         snackbar.show(deviceRevoked(row.label, false));
         return;
       }
+      if (!device) return;
       const epoch = me?.pocket.keyEpoch ?? 1;
-      await rotate(startRotation(provider, { epoch }), row.label);
+      await runWebRotation({
+        pocketId: device.pocketId,
+        from: startRotation(provider, { epoch }),
+        read: () => storeRef.current,
+        doneNote: deviceRevoked(row.label, true),
+      });
     } catch (error) {
       snackbar.show(apiErrorMessage(error));
     }

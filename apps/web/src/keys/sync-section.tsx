@@ -5,29 +5,47 @@
 // _Changer mes mots de récupération_ (its dialog, then the new words). The
 // web lists _Appareils_ as its own section (DevicesSection).
 import {
-  bytesToBase64url,
   KEYS_COPY as C,
-  newRecoveryWords,
+  type Id,
+  quarantineLine,
+  syncStatusMeta,
 } from "@pocket/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
-import { KeyStore, type SyncState, useStore } from "@/local";
+import { useEffect, useState } from "react";
+import { apiErrorMessage } from "@/lib/api";
+import { IndexedDbAdapter, useStore } from "@/local";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
+import { Icon } from "@/ui/system/icon";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { provider, useKeysDevice } from "./gate";
-import { phraseChanged, usePhrase } from "./use-phrase";
-import { phraseVault } from "./vault";
+import { changeWords } from "./envelope";
+import { envelopeDeps, useKeysDevice } from "./gate";
+import { remembersKey } from "./remember";
+import { usePhrase } from "./use-phrase";
 
-const E2E = "Chiffrée de bout en bout";
-
-/** _Chiffrée de bout en bout · à jour_, _… · envoi…_, _… · hors ligne_. */
-export function syncMeta(state: SyncState | null): string {
-  if (state === "syncing") return `${E2E} · envoi…`;
-  if (state === "offline") return `${E2E} · hors ligne`;
-  return `${E2E} · à jour`;
+/** The changes this browser hasn't sent yet (the store's outbox), read again with each sync state. */
+function useUnsent(pocketId: Id | null, version: string): number {
+  const [unsent, setUnsent] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read again at each sync state and write
+  useEffect(() => {
+    if (!pocketId) return;
+    let live = true;
+    const adapter = new IndexedDbAdapter(pocketId);
+    adapter
+      .open()
+      .then(
+        (stored) => {
+          if (live) setUnsent(stored.outbox.length);
+        },
+        () => {},
+      )
+      .finally(() => adapter.close());
+    return () => {
+      live = false;
+    };
+  }, [pocketId, version]);
+  return unsent;
 }
 
 export function SyncSection() {
@@ -38,27 +56,21 @@ export function SyncSection() {
   const snackbar = useSnackbar();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const state = store.sync?.state ?? null;
+  const unsent = useUnsent(
+    device?.pocketId ?? null,
+    `${state}|${store.sync?.lastSyncedAt}|${store.version}`,
+  );
+  const quarantined = store.sync?.quarantine ?? 0;
 
   const change = async () => {
     if (!device) return;
     setBusy(true);
     try {
-      const key = await new KeyStore().recall(device.pocketId);
-      if (!key) throw new Error("no remembered key");
-      const { words, envelope } = await newRecoveryWords(
-        provider,
-        key.dataKey,
-        key.epoch,
-      );
-      await api.keysEnvelopePut({
-        body: {
-          kind: "recovery",
-          epoch: key.epoch,
-          blob: bytesToBase64url(envelope),
-        },
+      // The words kept first, then their envelope (envelope.ts).
+      await changeWords(envelopeDeps(), device.pocketId, {
+        remember: remembersKey(device.pocketId),
       });
-      await phraseVault().keep(device.pocketId, words, { remember: true });
-      phraseChanged();
       setAsking(false);
       router.push("/phrase");
     } catch (error) {
@@ -71,8 +83,15 @@ export function SyncSection() {
   return (
     <div className="flex flex-col gap-2 py-2">
       <p className="text-body-medium text-on-surface-variant">
-        {syncMeta(store.sync?.state ?? null)}
+        {syncStatusMeta(state, unsent)}
       </p>
+      {quarantined > 0 ? (
+        <p className="flex items-center gap-2 text-body-medium text-on-surface-variant">
+          {/* `update` isn't in the kit's icons yet (the report asks): `info`. */}
+          <Icon name="info" />
+          {quarantineLine(quarantined)}
+        </p>
+      ) : null}
       {kept ? (
         <Link
           href="/phrase"

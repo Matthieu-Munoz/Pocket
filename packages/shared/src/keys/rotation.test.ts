@@ -8,7 +8,9 @@ import type { Id } from "../domain/primitives";
 import type { LocalRecord } from "../local/types";
 import { dataKeyFromWords, newRecoveryWords } from "./first-key";
 import {
+  moveToNewKey,
   type RotationApi,
+  type RotationDeps,
   type RotationState,
   rotateKey,
   startRotation,
@@ -98,6 +100,7 @@ describe("rotateKey", () => {
           saved = s;
         },
         words: async () => words,
+        keepWords: async () => {},
         switchKey: async (key) => {
           switched.push(key.epoch);
         },
@@ -155,6 +158,7 @@ describe("rotateKey", () => {
         records: () => records(1),
         save: async () => {},
         words: async () => null,
+        keepWords: async () => {},
         switchKey: async () => {},
       },
       startRotation(node, { epoch: 1 }),
@@ -183,6 +187,7 @@ describe("rotateKey", () => {
         saved = s;
       },
       words: async () => null,
+      keepWords: async () => {},
       switchKey: async () => {},
       batchSize: 2,
     };
@@ -193,8 +198,10 @@ describe("rotateKey", () => {
     expect(resumed.step).toBe("upload");
     expect(resumed.uploaded).toBe(2);
     await rotateKey(deps, resumed);
+    // Resumed, every record is sealed again: the relay keeps one per slot.
     expect(server.calls).toEqual([
       "begin 2",
+      "push 2",
       "push 2",
       "push 2",
       "push 1",
@@ -217,6 +224,7 @@ describe("rotateKey", () => {
         records: () => records(1),
         save: async () => {},
         words: async () => null,
+        keepWords: async () => {},
         switchKey: async () => {},
       },
       state,
@@ -232,6 +240,7 @@ describe("rotateKey", () => {
         records: () => [],
         save: async () => {},
         words: async () => null,
+        keepWords: async () => {},
         switchKey: async () => {
           switched = true;
         },
@@ -239,5 +248,185 @@ describe("rotateKey", () => {
       done,
     );
     expect(switched).toBe(true);
+  });
+
+  it("seals again a write made during the upload, after catching up", async () => {
+    const server = fakeServer();
+    const all = records(4);
+    let caughtUp = 0;
+    const edited = {
+      ...(all[0] as LocalRecord),
+      hlc: `1765620009999-0000-${DEVICE}`,
+    } as LocalRecord;
+    await rotateKey(
+      {
+        provider: node,
+        api: server.api,
+        pocketId: POCKET,
+        // The person edits a tag and adds one while the bar shows 50 %.
+        records: () =>
+          caughtUp < 2
+            ? all
+            : [edited, ...all.slice(1), ...records(5).slice(4)],
+        catchUp: async () => {
+          caughtUp++;
+        },
+        save: async () => {},
+        words: async () => null,
+        keepWords: async () => {},
+        switchKey: async () => {},
+        batchSize: 2,
+      },
+      startRotation(node, { epoch: 1 }),
+    );
+    expect(server.calls).toEqual([
+      "begin 2",
+      "push 2",
+      "push 2",
+      "push 2",
+      "envelope 2",
+      "commit 2",
+    ]);
+    const last = server.pushed.slice(-2).map((r) => r.hlc);
+    expect(last).toContain(edited.hlc);
+  });
+
+  it("sends a write made after the last pass under the new key before the switch", async () => {
+    const server = fakeServer();
+    let all = records(2);
+    const commit = server.api.keysRotate;
+    server.api.keysRotate = async (input) => {
+      const out = await commit(input);
+      // A transaction added while the commit was on its way.
+      if (input.body.phase === "commit") all = records(3);
+      return out;
+    };
+    const order: string[] = [];
+    await rotateKey(
+      {
+        provider: node,
+        api: server.api,
+        pocketId: POCKET,
+        records: () => all,
+        save: async () => {},
+        words: async () => null,
+        keepWords: async () => {},
+        switchKey: async () => {
+          order.push(`switch after ${server.pushed.length}`);
+        },
+      },
+      startRotation(node, { epoch: 1 }),
+    );
+    expect(server.calls.slice(-2)).toEqual(["commit 2", "push 1"]);
+    expect(server.pushed.at(-1)?.epoch).toBe(2);
+    expect(order).toEqual(["switch after 3"]);
+  });
+
+  it("keeps new words before their envelope goes up, and resumes with them", async () => {
+    const server = fakeServer();
+    const order: string[] = [];
+    let vault: string[] | null = null;
+    let saved: RotationState | null = null;
+    const put = server.api.keysEnvelopePut;
+    let failPut = true;
+    server.api.keysEnvelopePut = async (input) => {
+      order.push("put");
+      if (failPut) {
+        failPut = false;
+        throw new ApiError(0, "network", "down");
+      }
+      return put(input);
+    };
+    const deps: RotationDeps = {
+      provider: node,
+      api: server.api,
+      pocketId: POCKET,
+      records: () => records(1),
+      save: async (s) => {
+        saved = s;
+      },
+      words: async () => vault,
+      keepWords: async (w) => {
+        order.push("keep");
+        vault = w;
+      },
+      switchKey: async () => {},
+    };
+    await expect(
+      rotateKey(deps, startRotation(node, { epoch: 1 })),
+    ).rejects.toMatchObject({ code: "network" });
+    expect(order).toEqual(["keep", "put"]);
+    const resumed = saved as unknown as RotationState;
+    expect(resumed.step).toBe("envelope");
+    const result = await rotateKey(deps, resumed);
+    expect(result.newWords).toEqual(vault);
+    const env = server.envelope();
+    const opened = await dataKeyFromWords(
+      node,
+      vault as unknown as string[],
+      base64urlToBytes(env?.blob as string),
+      2,
+    );
+    expect(opened).toEqual(resumed.dataKey);
+  });
+
+  it("refuses to upload when the store isn't open; at the switch, a store gone sends nothing", async () => {
+    const server = fakeServer();
+    const deps: RotationDeps = {
+      provider: node,
+      api: server.api,
+      pocketId: POCKET,
+      records: () => null,
+      save: async () => {},
+      words: async () => null,
+      keepWords: async () => {},
+      switchKey: async () => {},
+    };
+    const state = startRotation(node, { epoch: 1 });
+    await expect(rotateKey(deps, state)).rejects.toThrow(/isn't open/);
+    expect(server.calls).toEqual(["begin 2"]);
+    let switched = 0;
+    await rotateKey(
+      { ...deps, switchKey: async () => void switched++ },
+      { ...state, step: "switch" },
+    );
+    expect(switched).toBe(1);
+    expect(server.pushed).toEqual([]);
+  });
+});
+
+describe("moveToNewKey", () => {
+  it("offers every record a stale device holds under the new key, then switches", async () => {
+    const server = fakeServer();
+    const all = records(3);
+    const key = { dataKey: new Uint8Array(32).fill(7), epoch: 2 };
+    const order: string[] = [];
+    await moveToNewKey(
+      {
+        provider: node,
+        api: server.api,
+        pocketId: POCKET,
+        records: () => all,
+        switchKey: async (k) => {
+          order.push(`switch ${k.epoch} after ${server.pushed.length}`);
+        },
+      },
+      key,
+    );
+    expect(order).toEqual(["switch 2 after 3"]);
+    const keys = await deriveKeys(node, key.dataKey, 2);
+    for (const [i, row] of server.pushed.entries()) {
+      const r = all[i] as LocalRecord;
+      expect(row.epoch).toBe(2);
+      const slot = await slotOf(node, keys, r.kind, r.id);
+      expect(
+        await openRecord(
+          node,
+          keys,
+          { pocketId: POCKET, slot, hlc: row.hlc },
+          base64urlToBytes(row.blob),
+        ),
+      ).toEqual(r);
+    }
   });
 });

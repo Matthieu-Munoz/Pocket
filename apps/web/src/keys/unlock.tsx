@@ -10,7 +10,6 @@ import {
   KEYS_COPY as C,
   CryptoError,
   dataKeyFromWords,
-  type Id,
   type MeResponse,
   maskEmail,
   notInList,
@@ -25,7 +24,6 @@ import {
 } from "@pocket/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { useStore } from "@/local";
 import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
 import { Icon } from "@/ui/system/icon";
@@ -33,19 +31,28 @@ import { TextField } from "@/ui/system/text-field";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { provider, STALE_KEY, useKeysDevice } from "./gate";
 import { QrCode } from "./qr-code";
+import { forgetfulKey, noteRemember } from "./remember";
 
 const POLL_MS = 2_000;
 
 type Mode = "locked" | "code" | "words";
 
+/** The key came: the store opens with it (or, a stale key's store, moves under it). */
+export type OnKey = (
+  key: { dataKey: Uint8Array; epoch: number },
+  remember: boolean,
+) => Promise<void>;
+
 export function UnlockPage({
   route,
   me,
   onUnlocked,
+  onKey,
 }: {
   route: "pair" | "dataHome";
   me: MeResponse | null;
   onUnlocked: () => void;
+  onKey: OnKey;
 }) {
   const device = useKeysDevice();
   // A browser unlocked before without remembering its key: the locked page
@@ -88,9 +95,14 @@ export function UnlockPage({
             onRemember={setRemember}
             onWords={() => setMode("words")}
             onUnlocked={onUnlocked}
+            onKey={onKey}
           />
         ) : (
-          <WordsPanel remember={remember} onUnlocked={onUnlocked} />
+          <WordsPanel
+            remember={remember}
+            onUnlocked={onUnlocked}
+            onKey={onKey}
+          />
         )}
       </main>
     </div>
@@ -173,13 +185,14 @@ function CodePanel({
   onRemember,
   onWords,
   onUnlocked,
+  onKey,
 }: {
   remember: boolean;
   onRemember: (remember: boolean) => void;
   onWords: () => void;
   onUnlocked: () => void;
+  onKey: OnKey;
 }) {
-  const store = useStore();
   const device = useKeysDevice();
   const [state, setState] = useState<CodeState>({ kind: "loading" });
   const [failed, setFailed] = useState(false);
@@ -215,10 +228,7 @@ function CodePanel({
           const { dataKey, epoch } = answer.handover;
           onUnlocked();
           if (device) noteRemember(device.pocketId, rememberRef.current);
-          await store.unlock(
-            { dataKey, epoch },
-            { remember: rememberRef.current },
-          );
+          await onKey({ dataKey, epoch }, rememberRef.current);
           return;
         }
         if (answer.status === "gone") {
@@ -242,7 +252,7 @@ function CodePanel({
       live = false;
       clearTimeout(timer);
     };
-  }, [state, store.unlock, onUnlocked, fresh, device]);
+  }, [state, onKey, onUnlocked, fresh, device]);
 
   return (
     <section
@@ -328,11 +338,12 @@ const EMPTY = Array.from({ length: 12 }, () => "");
 function WordsPanel({
   remember,
   onUnlocked,
+  onKey,
 }: {
   remember: boolean;
   onUnlocked: () => void;
+  onKey: OnKey;
 }) {
-  const store = useStore();
   const device = useKeysDevice();
   const [typed, setTyped] = useState<string[]>(EMPTY);
   const [errors, setErrors] = useState<(string | null)[]>(
@@ -361,7 +372,7 @@ function WordsPanel({
       );
       onUnlocked();
       if (device) noteRemember(device.pocketId, remember);
-      await store.unlock({ dataKey, epoch: envelope.epoch }, { remember });
+      await onKey({ dataKey, epoch: envelope.epoch }, remember);
     } catch (error) {
       if (error instanceof PhraseError && error.index !== null) {
         const next = EMPTY.map(() => null as string | null);
@@ -449,12 +460,4 @@ export function FirstSync() {
       </div>
     </div>
   );
-}
-
-/** Set while this browser keeps its key for the tab only (_Se souvenir_ unchecked). */
-const forgetfulKey = (pocketId: Id) => `pocket.keys.forgetful.${pocketId}`;
-
-function noteRemember(pocketId: Id, remember: boolean): void {
-  if (remember) localStorage.removeItem(forgetfulKey(pocketId));
-  else localStorage.setItem(forgetfulKey(pocketId), "1");
 }
