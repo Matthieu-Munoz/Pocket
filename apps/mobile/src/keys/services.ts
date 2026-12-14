@@ -68,14 +68,19 @@ export const keysApi: ApiClient = createApiClient({
 });
 
 export const phraseVault = createPhraseVault(SecureStore);
-const dataKeys = createKeyStore(SecureStore);
 const deviceKeys = createDeviceKeyVault(SecureStore);
 
 /** _Pixel 8_: the model, as Android names it. */
 export const phoneLabel = (): string => Device.modelName ?? "Android";
 
-/** The data key this phone holds, or null. */
-export const currentKey = () => dataKeys.read();
+/**
+ * The data key this phone holds, or null: read from SecureStore at each call.
+ * A key store answers later reads from memory, and the local store's
+ * controller keeps the key through its own: one kept here from before the
+ * first run (null) would stay null after it, and the 12 words, the pairing
+ * approval and the rotation would find no key.
+ */
+export const currentKey = () => createKeyStore(SecureStore).read();
 
 /** _Continuer_ on _Où garder ton budget ?_. */
 export function startFirstRun(choice: FirstRunChoice) {
@@ -211,13 +216,15 @@ const rotationListeners = new Set<(fraction: number) => void>();
 /** One rotation at a time (the launch and Appareils may both resume it): a second call follows the first. */
 export function rotateFromPhone(
   onProgress: (fraction: number) => void,
+  /** Resume only (the launch): nothing saved, nothing starts. */
+  options: { resume?: boolean } = {},
 ): Promise<{ newWords: string[] | null }> {
   rotationListeners.add(onProgress);
   rotating ??= keyWork
     .run(() =>
       runRotation((f) => {
         for (const listener of rotationListeners) listener(f);
-      }),
+      }, options),
     )
     .finally(() => {
       rotating = null;
@@ -228,9 +235,13 @@ export function rotateFromPhone(
 
 async function runRotation(
   onProgress: (fraction: number) => void,
+  options: { resume?: boolean },
 ): Promise<{ newWords: string[] | null }> {
   const controller = localController();
   const saved = await rotations.read();
+  // A resume that finds nothing saved (the rotation ended meanwhile) never
+  // starts a new one.
+  if (!saved && options.resume) return { newWords: null };
   const key = await currentKey();
   let pocketId: Id;
   let deviceId: Id;

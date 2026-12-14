@@ -14,6 +14,7 @@ const world = vi.hoisted(() => ({
   migration: "no" as "begun" | "due" | "no",
   stale: false,
   replace: [] as string[],
+  resumed: [] as unknown[],
 }));
 
 vi.mock("expo-router", () => ({
@@ -31,7 +32,10 @@ vi.mock("./services", async () => {
     rotations: { read: async () => world.saved },
     migrationState: async () => world.migration,
     phoneKeyIsStale: async () => world.stale,
-    rotateFromPhone: () => new Promise(() => {}),
+    rotateFromPhone: (...args: unknown[]) => {
+      world.resumed.push(args);
+      return new Promise(() => {});
+    },
   };
 });
 
@@ -48,6 +52,7 @@ beforeEach(() => {
     migration: "no",
     stale: false,
     replace: [],
+    resumed: [],
   });
 });
 
@@ -84,13 +89,15 @@ describe("useKeysRedirect", () => {
     await hook.settle();
     expect(world.replace).toEqual([]);
 
-    // Done: the phone holds the new epoch.
+    // Done: the phone holds the new epoch, and the saved step read during
+    // the work (the switch) is gone: nothing resumes a finished rotation.
     world.saved = null;
     world.stale = false;
     finish();
     await run;
     await hook.settle();
     expect(world.replace).toEqual([]);
+    expect(world.resumed).toEqual([]);
     hook.unmount();
   });
 

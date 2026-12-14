@@ -45,6 +45,12 @@ export function useKeysRedirect(signedIn: boolean): void {
   // biome-ignore lint/correctness/useExhaustiveDependencies: read again at each phase and screen
   useEffect(() => {
     if (!signedIn) return;
+    // What the work changes (its saved step, the key) is read again once it
+    // ends: until then nothing read before or during it counts.
+    if (busy) {
+      setRotation(undefined);
+      return;
+    }
     let live = true;
     rotations.read().then(
       (saved) => {
@@ -80,7 +86,7 @@ export function useKeysRedirect(signedIn: boolean): void {
     if (action === "resumeRotation") {
       if (resuming.current) return;
       resuming.current = true;
-      rotateFromPhone(() => {})
+      rotateFromPhone(() => {}, { resume: true })
         .then(
           () => setRotation(null),
           () => {},
