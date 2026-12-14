@@ -122,6 +122,10 @@ async function phone(baseURL: string, token: string) {
 function pulledOnce(page: Page, pocketId: string): Promise<boolean> {
   return page.evaluate(
     async (name) => {
+      // Never open one that isn't there: that would make it, empty, before
+      // the app's own upgrade.
+      const known = await indexedDB.databases();
+      if (!known.some((d) => d.name === name)) return false;
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         const open = indexedDB.open(name);
         open.onsuccess = () => resolve(open.result);

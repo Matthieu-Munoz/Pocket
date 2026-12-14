@@ -67,6 +67,27 @@ async function liveSession(token: string): Promise<boolean> {
   return row !== undefined;
 }
 
+/**
+ * Whether `token` was a session of a device since removed from its Pocket
+ * (`revoked_sessions`, kept until it would have expired): the page says it
+ * was removed rather than asking to sign in again.
+ */
+async function revokedSession(token: string): Promise<boolean> {
+  const r = schema.revokedSessions;
+  const hash = createHash("sha256").update(token).digest("hex");
+  const [row] = await proxyDb()
+    .select({ deviceId: r.deviceId })
+    .from(r)
+    .where(sql`${r.tokenHash} = ${hash} and ${r.expiresAt} > now()`)
+    .limit(1);
+  return row !== undefined;
+}
+
+/** The removed browser's page (pairing.md): it holds no data, so it opens without a session. */
+const REVOKED_HREF = "/unlock?etat=retire";
+const isRevokedPage = (pathname: string, etat: string | null) =>
+  pathname === "/unlock" && etat === "retire";
+
 /** An absolute URL on this site for `href` (a path with its query). */
 function here(request: NextRequest, href: string): URL {
   const url = request.nextUrl.clone();
@@ -82,7 +103,10 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value || null;
   const signedIn = token !== null && (await liveSession(token));
 
-  if (isPublicPath(pathname)) {
+  if (
+    isPublicPath(pathname) ||
+    isRevokedPage(pathname, searchParams.get("etat"))
+  ) {
     if (pathname === SIGN_IN_PATH && signedIn) {
       const next = safeNextPath(searchParams.get("next"));
       return NextResponse.redirect(here(request, next));
@@ -90,6 +114,13 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  if (!signedIn && token !== null && (await revokedSession(token))) {
+    // Removed from the Pocket: said once, then the cookie goes, so
+    // _L’ajouter à nouveau_ leads to the sign-in.
+    const response = NextResponse.redirect(here(request, REVOKED_HREF));
+    response.cookies.delete(SESSION_COOKIE);
+    return response;
+  }
   if (!signedIn) {
     const href = signInHref(`${pathname}${search}`, {
       expired: token !== null,
