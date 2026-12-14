@@ -8,8 +8,10 @@ import {
   webCryptoProvider,
 } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
+import { pushHeld } from "@/local/first-envelope";
 import {
   changeWords,
+  clearRefusedEnvelope,
   type EnvelopeDeps,
   startNewPocket,
   startNewPocketOnce,
@@ -201,5 +203,102 @@ describe("changeWords", () => {
     const puts = w.puts.length;
     await uploadPendingEnvelope(w.d, POCKET);
     expect(w.puts.length).toBe(puts);
+  });
+});
+
+describe("a new Pocket's first envelope and the push", () => {
+  it("the push waits until the first envelope lands", async () => {
+    const w = world();
+    await startNewPocket(w.d, POCKET, 1);
+    expect(pushHeld(w.d.storage, POCKET)).toBe(true);
+    await uploadPendingEnvelope(w.d, POCKET);
+    expect(pushHeld(w.d.storage, POCKET)).toBe(false);
+  });
+
+  it("offline at the upload: still held", async () => {
+    const w = world({ failPut: true });
+    await startNewPocket(w.d, POCKET, 1);
+    await expect(uploadPendingEnvelope(w.d, POCKET)).rejects.toThrow("offline");
+    expect(pushHeld(w.d.storage, POCKET)).toBe(true);
+  });
+
+  it("refused (another device's first run made the Pocket's key): held, never sent again, every later open told; the move under the Pocket's key lets it go", async () => {
+    const w = world();
+    w.d.api = {
+      ...w.d.api,
+      keysEnvelopePut: async () => {
+        w.order.push("put");
+        throw new ApiError(409, "conflict", "changed");
+      },
+    };
+    await startNewPocket(w.d, POCKET, 1);
+    await expect(uploadPendingEnvelope(w.d, POCKET)).rejects.toMatchObject({
+      status: 409,
+      code: "conflict",
+    });
+    expect(pushHeld(w.d.storage, POCKET)).toBe(true);
+    // The next open: the same answer, no second try.
+    await expect(uploadPendingEnvelope(w.d, POCKET)).rejects.toMatchObject({
+      status: 409,
+      code: "conflict",
+    });
+    expect(w.order.filter((o) => o === "put")).toHaveLength(1);
+
+    clearRefusedEnvelope(w.d.storage, POCKET);
+    expect(pushHeld(w.d.storage, POCKET)).toBe(false);
+    await uploadPendingEnvelope(w.d, POCKET);
+    expect(w.order.filter((o) => o === "put")).toHaveLength(1);
+  });
+
+  it("new words waiting to go up don't hold the push: the key is the Pocket's", async () => {
+    const w = world();
+    await startNewPocket(w.d, POCKET, 1);
+    await uploadPendingEnvelope(w.d, POCKET);
+    const put = w.d.api.keysEnvelopePut;
+    w.d.api = {
+      ...w.d.api,
+      keysEnvelopePut: async () => {
+        throw new Error("offline");
+      },
+    };
+    await expect(changeWords(w.d, POCKET, { remember: true })).rejects.toThrow(
+      "offline",
+    );
+    expect(pushHeld(w.d.storage, POCKET)).toBe(false);
+    w.d.api = { ...w.d.api, keysEnvelopePut: put };
+  });
+
+  it("a retry after an upload that landed but lost its answer: no refusal, the new words stay", async () => {
+    const w = world();
+    await startNewPocket(w.d, POCKET, 1);
+    await uploadPendingEnvelope(w.d, POCKET);
+    const put = w.d.api.keysEnvelopePut;
+    let lose = true;
+    w.d.api = {
+      ...w.d.api,
+      keysEnvelopePut: async (input) => {
+        const answer = await put(input);
+        if (lose) {
+          lose = false;
+          throw new Error("timeout");
+        }
+        return answer;
+      },
+    };
+    await expect(changeWords(w.d, POCKET, { remember: true })).rejects.toThrow(
+      "timeout",
+    );
+    const words = w.kept.get(POCKET)?.words as string[];
+    // The relay holds the new envelope: the kept tag no longer matches.
+    await uploadPendingEnvelope(w.d, POCKET);
+    expect(w.kept.get(POCKET)?.words).toEqual(words);
+    expect(
+      await dataKeyFromWords(
+        provider,
+        words,
+        base64urlToBytes(w.envelope()?.blob as string),
+        1,
+      ),
+    ).toEqual(w.keys.get(POCKET)?.dataKey);
   });
 });

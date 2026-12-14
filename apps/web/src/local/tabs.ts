@@ -132,6 +132,8 @@ export type TabStoreOptions = {
   timers?: Timers;
   wallMs?: () => number;
   tabId?: string;
+  /** The leader's sync holds its push while this says so (a new Pocket's first envelope). */
+  holdPush?: () => boolean;
 };
 
 type Msg =
@@ -507,6 +509,7 @@ export class TabStore {
         wallMs,
         today,
         timers: this.o.timers,
+        holdPush: this.o.holdPush,
         onStatus: (status) => {
           this.publish({ sync: status });
           this.post({ t: "sync", from: this.tabId, status });

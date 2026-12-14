@@ -8,11 +8,18 @@
 //   words (they wait on Home's banner);
 // - _Changer mes mots de récupération_: new words for the same key, kept
 //   as this browser keeps its key (remembered, or for the tab only).
+//
+// A new Pocket's first envelope holds the sync's push until it lands, and
+// for good once refused (`@/local/first-envelope`): the records then move
+// under the key pairing brings.
 import {
   type ApiClient,
   ApiError,
+  base64urlToBytes,
   bytesToBase64url,
+  CONFLICT_MESSAGES,
   type CryptoProvider,
+  dataKeyFromWords,
   envelopeForWords,
   envelopeTag,
   type Id,
@@ -20,6 +27,11 @@ import {
   newPhrase,
 } from "@pocket/shared";
 import type { KeyStore } from "@/local";
+import {
+  FIRST_ENVELOPE,
+  pendingEnvelopeItem,
+  REFUSED_ENVELOPE,
+} from "@/local/first-envelope";
 import type { PhraseVault } from "./vault";
 
 export type EnvelopeDeps = {
@@ -33,12 +45,52 @@ export type EnvelopeDeps = {
 };
 
 /**
- * The upload to do: `NEW` for a new Pocket's first envelope, else the tag
- * of the envelope the new words replace (`PUT keys/envelope`'s `replaces`),
- * so an envelope another device put up meanwhile is never overwritten.
+ * The upload to do: `NEW` for a new Pocket's first envelope, `REFUSED` once
+ * the relay refused it, else the tag of the envelope the new words replace
+ * (`PUT keys/envelope`'s `replaces`), so an envelope another device put up
+ * meanwhile is never overwritten.
  */
-const pendingEnvelope = (pocketId: Id) => `pocket.keys.envelope.${pocketId}`;
-const NEW = "1";
+const pendingEnvelope = (pocketId: Id) => pendingEnvelopeItem(pocketId);
+const NEW = FIRST_ENVELOPE;
+const REFUSED = REFUSED_ENVELOPE;
+
+/** The 409 a refused first envelope answers at every later open. */
+const refusedError = () =>
+  new ApiError(409, "conflict", CONFLICT_MESSAGES.envelopeChanged);
+
+/**
+ * The records moved under the Pocket's key (pairing over a refused first
+ * envelope): the push may go again.
+ */
+export function clearRefusedEnvelope(
+  storage: Pick<Storage, "getItem" | "removeItem">,
+  pocketId: Id,
+): void {
+  if (storage.getItem(pendingEnvelope(pocketId)) === REFUSED) {
+    storage.removeItem(pendingEnvelope(pocketId));
+  }
+}
+
+/** Whether the relay holds an envelope of `epoch` these words open (an upload that landed). */
+async function wordsOpenStored(
+  d: EnvelopeDeps,
+  words: readonly string[],
+  epoch: number,
+): Promise<boolean> {
+  const { envelope } = await d.api.keysEnvelopeGet();
+  if (envelope === null || envelope.epoch !== epoch) return false;
+  try {
+    await dataKeyFromWords(
+      d.provider,
+      words,
+      base64urlToBytes(envelope.blob),
+      envelope.epoch,
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * The relay refused the envelope: another device's is there (two first runs
@@ -90,7 +142,10 @@ export async function startNewPocketOnce(
 /**
  * The marked envelope, for the words kept here and the key this browser
  * holds; once. Refused because the envelope changed elsewhere (409
- * conflict): not tried again, and the error goes up.
+ * conflict): not tried again, and the error goes up. A refused first
+ * envelope stays marked (the push held) and answers the same 409 at every
+ * later call, until the move under the Pocket's key clears it. A change's
+ * refusal after an upload that landed (its answer lost) is no refusal.
  */
 export async function uploadPendingEnvelope(
   d: EnvelopeDeps,
@@ -98,6 +153,7 @@ export async function uploadPendingEnvelope(
 ): Promise<void> {
   const pending = d.storage.getItem(pendingEnvelope(pocketId));
   if (pending === null) return;
+  if (pending === REFUSED) throw refusedError();
   const [kept, key] = await Promise.all([
     d.vault.read(pocketId),
     d.keys.recall(pocketId),
@@ -119,8 +175,17 @@ export async function uploadPendingEnvelope(
       },
     });
   } catch (error) {
-    if (changedElsewhere(error))
-      d.storage.removeItem(pendingEnvelope(pocketId));
+    if (changedElsewhere(error)) {
+      if (pending === NEW) {
+        // Another device's key is the Pocket's: held until the move.
+        d.storage.setItem(pendingEnvelope(pocketId), REFUSED);
+      } else if (await wordsOpenStored(d, kept.words, key.epoch)) {
+        d.storage.removeItem(pendingEnvelope(pocketId));
+        return;
+      } else {
+        d.storage.removeItem(pendingEnvelope(pocketId));
+      }
+    }
     throw error;
   }
   d.storage.removeItem(pendingEnvelope(pocketId));

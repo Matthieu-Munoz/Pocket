@@ -117,6 +117,12 @@ export type SyncRunnerOptions = {
   today: () => IsoDate;
   timers?: Timers;
   onStatus?: (status: SyncStatus) => void;
+  /**
+   * The push waits (the pull still runs): a new Pocket's first envelope
+   * isn't on the relay yet, or was refused (`@/local/first-envelope`).
+   * Rows sealed with a key no other device has never go up.
+   */
+  holdPush?: () => boolean;
 };
 
 const toWire = (row: SealedRow): SealedRecordWire => ({
@@ -245,16 +251,19 @@ export class SyncRunner {
     this.clearRetry();
     this.publish({ ...this.current, state: "syncing", error: null });
     try {
-      const drained = await this.push();
+      const held = this.options.holdPush?.() === true;
+      const drained = held ? false : await this.push();
       await this.pull();
       await this.store.wipeTombstoneData(this.options.today());
       this.failures = 0;
       if (!drained) {
         // Rows are left after MAX_PUSHES: not a sync that pushed everything
         // (lastSyncedAt stays), and the loop runs one more for the rest.
-        this.wanted = true;
+        // Held, the rows wait for the envelope (its upload asks a sync).
+        if (!held) this.wanted = true;
         this.publish({
           ...this.current,
+          ...(held ? { state: "idle" as const, error: null } : {}),
           lastPulledAt: this.store.meta.lastPulledAt,
           quarantine: this.store.quarantineCount,
           progress: null,

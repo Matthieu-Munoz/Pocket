@@ -141,6 +141,30 @@ describe("SyncRunner", () => {
     expect(b.cursor).toBe(relay.seq);
   });
 
+  it("holds the push while a new Pocket's first envelope isn't on the relay; the pull still runs, and nothing loops", async () => {
+    const { clock, relay, a } = await setup();
+    let held = true;
+    const ra = new SyncRunner(a, {
+      client: relay,
+      wallMs: () => clock.now,
+      today: () => "2026-12-13" as IsoDate,
+      timers: clock,
+      holdPush: () => held,
+    });
+    await ra.syncNow();
+    await a.run(expense(nextId(), 4200));
+    const status = await ra.syncNow();
+    expect(relay.pushes).toHaveLength(0);
+    expect(status.state).toBe("idle");
+    expect(status.unsent).toBeGreaterThan(0);
+    expect(status.pulled).toBe(true);
+
+    held = false;
+    const sent = await ra.syncNow();
+    expect(relay.pushes).toHaveLength(1);
+    expect(sent.unsent).toBe(0);
+  });
+
   it("clock_skew: corrects the offset from the server's time and retries once", async () => {
     const { clock, relay, a, runner } = await setup();
     const ra = runner(a);

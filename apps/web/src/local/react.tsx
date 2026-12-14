@@ -1,12 +1,4 @@
 "use client";
-// The browser's local store for the screens (plan, Task WS1, Step 2). The
-// provider starts this tab's `TabStore` after mount (IndexedDB, Web Locks and
-// BroadcastChannel exist only in the browser), so the server render and the
-// first browser render read `opening`: screens show their skeletons until
-// the phase is `ready`.
-//
-//   const store = useStore();          // phase, run, unlock, syncNow, retry…
-//   const home = useBundle((s) => homeBundle(s, { today }), [today]);
 import {
   type CommandInput,
   type CommandOutcome,
@@ -29,6 +21,15 @@ import {
   useSyncExternalStore,
 } from "react";
 import { api } from "@/lib/api";
+// The browser's local store for the screens (plan, Task WS1, Step 2). The
+// provider starts this tab's `TabStore` after mount (IndexedDB, Web Locks and
+// BroadcastChannel exist only in the browser), so the server render and the
+// first browser render read `opening`: screens show their skeletons until
+// the phase is `ready`.
+//
+//   const store = useStore();          // phase, run, unlock, syncNow, retry…
+//   const home = useBundle((s) => homeBundle(s, { today }), [today]);
+import { browserPushHeld } from "./first-envelope";
 import type { DataKey } from "./key";
 import { NoLeaderError, type TabSnapshot, TabStore } from "./tabs";
 import { unsentInBrowser, wipeBrowserStore } from "./wipe";
@@ -103,6 +104,8 @@ export function LocalStoreProvider({
       devKey,
       pinnedToday,
       client: api,
+      // A new Pocket's first envelope not on the relay (or refused): no push.
+      holdPush: () => browserPushHeld(pocketId),
     });
     setTab(started);
     return () => {
