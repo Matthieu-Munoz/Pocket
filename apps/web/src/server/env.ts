@@ -24,6 +24,12 @@ function flag(value: string | undefined): boolean {
 
 const isProduction = (vars: Env) => vars.NODE_ENV === "production";
 
+/** A trimmed email address, or null when the value isn't one. */
+function emailAddress(value: string | undefined): string | null {
+  const trimmed = value?.trim() ?? "";
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) ? trimmed : null;
+}
+
 // Getters: read at request time, so `next build` needs none of these.
 export const env = {
   get DATABASE_URL() {
@@ -67,6 +73,14 @@ export const env = {
   get POCKET_DEV_SIGN_IN(): boolean {
     return !isProduction(process.env) && flag(process.env.POCKET_DEV_SIGN_IN);
   },
+  /**
+   * The address /confidentialite gives for questions and data requests (GDPR
+   * Art. 13: the controller's contact). Null when unset or not an address:
+   * the page then leaves the line out, and a production start warns.
+   */
+  get POCKET_CONTACT_EMAIL(): string | null {
+    return emailAddress(process.env.POCKET_CONTACT_EMAIL);
+  },
   /** The fixed test key E2E unlocks the web store with. Never read in production. */
   get POCKET_DEV_KEY(): string | null {
     const value = process.env.POCKET_DEV_KEY?.trim();
@@ -88,6 +102,22 @@ export function assertSafeEnv(vars: Env = process.env): void {
   if (open.length > 0) {
     throw new Error(
       `Refusing to start in production with ${open.join(" and ")} set: development only.`,
+    );
+  }
+}
+
+/**
+ * Warns at a production start about what the server runs without but
+ * shouldn't (it still starts): the privacy page's contact address.
+ */
+export function warnUnsetEnv(
+  vars: Env = process.env,
+  warn: (message: string) => void = console.warn,
+): void {
+  if (!isProduction(vars)) return;
+  if (emailAddress(vars.POCKET_CONTACT_EMAIL) === null) {
+    warn(
+      "POCKET_CONTACT_EMAIL is unset or not an address: /confidentialite shows no contact for questions and data requests.",
     );
   }
 }

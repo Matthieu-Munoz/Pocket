@@ -2,6 +2,7 @@ import { NARROW_NBSP as N } from "@pocket/shared";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { type ReactNode, Suspense } from "react";
+import { env } from "@/server/env";
 import {
   ReadingList,
   ReadingPage,
@@ -13,11 +14,11 @@ export const metadata: Metadata = { title: "Confidentialité" };
 
 /**
  * The address a person writes to about their data (GDPR Art. 13: the
- * controller's contact): `POCKET_CONTACT_EMAIL`, read at request time.
+ * controller's contact): `POCKET_CONTACT_EMAIL` through the server's env,
+ * read at request time.
  */
 export function privacyContact(): string | null {
-  const value = process.env.POCKET_CONTACT_EMAIL?.trim() ?? "";
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? value : null;
+  return env.POCKET_CONTACT_EMAIL;
 }
 
 /** Where the contact shows: under _Qui fait Pocket_, or under _Tes droits_. */

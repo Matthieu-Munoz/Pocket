@@ -43,6 +43,8 @@ services:
       DATABASE_URL: postgres://pocket:${POSTGRES_PASSWORD}@db:5432/pocket
       # Android APK served at /pocket.apk; published by deploy/publish-apk.sh.
       POCKET_APK_FILE: /downloads/pocket.apk
+      # The privacy page's contact; empty leaves the line out (and the start warns).
+      POCKET_CONTACT_EMAIL: ${POCKET_CONTACT_EMAIL:-}
     volumes:
       - ./downloads:/downloads:ro
     ports:
