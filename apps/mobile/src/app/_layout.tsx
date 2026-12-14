@@ -1,5 +1,6 @@
-// Root: the theme, then the tabs. There is no login: the app opens straight
-// into its screens. On Android the native splash goes as soon as the activity
+// Root: the theme, then the tabs. Sign-in comes first only when nobody has
+// signed in on this phone (local-first plan, Task MA1): an expired session
+// never blocks the budget, it only stops sending (screens/sign-in.md). On Android the native splash goes as soon as the activity
 // starts, onto a window background that draws the same picture
 // (plugins/splash-handoff.js); the animated splash (rebrand spec § The
 // animated splash) then covers the first screen until the app is ready. For
@@ -15,6 +16,7 @@ import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useReducedMotion } from "react-native-reanimated";
+import { routeFor, useSession } from "@/data/auth";
 import { useNotificationsBootstrap } from "@/notifications";
 import {
   HOME_READY_CAP_MS,
@@ -69,6 +71,8 @@ function RootNavigator() {
   // Home is the first screen unless a link opened another (the Add
   // shortcut skips the splash altogether).
   const [homeFirst] = useState(() => opensOnHome(getLinkingURL()));
+  // Nobody signed in here: the sign-in screen, not Home, follows the splash.
+  const mustSignIn = routeFor(useSession()) === "signIn";
   const [isHomeReady] = useSessionStore(homeReady);
   const [timedOut, setTimedOut] = useState(false);
   // Activity and Plan's month goes back to the current one after 30 minutes
@@ -95,7 +99,7 @@ function RootNavigator() {
   // (rebrand plan Task O7 Step 5); never longer than the cap.
   const { ready, awaitTarget } = splashGate({
     mode,
-    homeFirst,
+    homeFirst: homeFirst && !mustSignIn,
     homeReady: isHomeReady,
     held,
     timedOut,
@@ -119,16 +123,21 @@ function RootNavigator() {
             contentStyle: { backgroundColor: theme.colors.surface },
           }}
         >
-          <Stack.Screen name="(tabs)" />
-          {/* The group editor: a sheet over Plan (plan.md § Routes). */}
-          <Stack.Screen
-            name="plan/group/[id]"
-            options={{
-              presentation: "transparentModal",
-              animation: "fade",
-              contentStyle: { backgroundColor: "transparent" },
-            }}
-          />
+          <Stack.Protected guard={!mustSignIn} redirectTo="sign-in">
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="add" />
+            <Stack.Screen name="settings" />
+            {/* The group editor: a sheet over Plan (plan.md § Routes). */}
+            <Stack.Screen
+              name="plan/group/[id]"
+              options={{
+                presentation: "transparentModal",
+                animation: "fade",
+                contentStyle: { backgroundColor: "transparent" },
+              }}
+            />
+          </Stack.Protected>
+          <Stack.Screen name="sign-in" />
         </Stack>
       </SnackbarHost>
       {splashDone ? (updateDialog ?? remindersDialog) : null}

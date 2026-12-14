@@ -1,0 +1,419 @@
+// The session on Android (local-first plan, Tasks MA1–MA2; design §8.5;
+// screens/sign-in.md). Google sign-in posts Credential Manager's ID token
+// (`auth/google/token`): no code exchange, no client secret. The session's
+// token stays in secure storage; the signed-in user is kept next to it as the
+// owner of this phone's data. A session is needed to sync and for account
+// actions, never to use the budget: a 401 drops the token and keeps the user,
+// so the app goes on working on its local data and Home asks _Reconnecte-toi
+// pour synchroniser_. One Google account per installed app: another account
+// can sign in only once this one's data is removed, by signing out.
+//
+// The local store (lane mobile-store) plugs in through `bindLocalData`: how
+// many changes are unsent, push now, the sync mode, removing the data.
+import {
+  type ApiClient,
+  ApiError,
+  createApiClient,
+  ERROR_MESSAGES,
+  type SignInResponse,
+  type User,
+  userSchema,
+} from "@pocket/shared";
+import * as Crypto from "expo-crypto";
+import * as SecureStore from "expo-secure-store";
+import { useEffect, useSyncExternalStore } from "react";
+import {
+  clearGoogleCredential,
+  signInWithGoogle as credentialManagerSignIn,
+} from "../../modules/google-sign-in";
+
+const TOKEN_KEY = "pocket.session-token";
+const USER_KEY = "pocket.session-user";
+
+/**
+ * The web client id: the `aud` of every Google ID token the server accepts,
+ * the phone's included. Public (the accounts plan's Decisions); the env names
+ * it in dev, the production id is the fallback as `API_URL`'s is.
+ */
+export const GOOGLE_WEB_CLIENT_ID =
+  process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ??
+  "320705654181-dfvu4v7t5t5hr2rkr2picutq3glvep6b.apps.googleusercontent.com";
+
+export type SessionState =
+  | { status: "loading" }
+  /** Nobody has signed in on this phone (or the last one signed out). */
+  | { status: "signedOut" }
+  | { status: "signedIn"; user: User }
+  /** The session ended (401, deletion asked): local work goes on, sending waits. */
+  | { status: "expired"; user: User };
+
+export type SignInResult =
+  | { ok: true; user: User; deletionCancelled: boolean }
+  | { ok: false; reason: "cancelled" | "google" | "otherAccount" }
+  | { ok: false; reason: "server"; error: ApiError };
+
+/** What the auth needs from the local store (bound by mobile-store). */
+export type LocalDataPort = {
+  /** Changes not sent yet (the outbox). */
+  unsent(): Promise<number>;
+  /** Sends the outbox now; resolves when done or failed. */
+  push(): Promise<void>;
+  /** The Pocket's mode, and whether this phone is its data home. */
+  mode(): Promise<{ syncMode: "cloud" | "local"; dataHome: boolean }>;
+  /** Removes this phone's budget: the store, its key, the outbox. */
+  wipe(): Promise<void>;
+  /** The encrypted backup file (device-safety); true once saved. */
+  saveBackup?: () => Promise<boolean>;
+};
+
+/** Until the store binds itself: nothing unsent, sync on, nothing to remove. */
+export const UNBOUND_LOCAL_DATA: LocalDataPort = {
+  unsent: async () => 0,
+  push: async () => {},
+  mode: async () => ({ syncMode: "cloud", dataHome: false }),
+  wipe: async () => {},
+};
+
+let localData: LocalDataPort = UNBOUND_LOCAL_DATA;
+
+/** The local store registers itself here at startup. */
+export function bindLocalData(port: LocalDataPort): void {
+  localData = port;
+}
+
+export type SessionVault = {
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string): Promise<void>;
+  delete(key: string): Promise<void>;
+};
+
+type AuthApi = Pick<
+  ApiClient,
+  "authGoogleToken" | "authDev" | "authLogout" | "authLogoutAll" | "meDelete"
+>;
+
+export type AuthDeps = {
+  vault: SessionVault;
+  /** A client sending `token` as `Authorization: Bearer`, or none. */
+  client: (token: string | null) => AuthApi;
+  /** Credential Manager's sheet. Throws when Google can't answer. */
+  google: (opts: {
+    webClientId: string;
+    nonce: string;
+  }) => Promise<{ idToken: string } | { cancelled: true }>;
+  nonce: () => string;
+  webClientId: string;
+  /** Makes the next sign-in show Google's sheet again. */
+  forgetGoogle?: () => Promise<void>;
+  local: () => LocalDataPort;
+};
+
+export type Auth = ReturnType<typeof createAuth>;
+
+function parseUser(raw: string | null): User | null {
+  if (!raw) return null;
+  try {
+    const parsed = userSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+function apiErrorOf(error: unknown): ApiError {
+  if (error instanceof ApiError) return error;
+  return new ApiError(0, "network", ERROR_MESSAGES.network);
+}
+
+export function createAuth(deps: AuthDeps) {
+  let state: SessionState = { status: "loading" };
+  let token: string | null = null;
+  let restoring: Promise<void> | null = null;
+  const listeners = new Set<(state: SessionState) => void>();
+
+  function set(next: SessionState) {
+    state = next;
+    for (const listener of listeners) listener(state);
+  }
+
+  function owner(): User | null {
+    return state.status === "signedIn" || state.status === "expired"
+      ? state.user
+      : null;
+  }
+
+  async function forgetSession() {
+    token = null;
+    await Promise.all([
+      deps.vault.delete(TOKEN_KEY).catch(() => {}),
+      deps.vault.delete(USER_KEY).catch(() => {}),
+    ]);
+  }
+
+  /** Reads the token and its user once, at launch. */
+  function restore(): Promise<void> {
+    restoring ??= (async () => {
+      let stored: string | null = null;
+      let user: User | null = null;
+      try {
+        stored = await deps.vault.get(TOKEN_KEY);
+        user = parseUser(await deps.vault.get(USER_KEY));
+      } catch {
+        // An unreadable keystore reads as nobody signed in.
+      }
+      if (state.status !== "loading") return;
+      token = user ? stored : null;
+      if (!user) set({ status: "signedOut" });
+      else if (stored) set({ status: "signedIn", user });
+      else set({ status: "expired", user });
+    })();
+    return restoring;
+  }
+
+  async function complete(response: SignInResponse): Promise<SignInResult> {
+    if (!response.token)
+      return {
+        ok: false,
+        reason: "server",
+        error: new ApiError(200, "bad_response", ERROR_MESSAGES.bad_response),
+      };
+    const current = owner();
+    if (current && current.id !== response.user.id) {
+      // This phone holds another account's budget: drop the new session.
+      await deps
+        .client(response.token)
+        .authLogout()
+        .catch(() => {});
+      await deps.forgetGoogle?.().catch(() => {});
+      return { ok: false, reason: "otherAccount" };
+    }
+    await deps.vault.set(TOKEN_KEY, response.token);
+    await deps.vault.set(USER_KEY, JSON.stringify(response.user));
+    token = response.token;
+    set({ status: "signedIn", user: response.user });
+    return {
+      ok: true,
+      user: response.user,
+      deletionCancelled: response.deletionCancelled,
+    };
+  }
+
+  return {
+    getState: (): SessionState => state,
+
+    subscribe(listener: (state: SessionState) => void): () => void {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+
+    restore,
+
+    /** The session token for API calls; null signed out or expired. */
+    async getToken(): Promise<string | null> {
+      await restore();
+      return token;
+    },
+
+    /** _Continuer avec Google_: Credential Manager's sheet, then `auth/google/token`. */
+    async signInWithGoogle(): Promise<SignInResult> {
+      await restore();
+      const nonce = deps.nonce();
+      let picked: { idToken: string } | { cancelled: true };
+      try {
+        picked = await deps.google({ webClientId: deps.webClientId, nonce });
+      } catch {
+        return { ok: false, reason: "google" };
+      }
+      if (!("idToken" in picked)) return { ok: false, reason: "cancelled" };
+      let response: SignInResponse;
+      try {
+        response = await deps.client(null).authGoogleToken({
+          body: { idToken: picked.idToken, nonce, client: "mobile" },
+        });
+      } catch (error) {
+        return { ok: false, reason: "server", error: apiErrorOf(error) };
+      }
+      return complete(response);
+    },
+
+    /** Dev builds against a server with `POCKET_DEV_SIGN_IN` (refused in production). */
+    async signInDev(email: string): Promise<SignInResult> {
+      await restore();
+      let response: SignInResponse;
+      try {
+        response = await deps
+          .client(null)
+          .authDev({ body: { email, client: "mobile" } });
+      } catch (error) {
+        return { ok: false, reason: "server", error: apiErrorOf(error) };
+      }
+      return complete(response);
+    },
+
+    /** Any 401: the session is over; the data and its owner stay. */
+    unauthorized(): void {
+      if (state.status !== "signedIn") return;
+      token = null;
+      set({ status: "expired", user: state.user });
+      void deps.vault.delete(TOKEN_KEY).catch(() => {});
+    },
+
+    /**
+     * _Se déconnecter_ (and _Se déconnecter partout_), once its dialog is
+     * confirmed: removes this phone's budget first (a failure keeps
+     * everything and throws), then the session here and on the server.
+     */
+    async signOut(options: { everywhere?: boolean } = {}): Promise<void> {
+      await restore();
+      const current = token;
+      await deps.local().wipe();
+      await forgetSession();
+      set({ status: "signedOut" });
+      if (current) {
+        const api = deps.client(current);
+        await (options.everywhere ? api.authLogoutAll() : api.authLogout())
+          // Offline: the server's session dies on its own; this phone forgot it.
+          .catch(() => {});
+      }
+      await deps.forgetGoogle?.().catch(() => {});
+    },
+
+    /**
+     * _Supprimer mon compte_: the server deletes the account in 30 days and
+     * every session now. The phone keeps its data until the person chooses
+     * (`forgetThisPhone`); until then it is as an expired session.
+     */
+    async deleteAccount(): Promise<void> {
+      await restore();
+      const current = token;
+      const user = owner();
+      if (!current || !user)
+        throw new ApiError(401, "unauthorized", ERROR_MESSAGES.unauthorized);
+      await deps.client(current).meDelete();
+      token = null;
+      await deps.vault.delete(TOKEN_KEY).catch(() => {});
+      set({ status: "expired", user });
+    },
+
+    /** _Supprimer aussi les données de ce téléphone ?_ › _Supprimer_. */
+    async forgetThisPhone(): Promise<void> {
+      await deps.local().wipe();
+      await forgetSession();
+      set({ status: "signedOut" });
+      await deps.forgetGoogle?.().catch(() => {});
+    },
+  };
+}
+
+/** Where launch goes: the sign-in screen only when nobody has signed in here. */
+export function routeFor(state: SessionState): "signIn" | "app" {
+  return state.status === "signedOut" ? "signIn" : "app";
+}
+
+/** The email field of the dev sign-in: dev builds only, never a release. */
+export function devSignInAvailable(dev: boolean): boolean {
+  return dev;
+}
+
+/** _Écris SUPPRIMER pour confirmer_. */
+export const CONFIRM_WORD = "SUPPRIMER";
+
+export function isConfirmWord(typed: string): boolean {
+  return typed.trim() === CONFIRM_WORD;
+}
+
+export type SignOutPlan =
+  | { kind: "cloud"; unsent: number }
+  | { kind: "dataHome"; canBackUp: boolean };
+
+/**
+ * Which _Se déconnecter_ dialog (design §8.5): on the data home with sync off
+ * this phone is the only copy (backup first, then `SUPPRIMER`); otherwise the
+ * budget is on the server and the other devices, and unsent changes are
+ * pushed first, then counted in the dialog if some are left.
+ */
+export async function planSignOut(
+  port: LocalDataPort,
+  options: { canPush: boolean },
+): Promise<SignOutPlan> {
+  const mode = await port.mode();
+  if (mode.syncMode === "local" && mode.dataHome)
+    return { kind: "dataHome", canBackUp: port.saveBackup !== undefined };
+  let unsent = await port.unsent();
+  if (unsent > 0 && options.canPush) {
+    await port.push().catch(() => {});
+    unsent = await port.unsent();
+  }
+  return { kind: "cloud", unsent };
+}
+
+const BASE64URL =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
+/** base64url without padding (Hermes has no Buffer). */
+export function nonceFrom(bytes: Uint8Array): string {
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes[i] ?? 0;
+    const b = bytes[i + 1];
+    const c = bytes[i + 2];
+    const n = (a << 16) | ((b ?? 0) << 8) | (c ?? 0);
+    out += BASE64URL[(n >> 18) & 63];
+    out += BASE64URL[(n >> 12) & 63];
+    if (b !== undefined) out += BASE64URL[(n >> 6) & 63];
+    if (c !== undefined) out += BASE64URL[n & 63];
+  }
+  return out;
+}
+
+const secureVault: SessionVault = {
+  get: (key) => SecureStore.getItemAsync(key),
+  set: (key, value) => SecureStore.setItemAsync(key, value),
+  delete: (key) => SecureStore.deleteItemAsync(key),
+};
+
+function apiUrl(): string {
+  // Set EXPO_PUBLIC_API_URL in apps/mobile/.env; the emulator reaches the
+  // host at 10.0.2.2. The same fallback as `data/api.ts`.
+  return process.env.EXPO_PUBLIC_API_URL ?? "https://pocket.matthieu-mnz.fr";
+}
+
+/** The app's session. */
+export const auth: Auth = createAuth({
+  vault: secureVault,
+  client: (token) =>
+    createApiClient({
+      baseUrl: apiUrl(),
+      getToken: token ? () => token : undefined,
+    }),
+  google: credentialManagerSignIn,
+  nonce: () => nonceFrom(Crypto.getRandomBytes(32)),
+  webClientId: GOOGLE_WEB_CLIENT_ID,
+  forgetGoogle: clearGoogleCredential,
+  local: () => localData,
+});
+
+/** For the API client and the sync runner: the token, or null (expired, signed out). */
+export function getSessionToken(): Promise<string | null> {
+  return auth.getToken();
+}
+
+/** For the API client: a 401 ends the session (the data stays). */
+export function onUnauthorized(): void {
+  auth.unauthorized();
+}
+
+/** The session for React; reads the stored token on first use. */
+export function useSession(): SessionState {
+  useEffect(() => {
+    void auth.restore();
+  }, []);
+  return useSyncExternalStore(auth.subscribe, auth.getState, auth.getState);
+}
+
+/** The bound local store, for the account screens. */
+export function localDataPort(): LocalDataPort {
+  return localData;
+}
