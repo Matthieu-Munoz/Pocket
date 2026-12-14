@@ -1,5 +1,6 @@
-// pocket://dev/pair is a development door (local-first Global Constraints):
-// a release build (`__DEV__` false) has no such screen and hands no key over.
+// The dev pairing door's page (`pocket://dev/pair`, dev builds only: the
+// route is tested in dev/routes.test.tsx): it reads the code from
+// `?payload=` (pairing.md) or `?code=`.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "@/test/native-host";
 
@@ -7,19 +8,16 @@ const CODE = vi.hoisted(
   () =>
     "pocket:pair:v1:0190a000-0000-7000-8000-000000000001:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc:CQkJCQkJCQkJCQkJCQkJCQ",
 );
+const params = vi.hoisted(() => ({
+  current: {} as { payload?: string; code?: string },
+}));
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
-vi.mock("expo-router", async () => {
-  const { View } = await import("@/test/native-host");
-  return {
-    Redirect: ({ href }: { href: string }) => (
-      <View testID={`redirect:${href}`} />
-    ),
-    useLocalSearchParams: () => ({ code: CODE }),
-  };
-});
+vi.mock("expo-router", () => ({
+  useLocalSearchParams: () => params.current,
+}));
 vi.mock("@/ui/system/Screen", async () => {
   const { View } = await import("@/test/native-host");
   return {
@@ -33,23 +31,33 @@ vi.mock("@/ui/theme", () => ({
 }));
 vi.mock("@/ui/fonts", () => ({ textStyle: () => ({}) }));
 const approve = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock("@/keys/services", () => ({ approveCode: approve }));
+vi.mock("./services", () => ({ approveCode: approve }));
 
-const { default: DevPair } = await import("@/app/dev/pair");
+// The server renderer runs no effect: the page's runs as it renders.
+vi.mock("react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react")>()),
+  useEffect: (effect: () => void) => effect(),
+}));
 
-afterEach(() => vi.unstubAllGlobals());
+const { DevPairScreen } = await import("./screens/DevPairScreen");
 
-describe("pocket://dev/pair", () => {
-  it("is absent from a release build: it redirects home and approves nothing", () => {
-    vi.stubGlobal("__DEV__", false);
-    const tree = render(<DevPair />);
-    expect(tree.nodes.map((n) => n.props.testID)).toEqual(["redirect:/"]);
-    expect(approve).not.toHaveBeenCalled();
+afterEach(() => {
+  vi.unstubAllGlobals();
+  approve.mockClear();
+});
+
+describe("pocket://dev/pair's page", () => {
+  it("approves the code given as ?payload=", () => {
+    vi.stubGlobal("__DEV__", true);
+    params.current = { payload: CODE };
+    render(<DevPairScreen />);
+    expect(approve).toHaveBeenCalledWith(CODE);
   });
 
-  it("shows the approval in a dev build", () => {
+  it("approves the code given as ?code=", () => {
     vi.stubGlobal("__DEV__", true);
-    const tree = render(<DevPair />);
-    expect(tree.nodes.some((n) => n.props.testID === "screen")).toBe(true);
+    params.current = { code: CODE };
+    render(<DevPairScreen />);
+    expect(approve).toHaveBeenCalledWith(CODE);
   });
 });

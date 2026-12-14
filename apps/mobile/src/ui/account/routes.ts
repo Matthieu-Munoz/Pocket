@@ -31,12 +31,13 @@ export const SIGNED_IN_ROUTES = [
   "plan/instalment/new",
   "plan/set-aside/new",
   // A dev door, behind the gate: it writes the signed-in phone's budget (the
-  // example world into the local store); a release build redirects home.
+  // example world into the local store); a release build holds no such
+  // page and redirects home (dev/pages.ts).
   "dev/seed-local",
   // The keys (keys-ux): the first run, the owner's migration (it reads the
   // signed-in owner's legacy data), the 12 words, adding this phone or
   // another device, Appareils, and the dev pairing door (it hands the key
-  // over: behind the gate too, and a release build redirects home).
+  // over: behind the gate too; a release build holds no such page).
   "first-run",
   "migration",
   "phrase/index",
@@ -49,8 +50,9 @@ export const SIGNED_IN_ROUTES = [
 ] as const;
 
 /**
- * Outside the gate: the sign-in screen, and the dev doors, which redirect
- * home in a release build: the crypto self-test (no data) and the store
+ * Outside the gate: the sign-in screen, and the dev doors, whose pages a
+ * release build doesn't hold (dev/pages.ts: the route redirects home): the
+ * crypto self-test (no data) and the store
  * bench (its own databases and SecureStore items, and its own dev sign-in,
  * never the app's budget or session; the emulator's bench release build
  * opens it with `EXPO_PUBLIC_POCKET_BENCH=1`).
