@@ -129,6 +129,7 @@ function depsFor(
       syncMode: "local",
     }),
     startWithKey: (e) => p.c.startWithKey(e),
+    makeHome: async () => {},
     keepOnPhone: () => p.c.setSyncMode("local"),
     work: (fn) => fn(),
     ...over,
@@ -156,12 +157,19 @@ describe("restoring a backup", () => {
     expect([...progress].sort((a, b) => a - b)).toEqual(progress);
   });
 
-  it("an account with sync off: the Pocket stays on this phone, set before any row", async () => {
+  it("an account with sync off: this phone becomes the Pocket's home, then keeps it, before any key or row", async () => {
     const { file } = await backupOfAPhone();
     const p = phone();
     const order: string[] = [];
     await restoreBackup(
       depsFor(p, {
+        makeHome: async () => {
+          order.push("home");
+        },
+        startWithKey: async (e) => {
+          order.push("key");
+          return p.c.startWithKey(e);
+        },
         keepOnPhone: async () => {
           order.push("local");
           await p.c.setSyncMode("local");
@@ -172,7 +180,12 @@ describe("restoring a backup", () => {
       (f) => order.push(`rows ${f}`),
     );
     expect(await p.c.syncMode()).toBe("local");
-    expect(order.indexOf("local")).toBeLessThan(order.indexOf("rows 1"));
+    expect([...new Set(order.filter((o) => o !== "rows 0"))]).toEqual([
+      "home",
+      "key",
+      "local",
+      "rows 1",
+    ]);
   });
 
   it("an account with sync on: the phone stays synced, and the unsent change of the aside it brings back goes up once", async () => {
@@ -230,6 +243,9 @@ describe("restoring a backup", () => {
           deviceId: OTHER_DEVICE_ID,
           syncMode: "cloud",
         }),
+        makeHome: async () => {
+          throw new Error("a synced Pocket has no home to take");
+        },
       }),
       file,
       WORDS,

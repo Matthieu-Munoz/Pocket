@@ -159,6 +159,10 @@ export function restoreFromFile(
       },
       startWithKey: (entry) => localController().startWithKey(entry),
       // Only with the account's sync off (restore.ts).
+      makeHome: async () => {
+        await keysApi.pocketHome();
+      },
+      // Only with the account's sync off (restore.ts).
       keepOnPhone: () => localController().setSyncMode("local"),
       work: (fn) => keyWork.run(fn),
     },

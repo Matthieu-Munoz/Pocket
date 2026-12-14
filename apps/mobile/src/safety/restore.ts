@@ -9,9 +9,10 @@
 //   with that key; with none, the phone is this account's device (registered
 //   if it isn't), the file's key is saved and the store opens with it (a
 //   store moved aside under the same key comes back first, the controller's
-//   rule); then it takes the records. The Pocket stays on this phone only when the account's sync is
-//   off (`GET me`): with sync on, the phone syncs as before, and the outbox of
-//   an aside brought back goes up.
+//   rule); then it takes the records. With the account's sync off (`GET
+//   me`), this phone becomes the Pocket's home first and keeps it; with sync
+//   on, the phone syncs as before, and the outbox of an aside brought back
+//   goes up.
 //
 // A file of another epoch than the phone's key (old words still open the
 // backups made before they changed, backup.md § States) has its rows sealed
@@ -45,6 +46,13 @@ export type RestoreDeps = {
    */
   device: () => Promise<{ pocketId: Id; deviceId: Id; syncMode: SyncMode }>;
   startWithKey: (entry: DataKeyEntry) => Promise<LocalStore>;
+  /**
+   * This phone becomes the Pocket's home (`POST pocket/home`), when the
+   * account's sync is off: the phone it was on is gone (sync.md, _Je n’ai
+   * plus ce téléphone_), and a phone that isn't the home is told so at
+   * launch. With sync on it isn't called.
+   */
+  makeHome: () => Promise<void>;
   /**
    * Keeps the Pocket on this phone, when the account's sync is off: a backup
    * is the sync-off way back (backup.md). With sync on it isn't called.
@@ -118,6 +126,9 @@ export async function restoreBackup(
       if (device.pocketId !== opened.pocketId) {
         throw new BackupError("otherPocket");
       }
+      // Sync off: the home first, before anything is saved here, as
+      // _Recommencer à zéro_ does (a retry finds no key kept, so asks again).
+      if (device.syncMode === "local") await d.makeHome();
       store = await d.startWithKey({
         pocketId: opened.pocketId,
         deviceId: device.deviceId,
