@@ -1,18 +1,11 @@
 // The export on Android (patterns.md § Export, screens/settings.md § Export;
-// Phase 6 plan, Decisions: Export, Task D2). No Expo here: export-device.ts
-// gives the download and the write, tests give fakes.
-//
-// The server generates the file (`GET export.json`, `GET export.zip`): the
-// phone's cache isn't the whole history, so offline the export is online only
-// (_Disponible en ligne_). What is queued is sent first; operations that
-// still couldn't be sent are counted for the note under the buttons (_[n]
-// opérations pas encore envoyées ne sont pas dans l’export._). The file is
-// then written into the folder the system's picker (Storage Access
-// Framework) gave. settings.md generates first, then opens the picker:
-// `prepareExport`, then `saveExport`; `exportTo` does both for a folder
-// already picked.
+// Phase 6 plan, Decisions: Export, Task D2). The file is built on the phone
+// from the local store (ui/settings/local-export.ts, local-first Task RMT1);
+// here are its kinds, its name, the note for operations not in it, and the
+// write into the folder the system's picker (Storage Access Framework)
+// gave. settings.md builds first, then opens the picker. No Expo here:
+// export-device.ts gives the picker and the write, tests give fakes.
 import type { IsoDate } from "@pocket/shared";
-import type { DataStore } from "./store";
 
 export type ExportKind = "json" | "zip";
 
@@ -22,11 +15,6 @@ export const EXPORT_MIME_TYPES: Record<ExportKind, string> = {
 };
 
 export type ExportDeps = {
-  store: Pick<DataStore, "start" | "syncNow" | "isOnline" | "getStatus">;
-  /** The server's file, and the name its `Content-Disposition` gives (null: none). Throws the `ApiError` when it fails. */
-  download(
-    kind: ExportKind,
-  ): Promise<{ bytes: Uint8Array; fileName: string | null }>;
   /** Writes a new file into the picked folder; answers its URI (for _Ouvrir_). */
   write(
     folderUri: string,
@@ -34,11 +22,9 @@ export type ExportDeps = {
     mimeType: string,
     bytes: Uint8Array,
   ): Promise<string>;
-  /** Today in Paris (the file's date when the server names none). */
-  today(): IsoDate;
 };
 
-/** The export downloaded, not yet saved. */
+/** The export built, not yet saved. */
 export type PreparedExport = {
   kind: ExportKind;
   bytes: Uint8Array;
@@ -64,17 +50,6 @@ export function exportFileName(kind: ExportKind, today: IsoDate): string {
   return `pocket-export-${today}.${kind}`;
 }
 
-/** The file name a `Content-Disposition` header gives, if it is a plain name (never a path). */
-export function fileNameFromDisposition(header: string | null): string | null {
-  if (!header) return null;
-  const match = /filename\s*=\s*"([^"]+)"|filename\s*=\s*([^;\s]+)/i.exec(
-    header,
-  );
-  const name = (match?.[1] ?? match?.[2])?.trim();
-  if (!name || /[/\\]/.test(name) || name.startsWith(".")) return null;
-  return name;
-}
-
 /**
  * The note under the export buttons when operations couldn't be sent first
  * (09-content § Settings; the singular follows its plural); null with none.
@@ -86,35 +61,9 @@ export function exportUnsentText(n: number): string | null {
     : `${n} opérations pas encore envoyées ne sont pas dans l’export.`;
 }
 
-/**
- * Sends the queue, then downloads the export. Offline, or the server out of
- * reach when sending: the online-only marker, nothing downloaded. A failed
- * download throws its `ApiError` (_L’export n’a pas abouti._).
- */
-export async function prepareExport(
-  deps: ExportDeps,
-  kind: ExportKind,
-): Promise<ExportOffline | ({ state: "ready" } & PreparedExport)> {
-  const { store } = deps;
-  await store.start();
-  if (!store.isOnline()) return { state: "offline" };
-  await store.syncNow();
-  if (!store.isOnline()) return { state: "offline" };
-  const { queued, failed } = store.getStatus();
-  const { bytes, fileName } = await deps.download(kind);
-  return {
-    state: "ready",
-    kind,
-    bytes,
-    fileName: fileName ?? exportFileName(kind, deps.today()),
-    mimeType: EXPORT_MIME_TYPES[kind],
-    unsent: queued + failed,
-  };
-}
-
 /** Writes a prepared export into the picked folder. Throws when the write fails. */
 export async function saveExport(
-  deps: Pick<ExportDeps, "write">,
+  deps: ExportDeps,
   prepared: PreparedExport,
   folderUri: string,
 ): Promise<ExportSaved> {
@@ -130,15 +79,4 @@ export async function saveExport(
     fileName: prepared.fileName,
     unsent: prepared.unsent,
   };
-}
-
-/** The whole export into a folder already picked. */
-export async function exportTo(
-  deps: ExportDeps,
-  kind: ExportKind,
-  folderUri: string,
-): Promise<ExportOffline | ExportSaved> {
-  const prepared = await prepareExport(deps, kind);
-  if (prepared.state === "offline") return prepared;
-  return saveExport(deps, prepared, folderUri);
 }
