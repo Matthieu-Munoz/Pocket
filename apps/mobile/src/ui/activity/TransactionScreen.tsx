@@ -31,14 +31,12 @@ import { router } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { type LocalData, useLocalData } from "@/data/local";
-import {
-  markTransferDone,
-  retryFailed,
-  undoTransferDone,
-} from "@/data/mutations";
+import { syncLocalNow } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
+import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
+import { useStoreData } from "../home/store-data";
+import { writes } from "../home/writes";
 import { rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyText } from "../pocket/MoneyText";
@@ -70,7 +68,7 @@ function goBack() {
 }
 
 export function TransactionScreen({ id }: { id: Id }) {
-  const { data } = useLocalData();
+  const { data } = useStoreData();
   const remove = useDelete();
   const [menuOpen, setMenuOpen] = useState(false);
   // Deleted from here: keep showing it while the screen goes back.
@@ -148,7 +146,7 @@ function Detail({
   return (
     <ScreenScrollView contentContainerStyle={styles.content}>
       {failure ? (
-        <FailedNote reason={failure.reason} id={tx.id} onDelete={onDelete} />
+        <FailedNote reason={failure.reason} onDelete={onDelete} />
       ) : null}
       <View style={styles.head}>
         <ActivityAvatar avatar={detail.avatar} />
@@ -273,13 +271,13 @@ function PendingNote({
     if (busy) return;
     setBusy(true);
     haptic("confirm");
-    settle(markTransferDone(pending.id, deviceToday()), {
+    settle(writes.markTransferDone(pending.id, deviceToday()), {
       done: ({ transactionId }) =>
         snackbar.show({
           message: ACCOUNTS_COPY.doneMessage,
           action: {
             label: C.undo,
-            onPress: () => settle(undoTransferDone(transactionId)),
+            onPress: () => settle(writes.undoTransferDone(transactionId)),
           },
         }),
       failed: () => setBusy(false),
@@ -328,11 +326,9 @@ function PendingNote({
  */
 function FailedNote({
   reason,
-  id,
   onDelete,
 }: {
   reason: string;
-  id: Id;
   onDelete: () => void;
 }) {
   const { colors } = useTheme();
@@ -366,7 +362,7 @@ function FailedNote({
           loading={retrying}
           onPress={() => {
             setRetrying(true);
-            settle(retryFailed(id), { always: () => setRetrying(false) });
+            settle(syncLocalNow(), { always: () => setRetrying(false) });
           }}
         />
       </View>

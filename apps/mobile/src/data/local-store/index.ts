@@ -35,9 +35,13 @@ export function useBundle<T>(build: (state: LocalState) => T): T | null {
   const c = localController();
   const phase = useLocalPhase();
   const version = useSyncExternalStore(c.subscribe, c.getVersion, c.getVersion);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: version is the state's change count
+  // The state is mutated in place, so `version` (its change count) is what
+  // changes. It is read inside on purpose: React Compiler keys its cache on
+  // what the callback reads, not on the deps array, and a dep that is only
+  // listed was dropped, so a mounted screen never saw a write.
   return useMemo(
-    () => (phase.phase === "ready" ? build(phase.store.state) : null),
+    () =>
+      phase.phase === "ready" && version >= 0 ? build(phase.store.state) : null,
     [phase, build, version],
   );
 }

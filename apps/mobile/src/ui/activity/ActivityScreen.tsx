@@ -19,6 +19,7 @@ import {
   backToNowLabel,
   CHECKIN_COPY,
   ERROR_MESSAGES,
+  type Id,
   type IsoDate,
   type MonthKey,
   type MonthStartRule,
@@ -37,14 +38,16 @@ import {
 import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { type LocalData, useLocalData } from "@/data/local";
-import { refresh } from "@/data/sync";
+import { refreshLocal } from "@/data/local-store";
+import { localController } from "@/data/local-store/device";
 import { deviceToday } from "@/data/today";
+import type { LocalData } from "@/data/view";
 import { useBackToNow, useHideBottomChrome } from "../bars/chrome";
 import { MonthStripHeader } from "../bars/Headers";
 import { MonthNote } from "../bars/MonthNote";
 import { closedMonths } from "../bars/month-list";
 import { COPY } from "../copy";
+import { useStoreData } from "../home/store-data";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "../plan/OverflowMenu";
 import {
   type MonthBounds,
@@ -52,7 +55,6 @@ import {
   rulesOrDefault,
 } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
-import { useSessionSet } from "../session-store";
 import { useSharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
@@ -71,12 +73,15 @@ import {
   searchContext,
 } from "./filters";
 import { pushDays } from "./list-items";
-import { activityNote, isOlderMonth, monthRows } from "./month-rows";
+import { activityNote, monthRows } from "./month-rows";
 import { openAdd, openPlan } from "./routes";
 import { SearchView } from "./SearchView";
 import { useSessionFilters, useSessionSearchOpen } from "./session";
 import { useDelete } from "./useDelete";
-import { hiddenFetched, useOlderMonth } from "./useOlderMonth";
+import { NO_OLDER } from "./useOlderMonth";
+
+/** No fetched row is hidden: every month is in the store. */
+const NO_HIDDEN: ReadonlySet<Id> = new Set();
 
 /** Today (`deviceToday`: the pinned day in a dev build), read again when the screen renders. */
 function useToday(): IsoDate {
@@ -84,7 +89,7 @@ function useToday(): IsoDate {
 }
 
 export function ActivityScreen() {
-  const { data, loading, error } = useLocalData();
+  const { data, loading } = useStoreData();
   const today = useToday();
   const [filters, setFilters] = useSessionFilters();
   const [searchOpen, setSearchOpen] = useSessionSearchOpen();
@@ -128,7 +133,6 @@ export function ActivityScreen() {
         <SearchView
           data={data}
           today={today}
-          first={first}
           filters={filters}
           onFilters={setFilters}
           onClose={closeSearch}
@@ -183,7 +187,7 @@ export function ActivityScreen() {
           ) : (
             <EmptyState
               icon="cloud_off"
-              title={error?.message ?? ERROR_MESSAGES.network}
+              title={C.sectionFailed}
               action={<RetryButton />}
             />
           )}
@@ -229,8 +233,10 @@ function RetryButton() {
       label={C.retry}
       loading={busy}
       onPress={() => {
+        // The store couldn't open: open it again.
         setBusy(true);
-        refresh()
+        localController()
+          .open()
           .catch(() => {})
           .finally(() => setBusy(false));
       }}
@@ -251,7 +257,7 @@ function Refreshable({ children }: { children: ReactElement }) {
         contentAlignment="topCenter"
         onRefresh={() => {
           setRefreshing(true);
-          refresh()
+          refreshLocal()
             .catch(() => snackbar.show({ message: ERROR_MESSAGES.network }))
             .finally(() => setRefreshing(false));
         }}
@@ -289,10 +295,7 @@ function MonthView({
     [data, rules, today],
   );
   const future = month > bounds.current;
-  const fetched = isOlderMonth(month, bounds.current, data.months);
-  const older = useOlderMonth(month, fetched, data.delivery);
-  // Rows of a fetched month deleted here (the cache's leave through the queue).
-  const hidden = useSessionSet(hiddenFetched);
+  // Every month is in the store: none is fetched from the server.
   const remove = useDelete();
   const rows = useMemo(
     () =>
@@ -302,10 +305,10 @@ function MonthView({
         rules,
         cachedMonths: data.months,
         transactions: data.transactions,
-        older: older.state,
-        hidden,
+        older: NO_OLDER,
+        hidden: NO_HIDDEN,
       }),
-    [month, bounds, rules, data, older.state, hidden],
+    [month, bounds, rules, data],
   );
   const days = useMemo(() => groupByDay(rows ?? [], today), [rows, today]);
   const text = monthSwitcherText(month, today, rules, { menu: false });
@@ -327,25 +330,7 @@ function MonthView({
   );
   const sticky: number[] = [];
   if (rows === null) {
-    items.push(
-      older.state.status === "error" ? (
-        <EmptyState
-          key="older"
-          variant="section"
-          title={C.sectionFailed}
-          action={
-            <Button
-              variant="text"
-              label={C.retry}
-              loading={older.state.retrying}
-              onPress={older.retry}
-            />
-          }
-        />
-      ) : (
-        <ActivitySkeleton key="older" />
-      ),
-    );
+    items.push(<ActivitySkeleton key="older" />);
   } else if (days.length === 0) {
     items.push(
       <EmptyMonth

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barGeometry, heroChange, localWriteKey, rollColumns } from "./visuals";
+import { barGeometry, heroChange, rollColumns } from "./visuals";
 
 // pocket-components § Line progress: geometry of the bar in dp.
 describe("barGeometry", () => {
@@ -103,29 +103,5 @@ describe("heroChange", () => {
 
   it("does nothing on the first figure", () => {
     expect(heroChange(null, base)).toBe("none");
-  });
-});
-
-describe("localWriteKey", () => {
-  it("changes when a write is queued, not when the server's rows change", () => {
-    const tx = (id: string, updatedAt = "t1") => ({
-      id,
-      updatedAt,
-      deletedAt: null,
-    });
-    const a = localWriteKey({
-      transactions: [tx("s1")],
-      delivery: { s1: "sent" },
-    });
-    const sync = localWriteKey({
-      transactions: [tx("s1"), tx("s2")],
-      delivery: { s1: "sent", s2: "sent" },
-    });
-    const queued = localWriteKey({
-      transactions: [tx("s1"), tx("q1")],
-      delivery: { s1: "sent", q1: "queued" },
-    });
-    expect(sync).toBe(a);
-    expect(queued).not.toBe(a);
   });
 });

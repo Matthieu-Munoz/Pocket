@@ -2,8 +2,10 @@
 // close's steps for a past open month, the read-only summary of a closed one
 // (_Rouvrir_ in the overflow, the reopen dialog), and the states in between
 // (month not over, an earlier month open, loading). Everything reads the
-// phone's data, offline as online; closing and reopening are online only
-// (the store sends the queue first and refuses while ops are unsent).
+// phone's local store (`closeBundle`), offline as online, and the close and
+// the reopen are commands run on it. With Cloud Sync on they wait until the
+// phone is caught up (it sends and pulls first); offline they say _Disponible
+// en ligne_ (local-first, Task RMT1). With sync off they work offline.
 import {
   AlertDialog,
   Text as ComposeText,
@@ -17,6 +19,7 @@ import {
   ERROR_MESSAGES,
   type Id,
   type IsoDate,
+  type LocalState,
   type MonthKey,
 } from "@pocket/shared";
 import { motion, size, space } from "@pocket/tokens";
@@ -34,16 +37,8 @@ import {
 } from "react-native";
 import Animated, { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useAccounts } from "@/data/accounts";
-import { useLocalData } from "@/data/local";
-import {
-  closeMonth,
-  reopenMonth,
-  skipDue,
-  undoSkip,
-  validateDue,
-} from "@/data/mutations";
-import { syncNow, useSyncStatus } from "@/data/sync";
+import { accountsFrom } from "@/data/accounts-data";
+import { syncLocalNow, useRelaySync } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { openAfterClose } from "../activity/routes";
@@ -56,13 +51,13 @@ import {
   homeContext,
   upcomingRowFor,
 } from "../home/home-model";
+import { useStoreData, useTodayBundle } from "../home/store-data";
+import { writes } from "../home/writes";
 import { FormError } from "../plan/FormError";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "../plan/OverflowMenu";
-import { useOnline } from "../plan/useOnline";
 import { EmptyState } from "../pocket/EmptyState";
 import { widenSeparators } from "../pocket/MoneyText";
 import { settle } from "../settle";
-import { useRetryPending } from "../sync/useRetryPending";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
@@ -82,17 +77,19 @@ import {
   stepEntering,
 } from "./CloseParts";
 import {
+  canSync,
   closedSummaryActions,
   leavingOnce,
   runCloseRequest,
+  whenCaughtUp,
 } from "./close-actions";
+import { buildCloseState } from "./close-bundle";
 import {
   type CloseScreenState,
   type CloseStep,
   closedSummaryView,
   closeLabel,
   closeRequest,
-  closeScreenState,
   closeSteps,
   closeTitle,
   coverNote,
@@ -104,7 +101,6 @@ import {
   stepLinesView,
   stepSpoken,
   stepText,
-  unsentNote,
 } from "./close-model";
 import { CLOSE_ANDROID_COPY as A } from "./copy";
 
@@ -120,13 +116,17 @@ function openLine(lineId: Id | "unplanned", month: MonthKey) {
 
 type OpenState = Extract<CloseScreenState, { kind: "open" }>;
 
+/** The close or reopen once the phone is caught up (Cloud Sync on). */
+const caughtUpFirst = <T,>(write: () => Promise<T>) =>
+  whenCaughtUp(writes.caughtUp, write);
+
 export function CloseScreen({ month }: { month: string }) {
-  const { data } = useLocalData();
-  const today = deviceToday();
-  const live = useMemo(
-    () => closeScreenState(data, month, today),
-    [data, month, today],
+  const { data } = useStoreData();
+  const build = useCallback(
+    (state: LocalState, today: IsoDate) => buildCloseState(state, today, month),
+    [month],
   );
+  const live = useTodayBundle(build) ?? { kind: "loading" as const };
   // The store writes the close into the cache before its answer returns:
   // the flow stays on screen while its own close lands, instead of the
   // summary flashing in before the screen leaves.
@@ -248,10 +248,10 @@ function CloseFlow({
 }) {
   const { preview } = state;
   const month = preview.month;
-  const online = useOnline();
+  const online = canSync(useRelaySync());
   const snackbar = useSnackbar();
   const reduced = useReducedMotion();
-  const { pots } = useAccounts();
+  const { pots } = useMemo(() => accountsFrom(data, true), [data]);
   const today = deviceToday();
 
   // The steps are fixed when the flow opens: resolving the due items in
@@ -283,25 +283,11 @@ function CloseFlow({
   const [done, setDone] = useState(false);
   const back = () => (done || index === 0 ? leaving.leave() : go(index - 1));
 
-  // Ops still unsent: sent now so the figures are final; until they are,
-  // step 2 says so and the final button waits (patterns.md § Month close).
-  // A failed one adds _Réessayer_ to the note (wave 5d, decision 2).
-  const sync = useSyncStatus();
-  const note = unsentNote(sync, data.delivery);
-  const unsent = note?.text ?? null;
-  // The sync sheet's _Réessayer_ (useRetryPending): busy while it runs.
-  const pending = useRetryPending();
-  const retry = note?.retry
-    ? {
-        label: note.retry.label,
-        loading: pending.retrying,
-        onPress: () => {
-          if (note.retry) pending.retry(note.retry);
-        },
-      }
-    : null;
+  // Every write is in the store: nothing waits on the phone. A sync now
+  // brings the other devices' changes in before the figures are read, and
+  // the close itself sends and pulls first (`caughtUp`).
   useEffect(() => {
-    if (online) void syncNow();
+    if (online) void syncLocalNow();
   }, [online]);
 
   // Hardware back is the flow's own only while it is the focused screen: a
@@ -353,9 +339,16 @@ function CloseFlow({
         lines: data.lines,
         groups: data.groups,
         firstMonth: state.firstMonth,
-        overrides: data.overrides,
+        overrides: state.overrides ?? data.overrides,
       }),
-    [preview, data.lines, data.groups, data.overrides, state.firstMonth],
+    [
+      preview,
+      data.lines,
+      data.groups,
+      data.overrides,
+      state.overrides,
+      state.firstMonth,
+    ],
   );
 
   // Step 3.
@@ -393,7 +386,7 @@ function CloseFlow({
     }
     setClosing(true);
     runCloseRequest(month, {
-      send: () => closeMonth(month, request),
+      send: () => caughtUpFirst(() => writes.closeMonth(month, request)),
       show: snackbar.show,
       closed: () => {
         haptic("confirm");
@@ -411,7 +404,7 @@ function CloseFlow({
     row: HomeUpcomingRow,
     r: { amount: number; date: IsoDate; accountId: Id },
   ) => {
-    await validateDue({
+    await writes.validateDue({
       lineId: row.item.lineId,
       month: row.item.month,
       amount: r.amount,
@@ -423,13 +416,13 @@ function CloseFlow({
   };
   const skip = (row: HomeUpcomingRow) => {
     const body = { lineId: row.item.lineId, month: row.item.month };
-    settle(skipDue(body), {
+    settle(writes.skipDue(body), {
       done: ({ previous }) =>
         snackbar.show({
           message: dueSkippedMessage(row.line.name),
           action: {
             label: C.cancel,
-            onPress: () => settle(undoSkip(body, previous)),
+            onPress: () => settle(writes.undoSkip(body, previous)),
           },
         }),
       failed: () => snackbar.show({ message: ERROR_MESSAGES.network }),
@@ -469,7 +462,6 @@ function CloseFlow({
             ) : step === "lines" ? (
               <>
                 <StepHeading title={C.steps.lines} body={lines.range} small />
-                {unsent ? <UnsentNote text={unsent} retry={retry} /> : null}
                 <LinesContent
                   view={lines}
                   expanded={expanded}
@@ -501,8 +493,6 @@ function CloseFlow({
           closeLabel={closeLabel(month)}
           online={online}
           closing={closing || done}
-          unsent={unsent}
-          retry={retry}
           onContinue={() => go(index + 1)}
           onClose={runClose}
         />
@@ -556,36 +546,6 @@ type RetryAction = {
   loading: boolean;
   onPress: () => void;
 } | null;
-
-/**
- * Step 2's _[n] opérations pas encore envoyées seront comptées à l’envoi._,
- * with _Réessayer_ when one of them failed (the sync sheet's action).
- */
-function UnsentNote({ text, retry }: { text: string; retry: RetryAction }) {
-  const { colors } = useTheme();
-  return (
-    <View style={styles.unsent}>
-      <Text
-        accessibilityLiveRegion="polite"
-        style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
-        testID="close-unsent"
-      >
-        {text}
-      </Text>
-      {retry ? (
-        <View style={styles.unsentRetry}>
-          <Button
-            variant="text"
-            label={retry.label}
-            loading={retry.loading}
-            onPress={retry.onPress}
-            testID="close-unsent-retry"
-          />
-        </View>
-      ) : null}
-    </View>
-  );
-}
 
 /** Step 1: _Toujours à valider_, each due item with _Pas ce mois-ci_ and _Valider_. */
 export function DueStepContent({
@@ -794,7 +754,7 @@ function ClosedSummary({
   const { close } = state;
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const online = useOnline();
+  const online = canSync(useRelaySync());
   const snackbar = useSnackbar();
   const [menu, setMenu] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -811,21 +771,13 @@ function ClosedSummary({
         pendingTransfers: data.pendingTransfers,
         accounts: data.accounts,
         firstMonth: state.firstMonth,
+        lateChange: state.lateChange,
       }),
-    [close, data, state.firstMonth],
+    [close, data, state.firstMonth, state.lateChange],
   );
 
-  // A reopen refused for unsent ops offers the sync sheet's _Réessayer_:
-  // the failed rows (or the storage) first, then the queue.
-  const sync = useSyncStatus();
-  const pending = useRetryPending();
-  const retryUnsent = () =>
-    pending.retry(
-      unsentNote(sync, data.delivery)?.retry ?? {
-        failedIds: [],
-        storage: false,
-      },
-    );
+  // A reopen refused because the phone isn't caught up: sync again.
+  const retryUnsent = () => void syncLocalNow();
 
   const actions = closedSummaryActions({
     month: close.month,
@@ -834,7 +786,7 @@ function ClosedSummary({
     show: snackbar.show,
     setMenu,
     setAsking,
-    send: reopenMonth,
+    send: (m) => caughtUpFirst(() => writes.reopenMonth(m)),
     busy: reopening,
     retryUnsent,
   });
@@ -999,7 +951,5 @@ const styles = StyleSheet.create({
     gap: space[1],
     minHeight: size.touchTarget,
   },
-  unsent: { gap: space[1] },
-  unsentRetry: { alignItems: "flex-start" },
   dialogHost: { position: "absolute", width: 1, height: 1 },
 });

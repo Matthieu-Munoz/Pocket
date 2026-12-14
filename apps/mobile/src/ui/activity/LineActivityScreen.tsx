@@ -10,36 +10,36 @@ import {
   HOME_COPY,
   type Id,
   type IsoDate,
+  type LocalState,
   type MonthKey,
+  monthInputFor,
   monthSwitcherText,
   movedMessage,
   plannedIn,
+  settingsResponseOf,
   type Transaction,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router } from "expo-router";
-import { type ReactElement, useMemo, useState } from "react";
+import { type ReactElement, useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { api } from "@/data/api";
-import { type LocalData, useLocalData } from "@/data/local";
-import { monthInputFor } from "@/data/month-input";
-import { moveMoneyOnline, undoMove } from "@/data/mutations";
-import { refresh } from "@/data/sync";
+import { refreshLocal } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
+import type { LocalData } from "@/data/view";
 import { amountTextStyle, textStyle } from "../fonts";
 import { MoveSheet } from "../home/HomeSheets";
 import { homeContext } from "../home/home-model";
 import { LineBar } from "../home/LineBar";
 import { OverSentence } from "../home/Overspend";
+import { useStoreData, useTodayBundle } from "../home/store-data";
+import { writes } from "../home/writes";
 import { PLAN_COPY } from "../plan/copy";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { OverflowMenu } from "../plan/OverflowMenu";
 import { OverrideSheet } from "../plan/OverrideSheet";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
-import { useOnline } from "../plan/useOnline";
 import { EmptyState } from "../pocket/EmptyState";
-import { useSessionSet } from "../session-store";
 import { settle } from "../settle";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
@@ -58,10 +58,13 @@ import {
 } from "./line-header-model";
 import { lineMenu } from "./line-menu";
 import { pushDays } from "./list-items";
-import { isOlderMonth, monthRows } from "./month-rows";
+import { monthRows } from "./month-rows";
 import { openAdd } from "./routes";
 import { useDelete } from "./useDelete";
-import { hiddenFetched, useOlderMonth } from "./useOlderMonth";
+import { NO_OLDER } from "./useOlderMonth";
+
+/** No fetched row is hidden: every month is in the store. */
+const NO_HIDDEN: ReadonlySet<Id> = new Set();
 
 export function LineActivityScreen({
   lineId,
@@ -70,7 +73,7 @@ export function LineActivityScreen({
   lineId: Id | "unplanned";
   month: MonthKey | null;
 }) {
-  const { data } = useLocalData();
+  const { data } = useStoreData();
   const today = deviceToday();
   if (!data) {
     return (
@@ -97,7 +100,6 @@ function LineActivity({
 }) {
   const theme = useTheme();
   const snackbar = useSnackbar();
-  const online = useOnline();
   const rules = useMemo(
     () => rulesOrDefault(data.rules, today),
     [data.rules, today],
@@ -111,14 +113,16 @@ function LineActivity({
     () => searchContext({ ...data, rules }, today),
     [data, rules, today],
   );
-  const fetched = isOlderMonth(month, bounds.current, data.months);
-  const older = useOlderMonth(month, fetched, data.delivery);
-  const hidden = useSessionSet(hiddenFetched);
   const remove = useDelete();
-  const input = useMemo(
-    () => monthInputFor(data, month, today),
-    [data, month, today],
+  // The month's engine input from the store, any month (the header, the move).
+  const buildInput = useCallback(
+    (state: LocalState) =>
+      settingsResponseOf(state).rules.length > 0
+        ? monthInputFor(state, month)
+        : null,
+    [month],
   );
+  const input = useTodayBundle(buildInput);
   const header =
     lineId !== "unplanned" && input
       ? lineHeaderModel(input, lineId, today)
@@ -133,14 +137,14 @@ function LineActivity({
       rules,
       cachedMonths: data.months,
       transactions: data.transactions,
-      older: older.state,
-      hidden,
+      older: NO_OLDER,
+      hidden: NO_HIDDEN,
     });
     if (all === null) return null;
     return lineId === "unplanned"
       ? unplannedTransactions(all, data.lines)
       : all.filter((t: Transaction) => t.lineId === lineId);
-  }, [month, bounds, rules, data, older.state, hidden, lineId]);
+  }, [month, bounds, rules, data, lineId]);
   const days = useMemo(() => groupByDay(rows ?? [], today), [rows, today]);
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState<LineSheet | null>(null);
@@ -156,13 +160,19 @@ function LineActivity({
   const edit = () =>
     line &&
     router.push({ pathname: "/plan/line/[id]", params: { id: line.id } });
-  // Plan writes and moving money go online: offline, say so (line-actions.ts).
+  // The override and moving money are commands, offline too (line-actions.ts).
   const actions = lineActivityActions({
     lineId: line?.id ?? (lineId as Id),
-    online,
     moveAmount: header?.move ?? null,
-    api,
-    refresh,
+    putOverride: async (id, m, amount) => {
+      await writes.run({
+        type: "lineOverride.put",
+        lineId: id,
+        month: m,
+        body: { amount },
+      });
+    },
+    refresh: refreshLocal,
     show: snackbar.show,
     edit,
     setSheet,
@@ -223,7 +233,7 @@ function LineActivity({
 
   const move = async (from: Id, amount: number) => {
     if (!line) return;
-    const answer = await moveMoneyOnline({
+    const answer = await writes.moveMoney({
       month,
       fromLineId: from,
       toLineId: line.id,
@@ -234,7 +244,7 @@ function LineActivity({
       message: movedMessage(amount, fromName, line.name),
       action: {
         label: HOME_COPY.undo,
-        onPress: () => settle(undoMove(answer.previous)),
+        onPress: () => settle(writes.undoMove(answer.previous)),
       },
     });
   };

@@ -21,6 +21,7 @@ import {
   budgetMonthOf,
   budgetMonthRange,
   type CarriedEntry,
+  type Cents,
   CLOSE_COPY,
   type ClosePreview,
   capitalize,
@@ -68,7 +69,6 @@ import {
 import { queuedAtCloseText } from "@/data/close";
 import { monthInputFor } from "@/data/month-input";
 import type { LocalData } from "@/data/view";
-import { CLOSE_ANDROID_COPY as A } from "./copy";
 
 const C = CLOSE_COPY;
 
@@ -108,13 +108,24 @@ export type CloseScreenState =
   | { kind: "closeFirst"; month: MonthKey; text: string; button: string }
   /** A month older than the phone's data: only the server can compute it. */
   | { kind: "unavailable" }
-  | { kind: "closed"; close: MonthClose; firstMonth: boolean }
+  | {
+      kind: "closed";
+      close: MonthClose;
+      firstMonth: boolean;
+      /** _Modifié après clôture_ (the store's, derived); absent: from the carries. */
+      lateChange?: Cents | null;
+    }
   | {
       kind: "open";
       preview: ClosePreview;
-      input: MonthInput;
+      input?: MonthInput;
       firstMonth: boolean;
+      /** The month's overrides (the store's); absent: the cache's. */
+      overrides?: readonly MonthOverride[];
     };
+
+/** An override as the close reads it: the usual amount a skip replaces. */
+export type MonthOverride = Pick<LineOverride, "lineId" | "month" | "amount">;
 
 /** Which state `/close/[month]` shows today, from the phone's data. */
 export function closeScreenState(
@@ -408,8 +419,8 @@ export function stepLinesView(
     lines: Line[];
     groups: Group[];
     firstMonth: boolean;
-    /** The cache's month overrides: the usual amounts the skips replace. */
-    overrides: readonly LineOverride[];
+    /** The month's overrides: the usual amounts the skips replace. */
+    overrides: readonly MonthOverride[];
   },
 ): CloseLinesView {
   return closeLinesView(preview, {
@@ -816,12 +827,17 @@ export function closedSummaryView(
     pendingTransfers: PendingTransfer[];
     accounts: { id: Id; name: string }[];
     firstMonth: boolean;
+    /** The store's _Modifié après clôture_ (`closeBundle`); absent: from `carried`. */
+    lateChange?: Cents | null;
   },
 ): ClosedSummaryView {
   const { month, snapshot } = close;
-  const late = ctx.carried
-    .filter((c) => c.reason === "lateChange" && c.fromMonth === month)
-    .reduce((s, c) => s + c.amount, 0);
+  const late =
+    ctx.lateChange !== undefined
+      ? (ctx.lateChange ?? 0)
+      : ctx.carried
+          .filter((c) => c.reason === "lateChange" && c.fromMonth === month)
+          .reduce((s, c) => s + c.amount, 0);
   const choiceText = closedChoiceText(close, ctx);
   const later = ctx.closes
     .filter((c) => c.reopenedAt === null && c.month > month)

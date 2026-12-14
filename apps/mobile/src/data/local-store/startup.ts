@@ -5,6 +5,10 @@
 // sign-in. Nothing opens here: the controller is created and opened on
 // first use (a screen, or the account section asking what a sign-out would
 // lose).
+//
+// The old cache (`pocket.db`) is bound too: its queue's unsent operations
+// count for the sign-out, and the wipe empties it (old-cache.ts).
+import { openDatabaseAsync } from "expo-sqlite";
 import {
   auth,
   bindLocalData,
@@ -12,12 +16,30 @@ import {
   onUnauthorized,
   type SessionState,
 } from "../auth";
-import { localDataPortOf } from "./data-port";
+import { localDataPortOf, type OldCachePort } from "./data-port";
 import { localController, setLocalSession } from "./device";
+import { clearOldCache, OLD_CACHE_DB_NAME, oldCacheUnsent } from "./old-cache";
+
+/** Its own connection to the old cache, closed once the work is done. */
+async function withOldCache<T>(
+  task: (db: Awaited<ReturnType<typeof openDatabaseAsync>>) => Promise<T>,
+): Promise<T> {
+  const db = await openDatabaseAsync(OLD_CACHE_DB_NAME);
+  try {
+    return await task(db);
+  } finally {
+    await db.closeAsync().catch(() => {});
+  }
+}
+
+const oldCache: OldCachePort = {
+  unsent: () => withOldCache(oldCacheUnsent),
+  clear: () => withOldCache(clearOldCache),
+};
 
 const session = { getToken: getSessionToken, onUnauthorized };
 
-bindLocalData(localDataPortOf(localController));
+bindLocalData(localDataPortOf(localController, oldCache));
 setLocalSession(session);
 
 let last: SessionState["status"] = auth.getState().status;

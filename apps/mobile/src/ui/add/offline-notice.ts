@@ -4,16 +4,19 @@
 // shows the count). Pure; Add keeps one for the app session.
 //
 // The period ends when the phone is seen back online with nothing failed
-// (`idle`), when the queue is seen empty (what it queued has been sent, so it
+// (`idle`), when the outbox is seen empty (what it held has been sent, so it
 // was online in between, possibly while Add was closed), or when a save goes
-// through online.
-import type { SyncStatus } from "@/data/sync";
+// through online. Local-first: the relay sync's status (`useRelaySync`);
+// with sync off nothing is sent, so a save is never "queued offline".
+
+/** What the notice reads of the relay sync's status. */
+export type NoticeStatus = { state: string; outbox: number };
 
 export type OfflineNotice = {
   /** A save went into the queue: true when it's the first of the offline period. */
   saved(queuedOffline: boolean): boolean;
   /** The sync status as Add sees it. */
-  status(status: SyncStatus): void;
+  status(status: NoticeStatus): void;
 };
 
 export function createOfflineNotice(): OfflineNotice {
@@ -29,7 +32,7 @@ export function createOfflineNotice(): OfflineNotice {
       return true;
     },
     status(status) {
-      if (status.state === "idle" || status.queued === 0) noticed = false;
+      if (status.state === "idle" || status.outbox === 0) noticed = false;
     },
   };
 }

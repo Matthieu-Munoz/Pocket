@@ -8,16 +8,12 @@ import { type LineSheet, lineActivityActions } from "./line-actions";
 const LINE = "l-courses" as Id;
 const DEC = "2026-12" as MonthKey;
 
-function setup(over: { online?: boolean } = {}) {
+function setup() {
   let sheet: LineSheet | null = null;
   const deps = {
     lineId: LINE,
-    online: over.online ?? true,
     moveAmount: 4250 as Cents,
-    api: {
-      lineOverridesPut: vi.fn().mockResolvedValue({}),
-      linesPatch: vi.fn().mockResolvedValue({}),
-    },
+    putOverride: vi.fn().mockResolvedValue(undefined),
     refresh: vi.fn().mockResolvedValue(undefined),
     show: vi.fn(),
     edit: vi.fn(),
@@ -35,59 +31,36 @@ describe("Changer pour ce mois seulement", () => {
     expect(t.sheet()).toEqual({ kind: "override", month: DEC, fixed: true });
   });
 
-  it("saving puts an override for that month and never patches the line", async () => {
+  it("saving puts an override for that month (a command on the phone, offline too), never the line", async () => {
     const t = setup();
     await t.actions.saveOverride(DEC, 30000 as Cents);
-    expect(t.deps.api.lineOverridesPut).toHaveBeenCalledWith({
-      params: { id: LINE, month: DEC },
-      body: { amount: 30000 },
-    });
-    expect(t.deps.api.linesPatch).not.toHaveBeenCalled();
-    expect(t.deps.refresh).toHaveBeenCalledTimes(1);
+    expect(t.deps.putOverride).toHaveBeenCalledWith(LINE, DEC, 30000);
+    expect(t.deps.show).not.toHaveBeenCalled();
   });
 
   it("a refused write throws, so the sheet keeps the form and says why", async () => {
     const t = setup();
-    t.deps.api.lineOverridesPut.mockRejectedValueOnce(new Error("refused"));
+    t.deps.putOverride.mockRejectedValueOnce(new Error("refused"));
     await expect(t.actions.saveOverride(DEC, 30000 as Cents)).rejects.toThrow(
       "refused",
     );
-    expect(t.deps.refresh).not.toHaveBeenCalled();
-  });
-
-  it("a failed refresh after the write doesn't fail the save", async () => {
-    const t = setup();
-    t.deps.refresh.mockRejectedValueOnce(new Error("offline"));
-    await expect(
-      t.actions.saveOverride(DEC, 30000 as Cents),
-    ).resolves.toBeUndefined();
   });
 });
 
-describe("offline", () => {
-  it("this month only says Disponible en ligne and opens nothing", () => {
-    const t = setup({ online: false });
+describe("offline (local-first: every write is on the phone)", () => {
+  it("this month only and Prendre sur une autre ligne open as online, no _Disponible en ligne_", () => {
+    const t = setup();
     t.actions.onMenu({ kind: "overrideMonth", month: DEC });
-    expect(t.sheet()).toBeNull();
-    expect(t.deps.show).toHaveBeenCalledWith({
-      message: "Disponible en ligne",
-    });
-  });
-
-  it("Prendre sur une autre ligne says Disponible en ligne and opens nothing", () => {
-    const t = setup({ online: false });
+    expect(t.sheet()).toEqual({ kind: "override", month: DEC, fixed: true });
     t.actions.onMenu({ kind: "move" });
-    expect(t.sheet()).toBeNull();
-    expect(t.deps.show).toHaveBeenCalledWith({
-      message: "Disponible en ligne",
-    });
+    expect(t.sheet()).toEqual({ kind: "move", amount: 4250 });
+    expect(t.deps.show).not.toHaveBeenCalled();
   });
 
-  it("Modifier la ligne still opens the editor (read only offline)", () => {
-    const t = setup({ online: false });
+  it("Modifier la ligne opens the editor", () => {
+    const t = setup();
     t.actions.onMenu({ kind: "edit" });
     expect(t.deps.edit).toHaveBeenCalledTimes(1);
-    expect(t.deps.show).not.toHaveBeenCalled();
   });
 });
 

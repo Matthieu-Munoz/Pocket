@@ -184,15 +184,17 @@ vi.mock("../home/HomeRows", async () => {
     ),
   };
 });
-vi.mock("@/data/local", () => ({
-  useLocalData: () => ({ data: null, loading: true, error: null }),
+vi.mock("../home/store-data", () => ({
+  useStoreData: () => ({ data: null, loading: true, error: null }),
 }));
-vi.mock("@/data/mutations", () => ({
-  assignLine: vi.fn(),
-  correctBalance: vi.fn(),
-  deleteTransaction: vi.fn(),
-  markCheckInDone: vi.fn(),
-  undoAssign: vi.fn(),
+vi.mock("../home/writes", () => ({
+  writes: {
+    assignLine: vi.fn(),
+    correctBalance: vi.fn(),
+    deleteTransaction: vi.fn(),
+    markCheckInDone: vi.fn(),
+    undoAssign: vi.fn(),
+  },
 }));
 vi.mock("@/data/today", async () => {
   const { POCKET_TIME_ZONE, todayIn } = await import("@pocket/shared");
@@ -201,7 +203,6 @@ vi.mock("@/data/today", async () => {
     dayOf: (t: string) => todayIn(POCKET_TIME_ZONE, new Date(t)),
   };
 });
-vi.mock("../plan/useOnline", () => ({ useOnline: () => true }));
 vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
 vi.mock("../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../system/useReducedMotion", () => ({
@@ -336,7 +337,6 @@ type Options = {
   noneDue?: boolean;
   doneAt?: string | null;
   assigned?: Record<Id, { lineName: string; canUndo: boolean }>;
-  online?: boolean;
   checked?: boolean;
   typed?: number | null;
 };
@@ -365,7 +365,6 @@ function page(o: Options = {}) {
         saving: null,
         checked: o.checked ?? false,
       }}
-      online={o.online ?? true}
       finishing={false}
       reduced={false}
       on={on}
@@ -435,7 +434,6 @@ describe("the example week", () => {
     expect(hasText(tree, "Solde affiché par ta banque")).toBe(true);
     expect(byId(tree, "checkin-same")[0]?.props.disabled).toBe(false);
     expect(byId(tree, "checkin-correct")[0]?.props.disabled).toBe(true);
-    expect(byId(tree, "checkin-online-only")).toHaveLength(0);
   });
 
   it("_Terminer_, the primary button", () => {
@@ -544,12 +542,11 @@ describe("the states", () => {
     expect(on.finish).toHaveBeenCalled();
   });
 
-  it("offline: the balance step is disabled with _Disponible en ligne_; the chips still work", () => {
-    const { tree } = page({ online: false });
-    expect(hasText(tree, "Disponible en ligne")).toBe(true);
-    expect(byId(tree, "checkin-bank-balance")[0]?.props.disabled).toBe(true);
-    expect(byId(tree, "checkin-same")[0]?.props.disabled).toBe(true);
-    expect(byId(tree, "checkin-correct")[0]?.props.disabled).toBe(true);
+  it("the balance step is a command on the phone: never _Disponible en ligne_ (local-first)", () => {
+    const { tree } = page();
+    expect(hasText(tree, "Disponible en ligne")).toBe(false);
+    expect(byId(tree, "checkin-bank-balance")[0]?.props.disabled).toBe(false);
+    expect(byId(tree, "checkin-same")[0]?.props.disabled).toBe(false);
     expect(byId(tree, "checkin-chip")).toHaveLength(4);
   });
 

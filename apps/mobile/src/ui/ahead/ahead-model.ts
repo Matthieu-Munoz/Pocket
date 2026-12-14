@@ -14,17 +14,23 @@
 //   the income and a pot short of its bill are sentences under the bar.
 import {
   type AheadResponse,
+  aheadOf,
+  budgetMonthOf,
   type Cents,
   capitalize,
   formatMoney,
   formatMonth,
   type Id,
   type IsoDate,
+  type LocalState,
   type Milestone,
   type MilestoneNames,
+  type MonthInput,
   type MonthKey,
   milestoneText,
+  monthInputFor,
   plannedAmount,
+  settingsResponseOf,
   spokenMoney,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
@@ -297,7 +303,9 @@ function lowerFirst(text: string): string {
 }
 
 /** Names and icons for the chips, from the cache (a line's icon is its group's). */
-function namesFor(data: LocalData): AheadNames {
+function namesFor(
+  data: Pick<LocalData, "groups" | "pots" | "accounts" | "lines">,
+): AheadNames {
   const groupIcon = new Map(data.groups.map((g) => [g.id, g.icon]));
   return {
     pots: data.pots.map((p) => ({ id: p.id, name: p.name, icon: p.icon })),
@@ -323,5 +331,38 @@ export function aheadView(data: LocalData, today: IsoDate): AheadView {
   return {
     kind: "rows",
     rows: comingMonthRows(ahead, namesFor(data), billFor),
+  };
+}
+
+/** Ahead's reads from the local store: the coming months and today's month's input. */
+export type AheadStore = { ahead: AheadResponse; input: MonthInput } | null;
+
+/** The next 12 months from the store (`aheadOf`, the web's `GET ahead`); null before setup's start day. */
+export function buildAhead(state: LocalState, today: IsoDate): AheadStore {
+  const { rules } = settingsResponseOf(state);
+  if (rules.length === 0) return null;
+  const ahead = aheadOf(state, {}, today);
+  if (!ahead || "error" in ahead) return null;
+  return {
+    ahead,
+    input: monthInputFor(state, budgetMonthOf(today, rules)),
+  };
+}
+
+/** `aheadView` over the store's reads (local-first, Task RMT1). */
+export function aheadViewOf(
+  read: AheadStore,
+  data: Pick<LocalData, "groups" | "pots" | "accounts" | "lines">,
+): AheadView {
+  if (!read?.input.lines.some((l) => l.archivedAt === null))
+    return { kind: "empty" };
+  const { input } = read;
+  const billFor: BillFor = (lineId, month) => {
+    const line = input.lines.find((l) => l.id === lineId);
+    return line ? plannedAmount(line, month, input) : undefined;
+  };
+  return {
+    kind: "rows",
+    rows: comingMonthRows(read.ahead, namesFor(data), billFor),
   };
 }

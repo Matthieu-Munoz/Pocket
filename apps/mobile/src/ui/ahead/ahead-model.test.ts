@@ -8,10 +8,19 @@ import type {
   IsoDate,
   MonthKey,
 } from "@pocket/shared";
+import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
+import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 import { bootstrapFixture } from "@/data/test-fixtures";
 import type { LocalData } from "@/data/view";
-import { aheadView, barGeometry, comingMonthRows } from "./ahead-model";
+import { localDataOf } from "../home/local-data";
+import {
+  aheadView,
+  aheadViewOf,
+  barGeometry,
+  buildAhead,
+  comingMonthRows,
+} from "./ahead-model";
 
 const TODAY = "2026-12-10" as IsoDate;
 const seed = () => bootstrapFixture() as LocalData;
@@ -85,6 +94,24 @@ describe("aheadView on the seed", () => {
     expect(widest?.bar).toEqual({ start: 0, width: 1, zero: null });
     expect(rows[0]?.bar.width).toBeCloseTo(58235 / top, 6);
     expect(rows[0]?.bar.start).toBe(0);
+  });
+});
+
+describe("Ahead from the local store (local-first, Task RMT1)", () => {
+  it("gives the same rows as from the old cache: janvier's margin 582,35 €", () => {
+    const state = stateFromWorld(W);
+    const data = localDataOf(state, TODAY, "2026-12-10T08:00:00.000Z");
+    const view = aheadViewOf(buildAhead(state, TODAY), data);
+    if (view.kind !== "rows") throw new Error(view.kind);
+    expect(view.rows).toHaveLength(12);
+    expect(view.rows[0]?.margin).toBe(58235);
+    expect(view.rows.map((r) => r.margin)).toEqual(
+      rowsOf(seed()).map((r) => r.margin),
+    );
+  });
+
+  it("empty before setup's start day", () => {
+    expect(aheadViewOf(null, seed())).toEqual({ kind: "empty" });
   });
 });
 

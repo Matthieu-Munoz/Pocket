@@ -29,14 +29,14 @@ export function AccountSelectRow({
   value,
   name,
   choices,
-  disabled,
+  disabled = false,
   onChange,
 }: {
   value: Id | null;
   /** The current account's name (the row's value). */
   name: string;
   choices: readonly { value: Id; label: string }[];
-  disabled: boolean;
+  disabled?: boolean;
   onChange: (id: Id) => void;
 }) {
   const theme = useTheme();

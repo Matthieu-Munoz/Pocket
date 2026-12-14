@@ -14,22 +14,19 @@ import { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useLocalData } from "@/data/local";
-import { deviceToday } from "@/data/today";
 import { COPY } from "../copy";
 import { textStyle } from "../fonts";
+import { useStoreData, useTodayBundle } from "../home/store-data";
 import { PLAN_COPY } from "../plan/copy";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "../plan/OverflowMenu";
-import { useOnline } from "../plan/useOnline";
 import { EmptyState } from "../pocket/EmptyState";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
 import { Refreshable } from "../system/Refreshable";
 import { Screen, ScreenScrollView } from "../system/Screen";
-import { useSnackbar } from "../system/snackbar";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
-import { AHEAD_COPY, aheadView } from "./ahead-model";
+import { AHEAD_COPY, aheadViewOf, buildAhead } from "./ahead-model";
 import { ComingMonthRow } from "./ComingMonthRow";
 import { openComingMonth } from "./open-month";
 import { PlanViewSegment } from "./PlanViewSegment";
@@ -39,31 +36,22 @@ import { takeViewSwitch, viewEntering } from "./view-switch";
 const SKELETON_ROWS = Array.from({ length: 12 }, (_, i) => `skeleton-${i}`);
 
 /** Plan's writes go online; offline they say so (plan.md § States). */
-function useGuard() {
-  const online = useOnline();
-  const snackbar = useSnackbar();
-  return (action: () => void) => () => {
-    if (online) action();
-    else snackbar.show({ message: PLAN_COPY.offlinePlan });
-  };
-}
-
 const newLine = () =>
   router.push({ pathname: "/plan/line/[id]", params: { id: "new" } });
 
 export function AheadScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const guard = useGuard();
-  const { data } = useLocalData();
-  const today = deviceToday();
+  const { data } = useStoreData();
+  // The coming months from the local store (`aheadOf`), any month, offline too.
+  const read = useTodayBundle(buildAhead);
   const [menuOpen, setMenuOpen] = useState(false);
   // From Lignes: the months come in from the right (shared axis X).
   const reduced = useReducedMotion();
   const [enter] = useState(() => viewEntering(takeViewSwitch(), reduced));
   const view = useMemo(
-    () => (data ? aheadView(data, today) : null),
-    [data, today],
+    () => (data ? aheadViewOf(read, data) : null),
+    [data, read],
   );
   return (
     <View style={styles.root}>
@@ -99,7 +87,7 @@ export function AheadScreen() {
                     <Button
                       variant="tonal"
                       label={AHEAD_COPY.addLine}
-                      onPress={guard(newLine)}
+                      onPress={newLine}
                     />
                   }
                 />
@@ -144,23 +132,22 @@ export function AheadScreen() {
         anchor={[BAR_MENU_ANCHOR, { top: insets.top + size.topAppBarCompact }]}
         groups={[
           [
-            { label: PLAN_COPY.newLine, onPress: guard(newLine) },
+            { label: PLAN_COPY.newLine, onPress: newLine },
             {
               label: PLAN_COPY.instalment,
-              onPress: guard(() => router.push("/plan/instalment/new")),
+              onPress: () => router.push("/plan/instalment/new"),
             },
             {
               label: PLAN_COPY.setAside,
-              onPress: guard(() => router.push("/plan/set-aside/new")),
+              onPress: () => router.push("/plan/set-aside/new"),
             },
             {
               label: PLAN_COPY.newGroup,
-              onPress: guard(() =>
+              onPress: () =>
                 router.push({
                   pathname: "/plan/group/[id]",
                   params: { id: "new" },
                 }),
-              ),
             },
           ],
         ]}

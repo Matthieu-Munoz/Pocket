@@ -76,6 +76,29 @@ vi.mock("./device", () => ({
   setLocalSession,
 }));
 
+// The old cache (`pocket.db`) with one operation its queue never sent.
+const oldRaw = vi.hoisted(() => ({ db: null as unknown }));
+vi.mock("expo-sqlite", async () => {
+  const { DatabaseSync: Db } = await import("node:sqlite");
+  const db = new Db(":memory:");
+  db.exec(
+    "CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT); CREATE TABLE ops (position INTEGER PRIMARY KEY, list TEXT, op_id TEXT, value TEXT); CREATE TABLE ops_unreadable (id INTEGER PRIMARY KEY, list TEXT, op_id TEXT, value TEXT);",
+  );
+  db.exec(
+    "INSERT INTO ops VALUES (1, 'pending', 'op-1', '{}'); INSERT INTO cache VALUES ('bootstrap', '{}');",
+  );
+  oldRaw.db = db;
+  return {
+    openDatabaseAsync: async () => ({
+      execAsync: async (sql: string) => {
+        db.exec(sql);
+      },
+      getAllAsync: async (sql: string) => db.prepare(sql).all(),
+      closeAsync: async () => {},
+    }),
+  };
+});
+
 const authModule = await import("../auth");
 const { auth, localDataPort, SignOutNeedsConfirmation, UNBOUND_LOCAL_DATA } =
   authModule;
@@ -122,7 +145,8 @@ describe("startup binds the local store and the session", () => {
     });
     const unsent = await controller.unsentCount();
     expect(unsent).toBeGreaterThan(0);
-    expect(await localDataPort().unsent()).toBe(unsent);
+    // The old queue's unsent operation counts too.
+    expect(await localDataPort().unsent()).toBe(unsent + 1);
     expect(await localDataPort().mode()).toEqual({
       syncMode: "cloud",
       dataHome: false,
@@ -142,6 +166,14 @@ describe("startup binds the local store and the session", () => {
     expect(secureItems.size).toBe(0);
     for (const table of ["journal", "outbox", "snapshot", "state", "prefs"]) {
       const { n: rows } = raw
+        .prepare(`SELECT COUNT(*) AS n FROM ${table}`)
+        .get() as { n: number };
+      expect([table, rows]).toEqual([table, 0]);
+    }
+    // The old cache goes with the store.
+    const old = oldRaw.db as DatabaseSync;
+    for (const table of ["cache", "ops"]) {
+      const { n: rows } = old
         .prepare(`SELECT COUNT(*) AS n FROM ${table}`)
         .get() as { n: number };
       expect([table, rows]).toEqual([table, 0]);

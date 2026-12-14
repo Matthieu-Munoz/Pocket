@@ -23,6 +23,35 @@ import { type Report, settle } from "../settle";
 import type { SnackbarRequest } from "../system/snackbar/model";
 import { CLOSE_ANDROID_COPY as A } from "./copy";
 
+/**
+ * Whether the close can reach the relay (local-first, Task RMT1): always
+ * with sync off (`local`); with Cloud Sync on, not offline, signed in, and
+ * not turned off elsewhere. The button is disabled otherwise, with
+ * _Disponible en ligne_.
+ */
+export function canSync(status: { state: string }): boolean {
+  return (
+    status.state === "local" ||
+    (status.state !== "offline" &&
+      status.state !== "expired" &&
+      status.state !== "syncOff")
+  );
+}
+
+/**
+ * The close (or reopen) once the phone is caught up, Cloud Sync on: it
+ * sends and pulls first (`caughtUp`); not caught up, it is refused with
+ * _Disponible en ligne_ and nothing is written (no _Réessayer_: the button
+ * is there again).
+ */
+export async function whenCaughtUp<T>(
+  caughtUp: () => Promise<boolean>,
+  write: () => Promise<T>,
+): Promise<T> {
+  if (!(await caughtUp())) throw new ApiError(503, "offline", A.online);
+  return write();
+}
+
 /** After a close, the header's `task_alt` shows this long before leaving. */
 export const CLOSED_PAUSE_MS = 600;
 

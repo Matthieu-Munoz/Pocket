@@ -82,7 +82,7 @@ export function rollColumns(from: string, to: string): RollColumn[] {
 export type HeroState = {
   month: string;
   amount: number;
-  /** `localWriteKey` (and Home's own writes): changes with a write made here. */
+  /** `writes.ownWrites()`: changes with a write made on this phone. */
   key?: string;
 };
 
@@ -99,21 +99,4 @@ export function heroChange(
   if (prev.month !== next.month) return "fade";
   if (prev.amount === next.amount) return "none";
   return prev.key !== next.key ? "roll" : "fade";
-}
-
-/**
- * A key that changes when the phone writes (a queued create, edit or delete),
- * and not when the server's rows change: the transactions not yet on the
- * server, with their versions.
- */
-export function localWriteKey(data: {
-  transactions: { id: string; updatedAt: string; deletedAt: string | null }[];
-  delivery: Record<string, string>;
-}): string {
-  const parts: string[] = [];
-  for (const tx of data.transactions) {
-    if ((data.delivery[tx.id] ?? "sent") === "sent") continue;
-    parts.push(`${tx.id}@${tx.updatedAt}@${tx.deletedAt ?? ""}`);
-  }
-  return parts.sort().join("|");
 }

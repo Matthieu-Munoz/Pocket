@@ -41,7 +41,7 @@ import {
   spokenMoney,
   type Transaction,
 } from "@pocket/shared";
-import type { Delivery } from "@/data/local";
+import type { Delivery } from "@/data/view";
 import { ACTIVITY_COPY as C } from "./copy";
 
 /** Real amounts always show their cents (03-typography § Money; audit V2). */
