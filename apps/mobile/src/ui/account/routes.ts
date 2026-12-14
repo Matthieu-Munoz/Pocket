@@ -30,6 +30,17 @@ export const SIGNED_IN_ROUTES = [
   "plan/line/[id]",
   "plan/instalment/new",
   "plan/set-aside/new",
+  // The keys (keys-ux): the first run, the 12 words, adding this phone or
+  // another device, Appareils, and the dev pairing door (it hands the key
+  // over: behind the gate too, and a release build redirects home).
+  "first-run",
+  "phrase/index",
+  "phrase/verify",
+  "pair/index",
+  "pair/words",
+  "pair/scan",
+  "devices",
+  "dev/pair",
 ] as const;
 
 /**
