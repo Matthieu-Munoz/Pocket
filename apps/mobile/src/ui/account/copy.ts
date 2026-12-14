@@ -24,6 +24,8 @@ export const ACCOUNT_COPY = {
     "Ce téléphone garde le budget d’un autre compte Google. Déconnecte-toi d’abord dans Réglages.",
   /** Dev builds only, never Pocket copy (sign-in.md § States, Dev sign-in). */
   devEmail: "E-mail (dev)",
+  /** Proposed (09-content § Sign-in, wave LD fixes): the web's revoked browser, on a phone. */
+  revokedTitle: "Ce téléphone a été retiré de ton Pocket.",
   // Home's banner
   bannerHeadline: "Reconnecte-toi pour synchroniser",
   bannerAction: "Se reconnecter",
