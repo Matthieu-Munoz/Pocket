@@ -12,15 +12,24 @@
 //
 // A write reaches the relay before the test ends only if the test waits for
 // it (`synced`): the next test's browser starts empty and pulls.
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { createDb, schema, sql } from "@pocket/db";
 import {
+  type CommandInput,
+  type CommandType,
   deriveKeys,
   type Id,
+  type IsoDate,
   type LocalRecord,
   type LocalState,
   openRecord,
+  parseRecord,
+  RECORD_VERSION,
+  type ResultOf,
+  runCommand,
+  sealRecord,
+  slotOf,
   webCryptoProvider,
 } from "@pocket/shared";
 import {
@@ -199,6 +208,87 @@ export async function relayState(pocketId: Id): Promise<LocalState> {
   } finally {
     await db.$client.end();
   }
+}
+
+/**
+ * Another device's write: `command` run on what the relay holds, its
+ * records sealed with the test key and put on the relay (as that device's
+ * push would), for this browser's next pull. Automatic entries are left to
+ * the browser.
+ */
+export async function runOnRelay<T extends CommandType>(
+  pocketId: Id,
+  command: Extract<CommandInput, { type: T }>,
+  today: IsoDate,
+): Promise<ResultOf<T>> {
+  const state = await relayState(pocketId);
+  const deviceId = randomUUID() as Id;
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
+  const outcome = runCommand(state, command, {
+    today,
+    now: now as never,
+    deviceId,
+    newId: () => randomUUID() as Id,
+  });
+  if ("error" in outcome)
+    throw new Error(`runOnRelay: ${outcome.error} ${outcome.message}`);
+  const provider = webCryptoProvider(globalThis.crypto);
+  const keys = await deriveKeys(provider, E2E_DATA_KEY, 1);
+  const rows: { slot: Uint8Array; hlc: string; blob: Uint8Array }[] = [];
+  let counter = 0;
+  for (const w of outcome.writes) {
+    if (w.zeroClock) continue;
+    const hlc = `${String(nowMs).padStart(13, "0")}-${(counter++).toString(16).padStart(4, "0")}-${deviceId}`;
+    const parsed = parseRecord({
+      kind: w.kind,
+      id: w.id,
+      v: RECORD_VERSION[w.kind],
+      hlc,
+      deletedAt: w.data === null ? now : (w.deletedAt ?? null),
+      data: w.data,
+    });
+    if (!parsed.ok) throw new Error(`runOnRelay: bad ${w.kind} record`);
+    const slot = await slotOf(provider, keys, w.kind, w.id);
+    const blob = await sealRecord(
+      provider,
+      keys,
+      { pocketId, slot, hlc },
+      parsed.record,
+    );
+    rows.push({ slot, hlc, blob });
+  }
+  const db = createDb(databaseUrl());
+  try {
+    await db.transaction(async (tx) => {
+      const [pocket] = await tx
+        .update(schema.pockets)
+        .set({ lastSeq: sql`${schema.pockets.lastSeq} + ${rows.length}` })
+        .where(sql`${schema.pockets.id} = ${pocketId}`)
+        .returning({ lastSeq: schema.pockets.lastSeq });
+      let seq = (pocket?.lastSeq ?? 0) - rows.length;
+      for (const row of rows) {
+        await tx
+          .delete(schema.syncRecords)
+          .where(
+            sql`${schema.syncRecords.pocketId} = ${pocketId} and ${schema.syncRecords.slot} = ${row.slot}`,
+          );
+        await tx.insert(schema.syncRecords).values({
+          pocketId,
+          slot: row.slot,
+          epoch: 1,
+          hlc: row.hlc,
+          deviceId: null,
+          seq: ++seq,
+          blob: row.blob,
+          size: row.blob.length,
+        });
+      }
+    });
+  } finally {
+    await db.$client.end();
+  }
+  return outcome.result as ResultOf<T>;
 }
 
 /**

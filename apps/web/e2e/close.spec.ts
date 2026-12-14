@@ -15,9 +15,17 @@
 // file removes them first. Reopened, every bill, income and saving of
 // novembre is then still to validate, and the done 126,40 € to Voyage is
 // subtracted first (_Déjà mis dans la poche Voyage : 126,40 €_).
+//
+// On the browser's store (local-first plan, Task WM1): the relay holds the
+// sealed world without novembre's rows, the transfers are counted on the
+// relay, and the late 12 € comes from another device.
 import type { Locator, Page } from "@playwright/test";
-import { createDb, sql } from "@pocket/db";
-import { exampleNovembreTransactions } from "@pocket/shared/fixtures/example-world";
+import { exportDataFrom, type Id, type IsoDate } from "@pocket/shared";
+import {
+  exampleIds,
+  exampleNovembreTransactions,
+  exampleWorld,
+} from "@pocket/shared/fixtures/example-world";
 import {
   dueRow,
   expectDueBody,
@@ -26,21 +34,26 @@ import {
   expectStackedRows,
   shoot,
 } from "./close-kit";
-import { expect, expectAccessible, test } from "./fixtures";
+import {
+  expect,
+  expectAccessible,
+  relayState,
+  runOnRelay,
+  synced,
+  test,
+} from "./store-world";
 
 const NOV = "/close/2026-11";
 
 test.describe.configure({ mode: "serial" });
 
 // The seed's novembre rows out: the scenario below starts from an empty novembre.
-test.beforeAll(async () => {
-  const db = createDb(String(process.env.DATABASE_URL));
-  try {
-    for (const { id } of exampleNovembreTransactions)
-      await db.execute(sql`delete from transactions where id = ${id}`);
-  } finally {
-    await db.$client.end();
-  }
+const novembre = new Set<string>(exampleNovembreTransactions.map((t) => t.id));
+test.use({
+  storeWorld: {
+    ...exampleWorld,
+    transactions: exampleWorld.transactions.filter((t) => !novembre.has(t.id)),
+  },
 });
 
 function hero(page: Page, label = "Reste à dépenser"): Locator {
@@ -70,10 +83,16 @@ const homeBanner = (page: Page) =>
     name: /est terminé|à reprendre de la poche|virements? à faire/,
   });
 
-async function pendingCount(page: Page): Promise<number> {
-  const res = await page.request.get("/api/transfers/pending");
-  expect(res.ok()).toBe(true);
-  return ((await res.json()) as { transfers: unknown[] }).transfers.length;
+/** The transfers still to make, on the relay once this browser's writes are on it. */
+async function pendingCount(page: Page, pocketId: Id): Promise<number> {
+  // A fresh load of the close pushes what this browser wrote, then pulls.
+  const since = Date.now();
+  await page.goto(NOV);
+  await synced(page, since);
+  const { pendingTransfers } = exportDataFrom(await relayState(pocketId));
+  return pendingTransfers.filter(
+    (t) => t.doneAt === null && t.deletedAt === null,
+  ).length;
 }
 
 const transfersText = (n: number) =>
@@ -333,8 +352,9 @@ test("reopen novembre: the steps, Home's banner and Clôturer novembre", async (
 
 test("close novembre: Électricité at 71,20 €, the lines, Mettre dans une poche Voyage", async ({
   page,
+  store,
 }) => {
-  const pending = await pendingCount(page);
+  const pending = await pendingCount(page, store.pocketId);
   // Opened from Home on novembre: the close returns there (decision 5).
   await page.goto("/?month=2026-11");
   await page.getByRole("link", { name: "Clôturer novembre" }).click();
@@ -441,14 +461,15 @@ test("close novembre: Électricité at 71,20 €, the lines, Mettre dans une poc
 
 test("reopen and close again: the undone transfer goes, only the difference is chosen", async ({
   page,
+  store,
 }) => {
-  const pending = await pendingCount(page);
+  const pending = await pendingCount(page, store.pocketId);
   const before = await heroCents(page);
 
   await page.goto(NOV);
   await reopen(page);
   // The close's undone 2 250,40 € to Voyage is removed; the done 126,40 € stays.
-  expect(await pendingCount(page)).toBe(pending - 1);
+  expect(await pendingCount(page, store.pocketId)).toBe(pending - 1);
   await expect(
     page.getByText("Déjà mis dans la poche Voyage : 126,40 €"),
   ).toBeVisible();
@@ -517,7 +538,7 @@ test("reopen and close again: the undone transfer goes, only the difference is c
   await expect(snackbar(page)).toContainText("Novembre clôturé");
   await expect(snackbar(page)).not.toContainText("Virement");
   await expect(page).toHaveURL(/\/$/);
-  expect(await pendingCount(page)).toBe(pending - 1);
+  expect(await pendingCount(page, store.pocketId)).toBe(pending - 1);
   // Kept for décembre: Reste à dépenser rises by the difference.
   expect(await heroCents(page)).toBe(before + 225040);
 
@@ -529,25 +550,25 @@ test("reopen and close again: the undone transfer goes, only the difference is c
 
 test("a 12 € expense dated 3 décembre, added after the close", async ({
   page,
+  store,
 }) => {
   const before = await heroCents(page);
-  const { accounts } = (await (
-    await page.request.get("/api/accounts")
-  ).json()) as { accounts: { id: string; kind: string }[] };
-  const account = accounts.find((a) => a.kind === "current") ?? accounts[0];
-  const put = await page.request.put(
-    "/api/transactions/0000e2e0-0000-4000-8000-0000000000c1",
+  // Added on another device.
+  await runOnRelay(
+    store.pocketId,
     {
-      data: {
+      type: "transaction.upsert",
+      id: "0000e2e0-0000-4000-8000-0000000000c1" as Id,
+      body: {
         type: "expense",
         amount: 1200,
         date: "2026-12-03",
-        accountId: account?.id,
+        accountId: exampleIds.accounts.compteCourant,
         description: "Oubli",
       },
     },
+    "2026-12-10" as IsoDate,
   );
-  expect(put.ok(), await put.text()).toBe(true);
 
   await page.goto(NOV);
   await expect(page.getByText("Modifié après clôture : −12 €")).toBeVisible();

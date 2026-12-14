@@ -692,11 +692,9 @@ function DueSection({
  */
 export function ClosedSummary({ data }: { data: ClosedData }) {
   const { month, close } = data;
-  const router = useRouter();
   const snackbar = useSnackbar();
   const run = useRun();
   const gate = useCaughtUp();
-  const [, startTransition] = useTransition();
   const [asking, setAsking] = useState(false);
   const [reopening, setReopening] = useState(false);
   const table = closeTable(close.snapshot, data.lines, month, close.effects);
@@ -716,10 +714,16 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
         });
         return;
       }
-      await run({ type: "month.reopen", month });
+      // The steps replace the summary as the store changes and focus their
+      // h1 (`?reopened=1`, read as they mount): the flag goes first.
+      window.history.replaceState(null, "", reopenedHref(month));
+      try {
+        await run({ type: "month.reopen", month });
+      } catch (failure) {
+        window.history.replaceState(null, "", closeHref(month));
+        throw failure;
+      }
       setAsking(false);
-      // The steps replace the summary and focus their h1 (`?reopened=1`).
-      startTransition(() => router.replace(reopenedHref(month)));
     } catch (failure) {
       snackbar.show(apiErrorMessage(failure), {
         label: CLOSE_TEXT.retry,
