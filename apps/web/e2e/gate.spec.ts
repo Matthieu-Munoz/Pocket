@@ -283,7 +283,7 @@ test("offline: the banner, Modifier waits for the network, deleting and Add's sa
   const detail = page.getByRole("region", { name: "Détail" });
   await expect(detail.getByRole("link", { name: "Modifier" })).toBeVisible();
   const banner = page.getByText(
-    "Pas de connexion. Les modifications ne sont pas enregistrées.",
+    "Pas de connexion. Les modifications sont gardées dans ce navigateur et seront envoyées plus tard.",
   );
 
   await context.setOffline(true);
