@@ -154,4 +154,37 @@ describe("useKeysRedirect", () => {
     expect(world.replace).toEqual(["/first-run"]);
     hook.unmount();
   });
+
+  // Plan, Comptes, Home and the other screens show a skeleton while the
+  // store has no data (pocket-store.ts, home/store-data.ts): with no key or
+  // the key gone, that would last for ever. The redirect takes these phases
+  // out wherever the phone opened, a deep link included.
+  it.each([
+    ["noKey", "/plan", "/first-run"],
+    ["noKey", "/transaction/abc", "/first-run"],
+    ["keyMissing", "/plan", "/pair?etat=cle"],
+    ["keyMissing", "/accounts/abc", "/pair?etat=cle"],
+  ])("%s opened on %s by a link: sent to %s", async (phase, path, to) => {
+    world.phase = phase;
+    world.pathname = path;
+    const hook = renderHook(() => useKeysRedirect(true));
+    await hook.settle();
+    expect(world.replace).toEqual([to]);
+    hook.unmount();
+  });
+
+  it("a link opened signed out: once signed in and on the linked screen, a phone with its key gone goes to the restore", async () => {
+    world.phase = "keyMissing";
+    world.pathname = "/sign-in";
+    let signedIn = false;
+    const hook = renderHook(() => useKeysRedirect(signedIn));
+    await hook.settle();
+    expect(world.replace).toEqual([]);
+    signedIn = true;
+    world.pathname = "/plan";
+    hook.rerender();
+    await hook.settle();
+    expect(world.replace).toEqual(["/pair?etat=cle"]);
+    hook.unmount();
+  });
 });

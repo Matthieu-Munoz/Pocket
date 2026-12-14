@@ -49,7 +49,7 @@ export type PlanSource = {
   >;
 };
 
-/** The Plan tab's source from the phone's data (`localDataOf` over the store). */
+/** The Plan tab's source from the phone's data (`localDataOf`, ui/home/local-data.ts). */
 export function planSourceFrom(
   data: Pick<
     BootstrapResponse,

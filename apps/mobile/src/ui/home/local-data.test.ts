@@ -15,7 +15,9 @@ const DEC = "2026-12" as MonthKey;
 const NOW = "2026-12-10T08:00:00.000Z";
 const state = stateFromWorld(W);
 
-describe("localDataOf", () => {
+// The one `LocalData` builder: Home, Activity, Close, the reminders, and
+// Plan, setup and Comptes (ui/plan/pocket-store.ts) all read it.
+describe("localDataOf, as Plan, setup and Comptes read it", () => {
   const data = localDataOf(state, today, NOW);
 
   it("reads the store as the screens read the cache: every row, archived ones too", () => {
@@ -31,7 +33,8 @@ describe("localDataOf", () => {
       [...b.lines, ...b.archivedLines].map((l) => l.id).sort(),
     );
     expect(data.overrides).toHaveLength(b.overrides.length);
-    expect(data.delivery).toEqual({});
+    // Every row is on the phone the moment it is written.
+    expect(new Set(Object.values(data.delivery))).toEqual(new Set(["sent"]));
     expect(data.failures).toEqual({});
   });
 

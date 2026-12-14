@@ -9,7 +9,8 @@
 //   amount changes, what the pot covers or the shortfall (Phase 4).
 // - The move money sheet (pocket-components § Move money sheet): the
 //   amount, the sources in two radio groups with what each does, the
-//   button naming the whole action. Online only on Android.
+//   button naming the whole action. Offline too: a command on the phone's
+//   store (`writes.moveMoney`).
 
 import {
   ModalBottomSheet,

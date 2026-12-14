@@ -19,7 +19,7 @@ import { type ComponentProps, useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useReducedMotion } from "react-native-reanimated";
-import { routeFor, useSession } from "@/data/auth";
+import { hasSession, routeFor, useSession } from "@/data/auth";
 import { localController } from "@/data/local-store/device";
 import { useKeysRedirect } from "@/keys";
 import { useNotificationsBootstrap } from "@/notifications";
@@ -99,7 +99,8 @@ function RootNavigator() {
   // shortcut skips the splash altogether).
   const [homeFirst] = useState(() => opensOnHome(getLinkingURL()));
   // Nobody signed in here: the sign-in screen, not Home, follows the splash.
-  const mustSignIn = routeFor(useSession()) === "signIn";
+  const session = useSession();
+  const mustSignIn = routeFor(session) === "signIn";
   const [isHomeReady] = useSessionStore(homeReady);
   const [timedOut, setTimedOut] = useState(false);
   // Activity and Plan's month goes back to the current one after 30 minutes
@@ -109,7 +110,8 @@ function RootNavigator() {
   useFirstRun();
   // The keys (keys-ux): a rotation left halfway, the owner's migration, the
   // first run, the restore, or pairing again after another device's rotation.
-  useKeysRedirect(!mustSignIn);
+  // Only once the session is read: before, nobody is signed in for the relay.
+  useKeysRedirect(hasSession(session));
   // The launch check for a newer APK; its dialog shows once the splash is gone.
   const updateDialog = useUpdateCheck();
   // The reminders: scheduled after each sync and save, taps routed and the

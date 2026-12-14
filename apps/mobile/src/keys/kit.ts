@@ -1,6 +1,7 @@
 // The recovery kit on Android (recovery-phrase.md § The recovery kit): the
 // web's `/phrase/kit` page as one HTML document for Android's print dialog
-// (expo-print), which prints it or saves it as a PDF. A plain A4 page in
+// (the local PocketPrint module, on A4 whatever the phone's default
+// paper), which prints it or saves it as a PDF. A plain A4 page in
 // ink on white whatever the theme: the wordmark, _Kit de récupération
 // Pocket_, the Google account masked after its first letter, _Créé le …_,
 // _Tes 12 mots_ in large wide-set boxes, the how-to and, with the shield
@@ -17,9 +18,7 @@ import {
   WORDMARK,
 } from "@pocket/shared";
 import { pocket } from "@pocket/tokens";
-
-/** A4 at 72 points per inch, as expo-print's page size takes it. */
-export const KIT_PAGE = { width: 595, height: 842 } as const;
+import type { PrintedPage } from "../../modules/pocket-print";
 
 /** The Material Symbols shield (outlined, 400), in its own 960 box. */
 const SHIELD = {
@@ -103,11 +102,8 @@ export async function printKit(deps: {
   /** The account's address; null when it can't be read (offline). */
   email(): Promise<string | null>;
   today(): IsoDate;
-  print(options: {
-    html: string;
-    width: number;
-    height: number;
-  }): Promise<void>;
+  /** The dialog on the page's paper (`printPage`). */
+  print(page: PrintedPage): Promise<void>;
   markNoted(): Promise<void>;
 }): Promise<void> {
   const words = await deps.words();
@@ -115,7 +111,8 @@ export async function printKit(deps: {
   const email = await deps.email().catch(() => null);
   await deps.print({
     html: kitHtml({ email, created: deps.today(), words }),
-    ...KIT_PAGE,
+    jobName: C.kitTitle,
+    paper: "A4",
   });
   await deps.markNoted();
 }

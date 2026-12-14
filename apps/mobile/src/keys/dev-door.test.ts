@@ -6,12 +6,19 @@ const CODE = `pocket:pair:v1:0190a000-0000-7000-8000-000000000001:${bytesToBase6
 
 describe("pocket://dev/pair", () => {
   it("is refused in a release build: no code goes through", () => {
-    expect(devPairCode(false, CODE)).toBeNull();
+    expect(devPairCode(false, { payload: CODE })).toBeNull();
+    expect(devPairCode(false, { code: CODE })).toBeNull();
   });
 
-  it("in a dev build, hands over a Pocket code typed in the link", () => {
-    expect(devPairCode(true, CODE)).toBe(CODE);
-    expect(devPairCode(true, "https://example.com")).toBeNull();
-    expect(devPairCode(true, undefined)).toBeNull();
+  it("in a dev build, hands over the QR's payload given in the link (pairing.md: ?payload=)", () => {
+    expect(devPairCode(true, { payload: CODE })).toBe(CODE);
+    expect(devPairCode(true, { payload: "https://example.com" })).toBeNull();
+    expect(devPairCode(true, {})).toBeNull();
+  });
+
+  it("still takes the older ?code=, the payload first when both are there", () => {
+    expect(devPairCode(true, { code: CODE })).toBe(CODE);
+    expect(devPairCode(true, { payload: CODE, code: "nope" })).toBe(CODE);
+    expect(devPairCode(true, { code: [CODE, CODE] })).toBeNull();
   });
 });

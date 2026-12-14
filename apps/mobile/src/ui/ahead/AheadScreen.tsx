@@ -3,11 +3,12 @@
 // and `more_vert`, and no month strip: the list shows many months. Then the
 // segment on _À venir_, _Les mois à venir_ `titleMedium` with _Calculés à
 // partir du plan._ `bodySmall` in pencil, and the 12 coming months from the
-// phone's cache, so it reads the same offline. A row opens its month on Home.
+// phone's local store, so it reads the same offline. A row opens its month on Home.
 //
 // States: before the first data, 12 skeleton rows; with no plan, the empty
-// state _Rien de prévu pour l’instant_ with _Ajouter une ligne_ (online only,
-// as Plan's other writes).
+// state _Rien de prévu pour l’instant_ with _Ajouter une ligne_. The menu's
+// editors (_Nouvelle ligne_, the instalment, the set-aside, the group) write
+// to the phone's store, offline too (ui/plan/local-api.ts).
 import { corner, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
@@ -35,7 +36,7 @@ import { takeViewSwitch, viewEntering } from "./view-switch";
 /** One skeleton row per coming month (12), keyed by position. */
 const SKELETON_ROWS = Array.from({ length: 12 }, (_, i) => `skeleton-${i}`);
 
-/** Plan's writes go online; offline they say so (plan.md § States). */
+/** _Nouvelle ligne_: the line editor, a command on the store when saved. */
 const newLine = () =>
   router.push({ pathname: "/plan/line/[id]", params: { id: "new" } });
 

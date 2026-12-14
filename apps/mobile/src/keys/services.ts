@@ -5,9 +5,7 @@
 import {
   type ApiClient,
   answerPairing,
-  base64urlToBytes,
   createApiClient,
-  dataKeyFromWords,
   type Id,
   keyIsStale,
   type LocalRecord,
@@ -18,7 +16,6 @@ import {
   migrateFromLegacy,
   newDataKey,
   type OpenPairing,
-  openPairing,
   type PairingPoll,
   pollPairing,
   RECORD_KINDS,
@@ -28,7 +25,6 @@ import {
   startRotation,
 } from "@pocket/shared";
 import * as Device from "expo-device";
-import * as Print from "expo-print";
 import * as SecureStore from "expo-secure-store";
 import { cryptoProvider } from "@/crypto/provider";
 import { API_URL } from "@/data/api";
@@ -45,8 +41,10 @@ import {
 } from "@/data/local-store/old-cache-file";
 import { syncNow as sendPhase6Queue } from "@/data/sync";
 import { deviceToday } from "@/data/today";
+import { printPage } from "../../modules/pocket-print";
 import { type FirstRunChoice, firstRunRoute, startPocket } from "./first-run";
 import { takeHandover } from "./handover";
+import { keyFromWords, openThisPhonePairing } from "./join";
 import { keyWork } from "./key-work";
 import { printKit } from "./kit";
 import {
@@ -61,11 +59,7 @@ import {
 } from "./migration-progress";
 import { createPhraseVault } from "./phrase-vault";
 import { createRotationStore } from "./rotation-store";
-import {
-  createDeviceKeyVault,
-  ensurePhoneDevice,
-  phonePair,
-} from "./this-device";
+import { createDeviceKeyVault, ensurePhoneDevice } from "./this-device";
 
 export const provider = cryptoProvider();
 export { keyWork };
@@ -112,9 +106,14 @@ export function startFirstRun(choice: FirstRunChoice) {
   });
 }
 
-/** The phone being added: its code, with the pair it keeps, shown as a QR. */
-export const openPhonePairing = async (): Promise<OpenPairing> =>
-  openPairing(provider, keysApi, await phonePair(provider, deviceKeys));
+/** The phone being added (registered first): its code, with the pair it keeps, shown as a QR. */
+export const openPhonePairing = (): Promise<OpenPairing> =>
+  openThisPhonePairing({
+    api: keysApi,
+    provider,
+    label: phoneLabel(),
+    deviceKeys,
+  });
 
 export const pollPhonePairing = (pairing: OpenPairing): Promise<PairingPoll> =>
   pollPairing(provider, keysApi, pairing);
@@ -189,17 +188,13 @@ export async function phoneKeyIsStale(): Promise<boolean> {
   });
 }
 
-/** _J’ai mes 12 mots_: the envelope opened with them (WrongWordsError, PhraseError). */
+/** _J’ai mes 12 mots_ (registered first): the envelope opened with them (WrongWordsError, PhraseError). */
 export async function unlockWithWords(words: string[]): Promise<void> {
-  const { envelope } = await keysApi.keysEnvelopeGet();
-  if (!envelope) throw new Error("keys: no envelope");
-  const dataKey = await dataKeyFromWords(
-    provider,
+  const key = await keyFromWords(
+    { api: keysApi, provider, label: phoneLabel(), deviceKeys },
     words,
-    base64urlToBytes(envelope.blob),
-    envelope.epoch,
   );
-  await startWithHandover({ dataKey, epoch: envelope.epoch });
+  await startWithHandover(key);
 }
 
 /** _Ajouter_ on the scanned code: the key, sealed with the code's secret. */
@@ -408,7 +403,7 @@ export function runOwnerMigration(handlers: {
   });
 }
 
-/** _Imprimer le kit de récupération_ (`kit.ts`): Android's print dialog, then the words noted. */
+/** _Imprimer le kit de récupération_ (`kit.ts`): Android's print dialog on A4, then the words noted. */
 export async function printRecoveryKit(): Promise<void> {
   const key = await currentKey();
   if (!key) throw new Error("keys: no key on this phone");
@@ -416,7 +411,7 @@ export async function printRecoveryKit(): Promise<void> {
     words: async () => (await phraseVault.read(key.pocketId))?.words ?? null,
     email: async () => (await keysApi.me()).user.email,
     today: () => deviceToday(),
-    print: (options) => Print.printAsync(options),
+    print: printPage,
     markNoted: () => phraseVault.markNoted(key.pocketId),
   });
 }

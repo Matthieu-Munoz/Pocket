@@ -1,7 +1,7 @@
 import { KEYS_COPY as C, type IsoDate, shownWord } from "@pocket/shared";
 import { pocket } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
-import { KIT_PAGE, kitHtml, printKit } from "./kit";
+import { kitHtml, printKit } from "./kit";
 
 const words = [
   "abeille",
@@ -63,7 +63,10 @@ describe("the recovery kit's page", () => {
 });
 
 describe("printing the kit", () => {
-  it("opens Android's print dialog on an A4 page, then counts the words as noted", async () => {
+  // Android's print dialog starts on the phone's default paper (Letter on
+  // an en-US phone) unless the job asks for one: the kit asks for A4, and
+  // the job's name is the kit's title (the PDF's name when saved).
+  it("opens Android's print dialog on A4 whatever the phone's paper, then counts the words as noted", async () => {
     const order: string[] = [];
     await printKit({
       words: async () => words,
@@ -71,18 +74,15 @@ describe("printing the kit", () => {
         throw new Error("offline");
       },
       today: () => "2026-12-14" as IsoDate,
-      print: async (options) => {
-        order.push(`print ${options.width}x${options.height}`);
-        expect(options.html).toContain("Créé le 14 décembre 2026");
+      print: async (page) => {
+        order.push(`print ${page.paper} ${page.jobName}`);
+        expect(page.html).toContain("Créé le 14 décembre 2026");
       },
       markNoted: async () => {
         order.push("noted");
       },
     });
-    expect(order).toEqual([
-      `print ${KIT_PAGE.width}x${KIT_PAGE.height}`,
-      "noted",
-    ]);
+    expect(order).toEqual([`print A4 ${C.kitTitle}`, "noted"]);
   });
 
   it("a print that fails leaves the words not noted", async () => {

@@ -89,8 +89,18 @@ scripts/swarm/test-db.sh up
 android_bundle() {
   local out
   out="$(mktemp -d)"
-  (cd apps/mobile && CI=1 npx expo export --platform android --output-dir "$out" >/dev/null)
+  (cd apps/mobile && CI=1 EXPO_PUBLIC_POCKET_BENCH= npx expo export --platform android --output-dir "$out" >/dev/null)
+  # The dev doors' pages and what they import are not in a release bundle
+  # (apps/mobile/src/dev/pages.ts): a string only they hold must be absent.
+  local marker found=""
+  for marker in POCKET_SEED POCKET_SELFTEST POCKET_DEVPAIR POCKET_BENCH exampleWorld stateFromWorld; do
+    if grep -rqa "$marker" "$out/_expo"; then
+      echo "Release bundle holds dev-only code: $marker" >&2
+      found=1
+    fi
+  done
   rm -rf "$out"
+  [[ -z "$found" ]]
 }
 
 docker_images() {

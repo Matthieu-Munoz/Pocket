@@ -1,11 +1,11 @@
-// Dev builds only (and the emulator's bench release build): the local
-// store's bench, `pocket://dev/store-bench?mode=…` (ui/sync/StoreBench.tsx).
-// A published release build redirects home and runs nothing.
+// `pocket://dev/store-bench?mode=…`: the local store's bench in a dev build
+// and the emulator's bench release build (ui/sync/StoreBench.tsx); a
+// published release build holds no such page (dev/pages.ts) and redirects
+// home.
 import { Redirect } from "expo-router";
-import { benchAllowed } from "@/data/local-store/bench-gate";
-import { StoreBench } from "@/ui/sync/StoreBench";
+import { storeBenchPage } from "@/dev/pages";
 
 export default function StoreBenchRoute() {
-  if (!benchAllowed(__DEV__)) return <Redirect href="/" />;
-  return <StoreBench />;
+  const Page = storeBenchPage();
+  return Page ? <Page /> : <Redirect href="/" />;
 }

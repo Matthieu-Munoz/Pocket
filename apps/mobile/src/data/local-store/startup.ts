@@ -35,10 +35,14 @@ import {
   oldCacheMayExist,
   withOldCache,
 } from "./old-cache-file";
+import { releaseOldStore } from "./old-store-release";
 
 const oldCache: OldCachePort = {
   unsent: async () => (oldCacheMayExist() ? withOldCache(oldCacheUnsent) : 0),
   clear: async () => {
+    // The Phase 6 store a migration opened in memory goes first: it would
+    // write its rows back, or send its queue, after the file is emptied.
+    releaseOldStore();
     if (oldCacheMayExist()) await withOldCache(clearOldCache);
   },
 };

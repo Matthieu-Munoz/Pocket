@@ -2,47 +2,12 @@
 // that puts the example world into the phone's local store by one command
 // (`legacy.import`), so the screens can be checked on the emulator before
 // the first run exists. Absent from a release build (Global Constraints).
-// (Kept out of src/app: every file there is a route, tests included.)
+// The route is tested in dev/routes.test.tsx.
 import type { CommandInput, Id, LocalState } from "@pocket/shared";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { LocalPhase } from "@/data/local-store";
 import type { DataKeyEntry } from "@/data/local-store/key-store";
-import { render } from "@/test/native-host";
 import { type SeedDeps, seedExampleWorld } from "./dev-seed";
-
-vi.mock("react-native", () =>
-  import("@/test/native-host").then((m) => m.reactNative),
-);
-vi.mock("expo-router", async () => {
-  const { View } = await import("@/test/native-host");
-  return {
-    Redirect: ({ href }: { href: string }) => (
-      <View testID={`redirect:${href}`} />
-    ),
-  };
-});
-vi.mock("@/ui/plan/DevSeed", async () => {
-  const { View } = await import("@/test/native-host");
-  return { DevSeed: () => <View testID="seed" /> };
-});
-
-const { default: SeedLocalRoute } = await import("@/app/dev/seed-local");
-
-afterEach(() => vi.unstubAllGlobals());
-
-describe("pocket://dev/seed-local", () => {
-  it("is absent from a release build: it redirects home", () => {
-    vi.stubGlobal("__DEV__", false);
-    const tree = render(<SeedLocalRoute />);
-    expect(tree.nodes.map((n) => n.props.testID)).toEqual(["redirect:/"]);
-  });
-
-  it("runs in a dev build", () => {
-    vi.stubGlobal("__DEV__", true);
-    const tree = render(<SeedLocalRoute />);
-    expect(tree.nodes.map((n) => n.props.testID)).toEqual(["seed"]);
-  });
-});
 
 /** A store that records the commands it is given. */
 function fakeStore() {

@@ -30,7 +30,11 @@ export function cachedLocalData(state: LocalState, today: IsoDate): LocalData {
 /** What `useLocalData` answered: the data, still opening, or why it can't open. */
 export type StoreSnapshot = {
   data: LocalData | null;
-  /** The store is opening (or waits for its key: the first run's screens). */
+  /**
+   * The store is opening (or waits for its key). Never for ever: with no key
+   * or the key gone, the keys redirect (keys/launch-hook.ts) sends the phone
+   * to the first run or the restore, wherever it opened.
+   */
   loading: boolean;
   /** The store couldn't open. */
   error: Error | null;
