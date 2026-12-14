@@ -11,13 +11,8 @@
 // it (old-cache.ts). The launch deletes the file once the owner's migration
 // no longer needs it (`retireOldCache`: the migration done, or none begun
 // and nothing of Phase 6 in it); never before.
-import { File } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
-import {
-  defaultDatabaseDirectory,
-  deleteDatabaseAsync,
-  openDatabaseAsync,
-} from "expo-sqlite";
+import { deleteDatabaseAsync } from "expo-sqlite";
 import { createMigrationProgress } from "@/keys/migration-progress";
 import {
   auth,
@@ -35,34 +30,11 @@ import {
   oldCacheUnsent,
   retireOldCache,
 } from "./old-cache";
-
-/** Its own connection to the old cache, closed once the work is done. */
-async function withOldCache<T>(
-  task: (db: Awaited<ReturnType<typeof openDatabaseAsync>>) => Promise<T>,
-): Promise<T> {
-  const db = await openDatabaseAsync(OLD_CACHE_DB_NAME);
-  try {
-    return await task(db);
-  } finally {
-    await db.closeAsync().catch(() => {});
-  }
-}
-
-/** Whether `pocket.db` is on the phone (opening it would create it). */
-function oldCacheExists(): boolean {
-  const dir = String(defaultDatabaseDirectory);
-  const uri = dir.startsWith("file://") ? dir : `file://${dir}`;
-  return new File(`${uri}/${OLD_CACHE_DB_NAME}`).exists;
-}
-
-/** Unknown (the check failed) counts as there: never skipped silently. */
-const oldCacheMayExist = () => {
-  try {
-    return oldCacheExists();
-  } catch {
-    return true;
-  }
-};
+import {
+  oldCacheExists,
+  oldCacheMayExist,
+  withOldCache,
+} from "./old-cache-file";
 
 const oldCache: OldCachePort = {
   unsent: async () => (oldCacheMayExist() ? withOldCache(oldCacheUnsent) : 0),
