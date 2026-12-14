@@ -437,4 +437,71 @@ test.describe("devices", () => {
     await expect(kept.getByRole("heading", { name: ADD_TITLE })).toBeHidden();
     for (const c of contexts) await c.close();
   });
+
+  test("a browser not remembered removes a lost one: it keeps its budget under the new key, no pairing again", async ({
+    browser,
+    baseURL,
+  }) => {
+    test.setTimeout(120_000);
+    const { account, contexts, pages, spare } = await browsers(
+      browser,
+      baseURL as string,
+      2,
+    );
+    const [first, second] = pages as [Page, Page];
+    const words = await firstDevice(first);
+    const pocketId = await pocketOf(account.userId);
+    const envelopeApi = await phone(baseURL as string, spare);
+    const { envelope } = await envelopeApi.keysEnvelopeGet();
+    if (!envelope) throw new Error("no envelope");
+    const dataKey = await dataKeyFromWords(
+      provider,
+      words,
+      base64urlToBytes(envelope.blob),
+      envelope.epoch,
+    );
+    expect(await seedEncrypted(pocketId, dataKey)).toBeGreaterThan(0);
+
+    // The second browser opens Appareils with the words, not remembered:
+    // its key lives in the tab's memory only.
+    await second.goto("/devices");
+    await second
+      .getByRole("checkbox", { name: "Se souvenir de ce navigateur" })
+      .uncheck();
+    await second
+      .getByRole("button", { name: "Je n’ai pas mon téléphone" })
+      .click();
+    await typeWords(second, words);
+    await expect(second.getByRole("heading", { name: ADD_TITLE })).toBeHidden();
+
+    // It removes the first one, lost: the key changes.
+    const list = second.getByRole("list", { name: "Appareils" });
+    const other = list
+      .getByRole("listitem")
+      // Its spoken label, not the menu's _Retirer cet appareil_.
+      .filter({ hasNotText: /, cet appareil\./ })
+      .filter({ hasNotText: "Pixel 8" });
+    await other.getByRole("button", { name: /^Plus d’actions pour / }).click();
+    await second
+      .getByRole("menuitem", { name: "Retirer cet appareil" })
+      .click();
+    const dialog = second.getByRole("dialog", { name: /^Retirer « / });
+    await dialog
+      .getByRole("checkbox", { name: "Il a été perdu ou volé" })
+      .check();
+    await dialog.getByRole("button", { name: "Retirer" }).click();
+    await expect(
+      second.getByText(/retiré, nouvelle clé en place$/),
+    ).toBeVisible({ timeout: 60_000 });
+    expect(await epochsOf(pocketId)).toEqual([2]);
+
+    // No reload, so the new key is still in the tab: the store opened again
+    // under it and pulled the re-sealed records; no pairing page.
+    const marker = second.locator("[data-local-store]");
+    await expect(marker).toHaveAttribute("data-local-store", "ready");
+    await expect(marker).not.toHaveAttribute("data-local-synced-at", "");
+    await expect(second.getByRole("heading", { name: ADD_TITLE })).toBeHidden();
+    await expect(list.getByText("Cet appareil", { exact: true })).toBeVisible();
+    for (const c of contexts) await c.close();
+  });
 });
