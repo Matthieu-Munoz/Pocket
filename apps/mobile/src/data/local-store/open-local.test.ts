@@ -143,6 +143,26 @@ describe("opening the phone's store", () => {
     again.store.close();
   });
 
+  it("a stopped copy's aside is never resumed, even once the store's mark is gone: the key's store opens empty", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const secure = memorySecure();
+    await createKeyStore(secure).save(entry);
+    const first = await openLocal(deps(raw, secure));
+    if (first.status !== "ready") throw new Error(first.status);
+    await first.store.run(account);
+    first.store.close();
+    const a = createSqliteAdapter(testDb(raw));
+    await a.moveAside("stopped");
+
+    const next = await openLocal(deps(raw, secure));
+    if (next.status !== "ready") throw new Error(next.status);
+    expect(next.restored).toBeUndefined();
+    expect(next.fresh).toBe(true);
+    expect(next.store.state.all("account")).toEqual([]);
+    next.store.close();
+    expect((await a.asides()).map((x) => x.reason)).toEqual(["stopped"]);
+  });
+
   it("another Pocket's key after key missing: the aside stays, listed, and restore is over", async () => {
     const raw = new DatabaseSync(":memory:");
     const secure = memorySecure();

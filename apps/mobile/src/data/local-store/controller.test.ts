@@ -331,6 +331,44 @@ describe("the local controller", () => {
     expect(await after.pocketPref("homeLabel")).toBeNull();
   });
 
+  it("setAside: a stopped copy never moves under the new key; it waits aside, counted, and the new store pulls in cloud", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const s = secure();
+    const relay = new FakeRelay();
+    const c = controller(raw, s, relay);
+    const store = await c.startWithKey(entry);
+    await c.sync()?.settled();
+    // Sync went off elsewhere while this phone was away: its change stayed.
+    await c.setPocketPref("syncStopped", "1");
+    await c.setSyncMode("local");
+    await store.run(account);
+    await c.sync()?.settled();
+    const unsent = await c.unsentCount();
+    expect(unsent).toBeGreaterThan(0);
+
+    // Another device rotated the key; the phone paired and got it.
+    const next = await c.setAside({ ...entry, epoch: 2 });
+    await c.sync()?.settled();
+    expect(next.state.all("account")).toEqual([]);
+    expect(relay.pushes.flat()).toEqual([]);
+    expect(await c.syncMode()).toBe("cloud");
+    expect(c.getSyncStatus().state).not.toBe("local");
+    expect(await c.pocketPref("syncStopped")).toBeNull();
+    // Its unsent changes wait aside: the sign-out still counts them.
+    expect(await c.unsentCount()).toBe(unsent);
+    c.sync()?.stop();
+    next.close();
+
+    // The next launch opens the new copy under the new key, never the old one.
+    const again = controller(raw, s, relay);
+    const opened = await again.open();
+    if (opened.phase !== "ready") throw new Error(opened.phase);
+    expect(opened.store.meta.pocketId).toBe(TEST_POCKET_ID);
+    expect(opened.store.state.all("account")).toEqual([]);
+    await again.sync()?.settled();
+    expect(relay.pushes.flat()).toEqual([]);
+  });
+
   it("a store opened again under a key saved again keeps its marks", async () => {
     const raw = new DatabaseSync(":memory:");
     const c = controller(raw, secure());

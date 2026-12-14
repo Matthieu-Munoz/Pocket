@@ -56,8 +56,11 @@ export type StoreDb = {
 /** `PRAGMA user_version` of the store's database. */
 export const STORE_SCHEMA_VERSION = 2;
 
-/** Why a store was moved aside. */
-export type AsideReason = "key_missing" | "other_pocket";
+/**
+ * Why a store was moved aside. `stopped`: a copy stopped when sync went off
+ * with another home, set aside when the phone paired anew (never resumed).
+ */
+export type AsideReason = "key_missing" | "other_pocket" | "stopped";
 
 /** A store moved aside, as listed. */
 export type AsideInfo = {

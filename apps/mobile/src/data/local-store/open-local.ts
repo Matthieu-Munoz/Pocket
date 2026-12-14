@@ -17,7 +17,8 @@
 // - The key of another Pocket than the store's: the store is moved aside
 //   and this key's store opens empty (the relay refills it).
 // - A stopped copy's aside (local-only: sync went off with another home) is
-//   never resumed: the key's store opens empty, a new copy.
+//   never resumed: the key's store opens empty, a new copy. Neither is a
+//   copy set aside as `stopped` when the phone paired anew (`setAside`).
 import {
   type CryptoProvider,
   deriveKeys,
@@ -120,6 +121,7 @@ export async function openWithKey(
     const mine = asides.find(
       (a) =>
         a.restoredAt === null &&
+        a.reason !== "stopped" &&
         a.name !== aside &&
         a.pocketId === entry.pocketId,
     );

@@ -38,7 +38,7 @@ import {
 } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { firstPullDone, KeyStore, LocalStoreIdentity, useStore } from "@/local";
-import { SyncModeGate } from "@/sync-mode";
+import { SyncModeGate, useSyncMode } from "@/sync-mode";
 import { Button } from "@/ui/system/button";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { type DeviceKeyPair, ensureDevice } from "./device";
@@ -51,7 +51,12 @@ import {
   startNewPocketOnce,
   uploadPendingEnvelope,
 } from "./envelope";
-import { lockedRoute, resumeAtLaunch, staleKey } from "./gate-logic";
+import {
+  lockedRoute,
+  resumeAtLaunch,
+  staleKey,
+  stoppedCopy,
+} from "./gate-logic";
 import {
   moveWebStore,
   runWebRotation,
@@ -229,6 +234,8 @@ function Lock({
   storeRef.current = store;
   const device = useKeysDevice() as KeysDevice;
   const snackbar = useSnackbar();
+  // The mode read again: a stopped copy's screen shows.
+  const recheckMode = useSyncMode()?.recheck;
   const [view, setView] = useState<LockView>({ kind: "none" });
   const [firstSync, setFirstSync] = useState(false);
   const locked = store.phase === "locked";
@@ -337,7 +344,8 @@ function Lock({
         (error: unknown) => changedElsewhere(error),
       );
       const me = refusedKey ? await api.me() : await staleKeyMe(pocketId);
-      if (live && me) {
+      // A stopped copy never moves: the stopped screen shows instead.
+      if (live && me && !stoppedCopy(me)) {
         // The code at once on the pairing page (not the locked panel).
         sessionStorage.setItem(STALE_KEY, "1");
         setView({ kind: "stale", me });
@@ -364,6 +372,14 @@ function Lock({
   const onKey = useCallback<OnKey>(
     async (key, remember) => {
       if (stale) {
+        // Stopped meanwhile (sync went off elsewhere): its old budget never
+        // goes up; the stopped screen deletes it first, then it pairs.
+        if (stoppedCopy(await api.me())) {
+          sessionStorage.removeItem(STALE_KEY);
+          setView({ kind: "none" });
+          await recheckMode?.().catch(() => {});
+          return;
+        }
         // Everything this store holds goes up under the new key, then the
         // store starts again under it (a reload).
         await moveWebStore({
@@ -382,7 +398,7 @@ function Lock({
       }
       await unlockWebStore({ pocketId, key, remember, unlock });
     },
-    [stale, pocketId, unlock],
+    [stale, pocketId, unlock, recheckMode],
   );
   // Sync off with the home elsewhere: the mode's gate shows the data-home
   // screen above (`SyncModeGate`), whether this browser holds a key or not.
