@@ -35,6 +35,19 @@ export const deviceSchema = z.object({
   createdAt: timestampSchema,
   lastSeenAt: timestampSchema,
   revokedAt: timestampSchema.nullable(),
+  /**
+   * Set when Cloud Sync was turned off with another device as the data home
+   * (design §8.3): this device's copy froze then. It can't be picked as the
+   * home again until it pairs anew (a new device). Null or absent otherwise.
+   */
+  stoppedAt: timestampSchema.nullable().optional(),
+  /**
+   * The device has pulled every record the relay holds (its pull position is
+   * the relay's newest seq). Turning sync off picks only a home that is
+   * caught up (§8.3 step 1); `POST pocket/sync-mode {local}` refuses one
+   * that isn't with 409 `home_not_caught_up`. Absent reads as caught up.
+   */
+  caughtUp: z.boolean().optional(),
 });
 export type Device = z.infer<typeof deviceSchema>;
 

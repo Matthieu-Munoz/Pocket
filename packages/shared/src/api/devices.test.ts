@@ -131,6 +131,14 @@ describe("the data home", () => {
       deviceId: ID,
     };
     expect(meResponseSchema.parse(me)).toEqual(me);
+    const stopped = {
+      ...device,
+      stoppedAt: device.lastSeenAt,
+      caughtUp: false,
+    };
+    expect(
+      meResponseSchema.parse({ ...me, devices: [stopped] }).devices,
+    ).toEqual([stopped]);
     expect(
       meResponseSchema.parse({ ...me, deviceId: null }).deviceId,
     ).toBeNull();
