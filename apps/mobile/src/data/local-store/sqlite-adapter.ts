@@ -94,6 +94,13 @@ export type SqliteAdapter = PersistenceAdapter & {
   restoreAside(name: string): Promise<void>;
   /** Marks every aside as no longer waiting for a restore. */
   settleAsides(): Promise<void>;
+  /**
+   * This phone's whole budget, in one transaction: the store (rows, outbox,
+   * quarantine, snapshot, cursor, meta), every aside and its tables, and the
+   * prefs. Only after a sign-out or a typed confirmation (the controller's
+   * `wipe`).
+   */
+  removeEverything(): Promise<void>;
 };
 
 // One string, so the icon scanner doesn't read a table name as a symbol.
@@ -149,11 +156,11 @@ CREATE TABLE IF NOT EXISTS asides (
 );
 `;
 
-/** Version 1 → 2: an aside is settled or restored. */
-const TO_V2 = `
-ALTER TABLE asides ADD COLUMN settled_at TEXT;
-ALTER TABLE asides ADD COLUMN restored_at TEXT;
-`;
+/**
+ * Version 1 → 2: an aside is settled or restored. Each column is added only
+ * when missing, so an upgrade an older build left half-done still opens.
+ */
+const V2_ASIDE_COLUMNS = ["settled_at", "restored_at"] as const;
 
 const ASIDE_NAME = /^aside_[0-9]+$/;
 
@@ -215,9 +222,20 @@ export function createSqliteAdapter(
         "PRAGMA user_version",
       );
       if (row?.user_version === STORE_SCHEMA_VERSION) return;
-      if (row?.user_version === 1) await db.execAsync(TO_V2);
-      await db.execAsync(SCHEMA);
-      await db.execAsync(`PRAGMA user_version = ${STORE_SCHEMA_VERSION}`);
+      // One transaction: a kill leaves the old version, whole.
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(SCHEMA);
+        const columns = await db.getAllAsync<{ name: string }>(
+          "PRAGMA table_info(asides)",
+        );
+        const have = new Set(columns.map((c) => c.name));
+        for (const column of V2_ASIDE_COLUMNS) {
+          if (!have.has(column)) {
+            await db.execAsync(`ALTER TABLE asides ADD COLUMN ${column} TEXT`);
+          }
+        }
+        await db.execAsync(`PRAGMA user_version = ${STORE_SCHEMA_VERSION}`);
+      });
     })().catch((error: unknown) => {
       ready = null;
       throw error;
@@ -568,6 +586,23 @@ export function createSqliteAdapter(
           at,
           name,
         );
+      });
+    },
+
+    removeEverything() {
+      return inTransaction(async () => {
+        const asides = await db.getAllAsync<{ name: string }>(
+          "SELECT name FROM asides",
+        );
+        for (const { name } of asides) {
+          if (!ASIDE_NAME.test(name)) continue;
+          for (const table of TABLES) {
+            await db.execAsync(`DROP TABLE IF EXISTS ${name}_${table}`);
+          }
+        }
+        await db.runAsync("DELETE FROM asides");
+        await db.runAsync("DELETE FROM prefs");
+        for (const table of TABLES) await db.runAsync(`DELETE FROM ${table}`);
       });
     },
 
