@@ -58,8 +58,15 @@ export type LocalDataPort = {
   unsent(): Promise<number>;
   /** Sends the outbox now; resolves when done or failed. */
   push(): Promise<void>;
-  /** The Pocket's mode, and whether this phone is its data home. */
-  mode(): Promise<{ syncMode: "cloud" | "local"; dataHome: boolean }>;
+  /**
+   * The Pocket's mode, and whether this phone is its data home; `keptOn`:
+   * with sync off and the home elsewhere, the phone that keeps the budget.
+   */
+  mode(): Promise<{
+    syncMode: "cloud" | "local";
+    dataHome: boolean;
+    keptOn?: string;
+  }>;
   /** Removes this phone's budget: the store, its key, the outbox. */
   wipe(): Promise<void>;
   /** The encrypted backup file (device-safety); true once saved. */
@@ -412,7 +419,13 @@ export function isConfirmWord(typed: string): boolean {
 }
 
 export type SignOutPlan =
-  | { kind: "cloud"; unsent: number; canExport: boolean }
+  | {
+      kind: "cloud";
+      unsent: number;
+      canExport: boolean;
+      /** Sync off, the home elsewhere: the phone that keeps the budget. */
+      keptOn?: string;
+    }
   | { kind: "dataHome"; canBackUp: boolean };
 
 /**
@@ -453,7 +466,14 @@ export async function planSignOut(
     await port.push().catch(() => {});
     unsent = await port.unsent();
   }
-  return { kind: "cloud", unsent, canExport: port.exportPlain !== undefined };
+  return {
+    kind: "cloud",
+    unsent,
+    canExport: port.exportPlain !== undefined,
+    ...(mode.syncMode === "local" && mode.keptOn
+      ? { keptOn: mode.keptOn }
+      : {}),
+  };
 }
 
 const BASE64URL =

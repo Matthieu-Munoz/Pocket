@@ -709,6 +709,26 @@ describe("Planning a sign-out by mode", () => {
     ).toEqual({ kind: "cloud", unsent: 0, canExport: false });
   });
 
+  it("sync off, this phone not the home: the plan names the phone that keeps the budget", async () => {
+    expect(
+      await planSignOut(
+        port({
+          mode: async () => ({
+            syncMode: "local",
+            dataHome: false,
+            keptOn: "Pixel 8",
+          }),
+        }),
+        { canPush: true },
+      ),
+    ).toEqual({
+      kind: "cloud",
+      unsent: 0,
+      canExport: false,
+      keptOn: "Pixel 8",
+    });
+  });
+
   it("offers the plain export when the store can write one", async () => {
     const exportPlain = async () => true;
     expect(

@@ -1,7 +1,11 @@
 // The port the sign-out reads (data-port.ts) with the old cache bound
 // (local-first, Task RMT1: the controller's wipe leaves `pocket.db`).
 import { describe, expect, it, vi } from "vitest";
-import { type LocalController, SYNC_STOPPED_PREF } from "./controller";
+import {
+  HOME_LABEL_PREF,
+  type LocalController,
+  SYNC_STOPPED_PREF,
+} from "./controller";
 import { localDataPortOf } from "./data-port";
 
 function fakeController(
@@ -31,6 +35,20 @@ describe("the local data port's mode", () => {
       fakeController(0, "local", { [SYNC_STOPPED_PREF]: "1" }),
     );
     expect(await port.mode()).toEqual({ syncMode: "local", dataHome: false });
+  });
+
+  it("a stopped phone names the phone that keeps the budget (the sign-out says so)", async () => {
+    const port = localDataPortOf(() =>
+      fakeController(0, "local", {
+        [SYNC_STOPPED_PREF]: "1",
+        [HOME_LABEL_PREF]: "Pixel 8",
+      }),
+    );
+    expect(await port.mode()).toEqual({
+      syncMode: "local",
+      dataHome: false,
+      keptOn: "Pixel 8",
+    });
   });
 });
 
