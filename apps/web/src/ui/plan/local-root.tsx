@@ -4,6 +4,7 @@
 // Render it inside a Suspense boundary: it reads the request's cookie.
 import "server-only";
 import { type Id, SESSION_COOKIE } from "@pocket/shared";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { pageDevKey } from "@/local/dev-key";
@@ -18,6 +19,8 @@ async function pageViewer(): Promise<{
   deviceId: Id | null;
 }> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
+  // The session is read per request, never prerendered (it reads the clock).
+  await io();
   const db = getDb();
   const session = token ? await readSession(db, token) : null;
   const viewer = session ? await resolveViewer(db, session) : null;

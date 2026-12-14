@@ -9,10 +9,12 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
-import { signedInState } from "./session";
+import { createWorldSession, rememberKey, waitForPush } from "./local-store";
+import { sessionState } from "./session";
 import {
   type FileServer,
   fileServer,
+  seedEncrypted,
   stopFileServer,
   type WorldName,
 } from "./world";
@@ -49,9 +51,23 @@ export const test = base.extend<
   baseURL: async ({ server }, use) => {
     await use(server.url);
   },
-  // Pages need a live session (the proxy sends anyone else to /connexion).
-  storageState: async ({ server }, use) => {
-    await use(await signedInState(server.url));
+  // Pages need a live session (the proxy sends anyone else to /connexion):
+  // a new device of the world's Pocket (local-store.ts), made with the
+  // file's first test, the seeded world's records put in its relay then.
+  storageState: async ({ server, world }, use) => {
+    const session = await createWorldSession();
+    if (session.created && world === "seeded") {
+      await seedEncrypted(session.pocketId);
+    }
+    await use(sessionState(server.url, session.token));
+  },
+  // The browser remembers the test key before the app opens its store, and
+  // what the test wrote reaches the relay before its browser goes.
+  page: async ({ page }, use) => {
+    await page.goto("/api/health");
+    await rememberKey(page);
+    await use(page);
+    if (!page.isClosed()) await waitForPush(page);
   },
   app: async ({ page }, use) => {
     await page.goto("/plan");

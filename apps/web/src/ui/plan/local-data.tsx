@@ -165,9 +165,18 @@ export function useLoadedBundle<T>(
 
 const TodayContext = createContext<IsoDate | null>(null);
 
-/** Today in Paris, or the server's pinned today (E2E). */
+/** Before the browser renders: nothing reads the store on the server. */
+const SERVER_TODAY = "1970-01-01" as IsoDate;
+
+/**
+ * Today in Paris, or the server's pinned today (E2E). The server render
+ * reads no store (the screens show their skeletons), so it takes no clock.
+ */
 export function useLocalToday(): IsoDate {
-  return useContext(TodayContext) ?? todayIn(POCKET_TIME_ZONE, new Date());
+  const pinned = useContext(TodayContext);
+  if (pinned) return pinned;
+  if (typeof window === "undefined") return SERVER_TODAY;
+  return todayIn(POCKET_TIME_ZONE, new Date());
 }
 
 const Inside = createContext(false);
