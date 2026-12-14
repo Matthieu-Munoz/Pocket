@@ -163,6 +163,7 @@ type Msg =
   | { t: "switch"; from: string; to: string; id: number; keys: PocketKeys }
   | { t: "switched"; to: string; id: number; failed?: string }
   | { t: "keep"; from: string; to: string; id: number; sinceMs: number }
+  | { t: "push"; from: string; to: string; id: number }
   | { t: "kept"; to: string; id: number; size?: number; failed?: string }
   | { t: "leaving"; from: string };
 
@@ -231,7 +232,7 @@ export class TabStore {
     number,
     { resolve: () => void; reject: (e: Error) => void }
   >();
-  /** `keepOwnUnsent` calls sent to the leader, by id. */
+  /** `keepOwnUnsent` and `pushNow` calls sent to the leader, by id (both answered by `kept`). */
   private keeps = new Map<
     number,
     { resolve: (size: number) => void; reject: (e: Error) => void }
@@ -429,6 +430,30 @@ export class TabStore {
     const size = await this.store.keepOwnUnsent(sinceMs);
     this.runner?.refresh();
     return size;
+  }
+
+  /**
+   * A sync now, waited for, in the leader's store: resolves with the
+   * changes still unsent once it ends (sent, or what the relay or the
+   * network kept back). Signing out sends first (design §8.5).
+   */
+  async pushNow(): Promise<number> {
+    if (this.releaseLock) return this.pushHere();
+    const leader = this.leaderId;
+    if (!leader) throw new NoLeaderError();
+    const id = ++this.nextRun;
+    return new Promise<number>((resolve, reject) => {
+      this.keeps.set(id, { resolve, reject });
+      this.post({ t: "push", from: this.tabId, to: leader, id });
+    });
+  }
+
+  /** The leader's side of `pushNow`. */
+  private async pushHere(): Promise<number> {
+    await this.opening?.catch(() => undefined);
+    if (!this.store || !this.runner) throw new Error("local store: not open");
+    await this.runner.syncNow();
+    return this.store.outboxCount;
   }
 
   /**
@@ -705,6 +730,19 @@ export class TabStore {
       case "keep":
         if (msg.to !== this.tabId || !leading) return;
         this.keepHere(msg.sinceMs).then(
+          (size) => this.post({ t: "kept", to: msg.from, id: msg.id, size }),
+          (error: unknown) =>
+            this.post({
+              t: "kept",
+              to: msg.from,
+              id: msg.id,
+              failed: error instanceof Error ? error.message : String(error),
+            }),
+        );
+        return;
+      case "push":
+        if (msg.to !== this.tabId || !leading) return;
+        this.pushHere().then(
           (size) => this.post({ t: "kept", to: msg.from, id: msg.id, size }),
           (error: unknown) =>
             this.post({
