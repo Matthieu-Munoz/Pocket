@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../api/errors";
 import type { SealedRecordWire } from "../api/relay";
-import { base64urlToBytes } from "../crypto/bytes";
+import { base64urlToBytes, bytesToBase64url } from "../crypto/bytes";
 import { deriveKeys, openRecord, slotOf } from "../crypto/envelope";
 import { node } from "../crypto/test-helpers";
 import type { Id } from "../domain/primitives";
 import type { LocalRecord } from "../local/types";
-import { dataKeyFromWords, newRecoveryWords } from "./first-key";
+import {
+  dataKeyFromWords,
+  envelopeForWords,
+  newRecoveryWords,
+} from "./first-key";
 import {
   moveToNewKey,
   type RotationApi,
@@ -36,6 +40,7 @@ function fakeServer(opts: { failPushAt?: number } = {}) {
   const calls: string[] = [];
   const pushed: SealedRecordWire[] = [];
   let envelope: { epoch: number; blob: string } | null = null;
+  const envelopes = new Map<number, string>();
   let keyEpoch = 1;
   let pending: number | null = null;
   let pushes = 0;
@@ -64,7 +69,23 @@ function fakeServer(opts: { failPushAt?: number } = {}) {
     async keysEnvelopePut({ body }) {
       calls.push(`envelope ${body.epoch}`);
       envelope = { epoch: body.epoch, blob: body.blob };
+      envelopes.set(body.epoch, body.blob);
       return { ...body, createdAt: "2026-12-13T10:00:00.000Z" };
+    },
+    // The current epoch's envelope, as the relay answers it.
+    async keysEnvelopeGet() {
+      const blob = envelopes.get(keyEpoch);
+      return {
+        envelope:
+          blob === undefined
+            ? null
+            : {
+                kind: "recovery" as const,
+                epoch: keyEpoch,
+                blob,
+                createdAt: "2026-12-13T10:00:00.000Z",
+              },
+      };
     },
     async me() {
       return { pocket: { keyEpoch, pendingKeyEpoch: pending } };
@@ -76,6 +97,11 @@ function fakeServer(opts: { failPushAt?: number } = {}) {
     pushed,
     envelope: () => envelope,
     epoch: () => keyEpoch,
+    /** The Pocket as another device left it: at `epoch`, its envelope sealed for `blob`. */
+    seed(epoch: number, blob: Uint8Array) {
+      keyEpoch = epoch;
+      envelopes.set(epoch, bytesToBase64url(blob));
+    },
   };
 }
 
@@ -374,6 +400,71 @@ describe("rotateKey", () => {
     expect(opened).toEqual(resumed.dataKey);
   });
 
+  it("never wraps the new key with words that don't open the current envelope", async () => {
+    // Another device rotated earlier with new words: the Pocket's envelope
+    // for epoch 1 is theirs; this device still holds older words.
+    const server = fakeServer();
+    const oldKey = new Uint8Array(32).fill(1);
+    const theirs = await newRecoveryWords(node, oldKey, 1);
+    server.seed(1, theirs.envelope);
+    const stale = (await newRecoveryWords(node, oldKey, 1)).words;
+    let vault: string[] | null = stale;
+    const result = await rotateKey(
+      {
+        provider: node,
+        api: server.api,
+        pocketId: POCKET,
+        records: () => records(1),
+        save: async () => {},
+        words: async () => vault,
+        keepWords: async (w) => {
+          vault = w;
+        },
+        switchKey: async () => {},
+      },
+      startRotation(node, { epoch: 1 }),
+    );
+    expect(result.newWords).toHaveLength(12);
+    expect(result.newWords).not.toEqual(stale);
+    expect(vault).toEqual(result.newWords);
+    const env = server.envelope();
+    expect(env?.epoch).toBe(2);
+    await expect(
+      dataKeyFromWords(node, stale, base64urlToBytes(env?.blob as string), 2),
+    ).rejects.toThrow();
+  });
+
+  it("wraps the new key with this device's words when they open the current envelope", async () => {
+    const server = fakeServer();
+    const oldKey = new Uint8Array(32).fill(1);
+    const { words, envelope } = await newRecoveryWords(node, oldKey, 1);
+    server.seed(1, envelope);
+    const state = startRotation(node, { epoch: 1 });
+    const result = await rotateKey(
+      {
+        provider: node,
+        api: server.api,
+        pocketId: POCKET,
+        records: () => records(1),
+        save: async () => {},
+        words: async () => words,
+        keepWords: async () => {},
+        switchKey: async () => {},
+      },
+      state,
+    );
+    expect(result.newWords).toBeNull();
+    const env = server.envelope();
+    expect(
+      await dataKeyFromWords(
+        node,
+        words,
+        base64urlToBytes(env?.blob as string),
+        2,
+      ),
+    ).toEqual(state.dataKey);
+  });
+
   it("refuses to upload when the store isn't open; at the switch, a store gone sends nothing", async () => {
     const server = fakeServer();
     const deps: RotationDeps = {
@@ -411,6 +502,8 @@ describe("moveToNewKey", () => {
         api: server.api,
         pocketId: POCKET,
         records: () => all,
+        words: async () => null,
+        forgetWords: async () => {},
         switchKey: async (k) => {
           order.push(`switch ${k.epoch} after ${server.pushed.length}`);
         },
@@ -432,5 +525,46 @@ describe("moveToNewKey", () => {
         ),
       ).toEqual(r);
     }
+  });
+});
+
+describe("moveToNewKey and the words this device holds", () => {
+  const key = { dataKey: new Uint8Array(32).fill(7), epoch: 2 };
+
+  async function move(held: string[] | null, envelopeWords: string[]) {
+    const server = fakeServer();
+    server.seed(2, await envelopeForWords(node, envelopeWords, key.dataKey, 2));
+    const order: string[] = [];
+    await moveToNewKey(
+      {
+        provider: node,
+        api: server.api,
+        pocketId: POCKET,
+        records: () => records(1),
+        words: async () => held,
+        forgetWords: async () => {
+          order.push("forget");
+        },
+        switchKey: async () => {
+          order.push("switch");
+        },
+      },
+      key,
+    );
+    return order;
+  }
+
+  it("forgets words that don't open the new key's envelope, before the switch", async () => {
+    const oldKey = new Uint8Array(32).fill(1);
+    const held = (await newRecoveryWords(node, oldKey, 1)).words;
+    const theirs = (await newRecoveryWords(node, oldKey, 1)).words;
+    expect(await move(held, theirs)).toEqual(["forget", "switch"]);
+  });
+
+  it("keeps words that still open it", async () => {
+    const oldKey = new Uint8Array(32).fill(1);
+    const words = (await newRecoveryWords(node, oldKey, 1)).words;
+    expect(await move(words, words)).toEqual(["switch"]);
+    expect(await move(null, words)).toEqual(["switch"]);
   });
 });
