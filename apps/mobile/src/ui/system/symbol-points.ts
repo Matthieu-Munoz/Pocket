@@ -112,6 +112,7 @@ export const SYMBOL_POINTS: Readonly<Record<string, number>> = {
   person_remove: 0xef66,
   pets: 0xe91d,
   pill: 0xe11f,
+  print: 0xe8ad,
   radio: 0xe03e,
   receipt: 0xe8b0,
   receipt_long: 0xef6e,

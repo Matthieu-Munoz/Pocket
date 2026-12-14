@@ -91,6 +91,7 @@ export function PhraseScreen() {
         <Button
           variant="secondary"
           label={C.printKit}
+          icon="print"
           onPress={print}
           loading={printing}
           fullWidth
