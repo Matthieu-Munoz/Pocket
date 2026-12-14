@@ -167,7 +167,13 @@ export function createSqliteAdapter(
 ): SqliteAdapter {
   let ready: Promise<void> | null = null;
   const init = () => {
+    // A launch only reads the version: the schema (and its write) runs on
+    // a new database, or one an older app made.
     ready ??= (async () => {
+      const [row] = await db.getAllAsync<{ user_version: number }>(
+        "PRAGMA user_version",
+      );
+      if (row?.user_version === STORE_SCHEMA_VERSION) return;
       await db.execAsync(SCHEMA);
       await db.execAsync(`PRAGMA user_version = ${STORE_SCHEMA_VERSION}`);
     })().catch((error: unknown) => {

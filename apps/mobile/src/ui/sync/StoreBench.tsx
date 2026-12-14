@@ -27,11 +27,12 @@ import * as SecureStore from "expo-secure-store";
 import { openDatabaseAsync, type SQLiteDatabase } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text } from "react-native";
-import { cryptoProvider } from "@/crypto/provider";
+import { cryptoProvider, textDecoder } from "@/crypto/provider";
 import { API_URL } from "@/data/api";
 import {
   benchWrites,
   openBench,
+  profileBench,
   seedBench,
   worldImport,
 } from "@/data/local-store/bench";
@@ -65,6 +66,34 @@ async function cold(snapshot: boolean, log: Log) {
     `POCKET_BENCH cold snapshot=${snapshot ? 1 : 0} records=${opened.records}`,
   );
   opened.store.close();
+}
+
+async function profile(log: Log) {
+  const t0 = performance.now();
+  const db = await openDatabaseAsync("pocket-bench.db");
+  const t1 = performance.now();
+  await db.getAllAsync("SELECT blob FROM snapshot WHERE id = 1");
+  const t2 = performance.now();
+  await db.getAllAsync(
+    "SELECT journal_seq, cursor, meta FROM state WHERE id = 1",
+  );
+  const t3 = performance.now();
+  await db.getAllAsync("SELECT blob FROM snapshot WHERE id = 1");
+  const t4 = performance.now();
+  log(
+    `POCKET_BENCH sql openDb=${Math.round(t1 - t0)} blob=${Math.round(t2 - t1)} state=${Math.round(t3 - t2)} blobAgain=${Math.round(t4 - t3)} textDecoder=${textDecoder}`,
+  );
+  const out = await profileBench(
+    createSqliteAdapter(db),
+    cryptoProvider(),
+    hexToBytes(CRYPTO_VECTORS.dataKey),
+    () => performance.now(),
+  );
+  log(
+    `POCKET_BENCH profile ${Object.entries(out)
+      .map(([k, v]) => `${k}=${v}`)
+      .join(" ")}`,
+  );
 }
 
 async function seed(n: number, log: Log) {
@@ -182,6 +211,8 @@ async function relayBulk(n: number, log: Log) {
       await store.run({ ...command, id: newId() } as never);
     }
   }
+  // The status counts after each save's listener has run.
+  await c.sync()?.settled();
   log(`POCKET_BENCH bulk ${n}`);
   log(statusLine(c, store.cursor));
 }
@@ -217,6 +248,8 @@ export function StoreBench() {
       switch (params.mode) {
         case "seed":
           return seed(n, log);
+        case "profile":
+          return profile(log);
         case "cold":
           return cold(params.snapshot !== "0", log);
         case "relay-setup":

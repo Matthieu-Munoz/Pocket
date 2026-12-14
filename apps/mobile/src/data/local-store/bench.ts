@@ -17,6 +17,7 @@ import {
   type SealedRow,
   sealRecord,
   slotOf,
+  snapshotAad,
 } from "@pocket/shared";
 import {
   exampleIds,
@@ -117,6 +118,52 @@ export async function openBench(
   return { store, ms, records: store.state.all("transaction").length };
 }
 
+/**
+ * Where a cold start's time goes, opening the snapshot by hand: the
+ * adapter's read, AES-GCM, UTF-8 decoding, JSON, then the store's own open.
+ */
+export async function profileBench(
+  adapter: SqliteAdapter,
+  provider: CryptoProvider,
+  dataKey: Uint8Array,
+  perfNow: () => number,
+): Promise<Record<string, number>> {
+  const keys = await deriveKeys(provider, dataKey, 1);
+  const out: Record<string, number> = {};
+  let t = perfNow();
+  const lap = (name: string) => {
+    const now = perfNow();
+    out[name] = Math.round(now - t);
+    t = now;
+  };
+  const stored = await adapter.open();
+  lap("read");
+  const snap = stored.snapshot;
+  if (!snap) return { ...out, snapshot: 0 };
+  out.bytes = snap.blob.length;
+  const plain = await provider.aesGcmOpen(
+    keys.record,
+    snap.blob.slice(0, 12),
+    snapshotAad(
+      BENCH_POCKET_ID,
+      snap.epoch,
+      snap.journalSeq,
+      snap.recordVersions,
+    ),
+    snap.blob.slice(12),
+  );
+  lap("decrypt");
+  const text = new TextDecoder("utf-8", { fatal: true }).decode(plain);
+  lap("utf8");
+  const records = JSON.parse(text) as unknown[];
+  lap("json");
+  out.records = records.length;
+  const opened = await openBench(adapter, provider, dataKey, perfNow);
+  opened.store.close();
+  out.storeOpen = opened.ms;
+  return out;
+}
+
 /** The example world as one `legacy.import` (every record kind), the first write offline. */
 export function worldImport(): CommandInput {
   return {
@@ -165,7 +212,12 @@ export function benchWrites(newId: () => Id): CommandInput[] {
     } as CommandInput,
     {
       type: "group.create",
-      body: { name: "Bench", icon: "category", color: "menthe", sortOrder: 99 },
+      body: {
+        name: "Bench", // An icon the world's groups already use (the glyph subset has it).
+        icon: exampleWorld.groups[0]?.icon ?? "",
+        color: "menthe",
+        sortOrder: 99,
+      },
     } as CommandInput,
     {
       type: "lineOverride.put",

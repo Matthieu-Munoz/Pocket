@@ -1,5 +1,6 @@
 // The store bench is a development door (local-first Global Constraints): a
-// release build without the emulator flag has no such screen.
+// release build without the emulator flag has no such screen. (Kept out of
+// src/app: every file there is a route, tests included.)
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "@/test/native-host";
 
