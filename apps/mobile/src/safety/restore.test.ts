@@ -125,6 +125,7 @@ function depsFor(
       deviceId: OTHER_DEVICE_ID,
     }),
     startWithKey: (e) => p.c.startWithKey(e),
+    keepOnPhone: () => p.c.setSyncMode("local"),
     work: (fn) => fn(),
     ...over,
   };
@@ -149,6 +150,44 @@ describe("restoring a backup", () => {
     expect(progress[0]).toBe(0);
     expect(progress.at(-1)).toBe(1);
     expect([...progress].sort((a, b) => a - b)).toEqual(progress);
+  });
+
+  it("on a phone with nothing: the Pocket stays on this phone (sync off), set before any row", async () => {
+    const { file } = await backupOfAPhone();
+    const p = phone();
+    const order: string[] = [];
+    await restoreBackup(
+      depsFor(p, {
+        keepOnPhone: async () => {
+          order.push("local");
+          await p.c.setSyncMode("local");
+        },
+      }),
+      file,
+      WORDS,
+      (f) => order.push(`rows ${f}`),
+    );
+    expect(await p.c.syncMode()).toBe("local");
+    expect(order.indexOf("local")).toBeLessThan(order.indexOf("rows 1"));
+  });
+
+  it("a store already open keeps its own sync mode", async () => {
+    const { file } = await backupOfAPhone();
+    const p = phone(1000);
+    await p.c.open();
+    await p.c.startWithKey({ ...entry, deviceId: OTHER_DEVICE_ID });
+    let kept = false;
+    await restoreBackup(
+      depsFor(p, {
+        keepOnPhone: async () => {
+          kept = true;
+        },
+      }),
+      file,
+      WORDS,
+      () => {},
+    );
+    expect(kept).toBe(false);
   });
 
   it("a store already open on this Pocket's key takes the file's records in, keeping its own", async () => {

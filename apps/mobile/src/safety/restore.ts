@@ -30,6 +30,11 @@ export type RestoreDeps = {
   /** This account's Pocket and this phone's device id (registered if needed; online). */
   device: () => Promise<{ pocketId: Id; deviceId: Id }>;
   startWithKey: (entry: DataKeyEntry) => Promise<LocalStore>;
+  /**
+   * Keeps the Pocket on this phone (sync off): a backup is the sync-off way
+   * back (backup.md), and turning sync on stays the person's own act.
+   */
+  keepOnPhone: () => Promise<void>;
   /** Runs the restore as key work (`keyWork.run`). */
   work: <T>(fn: () => Promise<T>) => Promise<T>;
 };
@@ -88,6 +93,8 @@ export async function restoreBackup(
         epoch: opened.epoch,
         dataKey: opened.dataKey,
       });
+      // Before any row, so nothing restored is ever pushed.
+      await d.keepOnPhone();
     }
     await takeRows(store, opened.rows, onProgress);
   });

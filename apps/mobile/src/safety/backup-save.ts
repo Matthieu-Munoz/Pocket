@@ -1,6 +1,7 @@
 // _Sauvegarder maintenant_ (backup.md § Saving): the recovery envelope of
 // the phone's epoch first (the 12 words kept here and noted, else the
-// relay's of this epoch; else the words come first: `NeedWordsError`), then
+// relay's of this epoch; else the words come first: `NeedWordsError`, with
+// new words kept here when sync is off and there are none), then
 // the file sealed and checked, then the system's folder picker, the file
 // written and the day kept. Cancelling the picker saves nothing.
 //
@@ -44,6 +45,13 @@ export type SaveDeps = {
   words: (pocketId: DataKeyEntry["pocketId"]) => Promise<KeptPhrase | null>;
   /** `GET keys/envelope` (throws offline, and with sync off: there is none). */
   relayEnvelope: () => Promise<{ epoch: number; blob: string } | null>;
+  /** The open Pocket's sync mode as last known. */
+  syncMode: () => Promise<"cloud" | "local">;
+  /**
+   * New 12 words for this key, kept on the phone not noted (sync off only:
+   * no envelope anywhere then, so nothing is left behind).
+   */
+  keepNewWords: (key: DataKeyEntry) => Promise<void>;
   /** The system's folder picker; null when cancelled. */
   pickFolder: () => Promise<string | null>;
   write: (folder: string, name: string, bytes: Uint8Array) => Promise<string>;
@@ -53,7 +61,13 @@ export type SaveDeps = {
 
 type BuildDeps = Pick<
   SaveDeps,
-  "provider" | "key" | "open" | "words" | "relayEnvelope"
+  | "provider"
+  | "key"
+  | "open"
+  | "words"
+  | "relayEnvelope"
+  | "syncMode"
+  | "keepNewWords"
 >;
 
 async function envelopeOf(
@@ -76,6 +90,12 @@ async function envelopeOf(
   const relay = await d.relayEnvelope().catch(() => null);
   if (relay && relay.epoch === key.epoch) {
     return { envelope: base64urlToBytes(relay.blob), words: null };
+  }
+  // Sync off, a Pocket made on this phone only has no words yet: they are
+  // made now, for this key, and noted first (backup.md § Saving, step 1).
+  if ((await d.syncMode()) === "local") {
+    await d.keepNewWords(key);
+    throw new NeedWordsError(true);
   }
   throw new NeedWordsError(false);
 }
@@ -112,6 +132,8 @@ export async function saveBackupFile(
     open: d.open,
     words: d.words,
     relayEnvelope: d.relayEnvelope,
+    syncMode: d.syncMode,
+    keepNewWords: d.keepNewWords,
   });
   const folder = await d.pickFolder();
   if (folder === null) return "cancelled";

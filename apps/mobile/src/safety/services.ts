@@ -3,7 +3,11 @@
 // system's folder picker (Storage Access Framework, on Téléchargements, as
 // the export) and document picker. The logic is in backup-save.ts and
 // restore.ts, tested there.
-import { type LocalRecord, RECORD_KINDS } from "@pocket/shared";
+import {
+  type LocalRecord,
+  newRecoveryWords,
+  RECORD_KINDS,
+} from "@pocket/shared";
 import * as DocumentPicker from "expo-document-picker";
 import { Directory, File } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
@@ -70,6 +74,15 @@ export function saveBackup(): Promise<"saved" | "cancelled"> {
     open: openStore,
     words: (pocketId) => phraseVault.read(pocketId),
     relayEnvelope: async () => (await keysApi.keysEnvelopeGet()).envelope,
+    syncMode: () => localController().syncMode(),
+    keepNewWords: async (key) => {
+      const { words } = await newRecoveryWords(
+        provider,
+        key.dataKey,
+        key.epoch,
+      );
+      await phraseVault.keep(key.pocketId, words);
+    },
     pickFolder: pickExportFolder,
     write,
     today: deviceToday,
@@ -123,6 +136,7 @@ export function restoreFromFile(
         return { pocketId: me.pocket.id, deviceId };
       },
       startWithKey: (entry) => localController().startWithKey(entry),
+      keepOnPhone: () => localController().setSyncMode("local"),
       work: (fn) => keyWork.run(fn),
     },
     bytes,
