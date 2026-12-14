@@ -146,7 +146,8 @@ export type SyncRunnerDeps = {
   /** Sync turned off elsewhere, with this many unsent records. */
   onSyncOff?: (unsent: number) => void;
   /** The relay answered 401: the session must be renewed. */
-  onUnauthorized?: () => void;
+  /** A 401: `unauthorized` (the session expired) or `device_revoked` (this phone was removed). */
+  onUnauthorized?: (code: string) => void;
   timers?: Timers;
   /** At most this many rows per push (`SYNC_BATCH_MAX`, 100). */
   batchMax?: number;
@@ -439,9 +440,9 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
       if (err.code === "sync_off") {
         off = true;
         deps.onSyncOff?.(await recount());
-      } else if (err.code === "unauthorized") {
+      } else if (err.code === "unauthorized" || err.code === "device_revoked") {
         expired = true;
-        deps.onUnauthorized?.();
+        deps.onUnauthorized?.(err.code);
       } else if (err.status === 0) {
         unreachable = true;
         scheduleRetry();

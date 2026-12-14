@@ -15,14 +15,18 @@ import { Button } from "@/ui/system/Button";
 import { Checkbox } from "@/ui/system/Checkbox";
 import { RadioGroup } from "@/ui/system/RadioGroup";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { appNav } from "./app-nav";
 import {
   backupHelp,
   SYNC_MODE_COPY as C,
+  homeNotCaughtUp,
+  homeStopped,
   mustBeOnline,
   stepLabel,
 } from "./copy";
 import { ConfirmDialog } from "./dialogs";
-import { ELSEWHERE_ROUTE, phoneReady, stepOnePhones } from "./mode";
+import { phoneReady, stepOnePhones } from "./mode";
+import { leaveTurnOff } from "./nav";
 import { loadMe, saveBackupNow, turnOffWith } from "./services";
 
 function useMe(): MeResponse | null {
@@ -66,7 +70,9 @@ function StepOne() {
   const [picked, setChosen] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   // This phone first and preselected (_Cet appareil_), until another is picked.
-  const step = me ? stepOnePhones(me) : { phones: [], chosen: null };
+  const step = me
+    ? stepOnePhones(me)
+    : { phones: [], behind: [], chosen: null };
   const phones = step.phones;
   const chosen = picked ?? step.chosen;
   const today = deviceToday();
@@ -97,14 +103,21 @@ function StepOne() {
       <RadioGroup
         legend={C.step1Title}
         legendHidden
-        options={phones.map((d) => ({
-          value: d.id,
-          label: d.label,
-          description:
-            d.id === me?.deviceId
-              ? C.thisDevice
-              : seenMeta(d.lastSeenAt, today).text,
-        }))}
+        options={phones.map((d) => {
+          // Listed, not choosable, until Pocket opens on it (sync.md step 1).
+          const behind = step.behind.includes(d.id);
+          return {
+            value: d.id,
+            label: d.label,
+            description:
+              d.id === me?.deviceId
+                ? C.thisDevice
+                : behind
+                  ? C.notCaughtUpMeta
+                  : seenMeta(d.lastSeenAt, today).text,
+            disabled: behind,
+          };
+        })}
         value={chosen}
         onChange={(v) => {
           setChosen(v);
@@ -159,10 +172,16 @@ function StepTwo({ home }: { home: string }) {
         setNote(mustBeOnline(phoneLabel()));
         return;
       }
+      if (result === "homeNotCaughtUp") {
+        setNote(homeNotCaughtUp(label));
+        return;
+      }
+      if (result === "homeStopped") {
+        setNote(homeStopped(label));
+        return;
+      }
       snackbar.show({ message: C.turnedOff });
-      router.replace(
-        (home === me?.deviceId ? "/settings" : ELSEWHERE_ROUTE) as never,
-      );
+      leaveTurnOff(appNav, { home: home === me?.deviceId });
     } catch {
       setNote(C.failed);
     } finally {

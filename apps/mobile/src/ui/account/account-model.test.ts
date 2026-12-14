@@ -122,6 +122,19 @@ describe("_Se déconnecter_'s dialog", () => {
     });
   });
 
+  it("on a phone that isn't the home with sync off: the budget is kept on the home, not the server", () => {
+    expect(
+      signOutDialog({
+        kind: "cloud",
+        unsent: 0,
+        canExport: true,
+        keptOn: "Pixel 8",
+      }).body,
+    ).toEqual([
+      "Ton budget sera effacé de cet appareil. Ton budget est gardé sur Pixel 8.",
+    ]);
+  });
+
   it("with unsent changes: listed, the plain export offered, SUPPRIMER typed", () => {
     const dialog = signOutDialog({ kind: "cloud", unsent: 3, canExport: true });
     expect(dialog.body[1]).toBe(

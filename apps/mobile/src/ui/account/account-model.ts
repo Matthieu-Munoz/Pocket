@@ -3,7 +3,7 @@
 // Google, home.md § Banners).
 import { ApiError, ERROR_MESSAGES, rateLimitedMessage } from "@pocket/shared";
 import type { SessionState, SignInResult, SignOutPlan } from "@/data/auth";
-import { ACCOUNT_COPY as C, unsentParagraph } from "./copy";
+import { ACCOUNT_COPY as C, signOutBodyKept, unsentParagraph } from "./copy";
 
 /** The one note above the Google button, or none. */
 export function signInNote(
@@ -80,12 +80,10 @@ export function signOutDialog(plan: SignOutPlan): SignOutDialog {
   // removed only with SUPPRIMER typed (Review Focus 4; `signOut` refuses
   // without it).
   const unsent = plan.unsent > 0;
+  const kept = plan.keptOn ? signOutBodyKept(plan.keptOn) : C.signOutBody;
   return {
     title: C.signOutTitle,
-    body:
-      plan.unsent > 0
-        ? [C.signOutBody, unsentParagraph(plan.unsent)]
-        : [C.signOutBody],
+    body: unsent ? [kept, unsentParagraph(plan.unsent)] : [kept],
     confirm: C.signOut,
     confirmIsError: unsent,
     typed: unsent,

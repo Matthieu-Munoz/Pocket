@@ -16,6 +16,8 @@
 //   store is left as it is and the next launch tries again.
 // - The key of another Pocket than the store's: the store is moved aside
 //   and this key's store opens empty (the relay refills it).
+// - A stopped copy's aside (local-only: sync went off with another home) is
+//   never resumed: the key's store opens empty, a new copy.
 import {
   type CryptoProvider,
   deriveKeys,
@@ -46,6 +48,12 @@ export type OpenDeps = {
    * (the two overlap); read here otherwise.
    */
   keyRead?: Promise<DataKeyEntry | null>;
+  /**
+   * A Pocket whose copy was stopped (sync turned off with another home;
+   * local-only's mark): its aside is never resumed. The phone pairs anew,
+   * as design §8.2 has it; the aside stays, its unsent changes counted.
+   */
+  stopped?: (pocketId: Id) => Promise<boolean>;
 };
 
 export type LocalOpen =
@@ -62,6 +70,8 @@ export type LocalOpen =
       aside?: string;
       /** Set when an aside of this Pocket became the store again. */
       restored?: string;
+      /** Set when the store started empty (nothing restored): a new copy. */
+      fresh?: true;
     }
   | { status: "noKey" }
   | { status: "keyMissing"; aside: string };
@@ -98,12 +108,14 @@ export async function openWithKey(
   const derived = deriveKeys(deps.provider, entry.dataKey, entry.epoch);
   derived.catch(() => {}); // Awaited below; its failure is the open's.
   let meta = await deps.adapter.readMeta();
+  let fresh = false;
   if (meta !== null && meta.pocketId !== entry.pocketId) {
     aside = await deps.adapter.moveAside("other_pocket");
     meta = null;
   }
   if (meta === null) {
     // An empty store: the rare path (first run, restore, another Pocket).
+    fresh = true;
     const asides = await deps.adapter.asides();
     const mine = asides.find(
       (a) =>
@@ -111,9 +123,10 @@ export async function openWithKey(
         a.name !== aside &&
         a.pocketId === entry.pocketId,
     );
-    if (mine) {
+    if (mine && !(await deps.stopped?.(entry.pocketId))) {
       await deps.adapter.restoreAside(mine.name);
       restored = mine.name;
+      fresh = false;
     }
     if (asides.some((a) => a.settledAt === null)) {
       await deps.adapter.settleAsides();
@@ -135,5 +148,6 @@ export async function openWithKey(
     coldMs,
     ...(aside === undefined ? {} : { aside }),
     ...(restored === undefined ? {} : { restored }),
+    ...(fresh ? { fresh: true as const } : {}),
   };
 }

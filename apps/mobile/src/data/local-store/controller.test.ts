@@ -308,6 +308,80 @@ describe("the local controller", () => {
     expect(relay.pushes.flat()).toHaveLength(unsent);
   });
 
+  it("a stopped copy moved aside isn't resumed: the phone pairs anew, and isn't stopped", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const s = secure();
+    const c = controller(raw, s);
+    const store = await c.startWithKey(entry);
+    await store.run(account);
+    await c.sync()?.settled();
+    // Sync went off elsewhere: this copy is stopped, the home named.
+    await c.setPocketPref("syncStopped", "1");
+    await c.setPocketPref("homeLabel", "Pixel 8");
+    c.sync()?.stop();
+    store.close();
+    s.items.clear(); // the key lost: the store moves aside at the next open
+
+    const after = controller(raw, s);
+    expect(await after.open()).toEqual({ phase: "keyMissing" });
+    // Sync back on, the phone pairs: a new copy from the relay, not the old one.
+    const paired = await after.startWithKey(entry);
+    expect(paired.state.all("account")).toEqual([]);
+    expect(await after.pocketPref("syncStopped")).toBeNull();
+    expect(await after.pocketPref("homeLabel")).toBeNull();
+  });
+
+  it("a store opened again under a key saved again keeps its marks", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const c = controller(raw, secure());
+    const store = await c.startWithKey(entry);
+    await store.run(account);
+    await c.setPocketPref("syncStopped", "1");
+    await c.startWithKey(entry);
+    expect(await c.pocketPref("syncStopped")).toBe("1");
+  });
+
+  it("a new store for the Pocket starts without an old store's marks", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const c = controller(raw, secure());
+    const store = await c.startWithKey(entry);
+    await store.run(account);
+    await c.sync()?.settled();
+    // An old mark of the other Pocket, from a copy long gone; its key comes
+    // and moves this store aside: its new store starts clean.
+    const a = createSqliteAdapter(testDb(raw));
+    await a.writePref(`syncStopped:${OTHER_POCKET_ID}`, "1");
+    await c.startWithKey({ ...entry, pocketId: OTHER_POCKET_ID });
+    expect(await c.pocketPref("syncStopped")).toBeNull();
+  });
+
+  it("unsentRecords: only the records whose newest version waits in the outbox", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const c = controller(raw, secure());
+    const store = await c.startWithKey(entry);
+    await store.run(account);
+    await c.sync()?.settled();
+    expect(await c.unsentRecords()).toEqual([]);
+    // Sync off here: the next change stays unsent.
+    await c.setSyncMode("local");
+    await store.run({
+      ...account,
+      body: {
+        ...account.body,
+        name: "Livret A",
+        kind: "savings",
+        sortOrder: 1,
+      },
+    });
+    await c.sync()?.settled();
+    const unsent = await c.unsentRecords();
+    expect(
+      unsent
+        .filter((r) => r.kind === "account")
+        .map((r) => (r.data as { name: string }).name),
+    ).toEqual(["Livret A"]);
+  });
+
   it("the sync mode is kept for the next launch", async () => {
     const raw = new DatabaseSync(":memory:");
     const s = secure();

@@ -82,6 +82,8 @@ export type SqliteAdapter = PersistenceAdapter & {
   writePref(key: string, value: string): Promise<void>;
   /** How many rows wait in the outbox (the sync status's count). */
   outboxCount(): Promise<number>;
+  /** The clocks of the outbox's rows (which record versions wait): the unsent changes' export. */
+  outboxClocks(): Promise<string[]>;
   /** The stored meta alone (which Pocket the store belongs to), without the rows. */
   readMeta(): Promise<StoreMeta | null>;
   /**
@@ -486,6 +488,15 @@ export function createSqliteAdapter(
           "SELECT COUNT(*) AS n FROM outbox",
         );
         return row?.n ?? 0;
+      });
+    },
+
+    outboxClocks() {
+      return serial(async () => {
+        const rows = await db.getAllAsync<{ hlc: string }>(
+          "SELECT hlc FROM outbox ORDER BY position",
+        );
+        return rows.map((r) => r.hlc);
       });
     },
 

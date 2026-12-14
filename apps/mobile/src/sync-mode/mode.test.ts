@@ -1,13 +1,20 @@
 import type { Device, Id, MeResponse, PocketInfo } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
+  ELSEWHERE_ROUTE,
+  elsewhereShows,
   homePhones,
   modeFollowUp,
   otherHomeLabel,
   phoneModeScreen,
   phoneReady,
+  STOPPED_HERE,
   stepOnePhones,
+  stoppedFrom,
+  UPLOAD_ROUTE,
   unconfirmedSince,
+  watchSkips,
+  watchTarget,
 } from "./mode";
 
 const POCKET = "0190a000-0000-7000-8000-000000000001" as Id;
@@ -125,6 +132,19 @@ describe("phoneModeScreen", () => {
         }),
       ).toBe("stopped");
     }
+  });
+
+  it("the home is never shown as stopped, even with an old stopped mark", () => {
+    expect(
+      phoneModeScreen({
+        pocket: localOn(ME),
+        deviceId: ME,
+        hasStore: true,
+        keptMode: "local",
+        uploading: false,
+        stopped: true,
+      }),
+    ).toBe("home");
   });
 
   it("the mark of a deleted copy counts for nothing", () => {
@@ -267,6 +287,37 @@ describe("step 1 on the phone (sync.md: this one first and preselected)", () => 
     expect(step.chosen).toBe(ME);
   });
 
+  it("a stopped phone is left out: its copy froze when sync went off with another home", () => {
+    const me = {
+      deviceId: ME,
+      devices: [
+        device(ME, "2026-12-10T10:00:00.000Z"),
+        {
+          ...device("a", "2026-12-13T10:00:00.000Z"),
+          stoppedAt: "2026-12-12T10:00:00.000Z",
+        },
+        { ...device("b", "2026-12-12T10:00:00.000Z"), stoppedAt: null },
+      ],
+    } as unknown as MeResponse;
+    expect(stepOnePhones(me).phones.map((d) => d.id)).toEqual([ME, "b"]);
+  });
+
+  it("a phone that isn't caught up is listed, not choosable; this phone checks itself at Désactiver", () => {
+    const me = {
+      deviceId: ME,
+      devices: [
+        { ...device(ME, "2026-12-10T10:00:00.000Z"), caughtUp: false },
+        { ...device("a", "2026-12-13T10:00:00.000Z"), caughtUp: false },
+        { ...device("b", "2026-12-12T10:00:00.000Z"), caughtUp: true },
+        device("c", "2026-12-11T10:00:00.000Z"),
+      ],
+    } as unknown as MeResponse;
+    const step = stepOnePhones(me);
+    expect(step.phones.map((d) => d.id)).toEqual([ME, "a", "b", "c"]);
+    expect(step.behind).toEqual(["a"]);
+    expect(step.chosen).toBe(ME);
+  });
+
   it("this phone not among them (revoked): nothing chosen", () => {
     const me = {
       deviceId: ME,
@@ -274,6 +325,7 @@ describe("step 1 on the phone (sync.md: this one first and preselected)", () => 
     } as unknown as MeResponse;
     expect(stepOnePhones(me)).toEqual({
       phones: [expect.objectContaining({ id: "a" })],
+      behind: [],
       chosen: null,
     });
   });
@@ -319,5 +371,43 @@ describe("the phone the screens name", () => {
       },
     ] as unknown as Device[];
     expect(otherHomeLabel(me(cloud, devices), null)).toBe("Pixel 9");
+  });
+});
+
+describe("where the stop came from (the unsent card's words)", () => {
+  it("turned off from this phone, from another device, or not stopped", () => {
+    expect(stoppedFrom(STOPPED_HERE)).toBe("here");
+    expect(stoppedFrom("1")).toBe("elsewhere");
+    expect(stoppedFrom(null)).toBeNull();
+  });
+});
+
+describe("the watcher on the mode's own screens", () => {
+  it("skips the flows' own screens, not the 'after' screen", () => {
+    expect(watchSkips("/sync/off/2")).toBe(true);
+    expect(watchSkips("/sync/upload")).toBe(true);
+    expect(watchSkips("/phrase")).toBe(true);
+    expect(watchSkips(ELSEWHERE_ROUTE)).toBe(false);
+    expect(watchSkips("/")).toBe(false);
+  });
+
+  it("on the 'after' screen: back to the app once the mode lets it, to the upload when one runs, else it stays", () => {
+    expect(watchTarget(ELSEWHERE_ROUTE, null)).toBe("/");
+    expect(watchTarget(ELSEWHERE_ROUTE, UPLOAD_ROUTE)).toBe(UPLOAD_ROUTE);
+    expect(watchTarget(ELSEWHERE_ROUTE, ELSEWHERE_ROUTE)).toBeNull();
+  });
+
+  it("elsewhere: to the route the mode names, if it isn't there already", () => {
+    expect(watchTarget("/", ELSEWHERE_ROUTE)).toBe(ELSEWHERE_ROUTE);
+    expect(watchTarget("/", null)).toBeNull();
+    expect(watchTarget("/settings", UPLOAD_ROUTE)).toBe(UPLOAD_ROUTE);
+  });
+
+  it("the 'after' screen's variants; any other screen leaves it", () => {
+    expect(elsewhereShows("stopped")).toBe(true);
+    expect(elsewhereShows("notHome")).toBe(true);
+    expect(elsewhereShows("elsewhere")).toBe(true);
+    expect(elsewhereShows("normal")).toBe(false);
+    expect(elsewhereShows("home")).toBe(false);
   });
 });

@@ -212,6 +212,29 @@ describe("turnSyncOn (design §8.2, the plan's order)", () => {
     await expect(turnSyncOn(d.deps)).rejects.toThrow(/another/);
     expect(r.state.pushed).toHaveLength(0);
     expect(d.marks).not.toContain("mode cloud");
+    // The upload mark goes: the phone reads 'notHome' next, not the upload again.
+    expect(d.marks.at(-1)).toBe("uploading false");
+  });
+
+  it("the server refuses the mode: no upload mark is left behind", async () => {
+    // Another phone is the home now: this one isn't allowed to turn sync on.
+    const r = relay({ mode: "local", home: OTHER });
+    const d = onDeps(r, [record(1)]);
+    await expect(turnSyncOn(d.deps)).rejects.toThrow(ApiError);
+    expect(d.marks).toEqual(["uploading true", "uploading false"]);
+    expect(r.calls).toEqual(["sync-mode cloud"]);
+  });
+
+  it("offline at the mode: the mark stays (the request may have landed); the next launch resumes", async () => {
+    const r = relay();
+    Object.assign(r.api, {
+      pocketSyncMode: async () => {
+        throw new ApiError(0, "network", "offline");
+      },
+    });
+    const d = onDeps(r, [record(1)]);
+    await expect(turnSyncOn(d.deps)).rejects.toThrow(ApiError);
+    expect(d.marks).toEqual(["uploading true"]);
   });
 });
 
@@ -266,6 +289,58 @@ describe("turnSyncOff (design §8.3)", () => {
     expect(r.calls).toEqual(["sync-mode local"]);
     expect(marks).toEqual(["stop", "keep past 7"]);
     expect(r.state).toMatchObject({ mode: "local", home: OTHER });
+  });
+});
+
+describe("turnSyncOff refused for its home (409)", () => {
+  for (const [code, said] of [
+    ["home_not_caught_up", "homeNotCaughtUp"],
+    ["home_stopped", "homeStopped"],
+  ] as const) {
+    it(`${code}: the step says why; nothing changes here`, async () => {
+      const r = relay({ mode: "cloud", home: null });
+      Object.assign(r.api, {
+        pocketSyncMode: async () => {
+          throw new ApiError(409, code, "refused");
+        },
+      });
+      const marks: string[] = [];
+      const result = await turnSyncOff({
+        api: r.api,
+        home: { id: OTHER, lastSeenAt: "2026-12-13T10:30:00.000Z" },
+        deviceId: ME,
+        sendFirst: async () => true,
+        setSyncMode: async (mode) => {
+          marks.push(`mode ${mode}`);
+        },
+        stop: async () => {
+          marks.push("stop");
+        },
+        keepOwnUnsent: async () => 0,
+      });
+      expect(result).toBe(said);
+      expect(marks).toEqual([]);
+    });
+  }
+
+  it("another refusal still throws", async () => {
+    const r = relay({ mode: "cloud", home: null });
+    Object.assign(r.api, {
+      pocketSyncMode: async () => {
+        throw new ApiError(409, "conflict", "refused");
+      },
+    });
+    await expect(
+      turnSyncOff({
+        api: r.api,
+        home: { id: OTHER, lastSeenAt: "2026-12-13T10:30:00.000Z" },
+        deviceId: ME,
+        sendFirst: async () => true,
+        setSyncMode: async () => {},
+        stop: async () => {},
+        keepOwnUnsent: async () => 0,
+      }),
+    ).rejects.toThrow(ApiError);
   });
 });
 

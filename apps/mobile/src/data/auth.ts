@@ -44,8 +44,12 @@ export type SessionState =
   /** Nobody has signed in on this phone (or the last one signed out). */
   | { status: "signedOut" }
   | { status: "signedIn"; user: User }
-  /** The session ended (401, deletion asked): local work goes on, sending waits. */
-  | { status: "expired"; user: User };
+  /**
+   * The session ended (401, deletion asked): local work goes on, sending
+   * waits. `revoked`: a 401 `device_revoked`, this phone was removed from
+   * the Pocket (devices.md § This phone revoked): /revoked, not the banner.
+   */
+  | { status: "expired"; user: User; revoked?: true };
 
 export type SignInResult =
   | { ok: true; user: User; deletionCancelled: boolean }
@@ -62,8 +66,15 @@ export type LocalDataPort = {
   unsent(): Promise<number>;
   /** Sends the outbox now; resolves when done or failed. */
   push(): Promise<void>;
-  /** The Pocket's mode, and whether this phone is its data home. */
-  mode(): Promise<{ syncMode: "cloud" | "local"; dataHome: boolean }>;
+  /**
+   * The Pocket's mode, and whether this phone is its data home; `keptOn`:
+   * with sync off and the home elsewhere, the phone that keeps the budget.
+   */
+  mode(): Promise<{
+    syncMode: "cloud" | "local";
+    dataHome: boolean;
+    keptOn?: string;
+  }>;
   /** Removes this phone's budget: the store, its key, the outbox. */
   wipe(): Promise<void>;
   /** The encrypted backup file (device-safety); true once saved. */
@@ -175,6 +186,18 @@ export function createAuth(deps: AuthDeps) {
     token = null;
     set({ status: "expired", user: state.user });
     void deps.vault.delete(TOKEN_KEY).catch(() => {});
+  }
+
+  /** A 401; `device_revoked` marks the expired session as revoked. */
+  function unauthorized(code?: string): void {
+    if (code !== "device_revoked") {
+      expire();
+      return;
+    }
+    if (state.status === "signedIn") expire();
+    if (state.status === "expired" && !state.revoked) {
+      set({ status: "expired", user: state.user, revoked: true });
+    }
   }
 
   /** Reads the token and its user once, at launch. */
@@ -306,12 +329,16 @@ export function createAuth(deps: AuthDeps) {
           error.status === 401 &&
           token === current
         )
-          expire();
+          unauthorized(error.code);
       }
     },
 
-    /** Any 401: the session is over; the data and its owner stay. */
-    unauthorized: expire,
+    /**
+     * Any 401: the session is over; the data and its owner stay. With the
+     * code `device_revoked`, this phone was removed: the state says so
+     * (`revokedRoute`).
+     */
+    unauthorized,
 
     /**
      * _Se déconnecter_ (and _Se déconnecter partout_), once its dialog is
@@ -393,6 +420,14 @@ export function createAuth(deps: AuthDeps) {
   };
 }
 
+/** The screen a revoked phone goes to (devices.md § This phone revoked). */
+export const REVOKED_PATH = "/revoked";
+
+/** /revoked once a 401 said `device_revoked`; null otherwise (an expired session keeps the banner). */
+export function revokedRoute(state: SessionState): string | null {
+  return state.status === "expired" && state.revoked ? REVOKED_PATH : null;
+}
+
 /** Where launch goes: the sign-in screen only when nobody has signed in here. */
 export function routeFor(state: SessionState): "signIn" | "app" {
   return state.status === "signedOut" ? "signIn" : "app";
@@ -420,7 +455,13 @@ export function isConfirmWord(typed: string): boolean {
 }
 
 export type SignOutPlan =
-  | { kind: "cloud"; unsent: number; canExport: boolean }
+  | {
+      kind: "cloud";
+      unsent: number;
+      canExport: boolean;
+      /** Sync off, the home elsewhere: the phone that keeps the budget. */
+      keptOn?: string;
+    }
   | { kind: "dataHome"; canBackUp: boolean };
 
 /**
@@ -461,7 +502,14 @@ export async function planSignOut(
     await port.push().catch(() => {});
     unsent = await port.unsent();
   }
-  return { kind: "cloud", unsent, canExport: port.exportPlain !== undefined };
+  return {
+    kind: "cloud",
+    unsent,
+    canExport: port.exportPlain !== undefined,
+    ...(mode.syncMode === "local" && mode.keptOn
+      ? { keptOn: mode.keptOn }
+      : {}),
+  };
 }
 
 const BASE64URL =
@@ -515,9 +563,9 @@ export function getSessionToken(): Promise<string | null> {
   return auth.getToken();
 }
 
-/** For the API client: a 401 ends the session (the data stays). */
-export function onUnauthorized(): void {
-  auth.unauthorized();
+/** For the API client and the sync runner: a 401 ends the session (the data stays); its code says whether this phone was revoked. */
+export function onUnauthorized(code?: string): void {
+  auth.unauthorized(code);
 }
 
 let checked = false;

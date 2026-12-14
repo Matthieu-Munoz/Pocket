@@ -6,7 +6,11 @@
 // unsent operations count with the store's, and the wipe empties it after
 // the store (local-first, Task RMT1).
 import type { LocalDataPort } from "../auth";
-import { type LocalController, SYNC_STOPPED_PREF } from "./controller";
+import {
+  HOME_LABEL_PREF,
+  type LocalController,
+  SYNC_STOPPED_PREF,
+} from "./controller";
 
 /** The old cache as the sign-out sees it. */
 export type OldCachePort = {
@@ -49,7 +53,13 @@ export function localDataPortOf(
       const c = controller();
       const syncMode = await c.syncMode();
       const stopped = (await c.pocketPref(SYNC_STOPPED_PREF)) !== null;
-      return { syncMode, dataHome: syncMode === "local" && !stopped };
+      const dataHome = syncMode === "local" && !stopped;
+      // Not the home: the sign-out names the phone that keeps the budget.
+      const keptOn =
+        syncMode === "local" && !dataHome
+          ? await c.pocketPref(HOME_LABEL_PREF)
+          : null;
+      return { syncMode, dataHome, ...(keptOn ? { keptOn } : {}) };
     },
     wipe: async () => {
       await controller().wipe();

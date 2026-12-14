@@ -8,12 +8,14 @@
 // screen), or `failed` (the database couldn't open; tried again by `open`).
 // `wipe` (sign-out) removes this phone's whole budget and goes back to
 // `noKey`.
-import type {
-  CryptoProvider,
-  Id,
-  IsoDate,
-  LocalStore,
-  SyncMode,
+import {
+  type CryptoProvider,
+  type Id,
+  type IsoDate,
+  type LocalRecord,
+  type LocalStore,
+  RECORD_KINDS,
+  type SyncMode,
 } from "@pocket/shared";
 import type { DataKeyEntry, KeyStore } from "./key-store";
 import { type LocalOpen, openLocal, openWithKey } from "./open-local";
@@ -65,6 +67,19 @@ export const syncModePref = (pocketId: Id): string => `syncMode:${pocketId}`;
  * (local-only), "1" when set. It keeps `local` too, so its runner leaves the relay alone, without being the home.
  */
 export const SYNC_STOPPED_PREF = "syncStopped";
+
+/** `pocketPref`'s last home elsewhere this phone saw (named once sync is back on). */
+export const HOME_LABEL_PREF = "homeLabel";
+
+/**
+ * Local-only's marks belong to the copy they were set on, not to the
+ * Pocket: a new store for the Pocket (the phone pairs anew) starts without
+ * them, and a stopped copy moved aside is never resumed (`openWithKey`).
+ * The wipe removes them with every pref.
+ */
+const STORE_MARKS = [SYNC_STOPPED_PREF, HOME_LABEL_PREF];
+
+const markKey = (name: string, pocketId: Id): string => `${name}:${pocketId}`;
 
 /**
  * A new Pocket's first envelope (the 12 words' `recovery` envelope):
@@ -135,6 +150,11 @@ export type LocalController = {
    * have pulled them. Resolves with the outbox's size.
    */
   keepOwnUnsent(home: { pulledSeq: number }): Promise<number>;
+  /**
+   * The open store's records whose newest version waits in the outbox
+   * (tombstones included): _Exporter ces modifications_ exports these alone.
+   */
+  unsentRecords(): Promise<LocalRecord[]>;
   /** A small value kept for the open Pocket (local-only's marks), null when none; it goes with the wipe. */
   pocketPref(name: string): Promise<string | null>;
   /** Keeps it; null removes it. */
@@ -199,6 +219,13 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       deps.log?.(`POCKET_STORE restored ${opened.restored}`);
     }
     const store = opened.store;
+    if (opened.fresh) {
+      for (const name of STORE_MARKS) {
+        await a
+          .writePref(markKey(name, store.meta.pocketId), "")
+          .catch(() => {});
+      }
+    }
     const saved = await a
       .readPref(syncModePref(store.meta.pocketId))
       .catch(() => null);
@@ -243,6 +270,12 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     return {
       startedAt,
       adapter: a,
+      stopped: async (pocketId: Id) =>
+        Boolean(
+          await a
+            .readPref(markKey(SYNC_STOPPED_PREF, pocketId))
+            .catch(() => null),
+        ),
       keys: deps.keys,
       provider: deps.provider,
       wallMs: deps.wallMs,
@@ -357,18 +390,30 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       return size;
     },
 
+    async unsentRecords() {
+      if (phase.phase !== "ready") return [];
+      const store = phase.store;
+      const clocks = new Set(await (await getAdapter()).outboxClocks());
+      if (clocks.size === 0) return [];
+      return RECORD_KINDS.flatMap((kind) =>
+        (store.state.records(kind) as LocalRecord[]).filter((r) =>
+          clocks.has(r.hlc),
+        ),
+      );
+    },
+
     async pocketPref(name) {
       await launched();
       if (phase.phase !== "ready") return null;
       const a = await getAdapter();
-      const value = await a.readPref(`${name}:${phase.store.meta.pocketId}`);
+      const value = await a.readPref(markKey(name, phase.store.meta.pocketId));
       return value ? value : null;
     },
 
     async setPocketPref(name, value) {
       if (phase.phase !== "ready") return;
       const a = await getAdapter();
-      await a.writePref(`${name}:${phase.store.meta.pocketId}`, value ?? "");
+      await a.writePref(markKey(name, phase.store.meta.pocketId), value ?? "");
     },
 
     async setSyncMode(next) {

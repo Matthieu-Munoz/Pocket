@@ -1,6 +1,6 @@
 // Réglages › Synchronisation's switch (sync.md § Turning sync off, § Turning
 // it back on): on, it opens the three steps (/sync/off/1); off (this phone
-// is the data home), _Activer la synchronisation ?_ then the upload
+// is the data home), the sheet _Activer la synchronisation ?_ then the upload
 // (/sync/upload). Online only: offline it is disabled, _Disponible en ligne_.
 import { space } from "@pocket/tokens";
 import { router } from "expo-router";
@@ -11,7 +11,7 @@ import { useOnline } from "@/ui/plan/useOnline";
 import { Switch } from "@/ui/system/Switch";
 import { useTheme } from "@/ui/theme";
 import { SYNC_MODE_COPY as C } from "./copy";
-import { ConfirmDialog } from "./dialogs";
+import { TurnOnSheet } from "./dialogs";
 import { UPLOAD_ROUTE } from "./mode";
 
 export function SyncSwitchRow({
@@ -50,10 +50,7 @@ export function SyncSwitchRow({
         </Text>
       ) : null}
       {asking ? (
-        <ConfirmDialog
-          title={C.onTitle}
-          body={C.onBody}
-          confirm={C.turnOn}
+        <TurnOnSheet
           onConfirm={() => {
             setAsking(false);
             router.push(UPLOAD_ROUTE as never);

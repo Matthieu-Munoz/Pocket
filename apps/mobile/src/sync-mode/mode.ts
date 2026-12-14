@@ -43,6 +43,11 @@ export function phoneModeScreen(s: {
   stopped: boolean;
 }): PhoneModeScreen {
   const { pocket } = s;
+  // The home holds the budget: an old stopped mark never hides it (the
+  // server refuses a stopped phone as the home, `home_stopped`).
+  if (pocket.syncMode === "local" && pocket.homeDevice?.id === s.deviceId) {
+    return "home";
+  }
   if (s.hasStore && s.stopped) return "stopped";
   if (pocket.syncMode === "cloud") {
     // This phone kept its budget as the home, and sync is on without its
@@ -56,9 +61,59 @@ export function phoneModeScreen(s: {
   return s.keptMode === "local" ? "notHome" : "stopped";
 }
 
+/**
+ * The stopped mark's value when sync was turned off from this phone with
+ * another chosen as the home (`turnSyncOff`); any other value: it went off
+ * on another device.
+ */
+export const STOPPED_HERE = "here";
+
+/** Where this phone's stop came from, by its mark: the unsent card names it. */
+export function stoppedFrom(mark: string | null): "here" | "elsewhere" | null {
+  if (mark === null) return null;
+  return mark === STOPPED_HERE ? "here" : "elsewhere";
+}
+
 /** The route of the full screen that replaces Home, the mode's own screens. */
 export const ELSEWHERE_ROUTE = "/sync/elsewhere";
 export const UPLOAD_ROUTE = "/sync/upload";
+
+/**
+ * The screens that run the mode's own work (the steps, the upload, the
+ * words, a restore, the sign-in): the watcher leaves them alone. Not the
+ * 'after' screen: a phone left on it learns a change of mode there too.
+ */
+const OWN_ROUTES = [
+  "/sync/off",
+  "/sync/upload",
+  "/phrase",
+  "/restore",
+  "/sign-in",
+];
+
+export function watchSkips(pathname: string): boolean {
+  return OWN_ROUTES.some((r) => pathname.startsWith(r));
+}
+
+/**
+ * Where the watcher sends the phone from `pathname`, given the route the
+ * mode names (`followMode`); null: nowhere. On the 'after' screen, no route
+ * means the app is open to it again (sync back on and paired, or this
+ * phone the home): Home.
+ */
+export function watchTarget(
+  pathname: string,
+  route: string | null,
+): string | null {
+  if (pathname === ELSEWHERE_ROUTE)
+    return route === null ? "/" : route === pathname ? null : route;
+  return route !== null && route !== pathname ? route : null;
+}
+
+/** The screens the 'after' screen shows; any other leaves it. */
+export function elsewhereShows(screen: PhoneModeScreen): boolean {
+  return screen === "elsewhere" || screen === "stopped" || screen === "notHome";
+}
 
 /**
  * What the watcher does with a screen: the mode this phone keeps for its
@@ -105,17 +160,27 @@ export function homePhones(me: Pick<MeResponse, "devices">): Device[] {
 
 /**
  * Step 1 on the phone (sync.md, design §8.3): this phone first and chosen
- * (_Cet appareil_), then the others, the most recently seen first.
+ * (_Cet appareil_), then the others, the most recently seen first. A
+ * stopped phone is left out (its copy froze when sync went off with another
+ * home; the server refuses it, `home_stopped`). One that isn't caught up is
+ * listed but `behind`: not choosable until Pocket opens on it (the server
+ * refuses it, `home_not_caught_up`). This phone is never `behind`: it sends
+ * and pulls first, at _Désactiver_ (`turnSyncOff`).
  */
 export function stepOnePhones(me: Pick<MeResponse, "devices" | "deviceId">): {
   phones: Device[];
+  behind: Id[];
   chosen: Id | null;
 } {
-  const phones = homePhones(me);
+  const phones = homePhones(me).filter((d) => !d.stoppedAt);
+  const behind = phones
+    .filter((d) => d.id !== me.deviceId && d.caughtUp === false)
+    .map((d) => d.id);
   const self = phones.find((d) => d.id === me.deviceId);
-  if (!self) return { phones, chosen: null };
+  if (!self) return { phones, behind, chosen: null };
   return {
     phones: [self, ...phones.filter((d) => d !== self)],
+    behind,
     chosen: self.id,
   };
 }

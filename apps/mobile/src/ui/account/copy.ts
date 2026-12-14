@@ -63,6 +63,13 @@ export const ACCOUNT_COPY = {
 } as const;
 
 /**
+ * Proposed (wave LD fixes): sync off and this phone not the home, so the
+ * server keeps no copy: the phone that does is named instead.
+ */
+export const signOutBodyKept = (label: string): string =>
+  `Ton budget sera effacé de cet appareil. Ton budget est gardé sur ${label}.`;
+
+/**
  * _3 modifications ne sont pas encore envoyées. Reconnecte-toi en ligne
  * d’abord, ou elles seront perdues._ The singular is proposed (09-content
  * gives the plural pattern only).

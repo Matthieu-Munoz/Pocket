@@ -25,6 +25,7 @@ const {
   nonceFrom,
   planSignOut,
   routeFor,
+  revokedRoute,
   SignOutNeedsConfirmation,
   UNBOUND_LOCAL_DATA,
 } = await import("./auth");
@@ -366,6 +367,36 @@ describe("The dev sign-in door", () => {
 });
 
 describe("A 401 from any call", () => {
+  it("device_revoked: this phone was removed from the Pocket; the session ends and the app goes to /revoked, not the expired-session path", async () => {
+    const { auth } = setup({ stored: STORED_OWNER });
+    await auth.restore();
+    auth.unauthorized("device_revoked");
+    expect(auth.getState()).toEqual({
+      status: "expired",
+      user: OWNER,
+      revoked: true,
+    });
+    expect(await auth.getToken()).toBeNull();
+    expect(revokedRoute(auth.getState())).toBe("/revoked");
+  });
+
+  it("any other 401 (or none named): the expired session, no route", async () => {
+    const { auth } = setup({ stored: STORED_OWNER });
+    await auth.restore();
+    auth.unauthorized("unauthorized");
+    expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
+    expect(revokedRoute(auth.getState())).toBeNull();
+    expect(revokedRoute({ status: "signedIn", user: OWNER })).toBeNull();
+  });
+
+  it("an expired session that learns it was revoked goes to /revoked too", async () => {
+    const { auth } = setup({ stored: STORED_OWNER });
+    await auth.restore();
+    auth.unauthorized();
+    auth.unauthorized("device_revoked");
+    expect(revokedRoute(auth.getState())).toBe("/revoked");
+  });
+
   it("expires the session: token gone, user kept, the app keeps working", async () => {
     const { auth, store } = setup({ stored: STORED_OWNER });
     await auth.restore();
@@ -722,6 +753,26 @@ describe("Planning a sign-out by mode", () => {
         { canPush: true },
       ),
     ).toEqual({ kind: "cloud", unsent: 0, canExport: false });
+  });
+
+  it("sync off, this phone not the home: the plan names the phone that keeps the budget", async () => {
+    expect(
+      await planSignOut(
+        port({
+          mode: async () => ({
+            syncMode: "local",
+            dataHome: false,
+            keptOn: "Pixel 8",
+          }),
+        }),
+        { canPush: true },
+      ),
+    ).toEqual({
+      kind: "cloud",
+      unsent: 0,
+      canExport: false,
+      keptOn: "Pixel 8",
+    });
   });
 
   it("offers the plain export when the store can write one", async () => {
