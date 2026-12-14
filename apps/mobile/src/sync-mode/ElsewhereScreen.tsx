@@ -128,9 +128,10 @@ export function ElsewhereScreen() {
         field={C.typeToConfirm}
         confirm={C.remove}
         typed={deleteConfirmed}
-        onConfirm={() =>
-          void act(deleteThisPhoneData, () => router.replace("/" as never))
-        }
+        // No route of its own: the store gone, the keys' launch hook sends
+        // this phone to the first run or pairing (a replace to Home here
+        // came after it and left Home without a store; emulator, LO2).
+        onConfirm={() => void act(deleteThisPhoneData, () => {})}
         onClose={() => setAsking(null)}
       />
     ) : null;

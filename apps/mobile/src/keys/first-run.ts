@@ -125,8 +125,22 @@ export async function firstRunRoute(deps: {
   deviceKeys: DeviceKeyVault;
 }): Promise<KeyRoute> {
   const { me } = await ensurePhoneDevice(deps);
-  const { envelope } = await deps.api.keysEnvelopeGet();
-  return routeOf(deps.api, me, envelope !== null);
+  return routeOf(deps.api, me, await hasEnvelope(deps.api, me));
+}
+
+/**
+ * Whether the Pocket has its recovery envelope. With sync off there is none
+ * (turning it off deleted them) and the relay refuses to be asked (409
+ * `sync_off`): `keyRoute` then sends a phone that isn't the home to the
+ * data home (local-only, found on the emulator).
+ */
+async function hasEnvelope(
+  api: Pick<ApiClient, "keysEnvelopeGet">,
+  me: MeResponse,
+): Promise<boolean> {
+  if (me.pocket.syncMode === "local") return false;
+  const { envelope } = await api.keysEnvelopeGet();
+  return envelope !== null;
 }
 
 export async function startPocket(
@@ -139,8 +153,7 @@ export async function startPocket(
     // Checked again right before the key is made (the screen's check may
     // be old): a Pocket that has its words, another device or the legacy
     // owner's data pairs.
-    const { envelope } = await deps.api.keysEnvelopeGet();
-    const route = await routeOf(deps.api, me, envelope !== null);
+    const route = await routeOf(deps.api, me, await hasEnvelope(deps.api, me));
     if (route !== "newPocket") throw new NotNewPocketError(route);
     const fresh = {
       dataKey: newDataKey(deps.provider),
