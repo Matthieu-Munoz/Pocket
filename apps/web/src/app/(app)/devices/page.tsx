@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: KEYS_COPY.devicesTitle };
  */
 export default function DevicesPage() {
   return (
-    <div className="mx-auto flex max-w-180 flex-col gap-6 py-4">
+    <div className="mx-auto flex max-w-180 flex-col gap-6 px-4 py-4">
       <section aria-labelledby="sync-title">
         <h1 id="sync-title" className="text-title-large">
           {KEYS_COPY.syncTitle}
