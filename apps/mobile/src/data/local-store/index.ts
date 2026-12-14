@@ -29,16 +29,22 @@ export function useLocalStore(): LocalStore | null {
 
 /**
  * A view of the state (`homeBundle`, `planBundle`…), rebuilt after every
- * change; null until the store is open.
+ * change to the state; null until the store is open. The builder must be
+ * stable (module level or memoized).
  */
 export function useBundle<T>(build: (state: LocalState) => T): T | null {
   const c = localController();
   const phase = useLocalPhase();
-  const version = useSyncExternalStore(c.subscribe, c.getVersion, c.getVersion);
-  // The state is mutated in place, so `version` (its change count) is what
-  // changes. It is read inside on purpose: React Compiler keys its cache on
-  // what the callback reads, not on the deps array, and a dep that is only
-  // listed was dropped, so a mounted screen never saw a write.
+  // The state is mutated in place, so its change count is what changes; a
+  // sync status change leaves it (no rebuild for "envoi…"). It is read
+  // inside on purpose: React Compiler keys its cache on what the callback
+  // reads, not on the deps array, and a dep that is only listed was
+  // dropped, so a mounted screen never saw a write (use-bundle.test.ts).
+  const version = useSyncExternalStore(
+    c.subscribe,
+    c.getStateVersion,
+    c.getStateVersion,
+  );
   return useMemo(
     () =>
       phase.phase === "ready" && version >= 0 ? build(phase.store.state) : null,

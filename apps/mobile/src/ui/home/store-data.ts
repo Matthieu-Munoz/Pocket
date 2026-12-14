@@ -14,7 +14,7 @@ export { localDataOf } from "./local-data";
 let memo: { version: number; today: IsoDate; data: LocalData } | null = null;
 
 function cachedLocalData(state: LocalState, today: IsoDate): LocalData {
-  const version = localController().getVersion();
+  const version = localController().getStateVersion();
   if (memo && memo.version === version && memo.today === today) {
     return memo.data;
   }

@@ -74,8 +74,13 @@ export type LocalController = {
   /** Saves a new key (first run, pairing, the migration) and opens its store. */
   startWithKey(entry: DataKeyEntry): Promise<LocalStore>;
   getPhase(): LocalPhase;
-  /** Bumped on every change to the state: the hooks' snapshot. */
+  /** Bumped on every change (the state, the phase, the sync status): the hooks' snapshot. */
   getVersion(): number;
+  /**
+   * Bumped only when the state or the phase changes, not the sync status:
+   * what views built from the state (`useBundle`) are keyed on.
+   */
+  getStateVersion(): number;
   getSyncStatus(): RelaySyncStatus;
   subscribe(listener: () => void): () => void;
   sync(): SyncRunner | null;
@@ -104,6 +109,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
   let phase: LocalPhase = { phase: "opening" };
   let opening: Promise<LocalPhase> | null = null;
   let version = 0;
+  let stateVersion = 0;
   let online = true;
   let runner: SyncRunner | null = null;
   let adapter: SqliteAdapter | null = null;
@@ -122,6 +128,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
   };
   const setPhase = (next: LocalPhase) => {
     phase = next;
+    stateVersion++;
     emit();
   };
 
@@ -154,7 +161,10 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       timers: deps.timers,
     });
     runner.subscribe(emit);
-    store.subscribe(emit);
+    store.subscribe(() => {
+      stateVersion++;
+      emit();
+    });
     runner.setOnline(online);
     runner.start();
     const next: LocalPhase = { phase: "ready", store };
@@ -233,6 +243,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
 
     getPhase: () => phase,
     getVersion: () => version,
+    getStateVersion: () => stateVersion,
     getSyncStatus: () => runner?.getStatus() ?? IDLE_STATUS,
 
     subscribe(listener) {

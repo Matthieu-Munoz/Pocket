@@ -110,6 +110,33 @@ describe("the local controller", () => {
     expect(c.getVersion()).toBeGreaterThan(before);
   });
 
+  it("the state's change count moves with the state and the phase, not with the sync status", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const s = secure();
+    await createKeyStore(s).save(entry);
+    const c = controller(raw, s);
+    const opening = c.getStateVersion();
+    const store = await c.open().then((p) => {
+      if (p.phase !== "ready") throw new Error(p.phase);
+      return p.store;
+    });
+    expect(c.getStateVersion()).toBeGreaterThan(opening);
+    await c.sync()?.settled();
+
+    // Offline, then online: the status moves, the state doesn't.
+    const settled = c.getStateVersion();
+    const before = c.getVersion();
+    c.setOnline(false);
+    c.setOnline(true);
+    await c.sync()?.settled();
+    expect(c.getVersion()).toBeGreaterThan(before);
+    expect(c.getStateVersion()).toBe(settled);
+
+    // A write moves it.
+    await store.run(account);
+    expect(c.getStateVersion()).toBeGreaterThan(settled);
+  });
+
   it("store present, key missing: keyMissing (the restore screen)", async () => {
     const raw = new DatabaseSync(":memory:");
     const s = secure();

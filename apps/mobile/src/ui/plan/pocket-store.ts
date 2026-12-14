@@ -13,33 +13,15 @@ import {
 } from "@pocket/shared";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { type AccountsData, accountsFrom } from "@/data/accounts-data";
-import { type LocalPhase, useLocalPhase } from "@/data/local-store";
+import { useBundle, useLocalPhase } from "@/data/local-store";
 import { localController } from "@/data/local-store/device";
 import type { LocalData } from "@/data/view";
 import { createLocalApi } from "./local-api";
 import { localDataOf } from "./local-data";
 
-/**
- * A view of the store's state, rebuilt after every change (`useBundle`'s
- * job). The change count is read inside the build on purpose: the React
- * Compiler memoizes on the values a memo reads, not on its listed deps, and
- * the store's `state` is the same object after a write, so a build that
- * didn't read the count would stay on the state it first saw (the emulator
- * check: Plan kept 60 € after a 70 € override).
- */
+/** A view of the store's state, rebuilt after every change to it (`useBundle`). */
 export function useStoreView<T>(build: (state: LocalState) => T): T | null {
-  const c = localController();
-  const phase = useLocalPhase();
-  const version = useSyncExternalStore(c.subscribe, c.getVersion, c.getVersion);
-  return useMemo(() => viewAt(phase, version, build), [phase, version, build]);
-}
-
-function viewAt<T>(
-  phase: LocalPhase,
-  _version: number,
-  build: (state: LocalState) => T,
-): T | null {
-  return phase.phase === "ready" ? build(phase.store.state) : null;
+  return useBundle(build);
 }
 
 /** The open store as the local API runs commands on it, or null. */
@@ -60,8 +42,9 @@ export type PocketData = {
 };
 
 /**
- * The last `localDataOf`, by the controller's change count: a screen and its
- * parts each read the phone's data, and build it once per change.
+ * The last `localDataOf`, by the state's change count: a screen and its
+ * parts each read the phone's data, and build it once per change to the
+ * state (not on a sync status change).
  */
 let built: {
   version: number;
@@ -71,7 +54,7 @@ let built: {
 } | null = null;
 
 function localDataNow(state: LocalState, today: IsoDate): LocalData {
-  const version = localController().getVersion();
+  const version = localController().getStateVersion();
   if (
     built?.version === version &&
     built.state === state &&
