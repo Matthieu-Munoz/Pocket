@@ -226,8 +226,8 @@ export type UnsentNote = {
   /**
    * _Réessayer_ when one of the waiting ops failed or the phone's storage is
    * in trouble (wave 5d, decision 2): the close never waits on something
-   * out of sight. It is the sync sheet's (`retryPending`): the storage
-   * first when in trouble, the failed rows, then the rest of the queue.
+   * out of sight. The storage first when in trouble, the failed rows, then
+   * the rest of the queue.
    */
   retry: { label: string; failedIds: Id[]; storage: boolean } | null;
 };

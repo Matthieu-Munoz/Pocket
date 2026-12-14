@@ -32,10 +32,10 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import type { LocalData } from "@/data/local";
+import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
-import { useRangeSync } from "../sync/useRangeSync";
+import { useRelayRangeSync } from "../sync/useRelayRangeSync";
 import { haptic } from "../system/haptics";
 import { useScreenScrollY } from "../system/Screen";
 import { useReducedMotion } from "../system/useReducedMotion";
@@ -61,13 +61,13 @@ export type MonthHeaderModel = {
   bounds: { first: MonthKey; current: MonthKey; last: MonthKey };
   closed: ReadonlySet<MonthKey>;
   onChange: (month: MonthKey) => void;
-  /** The phone's data for the range line's sync segment; none when omitted. */
+  /** The range line's sync segment (the relay's status) once the screen has its data; none when omitted. */
   sync?: LocalData | null;
 };
 
 /** The heading's words, mark, steps and list sheet for a month header. */
 function useMonthHeader(m: MonthHeaderModel) {
-  const sync = useRangeSync(m.sync ?? null);
+  const sync = useRelayRangeSync(Boolean(m.sync));
   const [listOpen, setListOpen] = useState(false);
   const closed = m.closed.has(m.month);
   const text = monthSwitcherText(m.month, m.today, m.rules, {
@@ -314,7 +314,7 @@ export function TitleHeader({
   actions?: ReactNode;
 }) {
   const { colors } = useTheme();
-  const status = useRangeSync(sync ?? null);
+  const status = useRelayRangeSync(Boolean(sync));
   return (
     <View style={[styles.row, styles.homeRow, styles.titleOnly]}>
       <View style={styles.grow}>

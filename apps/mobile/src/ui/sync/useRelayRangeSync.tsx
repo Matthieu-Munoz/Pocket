@@ -1,18 +1,26 @@
 // The relay's sync status as the header's range-line segment (bars spec
 // § Sync status in the range line), for the screens on the local store:
 // the words (`relayRangeView`), the tap that opens _Pas encore envoyées_,
-// and the polite announcement on going offline or failing. The LC lanes
-// use it in place of `useRangeSync`.
-import { useEffect, useRef, useState } from "react";
+// and the polite announcement on going offline or failing. `shown` false
+// (a screen still opening) says nothing.
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import { useRelaySync } from "@/data/local-store";
 import { RelaySyncSheet } from "./RelaySyncSheet";
 import { relayRangeView, relayStatusWords } from "./relay-status";
-import type { RangeSync } from "./useRangeSync";
+import type { RangeSyncView } from "./sync-status";
 
-export function useRelayRangeSync(): RangeSync {
+export type RangeSync = {
+  view: RangeSyncView | null;
+  /** Opens _Pas encore envoyées_ (only when `view.opensSheet`). */
+  open: (() => void) | null;
+  /** The sheet while it's open; mount it anywhere in the screen. */
+  sheet: ReactNode;
+};
+
+export function useRelayRangeSync(shown = true): RangeSync {
   const status = useRelaySync();
-  const view = relayRangeView(status);
+  const view = shown ? relayRangeView(status) : null;
   const [sheet, setSheet] = useState(false);
 
   const announced = useRef(status.state);
@@ -21,9 +29,13 @@ export function useRelayRangeSync(): RangeSync {
     announced.current = status.state;
     if (before === status.state) return;
     const words = relayStatusWords(status);
-    if (words && (status.state === "offline" || status.state === "failed"))
+    if (
+      shown &&
+      words &&
+      (status.state === "offline" || status.state === "failed")
+    )
       AccessibilityInfo.announceForAccessibility(words);
-  }, [status]);
+  }, [status, shown]);
 
   // Closes once nothing is left to say.
   const empty = status.outbox === 0 && status.quarantine === 0;
@@ -34,8 +46,9 @@ export function useRelayRangeSync(): RangeSync {
   return {
     view,
     open: view?.opensSheet ? () => setSheet(true) : null,
-    sheet: sheet ? (
-      <RelaySyncSheet status={status} onClose={() => setSheet(false)} />
-    ) : null,
+    sheet:
+      sheet && shown ? (
+        <RelaySyncSheet status={status} onClose={() => setSheet(false)} />
+      ) : null,
   };
 }

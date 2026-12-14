@@ -52,7 +52,7 @@ describe("Refreshable", () => {
   it("pulling syncs the local store through the relay", async () => {
     render(
       <Refreshable>
-        <View />
+        <View nestedScrollEnabled />
       </Refreshable>,
     );
     pulled.onRefresh?.();
@@ -65,7 +65,7 @@ describe("Refreshable", () => {
     refreshLocal.mockRejectedValueOnce(new Error("network"));
     render(
       <Refreshable>
-        <View />
+        <View nestedScrollEnabled />
       </Refreshable>,
     );
     pulled.onRefresh?.();

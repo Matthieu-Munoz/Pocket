@@ -1,10 +1,9 @@
 // Months older than the old cache's 13 used to be fetched from the API when
 // Activity showed them. On the local store every month is on the phone
-// (local-first, Task RMT1): nothing is fetched any more, so no list waits on
-// one. What is left is kept for the sync sheet (ui/sync/useRangeSync.tsx),
-// which still asks for a fetched row: there are none.
+// (local-first, Task RMT1): an older month reads the store like any other,
+// nothing is fetched, so no list waits on one. What is left is the idle
+// state the lists still take, and the detail's lookup, which finds nothing.
 import type { Id, Transaction } from "@pocket/shared";
-import { sessionSet } from "../session-store";
 
 export type OlderMonth =
   | { status: "idle" }
@@ -19,6 +18,3 @@ export const NO_OLDER: OlderMonth = { status: "idle" };
 export function fetchedTransaction(_id: Id): Transaction | undefined {
   return undefined;
 }
-
-/** Fetched rows deleted on this phone: none any more (kept for the sync sheet). */
-export const hiddenFetched = sessionSet<Id>();
