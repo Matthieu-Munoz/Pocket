@@ -19,6 +19,7 @@ import type { PendingTransfer } from "../domain/transfers";
 import { accountBalance } from "./balances";
 import { budgetMonthOf, type DateRange, weekOf } from "./calendar";
 import { dueItems, leftToSpend } from "./month";
+import { parisDayOf } from "./paris-day";
 import { potCovered } from "./pots";
 import { planFor } from "./schedule";
 import type { DueItem, MonthInput, WeekReview } from "./types";
@@ -203,7 +204,7 @@ function weeklyLines(
 function movedInWeek(m: MonthInput, lineId: string): IsoDate | null {
   const o = m.overrides.find((x) => x.month === m.month && x.lineId === lineId);
   if (!o) return null;
-  let day = todayIn(POCKET_TIME_ZONE, new Date(o.updatedAt));
+  let day = parisDayOf(o.updatedAt);
   if (day < m.range.start) day = m.range.start;
   if (day > m.range.end) day = m.range.end;
   return weekOf(day).start;
@@ -246,7 +247,7 @@ function lateChanges(
   return entries
     .filter((c) => {
       if (c.reason !== "lateChange") return false;
-      const day = todayIn(POCKET_TIME_ZONE, new Date(c.updatedAt));
+      const day = parisDayOf(c.updatedAt);
       return day >= week.start && day <= week.end;
     })
     .sort((a, b) => (a.updatedAt < b.updatedAt ? -1 : 1))

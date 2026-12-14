@@ -2,14 +2,7 @@
 // #line-progress, #rollover, #lines-on-their-day). Implemented in Phase 3
 // (engine-month); the pot and loan parts in Phase 4 (engine-pots).
 import type { Line } from "../domain/lines";
-import {
-  type Cents,
-  type Id,
-  type IsoDate,
-  type MonthKey,
-  POCKET_TIME_ZONE,
-  todayIn,
-} from "../domain/primitives";
+import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
 import {
@@ -20,6 +13,7 @@ import {
   type MonthStartRule,
   weekOf,
 } from "./calendar";
+import { parisDayOf } from "./paris-day";
 import { potAvailable, potCovered } from "./pots";
 import {
   occursIn,
@@ -310,7 +304,7 @@ export function lineProgress(
   for (const o of input.overrides) {
     // The first match, as `planFor` reads the override.
     if (o.month !== input.month || movedIn.has(o.lineId)) continue;
-    const day = todayIn(POCKET_TIME_ZONE, new Date(o.updatedAt));
+    const day = parisDayOf(o.updatedAt);
     movedIn.set(o.lineId, weekOf(nearestDay(input.range, day)).start);
   }
 

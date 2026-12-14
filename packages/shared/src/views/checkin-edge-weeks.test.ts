@@ -116,9 +116,9 @@ describe("the week of 28 décembre → 3 janvier (one budget month, two years)",
     const due = r.dueNextWeek;
     expect(due.every((d) => d.dueDate >= "2027-01-04")).toBe(true);
     expect(due.every((d) => d.dueDate <= "2027-01-10")).toBe(true);
-    expect(
-      due.some((d) => d.lineId === L.loyer && d.month === "2027-01"),
-    ).toBe(true);
+    expect(due.some((d) => d.lineId === L.loyer && d.month === "2027-01")).toBe(
+      true,
+    );
   });
 
   it("Monday 4 janvier, décembre's last day, still reviews it", () => {

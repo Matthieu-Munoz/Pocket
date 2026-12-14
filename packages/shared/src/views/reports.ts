@@ -6,6 +6,7 @@ import type {
   ReportsGroupsResponse,
   ReportsMonthlyResponse,
 } from "../api/reports";
+import { lateChangeCarries } from "../commands/late-changes";
 import { SCHEMA_MESSAGES } from "../domain/messages";
 import type { MonthClose } from "../domain/months";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
@@ -20,7 +21,7 @@ import {
 import type { MonthInput } from "../engine/types";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
-import { monthInputWithRules } from "./month-input";
+import { firstOpenMonth, monthInputWithRules } from "./month-input";
 import { firstBudgetMonth } from "./rows";
 import { lateChangeOf } from "./services";
 import { invalid, notFound, type Refusal, rulesOf } from "./support";
@@ -56,6 +57,11 @@ export function monthlyReportOf(
   }
   const months = from <= to ? monthsBetween(from, to) : [];
   const ctx = monthInputWithRules(state, rules, current);
+  // Derived once for every month (Phase 7, F1).
+  const derived =
+    months.length === 0
+      ? []
+      : lateChangeCarries(state, firstOpenMonth(state, rules));
   return {
     months:
       months.length === 0
@@ -63,7 +69,13 @@ export function monthlyReportOf(
         : monthlyTotals(ctx, from, to).map((t) => ({
             ...t,
             leftover: liveClose(ctx.closes, t.month)?.snapshot.leftover ?? null,
-            lateChange: lateChangeOf(state, rules, t.month),
+            lateChange: lateChangeOf(
+              state,
+              rules,
+              t.month,
+              derived,
+              ctx.closes,
+            ),
             current: t.month === current,
           })),
   };
