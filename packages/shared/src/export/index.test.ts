@@ -130,7 +130,9 @@ describe("formula cells (Phase 7, R2: a spreadsheet never runs a name)", () => {
     const evil = "=1+1";
     const changed: ExportJson = {
       ...data,
-      accounts: data.accounts.map((a, i) => (i === 0 ? { ...a, name: "@SUM(A1)" } : a)),
+      accounts: data.accounts.map((a, i) =>
+        i === 0 ? { ...a, name: "@SUM(A1)" } : a,
+      ),
       transactions: data.transactions.map((t) =>
         t.id === first.id ? { ...t, name: evil, tags: ["-tag"] } : t,
       ),
@@ -143,9 +145,11 @@ describe("formula cells (Phase 7, R2: a spreadsheet never runs a name)", () => {
     expect(row).not.toContain(evil);
     const comptes = parseCsv(files["comptes.csv"].slice(1));
     expect(comptes[1]?.[0]).toBe("'@SUM(A1)");
-    expect(JSON.parse(exportJsonText(changed)).transactions.find(
-      (t: { id: string }) => t.id === first.id,
-    ).name).toBe(evil);
+    expect(
+      JSON.parse(exportJsonText(changed)).transactions.find(
+        (t: { id: string }) => t.id === first.id,
+      ).name,
+    ).toBe(evil);
   });
 });
 
