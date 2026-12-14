@@ -1,6 +1,6 @@
 import type { IsoDate } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
-import { watchAutomatic } from "./automatic";
+import { msToNextDay, watchAutomatic } from "./automatic";
 
 function source() {
   const listeners = new Set<() => void>();
@@ -91,5 +91,53 @@ describe("watchAutomatic", () => {
     await tick();
     expect(runs).toBe(2);
     expect(most).toBe(1);
+  });
+
+  it("a new day with the app open and nothing else moving: the day's entries are logged at midnight", async () => {
+    const { s, src } = source();
+    s.ready = true;
+    let day = "2026-12-10" as IsoDate;
+    let runs = 0;
+    let fire: (() => void) | null = null;
+    let cleared = 0;
+    const stop = watchAutomatic(
+      src,
+      () => day,
+      async () => {
+        runs++;
+      },
+      (f) => {
+        fire = f;
+        return () => {
+          cleared++;
+        };
+      },
+    );
+    await tick();
+    expect(runs).toBe(1);
+    // The timer fires early (a clock change): the same day, nothing logged.
+    (fire as unknown as () => void)();
+    await tick();
+    expect(runs).toBe(1);
+    // Midnight: no emit, no pull, the timer alone.
+    day = "2026-12-11" as IsoDate;
+    (fire as unknown as () => void)();
+    await tick();
+    expect(runs).toBe(2);
+    stop();
+    expect(cleared).toBeGreaterThan(0);
+  });
+});
+
+describe("msToNextDay (Paris)", () => {
+  it("waits until just after midnight in Paris, an hour at most at a time", () => {
+    // 23:30 in Paris (winter, UTC+1): 30 minutes and a second.
+    expect(msToNextDay(new Date("2026-12-10T22:30:00.000Z"))).toBe(
+      30 * 60_000 + 1_000,
+    );
+    // 10:00 in Paris: an hour, then it looks again.
+    expect(msToNextDay(new Date("2026-12-10T09:00:00.000Z"))).toBe(3_600_000);
+    // 23:59:59.500 in Paris (summer, UTC+2).
+    expect(msToNextDay(new Date("2026-07-01T21:59:59.500Z"))).toBe(1_500);
   });
 });
