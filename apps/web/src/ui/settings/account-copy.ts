@@ -1,0 +1,39 @@
+// Réglages' _Compte Google_ (settings.md § Compte Google; 09-content
+// § Account: signing out and deleting, § Confirmation dialogs).
+import { NARROW_NBSP as N } from "@pocket/shared";
+
+export const ACCOUNT_COPY = {
+  section: "Compte Google",
+  signOut: "Se déconnecter",
+  signOutEverywhere: "Se déconnecter partout",
+  deleteAccount: "Supprimer mon compte",
+  signOutTitle: `Se déconnecter${N}?`,
+  signOutBody:
+    "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur et sur tes autres appareils.",
+  deleteTitle: `Supprimer ton compte${N}?`,
+  deleteBody:
+    "Ton compte et la copie chiffrée de ton budget seront supprimés dans 30 jours. Reconnecte-toi avant pour annuler.",
+  deleteField: "Écris SUPPRIMER pour confirmer",
+  deleteConfirm: "Supprimer",
+  cancel: "Annuler",
+} as const;
+
+/** The typed word that enables _Supprimer_. */
+export const DELETE_WORD = "SUPPRIMER";
+
+export function deleteConfirmed(typed: string): boolean {
+  return typed.trim() === DELETE_WORD;
+}
+
+/**
+ * The sign-out dialog's second paragraph while changes wait to be sent:
+ * _3 modifications ne sont pas encore envoyées. Reconnecte-toi en ligne
+ * d’abord, ou elles seront perdues._ Null when nothing waits.
+ */
+export function signOutUnsentLine(unsent: number): string | null {
+  if (unsent <= 0) return null;
+  if (unsent === 1) {
+    return "1 modification n’est pas encore envoyée. Reconnecte-toi en ligne d’abord, ou elle sera perdue.";
+  }
+  return `${unsent} modifications ne sont pas encore envoyées. Reconnecte-toi en ligne d’abord, ou elles seront perdues.`;
+}

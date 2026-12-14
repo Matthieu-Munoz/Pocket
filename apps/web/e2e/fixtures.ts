@@ -1,13 +1,15 @@
 // Shared E2E fixtures. Every spec file runs on its own database, a fresh
 // copy of its project's world (world.ts), and its own server, both made for
 // the file's first test or hook and dropped when the worker moves on to
-// another file or ends. `app` opens the app (no login: it opens straight
-// into its screens), so every test that uses it starts on /plan, or on
-// Premiers pas while the account has no setup yet (setup.md § Entry points).
+// another file or ends. Every test's browser is signed in, as a fresh account
+// (session.ts; auth.spec.ts covers signing in and out). `app` opens the app,
+// so every test that uses it starts on /plan, or on Premiers pas while the
+// budget has no setup yet (setup.md § Entry points).
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
+import { signedInState } from "./session";
 import {
   type FileServer,
   fileServer,
@@ -46,6 +48,10 @@ export const test = base.extend<
   ],
   baseURL: async ({ server }, use) => {
     await use(server.url);
+  },
+  // Pages need a live session (the proxy sends anyone else to /connexion).
+  storageState: async ({ server }, use) => {
+    await use(await signedInState(server.url));
   },
   app: async ({ page }, use) => {
     await page.goto("/plan");

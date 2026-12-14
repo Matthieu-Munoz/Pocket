@@ -1,0 +1,37 @@
+// The sign-in screen's words (09-content § Sign-in) and which note a failed
+// sign-in shows (screens/sign-in.md § States). One slot, a neutral note.
+import { ApiError, ERROR_MESSAGES, rateLimitedMessage } from "@pocket/shared";
+
+export const SIGN_IN_COPY = {
+  title: "Connexion",
+  tagline: "Ton budget personnel",
+  google: "Continuer avec Google",
+  privacy: "Confidentialité",
+  cancelled: "Connexion annulée.",
+  googleDown: "Google ne répond pas. Réessaie dans un instant.",
+  closed: ERROR_MESSAGES.not_allowed,
+  full: ERROR_MESSAGES.full,
+  /** _Session expired, sync on_: the web always syncs. */
+  expired: ERROR_MESSAGES.unauthorized,
+  /** The snackbar on the next screen after a sign-in that cancelled a deletion. */
+  deletionCancelled: "Ta demande de suppression est annulée.",
+} as const;
+
+/** The per-IP window (accounts plan, Task A4): 20 tries per 15 minutes. */
+const SIGN_IN_WINDOW_SECONDS = 15 * 60;
+
+/** The note for a sign-in that didn't go through. */
+export function signInNote(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.code === "not_allowed") return SIGN_IN_COPY.closed;
+    if (error.code === "full") return SIGN_IN_COPY.full;
+    if (error.status === 429) {
+      return rateLimitedMessage(
+        error.retryAfterSeconds ?? SIGN_IN_WINDOW_SECONDS,
+      );
+    }
+    // Google's token refused (expired, another audience): nothing signed in.
+    if (error.status === 401) return SIGN_IN_COPY.cancelled;
+  }
+  return SIGN_IN_COPY.googleDown;
+}

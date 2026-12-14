@@ -35,14 +35,18 @@ describe("auth contracts", () => {
     expect(userSchema.safeParse({ ...user, id: "42" }).success).toBe(false);
   });
 
-  it("the Android token request needs a token, a 16+ character nonce and client mobile", () => {
+  it("the token request needs a token, a 16+ character nonce and a client, web or mobile", () => {
     const ok = { idToken: "eyJ.x.y", nonce: "n".repeat(16), client: "mobile" };
     expect(googleTokenRequestSchema.parse(ok)).toEqual(ok);
+    expect(googleTokenRequestSchema.parse({ ...ok, client: "web" })).toEqual({
+      ...ok,
+      client: "web",
+    });
     expect(
       googleTokenRequestSchema.safeParse({ ...ok, nonce: "short" }).success,
     ).toBe(false);
     expect(
-      googleTokenRequestSchema.safeParse({ ...ok, client: "web" }).success,
+      googleTokenRequestSchema.safeParse({ ...ok, client: "tv" }).success,
     ).toBe(false);
     expect(
       googleTokenRequestSchema.safeParse({ ...ok, idToken: "" }).success,

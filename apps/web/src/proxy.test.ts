@@ -1,22 +1,152 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { config, proxyDb } from "./proxy";
+import { schema, sql } from "@pocket/db";
+import { createTestDb, type TestDb } from "@pocket/db/testing";
+import {
+  getRedirectUrl,
+  getRewrittenUrl,
+  unstable_doesMiddlewareMatch,
+} from "next/experimental/testing/server";
+import { NextRequest } from "next/server";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { config, proxy, proxyDb } from "./proxy";
+import { createTestAccount } from "./server/auth/testing";
 
+const ORIGIN = "http://localhost:3000";
 const global = globalThis as unknown as { db?: unknown };
 const saved = process.env.DATABASE_URL;
 
-afterEach(() => {
-  process.env.DATABASE_URL = saved;
+let t: TestDb;
+beforeAll(async () => {
+  t = await createTestDb();
+});
+afterAll(async () => {
   delete global.db;
+  await t?.drop();
 });
 
-describe("proxy", () => {
-  it("runs only for /add with ?edit=", () => {
-    expect(config.matcher).toEqual([
-      { source: "/add", has: [{ type: "query", key: "edit" }] },
-    ]);
+/** A request as the browser sends it, with the session cookie when given. */
+function page(path: string, token?: string): NextRequest {
+  return new NextRequest(
+    `${ORIGIN}${path}`,
+    token ? { headers: { Cookie: `pocket_session=${token}` } } : undefined,
+  );
+}
+
+async function run(path: string, token?: string) {
+  global.db = t.db;
+  return proxy(page(path, token));
+}
+
+describe("proxy matcher", () => {
+  it("runs on pages, not on the API, Next's assets or files", () => {
+    const matches = (url: string) =>
+      unstable_doesMiddlewareMatch({ config, url });
+    expect(matches("/")).toBe(true);
+    expect(matches("/plan")).toBe(true);
+    expect(matches("/months/2026-12")).toBe(true);
+    expect(matches("/add?edit=x")).toBe(true);
+    expect(matches("/connexion")).toBe(true);
+    expect(matches("/setup/start-day")).toBe(true);
+    expect(matches("/api/auth/google/token")).toBe(false);
+    expect(matches("/api/health")).toBe(false);
+    expect(matches("/_next/static/chunks/app.js")).toBe(false);
+    expect(matches("/_next/image")).toBe(false);
+    expect(matches("/favicon.ico")).toBe(false);
+    expect(matches("/icon.svg")).toBe(false);
+    expect(matches("/pocket.apk")).toBe(false);
+  });
+});
+
+describe("proxy: the signed-out state (sign-in.md § Entry points)", () => {
+  it("sends a page without a session cookie to /connexion?next=<path>", async () => {
+    const res = await run("/plan?month=2026-12");
+    expect(res.status).toBe(307);
+    expect(getRedirectUrl(res)).toBe(
+      `${ORIGIN}/connexion?next=%2Fplan%3Fmonth%3D2026-12`,
+    );
+    expect(getRedirectUrl(await run("/"))).toBe(`${ORIGIN}/connexion?next=%2F`);
+  });
+
+  it("lets a live session through", async () => {
+    const { token } = await createTestAccount(t.db);
+    const res = await run("/plan", token);
+    expect(getRedirectUrl(res)).toBeNull();
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("sends a dead or expired session to /connexion with the expired note, and clears the cookie", async () => {
+    const dead = await run("/plan", "not-a-live-token");
+    expect(getRedirectUrl(dead)).toBe(
+      `${ORIGIN}/connexion?next=%2Fplan&expired=1`,
+    );
+    expect(dead.headers.get("set-cookie")).toMatch(
+      /pocket_session=;.*(Max-Age=0|Expires=Thu, 01 Jan 1970)/i,
+    );
+
+    const old = await createTestAccount(t.db, {
+      now: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000),
+    });
+    expect(getRedirectUrl(await run("/activity", old.token))).toBe(
+      `${ORIGIN}/connexion?next=%2Factivity&expired=1`,
+    );
+  });
+
+  it("refuses a session whose user has no Pocket (as withViewer does)", async () => {
+    const { token, userId } = await createTestAccount(t.db);
+    await t.db
+      .delete(schema.pocketMembers)
+      .where(sql`${schema.pocketMembers.userId} = ${userId}`);
+    expect(getRedirectUrl(await run("/plan", token))).toBe(
+      `${ORIGIN}/connexion?next=%2Fplan&expired=1`,
+    );
+  });
+
+  it("leaves the public pages open", async () => {
+    for (const path of [
+      "/connexion?next=%2Fplan",
+      "/confidentialite",
+      "/compte/supprimer",
+    ]) {
+      const res = await run(path);
+      expect(getRedirectUrl(res), path).toBeNull();
+      expect(res.headers.get("x-middleware-next"), path).toBe("1");
+    }
+  });
+
+  it("sends a signed-in visitor of /connexion on to next, never off the site", async () => {
+    const { token } = await createTestAccount(t.db);
+    expect(getRedirectUrl(await run("/connexion?next=%2Fplan", token))).toBe(
+      `${ORIGIN}/plan`,
+    );
+    expect(
+      getRedirectUrl(await run("/connexion?next=%2F%2Fevil.example", token)),
+    ).toBe(`${ORIGIN}/`);
+    // A dead cookie on /connexion stays there (and isn't marked expired twice).
+    expect(getRedirectUrl(await run("/connexion", "dead"))).toBeNull();
+  });
+});
+
+describe("proxy: /add?edit= (add.md § Routes)", () => {
+  it("answers an edit Add can't open with the not-found page, once signed in", async () => {
+    const { token } = await createTestAccount(t.db);
+    const res = await run("/add?edit=not-an-id", token);
+    expect(getRewrittenUrl(res)).toBe(`${ORIGIN}/add/introuvable`);
+  });
+
+  it("asks for a session first", async () => {
+    expect(getRedirectUrl(await run("/add?edit=not-an-id"))).toBe(
+      `${ORIGIN}/connexion?next=%2Fadd%3Fedit%3Dnot-an-id`,
+    );
+  });
+});
+
+describe("proxyDb", () => {
+  afterEach(() => {
+    process.env.DATABASE_URL = saved;
+    delete global.db;
   });
 
   it("says which variable is missing", () => {
+    delete global.db;
     delete process.env.DATABASE_URL;
     expect(() => proxyDb()).toThrow(
       "Missing environment variable DATABASE_URL",
