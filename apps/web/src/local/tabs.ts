@@ -4,7 +4,9 @@
 // they send their commands over a BroadcastChannel and keep a read-only copy
 // of the records the leader sends (the whole set when they join, then only
 // what changed). When the leader closes, the lock passes to the next tab,
-// which opens the store with the keys the leader handed it.
+// which opens the store with the keys the leader handed it. A leader whose
+// store fails to open says so (every tab shows `failed`) and lets the lock
+// go: the next tab waiting for it tries in turn, and `retry()` asks again.
 //
 // Keys cross the channel only as non-extractable `CryptoKey` handles
 // (`PocketKeys`), never as bytes: a tab can use them, nobody can read them.
@@ -42,7 +44,8 @@ import { uuidV7 } from "./uuid";
  * - `opening`: finding the leader, or the leader opening the store.
  * - `locked`: no key on this browser: pair or type the phrase (keys-ux).
  * - `ready`: `state` reads, `run` writes.
- * - `failed`: the store couldn't open (`error`).
+ * - `failed`: the store couldn't open (`error`), in the leader and so in
+ *   every tab; `retry()` tries again.
  */
 export type TabPhase = "opening" | "locked" | "ready" | "failed";
 export type TabRole = "leader" | "follower";
@@ -116,6 +119,7 @@ type Msg =
     }
   | { t: "changed"; from: string; records: LocalRecord[]; notes: Note[] }
   | { t: "locked"; from: string; to: string }
+  | { t: "failed"; from: string; error: string }
   | { t: "unlock"; keys: PocketKeys }
   | { t: "run"; from: string; to: string; id: number; command: CommandInput }
   | {
@@ -173,6 +177,8 @@ export class TabStore {
 
   // Leader.
   private releaseLock: (() => void) | null = null;
+  /** Asked for the lock and not given it yet (in the queue). */
+  private awaitingLock = false;
   private adapter: IndexedDbAdapter | null = null;
   private store: LocalStore | null = null;
   private runner: SyncRunner | null = null;
@@ -214,22 +220,31 @@ export class TabStore {
     const tab = new TabStore(options);
     tab.channel.onmessage = (e: MessageEvent<Msg>) => tab.receive(e.data);
     tab.post({ t: "hello", from: tab.tabId });
-    const locks = options.locks ?? globalThis.navigator.locks;
+    tab.requestLock();
+    return tab;
+  }
+
+  /** Queues for the Web Lock; leads once it is this tab's. */
+  private requestLock(): void {
+    if (this.awaitingLock || this.releaseLock) return;
+    this.awaitingLock = true;
+    const locks = this.o.locks ?? globalThis.navigator.locks;
     locks
       .request(
-        `pocket-store-${options.pocketId}`,
-        { signal: tab.abort.signal },
+        `pocket-store-${this.o.pocketId}`,
+        { signal: this.abort.signal },
         () =>
           new Promise<void>((release) => {
-            tab.releaseLock = release;
-            if (tab.closed) release();
-            else void tab.lead();
+            this.awaitingLock = false;
+            this.releaseLock = release;
+            if (this.closed) release();
+            else this.lead().catch((error: unknown) => this.fail(error));
           }),
       )
       .catch(() => {
         // Aborted: this tab closed while it waited for the lock.
+        this.awaitingLock = false;
       });
-    return tab;
   }
 
   get snapshot(): TabSnapshot {
@@ -280,6 +295,18 @@ export class TabStore {
     } else {
       this.post({ t: "unlock", keys });
     }
+  }
+
+  /**
+   * After `failed`: tries to open the store again. This tab queues for the
+   * lock (a failed leader let it go) and leads unless another tab opens the
+   * store first; every tab follows the one that does.
+   */
+  retry(): void {
+    if (this.closed || this.current.phase !== "failed") return;
+    if (this.releaseLock) return;
+    this.publish({ phase: "opening", error: null });
+    this.requestLock();
   }
 
   /** Asks the leader for a sync now (pull to refresh, _Réessayer_). */
@@ -403,11 +430,23 @@ export class TabStore {
     } catch (error) {
       this.adapter?.close();
       this.adapter = null;
-      this.publish({
-        phase: "failed",
-        error: error instanceof Error ? error.message : String(error),
-      });
+      this.fail(error);
     }
+  }
+
+  /**
+   * The store didn't open: every tab shows `failed`, and the lock goes to
+   * the next tab waiting for it (which tries in turn), or to a `retry()`.
+   * Holding it would leave the others in `opening` for good.
+   */
+  private fail(error: unknown): void {
+    const message = error instanceof Error ? error.message : String(error);
+    const release = this.releaseLock;
+    this.releaseLock = null;
+    this.leaderId = null;
+    this.publish({ role: "follower", phase: "failed", error: message });
+    this.post({ t: "failed", from: this.tabId, error: message });
+    release?.();
   }
 
   private async runHere<T extends CommandType>(
@@ -531,6 +570,14 @@ export class TabStore {
         if (this.current.phase !== "ready") return;
         this.mirror.apply(msg.records);
         this.publish({ version: this.current.version + 1, notes: msg.notes });
+        return;
+      case "failed":
+        // The leader let the lock go: what was sent to it never ran.
+        if (leading) return;
+        if (this.leaderId === msg.from) this.leaderId = null;
+        for (const p of this.runs.values()) p.reject(new NoLeaderError());
+        this.runs.clear();
+        this.publish({ role: "follower", phase: "failed", error: msg.error });
         return;
       case "locked":
         if (leading || (msg.to !== EVERYONE && msg.to !== this.tabId)) return;

@@ -121,6 +121,34 @@ function cuttable(onRun?: () => void) {
   };
 }
 
+/**
+ * BroadcastChannel in memory, for three tabs and more: Node's own can clone
+ * a CryptoKey to one receiver but not to several ("Message could not be
+ * posted"), which a browser does. Each receiver gets its own clone, later.
+ */
+function memoryBus() {
+  const ports = new Map<string, Set<{ onmessage: ((e: MessageEvent) => void) | null }>>();
+  return (name: string) => {
+    const peers = ports.get(name) ?? new Set();
+    ports.set(name, peers);
+    const port = {
+      onmessage: null as ((e: MessageEvent) => void) | null,
+      postMessage(msg: unknown) {
+        for (const peer of peers) {
+          if (peer === port) continue;
+          const data: unknown = structuredClone(msg);
+          setTimeout(() => peer.onmessage?.({ data } as MessageEvent), 0);
+        }
+      },
+      close() {
+        peers.delete(port);
+      },
+    };
+    peers.add(port);
+    return port as unknown as BroadcastChannel;
+  };
+}
+
 /** The browser closing a tab: its messages stop and its Web Lock is released. */
 function crash(t: TabStore, channel: { cut(): void }): void {
   channel.cut();
@@ -137,7 +165,35 @@ function settles<T>(p: Promise<T>): Promise<T> {
   ]);
 }
 
+/**
+ * The store's IndexedDB, which refuses to open while `broken` (a full disk,
+ * a private window): the store fails, the key store (its own factory) not.
+ */
+function flakyStorage(idb: IDBFactory) {
+  const storage = { broken: true, factory: undefined as unknown as IDBFactory };
+  storage.factory = {
+    open: (name: string, version?: number) => {
+      if (storage.broken) throw new Error("storage refused");
+      return idb.open(name, version);
+    },
+    deleteDatabase: (name: string) => idb.deleteDatabase(name),
+    databases: () => idb.databases(),
+    cmp: (a: unknown, b: unknown) => idb.cmp(a, b),
+  } as IDBFactory;
+  return storage;
+}
+
+/** Every phase a tab shows, in order. */
+function phasesOf(t: TabStore): string[] {
+  const seen: string[] = [t.snapshot.phase];
+  t.subscribe(() => {
+    if (seen.at(-1) !== t.snapshot.phase) seen.push(t.snapshot.phase);
+  });
+  return seen;
+}
+
 const ready = (t: TabStore) => t.snapshot.phase === "ready";
+const failed = (t: TabStore) => t.snapshot.phase === "failed";
 const txCount = (t: TabStore) =>
   t.snapshot.state?.all("transaction").length ?? -1;
 
@@ -310,5 +366,82 @@ describe("TabStore", () => {
     await closing;
     await until(() => b.snapshot.role === "leader" && ready(b), "b leads");
     expect(b.snapshot.state?.get("transaction", id)?.amount).toBe(1250);
+  });
+
+  it("the leader's store failing to open: the follower is told, takes the lock, and opens it", async () => {
+    const { tab } = await browser();
+    const storage = flakyStorage(new IDBFactory());
+    const a = tab({ indexedDB: storage.factory });
+    await until(() => failed(a), "a failed");
+    expect(a.snapshot.error).toMatch(/storage refused/);
+    // Its lock is free: the next tab leads with storage that works.
+    const b = tab();
+    await until(() => ready(b) && txCount(b) > 0, "b opened");
+    expect(b.snapshot.role).toBe("leader");
+    await until(() => ready(a) && txCount(a) > 0, "a follows b");
+    expect(a.snapshot.role).toBe("follower");
+  });
+
+  it("two tabs, the store failing for both: the follower shows failed, never waits forever; a retry opens it", async () => {
+    const { tab, idb } = await browser();
+    const storage = flakyStorage(idb);
+    const a = tab({ indexedDB: storage.factory });
+    await until(() => failed(a), "a failed");
+    const b = tab({ indexedDB: storage.factory });
+    const bPhases = phasesOf(b);
+    await until(() => failed(b), "b failed");
+    expect(bPhases).not.toContain("ready");
+
+    storage.broken = false;
+    b.retry();
+    await until(() => ready(b) && txCount(b) > 0, "b opened on retry");
+    expect(b.snapshot.role).toBe("leader");
+    await until(() => ready(a) && txCount(a) > 0, "a follows b");
+  });
+
+  it("three tabs waiting when the leader fails: all show failed, then one retry brings every tab back", async () => {
+    const { tab, idb } = await browser();
+    const storage = flakyStorage(idb);
+    const channel = memoryBus();
+    const opts = { indexedDB: storage.factory, devKey: null, channel };
+    // The leader has no key yet when the others join: they wait on it.
+    const a = tab(opts);
+    await until(() => a.snapshot.phase === "locked", "a locked");
+    const b = tab(opts);
+    const c = tab(opts);
+    await until(
+      () => b.snapshot.phase === "locked" && c.snapshot.phase === "locked",
+      "b and c locked",
+    );
+    const bPhases = phasesOf(b);
+    const cPhases = phasesOf(c);
+    // Remembered: whichever tab takes the lock next finds the key.
+    await a.unlock(
+      { dataKey: hexToBytes(CRYPTO_VECTORS.dataKey), epoch: 1 },
+      { remember: true },
+    );
+    await until(
+      () => failed(a) && failed(b) && failed(c),
+      "every tab failed",
+    );
+    expect(bPhases).toContain("failed");
+    expect(cPhases).toContain("failed");
+    // Nobody is left holding the lock, or waiting for it in `opening`.
+    await new Promise((r) => setTimeout(r, 50));
+    expect([a, b, c].map((t) => t.snapshot.phase)).toEqual([
+      "failed",
+      "failed",
+      "failed",
+    ]);
+
+    storage.broken = false;
+    b.retry();
+    await until(
+      () => [a, b, c].every((t) => ready(t) && txCount(t) > 0),
+      "every tab ready",
+    );
+    expect([a, b, c].filter((t) => t.snapshot.role === "leader")).toEqual([
+      b,
+    ]);
   });
 });
