@@ -1,13 +1,12 @@
-import { ApiError, CAUGHT_UP_MS, ERROR_MESSAGES } from "@pocket/shared";
+import { ApiError, CAUGHT_UP_MS } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
-import { LeaderLostError, NoLeaderError, type SyncStatus } from "@/local";
+import type { SyncStatus } from "@/local";
 import {
   CommandRefused,
   catchUp,
   closeGate,
   isCaughtUp,
   materializeDue,
-  localErrorMessage,
   resultOf,
 } from "./local-run";
 
@@ -36,21 +35,6 @@ describe("resultOf", () => {
     expect(refusal).toThrow("Clôture d’abord octobre.");
     // Read as an API error's by what already says one (apiErrorMessage).
     expect(refusal).toThrow(ApiError);
-  });
-});
-
-describe("localErrorMessage", () => {
-  it("says a refusal's message, an API error's, else the server's line", () => {
-    expect(localErrorMessage(new CommandRefused("not_found", "Non."))).toBe(
-      "Non.",
-    );
-    expect(
-      localErrorMessage(new ApiError(409, "conflict", "Déjà clôturé.")),
-    ).toBe("Déjà clôturé.");
-    expect(localErrorMessage(new NoLeaderError())).toBe(ERROR_MESSAGES.network);
-    expect(localErrorMessage(new LeaderLostError())).toBe(
-      ERROR_MESSAGES.network,
-    );
   });
 });
 

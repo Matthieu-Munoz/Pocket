@@ -1,6 +1,6 @@
 // Writes through the browser's local store for the months' screens (the
 // close, the check-in, Réglages; local-first plan, Task WM1): a command's
-// result or its refusal, the message a snackbar says, and the close's
+// result or its refusal (its message: `apiErrorMessage`), and the close's
 // caught-up rule (design §7.3: with Cloud Sync on, closing and reopening
 // need a complete sync within the last 30 s; offline, _Disponible en
 // ligne_; with Cloud Sync off the close works offline). Pure.
@@ -9,7 +9,6 @@ import {
   CAUGHT_UP_MS,
   type CommandErrorCode,
   type CommandOutcome,
-  ERROR_MESSAGES,
   ERROR_STATUS,
   type IsoDate,
 } from "@pocket/shared";
@@ -33,16 +32,6 @@ export function resultOf<R>(outcome: CommandOutcome<R>): R {
   if ("error" in outcome)
     throw new CommandRefused(outcome.error, outcome.message);
   return outcome.result;
-}
-
-/**
- * What a snackbar says after a failed write: the refusal's or the API's
- * message; anything else (no leader tab, the leader gone) as the app says
- * a write that didn't go through.
- */
-export function localErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
-  return ERROR_MESSAGES.network;
 }
 
 /** A complete sync (pushed everything, pulled to the end) within `CAUGHT_UP_MS`, and the relay answering. */
