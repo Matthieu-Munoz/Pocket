@@ -2,6 +2,20 @@ import { describe, expect, it } from "vitest";
 import { handoverPath, launchAction } from "./launch";
 
 describe("the keys at launch", () => {
+  it("waits while key work runs on this phone, whatever it reads", () => {
+    for (const phase of ["noKey", "ready", "keyMissing"] as const) {
+      expect(
+        launchAction({
+          signedIn: true,
+          phase,
+          rotation: null,
+          migration: "no",
+          busy: true,
+        }),
+      ).toBe("wait");
+    }
+  });
+
   it("a rotation left at its switch goes on with the store gone, never the first run", () => {
     expect(
       launchAction({

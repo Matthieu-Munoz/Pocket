@@ -18,7 +18,6 @@ import {
   type MigrationResult,
   type MigrationStep,
   migrateFromLegacy,
-  moveToNewKey,
   newDataKey,
   newPhrase,
   type OpenPairing,
@@ -43,7 +42,8 @@ import { createKeyStore } from "@/data/local-store/key-store";
 import { syncNow as sendPhase6Queue } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import { type FirstRunChoice, startPocket } from "./first-run";
-import { handoverPath } from "./launch";
+import { takeHandover } from "./handover";
+import { keyWork } from "./key-work";
 import { createMigrationProgress } from "./migration-progress";
 import { createPhraseVault } from "./phrase-vault";
 import { createRotationStore } from "./rotation-store";
@@ -54,6 +54,7 @@ import {
 } from "./this-device";
 
 export const provider = cryptoProvider();
+export { keyWork };
 
 /** The relay with this session's token (the client in `@/data/api` has none). */
 export const keysApi: ApiClient = createApiClient({
@@ -119,40 +120,38 @@ async function switchStore(entry: {
 /**
  * The key came (a code or the 12 words): the store opens with it. A store
  * open under an older epoch (another device rotated the key) first sends
- * everything it holds under the new key, its unsent changes included.
+ * everything it holds under the new key, its unsent changes included; words
+ * kept here that don't open the Pocket's envelope are forgotten
+ * (`handover.ts`). Runs as key work: the launch hook waits.
  */
-export async function startWithHandover(handover: {
+export function startWithHandover(handover: {
   dataKey: Uint8Array;
   epoch: number;
 }): Promise<void> {
-  const { me, deviceId } = await ensurePhoneDevice({
-    api: keysApi,
-    provider,
-    label: phoneLabel(),
-    deviceKeys,
-  });
-  const pocketId = me.pocket.id as Id;
-  const kept = await currentKey();
-  const open = openRecords() !== null && kept ? kept : null;
-  if (handoverPath({ open, pocketId, epoch: handover.epoch }) === "move") {
-    await moveToNewKey(
-      {
-        provider,
-        api: keysApi,
-        pocketId,
-        records: openRecords,
-        switchKey: (key) => switchStore({ pocketId, deviceId, ...key }),
+  return takeHandover(
+    {
+      provider,
+      api: keysApi,
+      work: keyWork,
+      device: async () => {
+        const { me, deviceId } = await ensurePhoneDevice({
+          api: keysApi,
+          provider,
+          label: phoneLabel(),
+          deviceKeys,
+        });
+        return { pocketId: me.pocket.id as Id, deviceId };
       },
-      handover,
-    );
-    return;
-  }
-  await startLocalWithKey({
-    pocketId,
-    deviceId,
-    epoch: handover.epoch,
-    dataKey: handover.dataKey,
-  });
+      currentKey,
+      openRecords,
+      vault: phraseVault,
+      switchStore,
+      startWithKey: async (entry) => {
+        await startLocalWithKey(entry);
+      },
+    },
+    handover,
+  );
 }
 
 /** Whether this phone's key is of an older epoch than the Pocket's (it pairs again). */
@@ -210,12 +209,16 @@ export function rotateFromPhone(
   onProgress: (fraction: number) => void,
 ): Promise<{ newWords: string[] | null }> {
   rotationListeners.add(onProgress);
-  rotating ??= runRotation((f) => {
-    for (const listener of rotationListeners) listener(f);
-  }).finally(() => {
-    rotating = null;
-    rotationListeners.clear();
-  });
+  rotating ??= keyWork
+    .run(() =>
+      runRotation((f) => {
+        for (const listener of rotationListeners) listener(f);
+      }),
+    )
+    .finally(() => {
+      rotating = null;
+      rotationListeners.clear();
+    });
   return rotating;
 }
 

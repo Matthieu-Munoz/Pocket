@@ -1,0 +1,78 @@
+// A key that came to this phone (a pairing code or the 12 words): the store
+// opens with it, or, open under an older epoch of the same Pocket (another
+// device rotated the key), everything it holds goes up under the new key
+// first (`moveToNewKey`). Words this phone keeps that don't open the
+// Pocket's envelope are forgotten either way: another device's rotation made
+// new ones, and _Mots de récupération_ must never show these as checked.
+// The whole of it runs as key work (`key-work.ts`): the move wipes the store
+// and opens it again, and the launch hook must not redirect meanwhile.
+import {
+  type ApiClient,
+  type CryptoProvider,
+  forgetWordsThatDontOpen,
+  type Id,
+  type LocalRecord,
+  moveToNewKey,
+} from "@pocket/shared";
+import type { KeyWork } from "./key-work";
+import { handoverPath } from "./launch";
+import type { PhraseVault } from "./phrase-vault";
+
+export type HandoverDeps = {
+  provider: CryptoProvider;
+  api: Pick<ApiClient, "syncPush" | "keysEnvelopeGet">;
+  work: KeyWork;
+  /** This phone registered as a device of the Pocket. */
+  device(): Promise<{ pocketId: Id; deviceId: Id }>;
+  /** The key the phone keeps, or null. */
+  currentKey(): Promise<{ pocketId: Id; epoch: number } | null>;
+  /** The open store's records, or null when it isn't open. */
+  openRecords(): LocalRecord[] | null;
+  vault: Pick<PhraseVault, "read" | "forget">;
+  /** The store wiped, then opened under the new key. */
+  switchStore(entry: KeyEntry): Promise<void>;
+  /** The store opened with the key. */
+  startWithKey(entry: KeyEntry): Promise<void>;
+};
+
+type KeyEntry = {
+  pocketId: Id;
+  deviceId: Id;
+  dataKey: Uint8Array;
+  epoch: number;
+};
+
+export function takeHandover(
+  deps: HandoverDeps,
+  handover: { dataKey: Uint8Array; epoch: number },
+): Promise<void> {
+  return deps.work.run(async () => {
+    const { pocketId, deviceId } = await deps.device();
+    const words = async () => (await deps.vault.read(pocketId))?.words ?? null;
+    const forgetWords = () => deps.vault.forget();
+    const kept = await deps.currentKey();
+    const open = deps.openRecords() !== null && kept ? kept : null;
+    if (handoverPath({ open, pocketId, epoch: handover.epoch }) === "move") {
+      await moveToNewKey(
+        {
+          provider: deps.provider,
+          api: deps.api,
+          pocketId,
+          records: deps.openRecords,
+          words,
+          forgetWords,
+          switchKey: (key) => deps.switchStore({ pocketId, deviceId, ...key }),
+        },
+        handover,
+      );
+      return;
+    }
+    await forgetWordsThatDontOpen({
+      provider: deps.provider,
+      api: deps.api,
+      words,
+      forgetWords,
+    });
+    await deps.startWithKey({ pocketId, deviceId, ...handover });
+  });
+}

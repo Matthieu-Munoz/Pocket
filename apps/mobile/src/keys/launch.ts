@@ -1,6 +1,9 @@
 // What the keys do at launch on Android (sign-in.md § Where sign-in leads,
 // devices.md § Key rotation), in this order:
 //
+// 0. nothing while key work runs on this phone (`key-work.ts`): a rotation
+//    or a key moving the store wipes it and opens it again, and its own
+//    pushes may be refused as `epoch_stale` before its switch;
 // 1. a rotation this phone left halfway goes on, before anything else: up
 //    to its upload with the store open, from the commit on even with the
 //    store gone (the switch wipes it, then opens it under the new key);
@@ -36,8 +39,11 @@ export function launchAction(s: {
    * data on this phone, not begun), `no`; undefined while it's being read.
    */
   migration: "begun" | "due" | "no" | undefined;
+  /** Key work running on this phone (a rotation, a key moving the store). */
+  busy?: boolean;
 }): LaunchAction {
   if (!s.signedIn) return "none";
+  if (s.busy) return "wait";
   if (s.rotation === undefined || s.migration === undefined) return "wait";
   const open = s.phase === "ready";
   if (s.rotation !== null && canResumeRotation(s.rotation, open)) {
