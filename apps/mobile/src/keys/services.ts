@@ -50,8 +50,9 @@ import { takeHandover } from "./handover";
 import { keyWork } from "./key-work";
 import { printKit } from "./kit";
 import {
-  assertPocketHasNoKey,
+  fetchLegacyExport,
   makeMigrationKey,
+  openMigrationStore,
   PocketHasKeyError,
 } from "./migration-key";
 import {
@@ -310,29 +311,23 @@ export function migrationState(): Promise<"begun" | "due" | "no"> {
 /**
  * The local store open, under this phone's key: made now if it has none,
  * only for a Pocket that has no key yet (`PocketHasKeyError` otherwise: this
- * phone pairs).
+ * phone pairs), this phone registered first (`openMigrationStore`).
  */
-async function openForMigration(): Promise<LocalStore> {
+function openForMigration(): Promise<LocalStore> {
   const controller = localController();
-  let phase = await controller.open();
-  if (phase.phase !== "ready") {
-    await assertPocketHasNoKey(keysApi);
-    const { me, deviceId } = await ensurePhoneDevice({
-      api: keysApi,
-      provider,
-      label: phoneLabel(),
-      deviceKeys,
-    });
-    await startLocalWithKey({
-      pocketId: me.pocket.id as Id,
-      deviceId,
-      epoch: me.pocket.keyEpoch,
-      dataKey: newDataKey(provider),
-    });
-    phase = controller.getPhase();
-  }
-  if (phase.phase !== "ready") throw new Error("migration: no store");
-  return phase.store;
+  return openMigrationStore<LocalStore>({
+    open: () => controller.open(),
+    api: keysApi,
+    ensureDevice: () =>
+      ensurePhoneDevice({
+        api: keysApi,
+        provider,
+        label: phoneLabel(),
+        deviceKeys,
+      }),
+    newDataKey: () => newDataKey(provider),
+    start: (entry) => startLocalWithKey(entry),
+  });
 }
 
 /**
@@ -370,7 +365,7 @@ export function runOwnerMigration(handlers: {
         throw new Error("migration: the Phase 6 queue isn't sent yet");
       }
     },
-    fetchExport: () => keysApi.legacyExport(),
+    fetchExport: () => fetchLegacyExport(keysApi),
     store: openForMigration,
     legacy: {
       summary: (month) => keysApi.monthSummary({ params: { month } }),

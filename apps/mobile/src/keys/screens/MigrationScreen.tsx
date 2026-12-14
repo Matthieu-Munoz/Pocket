@@ -8,7 +8,6 @@
 // on to the first run; a Pocket that already has its key (another device
 // made it) is joined by pairing.
 import {
-  ApiError,
   KEYS_COPY as C,
   type MigrationHero,
   type MigrationStep,
@@ -22,7 +21,7 @@ import { textStyle } from "@/ui/fonts";
 import { Button } from "@/ui/system/Button";
 import { Icon } from "@/ui/system/Icon";
 import { useTheme } from "@/ui/theme";
-import { PocketHasKeyError } from "../migration-key";
+import { NotLegacyOwnerError, PocketHasKeyError } from "../migration-key";
 import { Page, Para } from "../parts";
 import { runOwnerMigration, skipOwnerMigration } from "../services";
 
@@ -64,8 +63,9 @@ export function MigrationScreen() {
             : { kind: "checkFailed" },
         ),
       (error: unknown) => {
-        // Not the legacy data's owner: nothing of it is this account's.
-        if (error instanceof ApiError && error.status === 403) {
+        // Not the legacy data's owner (the export refused): nothing of it
+        // is this account's. Any other refusal is retried, never read so.
+        if (error instanceof NotLegacyOwnerError) {
           void skipOwnerMigration().then(() => router.replace("/first-run"));
           return;
         }
