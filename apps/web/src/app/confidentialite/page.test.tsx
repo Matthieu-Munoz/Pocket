@@ -1,7 +1,7 @@
 import { NARROW_NBSP } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PrivacyContent, privacyContact } from "./page";
+import { ContactNote, PrivacyContent, privacyContact } from "./page";
 
 const CONTACT = "vie-privee@example.fr";
 
@@ -10,7 +10,11 @@ const textOf = (markup: string) =>
     .replace(/<[^>]+>/g, " ")
     .replace(/&#x27;|&#39;/g, "'")
     .replace(/\s+/g, " ");
-const markup = renderToStaticMarkup(<PrivacyContent contact={CONTACT} />);
+const markup = renderToStaticMarkup(
+  <PrivacyContent
+    contactNote={(spot) => <ContactNote spot={spot} contact={CONTACT} />}
+  />,
+);
 const text = textOf(markup);
 
 describe("/confidentialite (local-first design §9, accounts design § Leaving)", () => {
@@ -62,6 +66,16 @@ describe("/confidentialite (local-first design §9, accounts design § Leaving)"
       `Pour exercer ces droits ou pour toute question, écris à ${CONTACT}`,
     );
     expect(markup.split(`href="mailto:${CONTACT}"`).length - 1).toBe(2);
+  });
+
+  it("says nothing of a contact without an address", () => {
+    const bare = renderToStaticMarkup(
+      <PrivacyContent
+        contactNote={(spot) => <ContactNote spot={spot} contact={null} />}
+      />,
+    );
+    expect(bare).not.toContain("mailto:");
+    expect(bare).not.toContain("Pour me joindre");
   });
 });
 

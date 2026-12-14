@@ -1,6 +1,7 @@
 import { NARROW_NBSP as N } from "@pocket/shared";
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { type ReactNode, Suspense } from "react";
 import {
   ReadingList,
   ReadingPage,
@@ -19,24 +20,68 @@ export function privacyContact(): string | null {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? value : null;
 }
 
+/** Where the contact shows: under _Qui fait Pocket_, or under _Tes droits_. */
+type ContactSpot = "who" | "rights";
+
 /**
  * /confidentialite, public (accounts design § Leaving, with the facts of the
  * local-first design §9): who runs Pocket and how to reach them, what the
  * server keeps and never knows, what still shows, why, where, for how long,
  * and the person's rights. The owner reviews this text before Google's
- * consent screen is published with it.
+ * consent screen is published with it. The page is prerendered; only the
+ * contact is read at request time.
  */
-export default async function PrivacyPage() {
+export default function PrivacyPage() {
+  return (
+    <PrivacyContent
+      contactNote={(spot) => (
+        <Suspense fallback={null}>
+          <RuntimeContactNote spot={spot} />
+        </Suspense>
+      )}
+    />
+  );
+}
+
+async function RuntimeContactNote({ spot }: { spot: ContactSpot }) {
   // The contact comes from the server's environment, not the build's.
   await connection();
-  return <PrivacyContent contact={privacyContact()} />;
+  return <ContactNote spot={spot} contact={privacyContact()} />;
 }
 
 function ContactLink({ address }: { address: string }) {
   return <TextLink href={`mailto:${address}`}>{address}</TextLink>;
 }
 
-export function PrivacyContent({ contact }: { contact: string | null }) {
+/** The contact's line, or nothing without an address. */
+export function ContactNote({
+  spot,
+  contact,
+}: {
+  spot: ContactSpot;
+  contact: string | null;
+}) {
+  if (!contact) return null;
+  if (spot === "who") {
+    return (
+      <p>
+        Pour me joindre{N}: <ContactLink address={contact} />
+      </p>
+    );
+  }
+  return (
+    <p>
+      Pour exercer ces droits ou pour toute question, écris à{" "}
+      <ContactLink address={contact} />.
+    </p>
+  );
+}
+
+export function PrivacyContent({
+  contactNote,
+}: {
+  contactNote: (spot: ContactSpot) => ReactNode;
+}) {
   return (
     <ReadingPage
       title="Confidentialité"
@@ -55,11 +100,7 @@ export function PrivacyContent({ contact }: { contact: string | null }) {
           L’application est gratuite, sans publicité, et rien n’est vendu ni
           partagé.
         </p>
-        {contact ? (
-          <p>
-            Pour me joindre{N}: <ContactLink address={contact} />
-          </p>
-        ) : null}
+        {contactNote("who")}
       </ReadingSection>
 
       <ReadingSection title="Ce que le serveur garde">
@@ -163,12 +204,7 @@ export function PrivacyContent({ contact }: { contact: string | null }) {
             compte, et adresser une réclamation à la CNIL.
           </li>
         </ReadingList>
-        {contact ? (
-          <p>
-            Pour exercer ces droits ou pour toute question, écris à{" "}
-            <ContactLink address={contact} />.
-          </p>
-        ) : null}
+        {contactNote("rights")}
       </ReadingSection>
     </ReadingPage>
   );
