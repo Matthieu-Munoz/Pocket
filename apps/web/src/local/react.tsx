@@ -31,6 +31,7 @@ import { api } from "@/lib/api";
 //   const home = useBundle((s) => homeBundle(s, { today }), [today]);
 import { browserPushHeld } from "./first-envelope";
 import type { DataKey } from "./key";
+import { unsentAfterPush } from "./leave";
 import { NoLeaderError, type TabSnapshot, TabStore } from "./tabs";
 import { unsentInBrowser, wipeBrowserStore } from "./wipe";
 
@@ -322,13 +323,25 @@ export function useLocalWipe(): () => Promise<void> {
 /**
  * How many changes this browser hasn't sent (its store's outbox), read
  * fresh each call; 0 outside a provider or before the session's Pocket is
- * known (nothing to wipe either). The sign-out dialog asks before losing them.
+ * known (nothing to wipe either). With `push` (online), unsent changes are
+ * sent first through the leader tab and only what is left is counted
+ * (`unsentAfterPush`). The sign-out dialog asks before losing them.
  */
-export function useLocalUnsent(): () => Promise<number> {
+export function useLocalUnsent(): (options?: {
+  push?: boolean;
+}) => Promise<number> {
   const context = useContext(Context);
   const pocketId = context?.pocketId;
+  const tab = context?.tab ?? null;
   return useMemo(
-    () => async () => (pocketId ? unsentInBrowser(pocketId) : 0),
-    [pocketId],
+    () =>
+      async ({ push = false } = {}) => {
+        if (!pocketId) return 0;
+        return unsentAfterPush({
+          count: () => unsentInBrowser(pocketId),
+          push: push && tab ? () => tab.pushNow() : undefined,
+        });
+      },
+    [pocketId, tab],
   );
 }

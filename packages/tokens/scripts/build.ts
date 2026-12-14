@@ -127,6 +127,7 @@ function readModel(root: Node) {
   const role = child(color, "role", "color");
   const pocketNode = child(color, "pocket", "color");
   const groupNode = child(color, "group", "color");
+  const googleNode = child(color, "google", "color");
 
   const perScheme = (node: Node, base: string): Record<Scheme, ColorMap> => {
     const out = {} as Record<Scheme, ColorMap>;
@@ -166,6 +167,18 @@ function readModel(root: Node) {
       }
       (groups[name] as Record<Scheme, ColorMap>)[scheme] = map;
     }
+  }
+
+  // Google's G: one value for every scheme (Android's Google button).
+  const google: ColorMap = {};
+  for (const name of keysOf(googleNode)) {
+    const path = `color.google.${name}`;
+    google[name] = hex(
+      root,
+      tokenValue(child(googleNode, name, "color.google"), path),
+      "light",
+      path,
+    );
   }
 
   // Typography
@@ -447,6 +460,7 @@ function readModel(root: Node) {
     colors,
     pocket,
     groups,
+    google,
     family: family as string[],
     type,
     amount,
@@ -526,6 +540,12 @@ export const colors: Record<Scheme, ColorRoles> = ${literal(m.colors)};
 export const pocket: Record<Scheme, PocketColors> = ${literal(m.pocket)};
 
 export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = ${literal(m.groups)};
+
+/**
+ * Google's G (Sign in with Google branding): Google's mark, not Pocket's
+ * palette, so one value in every scheme. Android's Google button only.
+ */
+export const google = ${literal(m.google)} as const;
 
 /** Font stack (static instances are loaded with expo-font on Android). */
 export const fontFamily = ${literal(m.family)} as const;

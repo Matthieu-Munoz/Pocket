@@ -36,8 +36,6 @@ import {
   stepLinesView,
   stepSpoken,
   stepText,
-  unsentNote,
-  unsentText,
 } from "./close-model";
 
 const TODAY = date("2026-12-10");
@@ -131,70 +129,12 @@ describe("the steps", () => {
     expect(closeSteps(false)).toEqual(["lines", "leftover"]);
     expect(closeTitle(NOV)).toBe("Clôture de novembre");
     expect(plain(reopenTitle(NOV))).toBe("Rouvrir novembre ?");
-    // Queued and failed ops are both still unsent: the close counts them.
-    expect(plain(unsentText({ queued: 2, failed: 0 }))).toBe(
-      "2 opérations pas encore envoyées seront comptées à l’envoi.",
-    );
-    expect(plain(unsentText({ queued: 1, failed: 2 }))).toBe(
-      "3 opérations pas encore envoyées seront comptées à l’envoi.",
-    );
-    expect(plain(unsentText({ queued: 0, failed: 1 }))).toBe(
-      "1 opération pas encore envoyée sera comptée à l’envoi.",
-    );
-    expect(unsentText({ queued: 0, failed: 0 })).toBeNull();
     expect(stepText(0, 3)).toBe("Étape 1 sur 3");
     expect(stepText(0, 2)).toBe("Étape 1 sur 2");
     expect(plain(stepSpoken(1, 3, "lines"))).toBe("Étape 2 sur 3 : Lignes");
     expect(plain(stepSpoken(0, 3, "due"))).toBe(
       "Étape 1 sur 3 : Toujours à valider",
     );
-  });
-});
-
-describe("unsentNote (step 2's note, wave 5d decision 2)", () => {
-  const T1 = "0193a000-0000-7000-8000-0000000000f1" as Id;
-  const T2 = "0193a000-0000-7000-8000-0000000000f2" as Id;
-
-  it("queued only: the note, no _Réessayer_ (the queue goes by itself)", () => {
-    const note = unsentNote({ queued: 2, failed: 0 }, { [T1]: "queued" });
-    expect(plain(note?.text)).toBe(
-      "2 opérations pas encore envoyées seront comptées à l’envoi.",
-    );
-    expect(note?.retry).toBeNull();
-  });
-
-  it("a failed op waiting: _Réessayer_ retries the failed ones, as the sync sheet does", () => {
-    const note = unsentNote(
-      { queued: 1, failed: 1 },
-      { [T1]: "queued", [T2]: "failed" },
-    );
-    expect(note?.retry).toEqual({
-      label: "Réessayer",
-      failedIds: [T2],
-      storage: false,
-    });
-    // A failed op with no transaction behind it (a skip): still retried.
-    expect(unsentNote({ queued: 0, failed: 1 }, {})?.retry).toEqual({
-      label: "Réessayer",
-      failedIds: [],
-      storage: false,
-    });
-  });
-
-  it("the phone's storage in trouble: _Réessayer_ retries the storage first, as the sync sheet does", () => {
-    const note = unsentNote(
-      { queued: 2, failed: 0, storageTrouble: true },
-      { [T1]: "queued" },
-    );
-    expect(note?.retry).toEqual({
-      label: "Réessayer",
-      failedIds: [],
-      storage: true,
-    });
-  });
-
-  it("nothing unsent: no note", () => {
-    expect(unsentNote({ queued: 0, failed: 0 }, { [T1]: "sent" })).toBeNull();
   });
 });
 

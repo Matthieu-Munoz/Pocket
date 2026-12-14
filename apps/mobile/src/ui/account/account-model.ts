@@ -17,6 +17,8 @@ export function signInNote(
       return C.cancelled;
     case "google":
       return C.googleDown;
+    case "noAccount":
+      return C.noGoogleAccount;
     case "otherAccount":
       return C.otherAccount;
     case "server": {

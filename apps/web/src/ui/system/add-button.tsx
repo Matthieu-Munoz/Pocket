@@ -2,8 +2,6 @@
 
 import { brandPocket, pressLook } from "@pocket/shared";
 import Link from "next/link";
-import { useId } from "react";
-import { useOnline } from "@/ui/pocket/use-online";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 import { pocketRadius } from "./pocket-shape";
@@ -17,9 +15,6 @@ import {
 
 /** The accessible name in every placement (pocket-controls § Add button). */
 export const ADD_BUTTON_NAME = "Ajouter une dépense";
-/** Why it is disabled offline (09-content: a feature that needs a connection). */
-export const ADD_BUTTON_OFFLINE = "Disponible en ligne";
-
 export type AddButtonProps = {
   /**
    * The visible label of the sidebar button, _Ajouter_ (09-content). The
@@ -58,10 +53,10 @@ export const ADD_BUTTON_EXTENDED_LABEL = "Dépense";
 /**
  * The app icon as a button (rebrand § Buttons, Add): an Encre pocket with the
  * Surligneur bar across its top and a white `add`, on the primary base.
- * Disabled, and flat, without `href` or `onClick`, and while the browser is
- * offline: the web saves nothing offline (patterns § Web: online only).
- * Offline it stays focusable (`aria-disabled`) so its tooltip, _Disponible
- * en ligne_, can say why. The icon-only pocket's tooltip names it.
+ * Disabled, and flat, only without `href` or `onClick`. Never disabled
+ * offline: Add's save lands in this browser's store and is sent later
+ * (pocket-controls § Add button, local-first). The icon-only pocket's
+ * tooltip names it.
  */
 export function AddButton({
   label = "Ajouter",
@@ -73,12 +68,9 @@ export function AddButton({
   tooltip = "below",
   className,
 }: AddButtonProps) {
-  const online = useOnline();
   const keys = usePressKey();
-  const tipId = useId();
-  const offline = !online;
   const disabled = !href && !onClick;
-  const flat = disabled || offline;
+  const flat = disabled;
   const fab = placement === "fab";
   const wide = fab && extended && !collapsed;
   const iconOnly = fab && !wide;
@@ -142,13 +134,7 @@ export function AddButton({
       ) : fab ? null : (
         label
       )}
-      {offline ? (
-        <PlainTooltip
-          id={tipId}
-          label={ADD_BUTTON_OFFLINE}
-          placement={tooltip}
-        />
-      ) : iconOnly ? (
+      {iconOnly ? (
         <PlainTooltip label={ADD_BUTTON_NAME} placement={tooltip} />
       ) : null}
     </>
@@ -174,9 +160,7 @@ export function AddButton({
     <button
       type="button"
       aria-label={ADD_BUTTON_NAME}
-      disabled={disabled && !offline}
-      aria-disabled={offline || undefined}
-      aria-describedby={offline ? tipId : undefined}
+      disabled={disabled}
       onClick={flat ? undefined : onClick}
       onKeyDown={flat ? undefined : keys.onKeyDown}
       onKeyUp={flat ? undefined : keys.onKeyUp}

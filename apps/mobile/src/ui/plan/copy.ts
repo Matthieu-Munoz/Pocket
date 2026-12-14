@@ -22,7 +22,6 @@ export const PLAN_COPY = {
   thisMonth: "Ce mois-ci",
   // § Offline and sync: feature needs connection (Android)
   onlineOnly: "Disponible en ligne",
-  offlinePlan: "Pas de connexion. Le plan se modifie en ligne.",
   // § Buttons and actions
   resumeSetup: "Reprendre les premiers pas",
   addLine: "Ajouter une ligne",

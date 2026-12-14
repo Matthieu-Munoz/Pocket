@@ -4,6 +4,7 @@ import {
   breakpoint,
   colors,
   corner,
+  google,
   groups,
   icon,
   motion,
@@ -248,5 +249,20 @@ describe("tokens added by the design-system repass", () => {
 
   it("has a Pocket curve for the loader's turn", () => {
     expect(motion.loader.spin).toBe(1000);
+  });
+});
+
+describe("google", () => {
+  it("holds the four colours of Google's G, the same in every scheme", () => {
+    expect(google).toEqual({
+      red: "#EA4335",
+      blue: "#4285F4",
+      yellow: "#FBBC05",
+      green: "#34A853",
+    });
+  });
+
+  it("stays out of the web's CSS: only Android draws the G", () => {
+    expect(css).not.toContain("--color-google");
   });
 });
