@@ -9,6 +9,8 @@ export * from "./engine";
 export * from "./export";
 export { buildMonthInput } from "./fixtures/month-input";
 export * from "./format";
+// local-first: the keys on screen (lane keys-ux): words, pairing, devices, rotation.
+export * from "./keys";
 export * from "./local";
 // local-first: the owner's first-run migration (lane legacy-bridge).
 export * from "./migrate";
