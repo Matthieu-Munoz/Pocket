@@ -32,7 +32,20 @@ export type WorldStore = {
   setToday(today: IsoDate): void;
 };
 
+/** The example world, imported into a fresh store. */
 export async function worldStore(
+  today: IsoDate = W.today as IsoDate,
+): Promise<WorldStore> {
+  const world = await emptyStore(today);
+  await world.store.run({
+    type: "legacy.import",
+    body: exportDataFrom(stateFromWorld(W)),
+  });
+  return world;
+}
+
+/** A fresh store with the vectors' key, nothing in it. */
+export async function emptyStore(
   today: IsoDate = W.today as IsoDate,
 ): Promise<WorldStore> {
   let n = 0;
@@ -68,10 +81,6 @@ export async function worldStore(
     dataKey: TEST_DATA_KEY,
   });
   controller.sync()?.stop();
-  await store.run({
-    type: "legacy.import",
-    body: exportDataFrom(stateFromWorld(W)),
-  });
   return {
     store,
     controller,

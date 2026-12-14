@@ -30,6 +30,9 @@ export const SIGNED_IN_ROUTES = [
   "plan/line/[id]",
   "plan/instalment/new",
   "plan/set-aside/new",
+  // Dev builds only (redirects home in a release build): the example world
+  // into the signed-in phone's local store (local-first, Task RMT1).
+  "dev/seed-local",
 ] as const;
 
 /**
