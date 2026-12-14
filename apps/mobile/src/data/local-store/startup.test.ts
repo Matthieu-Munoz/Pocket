@@ -118,6 +118,23 @@ vi.mock("expo-sqlite", async () => {
   };
 });
 
+// The Phase 6 store, opened in memory this session by a migration: a
+// sign-out releases it before it empties pocket.db, so nothing in memory
+// writes the rows back or sends the old queue after SUPPRIMER. Records how
+// many old operations pocket.db still held when it was released.
+const released = vi.hoisted(() => [] as number[]);
+vi.mock("./old-store-release", () => ({
+  releaseOldStore: () => {
+    const db = oldRaw.db as {
+      prepare(sql: string): { get(): unknown };
+    };
+    const { n } = db.prepare("SELECT COUNT(*) AS n FROM ops").get() as {
+      n: number;
+    };
+    released.push(n);
+  },
+}));
+
 const authModule = await import("../auth");
 const { auth, localDataPort, SignOutNeedsConfirmation, UNBOUND_LOCAL_DATA } =
   authModule;
@@ -197,7 +214,8 @@ describe("startup binds the local store and the session", () => {
         .get() as { n: number };
       expect([table, rows]).toEqual([table, 0]);
     }
-    // The old cache goes with the store.
+    // The old cache goes with the store: its store in memory first.
+    expect(released).toEqual([1]);
     const old = oldRaw.db as DatabaseSync;
     for (const table of ["cache", "ops"]) {
       const { n: rows } = old

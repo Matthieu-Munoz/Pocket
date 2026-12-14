@@ -12,6 +12,7 @@ import * as Network from "expo-network";
 import { openDatabaseAsync } from "expo-sqlite";
 import { AppState } from "react-native";
 import { API_URL } from "./api";
+import { onOldStoreRelease } from "./local-store/old-store-release";
 import { isOnline } from "./network";
 import { createSqliteStorage } from "./sqlite-storage";
 import { createMemoryStorage, deferredStorage, type Storage } from "./storage";
@@ -51,6 +52,8 @@ const syncApi: StoreApi = createApiClient({
 });
 
 let store: DataStore | null = null;
+/** Unhooks the store made by `dataStore()` from the network and the app's state. */
+let unhook: (() => void) | null = null;
 
 /** The store, created and wired on first use. */
 export function dataStore(): DataStore {
@@ -66,13 +69,34 @@ export function dataStore(): DataStore {
     (state) => created.setOnline(isOnline(state)),
     () => {},
   );
-  Network.addNetworkStateListener((state) =>
+  const network = Network.addNetworkStateListener((state) =>
     created.setOnline(isOnline(state)),
   );
-  AppState.addEventListener("change", (state) => {
+  const foreground = AppState.addEventListener("change", (state) => {
     if (state === "active") void created.onForeground();
   });
+  unhook = () => {
+    network.remove();
+    foreground.remove();
+  };
+  onOldStoreRelease(releaseDataStore);
   created.refresh().catch(() => {});
 
   return created;
+}
+
+/**
+ * The sign-out's wipe (local-store/startup.ts, through
+ * `releaseOldStore`), before it empties `pocket.db`: the store a migration
+ * opened in memory this session lets go now, not at the next launch. Offline from here (it sends nothing more),
+ * unhooked from the network and the foreground, its timers stopped; the
+ * next `dataStore()` would read the emptied file afresh.
+ */
+export function releaseDataStore(): void {
+  if (!store) return;
+  store.setOnline(false);
+  store.dispose();
+  unhook?.();
+  unhook = null;
+  store = null;
 }
