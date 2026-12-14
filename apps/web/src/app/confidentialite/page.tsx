@@ -1,5 +1,6 @@
 import { NARROW_NBSP as N } from "@pocket/shared";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import {
   ReadingList,
   ReadingPage,
@@ -10,13 +11,32 @@ import {
 export const metadata: Metadata = { title: "Confidentialité" };
 
 /**
- * /confidentialite, public (accounts design § Leaving, with the facts of the
- * local-first design §9): who runs Pocket, what the server keeps and never
- * knows, what still shows, why, where, for how long, and the person's
- * rights. The owner reviews this text before Google's consent screen is
- * published with it.
+ * The address a person writes to about their data (GDPR Art. 13: the
+ * controller's contact): `POCKET_CONTACT_EMAIL`, read at request time.
  */
-export default function PrivacyPage() {
+export function privacyContact(): string | null {
+  const value = process.env.POCKET_CONTACT_EMAIL?.trim() ?? "";
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? value : null;
+}
+
+/**
+ * /confidentialite, public (accounts design § Leaving, with the facts of the
+ * local-first design §9): who runs Pocket and how to reach them, what the
+ * server keeps and never knows, what still shows, why, where, for how long,
+ * and the person's rights. The owner reviews this text before Google's
+ * consent screen is published with it.
+ */
+export default async function PrivacyPage() {
+  // The contact comes from the server's environment, not the build's.
+  await connection();
+  return <PrivacyContent contact={privacyContact()} />;
+}
+
+function ContactLink({ address }: { address: string }) {
+  return <TextLink href={`mailto:${address}`}>{address}</TextLink>;
+}
+
+export function PrivacyContent({ contact }: { contact: string | null }) {
   return (
     <ReadingPage
       title="Confidentialité"
@@ -35,6 +55,11 @@ export default function PrivacyPage() {
           L’application est gratuite, sans publicité, et rien n’est vendu ni
           partagé.
         </p>
+        {contact ? (
+          <p>
+            Pour me joindre{N}: <ContactLink address={contact} />
+          </p>
+        ) : null}
       </ReadingSection>
 
       <ReadingSection title="Ce que le serveur garde">
@@ -138,6 +163,12 @@ export default function PrivacyPage() {
             compte, et adresser une réclamation à la CNIL.
           </li>
         </ReadingList>
+        {contact ? (
+          <p>
+            Pour exercer ces droits ou pour toute question, écris à{" "}
+            <ContactLink address={contact} />.
+          </p>
+        ) : null}
       </ReadingSection>
     </ReadingPage>
   );

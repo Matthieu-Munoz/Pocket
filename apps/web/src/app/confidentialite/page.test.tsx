@@ -1,11 +1,17 @@
+import { NARROW_NBSP } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import PrivacyPage from "./page";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { PrivacyContent, privacyContact } from "./page";
 
-const text = renderToStaticMarkup(<PrivacyPage />)
-  .replace(/<[^>]+>/g, " ")
-  .replace(/&#x27;|&#39;/g, "'")
-  .replace(/\s+/g, " ");
+const CONTACT = "vie-privee@example.fr";
+
+const textOf = (markup: string) =>
+  markup
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/\s+/g, " ");
+const markup = renderToStaticMarkup(<PrivacyContent contact={CONTACT} />);
+const text = textOf(markup);
 
 describe("/confidentialite (local-first design §9, accounts design § Leaving)", () => {
   it("is titled and says the budget is end-to-end encrypted", () => {
@@ -46,8 +52,30 @@ describe("/confidentialite (local-first design §9, accounts design § Leaving)"
   });
 
   it("links to the deletion page", () => {
-    expect(renderToStaticMarkup(<PrivacyPage />)).toContain(
-      'href="/compte/supprimer"',
+    expect(markup).toContain('href="/compte/supprimer"');
+  });
+
+  it("gives the address to write to, who runs Pocket and where to send a request (GDPR Art. 13)", () => {
+    expect(markup).toContain(`Pour me joindre${NARROW_NBSP}:`);
+    expect(text).toContain(`Pour me joindre : ${CONTACT}`);
+    expect(text).toContain(
+      `Pour exercer ces droits ou pour toute question, écris à ${CONTACT}`,
     );
+    expect(markup.split(`href="mailto:${CONTACT}"`).length - 1).toBe(2);
+  });
+});
+
+describe("privacyContact: the address, from POCKET_CONTACT_EMAIL", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("reads a valid address, trimmed, and nothing else", () => {
+    vi.stubEnv("POCKET_CONTACT_EMAIL", `  ${CONTACT} `);
+    expect(privacyContact()).toBe(CONTACT);
+    vi.stubEnv("POCKET_CONTACT_EMAIL", "pas une adresse");
+    expect(privacyContact()).toBeNull();
+    vi.stubEnv("POCKET_CONTACT_EMAIL", "");
+    expect(privacyContact()).toBeNull();
   });
 });
