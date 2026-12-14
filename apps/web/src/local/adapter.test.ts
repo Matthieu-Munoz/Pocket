@@ -23,7 +23,10 @@ const provider = webCryptoProvider(globalThis.crypto);
 const POCKET = CRYPTO_VECTORS.pocketId as Id;
 const DEVICE = CRYPTO_VECTORS.deviceId as Id;
 
-const row = (n: number, hlc = `000000000000${n}-0000-${DEVICE}`): SealedRow => ({
+const row = (
+  n: number,
+  hlc = `000000000000${n}-0000-${DEVICE}`,
+): SealedRow => ({
   slot: new Uint8Array(16).fill(n),
   epoch: 1,
   hlc,
@@ -41,7 +44,10 @@ const meta = {
 };
 
 function adapterOn(idb: IDBFactory) {
-  return new IndexedDbAdapter(POCKET, { indexedDB: idb, keyRange: IDBKeyRange });
+  return new IndexedDbAdapter(POCKET, {
+    indexedDB: idb,
+    keyRange: IDBKeyRange,
+  });
 }
 
 describe("IndexedDbAdapter", () => {
@@ -258,7 +264,12 @@ describe("LocalStore on IndexedDB", () => {
     const { adapter, reads } = spied(adapterOn(idb));
     const again = await LocalStore.open(adapter, provider, keys, ctx);
     expect(reads).toEqual([]);
-    for (const kind of ["transaction", "line", "account", "settings"] as const) {
+    for (const kind of [
+      "transaction",
+      "line",
+      "account",
+      "settings",
+    ] as const) {
       expect(again.state.records(kind)).toEqual(first.state.records(kind));
     }
     expect(again.cursor).toBe(world.length);

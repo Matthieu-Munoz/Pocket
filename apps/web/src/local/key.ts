@@ -7,11 +7,7 @@
 // WebCrypto directly, not the `CryptoProvider`: the wrapping key must be
 // generated inside the browser (`generateKey`, never raw bytes in JS), which
 // the provider's narrow interface doesn't offer. Nothing here logs a key.
-import {
-  base64urlToBytes,
-  type Id,
-  utf8Encode,
-} from "@pocket/shared";
+import { base64urlToBytes, type Id, utf8Encode } from "@pocket/shared";
 import {
   defaultIndexedDb,
   openDatabase,

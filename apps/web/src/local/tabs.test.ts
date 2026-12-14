@@ -1,0 +1,223 @@
+// One leader tab per origin (Web Locks) runs the store, its sync and every
+// write; the other tabs send commands over BroadcastChannel and receive the
+// state's changes; the leader closing hands over (plan, Task WS1).
+import {
+  bytesToBase64url,
+  type CommandInput,
+  CRYPTO_VECTORS,
+  deriveKeys,
+  hexToBytes,
+  type Id,
+  type IsoDate,
+  webCryptoProvider,
+} from "@pocket/shared";
+import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
+import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
+import { afterEach, describe, expect, it } from "vitest";
+import { KeyStore } from "./key";
+import { sealedWorld } from "./seed";
+import { TabStore, type TabStoreOptions } from "./tabs";
+import { FakeRelay } from "./testing";
+
+const provider = webCryptoProvider(globalThis.crypto);
+const DEV_KEY = bytesToBase64url(hexToBytes(CRYPTO_VECTORS.dataKey));
+const TODAY = "2026-12-10" as IsoDate;
+
+const randomPocket = () =>
+  `0193a5b2-7c00-7000-8000-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, "0")).join("")}` as Id;
+
+const open: TabStore[] = [];
+afterEach(async () => {
+  for (const t of open.splice(0)) await t.close();
+});
+
+/** Waits until `check` holds (messages between tabs are asynchronous). */
+async function until(check: () => boolean, what: string): Promise<void> {
+  const deadline = Date.now() + 3_000;
+  while (!check()) {
+    if (Date.now() > deadline) throw new Error(`timed out: ${what}`);
+    await new Promise((r) => setTimeout(r, 5));
+  }
+}
+
+async function browser() {
+  const pocketId = randomPocket();
+  const relay = new FakeRelay();
+  const keys = await deriveKeys(
+    provider,
+    hexToBytes(CRYPTO_VECTORS.dataKey),
+    1,
+  );
+  await relay.seed(await sealedWorld(provider, keys, pocketId));
+  const idb = new IDBFactory();
+  let tabs = 0;
+  const tab = (extra: Partial<TabStoreOptions> = {}) => {
+    const deviceId = "0193a5b2-7c00-7000-8000-0000000000d1" as Id;
+    const t = TabStore.start({
+      pocketId,
+      deviceId,
+      devKey: DEV_KEY,
+      indexedDB: idb,
+      keyRange: IDBKeyRange,
+      keyStore: new KeyStore({ indexedDB: idb }),
+      client: relay,
+      pinnedToday: TODAY,
+      triggers: () => () => {},
+      tabId: `tab-${++tabs}`,
+      ...extra,
+    });
+    open.push(t);
+    return t;
+  };
+  return { pocketId, relay, idb, tab };
+}
+
+const expense = (
+  id: Id,
+  amount: number,
+): Extract<CommandInput, { type: "transaction.upsert" }> => ({
+  type: "transaction.upsert",
+  id,
+  body: {
+    type: "expense",
+    amount,
+    date: "2026-12-09" as IsoDate,
+    accountId: X.accounts.compteCourant,
+    lineId: X.lines.courses,
+    tags: [],
+  },
+});
+
+const ready = (t: TabStore) => t.snapshot.phase === "ready";
+const txCount = (t: TabStore) =>
+  t.snapshot.state?.all("transaction").length ?? -1;
+
+describe("TabStore", () => {
+  it("one leader: it opens the store and syncs; the other tab follows with the same state", async () => {
+    const { tab } = await browser();
+    const a = tab();
+    await until(
+      () => ready(a) && txCount(a) > 0 && a.snapshot.sync?.state === "idle",
+      "a ready and synced",
+    );
+    expect(a.snapshot.role).toBe("leader");
+
+    const b = tab();
+    await until(() => ready(b), "b ready");
+    expect(b.snapshot.role).toBe("follower");
+    expect(b.snapshot.state?.all("transaction")).toEqual(
+      a.snapshot.state?.all("transaction"),
+    );
+    expect(b.snapshot.state?.records("line")).toEqual(
+      a.snapshot.state?.records("line"),
+    );
+    expect(b.snapshot.sync?.state).toBe("idle");
+  });
+
+  it("a follower's command runs in the leader, which pushes it; both tabs see it", async () => {
+    const { tab, relay } = await browser();
+    const a = tab();
+    await until(() => ready(a) && txCount(a) > 0, "a synced");
+    const b = tab();
+    await until(() => ready(b), "b ready");
+    const before = txCount(a);
+    const pushes = relay.pushes.length;
+
+    const id = "0193a5b2-7c00-7000-8000-00000000e001" as Id;
+    const outcome = await b.run(expense(id, 4200));
+    expect("error" in outcome).toBe(false);
+    expect(a.snapshot.state?.get("transaction", id)?.amount).toBe(4200);
+    await until(() => txCount(b) === before + 1, "b sees it");
+    expect(b.snapshot.state?.get("transaction", id)?.amount).toBe(4200);
+    await until(() => relay.pushes.length > pushes, "pushed");
+  });
+
+  it("the leader's own write reaches the follower, and a refusal comes back as an outcome", async () => {
+    const { tab } = await browser();
+    const a = tab();
+    await until(() => ready(a) && txCount(a) > 0, "a synced");
+    const b = tab();
+    await until(() => ready(b), "b ready");
+    const id = "0193a5b2-7c00-7000-8000-00000000e002" as Id;
+    const version = b.snapshot.version;
+    await a.run(expense(id, 990));
+    await until(
+      () => b.snapshot.state?.get("transaction", id) != null,
+      "b sees a's write",
+    );
+    expect(b.snapshot.version).toBeGreaterThan(version);
+
+    const refused = await b.run({
+      type: "transaction.delete",
+      id: "0193a5b2-7c00-7000-8000-00000000ffff" as Id,
+    });
+    expect(refused).toMatchObject({ error: "not_found" });
+  });
+
+  it("the leader closing hands over to the follower, which keeps the state and syncs", async () => {
+    const { tab, relay } = await browser();
+    const a = tab();
+    await until(() => ready(a) && txCount(a) > 0, "a synced");
+    const b = tab();
+    await until(() => ready(b), "b ready");
+    const count = txCount(a);
+
+    await a.close();
+    await until(() => b.snapshot.role === "leader" && ready(b), "b leads");
+    expect(txCount(b)).toBe(count);
+
+    const pushes = relay.pushes.length;
+    const id = "0193a5b2-7c00-7000-8000-00000000e003" as Id;
+    expect("error" in (await b.run(expense(id, 100)))).toBe(false);
+    await until(() => relay.pushes.length > pushes, "b pushes");
+
+    // A third tab follows the new leader.
+    const c = tab();
+    await until(() => ready(c) && txCount(c) === count + 1, "c follows b");
+  });
+
+  it("without a key the tabs are locked; unlocking in a follower opens the leader's store", async () => {
+    const { tab } = await browser();
+    const a = tab({ devKey: null });
+    await until(() => a.snapshot.phase === "locked", "a locked");
+    expect(a.snapshot.role).toBe("leader");
+    const b = tab({ devKey: null });
+    await until(() => b.snapshot.phase === "locked", "b locked");
+
+    await b.unlock(
+      { dataKey: hexToBytes(CRYPTO_VECTORS.dataKey), epoch: 1 },
+      { remember: false },
+    );
+    await until(() => ready(a) && txCount(a) > 0, "a opened");
+    await until(() => ready(b) && txCount(b) > 0, "b follows");
+  });
+
+  it("a remembered key opens the store after a reload, with no key given", async () => {
+    const { tab } = await browser();
+    const a = tab({ devKey: null });
+    await until(() => a.snapshot.phase === "locked", "a locked");
+    await a.unlock(
+      { dataKey: hexToBytes(CRYPTO_VECTORS.dataKey), epoch: 1 },
+      { remember: true },
+    );
+    await until(() => ready(a) && txCount(a) > 0, "a opened");
+    await a.close();
+
+    const again = tab({ devKey: null });
+    await until(() => ready(again) && txCount(again) > 0, "reopened");
+  });
+
+  it("not remembered: a reload with no other tab is locked again", async () => {
+    const { tab } = await browser();
+    const a = tab({ devKey: null });
+    await until(() => a.snapshot.phase === "locked", "a locked");
+    await a.unlock(
+      { dataKey: hexToBytes(CRYPTO_VECTORS.dataKey), epoch: 1 },
+      { remember: false },
+    );
+    await until(() => ready(a), "a opened");
+    await a.close();
+    const again = tab({ devKey: null, keyStore: undefined });
+    await until(() => again.snapshot.phase === "locked", "locked again");
+  });
+});

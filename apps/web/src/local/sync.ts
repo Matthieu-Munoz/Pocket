@@ -5,8 +5,8 @@
 // retry after 5 s, 30 s, then every 2 min, and nothing in the outbox is ever
 // dropped: a refused push leaves it for the next sync.
 import {
-  ApiError,
   type ApiClient,
+  ApiError,
   base64urlToBytes,
   bytesToBase64url,
   type IsoDate,
@@ -225,8 +225,7 @@ export class SyncRunner {
           // The relay's clock against this device's: new clocks (and the
           // outbox rows stamped too far ahead) use the corrected one.
           skewRetried = true;
-          const offset =
-            Date.parse(error.serverTime) - this.options.wallMs();
+          const offset = Date.parse(error.serverTime) - this.options.wallMs();
           await this.store.setClockOffset(offset);
           continue;
         }

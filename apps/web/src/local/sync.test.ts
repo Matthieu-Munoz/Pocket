@@ -3,16 +3,13 @@
 import {
   ApiError,
   base64urlToBytes,
-  bytesToBase64url,
+  type CommandInput,
   CRYPTO_VECTORS,
   deriveKeys,
   hexToBytes,
   type Id,
   type IsoDate,
   LocalStore,
-  type SealedRecordWire,
-  type SyncPullResponse,
-  type SyncPushResponse,
   webCryptoProvider,
 } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
@@ -20,81 +17,12 @@ import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import { IndexedDbAdapter } from "./adapter";
 import { sealedWorld } from "./seed";
-import { BACKOFF_MS, type RelayClient, SyncRunner } from "./sync";
+import { BACKOFF_MS, SyncRunner } from "./sync";
+import { FakeRelay } from "./testing";
 
 const provider = webCryptoProvider(globalThis.crypto);
 const POCKET = CRYPTO_VECTORS.pocketId as Id;
 const NOW = Date.parse("2026-12-13T10:00:00.000Z");
-
-/** The relay's rule: the newest clock per slot, a seq for each version kept. */
-class FakeRelay implements RelayClient {
-  seq = 0;
-  rows = new Map<string, { record: SealedRecordWire; seq: number }>();
-  pushes: SealedRecordWire[][] = [];
-  pageSize = 1000;
-  /** Errors to throw before the next calls, in order (null: answer). */
-  failPush: (Error | null)[] = [];
-  failPull: (Error | null)[] = [];
-  /** Lose the answer after the push landed (the tab killed mid-push). */
-  dropPushAnswer = 0;
-
-  async syncPush({
-    body,
-  }: {
-    body: { records: SealedRecordWire[] };
-  }): Promise<SyncPushResponse> {
-    const fail = this.failPush.shift();
-    if (fail) throw fail;
-    this.pushes.push(body.records);
-    const superseded: SyncPushResponse["superseded"] = [];
-    for (const record of body.records) {
-      const held = this.rows.get(record.slot);
-      if (held && held.record.hlc > record.hlc) {
-        superseded.push({ slot: record.slot, hlc: held.record.hlc });
-      } else if (!held || held.record.hlc < record.hlc) {
-        this.rows.set(record.slot, { record, seq: ++this.seq });
-      }
-    }
-    if (this.dropPushAnswer > 0) {
-      this.dropPushAnswer--;
-      throw new ApiError(0, "network", "Serveur injoignable");
-    }
-    return { seq: this.seq, superseded };
-  }
-
-  async syncPull({
-    query,
-  }: {
-    query?: { after: number | string };
-  }): Promise<SyncPullResponse> {
-    const fail = this.failPull.shift();
-    if (fail) throw fail;
-    const after = Number(query?.after ?? 0);
-    const newer = [...this.rows.values()]
-      .filter((r) => r.seq > after)
-      .sort((a, b) => a.seq - b.seq);
-    const page = newer.slice(0, this.pageSize);
-    const more = newer.length > page.length;
-    const last = page.at(-1);
-    return {
-      records: page.map((r) => r.record),
-      seq: more && last ? last.seq : this.seq,
-      more,
-    };
-  }
-
-  async seed(rows: Awaited<ReturnType<typeof sealedWorld>>) {
-    for (const row of rows) {
-      const record = {
-        slot: bytesToBase64url(row.slot),
-        epoch: row.epoch,
-        hlc: row.hlc,
-        blob: bytesToBase64url(row.blob),
-      };
-      this.rows.set(record.slot, { record, seq: ++this.seq });
-    }
-  }
-}
 
 const network = () => new ApiError(0, "network", "Serveur injoignable");
 
@@ -128,7 +56,11 @@ const nextId = () =>
   `0193a5b2-7c00-7000-8000-${String(++n).padStart(12, "0")}` as Id;
 
 async function device(deviceId: string, clock: Clock) {
-  const keys = await deriveKeys(provider, hexToBytes(CRYPTO_VECTORS.dataKey), 1);
+  const keys = await deriveKeys(
+    provider,
+    hexToBytes(CRYPTO_VECTORS.dataKey),
+    1,
+  );
   const store = await LocalStore.open(
     new IndexedDbAdapter(POCKET, {
       indexedDB: new IDBFactory(),
@@ -147,19 +79,21 @@ async function device(deviceId: string, clock: Clock) {
   return { store, keys };
 }
 
-const expense = (id: Id, amount: number) =>
-  ({
-    type: "transaction.upsert",
-    id,
-    body: {
-      type: "expense",
-      amount,
-      date: "2026-12-12" as IsoDate,
-      accountId: X.accounts.compteCourant,
-      lineId: X.lines.courses,
-      tags: [],
-    },
-  }) as const;
+const expense = (
+  id: Id,
+  amount: number,
+): Extract<CommandInput, { type: "transaction.upsert" }> => ({
+  type: "transaction.upsert",
+  id,
+  body: {
+    type: "expense",
+    amount,
+    date: "2026-12-12" as IsoDate,
+    accountId: X.accounts.compteCourant,
+    lineId: X.lines.courses,
+    tags: [],
+  },
+});
 
 async function setup() {
   const clock = new Clock();
@@ -204,9 +138,7 @@ describe("SyncRunner", () => {
     await ra.syncNow();
     await a.run(expense(nextId(), 100));
     const serverTime = new Date(clock.now - 60 * 60_000).toISOString();
-    relay.failPush = [
-      new ApiError(409, "clock_skew", "", { serverTime }),
-    ];
+    relay.failPush = [new ApiError(409, "clock_skew", "", { serverTime })];
     const status = await ra.syncNow();
     expect(status.state).toBe("idle");
     expect(a.meta.clockOffsetMs).toBe(-60 * 60_000);
@@ -234,7 +166,9 @@ describe("SyncRunner", () => {
     const ra = runner(a);
     await ra.syncNow();
     await a.run(expense(nextId(), 100));
-    relay.failPush = [new ApiError(409, "sync_off", "Synchronisation désactivée")];
+    relay.failPush = [
+      new ApiError(409, "sync_off", "Synchronisation désactivée"),
+    ];
     const status = await ra.syncNow();
     expect(status.state).toBe("off");
     expect(a.pending(100)).toHaveLength(1);

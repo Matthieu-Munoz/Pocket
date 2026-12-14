@@ -10,8 +10,8 @@ import {
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pageDevKey } from "./dev-key";
-import { KeyStore, keyDatabaseName, parseDevKey } from "./key";
 import { requestResult } from "./idb";
+import { KeyStore, keyDatabaseName, parseDevKey } from "./key";
 
 const POCKET = CRYPTO_VECTORS.pocketId as Id;
 const OTHER = "0193a5b2-7c00-7000-8000-000000000002" as Id;
@@ -63,8 +63,16 @@ describe("KeyStore", () => {
   it("not remembered: kept in memory only, gone after a reload, and an earlier remembered copy is removed", async () => {
     const idb = new IDBFactory();
     const keys = new KeyStore({ indexedDB: idb });
-    await keys.keep(POCKET, { dataKey: dataKey(), epoch: 1 }, { remember: true });
-    await keys.keep(POCKET, { dataKey: dataKey(), epoch: 2 }, { remember: false });
+    await keys.keep(
+      POCKET,
+      { dataKey: dataKey(), epoch: 1 },
+      { remember: true },
+    );
+    await keys.keep(
+      POCKET,
+      { dataKey: dataKey(), epoch: 2 },
+      { remember: false },
+    );
     expect((await keys.recall(POCKET))?.epoch).toBe(2);
     expect(await storedEntry(idb, POCKET)).toBeUndefined();
     expect(await new KeyStore({ indexedDB: idb }).recall(POCKET)).toBeNull();
@@ -73,7 +81,11 @@ describe("KeyStore", () => {
   it("forget removes both copies", async () => {
     const idb = new IDBFactory();
     const keys = new KeyStore({ indexedDB: idb });
-    await keys.keep(POCKET, { dataKey: dataKey(), epoch: 1 }, { remember: true });
+    await keys.keep(
+      POCKET,
+      { dataKey: dataKey(), epoch: 1 },
+      { remember: true },
+    );
     await keys.forget(POCKET);
     expect(await keys.recall(POCKET)).toBeNull();
     expect(await new KeyStore({ indexedDB: idb }).recall(POCKET)).toBeNull();
@@ -106,7 +118,11 @@ describe("KeyStore", () => {
   it("refuses a data key that isn't 32 bytes", async () => {
     const keys = new KeyStore({ indexedDB: new IDBFactory() });
     await expect(
-      keys.keep(POCKET, { dataKey: new Uint8Array(16), epoch: 1 }, { remember: true }),
+      keys.keep(
+        POCKET,
+        { dataKey: new Uint8Array(16), epoch: 1 },
+        { remember: true },
+      ),
     ).rejects.toThrow();
   });
 });
