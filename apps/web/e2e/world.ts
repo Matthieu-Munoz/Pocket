@@ -114,6 +114,10 @@ async function startServer(
     ...process.env,
     DATABASE_URL: databaseUrl,
     POCKET_E2E: "1",
+    // /connexion draws Google's button only with a web client id; the suite
+    // replaces Google's script (auth.spec.ts), so any id does.
+    GOOGLE_CLIENT_ID:
+      process.env.GOOGLE_CLIENT_ID || "e2e-web.apps.googleusercontent.com",
   };
   if (today) env.POCKET_TODAY = today;
   else delete env.POCKET_TODAY;

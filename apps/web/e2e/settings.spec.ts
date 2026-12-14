@@ -90,6 +90,7 @@ test("Réglages: the sections, the footer, axe", async ({ app: page }) => {
     "Budget",
     "Rappels",
     "Mes données",
+    "Compte Google",
   ]);
   await expect(
     page.getByRole("button", { name: "Début du mois, le 5." }),

@@ -31,6 +31,7 @@ import {
   skipShots,
   test,
 } from "./fixtures";
+import { signedInState } from "./session";
 
 test.describe.configure({ mode: "serial" });
 
@@ -125,6 +126,7 @@ async function shootZoomed(browser: Browser, baseURL: string, name: string) {
   if (!dir) return;
   const zoomed = await browser.newContext({
     baseURL,
+    storageState: await signedInState(baseURL),
     viewport: { width: 640, height: 900 },
     deviceScaleFactor: 2,
     locale: "fr-FR",
