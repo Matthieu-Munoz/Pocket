@@ -136,6 +136,13 @@ describe("moveMoneyService", () => {
       .from(lines)
       .where(sql`${lines.id} = ${L.courses}`);
     expect(courses?.amount).toBe(3500);
+    // The extra counts in the week of the override's `updatedAt`, which the
+    // database stamps with the real clock: move it to `today`, or the test
+    // breaks once that week is over.
+    await t.db
+      .update(lineOverrides)
+      .set({ updatedAt: `${today}T10:00:00.000Z` })
+      .where(sql`${lineOverrides.lineId} = ${L.courses}`);
     const summary = await getMonthSummary(t.db, DEC, today);
     expect(summary.lines.find((l) => l.lineId === L.courses)).toMatchObject({
       planned: 17500,
