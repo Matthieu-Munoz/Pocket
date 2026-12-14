@@ -11,6 +11,7 @@ import {
   type CommandOutcome,
   ERROR_MESSAGES,
   ERROR_STATUS,
+  type IsoDate,
 } from "@pocket/shared";
 import type { SyncStatus } from "@/local";
 
@@ -109,19 +110,19 @@ export async function catchUp({
   return false;
 }
 
+/** The last `automatic.materialize` pass: the records' version and the day it ran for. */
+export type Materialized = { version: number; today: IsoDate };
+
 /**
- * Whether a screen may read the store: it opened holding the budget (its
- * settings record, read once as it opens), or a first sync went through or
- * can't come now (offline, Cloud Sync off, refused). A fresh browser shows
- * the loading state until its first pull is complete rather than an empty
- * or half-pulled budget (or Home's redirect).
+ * Whether the months' pages run `automatic.materialize` again: once the
+ * store opens, then only when the records or the day changed since the
+ * last pass. Every run asks for a sync and a sync moves `lastSyncedAt`, so
+ * running on every sync would never stop.
  */
-export function isSettled(
-  openedWithBudget: boolean,
-  sync: SyncStatus | null,
+export function materializeDue(
+  last: Materialized | null,
+  version: number,
+  today: IsoDate,
 ): boolean {
-  if (openedWithBudget) return true;
-  if (!sync) return false;
-  if (sync.lastSyncedAt !== null) return true;
-  return sync.state !== "idle" && sync.state !== "syncing";
+  return last === null || last.version !== version || last.today !== today;
 }

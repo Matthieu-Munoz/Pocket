@@ -13,7 +13,6 @@ import { LocalStoreRoot } from "@/local/root";
 import { readSession } from "@/server/auth/sessions";
 import { resolveViewer } from "@/server/auth/viewer";
 import { getDb } from "@/server/db";
-import { serverToday } from "@/server/today";
 import { MonthsStore } from "./months-store";
 
 /**
@@ -37,7 +36,7 @@ export async function MonthsStoreRoot({
   if (!viewer?.deviceId) return fallback;
   return (
     <LocalStoreRoot pocketId={viewer.pocketId} deviceId={viewer.deviceId}>
-      <MonthsStore today={serverToday()}>{children}</MonthsStore>
+      <MonthsStore>{children}</MonthsStore>
     </LocalStoreRoot>
   );
 }

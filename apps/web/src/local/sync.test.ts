@@ -21,6 +21,7 @@ import { IndexedDbAdapter } from "./adapter";
 import { sealedWorld } from "./seed";
 import {
   BACKOFF_MS,
+  firstPullDone,
   type RelayClient,
   SyncRunner,
   type SyncStatus,
@@ -290,6 +291,7 @@ describe("SyncRunner", () => {
       setClockOffset: async () => {},
       wipeTombstoneData: async () => {},
       quarantineCount: 0,
+      meta: { lastPulledAt: null },
     } as unknown as SyncTarget;
     let pushes = 0;
     let pulls = 0;
@@ -325,5 +327,45 @@ describe("SyncRunner", () => {
       if (status.lastSyncedAt !== null) expect(left).toBe(0);
     }
     expect(clock.pending()).toEqual([]);
+  });
+
+  it("reports the store's last complete pull: none while a first pull is cut, then read from the store at every launch", async () => {
+    const { relay, b, runner } = await setup();
+    relay.pageSize = 10;
+    relay.failPull = [null, network()];
+    const rb = runner(b);
+    expect(rb.status.lastPulledAt).toBeNull();
+    expect(firstPullDone(rb.status)).toBe(false);
+    const cut = await rb.syncNow();
+    expect(b.cursor).toBe(10);
+    expect(cut.lastPulledAt).toBeNull();
+    expect(firstPullDone(cut)).toBe(false);
+    const done = await rb.syncNow();
+    expect(done.lastPulledAt).toBe(new Date(NOW).toISOString());
+    expect(firstPullDone(done)).toBe(true);
+    // A new launch: the runner starts with no sync of its own, but the
+    // store remembers its pull.
+    const next = runner(b);
+    expect(next.status.lastSyncedAt).toBeNull();
+    expect(next.status.lastPulledAt).toBe(new Date(NOW).toISOString());
+    expect(firstPullDone(next.status)).toBe(true);
+  });
+
+  it("firstPullDone: sync off (local only) counts as pulled; no status, or offline before a pull, doesn't", () => {
+    const status = (patch: Partial<SyncStatus>): SyncStatus => ({
+      state: "idle",
+      lastSyncedAt: null,
+      lastPulledAt: null,
+      quarantine: 0,
+      error: null,
+      ...patch,
+    });
+    expect(firstPullDone(null)).toBe(false);
+    expect(firstPullDone(status({ state: "off" }))).toBe(true);
+    expect(firstPullDone(status({ state: "offline" }))).toBe(false);
+    expect(firstPullDone(status({ lastSyncedAt: "2026-12-13T10:00:00.000Z" }))).toBe(false);
+    expect(
+      firstPullDone(status({ state: "offline", lastPulledAt: "2026-12-13T10:00:00.000Z" })),
+    ).toBe(true);
   });
 });

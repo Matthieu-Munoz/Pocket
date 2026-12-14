@@ -37,7 +37,7 @@ import {
   useState,
 } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
-import { KeyStore, LocalStoreProvider, useStore } from "@/local";
+import { firstPullDone, KeyStore, LocalStoreProvider, useStore } from "@/local";
 import { Button } from "@/ui/system/button";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { type DeviceKeyPair, ensureDevice } from "./device";
@@ -300,7 +300,7 @@ function Lock({
   const syncing =
     firstSync &&
     store.phase === "ready" &&
-    (store.sync === null || store.sync.lastSyncedAt === null) &&
+    !firstPullDone(store.sync) &&
     store.sync?.state !== "offline" &&
     store.sync?.state !== "failed";
   useEffect(() => {

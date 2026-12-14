@@ -20,7 +20,6 @@ import {
   type IsoDate,
   type LocalState,
   POCKET_TIME_ZONE,
-  RECORD_KINDS,
   type ResultOf,
   todayIn,
 } from "@pocket/shared";
@@ -37,37 +36,37 @@ import {
   type LocalStoreHandle,
   LocalStoreProvider,
   NoLeaderError,
+  firstPullDone as syncPulled,
   useStore,
 } from "@/local";
 
 /**
- * Whether the screens can read the store: open, and either holding records
- * or past the first pull. A new browser opens an empty store and fills it
- * from the relay: until then it would read as an empty Pocket (Premiers
- * pas, an empty Plan), so the skeletons stay, also while that pull fails
- * (offline, failed, signed out): an unpulled store never reads as an empty
- * Pocket (design § 7.4). Only with sync off (local mode) is the store read
- * as it is.
+ * Whether the screens can read the store: open, and past its first complete
+ * pull (kept by the store across launches), or with sync off (local mode:
+ * the copy is the Pocket). A new browser opens an empty store and fills it
+ * from the relay, page by page; until the last page it may hold accounts
+ * and lines but not yet the settings record, and would read as a Pocket
+ * before setup (Premiers pas, the defaults). So the skeletons stay until
+ * then, also while that pull fails (offline, failed, signed out): an
+ * unpulled store never reads as the Pocket (design § 7.4).
  */
 export function hasLoaded(
   snapshot: Pick<LocalStoreHandle, "phase" | "state" | "sync">,
 ): boolean {
   const { phase, state } = snapshot;
   if (phase !== "ready" || state === null) return false;
-  if (RECORD_KINDS.some((kind) => state.records(kind).length > 0)) return true;
   return firstPullDone(snapshot);
 }
 
 /**
  * Whether this tab's store has pulled to the end once (or never will: sync
- * off), so what it lacks, the Pocket lacks too.
+ * off), so what it lacks, the Pocket lacks too (`firstPullDone` of the
+ * sync status, from the store's `lastPulledAt`).
  */
 export function firstPullDone(
   snapshot: Pick<LocalStoreHandle, "sync">,
 ): boolean {
-  const { sync } = snapshot;
-  if (!sync) return false;
-  return sync.lastSyncedAt !== null || sync.state === "off";
+  return syncPulled(snapshot.sync);
 }
 
 const STATUS: Record<"invalid" | "not_found" | "conflict", number> = {

@@ -20,43 +20,42 @@ import {
   useRef,
   useState,
 } from "react";
-import { useBundle, useStore } from "@/local";
+import { firstPullDone, useBundle, useStore } from "@/local";
+import { useToday as useStoreToday } from "@/local/react";
 import { useOnline } from "@/ui/pocket/use-online";
-import { catchUp, closeGate, isSettled, resultOf } from "./local-run";
+import {
+  catchUp,
+  closeGate,
+  type Materialized,
+  materializeDue,
+  resultOf,
+} from "./local-run";
 
 const TodayContext = createContext<IsoDate | null>(null);
-/** Whether the store held the budget as it opened; null until it is open. */
-const OpenedContext = createContext<boolean | null>(null);
 
-export function MonthsStore({
-  today,
-  children,
-}: {
-  today: IsoDate;
-  children: ReactNode;
-}) {
+/**
+ * Around a months' segment (close, check-in, À venir, Réglages, reports),
+ * inside the app's one store (the (app) layout's keys gate opens it): today
+ * for the bundles, and the automatic entries logged as the store opens and
+ * after every sync that changed the records.
+ */
+export function MonthsStore({ children }: { children: ReactNode }) {
   const store = useStore();
+  const today = useStoreToday();
   const ready = store.phase === "ready";
   const syncedAt = store.sync?.lastSyncedAt ?? null;
-  // Read once, as the store opens: a budget filling in page by page during
-  // a fresh browser's first pull is not one to show yet.
-  const [opened, setOpened] = useState<boolean | null>(null);
-  if (ready && opened === null && store.state) {
-    setOpened(store.state.all("settings").length > 0);
-  }
   // Every run asks for a sync, and a sync moves `syncedAt`: a pass runs only
   // when the records or the day changed since the last one, or the loop
-  // would never stop.
+  // would never stop (`materializeDue`).
   const latest = useRef(store);
   useEffect(() => {
     latest.current = store;
   });
-  const materialized = useRef<{ version: number; today: IsoDate } | null>(null);
+  const materialized = useRef<Materialized | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs as the store opens, after each sync and on a new day; `store.run` changes with every snapshot
   useEffect(() => {
     if (!ready) return;
-    const last = materialized.current;
-    if (last && last.version === latest.current.version && last.today === today)
+    if (!materializeDue(materialized.current, latest.current.version, today))
       return;
     latest.current
       .run({ type: "automatic.materialize" })
@@ -65,22 +64,10 @@ export function MonthsStore({
       })
       .catch(() => undefined);
   }, [ready, syncedAt, today]);
-  return (
-    <TodayContext value={today}>
-      <OpenedContext value={opened}>{children}</OpenedContext>
-      {/* The store's state for the E2E suite (a spec waits for its writes
-          to reach the relay before the next test's browser pulls them). */}
-      <span
-        hidden
-        data-local-store={store.phase}
-        data-local-sync={store.sync?.state ?? ""}
-        data-local-synced-at={syncedAt ?? ""}
-      />
-    </TodayContext>
-  );
+  return <TodayContext value={today}>{children}</TodayContext>;
 }
 
-/** Today in Paris (or the E2E suite's pinned day), as the server read it. */
+/** Today in Paris (or the E2E suite's pinned day), for the months' bundles. */
 export function useToday(): IsoDate {
   const today = useContext(TodayContext);
   if (!today) throw new Error("useToday: render inside MonthsStore");
@@ -89,7 +76,8 @@ export function useToday(): IsoDate {
 
 /**
  * `useBundle` for the months' screens: null (their loading state) until the
- * store opened holding the budget or its first sync is over (`isSettled`).
+ * store has pulled to the end once, or sync is off (`firstPullDone`): a
+ * fresh browser's half-pulled copy is never shown as the budget.
  */
 export function useMonthsBundle<T>(
   bundle: (state: LocalState) => T,
@@ -97,8 +85,7 @@ export function useMonthsBundle<T>(
 ): T | null {
   const { sync } = useStore();
   const data = useBundle(bundle, deps);
-  const opened = useContext(OpenedContext);
-  return opened !== null && isSettled(opened, sync) ? data : null;
+  return firstPullDone(sync) ? data : null;
 }
 
 /** Runs a command; resolves with its result, rejects with `CommandRefused` or the store's error. */

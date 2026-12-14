@@ -2,6 +2,7 @@
 // write; the other tabs send commands over BroadcastChannel and receive the
 // state's changes; the leader closing hands over (plan, Task WS1).
 import {
+  ApiError,
   bytesToBase64url,
   type CommandInput,
   CRYPTO_VECTORS,
@@ -16,7 +17,12 @@ import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, describe, expect, it } from "vitest";
 import { KeyStore } from "./key";
 import { sealedWorld } from "./seed";
-import { LeaderLostError, TabStore, type TabStoreOptions } from "./tabs";
+import {
+  LeaderLostError,
+  NotPulledError,
+  TabStore,
+  type TabStoreOptions,
+} from "./tabs";
 import { FakeRelay } from "./testing";
 
 const provider = webCryptoProvider(globalThis.crypto);
@@ -240,6 +246,51 @@ describe("TabStore", () => {
       a.snapshot.state?.records("line"),
     );
     expect(b.snapshot.sync?.state).toBe("idle");
+  });
+
+  it("before its first complete pull, a tab refuses every write to the settings record (it would replace the Pocket's from defaults)", async () => {
+    const { tab, relay } = await browser();
+    relay.pageSize = 5;
+    relay.failPull = [null, new ApiError(0, "network", "Serveur injoignable")];
+    const a = tab();
+    await until(
+      () => ready(a) && a.snapshot.sync?.state === "offline",
+      "a ready, its first pull cut",
+    );
+    expect(a.snapshot.sync?.lastPulledAt).toBeNull();
+    const b = tab();
+    await until(() => ready(b), "b ready");
+    const writes: CommandInput[] = [
+      { type: "settings.patch", body: { reminders: { closeEnabled: false } } },
+      { type: "setup.patch", body: { done: true } },
+      { type: "settings.startDay", body: { startDay: 5 } },
+      {
+        type: "account.create",
+        body: {
+          name: "Livret",
+          kind: "savings",
+          startingBalance: 0,
+          startingDate: "2026-12-01",
+        },
+      },
+    ];
+    for (const t of [a, b]) {
+      for (const command of writes) {
+        await expect(t.run(command as never)).rejects.toBeInstanceOf(
+          NotPulledError,
+        );
+      }
+    }
+    expect(relay.pushes).toEqual([]);
+
+    a.syncNow();
+    await until(() => a.snapshot.sync?.lastPulledAt != null, "a pulled");
+    await until(() => b.snapshot.sync?.lastPulledAt != null, "b told");
+    const outcome = await b.run({
+      type: "settings.patch",
+      body: { reminders: { closeEnabled: false } },
+    });
+    expect("error" in outcome).toBe(false);
   });
 
   it("a follower's command runs in the leader, which pushes it; both tabs see it", async () => {

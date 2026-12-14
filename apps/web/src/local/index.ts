@@ -14,6 +14,7 @@ export {
 } from "./react";
 export {
   BACKOFF_MS,
+  firstPullDone,
   SyncRunner,
   type SyncState,
   type SyncStatus,
@@ -21,6 +22,7 @@ export {
 export {
   LeaderLostError,
   NoLeaderError,
+  NotPulledError,
   type TabPhase,
   type TabRole,
   type TabSnapshot,
