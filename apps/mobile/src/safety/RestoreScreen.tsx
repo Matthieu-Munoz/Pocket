@@ -8,7 +8,13 @@ import { resolveWord, wordEntryErrors, wordLabel } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router, usePreventRemove } from "expo-router";
 import { type ReactNode, useEffect, useState } from "react";
-import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
+import {
+  AccessibilityInfo,
+  BackHandler,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { textStyle } from "@/ui/fonts";
 import { FormError } from "@/ui/plan/FormError";
 import { SettingsBlock, SettingsRow } from "@/ui/settings/SettingsBlock";
@@ -140,8 +146,16 @@ export function RestoreContent(p: RestoreContentProps): ReactNode {
   const { colors } = useTheme();
   const restoring = p.progress !== null;
   // Restoring, nothing to tap (backup.md § States): back, the key or the
-  // gesture, does nothing until it is done.
-  usePreventRemove(restoring && !p.restored);
+  // gesture, does nothing until it is done. The navigator's hold covers a
+  // screen it can pop; the back listener, one it can't (the first route,
+  // where back would leave Pocket).
+  const holding = restoring && !p.restored;
+  usePreventRemove(holding);
+  useEffect(() => {
+    if (!holding) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
+    return () => sub.remove();
+  }, [holding]);
   const picked = p.fileName !== null && p.fileNote === null;
   const heading = [textStyle("titleMedium"), { color: colors.onSurface }];
   return (
