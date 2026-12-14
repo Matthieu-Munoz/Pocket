@@ -87,8 +87,20 @@ export type Run = <T extends CommandType>(
   command: Extract<CommandInput, { type: T }>,
 ) => Promise<ResultOf<T>>;
 
+/**
+ * The tab's store, as `LocalDataProvider` hands it down; null outside one
+ * (a component test, a screen not on the store yet): a write is then
+ * refused when used rather than the screen failing to render.
+ */
+const Handle = createContext<LocalStoreHandle | null>(null);
+
+function StoreHandle({ children }: { children: ReactNode }) {
+  const store = useStore();
+  return <Handle.Provider value={store}>{children}</Handle.Provider>;
+}
+
 export function useRun(): Run {
-  const run = useOptionalStore()?.run ?? null;
+  const run = useContext(Handle)?.run ?? null;
   return useCallback(
     async <T extends CommandType>(
       command: Extract<CommandInput, { type: T }>,
@@ -101,21 +113,6 @@ export function useRun(): Run {
 }
 
 /**
- * The store, or null outside a provider: a write action rendered where no
- * store is (a component test, a screen not on the store yet) is refused
- * when used rather than failing to render. Whether a provider is there
- * never changes between two renders of a component, so the hooks inside
- * `useStore` keep their order.
- */
-function useOptionalStore(): LocalStoreHandle | null {
-  try {
-    return useStore();
-  } catch {
-    return null;
-  }
-}
-
-/**
  * The store's commands and its records as they are now (`state()` reads the
  * latest, after the writes a save made): what a multi-command save takes.
  */
@@ -124,7 +121,7 @@ export function useStoreWriter(): {
   state: () => LocalState;
 } {
   const run = useRun();
-  const state = useOptionalStore()?.state ?? null;
+  const state = useContext(Handle)?.state ?? null;
   const latest = useRef(state);
   latest.current = state;
   return useMemo(
@@ -141,8 +138,8 @@ export function useStoreWriter(): {
 
 /** The records once the store can be read (`hasLoaded`), else null. */
 export function useLoadedState(): LocalState | null {
-  const store = useStore();
-  return hasLoaded(store) ? store.state : null;
+  const store = useContext(Handle);
+  return store && hasLoaded(store) ? store.state : null;
 }
 
 /**
@@ -153,9 +150,10 @@ export function useLoadedBundle<T>(
   bundle: (state: LocalState) => T,
   deps: DependencyList = [],
 ): T | null {
-  const store = useStore();
-  const loaded = hasLoaded(store);
-  const { state, version } = store;
+  const store = useContext(Handle);
+  const loaded = store !== null && hasLoaded(store);
+  const state = store?.state ?? null;
+  const version = store?.version ?? 0;
   // biome-ignore lint/correctness/useExhaustiveDependencies: version and deps stand for bundle's inputs
   return useMemo(
     () => (loaded && state ? bundle(state) : null),
@@ -179,8 +177,6 @@ export function useLocalToday(): IsoDate {
   return todayIn(POCKET_TIME_ZONE, new Date());
 }
 
-const Inside = createContext(false);
-
 /**
  * The tab's store for the session's Pocket and device. Without a device
  * (this browser hasn't registered one yet: keys-ux), nothing reads yet and
@@ -199,23 +195,21 @@ export function LocalDataProvider({
   pinnedToday: IsoDate | null;
   children: ReactNode;
 }) {
-  const inside = useContext(Inside);
+  const inside = useContext(Handle) !== null;
   if (inside) return children;
   if (!pocketId || !deviceId) {
     return <div hidden data-skeleton="" />;
   }
   return (
-    <Inside.Provider value={true}>
-      <TodayContext.Provider value={pinnedToday}>
-        <LocalStoreProvider
-          pocketId={pocketId}
-          deviceId={deviceId}
-          devKey={devKey}
-          pinnedToday={pinnedToday}
-        >
-          {children}
-        </LocalStoreProvider>
-      </TodayContext.Provider>
-    </Inside.Provider>
+    <TodayContext.Provider value={pinnedToday}>
+      <LocalStoreProvider
+        pocketId={pocketId}
+        deviceId={deviceId}
+        devKey={devKey}
+        pinnedToday={pinnedToday}
+      >
+        <StoreHandle>{children}</StoreHandle>
+      </LocalStoreProvider>
+    </TodayContext.Provider>
   );
 }
