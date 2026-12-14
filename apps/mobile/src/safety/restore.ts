@@ -2,16 +2,20 @@
 // gives the Pocket, its epoch and its data key. Then, as key work (the launch
 // hook waits):
 //
-// - a store already open on that Pocket and epoch takes the file's records
-//   in (the newer version of each record wins, as on a pull: nothing it
-//   holds is lost);
-// - otherwise the phone is this account's device (registered if it isn't),
-//   the key is saved and the store opens with it (a store moved aside under
-//   the same key comes back first, the controller's rule), then takes the
-//   records. The Pocket stays on this phone only when the account's sync is
+// - a store already open on that Pocket takes the file's records in (the
+//   newer version of each record wins, as on a pull: nothing it holds is
+//   lost);
+// - otherwise, with this Pocket's key kept on the phone, the store opens
+//   with that key; with none, the phone is this account's device (registered
+//   if it isn't), the file's key is saved and the store opens with it (a
+//   store moved aside under the same key comes back first, the controller's
+//   rule); then it takes the records. The Pocket stays on this phone only when the account's sync is
 //   off (`GET me`): with sync on, the phone syncs as before, and the outbox of
 //   an aside brought back goes up.
 //
+// A file of another epoch than the phone's key (old words still open the
+// backups made before they changed, backup.md § States) has its rows sealed
+// again under the phone's key first: the store reads only its own epoch.
 // The records go in as pulled pages, so each is checked as the relay's are
 // (schema, version, quarantine). Nothing is saved before the words open the
 // file and the Pocket is this account's.
@@ -24,7 +28,7 @@ import type {
 } from "@pocket/shared";
 import type { LocalPhase } from "@/data/local-store/controller";
 import type { DataKeyEntry } from "@/data/local-store/key-store";
-import { BackupError, openBackup } from "./backup-file";
+import { BackupError, openBackup, resealRows } from "./backup-file";
 
 /** Rows per page given to the store: the progress moves at each. */
 export const RESTORE_PAGE = 200;
@@ -84,18 +88,33 @@ export async function restoreBackup(
       if (meta.pocketId !== opened.pocketId) {
         throw new BackupError("otherPocket");
       }
-      if (meta.epoch !== opened.epoch) {
-        // Another epoch's key: its records would only go to quarantine.
-        throw new BackupError("wrongWords", "backup: another epoch");
-      }
       store = phase.store;
+      if (meta.epoch !== opened.epoch) {
+        const own = await d.key();
+        if (own?.pocketId !== meta.pocketId || own.epoch !== meta.epoch) {
+          throw new Error("restore: the open store's key isn't on this phone");
+        }
+        await takeRows(
+          store,
+          await resealRows(d.provider, opened, own, opened.rows),
+          onProgress,
+        );
+        return;
+      }
     } else {
       const kept = await d.key();
-      // A key kept for this Pocket: its sync mode is already this phone's.
-      const device =
-        kept && kept.pocketId === opened.pocketId
-          ? { pocketId: kept.pocketId, deviceId: kept.deviceId, syncMode: null }
-          : await d.device();
+      if (kept && kept.pocketId === opened.pocketId) {
+        // This Pocket's key, kept: its sync mode is already this phone's,
+        // and its epoch the phone's, whatever the file's.
+        store = await d.startWithKey(kept);
+        await takeRows(
+          store,
+          await resealRows(d.provider, opened, kept, opened.rows),
+          onProgress,
+        );
+        return;
+      }
+      const device = await d.device();
       if (device.pocketId !== opened.pocketId) {
         throw new BackupError("otherPocket");
       }
