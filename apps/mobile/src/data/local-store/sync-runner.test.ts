@@ -4,15 +4,18 @@ import {
   type Id,
   type IsoDate,
   LocalStore,
+  PUSH_MAX_BYTES,
   type SealedRow,
 } from "@pocket/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { relayApiOf } from "./relay";
 import { createSqliteAdapter, type SqliteAdapter } from "./sqlite-adapter";
 import {
   createSyncRunner,
   type RelayApi,
   type SyncMode,
   type SyncRunner,
+  type SyncStore,
 } from "./sync-runner";
 import {
   FakeRelay,
@@ -484,6 +487,30 @@ describe("the sync runner", () => {
     expect(a.store.meta.clockOffsetMs).toBe(0);
   });
 
+  it("measures the Date header's age on the monotonic clock: a phone clock moved since can't hide the skew", async () => {
+    const relay = new FakeRelay();
+    // Set to 2030 after the relay's answer came; 5 s passed since.
+    const year2030 = Date.parse("2030-01-01T00:00:00.000Z");
+    const a = await device(TEST_DEVICE_ID, undefined, { ms: year2030 });
+    const mono = { ms: 1_000 };
+    const r = started(
+      runner(a, relayApi(relay).api, {
+        lastServerDate: () => ({
+          date: new Date(SERVER_MS).toUTCString(),
+          receivedAtMs: 1_000,
+        }),
+        monoNow: () => {
+          mono.ms += 5_000;
+          return mono.ms;
+        },
+      }),
+    );
+    await r.syncNow();
+    const offset = a.store.meta.clockOffsetMs;
+    // Server time then, plus the ~5 s since, minus the wrong wall clock.
+    expect(Math.abs(offset - (SERVER_MS - year2030))).toBeLessThan(60_000);
+  });
+
   it("an expired session waits, keeping the outbox, and tells the app", async () => {
     const relay = new FakeRelay();
     const { api, calls, hooks } = relayApi(relay);
@@ -579,6 +606,86 @@ describe("the sync runner", () => {
     await r.syncNow();
     expect(relay.pushes.map((p) => p.length)).toEqual([100, 31]);
     expect(await a.adapter.outboxCount()).toBe(0);
+  });
+
+  it("a page that goes back never moves the saved cursor back", async () => {
+    const relay = new FakeRelay();
+    const b = await device(OTHER_DEVICE_ID);
+    for (const name of ["A", "B", "C"]) await b.store.run(account(name));
+    await started(runner(b, relayApi(relay).api)).syncNow();
+    const total = relay.seq;
+
+    const raw = new DatabaseSync(":memory:");
+    const a = await device(TEST_DEVICE_ID, raw);
+    await started(runner(a, relayApi(relay).api)).syncNow();
+    expect(a.store.cursor).toBe(total);
+
+    // A relay that answers a page below the cursor, saying there is more.
+    const pulls: number[] = [];
+    const lying: RelayApi = {
+      push: async (rows) => relay.push(rows),
+      pull: async (after) => {
+        pulls.push(after);
+        return { records: [], seq: 1, more: true };
+      },
+    };
+    await started(runner(a, lying)).syncNow();
+    expect(pulls).toEqual([total]);
+    expect(a.store.cursor).toBe(total);
+    a.store.close();
+    const again = await device(TEST_DEVICE_ID, raw, a.clock);
+    expect(again.store.cursor).toBe(total);
+  });
+
+  it("keeps each push under the relay's 1 MB body: big rows go a few at a time", async () => {
+    const rowOf = (n: number, bytes: number): SealedRow => ({
+      slot: new Uint8Array(16).fill(n),
+      epoch: 1,
+      hlc: `0001765000000000-0000-${TEST_DEVICE_ID}`,
+      blob: new Uint8Array(bytes).fill(n),
+    });
+    let queue = [1, 2, 3, 4, 5].map((n) => rowOf(n, 300_000));
+    const store = {
+      pending: (max: number) => queue.slice(0, max),
+      acknowledge: async (slots: Uint8Array[]) => {
+        queue = queue.filter((r) => !slots.includes(r.slot));
+      },
+      applyPulled: async () => {},
+      setClockOffset: async () => {},
+      wipeTombstoneData: async () => 0,
+      cursor: 0,
+      quarantineCount: 0,
+      meta: {
+        clockOffsetMs: 0,
+        lastPulledAt: null,
+        tombstonesWipedOn: DAY,
+      },
+      subscribe: () => () => {},
+    } as unknown as SyncStore;
+    const bodies: number[] = [];
+    const sizes: number[] = [];
+    const relay = relayApiOf({
+      syncPush: async ({ body }: { body: { records: unknown[] } }) => {
+        bodies.push(JSON.stringify(body).length);
+        sizes.push(body.records.length);
+        return { seq: 1, superseded: [] };
+      },
+      syncPull: async () => ({ records: [], seq: 0, more: false }),
+    } as unknown as Parameters<typeof relayApiOf>[0]);
+    const r = started(
+      createSyncRunner({
+        store,
+        relay,
+        outboxCount: async () => queue.length,
+        syncMode: () => "cloud",
+        now: () => SERVER_MS,
+      }),
+    );
+    await r.syncNow();
+    // 300 000 bytes are about 400 kB in base64url: two per push, then one.
+    expect(sizes).toEqual([2, 2, 1]);
+    for (const length of bodies) expect(length).toBeLessThan(PUSH_MAX_BYTES);
+    expect(queue).toEqual([]);
   });
 
   it("refresh rejects with the error when the relay can't be reached", async () => {

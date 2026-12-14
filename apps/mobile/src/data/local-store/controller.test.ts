@@ -14,6 +14,8 @@ import {
   testDb,
 } from "./test-support";
 
+const OTHER_POCKET_ID = "01939a00-0000-7000-8000-0000000000ff" as Id;
+
 const entry = {
   pocketId: TEST_POCKET_ID,
   deviceId: TEST_DEVICE_ID,
@@ -194,6 +196,101 @@ describe("the local controller", () => {
     await again.open();
     await again.sync()?.settled();
     expect(again.getSyncStatus().state).toBe("local");
+  });
+
+  it("the sync mode belongs to its Pocket: another Pocket's store starts in cloud", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const s = secure();
+    const c = controller(raw, s);
+    await c.startWithKey(entry);
+    await c.setSyncMode("local");
+    expect(await c.syncMode()).toBe("local");
+    await c.sync()?.settled();
+
+    // Another Pocket's key: this store goes aside, and its mode with it.
+    await c.startWithKey({ ...entry, pocketId: OTHER_POCKET_ID });
+    await c.sync()?.settled();
+    expect(await c.syncMode()).toBe("cloud");
+    expect(c.getSyncStatus().state).not.toBe("local");
+  });
+
+  it("counts the unsent changes, the asides' included", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const s = secure();
+    const c = controller(raw, s);
+    const store = await c.startWithKey(entry);
+    c.setOnline(false);
+    await store.run(account);
+    const unsent = await c.unsentCount();
+    expect(unsent).toBeGreaterThan(0);
+    await c.startWithKey({ ...entry, pocketId: OTHER_POCKET_ID });
+    // The first Pocket's unsent changes wait in its aside.
+    expect(await c.unsentCount()).toBe(unsent);
+  });
+
+  it("wipe: the sync stops, the store, its asides, the key and the mode go; noKey", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const s = secure();
+    const relay = new FakeRelay();
+    const c = controller(raw, s, relay);
+    const store = await c.startWithKey(entry);
+    c.setOnline(false);
+    await store.run(account);
+    await c.setSyncMode("local");
+    await c.onBackground();
+    await c.startWithKey({ ...entry, pocketId: OTHER_POCKET_ID });
+    await c.wipe();
+
+    expect(c.getPhase()).toEqual({ phase: "noKey" });
+    expect(c.sync()).toBeNull();
+    expect(s.items.size).toBe(0);
+    const tables = (
+      raw
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .all() as { name: string }[]
+    ).map((t) => t.name);
+    expect(tables.filter((t) => t.startsWith("aside_"))).toEqual([]);
+    for (const table of [
+      "journal",
+      "outbox",
+      "quarantine",
+      "snapshot",
+      "state",
+      "asides",
+      "prefs",
+    ]) {
+      const { n } = raw.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as {
+        n: number;
+      };
+      expect([table, n]).toEqual([table, 0]);
+    }
+    // Nothing reaches the relay afterwards, and the next launch is a first run.
+    c.setOnline(true);
+    expect(relay.slots.size).toBe(0);
+    const again = controller(raw, s, relay);
+    expect(await again.open()).toEqual({ phase: "noKey" });
+  });
+
+  it("wipe before the store opened still removes the key and the data", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const s = secure();
+    const first = controller(raw, s);
+    const store = await first.startWithKey(entry);
+    first.setOnline(false);
+    await store.run(account);
+    await first.sync()?.settled();
+    first.sync()?.stop();
+    await store.settled();
+    store.close();
+
+    const c = controller(raw, s);
+    await c.wipe();
+    expect(c.getPhase()).toEqual({ phase: "noKey" });
+    expect(s.items.size).toBe(0);
+    const { n } = raw.prepare("SELECT COUNT(*) AS n FROM journal").get() as {
+      n: number;
+    };
+    expect(n).toBe(0);
   });
 
   it("the background rewrites the snapshot", async () => {

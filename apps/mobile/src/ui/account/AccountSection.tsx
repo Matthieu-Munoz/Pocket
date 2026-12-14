@@ -31,7 +31,7 @@ import {
   KeepDataDialog,
   SignOutDialog,
 } from "./AccountDialogs";
-import { accountRows, signOutDialog } from "./account-model";
+import { accountRows, fileActionNote, signOutDialog } from "./account-model";
 import { ACCOUNT_COPY as C } from "./copy";
 
 type Stage =
@@ -91,6 +91,16 @@ export function AccountSection() {
       // Everywhere and the server refused: nothing was removed, say why.
       else failed(error);
     }
+  };
+
+  // The dialog stays open: the backup or the export comes before SUPPRIMER.
+  const fileAction = async (kind: "backup" | "export") => {
+    const port = localDataPort();
+    const note = await fileActionNote(
+      kind,
+      kind === "backup" ? port.saveBackup : port.exportPlain,
+    );
+    if (note) snackbar.show({ message: note });
   };
 
   const deleteAccount = async () => {
@@ -179,12 +189,8 @@ export function AccountSection() {
         <SignOutDialog
           dialog={signOutDialog(stage.plan)}
           onConfirm={(typed) => void signOut(stage.everywhere, typed)}
-          onBackup={() => {
-            void localDataPort().saveBackup?.();
-          }}
-          onExport={() => {
-            void localDataPort().exportPlain?.();
-          }}
+          onBackup={() => void fileAction("backup")}
+          onExport={() => void fileAction("export")}
           onClose={() => setStage(null)}
         />
       ) : null}

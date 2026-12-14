@@ -1,11 +1,13 @@
 // The sign-in screen's note and the account section's wording (09-content §
 // Sign-in, § Account: signing out and deleting, § Confirmation dialogs).
 import { ApiError, type Id, type User } from "@pocket/shared";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   accountRows,
+  fileActionNote,
   sessionBannerFor,
   signInNote,
+  signInWhileBusy,
   signOutDialog,
 } from "./account-model";
 
@@ -177,5 +179,62 @@ describe("The account section's rows", () => {
         remove: { disabled: true },
       });
     }
+  });
+});
+
+describe("Signing in keeps the button usable", () => {
+  it("turns busy off after the sign-in, and after a throw too", async () => {
+    const busy: boolean[] = [];
+    const ok = { ok: true as const, user: USER, deletionCancelled: false };
+    expect(
+      await signInWhileBusy(
+        (b) => busy.push(b),
+        async () => ok,
+      ),
+    ).toBe(ok);
+    expect(busy).toEqual([true, false]);
+
+    busy.length = 0;
+    const thrown = await signInWhileBusy(
+      (b) => busy.push(b),
+      async () => {
+        throw new Error("keystore");
+      },
+    );
+    expect(busy).toEqual([true, false]);
+    expect(thrown).toMatchObject({ ok: false, reason: "server" });
+    if (!thrown.ok && thrown.reason === "server")
+      expect(thrown.error).toBeInstanceOf(ApiError);
+  });
+});
+
+describe("The sign-out dialog's backup and export", () => {
+  it("says the backup was saved, and nothing when the person cancelled the picker", async () => {
+    expect(await fileActionNote("backup", async () => true)).toBe(
+      "Sauvegarde enregistrée",
+    );
+    expect(await fileActionNote("backup", async () => false)).toBeNull();
+  });
+
+  it("says the export is ready", async () => {
+    expect(await fileActionNote("export", async () => true)).toBe(
+      "Export prêt",
+    );
+  });
+
+  it("says so when the file couldn't be written, never an unhandled rejection", async () => {
+    const fail = vi.fn(async (): Promise<boolean> => {
+      throw new Error("disk");
+    });
+    expect(await fileActionNote("backup", fail)).toBe(
+      "Le téléphone n’a pas pu l’enregistrer. Réessaie.",
+    );
+    expect(await fileActionNote("export", fail)).toBe(
+      "L’export n’a pas abouti.",
+    );
+  });
+
+  it("says nothing when the store can't write the file", async () => {
+    expect(await fileActionNote("backup", undefined)).toBeNull();
   });
 });

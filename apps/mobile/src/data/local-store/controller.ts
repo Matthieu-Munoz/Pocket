@@ -6,6 +6,8 @@
 // (nothing here yet: the first run, pairing or the migration calls
 // `startWithKey`), `keyMissing` (the store was moved aside: the restore
 // screen), or `failed` (the database couldn't open; tried again by `open`).
+// `wipe` (sign-out) removes this phone's whole budget and goes back to
+// `noKey`.
 import type {
   CryptoProvider,
   Id,
@@ -45,13 +47,18 @@ export type ControllerDeps = {
   /** The civil date at a corrected wall-clock time (the sync's wipe). */
   todayAt?: SyncRunnerDeps["todayAt"];
   lastServerDate?: SyncRunnerDeps["lastServerDate"];
+  /** The clock `lastServerDate`'s `receivedAtMs` is on (monotonic: `performance.now`). */
+  monoNow?: SyncRunnerDeps["monoNow"];
   onSyncOff?: SyncRunnerDeps["onSyncOff"];
   onUnauthorized?: SyncRunnerDeps["onUnauthorized"];
   timers?: SyncRunnerDeps["timers"];
 };
 
-/** The prefs key of the last known sync mode. */
-export const SYNC_MODE_PREF = "syncMode";
+/**
+ * The prefs key of a Pocket's last known sync mode: keyed by Pocket, so a
+ * store moved aside or restored never carries another Pocket's mode.
+ */
+export const syncModePref = (pocketId: Id): string => `syncMode:${pocketId}`;
 
 const IDLE_STATUS: RelaySyncStatus = {
   state: "idle",
@@ -77,8 +84,20 @@ export type LocalController = {
   onForeground(): void;
   /** The app goes to the background: the snapshot is rewritten. */
   onBackground(): Promise<void>;
-  /** The mode changed (`GET me`, local-only): kept for the next launch. */
+  /** The mode changed (`GET me`, local-only): kept for the next launch, for this Pocket. */
   setSyncMode(mode: SyncMode): Promise<void>;
+  /** The open Pocket's sync mode as last known (`cloud` until one is). */
+  syncMode(): Promise<SyncMode>;
+  /** Changes not on the relay: the store's outbox and every waiting aside's. */
+  unsentCount(): Promise<number>;
+  /**
+   * Removes this phone's budget (sign-out, after its typed confirmation when
+   * something would be lost): the sync stops, the store closes, its tables,
+   * the asides, the snapshot, the outbox and the prefs go, then the data
+   * key. Back to `noKey`. A failure before the key goes keeps the key, so
+   * the store opens again.
+   */
+  wipe(): Promise<void>;
 };
 
 export function createLocalController(deps: ControllerDeps): LocalController {
@@ -88,6 +107,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
   let online = true;
   let runner: SyncRunner | null = null;
   let adapter: SqliteAdapter | null = null;
+  let mode: SyncMode = "cloud";
   const listeners = new Set<() => void>();
 
   const emit = () => {
@@ -115,8 +135,10 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       deps.log?.(`POCKET_STORE restored ${opened.restored}`);
     }
     const store = opened.store;
-    const saved = await a.readPref(SYNC_MODE_PREF).catch(() => null);
-    const mode: SyncMode = saved === "local" ? "local" : "cloud";
+    const saved = await a
+      .readPref(syncModePref(store.meta.pocketId))
+      .catch(() => null);
+    mode = saved === "local" ? "local" : "cloud";
     runner?.stop();
     runner = createSyncRunner({
       store,
@@ -126,6 +148,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       todayAt: deps.todayAt,
       now: deps.wallMs,
       lastServerDate: deps.lastServerDate,
+      monoNow: deps.monoNow,
       onSyncOff: deps.onSyncOff,
       onUnauthorized: deps.onUnauthorized,
       timers: deps.timers,
@@ -152,7 +175,17 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     };
   }
 
-  return {
+  const getAdapter = async (): Promise<SqliteAdapter> => {
+    adapter ??= await deps.adapter();
+    return adapter;
+  };
+
+  /** Opens the store first when nothing has tried yet (launch). */
+  const launched = async () => {
+    if (phase.phase === "opening") await controller.open();
+  };
+
+  const controller: LocalController = {
     open() {
       if (phase.phase === "ready") return Promise.resolve(phase);
       opening ??= (async () => {
@@ -221,9 +254,53 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       });
     },
 
-    async setSyncMode(mode) {
-      await adapter?.writePref(SYNC_MODE_PREF, mode);
-      runner?.setSyncMode(mode);
+    async setSyncMode(next) {
+      if (phase.phase === "ready") {
+        await adapter?.writePref(syncModePref(phase.store.meta.pocketId), next);
+      }
+      mode = next;
+      runner?.setSyncMode(next);
+    },
+
+    async syncMode() {
+      await launched();
+      return mode;
+    },
+
+    async unsentCount() {
+      await launched();
+      const a = await getAdapter();
+      const asides = await a.asides();
+      const waiting = asides
+        .filter((x) => x.restoredAt === null)
+        .reduce((sum, x) => sum + x.outbox, 0);
+      return (await a.outboxCount()) + waiting;
+    },
+
+    async wipe() {
+      if (opening) await opening;
+      runner?.stop();
+      runner = null;
+      const a = await getAdapter();
+      if (phase.phase === "ready") {
+        const store = phase.store;
+        // The writes already queued land first, then nothing more.
+        await store.settled().catch(() => {});
+        store.close();
+        phase = { phase: "opening" };
+      }
+      try {
+        await a.removeEverything();
+      } catch (error) {
+        // Nothing removed: the store opens again, as it was.
+        phase = { phase: "opening" };
+        void controller.open();
+        throw error;
+      }
+      await deps.keys.remove();
+      mode = "cloud";
+      setPhase({ phase: "noKey" });
     },
   };
+  return controller;
 }

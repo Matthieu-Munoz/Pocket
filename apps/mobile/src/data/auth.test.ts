@@ -67,8 +67,15 @@ function signedInAs(user: User, extra: Partial<SignInResponse> = {}) {
   };
 }
 
+/** A bound store with nothing unsent, sync on, whose wipe succeeds. */
 function port(over: Partial<LocalDataPort> = {}): LocalDataPort {
-  return { ...UNBOUND_LOCAL_DATA, ...over };
+  return {
+    unsent: async () => 0,
+    push: async () => {},
+    mode: async () => ({ syncMode: "cloud", dataHome: false }),
+    wipe: async () => {},
+    ...over,
+  };
 }
 
 function setup(
@@ -546,6 +553,22 @@ describe("Signing out (design §8.5)", () => {
     await expect(auth.signOut()).rejects.toThrow("disk");
     expect(auth.getState()).toEqual({ status: "signedIn", user: OWNER });
     expect(store.items.get("pocket.session-token")).toBe("token-1");
+  });
+});
+
+describe("With no local store bound (fail closed)", () => {
+  it("removing the data refuses, never forgetting the owner silently", async () => {
+    await expect(UNBOUND_LOCAL_DATA.wipe()).rejects.toThrow();
+    const { auth, store } = setup({
+      stored: STORED_OWNER,
+      local: UNBOUND_LOCAL_DATA,
+    });
+    await auth.restore();
+    await expect(auth.signOut()).rejects.toThrow();
+    expect(auth.getState()).toEqual({ status: "signedIn", user: OWNER });
+    expect(store.items.get("pocket.session-user")).toBe(JSON.stringify(OWNER));
+    await expect(auth.forgetThisPhone()).rejects.toThrow();
+    expect(auth.getState()).toEqual({ status: "signedIn", user: OWNER });
   });
 });
 

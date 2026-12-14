@@ -337,6 +337,85 @@ describe("the expo-sqlite adapter", () => {
     ).toBe(STORE_SCHEMA_VERSION);
   });
 
+  it("opens a store whose upgrade to version 2 stopped half-way", async () => {
+    // A kill after the first ALTER of an upgrade that wasn't one transaction.
+    const raw = new DatabaseSync(":memory:");
+    raw.exec(`CREATE TABLE asides (n INTEGER PRIMARY KEY NOT NULL, name TEXT NOT NULL,
+      reason TEXT NOT NULL, moved_at TEXT NOT NULL, settled_at TEXT);
+      INSERT INTO asides VALUES (1, 'aside_1', 'key_missing', '${MOVED_AT}', NULL);
+      PRAGMA user_version = 1;`);
+    const adapter = createSqliteAdapter(testDb(raw));
+    const [listed] = await adapter.asides();
+    expect(listed).toMatchObject({ name: "aside_1", restoredAt: null });
+    expect(
+      (raw.prepare("PRAGMA user_version").get() as { user_version: number })
+        .user_version,
+    ).toBe(STORE_SCHEMA_VERSION);
+  });
+
+  it("upgrades in one transaction: a failure leaves version 1 as it was", async () => {
+    const raw = new DatabaseSync(":memory:");
+    raw.exec(`CREATE TABLE asides (n INTEGER PRIMARY KEY NOT NULL, name TEXT NOT NULL,
+      reason TEXT NOT NULL, moved_at TEXT NOT NULL);
+      PRAGMA user_version = 1;`);
+    const db = testDb(raw);
+    const exec = db.execAsync;
+    let calls = 0;
+    db.execAsync = async (sql) => {
+      // The upgrade's second statement fails (a kill, a full disk).
+      if (++calls === 2) throw new Error("disk full");
+      return exec(sql);
+    };
+    await expect(createSqliteAdapter(db).asides()).rejects.toThrow();
+    const columns = (
+      raw.prepare("PRAGMA table_info(asides)").all() as { name: string }[]
+    ).map((c) => c.name);
+    expect(columns).not.toContain("settled_at");
+    expect(columns).not.toContain("restored_at");
+    expect(
+      (raw.prepare("PRAGMA user_version").get() as { user_version: number })
+        .user_version,
+    ).toBe(1);
+  });
+
+  it("removes everything: the store, its asides and their tables, and the prefs", async () => {
+    const db = testDb();
+    const adapter = createSqliteAdapter(db);
+    await adapter.commit({ put: [row(1)], outboxPut: [row(1)], meta });
+    await adapter.moveAside("key_missing");
+    await adapter.commit({ put: [row(2)], outboxPut: [row(2)], meta });
+    await adapter.writeSnapshot({
+      journalSeq: 1,
+      epoch: 1,
+      recordVersions: "v",
+      blob: new Uint8Array([1]),
+    });
+    await adapter.writePref("syncMode", "local");
+    await adapter.removeEverything();
+    expect(await adapter.hasData()).toBe(false);
+    expect(await adapter.asides()).toEqual([]);
+    expect(await adapter.readPref("syncMode")).toBeNull();
+    const tables = await db.getAllAsync<{ name: string }>(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name GLOB 'aside_[0-9]*'",
+    );
+    expect(tables).toEqual([]);
+    for (const table of [
+      "journal",
+      "outbox",
+      "quarantine",
+      "snapshot",
+      "state",
+    ]) {
+      const [count] = await db.getAllAsync<{ n: number }>(
+        `SELECT COUNT(*) AS n FROM ${table}`,
+      );
+      expect([table, count?.n]).toEqual([table, 0]);
+    }
+    // Still a working store afterwards.
+    await adapter.commit({ put: [row(3)], meta });
+    expect((await adapter.open()).rows).toHaveLength(1);
+  });
+
   it("carries the shared store: write, close, reopen from the snapshot and the journal", async () => {
     const raw = new DatabaseSync(":memory:");
     const keys = await testKeys();

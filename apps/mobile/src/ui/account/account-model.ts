@@ -1,7 +1,7 @@
 // The sign-in screen's note, Home's session banner and the account section's
 // dialogs as plain values (screens/sign-in.md § States, settings.md § Compte
 // Google, home.md § Banners).
-import { ERROR_MESSAGES, rateLimitedMessage } from "@pocket/shared";
+import { ApiError, ERROR_MESSAGES, rateLimitedMessage } from "@pocket/shared";
 import type { SessionState, SignInResult, SignOutPlan } from "@/data/auth";
 import { ACCOUNT_COPY as C, unsentParagraph } from "./copy";
 
@@ -109,4 +109,48 @@ export function accountRows(
     everywhere: { disabled: !server },
     remove: { disabled: !server },
   };
+}
+
+/**
+ * A sign-in with the button busy meanwhile: busy always ends, a throw
+ * included (the keystore refusing the token), which reads as the server's
+ * failure instead of leaving the screen stuck.
+ */
+export async function signInWhileBusy(
+  setBusy: (busy: boolean) => void,
+  signIn: () => Promise<SignInResult>,
+): Promise<SignInResult> {
+  setBusy(true);
+  try {
+    return await signIn();
+  } catch (error) {
+    return {
+      ok: false,
+      reason: "server",
+      error:
+        error instanceof ApiError
+          ? error
+          : new ApiError(0, "server", ERROR_MESSAGES.server),
+    };
+  } finally {
+    setBusy(false);
+  }
+}
+
+/**
+ * The snackbar after the sign-out dialog's _Enregistrer une sauvegarde_ or
+ * _Exporter mes données_: saved, failed, or null (the picker cancelled, or
+ * the store can't write that file).
+ */
+export async function fileActionNote(
+  kind: "backup" | "export",
+  run: (() => Promise<boolean>) | undefined,
+): Promise<string | null> {
+  if (!run) return null;
+  try {
+    if (!(await run())) return null;
+    return kind === "backup" ? C.backupSaved : C.exportReady;
+  } catch {
+    return kind === "backup" ? C.backupFailed : C.exportFailed;
+  }
 }

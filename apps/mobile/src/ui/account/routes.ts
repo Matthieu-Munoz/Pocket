@@ -33,7 +33,14 @@ export const SIGNED_IN_ROUTES = [
 ] as const;
 
 /**
- * Outside the gate: the sign-in screen, and the crypto self-test (a dev
- * door with no data, absent from release builds: it redirects home there).
+ * Outside the gate: the sign-in screen, and the dev doors, which redirect
+ * home in a release build: the crypto self-test (no data) and the store
+ * bench (its own databases and SecureStore items, and its own dev sign-in,
+ * never the app's budget or session; the emulator's bench release build
+ * opens it with `EXPO_PUBLIC_POCKET_BENCH=1`).
  */
-export const OPEN_ROUTES = ["sign-in", "dev/crypto-selftest"] as const;
+export const OPEN_ROUTES = [
+  "sign-in",
+  "dev/crypto-selftest",
+  "dev/store-bench",
+] as const;
