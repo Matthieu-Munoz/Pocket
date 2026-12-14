@@ -608,7 +608,7 @@ export function createSqliteAdapter(
         let position = 0;
         for (const r of rows) {
           await db.runAsync(
-            `INSERT INTO ${name}_outbox (slot, position, epoch, hlc, blob) VALUES (?, ?, ?, ?, ?)`,
+            `INSERT INTO ${name}_outbox (slot, position, epoch, hlc, blob) VALUES ${marks(1, 5)}`,
             r.slot,
             ++position,
             r.epoch,
