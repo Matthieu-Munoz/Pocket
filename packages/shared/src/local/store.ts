@@ -533,7 +533,11 @@ export class LocalStore {
     if (!fromSnapshot) {
       this.records.clear();
       this.sorted.clear();
-      rows = await this.adapter.readJournal(0);
+      // Without a snapshot (or one at seq 0) the open's rows are already the
+      // whole journal; otherwise they're only those after it.
+      if ((stored.snapshot?.journalSeq ?? 0) > 0) {
+        rows = await this.adapter.readJournal(0);
+      }
     }
 
     // The journal holds what this device validated and merged; a row that

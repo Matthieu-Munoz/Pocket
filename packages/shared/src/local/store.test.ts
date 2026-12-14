@@ -764,9 +764,9 @@ describe("LocalStore", () => {
       await vi.advanceTimersByTimeAsync(1);
       await again.settled();
       expect(adapter.snapshotWrites).toBe(writes + 1);
-      const fresh = adapter.snapshot as unknown as NonNullable<
-        typeof adapter.snapshot
-      >;
+      // Read through a cast: the assignment above narrowed it to null.
+      const fresh = (adapter as MemoryAdapter).snapshot;
+      if (!fresh) throw new Error("no snapshot");
       expect(fresh.journalSeq).toBe(adapter.journalSeq);
       expect(await openSnapshot(p, keys, TEST_POCKET_ID, fresh)).toEqual(
         dump(store),
@@ -780,9 +780,8 @@ describe("LocalStore", () => {
       killed.close();
       await vi.advanceTimersByTimeAsync(5_000);
       expect(adapter.snapshotWrites).toBe(writes + 1);
-      adapter.journalReads = [];
       const next = await open(adapter, p, keys);
-      expect(adapter.journalReads).toEqual([0]);
+      expect(adapter.snapshot).toBe(null);
       expect(dump(next)).toEqual(dump(store));
     });
 
@@ -810,7 +809,9 @@ describe("LocalStore", () => {
         const writes = adapter.snapshotWrites;
         const again = await open(adapter, p, keys);
         expect(dump(again)).toEqual(dump(store));
-        expect(adapter.journalReads).toEqual([0]);
+        // No snapshot: the rows the open read are the whole journal, read
+        // once; a snapshot that can't serve: the whole journal read again.
+        expect(adapter.journalReads).toEqual(broken === null ? [] : [0]);
         // Written after the open, at the idle (or the background).
         await again.background();
         expect(adapter.snapshotWrites).toBe(writes + 1);
