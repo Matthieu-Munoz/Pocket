@@ -36,7 +36,7 @@ function Approve({ qr }: { qr: string | null }) {
       (error: unknown) => {
         const name = error instanceof Error ? error.name : "Error";
         console.log(`POCKET_DEVPAIR failed ${name}`);
-        setLine(`Échec : ${name}`);
+        setLine(`Échec : ${name}`);
       },
     );
   }, [qr]);

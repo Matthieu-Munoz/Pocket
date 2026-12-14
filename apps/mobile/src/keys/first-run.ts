@@ -18,7 +18,7 @@ import type { DataKeyEntry } from "@/data/local-store/key-store";
 import type { PhraseVault } from "./phrase-vault";
 import { ensurePhoneDevice } from "./this-device";
 
-export type FirstRunChoice = "synced" | "phone";
+export type FirstRunChoice = "synced" | "thisPhone";
 
 export type FirstRunDeps = {
   provider: CryptoProvider;
@@ -47,7 +47,7 @@ export async function startPocket(
     await deps.startWithKey({ pocketId, deviceId, ...fresh });
     key = fresh;
   }
-  if (deps.choice === "phone") {
+  if (deps.choice === "thisPhone") {
     await deps.setSyncMode("local");
     return { pocketId, words: null };
   }

@@ -70,7 +70,7 @@ export function FirstRunScreen() {
             icon: "devices",
           },
           {
-            value: "phone",
+            value: "thisPhone",
             label: C.phoneChoice,
             description: C.phoneHelp,
             icon: "smartphone",

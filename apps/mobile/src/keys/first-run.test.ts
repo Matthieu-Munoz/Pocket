@@ -85,7 +85,7 @@ describe("the Android first run", () => {
     const { deps, puts } = fakes({ registered: true });
     const out = await startPocket({
       ...(deps as unknown as FirstRunDeps),
-      choice: "phone",
+      choice: "thisPhone",
     });
     expect(deps.api.devicesRegister).not.toHaveBeenCalled();
     expect(out.words).toBeNull();

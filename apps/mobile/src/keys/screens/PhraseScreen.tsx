@@ -61,7 +61,6 @@ export function PhraseScreen() {
           <Button
             variant="primary"
             label={C.showWords}
-            icon="visibility"
             onPress={() => setShown(true)}
             disabled={words === null}
             fullWidth

@@ -35,7 +35,7 @@ import { ensurePhoneDevice } from "./this-device";
 
 export const provider = cryptoProvider();
 
-/** The relay with this session's token (`@/data/api`'s `api` has none). */
+/** The relay with this session's token (the client in `@/data/api` has none). */
 export const keysApi: ApiClient = createApiClient({
   baseUrl: API_URL,
   fetch: (url, init) => fetch(url, init),

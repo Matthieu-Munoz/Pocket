@@ -135,7 +135,7 @@ export function DevicesScreen() {
             />
           ))}
           <SettingsRow
-            icon="qr_code_scanner"
+            icon="add"
             label={C.addDevice}
             disabled={progress !== null}
             onPress={() => router.push("/pair/scan")}
@@ -243,7 +243,7 @@ function RowSheet({
             {row.isThis ? null : (
               <Button
                 variant="text"
-                icon="phonelink_erase"
+                icon="delete"
                 label={C.revoke}
                 onPress={onRevoke}
               />

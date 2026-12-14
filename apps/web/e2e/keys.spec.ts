@@ -149,7 +149,7 @@ test.describe("the 12 words", () => {
     await expect(
       page.getByRole("heading", { name: "Tes 12 mots de récupération" }),
     ).toBeVisible();
-    await expect(page.getByText("Personne ne regarde ?")).toBeVisible();
+    await expect(page.getByText("Personne ne regarde ?")).toBeVisible();
     await expect(
       page.getByText(
         "Sans ces mots, personne ne pourra récupérer tes données, même pas nous.",
@@ -236,7 +236,7 @@ test.describe("adding a browser", () => {
     typed[0] = "zzzzz";
     await typeWords(second, typed);
     await expect(
-      second.getByText("« ZZZZZ » n’est pas dans la liste."),
+      second.getByText("« ZZZZZ » n’est pas dans la liste."),
     ).toBeVisible();
     await expectAccessible(second, "the 12 words, one unknown");
     await shoot(second, "unlock-words");
@@ -357,7 +357,7 @@ test.describe("devices", () => {
       .click();
     await first.getByRole("menuitem", { name: "Retirer cet appareil" }).click();
     const dialog = first.getByRole("dialog", {
-      name: "Retirer « Ordi du salon » ?",
+      name: "Retirer « Ordi du salon » ?",
     });
     await expect(dialog).toBeVisible();
     await dialog

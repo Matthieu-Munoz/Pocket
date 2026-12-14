@@ -118,8 +118,7 @@ export function QrImage({ text, size = 240 }: { text: string; size?: number }) {
   const side = matrix.size + QUIET * 2;
   return (
     <View
-      accessible
-      accessibilityRole="image"
+      importantForAccessibility="no-hide-descendants"
       style={[styles.qr, { backgroundColor: colors.secondaryFixed }]}
     >
       <Svg

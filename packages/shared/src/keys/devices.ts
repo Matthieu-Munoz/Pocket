@@ -15,7 +15,9 @@ import {
 } from "../domain/primitives";
 import { formatDayMonth, monthName } from "../format/dates";
 
-export type DeviceIcon = "phone_android" | "laptop_mac";
+// The design names the phone_android and laptop_mac symbols; both apps' icon
+// sets hold these two (the keys-ux report asks for the others).
+export type DeviceIcon = "smartphone" | "computer";
 
 export type DeviceRow = {
   id: Id;
@@ -49,7 +51,7 @@ export function seenMeta(
 }
 
 export const iconFor = (platform: DevicePlatform): DeviceIcon =>
-  platform === "web" ? "laptop_mac" : "phone_android";
+  platform === "web" ? "computer" : "smartphone";
 
 /** The live devices, this one first, then by last seen (newest first). */
 export function deviceRows(

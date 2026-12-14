@@ -242,7 +242,7 @@ function CodePanel({
       live = false;
       clearTimeout(timer);
     };
-  }, [state, store.unlock, onUnlocked, fresh]);
+  }, [state, store.unlock, onUnlocked, fresh, device]);
 
   return (
     <section

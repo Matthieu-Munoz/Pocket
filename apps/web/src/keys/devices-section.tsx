@@ -47,8 +47,6 @@ type Open =
   | { kind: "revoke"; row: DeviceRow }
   | null;
 
-const ICONS = { phone_android: "smartphone", laptop_mac: "computer" } as const;
-
 /** Waits for a sync that leaves nothing to send (the rotation's first condition). */
 async function caughtUp(
   store: ReturnType<typeof useStore>,
@@ -211,7 +209,7 @@ export function DevicesSection() {
                     : "grid size-10 shrink-0 place-items-center rounded-full text-on-surface-variant"
                 }
               >
-                <Icon name={ICONS[row.icon]} size={24} />
+                <Icon name={row.icon} size={24} />
               </span>
               <div className="flex min-w-0 flex-1 flex-col">
                 <span aria-hidden className="text-body-large">

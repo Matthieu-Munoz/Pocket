@@ -71,9 +71,9 @@ describe("deviceRows", () => {
       "2026-12-13" as IsoDate,
     );
     expect(rows.map((r) => [r.label, r.meta, r.icon, r.isThis])).toEqual([
-      ["Pixel 8", "Cet appareil", "phone_android", true],
-      ["Firefox sur Mac", "Vu aujourd’hui", "laptop_mac", false],
-      ["Pixel 6", "Vu le 3 nov.", "phone_android", false],
+      ["Pixel 8", "Cet appareil", "smartphone", true],
+      ["Firefox sur Mac", "Vu aujourd’hui", "computer", false],
+      ["Pixel 6", "Vu le 3 nov.", "smartphone", false],
     ]);
     expect(rows[0]?.spoken).toBe("Pixel 8, cet appareil.");
     expect(rows[2]?.spoken).toBe("Pixel 6, vu le 3 novembre.");

@@ -14,8 +14,8 @@ export const KEYS_COPY = {
   phraseWarning:
     "Sans ces mots, personne ne pourra récupérer tes données, même pas nous.",
   phraseHint:
-    "Pas de capture d’écran ni de note dans le téléphone : si tu le perds, tu perds aussi les mots.",
-  hiddenTitle: "Personne ne regarde ?",
+    "Pas de capture d’écran ni de note dans le téléphone : si tu le perds, tu perds aussi les mots.",
+  hiddenTitle: "Personne ne regarde ?",
   showWords: "Afficher les mots",
   noted: "Je les ai notés",
   printKit: "Imprimer le kit de récupération",
@@ -32,7 +32,7 @@ export const KEYS_COPY = {
   kitAccount: "Compte Google",
   kitWords: "Tes 12 mots",
   kitHowTo:
-    "Pour retrouver ton budget : installe Pocket, connecte-toi avec ce compte Google, puis choisis « J’ai mes 12 mots ».",
+    "Pour retrouver ton budget : installe Pocket, connecte-toi avec ce compte Google, puis choisis « J’ai mes 12 mots ».",
   kitCare:
     "Range cette feuille avec tes papiers importants. Avec ces mots et ton compte Google, on peut lire ton budget.",
   // Settings rows
@@ -40,7 +40,7 @@ export const KEYS_COPY = {
   wordsChecked: "Vérifiés",
   wordsNotNoted: "Pas encore notés",
   changeWords: "Changer mes mots de récupération",
-  changeWordsTitle: "Changer tes 12 mots ?",
+  changeWordsTitle: "Changer tes 12 mots ?",
   changeWordsBody:
     "Les anciens n’ouvriront plus ton budget. Ils ouvrent encore les sauvegardes faites avant aujourd’hui.",
   change: "Changer",
@@ -61,7 +61,7 @@ export const KEYS_COPY = {
   newCode: "Nouveau code",
   remember: "Se souvenir de ce navigateur",
   rememberHelp:
-    "Décoche-le sur un ordinateur partagé : il faudra ajouter ce navigateur à chaque visite.",
+    "Décoche-le sur un ordinateur partagé : il faudra ajouter ce navigateur à chaque visite.",
   noPhone: "Je n’ai pas mon téléphone",
   haveWords: "J’ai mes 12 mots",
   confirmOnPhone: "Confirme sur ton téléphone…",
@@ -113,12 +113,12 @@ export const KEYS_COPY = {
   // Synchronisation
   syncTitle: "Synchronisation",
   nextStep:
-    "Ajoute ton ordinateur : ouvre pocket.matthieu-mnz.fr et scanne le code.",
+    "Ajoute ton ordinateur : ouvre pocket.matthieu-mnz.fr et scanne le code.",
   // First run (Android)
-  firstRunTitle: "Où garder ton budget ?",
+  firstRunTitle: "Où garder ton budget ?",
   syncedChoice: "Sur tes appareils, synchronisé",
   syncedHelp:
-    "Chiffré sur ce téléphone avant d’être envoyé : le serveur ne peut pas le lire. Tu le retrouves sur ton ordinateur et sur un nouveau téléphone.",
+    "Chiffré sur ce téléphone avant d’être envoyé : le serveur ne peut pas le lire. Tu le retrouves sur ton ordinateur et sur un nouveau téléphone.",
   recommended: "Recommandé",
   phoneChoice: "Garder sur ce téléphone",
   phoneHelp:
@@ -133,32 +133,33 @@ export const KEYS_COPY = {
     "Vérification des chiffres",
   ],
   migrateFailed:
-    "Les chiffres ne correspondent pas. Rien n’a été changé : Pocket fonctionne comme avant.",
+    "Les chiffres ne correspondent pas. Rien n’a été changé : Pocket fonctionne comme avant.",
   retry: "Réessayer",
 } as const;
 
 /** _Mot n° 3_ (1-based). */
 export const wordLabel = (n: number): string => `Mot n° ${n}`;
 /** _Ce n’est pas le mot n° 7._ */
-export const notThatWord = (n: number): string => `Ce n’est pas le mot n° ${n}.`;
+export const notThatWord = (n: number): string =>
+  `Ce n’est pas le mot n° ${n}.`;
 /** _« abeil » n’est pas dans la liste._ */
 export const notInList = (typed: string): string =>
-  `« ${typed} » n’est pas dans la liste.`;
+  `« ${typed} » n’est pas dans la liste.`;
 /** _Créé le 11 décembre 2026_ */
 export const kitCreated = (date: string): string => `Créé le ${date}`;
 /** _Ajouter « Firefox sur Mac » à ton Pocket ?_ */
 export const approveTitle = (label: string): string =>
-  `Ajouter « ${label} » à ton Pocket ?`;
+  `Ajouter « ${label} » à ton Pocket ?`;
 /** _Firefox sur Mac ajouté_ */
 export const deviceAdded = (label: string): string => `${label} ajouté`;
 /** _Retirer « Pixel 6 » ?_ */
-export const revokeTitle = (label: string): string => `Retirer « ${label} » ?`;
+export const revokeTitle = (label: string): string => `Retirer « ${label} » ?`;
 /** _Pixel 6 retiré_, _Pixel 6 retiré, nouvelle clé en place_ */
 export const deviceRevoked = (label: string, rotated: boolean): string =>
   rotated ? `${label} retiré, nouvelle clé en place` : `${label} retiré`;
 /** _Nouvelle clé : rechiffrement de ton budget… 42 %_ */
 export const rotationProgress = (percent: number): string =>
-  `Nouvelle clé : rechiffrement de ton budget… ${percent} %`;
+  `Nouvelle clé : rechiffrement de ton budget… ${percent} %`;
 /** _42 %_ */
 export const percentText = (fraction: number): string =>
   `${Math.max(0, Math.min(100, Math.floor(fraction * 100)))} %`;
@@ -167,7 +168,7 @@ export const moreActionsFor = (label: string): string =>
   `Plus d’actions pour ${label}`;
 /** _Tout est là : 785,65 € à dépenser jusqu’au 4 janvier, comme avant._ */
 export function migrationPassed(leftToSpend: Cents, until: IsoDate): string {
-  return `Tout est là : ${formatMoney(leftToSpend)} à dépenser jusqu’au ${dayMonth(until)}, comme avant.`;
+  return `Tout est là : ${formatMoney(leftToSpend)} à dépenser jusqu’au ${dayMonth(until)}, comme avant.`;
 }
 
 /** _4 janvier_, _1er décembre_. */
