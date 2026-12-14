@@ -142,6 +142,26 @@ describe("a double submit writes once", () => {
   });
 });
 
+describe("a double submit of a create (R2)", () => {
+  // The create commands take no client id: the rule makes the record's id
+  // (`ctx.newId`), so the same body twice is two records. The screens' gate
+  // (one save at a time) is the only defence; this flips when the create
+  // bodies carry the client's id (a contract change, asked in the report).
+  it.fails("line.create run twice with the same body writes one line", () => {
+    const body = {
+      groupId: X.groups.courses,
+      name: "Courses du soir",
+      kind: "spending" as const,
+      amount: 3500,
+      frequency: "weekly" as const,
+      startMonth: "2026-07",
+    };
+    const before = ledger.state.all("line").length;
+    twice({ type: "line.create", body } as CommandInput);
+    expect(ledger.state.all("line")).toHaveLength(before + 1);
+  });
+});
+
 describe("the clock", () => {
   it("midnight in Europe/Paris on 1 January: the day turns at 23:00 UTC, whatever the device's zone", () => {
     expect(
