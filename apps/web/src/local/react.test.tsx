@@ -19,32 +19,43 @@ const harness = vi.hoisted(() => ({
 }));
 vi.mock("react", async (importOriginal) => {
   const real = await importOriginal<typeof import("react")>();
+  // Each wrapper picks React's hook or the harness's, then calls it: the
+  // pick, not a hook call, is what depends on `active`.
+  const memo = <T,>(compute: () => T, deps: readonly unknown[]): T => {
+    const at = harness.cursor++;
+    const kept = harness.memos[at];
+    if (
+      kept &&
+      kept.deps.length === deps.length &&
+      kept.deps.every((d, i) => Object.is(d, deps[i]))
+    ) {
+      return kept.value as T;
+    }
+    const value = compute();
+    harness.memos[at] = { deps, value };
+    return value;
+  };
+  const external = <T,>(
+    _subscribe: (listener: () => void) => () => void,
+    getSnapshot: () => T,
+  ): T => getSnapshot();
   return {
     ...real,
-    useContext: (context: never) =>
-      harness.active ? harness.context : real.useContext(context),
+    useContext: (context: never) => {
+      const pick = harness.active ? () => harness.context : real.useContext;
+      return pick(context);
+    },
     useSyncExternalStore: <T,>(
       subscribe: (listener: () => void) => () => void,
       getSnapshot: () => T,
       getServerSnapshot?: () => T,
-    ) =>
-      harness.active
-        ? getSnapshot()
-        : real.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot),
-    useMemo: <T,>(compute: () => T, deps: readonly unknown[]) => {
-      if (!harness.active) return real.useMemo(compute, deps);
-      const at = harness.cursor++;
-      const memo = harness.memos[at];
-      if (
-        memo &&
-        memo.deps.length === deps.length &&
-        memo.deps.every((d, i) => Object.is(d, deps[i]))
-      ) {
-        return memo.value as T;
-      }
-      const value = compute();
-      harness.memos[at] = { deps, value };
-      return value;
+    ): T => {
+      const pick = harness.active ? external : real.useSyncExternalStore;
+      return pick(subscribe, getSnapshot, getServerSnapshot);
+    },
+    useMemo: <T,>(compute: () => T, deps: readonly unknown[]): T => {
+      const pick = harness.active ? memo : real.useMemo;
+      return pick(compute, deps);
     },
   };
 });

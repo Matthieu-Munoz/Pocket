@@ -128,7 +128,10 @@ function cuttable(onRun?: () => void) {
  * `sent` keeps every message posted, `received` every clone delivered.
  */
 function memoryBus() {
-  const ports = new Map<string, Set<{ onmessage: ((e: MessageEvent) => void) | null }>>();
+  const ports = new Map<
+    string,
+    Set<{ onmessage: ((e: MessageEvent) => void) | null }>
+  >();
   const sent: unknown[] = [];
   const received: unknown[] = [];
   const factory = (name: string) => {
@@ -440,10 +443,7 @@ describe("TabStore", () => {
       { dataKey: hexToBytes(CRYPTO_VECTORS.dataKey), epoch: 1 },
       { remember: true },
     );
-    await until(
-      () => failed(a) && failed(b) && failed(c),
-      "every tab failed",
-    );
+    await until(() => failed(a) && failed(b) && failed(c), "every tab failed");
     expect(bPhases).toContain("failed");
     expect(cPhases).toContain("failed");
     // Nobody is left holding the lock, or waiting for it in `opening`.
@@ -460,9 +460,7 @@ describe("TabStore", () => {
       () => [a, b, c].every((t) => ready(t) && txCount(t) > 0),
       "every tab ready",
     );
-    expect([a, b, c].filter((t) => t.snapshot.role === "leader")).toEqual([
-      b,
-    ]);
+    expect([a, b, c].filter((t) => t.snapshot.role === "leader")).toEqual([b]);
   });
 
   it("keys cross the channel only as non-extractable CryptoKey handles, never as bytes", async () => {
