@@ -137,6 +137,25 @@ describe("POST devices", () => {
     expect(failure(other)).toBe("409 conflict");
   });
 
+  it("registers one device when the same session asks twice at once (two tabs, the page and the server render)", async () => {
+    const account = await createTestAccount(t.db, { client: "web" });
+    const body = {
+      platform: "web",
+      label: "Chrome sur Mac",
+      publicKey: randomB64(32),
+    };
+    const answers = await Promise.all(
+      Array.from({ length: 4 }, () =>
+        call("devicesRegister", { headers: account.cookie, body }),
+      ),
+    );
+    const ids = answers.map((res) => ok("devicesRegister", res).id);
+    expect(new Set(ids).size).toBe(1);
+    expect(answers.filter((res) => res.status === 201)).toHaveLength(1);
+    const me = ok("me", await call("me", { headers: account.cookie }));
+    expect(me.devices).toHaveLength(1);
+  });
+
   it("refuses a malformed key and a missing session", async () => {
     const account = await createTestAccount(t.db);
     const bad = await call("devicesRegister", {

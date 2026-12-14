@@ -45,11 +45,16 @@ import { deviceKeyCookie } from "./device-cookie";
 import { DeviceKeyStore } from "./device-key";
 import {
   type EnvelopeDeps,
-  startNewPocket,
+  startNewPocketOnce,
   uploadPendingEnvelope,
 } from "./envelope";
 import { lockedRoute, resumeAtLaunch, staleKey } from "./gate-logic";
-import { moveWebStore, runWebRotation, savedRotation } from "./rotation";
+import {
+  moveWebStore,
+  runWebRotation,
+  savedRotation,
+  unlockWebStore,
+} from "./rotation";
 import { FirstSync, type OnKey, UnlockPage } from "./unlock";
 import { phraseChanged } from "./use-phrase";
 import { phraseVault } from "./vault";
@@ -76,7 +81,7 @@ export function useKeysDevice(): KeysDevice | null {
 }
 
 /** The pair this browser keeps, its public key in the cookie the server registers it with. */
-async function browserPair(): Promise<DeviceKeyPair> {
+async function readBrowserPair(): Promise<DeviceKeyPair> {
   let pair: DeviceKeyPair;
   try {
     pair = await new DeviceKeyStore().pair(provider);
@@ -90,6 +95,32 @@ async function browserPair(): Promise<DeviceKeyPair> {
     window.location.protocol === "https:",
   );
   return pair;
+}
+
+// One pair and one registration at a time per tab (React's double effects,
+// a gate mounted again); across tabs the kept pair is one (`DeviceKeyStore`)
+// and the server registers a session's device once.
+let tabPair: Promise<DeviceKeyPair> | null = null;
+function browserPair(): Promise<DeviceKeyPair> {
+  tabPair ??= readBrowserPair().catch((error: unknown) => {
+    tabPair = null;
+    throw error;
+  });
+  return tabPair;
+}
+
+let registering: Promise<Omit<KeysDevice, "testDoor">> | null = null;
+function registerBrowser(): Promise<Omit<KeysDevice, "testDoor">> {
+  registering ??= browserPair()
+    .then((keyPair) =>
+      ensureDevice({ api, keyPair, userAgent: navigator.userAgent }).then(
+        (d) => ({ pocketId: d.me.pocket.id, deviceId: d.deviceId, keyPair }),
+      ),
+    )
+    .finally(() => {
+      registering = null;
+    });
+  return registering;
 }
 
 export function KeyGate({
@@ -112,23 +143,11 @@ export function KeyGate({
     known ? { ...known, keyPair: null, testDoor } : null,
   );
   const [failed, setFailed] = useState(false);
-  const pair = useRef<Promise<DeviceKeyPair> | null>(null);
 
   const register = useCallback(() => {
     setFailed(false);
-    pair.current ??= browserPair();
-    pair.current
-      .then((keyPair) =>
-        ensureDevice({ api, keyPair, userAgent: navigator.userAgent }).then(
-          (d) =>
-            setDevice({
-              pocketId: d.me.pocket.id,
-              deviceId: d.deviceId,
-              keyPair,
-              testDoor,
-            }),
-        ),
-      )
+    registerBrowser()
+      .then((d) => setDevice({ ...d, testDoor }))
       .catch(() => setFailed(true));
   }, [testDoor]);
 
@@ -140,8 +159,7 @@ export function KeyGate({
   const hasPair = device?.keyPair != null;
   useEffect(() => {
     if (!device || hasPair) return;
-    pair.current ??= browserPair();
-    pair.current.then(
+    browserPair().then(
       (keyPair) => setDevice((d) => (d ? { ...d, keyPair } : d)),
       () => {},
     );
@@ -229,6 +247,7 @@ function Lock({
           from: saved,
           read: () => null,
           doneNote: null,
+          resume: true,
         });
         return;
       }
@@ -244,7 +263,7 @@ function Lock({
       }
       // Kept here first, so a navigation in the middle loses nothing; the
       // envelope goes up after (and again at the next open if it didn't).
-      const key = await startNewPocket(
+      const key = await startNewPocketOnce(
         envelopeDeps(),
         pocketId,
         me.pocket.keyEpoch,
@@ -279,6 +298,7 @@ function Lock({
           from: saved,
           read: () => storeRef.current,
           doneNote: null,
+          resume: true,
         }).catch((error: unknown) => {
           if (live) snackbar.show(apiErrorMessage(error));
         });
@@ -323,7 +343,7 @@ function Lock({
         });
         return;
       }
-      await unlock(key, { remember });
+      await unlockWebStore({ pocketId, key, remember, unlock });
     },
     [stale, pocketId, unlock],
   );

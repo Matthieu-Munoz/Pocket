@@ -10,6 +10,7 @@ import {
   changeWords,
   type EnvelopeDeps,
   startNewPocket,
+  startNewPocketOnce,
   uploadPendingEnvelope,
 } from "./envelope";
 
@@ -61,6 +62,19 @@ function world(opts: { failPut?: boolean } = {}) {
   };
   return { d, order, kept, keys, envelope: () => envelope };
 }
+
+describe("startNewPocketOnce", () => {
+  it("two tabs of a new Pocket make one key: the second takes the first's", async () => {
+    const w = world();
+    const [a, b] = await Promise.all([
+      startNewPocketOnce(w.d, POCKET, 1),
+      startNewPocketOnce(w.d, POCKET, 1),
+    ]);
+    expect(b.dataKey).toEqual(a.dataKey);
+    expect(w.keys.get(POCKET)?.dataKey).toEqual(a.dataKey);
+    expect(w.order.filter((o) => o.startsWith("keep"))).toHaveLength(1);
+  });
+});
 
 describe("changeWords", () => {
   it("keeps the new words before their envelope goes up, as this browser keeps its key", async () => {

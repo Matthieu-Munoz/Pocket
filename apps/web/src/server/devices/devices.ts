@@ -55,7 +55,10 @@ async function pocketDevice(db: Db, pocketId: Id, id: Id): Promise<DeviceRow> {
 /**
  * `POST devices`: registers the device and ties the session (`token`) to it.
  * A session that already has a device gets it back when the key is the same
- * (a retry), and a 409 for another key: a new device signs in again.
+ * (a retry), and a 409 for another key: a new device signs in again. Once
+ * per session even when it asks several times at once (a browser's first
+ * page and its server render, two tabs): the session's row is locked while
+ * it is read, so the later asks see the device the first one made.
  */
 export async function registerDevice(
   db: Db,
@@ -65,14 +68,31 @@ export async function registerDevice(
   now: Date = new Date(),
 ): Promise<{ device: Device; created: boolean }> {
   const publicKey = new Uint8Array(Buffer.from(input.publicKey, "base64url"));
-  if (viewer.deviceId !== null) {
-    const row = await pocketDevice(db, viewer.pocketId, viewer.deviceId);
+  const same = (row: DeviceRow) => {
     if (!Buffer.from(row.publicKey).equals(Buffer.from(publicKey))) {
       throw conflict(SCHEMA_MESSAGES.invalidRequest);
     }
     return { device: deviceOut(row), created: false };
+  };
+  if (viewer.deviceId !== null) {
+    return same(await pocketDevice(db, viewer.pocketId, viewer.deviceId));
   }
   return db.transaction(async (tx) => {
+    const [session] = await tx
+      .select({ deviceId: sessions.deviceId })
+      .from(sessions)
+      .where(sql`${sessions.tokenHash} = ${hashToken(token)}`)
+      .for("update");
+    if (session?.deviceId) {
+      const [kept] = await tx
+        .select()
+        .from(devices)
+        .where(
+          sql`${devices.id} = ${session.deviceId} and ${devices.pocketId} = ${viewer.pocketId}`,
+        );
+      if (!kept) throw notFound();
+      return same(kept);
+    }
     const [row] = await tx
       .insert(devices)
       .values({

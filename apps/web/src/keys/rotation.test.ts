@@ -21,6 +21,7 @@ const fake = vi.hoisted(() => ({
   idb: null as IDBFactory | null,
   envelope: null as null | { epoch: number; blob: string },
   pushed: 0,
+  commits: 0,
 }));
 
 vi.mock("@/local/idb", async (importOriginal) => ({
@@ -30,6 +31,15 @@ vi.mock("@/local/idb", async (importOriginal) => ({
 }));
 vi.mock("@/lib/api", () => ({
   api: {
+    keysRotate: async ({ body }: { body: { phase: string } }) => {
+      if (body.phase === "commit") {
+        fake.commits += 1;
+        // The commit takes a while: the other tab asks meanwhile.
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      return {};
+    },
+    keysEnvelopePut: async () => ({}),
     syncPush: async ({ body }: { body: { records: unknown[] } }) => {
       fake.pushed += body.records.length;
       return { seq: fake.pushed, superseded: [] };
@@ -44,10 +54,15 @@ vi.mock("@/lib/api", () => ({
   },
 }));
 
-const { moveWebStore, saveRotation, savedRotation } = await import(
-  "./rotation"
-);
-const { PhraseVault } = await import("./vault");
+const {
+  moveWebStore,
+  runWebRotation,
+  saveRotation,
+  savedRotation,
+  unlockWebStore,
+} = await import("./rotation");
+const { PhraseVault, phraseVault } = await import("./vault");
+const { noteRemember } = await import("./remember");
 
 function memoryStorage(): Storage {
   const items = new Map<string, string>();
@@ -116,6 +131,34 @@ describe("moveWebStore", () => {
   });
 });
 
+describe("unlockWebStore (a locked store, the key paired or typed)", () => {
+  const key = { dataKey: new Uint8Array(32).fill(7), epoch: 3 };
+  const envelopeOf = async (words: string[]) => ({
+    epoch: 3,
+    blob: bytesToBase64url(
+      await envelopeForWords(provider, words, key.dataKey, 3),
+    ),
+  });
+
+  it("unlocks, then forgets words kept here that don't open the current envelope", async () => {
+    await vaultNow().keep(POCKET, newPhrase(provider), { remember: true });
+    fake.envelope = await envelopeOf(newPhrase(provider));
+    const unlock = vi.fn(async () => {});
+    await unlockWebStore({ pocketId: POCKET, key, remember: false, unlock });
+    expect(unlock).toHaveBeenCalledWith(key, { remember: false });
+    expect(await vaultNow().read(POCKET)).toBeNull();
+  });
+
+  it("keeps words that open it", async () => {
+    const words = newPhrase(provider);
+    await vaultNow().keep(POCKET, words, { remember: true, noted: true });
+    fake.envelope = await envelopeOf(words);
+    const unlock = vi.fn(async () => {});
+    await unlockWebStore({ pocketId: POCKET, key, remember: true, unlock });
+    expect(await vaultNow().read(POCKET)).toEqual({ words, noted: true });
+  });
+});
+
 describe("a saved rotation", () => {
   it("resumes with the new words it made (kept in the vault)", async () => {
     const keys = new KeyStore({ indexedDB: fake.idb as IDBFactory });
@@ -132,5 +175,83 @@ describe("a saved rotation", () => {
     expect((await savedRotation(POCKET, keys))?.newWords).toEqual(made);
     await saveRotation(POCKET, { ...state, newWords: null }, keys);
     expect((await savedRotation(POCKET, keys))?.newWords).toBeNull();
+  });
+});
+
+describe("a browser that keeps nothing (Se souvenir unchecked)", () => {
+  it("keeps the rotation's key for the tab only", async () => {
+    noteRemember(POCKET, false);
+    await saveRotation(POCKET, {
+      epoch: 5,
+      dataKey: new Uint8Array(32).fill(6),
+      step: "upload",
+      uploaded: 0,
+      newWords: null,
+    });
+    expect((await savedRotation(POCKET))?.epoch).toBe(5);
+    const stored = new KeyStore({ indexedDB: fake.idb as IDBFactory });
+    expect(await savedRotation(POCKET, stored)).toBeNull();
+    await saveRotation(POCKET, null);
+  });
+
+  it("keeps the words the rotation makes for the tab only", async () => {
+    noteRemember(POCKET, false);
+    // No words yet: the rotation makes them.
+    await phraseVault().forget(POCKET);
+    await runWebRotation({
+      pocketId: POCKET,
+      from: {
+        epoch: 6,
+        dataKey: new Uint8Array(32).fill(8),
+        step: "envelope",
+        uploaded: 0,
+        newWords: null,
+      },
+      read: () => null,
+      doneNote: null,
+    });
+    expect((await phraseVault().read(POCKET))?.words).toHaveLength(12);
+    expect(await vaultNow().read(POCKET)).toBeNull();
+  });
+});
+
+describe("two tabs resuming the same rotation", () => {
+  it("one runs it; the other waits, finds it done and reloads", async () => {
+    const keys = new KeyStore({ indexedDB: fake.idb as IDBFactory });
+    await saveRotation(
+      POCKET,
+      {
+        epoch: 2,
+        dataKey: new Uint8Array(32).fill(4),
+        step: "commit",
+        uploaded: 0,
+        newWords: null,
+      },
+      keys,
+    );
+    // Each tab its own module: its own `running`.
+    const tabs = [];
+    for (let i = 0; i < 2; i++) {
+      vi.resetModules();
+      tabs.push(await import("./rotation"));
+    }
+    reload.mockClear();
+    fake.commits = 0;
+    await Promise.all(
+      tabs.map(async (tab) => {
+        const from = await tab.savedRotation(POCKET);
+        if (!from) throw new Error("no saved rotation");
+        await tab.runWebRotation({
+          pocketId: POCKET,
+          from,
+          read: () => null,
+          doneNote: null,
+          resume: true,
+        });
+      }),
+    );
+    expect(fake.commits).toBe(1);
+    expect(reload).toHaveBeenCalledTimes(2);
+    expect(await savedRotation(POCKET)).toBeNull();
   });
 });

@@ -51,6 +51,24 @@ export async function startNewPocket(
   return { dataKey, epoch };
 }
 
+/**
+ * `startNewPocket` once per browser: two tabs of a new Pocket opened
+ * together wait for each other (a Web Lock), and the later one takes the
+ * key the first kept instead of making its own (two keys, and the store
+ * sealed under one with the words of the other).
+ */
+export async function startNewPocketOnce(
+  d: EnvelopeDeps,
+  pocketId: Id,
+  epoch: number,
+): Promise<{ dataKey: Uint8Array; epoch: number }> {
+  const make = async () =>
+    (await d.keys.recall(pocketId)) ?? startNewPocket(d, pocketId, epoch);
+  const locks = (globalThis.navigator as Navigator | undefined)?.locks;
+  if (!locks) return make();
+  return locks.request(`pocket-new-key-${pocketId}`, make);
+}
+
 /** The marked envelope, for the words kept here and the key this browser holds; once. */
 export async function uploadPendingEnvelope(
   d: EnvelopeDeps,
