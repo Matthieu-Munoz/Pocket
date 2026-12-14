@@ -16,7 +16,11 @@ import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, describe, expect, it } from "vitest";
 import { KeyStore } from "./key";
 import { sealedWorld } from "./seed";
-import { TabStore, type TabStoreOptions } from "./tabs";
+import {
+  LeaderLostError,
+  TabStore,
+  type TabStoreOptions,
+} from "./tabs";
 import { FakeRelay } from "./testing";
 
 const provider = webCryptoProvider(globalThis.crypto);
@@ -87,6 +91,55 @@ const expense = (
     tags: [],
   },
 });
+
+/**
+ * A tab's channel the test can cut, as when the browser closes the tab: no
+ * React cleanup, no `close()`, no `leaving`. `onRun` sees each `run` the tab
+ * receives, right after the tab handled it.
+ */
+function cuttable(onRun?: () => void) {
+  let cut = false;
+  const factory = (name: string) => {
+    const real = new BroadcastChannel(name);
+    return {
+      set onmessage(handle: (e: MessageEvent) => void) {
+        real.onmessage = (e: MessageEvent) => {
+          if (cut) return;
+          handle(e);
+          if ((e.data as { t: string }).t === "run") onRun?.();
+        };
+      },
+      postMessage(msg: unknown) {
+        if (!cut) real.postMessage(msg);
+      },
+      close() {
+        real.close();
+      },
+    } as unknown as BroadcastChannel;
+  };
+  return {
+    factory,
+    cut() {
+      cut = true;
+    },
+  };
+}
+
+/** The browser closing a tab: its messages stop and its Web Lock is released. */
+function crash(t: TabStore, channel: { cut(): void }): void {
+  channel.cut();
+  (t as unknown as { releaseLock: () => void }).releaseLock();
+}
+
+/** Settles within 3 s, or says it hung. */
+function settles<T>(p: Promise<T>): Promise<T> {
+  return Promise.race([
+    p,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error("never settled")), 3_000),
+    ),
+  ]);
+}
 
 const ready = (t: TabStore) => t.snapshot.phase === "ready";
 const txCount = (t: TabStore) =>
@@ -219,5 +272,44 @@ describe("TabStore", () => {
     await a.close();
     const again = tab({ devKey: null, keyStore: undefined });
     await until(() => again.snapshot.phase === "locked", "locked again");
+  });
+
+  it("the leader's tab closed by the browser: the follower's pending command settles once it leads", async () => {
+    const { tab } = await browser();
+    const channel = cuttable();
+    const a = tab({ channel: channel.factory });
+    await until(() => ready(a) && txCount(a) > 0, "a synced");
+    const b = tab();
+    await until(() => ready(b), "b ready");
+
+    // A is gone before it reads the command: no answer, no `leaving`.
+    channel.cut();
+    const id = "0193a5b2-7c00-7000-8000-00000000e004" as Id;
+    const pending = settles(b.run(expense(id, 700))).catch((e: unknown) => e);
+    crash(a, channel);
+    await until(() => b.snapshot.role === "leader" && ready(b), "b leads");
+    // It may or may not have been applied: the follower is told so.
+    expect(await pending).toBeInstanceOf(LeaderLostError);
+    expect(b.snapshot.state?.get("transaction", id)).toBeNull();
+  });
+
+  it("the leader closing mid-command still answers: the follower gets the outcome, not a refusal", async () => {
+    const { tab } = await browser();
+    let a: TabStore | null = null;
+    let closing: Promise<void> | null = null;
+    const channel = cuttable(() => {
+      closing ??= a?.close() ?? null;
+    });
+    a = tab({ channel: channel.factory });
+    await until(() => ready(a as TabStore) && txCount(a as TabStore) > 0, "a synced");
+    const b = tab();
+    await until(() => ready(b), "b ready");
+
+    const id = "0193a5b2-7c00-7000-8000-00000000e005" as Id;
+    const outcome = await settles(b.run(expense(id, 1250)));
+    expect("error" in outcome).toBe(false);
+    await closing;
+    await until(() => b.snapshot.role === "leader" && ready(b), "b leads");
+    expect(b.snapshot.state?.get("transaction", id)?.amount).toBe(1250);
   });
 });

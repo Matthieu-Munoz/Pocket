@@ -69,6 +69,18 @@ export class NoLeaderError extends Error {
   }
 }
 
+/**
+ * A follower's command whose leader went away without answering (the browser
+ * closed its tab): it may or may not be applied. Read the state before
+ * running it again; never retry it blindly.
+ */
+export class LeaderLostError extends Error {
+  constructor() {
+    super("local store: the leader tab went away before it answered");
+    this.name = "LeaderLostError";
+  }
+}
+
 /** Sync triggers besides launch and a save: back online, the tab shown or hidden. */
 export type Triggers = (on: { sync(): void; background(): void }) => () => void;
 
@@ -167,6 +179,8 @@ export class TabStore {
   private stopTriggers: (() => void) | null = null;
   private sent = new Map<string, LocalRecord>();
   private opening: Promise<void> | null = null;
+  /** Followers' commands being run: answered before the leader leaves. */
+  private answering = new Set<Promise<void>>();
 
   // Follower.
   private leaderId: string | null = null;
@@ -285,6 +299,9 @@ export class TabStore {
       await this.opening?.catch(() => undefined);
       this.stopTriggers?.();
       this.runner?.stop();
+      // A command already taken is answered (`post` lets outcomes through
+      // while closing), so `leaving` only refuses commands never run.
+      await Promise.allSettled([...this.answering]);
       if (this.store) {
         await this.store.background().catch(() => undefined);
         await this.store.settled().catch(() => undefined);
@@ -303,7 +320,9 @@ export class TabStore {
 
   private async lead(): Promise<void> {
     if (this.closed) return;
-    this.leaderId = this.tabId;
+    // Commands sent to the leader before this tab: it is gone (its lock is
+    // ours) and may not have said `leaving` (a tab the browser closed).
+    this.follow(this.tabId);
     this.publish({ role: "leader", phase: "opening" });
     const keys = this.keys ?? (await this.recallKeys());
     if (this.closed || this.store) return;
@@ -476,8 +495,12 @@ export class TabStore {
         return;
       case "run":
         if (msg.to !== this.tabId) return;
-        if (this.store) void this.answerRun(msg);
-        else {
+        if (this.store) {
+          const answer = this.answerRun(msg).finally(() => {
+            this.answering.delete(answer);
+          });
+          this.answering.add(answer);
+        } else {
           this.post({
             t: "outcome",
             to: msg.from,
@@ -529,24 +552,33 @@ export class TabStore {
         }
         return;
       case "leaving":
-        if (msg.from === this.leaderId) this.follow(null);
+        // It answered every command it ran first: the rest were never run.
+        if (msg.from !== this.leaderId) return;
+        this.leaderId = null;
+        for (const p of this.runs.values()) p.reject(new NoLeaderError());
+        this.runs.clear();
         return;
     }
   }
 
-  /** A new leader (or none): commands sent to another one won't be answered. */
-  private follow(leader: string | null): void {
+  /**
+   * A new leader: commands sent to another one won't be answered. That one
+   * went away without `leaving` (or it would have answered them), so they
+   * may have been applied.
+   */
+  private follow(leader: string): void {
     this.leaderId = leader;
     for (const [id, p] of this.runs) {
       if (p.leader !== leader) {
         this.runs.delete(id);
-        p.reject(new NoLeaderError());
+        p.reject(new LeaderLostError());
       }
     }
   }
 
   private post(msg: Msg): void {
-    if (this.closed && msg.t !== "leaving") return;
+    // Closing, a leader still answers the commands it ran, then leaves.
+    if (this.closed && msg.t !== "leaving" && msg.t !== "outcome") return;
     try {
       this.channel.postMessage(msg);
     } catch {

@@ -32,7 +32,7 @@ import { NoLeaderError, type TabSnapshot, TabStore } from "./tabs";
 
 /** What `useStore()` gives: the tab's snapshot and its actions. */
 export type LocalStoreHandle = TabSnapshot & {
-  /** Runs a command in the leader tab's store; rejects with `NoLeaderError` before it is ready. */
+  /** Runs a command in the leader tab's store; rejects with `NoLeaderError` when not applied (no leader, not ready), `LeaderLostError` when the leader went away without answering (maybe applied). */
   run<T extends CommandType>(
     command: Extract<CommandInput, { type: T }>,
   ): Promise<CommandOutcome<ResultOf<T>>>;

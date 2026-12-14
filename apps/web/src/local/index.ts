@@ -19,6 +19,7 @@ export {
   type SyncStatus,
 } from "./sync";
 export {
+  LeaderLostError,
   NoLeaderError,
   type TabPhase,
   type TabRole,
