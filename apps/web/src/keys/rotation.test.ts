@@ -22,6 +22,8 @@ const fake = vi.hoisted(() => ({
   envelope: null as null | { epoch: number; blob: string },
   pushed: 0,
   commits: 0,
+  keyEpoch: 1,
+  begun: [] as number[],
 }));
 
 vi.mock("@/local/idb", async (importOriginal) => ({
@@ -31,7 +33,15 @@ vi.mock("@/local/idb", async (importOriginal) => ({
 }));
 vi.mock("@/lib/api", () => ({
   api: {
-    keysRotate: async ({ body }: { body: { phase: string } }) => {
+    me: async () => ({
+      pocket: { keyEpoch: fake.keyEpoch, pendingKeyEpoch: null },
+    }),
+    keysRotate: async ({
+      body,
+    }: {
+      body: { phase: string; epoch: number };
+    }) => {
+      if (body.phase === "begin") fake.begun.push(body.epoch);
       if (body.phase === "commit") {
         fake.commits += 1;
         // The commit takes a while: the other tab asks meanwhile.
@@ -260,6 +270,41 @@ describe("the switch in place (review nit: a browser not remembered keeps its ne
     });
     expect(store.switchKey).toHaveBeenCalledWith(key, { remember: false });
     expect(reload).not.toHaveBeenCalled();
+  });
+});
+
+describe("a rotation started while another tab ran one (review nit: no stale epoch)", () => {
+  it("reads the Pocket's epoch once the lock is its own, and rotates from it", async () => {
+    noteRemember(POCKET, true);
+    fake.begun = [];
+    // Computed from epoch 1 in Appareils; the other tab's rotation then
+    // made epoch 2 the current one before this one got the lock.
+    fake.keyEpoch = 2;
+    const store = storeStub();
+    await runWebRotation({
+      pocketId: POCKET,
+      from: {
+        epoch: 2,
+        dataKey: new Uint8Array(32).fill(1),
+        step: "begin",
+        uploaded: 0,
+        newWords: null,
+      },
+      // An empty store, its sync not asked for (not `ready`).
+      read: () =>
+        ({
+          phase: "opening",
+          state: { records: () => [] },
+        }) as unknown as LocalStoreHandle,
+      store: () => store.handle,
+      doneNote: null,
+    });
+    expect(fake.begun).toEqual([3]);
+    const [key] = store.switchKey.mock.calls[0] as unknown as [
+      { epoch: number },
+    ];
+    expect(key.epoch).toBe(3);
+    fake.keyEpoch = 1;
   });
 });
 

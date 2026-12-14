@@ -25,6 +25,7 @@ import {
   type RotationState,
   type RotationStep,
   rotateKey,
+  startRotation,
   webCryptoProvider,
 } from "@pocket/shared";
 import { api } from "@/lib/api";
@@ -185,6 +186,19 @@ export function subscribeRotation(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
+/**
+ * A new rotation, from the Pocket's epoch as it is once the lock is this
+ * tab's: another tab's rotation may have moved it while this one waited
+ * (begun from the epoch read before, it would be refused as stale).
+ */
+async function fromCurrentEpoch(from: RotationState): Promise<RotationState> {
+  if (from.step !== "begin") return from;
+  const { pocket } = await api.me();
+  return pocket.keyEpoch + 1 === from.epoch
+    ? from
+    : startRotation(provider, { epoch: pocket.keyEpoch });
+}
+
 /** One tab at a time per Pocket (a Web Lock), so two tabs never run the same rotation. */
 function oneTabAtATime(pocketId: Id, run: () => Promise<void>): Promise<void> {
   const locks = (globalThis.navigator as Navigator | undefined)?.locks;
@@ -214,7 +228,9 @@ export function runWebRotation(input: {
   const { pocketId, read } = input;
   let switched = false;
   const run = oneTabAtATime(pocketId, async () => {
-    const from = input.resume ? await savedRotation(pocketId) : input.from;
+    const from = input.resume
+      ? await savedRotation(pocketId)
+      : await fromCurrentEpoch(input.from);
     if (!from) return;
     // Left halfway by a tab that closed: up to the upload it needs the store.
     if (input.resume && !canResumeRotation(from.step, read() !== null)) return;
