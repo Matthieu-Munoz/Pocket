@@ -34,8 +34,21 @@ describe("firstRunHref", () => {
     expect(firstRunHref(withSettings(null), true)).toBe("/setup/start-day");
   });
 
-  it("opens Premiers pas from the Pocket's own settings record, pulled or not", () => {
-    expect(firstRunHref(withSettings(fresh), false)).toBe("/setup/start-day");
+  it("never opens it before a complete pull, even from a settings record (the rest may not be in yet)", () => {
+    expect(firstRunHref(withSettings(fresh), false)).toBeNull();
+    expect(firstRunHref(withSettings(fresh), true)).toBe("/setup/start-day");
+  });
+
+  it("leaves the device's own pages alone (the 12 words, adding a device, Appareils): they're this browser's, not the budget's", () => {
+    for (const path of ["/phrase", "/phrase/verify", "/pair", "/devices"]) {
+      expect(firstRunHref(withSettings(null), true, path), path).toBeNull();
+    }
+    expect(firstRunHref(withSettings(null), true, "/plan")).toBe(
+      "/setup/start-day",
+    );
+    expect(firstRunHref(withSettings(null), true, "/phrases")).toBe(
+      "/setup/start-day",
+    );
   });
 
   it("stays on the page once setup is done", () => {
