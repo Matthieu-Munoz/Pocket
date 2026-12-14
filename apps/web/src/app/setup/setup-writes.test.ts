@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { emptyLineForm, validateLineForm } from "@/ui/plan/line-form";
 import { commandResult, type Run } from "@/ui/plan/local-data";
-import { TestStore } from "../../../../../packages/shared/src/views/testing";
+import { TestStore } from "@pocket/shared/views/testing";
 import { initialGroupItems } from "./setup-steps";
 import {
   type AccountSave,

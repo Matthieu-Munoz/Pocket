@@ -22,7 +22,7 @@ import type { ActivityWorld } from "@/ui/activity/rows";
 import {
   logAutomaticForTest,
   TestStore,
-} from "../../../../../packages/shared/src/views/testing";
+} from "@pocket/shared/views/testing";
 import {
   assignUpsert,
   checkInBannerTarget,

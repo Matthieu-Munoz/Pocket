@@ -38,7 +38,7 @@ import {
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
 import { stateFromRecords } from "@pocket/shared/fixtures/state-from-world";
-import { applyWrites, txRow } from "../../../packages/shared/src/views/testing";
+import { applyWrites, txRow } from "@pocket/shared/views/testing";
 import { storeDatabaseName } from "../src/local/adapter";
 import { rememberKeyIn } from "../src/local/key";
 import { E2E_DATA_KEY } from "./world";

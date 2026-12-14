@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./fixtures/example-world": "./src/fixtures/example-world.ts",
     "./fixtures/state-from-world": "./src/fixtures/state-from-world.ts",
-    "./fixtures/synthetic-year": "./src/fixtures/synthetic-year.ts"
+    "./fixtures/synthetic-year": "./src/fixtures/synthetic-year.ts",
+    "./views/testing": "./src/views/testing.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
