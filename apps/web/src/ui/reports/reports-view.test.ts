@@ -16,6 +16,7 @@ import {
   exampleWorld as W,
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
+import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 import {
   axisTicks,
@@ -26,6 +27,7 @@ import {
   MONTHLY_COLUMNS,
   monthlyReport,
   monthSwitch,
+  reportsPage,
   SERIES,
   SERIES_LOOK,
 } from "./reports-view";
@@ -358,5 +360,57 @@ describe("closedMonthChanged (decision 3)", () => {
       lines: [],
       unplanned: true,
     });
+  });
+});
+
+describe("reportsPage (the reports on the browser's store)", () => {
+  const state = stateFromWorld(W);
+  const today = "2026-12-10" as IsoDate;
+  const flat = (t: string | null) => t?.replace(/[\u00a0\u202f]/g, " ");
+
+  it("report 1: juillet to décembre, novembre's leftover and its late change", () => {
+    const page = reportsPage(state, { today });
+    if (!page) throw new Error("no reports");
+    expect(page.range).toBe(6);
+    expect(page.view.rows.map((r) => r.month)).toEqual([
+      "Juillet",
+      "Août",
+      "Septembre",
+      "Octobre",
+      "Novembre",
+      "Décembre",
+    ]);
+    const nov = page.view.rows.find((r) => r.monthKey === "2026-11");
+    expect(flat(nov?.leftover ?? null)).toBe("126,40 €");
+    expect(nov?.lateChange).not.toBeNull();
+  });
+
+  it("report 2: the last ended month by default, Hors plan marked changed after its close", () => {
+    const page = reportsPage(state, { today });
+    if (!page) throw new Error("no reports");
+    expect(page.month).toBeNull();
+    expect(page.groupsMonth).toBe("2026-11");
+    expect(page.switcher.label).toBe("Novembre");
+    expect(
+      page.groupsView.bars.find((b) => b.kind === "unplanned")?.changed,
+    ).toBe(true);
+  });
+
+  it("12 months and a month asked for; a month outside the budget is ignored", () => {
+    const page = reportsPage(state, {
+      today,
+      range: "12",
+      month: "2026-10",
+    });
+    expect(page?.range).toBe(12);
+    expect(page?.month).toBe("2026-10");
+    expect(page?.groupsMonth).toBe("2026-10");
+    expect(reportsPage(state, { today, month: "2031-01" })?.month).toBeNull();
+  });
+
+  it("nothing before setup's start day", () => {
+    expect(reportsPage(stateFromWorld({ ...W, rules: [] }), { today })).toBe(
+      null,
+    );
   });
 });

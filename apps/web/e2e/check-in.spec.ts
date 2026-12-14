@@ -14,7 +14,11 @@
 // the pinned Sunday, so it is due at whatever time the suite runs, as at
 // 19:05 after a 19:00 reminder. The 19:04 / 19:05 boundaries are the unit
 // tests' (engine checkInBanner, services/checkin). _Fait … à …_ reads the
-// server's real clock, so it is matched by its shape.
+// real clock, so it is matched by its shape.
+//
+// On the browser's store (local-first plan, Task WM1): the example's
+// additions come from another device through the relay (`runOnRelay`), and
+// what the screen writes is read back from the relay.
 //
 // What the example adds to the seed (weekly-check-in.md § The example):
 // Électricité validated at 71,20 €, Courses 12,50 € on Friday 11 (meal
@@ -22,16 +26,20 @@
 // 15,99 € on the 12th logs itself (automatic).
 import { randomUUID } from "node:crypto";
 import type { Browser, Locator, Page } from "@playwright/test";
-import { createDb, sql } from "@pocket/db";
+import { accountBalance, type Id, type IsoDate } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
+import { sessionState } from "./session";
 import {
   expect,
   expectAccessible,
+  relayState,
+  rememberTestKey,
+  runOnRelay,
+  type StoreAccount,
   shotsDir,
   skipShots,
   test,
-} from "./fixtures";
-import { signedInState } from "./session";
+} from "./store-world";
 
 test.describe.configure({ mode: "serial" });
 
@@ -40,57 +48,65 @@ const L = X.lines;
 const A = X.accounts;
 const T = X.transactions;
 
-test.beforeAll(async ({ request }) => {
-  const settings = await request.patch("/api/settings", {
-    data: { reminders: { weeklyDay: 7, weeklyTime: "00:00" } },
-  });
-  expect(settings.ok(), await settings.text()).toBe(true);
-  const validate = await request.post("/api/due/validate", {
-    data: {
-      lineId: L.electricite,
-      month: "2026-12",
-      amount: 7120,
-      accountId: A.compteCourant,
-      date: "2026-12-10",
-    },
-  });
-  expect(validate.ok(), await validate.text()).toBe(true);
-  const rows = [
-    {
+const TODAY = "2026-12-13" as IsoDate;
+
+/** A transaction as another device writes it. */
+function upsert(pocketId: Id, id: string, body: Record<string, unknown>) {
+  return runOnRelay(
+    pocketId,
+    { type: "transaction.upsert", id: id as Id, body: body as never },
+    TODAY,
+  );
+}
+
+// The example's additions, once for the file's account (its tests share it).
+let prepared: Promise<void> | null = null;
+test.beforeEach(async ({ store }) => {
+  prepared ??= (async () => {
+    await runOnRelay(
+      store.pocketId,
+      {
+        type: "settings.patch",
+        body: { reminders: { weeklyDay: 7, weeklyTime: "00:00" } },
+      },
+      TODAY,
+    );
+    await runOnRelay(
+      store.pocketId,
+      {
+        type: "due.validate",
+        body: {
+          lineId: L.electricite,
+          month: "2026-12",
+          amount: 7120,
+          accountId: A.compteCourant,
+          date: "2026-12-10",
+        } as never,
+      },
+      TODAY,
+    );
+    await upsert(store.pocketId, randomUUID(), {
       type: "expense",
       amount: 1250,
       date: "2026-12-11",
       accountId: A.carteTitresRestaurant,
       lineId: L.courses,
-    },
-    {
+    });
+    await upsert(store.pocketId, randomUUID(), {
       type: "expense",
       amount: 420,
       date: "2026-12-12",
       accountId: A.especes,
       name: "Boulangerie",
-    },
-  ];
-  for (const data of rows) {
-    const put = await request.put(`/api/transactions/${randomUUID()}`, {
-      data,
     });
-    expect(put.status(), await put.text()).toBe(201);
-  }
+  })();
+  await prepared;
 });
 
-async function lineIdOf(id: string): Promise<string | null> {
-  const db = createDb(String(process.env.DATABASE_URL));
-  try {
-    const [row] = [
-      ...(await db.execute<{ line_id: string | null }>(
-        sql`select line_id from transactions where id = ${id}`,
-      )),
-    ];
-    return row?.line_id ?? null;
-  } finally {
-    await db.$client.end();
-  }
+/** A transaction's line on the relay. */
+async function lineIdOf(pocketId: Id, id: string): Promise<string | null> {
+  const state = await relayState(pocketId);
+  return state.get("transaction", id as Id)?.lineId ?? null;
 }
 
 async function settle(page: Page) {
@@ -121,18 +137,25 @@ async function shoot(page: Page, name: string) {
 }
 
 /** 200 %: a 1280 px window lays out 640 CSS px at 2 device pixels each. */
-async function shootZoomed(browser: Browser, baseURL: string, name: string) {
+async function shootZoomed(
+  browser: Browser,
+  baseURL: string,
+  store: StoreAccount,
+  name: string,
+) {
   const dir = shotsDir(SHOTS);
   if (!dir) return;
   const zoomed = await browser.newContext({
     baseURL,
-    storageState: await signedInState(baseURL),
+    storageState: sessionState(baseURL, store.token),
     viewport: { width: 640, height: 900 },
     deviceScaleFactor: 2,
     locale: "fr-FR",
     timezoneId: "Europe/Paris",
   });
   const page = await zoomed.newPage();
+  await page.goto("/confidentialite");
+  await rememberTestKey(page, store.pocketId);
   await page.goto("/check-in");
   await expect(
     page.getByRole("heading", { level: 1, name: "Le point de la semaine" }),
@@ -185,6 +208,7 @@ test("Home's banner opens the example week, to the cent", async ({
   page,
   browser,
   baseURL,
+  store,
 }) => {
   await page.goto("/");
   await expect(homeBanner(page)).toContainText("189 € dépensés cette semaine.");
@@ -241,11 +265,12 @@ test("Home's banner opens the example week, to the cent", async ({
   await expectAccessible(page, "Check-in, the example week");
   await expectNoSidewaysScroll(page);
   await shoot(page, "check-in");
-  await shootZoomed(browser, String(baseURL), "check-in");
+  await shootZoomed(browser, String(baseURL), store, "check-in");
 });
 
 test("a chip gives Pharmacie a line from the keyboard, Annuler takes it back; a click files it for good", async ({
   page,
+  store,
 }) => {
   await page.goto("/check-in");
   const row = unplannedRow(page, "Pharmacie");
@@ -264,13 +289,15 @@ test("a chip gives Pharmacie a line from the keyboard, Annuler takes it back; a 
   // Within its 2 s window (too short for axe and the shots).
   await row.getByRole("button", { name: "Annuler" }).click();
   await expect(chips).toBeVisible();
-  await expect.poll(() => lineIdOf(T.pharmacie)).toBeNull();
+  await expect.poll(() => lineIdOf(store.pocketId, T.pharmacie)).toBeNull();
 
   // Filed for good: the row collapses after its 2 s, Courses takes it in.
   await chips.getByRole("button", { name: "Courses" }).click();
   await expect(row).toContainText("Rangée dans Courses");
   await expect(row).toHaveCount(0, { timeout: 6_000 });
-  await expect.poll(() => lineIdOf(T.pharmacie)).toBe(L.courses);
+  await expect
+    .poll(() => lineIdOf(store.pocketId, T.pharmacie))
+    .toBe(L.courses);
   const week = section(page, "Cette semaine");
   await expect(week).toContainText("41,90 €");
   await expect(week).toContainText("6,90 € de plus cette semaine");
@@ -279,50 +306,42 @@ test("a chip gives Pharmacie a line from the keyboard, Annuler takes it back; a 
   await shoot(page, "check-in-over");
 
   // Back to the example for what follows.
-  const put = await page.request.put(`/api/transactions/${T.pharmacie}`, {
-    data: {
-      type: "expense",
-      amount: 740,
-      date: "2026-12-09",
-      accountId: A.compteCourant,
-      description: "Pharmacie",
-    },
+  await upsert(store.pocketId, T.pharmacie, {
+    type: "expense",
+    amount: 740,
+    date: "2026-12-09",
+    accountId: A.compteCourant,
+    description: "Pharmacie",
   });
-  expect(put.ok(), await put.text()).toBe(true);
 });
 
 test("Annuler before the assignment lands: the cancel wins, the row stays", async ({
   page,
+  store,
 }) => {
   await page.goto("/check-in");
-  // The assignment's PUT held back 800 ms; the cancel's goes straight on.
-  let held = false;
-  await page.route(`**/api/transactions/${T.pharmacie}`, async (route) => {
-    const body = route.request().postDataJSON() as { lineId?: string | null };
-    if (route.request().method() === "PUT" && body.lineId && !held) {
-      held = true;
-      await new Promise((r) => setTimeout(r, 800));
-    }
-    await route.continue();
-  });
+  // Both are local writes now, in order: the cancel, the later one, wins.
   const row = unplannedRow(page, "Pharmacie");
   const chips = row.getByRole("toolbar", { name: "Ranger dans" });
   await chips.getByRole("button", { name: "Courses" }).click();
   await row.getByRole("button", { name: "Annuler" }).click();
   await expect(chips).toBeVisible();
-  await expect.poll(() => held).toBe(true);
   // Past the assignment's landing and a full window: still listed, unfiled,
   // the focus left where it was.
   await page.waitForTimeout(3_000);
   await expect(chips).toBeVisible();
-  expect(await lineIdOf(T.pharmacie)).toBeNull();
-  await page.unroute(`**/api/transactions/${T.pharmacie}`);
+  expect(await lineIdOf(store.pocketId, T.pharmacie)).toBeNull();
 });
 
 test("from the keyboard, focus follows the rows and every assignment is announced", async ({
   page,
+  store,
 }) => {
   await page.goto("/check-in");
+  // The store open: the section and its live region are there.
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Hors plan à ranger" }),
+  ).toBeVisible();
   // What the polite region adds, each time it changes (weekly-check-in.md
   // § Accessibility: _Rangée dans Courses._ for every assignment).
   await page.evaluate(() => {
@@ -362,7 +381,7 @@ test("from the keyboard, focus follows the rows and every assignment is announce
   await expect(
     toolbar(pharmacie).getByRole("button", { name: "Courses" }),
   ).toBeFocused();
-  await expect.poll(() => lineIdOf(T.pharmacie)).toBeNull();
+  await expect.poll(() => lineIdOf(store.pocketId, T.pharmacie)).toBeNull();
 
   // Filed for good: when the row collapses, focus moves to the next row.
   await page.keyboard.press("Enter");
@@ -411,12 +430,11 @@ test("from the keyboard, focus follows the rows and every assignment is announce
       },
     ],
   ] as const) {
-    const put = await page.request.put(`/api/transactions/${id}`, { data });
-    expect(put.ok(), await put.text()).toBe(true);
+    await upsert(store.pocketId, String(id), data);
   }
 });
 
-test("C’est le même solde records the check", async ({ page }) => {
+test("C’est le même solde records the check", async ({ page, store }) => {
   await page.goto("/check-in");
   const balance = section(page, "Solde du compte courant");
   await balance.getByLabel("Solde affiché par ta banque").fill("1382,76");
@@ -426,12 +444,19 @@ test("C’est le même solde records the check", async ({ page }) => {
   await balance.getByLabel("Solde affiché par ta banque").fill("");
   await balance.getByRole("button", { name: "C’est le même solde" }).click();
   await expect(balance).toContainText("Solde vérifié");
-  const accounts = (await (await page.request.get("/api/accounts")).json()) as {
-    accounts: { id: string; checkedOn: string | null; balance: number }[];
-  };
-  const courant = accounts.accounts.find((a) => a.id === A.compteCourant);
-  expect(courant?.checkedOn).toBe("2026-12-13");
-  expect(courant?.balance).toBe(139516);
+  // On the relay: checked today, the balance unchanged.
+  await expect
+    .poll(
+      async () =>
+        (await relayState(store.pocketId)).get("account", A.compteCourant)
+          ?.checkedOn,
+    )
+    .toBe("2026-12-13");
+  const state = await relayState(store.pocketId);
+  const courant = state.get("account", A.compteCourant);
+  expect(courant && accountBalance(courant, state.all("transaction"))).toBe(
+    139516,
+  );
 });
 
 test("Terminer marks the week done: back to Home, the banner gone; Fermer once done; Activity opens it", async ({

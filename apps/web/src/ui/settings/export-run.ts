@@ -1,53 +1,37 @@
-// The web export (patterns.md § Export, settings.md § Export): the file from
-// the export route, and when to say _Préparation de l’export…_.
-import { apiRoutes, type IsoDate } from "@pocket/shared";
+// The web export (patterns.md § Export, settings.md § Export): the files
+// built from the browser's store (local-first plan, Task WM1), the same as
+// the export routes gave, and when to say _Préparation de l’export…_.
+import {
+  type ExportJson,
+  exportFileName,
+  exportJsonText,
+  exportZip,
+  type IsoDate,
+} from "@pocket/shared";
 
 export type ExportKind = "csv" | "json";
-
-/** `fetch`, or the app's tracked one (export-section.tsx). */
-export type ExportFetch = (url: string, init: RequestInit) => Promise<Response>;
-
-export const EXPORT_PATHS: Record<ExportKind, string> = {
-  csv: apiRoutes.exportZip.path,
-  json: apiRoutes.exportJson.path,
-};
 
 /** Past this, the saving state gains _Préparation de l’export…_ (patterns § Export, step 1). */
 export const SLOW_AFTER_MS = 2000;
 
-/** The server's `Content-Disposition` name, else `pocket-export-[date].zip` / `.json`. */
-export function filenameOf(
-  disposition: string | null,
+/** `pocket-export-[date].zip` (the CSV files) or `.json`, from the data. */
+export function exportFile(
   kind: ExportKind,
+  data: ExportJson,
   today: IsoDate,
-): string {
-  const named = disposition ? /filename="([^"]+)"/.exec(disposition) : null;
-  return (
-    named?.[1] ?? `pocket-export-${today}.${kind === "csv" ? "zip" : "json"}`
-  );
-}
-
-/**
- * Fetches the export; `onSlow` once it has taken more than 2 s. Rejects on
- * an error answer or none (the caller shows _L’export n’a pas abouti._).
- */
-export async function fetchExport(
-  kind: ExportKind,
-  today: IsoDate,
-  deps: { fetch: ExportFetch; onSlow: () => void },
-): Promise<{ blob: Blob; filename: string }> {
-  const timer = setTimeout(deps.onSlow, SLOW_AFTER_MS);
-  try {
-    const res = await deps.fetch(EXPORT_PATHS[kind], { cache: "no-store" });
-    if (!res.ok) throw new Error(`export answered ${res.status}`);
-    const blob = await res.blob();
+): { blob: Blob; filename: string } {
+  if (kind === "json") {
     return {
-      blob,
-      filename: filenameOf(res.headers.get("Content-Disposition"), kind, today),
+      blob: new Blob([exportJsonText(data)], { type: "application/json" }),
+      filename: exportFileName(today, "json"),
     };
-  } finally {
-    clearTimeout(timer);
   }
+  return {
+    blob: new Blob([exportZip(data) as Uint8Array<ArrayBuffer>], {
+      type: "application/zip",
+    }),
+    filename: exportFileName(today, "zip"),
+  };
 }
 
 /** Hands the file to the browser's download (an object URL on a link). */

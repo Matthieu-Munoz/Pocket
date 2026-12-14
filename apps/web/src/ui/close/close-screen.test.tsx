@@ -13,6 +13,7 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { LocalStoreProvider } from "@/local";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import {
   inputOf,
@@ -22,11 +23,12 @@ import {
 import {
   CloseBlocked,
   ClosedSummary,
+  CloseRoute,
   CloseScreen,
   closeFirstProps,
 } from "./close-screen";
-import type { ClosePot } from "./close-view";
-import type { CloseData } from "./load-close";
+import type { CloseData, ClosePot } from "./close-view";
+import { MonthsStore } from "./months-store";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh() {}, push() {}, replace() {} }),
@@ -71,6 +73,7 @@ function openData(
     today,
     lines: exampleWorld.lines,
     pots,
+    lastPotId: null,
     preview,
     firstMonth: false,
     rules: exampleWorld.rules,
@@ -82,7 +85,23 @@ function openData(
 }
 
 const render = (node: React.ReactNode) =>
-  plain(renderToStaticMarkup(<SnackbarProvider>{node}</SnackbarProvider>));
+  plain(
+    renderToStaticMarkup(
+      <LocalStoreProvider pocketId={"p" as Id} deviceId={"d" as Id}>
+        <MonthsStore today={today}>
+          <SnackbarProvider>{node}</SnackbarProvider>
+        </MonthsStore>
+      </LocalStoreProvider>,
+    ),
+  );
+
+describe("the close on the browser's store (local-first plan, Task WM1)", () => {
+  it("shows the loading state until the store is open", () => {
+    const html = render(<CloseRoute month={NOV} />);
+    expect(html).toContain("Calcul du mois…");
+    expect(html).not.toContain("<h1");
+  });
+});
 
 describe("closing novembre on the web (month-close.md § Web layout)", () => {
   it("Électricité still to validate: step 1 first, three steps", () => {

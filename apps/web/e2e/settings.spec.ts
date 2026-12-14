@@ -1,23 +1,27 @@
 // Réglages (settings.md § Web layout) on the example world, the clock pinned
-// to Thursday 10 December 2026 (phase 6, Task WS3): the start day changed to
-// the 1st (the form, its live sentence, the confirm naming the transition
-// month, then Plan's janvier running 5 → 31 janvier), the default account,
-// both exports downloaded and parsed against the database's row counts,
-// archived pots in Comptes archivés, and Lignes archivées still reached from
-// Plan. Screenshots, with E2E_SHOTS set: compact and expanded, light and dark.
+// to Thursday 10 December 2026 (phase 6, Task WS3), from the browser's store
+// (local-first plan, Task WM1): the start day changed to the 1st (the form,
+// its live sentence, the confirm naming the transition month, the relay's
+// rules, then Plan's janvier running 5 → 31 janvier), the default account,
+// both exports downloaded and parsed against what the relay holds, archived
+// pots in Comptes archivés, and Lignes archivées still reached from Plan.
+// Screenshots, with E2E_SHOTS set: compact and expanded, light and dark.
 import { readFile } from "node:fs/promises";
 import type { Locator, Page } from "@playwright/test";
 import { createDb, sql } from "@pocket/db";
-import { exportJsonSchema } from "@pocket/shared";
+import { exportDataFrom, exportJsonSchema } from "@pocket/shared";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { strFromU8, unzipSync } from "fflate";
+import { test as serverTest } from "./fixtures";
 import {
   expect,
   expectAccessible,
+  relayState,
   shotsDir,
   skipShots,
+  synced,
   test,
-} from "./fixtures";
+} from "./store-world";
 
 const NB = "\u00a0";
 const NNB = "\u202f";
@@ -42,18 +46,6 @@ async function shoot(page: Page, name: string, fullPage = true) {
     }
   }
   await page.emulateMedia({ colorScheme: "light" });
-}
-
-async function count(table: string): Promise<number> {
-  const db = createDb(String(process.env.DATABASE_URL));
-  try {
-    const [row] = await db.execute<{ n: number }>(
-      sql.raw(`select count(*)::int as n from ${table}`),
-    );
-    return row?.n ?? 0;
-  } finally {
-    await db.$client.end();
-  }
 }
 
 /** A CSV's data rows: CRLF-ended records, quoted fields may hold line breaks. */
@@ -81,7 +73,7 @@ async function download(page: Page, button: Locator) {
 
 const main = (page: Page) => page.getByRole("main");
 
-test("Réglages: the sections, the footer, axe", async ({ app: page }) => {
+test("Réglages: the sections, the footer, axe", async ({ page }) => {
   await page.goto("/settings");
   await expect(
     page.getByRole("heading", { level: 1, name: "Réglages" }),
@@ -119,7 +111,8 @@ test("Réglages: the sections, the footer, axe", async ({ app: page }) => {
 });
 
 test("the start day to the 1st: the live sentence, the confirm, then Plan's janvier", async ({
-  app: page,
+  page,
+  store,
 }) => {
   await page.goto("/settings");
   await page.getByRole("button", { name: "Début du mois, le 5." }).click();
@@ -164,6 +157,7 @@ test("the start day to the 1st: the live sentence, the confirm, then Plan's janv
     form.getByRole("radio", { name: "Le 1er du mois" }),
   ).toBeChecked();
   await form.getByRole("button", { name: "Enregistrer" }).click();
+  const changed = Date.now();
   await confirm.getByRole("button", { name: "Changer" }).click();
   await expect(confirm).toBeHidden();
   await expect(form).toBeHidden();
@@ -173,25 +167,13 @@ test("the start day to the 1st: the live sentence, the confirm, then Plan's janv
     page.getByRole("button", { name: "Début du mois, le 1er." }),
   ).toBeVisible();
   await expect(page.getByText(`Décembre${NB}: 5 déc. → 4 janv.`)).toBeVisible();
-  const db = createDb(String(process.env.DATABASE_URL));
-  try {
-    const rules = await db.execute<{ from_month: string; start_day: number }>(
-      sql`select from_month, start_day from month_start_rules order by from_month`,
-    );
-    expect([...rules]).toEqual([
-      { from_month: "2026-07", start_day: 5 },
-      { from_month: "2027-02", start_day: 1 },
-    ]);
-  } finally {
-    await db.$client.end();
-  }
-
-  // Plan's janvier runs 5 → 31 janvier.
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/plan?month=2027-01");
-  await expect(
-    main(page).getByText("5 janv. → 31 janv.").first(),
-  ).toBeVisible();
+  // On the relay: décembre keeps the 5th, février starts on the 1st.
+  await synced(page, changed);
+  const { rules } = exportDataFrom(await relayState(store.pocketId));
+  expect(rules.map((r) => [r.fromMonth, r.startDay])).toEqual([
+    ["2026-07", 5],
+    ["2027-02", 1],
+  ]);
 
   // Opening the form again starts from the stored day; unchanged, it just closes.
   await page.goto("/settings");
@@ -205,22 +187,27 @@ test("the start day to the 1st: the live sentence, the confirm, then Plan's janv
   await form.getByRole("button", { name: "Enregistrer" }).click();
   await expect(form).toBeHidden();
   await expect(confirm).toBeHidden();
+
+  // Plan's janvier runs 5 → 31 janvier.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/plan?month=2027-01");
+  await expect(
+    main(page).getByText("5 janv. → 31 janv.").first(),
+  ).toBeVisible();
 });
 
-test("the default account", async ({ app: page }) => {
+test("the default account", async ({ page }) => {
   await page.goto("/settings");
   const select = page.getByLabel("Compte par défaut");
+  await expect(select).toHaveValue(exampleIds.accounts.compteCourant);
   // Active accounts that can pay: no loan.
   const options = await select.locator("option").allTextContents();
   expect(options).toContain("Compte courant");
   expect(options).toContain("Espèces");
   expect(options).not.toContain("Prêt auto");
-  const saved = page.waitForResponse(
-    (r) =>
-      r.url().endsWith("/api/settings") && r.request().method() === "PATCH",
-  );
+  const saved = Date.now();
   await select.selectOption({ label: "Espèces" });
-  expect((await saved).ok()).toBe(true);
+  await synced(page, saved);
   await page.reload();
   await expect(page.getByLabel("Compte par défaut")).toHaveValue(
     exampleIds.accounts.especes,
@@ -232,7 +219,7 @@ test("the default account", async ({ app: page }) => {
   ).toHaveValue(exampleIds.accounts.especes);
 });
 
-test("both exports download and hold every row", async ({ app: page }) => {
+test("both exports download and hold every row", async ({ page, store }) => {
   await page.goto("/settings");
 
   const json = await download(
@@ -244,23 +231,25 @@ test("both exports download and hold every row", async ({ app: page }) => {
   const parsed = exportJsonSchema.parse(
     JSON.parse(json.bytes.toString("utf8")),
   );
-  const tables: [keyof typeof parsed, string][] = [
-    ["rules", "month_start_rules"],
-    ["accounts", "accounts"],
-    ["pots", "pots"],
-    ["groups", "groups"],
-    ["lines", "lines"],
-    ["overrides", "line_overrides"],
-    ["transactions", "transactions"],
-    ["tags", "tags"],
-    ["pendingTransfers", "pending_transfers"],
-    ["carried", "carried_entries"],
-    ["closes", "month_closes"],
-    ["checkIns", "check_ins"],
-    ["closedMonthEdits", "closed_month_edits"],
-  ];
-  for (const [key, table] of tables) {
-    expect((parsed[key] as unknown[]).length, key).toBe(await count(table));
+  // Every row the relay holds, opened with the key.
+  const relay = exportDataFrom(await relayState(store.pocketId));
+  const keys = [
+    "rules",
+    "accounts",
+    "pots",
+    "groups",
+    "lines",
+    "overrides",
+    "transactions",
+    "tags",
+    "pendingTransfers",
+    "carried",
+    "closes",
+    "checkIns",
+    "closedMonthEdits",
+  ] as const;
+  for (const key of keys) {
+    expect(parsed[key].length, key).toBe(relay[key].length);
   }
   expect(parsed.transactions.length).toBeGreaterThan(0);
 
@@ -270,72 +259,78 @@ test("both exports download and hold every row", async ({ app: page }) => {
   );
   expect(zip.name).toMatch(/^pocket-export-\d{4}-\d{2}-\d{2}\.zip$/);
   const files = unzipSync(new Uint8Array(zip.bytes));
-  const csv: [string, string][] = [
+  const csv: [string, (typeof keys)[number]][] = [
     ["operations.csv", "transactions"],
     ["lignes.csv", "lines"],
-    ["montants-par-mois.csv", "line_overrides"],
+    ["montants-par-mois.csv", "overrides"],
     ["groupes.csv", "groups"],
     ["comptes.csv", "accounts"],
     ["poches.csv", "pots"],
-    ["virements-a-faire.csv", "pending_transfers"],
-    ["mois.csv", "month_closes"],
-    ["reports.csv", "carried_entries"],
+    ["virements-a-faire.csv", "pendingTransfers"],
+    ["mois.csv", "closes"],
+    ["reports.csv", "carried"],
     ["etiquettes.csv", "tags"],
-    ["debut-du-mois.csv", "month_start_rules"],
-    ["points-de-la-semaine.csv", "check_ins"],
+    ["debut-du-mois.csv", "rules"],
+    ["points-de-la-semaine.csv", "checkIns"],
   ];
   expect(Object.keys(files).sort()).toEqual(csv.map(([f]) => f).sort());
-  for (const [file, table] of csv) {
+  for (const [file, key] of csv) {
     const bytes = files[file] as Uint8Array;
     // UTF-8 with BOM, for a French spreadsheet (patterns § Export).
     expect([...bytes.slice(0, 3)], `${file} BOM`).toEqual([0xef, 0xbb, 0xbf]);
     const text = strFromU8(bytes);
-    expect(csvRows(text), file).toBe(await count(table));
+    expect(csvRows(text), file).toBe(relay[key].length);
   }
 });
 
-test("an archived pot in Comptes archivés comes back with Désarchiver", async ({
-  app: page,
-}) => {
-  const archived = await page.request.post(
-    `/api/pots/${exampleIds.pots.voyage}/archive`,
-  );
-  expect(archived.ok()).toBe(true);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/accounts");
-  await main(page)
-    .getByRole("button", { name: "Plus d’actions", exact: true })
-    .click();
-  await page.getByRole("menuitem", { name: "Comptes archivés" }).click();
-  const dialog = page.getByRole("dialog", { name: "Comptes archivés" });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByText("Livret A")).toBeVisible();
-  await expect(dialog.getByText("Archivée")).toBeVisible();
-  await expectAccessible(page, "Comptes archivés, a pot");
-  await shoot(page, "archived-pot", false);
-  await dialog.getByRole("button", { name: "Désarchiver Voyage" }).click();
-  await expect(dialog.getByText("Voyage")).toBeHidden();
-  const db = createDb(String(process.env.DATABASE_URL));
-  try {
-    const [pot] = await db.execute<{ archived_at: string | null }>(
-      sql`select archived_at from pots where id = ${exampleIds.pots.voyage}`,
+// Comptes and Plan read the server's tables on this branch: these two keep
+// the server's example world until their own pages read the store.
+serverTest(
+  "an archived pot in Comptes archivés comes back with Désarchiver",
+  async ({ app: page }) => {
+    const archived = await page.request.post(
+      `/api/pots/${exampleIds.pots.voyage}/archive`,
     );
-    expect(pot?.archived_at).toBeNull();
-  } finally {
-    await db.$client.end();
-  }
-});
+    expect(archived.ok()).toBe(true);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/accounts");
+    await main(page)
+      .getByRole("button", { name: "Plus d’actions", exact: true })
+      .click();
+    await page.getByRole("menuitem", { name: "Comptes archivés" }).click();
+    const dialog = page.getByRole("dialog", { name: "Comptes archivés" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("Livret A")).toBeVisible();
+    await expect(dialog.getByText("Archivée")).toBeVisible();
+    await expectAccessible(page, "Comptes archivés, a pot");
+    await shoot(page, "archived-pot", false);
+    await dialog.getByRole("button", { name: "Désarchiver Voyage" }).click();
+    await expect(dialog.getByText("Voyage")).toBeHidden();
+    const db = createDb(String(process.env.DATABASE_URL));
+    try {
+      const [pot] = await db.execute<{ archived_at: string | null }>(
+        sql`select archived_at from pots where id = ${exampleIds.pots.voyage}`,
+      );
+      expect(pot?.archived_at).toBeNull();
+    } finally {
+      await db.$client.end();
+    }
+  },
+);
 
-test("Lignes archivées is still reached from Plan", async ({ app: page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/plan");
-  await main(page)
-    .getByRole("button", { name: "Plus d’actions", exact: true })
-    .first()
-    .click();
-  await page.getByRole("menuitem", { name: "Lignes archivées" }).click();
-  await expect(page).toHaveURL(/\/plan\?archived=1$/);
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Lignes archivées" }),
-  ).toBeVisible();
-});
+serverTest(
+  "Lignes archivées is still reached from Plan",
+  async ({ app: page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/plan");
+    await main(page)
+      .getByRole("button", { name: "Plus d’actions", exact: true })
+      .first()
+      .click();
+    await page.getByRole("menuitem", { name: "Lignes archivées" }).click();
+    await expect(page).toHaveURL(/\/plan\?archived=1$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Lignes archivées" }),
+    ).toBeVisible();
+  },
+);

@@ -3,9 +3,13 @@
 // edge, so Plan and Premiers pas dragged sideways on a phone. Premiers pas is
 // checked step by step in plan.spec.ts; this file sweeps the rest on the
 // example world, the clock pinned to Thursday 10 December 2026 (the seeded
-// project). Read-only.
+// project). Read-only. The months' screens (Ahead, the year, Rapports,
+// Réglages, the close) read the browser's store (local-first plan, Task
+// WM1): they are swept on the store world, a session with a device and the
+// example world in the relay (e2e/store-world.ts).
 import type { Page } from "@playwright/test";
 import { expect, expectNoSidewaysScroll, test } from "./fixtures";
+import { test as storeTest } from "./store-world";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -25,13 +29,17 @@ const ROUTES = [
   "/accounts",
   "/activity",
   "/add",
+  "/subscriptions",
+  "/kit",
+];
+
+/** On the browser's store: their skeletons wait for it to open and pull. */
+const STORE_ROUTES = [
   "/ahead",
   "/ahead/year",
   "/reports",
-  "/subscriptions",
   "/settings",
   "/close/2026-11",
-  "/kit",
 ];
 
 test("no screen scrolls sideways at 390 px", async ({ page }) => {
@@ -39,6 +47,20 @@ test("no screen scrolls sideways at 390 px", async ({ page }) => {
     await settled(page, url);
     await expectNoSidewaysScroll(page, url);
   }
+});
+
+storeTest.describe("on the browser's store", () => {
+  storeTest.use({ viewport: { width: 390, height: 844 } });
+
+  storeTest(
+    "no months' screen scrolls sideways at 390 px",
+    async ({ page }) => {
+      for (const url of STORE_ROUTES) {
+        await settled(page, url);
+        await expectNoSidewaysScroll(page, url);
+      }
+    },
+  );
 });
 
 test("no account, pot or loan detail scrolls sideways at 390 px", async ({

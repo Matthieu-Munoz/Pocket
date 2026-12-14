@@ -1,10 +1,10 @@
 "use client";
 
-import type { Id } from "@pocket/shared";
-import { useRouter } from "next/navigation";
+import { type Id, settingsBundle } from "@pocket/shared";
 import { type ReactNode, useId, useState } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
-import { useOnline } from "@/ui/pocket/use-online";
+import { apiErrorMessage } from "@/lib/api";
+import { useStore } from "@/local";
+import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Select } from "@/ui/system/select";
@@ -23,6 +23,7 @@ import {
 import {
   SETTINGS_PAGE,
   type SettingsData,
+  settingsDataOf,
   showsStartDay,
 } from "./settings-view";
 import { StartDayDialog } from "./start-day-dialog";
@@ -33,18 +34,47 @@ import { StartDayDialog } from "./start-day-dialog";
  * notifications), _Mes données_ (both exports), _Compte Google_, then the
  * footer. One column
  * up to medium; at expanded, a two-column form: label and description at the
- * start, the control at the end. Offline, the app's banner shows and every
- * control is disabled.
+ * start, the control at the end. The start day, the default account and the
+ * exports work on the browser's store, offline too (local-first plan, Task
+ * WM1).
  */
-export function SettingsScreen({ data }: { data: SettingsData }) {
+export function SettingsScreen({ data }: { data: SettingsData | null }) {
   const [startDayOpen, setStartDayOpen] = useState(false);
+  if (!data) {
+    return (
+      <SettingsFrame
+        budget={
+          <>
+            <div
+              aria-hidden
+              data-skeleton=""
+              className="flex flex-col gap-3 py-2"
+            >
+              <div className="h-12 w-full rounded-small bg-surface-container-high" />
+              <div className="h-12 w-full rounded-small bg-surface-container-high" />
+            </div>
+            <p className="sr-only" role="status">
+              Chargement…
+            </p>
+          </>
+        }
+        exports={
+          <div
+            aria-hidden
+            data-skeleton=""
+            className="h-12 w-full rounded-small bg-surface-container-high"
+          />
+        }
+        footer={null}
+      />
+    );
+  }
   const day = latestStartDay(data.rules);
   const startDay = showsStartDay(data);
   return (
-    <div className={SETTINGS_PAGE}>
-      <TopAppBar title={C.title} />
-      <div className="flex flex-col gap-8 pb-8">
-        <Section title={C.sections.budget}>
+    <SettingsFrame
+      budget={
+        <>
           {startDay ? (
             <Row
               title={C.startDay}
@@ -53,7 +83,6 @@ export function SettingsScreen({ data }: { data: SettingsData }) {
               <Button
                 variant="secondary"
                 icon="edit_calendar"
-                writes
                 aria-haspopup="dialog"
                 aria-label={startDaySpoken(day)}
                 onClick={() => setStartDayOpen(true)}
@@ -63,24 +92,15 @@ export function SettingsScreen({ data }: { data: SettingsData }) {
             </Row>
           ) : null}
           <DefaultAccountRow data={data} />
-        </Section>
-
-        <Section title={C.sections.reminders}>
-          <p className="text-body-medium text-pencil">{C.remindersWeb}</p>
-        </Section>
-
-        <Section title={C.sections.data}>
-          <Row title={C.exportAll}>
-            <ExportButtons today={data.today} />
-          </Row>
-        </Section>
-
-        <Section title={ACCOUNT_COPY.section}>
-          <AccountSection />
-        </Section>
-
-        <p className="text-body-small text-on-surface-variant">{data.footer}</p>
-      </div>
+        </>
+      }
+      exports={
+        <Row title={C.exportAll}>
+          <ExportButtons today={data.today} />
+        </Row>
+      }
+      footer={data.footer}
+    >
       {startDay ? (
         <StartDayDialog
           open={startDayOpen}
@@ -89,6 +109,49 @@ export function SettingsScreen({ data }: { data: SettingsData }) {
           onClose={() => setStartDayOpen(false)}
         />
       ) : null}
+    </SettingsFrame>
+  );
+}
+
+/**
+ * The page around the store's rows: _Rappels_ and _Compte Google_ never
+ * read the store, so they show while it opens, and when it can't (no device
+ * yet, no key in this browser, a failed open): signing out and deleting the
+ * account need only the connection (settings.md § Offline). The same frame
+ * whatever the store does, so the account's dialogs stay open as it settles.
+ */
+function SettingsFrame({
+  budget,
+  exports,
+  footer,
+  children,
+}: {
+  budget: ReactNode;
+  exports: ReactNode;
+  footer: string | null;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={SETTINGS_PAGE}>
+      <TopAppBar title={C.title} />
+      <div className="flex flex-col gap-8 pb-8">
+        <Section title={C.sections.budget}>{budget}</Section>
+
+        <Section title={C.sections.reminders}>
+          <p className="text-body-medium text-pencil">{C.remindersWeb}</p>
+        </Section>
+
+        <Section title={C.sections.data}>{exports}</Section>
+
+        <Section title={ACCOUNT_COPY.section}>
+          <AccountSection />
+        </Section>
+
+        {footer ? (
+          <p className="text-body-small text-on-surface-variant">{footer}</p>
+        ) : null}
+      </div>
+      {children}
     </div>
   );
 }
@@ -147,9 +210,8 @@ function Row({
  * accounts; a change is saved at once and takes effect on the next Add.
  */
 function DefaultAccountRow({ data }: { data: SettingsData }) {
-  const router = useRouter();
+  const run = useRun();
   const snackbar = useSnackbar();
-  const online = useOnline();
   const [account, setAccount] = useState<string>(data.defaultAccountId ?? "");
   const [saving, setSaving] = useState(false);
   const options = [
@@ -165,8 +227,10 @@ function DefaultAccountRow({ data }: { data: SettingsData }) {
     setAccount(id);
     setSaving(true);
     try {
-      await api.settingsPatch({ body: { defaultAccountId: id as Id } });
-      router.refresh();
+      await run({
+        type: "settings.patch",
+        body: { defaultAccountId: id as Id },
+      });
     } catch (problem) {
       setAccount(before);
       snackbar.show(apiErrorMessage(problem));
@@ -181,10 +245,36 @@ function DefaultAccountRow({ data }: { data: SettingsData }) {
         className="expanded:w-72 expanded:[&>label]:sr-only"
         value={account}
         options={options}
-        disabled={!online}
         readOnly={saving}
         onChange={(event) => void change(event.target.value)}
       />
     </Row>
   );
+}
+
+/**
+ * `/settings` on the browser's store (local-first plan, Task WM1): the
+ * settings and the accounts from `settingsBundle`, the footer's time the
+ * last complete sync's; the store's rows as skeletons until it is open and
+ * settled (Compte Google meanwhile works). `version`: Pocket's, read on the
+ * server.
+ */
+export function SettingsRoute({ version }: { version: string }) {
+  const today = useToday();
+  const { sync } = useStore();
+  const syncedAt = sync?.lastSyncedAt ?? null;
+  const data = useMonthsBundle(
+    (s) => settingsDataOf(settingsBundle(s, { today }), { version, syncedAt }),
+    [today, version, syncedAt],
+  );
+  return <SettingsScreen data={data} />;
+}
+
+/**
+ * Loading, or a store that can't open here (no device yet, no key in this
+ * browser, a failed open): the store's rows as skeleton blocks, _Rappels_
+ * and _Compte Google_ as they are.
+ */
+export function SettingsSkeleton() {
+  return <SettingsScreen data={null} />;
 }

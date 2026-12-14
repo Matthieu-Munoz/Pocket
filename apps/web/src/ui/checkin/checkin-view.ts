@@ -1,22 +1,36 @@
-// The check-in page's pure parts (weekly-check-in.md; Phase 6, Task WC1).
+// The check-in page's pure parts (weekly-check-in.md; Phase 6, Task WC1),
+// and its data from the browser's store (local-first plan, Task WM1).
 // Every word comes from @pocket/shared (ui/checkin.ts, ui/home.ts); this
 // module only picks and shapes.
 import {
+  type AddBundle,
+  addBundle,
   budgetMonthOf,
   budgetMonthRange,
+  checkInReviewOf,
   checkInUnplannedMeta,
   checkInUnplannedSpoken,
+  checkInWeek,
+  clockOn,
   type DateRange,
+  type Group,
   type Id,
   type IsoDate,
+  isoDateSchema,
   type Line,
   type LineProgressView,
+  type LocalState,
   likelyLines,
+  lineProgress,
   lineProgressView,
+  listMonthsOf,
   type MonthInfo,
   type MonthKey,
   type MonthStartRule,
   type PlanContext,
+  type Pot,
+  recentCheckIns,
+  settingsResponseOf,
   type Transaction,
   type TransactionUpsert,
   type WeekReview,
@@ -27,6 +41,111 @@ import {
   rowAvatar,
   rowNameOf,
 } from "@/ui/activity/rows";
+import { type AddData, planContextOf, plannedByLine } from "@/ui/add/add-view";
+
+/** What the check-in page reads (`checkInDataOf`). */
+export type CheckInData =
+  | { kind: "setup" }
+  | {
+      kind: "review";
+      today: IsoDate;
+      review: WeekReview;
+      /** The reminder's budget month and its dates (a weekly line's Activity link). */
+      monthRange: DateRange;
+      /** Today's budget month (the line editor's link). */
+      current: MonthKey;
+      rules: MonthStartRule[];
+      groups: Group[];
+      /** Active and archived. */
+      lines: Line[];
+      accounts: { id: Id; name: string }[];
+      pots: Pick<Pot, "id" | "name" | "accountId">[];
+      defaultAccountId: Id | null;
+      /** The two suggested lines on every hors plan row. */
+      chips: { id: Id; name: string }[];
+      /** The picker's plan for this month, by line. */
+      planned: [Id, number][];
+      /** _Décembre est terminé._: a month that ended in the week, not closed. */
+      monthEnded: MonthKey | null;
+    };
+
+/** Add's data as the line picker and the chips read it (`load-add.ts`'s shape). */
+function addDataOf(add: AddBundle): AddData {
+  const seen = new Set<string>();
+  return {
+    today: add.today,
+    rules: add.rules,
+    groups: add.groups,
+    lines: add.lines,
+    overrides: add.overrides,
+    accounts: add.accounts,
+    pots: add.pots,
+    pendingTransfers: add.pendingTransfers,
+    defaultAccountId: add.defaultAccountId,
+    tags: add.tags,
+    // Each row once, in the order first seen.
+    transactions: [...add.recent, ...add.months].filter((tx) => {
+      if (seen.has(tx.id)) return false;
+      seen.add(tx.id);
+      return true;
+    }),
+    progress: lineProgress(add.monthInput, add.today),
+  };
+}
+
+/**
+ * The check-in page from the local state: the week `?week=` names (any of
+ * its days), else the shared `checkInWeek` at `now`'s Paris time of day on
+ * the (pinnable) today; its review, the chips' two lines, the picker's plan,
+ * the names rows need, and the month that ended in the week if it isn't
+ * closed. Before setup: `setup` (Home).
+ */
+export function checkInDataOf(
+  state: LocalState,
+  {
+    today,
+    now,
+    week: param,
+  }: { today: IsoDate; now: Date; week?: string | string[] },
+): CheckInData {
+  const { settings, rules } = settingsResponseOf(state);
+  if (settings.setupDoneAt === null || rules.length === 0) {
+    return { kind: "setup" };
+  }
+  const asked = isoDateSchema.safeParse(
+    Array.isArray(param) ? param[0] : param,
+  );
+  const week = asked.success
+    ? asked.data
+    : checkInWeek(today, clockOn(today, now), recentCheckIns(state, today))
+        .start;
+  const review = checkInReviewOf(state, { today, week });
+  if (!review) return { kind: "setup" };
+  const add = addDataOf(addBundle(state, { today }));
+  const months = listMonthsOf(state, today)?.months ?? [];
+  const month = review.monthReminder.month;
+  return {
+    kind: "review",
+    today,
+    review,
+    monthRange: budgetMonthRange(month, rules),
+    current: months.find((m) => m.current)?.month ?? month,
+    rules,
+    groups: add.groups,
+    lines: add.lines,
+    accounts: add.accounts.map((a) => ({ id: a.id, name: a.name })),
+    pots: add.pots.map((p) => ({
+      id: p.id,
+      name: p.name,
+      accountId: p.accountId,
+    })),
+    defaultAccountId:
+      review.balanceCheck?.accountId ?? settings.defaultAccountId ?? null,
+    chips: chipLines(planContextOf(add), today),
+    planned: [...plannedByLine(add)],
+    monthEnded: monthEndedInWeek(months, rules, review.week, today),
+  };
+}
 
 /** How many suggested lines a hors plan row offers before _Autre…_. */
 const CHIP_LINES = 2;

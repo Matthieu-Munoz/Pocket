@@ -15,11 +15,16 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { z } from "zod";
+import { LocalStoreProvider } from "@/local";
+import { MonthsStore } from "@/ui/close/months-store";
 import { SnackbarProvider } from "@/ui/system/snackbar";
-import { CheckInScreen } from "./checkin-screen";
-import type { CheckInData } from "./load-checkin";
+import { CheckInRoute, CheckInScreen } from "./checkin-screen";
+import type { CheckInData } from "./checkin-view";
 
 vi.mock("next/navigation", () => ({
+  redirect: () => {
+    throw new Error("redirect");
+  },
   useRouter: () => ({ refresh() {}, push() {}, replace() {} }),
   usePathname: () => "/check-in",
 }));
@@ -117,13 +122,27 @@ const text = (html: string) =>
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ");
 
-function render(d: Review) {
-  return renderToStaticMarkup(
-    <SnackbarProvider>
-      <CheckInScreen data={d} />
-    </SnackbarProvider>,
+const inStore = (node: React.ReactNode) =>
+  renderToStaticMarkup(
+    <LocalStoreProvider pocketId={"p" as Id} deviceId={"d" as Id}>
+      <MonthsStore today={today}>
+        <SnackbarProvider>{node}</SnackbarProvider>
+      </MonthsStore>
+    </LocalStoreProvider>,
   );
+
+function render(d: Review) {
+  return inStore(<CheckInScreen data={d} />);
 }
+
+describe("the check-in on the browser's store (local-first plan, Task WM1)", () => {
+  it("shows the loading state until the store is open", () => {
+    const html = inStore(<CheckInRoute />);
+    expect(html).toContain('data-skeleton=""');
+    expect(html).toContain("Chargement…");
+    expect(html).not.toContain("Cette semaine");
+  });
+});
 
 describe("CheckInScreen, the example week", () => {
   const html = render(data());

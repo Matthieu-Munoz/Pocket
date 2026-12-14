@@ -1,41 +1,33 @@
 "use client";
 
-import type { IsoDate } from "@pocket/shared";
+import { exportDataFrom, type IsoDate } from "@pocket/shared";
 import { useRef, useState } from "react";
-import { answered, reportApiRequest } from "@/ui/pocket/use-online";
+import { useStore } from "@/local";
 import { Button } from "@/ui/system/button";
 import { useSnackbar } from "@/ui/system/snackbar";
 import {
-  type ExportFetch,
   type ExportKind,
-  fetchExport,
+  exportFile,
+  SLOW_AFTER_MS,
   saveFile,
 } from "./export-run";
 import { SETTINGS_COPY as C } from "./settings-copy";
 
-/** `fetch`, reporting whether the API answered (useOnline), as lib/api's client does. */
-const trackedExportFetch: ExportFetch = async (url, init) => {
-  const done = reportApiRequest();
-  try {
-    const res = await fetch(url, init);
-    done(answered(res.status) ? "answered" : "unanswered");
-    return res;
-  } catch (error) {
-    done("unanswered");
-    throw error;
-  }
-};
+/** The next frame: the button shows its saving state before the build. */
+const painted = () =>
+  new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
 /**
  * _Exporter en CSV_ and _Exporter en JSON_ (settings.md § Export; patterns §
  * Export, web): the button shows its saving state, then _Préparation de
  * l’export…_ under the buttons past 2 s; the browser downloads the file and
  * the snackbar says _Export prêt_. A failure: _L’export n’a pas abouti._
- * with _Réessayer_. The other rows stay usable meanwhile; offline the
- * buttons are disabled (`writes`: the export needs the server).
+ * with _Réessayer_. The other rows stay usable meanwhile. Built from the
+ * browser's store, offline too (local-first plan, Task WM1).
  */
 export function ExportButtons({ today }: { today: IsoDate }) {
   const snackbar = useSnackbar();
+  const { state } = useStore();
   const [busy, setBusy] = useState<ExportKind | null>(null);
   const [slow, setSlow] = useState(false);
   // One export at a time, read live: the snackbar's _Réessayer_ holds the
@@ -47,11 +39,14 @@ export function ExportButtons({ today }: { today: IsoDate }) {
     running.current = true;
     setBusy(kind);
     setSlow(false);
+    const slowTimer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
     try {
-      const { blob, filename } = await fetchExport(kind, today, {
-        fetch: trackedExportFetch,
-        onSlow: () => setSlow(true),
+      if (!state) throw new Error("export: the store isn't open");
+      await painted();
+      const data = exportDataFrom(state, {
+        exportedAt: new Date().toISOString(),
       });
+      const { blob, filename } = exportFile(kind, data, today);
       saveFile(blob, filename);
       snackbar.show(C.ready);
     } catch {
@@ -60,6 +55,7 @@ export function ExportButtons({ today }: { today: IsoDate }) {
         onAction: () => void run(kind),
       });
     } finally {
+      clearTimeout(slowTimer);
       running.current = false;
       setBusy(null);
       setSlow(false);
@@ -71,7 +67,6 @@ export function ExportButtons({ today }: { today: IsoDate }) {
       <Button
         variant="secondary"
         icon="download"
-        writes
         loading={busy === "csv"}
         disabled={busy === "json"}
         onClick={() => void run("csv")}
@@ -81,7 +76,6 @@ export function ExportButtons({ today }: { today: IsoDate }) {
       <Button
         variant="secondary"
         icon="download"
-        writes
         loading={busy === "json"}
         disabled={busy === "csv"}
         onClick={() => void run("json")}

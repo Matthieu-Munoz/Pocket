@@ -1,5 +1,13 @@
-// What Réglages reads (load-settings.ts); serializable.
-import type { Account, Id, IsoDate, MonthStartRule } from "@pocket/shared";
+// What Réglages reads (`settingsBundle` over the browser's store, with the
+// footer); pure.
+import type {
+  Account,
+  Id,
+  IsoDate,
+  MonthStartRule,
+  SettingsBundle,
+} from "@pocket/shared";
+import { footerText } from "./settings-copy";
 
 /** The reading page's column (settings.md § Web layout: 720px). */
 export const SETTINGS_PAGE =
@@ -16,9 +24,27 @@ export type SettingsData = {
   defaultAccountId: Id | null;
   /** _Compte par défaut_'s choices (`settingsAccounts`). */
   accounts: SettingsAccount[];
-  /** _Pocket 0.1.0, synchronisé à 14:32_, written when the page was read. */
+  /** _Pocket 0.1.0, synchronisé à 14:32_: the last complete sync (none yet: the version alone). */
   footer: string;
 };
+
+/** Réglages from the store's settings, with Pocket's version and the last complete sync. */
+export function settingsDataOf(
+  bundle: SettingsBundle,
+  { version, syncedAt }: { version: string; syncedAt: string | null },
+): SettingsData {
+  return {
+    today: bundle.today,
+    rules: bundle.rules,
+    setupDone: bundle.setupDone,
+    defaultAccountId: bundle.defaultAccountId,
+    accounts: settingsAccounts(bundle.accounts),
+    footer:
+      syncedAt === null
+        ? `Pocket ${version}`
+        : footerText(version, new Date(syncedAt)),
+  };
+}
 
 /**
  * Whether Réglages offers _Début du mois_: only once setup is done and a rule

@@ -11,7 +11,7 @@ import {
   shotsDir,
   skipShots,
   test,
-} from "./fixtures";
+} from "./store-world";
 
 test.describe.configure({ mode: "serial" });
 

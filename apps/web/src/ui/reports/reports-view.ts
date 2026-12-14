@@ -1,7 +1,6 @@
 // The two reports (reports.md; 08-data-viz § Income, spending, saved per
-// month, § Spending by group): what each bar, row and label shows, from GET
-// reports/monthly and GET reports/groups. Pure: the page passes the names,
-// the current month's plan and the closed month's snapshot.
+// month, § Spending by group): what each bar, row and label shows, from the
+// store's reports (`monthlyReportOf`, `groupsReportOf`). Pure.
 import {
   addMonths,
   budgetMonthOf,
@@ -11,15 +10,24 @@ import {
   type Group,
   type GroupColor,
   type GroupSpending,
+  groupsReportOf,
   type Id,
+  type IsoDate,
+  type LocalState,
   lateChangeNote,
+  liveClose,
   type MonthClose,
   type MonthKey,
   type MonthlyTotal,
   type MonthStartRule,
+  monthInputWithRules,
+  monthKeySchema,
+  monthlyReportOf,
   monthName,
   type PlannedLine,
   parseMonthKey,
+  planFor,
+  settingsResponseOf,
   spokenMoney,
   type Transaction,
 } from "@pocket/shared";
@@ -410,5 +418,80 @@ export function monthSwitch(
     label: year === currentYear ? name : `${name} ${year}`,
     prev: prev >= first ? groupsHref(prev, range) : null,
     next: next <= current ? groupsHref(next, range) : null,
+  };
+}
+
+export type ReportsPage = {
+  view: MonthlyReportView;
+  groupsView: GroupsReportView;
+  range: 6 | 12;
+  /** `?month=` when it names a budget month up to today's, else null. */
+  month: MonthKey | null;
+  /** The month report 2 shows. */
+  groupsMonth: MonthKey;
+  switcher: ReturnType<typeof monthSwitch>;
+};
+
+/**
+ * Rapports from the local state: report 1 over `?range=` (12, else 6)
+ * months to today's, report 2 on `?month=` (default the last ended month).
+ * A closed month's group bars are its snapshot (decision 3): every late
+ * change is counted in Hors plan, the only bar that carries edit_calendar.
+ * Null before setup's start day.
+ */
+export function reportsPage(
+  state: LocalState,
+  query: { today: IsoDate; range?: string; month?: string },
+): ReportsPage | null {
+  const { today } = query;
+  const { rules } = settingsResponseOf(state);
+  const first = rules[0]?.fromMonth;
+  if (!first) return null;
+  const current = budgetMonthOf(today, rules);
+  const range: 6 | 12 = query.range === "12" ? 12 : 6;
+  const asked = monthKeySchema.safeParse(query.month);
+  const month =
+    asked.success && asked.data >= first && asked.data <= current
+      ? asked.data
+      : null;
+  const monthly = monthlyReportOf(
+    state,
+    { from: addMonths(current, 1 - range) },
+    today,
+  );
+  const groups = groupsReportOf(state, { month: month ?? undefined }, today);
+  if (!monthly || "error" in monthly || !groups || "error" in groups) {
+    return null;
+  }
+  const input = monthInputWithRules(state, rules, current);
+  const view = monthlyReport(
+    monthly.months,
+    currentPlanned(planFor(current, input)),
+    range,
+  );
+  const close = liveClose(input.closes, groups.month);
+  const changed = close
+    ? closedMonthChanged(
+        changedAfterClose(
+          monthInputWithRules(state, rules, groups.month).transactions,
+          close,
+          rules,
+        ),
+        input.carried.some(
+          (c) => c.reason === "lateChange" && c.fromMonth === groups.month,
+        ),
+      )
+    : null;
+  return {
+    view,
+    groupsView: groupsReport(groups, {
+      groups: input.groups,
+      lines: input.lines,
+      changed,
+    }),
+    range,
+    month,
+    groupsMonth: groups.month,
+    switcher: monthSwitch(groups.month, first, current, range),
   };
 }
