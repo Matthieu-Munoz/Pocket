@@ -611,6 +611,7 @@ describe("local-first tables: keys and foreign keys", () => {
         ["sync_records.pocket_id", "pockets.id", "cascade"],
         ["sync_records.device_id", "devices.id", "set null"],
         ["key_envelopes.pocket_id", "pockets.id", "cascade"],
+        ["key_envelopes.written_by", "devices.id", "set null"],
         ["pairings.pocket_id", "pockets.id", "cascade"],
         ["pairings.created_by_device", "devices.id", "cascade"],
       ].sort(),
