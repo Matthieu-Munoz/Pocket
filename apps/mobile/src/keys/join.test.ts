@@ -9,8 +9,10 @@ import {
   envelopeForWords,
   type Id,
   type MeResponse,
+  NoEnvelopeError,
   newPhrase,
   webCryptoProvider,
+  wordsEntryNote,
 } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import { keyFromWords, openThisPhonePairing } from "./join";
@@ -91,6 +93,18 @@ describe("this phone joining a Pocket", () => {
     expect([...key.dataKey]).toEqual([...dataKey]);
     expect(calls.indexOf("devicesRegister")).toBeLessThan(
       calls.indexOf("keysEnvelopeGet"),
+    );
+  });
+
+  it("by the 12 words before the home uploaded its envelope: the words can't be checked yet", async () => {
+    const { deps } = fakes();
+    const failed = await keyFromWords(deps, newPhrase(provider)).catch(
+      (error: unknown) => error,
+    );
+    expect(failed).toBeInstanceOf(NoEnvelopeError);
+    // WordsEntryScreen's note: not _Disponible en ligne_.
+    expect(wordsEntryNote(failed)).toBe(
+      "Tes mots ne peuvent pas encore être vérifiés. Ouvre Pocket sur le téléphone qui garde ton budget, puis réessaie.",
     );
   });
 });

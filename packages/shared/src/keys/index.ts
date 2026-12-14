@@ -11,3 +11,4 @@ export * from "./qr";
 export * from "./rotation";
 export * from "./route";
 export * from "./words";
+export * from "./words-entry-note";

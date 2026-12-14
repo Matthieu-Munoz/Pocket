@@ -5,13 +5,13 @@
 // and _Se souvenir de ce navigateur_, or the 12 words; the locked page of a
 // browser that didn't remember its key; the first sync.
 import {
-  ApiError,
   base64urlToBytes,
   KEYS_COPY as C,
   CryptoError,
   dataKeyFromWords,
   type MeResponse,
   maskEmail,
+  NoEnvelopeError,
   notInList,
   type OpenPairing,
   openPairing,
@@ -19,9 +19,9 @@ import {
   percentText,
   pollPairing,
   resolveWord,
-  WrongWordsError,
   wordEntryErrors,
   wordLabel,
+  wordsEntryNote,
 } from "@pocket/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
@@ -359,10 +359,8 @@ function WordsPanel({
     setBusy(true);
     try {
       const { envelope } = await api.keysEnvelopeGet();
-      if (!envelope) {
-        setNote(C.wrongWords);
-        return;
-      }
+      // The home hasn't put its envelope up yet (sync just turned back on).
+      if (!envelope) throw new NoEnvelopeError();
       const dataKey = await dataKeyFromWords(
         provider,
         typed.map((t) => resolveWord(t) ?? t),
@@ -377,15 +375,8 @@ function WordsPanel({
         const next = EMPTY.map(() => null as string | null);
         next[error.index] = typed[error.index]?.trim() || " ";
         setErrors(next);
-      } else if (
-        error instanceof PhraseError ||
-        error instanceof WrongWordsError
-      ) {
-        setNote(C.wrongWords);
-      } else if (error instanceof ApiError) {
-        setNote(C.online);
       } else {
-        setNote(C.wrongWords);
+        setNote(wordsEntryNote(error) ?? C.wrongWords);
       }
     } finally {
       setBusy(false);
