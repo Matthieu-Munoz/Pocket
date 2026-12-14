@@ -20,6 +20,7 @@ vi.mock("../../modules/google-sign-in", () => ({
 const {
   createAuth,
   devSignInAvailable,
+  hasSession,
   isConfirmWord,
   nonceFrom,
   planSignOut,
@@ -178,6 +179,15 @@ describe("Restoring the session at launch", () => {
 
   it("keeps the app (never the sign-in screen) while still reading", () => {
     expect(routeFor({ status: "loading" })).toBe("app");
+  });
+
+  // The keys at launch ask the relay (`GET me`) only for someone signed in:
+  // while the session is read, nobody is yet (no 401 before the sign-in).
+  it("has a session once a user is there, signed in or expired, not while reading", () => {
+    expect(hasSession({ status: "loading" })).toBe(false);
+    expect(hasSession({ status: "signedOut" })).toBe(false);
+    expect(hasSession({ status: "signedIn", user: OWNER })).toBe(true);
+    expect(hasSession({ status: "expired", user: OWNER })).toBe(true);
   });
 
   it("treats an unreadable user as no user", async () => {

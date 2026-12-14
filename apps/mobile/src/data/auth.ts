@@ -390,6 +390,15 @@ export function routeFor(state: SessionState): "signIn" | "app" {
   return state.status === "signedOut" ? "signIn" : "app";
 }
 
+/**
+ * Someone is signed in on this phone (the session may have expired): the
+ * keys at launch may ask the relay. Not while the session is still read,
+ * which `routeFor` lets through to the app.
+ */
+export function hasSession(state: SessionState): boolean {
+  return state.status === "signedIn" || state.status === "expired";
+}
+
 /** The email field of the dev sign-in: dev builds only, never a release. */
 export function devSignInAvailable(dev: boolean): boolean {
   return dev;
