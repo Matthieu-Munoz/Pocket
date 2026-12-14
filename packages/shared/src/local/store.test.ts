@@ -186,6 +186,26 @@ describe("LocalStore", () => {
     expect(adapter.commits).toHaveLength(commits);
   });
 
+  it("S2: beforeEmit runs just before its own command's change is told, not before one queued ahead", async () => {
+    const { store } = await setup();
+    const log: string[] = [];
+    store.subscribe(() => log.push("emit"));
+    const ahead = store.run(expense(TX, 1290));
+    const mine = store.run(expense(TX2, 500), {
+      beforeEmit: () => log.push("mine"),
+    });
+    await Promise.all([ahead, mine]);
+    expect(log).toEqual(["emit", "mine", "emit"]);
+
+    // Refused: nothing is told, beforeEmit doesn't run.
+    const refused = await store.run(
+      { type: "transaction.delete", id: OTHER },
+      { beforeEmit: () => log.push("refused") },
+    );
+    expect("error" in refused).toBe(true);
+    expect(log).toEqual(["emit", "mine", "emit"]);
+  });
+
   it("S2: a delete is a tombstone that keeps the row, its own deletedAt the record's", async () => {
     const { store } = await setup();
     await store.run(expense(TX, 1290));
