@@ -58,7 +58,7 @@ Routes: Android `/restore`; saving has no route (the system's save dialog). The 
 - _Restaurer_: _Restauration… 42 %_ with a determinate bar, then Home with the backup's budget.
 - The phone takes the account's sync mode: with sync off this phone becomes the Pocket's data home (`POST pocket/home`, before anything is saved here; the old phone learns it at its next contact) and the Pocket stays on it; with sync on it syncs as before, and the changes a store moved aside still held go up once.
 - Words changed since the backup: the old words still open it, and its records are sealed again under this phone's current key as they come in (the store reads only its own epoch). A phone that keeps this Pocket's key opens with that key, never the file's older one.
-- The file holds every record, deletions included, and the rows this phone keeps aside unread (the quarantine) as they are: they come back aside, counted in the sync status. A phone that can't list those rows makes no file rather than one without them.
+- The file holds every record, deletions included, and the rows this phone keeps aside unread (the quarantine) as they are: they come back aside, counted in the sync status. A list of those rows that doesn't match their count makes no file rather than one without them.
 
 ## Store present, key missing
 

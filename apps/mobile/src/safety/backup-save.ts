@@ -11,8 +11,8 @@
 // it is this epoch's.
 //
 // The store's quarantine goes in too, its rows as they are: with sync off
-// the file is the only other copy. A store that can't list them while it
-// holds some gets no file rather than one that leaves them out unsaid.
+// the file is the only other copy. A list that doesn't match the store's
+// count gets no file rather than one that leaves rows out unsaid.
 import {
   base64urlToBytes,
   type CryptoProvider,
@@ -45,8 +45,8 @@ export type OpenStore = {
   epoch: number;
   /** Every record, tombstones included. */
   records: LocalRecord[];
-  /** The rows in quarantine, sealed; null when the store can't list them. */
-  quarantined: readonly SealedRow[] | null;
+  /** The rows in quarantine, sealed (`LocalStore.quarantined()`). */
+  quarantined: readonly SealedRow[];
   quarantineCount: number;
 };
 
@@ -125,9 +125,9 @@ export async function buildBackup(
   if (open.epoch !== key.epoch) {
     throw new Error("backup: the store and the key differ in epoch");
   }
-  const quarantined = open.quarantined ?? [];
+  const quarantined = open.quarantined;
   if (quarantined.length !== open.quarantineCount) {
-    throw new Error("backup: the quarantine's rows can't be listed");
+    throw new Error("backup: the quarantine's list and count differ");
   }
   const { envelope, words } = await envelopeOf(d, key);
   const bytes = await sealBackup(

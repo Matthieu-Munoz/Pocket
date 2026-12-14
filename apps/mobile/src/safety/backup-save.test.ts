@@ -221,27 +221,17 @@ describe("saving a backup", () => {
     expect(opened.rows.slice(1)).toEqual(held);
   });
 
-  it("refused when the store can't list its quarantine: never a file that leaves rows out unsaid", async () => {
+  it("refused when the quarantine's list and its count disagree: never a file that leaves rows out unsaid", async () => {
     const { d, written } = deps({
       open: () => ({
         epoch: 2,
         records: [RECORD],
-        quarantined: null,
+        quarantined: [],
         quarantineCount: 3,
       }),
     });
     await expect(saveBackupFile(d)).rejects.toThrow(/quarantine/);
     expect(written).toEqual([]);
-    // With nothing in quarantine, there is nothing to list.
-    const empty = deps({
-      open: () => ({
-        epoch: 2,
-        records: [RECORD],
-        quarantined: null,
-        quarantineCount: 0,
-      }),
-    });
-    expect(await saveBackupFile(empty.d)).toBe("saved");
   });
 
   it("a failed write keeps no date", async () => {
