@@ -294,18 +294,20 @@ describe("rotateKey", () => {
   it("sends a write made after the last pass under the new key before the switch", async () => {
     const server = fakeServer();
     let all = records(2);
-    const commit = server.api.keysRotate;
-    server.api.keysRotate = async (input) => {
-      const out = await commit(input);
-      // A transaction added while the commit was on its way.
-      if (input.body.phase === "commit") all = records(3);
-      return out;
+    const api: RotationApi = {
+      ...server.api,
+      keysRotate: async (input) => {
+        const out = await server.api.keysRotate(input);
+        // A transaction added while the commit was on its way.
+        if (input.body.phase === "commit") all = records(3);
+        return out;
+      },
     };
     const order: string[] = [];
     await rotateKey(
       {
         provider: node,
-        api: server.api,
+        api,
         pocketId: POCKET,
         records: () => all,
         save: async () => {},
@@ -327,19 +329,21 @@ describe("rotateKey", () => {
     const order: string[] = [];
     let vault: string[] | null = null;
     let saved: RotationState | null = null;
-    const put = server.api.keysEnvelopePut;
     let failPut = true;
-    server.api.keysEnvelopePut = async (input) => {
-      order.push("put");
-      if (failPut) {
-        failPut = false;
-        throw new ApiError(0, "network", "down");
-      }
-      return put(input);
+    const api: RotationApi = {
+      ...server.api,
+      keysEnvelopePut: async (input) => {
+        order.push("put");
+        if (failPut) {
+          failPut = false;
+          throw new ApiError(0, "network", "down");
+        }
+        return server.api.keysEnvelopePut(input);
+      },
     };
     const deps: RotationDeps = {
       provider: node,
-      api: server.api,
+      api,
       pocketId: POCKET,
       records: () => records(1),
       save: async (s) => {

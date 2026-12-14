@@ -51,6 +51,9 @@ describe("the sync status", () => {
     expect(syncStatusMeta("syncing", 2)).toBe(
       "Chiffrée de bout en bout · envoi…",
     );
+    expect(syncStatusMeta("sending", 2)).toBe(
+      "Chiffrée de bout en bout · envoi…",
+    );
     expect(syncStatusMeta("offline", 3)).toBe(
       "Chiffrée de bout en bout · hors ligne · 3 en attente",
     );

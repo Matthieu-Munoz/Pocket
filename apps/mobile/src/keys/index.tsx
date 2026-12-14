@@ -1,18 +1,32 @@
 // What other screens render of the keys (local-first, lane keys-ux): Home's
 // phrase banner, the scanner's camera, and Réglages' rows (_Mots de
 // récupération_, _Appareils_).
-import { KEYS_COPY as C } from "@pocket/shared";
+import {
+  KEYS_COPY as C,
+  quarantineLine,
+  type RotationStep,
+  syncStatusMeta,
+} from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { CameraView } from "expo-camera";
-import { router } from "expo-router";
-import { type ReactNode, useEffect, useState } from "react";
+import { router, usePathname } from "expo-router";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useLocalPhase } from "@/data/local-store";
+import { useLocalPhase, useRelaySync } from "@/data/local-store";
 import { textStyle } from "@/ui/fonts";
 import { SettingsRow } from "@/ui/settings/SettingsBlock";
 import { Button } from "@/ui/system/Button";
 import { useTheme } from "@/ui/theme";
-import { currentKey, keysApi, phraseVault } from "./services";
+import { launchAction } from "./launch";
+import {
+  currentKey,
+  keysApi,
+  migrationState,
+  phoneKeyIsStale,
+  phraseVault,
+  rotateFromPhone,
+  rotations,
+} from "./services";
 
 /** The 12 words kept on this phone, and whether they were checked. */
 function useKeptPhrase(): { words: boolean; noted: boolean } | null {
@@ -38,18 +52,87 @@ function useKeptPhrase(): { words: boolean; noted: boolean } | null {
 }
 
 /**
- * Signed in with no key on this phone: a new Pocket's first run, or this
- * phone added to the Pocket (`/first-run` sends it on when the Pocket
- * already has its words); the store present but its key gone (a phone
- * transfer): the key missing (sign-in.md). The root layout calls it.
+ * The keys at launch (launch.ts), the root layout calls it: a rotation left
+ * halfway goes on first; signed in with no key, a new Pocket's first run
+ * or this phone added to the Pocket (`/first-run` sends it on when the
+ * Pocket already exists); the store present but its key gone, the restore
+ * (sign-in.md); the store open under a key another device's rotation made
+ * stale (checked at each open, and when a push is refused as
+ * `epoch_stale`), pairing again (`/pair`): the store stays, and moves under
+ * the new key once it comes.
  */
 export function useKeysRedirect(signedIn: boolean): void {
   const { phase } = useLocalPhase();
+  const refused = useRelaySync().error === "epoch_stale";
+  const [rotation, setRotation] = useState<RotationStep | null | undefined>(
+    undefined,
+  );
+  const [migration, setMigration] = useState<
+    "begun" | "due" | "no" | undefined
+  >(undefined);
+  const resuming = useRef(false);
+  const pathname = usePathname();
+  // Each redirect once: not again to the screen already shown.
+  const go = (to: string) => {
+    if (pathname !== to.split("?")[0]) router.replace(to as never);
+  };
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read again at each phase and screen
   useEffect(() => {
     if (!signedIn) return;
-    if (phase === "noKey") router.replace("/first-run");
-    else if (phase === "keyMissing") router.replace("/pair?etat=cle");
-  }, [signedIn, phase]);
+    let live = true;
+    rotations.read().then(
+      (saved) => {
+        if (live) setRotation(saved?.step ?? null);
+      },
+      () => {
+        if (live) setRotation(null);
+      },
+    );
+    migrationState().then(
+      (state) => {
+        if (live) setMigration(state);
+      },
+      // Unreadable: never the first run over data that may be there.
+      () => {
+        if (live) setMigration("due");
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [signedIn, phase, pathname]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a refused push checks again
+  useEffect(() => {
+    const action = launchAction({ signedIn, phase, rotation, migration });
+    if (action === "resumeRotation") {
+      if (resuming.current) return;
+      resuming.current = true;
+      rotateFromPhone(() => {})
+        .then(
+          () => setRotation(null),
+          () => {},
+        )
+        .finally(() => {
+          resuming.current = false;
+        });
+    } else if (action === "migrate") go("/migration");
+    else if (action === "firstRun") go("/first-run");
+    else if (action === "restoreKey") go("/pair?etat=cle");
+    else if (action === "checkStale") {
+      let live = true;
+      phoneKeyIsStale().then(
+        (stale) => {
+          if (live && stale) go("/pair");
+        },
+        () => {},
+      );
+      return () => {
+        live = false;
+      };
+    }
+  }, [signedIn, phase, rotation, migration, refused]);
 }
 
 /** Home's first banner until the 12 words are checked (recovery-phrase.md § When). */
@@ -126,8 +209,22 @@ export function DevicesSection(): ReactNode {
 /** Réglages › Synchronisation, its keys part: _Mots de récupération_ and _Appareils_. */
 export function SyncSection(): ReactNode {
   const kept = useKeptPhrase();
+  const status = useRelaySync();
+  const { colors } = useTheme();
   return (
     <>
+      <Text
+        style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
+      >
+        {syncStatusMeta(status.state, status.outbox)}
+      </Text>
+      {status.quarantine > 0 ? (
+        <Text
+          style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
+        >
+          {quarantineLine(status.quarantine)}
+        </Text>
+      ) : null}
       {kept ? (
         <SettingsRow
           icon="key"

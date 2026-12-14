@@ -20,6 +20,7 @@ import { AppState, Platform } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useReducedMotion } from "react-native-reanimated";
 import { routeFor, useSession } from "@/data/auth";
+import { useKeysRedirect } from "@/keys";
 import { useNotificationsBootstrap } from "@/notifications";
 import { OPEN_ROUTES, SIGNED_IN_ROUTES } from "@/ui/account/routes";
 import {
@@ -98,6 +99,9 @@ function RootNavigator() {
   useEffect(() => watchBackground(AppState), []);
   // A first launch opens setup at its first step (setup.md § Routes).
   useFirstRun();
+  // The keys (keys-ux): a rotation left halfway, the owner's migration, the
+  // first run, the restore, or pairing again after another device's rotation.
+  useKeysRedirect(!mustSignIn);
   // The launch check for a newer APK; its dialog shows once the splash is gone.
   const updateDialog = useUpdateCheck();
   // The reminders: scheduled after each sync and save, taps routed and the

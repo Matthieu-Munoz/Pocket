@@ -24,7 +24,8 @@ export function ApproveDialog({
   onApprove,
   onClose,
 }: {
-  label: string;
+  /** The device the code's key belongs to; null: no device is named (never a guess). */
+  label: string | null;
   onApprove: () => void;
   onClose: () => void;
 }) {
@@ -36,7 +37,7 @@ export function ApproveDialog({
         colors={{ containerColor: colors.surfaceContainerHigh }}
       >
         <AlertDialog.Title>
-          <ComposeText>{approveTitle(label)}</ComposeText>
+          <ComposeText>{label ? approveTitle(label) : C.addDevice}</ComposeText>
         </AlertDialog.Title>
         <AlertDialog.Text>
           <ComposeText>{C.approveBody}</ComposeText>

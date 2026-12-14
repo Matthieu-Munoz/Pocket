@@ -190,7 +190,8 @@ export function dayMonthYear(date: IsoDate): string {
  */
 export function syncStatusMeta(state: string | null, unsent: number): string {
   const e2e = "Chiffrée de bout en bout";
-  if (state === "syncing") return `${e2e} · envoi…`;
+  // `syncing` on the web, `sending` on Android.
+  if (state === "syncing" || state === "sending") return `${e2e} · envoi…`;
   if (state === "offline") {
     return unsent > 0
       ? `${e2e} · hors ligne · ${unsent} en attente`

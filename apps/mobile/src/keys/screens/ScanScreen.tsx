@@ -22,9 +22,10 @@ export function ScanScreen() {
   const [permission, ask] = useCameraPermissions();
   const scanned = useRef(false);
   const [note, setNote] = useState<string | null>(null);
-  const [asking, setAsking] = useState<{ qr: string; label: string } | null>(
-    null,
-  );
+  const [asking, setAsking] = useState<{
+    qr: string;
+    label: string | null;
+  } | null>(null);
   const snackbar = useSnackbar();
 
   const onCode = (text: string) => {
@@ -38,7 +39,7 @@ export function ScanScreen() {
       (me) =>
         setAsking({
           qr: text,
-          label: labelForCode(text, me.devices, me.deviceId) ?? C.addDevice,
+          label: labelForCode(text, me.devices, me.deviceId),
         }),
       () => {
         scanned.current = false;
@@ -47,11 +48,11 @@ export function ScanScreen() {
     );
   };
 
-  const approve = (qr: string, label: string) => {
+  const approve = (qr: string, label: string | null) => {
     setAsking(null);
     approveCode(qr).then(
       () => {
-        snackbar.show({ message: deviceAdded(label) });
+        if (label) snackbar.show({ message: deviceAdded(label) });
         router.back();
       },
       () => {

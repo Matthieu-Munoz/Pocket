@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+import { handoverPath, launchAction } from "./launch";
+
+describe("the keys at launch", () => {
+  it("a rotation left at its switch goes on with the store gone, never the first run", () => {
+    expect(
+      launchAction({
+        signedIn: true,
+        phase: "noKey",
+        rotation: "switch",
+        migration: "no",
+      }),
+    ).toBe("resumeRotation");
+    expect(
+      launchAction({
+        signedIn: true,
+        phase: "noKey",
+        rotation: "commit",
+        migration: "no",
+      }),
+    ).toBe("resumeRotation");
+  });
+
+  it("a rotation before its commit needs the store open", () => {
+    expect(
+      launchAction({
+        signedIn: true,
+        phase: "ready",
+        rotation: "upload",
+        migration: "no",
+      }),
+    ).toBe("resumeRotation");
+    expect(
+      launchAction({
+        signedIn: true,
+        phase: "opening",
+        rotation: "upload",
+        migration: "no",
+      }),
+    ).toBe("wait");
+  });
+
+  it("waits for the saved rotation to be read", () => {
+    expect(
+      launchAction({
+        signedIn: true,
+        phase: "noKey",
+        rotation: undefined,
+        migration: "no",
+      }),
+    ).toBe("wait");
+  });
+
+  it("no key: the first run; the key gone: the restore; open: the stale check", () => {
+    expect(
+      launchAction({
+        signedIn: true,
+        phase: "noKey",
+        rotation: null,
+        migration: "no",
+      }),
+    ).toBe("firstRun");
+    expect(
+      launchAction({
+        signedIn: true,
+        phase: "keyMissing",
+        rotation: null,
+        migration: "no",
+      }),
+    ).toBe("restoreKey");
+    expect(
+      launchAction({
+        signedIn: true,
+        phase: "ready",
+        rotation: null,
+        migration: "no",
+      }),
+    ).toBe("checkStale");
+    expect(
+      launchAction({
+        signedIn: false,
+        phase: "noKey",
+        rotation: null,
+        migration: "no",
+      }),
+    ).toBe("none");
+  });
+});
+
+describe("the owner's migration at launch", () => {
+  it("a Phase 6 phone with no key migrates, never the first run", () => {
+    expect(
+      launchAction({
+        signedIn: true,
+        phase: "noKey",
+        rotation: null,
+        migration: "due",
+      }),
+    ).toBe("migrate");
+  });
+
+  it("a migration begun goes on, its store open or not", () => {
+    for (const phase of ["noKey", "ready"] as const) {
+      expect(
+        launchAction({
+          signedIn: true,
+          phase,
+          rotation: null,
+          migration: "begun",
+        }),
+      ).toBe("migrate");
+    }
+  });
+
+  it("waits for the migration's state to be read", () => {
+    expect(
+      launchAction({
+        signedIn: true,
+        phase: "noKey",
+        rotation: null,
+        migration: undefined,
+      }),
+    ).toBe("wait");
+  });
+});
+
+describe("a key that came", () => {
+  it("moves a stale store under it; otherwise opens the store with it", () => {
+    const P = "p";
+    expect(
+      handoverPath({ open: { pocketId: P, epoch: 1 }, pocketId: P, epoch: 2 }),
+    ).toBe("move");
+    expect(handoverPath({ open: null, pocketId: P, epoch: 2 })).toBe("start");
+    expect(
+      handoverPath({ open: { pocketId: P, epoch: 2 }, pocketId: P, epoch: 2 }),
+    ).toBe("start");
+  });
+});

@@ -1,12 +1,16 @@
 // _Où garder ton budget ?_ (sign-in.md § First run): the Android first run
-// of a new Pocket. A Pocket that already has its 12 words (another device
-// made it) is not new: this phone is added to it instead (/pair).
+// of a new Pocket. A Pocket that already has its 12 words or another live
+// device is not new: this phone is added to it instead (/pair).
 import { KEYS_COPY as C } from "@pocket/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Button } from "@/ui/system/Button";
 import { RadioGroup } from "@/ui/system/RadioGroup";
-import type { FirstRunChoice } from "../first-run";
+import {
+  type FirstRunChoice,
+  firstRunRoute,
+  NotNewPocketError,
+} from "../first-run";
 import { Page, Para } from "../parts";
 import { keysApi, startFirstRun } from "../services";
 
@@ -17,9 +21,12 @@ export function FirstRunScreen() {
 
   useEffect(() => {
     let live = true;
-    keysApi.keysEnvelopeGet().then(
-      ({ envelope }) => {
-        if (live && envelope) router.replace("/pair");
+    // Only a new Pocket starts here (no words yet, no other live device):
+    // any other is joined by pairing. With sync off, the data home's
+    // screen is local-only's; until then, pairing.
+    firstRunRoute(keysApi).then(
+      (route) => {
+        if (live && route !== "newPocket") router.replace("/pair");
       },
       () => {},
     );
@@ -34,7 +41,11 @@ export function FirstRunScreen() {
     setFailed(false);
     startFirstRun(choice).then(
       ({ words }) => router.replace(words ? "/phrase?first=1" : "/"),
-      () => {
+      (error: unknown) => {
+        if (error instanceof NotNewPocketError) {
+          router.replace("/pair");
+          return;
+        }
         setBusy(false);
         setFailed(true);
       },
