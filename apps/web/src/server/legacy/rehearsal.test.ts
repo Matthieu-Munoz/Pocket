@@ -2,7 +2,7 @@
 // before production"): a scratch database holding the seed plus a synthetic
 // year (2 000 transactions, juillet → novembre closed), the legacy routes
 // read-only, and `migrateFromLegacy` run as the phone runs it, through the
-// legacy routes: the old queue sent once, the export fetched as the owner,
+// legacy routes: the old queue sent batch by batch, the export fetched as the owner,
 // imported into a real (encrypted) local store, and every month's figures
 // and every balance checked against the legacy server to the cent.
 import { type Db, sql } from "@pocket/db";
@@ -30,6 +30,7 @@ import {
   type StoreCommit,
   type StoredState,
   type StoreMeta,
+  SYNC_BATCH_MAX,
   webCryptoProvider,
 } from "@pocket/shared";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
@@ -61,7 +62,6 @@ vi.mock("@/server/db", () => ({
 const OWNER = "proprietaire@example.fr";
 const TODAY = SYNTHETIC_YEAR.today;
 let t: TestDb;
-let owner: TestAccount;
 
 beforeAll(async () => {
   t = await createTestDb();
@@ -72,11 +72,6 @@ beforeAll(async () => {
       exportedAt: `${TODAY}T08:00:00.000Z`,
     }),
   );
-  owner = await createTestAccount(t.db, {
-    email: OWNER,
-    client: "mobile",
-    device: { platform: "android", label: "Pixel 8" },
-  });
 }, 60_000);
 afterAll(async () => {
   await t?.drop();
@@ -147,6 +142,7 @@ type Handler = (
 ) => Promise<Response>;
 
 async function callRoute(
+  owner: TestAccount,
   mod: Promise<Record<string, unknown>>,
   method: string,
   path: string,
@@ -171,8 +167,22 @@ async function ok<T>(res: Response): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** The phone's deps, wired to the legacy routes, and a log of its calls. */
+/**
+ * The owner's phone (its own account and Pocket): its deps, wired to the
+ * legacy routes, and a log of its calls.
+ */
 async function phone(queue: unknown[]) {
+  const owner = await createTestAccount(t.db, {
+    email: OWNER,
+    client: "mobile",
+    device: { platform: "android", label: "Pixel 8" },
+  });
+  const call = (
+    mod: Promise<Record<string, unknown>>,
+    method: string,
+    path: string,
+    opts?: { body?: unknown; params?: Record<string, string> },
+  ) => callRoute(owner, mod, method, path, opts);
   const p = webCryptoProvider(globalThis.crypto);
   const keys = await deriveKeys(p, p.randomBytes(32), 1);
   const disk = new Disk();
@@ -190,19 +200,22 @@ async function phone(queue: unknown[]) {
     },
     async flushQueue() {
       calls.push("flushQueue");
-      if (queue.length === 0) return;
-      const res = await callRoute(
-        import("@/app/api/sync/route"),
-        "POST",
-        apiRoutes.sync.path,
-        { body: { ops: queue } },
-      );
-      syncResults.push(await ok(res));
-      queue.length = 0;
+      // Batch after batch, as the phone's queue sends it.
+      while (queue.length > 0) {
+        const ops = queue.slice(0, SYNC_BATCH_MAX);
+        const res = await call(
+          import("@/app/api/sync/route"),
+          "POST",
+          apiRoutes.sync.path,
+          { body: { ops } },
+        );
+        syncResults.push(await ok(res));
+        queue.splice(0, ops.length);
+      }
     },
     async fetchExport() {
       calls.push("fetchExport");
-      const res = await callRoute(
+      const res = await call(
         import("@/app/api/legacy/export.json/route"),
         "GET",
         apiRoutes.legacyExport.path,
@@ -221,7 +234,7 @@ async function phone(queue: unknown[]) {
     },
     legacy: {
       async summary(month: MonthKey) {
-        const res = await callRoute(
+        const res = await call(
           import("@/app/api/months/[month]/summary/route"),
           "GET",
           `/api/months/${month}/summary`,
@@ -232,20 +245,20 @@ async function phone(queue: unknown[]) {
       async accounts() {
         const mod = import("@/app/api/accounts/route");
         const a = await ok<{ accounts: AccountWithBalance[] }>(
-          await callRoute(mod, "GET", "/api/accounts"),
+          await call(mod, "GET", "/api/accounts"),
         );
         const b = await ok<{ accounts: AccountWithBalance[] }>(
-          await callRoute(mod, "GET", "/api/accounts?archived=true"),
+          await call(mod, "GET", "/api/accounts?archived=true"),
         );
         return [...a.accounts, ...b.accounts];
       },
       async pots() {
         const mod = import("@/app/api/pots/route");
         const a = await ok<{ pots: PotWithBalance[] }>(
-          await callRoute(mod, "GET", "/api/pots"),
+          await call(mod, "GET", "/api/pots"),
         );
         const b = await ok<{ pots: PotWithBalance[] }>(
-          await callRoute(mod, "GET", "/api/pots?archived=true"),
+          await call(mod, "GET", "/api/pots?archived=true"),
         );
         return [...a.pots, ...b.pots];
       },
@@ -258,12 +271,29 @@ async function phone(queue: unknown[]) {
     },
     async makeKey() {
       calls.push("makeKey");
+      // The phrase's envelope (keys-ux makes it; its bytes don't matter here).
+      await ok(
+        await call(
+          import("@/app/api/keys/envelope/route"),
+          "PUT",
+          apiRoutes.keysEnvelopePut.path,
+          {
+            body: {
+              kind: "recovery",
+              epoch: 1,
+              blob: Buffer.from(p.randomBytes(60)).toString("base64url"),
+            },
+          },
+        ),
+      );
     },
     async upload() {
       calls.push("upload");
     },
   };
   return {
+    owner,
+    call,
     deps,
     calls,
     syncResults,
@@ -287,10 +317,11 @@ const expenseOp = (amount: number) => ({
 });
 
 describe("the rehearsal: seed plus a synthetic year, in a scratch database", () => {
-  it("the old queue sent once, the export imported, every month and balance equal to the cent", async () => {
+  it("the old queue sent batch after batch, the export imported, every month and balance equal to the cent", async () => {
     env();
-    const op = expenseOp(4321);
-    const d = await phone([op]);
+    // 150 queued ops: two batches (100, then 50).
+    const queue = Array.from({ length: 150 }, (_, i) => expenseOp(4321 + i));
+    const d = await phone([...queue]);
     try {
       const result = await migrateFromLegacy(d.deps);
       expect(result.status, JSON.stringify(result)).toBe("done");
@@ -301,17 +332,28 @@ describe("the rehearsal: seed plus a synthetic year, in a scratch database", () 
         "upload",
       ]);
       expect(d.syncResults).toEqual([
-        { results: [{ opId: op.opId, status: "ok" }] },
+        {
+          results: queue
+            .slice(0, SYNC_BATCH_MAX)
+            .map((o) => ({ opId: o.opId, status: "ok" })),
+        },
+        {
+          results: queue
+            .slice(SYNC_BATCH_MAX)
+            .map((o) => ({ opId: o.opId, status: "ok" })),
+        },
       ]);
-      // The queued expense reached the store through the legacy server.
-      expect(d.state()?.get("transaction", op.id as Id)).toMatchObject({
-        amount: 4321,
-      });
+      // Every queued expense reached the store through the legacy server.
+      for (const [i, o] of queue.entries()) {
+        expect(d.state()?.get("transaction", o.id as Id)).toMatchObject({
+          amount: 4321 + i,
+        });
+      }
       // Every record is sealed on the disk, waiting in the outbox for upload.
       expect(d.disk.outbox.size).toBe(d.disk.journal.size);
       expect(d.disk.journal.size).toBeGreaterThan(2000);
-      // The queue's turn is used: one more op is refused.
-      const again = await callRoute(
+      // The migration is past its check (the key is made): one more op is refused.
+      const again = await d.call(
         import("@/app/api/sync/route"),
         "POST",
         apiRoutes.sync.path,
@@ -323,9 +365,11 @@ describe("the rehearsal: seed plus a synthetic year, in a scratch database", () 
     }
   }, 120_000);
 
-  it("a figure that differs stops the check on its month: the import is discarded, Réessayer starts again", async () => {
+  it("a figure that differs stops the check on its month: the import is discarded; an expense logged then is sent on Réessayer", async () => {
     env();
-    const d = await phone([]);
+    // The phone had one expense queued at the first run.
+    const queue: unknown[] = [expenseOp(500)];
+    const d = await phone(queue);
     // The legacy server moves after the export was fetched: a June expense
     // 1 cent more. The store's copy no longer matches.
     const fetch = d.deps.fetchExport;
@@ -374,6 +418,27 @@ describe("the rehearsal: seed plus a synthetic year, in a scratch database", () 
         "discardImport",
       ]);
       expect(d.disk.journal.size).toBe(0);
+
+      // Pocket works as before: the owner logs 12,90 €, queued in the Phase 6
+      // data path, then taps Réessayer. The tamper is in the next export.
+      d.deps.fetchExport = fetch;
+      const late = expenseOp(1290);
+      queue.push(late);
+      const retry = await migrateFromLegacy(d.deps);
+      expect(retry.status, JSON.stringify(retry)).toBe("done");
+      expect(d.calls.slice(3)).toEqual([
+        "flushQueue",
+        "fetchExport",
+        "makeKey",
+        "upload",
+      ]);
+      expect(d.syncResults).toHaveLength(2);
+      expect(d.syncResults[1]).toEqual({
+        results: [{ opId: late.opId, status: "ok" }],
+      });
+      expect(d.state()?.get("transaction", late.id as Id)).toMatchObject({
+        amount: 1290,
+      });
     } finally {
       d.close();
     }

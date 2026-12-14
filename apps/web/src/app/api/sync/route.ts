@@ -9,7 +9,7 @@ import { serverToday } from "@/server/today";
  * The phone's queue, in order. The body is `apiRoutes.sync.request`, each op
  * checked on its own (`syncBatchSchema`): a bad op is rejected alone. Once
  * the legacy routes are read-only, the owner's devices send their old queue
- * once each (`legacySyncRoute`).
+ * until the migration is past its check (`legacySyncRoute`).
  */
 export const POST = legacySyncRoute(
   serviceRoute(

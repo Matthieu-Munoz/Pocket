@@ -6,8 +6,10 @@
 // A state machine over six steps, each saved once done, so a kill anywhere
 // resumes at the step it stopped in:
 //
-// 1. `flushQueue`: the old queue through the legacy `POST sync`, accepted
-//    once per device (B1). The platform sends it and returns once empty.
+// 1. `flushQueue`: the old queue through the legacy `POST sync`, batch after
+//    batch, accepted until the check has passed (B1: until the Pocket holds
+//    its key), so a retry after a failed check sends what was logged since.
+//    The platform sends it and returns once empty.
 // 2. `fetchExport`: `GET legacy/export.json`, the owner's only.
 // 3. `import`: the file into the store (`legacy.import`, `importLegacy`):
 //    ids kept, zero-clocked, so running it again after a kill changes

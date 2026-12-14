@@ -1,14 +1,15 @@
 // POST sync once the legacy routes are read-only (local-first plan, Task B1;
-// design §11.3): the owner's old queue is accepted once per device, then
-// 410; the Phase 6 APK (no session) gets 410 at once; off, nothing changes.
+// design §11.3): the owner's old queue is accepted, batch after batch, until
+// the migration has passed its check (their Pocket holds its key), then 410;
+// the Phase 6 APK (no session) gets 410 at once; off, nothing changes.
 import { type Db, schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
   apiErrorBodySchema,
   apiRoutes,
   ERROR_MESSAGES,
-  type Id,
   newId,
+  SYNC_BATCH_MAX,
 } from "@pocket/shared";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import {
@@ -22,7 +23,6 @@ import {
 } from "vitest";
 import { createTestAccount, type TestAccount } from "@/server/auth/testing";
 import { insertBaselineWorld } from "@/server/services/baseline.fixture";
-import { legacySyncMark } from "./sync";
 
 const state = vi.hoisted(() => ({ db: undefined as Db | undefined }));
 vi.mock("@/server/db", () => ({
@@ -131,17 +131,52 @@ describe("POST sync, legacy routes read-only", () => {
     isMigrated(await post({ ops: [expenseOp()] }, owner.bearer));
   });
 
-  it("the owner's device: its queue is applied once; the same batch resent gets its results back; any new op is 410", async () => {
+  it("the owner's queue, batch after batch: every batch applied while the migration hasn't passed its check", async () => {
     readOnly();
     const phone = await ownerPhone();
+    // 101 queued ops: the phone sends them as 100, then 1 (SYNC_BATCH_MAX).
+    const queue = Array.from({ length: SYNC_BATCH_MAX + 1 }, expenseOp);
+    const first = await post(
+      { ops: queue.slice(0, SYNC_BATCH_MAX) },
+      phone.bearer,
+    );
+    expect(first.status).toBe(200);
+    const second = await post(
+      { ops: queue.slice(SYNC_BATCH_MAX) },
+      phone.bearer,
+    );
+    expect(second.status).toBe(200);
+    expect(second.json).toEqual({
+      results: [{ opId: queue[SYNC_BATCH_MAX]?.opId, status: "ok" }],
+    });
+    for (const o of queue) expect(await stored(o.id)).toBe(true);
+
+    // A failed check leaves the Phase 6 data in use: an expense logged then
+    // is queued, and Réessayer sends it through the same route.
+    const later = expenseOp();
+    expect((await post({ ops: [later] }, phone.bearer)).status).toBe(200);
+    expect(await stored(later.id)).toBe(true);
+    // An empty queue is fine too.
+    expect((await post({ ops: [] }, phone.bearer)).status).toBe(200);
+  });
+
+  it("once the owner's Pocket holds its key: any new op is 410; the same batch resent gets its results back", async () => {
+    readOnly();
+    const phone = await ownerPhone("Pixel 8a");
     const ops = [expenseOp(), expenseOp()];
     const first = await post({ ops }, phone.bearer);
     expect(first.status).toBe(200);
     expect(first.json).toEqual({
       results: ops.map((o) => ({ opId: o.opId, status: "ok" })),
     });
-    for (const o of ops) expect(await stored(o.id)).toBe(true);
 
+    // The check passed: the phrase's envelope is on the server (makeKey).
+    await t.db.insert(schema.keyEnvelopes).values({
+      pocketId: phone.pocketId,
+      kind: "recovery",
+      epoch: 1,
+      blob: new Uint8Array(48),
+    });
     // A kill between the answer and the phone saving it: the same batch again.
     expect(await post({ ops }, phone.bearer)).toEqual(first);
 
@@ -152,26 +187,21 @@ describe("POST sync, legacy routes read-only", () => {
     expect(await stored(late.id)).toBe(false);
   });
 
-  it("a batch that fails (400) doesn't use the device's turn; each device has its own", async () => {
+  it("a Pocket that has held records, or keeps its data on one device, is past the migration: 410", async () => {
     readOnly();
-    const phone = await ownerPhone("Pixel 8a");
-    expect((await post("{", phone.bearer)).status).toBe(400);
-    const op = expenseOp();
-    expect((await post({ ops: [op] }, phone.bearer)).status).toBe(200);
-    expect(await stored(op.id)).toBe(true);
+    const uploaded = await ownerPhone("Pixel 7a");
+    await t.db
+      .update(schema.pockets)
+      .set({ lastSeq: 3 })
+      .where(sql`${schema.pockets.id} = ${uploaded.pocketId}`);
+    isMigrated(await post({ ops: [expenseOp()] }, uploaded.bearer));
 
-    const other = await ownerPhone("Pixel 6");
-    expect((await post({ ops: [expenseOp()] }, other.bearer)).status).toBe(200);
-  });
-
-  it("the device's mark can't be a client's op id: a UUID of its own", () => {
-    const device = "0193a5b2-7c00-7000-8000-00000000d001" as Id;
-    const mark = legacySyncMark(device);
-    expect(mark).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
-    );
-    expect(legacySyncMark(device)).toBe(mark);
-    expect(legacySyncMark(newId())).not.toBe(mark);
+    const local = await ownerPhone("Pixel 6a");
+    await t.db
+      .update(schema.pockets)
+      .set({ syncMode: "local", homeDeviceId: local.deviceId })
+      .where(sql`${schema.pockets.id} = ${local.pocketId}`);
+    isMigrated(await post({ ops: [expenseOp()] }, local.bearer));
   });
 });
 
