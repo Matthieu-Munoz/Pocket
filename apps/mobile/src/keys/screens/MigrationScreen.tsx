@@ -37,7 +37,7 @@ const LINE_OF: Record<MigrationStep, number> = {
 
 type State =
   | { kind: "running"; line: number }
-  | { kind: "done"; hero: MigrationHero }
+  | { kind: "done"; hero: MigrationHero | null }
   | { kind: "checkFailed" }
   | { kind: "offline"; line: number };
 

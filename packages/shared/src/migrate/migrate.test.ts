@@ -271,6 +271,64 @@ describe("migrateFromLegacy", () => {
     expect(d.calls.slice(3, 5)).toEqual(["flushQueue", "fetchExport"]);
   });
 
+  it("an empty legacy budget (no start day yet, nothing set up) is no difference: done, with no hero", async () => {
+    // The export of a legacy database where nobody has set anything up: the
+    // settings row alone. The legacy server has no month to answer for.
+    const full = exportDataFrom(stateFromWorld(W));
+    const empty: ExportJson = {
+      ...full,
+      settings: { ...full.settings, setupStep: "start-day", setupDoneAt: null },
+      rules: [],
+      accounts: [],
+      pots: [],
+      groups: [],
+      lines: [],
+      overrides: [],
+      transactions: [],
+      tags: [],
+      pendingTransfers: [],
+      carried: [],
+      closes: [],
+      checkIns: [],
+      closedMonthEdits: [],
+    };
+    const p = testProvider();
+    const scratch = await LocalStore.open(
+      new MemoryAdapter(),
+      p,
+      await deriveKeys(p, bytes(V.dataKey), V.epoch),
+      {
+        pocketId: TEST_POCKET_ID,
+        deviceId: DEVICE,
+        wallMs: () => Date.parse(`${SEED_TODAY}T09:00:00.000Z`),
+        today: () => SEED_TODAY,
+        newId,
+      },
+    );
+    stores.push(scratch);
+    await scratch.run({ type: "legacy.import", body: empty });
+    const { server, asked } = legacyOver(scratch.state, SEED_TODAY);
+    const d = await device({
+      legacy: scratch.state,
+      today: SEED_TODAY,
+      server,
+    });
+    const heroes: unknown[] = [];
+    const result = await migrateFromLegacy({
+      ...d.deps,
+      onChecked: (hero) => heroes.push(hero),
+    });
+    expect(result).toEqual({ status: "done", hero: null });
+    expect(asked).toEqual([]);
+    expect(heroes).toEqual([]);
+    expect(d.calls).toEqual(["flushQueue", "fetchExport", "makeKey", "upload"]);
+    // Resumed once done: still no hero, no throw.
+    expect(await migrateFromLegacy(d.deps)).toEqual({
+      status: "done",
+      hero: null,
+    });
+  });
+
   it("the check compares every account and pot balance, archived ones included", async () => {
     const legacy = stateFromWorld(W);
     const base = legacyOver(legacy, SEED_TODAY).server;
