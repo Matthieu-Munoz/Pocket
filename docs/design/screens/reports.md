@@ -109,7 +109,7 @@ Check: for a closed month without carries, _Entrées_ − _Dépenses_ − saving
 | **Group over plan**             | The ink hatch past the dashed tick; the label adds _3,20 € de plus que prévu_. No color change.                                                                                                       |
 | **Negative leftover**           | _Reste du mois_ with the real minus sign, ink.                                                                                                                                                        |
 | **Changed after close**         | `edit_calendar` in the month's table row and on its axis label and report 2 bars it changed (novembre's _Hors plan_), tooltip _Modifié après clôture : −12 €_.                                        |
-| **Offline (web)**               | Readable from the last load, with the app-level banner.                                                                                                                                               |
+| **Offline (web)**               | Readable from the browser's store.                                                                                                                                                                    |
 
 ## Interactions
 

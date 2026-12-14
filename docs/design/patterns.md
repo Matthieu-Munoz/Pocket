@@ -43,7 +43,7 @@ Validation is client-side first, using the same zod schemas from `packages/share
 
 - The primary button (_Enregistrer_, _Continuer_, _Valider_) **stays enabled** when fields are invalid. Tapping it runs validation and shows what's missing. A disabled button doesn't say why it's disabled.
 - An **edit** form with no changes keeps _Enregistrer_ enabled too: tapping it closes the form, since there is nothing to save ([Decisions](#decisions), 15).
-- One exception, where disabled is the honest state: the **web offline**. Every button that writes is disabled, with the offline banner explaining why (see [Offline and sync](#offline-and-sync)).
+- One exception, where disabled is the honest state: an action that needs a connection, offline (the close and reopen with sync on, the key, device, sync-mode and account actions). It is disabled with _Disponible en ligne_ under it (see [Offline and sync](#offline-and-sync)). Every other write works offline, on both apps.
 - While a save is in progress the button ignores further taps (no double submit). See [Saving states](#saving-states).
 
 ### Computed results
@@ -106,9 +106,9 @@ Why refuse `1.234` instead of guessing: Pocket is _exact_ ([01-direction.md](01-
 
 Two families of save:
 
-**Local-first (Android only):** creating, editing and deleting transactions, _Valider_ on due items, _C’est fait_ on pending transfers, and assigning a line in the weekly check-in. These write to the phone's queue and return immediately; there is no loading state. Sending happens in the background (see [Offline and sync](#offline-and-sync)).
+**Local-first (both apps):** every write to the budget (transactions, _Valider_, _C’est fait_, the plan, accounts, pots, settings, setup, the weekly check-in). These write to the device's store (the phone's, or this browser's) and return almost at once; the steps below show only if a write is slow. Sending happens in the background (see [Offline and sync](#offline-and-sync)).
 
-**Server saves (everything on the web, and the rest on Android):** plan, accounts, pots, settings, month close, setup.
+**Server saves:** the month close and reopen with sync on, and the key, device, sync-mode and account actions.
 
 1. On tap, the button ignores further taps and the form's fields become read-only (not visually disabled; they keep their values legible).
 2. If the save takes more than 300 ms, the button's icon (or the start of its label) is replaced by an 18dp circular progress indicator (`size.buttonProgress`), keeping the button's width ([components/system-components.md#progress-and-loading](components/system-components.md#progress-and-loading)).
@@ -230,7 +230,7 @@ The counts-for rule ([../spec/02-concepts.md#transaction](../spec/02-concepts.md
 
 Saving on Android never needs a connection. The expense goes into the phone's queue, Home and Activity include it at once, and the row carries the pending marker until it's sent. The first time something is queued while offline, the snackbar _Enregistrée sur le téléphone. Envoi dès que possible._ shows, on Home too; later saves in the same offline period are silent (the [Sync status](components/pocket-components.md#sync-status) shows the count). See [Offline and sync](#offline-and-sync).
 
-The web doesn't have this path: offline, _Ajouter_ is disabled (see [Offline and sync](#offline-and-sync)).
+The web has the same path: the expense is saved in this browser, and the snackbar reads _Enregistrée dans ce navigateur. Envoi dès que possible._ (see [Offline and sync](#offline-and-sync)).
 
 ### After saving
 

@@ -198,7 +198,7 @@ Pending transfers (_à reprendre_) are counted in pot projections from the month
 | **Past month not closed**                                         | Real figures in ink; header _Novembre, à clôturer_; the _Fin du mois_ cell reads _à clôturer_ and links to [month close](month-close.md). (In the example novembre is closed.)                                                                                     |
 | **Closed month changed after close**                              | `edit_calendar` icon in the column header with the tooltip _Modifié après clôture : −12 €_ (novembre in the example).                                                                                                                                              |
 | **Offline (Android)**                                             | Computed from local data; works.                                                                                                                                                                                                                                   |
-| **Offline (web)**                                                 | Readable with the app-level banner.                                                                                                                                                                                                                                |
+| **Offline (web)**                                                 | Computed from the browser's store; works.                                                                                                                                                                                                                          |
 
 ## Interactions
 
