@@ -3,62 +3,21 @@
 // exchange, no client secret), and carry _Ta demande de suppression est
 // annulée._ to the next screen.
 import {
-  ApiError,
-  apiErrorBodySchema,
-  apiRoutes,
-  ERROR_MESSAGES,
+  createApiClient,
   type FetchLike,
   type SignInResponse,
-  signInResponseSchema,
 } from "@pocket/shared";
 
 /**
- * `POST auth/google/token` with `client: "web"`: the server answers with the
- * `pocket_session` cookie. Not through the typed client: the shared request
- * schema still reads `client: "mobile"` only (contract change requested by
- * the web-auth lane), and the client checks bodies before sending.
+ * `POST auth/google/token` with `client: "web"`, through the typed client:
+ * the server answers with the `pocket_session` cookie and no token.
  */
 export async function postGoogleToken(
   fetch: FetchLike,
   body: { idToken: string; nonce: string },
 ): Promise<SignInResponse> {
-  let res: Awaited<ReturnType<FetchLike>>;
-  try {
-    res = await fetch(apiRoutes.authGoogleToken.path, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ ...body, client: "web" }),
-    });
-  } catch {
-    throw new ApiError(0, "network", ERROR_MESSAGES.network);
-  }
-  let json: unknown;
-  try {
-    json = JSON.parse(await res.text());
-  } catch {
-    json = undefined;
-  }
-  if (!res.ok) {
-    const retry = res.headers.get("retry-after");
-    const extra =
-      retry !== null && /^\d+$/.test(retry.trim())
-        ? { retryAfterSeconds: Number(retry.trim()) }
-        : {};
-    const parsed = apiErrorBodySchema.safeParse(json);
-    if (parsed.success) {
-      const { code, message } = parsed.data.error;
-      throw new ApiError(res.status, code, message, extra);
-    }
-    throw new ApiError(res.status, "server", ERROR_MESSAGES.server, extra);
-  }
-  const parsed = signInResponseSchema.safeParse(json);
-  if (!parsed.success) {
-    throw new ApiError(res.status, "bad_response", ERROR_MESSAGES.bad_response);
-  }
-  return parsed.data;
+  const api = createApiClient({ baseUrl: "", fetch });
+  return api.authGoogleToken({ body: { ...body, client: "web" } });
 }
 
 /** A fresh nonce for Google's ID token (128 random bits, base64url). */

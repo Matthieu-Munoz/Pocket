@@ -1,5 +1,5 @@
 // Google sign-in and sessions (the Google accounts plan's Task O2, kept by
-// the local-first design §5.4): POST auth/google/token (Android), POST
+// the local-first design §5.4): POST auth/google/token (Android and web), POST
 // auth/dev (never in production), GET auth/session, POST auth/logout and
 // auth/logout-all. `GET auth/google/start` and `/callback` are redirects,
 // not in `apiRoutes`.
@@ -37,11 +37,15 @@ export const userSchema = z.object({
 });
 export type User = z.infer<typeof userSchema>;
 
-/** Android: the ID token from Credential Manager, with the nonce it asked for. */
+/**
+ * The ID token Google gave the app, with the nonce it asked for: Credential
+ * Manager on Android (`client: "mobile"`), Google Identity Services on the
+ * web (`client: "web"`, local-first plan wave K: no code exchange).
+ */
 export const googleTokenRequestSchema = z.object({
   idToken: z.string().min(1),
   nonce: z.string().min(16),
-  client: z.literal("mobile"),
+  client: sessionClientSchema,
 });
 export type GoogleTokenRequest = z.infer<typeof googleTokenRequestSchema>;
 

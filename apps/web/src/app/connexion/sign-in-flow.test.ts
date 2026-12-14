@@ -1,4 +1,8 @@
-import { ApiError, type FetchLike } from "@pocket/shared";
+import {
+  ApiError,
+  type FetchLike,
+  googleTokenRequestSchema,
+} from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
 import {
   DELETION_CANCELLED_KEY,
@@ -52,6 +56,25 @@ describe("postGoogleToken: the web posts Google's ID token (local-first plan, wa
       nonce: "n".repeat(22),
       client: "web",
     });
+  });
+
+  it("sends a body the server's request schema takes (client web), through the typed client", async () => {
+    const fetch = vi.fn<FetchLike>(async () => answer(200, signedIn));
+    await postGoogleToken(fetch, {
+      idToken: "header.payload.sig",
+      nonce: "n".repeat(22),
+    });
+    const [, init] = fetch.mock.calls[0] ?? [];
+    expect(
+      googleTokenRequestSchema.safeParse(JSON.parse(init?.body ?? "")).success,
+    ).toBe(true);
+    // The typed client checks the body before sending: a short nonce never leaves.
+    const refused = await postGoogleToken(fetch, {
+      idToken: "t",
+      nonce: "short",
+    }).catch((e: unknown) => e);
+    expect(refused).toMatchObject({ status: 0, code: "invalid" });
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it("turns the server's refusals into ApiErrors with their code", async () => {

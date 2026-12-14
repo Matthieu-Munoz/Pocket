@@ -104,6 +104,7 @@ function post(
 const tokenRequest = (
   claims: Record<string, unknown> = {},
   headers: Record<string, string> = {},
+  client: "web" | "mobile" = "mobile",
 ) =>
   post(
     "/api/auth/google/token",
@@ -113,7 +114,7 @@ const tokenRequest = (
         googleClaims(new Date(), { email: OWNER, ...claims }),
       ),
       nonce: TEST_NONCE,
-      client: "mobile",
+      client,
     },
     headers,
   );
@@ -156,6 +157,40 @@ describe("POST /api/auth/google/token", () => {
       user: body.user,
       deviceId: null,
     });
+  });
+
+  it("signs the web in: aud and azp both the web client id, the cookie set, no token in the body", async () => {
+    const response = await googleToken(
+      tokenRequest(
+        {
+          sub: "google-sub-owner",
+          aud: TEST_WEB_CLIENT_ID,
+          azp: TEST_WEB_CLIENT_ID,
+        },
+        {},
+        "web",
+      ),
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as SignInResponse;
+    expect(body).toMatchObject({
+      client: "web",
+      user: { email: OWNER },
+      deletionCancelled: false,
+    });
+    expect(body.token).toBeUndefined();
+    expect(response.headers.get("set-cookie") ?? "").toMatch(
+      /^pocket_session=[^;]+; HttpOnly; Secure; SameSite=Lax; Path=\/; /,
+    );
+  });
+
+  it("refuses a web sign-in whose azp is a phone's client id", async () => {
+    for (const azp of [TEST_ANDROID_RELEASE_ID, TEST_ANDROID_DEBUG_ID]) {
+      const refused = await googleToken(
+        tokenRequest({ sub: "google-sub-owner", azp }, {}, "web"),
+      );
+      expect(refused.status).toBe(401);
+    }
   });
 
   it("accepts the Android debug client and refuses any other authorized party", async () => {
