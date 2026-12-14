@@ -45,7 +45,7 @@ function render(d: SettingsData = data) {
     >
       <MonthsStore>
         <SnackbarProvider>
-          <SettingsScreen data={d} />
+          <SettingsScreen data={d} version="0.1.0" />
         </SnackbarProvider>
       </MonthsStore>
     </LocalStoreProvider>,
@@ -214,11 +214,13 @@ describe("Compte Google never waits for the store (settings.md § Offline)", () 
   it("the skeleton (no device, the store locked or failed) still has the account's actions", () => {
     const html = renderToStaticMarkup(
       <SnackbarProvider>
-        <SettingsSkeleton />
+        <SettingsSkeleton version="0.1.0" />
       </SnackbarProvider>,
     );
     accountActions(html);
     expect(html).toContain("Chargement…");
+    // The version is there for support, the store or not (settings.md).
+    expect(text(html)).toContain("Pocket 0.1.0");
     // The store's rows wait: no start day, no default account, no export.
     const t = text(html);
     expect(t).not.toContain("Compte par défaut");
@@ -244,5 +246,6 @@ describe("Compte Google never waits for the store (settings.md § Offline)", () 
       "Les rappels se règlent dans l’appli Android.",
     );
     accountActions(html);
+    expect(text(html)).toContain("Pocket 0.1.0");
   });
 });

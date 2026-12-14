@@ -69,3 +69,19 @@ export function settingsAccounts(
     .filter((a) => a.archivedAt === null && a.kind !== "loan")
     .map((a) => ({ id: a.id as Id, name: a.name }));
 }
+
+/** A default account this page chose: `id`, chosen over the store's `from`. */
+export type DefaultChoice = { id: Id; from: Id | null };
+
+/**
+ * _Compte par défaut_'s select: the store's default (a change pulled from
+ * another device shows), except this page's own choice from the moment it
+ * is made until the store holds something else than what it replaced.
+ */
+export function shownDefaultAccount(
+  stored: Id | null,
+  choice: DefaultChoice | null,
+): string {
+  if (choice && stored === choice.from) return choice.id;
+  return stored ?? "";
+}
