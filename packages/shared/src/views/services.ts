@@ -282,9 +282,14 @@ export function lateChangeOf(
   state: LocalState,
   rules: MonthStartRule[],
   month: MonthKey,
+  /** The carries into the first open month, when the caller has them (one derivation for many months). */
+  derived: CarriedEntry[] = lateChangeCarries(
+    state,
+    firstOpenMonth(state, rules),
+  ),
+  closes: MonthClose[] = closesOf(state),
 ): Cents | null {
-  const derived = lateChangeCarries(state, firstOpenMonth(state, rules));
-  const frozen = closesOf(state)
+  const frozen = closes
     .filter((c) => c.reopenedAt === null && c.month !== month)
     .flatMap((c) => {
       const amount = c.lateChangesIn[month];
@@ -307,6 +312,8 @@ export function listMonthsOf(
   const closes = closesOf(state);
   const current = budgetMonthOf(today, rules);
   const last = addMonths(current, 12);
+  // Derived once for every month (Phase 7, F1: once per month cost O(months²)).
+  const derived = lateChangeCarries(state, firstOpenMonth(state, rules));
   const months: MonthsListResponse["months"] = [];
   for (let m = firstBudgetMonth(rules); m <= last; m = addMonths(m, 1)) {
     months.push({
@@ -314,7 +321,7 @@ export function listMonthsOf(
       range: budgetMonthRange(m, rules),
       status: activeClose(closes, m) ? "closed" : "open",
       current: m === current,
-      lateChange: lateChangeOf(state, rules, m),
+      lateChange: lateChangeOf(state, rules, m, derived, closes),
     });
   }
   return { months };
