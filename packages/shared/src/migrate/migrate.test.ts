@@ -243,6 +243,53 @@ describe("migrateFromLegacy", () => {
     });
   }
 
+  // Phase 7, R2: killed at every point, a step's work done or not, its
+  // save done or not: the next run ends done, the records imported once.
+  // (import and check have no call of their own to kill: their kill is the
+  // save after them.)
+  const KILL_POINTS = [
+    "flushQueue",
+    "fetchExport",
+    "makeKey",
+    "upload",
+    ...[...MIGRATION_STEPS.slice(1), "done"].map((s) => `save:${s}`),
+  ];
+  for (const point of KILL_POINTS) {
+    it(`killed at ${point}: resumes, done, imported once`, async () => {
+      const d = await device({ legacy: stateFromWorld(W), today: SEED_TODAY });
+      d.kills.add(point);
+      await expect(migrateFromLegacy(d.deps)).rejects.toThrow(/killed/);
+      d.restart();
+      const result = await migrateFromLegacy(d.deps);
+      expect(result.status).toBe("done");
+      expect(d.saved()).toBe("done");
+      const store = await d.open();
+      expect(store.state.all("transaction").length).toBe(
+        stateFromWorld(W).all("transaction").length,
+      );
+      // The key made and the upload sent at least once, after the check.
+      const calls = d.calls;
+      expect(calls).toContain("makeKey");
+      expect(calls.lastIndexOf("upload")).toBeGreaterThan(
+        calls.lastIndexOf("makeKey"),
+      );
+    });
+  }
+
+  it("killed twice in a row at the same step, then let run: done, imported once", async () => {
+    const d = await device({ legacy: stateFromWorld(W), today: SEED_TODAY });
+    for (let i = 0; i < 2; i++) {
+      d.kills.add("save:check");
+      await expect(migrateFromLegacy(d.deps)).rejects.toThrow(/killed/);
+      d.restart();
+    }
+    expect((await migrateFromLegacy(d.deps)).status).toBe("done");
+    const store = await d.open();
+    expect(store.state.all("transaction").length).toBe(
+      stateFromWorld(W).all("transaction").length,
+    );
+  });
+
   it("the check stops on the first different month figure: nothing kept, back to step one", async () => {
     const legacy = stateFromWorld(W);
     const { server, asked } = legacyOver(legacy, SEED_TODAY, (s) =>
