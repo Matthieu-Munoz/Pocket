@@ -15,6 +15,9 @@ import {
 import { relayRun } from "./relay";
 
 test.describe.configure({ mode: "serial" });
+// One Pocket for the file: its tests chain (the two transfers count the one
+// Provision covered in the test before).
+test.use({ pocket: "world" });
 
 async function settle(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });

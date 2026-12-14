@@ -11,6 +11,7 @@ import type { Locator, Page } from "@playwright/test";
 import { exportDataFrom, exportJsonSchema, type IsoDate } from "@pocket/shared";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { strFromU8, unzipSync } from "fflate";
+import { storeTab } from "./store";
 import {
   expect,
   expectAccessible,
@@ -107,6 +108,18 @@ test("Réglages: the sections, the footer, axe", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await expectAccessible(page, "Réglages, compact");
   await shoot(page, "settings");
+  // One segment to another (Réglages → Rapports → Réglages) keeps the tab's
+  // store: no new open, and the footer's sync time stays.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const tab = await storeTab(page);
+  await page.getByRole("link", { name: "Rapports" }).click();
+  await expect(page).toHaveURL("/reports");
+  await page.getByRole("link", { name: "Réglages" }).click();
+  await expect(page).toHaveURL("/settings");
+  await expect(
+    page.getByText(/^Pocket \d+\.\d+\.\d+, synchronisé à \d\d:\d\d$/),
+  ).toBeVisible();
+  expect(await storeTab(page)).toBe(tab);
 });
 
 test("the start day to the 1st: the live sentence, the confirm, then Plan's janvier", async ({

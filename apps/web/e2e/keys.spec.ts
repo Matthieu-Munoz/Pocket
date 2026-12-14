@@ -28,6 +28,10 @@ import {
 import { createE2eAccount, sessionState } from "./session";
 import { seedEncrypted } from "./world";
 
+// Each test its own account: a new Pocket, its key made in the browser (not
+// the on-plan world's Pocket and its test key).
+test.use({ pocket: "test" });
+
 const provider = webCryptoProvider(globalThis.crypto);
 const ADD_TITLE = "Ajoute cet appareil à ton Pocket";
 

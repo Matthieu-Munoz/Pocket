@@ -26,6 +26,8 @@ import {
   type StorageState,
   sessionState,
 } from "./session";
+import { quietWorld, unlockStore } from "./store";
+import { E2E_DATA_KEY, seedEncrypted } from "./world";
 
 const NNB = " ";
 const GSI = "https://accounts.google.com/gsi/client";
@@ -302,13 +304,20 @@ test.describe("the dev sign-in, through the real route", () => {
 });
 
 test.describe("signed in", () => {
-  /** A fresh account's own browser, so signing it out touches no other test. */
+  /**
+   * A fresh account's own browsers, so signing them out touches no other
+   * test. Its Pocket is set up (the example plan, with nothing that logs
+   * itself, so no write waits to be sent at the sign-out) and every browser
+   * holds the test key: a Pocket before setup opens Premiers pas first
+   * (setup.md § Entry points).
+   */
   async function freshBrowser(
     browser: import("@playwright/test").Browser,
     baseURL: string,
     sessions = 1,
   ) {
     const account = await createE2eAccount({ sessions });
+    await seedEncrypted(account.pocketId, E2E_DATA_KEY, quietWorld([]));
     const contexts = await Promise.all(
       account.tokens.map((token) =>
         browser.newContext({
@@ -320,6 +329,7 @@ test.describe("signed in", () => {
       ),
     );
     const pages = await Promise.all(contexts.map((c) => c.newPage()));
+    for (const page of pages) await unlockStore(page, account.pocketId);
     const close = () => Promise.all(contexts.map((c) => c.close()));
     return { account, page: pages[0] as Page, pages, close };
   }
@@ -370,8 +380,7 @@ test.describe("signed in", () => {
   }) => {
     const { pages, close } = await freshBrowser(browser, baseURL ?? "", 2);
     const [here, elsewhere] = pages as [Page, Page];
-    // The first browser to open a new Pocket makes its key (keys-ux); the
-    // second is another device of it, on the pairing page, still signed in.
+    // Two browsers of the same Pocket, both signed in.
     await here.goto("/settings");
     const everywhere = here.getByRole("button", {
       name: "Se déconnecter partout",

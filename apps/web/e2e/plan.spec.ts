@@ -19,6 +19,7 @@ import {
   skipShots,
   test,
 } from "./fixtures";
+import { storeTab } from "./store";
 import { saveWorld } from "./world";
 
 const MONTH = "2026-12";
@@ -319,8 +320,11 @@ test.describe
       await expect(page).toHaveURL("/setup/start-day");
 
       // _Terminer plus tard_ really leaves: Home, empty, offers to resume.
+      // The tab's store stays open from Premiers pas to the app.
+      const tab = await storeTab(page);
       await page.getByRole("button", { name: "Terminer plus tard" }).click();
       await expect(page).toHaveURL("/");
+      expect(await storeTab(page)).toBe(tab);
       await expect(
         page.getByText("Prépare ton premier mois", { exact: true }),
       ).toBeVisible();
@@ -342,10 +346,12 @@ test.describe
         page.getByRole("link", { name: "Ajouter une dépense" }),
       ).toHaveAttribute("href", "/add");
       await expectAccessible(page, "Plan, empty");
+      const planTab = await storeTab(page);
       await page
         .getByRole("link", { name: "Reprendre les premiers pas" })
         .click();
       await expect(page).toHaveURL("/setup/start-day");
+      expect(await storeTab(page)).toBe(planTab);
 
       // Every destination is built (Réglages last, phase 6); an unknown
       // page says so in French (R5).

@@ -11,7 +11,7 @@
 // the way the browser keeps a remembered one: the app's own `rememberKeyIn`
 // (src/local/key.ts), run in the page. A test on a Pocket the next test
 // shares ends once its store has sent everything (`waitForPush`).
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { createDb, schema, sql } from "@pocket/db";
 import {
   type CommandInput,
@@ -115,6 +115,17 @@ export function unsent(page: Page, pocketId: string): Promise<number> {
     },
     storeDatabaseName(pocketId as Id),
   );
+}
+
+/**
+ * The id of the tab's one store (the root layout's marker), once it has
+ * started: a soft navigation (setup ↔ the app, a segment to another) keeps
+ * it; only a reload makes a new one.
+ */
+export async function storeTab(page: Page): Promise<string> {
+  const marker = page.locator("[data-local-tab]");
+  await expect(marker).not.toHaveAttribute("data-local-tab", "");
+  return (await marker.getAttribute("data-local-tab")) ?? "";
 }
 
 /**
