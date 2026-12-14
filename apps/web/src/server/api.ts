@@ -27,7 +27,7 @@ import {
 } from "@pocket/shared";
 import { connection } from "next/server";
 import type { z } from "zod";
-import { refusedLegacyWrite } from "@/server/legacy/read-only";
+import { refusedLegacyRequest } from "@/server/legacy/read-only";
 
 type SQL = ReturnType<typeof sql>;
 
@@ -145,20 +145,22 @@ type ContextArg<Ctx> = unknown extends Ctx ? [context?: Ctx] : [context: Ctx];
  * ServiceError becomes its `{ error }` response. `connection()` matters with
  * `cacheComponents`: a GET that never reads the request (tags, settings,
  * setup) would otherwise be prerendered by `next build`, which has no
- * database (the production image fails to build). A write is refused with
- * 410 `migrated` while the legacy routes are read-only, unless
- * `legacyReadOnly: "own"` says the route applies its own rule (POST sync).
+ * database (the production image fails to build). While the legacy routes
+ * are read-only, a write is refused with 410 `migrated` and a read needs the
+ * legacy owner's session (`refusedLegacyRequest`), unless `legacyReadOnly:
+ * "own"` says the route applies its own rule (POST sync) or `"public"` says
+ * it isn't a legacy route (health, app/release).
  */
 export function serviceRoute<Req extends Request = Request, Ctx = unknown>(
   handler: (request: Req, context: Ctx) => Response | Promise<Response>,
-  opts: { legacyReadOnly?: "refuse" | "own" } = {},
+  opts: { legacyReadOnly?: "refuse" | "own" | "public" } = {},
 ): (request: Req, ...context: ContextArg<Ctx>) => Promise<Response> {
   return async (request, ...context) => {
-    if (opts.legacyReadOnly !== "own") {
-      const refused = refusedLegacyWrite(request);
+    await connection();
+    if (opts.legacyReadOnly !== "own" && opts.legacyReadOnly !== "public") {
+      const refused = await refusedLegacyRequest(request);
       if (refused) return refused;
     }
-    await connection();
     try {
       return await handler(request, context[0] as Ctx);
     } catch (error) {

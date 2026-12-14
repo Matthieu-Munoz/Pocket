@@ -5,16 +5,21 @@
 //
 // Behind one switch, `POCKET_LEGACY_READ_ONLY=1`, off by default: the web and
 // Android apps write through these routes until wave LC moves them onto the
-// local store, and the deploy that ships the move turns it on. Reads stay
-// open (the migration's check reads the legacy summary and balances);
-// `POST sync` has its own rule (`./sync.ts`). `serviceRoute` asks
-// `refusedLegacyWrite` first, so every domain route is covered by one place.
+// local store, and the deploy that ships the move turns it on. Reads are the
+// legacy owner's only (Phase 7 plan, Task K3): 401 with no session, 403 to
+// anyone else; the phone's migration check signs in before it reads the
+// legacy summary and balances. `POST sync` has its own rule (`./sync.ts`).
+// `serviceRoute` asks `refusedLegacyRequest` first, so every domain route is
+// covered by one place.
 import "server-only";
 import {
   type ApiErrorBody,
   ERROR_MESSAGES,
   ERROR_STATUS,
 } from "@pocket/shared";
+import { requireViewer } from "@/server/auth/request";
+import { getDb } from "@/server/db";
+import { isLegacyOwner, notLegacyOwner } from "./owner";
 
 const READS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -36,4 +41,23 @@ export function migrated(): Response {
 export function refusedLegacyWrite(request: Request): Response | null {
   if (READS.has(request.method.toUpperCase())) return null;
   return legacyReadOnly() ? migrated() : null;
+}
+
+/**
+ * While the switch is on: a write's 410, or for a read, 401 with no session
+ * and 403 to a viewer who isn't the legacy owner; null when the request may
+ * run.
+ */
+export async function refusedLegacyRequest(
+  request: Request,
+): Promise<Response | null> {
+  if (!legacyReadOnly()) return null;
+  if (!READS.has(request.method.toUpperCase())) return migrated();
+  try {
+    const viewer = await requireViewer(request);
+    return (await isLegacyOwner(getDb(), viewer)) ? null : notLegacyOwner();
+  } catch (error) {
+    if (error instanceof Response) return error;
+    throw error;
+  }
 }
