@@ -355,6 +355,33 @@ describe("the local controller", () => {
     expect(await c.pocketPref("syncStopped")).toBeNull();
   });
 
+  it("unsentRecords: only the records whose newest version waits in the outbox", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const c = controller(raw, secure());
+    const store = await c.startWithKey(entry);
+    await store.run(account);
+    await c.sync()?.settled();
+    expect(await c.unsentRecords()).toEqual([]);
+    // Sync off here: the next change stays unsent.
+    await c.setSyncMode("local");
+    await store.run({
+      ...account,
+      body: {
+        ...account.body,
+        name: "Livret A",
+        kind: "savings",
+        sortOrder: 1,
+      },
+    });
+    await c.sync()?.settled();
+    const unsent = await c.unsentRecords();
+    expect(
+      unsent
+        .filter((r) => r.kind === "account")
+        .map((r) => (r.data as { name: string }).name),
+    ).toEqual(["Livret A"]);
+  });
+
   it("the sync mode is kept for the next launch", async () => {
     const raw = new DatabaseSync(":memory:");
     const s = secure();

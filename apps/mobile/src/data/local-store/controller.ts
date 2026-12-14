@@ -8,12 +8,14 @@
 // screen), or `failed` (the database couldn't open; tried again by `open`).
 // `wipe` (sign-out) removes this phone's whole budget and goes back to
 // `noKey`.
-import type {
-  CryptoProvider,
-  Id,
-  IsoDate,
-  LocalStore,
-  SyncMode,
+import {
+  type CryptoProvider,
+  type Id,
+  type IsoDate,
+  type LocalRecord,
+  type LocalStore,
+  RECORD_KINDS,
+  type SyncMode,
 } from "@pocket/shared";
 import type { DataKeyEntry, KeyStore } from "./key-store";
 import { type LocalOpen, openLocal, openWithKey } from "./open-local";
@@ -148,6 +150,11 @@ export type LocalController = {
    * with the outbox's size.
    */
   keepOwnUnsent(sinceMs: number): Promise<number>;
+  /**
+   * The open store's records whose newest version waits in the outbox
+   * (tombstones included): _Exporter ces modifications_ exports these alone.
+   */
+  unsentRecords(): Promise<LocalRecord[]>;
   /** A small value kept for the open Pocket (local-only's marks), null when none; it goes with the wipe. */
   pocketPref(name: string): Promise<string | null>;
   /** Keeps it; null removes it. */
@@ -381,6 +388,18 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       const size = await phase.store.keepOwnUnsent(sinceMs);
       await runner?.syncNow();
       return size;
+    },
+
+    async unsentRecords() {
+      if (phase.phase !== "ready") return [];
+      const store = phase.store;
+      const clocks = new Set(await (await getAdapter()).outboxClocks());
+      if (clocks.size === 0) return [];
+      return RECORD_KINDS.flatMap((kind) =>
+        (store.state.records(kind) as LocalRecord[]).filter((r) =>
+          clocks.has(r.hlc),
+        ),
+      );
     },
 
     async pocketPref(name) {

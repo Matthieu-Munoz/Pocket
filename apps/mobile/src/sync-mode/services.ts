@@ -27,7 +27,7 @@ import {
   stoppedFrom,
 } from "./mode";
 
-export { exportPlainNow } from "./export-plain";
+export { exportPlainNow, exportUnsentNow } from "./export-plain";
 
 /** `GET me`: the Pocket's mode, its home and its devices. */
 export const loadMe = (): Promise<MeResponse> => keysApi.me();
