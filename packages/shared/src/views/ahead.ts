@@ -36,10 +36,26 @@ export function aheadOf(
   const current = budgetMonthOf(today, rules);
   const from = query.from ?? addMonths(current, 1);
   if (from < current) return invalid(SCHEMA_MESSAGES.invalidRequest);
-  const ctx = monthInputWithRules(state, rules, current);
+  return comingOf(monthInputWithRules(state, rules, current), from, count);
+}
+
+function comingOf(ctx: MonthInput, from: MonthKey, count: number) {
   return {
     months: comingMonths(ctx, from, count),
     milestones: milestones(ctx, from, count),
+  };
+}
+
+/** A year's grid over today's month's input. */
+function gridOf(
+  ctx: MonthInput,
+  year: number,
+  today: IsoDate,
+): AheadYearResponse {
+  return {
+    year,
+    columns: yearGridColumns(ctx, year, today),
+    rows: yearGrid(ctx, year, today),
   };
 }
 
@@ -59,12 +75,7 @@ export function aheadYearOf(
   ) {
     return invalid(SCHEMA_MESSAGES.invalidRequest);
   }
-  const ctx = monthInputWithRules(state, rules, current);
-  return {
-    year,
-    columns: yearGridColumns(ctx, year, today),
-    rows: yearGrid(ctx, year, today),
-  };
+  return gridOf(monthInputWithRules(state, rules, current), year, today);
 }
 
 export type AheadBundle = {
@@ -86,13 +97,13 @@ export function aheadBundle(
   const current = budgetMonthOf(today, rules);
   const input = monthInputWithRules(state, rules, current);
   if (input.lines.every((l) => l.archivedAt !== null)) return null;
-  const ahead = aheadOf(state, {}, today);
-  if (!ahead || "error" in ahead) return null;
+  // One input for the coming months and every year (Phase 7, F1): each
+  // used to derive it again, the late changes of every closed month with it.
+  const ahead = comingOf(input, addMonths(current, 1), 12);
   const years: AheadYearResponse[] = [];
   const last = addMonths(current, 12);
   for (let y = yearOf(firstBudgetMonth(rules)); y <= yearOf(last); y++) {
-    const grid = aheadYearOf(state, { year: y }, today);
-    if (grid && !("error" in grid)) years.push(grid);
+    years.push(gridOf(input, y, today));
   }
   return { today, current, input, ahead, years };
 }
