@@ -1,0 +1,376 @@
+// _Restaurer une sauvegarde_ (backup.md § Restoring): the file and the 12
+// words give the Pocket's key; the store opens with it (a store moved aside
+// under that key comes back) and takes the file's records as a pulled page,
+// with the progress the screen shows. A store already open merges them.
+import { DatabaseSync } from "node:sqlite";
+import {
+  ApiError,
+  envelopeForWords,
+  type Id,
+  type IsoDate,
+  type LocalRecord,
+  type LocalStore,
+  newPhrase,
+  RECORD_KINDS,
+} from "@pocket/shared";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  createLocalController,
+  type LocalController,
+} from "@/data/local-store/controller";
+import { createKeyStore } from "@/data/local-store/key-store";
+import { createSqliteAdapter } from "@/data/local-store/sqlite-adapter";
+import {
+  FakeRelay,
+  OTHER_DEVICE_ID,
+  provider,
+  TEST_DATA_KEY,
+  TEST_DEVICE_ID,
+  TEST_POCKET_ID,
+  testDb,
+} from "@/data/local-store/test-support";
+import { BackupError, sealBackup } from "./backup-file";
+import { type RestoreDeps, restoreBackup } from "./restore";
+import { memorySecure } from "./test-secure";
+
+const WORDS = newPhrase(provider);
+const OTHER_POCKET = "01939a00-0000-7000-8000-0000000000ff" as Id;
+const entry = {
+  pocketId: TEST_POCKET_ID,
+  deviceId: TEST_DEVICE_ID,
+  epoch: 1,
+  dataKey: TEST_DATA_KEY,
+};
+
+const live: LocalController[] = [];
+afterEach(() => {
+  for (const c of live.splice(0)) c.sync()?.stop();
+});
+
+/** A phone; `ids` keeps two phones' new ids apart. */
+function phone(ids = 0) {
+  const secure = memorySecure();
+  const keys = createKeyStore(secure);
+  let n = 0;
+  const c = createLocalController({
+    adapter: async () =>
+      createSqliteAdapter(testDb(new DatabaseSync(":memory:"))),
+    keys,
+    provider,
+    relay: {
+      pull: async (after) => new FakeRelay().pull(after),
+      push: async (rows) => new FakeRelay().push(rows),
+    },
+    wallMs: () => Date.parse("2026-12-13T10:00:00.000Z") + n,
+    today: () => "2026-12-13" as IsoDate,
+    newId: () =>
+      `01939a00-0000-7000-8000-${(ids + ++n).toString(16).padStart(12, "0")}` as Id,
+  });
+  live.push(c);
+  return { c, keys, secure };
+}
+
+const account = (name: string) =>
+  ({
+    type: "account.create",
+    body: {
+      name,
+      kind: "current",
+      startingBalance: 10_000,
+      startingDate: "2026-12-01",
+      sortOrder: 0,
+    },
+  }) as const;
+
+const recordsOf = (store: LocalStore): LocalRecord[] =>
+  RECORD_KINDS.flatMap((k) => store.state.records(k)) as LocalRecord[];
+
+const names = (store: LocalStore) =>
+  store.state
+    .all("account")
+    .map((a) => a.name)
+    .sort();
+
+/** A phone with two accounts (one archived since), and its backup. */
+async function backupOfAPhone() {
+  const { c } = phone();
+  await c.open();
+  const store = await c.startWithKey(entry);
+  await store.run(account("Compte courant"));
+  await store.run(account("Livret A"));
+  const gone = store.state.all("account").find((a) => a.name === "Livret A");
+  await store.run({
+    type: "account.archive",
+    id: gone?.id as Id,
+  } as never);
+  const envelope = await envelopeForWords(provider, WORDS, TEST_DATA_KEY, 1);
+  const file = await sealBackup(
+    provider,
+    { pocketId: TEST_POCKET_ID, epoch: 1, dataKey: TEST_DATA_KEY },
+    envelope,
+    recordsOf(store),
+  );
+  return { file, store };
+}
+
+function depsFor(
+  p: ReturnType<typeof phone>,
+  over: Partial<RestoreDeps> = {},
+): RestoreDeps {
+  return {
+    provider,
+    open: () => p.c.open(),
+    key: () => p.keys.read(),
+    device: async () => ({
+      pocketId: TEST_POCKET_ID,
+      deviceId: OTHER_DEVICE_ID,
+      syncMode: "local",
+    }),
+    startWithKey: (e) => p.c.startWithKey(e),
+    keepOnPhone: () => p.c.setSyncMode("local"),
+    work: (fn) => fn(),
+    ...over,
+  };
+}
+
+describe("restoring a backup", () => {
+  it("on a phone with nothing: the store opens with the file's key and holds its budget", async () => {
+    const { file, store: before } = await backupOfAPhone();
+    const p = phone();
+    const progress: number[] = [];
+    await restoreBackup(depsFor(p), file, WORDS, (f) => progress.push(f));
+    const phase = p.c.getPhase();
+    expect(phase.phase).toBe("ready");
+    const after = (phase as { store: LocalStore }).store;
+    expect(names(after)).toEqual(names(before));
+    expect(recordsOf(after)).toEqual(recordsOf(before));
+    // This phone's own device id, the file's Pocket, epoch and key.
+    expect(await p.keys.read()).toEqual({
+      ...entry,
+      deviceId: OTHER_DEVICE_ID,
+    });
+    expect(progress[0]).toBe(0);
+    expect(progress.at(-1)).toBe(1);
+    expect([...progress].sort((a, b) => a - b)).toEqual(progress);
+  });
+
+  it("an account with sync off: the Pocket stays on this phone, set before any row", async () => {
+    const { file } = await backupOfAPhone();
+    const p = phone();
+    const order: string[] = [];
+    await restoreBackup(
+      depsFor(p, {
+        keepOnPhone: async () => {
+          order.push("local");
+          await p.c.setSyncMode("local");
+        },
+      }),
+      file,
+      WORDS,
+      (f) => order.push(`rows ${f}`),
+    );
+    expect(await p.c.syncMode()).toBe("local");
+    expect(order.indexOf("local")).toBeLessThan(order.indexOf("rows 1"));
+  });
+
+  it("an account with sync on: the phone stays synced, and the unsent change of the aside it brings back goes up once", async () => {
+    const { file } = await backupOfAPhone();
+    // A phone transfer: the store, with a change the relay never got,
+    // moved aside; its key gone (key missing).
+    const db = testDb(new DatabaseSync(":memory:"));
+    const secure = memorySecure();
+    let n = 0;
+    const make = (relay: FakeRelay) => {
+      const keys = createKeyStore(secure);
+      const c = createLocalController({
+        adapter: async () => createSqliteAdapter(db),
+        keys,
+        provider,
+        relay: {
+          pull: async (after) => relay.pull(after),
+          push: async (rows) => relay.push(rows),
+        },
+        wallMs: () => Date.parse("2026-12-13T10:00:00.000Z") + n,
+        today: () => "2026-12-13" as IsoDate,
+        newId: () =>
+          `01939a00-0000-7000-8000-${(5000 + ++n).toString(16).padStart(12, "0")}` as Id,
+      });
+      live.push(c);
+      return { c, keys, secure };
+    };
+    const down = new FakeRelay();
+    down.push = () => {
+      throw new ApiError(0, "network", "network");
+    };
+    down.pull = () => {
+      throw new ApiError(0, "network", "network");
+    };
+    const before = make(down);
+    const old = await before.c.startWithKey({
+      ...entry,
+      deviceId: OTHER_DEVICE_ID,
+    });
+    await old.run(account("Compte joint"));
+    await before.c.sync()?.settled();
+    const unsent = before.c.getSyncStatus().outbox;
+    expect(unsent).toBeGreaterThan(0);
+    before.c.sync()?.stop();
+    old.close();
+    secure.items.clear();
+
+    const relay = new FakeRelay();
+    const p = make(relay);
+    expect(await p.c.open()).toEqual({ phase: "keyMissing" });
+    await restoreBackup(
+      depsFor(p, {
+        device: async () => ({
+          pocketId: TEST_POCKET_ID,
+          deviceId: OTHER_DEVICE_ID,
+          syncMode: "cloud",
+        }),
+      }),
+      file,
+      WORDS,
+      () => {},
+    );
+    expect(await p.c.syncMode()).toBe("cloud");
+    const store = (p.c.getPhase() as { store: LocalStore }).store;
+    expect(names(store)).toEqual([
+      "Compte courant",
+      "Compte joint",
+      "Livret A",
+    ]);
+    await p.c.sync()?.settled();
+    expect(relay.pushes.flat()).toHaveLength(unsent);
+    expect(p.c.getSyncStatus().outbox).toBe(0);
+  });
+
+  it("rows the backup kept in quarantine come back in quarantine, counted", async () => {
+    const { store: before } = await backupOfAPhone();
+    const envelope = await envelopeForWords(provider, WORDS, TEST_DATA_KEY, 1);
+    // One row an older key sealed, one a newer Pocket wrote: unreadable here.
+    const held = [
+      {
+        slot: new Uint8Array(16).fill(7),
+        epoch: 1,
+        hlc: `1765000000002-0000-${TEST_DEVICE_ID}`,
+        blob: new Uint8Array(40).fill(1),
+      },
+      {
+        slot: new Uint8Array(16).fill(8),
+        epoch: 1,
+        hlc: `1765000000003-0000-${TEST_DEVICE_ID}`,
+        blob: new Uint8Array(40).fill(2),
+      },
+    ];
+    const file = await sealBackup(
+      provider,
+      { pocketId: TEST_POCKET_ID, epoch: 1, dataKey: TEST_DATA_KEY },
+      envelope,
+      recordsOf(before),
+      held,
+    );
+    const p = phone();
+    await restoreBackup(depsFor(p), file, WORDS, () => {});
+    const after = (p.c.getPhase() as { store: LocalStore }).store;
+    expect(names(after)).toEqual(names(before));
+    expect(after.quarantineCount).toBe(2);
+  });
+
+  it("a store already open keeps its own sync mode", async () => {
+    const { file } = await backupOfAPhone();
+    const p = phone(1000);
+    await p.c.open();
+    await p.c.startWithKey({ ...entry, deviceId: OTHER_DEVICE_ID });
+    let kept = false;
+    await restoreBackup(
+      depsFor(p, {
+        keepOnPhone: async () => {
+          kept = true;
+        },
+      }),
+      file,
+      WORDS,
+      () => {},
+    );
+    expect(kept).toBe(false);
+  });
+
+  it("a store already open on this Pocket's key takes the file's records in, keeping its own", async () => {
+    const { file } = await backupOfAPhone();
+    const p = phone(1000);
+    await p.c.open();
+    const store = await p.c.startWithKey({
+      ...entry,
+      deviceId: OTHER_DEVICE_ID,
+    });
+    await store.run(account("Compte joint"));
+    let asked = false;
+    await restoreBackup(
+      depsFor(p, {
+        device: async () => {
+          asked = true;
+          throw new Error("offline");
+        },
+      }),
+      file,
+      WORDS,
+      () => {},
+    );
+    expect(asked).toBe(false);
+    expect(names(store)).toEqual([
+      "Compte courant",
+      "Compte joint",
+      "Livret A",
+    ]);
+  });
+
+  it("wrong words: nothing opens, no key is saved", async () => {
+    const { file } = await backupOfAPhone();
+    const p = phone();
+    await p.c.open();
+    await expect(
+      restoreBackup(depsFor(p), file, newPhrase(provider), () => {}),
+    ).rejects.toMatchObject({ kind: "wrongWords" });
+    expect(await p.keys.read()).toBeNull();
+    expect(p.c.getPhase().phase).toBe("noKey");
+  });
+
+  it("another account's backup: refused before any key is saved", async () => {
+    const { file } = await backupOfAPhone();
+    const p = phone();
+    const error = await restoreBackup(
+      depsFor(p, {
+        device: async () => ({
+          pocketId: OTHER_POCKET,
+          deviceId: OTHER_DEVICE_ID,
+          syncMode: "local",
+        }),
+      }),
+      file,
+      WORDS,
+      () => {},
+    ).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(BackupError);
+    expect(error).toMatchObject({ kind: "otherPocket" });
+    expect(await p.keys.read()).toBeNull();
+  });
+
+  it("runs as key work (the launch hook waits meanwhile)", async () => {
+    const { file } = await backupOfAPhone();
+    const p = phone();
+    let inWork = 0;
+    await restoreBackup(
+      depsFor(p, {
+        work: async (fn) => {
+          inWork++;
+          return fn();
+        },
+      }),
+      file,
+      WORDS,
+      () => {},
+    );
+    expect(inWork).toBe(1);
+  });
+});

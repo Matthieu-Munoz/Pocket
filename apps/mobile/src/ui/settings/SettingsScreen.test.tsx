@@ -30,6 +30,14 @@ vi.mock("@/keys", async () => {
   const { View } = await import("@/test/native-host");
   return { SyncSection: () => <View testID="sync-section" /> };
 });
+vi.mock("@/safety", async () => {
+  const { View, Text } = await import("@/test/native-host");
+  return {
+    BackupSection: () => <View testID="backup-section" />,
+    SecuritySection: () => <View testID="security-section" />,
+    PlainExportNote: () => <Text>Ce fichier est lisible par qui l’ouvre.</Text>,
+  };
+});
 vi.mock("@/update", async () => {
   const { View } = await import("@/test/native-host");
   return { VersionRow: () => <View testID="version-row" /> };
@@ -137,7 +145,7 @@ afterEach(() => {
 });
 
 describe("SettingsContent", () => {
-  it("shows the sections in order: Budget, Rappels, Synchronisation, Mes données, the version, the footer", () => {
+  it("shows the sections in order: Budget, Rappels, Synchronisation (or the backup tools), Sécurité, Mes données, the version, the footer", () => {
     const tree = show();
     const order = tree.nodes
       .map((n) =>
@@ -146,9 +154,13 @@ describe("SettingsContent", () => {
           n.text,
         )
           ? n.text
-          : ["reminders", "sync-section", "version-row"].includes(
-                String(n.props.testID),
-              )
+          : [
+                "reminders",
+                "sync-section",
+                "backup-section",
+                "security-section",
+                "version-row",
+              ].includes(String(n.props.testID))
             ? String(n.props.testID)
             : null,
       )
@@ -157,6 +169,8 @@ describe("SettingsContent", () => {
       "Budget",
       "reminders",
       "sync-section",
+      "backup-section",
+      "security-section",
       "Mes données",
       "version-row",
       "Serveur : pocket.exemple.fr",
@@ -201,6 +215,14 @@ describe("SettingsContent", () => {
     }
     expect(tree.text("Exporter en CSV")).toBeTruthy();
     expect(tree.text("Exporter en JSON")).toBeTruthy();
+  });
+
+  it("says under the exports that the file is readable by anyone who opens it (backup.md)", () => {
+    const tree = show();
+    const said = texts(tree);
+    expect(said.indexOf("Ce fichier est lisible par qui l’ouvre.")).toBe(
+      said.indexOf("Exporter en JSON") + 1,
+    );
   });
 
   it("start day, default account and exports are on the phone: never _Disponible en ligne_ (local-first)", () => {
