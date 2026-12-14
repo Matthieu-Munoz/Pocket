@@ -324,11 +324,8 @@ test.describe
       await expect(
         page.getByText("Prépare ton premier mois", { exact: true }),
       ).toBeVisible();
-      await expect(
-        page.getByRole("link", { name: "Reprendre les premiers pas" }),
-      ).toBeVisible();
       await expectAccessible(page, "Home, before setup");
-      // Plan, empty, offers it too.
+      // Plan, empty, offers to resume (Home's own offer is home.spec's).
       await page.goto("/plan");
       await expect(
         page.getByRole("heading", { name: "Ton plan est vide" }),
@@ -345,8 +342,6 @@ test.describe
         page.getByRole("link", { name: "Ajouter une dépense" }),
       ).toHaveAttribute("href", "/add");
       await expectAccessible(page, "Plan, empty");
-      await page.goto("/");
-      await expect(page).toHaveURL("/");
       await page
         .getByRole("link", { name: "Reprendre les premiers pas" })
         .click();
@@ -708,28 +703,8 @@ test.describe
       );
       await expectAccessible(page, "the line editor, Courses on Wednesdays");
       await shoot(page, "line-editor-wednesdays", [390, 1280]);
-      // While the save is on its way, _Fréquence_ and _Jour_ are read-only
-      // (patterns § Saving states): the line's write is held until checked.
-      let release = () => {};
-      const held = new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      await page.route("**/api/lines/**", async (route) => {
-        if (route.request().method() !== "GET") await held;
-        await route.continue();
-      });
-      await editor.getByRole("button", { name: "Enregistrer" }).click();
-      for (const label of ["Fréquence", "Jour"]) {
-        await expect(editor.getByLabel(label, { exact: true })).toHaveAttribute(
-          "aria-readonly",
-          "true",
-        );
-      }
-      release();
-      await expect(courses).toHaveAccessibleName(
-        "Courses, 140 euros prévus, 35 euros chaque mercredi.",
-      );
-      await page.unroute("**/api/lines/**");
+      // The save goes to the browser's store, at once: nothing to wait for.
+      await save("Courses, 140 euros prévus, 35 euros chaque mercredi.");
 
       await page.goto(`/plan?month=${MONTH}`);
       await expect(courses).toContainText("140 €");

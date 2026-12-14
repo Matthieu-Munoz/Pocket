@@ -8,11 +8,19 @@ import {
   type Transaction,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useId, useMemo, useState, useTransition } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  useTransition,
+} from "react";
+import { apiErrorMessage } from "@/lib/api";
 import type { ActivityWorld } from "@/ui/activity/rows";
 import { TitleHeader } from "@/ui/bars/month-header";
-import { refreshPendingBadge } from "@/ui/bars/pending-badge";
+import { showPendingBadge } from "@/ui/bars/pending-badge";
+import { useRun } from "@/ui/plan/local-data";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Menu, type MenuItem } from "@/ui/system/menu";
@@ -84,7 +92,7 @@ function SectionHeading({
  * with each account's pots nested under it and closed by _Non attribué_
  * (A1), _Prêts_; from large, list-detail with the selected account, pot or
  * loan in the right pane (the same rows in both states), below large the
- * detail as a page. Offline, read-only: every write is disabled.
+ * detail as a page. Every write works offline (the local store).
  */
 export function AccountsScreen({
   data,
@@ -96,6 +104,7 @@ export function AccountsScreen({
   history: readonly Transaction[];
 }) {
   const router = useRouter();
+  const run = useRun();
   const snackbar = useSnackbar();
   const [, startTransition] = useTransition();
   const ids = useId();
@@ -110,23 +119,25 @@ export function AccountsScreen({
     remove,
   } = usePendingActions({ today: data.today, pending: data.pending });
 
-  const refresh = () => {
-    startTransition(() => router.refresh());
-    void refreshPendingBadge();
-  };
+  // The shell's badge counts the store's transfers to make, after its own
+  // read on each navigation (a later count wins).
+  useEffect(() => {
+    const timer = setTimeout(() => showPendingBadge(data.pending), 0);
+    return () => clearTimeout(timer);
+  }, [data.pending]);
 
   const savePending = async (amount: Cents): Promise<string | null> => {
     if (!opened) return null;
     try {
-      await api.transfersUpdate({
-        params: { id: opened.transfer.id },
+      await run({
+        type: "transfer.update",
+        id: opened.transfer.id,
         body: { amount },
       });
     } catch (error) {
       return apiErrorMessage(error);
     }
     setOpened(null);
-    refresh();
     return null;
   };
 
@@ -168,7 +179,7 @@ export function AccountsScreen({
 
   const archive = async (account: AccountWithBalance) => {
     try {
-      await api.accountsArchive({ params: { id: account.id } });
+      await run({ type: "account.archive", id: account.id });
     } catch (error) {
       snackbar.show(apiErrorMessage(error));
       return;
@@ -177,15 +188,13 @@ export function AccountsScreen({
       label: "Annuler",
       onAction: async () => {
         try {
-          await api.accountsUnarchive({ params: { id: account.id } });
-          refresh();
+          await run({ type: "account.unarchive", id: account.id });
         } catch (error) {
           snackbar.show(apiErrorMessage(error));
         }
       },
     });
     startTransition(() => router.push("/accounts"));
-    void refreshPendingBadge();
   };
 
   /** An account row's menu (pocket-components § Account row): the detail's actions. */
@@ -193,13 +202,11 @@ export function AccountsScreen({
     {
       label: ACCOUNTS_COPY.correct.title,
       icon: "account_balance_wallet",
-      writes: true,
       onSelect: () => setCorrecting(account),
     },
     {
       label: ACCOUNTS_COPY.archive,
       icon: "archive",
-      writes: true,
       onSelect: () => void archive(account),
     },
   ];
@@ -209,7 +216,6 @@ export function AccountsScreen({
     {
       label: "Compte",
       icon: "account_balance",
-      writes: true,
       onSelect: () => setAccountSheet({ mode: "new", loan: false }),
     },
     ...(view.canCreatePot
@@ -217,7 +223,6 @@ export function AccountsScreen({
           {
             label: "Poche",
             icon: "savings" as const,
-            writes: true,
             onSelect: () => setPotSheet({ pot: null }),
           },
         ]
@@ -225,7 +230,6 @@ export function AccountsScreen({
     {
       label: "Prêt",
       icon: "request_quote",
-      writes: true,
       onSelect: () => setAccountSheet({ mode: "new", loan: true }),
     },
   ];
@@ -245,7 +249,6 @@ export function AccountsScreen({
           {
             label: ACCOUNTS_COPY.addLoan,
             icon: "request_quote" as const,
-            writes: true,
             onSelect: () => setAccountSheet({ mode: "new", loan: true }),
           },
         ]),
@@ -328,7 +331,6 @@ export function AccountsScreen({
     <Button
       variant="text"
       icon="add"
-      writes
       aria-haspopup="dialog"
       className={className}
       onClick={() => setPotSheet({ pot: null })}
@@ -414,7 +416,6 @@ export function AccountsScreen({
               <Button
                 variant="text"
                 icon="add"
-                writes
                 aria-haspopup="dialog"
                 onClick={() => setAccountSheet({ mode: "new", loan: false })}
               >
@@ -452,7 +453,6 @@ export function AccountsScreen({
                 <Button
                   variant="text"
                   icon="add"
-                  writes
                   aria-haspopup="dialog"
                   className="mt-1 self-start"
                   onClick={() => setAccountSheet({ mode: "new", loan: true })}

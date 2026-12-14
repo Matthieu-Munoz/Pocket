@@ -13,7 +13,8 @@ import {
   newId,
 } from "@pocket/shared";
 import { useId, useRef, useState } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api";
+import { useRun } from "@/ui/plan/local-data";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
@@ -92,6 +93,7 @@ function InstalmentDialogForm({
   const [form, setForm] = useState<InstalmentForm>(initial);
   const [errors, setErrors] = useState<InstalmentErrors>({});
   const [saving, setSaving] = useState(false);
+  const run = useRun();
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const invalid = useInvalidSubmit();
@@ -131,7 +133,10 @@ function InstalmentDialogForm({
     setErrors({});
     setSaving(true);
     try {
-      const { line } = await api.linesInstalment({ body: result.body });
+      const { line } = await run({
+        type: "instalment.create",
+        body: result.body,
+      });
       onSaved(line);
     } catch (error) {
       setFormError(apiErrorMessage(error));
@@ -309,7 +314,7 @@ function InstalmentDialogForm({
           <Button variant="text" onClick={close}>
             Annuler
           </Button>
-          <Button type="submit" form={formId} writes loading={saving}>
+          <Button type="submit" form={formId} loading={saving}>
             Enregistrer
           </Button>
         </>

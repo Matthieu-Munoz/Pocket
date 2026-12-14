@@ -1,13 +1,10 @@
-import { io } from "next/cache";
 import { type ReactNode, Suspense } from "react";
 import { DeletionCancelledSnackbar } from "@/app/connexion/deletion-cancelled";
-import { OpenSetup } from "@/app/setup/open-setup";
-import { firstRunRedirect } from "@/app/setup/setup-steps";
+import { FirstRunGate } from "@/app/setup/first-run-gate";
 import { KeyRoot } from "@/keys/root";
 import { LocalStoreHost } from "@/local/react";
 import { LocalStoreSession } from "@/local/session";
-import { getDb } from "@/server/db";
-import { getSetupState } from "@/server/services/setup";
+import { LocalDataRoot } from "@/ui/plan/local-root";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
 import { NavigationShell } from "@/ui/system/navigation-shell";
 import { SnackbarProvider } from "@/ui/system/snackbar";
@@ -43,7 +40,11 @@ export default function AppLayout({
               {/* The browser's key (keys-ux): its store opens, or the unlock
                 pages take the screen; the pages stay mounted under them. */}
               <KeyRoot>
-                <FirstRunGate>{children}</FirstRunGate>
+                {/* Provisional (wave LC merge): web-rewire-plan's own store
+                  around the pages, until one host serves them all. */}
+                <LocalDataRoot>
+                  <FirstRunGate>{children}</FirstRunGate>
+                </LocalDataRoot>
               </KeyRoot>
             </LocalStoreSession>
           </Suspense>
@@ -52,22 +53,4 @@ export default function AppLayout({
       </LocalStoreHost>
     </SnackbarProvider>
   );
-}
-
-async function FirstRunGate({ children }: { children: ReactNode }) {
-  // The setup state is read per request, never at build time.
-  await io();
-  // Setup not begun (nor left for later): open Premiers pas at step 1. The
-  // page still renders, hidden, so `next dev` can validate it (a layout that
-  // drops or throws past `children` can't be checked for instant navigation).
-  const setup = firstRunRedirect(await getSetupState(getDb()));
-  if (setup) {
-    return (
-      <>
-        <OpenSetup href={setup} />
-        <div hidden>{children}</div>
-      </>
-    );
-  }
-  return children;
 }

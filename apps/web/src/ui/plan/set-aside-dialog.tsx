@@ -8,7 +8,8 @@ import {
   type SetAsideResponse,
 } from "@pocket/shared";
 import { useId, useRef, useState } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api";
+import { useRun } from "@/ui/plan/local-data";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
@@ -103,6 +104,7 @@ function SetAsideDialogForm({
   const [form, setForm] = useState<SetAsideForm>(initial);
   const [errors, setErrors] = useState<SetAsideErrors>({});
   const [saving, setSaving] = useState(false);
+  const run = useRun();
   const [formError, setFormError] = useState<string | null>(null);
   // An answer lost (no connection, a 5xx): the set-aside may be on the
   // server, so the fields lock and _Réessayer_ sends the same body.
@@ -153,7 +155,7 @@ function SetAsideDialogForm({
     setSaving(true);
     try {
       const made = await sendSetAside(result.body, saved.current, (body) =>
-        api.linesSetAside({ body }),
+        run({ type: "setAside.create", body }),
       );
       setLocked(false);
       // The dialog stays saving until the screen is done with what was made.
@@ -375,7 +377,7 @@ function SetAsideDialogForm({
           <Button variant="text" onClick={close}>
             Annuler
           </Button>
-          <Button type="submit" form={formId} writes loading={saving}>
+          <Button type="submit" form={formId} loading={saving}>
             Enregistrer
           </Button>
         </>

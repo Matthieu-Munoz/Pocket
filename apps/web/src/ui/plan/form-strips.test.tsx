@@ -4,6 +4,7 @@ import type { Line, MonthKey } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { InstalmentDialog } from "./instalment-dialog";
 import { SetAsideDialog } from "./set-aside-dialog";
 import { setAsideFromBill } from "./set-aside-form";
@@ -30,12 +31,14 @@ describe("the set-aside dialog (P12)", () => {
     amount: 60000,
   };
   const html = renderToStaticMarkup(
-    <SetAsideDialog
-      initial={setAsideFromBill(yearly, ctx)}
-      ctx={ctx}
-      onClose={() => {}}
-      onSaved={() => {}}
-    />,
+    <WithLocalStore>
+      <SetAsideDialog
+        initial={setAsideFromBill(yearly, ctx)}
+        ctx={ctx}
+        onClose={() => {}}
+        onSaved={() => {}}
+      />
+    </WithLocalStore>,
   );
 
   it("pins _À mettre de côté_ with the monthly amount above Enregistrer", () => {
@@ -56,15 +59,17 @@ describe("the set-aside dialog (P12)", () => {
 describe("the instalment dialog (P12)", () => {
   it("pins the strip and the buttons; nothing to preview while the total is empty", () => {
     const html = renderToStaticMarkup(
-      <InstalmentDialog
-        open
-        current={DEC}
-        groups={exampleWorld.groups}
-        accounts={exampleWorld.accounts}
-        defaultAccountId={null}
-        onClose={() => {}}
-        onSaved={() => {}}
-      />,
+      <WithLocalStore>
+        <InstalmentDialog
+          open
+          current={DEC}
+          groups={exampleWorld.groups}
+          accounts={exampleWorld.accounts}
+          defaultAccountId={null}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />
+      </WithLocalStore>,
     );
     const pinned = footer(html);
     expect(pinned).toContain('aria-live="polite"');

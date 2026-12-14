@@ -2,7 +2,7 @@
 
 import type { Cents, Id } from "@pocket/shared";
 import { useId, useMemo, useState } from "react";
-import { api } from "@/lib/api";
+import { useRun } from "@/ui/plan/local-data";
 import { planContext } from "@/ui/plan/plan-view";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { ResultStrip } from "@/ui/pocket/result-strip";
@@ -32,6 +32,7 @@ import { StepButtons, type StepData, useSetupNav } from "./step-frame";
 export function AlreadyStep(props: StepData) {
   const { today } = props;
   const { busy, advance, errorBox } = useSetupNav("already");
+  const run = useRun();
   const uid = useId();
 
   const ctx = useMemo(
@@ -103,7 +104,7 @@ export function AlreadyStep(props: StepData) {
         return false;
       }
       setErrors(new Map());
-      await api.setupBeforePocket({ body: result.body });
+      await run({ type: "beforePocket.set", body: result.body });
       return true;
     });
 

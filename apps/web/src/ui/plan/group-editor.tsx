@@ -171,7 +171,7 @@ function GroupEditorForm({
         <Button variant="text" onClick={close}>
           Annuler
         </Button>
-        <Button type="submit" writes loading={saving}>
+        <Button type="submit" loading={saving}>
           Enregistrer
         </Button>
       </div>

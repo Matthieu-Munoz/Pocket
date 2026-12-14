@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { api } from "@/lib/api";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { GroupEditorDialog } from "@/ui/plan/group-editor";
 import { type GroupLook, nextGroupColor } from "@/ui/plan/group-style";
+import { useStoreWriter } from "@/ui/plan/local-data";
 import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
 import { type GroupItem, initialGroupItems } from "../setup-steps";
@@ -18,6 +18,7 @@ import { StepButtons, type StepData, useSetupNav } from "./step-frame";
  */
 export function GroupsStep(props: StepData) {
   const { busy, advance, errorBox } = useSetupNav("groups");
+  const store = useStoreWriter();
   const [items, setItems] = useState(() =>
     initialGroupItems(props.groups, props.lines),
   );
@@ -34,7 +35,7 @@ export function GroupsStep(props: StepData) {
     // Ids first, kept in state: a retry after a failure reuses them.
     const ready = withGroupIds(items);
     setItems(ready);
-    await saveGroupItems(api, ready);
+    await saveGroupItems(store, ready);
   };
 
   return (

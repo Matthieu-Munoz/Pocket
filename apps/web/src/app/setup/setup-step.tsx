@@ -1,7 +1,9 @@
-import { addMonths, monthOf } from "@pocket/shared";
-import { redirect } from "next/navigation";
-import { Suspense } from "react";
-import { loadPlanData } from "@/app/(app)/plan/load-plan";
+"use client";
+
+import { addMonths, monthOf, setupBundle } from "@pocket/shared";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { useLoadedBundle, useLocalToday } from "@/ui/plan/local-data";
 import { SetupProgress } from "@/ui/plan/setup-progress";
 import { sinceSentence } from "./already";
 import { Announce } from "./announce";
@@ -33,29 +35,37 @@ const STEP_HELP: Record<Exclude<SetupPhaseStep, "already">, string> = {
 
 /**
  * One step of Premiers pas (`/setup/<step>`, one static route per step so an
- * unknown step is the router's real 404, not a not-found streamed with 200).
+ * unknown step is the router's real 404, not a not-found streamed with 200),
+ * from the local store: the skeleton until it can be read.
  */
 export function SetupStepPage({ step }: { step: SetupPhaseStep }) {
-  return (
-    <Suspense fallback={<StepSkeleton />}>
-      <SetupStepContent step={step} />
-    </Suspense>
+  const today = useLocalToday();
+  const data = useLoadedBundle(
+    (state) => setupBundle(state, { today }),
+    [today],
   );
-}
-
-async function SetupStepContent({ step }: { step: SetupPhaseStep }) {
-  const data = await loadPlanData();
-  // Never again once finished (setup.md § Entry points).
-  if (data.settings.setupDoneAt !== null) redirect("/");
+  const router = useRouter();
 
   // Before step 1 is saved, the start day step 1 offers (the 5th).
-  const rules = data.hasRules
-    ? data.rules
-    : [{ fromMonth: addMonths(monthOf(data.today), -1), startDay: 5 }];
-  const steps = setupSteps(data.today, rules);
-  // Step 6 resumed on the budget month's first day: nothing to record yet,
-  // step 5 is the last one.
-  if (!steps.includes(step)) redirect("/setup/lines");
+  const rules = !data
+    ? []
+    : data.hasRules
+      ? data.rules
+      : [{ fromMonth: addMonths(monthOf(data.today), -1), startDay: 5 }];
+  const steps = data ? setupSteps(data.today, rules) : [];
+  // Never again once finished (setup.md § Entry points). Step 6 resumed on
+  // the budget month's first day: nothing to record yet, step 5 is the last.
+  const away = !data
+    ? null
+    : data.settings.setupDoneAt !== null
+      ? "/"
+      : steps.includes(step)
+        ? null
+        : "/setup/lines";
+  useEffect(() => {
+    if (away) router.replace(away);
+  }, [away, router]);
+  if (!data || away) return <StepSkeleton />;
 
   const index = steps.indexOf(step) + 1;
   const skipped = skippedSteps(step, data);

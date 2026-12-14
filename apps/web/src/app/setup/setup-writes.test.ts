@@ -1,23 +1,21 @@
 import {
-  type Account,
-  type ApiClient,
   ApiError,
+  type CommandInput,
+  type CommandType,
   type Group,
-  type Id,
   type IsoDate,
-  type Line,
   type MonthKey,
   newId,
-  type Pot,
 } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { emptyLineForm, validateLineForm } from "@/ui/plan/line-form";
+import { commandResult, type Run } from "@/ui/plan/local-data";
+import { TestStore } from "../../../../../packages/shared/src/views/testing";
 import { initialGroupItems } from "./setup-steps";
 import {
   type AccountSave,
-  type AccountsApi,
-  type GroupsApi,
+  type SetupStore,
   saveAccount,
   saveGroupItems,
   withGroupIds,
@@ -26,132 +24,48 @@ import {
 const NOW = "2026-12-08T10:00:00.000Z";
 const rowFields = { createdAt: NOW, updatedAt: NOW, archivedAt: null };
 
-type Kind = "list" | "create" | "patch" | "delete";
-type PotsApi = Pick<ApiClient, "potsList" | "potsCreate" | "potsPatch">;
-type Body = Record<string, unknown> & { id?: Id };
+type Kind = "create" | "patch" | "delete";
 
 /**
- * The API's rows kept in memory. `failOn` makes the n-th call of a kind (any
- * table) throw a network error, either before the server stores anything or
- * after (the response is lost on the way back). A second row with an id
- * already stored is refused, like Postgres' primary key.
+ * The local store's commands over an in-memory store (TestStore). `failOn`
+ * makes the n-th command of a kind (any record) throw, either before the
+ * store applies it or after (the leader tab gone before it answered).
  */
 function fakeServer(start: { groups?: Group[] } = {}) {
-  const groups: Group[] = [...(start.groups ?? [])];
-  const accounts: Account[] = [];
-  const lines: Line[] = [];
-  const pots: Pot[] = [];
-  const settings = { defaultAccountId: null as Id | null };
+  const local = new TestStore(null, "2026-12-08" as IsoDate);
+  for (const g of start.groups ?? []) local.put("group", g);
   const calls: Record<string, number> = {};
-  let failure: { kind: string; n: number; stored: boolean } | null = null;
+  let failure: { kind: Kind; n: number; stored: boolean } | null = null;
 
-  const step = async <T>(kind: string, run: () => T): Promise<T> => {
+  const run = (async <T extends CommandType>(
+    command: Extract<CommandInput, { type: T }>,
+  ) => {
+    const kind = command.type.split(".")[1] ?? "";
     calls[kind] = (calls[kind] ?? 0) + 1;
     const fail = failure?.kind === kind && failure.n === calls[kind];
     if (fail && !failure?.stored) throw new ApiError(0, "network", "down");
-    const result = run();
+    const result = commandResult(local.run(command));
     if (fail) throw new ApiError(0, "network", "down");
     return result;
-  };
-  const insert = <T extends { id: Id }>(table: T[], row: T): T => {
-    if (table.some((r) => r.id === row.id)) {
-      throw new ApiError(500, "server", "duplicate id");
-    }
-    table.push(row);
-    return row;
-  };
-  const find = <T extends { id: Id }>(table: T[], id: Id): T => {
-    const row = table.find((r) => r.id === id);
-    if (!row) throw new ApiError(404, "not_found", "gone");
-    return row;
-  };
-
-  const api = {
-    groupsList: () =>
-      step("list", () => ({ groups: groups.map((g) => ({ ...g })) })),
-    groupsCreate: ({ body }: { body: Body }) =>
-      step("create", () =>
-        insert(groups, {
-          ...rowFields,
-          sortOrder: groups.length,
-          ...body,
-          id: body.id ?? newId(),
-        } as Group),
-      ),
-    groupsPatch: ({ params, body }: { params: { id: Id }; body: Body }) =>
-      step("patch", () => ({
-        ...Object.assign(find(groups, params.id), body),
-      })),
-    groupsDelete: ({ params }: { params: { id: Id } }) =>
-      step("delete", () => {
-        groups.splice(groups.indexOf(find(groups, params.id)), 1);
-        return { ok: true as const };
-      }),
-    accountsList: () =>
-      step("list", () => ({
-        accounts: accounts.map((a) => ({ ...a, balance: a.startingBalance })),
-      })),
-    accountsCreate: ({ body }: { body: Body }) =>
-      step("create", () =>
-        insert(accounts, {
-          ...rowFields,
-          sortOrder: accounts.length,
-          ...body,
-          id: body.id ?? newId(),
-        } as Account),
-      ),
-    accountsPatch: ({ params, body }: { params: { id: Id }; body: Body }) =>
-      step("patch", () => ({
-        ...Object.assign(find(accounts, params.id), body),
-      })),
-    settingsPatch: ({ body }: { body: Body }) =>
-      step("patch", () => Object.assign(settings, body)),
-    linesList: () =>
-      step("list", () => ({
-        lines: lines.map((l) => ({ ...l })),
-        overrides: [],
-      })),
-    linesCreate: ({ body }: { body: Body }) =>
-      step("create", () =>
-        insert(lines, {
-          ...rowFields,
-          ...body,
-          id: body.id ?? newId(),
-        } as Line),
-      ),
-    linesPatch: ({ params, body }: { params: { id: Id }; body: Body }) =>
-      step("patch", () => ({ ...Object.assign(find(lines, params.id), body) })),
-    linesDelete: ({ params }: { params: { id: Id } }) =>
-      step("delete", () => {
-        lines.splice(lines.indexOf(find(lines, params.id)), 1);
-        return { ok: true as const };
-      }),
-    potsList: () =>
-      step("list", () => ({
-        pots: pots.map((p) => ({ ...p, balance: p.startingBalance })),
-      })),
-    potsCreate: ({ body }: { body: Body }) =>
-      step("create", () =>
-        insert(pots, {
-          ...rowFields,
-          sortOrder: pots.length,
-          targetAmount: null,
-          targetMonth: null,
-          ...body,
-          id: body.id ?? newId(),
-        } as Pot),
-      ),
-    potsPatch: ({ params, body }: { params: { id: Id }; body: Body }) =>
-      step("patch", () => ({ ...Object.assign(find(pots, params.id), body) })),
-  };
+  }) as Run;
+  const state = () => local.state;
+  const store: SetupStore = { run, state };
 
   return {
-    api: api as unknown as GroupsApi & AccountsApi & PotsApi,
-    groups,
-    accounts,
-    lines,
-    pots,
-    settings,
+    store,
+    state,
+    get groups() {
+      return local.all("group");
+    },
+    get accounts() {
+      return local.all("account");
+    },
+    get lines() {
+      return local.all("line");
+    },
+    get pots() {
+      return local.all("pot");
+    },
     failOn: (kind: Kind, n: number, stored: boolean) => {
       for (const key of Object.keys(calls)) calls[key] = 0;
       failure = { kind, n, stored };
@@ -179,7 +93,7 @@ describe("step 4's save survives a failure partway (review: non-idempotent write
       let items = initialGroupItems([loans], []);
       const pressContinue = async () => {
         items = withGroupIds(items);
-        await saveGroupItems(server.api, items);
+        await saveGroupItems(server.store, items);
       };
 
       server.failOn("create", 6, stored);
@@ -211,7 +125,7 @@ describe("step 4's save survives a failure partway (review: non-idempotent write
     let items = initialGroupItems([loans], []);
     const pressContinue = async () => {
       items = withGroupIds(items);
-      await saveGroupItems(server.api, items);
+      await saveGroupItems(server.store, items);
     };
     server.failOn("create", 6, true);
     await expect(pressContinue()).rejects.toThrow();
@@ -238,7 +152,7 @@ describe("step 4's save survives a failure partway (review: non-idempotent write
     );
     const pressContinue = async () => {
       items = withGroupIds(items);
-      await saveGroupItems(server.api, items);
+      await saveGroupItems(server.store, items);
     };
     server.failOn("patch", 1, true);
     await expect(pressContinue()).rejects.toThrow();
@@ -317,9 +231,9 @@ describe("step 2's loan survives a failure partway (review: non-idempotent write
       // The sheet's state: the same ids on both presses.
       const save = loanSave();
       server.failOn(kind, n, stored);
-      await expect(saveAccount(server.api, save)).rejects.toThrow();
+      await expect(saveAccount(server.store, save)).rejects.toThrow();
       server.heal();
-      await saveAccount(server.api, save);
+      await saveAccount(server.store, save);
 
       expect(server.accounts.map((a) => a.name)).toEqual(["Prêt auto"]);
       expect(server.groups.map((g) => g.name)).toEqual(["Prêts"]);
@@ -335,7 +249,7 @@ describe("step 2's loan survives a failure partway (review: non-idempotent write
 
   it("uses the Prêts group step 2 already made for the first loan", async () => {
     const server = fakeServer({ groups: [loans] });
-    await saveAccount(server.api, loanSave());
+    await saveAccount(server.store, loanSave());
     expect(server.groups).toHaveLength(1);
     expect(server.lines[0]?.groupId).toBe(loans.id);
   });
@@ -348,11 +262,11 @@ describe("step 2's retry saves the sheet as it is now (review: edits lost on ret
     const ids = sheetIds();
     server.failOn("create", 3, false);
     await expect(
-      saveAccount(server.api, loanSave(prêtAuto, ids)),
+      saveAccount(server.store, loanSave(prêtAuto, ids)),
     ).rejects.toThrow();
     server.heal();
     await saveAccount(
-      server.api,
+      server.store,
       loanSave({ ...prêtAuto, balance: 342000 }, ids),
     );
 
@@ -370,11 +284,11 @@ describe("step 2's retry saves the sheet as it is now (review: edits lost on ret
     const ids = sheetIds();
     server.failOn("create", 3, true);
     await expect(
-      saveAccount(server.api, loanSave(prêtAuto, ids)),
+      saveAccount(server.store, loanSave(prêtAuto, ids)),
     ).rejects.toThrow();
     server.heal();
     await saveAccount(
-      server.api,
+      server.store,
       loanSave(
         {
           name: "Prêt voiture",
@@ -405,11 +319,11 @@ describe("step 2's retry saves the sheet as it is now (review: edits lost on ret
     const ids = sheetIds();
     server.failOn("create", 3, true);
     await expect(
-      saveAccount(server.api, loanSave(prêtAuto, ids)),
+      saveAccount(server.store, loanSave(prêtAuto, ids)),
     ).rejects.toThrow();
     server.heal();
     await saveAccount(
-      server.api,
+      server.store,
       loanSave({ ...prêtAuto, monthly: null }, ids),
     );
 
@@ -425,14 +339,16 @@ describe("a single create retried after a lost response (review: duplicate rows)
     const press = (name: string) =>
       createOrPatch({
         id,
-        list: async () => (await server.api.groupsList()).groups,
+        list: async () => server.state().all("group"),
         create: () =>
-          server.api.groupsCreate({
+          server.store.run({
+            type: "group.create",
             body: { id, name, icon: "cottage", color: "ardoise" },
           }),
         patch: () =>
-          server.api.groupsPatch({
-            params: { id },
+          server.store.run({
+            type: "group.patch",
+            id,
             body: { name, icon: "cottage", color: "ardoise" },
           }),
       });
@@ -449,14 +365,27 @@ describe("a single create retried after a lost response (review: duplicate rows)
     const server = fakeServer();
     const id = newId();
     const accountId = newId();
+    await server.store.run({
+      type: "account.create",
+      body: {
+        id: accountId,
+        name: "Livret A",
+        kind: "savings",
+        startingBalance: 0,
+        startingDate: "2026-12-08",
+      },
+    });
     const press = (startingBalance: number) => {
       const fields = { name: "Vacances", icon: "savings", startingBalance };
       return createOrPatch({
         id,
-        list: async () => (await server.api.potsList()).pots,
+        list: async () => server.state().all("pot"),
         create: () =>
-          server.api.potsCreate({ body: { id, ...fields, accountId } }),
-        patch: () => server.api.potsPatch({ params: { id }, body: fields }),
+          server.store.run({
+            type: "pot.create",
+            body: { id, ...fields, accountId },
+          }),
+        patch: () => server.store.run({ type: "pot.patch", id, body: fields }),
       });
     };
     server.failOn("create", 1, true);
@@ -472,6 +401,10 @@ describe("a single create retried after a lost response (review: duplicate rows)
     const server = fakeServer();
     const id = newId();
     const groupId = newId();
+    await server.store.run({
+      type: "group.create",
+      body: { id: groupId, name: "Maison", icon: "cottage", color: "ardoise" },
+    });
     const press = (amount: number) => {
       const check = validateLineForm({
         ...emptyLineForm({
@@ -488,9 +421,10 @@ describe("a single create retried after a lost response (review: duplicate rows)
       const body = check.body;
       return createOrPatch({
         id,
-        list: async () => (await server.api.linesList()).lines,
-        create: () => server.api.linesCreate({ body: { ...body, id } }),
-        patch: () => server.api.linesPatch({ params: { id }, body }),
+        list: async () => server.state().all("line"),
+        create: () =>
+          server.store.run({ type: "line.create", body: { ...body, id } }),
+        patch: () => server.store.run({ type: "line.patch", id, body }),
       });
     };
     server.failOn("create", 1, true);
@@ -508,9 +442,10 @@ describe("a single create retried after a lost response (review: duplicate rows)
     const press = () =>
       createOrPatch({
         id,
-        list: async () => (await server.api.groupsList()).groups,
+        list: async () => server.state().all("group"),
         create: () =>
-          server.api.groupsCreate({
+          server.store.run({
+            type: "group.create",
             body: { id, name: "Voyages", icon: "flight", color: "ardoise" },
           }),
         patch: () => {

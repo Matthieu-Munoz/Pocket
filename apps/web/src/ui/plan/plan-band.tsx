@@ -51,7 +51,7 @@ export function NoLineSelected({ onNew }: { onNew: () => void }) {
       <p className="text-body-large text-on-surface-variant">
         Choisis une ligne pour la modifier
       </p>
-      <Button variant="text" icon="add" writes onClick={onNew}>
+      <Button variant="text" icon="add" onClick={onNew}>
         Nouvelle ligne
       </Button>
     </div>

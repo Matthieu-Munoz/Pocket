@@ -9,7 +9,7 @@ import {
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
 import { useId, useRef, useState } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
 import { invalidFields } from "@/ui/plan/form-errors";
 import {
@@ -22,6 +22,7 @@ import {
   loanEndMonthOptions,
   validateLineForm,
 } from "@/ui/plan/line-form";
+import { useStoreWriter } from "@/ui/plan/local-data";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { Chip } from "@/ui/system/chip";
@@ -199,7 +200,7 @@ function AccountForm({
   data: StepData;
   onDone: () => void;
 }) {
-  const { router } = useSetupNav("accounts");
+  const store = useStoreWriter();
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const invalid = useInvalidSubmit();
@@ -282,7 +283,7 @@ function AccountForm({
     }
     setSaving(true);
     try {
-      await saveAccount(api, {
+      await saveAccount(store, {
         ids,
         account,
         name: name.trim(),
@@ -300,12 +301,10 @@ function AccountForm({
             : null,
       });
       onDone();
-      router.refresh();
     } catch (error) {
-      setFormError(apiErrorMessage(error));
-      // Part of it may be stored: show it behind the sheet. Another press
+      // Part of it may be stored, and shows behind the sheet. Another press
       // reuses `ids`, so it finishes the job without a second copy.
-      router.refresh();
+      setFormError(apiErrorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -402,7 +401,7 @@ function AccountForm({
         <Button variant="text" onClick={close}>
           Annuler
         </Button>
-        <Button type="submit" writes loading={saving}>
+        <Button type="submit" loading={saving}>
           Enregistrer
         </Button>
       </div>

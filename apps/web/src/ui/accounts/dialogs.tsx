@@ -14,11 +14,9 @@ import {
   type PotWithBalance,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
-import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { saveAccount } from "@/app/setup/setup-writes";
-import { api, apiErrorMessage } from "@/lib/api";
-import { refreshPendingBadge } from "@/ui/bars/pending-badge";
+import { apiErrorMessage } from "@/lib/api";
 import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
 import { invalidFields } from "@/ui/plan/form-errors";
@@ -34,6 +32,7 @@ import {
   targetMonthOptions,
   validateLineForm,
 } from "@/ui/plan/line-form";
+import { useRun, useStoreWriter } from "@/ui/plan/local-data";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
@@ -62,7 +61,7 @@ function FormButtons({
       <Button variant="text" onClick={onCancel}>
         Annuler
       </Button>
-      <Button type="submit" writes loading={saving}>
+      <Button type="submit" loading={saving}>
         {label}
       </Button>
     </div>
@@ -110,7 +109,7 @@ function CorrectForm({
   onClose: () => void;
 }) {
   const uid = useId();
-  const router = useRouter();
+  const run = useRun();
   const snackbar = useSnackbar();
   const loan = account.kind === "loan";
   const [typed, setTyped] = useState<Cents | null>(null);
@@ -131,8 +130,9 @@ function CorrectForm({
     setSaving(true);
     setFormError(null);
     try {
-      const { transaction } = await api.accountsCorrect({
-        params: { id: account.id },
+      const { transaction } = await run({
+        type: "account.correct",
+        id: account.id,
         body: { balance: typed ?? account.balance },
       });
       onClose();
@@ -141,15 +141,13 @@ function CorrectForm({
           label: "Annuler",
           onAction: async () => {
             try {
-              await api.transactionsDelete({ params: { id: transaction.id } });
-              router.refresh();
+              await run({ type: "transaction.delete", id: transaction.id });
             } catch (problem) {
               snackbar.show(apiErrorMessage(problem));
             }
           },
         });
       }
-      router.refresh();
     } catch (problem) {
       setFormError(apiErrorMessage(problem));
     } finally {
@@ -276,7 +274,8 @@ function AccountForm({
   data: AccountsData;
   onDone: () => void;
 }) {
-  const router = useRouter();
+  const store = useStoreWriter();
+  const { run } = store;
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const invalid = useInvalidSubmit();
@@ -360,16 +359,20 @@ function AccountForm({
     try {
       if (account) {
         if (name.trim() !== account.name) {
-          await api.accountsPatch({
-            params: { id: account.id },
+          await run({
+            type: "account.patch",
+            id: account.id,
             body: { name: name.trim() },
           });
         }
         if (isDefault && !wasDefault) {
-          await api.settingsPatch({ body: { defaultAccountId: account.id } });
+          await run({
+            type: "settings.patch",
+            body: { defaultAccountId: account.id },
+          });
         }
       } else if (balance !== null) {
-        await saveAccount(api, {
+        await saveAccount(store, {
           ids,
           account: null,
           name: name.trim(),
@@ -388,12 +391,10 @@ function AccountForm({
         });
       }
       onDone();
-      router.refresh();
     } catch (problem) {
-      setFormError(apiErrorMessage(problem));
-      // Part of it may be stored: show it behind the dialog. Another press
+      // Part of it may be stored, and shows behind the dialog. Another press
       // reuses `ids`, so it finishes the job without a second copy.
-      router.refresh();
+      setFormError(apiErrorMessage(problem));
     } finally {
       setSaving(false);
     }
@@ -553,7 +554,7 @@ function PotForm({
   data: AccountsData;
   onDone: () => void;
 }) {
-  const router = useRouter();
+  const { run, state } = useStoreWriter();
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const invalid = useInvalidSubmit();
@@ -619,19 +620,19 @@ function PotForm({
     };
     try {
       if (pot) {
-        await api.potsPatch({ params: { id: pot.id }, body: fields });
+        await run({ type: "pot.patch", id: pot.id, body: fields });
       } else {
         const id = newPotId;
         const created = { ...fields, startingBalance: balance ?? 0 };
         await createOrPatch({
           id,
-          list: async () => (await api.potsList()).pots,
-          create: () => api.potsCreate({ body: { id, ...created, accountId } }),
-          patch: () => api.potsPatch({ params: { id }, body: created }),
+          list: async () => state().all("pot"),
+          create: () =>
+            run({ type: "pot.create", body: { id, ...created, accountId } }),
+          patch: () => run({ type: "pot.patch", id, body: created }),
         });
       }
       onDone();
-      router.refresh();
     } catch (problem) {
       setFormError(apiErrorMessage(problem));
     } finally {
@@ -739,19 +740,17 @@ export function ArchivedDialog({
   data: AccountsData;
   onClose: () => void;
 }) {
-  const router = useRouter();
+  const run = useRun();
   const snackbar = useSnackbar();
   const [busy, setBusy] = useState<Id | null>(null);
   const unarchive = async (kind: "account" | "pot", id: Id) => {
     setBusy(id);
     try {
       if (kind === "account") {
-        await api.accountsUnarchive({ params: { id } });
+        await run({ type: "account.unarchive", id });
       } else {
-        await api.potsUnarchive({ params: { id } });
+        await run({ type: "pot.unarchive", id });
       }
-      router.refresh();
-      void refreshPendingBadge();
     } catch (problem) {
       snackbar.show(apiErrorMessage(problem));
     } finally {
@@ -761,7 +760,6 @@ export function ArchivedDialog({
   const unarchiveButton = (kind: "account" | "pot", id: Id, name: string) => (
     <Button
       variant="text"
-      writes
       loading={busy === id}
       aria-label={`${ACCOUNTS_COPY.unarchive} ${name}`}
       onClick={() => void unarchive(kind, id)}

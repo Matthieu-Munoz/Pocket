@@ -1,6 +1,7 @@
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import type { AccountsData } from "./accounts-view";
 import { archivedList } from "./archived";
@@ -58,9 +59,15 @@ describe("archivedList (_Comptes archivés_ with archived pots)", () => {
 
 describe("ArchivedDialog", () => {
   const html = renderToStaticMarkup(
-    <SnackbarProvider>
-      <ArchivedDialog open data={world({ especes: true })} onClose={() => {}} />
-    </SnackbarProvider>,
+    <WithLocalStore>
+      <SnackbarProvider>
+        <ArchivedDialog
+          open
+          data={world({ especes: true })}
+          onClose={() => {}}
+        />
+      </SnackbarProvider>
+    </WithLocalStore>,
   );
 
   it("names each archived thing with its own _Désarchiver_", () => {
@@ -87,9 +94,11 @@ describe("ArchivedDialog", () => {
       ),
     };
     const out = renderToStaticMarkup(
-      <SnackbarProvider>
-        <ArchivedDialog open data={both} onClose={() => {}} />
-      </SnackbarProvider>,
+      <WithLocalStore>
+        <SnackbarProvider>
+          <ArchivedDialog open data={both} onClose={() => {}} />
+        </SnackbarProvider>
+      </WithLocalStore>,
     );
     expect(out).toContain('aria-label="Désarchiver Livret A"');
     expect(out).not.toContain('aria-label="Désarchiver Voyage"');

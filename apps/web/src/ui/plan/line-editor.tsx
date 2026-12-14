@@ -30,7 +30,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api";
+import { useRun } from "@/ui/plan/local-data";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -41,7 +42,6 @@ import { RadioGroup } from "@/ui/system/radio-group";
 import { Select, type SelectOption } from "@/ui/system/select";
 import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";
-import { createOrPatch } from "./create-or-patch";
 import { DiscardDialog } from "./discard-dialog";
 import { invalidFields } from "./form-errors";
 import { FormError, useDialogGuard, useInvalidSubmit } from "./form-feedback";
@@ -225,6 +225,7 @@ export function LineEditor({
   const [errors, setErrors] = useState<LineErrors>({});
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
+  const run = useRun();
   const [formError, setFormError] = useState<string | null>(null);
   const invalid = useInvalidSubmit();
   // patterns § Required and optional fields: start and end month, the
@@ -375,13 +376,8 @@ export function LineEditor({
       const { body } = result;
       const id = lineId ?? newLineId;
       const line = lineId
-        ? await api.linesPatch({ params: { id }, body })
-        : await createOrPatch({
-            id,
-            list: async () => (await api.linesList()).lines,
-            create: () => api.linesCreate({ body: { ...body, id } }),
-            patch: () => api.linesPatch({ params: { id }, body }),
-          });
+        ? await run({ type: "line.patch", id, body })
+        : await run({ type: "line.create", body: { ...body, id } });
       setStart(form);
       onSaved(line, again);
     } catch (error) {
@@ -783,19 +779,13 @@ export function LineEditor({
         {saveAndAdd ? (
           <Button
             variant="secondary"
-            writes
             loading={saving && lastAgain}
             onClick={() => void save(true)}
           >
             Enregistrer et ajouter
           </Button>
         ) : null}
-        <Button
-          type="submit"
-          form={formId}
-          writes
-          loading={saving && !lastAgain}
-        >
+        <Button type="submit" form={formId} loading={saving && !lastAgain}>
           Enregistrer
         </Button>
       </div>

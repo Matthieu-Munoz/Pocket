@@ -2,6 +2,7 @@ import type { Line, LineOverride, MonthKey } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import { OverridesSection } from "./overrides-section";
 
@@ -19,24 +20,28 @@ const override: LineOverride = {
   amount: 0,
 } as LineOverride;
 
-describe("Montants différents offline (patterns § Web: online only)", () => {
+describe("Montants différents offline (local-first: every write works offline)", () => {
   const html = renderToStaticMarkup(
-    <SnackbarProvider>
-      <OverridesSection
-        line={loyer}
-        overrides={[override]}
-        month={DEC}
-        current={DEC}
-      />
-    </SnackbarProvider>,
+    <WithLocalStore>
+      <SnackbarProvider>
+        <OverridesSection
+          line={loyer}
+          overrides={[override]}
+          month={DEC}
+          current={DEC}
+        />
+      </SnackbarProvider>
+    </WithLocalStore>,
   );
   const button = (label: string) =>
     new RegExp(`<button[^>]*aria-label="${label}"[^>]*>`).exec(html)?.[0] ??
     new RegExp(`<button[^>]*>(?:(?!</button>).)*${label}`).exec(html)?.[0] ??
     "";
 
-  it("Supprimer is disabled like Changer pour un mois", () => {
-    expect(button("Changer pour un mois")).toMatch(/\sdisabled=""/);
-    expect(button("Supprimer")).toMatch(/\sdisabled=""/);
+  it("Supprimer and Changer pour un mois stay enabled", () => {
+    expect(button("Changer pour un mois")).toMatch(/Changer pour un mois/);
+    expect(button("Changer pour un mois")).not.toMatch(/\sdisabled=""/);
+    expect(button("Supprimer")).toMatch(/Supprimer/);
+    expect(button("Supprimer")).not.toMatch(/\sdisabled=""/);
   });
 });

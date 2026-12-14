@@ -1,27 +1,27 @@
-// Setup's multi-call saves (steps 2 and 4), with the API passed in so tests
-// can make a call fail partway. Each save can be pressed again after a
-// failure: new rows carry an id chosen once by the client, and the save first
-// reads what the server already holds, so a retry finishes the job instead of
-// creating a second copy (a lost response included). A row the server already
-// holds is patched with the values as they are now: the sheet stays open after
-// a failure, and an edit made before the retry is saved too.
+// Setup's multi-command saves (steps 2 and 4), on the local store, passed in
+// so tests can make a command fail partway. Each save can be pressed again
+// after a failure: new rows carry an id chosen once by the client, and the
+// save first reads what the store already holds, so a retry finishes the job
+// instead of creating a second copy (an answer lost with its leader tab
+// included). A row the store already holds is patched with the values as
+// they are now: the sheet stays open after a failure, and an edit made
+// before the retry is saved too.
 import {
   type AccountKind,
-  type ApiClient,
   type Cents,
   type Id,
   type IsoDate,
+  type LocalState,
   newId,
 } from "@pocket/shared";
 import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { LOANS_GROUP } from "@/ui/plan/group-style";
 import type { LineBody } from "@/ui/plan/line-form";
+import type { Run } from "@/ui/plan/local-data";
 import type { GroupItem } from "./setup-steps";
 
-export type GroupsApi = Pick<
-  ApiClient,
-  "groupsList" | "groupsCreate" | "groupsPatch" | "groupsDelete"
->;
+/** The store a save writes through: its commands, and its records as they are now. */
+export type SetupStore = { run: Run; state: () => LocalState };
 
 /**
  * Gives each new group its id, once: the step keeps the result in state, so
@@ -39,11 +39,14 @@ export function withGroupIds(items: readonly GroupItem[]): GroupItem[] {
  * `withGroupIds`).
  */
 export async function saveGroupItems(
-  api: GroupsApi,
+  { run, state }: SetupStore,
   items: readonly GroupItem[],
 ): Promise<void> {
-  const { groups } = await api.groupsList();
-  const stored = new Map(groups.map((g) => [g.id, g]));
+  const stored = new Map(
+    state()
+      .all("group")
+      .map((g) => [g.id, g]),
+  );
   let order = 0;
   for (const item of items) {
     const id = item.id;
@@ -53,36 +56,22 @@ export async function saveGroupItems(
     if (item.checked) {
       const sortOrder = order++;
       if (!current) {
-        await api.groupsCreate({ body: { id, ...look, sortOrder } });
+        await run({ type: "group.create", body: { id, ...look, sortOrder } });
       } else if (
         current.name !== look.name ||
         current.icon !== look.icon ||
         current.color !== look.color ||
         current.sortOrder !== sortOrder
       ) {
-        await api.groupsPatch({ params: { id }, body: { ...look, sortOrder } });
+        await run({ type: "group.patch", id, body: { ...look, sortOrder } });
       }
     } else if (current && !item.locked) {
-      await api.groupsDelete({ params: { id } });
+      await run({ type: "group.delete", id });
     }
   }
 }
 
 // ---- step 2: an account sheet ----
-
-export type AccountsApi = Pick<
-  ApiClient,
-  | "accountsList"
-  | "accountsCreate"
-  | "accountsPatch"
-  | "settingsPatch"
-  | "groupsList"
-  | "groupsCreate"
-  | "linesList"
-  | "linesCreate"
-  | "linesPatch"
-  | "linesDelete"
->;
 
 /** What step 2's sheet saves. */
 export type AccountSave = {
@@ -113,58 +102,60 @@ export type AccountSave = {
  * press goes when _Mensualité_ has been emptied since.
  */
 export async function saveAccount(
-  api: AccountsApi,
+  store: SetupStore,
   save: AccountSave,
 ): Promise<void> {
+  const { run, state } = store;
   const loan = save.kind === "loan";
   const fields = { name: save.name, startingBalance: save.balance };
   let accountId: Id;
   if (save.account) {
     accountId = save.account.id;
-    await api.accountsPatch({ params: { id: accountId }, body: fields });
+    await run({ type: "account.patch", id: accountId, body: fields });
   } else {
     const id = save.ids.account;
     accountId = id;
     await createOrPatch({
       id,
-      list: async () => (await api.accountsList()).accounts,
+      list: async () => state().all("account"),
       create: () =>
-        api.accountsCreate({
+        run({
+          type: "account.create",
           body: { id, ...fields, kind: save.kind, startingDate: save.today },
         }),
-      patch: () => api.accountsPatch({ params: { id }, body: fields }),
+      patch: () => run({ type: "account.patch", id, body: fields }),
     });
   }
   if (!loan && save.isDefault && accountId !== save.defaultAccountId) {
-    await api.settingsPatch({ body: { defaultAccountId: accountId } });
+    await run({
+      type: "settings.patch",
+      body: { defaultAccountId: accountId },
+    });
   }
   if (!loan || save.account) return;
   const lineId = save.ids.line;
   const line = save.loanLine
-    ? save.loanLine(await loansGroupId(api, save.ids.group))
+    ? save.loanLine(await loansGroupId(store, save.ids.group))
     : null;
   if (line) {
     const body = { ...line, loanAccountId: accountId };
     await createOrPatch({
       id: lineId,
-      list: async () => (await api.linesList()).lines,
-      create: () => api.linesCreate({ body: { ...body, id: lineId } }),
-      patch: () => api.linesPatch({ params: { id: lineId }, body }),
+      list: async () => state().all("line"),
+      create: () => run({ type: "line.create", body: { ...body, id: lineId } }),
+      patch: () => run({ type: "line.patch", id: lineId, body }),
     });
-  } else {
-    const { lines } = await api.linesList();
-    if (lines.some((l) => l.id === lineId)) {
-      await api.linesDelete({ params: { id: lineId } });
-    }
+  } else if (state().get("line", lineId)) {
+    await run({ type: "line.delete", id: lineId });
   }
 }
 
 /** _Prêts_: the group this sheet made, the one setup made before, or a new one. */
-async function loansGroupId(api: AccountsApi, id: Id): Promise<Id> {
-  const { groups } = await api.groupsList();
+async function loansGroupId({ run, state }: SetupStore, id: Id): Promise<Id> {
+  const groups = state().all("group");
   const group =
     groups.find((g) => g.id === id) ??
-    groups.find((g) => g.name === LOANS_GROUP.name) ??
-    (await api.groupsCreate({ body: { id, ...LOANS_GROUP } }));
+    groups.find((g) => g.name === LOANS_GROUP.name && g.archivedAt === null) ??
+    (await run({ type: "group.create", body: { id, ...LOANS_GROUP } }));
   return group.id;
 }

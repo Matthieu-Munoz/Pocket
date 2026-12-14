@@ -2,6 +2,7 @@ import { type Line, type MonthKey, NARROW_NBSP, NBSP } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { LineEditor, monthAmountFor } from "./line-editor";
 import { type LineForm, lineFormFromLine } from "./line-form";
 
@@ -17,20 +18,22 @@ const render = (
   extra: Partial<Parameters<typeof LineEditor>[0]> = {},
 ) =>
   renderToStaticMarkup(
-    <LineEditor
-      lineId={courses.id}
-      initial={initial}
-      title={courses.name}
-      {...extra}
-      groups={exampleWorld.groups}
-      accounts={[]}
-      pots={[]}
-      rules={exampleWorld.rules}
-      month={DEC}
-      current={DEC}
-      onClose={() => {}}
-      onSaved={() => {}}
-    />,
+    <WithLocalStore>
+      <LineEditor
+        lineId={courses.id}
+        initial={initial}
+        title={courses.name}
+        {...extra}
+        groups={exampleWorld.groups}
+        accounts={[]}
+        pots={[]}
+        rules={exampleWorld.rules}
+        month={DEC}
+        current={DEC}
+        onClose={() => {}}
+        onSaved={() => {}}
+      />
+    </WithLocalStore>,
   );
 
 /** The `<select>` under the label `label`, or "" when the field isn't drawn. */

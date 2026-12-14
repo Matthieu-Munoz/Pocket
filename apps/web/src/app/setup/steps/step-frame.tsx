@@ -21,8 +21,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api";
 import { FormError } from "@/ui/plan/form-feedback";
+import { useRun } from "@/ui/plan/local-data";
 import { Button, buttonClasses } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { useKeyboardInset } from "@/ui/system/dialog";
@@ -69,6 +70,7 @@ export type StepData = {
  */
 export function useSetupNav(step: SetupPhaseStep) {
   const router = useRouter();
+  const run = useRun();
   const steps = useContext(StepsContext);
   const [busy, setBusy] = useState<"continue" | "skip" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -88,20 +90,19 @@ export function useSetupNav(step: SetupPhaseStep) {
         if (save && (await save()) === false) return;
         const next = nextStep(step, steps);
         if (next) {
-          await api.setupPatch({ body: { step: next } });
+          await run({ type: "setup.patch", body: { step: next } });
           router.push(`/setup/${next}`);
         } else {
-          await api.setupPatch({ body: { done: true } });
+          await run({ type: "setup.patch", body: { done: true } });
           router.push("/");
         }
-        router.refresh();
       } catch (error) {
         fail(error);
       } finally {
         setBusy(null);
       }
     },
-    [busy, step, steps, router, fail],
+    [busy, step, steps, router, run, fail],
   );
 
   const errorBox = <FormError message={error} onRetry={() => last.current()} />;
@@ -165,17 +166,11 @@ export function StepButtons({
         ) : null}
         <span className="flex-1" />
         {onSkip ? (
-          <Button
-            variant="text"
-            writes
-            loading={busy === "skip"}
-            onClick={onSkip}
-          >
+          <Button variant="text" loading={busy === "skip"} onClick={onSkip}>
             Passer
           </Button>
         ) : null}
         <Button
-          writes
           loading={busy === "continue"}
           disabled={continueDisabled}
           onClick={onContinue}
