@@ -43,7 +43,7 @@ Sync on (Android)                              Sync off (Android, the data home)
 
 Only on the data home, online ([design § 8.2](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md#82-turning-cloud-sync-on)).
 
-1. The switch opens a sheet: `sync_lock`, _Activer la synchronisation ?_, _Ton budget est chiffré sur ce téléphone, puis envoyé : le serveur ne peut pas le lire. Ensuite, tu pourras ajouter ton ordinateur ou un nouveau téléphone._, _Annuler_, _Activer_.
+1. The switch opens a sheet: `sync_lock`, _Activer la synchronisation ?_, _Ton budget est chiffré sur ce téléphone, puis envoyé : le serveur ne peut pas le lire. Ensuite, tu pourras ajouter ton ordinateur ou un nouveau téléphone._, _Annuler_, _Activer_. On Android (proposed, wave LD fixes) the sheet ends with _Activer_ as its one full-width primary and has no _Annuler_: drag, back and the scrim cancel (D31).
 2. No 12 words yet: the words' screen, then the verify step ([recovery-phrase.md](recovery-phrase.md)).
 3. The encrypted upload, full screen with nothing to tap: `cloud_upload`, _Envoi chiffré de tes données… 42 %_, a determinate bar. It resumes if the app is closed.
 4. Back in _Réglages_: the snackbar _Synchronisation activée_, and at the top of the section a card, `laptop_mac` _Ajoute ton ordinateur : ouvre pocket.matthieu-mnz.fr et scanne le code._ with _Ajouter un appareil_. The card stays until a second device is added.
@@ -75,6 +75,8 @@ Step 1                                     Step 2                               
 | 2    | _Sauvegarde chiffrée_: the checkbox _Enregistrer une sauvegarde d’abord_, checked by default; its help; the file's name (`lock` _pocket-2026-12-11.pocket_), so it's clear what comes out. | Unchecking is the deliberate tap: it shows, with `warning`, _Sans sauvegarde, perdre ce téléphone, c’est perdre ton budget._ and _Continuer_ stays available. Checked, _Continuer_ saves the file first (Android's save dialog, [backup.md](backup.md)); with no 12 words yet, they come first.                                                                                                                                                               |
 | 3    | The one confirmation, _Désactiver la synchronisation ?_, focus on _Annuler_.                                                                                                               | _Désactiver_: the server keeps the chosen phone as the data home and deletes its copy. Back in _Réglages_, the section shows the backup tools and the file just saved; snackbar _Synchronisation désactivée_. From a device that isn't the chosen phone, its own changes from five minutes before that phone was last seen stay on it as unsent (nothing shows the phone pulled them): it shows them on its "after" screen (a browser: the data-home screen). |
 
+**Step 1, proposed (wave LD fixes):** a phone stopped when sync went off with another home is left out; one the server says isn't caught up is listed but disabled, its meta _Pas à jour : ouvre Pocket sur ce téléphone._ (this phone is checked at _Désactiver_ instead). If the server still refuses the chosen phone (409 `home_not_caught_up` or `home_stopped`), step 2 shows _Pixel 8 n’est pas à jour. Ouvre Pocket sur ce téléphone, puis réessaie._
+
 **Web:** one dialog, the three steps in place, a back arrow (_Retour_) from step 2. Step 1 has no browser in its list and nothing preselected: `info` _Un navigateur ne peut pas être la seule copie : choisis un téléphone._, then the phones with their _Vu_ meta; _Continuer_ waits for a choice. Step 2 downloads the backup itself (the browser holds the whole budget). Step 3 is the dialog's last step, not a second dialog; its buttons _Annuler_, _Désactiver_.
 
 ### The other phones, afterwards
@@ -85,6 +87,13 @@ At their next contact, the other Android devices get a full screen in place of H
 - **With unsent changes**, a card above the actions until they are exported or deleted: `sync_problem` _3 modifications n’ont pas pu être envoyées : la synchronisation a été désactivée sur Pixel 8._ / _Exporter ces modifications_, _Les supprimer_ (error-colored text). Never deleted without _Supprimer ces 3 modifications ?_ / _Elles ne sont que sur ce téléphone._ / _Annuler_, _Supprimer_.
 
 A phone stopped this way stays on this screen once sync is back on: its old copy never syncs again (it may hold changes deleted here, or a budget since started over). Deleting its data is the way to pair it again.
+
+**Proposed (wave LD fixes):**
+
+- **Sync turned off from this phone**, another chosen as the home: the card reads _3 modifications n’ont peut-être pas atteint Pixel 8._ (one: _1 modification n’a peut-être pas atteint Pixel 8._), since nothing shows the home pulled them. The sentence above stays for sync turned off on another device. _Exporter ces modifications_ saves those changes alone, in the plain export's format.
+- **Sync back on:** the body becomes _La synchronisation est de nouveau activée. Ce téléphone n’en a plus qu’une ancienne copie._ and the one primary, full width at the bottom, is _Ajouter cet appareil_: it deletes this copy (with unsent changes, _Supprimer les données de ce téléphone ?_ and the typed _SUPPRIMER_ first), then the phone pairs. _Exporter mes données_ stays; _Supprimer les données de cet appareil_ goes (the primary does it).
+- A stopped copy is never resumed: if its store is moved aside (a lost key), the phone pairs anew instead of bringing it back; the aside's unsent changes stay counted for the sign-out.
+- Back in the foreground, the screen reads the mode again: a variant that changed shows, and a phone the mode lets back in goes Home.
 
 A browser shows the data-home screen below; its _Se déconnecter_ opens Réglages' sign-out dialog (unsent changes: _Exporter mes données_ and the typed _SUPPRIMER_).
 
