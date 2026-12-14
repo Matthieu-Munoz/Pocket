@@ -136,4 +136,23 @@ describe("useKeysRedirect", () => {
     expect(world.replace).toEqual(["/pair"]);
     hook.unmount();
   });
+
+  // Signed in from the sign-in screen: the gate's routes change and the
+  // screen leaves (back, or Home) once the sign-in resolves. A redirect made
+  // meanwhile is undone by that leave (the phone stayed on an empty Home), or
+  // lands while the navigator's routes change (ROUTE_NAMES_CHANGED not
+  // handled). The keys wait for the screen to have gone, then redirect.
+  it("waits for the sign-in screen to leave, then sends a phone with no key to the first run", async () => {
+    world.phase = "noKey";
+    world.pathname = "/sign-in";
+    const hook = renderHook(() => useKeysRedirect(true));
+    await hook.settle();
+    expect(world.replace).toEqual([]);
+    world.pathname = "/";
+    hook.rerender();
+    await hook.settle();
+    expect(world.replace).toEqual(["/first-run"]);
+    hook.unmount();
+  });
 });
+

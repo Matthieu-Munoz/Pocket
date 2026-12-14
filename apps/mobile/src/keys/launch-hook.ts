@@ -37,6 +37,11 @@ export function useKeysRedirect(signedIn: boolean): void {
   >(undefined);
   const resuming = useRef(false);
   const pathname = usePathname();
+  // Signing in: the sign-in screen leaves by itself once the session is
+  // there (back, or Home) while the gate's routes change. Nothing is sent
+  // anywhere until it has gone: a redirect made meanwhile would be undone by
+  // that leave, or land while the routes change (ROUTE_NAMES_CHANGED).
+  const signingIn = pathname === "/sign-in";
   // Each redirect once: not again to the screen already shown.
   const go = (to: string) => {
     if (pathname !== to.split("?")[0]) router.replace(to as never);
@@ -77,7 +82,7 @@ export function useKeysRedirect(signedIn: boolean): void {
   // biome-ignore lint/correctness/useExhaustiveDependencies: a refused push checks again
   useEffect(() => {
     const action = launchAction({
-      signedIn,
+      signedIn: signedIn && !signingIn,
       phase,
       rotation,
       migration,
@@ -109,5 +114,5 @@ export function useKeysRedirect(signedIn: boolean): void {
         live = false;
       };
     }
-  }, [signedIn, phase, rotation, migration, refused, busy]);
+  }, [signedIn, signingIn, phase, rotation, migration, refused, busy]);
 }
