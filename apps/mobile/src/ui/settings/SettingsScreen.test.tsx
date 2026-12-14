@@ -26,6 +26,10 @@ vi.mock("@/notifications", async () => {
   const { View } = await import("@/test/native-host");
   return { RemindersSection: () => <View testID="reminders" /> };
 });
+vi.mock("@/keys", async () => {
+  const { View } = await import("@/test/native-host");
+  return { SyncSection: () => <View testID="sync-section" /> };
+});
 vi.mock("@/update", async () => {
   const { View } = await import("@/test/native-host");
   return { VersionRow: () => <View testID="version-row" /> };
@@ -133,7 +137,7 @@ afterEach(() => {
 });
 
 describe("SettingsContent", () => {
-  it("shows the sections in order: Budget, Rappels, Mes données, the version, the footer", () => {
+  it("shows the sections in order: Budget, Rappels, Synchronisation, Mes données, the version, the footer", () => {
     const tree = show();
     const order = tree.nodes
       .map((n) =>
@@ -142,7 +146,9 @@ describe("SettingsContent", () => {
           n.text,
         )
           ? n.text
-          : n.props.testID === "reminders" || n.props.testID === "version-row"
+          : ["reminders", "sync-section", "version-row"].includes(
+                String(n.props.testID),
+              )
             ? String(n.props.testID)
             : null,
       )
@@ -150,6 +156,7 @@ describe("SettingsContent", () => {
     expect(order).toEqual([
       "Budget",
       "reminders",
+      "sync-section",
       "Mes données",
       "version-row",
       "Serveur : pocket.exemple.fr",

@@ -6,14 +6,43 @@
 // envelope would replace the one its words open.
 import {
   type ApiClient,
+  ApiError,
   bytesToBase64url,
   type CryptoProvider,
+  type ExportJson,
   envelopeForWords,
   type Id,
+  type MeResponse,
   newPhrase,
   wordsOpenEnvelope,
 } from "@pocket/shared";
 import type { PhraseVault } from "./phrase-vault";
+
+/** The export refused (403): this account isn't the legacy data's owner. */
+export class NotLegacyOwnerError extends Error {
+  constructor() {
+    super("keys: not the legacy data's owner");
+    this.name = "NotLegacyOwnerError";
+  }
+}
+
+/**
+ * `GET legacy/export.json`, its 403 as `NotLegacyOwnerError`: the only
+ * refusal that says the Phase 6 data isn't this account's (the relay's 403
+ * to a device it doesn't know says nothing of it).
+ */
+export async function fetchLegacyExport(
+  api: Pick<ApiClient, "legacyExport">,
+): Promise<ExportJson> {
+  try {
+    return await api.legacyExport();
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403) {
+      throw new NotLegacyOwnerError();
+    }
+    throw error;
+  }
+}
 
 export class PocketHasKeyError extends Error {
   constructor() {
@@ -63,5 +92,36 @@ export async function makeMigrationKey(deps: {
   const blob = await envelopeForWords(deps.provider, words, dataKey, epoch);
   await deps.api.keysEnvelopePut({
     body: { kind: "recovery", epoch, blob: bytesToBase64url(blob) },
+  });
+}
+
+/**
+ * The store the migration imports into: the open one, else a new one under
+ * a new key, only for a Pocket that has none (`PocketHasKeyError`: this
+ * phone pairs). The phone is registered first: the relay answers keys to
+ * the Pocket's devices only, so a reinstalled phone (a new session, no
+ * device yet) would be refused (403).
+ */
+export async function openMigrationStore<S>(deps: {
+  open(): Promise<{ phase: string; store?: S }>;
+  api: Pick<ApiClient, "keysEnvelopeGet" | "me">;
+  ensureDevice(): Promise<{ me: MeResponse; deviceId: Id }>;
+  newDataKey(): Uint8Array;
+  start(entry: {
+    pocketId: Id;
+    deviceId: Id;
+    epoch: number;
+    dataKey: Uint8Array;
+  }): Promise<S>;
+}): Promise<S> {
+  const phase = await deps.open();
+  if (phase.phase === "ready" && phase.store !== undefined) return phase.store;
+  const { me, deviceId } = await deps.ensureDevice();
+  await assertPocketHasNoKey(deps.api);
+  return deps.start({
+    pocketId: me.pocket.id as Id,
+    deviceId,
+    epoch: me.pocket.keyEpoch,
+    dataKey: deps.newDataKey(),
   });
 }

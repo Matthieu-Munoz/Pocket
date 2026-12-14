@@ -1,4 +1,5 @@
 import {
+  ApiError,
   base64urlToBytes,
   bytesToBase64url,
   dataKeyFromWords,
@@ -10,7 +11,10 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   assertPocketHasNoKey,
+  fetchLegacyExport,
   makeMigrationKey,
+  NotLegacyOwnerError,
+  openMigrationStore,
   PocketHasKeyError,
 } from "./migration-key";
 
@@ -105,5 +109,115 @@ describe("the owner's migration makes the Pocket's key", () => {
     await expect(
       assertPocketHasNoKey(world(null).deps.api as never),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe("the migration's store on a phone the relay doesn't know yet", () => {
+  const DEVICE = "0190a000-0000-7000-8000-0000000000d1" as Id;
+  /** The relay as the server: keys only for a registered device (403 before). */
+  function relay(opts: { envelope?: boolean } = {}) {
+    let registered = false;
+    const calls: string[] = [];
+    const me = () => ({
+      pocket: { id: POCKET, keyEpoch: 1, syncMode: "cloud" as const },
+      deviceId: registered ? DEVICE : null,
+    });
+    return {
+      calls,
+      api: {
+        me: async () => {
+          calls.push("me");
+          return me();
+        },
+        keysEnvelopeGet: async () => {
+          calls.push("keysEnvelopeGet");
+          if (!registered) throw new ApiError(403, "forbidden", "device");
+          return {
+            envelope: opts.envelope
+              ? {
+                  kind: "recovery" as const,
+                  epoch: 1,
+                  blob: "",
+                  createdAt: "",
+                }
+              : null,
+          };
+        },
+      },
+      ensureDevice: async () => {
+        calls.push("ensureDevice");
+        registered = true;
+        return { me: me(), deviceId: DEVICE };
+      },
+    };
+  }
+
+  it("a reinstalled phone registers itself before asking the Pocket's key: no 403", async () => {
+    const r = relay();
+    const started: { pocketId: Id; deviceId: Id; epoch: number }[] = [];
+    const store = await openMigrationStore({
+      open: async () => ({ phase: "noKey" }),
+      api: r.api as never,
+      ensureDevice: r.ensureDevice as never,
+      newDataKey: () => new Uint8Array(32).fill(1),
+      start: async ({ pocketId, deviceId, epoch }) => {
+        started.push({ pocketId, deviceId, epoch });
+        return "store";
+      },
+    });
+    expect(store).toBe("store");
+    expect(r.calls.indexOf("ensureDevice")).toBeLessThan(
+      r.calls.indexOf("keysEnvelopeGet"),
+    );
+    expect(started).toEqual([{ pocketId: POCKET, deviceId: DEVICE, epoch: 1 }]);
+  });
+
+  it("a Pocket that has its key: PocketHasKeyError, no key made", async () => {
+    const r = relay({ envelope: true });
+    let made = false;
+    await expect(
+      openMigrationStore({
+        open: async () => ({ phase: "noKey" }),
+        api: r.api as never,
+        ensureDevice: r.ensureDevice as never,
+        newDataKey: () => {
+          made = true;
+          return new Uint8Array(32);
+        },
+        start: async () => "store",
+      }),
+    ).rejects.toBeInstanceOf(PocketHasKeyError);
+    expect(made).toBe(false);
+  });
+
+  it("an open store is the migration's, nothing asked", async () => {
+    const r = relay();
+    const store = await openMigrationStore({
+      open: async () => ({ phase: "ready", store: "open" }),
+      api: r.api as never,
+      ensureDevice: r.ensureDevice as never,
+      newDataKey: () => new Uint8Array(32),
+      start: async () => "new",
+    });
+    expect(store).toBe("open");
+    expect(r.calls).toEqual([]);
+  });
+
+  it("only the export's 403 says this account isn't the legacy data's owner", async () => {
+    await expect(
+      fetchLegacyExport({
+        legacyExport: async () => {
+          throw new ApiError(403, "forbidden", "owner");
+        },
+      }),
+    ).rejects.toBeInstanceOf(NotLegacyOwnerError);
+    const offline = new ApiError(0, "network", "offline");
+    await expect(
+      fetchLegacyExport({
+        legacyExport: async () => {
+          throw offline;
+        },
+      }),
+    ).rejects.toBe(offline);
   });
 });

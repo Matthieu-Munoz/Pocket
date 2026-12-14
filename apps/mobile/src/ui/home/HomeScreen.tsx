@@ -3,8 +3,8 @@
 // with the capsule, the sync status at the end of its range line; away from
 // the current month the accessory above the dock (_Revenir à décembre_)
 // brings it back, as does a second tap on Accueil from the top. Then the
-// banner (sync failed, the month to close, the check-in, then the pending
-// transfers), the hero, _Dépenses courantes_, _À
+// banner (the 12 words first, sync failed, the month to close, the
+// check-in, then the pending transfers), the hero, _Dépenses courantes_, _À
 // venir ce mois-ci_ and _Hors plan_, pull to refresh. Add is the dock's.
 //
 // Figures (local-first, Task RMT1): every month comes from the engine over
@@ -51,6 +51,7 @@ import {
 import { localController } from "@/data/local-store/device";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
+import { PhraseBanner, usePhraseBanner } from "@/keys";
 import { useSessionBanner } from "../account/useSessionBanner";
 import { usePendingDone } from "../accounts/usePendingDone";
 import { usePendingIgnore } from "../accounts/usePendingIgnore";
@@ -212,6 +213,7 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   const banner = shown?.banner ?? null;
   // The expired session's banner comes after a sync failure (home.md § Banners).
   const sessionBanner = useSessionBanner();
+  const phraseBanner = usePhraseBanner();
   const sessionFirst = sessionBanner !== null && banner?.kind !== "syncFailed";
   // One transfer is settled on the banner as on its row (round 2, item 9).
   const pendingDone = usePendingDone();
@@ -340,7 +342,10 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
       >
         <Refreshable>
           <ScreenScrollView nestedScrollEnabled>
-            {sessionBanner && sessionFirst ? (
+            {/* The 12 words first, and alone (home.md § Banners). */}
+            {phraseBanner ? (
+              <PhraseBanner />
+            ) : sessionBanner && sessionFirst ? (
               <HomeBannerRow
                 banner={sessionBanner.banner}
                 row={null}

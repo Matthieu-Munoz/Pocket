@@ -22,3 +22,28 @@ export function createMigrationProgress(secure: SecureStoreLike) {
     },
   };
 }
+
+/** The Phase 6 cache's file, read without creating it (`old-cache-file.ts`). */
+export type OldCacheOnPhone = {
+  /** Whether `pocket.db` is on the phone. */
+  exists(): Promise<boolean>;
+  /** Whether it holds Phase 6 data or a queue (`oldCacheHolds`). */
+  holds(): Promise<boolean>;
+};
+
+/**
+ * The owner's migration at launch: `begun` (saved, not done), `due` (this
+ * phone holds the Phase 6 data or its queue), else `no`. A phone without
+ * `pocket.db` has nothing to migrate: the file is never opened then, since
+ * opening it would create it (and the Phase 6 store would fill it).
+ */
+export async function migrationStateOf(
+  progress: Pick<ReturnType<typeof createMigrationProgress>, "load">,
+  oldCache: OldCacheOnPhone,
+): Promise<"begun" | "due" | "no"> {
+  const saved = await progress.load();
+  if (saved === "done") return "no";
+  if (saved !== null) return "begun";
+  if (!(await oldCache.exists())) return "no";
+  return (await oldCache.holds()) ? "due" : "no";
+}

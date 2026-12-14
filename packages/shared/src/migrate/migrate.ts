@@ -29,6 +29,8 @@
 // The screens get each step as it starts (`onStep`) and the hero figure the
 // check passed with (`onChecked`: _Tout est là : 785,65 € à dépenser
 // jusqu’au 4 janvier, comme avant._), recomputed from the store on a resume.
+// A legacy budget nobody set up (no start day yet: no month on either side)
+// checks its balances alone and passes with no hero: setup follows.
 // Network failures throw: the step stays to do, the next run retries it.
 import type { AccountWithBalance } from "../api/accounts";
 import type { ExportJson } from "../api/export";
@@ -101,7 +103,8 @@ export type FigureDifference =
     };
 
 export type MigrationResult =
-  | { status: "done"; hero: MigrationHero }
+  /** `hero` null: an empty legacy budget (no plan yet), nothing to show. */
+  | { status: "done"; hero: MigrationHero | null }
   | { status: "checkFailed"; difference: FigureDifference };
 
 export type MigrationDeps = {
@@ -126,6 +129,7 @@ export type MigrationDeps = {
   /** Every record to the relay, Cloud Sync on. Safe to call again. */
   upload(): Promise<void>;
   onStep?(step: MigrationStep): void;
+  /** Not called for an empty legacy budget (no plan: no hero). */
   onChecked?(hero: MigrationHero): void;
 };
 
@@ -141,6 +145,11 @@ const FIGURES: (keyof LeftToSpend)[] = [
   "daysLeft",
   "daysLeftInWeek",
 ];
+
+/** The hero, or null when the store has no plan (an empty legacy budget). */
+function heroOf(state: LocalState, today: IsoDate): MigrationHero | null {
+  return rulesOf(state).length === 0 ? null : migrationHero(state, today);
+}
 
 /** Today's month's left to spend and last day, from the store. */
 export function migrationHero(
@@ -178,15 +187,19 @@ function balancesDiffer(
  * The store's figures against the legacy server's: each month the app lists,
  * in order (its status and every figure of `leftToSpend`, computed for the
  * server's today), then every account's balance, then every pot's. The first
- * difference, or null.
+ * difference, or null. A store with no plan came from an export with no
+ * month start rule: the legacy server has no month either (its summary
+ * answers _Choisis d’abord le jour de début du mois_), so only the balances
+ * are compared.
  */
 export async function checkAgainstLegacy(
   state: LocalState,
   legacy: LegacyServer,
   today: IsoDate,
 ): Promise<FigureDifference | null> {
-  const months = listMonthsOf(state, today)?.months ?? [];
-  if (months.length === 0) {
+  const listed = listMonthsOf(state, today);
+  const months = listed?.months ?? [];
+  if (listed !== null && months.length === 0) {
     return {
       kind: "month",
       month: "" as MonthKey,
@@ -255,7 +268,7 @@ export async function migrateFromLegacy(
   if (saved === "done") {
     return {
       status: "done",
-      hero: migrationHero((await deps.store()).state, deps.today()),
+      hero: heroOf((await deps.store()).state, deps.today()),
     };
   }
   let step: MigrationStep = saved ?? "flushQueue";
@@ -294,13 +307,13 @@ export async function migrateFromLegacy(
         }
         break;
       }
-      case "makeKey":
+      case "makeKey": {
         // The check's note shows above _Continuer_, then the 12 words.
-        deps.onChecked?.(
-          migrationHero((await deps.store()).state, deps.today()),
-        );
+        const hero = heroOf((await deps.store()).state, deps.today());
+        if (hero) deps.onChecked?.(hero);
         await deps.makeKey();
         break;
+      }
       case "upload":
         await deps.upload();
         break;
@@ -312,6 +325,6 @@ export async function migrateFromLegacy(
   }
   return {
     status: "done",
-    hero: migrationHero((await deps.store()).state, deps.today()),
+    hero: heroOf((await deps.store()).state, deps.today()),
   };
 }

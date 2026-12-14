@@ -37,6 +37,12 @@ import { dataStore } from "@/data/device";
 import { refreshLocal, startLocalWithKey } from "@/data/local-store";
 import { localController } from "@/data/local-store/device";
 import { createKeyStore } from "@/data/local-store/key-store";
+import { oldCacheHolds } from "@/data/local-store/old-cache";
+import {
+  oldCacheExists,
+  oldCacheMayExist,
+  withOldCache,
+} from "@/data/local-store/old-cache-file";
 import { syncNow as sendPhase6Queue } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import { type FirstRunChoice, firstRunRoute, startPocket } from "./first-run";
@@ -44,11 +50,15 @@ import { takeHandover } from "./handover";
 import { keyWork } from "./key-work";
 import { printKit } from "./kit";
 import {
-  assertPocketHasNoKey,
+  fetchLegacyExport,
   makeMigrationKey,
+  openMigrationStore,
   PocketHasKeyError,
 } from "./migration-key";
-import { createMigrationProgress } from "./migration-progress";
+import {
+  createMigrationProgress,
+  migrationStateOf,
+} from "./migration-progress";
 import { createPhraseVault } from "./phrase-vault";
 import { createRotationStore } from "./rotation-store";
 import {
@@ -286,44 +296,38 @@ export const migrationProgress = createMigrationProgress(SecureStore);
 
 /**
  * The owner's migration at launch: `begun` (saved, not done), `due` (this
- * phone holds the Phase 6 data or its queue), else `no`.
+ * phone holds the Phase 6 data or its queue), else `no`. Read from
+ * `pocket.db` on its own connection, only when the file is there: never
+ * through the Phase 6 store, which would create the file and fill it from
+ * the legacy server (`migrationStateOf`).
  */
-export async function migrationState(): Promise<"begun" | "due" | "no"> {
-  const saved = await migrationProgress.load();
-  if (saved === "done") return "no";
-  if (saved !== null) return "begun";
-  const legacy = dataStore();
-  await legacy.start();
-  const held = legacy.getLocal().data !== null || legacy.getStatus().queued > 0;
-  return held ? "due" : "no";
+export function migrationState(): Promise<"begun" | "due" | "no"> {
+  return migrationStateOf(migrationProgress, {
+    exists: async () => oldCacheExists(),
+    holds: () => withOldCache(oldCacheHolds),
+  });
 }
 
 /**
  * The local store open, under this phone's key: made now if it has none,
  * only for a Pocket that has no key yet (`PocketHasKeyError` otherwise: this
- * phone pairs).
+ * phone pairs), this phone registered first (`openMigrationStore`).
  */
-async function openForMigration(): Promise<LocalStore> {
+function openForMigration(): Promise<LocalStore> {
   const controller = localController();
-  let phase = await controller.open();
-  if (phase.phase !== "ready") {
-    await assertPocketHasNoKey(keysApi);
-    const { me, deviceId } = await ensurePhoneDevice({
-      api: keysApi,
-      provider,
-      label: phoneLabel(),
-      deviceKeys,
-    });
-    await startLocalWithKey({
-      pocketId: me.pocket.id as Id,
-      deviceId,
-      epoch: me.pocket.keyEpoch,
-      dataKey: newDataKey(provider),
-    });
-    phase = controller.getPhase();
-  }
-  if (phase.phase !== "ready") throw new Error("migration: no store");
-  return phase.store;
+  return openMigrationStore<LocalStore>({
+    open: () => controller.open(),
+    api: keysApi,
+    ensureDevice: () =>
+      ensurePhoneDevice({
+        api: keysApi,
+        provider,
+        label: phoneLabel(),
+        deviceKeys,
+      }),
+    newDataKey: () => newDataKey(provider),
+    start: (entry) => startLocalWithKey(entry),
+  });
 }
 
 /**
@@ -352,6 +356,8 @@ export function runOwnerMigration(handlers: {
     today: () => deviceToday(),
     progress: migrationProgress,
     flushQueue: async () => {
+      // No file, no queue: the Phase 6 store would create it.
+      if (!oldCacheMayExist()) return;
       const legacy = dataStore();
       await legacy.start();
       await sendPhase6Queue();
@@ -359,7 +365,7 @@ export function runOwnerMigration(handlers: {
         throw new Error("migration: the Phase 6 queue isn't sent yet");
       }
     },
-    fetchExport: () => keysApi.legacyExport(),
+    fetchExport: () => fetchLegacyExport(keysApi),
     store: openForMigration,
     legacy: {
       summary: (month) => keysApi.monthSummary({ params: { month } }),

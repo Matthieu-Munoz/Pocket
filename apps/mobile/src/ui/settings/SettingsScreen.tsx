@@ -14,6 +14,7 @@ import { EXPORT_MIME_TYPES, type ExportKind } from "@/data/export";
 import { pickExportFolder, saveExport } from "@/data/export-device";
 import { useLocalStore, useRelaySync } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
+import { SyncSection } from "@/keys";
 import { RemindersSection } from "@/notifications";
 import { VersionRow } from "@/update";
 import { AccountSection } from "../account/AccountSection";
@@ -77,6 +78,8 @@ export type SettingsContentProps = {
   version?: ReactNode;
   /** mobile-auth's _Compte Google_ (a slot, so tests give their own). */
   account?: ReactNode;
+  /** keys-ux's _Synchronisation_ (a slot, so tests give their own). */
+  sync?: ReactNode;
 };
 
 /** The screen's body, from what it shows (no data, no device). */
@@ -93,6 +96,7 @@ export function SettingsContent({
   reminders = <RemindersSection />,
   version = <VersionRow />,
   account = <AccountSection />,
+  sync = <SyncSection />,
 }: SettingsContentProps) {
   const { colors } = useTheme();
   const footer = [textStyle("bodySmall"), { color: colors.onSurfaceVariant }];
@@ -118,6 +122,7 @@ export function SettingsContent({
         ) : null}
       </SettingsSection>
       {reminders}
+      {sync}
       <View style={styles.data}>
         <SettingsSection title={C.data}>
           {EXPORT_ROWS.map((row) => {

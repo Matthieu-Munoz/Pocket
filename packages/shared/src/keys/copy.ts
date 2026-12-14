@@ -112,6 +112,7 @@ export const KEYS_COPY = {
   online: "Disponible en ligne",
   // Synchronisation
   syncTitle: "Synchronisation",
+  syncSwitch: "Synchroniser mes appareils",
   nextStep:
     "Ajoute ton ordinateur : ouvre pocket.matthieu-mnz.fr et scanne le code.",
   // First run (Android)
