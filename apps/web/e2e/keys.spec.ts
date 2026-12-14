@@ -7,7 +7,7 @@
 // a third browser then pairs again. Screenshots with E2E_SHOTS in
 // lf-keys-ux: compact and expanded, light and dark.
 import type { Browser, BrowserContext, Page } from "@playwright/test";
-import { createDb, sql } from "@pocket/db";
+import { createDb, schema, sql } from "@pocket/db";
 import {
   answerPairing,
   base64urlToBytes,
@@ -72,7 +72,9 @@ async function browsers(browser: Browser, baseURL: string, n: number) {
 async function firstDevice(page: Page): Promise<string[]> {
   await page.goto("/phrase");
   await page.getByRole("button", { name: "Afficher les mots" }).click();
-  const cells = page.getByRole("list", { name: "Tes 12 mots" }).getByRole("listitem");
+  const cells = page
+    .getByRole("list", { name: "Tes 12 mots" })
+    .getByRole("listitem");
   await expect(cells).toHaveCount(12);
   const labels = await cells.evaluateAll((els) =>
     els.map((e) => e.getAttribute("aria-label") ?? ""),
@@ -95,10 +97,13 @@ async function typeWords(page: Page, words: string[]) {
 async function pocketOf(userId: string): Promise<string> {
   const db = createDb(process.env.DATABASE_URL as string);
   try {
-    const rows = await db.execute(
-      sql`select pocket_id from pocket_members where user_id = ${userId}`,
-    );
-    return (rows.rows[0] as { pocket_id: string }).pocket_id;
+    const m = schema.pocketMembers;
+    const [row] = await db
+      .select({ pocketId: m.pocketId })
+      .from(m)
+      .where(sql`${m.userId} = ${userId}`);
+    if (!row) throw new Error("no Pocket");
+    return row.pocketId;
   } finally {
     await db.$client.end();
   }
@@ -107,10 +112,12 @@ async function pocketOf(userId: string): Promise<string> {
 async function epochsOf(pocketId: string): Promise<number[]> {
   const db = createDb(process.env.DATABASE_URL as string);
   try {
-    const rows = await db.execute(
-      sql`select distinct epoch from sync_records where pocket_id = ${pocketId} order by epoch`,
-    );
-    return rows.rows.map((r) => Number((r as { epoch: number }).epoch));
+    const r = schema.syncRecords;
+    const rows = await db
+      .selectDistinct({ epoch: r.epoch })
+      .from(r)
+      .where(sql`${r.pocketId} = ${pocketId}`);
+    return rows.map((row) => row.epoch).sort();
   } finally {
     await db.$client.end();
   }
@@ -178,7 +185,9 @@ test.describe("the 12 words", () => {
     // A wrong word is named with its field.
     await fields.nth(0).fill("zzzz");
     for (let i = 1; i < 3; i++) {
-      await fields.nth(i).fill(plain(words[(asked[i] as number) - 1] as string));
+      await fields
+        .nth(i)
+        .fill(plain(words[(asked[i] as number) - 1] as string));
     }
     await page.getByRole("button", { name: "Vérifier" }).click();
     await expect(
@@ -206,7 +215,9 @@ test.describe("adding a browser", () => {
     const words = await firstDevice(first);
 
     await second.goto("/plan");
-    await expect(second.getByRole("heading", { name: ADD_TITLE })).toBeVisible();
+    await expect(
+      second.getByRole("heading", { name: ADD_TITLE }),
+    ).toBeVisible();
     await expect(second.locator("[data-pairing-code]")).toBeVisible();
     await expect(second.getByText("Valable 5 minutes")).toBeVisible();
     await expect(
@@ -215,8 +226,12 @@ test.describe("adding a browser", () => {
     await expectAccessible(second, "a new browser's code");
     await shoot(second, "unlock-code");
 
-    await second.getByRole("button", { name: "Je n’ai pas mon téléphone" }).click();
-    await expect(second.getByRole("heading", { name: "J’ai mes 12 mots" })).toBeVisible();
+    await second
+      .getByRole("button", { name: "Je n’ai pas mon téléphone" })
+      .click();
+    await expect(
+      second.getByRole("heading", { name: "J’ai mes 12 mots" }),
+    ).toBeVisible();
     const typed = [...words];
     typed[0] = "zzzzz";
     await typeWords(second, typed);
@@ -227,7 +242,9 @@ test.describe("adding a browser", () => {
     await shoot(second, "unlock-words");
     await typeWords(second, words);
     await expect(second.getByRole("heading", { name: ADD_TITLE })).toBeHidden();
-    await expect(second.getByRole("heading", { name: "J’ai mes 12 mots" })).toBeHidden();
+    await expect(
+      second.getByRole("heading", { name: "J’ai mes 12 mots" }),
+    ).toBeHidden();
     for (const c of contexts) await c.close();
   });
 
@@ -290,11 +307,10 @@ test.describe("devices", () => {
     const words = await firstDevice(first);
     const pocketId = await pocketOf(account.userId);
     // Records in the relay under the first key: the rotation re-seals them.
-    const envelopeApi = createApiClient({
-      baseUrl: baseURL as string,
-      fetch: ((url, init) => fetch(url, init)) as FetchLike,
-      getToken: () => account.tokens[3] as string,
-    });
+    const envelopeApi = await phone(
+      baseURL as string,
+      account.tokens[3] as string,
+    );
     const { envelope } = await envelopeApi.keysEnvelopeGet();
     if (!envelope) throw new Error("no envelope");
     const dataKey = await dataKeyFromWords(
@@ -307,55 +323,72 @@ test.describe("devices", () => {
 
     for (const page of [second, third]) {
       await page.goto("/plan");
-      await page.getByRole("button", { name: "Je n’ai pas mon téléphone" }).click();
+      await page
+        .getByRole("button", { name: "Je n’ai pas mon téléphone" })
+        .click();
       await typeWords(page, words);
       await expect(page.getByRole("heading", { name: ADD_TITLE })).toBeHidden();
     }
 
     await first.goto("/devices");
     const list = first.getByRole("list", { name: "Appareils" });
-    await expect(list.getByRole("listitem")).toHaveCount(3);
-    await expect(list.getByText("Cet appareil")).toBeVisible();
+    // The three browsers and the phone played in Node.
+    await expect(list.getByRole("listitem")).toHaveCount(4);
+    await expect(list.getByText("Cet appareil", { exact: true })).toBeVisible();
     await expectAccessible(first, "Appareils");
     await shoot(first, "devices");
 
-    // Rename the second browser.
-    const others = list.getByRole("button", { name: /^Plus d’actions pour / });
-    await others.nth(1).click();
+    // Rename one of the other browsers (the list's last two are theirs:
+    // seen before the phone).
+    const others = list.getByRole("button", {
+      name: /^Plus d’actions pour Chrome/,
+    });
+    await others.last().click();
     await first.getByRole("menuitem", { name: "Renommer" }).click();
     await first.getByLabel("Nom de l’appareil").fill("Ordi du salon");
     await first.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(list.getByText("Ordi du salon")).toBeVisible();
+    await expect(
+      list.getByText("Ordi du salon", { exact: true }),
+    ).toBeVisible();
 
     // Remove it, lost or stolen.
     await first
       .getByRole("button", { name: "Plus d’actions pour Ordi du salon" })
       .click();
     await first.getByRole("menuitem", { name: "Retirer cet appareil" }).click();
-    const dialog = first.getByRole("dialog", { name: "Retirer « Ordi du salon » ?" });
+    const dialog = first.getByRole("dialog", {
+      name: "Retirer « Ordi du salon » ?",
+    });
     await expect(dialog).toBeVisible();
-    await dialog.getByRole("checkbox", { name: "Il a été perdu ou volé" }).check();
+    await dialog
+      .getByRole("checkbox", { name: "Il a été perdu ou volé" })
+      .check();
     await expectAccessible(first, "the revoke dialog");
     await shoot(first, "revoke-dialog");
     await dialog.getByRole("button", { name: "Retirer" }).click();
     await expect(
       first.getByText("Ordi du salon retiré, nouvelle clé en place"),
     ).toBeVisible({ timeout: 60_000 });
-    await expect(list.getByRole("listitem")).toHaveCount(2);
+    await expect(list.getByRole("listitem")).toHaveCount(3);
     expect(await epochsOf(pocketId)).toEqual([2]);
 
-    // The removed browser is signed out.
+    // The removed browser is signed out; the other one's key is stale: it
+    // pairs again, here with the words.
     await second.goto("/plan");
-    await expect(second).toHaveURL(/\/connexion/);
-
-    // The third browser's key is stale: it pairs again, here with the words.
     await third.goto("/plan");
-    await expect(third.getByRole("heading", { name: ADD_TITLE })).toBeVisible({
+    const signedOut = (p: Page) => p.url().includes("/connexion");
+    await expect
+      .poll(() => [second, third].filter(signedOut).length, { timeout: 15_000 })
+      .toBe(1);
+    const kept = signedOut(second) ? third : second;
+    await expect(kept.getByRole("heading", { name: ADD_TITLE })).toBeVisible({
       timeout: 15_000,
     });
-    await third.getByRole("button", { name: "Je n’ai pas mon téléphone" }).click();
-    await typeWords(third, words);
-    await expect(third.getByRole("heading", { name: ADD_TITLE })).toBeHidden();
+    await kept
+      .getByRole("button", { name: "Je n’ai pas mon téléphone" })
+      .click();
+    await typeWords(kept, words);
+    await expect(kept.getByRole("heading", { name: ADD_TITLE })).toBeHidden();
     for (const c of contexts) await c.close();
   });
 });

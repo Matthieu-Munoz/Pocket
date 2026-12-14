@@ -15,6 +15,7 @@
 import {
   ApiError,
   bytesToBase64url,
+  envelopeForWords,
   type Id,
   type IsoDate,
   type MeResponse,
@@ -42,6 +43,7 @@ import { defaultIndexedDb, deleteDatabase } from "@/local/idb";
 import { type DeviceKeyPair, ensureDevice } from "./device";
 import { lockedRoute, staleKeyAction } from "./gate-logic";
 import { FirstSync, UnlockPage } from "./unlock";
+import { phraseChanged } from "./use-phrase";
 import { phraseVault } from "./vault";
 
 export const provider = webCryptoProvider(globalThis.crypto);
@@ -170,9 +172,11 @@ function Lock({ children }: { children: ReactNode }) {
         setView({ kind: route, me });
         return;
       }
-      const epoch = me.pocket.keyEpoch;
-      const dataKey = await startNewPocket(device.pocketId, epoch);
-      if (live) await unlock({ dataKey, epoch }, { remember: true });
+      // Kept here first, so a navigation in the middle loses nothing; the
+      // envelope goes up after (and again at the next open if it didn't).
+      const key = await startNewPocket(device.pocketId, me.pocket.keyEpoch);
+      await unlock(key, { remember: true }).catch(() => {});
+      await uploadPendingEnvelope(device.pocketId);
     })().catch((error: unknown) => {
       // Offline: the pairing page says _Disponible en ligne_. A 401 leaves
       // for the sign-in (the API client's own handling).
@@ -189,6 +193,7 @@ function Lock({ children }: { children: ReactNode }) {
   const ready = store.phase === "ready";
   useEffect(() => {
     if (!ready) return;
+    void uploadPendingEnvelope(device.pocketId).catch(() => {});
     void checkStaleKey(device.pocketId).catch(() => {});
   }, [ready, device.pocketId]);
 
@@ -222,22 +227,44 @@ function Lock({ children }: { children: ReactNode }) {
   );
 }
 
+const pendingEnvelope = (pocketId: Id) => `pocket.keys.envelope.${pocketId}`;
+
 /**
  * A new Pocket whose first device is this browser (design §6.3): the data
- * key, the 12 words and their envelope, uploaded at once; the words kept here
- * until noted (Home's banner). Resolves with the data key.
+ * key and the 12 words, kept on this browser (the words until noted: Home's
+ * banner), the envelope marked to upload. Resolves with the key.
  */
 async function startNewPocket(
   pocketId: Id,
   epoch: number,
-): Promise<Uint8Array> {
+): Promise<{ dataKey: Uint8Array; epoch: number }> {
   const dataKey = newDataKey(provider);
-  const { words, envelope } = await newRecoveryWords(provider, dataKey, epoch);
-  await api.keysEnvelopePut({
-    body: { kind: "recovery", epoch, blob: bytesToBase64url(envelope) },
-  });
+  const { words } = await newRecoveryWords(provider, dataKey, epoch);
   await phraseVault().keep(pocketId, words, { remember: true });
-  return dataKey;
+  phraseChanged();
+  await new KeyStore().keep(pocketId, { dataKey, epoch }, { remember: true });
+  localStorage.setItem(pendingEnvelope(pocketId), "1");
+  return { dataKey, epoch };
+}
+
+/** The new Pocket's envelope, uploaded once (again after a failure or a navigation). */
+async function uploadPendingEnvelope(pocketId: Id): Promise<void> {
+  if (localStorage.getItem(pendingEnvelope(pocketId)) === null) return;
+  const [kept, key] = await Promise.all([
+    phraseVault().read(pocketId),
+    new KeyStore().recall(pocketId),
+  ]);
+  if (!kept || !key) return;
+  const blob = await envelopeForWords(
+    provider,
+    kept.words,
+    key.dataKey,
+    key.epoch,
+  );
+  await api.keysEnvelopePut({
+    body: { kind: "recovery", epoch: key.epoch, blob: bytesToBase64url(blob) },
+  });
+  localStorage.removeItem(pendingEnvelope(pocketId));
 }
 
 /** Once per open store: a kept key older than the Pocket's epoch is forgotten, then a reload pairs again. */
