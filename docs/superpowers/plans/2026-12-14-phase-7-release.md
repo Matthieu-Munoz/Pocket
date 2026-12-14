@@ -352,9 +352,10 @@ The owner handed every open question to this session: _"Go on, let's answer ever
 
 Filled by the orchestrator at each merge from the lanes' reports. Columns: id, pass, where, what, severity (`important` / `minor`), status (`fixed <sha>` / `filed → <lane> <task>` / `owner` / `accepted`), measurement before → after where there is one.
 
-| Id  | Pass     | Where                                     | What                                                             | Severity  | Status             |
-| --- | -------- | ----------------------------------------- | ---------------------------------------------------------------- | --------- | ------------------ |
-| S0  | security | `apps/web/src/server/legacy/read-only.ts` | Legacy domain reads answer without a session (kick-off, point 2) | important | owner (question 3) |
+| Id   | Pass     | Where                                     | What                                                                                                                                                                                                                             | Severity  | Status                                                       |
+| ---- | -------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------ |
+| S0   | security | `apps/web/src/server/legacy/read-only.ts` | Legacy domain reads answer without a session (kick-off, point 2)                                                                                                                                                                 | important | fixed 123a8a34 (deploy waits for the owner's push to `main`) |
+| K2-1 | sync     | expo-sqlite 58.0.19, `SQLAction`          | Dev build logs `SQLAction does not implement …Enumerable`: R8 may break it or send entry names in a release build. Check the store opens, writes and reads on the first release build (Y3), before any other release measurement | important | filed → sync Y3                                              |
 
 ---
 
