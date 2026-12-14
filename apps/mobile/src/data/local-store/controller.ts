@@ -42,7 +42,9 @@ export type ControllerDeps = {
   perfNow?: () => number;
   /** `POCKET_COLD {ms}` and the like; never a key or a record. */
   log?: (line: string) => void;
-  lastDateHeader?: SyncRunnerDeps["lastDateHeader"];
+  /** The civil date at a corrected wall-clock time (the sync's wipe). */
+  todayAt?: SyncRunnerDeps["todayAt"];
+  lastServerDate?: SyncRunnerDeps["lastServerDate"];
   onSyncOff?: SyncRunnerDeps["onSyncOff"];
   onUnauthorized?: SyncRunnerDeps["onUnauthorized"];
   timers?: SyncRunnerDeps["timers"];
@@ -121,9 +123,9 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       relay: deps.relay,
       outboxCount: () => a.outboxCount(),
       syncMode: () => mode,
-      today: deps.today,
+      todayAt: deps.todayAt,
       now: deps.wallMs,
-      lastDateHeader: deps.lastDateHeader,
+      lastServerDate: deps.lastServerDate,
       onSyncOff: deps.onSyncOff,
       onUnauthorized: deps.onUnauthorized,
       timers: deps.timers,

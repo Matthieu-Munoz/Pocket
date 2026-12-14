@@ -17,17 +17,27 @@
 // - `unauthorized`: the session expired; local work goes on, the outbox
 //   waits for a new sign-in (`sessionRestored`).
 // - After every complete pull, tombstone data older than 30 days is wiped
-//   (once a day), only when caught up (the store checks).
+//   (once a day), only when caught up (the store checks). "Today" is read on
+//   the corrected clock (device time + the store's offset), never on the
+//   device's own: a phone set to 2030 would wipe a tombstone made a minute
+//   ago. Before the wipe, the relay's last `Date` (from any answer, with when
+//   it came) corrects the offset when the corrected clock is more than
+//   `MAX_CLOCK_AHEAD_MS` off: with nothing to push no `clock_skew` comes,
+//   and in `local` nothing is pushed at all. A changed offset forgets the
+//   last pull (the store), so that wipe waits for the next complete pull.
 
 import type { LocalStore } from "@pocket/shared";
 import {
   ApiError,
   type IsoDate,
   type IsoDateTime,
+  MAX_CLOCK_AHEAD_MS,
+  POCKET_TIME_ZONE,
   PUSH_MAX_BYTES,
   type SealedRow,
   SYNC_BATCH_MAX,
   type SyncMode,
+  todayIn,
 } from "@pocket/shared";
 
 export type { SyncMode } from "@pocket/shared";
@@ -100,12 +110,19 @@ export type SyncRunnerDeps = {
   outboxCount: () => Promise<number>;
   /** The Pocket's mode as last known (`GET me`, or this device's own choice). */
   syncMode: () => SyncMode;
-  /** Today in Europe/Paris. */
-  today: () => IsoDate;
+  /**
+   * The civil date in Europe/Paris at a corrected wall-clock time, ms
+   * (default: `todayIn(POCKET_TIME_ZONE, …)`; the app's pins it in dev).
+   */
+  todayAt?: (wallMs: number) => IsoDate;
   /** The device's wall clock, ms (uncorrected). */
   now: () => number;
-  /** The `Date` header of the relay's last answer, when the error body has no time. */
-  lastDateHeader?: () => string | null;
+  /**
+   * The `Date` header of the relay's last answer and when it came, on
+   * `now`'s clock: a `clock_skew` with no time in its body, and the check
+   * before a wipe.
+   */
+  lastServerDate?: () => { date: string; receivedAtMs: number } | null;
   /** Sync turned off elsewhere, with this many unsent records. */
   onSyncOff?: (unsent: number) => void;
   /** The relay answered 401: the session must be renewed. */
@@ -155,6 +172,8 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
   const { store, relay } = deps;
   const timers = deps.timers ?? (globalThis as unknown as Timers);
   const batchMax = deps.batchMax ?? SYNC_BATCH_MAX;
+  const todayAt =
+    deps.todayAt ?? ((ms: number) => todayIn(POCKET_TIME_ZONE, new Date(ms)));
 
   let online = true;
   let mode: SyncMode = deps.syncMode();
@@ -255,10 +274,30 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
 
   /** The server's time from a `clock_skew`, in ms, or null. */
   function serverMsOf(err: ApiError): number | null {
-    const text = err.serverTime ?? deps.lastDateHeader?.() ?? null;
-    if (text === null) return null;
-    const ms = Date.parse(text);
-    return Number.isFinite(ms) ? ms : null;
+    if (err.serverTime) {
+      const ms = Date.parse(err.serverTime);
+      if (Number.isFinite(ms)) return ms;
+    }
+    return serverNow();
+  }
+
+  /** The server's time now, from its last `Date` and how long ago it came; or null. */
+  function serverNow(): number | null {
+    const last = deps.lastServerDate?.() ?? null;
+    if (last === null) return null;
+    const ms = Date.parse(last.date);
+    if (!Number.isFinite(ms)) return null;
+    return ms + Math.max(0, deps.now() - last.receivedAtMs);
+  }
+
+  /** The offset from the relay's last `Date`, when the corrected clock is far off. */
+  async function checkClock(): Promise<void> {
+    const server = serverNow();
+    if (server === null) return;
+    const wall = deps.now();
+    const corrected = wall + store.meta.clockOffsetMs;
+    if (Math.abs(corrected - server) <= MAX_CLOCK_AHEAD_MS) return;
+    await store.setClockOffset(server - wall);
   }
 
   async function pushAll(): Promise<void> {
@@ -297,9 +336,10 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
   }
 
   async function wipeTombstones(localOnly: boolean): Promise<void> {
-    const today = deps.today();
-    if (store.meta.tombstonesWipedOn === today) return;
     try {
+      await checkClock();
+      const today = todayAt(deps.now() + store.meta.clockOffsetMs);
+      if (store.meta.tombstonesWipedOn === today) return;
       await store.wipeTombstoneData(today, { localOnly });
     } catch {
       // Tried again after the next pull.

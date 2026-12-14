@@ -37,7 +37,8 @@ export type LocalSession = {
 };
 
 let session: LocalSession = { getToken: () => null };
-let lastDate: string | null = null;
+/** The relay's last `Date` header and when it came (the device's clock). */
+let lastDate: { date: string; receivedAtMs: number } | null = null;
 
 /** The sign-in's token source (mobile-auth); a new session lets the outbox go. */
 export function setLocalSession(next: LocalSession): void {
@@ -53,7 +54,8 @@ const relayFetch: FetchLike = async (url, init) => {
       ...init,
       signal: abort.signal,
     });
-    lastDate = res.headers.get("date") ?? lastDate;
+    const date = res.headers.get("date");
+    if (date) lastDate = { date, receivedAtMs: Date.now() };
     return res;
   } finally {
     clearTimeout(timer);
@@ -79,10 +81,11 @@ export function localController(): LocalController {
     relay: relayApiOf(api),
     wallMs: () => Date.now(),
     today: () => deviceToday(),
+    todayAt: (ms) => deviceToday(new Date(ms)),
     newId,
     perfNow: () => performance.now(),
     log: (line) => console.log(line),
-    lastDateHeader: () => lastDate,
+    lastServerDate: () => lastDate,
     onUnauthorized: () => session.onUnauthorized?.(),
   });
   controller = created;

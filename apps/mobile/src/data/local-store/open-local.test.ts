@@ -131,9 +131,9 @@ describe("opening the phone's store", () => {
     if (restored.status !== "ready") throw new Error(restored.status);
     expect(restored.restored).toBe("aside_1");
     expect(restored.store.pending(100).length).toBe(unsent);
-    expect(
-      restored.store.state.all("account").map((a) => a.name),
-    ).toEqual(["Compte courant"]);
+    expect(restored.store.state.all("account").map((a) => a.name)).toEqual([
+      "Compte courant",
+    ]);
     restored.store.close();
 
     // Opened again: nothing left to restore.

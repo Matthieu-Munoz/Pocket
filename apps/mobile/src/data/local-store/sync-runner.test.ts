@@ -101,7 +101,6 @@ function runner(
     relay: api,
     outboxCount: () => d.adapter.outboxCount(),
     syncMode: () => "cloud",
-    today: () => DAY,
     now: () => d.clock.ms,
     ...extra,
   });
@@ -287,7 +286,10 @@ describe("the sync runner", () => {
     };
     const r = started(
       runner(a, api, {
-        lastDateHeader: () => new Date(SERVER_MS).toUTCString(),
+        lastServerDate: () => ({
+          date: new Date(SERVER_MS).toUTCString(),
+          receivedAtMs: a.clock.ms,
+        }),
       }),
     );
     await r.syncNow();
@@ -388,6 +390,98 @@ describe("the sync runner", () => {
     // Once a day.
     await r.syncNow();
     expect(wipe).toHaveBeenCalledTimes(1);
+  });
+
+  describe("the clock set to 2030 (the relay at 2026-12-13)", () => {
+    const year2030 = Date.parse("2030-01-01T00:00:00.000Z");
+    /** The relay's Date, received just now on the device's clock. */
+    const fresh = (d: Device) => () => ({
+      date: new Date(SERVER_MS).toUTCString(),
+      receivedAtMs: d.clock.ms,
+    });
+    const wipedOn = (wipe: { mock: { calls: unknown[][] } }) =>
+      wipe.mock.calls.map((c) => c[0]);
+
+    it("with an outbox: after the skew's correction, tombstones are wiped on the server's today", async () => {
+      const relay = new FakeRelay();
+      const { api, hooks } = relayApi(relay);
+      const a = await device(TEST_DEVICE_ID, undefined, { ms: year2030 });
+      await a.store.run(account("Compte courant"));
+      hooks.beforePush = (rows) => {
+        if (
+          rows.some((x) => Number(x.hlc.slice(0, 13)) > SERVER_MS + 300_000)
+        ) {
+          throw new ApiError(409, "clock_skew", "…", {
+            serverTime: new Date(SERVER_MS).toISOString(),
+          });
+        }
+      };
+      const wipe = vi.spyOn(a.store, "wipeTombstoneData");
+      const r = started(runner(a, api, { lastServerDate: fresh(a) }));
+      await r.syncNow();
+      expect(r.getStatus()).toMatchObject({ state: "idle", outbox: 0 });
+      expect(wipedOn(wipe)).toEqual([DAY]);
+      expect(a.store.meta.tombstonesWipedOn).toBe(DAY);
+    });
+
+    it("with nothing to push: the pull's Date corrects the clock, and 2030 never wipes", async () => {
+      const relay = new FakeRelay();
+      const a = await device(TEST_DEVICE_ID, undefined, { ms: year2030 });
+      const wipe = vi.spyOn(a.store, "wipeTombstoneData");
+      const r = started(
+        runner(a, relayApi(relay).api, { lastServerDate: fresh(a) }),
+      );
+      await r.syncNow();
+      expect(
+        Math.abs(a.store.meta.clockOffsetMs - (SERVER_MS - year2030)),
+      ).toBeLessThan(1_000);
+      expect(wipedOn(wipe)).not.toContain("2030-01-01");
+      expect(a.store.meta.tombstonesWipedOn).not.toBe("2030-01-01");
+      // The next complete pull is caught up on the corrected clock.
+      await r.syncNow();
+      expect(a.store.meta.tombstonesWipedOn).toBe(DAY);
+    });
+
+    it("in local: the last known server Date corrects the clock before the wipe", async () => {
+      const a = await device(TEST_DEVICE_ID, undefined, { ms: year2030 });
+      const wipe = vi.spyOn(a.store, "wipeTombstoneData");
+      const r = started(
+        runner(a, relayApi(new FakeRelay()).api, {
+          syncMode: () => "local",
+          lastServerDate: fresh(a),
+        }),
+      );
+      await r.syncNow();
+      expect(wipe).toHaveBeenCalledWith(DAY, { localOnly: true });
+      expect(wipedOn(wipe)).not.toContain("2030-01-01");
+    });
+
+    it("in local with no server Date: today comes from the corrected clock", async () => {
+      const a = await device(TEST_DEVICE_ID, undefined, { ms: year2030 });
+      await a.store.setClockOffset(SERVER_MS - year2030);
+      const wipe = vi.spyOn(a.store, "wipeTombstoneData");
+      const r = started(
+        runner(a, relayApi(new FakeRelay()).api, { syncMode: () => "local" }),
+      );
+      await r.syncNow();
+      expect(wipedOn(wipe)).toEqual([DAY]);
+    });
+  });
+
+  it("a Date header received a while ago doesn't move a right clock", async () => {
+    const relay = new FakeRelay();
+    const later = SERVER_MS + 10 * 60_000;
+    const a = await device(TEST_DEVICE_ID, undefined, { ms: later });
+    const r = started(
+      runner(a, relayApi(relay).api, {
+        lastServerDate: () => ({
+          date: new Date(SERVER_MS).toUTCString(),
+          receivedAtMs: SERVER_MS,
+        }),
+      }),
+    );
+    await r.syncNow();
+    expect(a.store.meta.clockOffsetMs).toBe(0);
   });
 
   it("an expired session waits, keeping the outbox, and tells the app", async () => {

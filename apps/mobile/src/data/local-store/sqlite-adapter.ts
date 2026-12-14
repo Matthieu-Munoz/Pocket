@@ -255,7 +255,9 @@ export function createSqliteAdapter(
   }
 
   /** The aside's row, or a throw (its name goes into table names). */
-  async function asideRow(name: string): Promise<{ restored_at: string | null }> {
+  async function asideRow(
+    name: string,
+  ): Promise<{ restored_at: string | null }> {
     if (!ASIDE_NAME.test(name)) throw new Error("store: not an aside");
     const [found] = await db.getAllAsync<{ restored_at: string | null }>(
       "SELECT restored_at FROM asides WHERE name = ?",
