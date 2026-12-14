@@ -1,76 +1,96 @@
 // What other screens render of the keys (local-first, lane keys-ux): Home's
-// phrase banner, the scanner's camera, and Réglages' rows (_Mots de
-// récupération_, _Appareils_).
+// phrase banner, the scanner's camera, and Réglages' _Synchronisation_
+// (_Appareils_, _Mots de récupération_).
 import { KEYS_COPY as C, quarantineLine, syncStatusMeta } from "@pocket/shared";
-import { space } from "@pocket/tokens";
+import { corner, size, space } from "@pocket/tokens";
 import { CameraView } from "expo-camera";
-import { router } from "expo-router";
-import { type ReactNode, useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
 import { textStyle } from "@/ui/fonts";
-import { SettingsRow } from "@/ui/settings/SettingsBlock";
+import { SettingsRow, SettingsSection } from "@/ui/settings/SettingsBlock";
 import { Button } from "@/ui/system/Button";
+import { Icon } from "@/ui/system/Icon";
 import { useTheme } from "@/ui/theme";
+import { phraseBannerShows } from "./phrase-banner";
 import { currentKey, keysApi, phraseVault } from "./services";
 
 export { useKeysRedirect } from "./launch-hook";
 
-/** The 12 words kept on this phone, and whether they were checked. */
-function useKeptPhrase(): { words: boolean; noted: boolean } | null {
-  const [kept, setKept] = useState<{ words: boolean; noted: boolean } | null>(
-    null,
+/**
+ * The 12 words kept on this phone and whether they were checked; null when
+ * none, undefined while read. Read again each time the screen comes back
+ * (the words checked meanwhile).
+ */
+function useKeptPhrase(): { noted: boolean } | null | undefined {
+  const [kept, setKept] = useState<{ noted: boolean } | null | undefined>(
+    undefined,
   );
-  useEffect(() => {
-    let live = true;
-    currentKey()
-      .then((key) => (key ? phraseVault.read(key.pocketId) : null))
-      .then(
-        (phrase) => {
-          if (live)
-            setKept(phrase ? { words: true, noted: phrase.noted } : null);
-        },
-        () => {},
-      );
-    return () => {
-      live = false;
-    };
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      currentKey()
+        .then((key) => (key ? phraseVault.read(key.pocketId) : null))
+        .then(
+          (phrase) => {
+            if (live) setKept(phrase ? { noted: phrase.noted } : null);
+          },
+          () => {},
+        );
+      return () => {
+        live = false;
+      };
+    }, []),
+  );
   return kept;
 }
 
-/** Home's first banner until the 12 words are checked (recovery-phrase.md § When). */
+/** Whether Home shows the 12 words' banner, first, instead of any other. */
+export function usePhraseBanner(): boolean {
+  const kept = useKeptPhrase();
+  const { state } = useRelaySync();
+  return phraseBannerShows({ kept, syncState: state });
+}
+
+/**
+ * Home's first banner (home.md § Banners): as the other banners, quiet on
+ * `surfaceContainerLow`, with `key`, and no close: it stays until the words
+ * are checked. Home shows it when `usePhraseBanner()` says so.
+ */
 export function PhraseBanner(): ReactNode {
   const { colors } = useTheme();
-  const kept = useKeptPhrase();
-  if (!kept || kept.noted) return null;
   return (
     <View
-      style={[styles.banner, { backgroundColor: colors.secondaryContainer }]}
+      accessibilityRole="summary"
+      accessibilityLabel={`${C.bannerTitle}. ${C.bannerBody}`}
+      style={[styles.banner, { backgroundColor: colors.surfaceContainerLow }]}
     >
-      <Text
-        accessibilityRole="header"
-        style={[
-          textStyle("titleMedium"),
-          { color: colors.onSecondaryContainer },
-        ]}
-      >
-        {C.bannerTitle}
-      </Text>
-      <Text
-        style={[
-          textStyle("bodyMedium"),
-          { color: colors.onSecondaryContainer },
-        ]}
-      >
-        {C.bannerBody}
-      </Text>
-      <Button
-        variant="text"
-        label={C.bannerAction}
-        onPress={() => router.push("/phrase")}
-        style={styles.bannerAction}
-      />
+      <View style={styles.bannerTop}>
+        <View style={styles.bannerIcon}>
+          <Icon name="key" color={colors.onSurfaceVariant} />
+        </View>
+        <View style={styles.bannerText}>
+          <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
+            {C.bannerTitle}
+          </Text>
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              { color: colors.onSurfaceVariant },
+            ]}
+          >
+            {C.bannerBody}
+          </Text>
+        </View>
+      </View>
+      <View style={styles.bannerAction}>
+        <Button
+          variant="text"
+          label={C.bannerAction}
+          onPress={() => router.push("/phrase")}
+        />
+      </View>
     </View>
   );
 }
@@ -110,25 +130,24 @@ export function DevicesSection(): ReactNode {
   );
 }
 
-/** Réglages › Synchronisation, its keys part: _Mots de récupération_ and _Appareils_. */
+/**
+ * Réglages › Synchronisation, sync on (sync.md § The section in Réglages):
+ * the state, _Appareils_, then _Mots de récupération_ when the words are
+ * kept here. The switch itself is local-only's; sync off, the section is
+ * the backup tools (device-safety's): nothing here then.
+ */
 export function SyncSection(): ReactNode {
   const kept = useKeptPhrase();
   const status = useRelaySync();
-  const { colors } = useTheme();
+  if (status.state === "local") return null;
   return (
-    <>
-      <Text
-        style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
-      >
-        {syncStatusMeta(status.state, status.outbox)}
-      </Text>
-      {status.quarantine > 0 ? (
-        <Text
-          style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
-        >
-          {quarantineLine(status.quarantine)}
-        </Text>
-      ) : null}
+    <SettingsSection title={C.syncTitle}>
+      <SettingsRow
+        label={C.syncSwitch}
+        value={syncStatusMeta(status.state, status.outbox)}
+        note={status.quarantine > 0 ? quarantineLine(status.quarantine) : null}
+      />
+      <DevicesSection />
       {kept ? (
         <SettingsRow
           icon="key"
@@ -137,12 +156,23 @@ export function SyncSection(): ReactNode {
           onPress={() => router.push("/phrase")}
         />
       ) : null}
-      <DevicesSection />
-    </>
+    </SettingsSection>
   );
 }
 
+// Home's banner measures (ui/home/HomeChrome.tsx).
 const styles = StyleSheet.create({
-  banner: { borderRadius: space[4], padding: space[4], gap: space[2] },
-  bannerAction: { alignSelf: "flex-end" },
+  banner: {
+    marginHorizontal: space[4],
+    marginTop: space[2],
+    borderRadius: corner.large,
+    paddingStart: space[4],
+    paddingEnd: space[2],
+    paddingVertical: space[3],
+    minHeight: size.listTwoLine,
+  },
+  bannerTop: { flexDirection: "row", alignItems: "flex-start", gap: space[4] },
+  bannerIcon: { paddingTop: space[2] },
+  bannerText: { flex: 1, paddingTop: space[2], gap: space[1] },
+  bannerAction: { alignItems: "flex-end" },
 });
