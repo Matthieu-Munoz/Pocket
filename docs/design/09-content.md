@@ -444,7 +444,7 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 | Line deleted meanwhile                                                       | _Sa ligne a été supprimée entre-temps._                                                                                                                                                    |
 | Offline search scope                                                         | _Pas de connexion : recherche sur les 13 derniers mois._ (until local-first: the whole history is then on the device and search needs no connection)                                       |
 | Range-line sync segment, all sent (only in the _Synchronisation_ row's meta) | _à jour_ (with `cloud_done`)                                                                                                                                                               |
-| Records a newer Pocket wrote (status sheet)                                  | _3 éléments attendent une mise à jour de Pocket._ (_[n] éléments…_; one: _1 élément attend une mise à jour de Pocket._), with `update`; the same sentence for operations it can't read yet |
+| Records this device can't read (status sheet)                                | _3 éléments ne peuvent pas être lus sur cet appareil. Ils sont gardés de côté._ (_[n] éléments…_; one: _1 élément ne peut pas être lu sur cet appareil. Il est gardé de côté._), with `info`; the same sentence for operations it can't read yet. It promises no update: besides records a newer Pocket wrote, it counts records of an older key that a restored copy brought back, which no update opens |
 
 #### Confirmations and snackbars
 

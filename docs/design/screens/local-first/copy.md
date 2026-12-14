@@ -168,7 +168,7 @@ Shown once, after the first sign-in of a new Pocket, before _Premiers pas_. Andr
 | Start-over dialog body           | _Ton budget sera effacé de tous tes appareils et du serveur, et une nouvelle clé sera créée. Pense à exporter tes données avant._       |
 | Start-over confirm field         | _Écris RECOMMENCER pour confirmer_                                                                                                      |
 | Start-over buttons               | _Repartir de zéro_ (error colour text), _Annuler_                                                                                       |
-| Quarantine count (status sheet)  | _3 éléments attendent une mise à jour de Pocket._ (_[n] éléments…_; the first sentence for `ops_unreadable` too)                        |
+| Quarantine count (status sheet)  | _3 éléments ne peuvent pas être lus sur cet appareil. Ils sont gardés de côté._ (_[n] éléments…_; one: _1 élément ne peut pas être lu sur cet appareil. Il est gardé de côté._; the same for `ops_unreadable`) |
 | Conflict note (operation detail) | _Modifiée ailleurs, puis remplacée par cette version._ (existing)                                                                       |
 
 ## Turning sync on [Flow copy › Sync mode]

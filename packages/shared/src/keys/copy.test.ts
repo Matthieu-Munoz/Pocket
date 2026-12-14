@@ -66,11 +66,14 @@ describe("the sync status", () => {
     expect(syncStatusMeta("failed", 1)).toBe(
       "Chiffrée de bout en bout · 1 non envoyée",
     );
+    // True of every row the quarantine keeps: one a newer Pocket wrote, and
+    // one of an older key a restored aside brought back, which no update
+    // opens (it promises nothing).
     expect(quarantineLine(3)).toBe(
-      "3 éléments attendent une mise à jour de Pocket.",
+      "3 éléments ne peuvent pas être lus sur cet appareil. Ils sont gardés de côté.",
     );
     expect(quarantineLine(1)).toBe(
-      "1 élément attend une mise à jour de Pocket.",
+      "1 élément ne peut pas être lu sur cet appareil. Il est gardé de côté.",
     );
   });
 });

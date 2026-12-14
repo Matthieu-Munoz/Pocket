@@ -203,8 +203,14 @@ export function syncStatusMeta(state: string | null, unsent: number): string {
   return `${e2e} · à jour`;
 }
 
-/** _3 éléments attendent une mise à jour de Pocket._ (one: _1 élément attend…_): the quarantine. */
+/**
+ * The quarantine (09-content, sync status): _3 éléments ne peuvent pas être
+ * lus sur cet appareil. Ils sont gardés de côté._ (one: _1 élément ne peut
+ * pas être lu…_). It counts rows a newer Pocket wrote and rows of an older
+ * key that a restored aside brought back, which no update opens: so it
+ * promises no update.
+ */
 export const quarantineLine = (n: number): string =>
   n === 1
-    ? "1 élément attend une mise à jour de Pocket."
-    : `${n} éléments attendent une mise à jour de Pocket.`;
+    ? "1 élément ne peut pas être lu sur cet appareil. Il est gardé de côté."
+    : `${n} éléments ne peuvent pas être lus sur cet appareil. Ils sont gardés de côté.`;
