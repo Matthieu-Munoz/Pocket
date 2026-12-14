@@ -4,6 +4,7 @@ import { exportDataFrom, type IsoDate } from "@pocket/shared";
 import { useRef, useState } from "react";
 import { useStore } from "@/local";
 import { Button } from "@/ui/system/button";
+import { Icon } from "@/ui/system/icon";
 import { useSnackbar } from "@/ui/system/snackbar";
 import {
   type ExportKind,
@@ -23,7 +24,9 @@ const painted = () =>
  * l’export…_ under the buttons past 2 s; the browser downloads the file and
  * the snackbar says _Export prêt_. A failure: _L’export n’a pas abouti._
  * with _Réessayer_. The other rows stay usable meanwhile. Built from the
- * browser's store, offline too (local-first plan, Task WM1).
+ * browser's store, offline too (local-first plan, Task WM1). Under the
+ * buttons, _Ce fichier est lisible par qui l’ouvre._: the export is plain
+ * (patterns § Export), as Android's PlainExportNote says.
  */
 export function ExportButtons({ today }: { today: IsoDate }) {
   const snackbar = useSnackbar();
@@ -82,6 +85,10 @@ export function ExportButtons({ today }: { today: IsoDate }) {
       >
         {C.exportJson}
       </Button>
+      <p className="flex items-center gap-2 text-body-small text-on-surface-variant">
+        <Icon name="visibility" size={18} />
+        {C.plainWarning}
+      </p>
       <p
         aria-live="polite"
         className="min-h-4 text-body-small text-on-surface-variant"
