@@ -9,8 +9,8 @@ import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useLocalData } from "@/data/local";
 import { deviceToday } from "@/data/today";
+import { useStoreData } from "../home/store-data";
 import { monthBounds } from "../plan/plan-data";
 import {
   type ActivityFilters,
@@ -25,7 +25,7 @@ function leave() {
 }
 
 export function AfterCloseScreen({ month }: { month: MonthKey | null }) {
-  const { data } = useLocalData();
+  const { data } = useStoreData();
   const today = deviceToday();
   const first = useMemo(
     () => (data ? monthBounds(data.rules, today).first : null),

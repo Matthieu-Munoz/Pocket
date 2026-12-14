@@ -8,7 +8,8 @@ import { describe, expect, it, vi } from "vitest";
 import { monthInputFor as legacyMonthInput } from "@/data/month-input";
 import { bootstrapFixture } from "@/data/test-fixtures";
 import { summaryFromInput } from "./home-model";
-import { localDataOf, snapshotOf } from "./store-data";
+import { localDataOf } from "./local-data";
+import { snapshotOf } from "./store-data";
 
 vi.mock("@/data/local-store", () => ({}));
 vi.mock("@/data/local-store/device", () => ({}));

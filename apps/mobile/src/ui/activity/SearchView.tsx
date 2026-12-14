@@ -3,15 +3,15 @@
 // _Rechercher une opération_ at the top, the filter chips beneath, then the
 // summary row and the results across the cached months, grouped by month
 // then day, newest first, in pages of 50. The query applies 250 ms after the
-// last keystroke. Offline, a line says the search covers the cached months
-// when the period reaches further. Back closes it and restores the month.
+// last keystroke. Every month is in the phone's local store, so the search
+// covers them all, offline too (local-first, Task RMT1). Back closes it and
+// restores the month.
 import type { IsoDate, MonthKey, Transaction } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { type ReactElement, useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LocalData } from "@/data/local";
-import { useSyncStatus } from "@/data/sync";
 import { textStyle } from "../fonts";
 import { rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
@@ -23,13 +23,12 @@ import { useTheme } from "../theme";
 import { useSearchBack } from "./back";
 import { ACTIVITY_COPY as C, noResultsFor, summaryText } from "./copy";
 import { groupByMonth, summaryWithPots } from "./days";
-import { FilterChips, OfflineScope } from "./FilterChips";
+import { FilterChips } from "./FilterChips";
 import {
   type ActivityFilters,
   filterTransactions,
   isSearching,
   NO_FILTERS,
-  reachesBeyondCache,
   searchContext,
   setFilterCount,
 } from "./filters";
@@ -66,7 +65,6 @@ export function SearchView({
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const sync = useSyncStatus();
   const [typed, setTyped] = useState(filters.query);
   const [pages, setPages] = useState(1);
   const remove = useDelete();
@@ -105,11 +103,6 @@ export function SearchView({
   // A new search starts at its first page.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the search changes
   useEffect(() => setPages(1), [filters]);
-
-  const offline =
-    sync.state === "offline" &&
-    searching &&
-    reachesBeyondCache(filters, data.months, first, ctx);
 
   const items: ReactElement[] = [];
   const sticky: number[] = [];
@@ -171,7 +164,6 @@ export function SearchView({
         </View>
       </View>
       <FilterChips filters={filters} ctx={ctx} onChange={onFilters} />
-      {offline ? <OfflineScope /> : null}
       <ScreenScrollView
         style={styles.results}
         keyboardShouldPersistTaps="handled"

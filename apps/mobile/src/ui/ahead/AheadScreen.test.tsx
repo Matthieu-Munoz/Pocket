@@ -34,9 +34,29 @@ vi.mock("./view-switch", () => ({
 vi.mock("expo-router", () => ({
   router: { push: vi.fn(), setParams: vi.fn() },
 }));
-vi.mock("@/data/local", () => ({
-  useLocalData: () => ({ data: local.data, loading: !local.data, error: null }),
-}));
+// The local store holds the example world; `local.data` stands for what the
+// screen has read (null: not open yet; no lines: no plan).
+vi.mock("../home/store-data", async () => {
+  const { exampleWorld } = await import(
+    "@pocket/shared/fixtures/example-world"
+  );
+  const { stateFromWorld } = await import(
+    "@pocket/shared/fixtures/state-from-world"
+  );
+  const state = stateFromWorld(exampleWorld);
+  return {
+    useStoreData: () => ({
+      data: local.data,
+      loading: !local.data,
+      error: null,
+    }),
+    useTodayBundle: (build: (s: unknown, today: string) => unknown) => {
+      const data = local.data as { lines: unknown[] } | null;
+      if (!data) return null;
+      return data.lines.length === 0 ? null : build(state, "2026-12-10");
+    },
+  };
+});
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
 vi.mock("../plan/useOnline", () => ({ useOnline: () => local.online }));
 vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));

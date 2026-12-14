@@ -158,6 +158,31 @@ export function createWrites(deps: WritesDeps) {
       for (const o of previous) await putBack(o);
     },
 
+    /**
+     * _C’est fait_ on a pending transfer: its transfer, dated `date` (today
+     * at the latest: a transaction is never in the future).
+     */
+    async markTransferDone(
+      pendingId: Id,
+      date: IsoDate,
+    ): Promise<{ transactionId: Id; queuedOffline: boolean }> {
+      const today = deps.today();
+      const { result } = await run({
+        type: "transfer.done",
+        id: pendingId,
+        body: { date: date > today ? today : date },
+      });
+      return {
+        transactionId: result.transaction.id,
+        queuedOffline: queuedOffline(),
+      };
+    },
+
+    /** _Annuler_ after _C’est fait_: its transfer goes, which reopens the row. */
+    async undoTransferDone(transactionId: Id): Promise<void> {
+      await run({ type: "transaction.delete", id: transactionId });
+    },
+
     /** _Clôturer [mois]_ (after `caughtUp` with Cloud Sync on). */
     async closeMonth(month: MonthKey, leftoverChoice: LeftoverChoice | null) {
       const { result } = await run({

@@ -202,6 +202,23 @@ describe("today's writes on the local store", () => {
     expect(store.state.get("transaction", id)?.lineId).toBeNull();
   });
 
+  it("_C’est fait_ on a pending transfer dates it today at the latest; undo reopens the row", async () => {
+    const pending = store.state
+      .all("pendingTransfer")
+      .find((p) => p.doneAt === null);
+    if (!pending) throw new Error("the world has a pending transfer");
+    const { transactionId } = await writes.markTransferDone(
+      pending.id,
+      "2026-12-30" as IsoDate,
+    );
+    expect(store.state.get("transaction", transactionId)?.date).toBe(today);
+    expect(
+      store.state.get("pendingTransfer", pending.id)?.doneAt,
+    ).not.toBeNull();
+    await writes.undoTransferDone(transactionId);
+    expect(store.state.get("pendingTransfer", pending.id)?.doneAt).toBeNull();
+  });
+
   it("closes and reopens a month on the phone", async () => {
     const closed = await writes.closeMonth("2026-11" as MonthKey, null);
     expect(closed.close.month).toBe("2026-11");

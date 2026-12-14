@@ -6,7 +6,7 @@
 // a new operation; a transfer shows its ends and _Enregistrer_ instead. An
 // edit opens on screen 2: a tap selects, _Enregistrer les modifications_
 // saves. The keypad takes input from the first frame, before the local data
-// has loaded. Saving queues the operation on the phone (`saveTransaction`)
+// has loaded. Saving writes it into the local store (`writes`, offline too)
 // and closes at once; every save from screen 2 shows the snackbar with
 // _Annuler_ saying where the money went, Home included. Leaving asks
 // _Abandonner les modifications ?_ once an amount is typed (an edit: on any
@@ -55,14 +55,14 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useAccounts } from "@/data/accounts";
-import { useLocalData } from "@/data/local";
+import { accountsFrom } from "@/data/accounts-data";
+import { useRelaySync } from "@/data/local-store";
 import { monthInputFor } from "@/data/month-input";
-import { deleteTransaction, saveTransaction } from "@/data/mutations";
-import { useSyncStatus } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
+import { useStoreData } from "../home/store-data";
+import { writes } from "../home/writes";
 import { springFor } from "../motion";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { settle } from "../settle";
@@ -282,13 +282,13 @@ export function AddScreen({ params }: { params: AddParams }) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const snackbar = useSnackbar();
-  const syncStatus = useSyncStatus();
+  const syncStatus = useRelaySync();
   const reduced = useReducedMotion();
   useEffect(() => {
     OFFLINE.status(syncStatus);
   }, [syncStatus]);
   const [today, setToday] = useState(() => deviceToday());
-  const { data: stored } = useLocalData();
+  const { data: stored } = useStoreData();
   // Setup may not have set a start day yet: months then start on the 1st.
   const data = useMemo(
     () =>
@@ -590,7 +590,7 @@ export function AddScreen({ params }: { params: AddParams }) {
       due,
     });
     try {
-      const { queuedOffline } = await saveTransaction(id, r.body);
+      const { queuedOffline } = await writes.saveTransaction(id, r.body);
       close();
       // R3: an edit has no snackbar and no undo; nor does it use up the
       // offline notice, which the next new operation then shows.
@@ -606,7 +606,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           message,
           action: {
             label: ADD_COPY.undo,
-            onPress: () => settle(deleteTransaction(id)),
+            onPress: () => settle(writes.deleteTransaction(id)),
           },
         });
       }
@@ -667,7 +667,7 @@ export function AddScreen({ params }: { params: AddParams }) {
 
   // Paying from a pot: what each pot can still cover (with the queue), the
   // line under the amount, and an edit's pot locked once its repay is done.
-  const accountsData = useAccounts();
+  const accountsData = useMemo(() => accountsFrom(stored, true), [stored]);
   const pending = data?.pendingTransfers ?? [];
   const potItems: PotRowItem[] = potChoices(
     accountsData.pots,
