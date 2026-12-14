@@ -4,7 +4,10 @@
 // A failed check says nothing changed and offers _Réessayer_ (from step
 // one); a step that can't run (offline) says _Disponible en ligne_ and
 // offers it too. The shared `migrateFromLegacy` resumes where a kill left.
+// An account that isn't the legacy data's owner (the export refused) goes
+// on to the first run.
 import {
+  ApiError,
   KEYS_COPY as C,
   type MigrationHero,
   type MigrationStep,
@@ -19,7 +22,7 @@ import { Button } from "@/ui/system/Button";
 import { Icon } from "@/ui/system/Icon";
 import { useTheme } from "@/ui/theme";
 import { Page, Para } from "../parts";
-import { runOwnerMigration } from "../services";
+import { runOwnerMigration, skipOwnerMigration } from "../services";
 
 /** The screen's three lines over the machine's six steps. */
 const LINE_OF: Record<MigrationStep, number> = {
@@ -58,7 +61,14 @@ export function MigrationScreen() {
             ? { kind: "done", hero: result.hero }
             : { kind: "checkFailed" },
         ),
-      () => setState({ kind: "offline", line: line.current }),
+      (error: unknown) => {
+        // Not the legacy data's owner: nothing of it is this account's.
+        if (error instanceof ApiError && error.status === 403) {
+          void skipOwnerMigration().then(() => router.replace("/first-run"));
+          return;
+        }
+        setState({ kind: "offline", line: line.current });
+      },
     );
   }, []);
   useEffect(run, [run]);

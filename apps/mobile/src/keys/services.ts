@@ -306,6 +306,16 @@ async function openForMigration(): Promise<LocalStore> {
  * figures are checked against the legacy server's; then the 12 words and
  * their envelope (kept first), then every record to the relay.
  */
+/**
+ * The export refused (403): this account isn't the legacy data's owner, so
+ * the Phase 6 data on this phone isn't its to migrate. Marked done on this
+ * phone (the legacy tables stay on the server for the owner's phone); the
+ * first run follows.
+ */
+export async function skipOwnerMigration(): Promise<void> {
+  await migrationProgress.save("done");
+}
+
 export function runOwnerMigration(handlers: {
   onStep(step: MigrationStep): void;
   onChecked(hero: MigrationHero): void;
