@@ -595,6 +595,18 @@ export const devices = pgTable(
     createdAt: at("created_at").notNull().defaultNow(),
     lastSeenAt: at("last_seen_at").notNull().defaultNow(),
     revokedAt: at("revoked_at"),
+    /**
+     * The relay `seq` this device last pulled up to (`GET sync/changes`'s
+     * answer): turning sync off picks a home caught up to the relay's
+     * newest row only (design §8.3 step 1).
+     */
+    pulledSeq: bigint("pulled_seq", { mode: "number" }).notNull().default(0),
+    /**
+     * Set when sync was turned off with another device as the data home:
+     * this device's copy froze then. Its pushes are refused and it can't be
+     * picked as the home; a pull from the start (a new copy) clears it.
+     */
+    stoppedAt: at("stopped_at"),
   },
   (t) => [index("devices_pocket_id_idx").on(t.pocketId)],
 );
@@ -624,6 +636,25 @@ export const sessions = pgTable(
     index("sessions_user_id_idx").on(t.userId),
     index("sessions_device_id_idx").on(t.deviceId),
   ],
+);
+
+/**
+ * A revoked device's sessions, by token hash only (design §6.6): the device's
+ * next request answers 401 `device_revoked` rather than a plain expiry, so it
+ * says it was removed. Nothing here lets a request act: the session row is
+ * deleted with the revoke. Kept until the session would have expired.
+ */
+export const revokedSessions = pgTable(
+  "revoked_sessions",
+  {
+    /** sha-256 of the token, hex (as `sessions.token_hash`). */
+    tokenHash: text("token_hash").primaryKey(),
+    deviceId: ref("device_id")
+      .notNull()
+      .references(() => devices.id, { onDelete: "cascade" }),
+    expiresAt: at("expires_at").notNull(),
+  },
+  (t) => [index("revoked_sessions_device_id_idx").on(t.deviceId)],
 );
 
 /** Sign-in attempts per salted IP hash, for the per-IP limit; kept 24 h. */

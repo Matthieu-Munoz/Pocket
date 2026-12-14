@@ -162,9 +162,17 @@ type Msg =
   | { t: "syncNow" }
   | { t: "switch"; from: string; to: string; id: number; keys: PocketKeys }
   | { t: "switched"; to: string; id: number; failed?: string }
-  | { t: "keep"; from: string; to: string; id: number; sinceMs: number }
+  | { t: "keep"; from: string; to: string; id: number; pulledSeq: number }
   | { t: "push"; from: string; to: string; id: number }
   | { t: "kept"; to: string; id: number; size?: number; failed?: string }
+  | { t: "unsent"; from: string; to: string; id: number }
+  | {
+      t: "unsentList";
+      to: string;
+      id: number;
+      records?: LocalRecord[];
+      failed?: string;
+    }
   | { t: "leaving"; from: string };
 
 const EVERYONE = "*";
@@ -236,6 +244,11 @@ export class TabStore {
   private keeps = new Map<
     number,
     { resolve: (size: number) => void; reject: (e: Error) => void }
+  >();
+  /** `unsentRecords` calls sent to the leader, by id. */
+  private unsents = new Map<
+    number,
+    { resolve: (records: LocalRecord[]) => void; reject: (e: Error) => void }
   >();
 
   private constructor(options: TabStoreOptions) {
@@ -407,27 +420,29 @@ export class TabStore {
   }
 
   /**
-   * This browser's own changes since `sinceMs` back among the unsent ones
-   * (`LocalStore.keepOwnUnsent`), in the leader's store: Cloud Sync turned
-   * off from here, the home a phone that may not have pulled them
-   * (local-only). Every tab's count follows. Resolves with the outbox's size.
+   * This browser's own changes the relay took past the home's pull position
+   * back among the unsent ones (`LocalStore.keepOwnUnsent`), in the
+   * leader's store: Cloud Sync turned off from here, the home a phone that
+   * may not have pulled them (local-only). Every tab's count follows.
+   * Resolves with the outbox's size.
    */
-  async keepOwnUnsent(sinceMs: number): Promise<number> {
-    if (this.releaseLock) return this.keepHere(sinceMs);
+  async keepOwnUnsent(home: { pulledSeq: number }): Promise<number> {
+    if (this.releaseLock) return this.keepHere(home.pulledSeq);
     const leader = this.leaderId;
     if (!leader) throw new NoLeaderError();
     const id = ++this.nextRun;
+    const { pulledSeq } = home;
     return new Promise<number>((resolve, reject) => {
       this.keeps.set(id, { resolve, reject });
-      this.post({ t: "keep", from: this.tabId, to: leader, id, sinceMs });
+      this.post({ t: "keep", from: this.tabId, to: leader, id, pulledSeq });
     });
   }
 
   /** The leader's side of `keepOwnUnsent`. */
-  private async keepHere(sinceMs: number): Promise<number> {
+  private async keepHere(pulledSeq: number): Promise<number> {
     await this.opening?.catch(() => undefined);
     if (!this.store) throw new Error("local store: not open");
-    const size = await this.store.keepOwnUnsent(sinceMs);
+    const size = await this.store.keepOwnUnsent({ pulledSeq });
     this.runner?.refresh();
     return size;
   }
@@ -454,6 +469,28 @@ export class TabStore {
     if (!this.store || !this.runner) throw new Error("local store: not open");
     await this.runner.syncNow();
     return this.store.outboxCount;
+  }
+
+  /**
+   * The records the leader's outbox holds (`LocalStore.unsentRecords`): the
+   * plain export of the changes no relay has (_Exporter ces modifications_).
+   */
+  async unsentRecords(): Promise<LocalRecord[]> {
+    if (this.releaseLock) return this.unsentHere();
+    const leader = this.leaderId;
+    if (!leader) throw new NoLeaderError();
+    const id = ++this.nextRun;
+    return new Promise<LocalRecord[]>((resolve, reject) => {
+      this.unsents.set(id, { resolve, reject });
+      this.post({ t: "unsent", from: this.tabId, to: leader, id });
+    });
+  }
+
+  /** The leader's side of `unsentRecords`. */
+  private async unsentHere(): Promise<LocalRecord[]> {
+    await this.opening?.catch(() => undefined);
+    if (!this.store) throw new Error("local store: not open");
+    return this.store.unsentRecords();
   }
 
   /**
@@ -729,7 +766,7 @@ export class TabStore {
         return;
       case "keep":
         if (msg.to !== this.tabId || !leading) return;
-        this.keepHere(msg.sinceMs).then(
+        this.keepHere(msg.pulledSeq).then(
           (size) => this.post({ t: "kept", to: msg.from, id: msg.id, size }),
           (error: unknown) =>
             this.post({
@@ -761,6 +798,30 @@ export class TabStore {
         if (msg.failed !== undefined || msg.size === undefined) {
           pending.reject(new Error(msg.failed ?? "local store: not kept"));
         } else pending.resolve(msg.size);
+        return;
+      }
+      case "unsent":
+        if (msg.to !== this.tabId || !leading) return;
+        this.unsentHere().then(
+          (records) =>
+            this.post({ t: "unsentList", to: msg.from, id: msg.id, records }),
+          (error: unknown) =>
+            this.post({
+              t: "unsentList",
+              to: msg.from,
+              id: msg.id,
+              failed: error instanceof Error ? error.message : String(error),
+            }),
+        );
+        return;
+      case "unsentList": {
+        if (msg.to !== this.tabId) return;
+        const pending = this.unsents.get(msg.id);
+        if (!pending) return;
+        this.unsents.delete(msg.id);
+        if (msg.failed !== undefined || msg.records === undefined) {
+          pending.reject(new Error(msg.failed ?? "local store: not listed"));
+        } else pending.resolve(msg.records);
         return;
       }
       case "switched": {
@@ -850,6 +911,8 @@ export class TabStore {
     this.switches.clear();
     for (const p of this.keeps.values()) p.reject(error);
     this.keeps.clear();
+    for (const p of this.unsents.values()) p.reject(error);
+    this.unsents.clear();
   }
 
   private post(msg: Msg): void {

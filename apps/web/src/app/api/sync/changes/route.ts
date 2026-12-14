@@ -11,7 +11,7 @@ import {
 } from "@/server/relay/http";
 import { relayLog } from "@/server/relay/log";
 import { takeRelayRequest } from "@/server/relay/rate";
-import { pullChanges, pushChanges } from "@/server/relay/relay";
+import { pullChanges, pushChanges, recordPull } from "@/server/relay/relay";
 
 const { syncPull, syncPush } = apiRoutes;
 
@@ -40,6 +40,7 @@ export const GET = deviceRoute(async (request, viewer) =>
   relayed("pull", viewer, async () => {
     const { after } = await parseQuery(request, syncPull.query);
     const page = await pullChanges(getDb(), viewer.pocketId, after);
+    await recordPull(getDb(), viewer.deviceId, after, page.seq);
     relayLog("pull", {
       pocket: viewer.pocketId,
       device: viewer.deviceId,

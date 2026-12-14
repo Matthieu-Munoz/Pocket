@@ -45,7 +45,6 @@ import {
   offerRecords,
   type SyncMode,
 } from "@pocket/shared";
-import { unconfirmedSince } from "./mode";
 
 export type FlowApi = Pick<
   ApiClient,
@@ -181,8 +180,8 @@ export async function turnSyncOff(deps: {
   setSyncMode(mode: SyncMode): Promise<void>;
   /** Marks this phone's copy stopped, then keeps `local` (its runner leaves the relay alone). */
   stop(): Promise<void>;
-  /** This phone's own changes since `sinceMs` back among the unsent ones. */
-  keepOwnUnsent(sinceMs: number): Promise<number>;
+  /** This phone's own changes pushed past the home's pull position back among the unsent ones. */
+  keepOwnUnsent(home: { pulledSeq: number }): Promise<number>;
 }): Promise<"done" | "notCaughtUp"> {
   const body = { mode: "local" as const, homeDeviceId: deps.home.id };
   if (deps.home.id === deps.deviceId) {
@@ -191,9 +190,9 @@ export async function turnSyncOff(deps: {
     await deps.setSyncMode("local");
     return "done";
   }
-  await deps.api.pocketSyncMode({ body });
+  const info = await deps.api.pocketSyncMode({ body });
   await deps.stop();
-  await deps.keepOwnUnsent(unconfirmedSince(deps.home));
+  await deps.keepOwnUnsent({ pulledSeq: info?.homeDevice?.pulledSeq ?? 0 });
   return "done";
 }
 

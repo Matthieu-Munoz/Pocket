@@ -90,6 +90,32 @@ describe("proxy: the signed-out state (sign-in.md § Entry points)", () => {
     );
   });
 
+  it("sends a removed device's session to the revoked page, clears the cookie, and lets that page open without one", async () => {
+    const { token, deviceId } = await createTestAccount(t.db, {
+      client: "web",
+      device: { platform: "web", label: "Firefox sur Mac" },
+    });
+    // As revokeDevice leaves it: the session gone, its hash kept.
+    await t.db.execute(
+      sql`insert into revoked_sessions (token_hash, device_id, expires_at)
+        select token_hash, device_id, expires_at from sessions where device_id = ${deviceId}`,
+    );
+    await t.db
+      .delete(schema.sessions)
+      .where(sql`${schema.sessions.deviceId} = ${deviceId}`);
+    const removed = await run("/plan", token);
+    expect(getRedirectUrl(removed)).toBe(`${ORIGIN}/unlock?etat=retire`);
+    expect(removed.headers.get("set-cookie")).toMatch(
+      /pocket_session=;.*(Max-Age=0|Expires=Thu, 01 Jan 1970)/i,
+    );
+    const shown = await run("/unlock?etat=retire");
+    expect(getRedirectUrl(shown)).toBeNull();
+    // Any other /unlock still asks for a session.
+    expect(getRedirectUrl(await run("/unlock"))).toBe(
+      `${ORIGIN}/connexion?next=%2Funlock`,
+    );
+  });
+
   it("refuses a session whose user has no Pocket (as withViewer does)", async () => {
     const { token, userId } = await createTestAccount(t.db);
     await t.db

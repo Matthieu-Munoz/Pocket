@@ -113,7 +113,7 @@ describe("the local controller", () => {
     expect(await c.unsentCount()).toBe(0);
     // Sync off (the relay refuses), then the changes the home may lack.
     await c.setSyncMode("local");
-    const kept = await c.keepOwnUnsent(0);
+    const kept = await c.keepOwnUnsent({ pulledSeq: 0 });
     expect(kept).toBeGreaterThan(0);
     expect(await c.unsentCount()).toBe(kept);
     expect(c.getSyncStatus().outbox).toBe(kept);

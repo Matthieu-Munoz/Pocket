@@ -3,7 +3,7 @@
 // contracts). Routes never take a user, Pocket or device id from the client.
 import { type Db, schema, sql } from "@pocket/db";
 import type { Id } from "@pocket/shared";
-import type { Session } from "./sessions";
+import { revokeDeviceSessions, type Session } from "./sessions";
 
 export type Viewer = {
   userId: Id;
@@ -18,7 +18,8 @@ const SEEN_EVERY_MS = 60 * 60 * 1000;
 /**
  * The viewer of a live session, or null when it can't have one: the user
  * has no Pocket, or the session's device was revoked or isn't the Pocket's.
- * A null also deletes the session, so the client signs in again. More than
+ * A null also deletes the session, so the client signs in again; a revoked
+ * device's sessions are kept as tombstones (`device_revoked`). More than
  * one membership can't happen at launch (one Pocket per user) and throws.
  */
 export async function resolveViewer(
@@ -47,9 +48,11 @@ export async function resolveViewer(
     })
     .from(schema.devices)
     .where(sql`${schema.devices.id} = ${session.deviceId}`);
-  if (!device || device.revokedAt !== null || device.pocketId !== pocketId) {
-    return drop(db, session);
+  if (device && device.revokedAt !== null) {
+    await revokeDeviceSessions(db, session.deviceId, now);
+    return null;
   }
+  if (!device || device.pocketId !== pocketId) return drop(db, session);
   if (now.getTime() - device.lastSeenAt.getTime() >= SEEN_EVERY_MS) {
     await db
       .update(schema.devices)

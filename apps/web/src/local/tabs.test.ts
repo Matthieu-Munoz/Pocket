@@ -374,14 +374,20 @@ describe("TabStore", () => {
       () => new ApiError(409, "sync_off", "off"),
     );
 
-    const size = await b.keepOwnUnsent(0);
+    const size = await b.keepOwnUnsent({ pulledSeq: 0 });
     expect(size).toBeGreaterThan(0);
     await until(
       () =>
         a.snapshot.sync?.unsent === size && b.snapshot.sync?.unsent === size,
       "both count them",
     );
-    expect(await a.keepOwnUnsent(0)).toBe(size);
+    expect(await a.keepOwnUnsent({ pulledSeq: 0 })).toBe(size);
+    // Their records, listed from the follower for their export.
+    const listed = await b.unsentRecords();
+    expect(listed).toHaveLength(size);
+    expect(listed.map((r) => r.id)).toContain(
+      "0193a5b2-7c00-7000-8000-00000000e00b",
+    );
   });
 
   it("the leader's own write reaches the follower, and a refusal comes back as an outcome", async () => {
