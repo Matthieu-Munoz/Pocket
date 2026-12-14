@@ -43,6 +43,7 @@ import {
   openSecuritySettings,
   phoneHasScreenLock,
 } from "./lock-device";
+import { lockOnAppState } from "./lock-model";
 
 const MARK = 96;
 
@@ -97,18 +98,20 @@ export function LockGate({ children }: { children: ReactNode }): ReactNode {
   const locked = state === "locked";
 
   useEffect(() => {
-    const sub = AppState.addEventListener("change", (next) => {
-      if (next === "background") appLock.background();
-      else if (next === "active") appLock.foreground();
-    });
+    const sub = AppState.addEventListener("change", (next) =>
+      lockOnAppState(appLock, next),
+    );
+    // In front already at the first look; if not, the change says when.
+    if (AppState.currentState === "active") appLock.foreground();
     return () => sub.remove();
   }, []);
 
   useEffect(() => {
     if (!locked) return;
     AccessibilityInfo.announceForAccessibility(C.locked);
-    // The prompt at once, while Pocket is in front.
-    if (AppState.currentState === "active") void appLock.unlock();
+    // The prompt at once, over the lock's window, while Pocket is in front
+    // (lock-model.ts: then again on return, if the system cancelled it).
+    void appLock.promptIfOwed();
     const back = BackHandler.addEventListener("hardwareBackPress", () => {
       BackHandler.exitApp();
       return true;

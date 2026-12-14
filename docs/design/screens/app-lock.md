@@ -41,7 +41,7 @@ Routes: none for the lock screen: on Android it is an overlay above the whole ap
 ```
 
 - Locked, Pocket shows only the brand surface and its pocket; nothing of the budget, in either theme.
-- The system's BiometricPrompt opens over it at once, titled _Déverrouiller Pocket_ (its _Annuler_ is the system's). Cancelled, the lock screen stays; _Déverrouiller_ opens the prompt again.
+- The system's BiometricPrompt opens over it at once, titled _Déverrouiller Pocket_ (its _Annuler_ is the system's): at launch as soon as Pocket is in front, after 5 minutes away, and again when Pocket comes back to a lock screen whose prompt the system cancelled because the person left. Cancelled by the person (_Annuler_, the prompt's or the phone's PIN screen's), the lock screen stays; _Déverrouiller_ opens the prompt again.
 - The prompt accepts the fingerprint or the phone's PIN, pattern or password.
 
 ## States

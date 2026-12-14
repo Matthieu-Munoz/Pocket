@@ -4,7 +4,13 @@
 // opens it; FLAG_SECURE while locked. It gates the screens, never the key:
 // a phone whose screen lock went away is let in.
 import { describe, expect, it } from "vitest";
-import { type AppLockDeps, createAppLock, LOCK_AFTER_MS } from "./lock-model";
+import {
+  type AppLockDeps,
+  createAppLock,
+  LOCK_AFTER_MS,
+  lockOnAppState,
+  PROMPT_AWAY_MS,
+} from "./lock-model";
 
 function setup(over: Partial<AppLockDeps> & { on?: boolean } = {}) {
   let now = 1_000_000;
@@ -129,6 +135,144 @@ describe("the app lock", () => {
     });
     await t.lock.unlock();
     expect(t.lock.getState()).toBe("open");
+  });
+
+  it("at launch the prompt opens by itself once Pocket is in front, even when it wasn't yet at first", async () => {
+    const t = setup();
+    // The first look: not in front yet (`AppState` not "active").
+    await t.lock.promptIfOwed();
+    expect(t.asked).toEqual([]);
+    t.lock.foreground();
+    await t.lock.promptIfOwed();
+    expect(t.asked).toHaveLength(1);
+    expect(t.lock.getState()).toBe("open");
+  });
+
+  it("cancelled in front (the person's _Annuler_): the lock screen stays, no prompt again by itself", async () => {
+    const t = setup();
+    t.answer("cancel");
+    t.lock.foreground();
+    await t.lock.promptIfOwed();
+    t.lock.foreground();
+    await t.lock.promptIfOwed();
+    expect(t.asked).toHaveLength(1);
+    expect(t.lock.getState()).toBe("locked");
+  });
+
+  it("left while the prompt shows (the system cancels it): back, it opens again by itself", async () => {
+    const t = setup();
+    t.answer("cancel");
+    t.lock.foreground();
+    const shown = t.lock.promptIfOwed();
+    t.lock.background();
+    await shown;
+    expect(t.lock.getState()).toBe("locked");
+    t.later(PROMPT_AWAY_MS);
+    t.answer("success");
+    t.lock.foreground();
+    await t.lock.promptIfOwed();
+    expect(t.asked).toHaveLength(2);
+    expect(t.lock.getState()).toBe("open");
+  });
+
+  it("the phone's PIN screen cancelled (the prompt's own trip away): no prompt again by itself, whichever comes first", async () => {
+    // The answer before Pocket is back in front.
+    const t = setup();
+    t.answer("cancel");
+    t.lock.foreground();
+    const shown = t.lock.promptIfOwed();
+    t.lock.background();
+    await shown;
+    t.later(PROMPT_AWAY_MS - 1);
+    t.lock.foreground();
+    await t.lock.promptIfOwed();
+    expect(t.asked).toHaveLength(1);
+
+    // Back in front before the answer.
+    let answer: (a: "cancel") => void = () => {};
+    const u = setup({
+      authenticate: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+    u.lock.foreground();
+    const asking = u.lock.promptIfOwed();
+    u.lock.background();
+    u.later(30_000);
+    u.lock.foreground();
+    answer("cancel");
+    await asking;
+    u.later(30_000);
+    u.lock.foreground();
+    await u.lock.promptIfOwed();
+    expect(u.lock.getState()).toBe("locked");
+    // Only `Déverrouiller` asks again.
+    let asked = 0;
+    const v = setup({
+      authenticate: async () => {
+        asked++;
+        return "cancel";
+      },
+    });
+    v.lock.foreground();
+    await v.lock.promptIfOwed();
+    await v.lock.promptIfOwed();
+    expect(asked).toBe(1);
+  });
+
+  it("locked again after 5 minutes away: the prompt is owed once, in front", async () => {
+    const t = setup();
+    t.lock.foreground();
+    await t.lock.promptIfOwed();
+    t.lock.background();
+    t.later(LOCK_AFTER_MS);
+    t.lock.foreground();
+    expect(t.lock.getState()).toBe("locked");
+    await t.lock.promptIfOwed();
+    expect(t.asked).toHaveLength(2);
+    expect(t.lock.getState()).toBe("open");
+  });
+
+  it("the gate's AppState: a cold start not yet active at first gets its prompt on becoming active", async () => {
+    const t = setup();
+    lockOnAppState(t.lock, "unknown");
+    expect(t.asked).toEqual([]);
+    lockOnAppState(t.lock, "active");
+    await Promise.resolve();
+    expect(t.asked).toHaveLength(1);
+  });
+
+  it("the gate's AppState: back after the system cancelled the prompt, it opens again", async () => {
+    const t = setup();
+    t.answer("cancel");
+    t.lock.foreground();
+    const shown = t.lock.promptIfOwed();
+    lockOnAppState(t.lock, "background");
+    await shown;
+    t.later(60_000);
+    lockOnAppState(t.lock, "active");
+    expect(t.asked).toHaveLength(2);
+  });
+
+  it("the gate's AppState: a lock coming on now leaves its prompt to the lock's window", async () => {
+    const t = setup();
+    t.lock.foreground();
+    await t.lock.promptIfOwed();
+    lockOnAppState(t.lock, "background");
+    t.later(LOCK_AFTER_MS);
+    lockOnAppState(t.lock, "active");
+    expect(t.lock.getState()).toBe("locked");
+    expect(t.asked).toHaveLength(1);
+    await t.lock.promptIfOwed();
+    expect(t.asked).toHaveLength(2);
+  });
+
+  it("off: nothing is owed", async () => {
+    const t = setup({ on: false });
+    t.lock.foreground();
+    await t.lock.promptIfOwed();
+    expect(t.asked).toEqual([]);
   });
 
   it("no screen lock on the phone any more: let in, never locked out", async () => {
