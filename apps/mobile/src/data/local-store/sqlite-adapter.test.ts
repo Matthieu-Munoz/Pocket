@@ -98,6 +98,7 @@ describe("the expo-sqlite adapter", () => {
     const a2 = row(1, 1_765_000_009_000);
     await adapter.commit({ outboxPut: [c, a2] });
     same((await adapter.open()).outbox, [a2, b, c]);
+    expect(await adapter.outboxCount()).toBe(3);
     await adapter.commit({ outboxDelete: [b.slot], quarantineDelete: [] });
     same((await adapter.open()).outbox, [a2, c]);
   });
@@ -179,6 +180,15 @@ describe("the expo-sqlite adapter", () => {
     const stored = await adapter.open();
     expect(stored.cursor).toBe(4);
     expect(stored.rows.map((r) => r.slot[15])).toEqual([1, 2, 3, 4]);
+  });
+
+  it("keeps plain prefs apart from the store", async () => {
+    const adapter = createSqliteAdapter(testDb());
+    expect(await adapter.readPref("syncMode")).toBeNull();
+    await adapter.writePref("syncMode", "local");
+    await adapter.writePref("syncMode", "cloud");
+    expect(await adapter.readPref("syncMode")).toBe("cloud");
+    expect(await adapter.hasData()).toBe(false);
   });
 
   it("wipe deletes everything", async () => {

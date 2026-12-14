@@ -1,0 +1,529 @@
+import { DatabaseSync } from "node:sqlite";
+import {
+  ApiError,
+  type Id,
+  type IsoDate,
+  LocalStore,
+  type SealedRow,
+} from "@pocket/shared";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createSqliteAdapter, type SqliteAdapter } from "./sqlite-adapter";
+import {
+  createSyncRunner,
+  type RelayApi,
+  type SyncMode,
+  type SyncRunner,
+} from "./sync-runner";
+import {
+  FakeRelay,
+  OTHER_DEVICE_ID,
+  provider,
+  TEST_DEVICE_ID,
+  TEST_POCKET_ID,
+  testDb,
+  testKeys,
+} from "./test-support";
+
+const DAY = "2026-12-13" as IsoDate;
+const SERVER_MS = Date.parse("2026-12-13T10:00:00.000Z");
+
+type Device = {
+  store: LocalStore;
+  adapter: SqliteAdapter;
+  raw: DatabaseSync;
+  clock: { ms: number };
+};
+
+let idSeq = 0;
+async function device(
+  deviceId: Id = TEST_DEVICE_ID,
+  raw = new DatabaseSync(":memory:"),
+  clock = { ms: SERVER_MS },
+): Promise<Device> {
+  const adapter = createSqliteAdapter(testDb(raw));
+  const store = await LocalStore.open(adapter, provider, await testKeys(), {
+    pocketId: TEST_POCKET_ID,
+    deviceId,
+    wallMs: () => clock.ms++,
+    today: () => DAY,
+    newId: () =>
+      `01939a00-0000-7000-8000-${(++idSeq).toString(16).padStart(12, "0")}` as Id,
+  });
+  return { store, adapter, raw, clock };
+}
+
+const account = (name: string) =>
+  ({
+    type: "account.create",
+    body: {
+      name,
+      kind: "current",
+      startingBalance: 10_000,
+      startingDate: "2026-12-01",
+      sortOrder: 0,
+    },
+  }) as const;
+
+/** The relay as the API answers it, with hooks to fail a call. */
+function relayApi(relay: FakeRelay) {
+  const calls = { push: 0, pull: [] as number[] };
+  const hooks: {
+    beforePush?: (rows: SealedRow[]) => void;
+    afterPush?: () => void;
+    beforePull?: (after: number) => void;
+  } = {};
+  const api: RelayApi = {
+    async push(rows) {
+      calls.push++;
+      hooks.beforePush?.(rows);
+      const answer = relay.push(rows);
+      hooks.afterPush?.();
+      return answer;
+    },
+    async pull(after) {
+      calls.pull.push(after);
+      hooks.beforePull?.(after);
+      return relay.pull(after);
+    },
+  };
+  return { api, calls, hooks };
+}
+
+const offline = () => new ApiError(0, "network", "Le serveur ne répond pas.");
+
+function runner(
+  d: Device,
+  api: RelayApi,
+  extra: Partial<Parameters<typeof createSyncRunner>[0]> = {},
+): SyncRunner {
+  const r = createSyncRunner({
+    store: d.store,
+    relay: api,
+    outboxCount: () => d.adapter.outboxCount(),
+    syncMode: () => "cloud",
+    today: () => DAY,
+    now: () => d.clock.ms,
+    ...extra,
+  });
+  return r;
+}
+
+const live: SyncRunner[] = [];
+const started = (r: SyncRunner) => {
+  live.push(r);
+  return r;
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+});
+afterEach(() => {
+  for (const r of live.splice(0)) r.stop();
+  vi.useRealTimers();
+});
+
+describe("the sync runner", () => {
+  it("pushes the outbox, then pulls, and records when", async () => {
+    const relay = new FakeRelay();
+    const { api, calls } = relayApi(relay);
+    const a = await device();
+    await a.store.run(account("Compte courant"));
+    const r = started(runner(a, api));
+    await r.syncNow();
+
+    expect(calls.push).toBe(1);
+    expect(calls.pull).toEqual([0]);
+    expect(relay.slots.size).toBeGreaterThan(0);
+    expect(a.store.cursor).toBe(relay.seq);
+    expect(await a.adapter.outboxCount()).toBe(0);
+    expect(r.getStatus()).toMatchObject({
+      state: "idle",
+      outbox: 0,
+      quarantine: 0,
+    });
+    expect(r.getStatus().lastSyncedAt).not.toBeNull();
+  });
+
+  it("two devices converge through the relay", async () => {
+    const relay = new FakeRelay();
+    const a = await device();
+    const b = await device(OTHER_DEVICE_ID);
+    await a.store.run(account("Compte courant"));
+    await b.store.run(account("Livret A"));
+    const ra = started(runner(a, relayApi(relay).api));
+    const rb = started(runner(b, relayApi(relay).api));
+    await ra.syncNow();
+    await rb.syncNow();
+    await ra.syncNow();
+    const names = (d: Device) =>
+      d.store.state
+        .all("account")
+        .map((x) => x.name)
+        .sort();
+    expect(names(a)).toEqual(["Compte courant", "Livret A"]);
+    expect(names(b)).toEqual(names(a));
+  });
+
+  it("a save triggers a sync by itself", async () => {
+    const relay = new FakeRelay();
+    const { api, calls } = relayApi(relay);
+    const a = await device();
+    const r = started(runner(a, api));
+    r.start();
+    await r.settled();
+    expect(calls.pull).toEqual([0]); // the launch trigger
+    await a.store.run(account("Compte courant"));
+    await r.settled();
+    expect(calls.push).toBe(1);
+    expect(await a.adapter.outboxCount()).toBe(0);
+  });
+
+  it("offline: nothing is sent; the network coming back sends", async () => {
+    const relay = new FakeRelay();
+    const { api, calls } = relayApi(relay);
+    const a = await device();
+    const r = started(runner(a, api));
+    r.setOnline(false);
+    await a.store.run(account("Compte courant"));
+    await r.syncNow();
+    expect(calls.push).toBe(0);
+    expect(r.getStatus()).toMatchObject({ state: "offline" });
+    expect(r.getStatus().outbox).toBeGreaterThan(0);
+
+    r.setOnline(true);
+    await r.settled();
+    expect(calls.push).toBe(1);
+    expect(r.getStatus()).toMatchObject({ state: "idle", outbox: 0 });
+  });
+
+  it("an unreachable server backs off 5 s, 30 s, 2 min, then waits for a trigger", async () => {
+    const relay = new FakeRelay();
+    const { api, calls, hooks } = relayApi(relay);
+    hooks.beforePush = () => {
+      throw offline();
+    };
+    const a = await device();
+    await a.store.run(account("Compte courant"));
+    const r = started(runner(a, api));
+    await r.syncNow();
+    expect(calls.push).toBe(1);
+    expect(r.getStatus().state).toBe("offline");
+
+    for (const [wait, expected] of [
+      [4_999, 1],
+      [1, 2],
+      [30_000, 3],
+      [120_000, 4],
+      [600_000, 4],
+    ] as const) {
+      await vi.advanceTimersByTimeAsync(wait);
+      await r.settled();
+      expect(calls.push).toBe(expected);
+    }
+
+    hooks.beforePush = undefined;
+    await r.onForeground();
+    expect(calls.push).toBe(5);
+    expect(r.getStatus().state).toBe("idle");
+  });
+
+  it("a server error shows failed and backs off; Réessayer sends again", async () => {
+    const relay = new FakeRelay();
+    const { api, calls, hooks } = relayApi(relay);
+    hooks.beforePush = () => {
+      throw new ApiError(500, "server", "Le serveur ne répond pas.");
+    };
+    const a = await device();
+    await a.store.run(account("Compte courant"));
+    const r = started(runner(a, api));
+    await r.syncNow();
+    expect(r.getStatus().state).toBe("failed");
+    hooks.beforePush = undefined;
+    await r.syncNow();
+    expect(calls.push).toBe(2);
+    expect(r.getStatus().state).toBe("idle");
+  });
+
+  it("clock_skew: the offset comes from the server's time, the push is retried once and lands", async () => {
+    const relay = new FakeRelay();
+    const { api, calls, hooks } = relayApi(relay);
+    const year2030 = Date.parse("2030-01-01T00:00:00.000Z");
+    const a = await device(TEST_DEVICE_ID, undefined, { ms: year2030 });
+    await a.store.run(account("Compte courant"));
+    hooks.beforePush = (rows) => {
+      if (rows.some((x) => Number(x.hlc.slice(0, 13)) > SERVER_MS + 300_000)) {
+        throw new ApiError(409, "clock_skew", "…", {
+          serverTime: new Date(SERVER_MS).toISOString(),
+        });
+      }
+    };
+    const r = started(runner(a, api));
+    await r.syncNow();
+
+    expect(calls.push).toBe(2);
+    expect(a.store.meta.clockOffsetMs).toBeLessThan(0);
+    // Server time minus device time, to the few ms the test's clock ticked.
+    expect(
+      Math.abs(a.store.meta.clockOffsetMs - (SERVER_MS - year2030)),
+    ).toBeLessThan(1_000);
+    for (const { row } of relay.slots.values()) {
+      expect(Number(row.hlc.slice(0, 13))).toBeLessThan(SERVER_MS + 300_000);
+    }
+    expect(r.getStatus()).toMatchObject({ state: "idle", outbox: 0 });
+  });
+
+  it("clock_skew without a time in the body reads the Date header", async () => {
+    const relay = new FakeRelay();
+    const { api, hooks } = relayApi(relay);
+    const year2030 = Date.parse("2030-01-01T00:00:00.000Z");
+    const a = await device(TEST_DEVICE_ID, undefined, { ms: year2030 });
+    await a.store.run(account("Compte courant"));
+    let skewed = true;
+    hooks.beforePush = () => {
+      if (skewed) {
+        skewed = false;
+        throw new ApiError(409, "clock_skew", "…");
+      }
+    };
+    const r = started(
+      runner(a, api, {
+        lastDateHeader: () => new Date(SERVER_MS).toUTCString(),
+      }),
+    );
+    await r.syncNow();
+    expect(
+      Math.abs(a.store.meta.clockOffsetMs - (SERVER_MS - year2030)),
+    ).toBeLessThan(1_000);
+    expect(r.getStatus().state).toBe("idle");
+  });
+
+  it("clock_skew twice in a row: retried only once, then failed", async () => {
+    const relay = new FakeRelay();
+    const { api, calls, hooks } = relayApi(relay);
+    hooks.beforePush = () => {
+      throw new ApiError(409, "clock_skew", "…", {
+        serverTime: new Date(SERVER_MS).toISOString(),
+      });
+    };
+    const a = await device();
+    await a.store.run(account("Compte courant"));
+    const r = started(runner(a, api));
+    await r.syncNow();
+    expect(calls.push).toBe(2);
+    expect(r.getStatus().state).toBe("failed");
+  });
+
+  it("sync_off: pushing stops, the unsent changes are counted and kept", async () => {
+    const relay = new FakeRelay();
+    const { api, calls, hooks } = relayApi(relay);
+    hooks.beforePush = () => {
+      throw new ApiError(409, "sync_off", "Synchronisation désactivée");
+    };
+    const a = await device();
+    await a.store.run(account("Compte courant"));
+    const onSyncOff = vi.fn();
+    const r = started(runner(a, api, { onSyncOff }));
+    r.start();
+    await r.settled();
+    const unsent = await a.adapter.outboxCount();
+    expect(unsent).toBeGreaterThan(0);
+    expect(r.getStatus()).toMatchObject({ state: "syncOff", outbox: unsent });
+    expect(onSyncOff).toHaveBeenCalledWith(unsent);
+
+    // Later saves and triggers send nothing; the outbox stays.
+    await a.store.run(account("Livret A"));
+    await r.onForeground();
+    r.setOnline(true);
+    await r.syncNow();
+    await vi.advanceTimersByTimeAsync(300_000);
+    await r.settled();
+    expect(calls.push).toBe(1);
+    expect(await a.adapter.outboxCount()).toBeGreaterThan(unsent);
+
+    // Sync back on: the outbox goes.
+    hooks.beforePush = undefined;
+    r.setSyncMode("cloud");
+    await r.settled();
+    expect(await a.adapter.outboxCount()).toBe(0);
+  });
+
+  it("sync_off on a pull stops too", async () => {
+    const relay = new FakeRelay();
+    const { api, hooks } = relayApi(relay);
+    hooks.beforePull = () => {
+      throw new ApiError(409, "sync_off", "Synchronisation désactivée");
+    };
+    const a = await device();
+    const r = started(runner(a, api));
+    await r.syncNow();
+    expect(r.getStatus().state).toBe("syncOff");
+  });
+
+  it("in local (the data home): no relay call; tombstone data wiped as local-only", async () => {
+    const relay = new FakeRelay();
+    const { api, calls } = relayApi(relay);
+    const a = await device();
+    await a.store.run(account("Compte courant"));
+    const wipe = vi.spyOn(a.store, "wipeTombstoneData");
+    let mode: SyncMode = "local";
+    const r = started(runner(a, api, { syncMode: () => mode }));
+    await r.syncNow();
+    expect(calls.push).toBe(0);
+    expect(calls.pull).toEqual([]);
+    expect(wipe).toHaveBeenCalledWith(DAY, { localOnly: true });
+    expect(r.getStatus().state).toBe("local");
+    mode = "cloud";
+    r.setSyncMode("cloud");
+    await r.settled();
+    expect(calls.push).toBe(1);
+  });
+
+  it("with sync on, tombstone data is wiped right after a complete pull, not as local-only", async () => {
+    const relay = new FakeRelay();
+    const a = await device();
+    const wipe = vi.spyOn(a.store, "wipeTombstoneData");
+    const r = started(runner(a, relayApi(relay).api));
+    await r.syncNow();
+    expect(wipe).toHaveBeenCalledWith(DAY, { localOnly: false });
+    // Once a day.
+    await r.syncNow();
+    expect(wipe).toHaveBeenCalledTimes(1);
+  });
+
+  it("an expired session waits, keeping the outbox, and tells the app", async () => {
+    const relay = new FakeRelay();
+    const { api, calls, hooks } = relayApi(relay);
+    hooks.beforePush = () => {
+      throw new ApiError(401, "unauthorized", "…");
+    };
+    const onUnauthorized = vi.fn();
+    const a = await device();
+    await a.store.run(account("Compte courant"));
+    const r = started(runner(a, api, { onUnauthorized }));
+    await r.syncNow();
+    expect(r.getStatus().state).toBe("expired");
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(calls.push).toBe(1);
+    expect(await a.adapter.outboxCount()).toBeGreaterThan(0);
+  });
+
+  it("a kill between push and acknowledge resends the same rows, once on the relay", async () => {
+    const relay = new FakeRelay();
+    const raw = new DatabaseSync(":memory:");
+    const a = await device(TEST_DEVICE_ID, raw);
+    await a.store.run(account("Compte courant"));
+    await a.store.run(account("Livret A"));
+    const first = relayApi(relay);
+    // The relay keeps the push, then the app dies before the answer.
+    first.hooks.afterPush = () => {
+      throw offline();
+    };
+    await started(runner(a, first.api)).syncNow();
+    const sent = relay.pushes[0]?.map((x) => [x.hlc, [...x.blob]]);
+    const kept = relay.seq;
+    a.store.close();
+
+    // Relaunch: the outbox is still there and goes again, unchanged.
+    const again = await device(TEST_DEVICE_ID, raw, a.clock);
+    expect(await again.adapter.outboxCount()).toBe(sent?.length);
+    const second = relayApi(relay);
+    await started(runner(again, second.api)).syncNow();
+    expect(relay.pushes[1]?.map((x) => [x.hlc, [...x.blob]])).toEqual(sent);
+    expect(relay.seq).toBe(kept);
+    expect(await again.adapter.outboxCount()).toBe(0);
+    expect(
+      again.store.state
+        .all("account")
+        .map((x) => x.name)
+        .sort(),
+    ).toEqual(["Compte courant", "Livret A"]);
+  });
+
+  it("a pull cut mid-way resumes from the cursor saved before the cut", async () => {
+    const relay = new FakeRelay();
+    relay.pageSize = 2;
+    const b = await device(OTHER_DEVICE_ID);
+    for (const name of ["A", "B", "C", "D", "E"]) {
+      await b.store.run(account(name));
+    }
+    await started(runner(b, relayApi(relay).api)).syncNow();
+    const total = relay.seq;
+    expect(total).toBeGreaterThan(4);
+
+    const raw = new DatabaseSync(":memory:");
+    const a = await device(TEST_DEVICE_ID, raw);
+    const cut = relayApi(relay);
+    cut.hooks.beforePull = (after) => {
+      if (after > 0) throw offline();
+    };
+    await started(runner(a, cut.api)).syncNow();
+    expect(cut.calls.pull).toEqual([0, 2]);
+    expect(a.store.cursor).toBe(2);
+    a.store.close();
+
+    // Even after a relaunch, it goes on from 2.
+    const again = await device(TEST_DEVICE_ID, raw, a.clock);
+    const resumed = relayApi(relay);
+    await started(runner(again, resumed.api)).syncNow();
+    expect(resumed.calls.pull[0]).toBe(2);
+    expect(again.store.cursor).toBe(total);
+    expect(
+      again.store.state
+        .all("account")
+        .map((x) => x.name)
+        .sort(),
+    ).toEqual(["A", "B", "C", "D", "E"]);
+  });
+
+  it("sends a big outbox in batches of 100 at most", async () => {
+    const relay = new FakeRelay();
+    const { api } = relayApi(relay);
+    const a = await device();
+    for (let i = 0; i < 130; i++) await a.store.run(account(`Compte ${i}`));
+    const r = started(runner(a, api));
+    await r.syncNow();
+    expect(relay.pushes.map((p) => p.length)).toEqual([100, 31]);
+    expect(await a.adapter.outboxCount()).toBe(0);
+  });
+
+  it("refresh rejects with the error when the relay can't be reached", async () => {
+    const relay = new FakeRelay();
+    const { api, hooks } = relayApi(relay);
+    hooks.beforePull = () => {
+      throw offline();
+    };
+    const a = await device();
+    const r = started(runner(a, api));
+    await expect(r.refresh()).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it("counts the quarantine", async () => {
+    const relay = new FakeRelay();
+    const a = await device();
+    // A row sealed under a key this device doesn't have.
+    relay.push([
+      {
+        slot: new Uint8Array(16).fill(7),
+        epoch: 1,
+        hlc: `${SERVER_MS}-0000-${OTHER_DEVICE_ID}`,
+        blob: new Uint8Array(60).fill(3),
+      },
+    ]);
+    const r = started(runner(a, relayApi(relay).api));
+    await r.syncNow();
+    expect(r.getStatus().quarantine).toBe(1);
+  });
+
+  it("tells its listeners when the status changes", async () => {
+    const relay = new FakeRelay();
+    const a = await device();
+    const r = started(runner(a, relayApi(relay).api));
+    const seen: string[] = [];
+    r.subscribe(() => seen.push(r.getStatus().state));
+    await a.store.run(account("Compte courant"));
+    await r.syncNow();
+    expect(seen).toContain("sending");
+    expect(seen.at(-1)).toBe("idle");
+  });
+});

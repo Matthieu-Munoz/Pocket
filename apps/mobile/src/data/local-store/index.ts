@@ -1,0 +1,66 @@
+// The phone's local store for screens (local-first; the LC lanes move the
+// screens onto it): the phase (open, first run, restore), the store to run
+// commands on, a view built from its state, and the sync status.
+import type { LocalState, LocalStore } from "@pocket/shared";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import type { LocalPhase } from "./controller";
+import { localController } from "./device";
+import type { RelaySyncStatus } from "./sync-runner";
+
+export type { LocalPhase } from "./controller";
+export { setLocalSession } from "./device";
+export type { DataKeyEntry } from "./key-store";
+export type { RelaySyncState, RelaySyncStatus } from "./sync-runner";
+
+/** `opening`, `ready`, `noKey` (first run), `keyMissing` (restore) or `failed`; opens the store. */
+export function useLocalPhase(): LocalPhase {
+  const c = localController();
+  useEffect(() => {
+    void c.open();
+  }, [c]);
+  return useSyncExternalStore(c.subscribe, c.getPhase, c.getPhase);
+}
+
+/** The open store (`store.run(command)` for every write), or null until it is. */
+export function useLocalStore(): LocalStore | null {
+  const phase = useLocalPhase();
+  return phase.phase === "ready" ? phase.store : null;
+}
+
+/**
+ * A view of the state (`homeBundle`, `planBundle`…), rebuilt after every
+ * change; null until the store is open.
+ */
+export function useBundle<T>(build: (state: LocalState) => T): T | null {
+  const c = localController();
+  const phase = useLocalPhase();
+  const version = useSyncExternalStore(c.subscribe, c.getVersion, c.getVersion);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: version is the state's change count
+  return useMemo(
+    () => (phase.phase === "ready" ? build(phase.store.state) : null),
+    [phase, build, version],
+  );
+}
+
+/** The sync through the relay: state, outbox and quarantine counts, the last sync. */
+export function useRelaySync(): RelaySyncStatus {
+  const c = localController();
+  return useSyncExternalStore(c.subscribe, c.getSyncStatus, c.getSyncStatus);
+}
+
+/** Sync now (a trigger: after a save, _Réessayer_). */
+export function syncLocalNow(): Promise<void> {
+  return localController().sync()?.syncNow() ?? Promise.resolve();
+}
+
+/** Pull to refresh: rejects with the `ApiError` when the relay can't be reached. */
+export function refreshLocal(): Promise<void> {
+  return localController().sync()?.refresh() ?? Promise.resolve();
+}
+
+/** Saves a new key (first run, pairing, migration) and opens its store. */
+export function startLocalWithKey(
+  ...args: Parameters<ReturnType<typeof localController>["startWithKey"]>
+): Promise<LocalStore> {
+  return localController().startWithKey(...args);
+}

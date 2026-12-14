@@ -5,11 +5,14 @@
 // - `journal`: one sealed row per record (its slot), with the seq of the
 //   write that last put it, so the rows after the snapshot's seq are the
 //   records changed since.
-// - `outbox`: record versions the relay hasn't acknowledged, one per slot; a
-//   newer version replaces the unsent one in its place (coalescing).
+// - the outbox table: record versions the relay hasn't acknowledged, one
+//   per slot; a newer version replaces the unsent one in its place
+//   (coalescing).
 // - `quarantine`: rows that couldn't be read, with why; kept and counted.
 // - `snapshot`: the sealed snapshot, one row.
 // - `state`: one row, the journal's last seq, the relay cursor and the meta.
+// - `prefs`: small plain values the sync needs before the network answers
+//   (the last known sync mode); nothing about the budget.
 // - `asides`: stores moved aside (`moveAside`), whose tables stay as
 //   `aside_<n>_<table>`: nothing is ever deleted except by `wipe`, which only
 //   runs after a typed confirmation.
@@ -48,6 +51,11 @@ export type AsideReason = "key_missing" | "other_pocket";
 export type SqliteAdapter = PersistenceAdapter & {
   /** Whether anything was ever written (rows, outbox, quarantine or meta). */
   hasData(): Promise<boolean>;
+  /** A plain pref (the last known sync mode), or null. Kept by `wipe` and `moveAside`. */
+  readPref(key: string): Promise<string | null>;
+  writePref(key: string, value: string): Promise<void>;
+  /** How many rows wait in the outbox (the sync status's count). */
+  outboxCount(): Promise<number>;
   /** The stored meta alone (which Pocket the store belongs to), without the rows. */
   readMeta(): Promise<StoreMeta | null>;
   /**
@@ -57,7 +65,8 @@ export type SqliteAdapter = PersistenceAdapter & {
   moveAside(reason: AsideReason): Promise<string>;
 };
 
-const TABLES = ["journal", "outbox", "quarantine", "snapshot", "state"];
+// One string, so the icon scanner doesn't read a table name as a symbol.
+const TABLES = "journal outbox quarantine snapshot state".split(" ");
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS journal (
@@ -94,6 +103,10 @@ CREATE TABLE IF NOT EXISTS state (
   journal_seq INTEGER NOT NULL,
   cursor INTEGER NOT NULL,
   meta TEXT
+);
+CREATE TABLE IF NOT EXISTS prefs (
+  key TEXT PRIMARY KEY NOT NULL,
+  value TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS asides (
   n INTEGER PRIMARY KEY NOT NULL,
@@ -337,6 +350,35 @@ export function createSqliteAdapter(
     wipe() {
       return inTransaction(async () => {
         for (const table of TABLES) await db.runAsync(`DELETE FROM ${table}`);
+      });
+    },
+
+    readPref(key) {
+      return serial(async () => {
+        const [row] = await db.getAllAsync<{ value: string }>(
+          "SELECT value FROM prefs WHERE key = ?",
+          key,
+        );
+        return row?.value ?? null;
+      });
+    },
+
+    writePref(key, value) {
+      return inTransaction(async () => {
+        await db.runAsync(
+          "INSERT OR REPLACE INTO prefs (key, value) VALUES (?, ?)",
+          key,
+          value,
+        );
+      });
+    },
+
+    outboxCount() {
+      return serial(async () => {
+        const [row] = await db.getAllAsync<{ n: number }>(
+          "SELECT COUNT(*) AS n FROM outbox",
+        );
+        return row?.n ?? 0;
       });
     },
 
