@@ -11,7 +11,7 @@ import {
 } from "@pocket/shared";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KeyStore } from "@/local";
+import { KeyStore, type LocalStoreHandle } from "@/local";
 
 const POCKET = "0193a5b2-7c00-7000-8000-000000000001" as Id;
 const provider = webCryptoProvider(globalThis.crypto);
@@ -215,8 +215,56 @@ describe("a browser that keeps nothing (Se souvenir unchecked)", () => {
   });
 });
 
+/** This tab's store, as the gate and Appareils hand it: only its switch is used. */
+const storeStub = () => {
+  const switchKey = vi.fn(async () => {});
+  return {
+    switchKey,
+    handle: { switchKey } as unknown as LocalStoreHandle,
+  };
+};
+
+describe("the switch in place (review nit: a browser not remembered keeps its new key)", () => {
+  it("the rotation switches this tab's store under the new key, as this browser keeps its keys, with no reload", async () => {
+    noteRemember(POCKET, false);
+    reload.mockClear();
+    const store = storeStub();
+    const dataKey = new Uint8Array(32).fill(3);
+    const switched = await runWebRotation({
+      pocketId: POCKET,
+      from: { epoch: 7, dataKey, step: "commit", uploaded: 0, newWords: null },
+      read: () => null,
+      store: () => store.handle,
+      doneNote: "Pixel 6 retiré, nouvelle clé en place",
+    });
+    expect(switched).toBe(true);
+    expect(store.switchKey).toHaveBeenCalledWith(
+      { dataKey, epoch: 7 },
+      { remember: false },
+    );
+    expect(reload).not.toHaveBeenCalled();
+    // Done: nothing left to resume, no note waiting for a reload.
+    expect(await savedRotation(POCKET)).toBeNull();
+    expect(sessionStorage.getItem("pocket.rotation.done")).toBeNull();
+  });
+
+  it("a stale browser paired again: its records go up, then the store switches in place", async () => {
+    reload.mockClear();
+    const store = storeStub();
+    const key = { dataKey: new Uint8Array(32).fill(2), epoch: 4 };
+    await moveWebStore({
+      pocketId: POCKET,
+      key,
+      remember: false,
+      read: () => store.handle,
+    });
+    expect(store.switchKey).toHaveBeenCalledWith(key, { remember: false });
+    expect(reload).not.toHaveBeenCalled();
+  });
+});
+
 describe("two tabs resuming the same rotation", () => {
-  it("one runs it; the other waits, finds it done and reloads", async () => {
+  it("one runs it and switches the store in place; the other waits and finds it done", async () => {
     const keys = new KeyStore({ indexedDB: fake.idb as IDBFactory });
     await saveRotation(
       POCKET,
@@ -237,6 +285,7 @@ describe("two tabs resuming the same rotation", () => {
     }
     reload.mockClear();
     fake.commits = 0;
+    const store = storeStub();
     await Promise.all(
       tabs.map(async (tab) => {
         const from = await tab.savedRotation(POCKET);
@@ -245,13 +294,15 @@ describe("two tabs resuming the same rotation", () => {
           pocketId: POCKET,
           from,
           read: () => null,
+          store: () => store.handle,
           doneNote: null,
           resume: true,
         });
       }),
     );
     expect(fake.commits).toBe(1);
-    expect(reload).toHaveBeenCalledTimes(2);
+    expect(store.switchKey).toHaveBeenCalledTimes(1);
+    expect(reload).not.toHaveBeenCalled();
     expect(await savedRotation(POCKET)).toBeNull();
   });
 });

@@ -421,6 +421,71 @@ describe("TabStore", () => {
     await until(() => again.snapshot.phase === "locked", "locked again");
   });
 
+  it("a key switch in place: the store starts again under the new key and pulls, every tab follows, no reload (review nit: not remembered keeps working)", async () => {
+    const { tab, relay, idb, pocketId } = await browser();
+    const a = tab({ devKey: null });
+    await until(() => a.snapshot.phase === "locked", "a locked");
+    await a.unlock(
+      { dataKey: hexToBytes(CRYPTO_VECTORS.dataKey), epoch: 1 },
+      { remember: false },
+    );
+    await until(() => ready(a) && txCount(a) > 0, "a opened");
+    const b = tab({ devKey: null });
+    await until(() => ready(b) && txCount(b) > 0, "b follows");
+    const before = txCount(a);
+
+    // The rotation re-sealed everything under epoch 2 and committed: the
+    // relay holds only the new epoch's rows.
+    const newKey = crypto.getRandomValues(new Uint8Array(32));
+    const keys2 = await deriveKeys(provider, newKey, 2);
+    relay.rows.clear();
+    await relay.seed(await sealedWorld(provider, keys2, pocketId));
+
+    // Run from the follower, as Appareils may be in any tab.
+    await settles(
+      b.switchKey({ dataKey: newKey, epoch: 2 }, { remember: false }),
+    );
+    await until(() => ready(a) && txCount(a) === before, "a pulled again");
+    await until(() => ready(b) && txCount(b) === before, "b follows");
+    expect(a.snapshot.sync?.quarantine).toBe(0);
+    // The switching tab holds the new key in memory, nothing on disk.
+    const keyStore = (b as unknown as { keyStore: KeyStore }).keyStore;
+    expect((await keyStore.recall(pocketId))?.epoch).toBe(2);
+    expect(await new KeyStore({ indexedDB: idb }).recall(pocketId)).toBeNull();
+
+    // The leader's tab reloaded: the other one leads with the new key.
+    await a.close();
+    await until(() => ready(b) && b.snapshot.role === "leader", "b leads");
+    expect(txCount(b)).toBe(before);
+    expect(b.snapshot.sync?.quarantine).toBe(0);
+  });
+
+  it("a key switch in the leader itself, remembered: kept on this browser for the next launch", async () => {
+    const { tab, relay, idb, pocketId } = await browser();
+    const a = tab();
+    await until(() => ready(a) && txCount(a) > 0, "a opened");
+    const before = txCount(a);
+    const newKey = crypto.getRandomValues(new Uint8Array(32));
+    relay.rows.clear();
+    await relay.seed(
+      await sealedWorld(
+        provider,
+        await deriveKeys(provider, newKey, 2),
+        pocketId,
+      ),
+    );
+    await settles(
+      a.switchKey({ dataKey: newKey, epoch: 2 }, { remember: true }),
+    );
+    await until(() => ready(a) && txCount(a) === before, "a pulled again");
+    expect(
+      (await new KeyStore({ indexedDB: idb }).recall(pocketId))?.epoch,
+    ).toBe(2);
+    await a.close();
+    const again = tab({ devKey: null });
+    await until(() => ready(again) && txCount(again) === before, "reopened");
+  });
+
   it("the leader's tab closed by the browser: the follower's pending command settles once it leads", async () => {
     const { tab } = await browser();
     const channel = cuttable();

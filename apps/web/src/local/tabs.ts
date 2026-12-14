@@ -29,7 +29,8 @@ import {
   todayIn,
   webCryptoProvider,
 } from "@pocket/shared";
-import { IndexedDbAdapter } from "./adapter";
+import { IndexedDbAdapter, storeDatabaseName } from "./adapter";
+import { defaultIndexedDb, deleteDatabase } from "./idb";
 import { type DataKey, KeyStore, parseDevKey } from "./key";
 import { MirrorState } from "./mirror";
 import {
@@ -157,6 +158,8 @@ type Msg =
     }
   | { t: "sync"; from: string; status: SyncStatus }
   | { t: "syncNow" }
+  | { t: "switch"; from: string; to: string; id: number; keys: PocketKeys }
+  | { t: "switched"; to: string; id: number; failed?: string }
   | { t: "leaving"; from: string };
 
 const EVERYONE = "*";
@@ -219,6 +222,11 @@ export class TabStore {
   private mirror = new MirrorState();
   private runs = new Map<number, Pending>();
   private nextRun = 0;
+  /** Key switches sent to the leader, by id (`switchKey`). */
+  private switches = new Map<
+    number,
+    { resolve: () => void; reject: (e: Error) => void }
+  >();
 
   private constructor(options: TabStoreOptions) {
     this.o = options;
@@ -330,6 +338,65 @@ export class TabStore {
   }
 
   /**
+   * The key rotation's switch (devices.md § Key rotation), with every record
+   * already on the relay under `key`: the new key kept as the person chose,
+   * then the leader deletes this browser's store and opens it again, empty,
+   * under the new key; it pulls the re-sealed records back and every tab
+   * follows. No reload, so a key this browser doesn't remember (kept in
+   * the tabs' memory) is not lost on the way. Run from any tab.
+   */
+  async switchKey(
+    key: DataKey,
+    { remember }: { remember: boolean },
+  ): Promise<void> {
+    await this.keyStore.keep(this.o.pocketId, key, { remember });
+    const keys = await deriveKeys(this.provider, key.dataKey, key.epoch);
+    this.keys = keys;
+    if (this.releaseLock) {
+      await this.switchHere(keys);
+      return;
+    }
+    const leader = this.leaderId;
+    if (!leader) throw new NoLeaderError();
+    const id = ++this.nextRun;
+    await new Promise<void>((resolve, reject) => {
+      this.switches.set(id, { resolve, reject });
+      this.post({ t: "switch", from: this.tabId, to: leader, id, keys });
+    });
+  }
+
+  /** The leader's side of `switchKey`. */
+  private async switchHere(keys: PocketKeys): Promise<void> {
+    await this.opening?.catch(() => undefined);
+    this.stopTriggers?.();
+    this.stopTriggers = null;
+    this.runner?.stop();
+    this.runner = null;
+    await Promise.allSettled([...this.answering]);
+    if (this.store) {
+      await this.store.settled().catch(() => undefined);
+      this.store.close();
+      this.store = null;
+    }
+    this.adapter?.close();
+    this.adapter = null;
+    this.sent = new Map();
+    await deleteDatabase(
+      this.o.indexedDB ?? defaultIndexedDb(),
+      storeDatabaseName(this.o.pocketId),
+    );
+    this.publish({
+      state: null,
+      sync: null,
+      version: this.current.version + 1,
+    });
+    await this.openWith(keys);
+    if (this.current.phase !== "ready") {
+      throw new Error(this.current.error ?? "local store: the switch failed");
+    }
+  }
+
+  /**
    * After `failed`: tries to open the store again. This tab queues for the
    * lock (a failed leader let it go) and leads unless another tab opens the
    * store first; every tab follows the one that does.
@@ -354,6 +421,7 @@ export class TabStore {
     this.abort.abort();
     for (const p of this.runs.values()) p.reject(new NoLeaderError());
     this.runs.clear();
+    this.rejectSwitches(new NoLeaderError());
     if (this.releaseLock) {
       await this.opening?.catch(() => undefined);
       this.stopTriggers?.();
@@ -585,6 +653,28 @@ export class TabStore {
       case "syncNow":
         this.runner?.request();
         return;
+      case "switch":
+        if (msg.to !== this.tabId || !leading) return;
+        this.switchHere(msg.keys).then(
+          () => this.post({ t: "switched", to: msg.from, id: msg.id }),
+          (error: unknown) =>
+            this.post({
+              t: "switched",
+              to: msg.from,
+              id: msg.id,
+              failed: error instanceof Error ? error.message : String(error),
+            }),
+        );
+        return;
+      case "switched": {
+        if (msg.to !== this.tabId) return;
+        const pending = this.switches.get(msg.id);
+        if (!pending) return;
+        this.switches.delete(msg.id);
+        if (msg.failed) pending.reject(new Error(msg.failed));
+        else pending.resolve();
+        return;
+      }
       case "state":
         if (leading || (msg.to !== EVERYONE && msg.to !== this.tabId)) return;
         this.follow(msg.from);
@@ -638,6 +728,7 @@ export class TabStore {
         this.leaderId = null;
         for (const p of this.runs.values()) p.reject(new NoLeaderError());
         this.runs.clear();
+        this.rejectSwitches(new LeaderLostError());
         return;
     }
   }
@@ -655,6 +746,11 @@ export class TabStore {
         p.reject(new LeaderLostError());
       }
     }
+  }
+
+  private rejectSwitches(error: Error): void {
+    for (const p of this.switches.values()) p.reject(error);
+    this.switches.clear();
   }
 
   private post(msg: Msg): void {

@@ -41,6 +41,8 @@ export type LocalStoreHandle = TabSnapshot & {
   ): Promise<CommandOutcome<ResultOf<T>>>;
   /** Unlocks with the data key, remembered on this browser or not. */
   unlock(key: DataKey, options: { remember: boolean }): Promise<void>;
+  /** The key rotation's switch: the store starts again under the new key, in place (no reload). */
+  switchKey(key: DataKey, options: { remember: boolean }): Promise<void>;
   /** A sync now (pull to refresh, _Réessayer_). */
   syncNow(): void;
   /** After `failed`: tries to open the store again. */
@@ -250,6 +252,8 @@ function useHandle(context: ContextValue): LocalStoreHandle {
         tab ? tab.run(command) : Promise.reject(new NoLeaderError()),
       unlock: (key: DataKey, options: { remember: boolean }) =>
         tab ? tab.unlock(key, options) : Promise.reject(new NoLeaderError()),
+      switchKey: (key: DataKey, options: { remember: boolean }) =>
+        tab ? tab.switchKey(key, options) : Promise.reject(new NoLeaderError()),
       syncNow: () => tab?.syncNow(),
       retry: () => tab?.retry(),
       wipe: () => wipeTab(tab, pocketId),

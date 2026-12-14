@@ -247,6 +247,7 @@ function Lock({
           pocketId,
           from: saved,
           read: () => null,
+          store: () => storeRef.current,
           doneNote: null,
           resume: true,
         });
@@ -308,6 +309,7 @@ function Lock({
           pocketId,
           from: saved,
           read: () => storeRef.current,
+          store: () => storeRef.current,
           doneNote: null,
           resume: true,
         }).catch((error: unknown) => {
@@ -358,6 +360,9 @@ function Lock({
           remember,
           read: () => storeRef.current,
         });
+        // Switched in place: the store is open under the new key.
+        sessionStorage.removeItem(STALE_KEY);
+        setView({ kind: "none" });
         return;
       }
       await unlockWebStore({ pocketId, key, remember, unlock });
