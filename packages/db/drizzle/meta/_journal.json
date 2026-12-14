@@ -71,6 +71,13 @@
       "when": 1797257889158,
       "tag": "0009_key_envelope_writer",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797269416098,
+      "tag": "0010_device_pull_position",
+      "breakpoints": true
     }
   ]
 }

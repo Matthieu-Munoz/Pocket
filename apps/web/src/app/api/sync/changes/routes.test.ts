@@ -236,6 +236,8 @@ describe("POST sync/changes", () => {
     // back and flushes its outbox.
     const w = await world();
     ok("syncPush", await push(w.phone, [sealed(w.phone)]));
+    // Caught up (the home must be, design §8.3 step 1).
+    ok("syncPull", await pull(w.phone, 0));
     const outbox = [sealed(w.phone), sealed(w.phone), sealed(w.phone)];
     ok(
       "pocketSyncMode",
