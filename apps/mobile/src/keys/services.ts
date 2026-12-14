@@ -25,7 +25,6 @@ import {
   startRotation,
 } from "@pocket/shared";
 import * as Device from "expo-device";
-import * as Print from "expo-print";
 import * as SecureStore from "expo-secure-store";
 import { cryptoProvider } from "@/crypto/provider";
 import { API_URL } from "@/data/api";
@@ -42,6 +41,7 @@ import {
 } from "@/data/local-store/old-cache-file";
 import { syncNow as sendPhase6Queue } from "@/data/sync";
 import { deviceToday } from "@/data/today";
+import { printPage } from "../../modules/pocket-print";
 import { type FirstRunChoice, firstRunRoute, startPocket } from "./first-run";
 import { takeHandover } from "./handover";
 import { keyFromWords, openThisPhonePairing } from "./join";
@@ -403,7 +403,7 @@ export function runOwnerMigration(handlers: {
   });
 }
 
-/** _Imprimer le kit de récupération_ (`kit.ts`): Android's print dialog, then the words noted. */
+/** _Imprimer le kit de récupération_ (`kit.ts`): Android's print dialog on A4, then the words noted. */
 export async function printRecoveryKit(): Promise<void> {
   const key = await currentKey();
   if (!key) throw new Error("keys: no key on this phone");
@@ -411,7 +411,7 @@ export async function printRecoveryKit(): Promise<void> {
     words: async () => (await phraseVault.read(key.pocketId))?.words ?? null,
     email: async () => (await keysApi.me()).user.email,
     today: () => deviceToday(),
-    print: (options) => Print.printAsync(options),
+    print: printPage,
     markNoted: () => phraseVault.markNoted(key.pocketId),
   });
 }
