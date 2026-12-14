@@ -638,6 +638,25 @@ export const sessions = pgTable(
   ],
 );
 
+/**
+ * A revoked device's sessions, by token hash only (design §6.6): the device's
+ * next request answers 401 `device_revoked` rather than a plain expiry, so it
+ * says it was removed. Nothing here lets a request act: the session row is
+ * deleted with the revoke. Kept until the session would have expired.
+ */
+export const revokedSessions = pgTable(
+  "revoked_sessions",
+  {
+    /** sha-256 of the token, hex (as `sessions.token_hash`). */
+    tokenHash: text("token_hash").primaryKey(),
+    deviceId: ref("device_id")
+      .notNull()
+      .references(() => devices.id, { onDelete: "cascade" }),
+    expiresAt: at("expires_at").notNull(),
+  },
+  (t) => [index("revoked_sessions_device_id_idx").on(t.deviceId)],
+);
+
 /** Sign-in attempts per salted IP hash, for the per-IP limit; kept 24 h. */
 export const authAttempts = pgTable(
   "auth_attempts",

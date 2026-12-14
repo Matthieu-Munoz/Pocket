@@ -112,6 +112,31 @@ describe("signInOnExpiry (a 401 sends to /connexion)", () => {
     expect(go).not.toHaveBeenCalled();
   });
 
+  it("a removed browser (401 device_revoked) goes to the revoked page, not the sign-in; the body still reaches the caller", async () => {
+    const go = vi.fn();
+    const body = JSON.stringify({
+      error: {
+        code: "device_revoked",
+        message: "Cet appareil a été retiré de ton Pocket.",
+      },
+    });
+    const f = signInOnExpiry(
+      async () => ({ ...response(401), text: async () => body }),
+      { go, here: () => here },
+    );
+    const res = await f("/api/me", { method: "GET", headers: {} });
+    expect(go).toHaveBeenCalledWith("/unlock?etat=retire");
+    expect(res.status).toBe(401);
+    expect(await res.text()).toBe(body);
+    // Already there: no loop.
+    const there = signInOnExpiry(
+      async () => ({ ...response(401), text: async () => body }),
+      { go, here: () => ({ pathname: "/unlock", search: "?etat=retire" }) },
+    );
+    await there("/api/me", { method: "GET", headers: {} });
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
   it("leaves a 401 alone while a sign-out or a deletion holds the redirect", async () => {
     // Signing out or deleting the account ends the session on purpose: a
     // sync started meanwhile (the tab shown again, back online, a backoff

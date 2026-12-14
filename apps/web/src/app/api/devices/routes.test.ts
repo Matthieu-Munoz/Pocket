@@ -278,13 +278,22 @@ describe("DELETE devices/[id]", () => {
     });
     expect(ok("devicesRevoke", res)).toEqual({ ok: true });
 
-    expect(failure(await call("me", { headers: w.pixel6.bearer }))).toBe(
-      "401 unauthorized",
+    // Its own code: the phone says it was removed, not that it expired.
+    const gone = await call("me", { headers: w.pixel6.bearer });
+    expect(failure(gone)).toBe("401 device_revoked");
+    expect((gone.body as { error: { message: string } }).error.message).toBe(
+      "Cet appareil a été retiré de ton Pocket.",
     );
+    expect(failure(await pull(w.pixel6, 0))).toBe("401 device_revoked");
     const sessions = await t.db.execute<{ n: number }>(
       sql`select count(*)::int as n from sessions where device_id = ${w.pixel6.deviceId}`,
     );
     expect(sessions[0]?.n).toBe(0);
+    // Only the token's hash is kept, never anything that acts.
+    const kept = await t.db.execute<{ n: number }>(
+      sql`select count(*)::int as n from revoked_sessions where device_id = ${w.pixel6.deviceId}`,
+    );
+    expect(kept[0]?.n).toBe(1);
     const me = ok("me", await call("me", { headers: w.pixel8.bearer }));
     const revoked = me.devices.find((d) => d.id === w.pixel6.deviceId);
     expect(revoked?.revokedAt).not.toBeNull();
@@ -295,6 +304,42 @@ describe("DELETE devices/[id]", () => {
       id: w.pixel6.deviceId,
     });
     expect(again.status).toBe(200);
+  });
+
+  it("device_revoked only for the revoked device's own sessions, until they would have expired; any other token is unauthorized", async () => {
+    const w = await world();
+    ok(
+      "devicesRevoke",
+      await call("devicesRevoke", {
+        headers: w.pixel8.bearer,
+        id: w.pixel6.deviceId,
+      }),
+    );
+    expect(
+      failure(await call("me", { headers: { Authorization: "Bearer nope" } })),
+    ).toBe("401 unauthorized");
+    // Past the session's own expiry: a plain 401, as any old token.
+    await t.db.execute(
+      sql`update revoked_sessions set expires_at = now() - interval '1 minute' where device_id = ${w.pixel6.deviceId}`,
+    );
+    expect(failure(await call("me", { headers: w.pixel6.bearer }))).toBe(
+      "401 unauthorized",
+    );
+  });
+
+  it("a session found on a device revoked meanwhile answers device_revoked too", async () => {
+    const w = await world();
+    // Revoked by another path (the row only): the session is still there.
+    await t.db
+      .update(schema.devices)
+      .set({ revokedAt: new Date() })
+      .where(sql`${schema.devices.id} = ${w.pixel6.deviceId}`);
+    expect(failure(await call("me", { headers: w.pixel6.bearer }))).toBe(
+      "401 device_revoked",
+    );
+    expect(failure(await call("me", { headers: w.pixel6.bearer }))).toBe(
+      "401 device_revoked",
+    );
   });
 
   it("refuses to revoke the calling device (signing out is how it leaves) and another Pocket's", async () => {

@@ -78,6 +78,13 @@
       "when": 1797269416098,
       "tag": "0010_device_pull_position",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797270722459,
+      "tag": "0011_revoked_sessions",
+      "breakpoints": true
     }
   ]
 }

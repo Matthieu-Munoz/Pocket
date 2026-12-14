@@ -20,6 +20,11 @@ export const ERROR_CODES = [
   // ---- local-first: accounts, devices, the relay ----
   /** No session, or it expired, was revoked or lost its Pocket (401). */
   "unauthorized",
+  /**
+   * The session's device was removed from the Pocket (_Retirer cet
+   * appareil_, 401): the client shows it was removed, not a sign-in.
+   */
+  "device_revoked",
   /** A cookie write from another origin, or a route this caller may not use (403). Developer-only. */
   "forbidden",
   /** A write to a legacy domain route after the move to the local store (410). */
@@ -77,6 +82,8 @@ export const ERROR_MESSAGES = {
   /** _Session expired, sync on_: the app keeps working, only sending waits. */
   unauthorized:
     "Ta session a expiré. Reconnecte-toi pour envoyer tes modifications.",
+  /** A removed device (09-content § Errors, proposed, wave LD fixes). */
+  device_revoked: "Cet appareil a été retiré de ton Pocket.",
   /** _Sign-up closed (allowlist)_. */
   not_allowed: "Pocket n’accepte pas encore de nouveaux comptes.",
   /** The accounts plan's cap (`POCKET_MAX_USERS`), once sign-up opens. */
@@ -100,6 +107,7 @@ export const ERROR_STATUS = {
   conflict: 409,
   server: 500,
   unauthorized: 401,
+  device_revoked: 401,
   forbidden: 403,
   migrated: 410,
   clock_skew: 409,

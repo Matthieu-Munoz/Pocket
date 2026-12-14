@@ -11,7 +11,7 @@ import {
 } from "@pocket/shared";
 import type { z } from "zod";
 import { conflict, notFound } from "@/server/api";
-import { hashToken } from "@/server/auth/sessions";
+import { hashToken, revokeDeviceSessions } from "@/server/auth/sessions";
 import type { Viewer } from "@/server/auth/viewer";
 import { type DeviceViewer, refused, toBase64url } from "@/server/relay/http";
 
@@ -190,8 +190,9 @@ export async function revokeDevice(
         .set({ revokedAt: now })
         .where(sql`${devices.id} = ${id}`);
     }
-    // deleteDeviceSessions, inside the transaction.
-    await tx.delete(sessions).where(sql`${sessions.deviceId} = ${id}`);
+    // Its sessions go, their hashes kept: its next request says it was
+    // removed (401 device_revoked).
+    await revokeDeviceSessions(tx, id, now);
     await tx.delete(pairings).where(sql`${pairings.createdByDevice} = ${id}`);
   });
 }
