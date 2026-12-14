@@ -663,4 +663,19 @@ Three lanes, one review and one fix round each (`wf_7a1f0501-e1d`): cleanup-docs
 
 **Decisions:** the epoch stays on a replaced budget (above). A text button may take the `error` tone on the data home's deletes (pocket-controls.md). New copy is marked _proposed, wave LD fixes_ in 09-content until the owner approves it.
 
-**Follow-ups (Phase 7 card):** export of a stopped aside's changes on Android (only counted today); the web's compact range line shows only _hors ligne_; the Expo UI field and buttons in the Android sign-out dialog; `/compte/supprimer` and the privacy page's new lines await the owner's approval with the rest of the copy.
+**Follow-ups (Phase 7 card):** export of a stopped aside's changes on Android (only counted today); the web's compact range line shows only _hors ligne_; the Expo UI field and buttons in the Android sign-out dialog.
+
+## Shipped
+
+Shipped on 14 December, on the owner's word ("I approve, deploy"), which also approved the wave LD copy (`0da9b433` marks it in 09-content, sync.md and devices.md).
+
+**Merged:** `local-first` pushed to origin; `main` fast-forwarded from `adf2f9f0` to `0da9b433` and pushed.
+
+**Deployed** (14 December, 21:54 Paris):
+
+- **Before:** production ran `bbed03e` (audit round), 8 migrations. A standalone backup first (`pocket-20261214-205328.sql.gz`). `.env.production` gained the sign-in variables on 14 December (Google client ids, `AUTH_COOKIE_SECRET`, `IP_HASH_SALT`, the allowlist, legacy owner and contact, `POCKET_LEGACY_READ_ONLY=1`; the old file kept as `.env.production.bak-20261214`); the site's origin added to the _Pocket web_ client's JavaScript origins in Google Cloud.
+- **Deploy of `0da9b433`:** `deploy/deploy.sh` (its own backup `pocket-20261214-205451.sql.gz`); migrations 0008 to 0011 applied (12 in all); web container healthy; `/api/health` reports `0da9b433`. The legacy rows are untouched (16 transactions, 24 `sync_ops`); `users` and `devices` are empty until the owner signs in.
+- **Checked:** `/connexion` serves the web client id; `/confidentialite` and `/compte/supprimer` carry the approved lines; `/api/app/release` answers.
+- **APK:** `deploy/publish-apk.sh` from `0da9b433`: `versionCode` 1461 (was 1119), signed with Pocket's release key, sha256 `40ecbe01…a8fa16`; the release record reports it.
+
+**Left for the owner:** the phone takes the update from inside the app, then the migration of design § 11 (figures equal to the cent on the phone and the web, the web paired, the recovery rehearsal on a wiped emulator); the app lock over an open sheet on the owner's phone. CD1 step 2 waits for the owner's word after that.
