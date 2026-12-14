@@ -8,7 +8,11 @@ import { describe, expect, it, vi } from "vitest";
 import { LocalStoreProvider } from "@/local";
 import { MonthsStore } from "@/ui/close/months-store";
 import { SnackbarProvider } from "@/ui/system/snackbar";
-import { SettingsScreen } from "./settings-screen";
+import {
+  SettingsRoute,
+  SettingsScreen,
+  SettingsSkeleton,
+} from "./settings-screen";
 import { type SettingsData, settingsAccounts } from "./settings-view";
 
 const online = vi.hoisted(() => ({ value: true }));
@@ -186,5 +190,51 @@ describe("offline (local-first: Réglages' writes go to the browser's store)", (
     } finally {
       online.value = true;
     }
+  });
+});
+
+describe("Compte Google never waits for the store (settings.md § Offline)", () => {
+  const accountActions = (html: string) => {
+    const h2 = [...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => m[1]);
+    expect(h2).toContain("Compte Google");
+    const labels = buttons(html).map((b) => b.label);
+    for (const label of [
+      "Se déconnecter",
+      "Se déconnecter partout",
+      "Supprimer mon compte",
+    ]) {
+      expect(labels).toContain(label);
+    }
+  };
+
+  it("the skeleton (no device, the store locked or failed) still has the account's actions", () => {
+    const html = renderToStaticMarkup(
+      <SnackbarProvider>
+        <SettingsSkeleton />
+      </SnackbarProvider>,
+    );
+    accountActions(html);
+    expect(html).toContain("Chargement…");
+    // The store's rows wait: no start day, no default account, no export.
+    const t = text(html);
+    expect(t).not.toContain("Compte par défaut");
+    expect(t).not.toContain("Exporter en CSV");
+  });
+
+  it("while the store opens, the page has its title, Rappels and the account", () => {
+    const html = renderToStaticMarkup(
+      <LocalStoreProvider pocketId={"p" as Id} deviceId={"d" as Id}>
+        <MonthsStore today={data.today}>
+          <SnackbarProvider>
+            <SettingsRoute version="0.1.0" />
+          </SnackbarProvider>
+        </MonthsStore>
+      </LocalStoreProvider>,
+    );
+    expect(html).toMatch(/<h1[^>]*>Réglages<\/h1>/);
+    expect(text(html)).toContain(
+      "Les rappels se règlent dans l’appli Android.",
+    );
+    accountActions(html);
   });
 });

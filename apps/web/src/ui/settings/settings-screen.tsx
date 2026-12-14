@@ -38,15 +38,43 @@ import { StartDayDialog } from "./start-day-dialog";
  * exports work on the browser's store, offline too (local-first plan, Task
  * WM1).
  */
-export function SettingsScreen({ data }: { data: SettingsData }) {
+export function SettingsScreen({ data }: { data: SettingsData | null }) {
   const [startDayOpen, setStartDayOpen] = useState(false);
+  if (!data) {
+    return (
+      <SettingsFrame
+        budget={
+          <>
+            <div
+              aria-hidden
+              data-skeleton=""
+              className="flex flex-col gap-3 py-2"
+            >
+              <div className="h-12 w-full rounded-small bg-surface-container-high" />
+              <div className="h-12 w-full rounded-small bg-surface-container-high" />
+            </div>
+            <p className="sr-only" role="status">
+              Chargement…
+            </p>
+          </>
+        }
+        exports={
+          <div
+            aria-hidden
+            data-skeleton=""
+            className="h-12 w-full rounded-small bg-surface-container-high"
+          />
+        }
+        footer={null}
+      />
+    );
+  }
   const day = latestStartDay(data.rules);
   const startDay = showsStartDay(data);
   return (
-    <div className={SETTINGS_PAGE}>
-      <TopAppBar title={C.title} />
-      <div className="flex flex-col gap-8 pb-8">
-        <Section title={C.sections.budget}>
+    <SettingsFrame
+      budget={
+        <>
           {startDay ? (
             <Row
               title={C.startDay}
@@ -64,24 +92,15 @@ export function SettingsScreen({ data }: { data: SettingsData }) {
             </Row>
           ) : null}
           <DefaultAccountRow data={data} />
-        </Section>
-
-        <Section title={C.sections.reminders}>
-          <p className="text-body-medium text-pencil">{C.remindersWeb}</p>
-        </Section>
-
-        <Section title={C.sections.data}>
-          <Row title={C.exportAll}>
-            <ExportButtons today={data.today} />
-          </Row>
-        </Section>
-
-        <Section title={ACCOUNT_COPY.section}>
-          <AccountSection />
-        </Section>
-
-        <p className="text-body-small text-on-surface-variant">{data.footer}</p>
-      </div>
+        </>
+      }
+      exports={
+        <Row title={C.exportAll}>
+          <ExportButtons today={data.today} />
+        </Row>
+      }
+      footer={data.footer}
+    >
       {startDay ? (
         <StartDayDialog
           open={startDayOpen}
@@ -90,6 +109,49 @@ export function SettingsScreen({ data }: { data: SettingsData }) {
           onClose={() => setStartDayOpen(false)}
         />
       ) : null}
+    </SettingsFrame>
+  );
+}
+
+/**
+ * The page around the store's rows: _Rappels_ and _Compte Google_ never
+ * read the store, so they show while it opens, and when it can't (no device
+ * yet, no key in this browser, a failed open): signing out and deleting the
+ * account need only the connection (settings.md § Offline). The same frame
+ * whatever the store does, so the account's dialogs stay open as it settles.
+ */
+function SettingsFrame({
+  budget,
+  exports,
+  footer,
+  children,
+}: {
+  budget: ReactNode;
+  exports: ReactNode;
+  footer: string | null;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={SETTINGS_PAGE}>
+      <TopAppBar title={C.title} />
+      <div className="flex flex-col gap-8 pb-8">
+        <Section title={C.sections.budget}>{budget}</Section>
+
+        <Section title={C.sections.reminders}>
+          <p className="text-body-medium text-pencil">{C.remindersWeb}</p>
+        </Section>
+
+        <Section title={C.sections.data}>{exports}</Section>
+
+        <Section title={ACCOUNT_COPY.section}>
+          <AccountSection />
+        </Section>
+
+        {footer ? (
+          <p className="text-body-small text-on-surface-variant">{footer}</p>
+        ) : null}
+      </div>
+      {children}
     </div>
   );
 }
@@ -193,8 +255,9 @@ function DefaultAccountRow({ data }: { data: SettingsData }) {
 /**
  * `/settings` on the browser's store (local-first plan, Task WM1): the
  * settings and the accounts from `settingsBundle`, the footer's time the
- * last complete sync's; the skeleton until the store is open. `version`:
- * Pocket's, read on the server.
+ * last complete sync's; the store's rows as skeletons until it is open and
+ * settled (Compte Google meanwhile works). `version`: Pocket's, read on the
+ * server.
  */
 export function SettingsRoute({ version }: { version: string }) {
   const today = useToday();
@@ -204,25 +267,14 @@ export function SettingsRoute({ version }: { version: string }) {
     (s) => settingsDataOf(settingsBundle(s, { today }), { version, syncedAt }),
     [today, version, syncedAt],
   );
-  return data ? <SettingsScreen data={data} /> : <SettingsSkeleton />;
+  return <SettingsScreen data={data} />;
 }
 
-/** Loading: the title, then a skeleton block per section. */
+/**
+ * Loading, or a store that can't open here (no device yet, no key in this
+ * browser, a failed open): the store's rows as skeleton blocks, _Rappels_
+ * and _Compte Google_ as they are.
+ */
 export function SettingsSkeleton() {
-  return (
-    <div className={SETTINGS_PAGE}>
-      <TopAppBar title={C.title} />
-      <div aria-hidden data-skeleton="" className="flex flex-col gap-8">
-        {[0, 1, 2].map((section) => (
-          <div key={section} className="flex flex-col gap-3">
-            <div className="h-6 w-32 rounded-small bg-surface-container-high" />
-            <div className="h-12 w-full rounded-small bg-surface-container-high" />
-          </div>
-        ))}
-      </div>
-      <p className="sr-only" role="status">
-        Chargement…
-      </p>
-    </div>
-  );
+  return <SettingsScreen data={null} />;
 }
