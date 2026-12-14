@@ -4,7 +4,10 @@
 // turns sync off, naming an Android phone as the home.
 import {
   type ApiClient,
+  ApiError,
   type Device,
+  homeNotCaughtUpMessage,
+  type Id,
   type IsoDate,
   type MeResponse,
   NARROW_NBSP as N,
@@ -12,18 +15,46 @@ import {
   NBSP as S,
 } from "@pocket/shared";
 
-export type WebModeScreen = "normal" | "dataHome";
+export type WebModeScreen = "normal" | "dataHome" | "stopped";
 
 /** What this browser shows for the Pocket's mode: the app, or the data-home screen. */
 export function webModeScreen(pocket: PocketInfo): WebModeScreen {
   return pocket.syncMode === "local" ? "dataHome" : "normal";
 }
 
-/** The phones that can keep the budget (step 1): live Android devices, the most recently seen first. */
+/**
+ * What this browser shows: with sync off, the data-home screen; with sync
+ * on, the stopped screen when this browser's copy froze as sync went off
+ * (`stoppedAt`) and it still holds that copy (design §8.3: it never syncs
+ * again). `pulled`: this browser's store had pulled to the end once when
+ * `me` was read. A new copy (paired again after its old one was deleted)
+ * hasn't: its first pull, from the start, clears the server's mark.
+ */
+export function browserScreen(
+  me: MeResponse,
+  opts: { pulled: boolean },
+): WebModeScreen {
+  if (me.pocket.syncMode === "local") return "dataHome";
+  const self = me.devices.find((d) => d.id === me.deviceId);
+  return self?.stoppedAt && opts.pulled ? "stopped" : "normal";
+}
+
+/**
+ * The phones that can keep the budget (step 1): live Android devices, the
+ * most recently seen first. A phone whose copy froze when sync went off
+ * with another home (`stoppedAt`) can't: it holds an old budget.
+ */
 export function homePhones(me: MeResponse): Device[] {
   return me.devices
-    .filter((d) => d.platform === "android" && d.revokedAt === null)
+    .filter(
+      (d) => d.platform === "android" && d.revokedAt === null && !d.stoppedAt,
+    )
     .sort((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt));
+}
+
+/** A phone that hasn't pulled the relay's newest change: listed, disabled (_Pas à jour…_). */
+export function phoneBehind(phone: Pick<Device, "caughtUp">): boolean {
+  return phone.caughtUp === false;
 }
 
 /**
@@ -44,37 +75,127 @@ export function phoneReady(
 }
 
 /**
- * How far before the home's last contact this browser's changes count as
- * ones the home may lack. The server keeps no device's pull position yet:
- * a phone seen at 10:30 pulled at its launch what was sent before it, give
- * or take the clocks; what this browser wrote after 10:25 may never have
- * reached it. The phone's rule too (`apps/mobile/src/sync-mode/mode.ts`).
+ * Sync turned off from this browser, kept per Pocket in `localStorage`
+ * until this browser's copy is deleted: the home it named, what the home had
+ * pulled (the server's answer; null until it came) and whether this
+ * browser's own changes the home may lack went back among the unsent ones
+ * (`kept`). Written before the request, so a tab closed in between loses
+ * nothing: the gate runs the keep again (`pendingKeep`). The data-home card
+ * then says only what is known (_n’ont peut-être pas atteint Pixel 8_).
  */
-export const HOME_PULL_MARGIN_MS = 5 * 60_000;
+export type TurnedOffHere = {
+  homeId: Id;
+  homeLabel: string;
+  pulledSeq: number | null;
+  kept: boolean;
+};
 
-/** The clock from which this browser's changes may be missing on `home`. */
-export function unconfirmedSince(home: Pick<Device, "lastSeenAt">): number {
-  return Date.parse(home.lastSeenAt) - HOME_PULL_MARGIN_MS;
+const turnedOffKey = (pocketId: Id) => `pocket.turnedOffHere.${pocketId}`;
+
+export function readTurnedOffHere(
+  storage: Pick<Storage, "getItem">,
+  pocketId: Id,
+): TurnedOffHere | null {
+  const raw = storage.getItem(turnedOffKey(pocketId));
+  if (!raw) return null;
+  try {
+    const mark = JSON.parse(raw) as Partial<TurnedOffHere> | null;
+    if (
+      !mark ||
+      typeof mark.homeId !== "string" ||
+      typeof mark.homeLabel !== "string" ||
+      typeof mark.kept !== "boolean"
+    ) {
+      return null;
+    }
+    return {
+      homeId: mark.homeId as Id,
+      homeLabel: mark.homeLabel,
+      pulledSeq: typeof mark.pulledSeq === "number" ? mark.pulledSeq : null,
+      kept: mark.kept,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function writeTurnedOffHere(
+  storage: Pick<Storage, "setItem" | "removeItem">,
+  pocketId: Id,
+  mark: TurnedOffHere | null,
+): void {
+  if (mark) storage.setItem(turnedOffKey(pocketId), JSON.stringify(mark));
+  else storage.removeItem(turnedOffKey(pocketId));
+}
+
+/**
+ * The keep a turn-off from here left undone (the tab closed, the leader
+ * changed hands, the store failed): run again once the Pocket is off here
+ * or this browser is stopped, never lost. Its position: the server's answer
+ * if it came, else what `GET me` says the same home pulled (it pulls no
+ * more with sync off), else 0 (every change this browser pushed).
+ */
+export function pendingKeep(
+  mark: TurnedOffHere | null,
+  me: MeResponse,
+): { pulledSeq: number } | null {
+  if (!mark || mark.kept) return null;
+  const self = me.devices.find((d) => d.id === me.deviceId);
+  if (me.pocket.syncMode !== "local" && !self?.stoppedAt) return null;
+  if (mark.pulledSeq !== null) return { pulledSeq: mark.pulledSeq };
+  const home = me.pocket.homeDevice;
+  return {
+    pulledSeq: home?.id === mark.homeId ? (home.pulledSeq ?? 0) : 0,
+  };
 }
 
 /**
  * Step 3's _Désactiver_ from a browser, which is never the home (design
- * §8.3, Review Focus 4): nothing shows the phone pulled what this browser
- * sent, so nothing is pushed just to be deleted. `POST pocket/sync-mode
- * {local, phone}` (the server deletes its copy, and refuses every push
- * after), then this browser's own changes since `unconfirmedSince(phone)`
- * go back among the unsent ones: the data-home screen lists them with their
- * export, and only SUPPRIMER deletes them. Resolves with how many wait.
+ * §8.3, Review Focus 4): nothing is pushed just to be deleted. `POST
+ * pocket/sync-mode {local, phone}` (the server checks the phone is caught
+ * up, deletes its copy, and refuses every push after), then this browser's
+ * own changes the relay took past what the phone had pulled
+ * (`HomeDevice.pulledSeq`) go back among the unsent ones: the data-home
+ * screen lists them with their export, and only SUPPRIMER deletes them.
+ * `mark` follows each step (`TurnedOffHere`). Resolves with how many wait,
+ * or null when the keep failed after the server said yes (sync is off: the
+ * gate runs the keep again from the mark, `pendingKeep`).
  */
 export async function turnOffFromBrowser(deps: {
   api: Pick<ApiClient, "pocketSyncMode">;
-  phone: Pick<Device, "id" | "lastSeenAt">;
-  keepOwnUnsent(sinceMs: number): Promise<number>;
-}): Promise<number> {
-  await deps.api.pocketSyncMode({
-    body: { mode: "local", homeDeviceId: deps.phone.id },
-  });
-  return deps.keepOwnUnsent(unconfirmedSince(deps.phone));
+  phone: Pick<Device, "id" | "label">;
+  keepOwnUnsent(home: { pulledSeq: number }): Promise<number>;
+  mark(mark: TurnedOffHere | null): void;
+}): Promise<number | null> {
+  const base = { homeId: deps.phone.id, homeLabel: deps.phone.label };
+  deps.mark({ ...base, pulledSeq: null, kept: false });
+  let pulledSeq: number;
+  try {
+    const info = await deps.api.pocketSyncMode({
+      body: { mode: "local", homeDeviceId: deps.phone.id },
+    });
+    pulledSeq = info?.homeDevice?.pulledSeq ?? 0;
+  } catch (error) {
+    deps.mark(null);
+    throw error;
+  }
+  deps.mark({ ...base, pulledSeq, kept: false });
+  let kept: number;
+  try {
+    kept = await deps.keepOwnUnsent({ pulledSeq });
+  } catch {
+    return null;
+  }
+  deps.mark({ ...base, pulledSeq, kept: true });
+  return kept;
+}
+
+/** Step 3's note for a refusal that names the phone, or null for the generic one. */
+export function turnOffNote(error: unknown, label: string): string | null {
+  if (error instanceof ApiError && error.code === "home_not_caught_up") {
+    return homeNotCaughtUpMessage(label);
+  }
+  return null;
 }
 
 /** `pocket-2026-12-11.pocket` (09-content § Backups). */
@@ -121,6 +242,13 @@ export const SYNC_MODE_COPY = {
   exportData: "Exporter mes données",
   exportReady: "Export prêt",
   exportFailed: "L’export n’a pas abouti.",
+  // Step 1: a phone that hasn't pulled the newest change (proposed, wave LD fixes).
+  notCaughtUpMeta: `Pas à jour${S}: ouvre Pocket sur ce téléphone.`,
+  // The stopped browser, sync back on (proposed, wave LD fixes).
+  stoppedTitle: "La synchronisation est de nouveau activée.",
+  stoppedBody:
+    "Ce navigateur n’a qu’une ancienne copie de ton budget. Ajoute-le de nouveau pour retrouver tes données.",
+  addThisBrowser: "Ajouter ce navigateur",
 } as const;
 
 /** _Étape 2 sur 3_. */
@@ -149,6 +277,16 @@ export function unsentCard(n: number, label: string): string {
       ? "1 modification n’a pas pu être envoyée"
       : `${n} modifications n’ont pas pu être envoyées`;
   return `${what}${S}: la synchronisation a été désactivée sur ${label}.`;
+}
+
+/**
+ * The card after turning sync off from this browser (proposed, wave LD
+ * fixes): the phone may already hold them, so it says only that.
+ */
+export function unsentMayMiss(n: number, label: string): string {
+  return n === 1
+    ? `1 modification n’a peut-être pas atteint ${label}.`
+    : `${n} modifications n’ont peut-être pas atteint ${label}.`;
 }
 
 /** _Supprimer ces 3 modifications ?_ */

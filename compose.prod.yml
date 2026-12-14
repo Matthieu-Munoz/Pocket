@@ -45,6 +45,16 @@ services:
       POCKET_APK_FILE: /downloads/pocket.apk
       # The privacy page's contact; empty leaves the line out (and the start warns).
       POCKET_CONTACT_EMAIL: ${POCKET_CONTACT_EMAIL:-}
+      # Google sign-in (.env.example): client ids only, never a client secret.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env.production}
+      GOOGLE_ANDROID_CLIENT_IDS: ${GOOGLE_ANDROID_CLIENT_IDS:-}
+      AUTH_COOKIE_SECRET: ${AUTH_COOKIE_SECRET:?set AUTH_COOKIE_SECRET in .env.production}
+      IP_HASH_SALT: ${IP_HASH_SALT:?set IP_HASH_SALT in .env.production}
+      POCKET_SIGNUP_ALLOWLIST: ${POCKET_SIGNUP_ALLOWLIST:-}
+      POCKET_MAX_USERS: ${POCKET_MAX_USERS:-}
+      # The move to the local store (local-first design §11).
+      POCKET_LEGACY_OWNER: ${POCKET_LEGACY_OWNER:-}
+      POCKET_LEGACY_READ_ONLY: ${POCKET_LEGACY_READ_ONLY:-}
     volumes:
       - ./downloads:/downloads:ro
     ports:

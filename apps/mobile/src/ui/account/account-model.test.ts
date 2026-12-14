@@ -38,6 +38,9 @@ describe("The sign-in screen's note", () => {
     expect(signInNote({ ok: false, reason: "google" }, out)).toBe(
       "Google ne répond pas. Réessaie dans un instant.",
     );
+    expect(signInNote({ ok: false, reason: "noAccount" }, out)).toBe(
+      "Aucun compte Google sur ce téléphone. Ajoute-en un dans les réglages d’Android, puis réessaie.",
+    );
     const server = (error: ApiError) =>
       signInNote({ ok: false, reason: "server", error }, out);
     expect(server(new ApiError(403, "not_allowed", "x"))).toBe(

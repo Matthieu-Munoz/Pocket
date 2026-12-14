@@ -1,19 +1,33 @@
-import type { Device, Id, IsoDate, MeResponse } from "@pocket/shared";
+import {
+  ApiError,
+  type Device,
+  type Id,
+  type IsoDate,
+  type MeResponse,
+} from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   backupFileName,
+  browserScreen,
+  SYNC_MODE_COPY as C,
   dataHomeBody,
   homePhones,
   mustBeOnline,
   PHONE_SEEN_WITHIN_MS,
+  pendingKeep,
+  phoneBehind,
   phoneReady,
+  readTurnedOffHere,
   stepLabel,
   stillOff,
+  type TurnedOffHere,
   turnOffFromBrowser,
-  unconfirmedSince,
+  turnOffNote,
   unsentCard,
   unsentDeleteTitle,
+  unsentMayMiss,
   webModeScreen,
+  writeTurnedOffHere,
 } from "./logic";
 
 const POCKET = "01939a00-0000-7000-8000-000000000001";
@@ -28,6 +42,7 @@ const device = (
   label: string,
   lastSeenAt: string,
   revokedAt: string | null = null,
+  more: Partial<Device> = {},
 ): Device =>
   ({
     id,
@@ -37,6 +52,9 @@ const device = (
     createdAt: "2026-12-01T10:00:00.000Z",
     revokedAt,
     publicKey: "A".repeat(43),
+    stoppedAt: null,
+    caughtUp: true,
+    ...more,
   }) as Device;
 
 function meWith(
@@ -93,6 +111,67 @@ describe("homePhones", () => {
     ]);
     expect(homePhones(me).map((d) => d.label)).toEqual(["Pixel 8", "Pixel 6"]);
   });
+
+  it("leaves out a phone whose copy froze when sync went off; lists one that isn't caught up, to be disabled", () => {
+    const me = meWith({}, [
+      device(PIXEL8, "android", "Pixel 8", "2026-12-13T09:00:00.000Z", null, {
+        caughtUp: false,
+      }),
+      device(PIXEL6, "android", "Pixel 6", "2026-12-13T09:30:00.000Z", null, {
+        stoppedAt: "2026-12-10T09:00:00.000Z",
+      }),
+    ]);
+    const phones = homePhones(me);
+    expect(phones.map((d) => d.label)).toEqual(["Pixel 8"]);
+    expect(phoneBehind(phones[0] as Device)).toBe(true);
+    // An older server says nothing: caught up.
+    expect(phoneBehind({})).toBe(false);
+    expect(C.notCaughtUpMeta).toBe(
+      "Pas à jour : ouvre Pocket sur ce téléphone.",
+    );
+  });
+});
+
+describe("browserScreen", () => {
+  const stopped = (syncMode: "cloud" | "local") =>
+    meWith(
+      syncMode === "local"
+        ? {
+            syncMode,
+            homeDevice: {
+              id: PIXEL8,
+              platform: "android",
+              label: "Pixel 8",
+              lastSeenAt: "2026-12-11T10:00:00.000Z",
+            },
+          }
+        : {},
+      [
+        device(
+          WEB,
+          "web",
+          "Firefox sur Mac",
+          "2026-12-13T10:00:00.000Z",
+          null,
+          {
+            stoppedAt: "2026-12-12T10:00:00.000Z",
+          },
+        ),
+      ],
+    );
+
+  it("sync off: the data-home screen", () => {
+    expect(browserScreen(stopped("local"), { pulled: true })).toBe("dataHome");
+  });
+
+  it("sync back on and this browser stopped: its old copy never resumes", () => {
+    expect(browserScreen(stopped("cloud"), { pulled: true })).toBe("stopped");
+  });
+
+  it("a new copy (pairing again, not pulled to the end yet, or read before it): the app, while the server clears the mark", () => {
+    expect(browserScreen(stopped("cloud"), { pulled: false })).toBe("normal");
+    expect(browserScreen(meWith({}), { pulled: true })).toBe("normal");
+  });
 });
 
 describe("phoneReady", () => {
@@ -137,35 +216,67 @@ describe("copy", () => {
     expect(unsentDeleteTitle(3)).toBe("Supprimer ces 3 modifications ?");
     expect(unsentDeleteTitle(1)).toBe("Supprimer cette modification ?");
   });
+
+  it("turned off from this browser, the card says only what is known", () => {
+    expect(unsentMayMiss(2, "Pixel 8")).toBe(
+      "2 modifications n’ont peut-être pas atteint Pixel 8.",
+    );
+    expect(unsentMayMiss(1, "Pixel 8")).toBe(
+      "1 modification n’a peut-être pas atteint Pixel 8.",
+    );
+  });
+
+  it("the stopped browser", () => {
+    expect(C.stoppedTitle).toBe("La synchronisation est de nouveau activée.");
+    expect(C.addThisBrowser).toBe("Ajouter ce navigateur");
+  });
 });
 
 describe("turning sync off from this browser (never the home)", () => {
-  it("nothing is pushed just to be deleted: the server copy goes, then this browser keeps its own changes since five minutes before the phone was last seen as unsent", async () => {
+  const POCKET_ID = POCKET as Id;
+  function memory() {
+    const items = new Map<string, string>();
+    return {
+      getItem: (k: string) => items.get(k) ?? null,
+      setItem: (k: string, v: string) => void items.set(k, v),
+      removeItem: (k: string) => void items.delete(k),
+    };
+  }
+
+  it("nothing is pushed just to be deleted: the server copy goes, then this browser keeps its own changes pushed past what the phone had pulled; a mark covers the keep until it is done", async () => {
     const calls: string[] = [];
+    const marks: (TurnedOffHere | null)[] = [];
     const kept = await turnOffFromBrowser({
       api: {
         pocketSyncMode: async ({ body }) => {
           calls.push(
             `sync-mode ${body.mode} ${body.mode === "local" ? body.homeDeviceId : ""}`,
           );
-          return {} as never;
+          return {
+            homeDevice: { id: PIXEL8, label: "Pixel 8", pulledSeq: 41 },
+          } as never;
         },
       },
-      phone: { id: PIXEL8, lastSeenAt: "2026-12-13T10:30:00.000Z" },
-      keepOwnUnsent: async (since) => {
-        calls.push(`keep since ${new Date(since).toISOString()}`);
+      phone: { id: PIXEL8, label: "Pixel 8" },
+      keepOwnUnsent: async (home) => {
+        calls.push(`keep past ${home.pulledSeq}`);
         return 2;
       },
+      mark: (m) => marks.push(m),
     });
     expect(kept).toBe(2);
-    expect(calls).toEqual([
-      `sync-mode local ${PIXEL8}`,
-      "keep since 2026-12-13T10:25:00.000Z",
+    expect(calls).toEqual([`sync-mode local ${PIXEL8}`, "keep past 41"]);
+    const base = { homeId: PIXEL8, homeLabel: "Pixel 8" };
+    expect(marks).toEqual([
+      { ...base, pulledSeq: null, kept: false },
+      { ...base, pulledSeq: 41, kept: false },
+      { ...base, pulledSeq: 41, kept: true },
     ]);
   });
 
-  it("the server refusing: nothing is kept back", async () => {
+  it("the server refusing: nothing is kept back, and the mark goes", async () => {
     const calls: string[] = [];
+    const marks: (TurnedOffHere | null)[] = [];
     await expect(
       turnOffFromBrowser({
         api: {
@@ -173,19 +284,89 @@ describe("turning sync off from this browser (never the home)", () => {
             throw new Error("refused");
           },
         },
-        phone: { id: PIXEL8, lastSeenAt: "2026-12-13T10:30:00.000Z" },
+        phone: { id: PIXEL8, label: "Pixel 8" },
         keepOwnUnsent: async () => {
           calls.push("keep");
           return 0;
         },
+        mark: (m) => marks.push(m),
       }),
     ).rejects.toThrow("refused");
     expect(calls).toEqual([]);
+    expect(marks.at(-1)).toBeNull();
   });
 
-  it("the margin", () => {
-    expect(unconfirmedSince({ lastSeenAt: "2026-12-13T10:30:00.000Z" })).toBe(
-      Date.parse("2026-12-13T10:25:00.000Z"),
+  it("the keep failing after the server said yes: sync is off all the same; the mark stays, not kept, for the gate to run it again", async () => {
+    const marks: (TurnedOffHere | null)[] = [];
+    await expect(
+      turnOffFromBrowser({
+        api: {
+          pocketSyncMode: async () =>
+            ({ homeDevice: { id: PIXEL8, pulledSeq: 5 } }) as never,
+        },
+        phone: { id: PIXEL8, label: "Pixel 8" },
+        keepOwnUnsent: async () => {
+          throw new Error("no leader");
+        },
+        mark: (m) => marks.push(m),
+      }),
+    ).resolves.toBeNull();
+    expect(marks.at(-1)).toMatchObject({ pulledSeq: 5, kept: false });
+  });
+
+  it("a refusal names the phone: not caught up", () => {
+    const behind = new ApiError(409, "home_not_caught_up", "…");
+    expect(turnOffNote(behind, "Pixel 8")).toBe(
+      "Pixel 8 n’est pas à jour. Ouvre Pocket sur ce téléphone, puis réessaie.",
     );
+    expect(turnOffNote(new Error("x"), "Pixel 8")).toBeNull();
+  });
+
+  it("the mark is kept per Pocket in the browser's storage", () => {
+    const storage = memory();
+    expect(readTurnedOffHere(storage, POCKET_ID)).toBeNull();
+    const mark: TurnedOffHere = {
+      homeId: PIXEL8,
+      homeLabel: "Pixel 8",
+      pulledSeq: 3,
+      kept: false,
+    };
+    writeTurnedOffHere(storage, POCKET_ID, mark);
+    expect(readTurnedOffHere(storage, POCKET_ID)).toEqual(mark);
+    writeTurnedOffHere(storage, POCKET_ID, null);
+    expect(readTurnedOffHere(storage, POCKET_ID)).toBeNull();
+    storage.setItem(`pocket.turnedOffHere.${POCKET_ID}`, "{nope");
+    expect(readTurnedOffHere(storage, POCKET_ID)).toBeNull();
+  });
+
+  it("a keep left undone runs again once sync is off here (or this browser stopped), with the position the server answered or now says", () => {
+    const local = meWith({
+      syncMode: "local",
+      homeDevice: {
+        id: PIXEL8,
+        platform: "android",
+        label: "Pixel 8",
+        lastSeenAt: "2026-12-11T10:00:00.000Z",
+        pulledSeq: 9,
+      },
+    });
+    const mark: TurnedOffHere = {
+      homeId: PIXEL8,
+      homeLabel: "Pixel 8",
+      pulledSeq: null,
+      kept: false,
+    };
+    expect(pendingKeep(null, local)).toBeNull();
+    expect(pendingKeep({ ...mark, kept: true }, local)).toBeNull();
+    expect(pendingKeep(mark, local)).toEqual({ pulledSeq: 9 });
+    expect(pendingKeep({ ...mark, pulledSeq: 4 }, local)).toEqual({
+      pulledSeq: 4,
+    });
+    // Another home since: every change pushed counts.
+    expect(pendingKeep({ ...mark, homeId: PIXEL6 as Id }, local)).toEqual({
+      pulledSeq: 0,
+    });
+    // Sync still on here: the turn-off never went through.
+    expect(pendingKeep(mark, meWith({}))).toBeNull();
   });
 });

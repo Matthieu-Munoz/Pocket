@@ -418,15 +418,22 @@ test.describe("devices", () => {
     await expect(list.getByRole("listitem")).toHaveCount(3);
     expect(await epochsOf(pocketId)).toEqual([2]);
 
-    // The removed browser is signed out; the other one's key is stale: it
-    // pairs again, here with the words.
+    // The removed browser is told so (401 device_revoked: the revoked
+    // page, not the sign-in); the other one's key is stale: it pairs
+    // again, here with the words.
     await second.goto("/plan");
     await third.goto("/plan");
-    const signedOut = (p: Page) => p.url().includes("/connexion");
+    const removed = (p: Page) => p.url().includes("/unlock?etat=retire");
     await expect
-      .poll(() => [second, third].filter(signedOut).length, { timeout: 15_000 })
+      .poll(() => [second, third].filter(removed).length, { timeout: 15_000 })
       .toBe(1);
-    const kept = signedOut(second) ? third : second;
+    const gone = removed(second) ? second : third;
+    await expect(
+      gone.getByRole("heading", {
+        name: "Ce navigateur a été retiré de ton Pocket.",
+      }),
+    ).toBeVisible();
+    const kept = removed(second) ? third : second;
     await expect(kept.getByRole("heading", { name: ADD_TITLE })).toBeVisible({
       timeout: 15_000,
     });

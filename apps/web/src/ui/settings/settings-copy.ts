@@ -32,6 +32,8 @@ export const SETTINGS_COPY = {
   exportCsv: "Exporter en CSV",
   exportJson: "Exporter en JSON",
   preparing: "Préparation de l’export…",
+  /** Under the exports (backup.md; Android's PlainExportNote): the export isn't encrypted. */
+  plainWarning: "Ce fichier est lisible par qui l’ouvre.",
   ready: "Export prêt",
   failed: "L’export n’a pas abouti.",
   retry: "Réessayer",

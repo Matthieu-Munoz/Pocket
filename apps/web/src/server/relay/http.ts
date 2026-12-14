@@ -24,7 +24,9 @@ export type LocalFirstCode =
   | "epoch_stale"
   | "too_large"
   | "clock_skew"
-  | "rate_limited";
+  | "rate_limited"
+  | "home_not_caught_up"
+  | "home_stopped";
 
 /** A refusal with one of the local-first codes; deviceRoute answers it. */
 export class LocalFirstError extends Error {

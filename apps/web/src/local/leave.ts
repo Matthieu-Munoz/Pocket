@@ -15,6 +15,38 @@ export class UnsentChangesError extends Error {
 
 const noHold = () => () => {};
 
+/** How long signing out waits for its push before listing what is left. */
+export const SIGN_OUT_PUSH_MS = 10_000;
+
+/**
+ * The unsent changes once sent first (design §8.5: "pushed first or
+ * listed", as Android's `planSignOut`): counts; with some unsent and a
+ * `push` (online), asks the leader tab to send them, then counts what is
+ * left. A push that fails or takes over `timeoutMs` still ends in a count:
+ * the dialog lists what stayed.
+ */
+export async function unsentAfterPush({
+  count,
+  push,
+  timeoutMs = SIGN_OUT_PUSH_MS,
+}: {
+  count: () => Promise<number>;
+  push?: () => Promise<unknown>;
+  timeoutMs?: number;
+}): Promise<number> {
+  const unsent = await count();
+  if (unsent === 0 || !push) return unsent;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    push().catch(() => undefined),
+    new Promise((resolve) => {
+      timer = setTimeout(resolve, timeoutMs);
+    }),
+  ]);
+  clearTimeout(timer);
+  return count();
+}
+
 /**
  * Counts the unsent changes, then `logout`, then `wipe`.
  * - Unsent changes and no `lossConfirmed` (the typed _SUPPRIMER_): stops
@@ -61,7 +93,7 @@ export async function signOutAndWipe({
 /**
  * `POST me/delete` under a held sign-in redirect: the deletion ends every
  * session, and a sync's 401 must not skip _Supprimer aussi les données de
- * ce téléphone ?_ (the person's choice) for /connexion. A refused deletion
+ * ce navigateur ?_ (the person's choice) for /connexion. A refused deletion
  * lets the redirect go and is rethrown.
  */
 export async function askAccountDeletion({

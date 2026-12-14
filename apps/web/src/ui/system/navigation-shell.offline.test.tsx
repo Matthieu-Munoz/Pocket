@@ -6,20 +6,26 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/activity",
   useRouter: () => ({ push() {} }),
 }));
-vi.mock("@/ui/pocket/use-online", () => ({ useOnline: () => false }));
+vi.mock("@/ui/pocket/use-online", () => ({
+  useOnline: () => false,
+  reportApiRequest: () => () => {},
+}));
 
-describe("NavigationShell offline (web: online only)", () => {
+describe("NavigationShell offline", () => {
   const html = renderToStaticMarkup(
     <NavigationShell onAdd={() => {}}>
       <p>Contenu</p>
     </NavigationShell>,
   );
 
-  it("disables every Add button: the web saves nothing offline", () => {
+  it("keeps every Add button enabled: the save lands in this browser (local-first)", () => {
     const adds =
       html.match(/<button[^>]*aria-label="Ajouter une dépense"[^>]*>/g) ?? [];
     expect(adds).toHaveLength(3); // sidebar, rail, Add beside the dock
-    for (const add of adds) expect(add).toContain("disabled");
+    for (const add of adds) {
+      expect(add).not.toContain("disabled");
+      expect(add).not.toContain("aria-disabled");
+    }
   });
 
   it("names the rail's sync status in a plain tooltip too", () => {

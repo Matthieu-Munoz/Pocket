@@ -28,7 +28,7 @@ import {
 } from "./http";
 import { relayLog } from "./log";
 
-const { pockets, syncRecords } = schema;
+const { devices, pockets, syncRecords } = schema;
 
 /** A pull page: at most 500 records and about 1 MB of blobs (never empty while rows remain). */
 export const PULL_PAGE_RECORDS = 500;
@@ -53,7 +53,8 @@ function checkPush(records: SealedRecordWire[], now: Date): void {
 /**
  * `POST sync/changes`. In one transaction, with the Pocket's row locked (so
  * `seq` is handed out in commit order): refused while Cloud Sync is off, from
- * every device (sync_off, requireSync), or for an epoch that is neither the
+ * every device (sync_off, requireSync), from a stopped device (sync_off too),
+ * or for an epoch that is neither the
  * current nor the pending one (epoch_stale); then each record is kept only if its HLC beats the stored
  * one's, and gets the next `seq`. A pushed version older than the stored one
  * comes back in `superseded` with the stored HLC; the same version again (a
@@ -86,6 +87,14 @@ export async function pushChanges(
         .where(sql`${pockets.id} = ${viewer.pocketId}`)
         .for("update");
       requireSync(pocket);
+      // A device whose copy froze when sync went off with another home
+      // (`stopped_at`): its old budget never reaches the new one. It pulls
+      // from the start once it holds a new copy, which clears the mark.
+      const [device] = await tx
+        .select({ stoppedAt: devices.stoppedAt })
+        .from(devices)
+        .where(sql`${devices.id} = ${viewer.deviceId}`);
+      if (device?.stoppedAt) throw syncOff();
       const epochs = new Set([pocket.keyEpoch, pocket.pendingKeyEpoch]);
       if (pushed.some((record) => !epochs.has(record.epoch))) {
         throw epochStale();
@@ -170,6 +179,28 @@ export async function pushChanges(
     seq: result.response.seq,
   });
   return result.response;
+}
+
+/**
+ * After a pull page: the device's pull position is the page's `seq`, what
+ * it now holds (a store started again pulls from an older cursor, and its
+ * position goes back with it). A pull from the start is a new copy: the
+ * device is no longer stopped (design §8.3; a stopped copy pulls on from
+ * its own cursor, never from 0).
+ */
+export async function recordPull(
+  db: Db,
+  deviceId: Id,
+  after: number,
+  seq: number,
+): Promise<void> {
+  await db
+    .update(devices)
+    .set({
+      pulledSeq: seq,
+      ...(after === 0 ? { stoppedAt: null } : {}),
+    })
+    .where(sql`${devices.id} = ${deviceId}`);
 }
 
 /**

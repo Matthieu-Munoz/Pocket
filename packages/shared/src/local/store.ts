@@ -71,6 +71,13 @@ export const TOMBSTONE_DATA_DAYS = 30;
 export const CAUGHT_UP_MS = 30_000;
 /** The relay refuses a clock more than this far ahead of its own (design §7.1). */
 export const MAX_CLOCK_AHEAD_MS = 5 * 60_000;
+/**
+ * How long the store remembers the `seq` each of its pushes got
+ * (`StoreMeta.pushed`). A home that hasn't pulled for longer is refused as
+ * not caught up by the server anyway; the memory only covers the minutes a
+ * pull's answer may not have reached it.
+ */
+export const PUSHED_KEPT_MS = 30 * 86_400_000;
 
 // The shared package has no DOM or Node types: the timers it uses, read at
 // call time (a test's fake timers replace them).
@@ -302,13 +309,16 @@ export class LocalStore {
   }
 
   /**
-   * The relay took these slots; `superseded` lost to a newer version, pulled
-   * next with a conflict note. A slot's outbox row leaves only if it is still
-   * the version `pending` handed out: a write made during the push stays.
+   * The relay took these slots, its answer's `seq` (`POST sync/changes`);
+   * `superseded` lost to a newer version, pulled next with a conflict note.
+   * A slot's outbox row leaves only if it is still the version `pending`
+   * handed out: a write made during the push stays. The `seq` of each slot
+   * taken is remembered (`StoreMeta.pushed`, `keepOwnUnsent`).
    */
   acknowledge(
     slots: Uint8Array[],
     superseded: { slot: Uint8Array; hlc: Hlc }[],
+    seq: number,
   ): Promise<void> {
     return this.enqueue(async () => {
       const done = new Map<string, Uint8Array>();
@@ -322,8 +332,21 @@ export class LocalStore {
       }
       for (const s of superseded) this.superseded.set(hex(s.slot), s.hlc);
       if (done.size === 0) return;
-      await this.adapter.commit({ outboxDelete: [...done.values()] });
+      const now = this.wallNow();
+      const pushed: NonNullable<StoreMeta["pushed"]> = {};
+      for (const [h, entry] of Object.entries(this.storeMeta.pushed ?? {})) {
+        if (now - entry[1] < PUSHED_KEPT_MS) pushed[h] = entry;
+      }
+      const lost = new Set(superseded.map((s) => hex(s.slot)));
+      for (const h of done.keys()) {
+        if (!lost.has(h)) pushed[h] = [seq, now];
+      }
+      await this.adapter.commit({
+        outboxDelete: [...done.values()],
+        meta: { pushed },
+      });
       for (const h of done.keys()) this.outbox.delete(h);
+      this.storeMeta = { ...this.storeMeta, pushed };
     });
   }
 
@@ -571,21 +594,27 @@ export class LocalStore {
   }
 
   /**
-   * Puts this device's own changes whose clock is at or after `sinceMs` back
-   * in the outbox, as they are (same clock, so sending one again changes
-   * nothing): Cloud Sync turned off from a device that isn't the chosen
-   * home, when nothing shows the home pulled what this device sent before
-   * the server deleted its copy (design §8.3, Review Focus 4). They count as
-   * unsent: listed, exported, deleted only with SUPPRIMER. Resolves with the
-   * outbox's size.
+   * Puts this device's own changes the relay took past `home.pulledSeq`
+   * back in the outbox, as they are (same clock, so sending one again
+   * changes nothing): Cloud Sync turned off from a device that isn't the
+   * chosen home, which may not have pulled what this device sent before the
+   * server deleted its copy (design §8.3, Review Focus 4). By push, not by
+   * write: a change written offline long before reaches the relay when it
+   * is pushed (`StoreMeta.pushed`). `pulledSeq` is the home's position as
+   * the server answered the turn-off (`HomeDevice.pulledSeq`). They count
+   * as unsent: listed, exported, deleted only with SUPPRIMER. Resolves with
+   * the outbox's size.
    */
-  keepOwnUnsent(sinceMs: number): Promise<number> {
+  keepOwnUnsent(home: { pulledSeq: number }): Promise<number> {
     return this.enqueue(async () => {
+      const pushed = this.storeMeta.pushed ?? {};
       const own: LocalRecord[] = [];
       for (const kind of RECORD_KINDS) {
         for (const r of this.records.get(kind)?.values() ?? []) {
           if (r.hlc.slice(19) !== this.ctx.deviceId) continue;
-          if (millisOf(r.hlc) < sinceMs) continue;
+          const slot = await this.slotFor(r.kind, r.id);
+          const seq = pushed[hex(slot)]?.[0];
+          if (seq === undefined || seq <= home.pulledSeq) continue;
           own.push(r);
         }
       }
@@ -598,6 +627,27 @@ export class LocalStore {
       this.emit([]);
       return this.outbox.size;
     });
+  }
+
+  /**
+   * The records the outbox holds, as it holds them (its newest versions):
+   * the plain export of the changes no relay has (design §8.3, _Exporter ces
+   * modifications_). A row that no longer opens is left out.
+   */
+  unsentRecords(): Promise<LocalRecord[]> {
+    return this.enqueue(async () => {
+      const out: LocalRecord[] = [];
+      for (const row of this.outbox.values()) {
+        const opened = await this.openRow(row);
+        if (opened.ok) out.push(opened.record);
+      }
+      return out;
+    });
+  }
+
+  /** A copy of the rows kept aside unread (the backup file carries them, device-safety). */
+  quarantined(): QuarantinedRow[] {
+    return [...this.quarantine.values()].map((row) => ({ ...row }));
   }
 
   // --- open ------------------------------------------------------------------

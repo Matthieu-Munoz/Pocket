@@ -332,6 +332,30 @@ describe("TabStore", () => {
     );
   });
 
+  it("pushNow from a follower: the leader sends now and answers with what is left unsent (sign-out, design §8.5)", async () => {
+    const { tab, relay } = await browser();
+    const a = tab();
+    await until(() => ready(a) && txCount(a) > 0, "a synced");
+    const b = tab();
+    await until(() => ready(b), "b ready");
+
+    relay.failPush = [new ApiError(0, "network", "down")];
+    await b.run(expense("0193a5b2-7c00-7000-8000-00000000e00c" as Id, 1400));
+    await until(() => b.snapshot.sync?.unsent === 1, "b counts it");
+    const pushes = relay.pushes.length;
+    expect(await b.pushNow()).toBe(0);
+    expect(relay.pushes.length).toBeGreaterThan(pushes);
+
+    // The relay refuses: what couldn't go is counted, never dropped.
+    relay.failPush = Array.from(
+      { length: 50 },
+      () => new ApiError(409, "sync_off", "off"),
+    );
+    await b.run(expense("0193a5b2-7c00-7000-8000-00000000e00d" as Id, 1500));
+    expect(await b.pushNow()).toBe(1);
+    expect(await a.pushNow()).toBe(1);
+  });
+
   it("keepOwnUnsent from a follower: the leader puts this browser's recent sent changes back as unsent, and every tab counts them", async () => {
     const { tab, relay } = await browser();
     const a = tab();
@@ -350,14 +374,20 @@ describe("TabStore", () => {
       () => new ApiError(409, "sync_off", "off"),
     );
 
-    const size = await b.keepOwnUnsent(0);
+    const size = await b.keepOwnUnsent({ pulledSeq: 0 });
     expect(size).toBeGreaterThan(0);
     await until(
       () =>
         a.snapshot.sync?.unsent === size && b.snapshot.sync?.unsent === size,
       "both count them",
     );
-    expect(await a.keepOwnUnsent(0)).toBe(size);
+    expect(await a.keepOwnUnsent({ pulledSeq: 0 })).toBe(size);
+    // Their records, listed from the follower for their export.
+    const listed = await b.unsentRecords();
+    expect(listed).toHaveLength(size);
+    expect(listed.map((r) => r.id)).toContain(
+      "0193a5b2-7c00-7000-8000-00000000e00b",
+    );
   });
 
   it("the leader's own write reaches the follower, and a refusal comes back as an outcome", async () => {

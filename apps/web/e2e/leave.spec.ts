@@ -2,9 +2,10 @@
 // wave LB follow-ups): a change the relay hasn't taken is never wiped by a
 // sign-out without _SUPPRIMER_ typed (Review Focus 4), and the 401 a
 // deletion brings on itself doesn't skip _Supprimer aussi les données de ce
-// téléphone ?_ for /connexion. On the example world, its store unlocked.
+// navigateur ?_ for /connexion. On the example world, its store unlocked.
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { relayState, unsent } from "./store";
 
 const NNB = " ";
 const UNSENT_ONE =
@@ -66,6 +67,53 @@ test("a change the relay hasn't taken: Se déconnecter asks for SUPPRIMER, the c
   expect(await storeKept(page, account.pocketId)).toBe(false);
 });
 
+test("online, Se déconnecter sends the unsent change first, then signs out without SUPPRIMER (design §8.5)", async ({
+  app: page,
+  account,
+}) => {
+  // The relay refuses pushes until the dialog opens: the change waits.
+  let refuse = true;
+  await page.route("**/api/sync/changes", (route) =>
+    refuse && route.request().method() === "POST"
+      ? route.fulfill({ status: 503, body: "" })
+      : route.continue(),
+  );
+  await page.getByRole("link", { name: "Ajouter une dépense" }).click();
+  const add = page.getByRole("dialog", { name: "Nouvelle dépense" });
+  await expect(add.getByRole("textbox", { name: /^Montant/ })).toBeFocused();
+  await page.keyboard.type("5,55");
+  await add
+    .getByRole("listbox", { name: "C’était quoi ?" })
+    .getByRole("option", { name: /^Sans nom, hors plan/ })
+    .click();
+  await expect(add).toBeHidden();
+  await page.goto("/settings");
+  await expect.poll(() => unsent(page, account.pocketId)).toBe(1);
+
+  refuse = false;
+  await page
+    .getByRole("region", { name: "Compte Google" })
+    .getByRole("button", { name: "Se déconnecter", exact: true })
+    .click();
+  const dialog = page.getByRole("alertdialog", {
+    name: `Se déconnecter${NNB}?`,
+  });
+  const signOut = dialog.getByRole("button", { name: "Se déconnecter" });
+  await expect(signOut).toBeEnabled();
+  await expect(dialog.getByText(UNSENT_ONE)).toBeHidden();
+  await expect(dialog.getByLabel("Écris SUPPRIMER pour confirmer")).toHaveCount(
+    0,
+  );
+  expect(
+    (await relayState(account.pocketId))
+      .all("transaction")
+      .some((t) => t.amount === 555),
+  ).toBe(true);
+  await signOut.click();
+  await expect(page).toHaveURL(/\/connexion$/);
+  expect(await storeKept(page, account.pocketId)).toBe(false);
+});
+
 test("deleting the account: a sync's 401 meanwhile doesn't skip the question for /connexion", async ({
   page,
   account,
@@ -78,7 +126,7 @@ test("deleting the account: a sync's 401 meanwhile doesn't skip the question for
   await dialog.getByLabel("Écris SUPPRIMER pour confirmer").fill("SUPPRIMER");
   await dialog.getByRole("button", { name: "Supprimer" }).click();
   const local = page.getByRole("alertdialog", {
-    name: `Supprimer aussi les données de ce téléphone${NNB}?`,
+    name: `Supprimer aussi les données de ce navigateur${NNB}?`,
   });
   await expect(local).toBeVisible();
 

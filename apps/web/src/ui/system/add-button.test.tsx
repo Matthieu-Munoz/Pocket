@@ -77,15 +77,29 @@ describe("AddButton extended, the compact FAB (pocket-controls § Add button)", 
   });
 });
 
-describe("AddButton offline (web: online only)", () => {
-  it("is disabled and flat, even with somewhere to go", () => {
+describe("AddButton offline (local-first: the save is kept on the device)", () => {
+  it("stays enabled and raised, with its place to go", () => {
     net.online = false;
     const html = renderToStaticMarkup(
       <AddButton placement="sidebar" label="Ajouter" href="/add" />,
     );
-    expect(html).toMatch(/<button[^>]*disabled/);
-    expect(html).not.toContain('href="/add"');
-    expect(html).not.toMatch(/\bpress\b/);
+    expect(html).toContain('href="/add"');
+    expect(html).not.toContain("aria-disabled");
+    expect(html).toMatch(/\bpress\b/);
+    expect(html).not.toContain("Disponible en ligne");
+  });
+
+  it("an onClick button is not disabled offline either", () => {
+    net.online = false;
+    for (const placement of ["fab", "sidebar"] as const) {
+      const html = renderToStaticMarkup(
+        <AddButton placement={placement} onClick={() => {}} />,
+      );
+      const button = /<button[^>]*>/.exec(html)?.[0] ?? "";
+      expect(button).not.toContain("aria-disabled");
+      expect(button).not.toMatch(/\sdisabled=""/);
+      expect(html).not.toContain("Disponible en ligne");
+    }
   });
 });
 
@@ -106,23 +120,5 @@ describe("AddButton tooltip (system-components § Tooltips)", () => {
       <AddButton placement="sidebar" onClick={() => {}} />,
     );
     expect(tooltip(html)).toBeNull();
-  });
-
-  it("offline: stays focusable, aria-disabled, and explains itself in its tooltip", () => {
-    net.online = false;
-    for (const placement of ["fab", "sidebar"] as const) {
-      const html = renderToStaticMarkup(
-        <AddButton placement={placement} onClick={() => {}} />,
-      );
-      const button = /<button[^>]*>/.exec(html)?.[0] ?? "";
-      expect(button).toContain('aria-disabled="true"');
-      expect(button).not.toMatch(/\sdisabled=""/);
-      const t = tooltip(html);
-      expect(t?.[2]).toBe("Disponible en ligne");
-      const id = /aria-describedby="([^"]+)"/.exec(button)?.[1];
-      expect(id).toBeTruthy();
-      expect(t?.[1]).toContain(`id="${id}"`);
-      expect(t?.[1]).not.toContain("aria-hidden");
-    }
   });
 });

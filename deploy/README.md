@@ -51,15 +51,18 @@ Clones the repo to `/opt/pocket`, generates `/opt/pocket/.env.production`
 (random Postgres password) and installs a daily `pg_dump` cron job for
 `pocket-deploy` (`/opt/pocket-backups`, 14 days).
 
-## 2b. No login (for now)
+## 2b. Sign-in and the local store
 
-Pocket has no password and no login: anyone who has the URL opens the app
-and its API. Google sign-in, with one set of pockets per account, comes
-later ([design](../docs/superpowers/specs/2026-12-08-google-accounts-design.md)).
+Pocket signs in with Google (client ids only: no client secret anywhere) and
+keeps the budget on each device, end-to-end encrypted. `/opt/pocket/.env.production`
+needs the lines of `.env.production.example`: the web and Android client ids,
+two random secrets (`openssl rand -base64 32`), the owner's Google address
+for the allowlist, the legacy owner and the privacy contact, and
+`POCKET_LEGACY_READ_ONLY=1`. `compose.prod.yml` refuses to start without the
+web client id and the two secrets. The web client's _Authorized JavaScript
+origins_ (Google Cloud, project `pocket-mnz`) must list the public URL.
 
-**Existing install:** the deploy that removes login runs migration
-`0003_drop_auth`, which drops the `sessions` and `login_attempts` tables. A
-`POCKET_PASSWORD_HASH` line left in `/opt/pocket/.env.production` is ignored;
+A `POCKET_PASSWORD_HASH` line left from before `0003_drop_auth` is ignored;
 delete it whenever convenient.
 
 ## 3. Public hostname (Cloudflare Tunnel)

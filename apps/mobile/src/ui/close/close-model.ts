@@ -66,7 +66,6 @@ import {
   spokenMoney,
   withDe,
 } from "@pocket/shared";
-import { queuedAtCloseText } from "@/data/close";
 import { monthInputFor } from "@/data/month-input";
 import type { LocalData } from "@/data/view";
 
@@ -205,50 +204,6 @@ export function stepSpoken(
 /** The summary's overflow: _Plus d’actions pour novembre_ (09-content § Accessibility labels). */
 export function moreActionsLabel(month: MonthKey): string {
   return `Plus d’actions pour ${monthOnly(month)}`;
-}
-
-/**
- * Ops not sent yet when the flow is open (queued, or failed and waiting for
- * _Réessayer_): _[n] opérations pas encore envoyées seront comptées à
- * l’envoi._ in step 2, and the final button waits for them (patterns.md §
- * Month close). Null when there are none.
- */
-export function unsentText(status: {
-  queued: number;
-  failed: number;
-}): string | null {
-  const n = status.queued + status.failed;
-  return n > 0 ? queuedAtCloseText(n) : null;
-}
-
-export type UnsentNote = {
-  text: string;
-  /**
-   * _Réessayer_ when one of the waiting ops failed or the phone's storage is
-   * in trouble (wave 5d, decision 2): the close never waits on something
-   * out of sight. The storage first when in trouble, the failed rows, then
-   * the rest of the queue.
-   */
-  retry: { label: string; failedIds: Id[]; storage: boolean } | null;
-};
-
-/** Step 2's note (and the last step's, under the waiting button). */
-export function unsentNote(
-  status: { queued: number; failed: number; storageTrouble?: boolean },
-  delivery: Record<Id, "sent" | "queued" | "failed"> | undefined,
-): UnsentNote | null {
-  const text = unsentText(status);
-  if (text === null) return null;
-  const states = delivery ?? {};
-  const failedIds = (Object.keys(states) as Id[]).filter(
-    (id) => states[id] === "failed",
-  );
-  const storage = status.storageTrouble === true;
-  const failed = status.failed > 0 || failedIds.length > 0;
-  return {
-    text,
-    retry: failed || storage ? { label: C.retry, failedIds, storage } : null,
-  };
 }
 
 // ---- step 2: the lines ----

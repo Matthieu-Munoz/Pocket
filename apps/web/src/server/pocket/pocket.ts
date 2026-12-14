@@ -3,16 +3,22 @@
 // server knows only the mode, the home device and the key epochs (§9.1).
 import "server-only";
 import { type Db, schema, sql } from "@pocket/db";
-import type {
-  Id,
-  MeResponse,
-  PocketInfo,
-  SyncModeRequest,
+import {
+  homeNotCaughtUpMessage,
+  homeStoppedMessage,
+  type Id,
+  type MeResponse,
+  type PocketInfo,
+  type SyncModeRequest,
 } from "@pocket/shared";
 import { notFound } from "@/server/api";
 import type { Viewer } from "@/server/auth/viewer";
-import { listDevices } from "@/server/devices/devices";
-import { type DeviceViewer, refused } from "@/server/relay/http";
+import { listDevices, relaySeqs } from "@/server/devices/devices";
+import {
+  type DeviceViewer,
+  LocalFirstError,
+  refused,
+} from "@/server/relay/http";
 
 const { devices, keyEnvelopes, pairings, pockets, syncRecords, users } = schema;
 
@@ -40,6 +46,7 @@ export async function pocketInfo(
         platform: home.platform,
         label: home.label,
         lastSeenAt: home.lastSeenAt.toISOString(),
+        pulledSeq: home.pulledSeq,
       };
     }
   }
@@ -95,9 +102,36 @@ async function lockPocket(tx: Tx, pocketId: Id) {
 }
 
 /**
+ * The chosen home can keep the budget (design §8.3 step 1): not a copy that
+ * froze (`home_stopped`), and caught up with the relay (`home_not_caught_up`),
+ * read with the Pocket's row locked, so no push lands in between. A device
+ * choosing itself that holds none of the relay's rows (it pulled up to
+ * before the oldest) keeps its own budget over them on purpose (_Garder les
+ * données de cet appareil_, §8.4); one that pulled part of them catches up
+ * first, as any home.
+ */
+async function checkHome(
+  tx: Tx,
+  pocketId: Id,
+  home: typeof devices.$inferSelect,
+  callerId: Id,
+): Promise<void> {
+  if (home.stoppedAt !== null) {
+    throw new LocalFirstError("home_stopped", homeStoppedMessage(home.label));
+  }
+  const { oldest, newest } = await relaySeqs(tx, pocketId);
+  if (newest === null || oldest === null || home.pulledSeq >= newest) return;
+  if (home.id === callerId && home.pulledSeq < oldest) return;
+  throw new LocalFirstError(
+    "home_not_caught_up",
+    homeNotCaughtUpMessage(home.label),
+  );
+}
+
+/**
  * `POST pocket/sync-mode`. Off (`local`, from any device, §8.3) names a live
- * Android device of this Pocket as the data home, then deletes the server
- * copy; asking again for the same home deletes it again (the relay takes no
+ * Android device of this Pocket as the data home (`checkHome`), marks every
+ * other live device stopped, then deletes the server copy; asking again for the same home deletes it again (the relay takes no
  * push in `local`, so there should be nothing), another home goes through
  * `POST pocket/home`. On (`cloud`, §8.2) only from the home device, before
  * its upload: the relay takes the envelope and records only once the mode
@@ -132,6 +166,7 @@ export async function setSyncMode(
     if (pocket.syncMode === "local") {
       if (pocket.homeDeviceId !== home.id) throw refused();
     } else {
+      await checkHome(tx, pocket.id, home, viewer.deviceId);
       await tx
         .update(pockets)
         .set({
@@ -140,6 +175,14 @@ export async function setSyncMode(
           pendingKeyEpoch: null,
         })
         .where(sql`${pockets.id} = ${pocket.id}`);
+      // Every other copy froze now: their pushes are refused and none can
+      // be the home until it holds a new copy (design §8.3 step 4).
+      await tx
+        .update(devices)
+        .set({ stoppedAt: sql`now()` })
+        .where(
+          sql`${devices.pocketId} = ${pocket.id} and ${devices.id} <> ${home.id} and ${devices.revokedAt} is null and ${devices.stoppedAt} is null`,
+        );
     }
     // Again for the same home: deleted again, so the owner's confirmation
     // (_La copie chiffrée sur le serveur sera supprimée_) holds whatever
@@ -170,6 +213,11 @@ export async function makeHome(
       .update(pockets)
       .set({ homeDeviceId: viewer.deviceId })
       .where(sql`${pockets.id} = ${pocket.id}`);
+    // Its budget starts again here: whatever froze on it is gone.
+    await tx
+      .update(devices)
+      .set({ stoppedAt: null })
+      .where(sql`${devices.id} = ${viewer.deviceId}`);
     await deleteServerCopy(tx, pocket.id);
     return pocketInfo(tx, pocket.id);
   });

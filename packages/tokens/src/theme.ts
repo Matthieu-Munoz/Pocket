@@ -743,6 +743,17 @@ export const groups: Record<GroupColor, Record<Scheme, GroupColors>> = {
   },
 };
 
+/**
+ * Google's G (Sign in with Google branding): Google's mark, not Pocket's
+ * palette, so one value in every scheme. Android's Google button only.
+ */
+export const google = {
+  red: "#EA4335",
+  blue: "#4285F4",
+  yellow: "#FBBC05",
+  green: "#34A853",
+} as const;
+
 /** Font stack (static instances are loaded with expo-font on Android). */
 export const fontFamily = [
   "Google Sans Flex",

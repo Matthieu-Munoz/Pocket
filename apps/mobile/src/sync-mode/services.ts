@@ -192,7 +192,7 @@ export async function turnOffWith(homeId: Id): Promise<"done" | "notCaughtUp"> {
     sendFirst: sentAndCaughtUp,
     setSyncMode: (mode) => c.setSyncMode(mode),
     stop: () => stopHere(home.label),
-    keepOwnUnsent: (sinceMs) => c.keepOwnUnsent(sinceMs),
+    keepOwnUnsent: (home) => c.keepOwnUnsent(home),
   });
 }
 

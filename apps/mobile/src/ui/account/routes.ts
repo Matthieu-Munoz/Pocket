@@ -56,6 +56,10 @@ export const SIGNED_IN_ROUTES = [
   "sync/off/[step]",
   "sync/upload",
   "sync/elsewhere",
+  // A phone removed from the Pocket (devices.md § This phone revoked): its
+  // session is gone but its budget stays until it signs out, so behind the
+  // gate as an expired session is.
+  "revoked",
 ] as const;
 
 /**

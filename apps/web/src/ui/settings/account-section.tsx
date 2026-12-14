@@ -13,6 +13,7 @@ import {
 import { useLocalUnsent, useLocalWipe, useToday } from "@/local/react";
 import { downloadPlainExport } from "@/sync-mode/export-plain";
 import { SYNC_MODE_COPY } from "@/sync-mode/logic";
+import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -168,10 +169,12 @@ function Avatar({ user }: { user: User }) {
  * _Se déconnecter ?_ (sync on: the web always syncs). With `everywhere`,
  * every session of the account ends (`POST auth/logout-all`); otherwise this
  * one (`POST auth/logout`). Either way this browser lands on /connexion.
- * Changes not sent yet (counted on opening, and again on _Se déconnecter_)
- * add their warning and _Écris SUPPRIMER pour confirmer_ (plan, wave LB:
- * decided at the merge): they go only once it is typed. `unsent` is the
- * count before the first one comes back (static renders).
+ * Changes not sent yet are sent first when online (design §8.5: "pushed
+ * first or listed"): on opening, the leader tab is asked to send them and
+ * _Se déconnecter_ waits meanwhile; again on _Se déconnecter_. What is
+ * left adds its warning and _Écris SUPPRIMER pour confirmer_ (plan, wave
+ * LB: decided at the merge): they go only once it is typed. `unsent` is
+ * the count before the first one comes back (static renders).
  */
 /**
  * The sign-out dialog's count of unsent changes: the store's live count
@@ -196,6 +199,7 @@ export function SignOutDialog({
   const snackbar = useSnackbar();
   const wipe = useLocalWipe();
   const countUnsent = useLocalUnsent();
+  const online = useOnline();
   // The leader keeps the count in every tab's sync status (a change written
   // while the dialog is open brings the question back); `counted` is a
   // count read from this browser's store: at open when this tab has no
@@ -206,6 +210,8 @@ export function SignOutDialog({
   const today = useToday();
   const fieldId = useId();
   const [busy, setBusy] = useState(false);
+  // Sending the unsent changes first (on opening, online).
+  const [sending, setSending] = useState(false);
   const [counted, setCounted] = useState(initialUnsent);
   const [typed, setTyped] = useState("");
   const unsent = signOutUnsent(live, counted);
@@ -213,17 +219,25 @@ export function SignOutDialog({
   const ready = unsent === 0 || deleteConfirmed(typed);
   const hasLive = live !== null;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sends and counts once per opening
   useEffect(() => {
     if (!open) return;
     let alive = true;
     setTyped("");
     setCounted(initialUnsent);
-    if (hasLive) return;
-    countUnsent().then(
+    // Online, unsent changes go first; the live count follows them out.
+    const push = online && (live === null || live > 0);
+    if (hasLive && !push) return;
+    setSending(push);
+    countUnsent({ push }).then(
       (n) => {
-        if (alive) setCounted(n);
+        if (!alive) return;
+        if (!hasLive) setCounted(n);
+        setSending(false);
       },
-      () => undefined,
+      () => {
+        if (alive) setSending(false);
+      },
     );
     return () => {
       alive = false;
@@ -237,14 +251,14 @@ export function SignOutDialog({
   }, [live, hasLive]);
 
   const confirm = async () => {
-    if (!ready || busy) return;
+    if (!ready || busy || sending) return;
     setBusy(true);
     try {
       // Already signed out (the session ended elsewhere) counts as done.
       // Either way this browser's copy of the budget goes, unsent changes
       // only once SUPPRIMER is typed.
       await signOutAndWipe({
-        unsent: countUnsent,
+        unsent: () => countUnsent({ push: online }),
         logout: () => (everywhere ? api.authLogoutAll() : api.authLogout()),
         wipe,
         lossConfirmed: unsent > 0 && deleteConfirmed(typed),
@@ -282,7 +296,7 @@ export function SignOutDialog({
             type="submit"
             form={fieldId}
             disabled={!ready}
-            loading={busy}
+            loading={busy || sending}
           >
             {C.signOut}
           </Button>

@@ -7,9 +7,13 @@
 // copy goes. A browser left with changes it couldn't send lists them with
 // their plain export, and deletes them only with SUPPRIMER typed; so does a
 // browser that turned sync off itself, for the changes the phone may not
-// have pulled; signing out from the data home asks as Réglages does. The phone
-// is played in Node with the shared client. Screenshots with E2E_SHOTS in
-// lf-local-only: compact and expanded, light and dark.
+// have pulled; signing out from the data home asks as Réglages does. A phone
+// that hasn't pulled the newest change can't be the home (listed disabled;
+// the server's refusal names it). Sync back on, a browser stopped when it
+// went off never resumes its old copy: _Ajouter ce navigateur_ deletes it
+// and pairs. The phone is played in Node with the shared client.
+// Screenshots with E2E_SHOTS in lf-local-only: compact and expanded, light
+// and dark.
 import { readFile } from "node:fs/promises";
 import type { Browser, Page } from "@playwright/test";
 import { createDb, schema, sql } from "@pocket/db";
@@ -18,12 +22,14 @@ import {
   createApiClient,
   envelopeForWords,
   type FetchLike,
+  type Id,
   newPhrase,
   openFileWithRecoveryKey,
   phraseEntropy,
   recoveryKeyOf,
   webCryptoProvider,
 } from "@pocket/shared";
+import { storeDatabaseName } from "../src/local/adapter";
 import {
   expect,
   expectAccessible,
@@ -77,7 +83,87 @@ async function phone(baseURL: string, token: string) {
       publicKey: bytesToBase64url(pair.publicKey),
     },
   });
-  return { api, id: device.id };
+  return {
+    api,
+    id: device.id,
+    /** Pulls to the relay's newest change: the phone is caught up. */
+    async catchUp() {
+      let after = 0;
+      for (;;) {
+        const page = await api.syncPull({ query: { after } });
+        after = page.seq;
+        if (!page.more) return;
+      }
+    },
+    /** Pushes one change (its blob unread by the server): the relay moves on. */
+    async pushOne() {
+      const millis = String(Date.now()).padStart(13, "0");
+      await api.syncPush({
+        body: {
+          records: [
+            {
+              slot: bytesToBase64url(
+                crypto.getRandomValues(new Uint8Array(16)),
+              ),
+              epoch: 1,
+              hlc: `${millis}-0000-${device.id}`,
+              blob: bytesToBase64url(
+                crypto.getRandomValues(new Uint8Array(96)),
+              ),
+            },
+          ],
+        },
+      });
+    },
+  };
+}
+
+/** Whether the page's store has pulled to the end once (its meta, as the app keeps it). */
+function pulledOnce(page: Page, pocketId: string): Promise<boolean> {
+  return page.evaluate(
+    async (name) => {
+      // Never open one that isn't there: that would make it, empty, before
+      // the app's own upgrade.
+      const known = await indexedDB.databases();
+      if (!known.some((d) => d.name === name)) return false;
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const open = indexedDB.open(name);
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+      });
+      try {
+        if (!db.objectStoreNames.contains("state")) return false;
+        const meta = await new Promise<
+          { pulledOnce?: boolean; lastPulledAt?: string | null } | undefined
+        >((resolve, reject) => {
+          const get = db
+            .transaction(["state"], "readonly")
+            .objectStore("state")
+            .get("meta");
+          get.onsuccess = () => resolve(get.result);
+          get.onerror = () => reject(get.error);
+        });
+        return meta?.pulledOnce === true || Boolean(meta?.lastPulledAt);
+      } finally {
+        db.close();
+      }
+    },
+    storeDatabaseName(pocketId as Id),
+  );
+}
+
+/** Adds a 0-category expense of `amount` (French, e.g. "4,44") from the plan. */
+async function addExpense(page: Page, amount: string) {
+  await page.goto("/plan");
+  await page.getByRole("link", { name: "Ajouter une dépense" }).click();
+  const add = page.getByRole("dialog", { name: "Nouvelle dépense" });
+  await expect(add.getByRole("textbox", { name: /^Montant/ })).toBeFocused();
+  await page.keyboard.type(amount);
+  await add
+    .getByRole("listbox", { name: "C’était quoi ?" })
+    .getByRole("option", { name: /^Sans nom, hors plan/ })
+    .click();
+  await expect(add).toBeHidden();
 }
 
 /** An account with two sessions, neither a device yet: a browser and a phone. */
@@ -179,6 +265,8 @@ test("the web turns sync off: a phone, the backup file first, then the server co
   await phone.api.keysEnvelopePut({
     body: { kind: "recovery", epoch: 1, blob: bytesToBase64url(envelope) },
   });
+  // The home must be caught up (design §8.3 step 1).
+  await phone.catchUp();
   await unlockStore(page, account.pocketId);
 
   await page.goto("/devices");
@@ -323,8 +411,11 @@ test("changes the relay never took when sync went off elsewhere: listed, exporte
     .click();
   const data = JSON.parse(
     await readFile(await (await changes).path(), "utf8"),
-  ) as { transactions: { amount: number }[] };
+  ) as { transactions: { amount: number }[]; accounts: unknown[] };
+  // Those changes only, not the whole budget (design §8.3).
   expect(data.transactions.some((t) => t.amount === 444)).toBe(true);
+  expect(data.transactions.length).toBeLessThanOrEqual(unsentCount);
+  expect(data.accounts).toEqual([]);
 
   await page.getByRole("button", { name: "Les supprimer" }).click();
   const ask = page.getByRole("alertdialog", {
@@ -338,35 +429,50 @@ test("changes the relay never took when sync went off elsewhere: listed, exporte
   await expect(page.getByText(/pas pu être envoyée/)).toBeHidden();
 });
 
-test("the web turns sync off after sending a change the phone may not have pulled: it stays here as unsent; signing out from the data home asks SUPPRIMER, offers the export, and deletes this browser's copy", async ({
+test("the web turns sync off: a phone behind is listed disabled, and the server's refusal names it; a change not sent stays here as unsent, its export alone; signing out from the data home asks SUPPRIMER, offers the export, and deletes this browser's copy", async ({
   browser,
   baseURL,
 }) => {
-  const { account, page } = await browserAndPhone(browser, baseURL as string);
+  const { account, page, phone } = await browserAndPhone(
+    browser,
+    baseURL as string,
+  );
   await seedEncrypted(account.pocketId);
   await unlockStore(page, account.pocketId);
 
-  // An expense, sent within seconds: the relay has it, the phone hasn't
-  // pulled it (it was last seen when it registered, a moment ago).
-  await page.goto("/plan");
-  await page.getByRole("link", { name: "Ajouter une dépense" }).click();
-  const add = page.getByRole("dialog", { name: "Nouvelle dépense" });
-  await expect(add.getByRole("textbox", { name: /^Montant/ })).toBeFocused();
-  await page.keyboard.type("5,55");
-  await add
-    .getByRole("listbox", { name: "C’était quoi ?" })
-    .getByRole("option", { name: /^Sans nom, hors plan/ })
-    .click();
-  await expect(add).toBeHidden();
+  // An expense, sent: the relay has it, the phone hasn't pulled it.
+  await addExpense(page, "5,55");
   await waitForPush(page, account.pocketId);
 
-  await page.goto("/devices");
-  await page
-    .getByRole("switch", { name: "Synchroniser mes appareils" })
-    .click();
-  const step1 = page.getByRole("dialog", {
-    name: `Quel appareil garde ton budget${" "}?`,
-  });
+  const openStep1 = async () => {
+    await page.goto("/devices");
+    await page
+      .getByRole("switch", { name: "Synchroniser mes appareils" })
+      .click();
+    return page.getByRole("dialog", {
+      name: `Quel appareil garde ton budget${" "}?`,
+    });
+  };
+  let step1 = await openStep1();
+  const pixel = step1.getByRole("radio", { name: /Pixel 8/ });
+  await expect(pixel).toBeDisabled();
+  await expect(
+    step1.getByText(`Pas à jour${NBSP}: ouvre Pocket sur ce téléphone.`),
+  ).toBeVisible();
+  await shoot(page, "off-step-1-behind");
+  await step1.getByRole("button", { name: "Annuler" }).click();
+
+  // The phone opens Pocket and pulls. Then a second expense, which the
+  // relay never takes (no push gets through).
+  await phone.catchUp();
+  await page.route("**/api/sync/changes", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ status: 503, body: "" })
+      : route.continue(),
+  );
+  await addExpense(page, "6,66");
+
+  step1 = await openStep1();
   await step1.getByRole("radio", { name: /Pixel 8/ }).check();
   await step1.getByRole("button", { name: "Continuer" }).click();
   const step2 = page.getByRole("dialog", { name: "Sauvegarde chiffrée" });
@@ -374,22 +480,44 @@ test("the web turns sync off after sending a change the phone may not have pulle
     .getByRole("checkbox", { name: "Enregistrer une sauvegarde d’abord" })
     .uncheck();
   await step2.getByRole("button", { name: "Continuer" }).click();
-  await page
-    .getByRole("alertdialog", { name: `Désactiver la synchronisation${" "}?` })
-    .getByRole("button", { name: "Désactiver" })
-    .click();
+  const step3 = page.getByRole("alertdialog", {
+    name: `Désactiver la synchronisation${" "}?`,
+  });
 
+  // Meanwhile the relay moved on: the server refuses, and names the phone.
+  await phone.pushOne();
+  await step3.getByRole("button", { name: "Désactiver" }).click();
+  await expect(
+    step3.getByText(
+      "Pixel 8 n’est pas à jour. Ouvre Pocket sur ce téléphone, puis réessaie.",
+    ),
+  ).toBeVisible();
+  expect((await serverSide(account.pocketId)).mode).toBe("cloud");
+
+  await phone.catchUp();
+  await step3.getByRole("button", { name: "Désactiver" }).click();
   await expect(page.getByRole("heading", { name: DATA_HOME })).toBeVisible();
   expect((await serverSide(account.pocketId)).records).toBe(0);
-  // The expense and what it wrote with it wait here, listed.
+  // The expense the relay never took waits here; turned off from this
+  // browser, the card says only what is known.
   await expect(
     page.getByText(
-      new RegExp(
-        `^\\d+ modifications? n’(ont|a) pas pu être envoyées?${NBSP}: la synchronisation a été désactivée sur Pixel 8\\.$`,
-      ),
+      /^\d+ modifications? n’(ont|a) peut-être pas atteint Pixel 8\.$/,
     ),
   ).toBeVisible();
   expect(await unsent(page, account.pocketId)).toBeGreaterThan(0);
+  await shoot(page, "data-home-turned-off-here");
+
+  // Its export holds those changes only.
+  const changes = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Exporter ces modifications" })
+    .click();
+  const only = JSON.parse(
+    await readFile(await (await changes).path(), "utf8"),
+  ) as { transactions: { amount: number }[] };
+  expect(only.transactions.map((t) => t.amount)).toContain(666);
+  expect(only.transactions.map((t) => t.amount)).not.toContain(555);
 
   // Signing out from here: Réglages' dialog, the typed word, the export.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
@@ -412,4 +540,72 @@ test("the web turns sync off after sending a change the phone may not have pulle
     (await indexedDB.databases()).map((d) => d.name ?? ""),
   );
   expect(left.filter((name) => name.includes(account.pocketId))).toEqual([]);
+});
+
+test("sync back on: a browser stopped when it went off never resumes its old copy; Ajouter ce navigateur deletes it (SUPPRIMER with changes waiting) and goes on to pairing", async ({
+  browser,
+  baseURL,
+}) => {
+  const { account, page, phone } = await browserAndPhone(
+    browser,
+    baseURL as string,
+  );
+  await seedEncrypted(account.pocketId);
+  await unlockStore(page, account.pocketId);
+  await page.goto("/plan");
+  await expect
+    .poll(() => pulledOnce(page, account.pocketId), { timeout: 30_000 })
+    .toBe(true);
+  // A change the relay never takes before sync goes off.
+  await page.route("**/api/sync/changes", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ status: 503, body: "" })
+      : route.continue(),
+  );
+  await addExpense(page, "7,77");
+
+  // Off from the phone (this browser stopped), then on again: the relay
+  // holds a new budget's first change.
+  await phone.catchUp();
+  await phone.api.pocketSyncMode({
+    body: { mode: "local", homeDeviceId: phone.id },
+  });
+  await phone.api.pocketSyncMode({ body: { mode: "cloud" } });
+  await phone.pushOne();
+
+  // Pushes go through again: the server refuses this browser's.
+  await page.unroute("**/api/sync/changes");
+  await page.reload();
+  const title = page.getByRole("heading", {
+    name: "La synchronisation est de nouveau activée.",
+  });
+  await expect(title).toBeVisible();
+  await expect(page.getByRole("navigation")).toBeHidden();
+  expect((await serverSide(account.pocketId)).records).toBe(1);
+  expect(await unsent(page, account.pocketId)).toBeGreaterThan(0);
+  await expectAccessible(page, "the stopped browser");
+  await shoot(page, "stopped-browser");
+
+  const changes = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Exporter ces modifications" })
+    .click();
+  const only = JSON.parse(
+    await readFile(await (await changes).path(), "utf8"),
+  ) as { transactions: { amount: number }[] };
+  expect(only.transactions.map((t) => t.amount)).toContain(777);
+
+  await page.getByRole("button", { name: "Ajouter ce navigateur" }).click();
+  const ask = page.getByRole("alertdialog", {
+    name: /^Supprimer (ces \d+ modifications|cette modification)/,
+  });
+  const remove = ask.getByRole("button", { name: "Supprimer" });
+  await expect(remove).toBeDisabled();
+  await ask.getByLabel("Écris SUPPRIMER pour confirmer").fill("SUPPRIMER");
+  await remove.click();
+  await expect(
+    page.getByRole("heading", { name: "Ajoute cet appareil à ton Pocket" }),
+  ).toBeVisible();
+  await expect(title).toBeHidden();
+  expect((await serverSide(account.pocketId)).records).toBe(1);
 });

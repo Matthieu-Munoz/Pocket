@@ -9,6 +9,7 @@ import {
   askAccountDeletion,
   signOutAndWipe,
   UnsentChangesError,
+  unsentAfterPush,
 } from "./leave";
 
 const noUnsent = async () => 0;
@@ -184,5 +185,47 @@ describe("askAccountDeletion", () => {
       }),
     ).rejects.toBe(error);
     expect(order).toEqual(["hold", "release"]);
+  });
+});
+
+describe("unsentAfterPush (design §8.5: pushed first, or listed)", () => {
+  it("sends first when something is unsent, then counts what is left", async () => {
+    const order: string[] = [];
+    let left = 3;
+    const n = await unsentAfterPush({
+      count: async () => {
+        order.push(`count ${left}`);
+        return left;
+      },
+      push: async () => {
+        order.push("push");
+        left = 1;
+      },
+    });
+    expect(n).toBe(1);
+    expect(order).toEqual(["count 3", "push", "count 1"]);
+  });
+
+  it("nothing unsent, or no push (offline): only counts", async () => {
+    const push = vi.fn(async () => {});
+    expect(await unsentAfterPush({ count: noUnsent, push })).toBe(0);
+    expect(push).not.toHaveBeenCalled();
+    expect(await unsentAfterPush({ count: async () => 2 })).toBe(2);
+  });
+
+  it("a push that fails or hangs still ends in a count: the dialog lists them", async () => {
+    const failing = await unsentAfterPush({
+      count: async () => 2,
+      push: async () => {
+        throw new Error("network");
+      },
+    });
+    expect(failing).toBe(2);
+    const hanging = await unsentAfterPush({
+      count: async () => 2,
+      push: () => new Promise(() => {}),
+      timeoutMs: 5,
+    });
+    expect(hanging).toBe(2);
   });
 });

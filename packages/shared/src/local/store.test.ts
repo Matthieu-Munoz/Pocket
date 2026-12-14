@@ -253,6 +253,7 @@ describe("LocalStore", () => {
     await store.acknowledge(
       sent.map((r) => r.slot),
       [],
+      1,
     );
     const left = store.pending(10);
     expect(left).toHaveLength(1);
@@ -260,6 +261,7 @@ describe("LocalStore", () => {
     await store.acknowledge(
       left.map((r) => r.slot),
       [],
+      2,
     );
     expect(store.pending(10)).toEqual([]);
     expect(adapter.outbox.size).toBe(0);
@@ -278,6 +280,7 @@ describe("LocalStore", () => {
     await a.store.acknowledge(
       [],
       [{ slot: sent[0]?.slot as Uint8Array, hlc: winner[0]?.hlc as string }],
+      1,
     );
     expect(a.store.pending(10)).toEqual([]);
 
@@ -664,6 +667,7 @@ describe("LocalStore", () => {
     await store.acknowledge(
       sent.map((r) => r.slot),
       [],
+      1,
     );
     const rows = store.pending(10);
     expect(rows).toHaveLength(2);

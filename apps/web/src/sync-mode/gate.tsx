@@ -7,6 +7,16 @@
 // comes back, and when a push comes back `sync_off` (the store's `off`).
 // The screens below are mounted again when the mode changes, so the keys'
 // lock asks again where this browser goes (pairing once sync is back on).
+//
+// Sync back on, a browser whose copy froze when it went off (`stoppedAt`)
+// shows the stopped screen instead, while it still holds that copy: its
+// old budget never resumes (the server refuses its pushes too). A new copy
+// (deleted, then paired again) hasn't pulled to the end yet; its first pull,
+// from the start, clears the server's mark, and `GET me` is read again then.
+//
+// A keep a turn-off from here left undone (`TurnedOffHere`, the tab closed
+// or the leader changed hands between the server's yes and the keep) runs
+// again here once the store is open (`pendingKeep`).
 import type { MeResponse } from "@pocket/shared";
 import {
   createContext,
@@ -15,12 +25,18 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { api } from "@/lib/api";
-import { useOptionalStore } from "@/local";
+import { firstPullDone, useOptionalStore } from "@/local";
 import { DataHomeScreen } from "./data-home";
-import { webModeScreen } from "./logic";
+import {
+  browserScreen,
+  pendingKeep,
+  readTurnedOffHere,
+  writeTurnedOffHere,
+} from "./logic";
 
 type SyncModeValue = {
   /** The last `GET me`, or null before it answered. */
@@ -38,13 +54,22 @@ export function useSyncMode(): SyncModeValue | null {
 
 export function SyncModeGate({ children }: { children: ReactNode }) {
   const store = useOptionalStore();
-  // A push the relay refused as `sync_off`: the mode changed elsewhere.
+  // A push the relay refused as `sync_off`: the mode changed elsewhere (or
+  // this browser is stopped).
   const off = store?.sync?.state === "off";
-  const [me, setMe] = useState<MeResponse | null>(null);
+  const pulled = store?.phase === "ready" && firstPullDone(store.sync);
+  const pulledRef = useRef(pulled);
+  pulledRef.current = pulled;
+  // `GET me`, and whether this browser's store had pulled to the end when
+  // it was read (`browserScreen`).
+  const [read, setRead] = useState<{ me: MeResponse; pulled: boolean } | null>(
+    null,
+  );
+  const me = read?.me ?? null;
 
   const recheck = useCallback(async () => {
     const next = await api.me();
-    setMe(next);
+    setRead({ me: next, pulled: pulledRef.current });
     return next;
   }, []);
 
@@ -62,13 +87,53 @@ export function SyncModeGate({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("visibilitychange", again);
   }, [recheck]);
 
-  const screen = me ? webModeScreen(me.pocket) : "normal";
+  // Stopped as `GET me` was read, but read before the store had pulled to
+  // the end: read again once it has (an old copy stays stopped, a new one
+  // was cleared by its first pull).
+  const selfStopped =
+    me?.devices.find((d) => d.id === me.deviceId)?.stoppedAt != null;
+  useEffect(() => {
+    if (read && !read.pulled && pulled && selfStopped) {
+      recheck().catch(() => {});
+    }
+  }, [read, pulled, selfStopped, recheck]);
+
+  // A keep left undone by a turn-off from here: again, until it's done.
+  const ready = store?.phase === "ready";
+  const storeRef = useRef(store);
+  storeRef.current = store;
+  useEffect(() => {
+    const keepOwnUnsent = storeRef.current?.keepOwnUnsent;
+    if (!me || !ready || !keepOwnUnsent) return;
+    const pocketId = me.pocket.id;
+    const mark = readTurnedOffHere(localStorage, pocketId);
+    const keep = pendingKeep(mark, me);
+    if (!mark || !keep) return;
+    keepOwnUnsent(keep).then(
+      () =>
+        writeTurnedOffHere(localStorage, pocketId, {
+          ...mark,
+          pulledSeq: keep.pulledSeq,
+          kept: true,
+        }),
+      () => {},
+    );
+  }, [me, ready]);
+
+  const screen = read
+    ? browserScreen(read.me, { pulled: read.pulled })
+    : "normal";
+  const away = screen !== "normal";
   return (
     <SyncModeContext.Provider value={{ me, recheck }}>
-      {screen === "dataHome" && me ? (
-        <DataHomeScreen me={me} recheck={recheck} />
+      {away && me ? (
+        <DataHomeScreen
+          me={me}
+          recheck={recheck}
+          variant={screen === "stopped" ? "stopped" : "dataHome"}
+        />
       ) : null}
-      <div hidden={screen === "dataHome" || undefined} className="contents">
+      <div hidden={away || undefined} className="contents">
         <Fragment key={screen}>{children}</Fragment>
       </div>
     </SyncModeContext.Provider>
