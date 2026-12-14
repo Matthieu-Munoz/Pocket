@@ -34,9 +34,6 @@ export type PreparedExport = {
   unsent: number;
 };
 
-/** Offline (or the server out of reach): the export is online only. */
-export type ExportOffline = { state: "offline" };
-
 export type ExportSaved = {
   state: "saved";
   /** The written file (content URI), for _Ouvrir_. */

@@ -59,14 +59,6 @@ describe("runExport", () => {
     expect(d.save).not.toHaveBeenCalled();
   });
 
-  it("opens no picker offline", async () => {
-    const d = deps({
-      prepare: vi.fn(async () => ({ state: "offline" as const })),
-    });
-    await expect(runExport(d, "json")).resolves.toEqual({ kind: "offline" });
-    expect(d.pick).not.toHaveBeenCalled();
-  });
-
   it("fails when the download or the write fails", async () => {
     const down = deps({
       prepare: vi.fn(async () => {
@@ -104,13 +96,6 @@ describe("exportOutcomeView", () => {
   it("offers _Réessayer_ after a failure", () => {
     expect(exportOutcomeView({ kind: "failed" })).toEqual({
       snackbar: { message: "L’export n’a pas abouti.", action: "retry" },
-      unsent: null,
-    });
-  });
-
-  it("says it is online only when the server was out of reach", () => {
-    expect(exportOutcomeView({ kind: "offline" })).toEqual({
-      snackbar: { message: "Disponible en ligne", action: null },
       unsent: null,
     });
   });

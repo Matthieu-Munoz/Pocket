@@ -1,12 +1,11 @@
 // _Mes données_' export on Android (settings.md § Export, § States;
-// patterns.md § Export): the server's file is generated first (what is
-// queued is sent before), then the system's folder picker opens, then the
-// file is written there. Cancelling the picker saves nothing and shows
+// patterns.md § Export): the file is built first, from the phone's local
+// store (offline too: local-export.ts), then the system's folder picker
+// opens, then the file is written there. Cancelling the picker saves nothing and shows
 // nothing. The device parts (download, picker, write) are mobile-habits-
 // data's `export-device.ts`; this is the order and what each outcome shows.
 import {
   type ExportKind,
-  type ExportOffline,
   type ExportSaved,
   exportUnsentText,
   type PreparedExport,
@@ -14,9 +13,7 @@ import {
 import { SETTINGS_COPY as C } from "./copy";
 
 export type ExportFlowDeps = {
-  prepare(
-    kind: ExportKind,
-  ): Promise<ExportOffline | ({ state: "ready" } & PreparedExport)>;
+  prepare(kind: ExportKind): Promise<{ state: "ready" } & PreparedExport>;
   /** The picked folder, or null when cancelled. */
   pick(): Promise<string | null>;
   save(prepared: PreparedExport, folderUri: string): Promise<ExportSaved>;
@@ -25,7 +22,6 @@ export type ExportFlowDeps = {
 export type ExportOutcome =
   | { kind: "saved"; saved: ExportSaved; mimeType: string }
   | { kind: "cancelled" }
-  | { kind: "offline" }
   | { kind: "failed" };
 
 export async function runExport(
@@ -34,7 +30,6 @@ export async function runExport(
 ): Promise<ExportOutcome> {
   try {
     const prepared = await deps.prepare(kind);
-    if (prepared.state === "offline") return { kind: "offline" };
     const folder = await deps.pick();
     if (folder === null) return { kind: "cancelled" };
     const saved = await deps.save(prepared, folder);
@@ -64,11 +59,6 @@ export function exportOutcomeView(outcome: ExportOutcome): ExportOutcomeView {
     case "failed":
       return {
         snackbar: { message: C.exportFailed, action: "retry" },
-        unsent: null,
-      };
-    case "offline":
-      return {
-        snackbar: { message: C.onlineOnly, action: null },
         unsent: null,
       };
     case "cancelled":
