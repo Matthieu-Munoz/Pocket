@@ -33,6 +33,7 @@ import { IndexedDbAdapter } from "./adapter";
 import { type DataKey, KeyStore, parseDevKey } from "./key";
 import { MirrorState } from "./mirror";
 import {
+  firstPullDone,
   type RelayClient,
   SyncRunner,
   type SyncStatus,
@@ -83,6 +84,31 @@ export class LeaderLostError extends Error {
     this.name = "LeaderLostError";
   }
 }
+
+/**
+ * A write to the settings record refused before this copy's first complete
+ * pull (`firstPullDone`): the record may only not have arrived yet, and a
+ * command would make it from the defaults, with a newer clock than the
+ * Pocket's own, which would then replace it on every device. Not applied.
+ */
+export class NotPulledError extends Error {
+  constructor() {
+    super("local store: the settings wait for the first complete pull");
+    this.name = "NotPulledError";
+  }
+}
+
+/**
+ * The commands that may write the settings singleton (`ensureSettings`):
+ * the reminders and the default account, setup's step, the start day, and
+ * a first account (it becomes the default one).
+ */
+const SETTINGS_WRITES: ReadonlySet<CommandType> = new Set<CommandType>([
+  "settings.patch",
+  "setup.patch",
+  "settings.startDay",
+  "account.create",
+]);
 
 /** Sync triggers besides launch and a save: back online, the tab shown or hidden. */
 export type Triggers = (on: { sync(): void; background(): void }) => () => void;
@@ -262,6 +288,12 @@ export class TabStore {
   run<T extends CommandType>(
     command: Extract<CommandInput, { type: T }>,
   ): Promise<CommandOutcome<ResultOf<T>>> {
+    if (
+      SETTINGS_WRITES.has(command.type) &&
+      !firstPullDone(this.current.sync)
+    ) {
+      return Promise.reject(new NotPulledError());
+    }
     if (this.store) return this.runHere(command);
     const leader = this.leaderId;
     if (!leader || this.current.phase !== "ready") {

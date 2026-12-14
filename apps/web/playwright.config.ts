@@ -7,7 +7,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import type { StoreOptions, WorldOptions } from "./e2e/fixtures";
-import { blankWorld } from "./e2e/store";
 
 const chrome = devices["Desktop Chrome"];
 
@@ -69,9 +68,10 @@ export default defineConfig<WorldOptions & StoreOptions>({
     {
       name: "plan",
       testMatch: ["plan.spec.ts"],
-      // Its browser's store before setup, as a fresh account's (local-first):
-      // one Pocket for the whole file, its tests a chain.
-      use: { ...chrome, world: "empty", seed: blankWorld, pocket: "world" },
+      // A fresh account's Pocket (local-first: nothing in the relay yet, so
+      // its first pull completes empty and the first run opens Premiers
+      // pas): one Pocket for the whole file, its tests a chain.
+      use: { ...chrome, world: "empty", pocket: "world" },
     },
     // Every other spec runs on the example plan plan.spec.ts entered.
     {

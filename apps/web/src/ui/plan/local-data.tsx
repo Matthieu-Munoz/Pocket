@@ -9,65 +9,56 @@
 //   const run = useRun();
 //   await run({ type: "group.archive", id });   // throws ApiError on a refusal
 //
-// `LocalDataRoot` (server: `local-root.tsx`) starts the tab's store for the
-// session's Pocket and device; inside another one it adds nothing.
+// They read the tab's one store (`LocalStoreHost` in the root layout, opened
+// by the keys gate for the session's device); outside a provider (a
+// component test) they read nothing and a write is refused.
 import {
   ApiError,
   type CommandInput,
   type CommandOutcome,
   type CommandType,
-  type Id,
   type IsoDate,
   type LocalState,
   POCKET_TIME_ZONE,
-  RECORD_KINDS,
   type ResultOf,
   todayIn,
 } from "@pocket/shared";
-import {
-  createContext,
-  type DependencyList,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useMemo,
-  useRef,
-} from "react";
+import { type DependencyList, useCallback, useMemo, useRef } from "react";
 import {
   type LocalStoreHandle,
-  LocalStoreProvider,
   NoLeaderError,
-  useStore,
+  firstPullDone as syncPulled,
+  useOptionalStore,
+  usePinnedToday,
 } from "@/local";
 
 /**
- * Whether the screens can read the store: open, and either holding records
- * or past the first pull. A new browser opens an empty store and fills it
- * from the relay: until then it would read as an empty Pocket (Premiers
- * pas, an empty Plan), so the skeletons stay, also while that pull fails
- * (offline, failed, signed out): an unpulled store never reads as an empty
- * Pocket (design § 7.4). Only with sync off (local mode) is the store read
- * as it is.
+ * Whether the screens can read the store: open, and past its first complete
+ * pull (kept by the store across launches), or with sync off (local mode:
+ * the copy is the Pocket). A new browser opens an empty store and fills it
+ * from the relay, page by page; until the last page it may hold accounts
+ * and lines but not yet the settings record, and would read as a Pocket
+ * before setup (Premiers pas, the defaults). So the skeletons stay until
+ * then, also while that pull fails (offline, failed, signed out): an
+ * unpulled store never reads as the Pocket (design § 7.4).
  */
 export function hasLoaded(
   snapshot: Pick<LocalStoreHandle, "phase" | "state" | "sync">,
 ): boolean {
   const { phase, state } = snapshot;
   if (phase !== "ready" || state === null) return false;
-  if (RECORD_KINDS.some((kind) => state.records(kind).length > 0)) return true;
   return firstPullDone(snapshot);
 }
 
 /**
  * Whether this tab's store has pulled to the end once (or never will: sync
- * off), so what it lacks, the Pocket lacks too.
+ * off), so what it lacks, the Pocket lacks too (`firstPullDone` of the
+ * sync status, from the store's `lastPulledAt`).
  */
 export function firstPullDone(
   snapshot: Pick<LocalStoreHandle, "sync">,
 ): boolean {
-  const { sync } = snapshot;
-  if (!sync) return false;
-  return sync.lastSyncedAt !== null || sync.state === "off";
+  return syncPulled(snapshot.sync);
 }
 
 const STATUS: Record<"invalid" | "not_found" | "conflict", number> = {
@@ -92,20 +83,8 @@ export type Run = <T extends CommandType>(
   command: Extract<CommandInput, { type: T }>,
 ) => Promise<ResultOf<T>>;
 
-/**
- * The tab's store, as `LocalDataProvider` hands it down; null outside one
- * (a component test, a screen not on the store yet): a write is then
- * refused when used rather than the screen failing to render.
- */
-const Handle = createContext<LocalStoreHandle | null>(null);
-
-function StoreHandle({ children }: { children: ReactNode }) {
-  const store = useStore();
-  return <Handle.Provider value={store}>{children}</Handle.Provider>;
-}
-
 export function useRun(): Run {
-  const run = useContext(Handle)?.run ?? null;
+  const run = useOptionalStore()?.run ?? null;
   return useCallback(
     async <T extends CommandType>(
       command: Extract<CommandInput, { type: T }>,
@@ -126,7 +105,7 @@ export function useStoreWriter(): {
   state: () => LocalState;
 } {
   const run = useRun();
-  const state = useContext(Handle)?.state ?? null;
+  const state = useOptionalStore()?.state ?? null;
   const latest = useRef(state);
   latest.current = state;
   return useMemo(
@@ -143,13 +122,13 @@ export function useStoreWriter(): {
 
 /** Whether the tab's store has pulled once (`firstPullDone`); false without one. */
 export function useFirstPullDone(): boolean {
-  const store = useContext(Handle);
+  const store = useOptionalStore();
   return store !== null && firstPullDone(store);
 }
 
 /** The records once the store can be read (`hasLoaded`), else null. */
 export function useLoadedState(): LocalState | null {
-  const store = useContext(Handle);
+  const store = useOptionalStore();
   return store && hasLoaded(store) ? store.state : null;
 }
 
@@ -161,7 +140,7 @@ export function useLoadedBundle<T>(
   bundle: (state: LocalState) => T,
   deps: DependencyList = [],
 ): T | null {
-  const store = useContext(Handle);
+  const store = useOptionalStore();
   const loaded = store !== null && hasLoaded(store);
   const state = store?.state ?? null;
   const version = store?.version ?? 0;
@@ -172,8 +151,6 @@ export function useLoadedBundle<T>(
   );
 }
 
-const TodayContext = createContext<IsoDate | null>(null);
-
 /** Before the browser renders: nothing reads the store on the server. */
 const SERVER_TODAY = "1970-01-01" as IsoDate;
 
@@ -182,51 +159,8 @@ const SERVER_TODAY = "1970-01-01" as IsoDate;
  * reads no store (the screens show their skeletons), so it takes no clock.
  */
 export function useLocalToday(): IsoDate {
-  const pinned = useContext(TodayContext);
+  const pinned = usePinnedToday();
   if (pinned) return pinned;
   if (typeof window === "undefined") return SERVER_TODAY;
   return todayIn(POCKET_TIME_ZONE, new Date());
-}
-
-/**
- * The tab's store for the session's Pocket and device. Without a device
- * (this browser hasn't registered one yet: keys-ux's phrase and pairing
- * pages do it) the pages render with no store: those that read it show
- * their skeletons, and their writes are refused. Inside another root it
- * adds nothing.
- */
-export function LocalDataProvider({
-  pocketId,
-  deviceId,
-  devKey,
-  pinnedToday,
-  children,
-}: {
-  pocketId: Id | null;
-  deviceId: Id | null;
-  devKey: string | null;
-  pinnedToday: IsoDate | null;
-  children: ReactNode;
-}) {
-  const inside = useContext(Handle) !== null;
-  if (inside) return children;
-  if (!pocketId || !deviceId) {
-    return (
-      <TodayContext.Provider value={pinnedToday}>
-        {children}
-      </TodayContext.Provider>
-    );
-  }
-  return (
-    <TodayContext.Provider value={pinnedToday}>
-      <LocalStoreProvider
-        pocketId={pocketId}
-        deviceId={deviceId}
-        devKey={devKey}
-        pinnedToday={pinnedToday}
-      >
-        <StoreHandle>{children}</StoreHandle>
-      </LocalStoreProvider>
-    </TodayContext.Provider>
-  );
 }

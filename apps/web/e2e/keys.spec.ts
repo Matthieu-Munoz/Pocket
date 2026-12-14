@@ -28,6 +28,10 @@ import {
 import { createE2eAccount, sessionState } from "./session";
 import { seedEncrypted } from "./world";
 
+// Each test its own account: a new Pocket, its key made in the browser (not
+// the on-plan world's Pocket and its test key).
+test.use({ pocket: "test" });
+
 const provider = webCryptoProvider(globalThis.crypto);
 const ADD_TITLE = "Ajoute cet appareil à ton Pocket";
 
@@ -51,9 +55,13 @@ async function shoot(page: Page, name: string) {
   await page.setViewportSize({ width: 1280, height: 900 });
 }
 
-/** One account with `n` web sessions, each in its own browser. */
+/**
+ * One account with `n` web sessions, each in its own browser, and a spare
+ * one (the phone's). No session is a device yet: each browser registers
+ * itself as it opens, so the first to open makes the new Pocket's key.
+ */
 async function browsers(browser: Browser, baseURL: string, n: number) {
-  const account = await createE2eAccount({ sessions: n + 1 });
+  const account = await createE2eAccount({ sessions: n + 1, device: false });
   const contexts: BrowserContext[] = [];
   const pages: Page[] = [];
   for (let i = 0; i < n; i++) {

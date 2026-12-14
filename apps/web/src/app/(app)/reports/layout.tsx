@@ -1,17 +1,11 @@
-import { type ReactNode, Suspense } from "react";
-import { MonthsStoreRoot } from "@/ui/close/store-root";
-import { ReportsSkeleton } from "@/ui/reports/reports-content";
+import type { ReactNode } from "react";
+import { MonthsStore } from "@/ui/close/months-store";
 
-/** Rapports read the browser's store (local-first plan, Task WM1). */
+/**
+ * Rapports read the browser's store (local-first plan, Task WM1): today and
+ * the automatic entries (`MonthsStore`), over the app's one store. The page
+ * shows its own loading state until the store has pulled once.
+ */
 export default function ReportsLayout({ children }: { children: ReactNode }) {
-  const fallback = (
-    <div className="mx-auto w-full px-4 pt-20 medium:px-6 expanded:px-8 large:max-w-360">
-      <ReportsSkeleton />
-    </div>
-  );
-  return (
-    <Suspense fallback={fallback}>
-      <MonthsStoreRoot fallback={fallback}>{children}</MonthsStoreRoot>
-    </Suspense>
-  );
+  return <MonthsStore>{children}</MonthsStore>;
 }

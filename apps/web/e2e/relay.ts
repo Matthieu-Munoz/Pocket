@@ -1,4 +1,4 @@
-// The world's Pocket as the relay holds it, for specs that read or write
+// The test's Pocket as the relay holds it, for specs that read or write
 // rows themselves (local-first plan, wave LC): the server keeps only sealed
 // records, so a spec opens them with the test key (`relayState`) and writes
 // by running a command over them and sealing what it writes, as another
@@ -27,7 +27,7 @@ import {
 } from "@pocket/shared";
 import { stateFromRecords } from "@pocket/shared/fixtures/state-from-world";
 import { applyWrites } from "../../../packages/shared/src/views/testing";
-import { E2E_POCKET_ID, waitForPush } from "./local-store";
+import { pocketOf, waitForPush } from "./store";
 import { E2E_DATA_KEY } from "./world";
 
 /** The device a spec's own writes come from (not a row: the relay's `device_id` is null). */
@@ -79,14 +79,14 @@ async function load(pocketId: Id): Promise<Held> {
 }
 
 /**
- * The Pocket's records as the relay holds them, once `page` (when given)
- * has sent what it wrote.
+ * The Pocket's records as the relay holds them, once `page` (the test's,
+ * whose Pocket it reads) has sent what it wrote.
  */
 export async function relayState(
-  page?: Page,
-  pocketId: Id = E2E_POCKET_ID,
+  page: Page,
+  pocketId = pocketOf(page) as Id,
 ): Promise<LocalState> {
-  if (page) await waitForPush(page);
+  await waitForPush(page, pocketId);
   return stateFromRecords([...(await load(pocketId)).records.values()]);
 }
 
@@ -170,16 +170,16 @@ async function writeAll(
 
 /**
  * Runs a command on the relay's copy of the Pocket and pushes what it
- * writes, as another device would; `page` first sends what it wrote. Throws
- * on a refusal.
+ * writes, as another device would, in the Pocket the test's `page` opens;
+ * `page` first sends what it wrote. Throws on a refusal.
  */
 export async function relayRun<T extends CommandType>(
-  page: Page | null,
+  page: Page,
   command: Extract<CommandInput, { type: T }>,
   today: IsoDate = "2026-12-10" as IsoDate,
-  pocketId: Id = E2E_POCKET_ID,
+  pocketId = pocketOf(page) as Id,
 ): Promise<ResultOf<T>> {
-  if (page) await waitForPush(page);
+  await waitForPush(page, pocketId);
   const held = await load(pocketId);
   const outcome = runCommand(
     stateFromRecords([...held.records.values()]),
@@ -200,10 +200,10 @@ export async function relayRun<T extends CommandType>(
 
 /** Puts rows straight in (a test's insert or update), pushed as another device's. */
 export async function relayWrite(
-  page: Page | null,
+  page: Page,
   writes: readonly RecordWrite[],
-  pocketId: Id = E2E_POCKET_ID,
+  pocketId = pocketOf(page) as Id,
 ): Promise<void> {
-  if (page) await waitForPush(page);
+  await waitForPush(page, pocketId);
   await writeAll(pocketId, await load(pocketId), writes);
 }

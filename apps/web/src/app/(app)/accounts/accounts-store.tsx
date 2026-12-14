@@ -10,7 +10,7 @@ import { AccountsSkeleton } from "./accounts-skeleton";
 
 /**
  * Comptes from the local store: the skeleton until it can be read. A detail
- * whose subject isn't there is a 404; one archived or deleted while shown
+ * whose subject isn't there goes to the not-found page; one archived or deleted while shown
  * (its screen is moving back to the list) shows the list meanwhile.
  */
 export function AccountsFromStore({ selection }: { selection: Selection }) {

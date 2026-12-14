@@ -42,8 +42,14 @@ export type SyncState =
 
 export type SyncStatus = {
   state: SyncState;
-  /** The last sync that pushed everything and pulled to the end. */
+  /** The last sync that pushed everything and pulled to the end (this launch's). */
   lastSyncedAt: string | null;
+  /**
+   * The store's last complete pull (`StoreMeta.lastPulledAt`, kept across
+   * launches): null while this copy has never pulled to the end, so what it
+   * holds may be half the Pocket (`firstPullDone`).
+   */
+  lastPulledAt: string | null;
   /** Rows that couldn't be read (the sync status shows the count). */
   quarantine: number;
   /** The refusal's code (`failed`), for the screens' message. */
@@ -51,6 +57,19 @@ export type SyncStatus = {
 };
 
 export type RelayClient = Pick<ApiClient, "syncPull" | "syncPush">;
+
+/**
+ * Whether this copy can be read as the Pocket: it has pulled to the end
+ * once (kept by the store, so a reload offline still counts), or Cloud
+ * Sync is off (local only: the copy is the Pocket). Until then what it
+ * lacks may only not have arrived yet: no screen reads it as an empty or
+ * new budget, and nothing writes the settings record from defaults
+ * (design §7.4).
+ */
+export function firstPullDone(sync: SyncStatus | null | undefined): boolean {
+  if (!sync) return false;
+  return sync.state === "off" || sync.lastPulledAt !== null;
+}
 
 /** What the runner uses of the store. */
 export type SyncTarget = Pick<
@@ -62,6 +81,7 @@ export type SyncTarget = Pick<
   | "setClockOffset"
   | "wipeTombstoneData"
   | "quarantineCount"
+  | "meta"
 >;
 
 export type Timers = {
@@ -134,6 +154,7 @@ export class SyncRunner {
     this.current = {
       state: "idle",
       lastSyncedAt: null,
+      lastPulledAt: store.meta.lastPulledAt,
       quarantine: store.quarantineCount,
       error: null,
     };
@@ -194,6 +215,7 @@ export class SyncRunner {
         this.wanted = true;
         this.publish({
           ...this.current,
+          lastPulledAt: this.store.meta.lastPulledAt,
           quarantine: this.store.quarantineCount,
         });
         return;
@@ -201,6 +223,7 @@ export class SyncRunner {
       this.publish({
         state: "idle",
         lastSyncedAt: new Date(this.options.wallMs()).toISOString(),
+        lastPulledAt: this.store.meta.lastPulledAt,
         quarantine: this.store.quarantineCount,
         error: null,
       });
@@ -209,6 +232,7 @@ export class SyncRunner {
       this.publish({
         ...this.current,
         state: stop.state,
+        lastPulledAt: this.store.meta.lastPulledAt,
         quarantine: this.store.quarantineCount,
         error: stop.code,
       });

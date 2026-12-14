@@ -1,13 +1,12 @@
-import { ApiError, CAUGHT_UP_MS, ERROR_MESSAGES } from "@pocket/shared";
+import { ApiError, CAUGHT_UP_MS } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
-import { LeaderLostError, NoLeaderError, type SyncStatus } from "@/local";
+import type { SyncStatus } from "@/local";
 import {
   CommandRefused,
   catchUp,
   closeGate,
   isCaughtUp,
-  isSettled,
-  localErrorMessage,
+  materializeDue,
   resultOf,
 } from "./local-run";
 
@@ -16,6 +15,7 @@ const at = (ms: number) => new Date(ms).toISOString();
 const status = (s: Partial<SyncStatus> = {}): SyncStatus => ({
   state: "idle",
   lastSyncedAt: at(NOW - 1000),
+  lastPulledAt: at(NOW - 1000),
   quarantine: 0,
   error: null,
   ...s,
@@ -35,21 +35,6 @@ describe("resultOf", () => {
     expect(refusal).toThrow("Clôture d’abord octobre.");
     // Read as an API error's by what already says one (apiErrorMessage).
     expect(refusal).toThrow(ApiError);
-  });
-});
-
-describe("localErrorMessage", () => {
-  it("says a refusal's message, an API error's, else the server's line", () => {
-    expect(localErrorMessage(new CommandRefused("not_found", "Non."))).toBe(
-      "Non.",
-    );
-    expect(
-      localErrorMessage(new ApiError(409, "conflict", "Déjà clôturé.")),
-    ).toBe("Déjà clôturé.");
-    expect(localErrorMessage(new NoLeaderError())).toBe(ERROR_MESSAGES.network);
-    expect(localErrorMessage(new LeaderLostError())).toBe(
-      ERROR_MESSAGES.network,
-    );
   });
 });
 
@@ -143,27 +128,20 @@ describe("catchUp", () => {
   });
 });
 
-describe("isSettled (a fresh browser waits for its first pull)", () => {
-  it("reads a store that holds the budget at once", () => {
-    expect(isSettled(true, null)).toBe(true);
+describe("materializeDue (the months' pages log the automatic entries)", () => {
+  const today = "2026-12-10" as never;
+  it("runs once the store opens", () => {
+    expect(materializeDue(null, 1, today)).toBe(true);
   });
 
-  it("waits for the first sync on an empty store", () => {
-    expect(isSettled(false, null)).toBe(false);
-    expect(
-      isSettled(false, status({ state: "syncing", lastSyncedAt: null })),
-    ).toBe(false);
-    expect(
-      isSettled(false, status({ state: "idle", lastSyncedAt: null })),
-    ).toBe(false);
-    expect(isSettled(false, status())).toBe(true);
+  it("a sync that changed nothing (a new lastSyncedAt, the same records) doesn't run it again: no loop", () => {
+    expect(materializeDue({ version: 4, today }, 4, today)).toBe(false);
   });
 
-  it("stops waiting when no sync can come (offline, off, refused)", () => {
-    for (const state of ["offline", "off", "failed", "signedOut"] as const)
-      expect(
-        isSettled(false, status({ state, lastSyncedAt: null })),
-        state,
-      ).toBe(true);
+  it("runs again when the records changed (a pull brought rows) or the day did", () => {
+    expect(materializeDue({ version: 4, today }, 5, today)).toBe(true);
+    expect(
+      materializeDue({ version: 4, today }, 4, "2026-12-11" as never),
+    ).toBe(true);
   });
 });

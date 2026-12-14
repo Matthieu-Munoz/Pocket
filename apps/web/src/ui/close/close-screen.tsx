@@ -25,9 +25,8 @@ import {
   upcomingView,
 } from "@pocket/shared";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
-import NotFound from "@/app/not-found";
+import { notFound, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { validateCorrection } from "@/ui/home/home-view";
 import {
@@ -867,7 +866,7 @@ function CloseSyncNote({
 /**
  * `/close/2026-11` on the browser's store (local-first plan, Task WM1):
  * the month's state from `closeBundle`, the loading state until the store
- * is open. A month before the first reads as the app's 404 page.
+ * is open. A month before the first goes to the app's not-found page.
  */
 export function CloseRoute({ month }: { month: MonthKey }) {
   const today = useToday();
@@ -879,7 +878,10 @@ export function CloseRoute({ month }: { month: MonthKey }) {
   const data = closeDataOf(bundle);
   switch (data.kind) {
     case "notFound":
-      return <NotFound />;
+      // Only the browser's store knows the Pocket's first month: the app's
+      // not-found boundary, after the page has streamed (a 200; a month
+      // that isn't one at all is the page's real 404).
+      return notFound();
     case "notOver":
       return <CloseBlocked title={closeTitle(data.month)} text={data.text} />;
     case "closeFirst":
