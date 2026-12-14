@@ -5,7 +5,7 @@ import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import { IndexedDbAdapter, storeDatabaseName } from "./adapter";
 import { KeyStore } from "./key";
-import { wipeBrowserStore } from "./wipe";
+import { unsentInBrowser, wipeBrowserStore } from "./wipe";
 
 const POCKET = CRYPTO_VECTORS.pocketId as Id;
 const OTHER = "0193a5b2-7c00-7000-8000-0000000000ff" as Id;
@@ -33,5 +33,35 @@ describe("wipeBrowserStore", () => {
     expect(await after.recall(POCKET)).toBeNull();
     expect(await after.recall(OTHER)).not.toBeNull();
     after.close();
+  });
+});
+
+describe("unsentInBrowser", () => {
+  const row = (n: number) => ({
+    slot: Uint8Array.of(n),
+    hlc: `0000000000000-000${n}-x`,
+    epoch: 1,
+    blob: Uint8Array.of(n),
+  });
+
+  it("counts the store's outbox, what no relay has yet", async () => {
+    const idb = new IDBFactory();
+    const adapter = new IndexedDbAdapter(POCKET, {
+      indexedDB: idb,
+      keyRange: IDBKeyRange,
+    });
+    await adapter.open();
+    expect(await unsentInBrowser(POCKET, idb)).toBe(0);
+    await adapter.commit({ outboxPut: [row(1), row(2)] as never });
+    // Counted while the leader holds the store open.
+    expect(await unsentInBrowser(POCKET, idb)).toBe(2);
+    adapter.close();
+  });
+
+  it("is 0 for a Pocket this browser never opened, and creates nothing", async () => {
+    const idb = new IDBFactory();
+    expect(await unsentInBrowser(OTHER, idb)).toBe(0);
+    const names = (await idb.databases()).map((d) => d.name);
+    expect(names).not.toContain(storeDatabaseName(OTHER));
   });
 });

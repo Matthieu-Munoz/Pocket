@@ -883,3 +883,27 @@ test("nothing scrolls sideways at 390", async ({ page }) => {
     o.width,
   );
 });
+
+test("an empty browser whose first pull fails: the section error, not a new budget; Réessayer pulls again", async ({
+  page,
+}) => {
+  // The relay holds the example world, but this browser can't reach it yet.
+  let failing = true;
+  await page.route("**/api/sync/changes*", (route) =>
+    failing && route.request().method() === "GET"
+      ? route.fulfill({ status: 500, body: "" })
+      : route.continue(),
+  );
+  await page.goto("/");
+  const error = page.getByText("Impossible de charger cette partie.");
+  await expect(error).toBeVisible();
+  // Never the before-setup state: it would invite setup over the real one.
+  await expect(
+    page.getByRole("link", { name: /Commencer|Reprendre/ }),
+  ).toHaveCount(0);
+
+  failing = false;
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(error).toBeHidden();
+  await expectHero(page, "785,65 €");
+});

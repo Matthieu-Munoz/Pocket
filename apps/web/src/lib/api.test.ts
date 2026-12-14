@@ -1,6 +1,11 @@
 import { ApiError } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
-import { apiErrorMessage, signInOnExpiry, trackedFetch } from "./api";
+import {
+  apiErrorMessage,
+  holdSignInRedirect,
+  signInOnExpiry,
+  trackedFetch,
+} from "./api";
 
 describe("apiErrorMessage", () => {
   it("returns the French message of an API error", () => {
@@ -92,5 +97,26 @@ describe("signInOnExpiry (a 401 sends to /connexion)", () => {
     });
     await conflict("/api/lines", { method: "GET", headers: {} });
     expect(go).not.toHaveBeenCalled();
+  });
+
+  it("leaves a 401 alone while a sign-out or a deletion holds the redirect", async () => {
+    // Signing out or deleting the account ends the session on purpose: a
+    // sync started meanwhile (the tab shown again, back online, a backoff
+    // retry) gets a 401 that mustn't take the page away mid-flow.
+    const go = vi.fn();
+    const f = signInOnExpiry(async () => response(401), {
+      go,
+      here: () => here,
+    });
+    const release = holdSignInRedirect();
+    const again = holdSignInRedirect();
+    await f("/api/sync/changes", { method: "GET", headers: {} });
+    release();
+    release(); // twice: still held by `again`
+    await f("/api/sync/changes", { method: "GET", headers: {} });
+    expect(go).not.toHaveBeenCalled();
+    again();
+    await f("/api/sync/changes", { method: "GET", headers: {} });
+    expect(go).toHaveBeenCalledTimes(1);
   });
 });

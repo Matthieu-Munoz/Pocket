@@ -2,17 +2,41 @@
 // axe on Activity's detail and with a snackbar, Add's interaction count on
 // the compact keypad, a manual Compte pour kept through an edit, editing a
 // before-Pocket entry, undoing Add from Activity, and the write controls
-// offline. Runs on the example plan plan.spec.ts left; removes what it wrote.
-import { randomUUID } from "node:crypto";
+// offline. On the example world in the browser's store (local-first, Task
+// WT1): each test's own Pocket, seeded with the rows it reads; what the
+// browser writes is read back from the relay.
 import type { Page } from "@playwright/test";
-import { createDb, sql } from "@pocket/db";
-import { POCKET_TIME_ZONE, todayIn } from "@pocket/shared";
 import { expect, expectAccessible, test } from "./fixtures";
+import { quietWorld, relayState, worldTransaction } from "./store";
 
 const WORD = "Gatew";
-const ROWS = [randomUUID(), randomUUID()];
-/** Rows the tests write through Add: removed at the end. */
-const written = new Set<string>(ROWS);
+const ROWS = [
+  "0000e2e6-0000-4000-8000-000000000001",
+  "0000e2e6-0000-4000-8000-000000000002",
+];
+/** 276,70 € spent before Pocket, on no line (setup's step 5). */
+const BEFORE_POCKET = "0000e2e6-0000-4000-8000-000000000003";
+
+test.use({
+  seed: quietWorld([
+    ...ROWS.map((id, i) =>
+      worldTransaction({
+        id,
+        amount: 1111 * (i + 1),
+        description: `${WORD} ${i}`,
+      }),
+    ),
+    worldTransaction({
+      id: BEFORE_POCKET,
+      amount: 27670,
+      // As setup leaves it: today, counting for the budget month (the
+      // example world's month starts on the 5th).
+      date: "2026-12-10",
+      countsFor: "2026-12",
+      beforePocket: true,
+    }),
+  ]),
+});
 
 type Tx = {
   id: string;
@@ -25,68 +49,50 @@ type Tx = {
   deletedAt: string | null;
 };
 
-async function list(page: Page, q = ""): Promise<Tx[]> {
-  const r = await page.request.get(
-    `/api/transactions${q ? `?q=${encodeURIComponent(q)}` : ""}`,
-  );
-  expect(r.ok()).toBe(true);
-  const { transactions } = (await r.json()) as { transactions: Tx[] };
-  return transactions.filter((t) => t.deletedAt === null);
+/** The live transactions the relay holds for `pocketId`. */
+async function list(pocketId: string): Promise<Tx[]> {
+  return (await relayState(pocketId))
+    .all("transaction")
+    .filter((t) => t.deletedAt === null);
 }
 
-/** The one expense whose amount is `cents` among those written here. */
-async function newest(page: Page, cents: number): Promise<Tx> {
+/** The relay's transaction `id` once this browser has sent `ready` of it. */
+async function synced(
+  pocketId: string,
+  id: string,
+  ready: (tx: Tx) => boolean,
+): Promise<Tx> {
   let found: Tx | undefined;
   await expect
-    .poll(async () => {
-      found = (await list(page)).find(
-        (t) => t.amount === cents && !t.beforePocket,
-      );
-      return found !== undefined;
-    })
+    .poll(
+      async () => {
+        found = (await list(pocketId)).find((t) => t.id === id);
+        return found !== undefined && ready(found);
+      },
+      { timeout: 15_000 },
+    )
     .toBe(true);
-  if (!found) throw new Error(`no ${cents}`);
-  written.add(found.id);
+  if (!found) throw new Error(`no ${id}`);
   return found;
 }
 
-test.beforeAll(async ({ request }) => {
-  const r = await request.get("/api/accounts");
-  const { accounts } = (await r.json()) as {
-    accounts: { id: string; kind: string }[];
-  };
-  const account = accounts.find((a) => a.kind !== "loan");
-  if (!account) throw new Error("no account");
-  const today = todayIn(POCKET_TIME_ZONE, new Date());
-  for (const [i, id] of ROWS.entries()) {
-    const put = await request.put(`/api/transactions/${id}`, {
-      data: {
-        type: "expense",
-        amount: 1111 * (i + 1),
-        date: today,
-        accountId: account.id,
-        description: `${WORD} ${i}`,
+/** The one expense whose amount is `cents`, once this browser sent it. */
+async function newest(pocketId: string, cents: number): Promise<Tx> {
+  let found: Tx | undefined;
+  await expect
+    .poll(
+      async () => {
+        found = (await list(pocketId)).find(
+          (t) => t.amount === cents && !t.beforePocket,
+        );
+        return found !== undefined;
       },
-    });
-    expect(put.status(), await put.text()).toBe(201);
-  }
-});
-
-test.afterAll(async () => {
-  const db = createDb(String(process.env.DATABASE_URL));
-  try {
-    const ids = sql.join(
-      [...written].map((id) => sql`${id}`),
-      sql`, `,
-    );
-    await db.execute(
-      sql`delete from transaction_tags where transaction_id in (${ids})`,
-    );
-    await db.execute(sql`delete from transactions where id in (${ids})`);
-  } finally {
-    await db.$client.end();
-  }
-});
+      { timeout: 15_000 },
+    )
+    .toBe(true);
+  if (!found) throw new Error(`no ${cents}`);
+  return found;
+}
 
 /** Add over the current page, from the navigation, its amount focused. */
 async function openAdd(page: Page) {
@@ -128,6 +134,7 @@ test("axe: the detail pane, the compact detail page, a snackbar", async ({
 
 test("compact keypad: at most three interactions after the amount", async ({
   page,
+  account,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   // The dock's Add shows on Activity (and Home).
@@ -148,11 +155,14 @@ test("compact keypad: at most three interactions after the amount", async ({
   expect(interactions).toBeLessThanOrEqual(3);
   await expect(dialog).toBeHidden();
   await expect(page.getByText(/^Courses\s:\s/)).toBeVisible();
-  const saved = await newest(page, 642);
+  const saved = await newest(account.pocketId, 642);
   expect(saved.lineId).not.toBeNull();
 });
 
-test("a manual Compte pour is kept through an edit", async ({ page }) => {
+test("a manual Compte pour is kept through an edit", async ({
+  page,
+  account,
+}) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/plan");
   const dialog = await openAdd(page);
@@ -168,7 +178,7 @@ test("a manual Compte pour is kept through an edit", async ({ page }) => {
     .getByRole("option", { name: /^Sans nom, hors plan/ })
     .click();
   await expect(dialog).toBeHidden();
-  const saved = await newest(page, 731);
+  const saved = await newest(account.pocketId, 731);
   expect(saved.countsFor).toBe(next);
 
   // Edited later: the month chosen by hand shows and stays.
@@ -180,20 +190,22 @@ test("a manual Compte pour is kept through an edit", async ({ page }) => {
     .getByRole("button", { name: "Enregistrer les modifications" })
     .click();
   await expect(page).not.toHaveURL(/\/add/);
-  const after = (await list(page)).find((t) => t.id === saved.id);
+  const after = await synced(
+    account.pocketId,
+    saved.id,
+    (t) => t.amount === 831,
+  );
   expect(after).toMatchObject({ amount: 831, countsFor: next });
 });
 
 test("a before-Pocket entry: only its amount and line can change", async ({
   page,
+  account,
 }) => {
-  const r = await page.request.post("/api/setup/before-pocket", {
-    data: { lines: [], spent: [{ lineId: null, amount: 27670 }] },
-  });
-  expect(r.ok(), await r.text()).toBe(true);
-  const [entry] = ((await r.json()) as { transactions: Tx[] }).transactions;
+  const entry = (await list(account.pocketId)).find(
+    (t) => t.id === BEFORE_POCKET,
+  );
   if (!entry) throw new Error("no before-Pocket entry");
-  written.add(entry.id);
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/add?edit=${entry.id}`);
@@ -219,7 +231,11 @@ test("a before-Pocket entry: only its amount and line can change", async ({
     .getByRole("button", { name: "Enregistrer les modifications" })
     .click();
   await expect(page).not.toHaveURL(/\/add/);
-  const after = (await list(page)).find((t) => t.id === entry.id);
+  const after = await synced(
+    account.pocketId,
+    entry.id,
+    (t) => t.amount === 25000,
+  );
   expect(after).toMatchObject({
     amount: 25000,
     beforePocket: true,
@@ -231,6 +247,7 @@ test("a before-Pocket entry: only its amount and line can change", async ({
 
 test("Annuler on Add's snackbar while on Activity removes the row", async ({
   page,
+  account,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/activity?q=${WORD}`);
@@ -246,14 +263,20 @@ test("Annuler on Add's snackbar while on Activity removes the row", async ({
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`/activity\\?q=${WORD}$`));
   await expect(rows).toHaveCount(3);
-  written.add((await newest(page, 913)).id);
+  const added = await newest(account.pocketId, 913);
   await page.getByRole("button", { name: "Annuler" }).click();
   await expect(rows).toHaveCount(2);
+  await expect
+    .poll(async () =>
+      (await list(account.pocketId)).some((t) => t.id === added.id),
+    )
+    .toBe(false);
 });
 
-test("offline: the banner, and Add's and Activity's writes are off", async ({
+test("offline: the banner, Modifier waits for the network, deleting and Add's save land in this browser", async ({
   page,
   context,
+  account,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/activity?q=${WORD}&tx=${ROWS[0]}`);
@@ -266,36 +289,49 @@ test("offline: the banner, and Add's and Activity's writes are off", async ({
   await context.setOffline(true);
   try {
     await expect(banner).toBeVisible();
+    // Modifier opens Add's page: a navigation, which needs the network.
     await expect(
       detail.getByRole("button", { name: "Modifier" }),
     ).toBeDisabled();
     await detail.getByRole("button", { name: "Plus d’actions" }).click();
     await expect(
       page.getByRole("menuitem", { name: "Supprimer" }),
-    ).toHaveAttribute("aria-disabled", "true");
+    ).not.toHaveAttribute("aria-disabled", "true");
     await page.keyboard.press("Escape");
-    // Delete on a row does nothing offline.
+    // Delete on a row lands in this browser's store (local-first, WT1).
     await rowOf(page, ROWS[1] as string).focus();
     await page.keyboard.press("Delete");
-    await page.waitForTimeout(300);
-    await expect(page.getByText("Dépense supprimée")).toHaveCount(0);
+    await expect(page.getByText("Dépense supprimée")).toBeVisible();
+    await expect(rowOf(page, ROWS[1] as string)).toHaveCount(0);
   } finally {
     await context.setOffline(false);
   }
   await expect(banner).toBeHidden();
+  // Back online, the deletion reaches the relay.
+  await expect
+    .poll(
+      async () => (await list(account.pocketId)).some((t) => t.id === ROWS[1]),
+      { timeout: 15_000 },
+    )
+    .toBe(false);
 
-  // Add opened online, then the connection drops: the rows don't save.
+  // Add opened online, then the connection drops: the save lands in this
+  // browser and goes once the network is back (local-first; 09-content
+  // § Snackbars, Saved offline). The detail's writes still wait for it.
   const dialog = await openAdd(page);
   await context.setOffline(true);
   try {
     await page.keyboard.type("5");
+    await dialog
+      .getByRole("listbox", { name: "C’était quoi ?" })
+      .getByRole("option", { name: /^Sans nom, hors plan/ })
+      .click();
+    await expect(dialog).toBeHidden();
     await expect(
-      dialog
-        .getByRole("listbox", { name: "C’était quoi ?" })
-        .getByRole("option", { name: /^Sans nom, hors plan/ }),
-    ).toHaveAttribute("aria-disabled", "true");
-    await expect(dialog.getByText(/Pas de connexion\./)).toBeVisible();
+      page.getByText("Enregistrée dans ce navigateur. Envoi dès que possible."),
+    ).toBeVisible();
   } finally {
     await context.setOffline(false);
   }
+  await newest(account.pocketId, 500);
 });

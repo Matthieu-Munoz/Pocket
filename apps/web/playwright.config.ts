@@ -19,6 +19,8 @@ const SEEDED = [
   "activity-pages.spec.ts",
   "add.spec.ts",
   "subscriptions.spec.ts",
+  "gate.spec.ts",
+  "leave.spec.ts",
   // On no world: the kit's button (it needs no plan).
   "press.spec.ts",
   "ahead.spec.ts",
@@ -67,15 +69,17 @@ export default defineConfig<WorldOptions & StoreOptions>({
     {
       name: "plan",
       testMatch: ["plan.spec.ts"],
-      // Its browser's store before setup, as a fresh account's (local-first).
-      use: { ...chrome, world: "empty", seed: blankWorld },
+      // Its browser's store before setup, as a fresh account's (local-first):
+      // one Pocket for the whole file, its tests a chain.
+      use: { ...chrome, world: "empty", seed: blankWorld, pocket: "world" },
     },
     // Every other spec runs on the example plan plan.spec.ts entered.
     {
       name: "on-plan",
       testIgnore: ["open.spec.ts", "plan.spec.ts", ...SEEDED, ...SEEDED_SUNDAY],
       dependencies: ["plan"],
-      use: { ...chrome, world: "plan" },
+      // The Pocket plan.spec.ts left, its store opened in every test.
+      use: { ...chrome, world: "plan", pocket: "world" },
     },
     {
       name: "seeded",

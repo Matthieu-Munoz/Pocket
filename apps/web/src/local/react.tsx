@@ -31,7 +31,7 @@ import {
 import { api } from "@/lib/api";
 import type { DataKey } from "./key";
 import { NoLeaderError, type TabSnapshot, TabStore } from "./tabs";
-import { wipeBrowserStore } from "./wipe";
+import { unsentInBrowser, wipeBrowserStore } from "./wipe";
 
 /** What `useStore()` gives: the tab's snapshot and its actions. */
 export type LocalStoreHandle = TabSnapshot & {
@@ -260,5 +260,19 @@ export function useLocalWipe(): () => Promise<void> {
       if (pocketId) await wipeBrowserStore(pocketId);
     },
     [tab, pocketId],
+  );
+}
+
+/**
+ * How many changes this browser hasn't sent (its store's outbox), read
+ * fresh each call; 0 outside a provider or before the session's Pocket is
+ * known (nothing to wipe either). The sign-out dialog asks before losing them.
+ */
+export function useLocalUnsent(): () => Promise<number> {
+  const context = useContext(Context);
+  const pocketId = context?.pocketId;
+  return useMemo(
+    () => async () => (pocketId ? unsentInBrowser(pocketId) : 0),
+    [pocketId],
   );
 }

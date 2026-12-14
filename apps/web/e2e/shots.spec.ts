@@ -5,6 +5,7 @@
 // décembre 2026.
 import type { Page } from "@playwright/test";
 import { expect, shotsDir, skipShots, test } from "./fixtures";
+import { quietWorld, worldTransaction } from "./store";
 
 async function settle(page: Page) {
   // Arrival motion shows its end state (the month name's highlighter drawn in full).
@@ -79,36 +80,37 @@ async function snap(page: Page, name: string) {
   await page.emulateMedia({ colorScheme: "light" });
 }
 
-test("add and activity", async ({ app: page }) => {
-  const accounts = await page.request.get("/api/accounts");
-  const { accounts: list } = (await accounts.json()) as {
-    accounts: { id: string; kind: string }[];
-  };
-  const account = list.find((a) => a.kind !== "loan");
-  if (!account) throw new Error("no account");
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Paris",
-  }).format(new Date());
-  const ids: string[] = [];
-  for (const [amount, description] of [
-    [1290, "Marché"],
-    [740, "Pharmacie"],
-    [4500, "Plein"],
-  ] as const) {
-    const id = crypto.randomUUID();
-    ids.push(id);
-    const put = await page.request.put(`/api/transactions/${id}`, {
-      data: {
-        type: "expense",
-        amount,
-        date: today,
-        accountId: account.id,
-        description,
-      },
-    });
-    expect(put.ok(), await put.text()).toBe(true);
-  }
-  try {
+/** Today in Paris: the three expenses the shots show are today's. */
+const TODAY = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Paris",
+}).format(new Date());
+const SHOT_ROWS = [
+  [1290, "Marché"],
+  [740, "Pharmacie"],
+  [4500, "Plein"],
+] as const;
+const ids = SHOT_ROWS.map(
+  (_, i) => `0000e2e7-0000-4000-8000-00000000000${i + 1}`,
+);
+
+test.describe("on the browser's store", () => {
+  // Activity and Add read the browser's store (local-first, Task WT1): the
+  // example world with today's three expenses, in this test's own Pocket.
+  test.use({
+    pocket: "test",
+    seed: quietWorld(
+      SHOT_ROWS.map(([amount, description], i) =>
+        worldTransaction({
+          id: ids[i] as string,
+          amount,
+          date: TODAY,
+          description,
+        }),
+      ),
+    ),
+  });
+
+  test("add and activity", async ({ app: page }) => {
     for (const [size, width, height] of [
       ["compact", 390, 844],
       ["expanded", 1440, 900],
@@ -130,7 +132,5 @@ test("add and activity", async ({ app: page }) => {
       await page.keyboard.type("12,90");
       await snap(page, `add-${size}`);
     }
-  } finally {
-    for (const id of ids) await page.request.delete(`/api/transactions/${id}`);
-  }
+  });
 });

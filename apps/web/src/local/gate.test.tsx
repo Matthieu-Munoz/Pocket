@@ -22,9 +22,18 @@ describe("storeGate", () => {
     const first = { empty: true, lastSyncedAt: null };
     expect(storeGate("ready", { ...first, state: "idle" })).toBe("loading");
     expect(storeGate("ready", { ...first, state: "syncing" })).toBe("loading");
-    // Offline, or the pull failed: the (empty) screen, not a skeleton forever.
-    expect(storeGate("ready", { ...first, state: "offline" })).toBe("ready");
-    expect(storeGate("ready", { ...first, state: "failed" })).toBe("ready");
+    // Offline, or the pull failed: not the empty screens (they would say
+    // the budget is new and invite setup over the relay's), not a skeleton
+    // forever: the section error, whose Réessayer syncs again.
+    expect(storeGate("ready", { ...first, state: "offline" })).toBe(
+      "unreachable",
+    );
+    expect(storeGate("ready", { ...first, state: "failed" })).toBe(
+      "unreachable",
+    );
+    expect(storeGate("ready", { ...first, state: "signedOut" })).toBe(
+      "unreachable",
+    );
     // Pulled once, or something to show already.
     expect(
       storeGate("ready", {
