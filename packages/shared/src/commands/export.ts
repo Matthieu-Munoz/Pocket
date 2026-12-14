@@ -3,7 +3,16 @@
 // `exportZip`, `csvFiles`) take it as they are. Soft-deleted operations and
 // pending transfers are in it with their deletion date; deleted plan rows
 // (tombstones) aren't, as the database deleted them. Pure.
+//
+// Late changes go out as the legacy server stored them (the rollback, design
+// §11.5: `legacy:import` loads this file into tables that hold no close's
+// `lateChangesIn`): one `lateChange` row per closed month and month it was
+// carried into, every one the engine reads (`frozenLateChanges`, the
+// derived ones into the first open month), the stored legacy rows left out
+// (the derived ones replace them, with their ids). A legacy close's baseline
+// stays out of its `lateChangesIn` (`withoutBaseline`): the import rebuilds it.
 import { type ExportJson, exportJsonSchema } from "../api/export";
+import type { CarriedEntry } from "../domain/months";
 import type { LocalState } from "../local/types";
 import {
   pendingTransfersOf,
@@ -11,7 +20,12 @@ import {
   transactionsOf,
 } from "../views/rows";
 import { inListOrder, rulesOf, settingsOrDefault } from "../views/support";
-import { withoutBaseline } from "./late-changes";
+import {
+  frozenLateChanges,
+  lateChangeCarries,
+  ledgerFirstOpenMonth,
+  withoutBaseline,
+} from "./late-changes";
 
 const byKeys =
   <T>(...keys: ((row: T) => string)[]) =>
@@ -58,7 +72,7 @@ export function exportDataFrom(
       ),
     ),
     pendingTransfers: pendingTransfersOf(state),
-    carried: storedCarries(state).sort(
+    carried: carriesOf(state).sort(
       byKeys(
         (c) => c.intoMonth,
         (c) => c.createdAt,
@@ -79,4 +93,18 @@ export function exportDataFrom(
       ),
     ),
   });
+}
+
+/**
+ * The stored rollovers and leftovers, and every late change as a legacy
+ * `lateChange` row: frozen into the closes that took them in, and the derived
+ * ones into the first open month (not yet taken in by a later close).
+ */
+function carriesOf(state: LocalState): CarriedEntry[] {
+  const first = ledgerFirstOpenMonth(state);
+  return [
+    ...storedCarries(state).filter((c) => c.reason !== "lateChange"),
+    ...frozenLateChanges(state),
+    ...(first ? lateChangeCarries(state, first) : []),
+  ];
 }

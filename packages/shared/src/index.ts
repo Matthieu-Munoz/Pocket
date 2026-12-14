@@ -10,6 +10,8 @@ export * from "./export";
 export { buildMonthInput } from "./fixtures/month-input";
 export * from "./format";
 export * from "./local";
+// local-first: the owner's first-run migration (lane legacy-bridge).
+export * from "./migrate";
 export { type Cents, fromCents, toCents } from "./money";
 export * from "./ui";
 // Lane pots-shared (phase 4): the wording Comptes, pots, loans and pending transfers share.
