@@ -45,7 +45,7 @@ import { deviceKeyCookie } from "./device-cookie";
 import { DeviceKeyStore } from "./device-key";
 import {
   type EnvelopeDeps,
-  startNewPocket,
+  startNewPocketOnce,
   uploadPendingEnvelope,
 } from "./envelope";
 import { lockedRoute, resumeAtLaunch, staleKey } from "./gate-logic";
@@ -263,7 +263,7 @@ function Lock({
       }
       // Kept here first, so a navigation in the middle loses nothing; the
       // envelope goes up after (and again at the next open if it didn't).
-      const key = await startNewPocket(
+      const key = await startNewPocketOnce(
         envelopeDeps(),
         pocketId,
         me.pocket.keyEpoch,
