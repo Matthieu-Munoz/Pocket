@@ -256,7 +256,7 @@ One transfer                                   Two or more
 - **One transfer:** the source's avatar (dense, 32dp) in place of the icon; the existing sentence as the headline (_180 € à reprendre de la poche Voyage_, also for a `coverFromPot`; for a `leftoverToPot`, _126,40 € à mettre dans la poche Voyage_); the row's why line under it (`bodySmall`, `onSurfaceVariant`); then the row's two actions as **text buttons**, _Ignorer_ (`onSurfaceVariant`) and _C’est fait_ (`primary`), so it is settled without leaving Home. They behave as on the row ([Ignoring a pending transfer](../patterns.md#ignoring-a-pending-transfer)), with the same snackbars.
 - **Two or more:** `pending`, _2 virements à faire · 306,40 €_ (the total in pencil), and _Voir_, which opens Comptes on the _Virements à faire_ section.
 - Spoken: a region read before the hero. With one transfer it is labelled as its row is (_Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, pour Billets de train, depuis le 1er décembre._); on the web _Ignorer_ and _C’est fait_ are its own buttons, on Android the banner is one stop with the custom actions _C’est fait_, _Ignorer_ and _Fermer_. With several: _2 virements à faire, 306 euros 40 prévus_.
-- Offline on Android, _Ignorer_ writes nothing and says _Disponible en ligne_ (the delete is online only); _C’est fait_ is queued as on the row.
+- Offline, _Ignorer_ and _C’est fait_ work as on the row, on both apps: saved on the device and sent later (local-first).
 
 ## States
 

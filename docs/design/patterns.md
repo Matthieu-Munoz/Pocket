@@ -228,9 +228,7 @@ The counts-for rule ([../spec/02-concepts.md#transaction](../spec/02-concepts.md
 
 ### Offline
 
-Saving on Android never needs a connection. The expense goes into the phone's queue, Home and Activity include it at once, and the row carries the pending marker until it's sent. The first time something is queued while offline, the snackbar _Enregistrée sur le téléphone. Envoi dès que possible._ shows, on Home too; later saves in the same offline period are silent (the [Sync status](components/pocket-components.md#sync-status) shows the count). See [Offline and sync](#offline-and-sync).
-
-The web has the same path: the expense is saved in this browser, and the snackbar reads _Enregistrée dans ce navigateur. Envoi dès que possible._ (see [Offline and sync](#offline-and-sync)).
+Saving never needs a connection, on either app. The expense goes into the device's store, Home and Activity include it at once, and with Cloud Sync on the row carries the pending marker until it's sent. The first time something is saved while offline, the snackbar _Enregistrée sur le téléphone. Envoi dès que possible._ shows (the web: _Enregistrée dans ce navigateur. Envoi dès que possible._), on Home too; later saves in the same offline period are silent (the [Sync status](components/pocket-components.md#sync-status) shows the count). With Cloud Sync off there's nothing to send: no marker, no snackbar. See [Offline and sync](#offline-and-sync).
 
 ### After saving
 
@@ -280,7 +278,7 @@ Rules:
 
 - Type can switch among _Dépense_, _Revenu_ and _Remboursement_. A _Virement_ or an _Ajustement_ can't change type (delete it and add the right thing). An _Avant Pocket_ entry can change only its amount and line.
 - An entry that logged itself (automatic line) edits like any other. Changing its amount doesn't change the line's plan.
-- A transaction still in the Android queue can be edited; the edit replaces the queued operation rather than adding another.
+- A transaction not sent yet can be edited, on either app; the outbox keeps only its latest version, so the edit goes out as one write with the rest.
 
 ### Deleting
 
@@ -311,18 +309,10 @@ No confirmation dialog. The row fades, then collapses ([Delete with undo](06-mot
 - The snackbar stays 8 seconds, or longer if Android's _Time to take action_ accessibility setting or a screen reader asks for it ([components/system-components.md#snackbars](components/system-components.md#snackbars)). It never auto-dismisses while focused.
 - One snackbar at a time. A second deletion replaces the first snackbar; the first deletion stands.
 - _Annuler_ restores the transaction exactly (same id, same values), the row expands back in place, and nothing else is shown.
-- Undo is a soft delete on the server: the delete is sent at once (so the web sees it) and _Annuler_ sends a restore. Soft-deleted rows are purged later by the server; that's the builder's call.
+- Undo is a soft delete: the delete is a write like any other, kept in the device's store and sent with the next sync so the other devices see it, and _Annuler_ restores the same record. A deleted record stays as a tombstone whose contents are wiped after 30 days; its id stays, so a device that was offline that long can't bring it back ([design § 5.2](../superpowers/specs/2026-12-11-local-first-e2ee-design.md#52-records)).
 - Edits have no undo. The person made the edit on purpose and can edit again.
 
-**Undo across the offline queue (Android)**
-
-| State of the deleted transaction | _Annuler_ does                                                               |
-| -------------------------------- | ---------------------------------------------------------------------------- |
-| Created offline, not yet sent    | Removes both the create and the delete from the queue. Nothing is ever sent. |
-| Sent, deletion still queued      | Removes the delete from the queue.                                           |
-| Sent, deletion already sent      | Queues a restore.                                                            |
-
-If the restore fails because the server already purged the row (unlikely within seconds), the failure is shown like any sync failure.
+**Undo and the outbox.** The outbox keeps each record's latest state only, so a delete undone before the next send sends the record as it was, and a delete already sent is followed by the restore. The Phase 6 queue's own undo rules (removing queued operations) went with the queue.
 
 ### Editing in a closed month
 
@@ -387,7 +377,7 @@ Thresholds from [06-motion-haptics.md](06-motion-haptics.md#loading):
 - Skeletons are static `surfaceContainerHigh` blocks shaped like the real component: for a [Transaction row](components/pocket-components.md#transaction-row), a 40dp circle, two text bars (60% and 35% of the text width, `corner.small`) and a right-aligned amount bar. Never shimmer, never pulse.
 - Show as many skeleton rows as fit the viewport, at most eight.
 - **Never skeleton a number with a fake value.** The hero never shows `0,00 €` while loading: it shows a block the height of `amount.hero` and the label _Reste à dépenser_ above it. A wrong number for 400 ms is worse than no number.
-- On Android, if cached data exists, **show the cache, not a skeleton**, and refresh in place. Skeletons appear only on a first load with nothing cached (just after first launch).
+- Both apps read the device's store, so a sync never shows a skeleton: figures change in place. Skeletons appear only while the store opens (at launch, and on the web until the browser has its key) and on a new device until its first sync has brought the budget.
 - Day headers, section titles and the header (or the top app bar on a pushed screen) are real from the first frame; only the data is skeleton.
 
 ### Empty states
@@ -406,20 +396,20 @@ Every screen-level empty state shows the pocket composition: a 96dp pocket in th
 
 ### Errors
 
-| Kind                                        | Shown as                                                                                                                        | Copy                                                                                                |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| A field is invalid                          | Inline on the field                                                                                                             | See [Forms and validation](#inline-errors)                                                          |
-| A save failed                               | Message at the top of the form, values kept                                                                                     | _Le serveur ne répond pas. Réessaie dans un moment._ + _Réessayer_                                  |
-| One section of a page failed to load        | Inside that section, replacing its content: `sync_problem` 24dp, one line, _Réessayer_ text button. The rest of the page works. | _Impossible de charger cette partie._                                                               |
-| Whole screen failed, nothing cached         | Empty state with `cloud_off`                                                                                                    | _Le serveur ne répond pas. Réessaie dans un moment._ + _Réessayer_                                  |
-| Whole screen failed, cache exists (Android) | The cached screen, plus [Sync status](components/pocket-components.md#sync-status)                                              | none on the screen itself                                                                           |
-| Web offline                                 | Banner under the top of the page                                                                                                | _Pas de connexion. Les modifications sont gardées dans ce navigateur et seront envoyées plus tard._ |
+| Kind                                  | Shown as                                                                                                                        | Copy                                                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| A field is invalid                    | Inline on the field                                                                                                             | See [Forms and validation](#inline-errors)                                                          |
+| A save failed                         | Message at the top of the form, values kept                                                                                     | _Le serveur ne répond pas. Réessaie dans un moment._ + _Réessayer_                                  |
+| One section of a page failed to load  | Inside that section, replacing its content: `sync_problem` 24dp, one line, _Réessayer_ text button. The rest of the page works. | _Impossible de charger cette partie._                                                               |
+| A screen that needs the server failed | Empty state with `cloud_off` (sign-in, _Appareils_, the account's actions; the budget's screens read the device's store)        | _Le serveur ne répond pas. Réessaie dans un moment._ + _Réessayer_                                  |
+| The server can't be reached           | The screen as it is, from the device's store, plus [Sync status](components/pocket-components.md#sync-status)                   | none on the screen itself                                                                           |
+| Web offline                           | Banner under the top of the page                                                                                                | _Pas de connexion. Les modifications sont gardées dans ce navigateur et seront envoyées plus tard._ |
 
 Rules:
 
 - **Errors never replace data that's still valid.** Stale data with a note beats an error screen.
 - **Retry**: background work (sync, refresh) retries by itself with backoff; anything the person started gets a _Réessayer_ button. After _Réessayer_, the button shows the loading state; a second failure shows the same message again (no escalating copy).
-- Pull to refresh ([components/system-components.md#pull-to-refresh](components/system-components.md#pull-to-refresh)) on Home, Activity and Comptes on Android triggers a sync and a refetch. The web has no pull to refresh; data refetches when the tab regains focus.
+- Pull to refresh ([components/system-components.md#pull-to-refresh](components/system-components.md#pull-to-refresh)) on Home, Activity and Comptes on Android triggers a sync. The web has no pull to refresh; it syncs when the tab comes back to the front and when the connection returns.
 - Error icons (`warning`, `error`, `sync_problem`) never sit next to an amount.
 
 ### Accessibility
@@ -430,7 +420,7 @@ Loading regions set `aria-busy` (web) or a _Chargement_ state description (Andro
 
 ## Offline and sync
 
-With local-first ([design § 7](../superpowers/specs/2026-12-11-local-first-e2ee-design.md#7-sync-and-conflicts), [phase plan](../superpowers/plans/2026-12-11-local-first.md)), each device holds the whole budget, encrypted, and every write to it works offline, on both apps. This section describes that model. Until the phase's rewire lanes ship, what's built is the earlier one: Android kept a cache and a queue for transactions only, and the web was online only, with the banner _Pas de connexion. Les modifications ne sont pas enregistrées._ (this file before 12 December 2026).
+With local-first ([design § 7](../superpowers/specs/2026-12-11-local-first-e2ee-design.md#7-sync-and-conflicts), [phase plan](../superpowers/plans/2026-12-11-local-first.md)), each device holds the whole budget, encrypted, and every write to it works offline, on both apps. It replaced, in December 2026, Android's cache and queue (transactions only) and the web's online-only rule (_Pas de connexion. Les modifications ne sont pas enregistrées._); this file before 12 December 2026 describes them.
 
 ### Both apps: the store and the outbox
 
@@ -469,7 +459,7 @@ The [Sync status](components/pocket-components.md#sync-status) component (_Synch
 | ----------------------- | --------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------- |
 | All sent, online        | none                                    |                                                      |                                                            |
 | Offline, nothing queued | `cloud_off` _hors ligne_                | _Pas de connexion_                                   | Nothing: it is text                                        |
-| Offline, queued         | `cloud_off` _hors ligne · 2 en attente_ | _Pas de connexion, 2 opérations pas encore envoyées_ | Sheet _Pas encore envoyées_ listing the queued operations  |
+| Offline, queued         | `cloud_off` _hors ligne · 2 en attente_ | _Pas de connexion, 2 opérations pas encore envoyées_ | Sheet _Pas encore envoyées_ listing the unsent changes     |
 | Sending (over 300 ms)   | `sync` _envoi…_                         | _Synchronisation…_                                   | Nothing                                                    |
 | Failed                  | `sync_problem` _3 non envoyées_         | _3 opérations n’ont pas pu être envoyées._           | Sheet _Pas encore envoyées_ listing them, with _Réessayer_ |
 
@@ -579,7 +569,7 @@ The chips row, in this order: _Ligne_, _Étiquette_, _Compte_, _Type_. In the mo
 - _Effacer les filtres_ appears at the end of the row only once two or more filters are set; with one, its `close` is enough.
 - Opening a line's history from Plan or Home is Activity with the _Ligne_ filter set.
 - **Web**: query and filters live in the URL so a search can be reloaded and the back button undoes a filter change. **Android**: they survive leaving and returning to Activity within the session, and reset on cold start.
-- **Android offline** searches the cached months only, and a line under the chips says _Pas de connexion : recherche sur les 13 derniers mois._
+- Offline, search covers the whole history on both apps: it reads the device's store. (Android's note _Pas de connexion : recherche sur les 13 derniers mois._ went with the cache.)
 
 ### Results
 
@@ -766,7 +756,7 @@ Edge cases:
 - A move can't push the source into overspend: its room is planned minus spent, and the amount is capped at that.
 - A weekly line as source or target: the move writes an **extra amount for this month** on the line ([../spec/02-concepts.md](../spec/02-concepts.md#weekly-lines)); the weekly amount itself doesn't change. The extra shows on the current week's bar (_8 € de plus cette semaine_ becomes _Tout est dépensé_), and later weeks keep their usual figure.
 - A closed month can't move money: the plan is a snapshot. Future months can (it's a plan edit), with the same sheet and the month in its title: _Prendre sur une autre ligne en janvier_.
-- Offline on Android: disabled with _Disponible en ligne_.
+- Offline it works as any write, on both apps: saved in the device's store and sent later.
 - If _Reste à dépenser_ is negative and no savings line is unsettled, the sheet says _Aucune épargne à décaler ce mois-ci. Tu choisiras quoi faire du reste à la clôture._ The month close offers _Couvrir avec une poche_ later.
 
 ### Accessibility
@@ -785,10 +775,10 @@ Every unsettled dated line of the month appears in Home's _À venir ce mois-ci_ 
 
 ### Automatic: logs itself
 
-1. On the due day, the server records the transaction at the planned amount, on the line's default account (or, for a provision bill, as paid from its pot; see [Pots and pending transfers](#pots-and-pending-transfers)). It's settled; the Upcoming row leaves _À venir_ and the transaction is in Activity.
+1. On the due day, the device records the transaction at the planned amount, on the line's default account (or, for a provision bill, as paid from its pot; see [Pots and pending transfers](#pots-and-pending-transfers)). It's settled; the Upcoming row leaves _À venir_ and the transaction is in Activity.
 2. **The first time the transaction is seen** on any screen of that device (Activity, the line detail, the weekly check-in), its row shows the `pocket.highlight` background for 2 s then fades (`spring.effects.slow`). "Seen" is tracked per device; the web and the phone each highlight it once.
 3. Home doesn't highlight anything for it: the hero's number didn't change (planned and actual are equal), so there's nothing to look at.
-4. If the phone is offline on the due day, nothing changes on screen: the line was already counted at its planned amount. The transaction arrives with the next sync and is highlighted then.
+4. Every device records the same entry on its own, offline too, under the same id and at the zero clock, so two devices never make two of it, and a delete or an edit made anywhere beats it ([design § 5.3](../superpowers/specs/2026-12-11-local-first-e2ee-design.md#53-commands)). The line was already counted at its planned amount, so nothing moves on screen.
 
 ### À valider: waits for one tap
 
@@ -858,7 +848,7 @@ A pending transfer can be edited (amount, if the person moved a different sum), 
 
 ### Ignoring a pending transfer
 
-_Ignorer_ on the row (both apps), or on Android a swipe from the end edge towards the start, says the transfer won't be made. It is the pending transfer's delete (`DELETE /api/transfers/pending/[id]`, the same as _Supprimer_ in the transfer's detail), with its undo (the restore): nothing new on the server, no contract change. Offline it works as any write: saved in the device's own store and sent later. It uses the delete's own haptic; `CONFIRM` stays for _C’est fait_.
+_Ignorer_ on the row (both apps), or on Android a swipe from the end edge towards the start, says the transfer won't be made. It is the pending transfer's delete (`transfer.delete`, the same as _Supprimer_ in the transfer's detail), with its undo (`transfer.restore`). Offline it works as any write: saved in the device's own store and sent later. It uses the delete's own haptic; `CONFIRM` stays for _C’est fait_.
 
 Nothing moves: the money simply stays where it is. What that means depends on the kind, and the snackbar says it, with _Annuler_:
 
@@ -937,7 +927,7 @@ No choice is preselected (the spec default is "Pocket asks each time"). The fina
 4. The screen returns to where the close was started; snackbar _Novembre clôturé_ (no undo: reopening is the undo, deliberately heavier). If a pending transfer was created, the snackbar text is _Novembre clôturé. Virement à faire : 126,40 €._, and the transfer is in Comptes.
 5. A filled `task_alt` appears after the month's name in the header ([06-motion-haptics.md](06-motion-haptics.md#other-changes)). No confetti.
 
-Month close needs a connection on Android (it's a server save). Offline: _Clôturer novembre_ is disabled with _Disponible en ligne_, and queued operations are sent before the flow starts so the figures are final. If operations are still queued when the flow opens, step 2 shows _2 opérations pas encore envoyées seront comptées à l’envoi._ and the flow waits for the queue to empty before enabling the final button.
+With Cloud Sync on, the close and the reopen need the device to be caught up, on both apps ([Offline and sync](#offline-and-sync), [design § 7.5](../superpowers/specs/2026-12-11-local-first-e2ee-design.md#75-closing-a-month)): offline, _Clôturer novembre_ is disabled with _Disponible en ligne_ (Android also says _Pas de connexion. La clôture se fera en ligne._ above the figure); online, the close sends and pulls first, then runs on the device and sends its records in one go. With Cloud Sync off the close works offline. The Phase 6 queue's note, _2 opérations pas encore envoyées seront comptées à l’envoi._, went with the queue.
 
 ### The closed state
 
@@ -950,7 +940,7 @@ Month close needs a connection on Android (it's a server save). Offline: _Clôtu
 A forgotten receipt (in the example, a 12 € expense dated 3 décembre, added on mardi 8 décembre after novembre closed on the 5th), an offline expense synced after the close, an edit, a validation from step 1's skipped items:
 
 1. Accepted. The closed month's actual figures update; its header shows _Modifié après clôture : −12 €_ (`edit_calendar`, `labelSmall`).
-2. The difference is carried into the current open month automatically (_Reporté de novembre_), visible in that month's Activity and counted in _Reste à dépenser_.
+2. The difference is carried into the current open month automatically (_Reporté de novembre_), visible in that month's Activity and counted in _Reste à dépenser_. The carry is derived, never stored: every device works it out from the records, less what a later close already took in ([02-concepts](../spec/02-concepts.md#month-close)), so two devices that wrote into the month offline agree once synced.
 3. The leftover choice isn't redone, and no notification or prompt is raised. The weekly check-in mentions it once: _Novembre modifié après clôture : −12 € reportés sur décembre._
 
 ### Reopening
@@ -1013,7 +1003,7 @@ _Premiers pas_: from nothing to a working month in about ten minutes ([../spec/0
 - Every step **saves on _Continuer_**. Setup is **resumable**: leave at any time, come back to the step where you were, on either app. Home before setup ([Empty state](components/pocket-components.md#empty-state), _Prépare ton premier mois_) shows _Commencer_ the first time and _Reprendre les premiers pas_ once a step is saved.
 - _Passer_ (text button beside _Continuer_) only on steps that can be empty.
 - Back goes to the previous step with its saved values; nothing is lost.
-- A failed save shows the message at the top of the step with _Réessayer_, as every server save does ([Saving states](#saving-states)); the fields are read-only while saving.
+- Every step saves to the device's store, offline too, and resumes on the other app once synced. A save the store refuses shows the message at the top of the step with _Réessayer_ ([Saving states](#saving-states)); the fields are read-only while saving.
 
 ### Steps
 
@@ -1115,7 +1105,7 @@ The launcher long-press shortcut from [09-content.md](09-content.md#quick-add-sh
 
 - A **static** app shortcut (declared in the Android manifest through the app config), so it exists from install, before the app has ever run. It can be pinned to the home screen by the launcher.
 - It opens `pocket://ajouter`: Add on top of Home, the keypad ready.
-- Cold start target: keypad accepting input within 1.5 s. Add must not wait for a sync: it renders from the cache (likely lines, accounts) and sync runs after.
+- Cold start target: keypad accepting input within 1.5 s. Add must not wait for a sync: it renders from the device's store (likely lines, accounts) and sync runs after.
 - Saving lands on Home with the settle; back without saving lands on Home.
 - Setup not finished: setup (an expense can't be logged without an account).
 - Only one shortcut in v1. No dynamic shortcuts per line (_Courses_), which would be faster still but adds a second way to pick a line.
@@ -1139,9 +1129,9 @@ Pocket is installed from its own APK (`/pocket.apk`), so it updates itself: no s
 2. _Installer_ downloads the APK into the app's cache, with _Téléchargement… [n] %_ under the version row (the dialog closes; the rest of the app stays usable).
 3. Pocket checks the file's SHA-256 against the record. A mismatch deletes the file and shows _Le fichier reçu ne correspond pas à la version publiée. Rien n’a été installé._ with _Réessayer_.
 4. Android may need Pocket to be allowed to install apps: _Autorise Pocket à installer des applis pour finir la mise à jour._ with _Ouvrir les réglages_; back from the system page, the install goes on. Pocket reads the allowance again each time it comes back to the front, so a detour that ends any way (allowed, refused, back pressed) leaves _Installer_ working.
-5. Pocket hands the file to Android's installer, which asks the owner to confirm. The new version replaces the old one and keeps the app's data (the queue and the cache). Cancelled, the file stays ready and _Installer_ opens the installer again. If the installer can't open: _L’installation n’a pas pu s’ouvrir. Rien n’a été installé._ with _Réessayer_.
+5. Pocket hands the file to Android's installer, which asks the owner to confirm. The new version replaces the old one and keeps the app's data (the encrypted store, its outbox and its key). Cancelled, the file stays ready and _Installer_ opens the installer again. If the installer can't open: _L’installation n’a pas pu s’ouvrir. Rien n’a été installé._ with _Réessayer_.
 
-Other outcomes: a failed download shows _Le téléchargement n’a pas abouti._ with _Réessayer_; a manual check with nothing new shows the snackbar _Pocket est à jour._; offline, the version row's action is disabled with _Disponible en ligne_. Queued operations are not lost by an update, but Pocket tries to send them before the download starts.
+Other outcomes: a failed download shows _Le téléchargement n’a pas abouti._ with _Réessayer_; a manual check with nothing new shows the snackbar _Pocket est à jour._; offline, the version row's action is disabled with _Disponible en ligne_. Unsent changes are not lost by an update (they stay in the store's outbox), but Pocket tries to send them before the download starts.
 
 ### Rules
 
@@ -1153,13 +1143,19 @@ Other outcomes: a failed download shows _Le téléchargement n’a pas abouti._ 
 
 ## Authentication
 
-Google sign-in on both apps ([screens/sign-in.md](screens/sign-in.md)), replacing the password login removed on 8 December 2026 ([screens/login.md](screens/login.md)). A session is needed to sync and for the account's actions, not to use the budget: when it expires, the app keeps working on its local data and Home asks _Reconnecte-toi pour synchroniser_. Signing out and deleting the account depend on the sync mode ([settings.md § Compte Google](screens/settings.md#compte-google)).
+Google sign-in on both apps ([screens/sign-in.md](screens/sign-in.md)), replacing the password login removed on 8 December 2026 ([screens/login.md](screens/login.md)). Both apps send Google's ID token to the server, which opens a session; there is no password and no code exchange. Sign-up is limited to the owner's address until ANSSI answers ([design § 9.4](../superpowers/specs/2026-12-11-local-first-e2ee-design.md#94-compliance)): anyone else reads _Pocket n’accepte pas encore de nouveaux comptes._
+
+- **The session is not the key.** A session is needed to sync and for the account's actions (_Appareils_, the 12 words, the sync mode, signing out everywhere, deleting the account), never to use the budget: when it expires, the app keeps working on its local data and Home asks _Reconnecte-toi pour synchroniser_. The budget opens with its key, which the device keeps (Android: the Keystore; the web: remembered in this browser or held in memory, [pairing.md](screens/pairing.md#web-unlocking-a-browser)); the 12 words and pairing bring it to a new device ([recovery-phrase.md](screens/recovery-phrase.md), [pairing.md](screens/pairing.md)).
+- **One Google account per installed app.** Another account can sign in only once this one's data is removed, by signing out.
+- **Signing out removes this device's copy** of the budget. Unsent changes are sent first; any left are counted in the dialog, which then asks for _SUPPRIMER_ typed and offers _Exporter mes données_ once the device can make that export (local-only's LO2). On the data home with Cloud Sync off, the phone is the only copy: the dialog offers the backup file first and asks for _SUPPRIMER_ too ([settings.md § Compte Google](screens/settings.md#compte-google)).
+- **Deleting the account** takes 30 days and is cancelled by signing back in; the server's rows go, the ciphertext included. The device then asks whether its own copy goes too, keeping it by default. The public page `/compte/supprimer` says how, for someone without the app at hand.
+- **Before sign-in**, Android opens only the sign-in screen and the few routes `ui/account/routes.ts` places before the gate (every route is listed on one side, and a test fails on one that isn't); each new screen's lane chooses, and a screen that must work without an account, such as a restore on a new phone, goes before it. The web's public pages are `/connexion`, `/confidentialite` and `/compte/supprimer`.
 
 ---
 
 ## Export
 
-_Exporter en CSV_ and _Exporter en JSON_ in _Réglages_ (section _Mes données_), on both apps. Principle 9: full export at any time.
+_Exporter en CSV_ and _Exporter en JSON_ in _Réglages_ (section _Mes données_), on both apps. Principle 9: full export at any time. The device builds the file from its own store, offline too: the server can't read the budget, so it can't make the export (the privacy page says so). The export is plain and readable by anyone who gets the file, and _Mes données_ says so under the buttons; the encrypted copy is the backup file ([backup.md](screens/backup.md)).
 
 ### What's in it
 
@@ -1174,10 +1170,12 @@ File names: `pocket-export-2026-12-07.json`, `pocket-export-2026-12-07.zip`.
 
 1. Tap an export button. It shows the saving state; over 2 s, the text _Préparation de l’export…_ under it.
 2. **Web**: the browser downloads the file. Snackbar _Export prêt_ (no action needed; the browser shows the download).
-3. **Android**: the file is generated by the server and saved through the system's file picker (Storage Access Framework, default to Downloads). Then snackbar _Export prêt_ with _Ouvrir_, which opens the file with the system's chooser.
-4. Failure: the standard save failure message under the buttons with _Réessayer_.
+3. **Android**: the file is built on the phone and saved through the system's file picker (Storage Access Framework, default to Downloads). Then snackbar _Export prêt_ with _Ouvrir_, which opens the file with the system's chooser.
+4. Failure: _L’export n’a pas abouti._ with _Réessayer_.
 
-Offline: export needs the server (the phone's cache isn't the whole history); the buttons are disabled with _Disponible en ligne_. Unsent operations on Android are sent first; if they can't be, the export note says _2 opérations pas encore envoyées ne sont pas dans l’export._
+Offline the export works as online: every write is in the device's store before it is sent, so nothing unsent is missing from the file. (Until local-first, Android's export came from the server, needed a connection and could leave out queued operations: _2 opérations pas encore envoyées ne sont pas dans l’export._)
+
+The sign-out dialog and the sync-off screens offer the plain export too (_Exporter mes données_), so changes that never reached another device can be kept; it comes from the same builders ([sync.md](screens/sync.md), local-only's LO2).
 
 ---
 
@@ -1191,22 +1189,22 @@ The owner settled these in December 2026; the sections above already follow them
 
 1. **Moving money and weekly lines.** A move into or out of a weekly line writes an extra amount for that month only, on top of the line's month base (weekly × the number of times its day falls in the month; with no day, weekly × days ÷ 7): Courses on Wednesdays in décembre, 20 € moved in, plans 160 €, not 175 €; the weekly amount doesn't change ([../spec/02-concepts.md](../spec/02-concepts.md#weekly-lines)). Weekly lines can be sources and targets.
 2. **A line chip selects; the save key saves.** One extra tap, and a mis-tap is harmless.
-3. **Figures on the phone.** The formulas (_Reste à dépenser_, line progress, balances, close leftover) live in `packages/shared`, used by the server and the Android app, so Home stays right offline with queued operations.
+3. **Figures on the phone.** The formulas (_Reste à dépenser_, line progress, balances, close leftover) live in `packages/shared`. Since local-first, every device computes every figure from its own store, both apps alike, and the server computes none.
 4. **Reopening a month whose leftover transfer is done** is allowed. The done transfer is kept; at the next close it counts as already sent, and only the difference gets a new choice.
 5. **Due items still _à valider_ at close** are listed first and can be skipped. Anything left counts as _Pas ce mois-ci_; if it was paid after all, logging it goes through _modifié après clôture_.
 6. **No future-dated transactions.** Something coming is a one-off planned line, validated on the day.
 7. **_Rappel du soir_:** 20:30 by default, only if nothing was logged that day.
 8. **One leftover choice per close** in v1: all to one pot, or all kept for next month. No split.
 9. **Changing the start day** takes effect from the next budget month; the current month keeps its dates and the next one is the transition month.
-10. **Plan is read-only offline on Android.** Operations, _Valider_ and _C’est fait_ queue; plan, accounts, close and setup need a connection.
+10. ~~**Plan is read-only offline on Android.**~~ Superseded by local-first: every write works offline on both apps; only the close and the reopen with Cloud Sync on need a connection ([Offline and sync](#offline-and-sync)).
 11. **One month list.** Every month choice (the month heading, _À partir de_, _Jusqu’à_, _Compte pour_, overrides, pot targets) opens the same list: a bottom sheet on Android and web compact, a popover listbox on web medium+. No 3 × 4 grid and no menu: each budget month needs its dates and status, and a list crosses years without a second control.
 12. **Account picker.** From Add's account chip and transaction edit, a bottom sheet (popover listbox on web medium+) of account rows; in forms (_Compte par défaut_, _De_ / _Vers_), the Pocket select trigger opening a menu with the same avatar, name and balance.
 13. **Activity search and filters.** Android opens search from a `search` icon button; the web keeps a search field visible. Filter chips are always visible, so there is no filter toggle; _Effacer les filtres_ appears from two filters set.
-14. **Web sync status is offline only.** The web queues nothing, so it has no sending or failed state: offline shows the banner, plus the sidebar item _Synchronisation_ at expanded or the rail's status icon at medium.
-15. **_Enregistrer_ stays enabled on an unchanged edit form.** Tapping it closes the form. Only web offline disables write buttons.
+14. ~~**Web sync status is offline only.**~~ Superseded by local-first: the web has an outbox too, so its sidebar item and rail icon take the same states as the range line ([Sync status](#sync-status)). As built at local-first's wave LD, they still show only offline (the range line and the banner say the rest): Phase 7's sync-pass.
+15. **_Enregistrer_ stays enabled on an unchanged edit form.** Tapping it closes the form. Since local-first, offline disables no write button on either app.
 16. ~~**_Ce mois-ci_ sits in the month switcher's row**, except on Android Home, where it is the `today` icon button.~~ Superseded by D38: the way back is the back-to-now accessory _Revenir à [mois]_ above the dock (Android, web compact) and a text button _Revenir à [mois]_ ending the month row on web medium+. That keeps every header at two actions; the month list's _Revenir à ce mois-ci_ is the other way back.
 17. **_Clôturer [mois]_ stays enabled without a leftover choice.** Like every save button, tapping it shows the error _Choisis quoi faire du reste_ on the choice group instead of being disabled with a hint.
-18. **Sync status taps and announcements.** A tap on the range-line segment opens _Pas encore envoyées_ only when operations are queued or failed; otherwise it does nothing (it is text). Announcements are polite, on going offline, back online with the queue sent, and failure; never while sending.
+18. **Sync status taps and announcements.** A tap on the range-line segment opens _Pas encore envoyées_ only when changes wait in the outbox or failed; otherwise it does nothing (it is text). Announcements are polite, on going offline, back online with the queue sent, and failure; never while sending.
 19. **Closed and future months in the switcher.** Closed is a filled `task_alt` after the name and future is the name in pencil (D38; no status dot), with no _Clôturé_ line in the header; a future month's note _Mois à venir : seulement le plan._ is the content's first line, like _Modifié après clôture_.
 20. **Month ranges.** Home, Activity and Plan go from the first budget month to 12 months ahead; Rapports stops at the current month.
 21. **Archived lines and accounts live behind the overflow menu.** _Lignes archivées_ (Plan) and _Comptes archivés_ (Comptes) list them with _Désarchiver_; no collapsed archived section inside a group, so Plan only shows what is in the plan.

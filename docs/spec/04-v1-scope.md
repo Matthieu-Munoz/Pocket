@@ -16,21 +16,24 @@ The owner can, without any other tool:
 
 ## What runs where
 
-Same data and same API on both. Layouts differ.
+The same budget on both. From local-first ([design](../superpowers/specs/2026-12-11-local-first-e2ee-design.md)), each device holds all of it, encrypted, works offline, and stays in step with the others through Cloud Sync; the server relays what it can't read. Layouts differ.
 
-|                                                                       | Android                                                                                                        | Web        |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------- |
-| Add expense (keypad), quick-add shortcut                              | Main place                                                                                                     | Yes        |
-| Home: left to spend, per day, left this week, line progress, upcoming | Yes                                                                                                            | Yes        |
-| Activity: list, search, tags, edit, undo                              | Yes                                                                                                            | Yes        |
-| Weekly check-in, month close                                          | Yes                                                                                                            | Yes        |
-| Plan: groups, lines, schedules, overrides                             | Yes (simple form)                                                                                              | Main place |
-| Accounts, pots, loans, balance fix, transfers                         | Yes                                                                                                            | Yes        |
-| Coming months, year grid, reports                                     | Coming months (margin, pot and loan milestones); month-by-month pot and loan balances, grid and reports on web | Main place |
-| Offline logging                                                       | Yes (queued)                                                                                                   | No         |
-| Local notifications                                                   | Yes                                                                                                            | No         |
-| App update (a newer APK offered from inside the app)                  | Yes (installed outside the Play Store)                                                                         | No         |
-| Setup, settings, export                                               | Yes                                                                                                            | Yes        |
+|                                                                       | Android                                                                                                        | Web                                            |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Add expense (keypad), quick-add shortcut                              | Main place                                                                                                     | Yes                                            |
+| Home: left to spend, per day, left this week, line progress, upcoming | Yes                                                                                                            | Yes                                            |
+| Activity: list, search, tags, edit, undo                              | Yes                                                                                                            | Yes                                            |
+| Weekly check-in, month close                                          | Yes                                                                                                            | Yes                                            |
+| Plan: groups, lines, schedules, overrides                             | Yes (simple form)                                                                                              | Main place                                     |
+| Accounts, pots, loans, balance fix, transfers                         | Yes                                                                                                            | Yes                                            |
+| Coming months, year grid, reports                                     | Coming months (margin, pot and loan milestones); month-by-month pot and loan balances, grid and reports on web | Main place                                     |
+| Working offline                                                       | Yes: every write; the close and reopen wait for a connection with Cloud Sync on                                | Yes, the same                                  |
+| Local notifications                                                   | Yes                                                                                                            | No                                             |
+| App update (a newer APK offered from inside the app)                  | Yes (installed outside the Play Store)                                                                         | No                                             |
+| Setup, settings, export                                               | Yes                                                                                                            | Yes                                            |
+| Google sign-in, the 12 recovery words, adding a device                | Yes (scans the QR code)                                                                                        | Yes (shows the QR code, or takes the 12 words) |
+| Cloud Sync off: one device keeps the budget (the data home)           | Yes                                                                                                            | No: shows where the budget is                  |
+| Encrypted backup file, app lock                                       | Yes                                                                                                            | No                                             |
 
 ## Screens
 
@@ -45,7 +48,8 @@ Same data and same API on both. Layouts differ.
 - **Ahead**: next 12 months' expected margin, pot and loan projections (month by month on web; on Android, milestone chips: a pot reaching its target, a pot-paid bill, a loan ending); **year grid** (lines × months, planned and actual side by side, closed months show actual, future months show planned, clearly styled apart).
 - **Reports**: income / spending / saved per month; spending by group for a month.
 - **Subscriptions**: subscription bills with monthly and yearly totals.
-- **Settings**: start day, default account, reminders, export (CSV and JSON).
+- **Settings**: start day, default account, reminders, export (CSV and JSON); _Synchronisation_ (Cloud Sync, _Appareils_, the 12 words); _Sécurité_ on Android (the app lock, the backup file); _Compte Google_ (sign out, delete the account).
+- **Sign-in and keys** (local-first): Google sign-in, the first run (where the budget lives, the owner's migration), the 12 words (show, check, print), adding a device by QR code or the 12 words, unlocking a browser, the data-home screen when Cloud Sync is off.
 
 ## Build order
 
@@ -79,18 +83,23 @@ _Usable result:_ the monthly loop is complete.
 ### M6. Habits and data
 
 Local notifications (daily log reminder, weekly check-in, month close), the weekly check-in screen, export, archiving lines and accounts, the in-app update of the Android app (added 11 December 2026).
+_Usable result:_ the habits and the data are there.
+
+### Local-first (added 11 December 2026)
+
+Each device holds the whole budget, encrypted, and works offline for every write; the server only relays ciphertext between the owner's devices (Cloud Sync, on by default) or knows nothing but the account (Cloud Sync off, the phone is the data home). Google sign-in, the 12 recovery words, QR pairing, removing a device with a key change, the encrypted backup file and the app lock come with it, and production's data moves over by a checked migration ([design](../superpowers/specs/2026-12-11-local-first-e2ee-design.md), [plan](../superpowers/plans/2026-12-11-local-first.md)). Then Phase 7 releases.
 _Usable result:_ v1 done.
 
 ## Out of v1, on purpose
 
-Everything marked **Later** in [03-features.md](03-features.md), notably: envelope mode, bank-file import, projected daily balance, what-if, money owed to people, trends and comparisons, net worth, widget, fingerprint lock, 2FA.
+Everything marked **Later** in [03-features.md](03-features.md), notably: envelope mode, bank-file import, projected daily balance, what-if, money owed to people, trends and comparisons, net worth, widget, 2FA. The fingerprint lock moved into v1 with local-first, as an option.
 
-No login: the password was removed on 8 December 2026 and v1 opens straight into its screens. Google sign-in, with one Pocket per person, is planned after v1 ([design](../superpowers/specs/2026-12-08-google-accounts-design.md)).
+The password was removed on 8 December 2026. Google sign-in, with one Pocket per person, came into v1 with local-first ([design](../superpowers/specs/2026-12-11-local-first-e2ee-design.md#85-signing-out-switching-users-deleting-the-account), absorbing the [Google accounts design](../superpowers/specs/2026-12-08-google-accounts-design.md)); sign-up stays limited to the owner until ANSSI answers whether a declaration is needed. A session is needed to sync, not to use the budget.
 
 ## Left to the builder
 
-- Offline queue design and how conflicts are shown (last write wins is acceptable for a single user).
+- ~~Offline queue design and how conflicts are shown.~~ Decided by local-first: an outbox per device, the later write wins per record by a hybrid logical clock, and an overwritten operation says _Modifiée ailleurs, puis remplacée par cette version._ ([design § 7](../superpowers/specs/2026-12-11-local-first-e2ee-design.md#7-sync-and-conflicts)).
 - Exact data model and table names, following [02-concepts.md](02-concepts.md).
-- How undo works (soft delete or an action log).
+- How undo works (soft delete or an action log). Built as a soft delete; with local-first, a deleted record is a tombstone whose contents are wiped after 30 days.
 - Rounding of weekly amounts into monthly ones (to the cent, remainder on the last day is fine).
 - Visual design is no longer open: it is specified in [the design system](../design/README.md), rebranded in December 2026 (_Cahier à fond_: the home number in ink on a yellow swipe inside a blue pocket; Pocket's own controls on both platforms; categories and charts are secondary; overspend in neutral colours).

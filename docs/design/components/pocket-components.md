@@ -1027,7 +1027,7 @@ The pot tile says the same transfer as _180 € à reprendre_ ([Pot tile](#pot-t
   | `leftoverToPot` | _Virement ignoré. Les 126,40 € restent sur le compte courant._ (_Virement ignoré. Les [montant] restent sur [compte]._) |
   | `coverFromPot`  | _Virement ignoré. La poche Voyage garde ses 150 €._ (_Virement ignoré. La poche [poche] garde ses [montant]._)          |
 
-  On Android, offline, it queues like the delete it is, and _Annuler_ works on the queue.
+  Offline, on both apps, it is saved on the device like the delete it is, and _Annuler_ restores the transfer.
 - **Swipe (Android only).** A swipe from the end edge towards the start does the same as _Ignorer_. It is Activity's swipe row, with the same threshold and haptics as its delete ([Deleting](../patterns.md#deleting)); behind the row, `surfaceContainerHigh` with `do_not_disturb_on` and _Ignorer_ in `onSurface` at the trailing edge. Neutral, never red. The web has no swipe: the button is there.
 - Row tap (outside the buttons) opens the transfer detail, where the date and amount can be changed before confirming (the bank transfer may have been for a different amount).
 

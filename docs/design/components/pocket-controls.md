@@ -265,7 +265,7 @@ It is not a brand surface (D24): it is on a base and acts. The Home hero card ab
 
 ### States
 
-Hover 8% (web, mouse), focus 10% + focus ring (2px `primary`, 2px offset, following the pocket and its base), pressed: press-down + 10%. Never disabled on Android: offline it still opens Add and the save is queued. On the web it is disabled while offline, like every control that writes ([../patterns.md](../patterns.md#web-online-only)): flat, no base, `onSurface` 12% container and 38% content, the bar in `onSurface` 12%. It stays focusable (`aria-disabled`) and its plain tooltip says _Disponible en ligne_, as the button's description (`aria-describedby`), on hover and focus, in every placement, the sidebar's included.
+Hover 8% (web, mouse), focus 10% + focus ring (2px `primary`, 2px offset, following the pocket and its base), pressed: press-down + 10%. Never disabled offline, on either app: offline it still opens Add and the save is kept on the device ([../patterns.md](../patterns.md#offline-and-sync)). Disabled only without a place to go (no `href`, no action): flat, no base, `onSurface` 12% container and 38% content, the bar in `onSurface` 12%. Until local-first the web disabled it while offline, focusable (`aria-disabled`) with the plain tooltip _Disponible en ligne_; as built at local-first's wave LD the web kit still does, a gap for Phase 7's sync-pass.
 
 ### Accessibility
 

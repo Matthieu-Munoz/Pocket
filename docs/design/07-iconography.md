@@ -110,6 +110,34 @@ One meaning per icon. If a concept below already has an icon, reuse it; don't pi
 
 `warning` and `error` icons appear only next to system errors (sync failed, invalid field). Never next to an amount.
 
+### Account, keys and sync (local-first)
+
+From the local-first screens ([sign-in.md](screens/sign-in.md), [recovery-phrase.md](screens/recovery-phrase.md), [pairing.md](screens/pairing.md), [devices.md](screens/devices.md), [sync.md](screens/sync.md), [backup.md](screens/backup.md), [app-lock.md](screens/app-lock.md), [settings.md](screens/settings.md#compte-google)). None sits next to an amount; none is red.
+
+| Meaning                                                                        | Icon                                                                                |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| The Google account (no picture)                                                | `account_circle`                                                                    |
+| Sign in again (Home's _Reconnecte-toi pour synchroniser_)                      | `login`                                                                             |
+| Sign out                                                                       | `logout`                                                                            |
+| Sign out everywhere; _Appareils_                                               | `devices`                                                                           |
+| Delete the account                                                             | `person_remove`                                                                     |
+| The 12 words (Home's banner, _Mots de récupération_), a key change in progress | `key`                                                                               |
+| The 12 words hidden (_Personne ne regarde ?_)                                  | `visibility_off`                                                                    |
+| The care line and the warning of the 12 words                                  | `shield`                                                                            |
+| Print the recovery kit                                                         | `print`                                                                             |
+| Show the QR code (web, _Scanner avec mon téléphone_)                           | `qr_code_2`                                                                         |
+| A phone, in a device row and when the code was scanned                         | `smartphone` (device rows on Android may use `phone_android`, the web `laptop_mac`) |
+| A pairing code expired; a new one                                              | `timer_off`; `refresh`                                                              |
+| Remove a device; a phone that is no longer the data home                       | `phonelink_erase`                                                                   |
+| Sync on and up to date (_à jour_)                                              | `cloud_done`                                                                        |
+| The encrypted upload (turning Cloud Sync on)                                   | `cloud_upload`                                                                      |
+| A file only the 12 words open (the backup file, the sign-in's lock)            | `lock`                                                                              |
+| Save a backup                                                                  | `save`                                                                              |
+| A plain file anyone can read (the export's line)                               | `visibility`                                                                        |
+| The migration's figures checked                                                | `verified`                                                                          |
+
+The kits add each symbol when a screen first uses it (`icon-names.ts` on the web, `symbol-points.ts` on Android), so this table may list some before they ship.
+
 ## Group icons
 
 Groups pick an icon from this curated list (shown in the group editor as a grid, grouped by theme). A short list makes the picker fast and keeps the app's look consistent.
