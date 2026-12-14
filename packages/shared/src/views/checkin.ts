@@ -23,6 +23,7 @@ import { checkInBanner, checkInWeek, weekReview } from "../engine/checkin";
 import type { MonthInput } from "../engine/types";
 import type { LocalState } from "../local/types";
 import { monthInputWithRules } from "./month-input";
+import { inReadScope } from "./read-scope";
 import { balanceInputs, balanceOfAccount } from "./rows";
 import { rulesOf, settingsOf } from "./support";
 
@@ -192,6 +193,14 @@ export type CheckInBundle = {
 
 /** The check-in screen's data; null before setup's start day. */
 export function checkInBundle(
+  state: LocalState,
+  options: Parameters<typeof checkInBundleOnce>[1],
+): CheckInBundle {
+  return inReadScope(state, () => checkInBundleOnce(state, options));
+}
+
+// checkInBundle, outside its read scope.
+function checkInBundleOnce(
   state: LocalState,
   { today, week, now }: { today: IsoDate; week?: IsoDate; now?: string },
 ): CheckInBundle {

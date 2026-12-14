@@ -21,6 +21,7 @@ import {
 } from "../engine/calendar";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
+import { inReadScope } from "./read-scope";
 import { MAX_LIST_LIMIT, searchTransactions } from "./search";
 import {
   allPendingTransfersOf,
@@ -94,6 +95,14 @@ export function isSearchQuery(query: TransactionsListQuery): boolean {
 }
 
 export function activityBundle(
+  state: LocalState,
+  options: Parameters<typeof activityBundleOnce>[1],
+): ActivityBundle {
+  return inReadScope(state, () => activityBundleOnce(state, options));
+}
+
+// activityBundle, outside its read scope.
+function activityBundleOnce(
   state: LocalState,
   {
     today,

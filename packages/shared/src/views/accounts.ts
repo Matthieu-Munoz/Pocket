@@ -28,6 +28,7 @@ import type {
 import type { LocalState } from "../local/types";
 import { type LeftoverMonths, leftoverMonths } from "../ui/history";
 import { monthInputWithRules } from "./month-input";
+import { inReadScope } from "./read-scope";
 import { balanceInputs, withAccountBalances, withPotBalances } from "./rows";
 import {
   allPendingTransfersOf,
@@ -60,6 +61,14 @@ export type AccountsBundle = {
 };
 
 export function accountsBundle(
+  state: LocalState,
+  options: Parameters<typeof accountsBundleOnce>[1],
+): AccountsBundle {
+  return inReadScope(state, () => accountsBundleOnce(state, options));
+}
+
+// accountsBundle, outside its read scope.
+function accountsBundleOnce(
   state: LocalState,
   { today }: { today: IsoDate },
 ): AccountsBundle {

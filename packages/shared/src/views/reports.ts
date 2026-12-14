@@ -6,7 +6,6 @@ import type {
   ReportsGroupsResponse,
   ReportsMonthlyResponse,
 } from "../api/reports";
-import { lateChangeCarries } from "../commands/late-changes";
 import { SCHEMA_MESSAGES } from "../domain/messages";
 import type { MonthClose } from "../domain/months";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
@@ -21,7 +20,12 @@ import {
 import type { MonthInput } from "../engine/types";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
-import { firstOpenMonth, monthInputWithRules } from "./month-input";
+import {
+  derivedLateChanges,
+  firstOpenMonth,
+  monthInputWithRules,
+} from "./month-input";
+import { inReadScope } from "./read-scope";
 import { firstBudgetMonth } from "./rows";
 import { lateChangeOf } from "./services";
 import { invalid, notFound, type Refusal, rulesOf } from "./support";
@@ -61,7 +65,7 @@ export function monthlyReportOf(
   const derived =
     months.length === 0
       ? []
-      : lateChangeCarries(state, firstOpenMonth(state, rules));
+      : derivedLateChanges(state, firstOpenMonth(state, rules));
   return {
     months:
       months.length === 0
@@ -187,6 +191,14 @@ export type ReportsBundle = {
 
 /** Both reports for the reports page; null before setup's start day. */
 export function reportsBundle(
+  state: LocalState,
+  options: Parameters<typeof reportsBundleOnce>[1],
+): ReportsBundle {
+  return inReadScope(state, () => reportsBundleOnce(state, options));
+}
+
+// reportsBundle, outside its read scope.
+function reportsBundleOnce(
   state: LocalState,
   {
     today,

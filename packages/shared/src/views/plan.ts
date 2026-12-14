@@ -19,6 +19,7 @@ import type { PlanContext } from "../engine/types";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
 import { monthInputWithRules } from "./month-input";
+import { inReadScope } from "./read-scope";
 import { activeClose } from "./rows";
 import {
   listAccountsOf,
@@ -106,6 +107,14 @@ export function planData(state: LocalState, today: IsoDate): PlanData {
 }
 
 export function planBundle(
+  state: LocalState,
+  options: Parameters<typeof planBundleOnce>[1],
+): PlanBundle {
+  return inReadScope(state, () => planBundleOnce(state, options));
+}
+
+// planBundle, outside its read scope.
+function planBundleOnce(
   state: LocalState,
   { today, month }: { today: IsoDate; month: MonthKey },
 ): PlanBundle {

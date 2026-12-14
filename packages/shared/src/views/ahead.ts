@@ -15,6 +15,7 @@ import {
 import type { MonthInput } from "../engine/types";
 import type { LocalState } from "../local/types";
 import { monthInputWithRules } from "./month-input";
+import { inReadScope } from "./read-scope";
 import { firstBudgetMonth } from "./rows";
 import { invalid, type Refusal, rulesOf } from "./support";
 
@@ -89,6 +90,14 @@ export type AheadBundle = {
 
 /** Null before setup's start day or with no active line (`loadWorld`). */
 export function aheadBundle(
+  state: LocalState,
+  options: Parameters<typeof aheadBundleOnce>[1],
+): AheadBundle {
+  return inReadScope(state, () => aheadBundleOnce(state, options));
+}
+
+// aheadBundle, outside its read scope.
+function aheadBundleOnce(
   state: LocalState,
   { today }: { today: IsoDate },
 ): AheadBundle {

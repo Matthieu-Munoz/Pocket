@@ -7,7 +7,7 @@
 // late changes, which are derived (design §5.3), not stored: what each close
 // froze, into its month, and what is still moving, into the first open one.
 import { frozenLateChanges, lateChangeCarries } from "../commands/late-changes";
-import type { CarriedEntry } from "../domain/months";
+import type { CarriedEntry as Carried, CarriedEntry } from "../domain/months";
 import type { MonthKey } from "../domain/primitives";
 import {
   addMonths,
@@ -16,6 +16,7 @@ import {
 } from "../engine/calendar";
 import type { MonthInput } from "../engine/types";
 import type { LocalState } from "../local/types";
+import { scoped } from "./read-scope";
 import {
   activeClose,
   balanceInputs,
@@ -39,6 +40,16 @@ export function firstOpenMonth(
   return m;
 }
 
+/** `lateChangeCarries`, derived once per read scope (`inReadScope`). */
+export function derivedLateChanges(
+  state: LocalState,
+  firstOpen: MonthKey,
+): Carried[] {
+  return scoped(state, `lateChanges:${firstOpen}`, () =>
+    lateChangeCarries(state, firstOpen),
+  );
+}
+
 /**
  * Every carried entry the engine reads: the stored rollovers and leftovers
  * (a legacy `lateChange` row stays a record, for the export, but no longer
@@ -55,7 +66,7 @@ export function carriedOf(
   return [
     ...storedCarries(state).filter((c) => c.reason !== "lateChange"),
     ...frozenLateChanges(state),
-    ...lateChangeCarries(state, firstOpen),
+    ...derivedLateChanges(state, firstOpen),
   ].sort((a, b) =>
     a.intoMonth !== b.intoMonth
       ? a.intoMonth < b.intoMonth

@@ -18,6 +18,7 @@ import { monthToClose } from "../ui/close";
 import type { HomeMonthKind } from "../ui/home";
 import { checkInBannerOf } from "./checkin";
 import { type MoveOffer, movesOf, shownMonth } from "./months";
+import { inReadScope } from "./read-scope";
 import { closesOf } from "./rows";
 import {
   getTransactionOf,
@@ -70,6 +71,14 @@ export type HomeBundle =
     };
 
 export function homeBundle(
+  state: LocalState,
+  options: Parameters<typeof homeBundleOnce>[1],
+): HomeBundle {
+  return inReadScope(state, () => homeBundleOnce(state, options));
+}
+
+// homeBundle, outside its read scope.
+function homeBundleOnce(
   state: LocalState,
   {
     today,

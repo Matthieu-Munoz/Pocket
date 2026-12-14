@@ -12,7 +12,6 @@ import type {
 } from "../api/months";
 import type { PotWithBalance } from "../api/pots";
 import type { SettingsResponse } from "../api/settings";
-import { lateChangeCarries } from "../commands/late-changes";
 import type { Group } from "../domain/groups";
 import type { CarriedEntry, MonthClose } from "../domain/months";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
@@ -36,7 +35,11 @@ import { planFor, planSummary } from "../engine/schedule";
 import type { MonthInput } from "../engine/types";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
-import { firstOpenMonth, monthInputWithRules } from "./month-input";
+import {
+  derivedLateChanges,
+  firstOpenMonth,
+  monthInputWithRules,
+} from "./month-input";
 import {
   activeClose,
   balanceInputs,
@@ -283,7 +286,7 @@ export function lateChangeOf(
   rules: MonthStartRule[],
   month: MonthKey,
   /** The carries into the first open month, when the caller has them (one derivation for many months). */
-  derived: CarriedEntry[] = lateChangeCarries(
+  derived: CarriedEntry[] = derivedLateChanges(
     state,
     firstOpenMonth(state, rules),
   ),
@@ -313,7 +316,7 @@ export function listMonthsOf(
   const current = budgetMonthOf(today, rules);
   const last = addMonths(current, 12);
   // Derived once for every month (Phase 7, F1: once per month cost O(months²)).
-  const derived = lateChangeCarries(state, firstOpenMonth(state, rules));
+  const derived = derivedLateChanges(state, firstOpenMonth(state, rules));
   const months: MonthsListResponse["months"] = [];
   for (let m = firstBudgetMonth(rules); m <= last; m = addMonths(m, 1)) {
     months.push({
