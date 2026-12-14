@@ -27,6 +27,7 @@ import {
   sessionState,
 } from "./session";
 import { quietWorld, unlockStore } from "./store";
+import { synced } from "./store-world";
 import { E2E_DATA_KEY, seedEncrypted } from "./world";
 
 const NNB = " ";
@@ -119,11 +120,16 @@ test.describe("signed out", () => {
     baseURL,
   }) => {
     await stubGoogle(page);
+    // An account whose Pocket is set up, its key in this browser: a brand
+    // new one would open its store and leave for Premiers pas (the first-run
+    // gate), racing the checks below on Réglages.
+    const { token, userId, email, pocketId } = await createE2eAccount();
+    await seedEncrypted(pocketId, E2E_DATA_KEY, quietWorld([]));
+    await unlockStore(page, pocketId);
     let posted: unknown = null;
     await page.route("**/api/auth/google/token", async (route: Route) => {
       posted = route.request().postDataJSON();
       // The server would set the cookie; this answer sets a real session's.
-      const { token, userId, email } = await createE2eAccount();
       await context.addCookies(
         (sessionState(baseURL ?? "", token) as StorageState).cookies,
       );
@@ -387,7 +393,13 @@ test.describe("signed in", () => {
     });
     await expect(everywhere).toBeVisible();
     await elsewhere.goto("/plan");
-    await expect(elsewhere).toHaveURL(/\/(plan|setup\/start-day)$/);
+    // Both stores synced and idle, and the first-run gate settled: no sync
+    // of theirs is in flight when the sessions end, so the other browser's
+    // next contact with the server is the navigation below (one in flight
+    // would get the 401 and leave for /connexion by itself, aborting it).
+    await synced(here);
+    await synced(elsewhere);
+    await expect(elsewhere).toHaveURL(/\/plan$/);
 
     await everywhere.click();
     await here
