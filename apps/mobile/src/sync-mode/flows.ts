@@ -30,6 +30,7 @@
 //   other phone's budget then is no longer the Pocket's.
 import {
   type ApiClient,
+  ApiError,
   base64urlToBytes,
   bytesToBase64url,
   type CryptoProvider,
@@ -87,16 +88,35 @@ export type TurnOnDeps = {
 export async function turnSyncOn(
   deps: TurnOnDeps,
 ): Promise<{ newWords: string[] | null }> {
+  // Marked before the request: a kill once the server took it resumes the
+  // upload at the next launch (else the Pocket is `cloud` and this phone,
+  // keeping `local`, reads as no longer the home). The server's refusal
+  // (another phone is the home) lifts it: nothing to resume. Offline, it
+  // stays: the request may have landed.
   await deps.setUploading(true);
-  await deps.api.pocketSyncMode({ body: { mode: "cloud" } });
+  try {
+    await deps.api.pocketSyncMode({ body: { mode: "cloud" } });
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.status >= 400 &&
+      error.status < 500
+    ) {
+      await deps.setUploading(false);
+    }
+    throw error;
+  }
 
   let words = await deps.words();
   let newWords: string[] | null = null;
   const { envelope } = await deps.api.keysEnvelopeGet();
   if (envelope !== null) {
     // Run again: this phone's own envelope (its words open it, onto this
-    // phone's key).
+    // phone's key). Another device's: another phone made the Pocket `cloud`
+    // with its budget; the mark goes, so this phone reads as no longer the
+    // home (`notHome`) instead of coming back here.
     if (!words || !(await opensOnto(deps, words, envelope))) {
+      await deps.setUploading(false);
       throw new AnotherEnvelopeError();
     }
   } else {
@@ -172,6 +192,17 @@ async function opensOnto(
   }
 }
 
+/** The server's refusals of the chosen home (`POST pocket/sync-mode {local}`, 409). */
+const HOME_REFUSED = new Set(["home_not_caught_up", "home_stopped"]);
+
+function homeRefused(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === 409 &&
+    HOME_REFUSED.has(error.code)
+  );
+}
+
 export async function turnSyncOff(deps: {
   api: Pick<FlowApi, "pocketSyncMode">;
   home: Pick<Device, "id" | "lastSeenAt">;
@@ -183,15 +214,26 @@ export async function turnSyncOff(deps: {
   stop(): Promise<void>;
   /** This phone's own changes since `sinceMs` back among the unsent ones. */
   keepOwnUnsent(sinceMs: number): Promise<number>;
-}): Promise<"done" | "notCaughtUp"> {
+}): Promise<"done" | "notCaughtUp" | "homeNotCaughtUp"> {
   const body = { mode: "local" as const, homeDeviceId: deps.home.id };
+  // The server refuses a home that hasn't pulled everything, or one that was
+  // stopped: nothing changed, the step says so.
+  const ask = async (): Promise<boolean> => {
+    try {
+      await deps.api.pocketSyncMode({ body });
+      return true;
+    } catch (error) {
+      if (homeRefused(error)) return false;
+      throw error;
+    }
+  };
   if (deps.home.id === deps.deviceId) {
     if (!(await deps.sendFirst())) return "notCaughtUp";
-    await deps.api.pocketSyncMode({ body });
+    if (!(await ask())) return "homeNotCaughtUp";
     await deps.setSyncMode("local");
     return "done";
   }
-  await deps.api.pocketSyncMode({ body });
+  if (!(await ask())) return "homeNotCaughtUp";
   await deps.stop();
   await deps.keepOwnUnsent(unconfirmedSince(deps.home));
   return "done";
