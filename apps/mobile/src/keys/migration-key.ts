@@ -3,7 +3,8 @@
 // puts the recovery envelope only where there is none. A Pocket that already
 // has its key (another device's first run, an earlier migration elsewhere)
 // is joined by pairing (`PocketHasKeyError`), never given a second key whose
-// envelope would replace the one its words open.
+// envelope would replace the one its words open. Until the envelope is up,
+// the store the import fills holds its push (`firstEnvelope`, services.ts).
 import {
   type ApiClient,
   ApiError,
@@ -90,9 +91,23 @@ export async function makeMigrationKey(deps: {
     await deps.vault.keep(pocketId, words);
   }
   const blob = await envelopeForWords(deps.provider, words, dataKey, epoch);
-  await deps.api.keysEnvelopePut({
-    body: { kind: "recovery", epoch, blob: bytesToBase64url(blob) },
-  });
+  try {
+    // No `replaces`: the Pocket's first envelope, never over another's.
+    await deps.api.keysEnvelopePut({
+      body: { kind: "recovery", epoch, blob: bytesToBase64url(blob) },
+    });
+  } catch (error) {
+    // Another device's envelope went up meanwhile (409 conflict): its key
+    // is the Pocket's. Never tried again: this phone pairs.
+    if (
+      error instanceof ApiError &&
+      error.status === 409 &&
+      error.code === "conflict"
+    ) {
+      throw new PocketHasKeyError();
+    }
+    throw error;
+  }
 }
 
 /**

@@ -58,8 +58,16 @@ import {
   migrationStateOf,
 } from "./migration-progress";
 import { createPhraseVault } from "./phrase-vault";
+import { rotateUnlessRefused } from "./rotation-refused";
 import { createRotationStore } from "./rotation-store";
 import { createDeviceKeyVault, ensurePhoneDevice } from "./this-device";
+import {
+  changeWords,
+  createPendingWords,
+  uploadPendingWords,
+  type WordsChangeDeps,
+  WordsChangedElsewhereError,
+} from "./words-change";
 
 export const provider = cryptoProvider();
 export { keyWork };
@@ -86,9 +94,20 @@ export const phoneLabel = (): string => Device.modelName ?? "Android";
  */
 export const currentKey = () => createKeyStore(SecureStore).read();
 
-/** Where `/first-run` goes for this phone's Pocket (`first-run.ts`). */
-export const phoneFirstRunRoute = () =>
-  firstRunRoute({ provider, api: keysApi, label: phoneLabel(), deviceKeys });
+/**
+ * Where `/first-run` goes for this phone's Pocket (`first-run.ts`). A phone
+ * that already made its key is finishing its own first run (its envelope
+ * not sent yet): `startPocket` decides, from the envelope itself.
+ */
+export async function phoneFirstRunRoute() {
+  if (await currentKey()) return "newPocket" as const;
+  return firstRunRoute({
+    provider,
+    api: keysApi,
+    label: phoneLabel(),
+    deviceKeys,
+  });
+}
 
 /** _Continuer_ on _Où garder ton budget ?_. */
 export function startFirstRun(choice: FirstRunChoice) {
@@ -102,6 +121,8 @@ export function startFirstRun(choice: FirstRunChoice) {
     currentKey,
     startWithKey: (entry) => startLocalWithKey(entry),
     setSyncMode: (mode) => controller.setSyncMode(mode),
+    firstEnvelope: (pocketId, state) =>
+      controller.setFirstEnvelope(pocketId, state),
     choice,
   });
 }
@@ -166,6 +187,8 @@ export function startWithHandover(handover: {
       },
       currentKey,
       openRecords,
+      firstEnvelopeRefused: () =>
+        localController().firstEnvelope() === "refused",
       vault: phraseVault,
       switchStore,
       startWithKey: async (entry) => {
@@ -270,20 +293,26 @@ async function runRotation(
   }
   const from: RotationState =
     saved ?? startRotation(provider, { epoch: key?.epoch ?? 1 });
-  return rotateKey(
-    {
-      provider,
-      api: keysApi,
-      pocketId,
-      records: openRecords,
-      catchUp: () => refreshLocal(),
-      save: (state) => rotations.save(state),
-      words: async () => (await phraseVault.read(pocketId))?.words ?? null,
-      keepWords: (words) => phraseVault.keep(pocketId, words),
-      switchKey: (next) => switchStore({ pocketId, deviceId, ...next }),
-      onProgress,
-    },
-    from,
+  // Its envelope refused: another device holds the new key; this phone
+  // pairs (`RotationRefusedError`), the saved rotation gone.
+  return rotateUnlessRefused(
+    () =>
+      rotateKey(
+        {
+          provider,
+          api: keysApi,
+          pocketId,
+          records: openRecords,
+          catchUp: () => refreshLocal(),
+          save: (state) => rotations.save(state),
+          words: async () => (await phraseVault.read(pocketId))?.words ?? null,
+          keepWords: (words) => phraseVault.keep(pocketId, words),
+          switchKey: (next) => switchStore({ pocketId, deviceId, ...next }),
+          onProgress,
+        },
+        from,
+      ),
+    () => rotations.save(null),
   );
 }
 
@@ -321,7 +350,11 @@ function openForMigration(): Promise<LocalStore> {
         deviceKeys,
       }),
     newDataKey: () => newDataKey(provider),
-    start: (entry) => startLocalWithKey(entry),
+    start: async (entry) => {
+      // The import's records wait for the Pocket's envelope (`makeKey`).
+      await controller.setFirstEnvelope(entry.pocketId, "pending");
+      return startLocalWithKey(entry);
+    },
   });
 }
 
@@ -385,6 +418,7 @@ export function runOwnerMigration(handlers: {
           key,
           vault: phraseVault,
         });
+        await controller.setFirstEnvelope(key.pocketId, null);
       } catch (error) {
         // Another device made the Pocket's key meanwhile: the import under
         // this phone's own key goes (the Phase 6 data stays as it was).
@@ -414,4 +448,43 @@ export async function printRecoveryKit(): Promise<void> {
     print: printPage,
     markNoted: () => phraseVault.markNoted(key.pocketId),
   });
+}
+
+const wordsDeps = (): WordsChangeDeps => ({
+  provider,
+  api: keysApi,
+  key: currentKey,
+  vault: phraseVault,
+  pending: createPendingWords(SecureStore),
+});
+
+/** A refusal found by a retry no screen asked for (the launch): said once, in Réglages. */
+let wordsNotice = false;
+
+/**
+ * _Changer mes mots de récupération_ (`words-change.ts`): the new words,
+ * once their envelope is on the relay. Refused: `WordsChangedElsewhereError`,
+ * the previous words back.
+ */
+export const changePhoneWords = (): Promise<string[]> =>
+  changeWords(wordsDeps());
+
+/**
+ * A change whose upload didn't land, sent again (with its tag): at launch
+ * and when Réglages shows. Never rejects; a refusal (the previous words put
+ * back) is kept for `takeWordsNotice`.
+ */
+export async function resumePhoneWords(): Promise<void> {
+  try {
+    await uploadPendingWords(wordsDeps());
+  } catch (error) {
+    if (error instanceof WordsChangedElsewhereError) wordsNotice = true;
+  }
+}
+
+/** Whether a retry was refused since last asked (_Tes mots de récupération viennent de changer…_). */
+export function takeWordsNotice(): boolean {
+  const notice = wordsNotice;
+  wordsNotice = false;
+  return notice;
 }

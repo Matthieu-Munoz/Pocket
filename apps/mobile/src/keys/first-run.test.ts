@@ -48,6 +48,8 @@ function fakes(
     },
   } as unknown as MeResponse;
   const puts: { epoch: number; blob: string }[] = [];
+  /** What happened, in order: the first envelope's hold and the store's start. */
+  const order: string[] = [];
   let kept: { pocketId: Id; words: string[] } | null = null;
   let key: { dataKey: Uint8Array; epoch: number } | null = null;
   let registered = opts.registered ?? false;
@@ -99,14 +101,21 @@ function fakes(
     currentKey: vi.fn(async () => key),
     startWithKey: vi.fn(
       async (entry: { dataKey: Uint8Array; epoch: number }) => {
+        order.push("start");
         key = entry;
       },
     ),
-    setSyncMode: vi.fn(async () => {}),
+    setSyncMode: vi.fn(async (mode: string) => {
+      order.push(`mode ${mode}`);
+    }),
+    firstEnvelope: vi.fn(async (_pocketId: Id, state: string | null) => {
+      order.push(`hold ${state}`);
+    }),
   };
   return {
     deps,
     puts,
+    order,
     kept: () => kept,
     /** Another device's first run put its envelope meanwhile. */
     setEnvelope: (e: { epoch: number; blob: string } | null) => {
@@ -210,6 +219,68 @@ describe("the Android first run", () => {
       startPocket({ ...(deps as unknown as FirstRunDeps), choice: "synced" }),
     ).rejects.toBeInstanceOf(NotNewPocketError);
     expect(puts).toHaveLength(0);
+  });
+});
+
+describe("the first envelope and the push", () => {
+  it("synced: the push waits from before the store opens until the envelope lands", async () => {
+    const { deps, order } = fakes();
+    await startPocket({
+      ...(deps as unknown as FirstRunDeps),
+      choice: "synced",
+    });
+    expect(order).toEqual(["hold pending", "start", "hold null"]);
+  });
+
+  it("this phone only: the push waits until sync is off (nothing ever goes up)", async () => {
+    const { deps, order } = fakes();
+    await startPocket({
+      ...(deps as unknown as FirstRunDeps),
+      choice: "thisPhone",
+    });
+    expect(order).toEqual(["hold pending", "start", "mode local", "hold null"]);
+  });
+
+  it("offline at the upload: the push keeps waiting", async () => {
+    const { deps, order } = fakes();
+    deps.api.keysEnvelopePut.mockRejectedValueOnce(
+      new ApiError(0, "network", "down"),
+    );
+    await expect(
+      startPocket({ ...(deps as unknown as FirstRunDeps), choice: "synced" }),
+    ).rejects.toMatchObject({ code: "network" });
+    expect(order).toEqual(["hold pending", "start"]);
+  });
+
+  it("refused (409 conflict: another device's first run made the key at the same moment): never tried again, the phone pairs and its records stay here", async () => {
+    const { deps, order } = fakes();
+    deps.api.keysEnvelopePut.mockRejectedValue(
+      new ApiError(409, "conflict", "changed"),
+    );
+    await expect(
+      startPocket({ ...(deps as unknown as FirstRunDeps), choice: "synced" }),
+    ).rejects.toBeInstanceOf(NotNewPocketError);
+    expect(deps.api.keysEnvelopePut).toHaveBeenCalledOnce();
+    expect(order).toEqual(["hold pending", "start", "hold refused"]);
+  });
+
+  it("run again over another device's envelope: refused too", async () => {
+    const { deps, order, setEnvelope } = fakes();
+    deps.api.keysEnvelopePut.mockRejectedValueOnce(new Error("offline"));
+    await expect(
+      startPocket({ ...(deps as unknown as FirstRunDeps), choice: "synced" }),
+    ).rejects.toThrow("offline");
+    const theirs = await envelopeForWords(
+      provider,
+      newPhrase(provider),
+      new Uint8Array(32).fill(3),
+      1,
+    );
+    setEnvelope({ epoch: 1, blob: bytesToBase64url(theirs) });
+    await expect(
+      startPocket({ ...(deps as unknown as FirstRunDeps), choice: "synced" }),
+    ).rejects.toBeInstanceOf(NotNewPocketError);
+    expect(order.at(-1)).toBe("hold refused");
   });
 });
 

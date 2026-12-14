@@ -1,0 +1,201 @@
+import {
+  ApiError,
+  base64urlToBytes,
+  bytesToBase64url,
+  CONFLICT_MESSAGES,
+  dataKeyFromWords,
+  envelopeForWords,
+  envelopeTag,
+  type Id,
+  newPhrase,
+  webCryptoProvider,
+} from "@pocket/shared";
+import { describe, expect, it } from "vitest";
+import type { SecureStoreLike } from "@/data/local-store/key-store";
+import { createPhraseVault } from "./phrase-vault";
+import {
+  changeWords,
+  createPendingWords,
+  uploadPendingWords,
+  WordsChangedElsewhereError,
+} from "./words-change";
+
+const provider = webCryptoProvider(globalThis.crypto);
+const POCKET = "0190a000-0000-7000-8000-000000000001" as Id;
+const key = { pocketId: POCKET, dataKey: new Uint8Array(32).fill(5), epoch: 1 };
+
+function memory(): SecureStoreLike {
+  const items = new Map<string, string>();
+  return {
+    getItemAsync: async (k) => items.get(k) ?? null,
+    setItemAsync: async (k, v) => {
+      items.set(k, v);
+    },
+    deleteItemAsync: async (k) => {
+      items.delete(k);
+    },
+  };
+}
+
+type Put = { epoch: number; blob: string; replaces?: string };
+
+/** The relay's envelope rule: its writer replaces it, anyone else with its tag. */
+async function world(opts: { writtenHere?: boolean } = {}) {
+  const old = newPhrase(provider);
+  let stored = {
+    epoch: 1,
+    blob: bytesToBase64url(
+      await envelopeForWords(provider, old, key.dataKey, 1),
+    ),
+    here: opts.writtenHere ?? false,
+  };
+  const puts: Put[] = [];
+  let offline = false;
+  /** Lands on the relay, but the answer is lost (a timeout). */
+  let lostAnswer = false;
+  const secure = memory();
+  const vault = createPhraseVault(secure);
+  await vault.keep(POCKET, old, { noted: true });
+  const deps = {
+    provider,
+    key: async () => key,
+    vault,
+    pending: createPendingWords(secure),
+    api: {
+      keysEnvelopeGet: async () => {
+        if (offline) throw new ApiError(0, "network", "down");
+        return {
+          envelope: { kind: "recovery" as const, ...stored, createdAt: "" },
+        };
+      },
+      keysEnvelopePut: async ({ body }: { body: Put }) => {
+        if (offline) throw new ApiError(0, "network", "down");
+        puts.push(body);
+        const allowed =
+          body.replaces !== undefined
+            ? body.replaces === envelopeTag(stored.blob)
+            : stored.here;
+        if (!allowed) {
+          throw new ApiError(
+            409,
+            "conflict",
+            CONFLICT_MESSAGES.envelopeChanged,
+          );
+        }
+        stored = { epoch: body.epoch, blob: body.blob, here: true };
+        if (lostAnswer) {
+          lostAnswer = false;
+          throw new ApiError(0, "network", "timeout");
+        }
+        return { kind: "recovery" as const, ...stored, createdAt: "" };
+      },
+    },
+  };
+  return {
+    deps,
+    old,
+    puts,
+    stored: () => stored,
+    /** Another device changes the words. */
+    changeElsewhere: async () => {
+      stored = {
+        epoch: 1,
+        blob: bytesToBase64url(
+          await envelopeForWords(provider, newPhrase(provider), key.dataKey, 1),
+        ),
+        here: false,
+      };
+    },
+    setOffline: (v: boolean) => {
+      offline = v;
+    },
+    loseAnswer: () => {
+      lostAnswer = true;
+    },
+  };
+}
+
+const opens = async (words: string[], blob: string) =>
+  dataKeyFromWords(provider, words, base64urlToBytes(blob), 1);
+
+describe("Changer mes mots de récupération (the phone)", () => {
+  it("over an envelope another device wrote: sent with its tag, the new words kept and not noted", async () => {
+    const w = await world();
+    const before = w.stored().blob;
+    const words = await changeWords(w.deps);
+    expect(w.puts).toHaveLength(1);
+    expect(w.puts[0]?.replaces).toBe(envelopeTag(before));
+    expect(await opens(words, w.stored().blob)).toEqual(key.dataKey);
+    expect(await w.deps.vault.read(POCKET)).toEqual({ words, noted: false });
+    expect(await w.deps.pending.read(POCKET)).toBeNull();
+  });
+
+  it("offline before anything: nothing changes", async () => {
+    const w = await world();
+    w.setOffline(true);
+    await expect(changeWords(w.deps)).rejects.toMatchObject({
+      code: "network",
+    });
+    expect((await w.deps.vault.read(POCKET))?.words).toEqual(w.old);
+    expect(await w.deps.pending.read(POCKET)).toBeNull();
+  });
+
+  it("offline at the upload: the tag stays with the pending upload, and the retry sends it", async () => {
+    const w = await world();
+    const tag = envelopeTag(w.stored().blob);
+    const realPut = w.deps.api.keysEnvelopePut;
+    w.deps.api.keysEnvelopePut = async () => {
+      throw new ApiError(0, "network", "down");
+    };
+    await expect(changeWords(w.deps)).rejects.toMatchObject({
+      code: "network",
+    });
+    expect((await w.deps.pending.read(POCKET))?.replaces).toBe(tag);
+    w.deps.api.keysEnvelopePut = realPut;
+
+    expect(await uploadPendingWords(w.deps)).toBe("sent");
+    expect(w.puts.at(-1)?.replaces).toBe(tag);
+    const kept = await w.deps.vault.read(POCKET);
+    expect(await opens(kept?.words as string[], w.stored().blob)).toEqual(
+      key.dataKey,
+    );
+    expect(await w.deps.pending.read(POCKET)).toBeNull();
+  });
+
+  it("changed on another device meanwhile (409 conflict): the previous words come back, nothing pending, never tried again", async () => {
+    const w = await world();
+    const realPut = w.deps.api.keysEnvelopePut;
+    w.deps.api.keysEnvelopePut = async (args) => {
+      await w.changeElsewhere();
+      return realPut(args);
+    };
+    const error = await changeWords(w.deps).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(WordsChangedElsewhereError);
+    expect((error as Error).message).toBe(CONFLICT_MESSAGES.envelopeChanged);
+    expect(w.puts).toHaveLength(1);
+    expect(await w.deps.vault.read(POCKET)).toEqual({
+      words: w.old,
+      noted: true,
+    });
+    expect(await w.deps.pending.read(POCKET)).toBeNull();
+    expect(await uploadPendingWords(w.deps)).toBe("none");
+    expect(w.puts).toHaveLength(1);
+  });
+
+  it("a retry after an upload that landed but lost its answer: done, the new words stay", async () => {
+    const w = await world();
+    w.loseAnswer();
+    await expect(changeWords(w.deps)).rejects.toMatchObject({
+      code: "network",
+    });
+    // The tag no longer matches (the relay holds the new envelope): 409,
+    // yet the new words open it, so it landed.
+    expect(await uploadPendingWords(w.deps)).toBe("sent");
+    const kept = await w.deps.vault.read(POCKET);
+    expect(kept?.words).not.toEqual(w.old);
+    expect(await opens(kept?.words as string[], w.stored().blob)).toEqual(
+      key.dataKey,
+    );
+    expect(await w.deps.pending.read(POCKET)).toBeNull();
+  });
+});

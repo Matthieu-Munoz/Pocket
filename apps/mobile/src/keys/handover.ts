@@ -1,7 +1,9 @@
 // A key that came to this phone (a pairing code or the 12 words): the store
 // opens with it, or, open under an older epoch of the same Pocket (another
-// device rotated the key), everything it holds goes up under the new key
-// first (`moveToNewKey`). Words this phone keeps that don't open the
+// device rotated the key) or under this phone's own key whose first envelope
+// the relay refused (another device's first run made the Pocket's key at the
+// same moment), everything it holds goes up under the new key first
+// (`moveToNewKey`). Words this phone keeps that don't open the
 // Pocket's envelope are forgotten either way: another device's rotation made
 // new ones, and _Mots de récupération_ must never show these as checked.
 // The whole of it runs as key work (`key-work.ts`): the move wipes the store
@@ -28,6 +30,8 @@ export type HandoverDeps = {
   currentKey(): Promise<{ pocketId: Id; epoch: number } | null>;
   /** The open store's records, or null when it isn't open. */
   openRecords(): LocalRecord[] | null;
+  /** The open store's first envelope was refused (its key isn't the Pocket's). */
+  firstEnvelopeRefused(): boolean;
   vault: Pick<PhraseVault, "read" | "forget">;
   /** The store wiped, then opened under the new key. */
   switchStore(entry: KeyEntry): Promise<void>;
@@ -52,7 +56,11 @@ export function takeHandover(
     const forgetWords = () => deps.vault.forget();
     const kept = await deps.currentKey();
     const open = deps.openRecords() !== null && kept ? kept : null;
-    if (handoverPath({ open, pocketId, epoch: handover.epoch }) === "move") {
+    const refused = deps.firstEnvelopeRefused();
+    if (
+      handoverPath({ open, pocketId, epoch: handover.epoch, refused }) ===
+      "move"
+    ) {
       await moveToNewKey(
         {
           provider: deps.provider,

@@ -47,6 +47,12 @@ describe("the phone's 12 words", () => {
     expect((await vault.read(POCKET))?.noted).toBe(false);
   });
 
+  it("words put back keep whether they were noted", async () => {
+    const vault = createPhraseVault(memory());
+    await vault.keep(POCKET, WORDS, { noted: true });
+    expect(await vault.read(POCKET)).toEqual({ words: WORDS, noted: true });
+  });
+
   it("an unreadable item reads as none, and forget removes it", async () => {
     const secure = memory();
     secure.items.set(PHRASE_ITEM, "{not json");

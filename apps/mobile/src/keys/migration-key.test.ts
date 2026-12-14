@@ -102,6 +102,19 @@ describe("the owner's migration makes the Pocket's key", () => {
     expect(w.kept()).toBeNull();
   });
 
+  it("refused by the relay (another device's first run put its envelope at the same moment): PocketHasKeyError, never tried again", async () => {
+    const w = world(null);
+    let tries = 0;
+    w.deps.api.keysEnvelopePut = async () => {
+      tries++;
+      throw new ApiError(409, "conflict", "changed");
+    };
+    await expect(makeMigrationKey(w.deps as never)).rejects.toBeInstanceOf(
+      PocketHasKeyError,
+    );
+    expect(tries).toBe(1);
+  });
+
   it("never makes a key for a Pocket that already has one", async () => {
     await expect(
       assertPocketHasNoKey(world({ epoch: 1, blob: "x" }).deps.api as never),

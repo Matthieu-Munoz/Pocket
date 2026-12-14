@@ -24,7 +24,13 @@ const tag = {
   data: { id: "0193a5b2-7c00-7000-8000-000000000101", name: "Courses" },
 } as unknown as LocalRecord;
 
-async function world(opts: { held: string[] | null; open: boolean }) {
+async function world(opts: {
+  held: string[] | null;
+  open: boolean;
+  /** The open store's epoch (1: older than the key's). */
+  openEpoch?: number;
+  refused?: boolean;
+}) {
   const envelopeWords = newPhrase(provider);
   const blob = bytesToBase64url(
     await envelopeForWords(provider, envelopeWords, key.dataKey, 2),
@@ -51,7 +57,9 @@ async function world(opts: { held: string[] | null; open: boolean }) {
     },
     work,
     device: async () => ({ pocketId: POCKET, deviceId: DEVICE }),
-    currentKey: async () => (opts.open ? { pocketId: POCKET, epoch: 1 } : null),
+    currentKey: async () =>
+      opts.open ? { pocketId: POCKET, epoch: opts.openEpoch ?? 1 } : null,
+    firstEnvelopeRefused: () => opts.refused ?? false,
     openRecords: () => (opts.open ? [tag] : null),
     vault: {
       read: async () => (vault ? { words: vault, noted: true } : null),
@@ -85,6 +93,17 @@ describe("takeHandover", () => {
     const w = await world({ held: newPhrase(provider), open: false });
     await takeHandover(w.deps, key);
     expect(w.log).toEqual(["forget", "start 2"]);
+  });
+
+  it("moves a store whose first envelope was refused, at the same epoch: everything it wrote goes up under the Pocket's key", async () => {
+    const w = await world({
+      held: newPhrase(provider),
+      open: true,
+      openEpoch: 2,
+      refused: true,
+    });
+    await takeHandover(w.deps, key);
+    expect(w.log).toEqual(["push 1", "forget", "switch 2"]);
   });
 
   it("keeps words that open the envelope", async () => {

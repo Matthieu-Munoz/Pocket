@@ -32,6 +32,7 @@ import { useSnackbar } from "@/ui/system/snackbar";
 import { useTheme } from "@/ui/theme";
 import { RenameDialog, RevokeDialog } from "../dialogs";
 import { Page, Para } from "../parts";
+import { RotationRefusedError } from "../rotation-refused";
 import { keysApi, rotateFromPhone, rotations } from "../services";
 
 type Open =
@@ -67,8 +68,13 @@ export function DevicesScreen() {
           load();
           if (newWords) router.push("/phrase");
         },
-        () => {
+        (error: unknown) => {
           setProgress(null);
+          // Another device holds the Pocket's new key: this phone pairs.
+          if (error instanceof RotationRefusedError) {
+            router.replace("/pair");
+            return;
+          }
           setNote(C.online);
         },
       );

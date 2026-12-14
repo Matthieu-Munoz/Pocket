@@ -149,4 +149,45 @@ describe("a key that came", () => {
       handoverPath({ open: { pocketId: P, epoch: 2 }, pocketId: P, epoch: 2 }),
     ).toBe("start");
   });
+
+  it("moves a store whose first envelope was refused, at the same epoch: its key isn't the Pocket's", () => {
+    const P = "p";
+    expect(
+      handoverPath({
+        open: { pocketId: P, epoch: 1 },
+        pocketId: P,
+        epoch: 1,
+        refused: true,
+      }),
+    ).toBe("move");
+  });
+});
+
+describe("a new Pocket's first envelope at launch", () => {
+  const open = {
+    signedIn: true,
+    phase: "ready",
+    rotation: null,
+    migration: "no",
+  } as const;
+
+  it("not on the relay yet: back to the first run, which sends it", () => {
+    expect(launchAction({ ...open, firstEnvelope: "pending" })).toBe(
+      "firstRun",
+    );
+  });
+
+  it("refused (another device made the Pocket's key): pairing", () => {
+    expect(launchAction({ ...open, firstEnvelope: "refused" })).toBe("pair");
+  });
+
+  it("a migration begun goes first (its own key, its own envelope)", () => {
+    expect(
+      launchAction({ ...open, migration: "begun", firstEnvelope: "pending" }),
+    ).toBe("migrate");
+  });
+
+  it("none: the stale check", () => {
+    expect(launchAction({ ...open, firstEnvelope: null })).toBe("checkStale");
+  });
 });

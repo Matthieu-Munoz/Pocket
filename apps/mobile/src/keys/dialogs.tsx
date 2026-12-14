@@ -1,5 +1,5 @@
 // The keys' native dialogs (09-content § Confirmation dialogs): approving a
-// scanned device, renaming one. Compose dialogs with their own text buttons;
+// scanned device, renaming one, changing the 12 words. Compose dialogs with their own text buttons;
 // the rename field is Compose's outlined field and _Il a été perdu ou volé_
 // Compose's checkbox (a native dialog can't host Pocket's React Native
 // controls: the same gap as the account's typed word).
@@ -168,6 +168,42 @@ export function RevokeDialog({
             colors={{ contentColor: colors.error }}
           >
             <ComposeText>{C.revokeAction}</ComposeText>
+          </TextButton>
+        </AlertDialog.ConfirmButton>
+        <AlertDialog.DismissButton>
+          <TextButton onClick={onClose}>
+            <ComposeText>{C.cancel}</ComposeText>
+          </TextButton>
+        </AlertDialog.DismissButton>
+      </AlertDialog>
+    </PocketHost>
+  );
+}
+
+/** _Changer tes 12 mots ?_ (recovery-phrase.md § Changing them). */
+export function ChangeWordsDialog({
+  onChange,
+  onClose,
+}: {
+  onChange: () => void;
+  onClose: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <PocketHost style={styles.host}>
+      <AlertDialog
+        onDismissRequest={onClose}
+        colors={{ containerColor: colors.surfaceContainerHigh }}
+      >
+        <AlertDialog.Title>
+          <ComposeText>{C.changeWordsTitle}</ComposeText>
+        </AlertDialog.Title>
+        <AlertDialog.Text>
+          <ComposeText>{C.changeWordsBody}</ComposeText>
+        </AlertDialog.Text>
+        <AlertDialog.ConfirmButton>
+          <TextButton onClick={onChange}>
+            <ComposeText>{C.change}</ComposeText>
           </TextButton>
         </AlertDialog.ConfirmButton>
         <AlertDialog.DismissButton>
