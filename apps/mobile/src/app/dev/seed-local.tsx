@@ -2,19 +2,23 @@
 // signed-in phone's local store (ui/home/seed-local.ts), for the emulator's
 // checks. Behind the sign-in gate (it registers this phone with the
 // session). A release build redirects home and runs nothing.
-import { bytesToBase64url } from "@pocket/shared";
+import { bytesToBase64url, createApiClient } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { cryptoProvider } from "@/crypto/provider";
-import { api } from "@/data/api";
+import { API_URL } from "@/data/api";
+import { getSessionToken } from "@/data/auth";
 import { startLocalWithKey } from "@/data/local-store";
 import { localController } from "@/data/local-store/device";
 import { textStyle } from "@/ui/fonts";
 import { seedLocal } from "@/ui/home/seed-local";
 import { Screen } from "@/ui/system/Screen";
 import { useTheme } from "@/ui/theme";
+
+/** The signed-in session's client (`GET me`, `POST devices`). */
+const api = createApiClient({ baseUrl: API_URL, getToken: getSessionToken });
 
 function currentStore() {
   const phase = localController().getPhase();
