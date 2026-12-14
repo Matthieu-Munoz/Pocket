@@ -33,6 +33,7 @@ export function relayApiOf(
         records: page.records.map(fromWire),
         seq: page.seq,
         more: page.more,
+        ...(page.head === undefined ? {} : { head: page.head }),
       };
     },
     async push(rows) {

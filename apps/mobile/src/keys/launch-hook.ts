@@ -3,12 +3,18 @@
 import type { RotationStep } from "@pocket/shared";
 import { router, usePathname } from "expo-router";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useLocalPhase, useRelaySync } from "@/data/local-store";
+import {
+  useFirstEnvelope,
+  useLocalPhase,
+  useRelaySync,
+} from "@/data/local-store";
 import { launchAction } from "./launch";
+import { RotationRefusedError } from "./rotation-refused";
 import {
   keyWork,
   migrationState,
   phoneKeyIsStale,
+  resumePhoneWords,
   rotateFromPhone,
   rotations,
 } from "./services";
@@ -28,6 +34,9 @@ import {
 export function useKeysRedirect(signedIn: boolean): void {
   const { phase } = useLocalPhase();
   const refused = useRelaySync().error === "epoch_stale";
+  // A new Pocket's envelope not sent yet (the first run again), or refused
+  // (pairing): the store's push waits meanwhile.
+  const firstEnvelope = useFirstEnvelope();
   const busy = useSyncExternalStore(keyWork.subscribe, keyWork.busy);
   const [rotation, setRotation] = useState<RotationStep | null | undefined>(
     undefined,
@@ -87,6 +96,7 @@ export function useKeysRedirect(signedIn: boolean): void {
       rotation,
       migration,
       busy,
+      firstEnvelope,
     });
     if (action === "resumeRotation") {
       if (resuming.current) return;
@@ -94,7 +104,13 @@ export function useKeysRedirect(signedIn: boolean): void {
       rotateFromPhone(() => {}, { resume: true })
         .then(
           () => setRotation(null),
-          () => {},
+          (error: unknown) => {
+            // Another device holds the new key: this phone pairs.
+            if (error instanceof RotationRefusedError) {
+              setRotation(null);
+              go("/pair");
+            }
+          },
         )
         .finally(() => {
           resuming.current = false;
@@ -102,17 +118,30 @@ export function useKeysRedirect(signedIn: boolean): void {
     } else if (action === "migrate") go("/migration");
     else if (action === "firstRun") go("/first-run");
     else if (action === "restoreKey") go("/pair?etat=cle");
+    else if (action === "pair") go("/pair");
     else if (action === "checkStale") {
       let live = true;
-      phoneKeyIsStale().then(
-        (stale) => {
-          if (live && stale) go("/pair");
-        },
-        () => {},
-      );
+      // New words whose envelope didn't land go up again first (their tag).
+      resumePhoneWords()
+        .then(() => phoneKeyIsStale())
+        .then(
+          (stale) => {
+            if (live && stale) go("/pair");
+          },
+          () => {},
+        );
       return () => {
         live = false;
       };
     }
-  }, [signedIn, signingIn, phase, rotation, migration, refused, busy]);
+  }, [
+    signedIn,
+    signingIn,
+    phase,
+    rotation,
+    migration,
+    refused,
+    busy,
+    firstEnvelope,
+  ]);
 }

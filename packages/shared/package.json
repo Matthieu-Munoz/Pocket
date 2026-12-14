@@ -8,6 +8,8 @@
     "./fixtures/example-world": "./src/fixtures/example-world.ts",
     "./fixtures/state-from-world": "./src/fixtures/state-from-world.ts",
     "./fixtures/synthetic-year": "./src/fixtures/synthetic-year.ts",
+    "./crypto/selftest": "./src/crypto/selftest.ts",
+    "./crypto/vectors": "./src/crypto/vectors.ts",
     "./views/testing": "./src/views/testing.ts"
   },
   "scripts": {

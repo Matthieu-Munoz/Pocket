@@ -490,7 +490,7 @@ Pocket has one person and a few devices, so conflicts are rare. **The later writ
 
 - The web opens its store once its key is there: kept in the browser (_Se souvenir de ce navigateur_, the default) or in memory only, in which case a reload or a long idle time shows the locked page ([pairing.md](screens/pairing.md#web-unlocking-a-browser)). Pages show their skeletons until the store is open.
 - One tab leads: it holds the store and syncs; the other tabs go through it.
-- Offline, the web works as Android does: no banner, writes saved in the browser and sent later, the status above.
+- Offline, the web works as Android does: writes saved in the browser and sent later, the status above; a banner under the top of the page says so, _Pas de connexion. Les modifications sont gardées dans ce navigateur et seront envoyées plus tard._ (the error table's _Web offline_ row).
 - The web is always synced: with sync off, it shows the data-home screen instead of figures ([sync.md](screens/sync.md#the-data-home-screen)).
 
 ### Accessibility
@@ -858,7 +858,7 @@ A pending transfer can be edited (amount, if the person moved a different sum), 
 
 ### Ignoring a pending transfer
 
-_Ignorer_ on the row (both apps), or on Android a swipe from the end edge towards the start, says the transfer won't be made. It is the pending transfer's delete (`DELETE /api/transfers/pending/[id]`, the same as _Supprimer_ in the transfer's detail), with its undo (the restore): nothing new on the server, no contract change. The delete it reuses needs the network on Android, so offline the swipe is off and _Ignorer_ shows _Disponible en ligne_, as _Supprimer_ does; a queued dismiss waits for a sync change. It uses the delete's own haptic; `CONFIRM` stays for _C’est fait_.
+_Ignorer_ on the row (both apps), or on Android a swipe from the end edge towards the start, says the transfer won't be made. It is the pending transfer's delete (`DELETE /api/transfers/pending/[id]`, the same as _Supprimer_ in the transfer's detail), with its undo (the restore): nothing new on the server, no contract change. Offline it works as any write: saved in the device's own store and sent later. It uses the delete's own haptic; `CONFIRM` stays for _C’est fait_.
 
 Nothing moves: the money simply stays where it is. What that means depends on the kind, and the snackbar says it, with _Annuler_:
 

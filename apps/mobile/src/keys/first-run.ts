@@ -12,6 +12,13 @@
 // Safe to run again after a failure (offline at the upload): the key and
 // the words already kept are reused, never made twice, and an envelope
 // another device put meanwhile is never overwritten.
+//
+// The push waits from before the store opens until the first envelope is
+// on the relay (`firstEnvelope`): two first runs at once each make a key,
+// and the relay takes one envelope only (409 `conflict` for the other, sent
+// without `replaces`). The refused phone never tries again: it pairs, and
+// what it wrote moves under the key it gets (`handover.ts`), so no record
+// sealed with its own key ever reaches the others' quarantine.
 import {
   type ApiClient,
   ApiError,
@@ -27,6 +34,7 @@ import {
   type SyncMode,
   wordsOpenEnvelope,
 } from "@pocket/shared";
+import type { FirstEnvelope } from "@/data/local-store";
 import type { DataKeyEntry } from "@/data/local-store/key-store";
 import type { PhraseVault } from "./phrase-vault";
 import { type DeviceKeyVault, ensurePhoneDevice } from "./this-device";
@@ -53,8 +61,16 @@ export type FirstRunDeps = {
   currentKey(): Promise<Pick<DataKeyEntry, "dataKey" | "epoch"> | null>;
   startWithKey(entry: DataKeyEntry): Promise<unknown>;
   setSyncMode(mode: SyncMode): Promise<void>;
+  /** The new Pocket's first envelope (the push waits while set). */
+  firstEnvelope(pocketId: Id, state: FirstEnvelope | null): Promise<void>;
   choice: FirstRunChoice;
 };
+
+/** The relay refused the envelope: another device's is there (409 `conflict`). */
+export const envelopeRefused = (error: unknown): boolean =>
+  error instanceof ApiError &&
+  error.status === 409 &&
+  error.code === "conflict";
 
 /** The Pocket already exists (its words, another device, or sync off elsewhere): this phone pairs. */
 export class NotNewPocketError extends Error {
@@ -130,6 +146,9 @@ export async function startPocket(
       dataKey: newDataKey(deps.provider),
       epoch: me.pocket.keyEpoch,
     };
+    // Before the store opens: nothing sealed with this key goes up before
+    // its envelope.
+    await deps.firstEnvelope(pocketId, "pending");
     await deps.startWithKey({ pocketId, deviceId, ...fresh });
     key = fresh;
   }
@@ -138,6 +157,7 @@ export async function startPocket(
       body: { mode: "local", homeDeviceId: deviceId },
     });
     await deps.setSyncMode("local");
+    await deps.firstEnvelope(pocketId, null);
     return { pocketId, words: null };
   }
   let words = (await deps.vault.read(pocketId))?.words ?? null;
@@ -146,8 +166,10 @@ export async function startPocket(
   const { envelope } = await deps.api.keysEnvelopeGet();
   if (envelope !== null) {
     if (words && (await wordsOpenEnvelope(deps.provider, deps.api, words))) {
+      await deps.firstEnvelope(pocketId, null);
       return { pocketId, words };
     }
+    await deps.firstEnvelope(pocketId, "refused");
     throw new NotNewPocketError("pair");
   }
   if (!words) {
@@ -160,8 +182,22 @@ export async function startPocket(
     key.dataKey,
     key.epoch,
   );
-  await deps.api.keysEnvelopePut({
-    body: { kind: "recovery", epoch: key.epoch, blob: bytesToBase64url(blob) },
-  });
+  try {
+    // No `replaces`: a new Pocket's first envelope, never over another's.
+    await deps.api.keysEnvelopePut({
+      body: {
+        kind: "recovery",
+        epoch: key.epoch,
+        blob: bytesToBase64url(blob),
+      },
+    });
+  } catch (error) {
+    if (envelopeRefused(error)) {
+      await deps.firstEnvelope(pocketId, "refused");
+      throw new NotNewPocketError("pair");
+    }
+    throw error;
+  }
+  await deps.firstEnvelope(pocketId, null);
   return { pocketId, words };
 }

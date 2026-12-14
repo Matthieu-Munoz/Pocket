@@ -3,10 +3,10 @@
 import {
   bytesToBase64url,
   bytesToHex,
-  CRYPTO_VECTORS,
   hexToBytes,
   type Id,
 } from "@pocket/shared";
+import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pageDevKey } from "./dev-key";

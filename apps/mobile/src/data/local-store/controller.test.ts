@@ -95,6 +95,55 @@ describe("the local controller", () => {
     expect(s.items.size).toBe(1);
   });
 
+  it("a new Pocket's store holds its push until its first envelope lands", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const relay = new FakeRelay();
+    const c = controller(raw, secure(), relay);
+    expect(await c.open()).toEqual({ phase: "noKey" });
+    expect(c.firstEnvelope()).toBeNull();
+    // Set before the store opens: nothing it seals goes up before.
+    await c.setFirstEnvelope(TEST_POCKET_ID, "pending");
+    const store = await c.startWithKey(entry);
+    await store.run(account);
+    await c.sync()?.settled();
+    expect(c.firstEnvelope()).toBe("pending");
+    expect(relay.slots.size).toBe(0);
+    expect(c.getSyncStatus().outbox).toBeGreaterThan(0);
+
+    await c.setFirstEnvelope(TEST_POCKET_ID, null);
+    await c.sync()?.settled();
+    expect(c.firstEnvelope()).toBeNull();
+    expect(relay.slots.size).toBeGreaterThan(0);
+    expect(c.getSyncStatus().outbox).toBe(0);
+  });
+
+  it("a refused first envelope keeps holding the push, across launches, until the wipe", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const relay = new FakeRelay();
+    const s = secure();
+    const first = controller(raw, s, relay);
+    await first.open();
+    await first.setFirstEnvelope(TEST_POCKET_ID, "pending");
+    const store = await first.startWithKey(entry);
+    await store.run(account);
+    await first.setFirstEnvelope(TEST_POCKET_ID, "refused");
+    await first.sync()?.settled();
+    first.sync()?.stop();
+    store.close();
+
+    const again = controller(raw, s, relay);
+    expect((await again.open()).phase).toBe("ready");
+    expect(again.firstEnvelope()).toBe("refused");
+    await again.sync()?.syncNow();
+    expect(relay.slots.size).toBe(0);
+    // Another Pocket's store isn't held by this one's refusal.
+    await again.setFirstEnvelope(OTHER_POCKET_ID, "refused");
+    expect(again.firstEnvelope()).toBe("refused");
+
+    await again.wipe();
+    expect(again.firstEnvelope()).toBeNull();
+  });
+
   it("logs the cold start and tells its listeners", async () => {
     const raw = new DatabaseSync(":memory:");
     const s = secure();

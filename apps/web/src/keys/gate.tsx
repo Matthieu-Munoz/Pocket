@@ -45,6 +45,7 @@ import { deviceKeyCookie } from "./device-cookie";
 import { DeviceKeyStore } from "./device-key";
 import {
   changedElsewhere,
+  clearRefusedEnvelope,
   type EnvelopeDeps,
   startNewPocketOnce,
   uploadPendingEnvelope,
@@ -230,6 +231,9 @@ function Lock({
   const ready = store.phase === "ready";
   const { unlock } = store;
   const { pocketId } = device;
+  // A sync once the first envelope landed: its push waited for it.
+  const syncRef = useRef(store.syncNow);
+  syncRef.current = store.syncNow;
 
   useEffect(() => {
     if (!locked) {
@@ -272,6 +276,7 @@ function Lock({
       );
       await unlock(key, { remember: true }).catch(() => {});
       await uploadPendingEnvelope(envelopeDeps(), pocketId);
+      syncRef.current();
     })().catch(async (error: unknown) => {
       if (changedElsewhere(error)) {
         // Another device made the Pocket's key at the same moment: this
@@ -321,7 +326,10 @@ function Lock({
         envelopeDeps(),
         pocketId,
       ).then(
-        () => false,
+        () => {
+          syncRef.current();
+          return false;
+        },
         (error: unknown) => changedElsewhere(error),
       );
       const me = refusedKey ? await api.me() : await staleKeyMe(pocketId);
@@ -360,7 +368,10 @@ function Lock({
           remember,
           read: () => storeRef.current,
         });
-        // Switched in place: the store is open under the new key.
+        // Switched in place: the store is open under the new key. A
+        // refused first envelope's hold goes with the old key.
+        clearRefusedEnvelope(localStorage, pocketId);
+        syncRef.current();
         sessionStorage.removeItem(STALE_KEY);
         setView({ kind: "none" });
         return;

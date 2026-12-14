@@ -15,6 +15,8 @@ const world = vi.hoisted(() => ({
   stale: false,
   replace: [] as string[],
   resumed: [] as unknown[],
+  firstEnvelope: null as null | "pending" | "refused",
+  wordsResumed: 0,
 }));
 
 vi.mock("expo-router", () => ({
@@ -24,6 +26,7 @@ vi.mock("expo-router", () => ({
 vi.mock("@/data/local-store", () => ({
   useLocalPhase: () => ({ phase: world.phase }),
   useRelaySync: () => ({ error: world.relayError }),
+  useFirstEnvelope: () => world.firstEnvelope,
 }));
 vi.mock("./services", async () => {
   const { keyWork } = await import("./key-work");
@@ -32,6 +35,9 @@ vi.mock("./services", async () => {
     rotations: { read: async () => world.saved },
     migrationState: async () => world.migration,
     phoneKeyIsStale: async () => world.stale,
+    resumePhoneWords: async () => {
+      world.wordsResumed++;
+    },
     rotateFromPhone: (...args: unknown[]) => {
       world.resumed.push(args);
       return new Promise(() => {});
@@ -53,6 +59,8 @@ beforeEach(() => {
     stale: false,
     replace: [],
     resumed: [],
+    firstEnvelope: null,
+    wordsResumed: 0,
   });
 });
 
@@ -186,5 +194,28 @@ describe("useKeysRedirect", () => {
     await hook.settle();
     expect(world.replace).toEqual(["/pair?etat=cle"]);
     hook.unmount();
+  });
+
+  it("a new Pocket's envelope not sent: back to the first run; refused: pairing", async () => {
+    world.pathname = "/";
+    world.firstEnvelope = "pending";
+    const hook = renderHook(() => useKeysRedirect(true));
+    await hook.settle();
+    expect(world.replace).toEqual(["/first-run"]);
+
+    world.firstEnvelope = "refused";
+    world.pathname = "/first-run";
+    hook.rerender();
+    await hook.settle();
+    expect(world.replace).toEqual(["/first-run", "/pair"]);
+  });
+
+  it("the store open: new words whose envelope didn't land go up again, then the stale check", async () => {
+    world.pathname = "/";
+    world.stale = true;
+    const hook = renderHook(() => useKeysRedirect(true));
+    await hook.settle();
+    expect(world.wordsResumed).toBeGreaterThan(0);
+    expect(world.replace).toEqual(["/pair"]);
   });
 });

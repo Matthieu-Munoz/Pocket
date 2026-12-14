@@ -6,7 +6,6 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import {
   bytesToHex,
-  CRYPTO_VECTORS,
   type CryptoProvider,
   compareHlc,
   deriveKeys,
@@ -17,6 +16,7 @@ import {
   type WebCrypto,
   webCryptoProvider,
 } from "@pocket/shared";
+import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
 import type { StoreDb } from "./sqlite-adapter";
 
 export type TestDb = StoreDb & {
@@ -115,7 +115,12 @@ export class FakeRelay {
     return { seq: this.seq, superseded };
   }
 
-  pull(after: number): { records: SealedRow[]; seq: number; more: boolean } {
+  pull(after: number): {
+    records: SealedRow[];
+    seq: number;
+    more: boolean;
+    head: number;
+  } {
     const all = [...this.slots.values()]
       .filter((s) => s.seq > after)
       .sort((a, b) => a.seq - b.seq);
@@ -125,6 +130,7 @@ export class FakeRelay {
       records: page.map((s) => s.row),
       seq: more ? (page.at(-1)?.seq ?? after) : this.seq,
       more,
+      head: this.seq,
     };
   }
 }

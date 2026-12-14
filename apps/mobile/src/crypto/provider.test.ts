@@ -41,7 +41,9 @@ describe("the Android crypto provider", () => {
   });
 
   it("is webCryptoProvider over the installed global: the vectors pass (Node's crypto standing in)", async () => {
-    const { runCryptoSelfTest } = await import("@pocket/shared");
+    const { runCryptoSelfTest } = await import(
+      "@pocket/shared/crypto/selftest"
+    );
     const p = cryptoProvider();
     expect(cryptoProvider()).toBe(p);
     expect(await runCryptoSelfTest(p)).toMatchObject({ ok: true });

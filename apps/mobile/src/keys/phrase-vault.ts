@@ -13,7 +13,12 @@ export type KeptPhrase = { words: string[]; noted: boolean };
 
 export type PhraseVault = {
   read(pocketId: Id): Promise<KeptPhrase | null>;
-  keep(pocketId: Id, words: string[]): Promise<void>;
+  /** New words start not noted; words put back (a refused change) say whether they were. */
+  keep(
+    pocketId: Id,
+    words: string[],
+    options?: { noted?: boolean },
+  ): Promise<void>;
   markNoted(pocketId: Id): Promise<void>;
   forget(): Promise<void>;
 };
@@ -50,8 +55,13 @@ export function createPhraseVault(secure: SecureStoreLike): PhraseVault {
         ? { words: s.words, noted: s.noted }
         : null;
     },
-    keep: (pocketId, words) =>
-      write({ v: 1, pocketId, words: [...words], noted: false }),
+    keep: (pocketId, words, options) =>
+      write({
+        v: 1,
+        pocketId,
+        words: [...words],
+        noted: options?.noted ?? false,
+      }),
     async markNoted(pocketId) {
       const s = await load();
       if (s && s.pocketId === pocketId) await write({ ...s, noted: true });

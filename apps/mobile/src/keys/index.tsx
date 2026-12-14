@@ -1,7 +1,12 @@
 // What other screens render of the keys (local-first, lane keys-ux): Home's
 // phrase banner, the scanner's camera, and Réglages' _Synchronisation_
-// (_Appareils_, _Mots de récupération_).
-import { KEYS_COPY as C, quarantineLine, syncStatusMeta } from "@pocket/shared";
+// (_Appareils_, _Mots de récupération_, _Changer mes mots de récupération_).
+import {
+  ApiError,
+  KEYS_COPY as C,
+  quarantineLine,
+  syncStatusMeta,
+} from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { CameraView } from "expo-camera";
 import { router, useFocusEffect } from "expo-router";
@@ -12,9 +17,19 @@ import { textStyle } from "@/ui/fonts";
 import { SettingsRow, SettingsSection } from "@/ui/settings/SettingsBlock";
 import { Button } from "@/ui/system/Button";
 import { Icon } from "@/ui/system/Icon";
+import { useSnackbar } from "@/ui/system/snackbar";
 import { useTheme } from "@/ui/theme";
+import { ChangeWordsDialog } from "./dialogs";
 import { phraseBannerShows } from "./phrase-banner";
-import { currentKey, keysApi, phraseVault } from "./services";
+import {
+  changePhoneWords,
+  currentKey,
+  keysApi,
+  phraseVault,
+  resumePhoneWords,
+  takeWordsNotice,
+} from "./services";
+import { WordsChangedElsewhereError } from "./words-change";
 
 export { useKeysRedirect } from "./launch-hook";
 
@@ -130,15 +145,64 @@ export function DevicesSection(): ReactNode {
   );
 }
 
+/** What a refused or failed change of the words says (a snackbar). */
+function changeWordsNote(error: unknown): string {
+  if (error instanceof WordsChangedElsewhereError) return error.message;
+  if (error instanceof ApiError && error.status !== 0) return error.message;
+  return C.online;
+}
+
+/**
+ * _Changer mes mots de récupération_: its dialog, then the new words
+ * (hidden first, then the three words typed back) once their envelope is
+ * on the relay. A change left pending goes up again when Réglages shows;
+ * a refusal found then is said once.
+ */
+function useChangeWords() {
+  const snackbar = useSnackbar();
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      resumePhoneWords().then(() => {
+        if (takeWordsNotice()) {
+          snackbar.show({ message: new WordsChangedElsewhereError().message });
+        }
+      });
+    }, [snackbar]),
+  );
+  const change = () => {
+    setAsking(false);
+    if (busy) return;
+    // The words kept first, then their envelope (`words-change.ts`).
+    setBusy(true);
+    changePhoneWords()
+      .then(
+        () => router.push("/phrase"),
+        (error: unknown) => snackbar.show({ message: changeWordsNote(error) }),
+      )
+      .finally(() => setBusy(false));
+  };
+  return {
+    asking,
+    busy,
+    ask: () => setAsking(true),
+    change,
+    close: () => setAsking(false),
+  };
+}
+
 /**
  * Réglages › Synchronisation, sync on (sync.md § The section in Réglages):
  * the state, _Appareils_, then _Mots de récupération_ when the words are
- * kept here. The switch itself is local-only's; sync off, the section is
- * the backup tools (device-safety's): nothing here then.
+ * kept here, then _Changer mes mots de récupération_. The switch itself is
+ * local-only's; sync off, the section is the backup tools (device-safety's):
+ * nothing here then.
  */
 export function SyncSection(): ReactNode {
   const kept = useKeptPhrase();
   const status = useRelaySync();
+  const words = useChangeWords();
   if (status.state === "local") return null;
   return (
     <SettingsSection title={C.syncTitle}>
@@ -155,6 +219,15 @@ export function SyncSection(): ReactNode {
           value={kept.noted ? C.wordsChecked : C.wordsNotNoted}
           onPress={() => router.push("/phrase")}
         />
+      ) : null}
+      <SettingsRow
+        icon="key"
+        label={C.changeWords}
+        busy={words.busy}
+        onPress={words.ask}
+      />
+      {words.asking ? (
+        <ChangeWordsDialog onChange={words.change} onClose={words.close} />
       ) : null}
     </SettingsSection>
   );

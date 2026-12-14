@@ -1,6 +1,14 @@
 // The keys screens' shared pieces: the page frame, paragraphs, the 12-word
-// grid and the pairing code drawn as a QR (react-native-svg, one path).
-import { qrMatrix, qrPath, shownWord, wordLabel } from "@pocket/shared";
+// grid, the pairing code drawn as a QR (react-native-svg, one path) and the
+// first sync's progress.
+import {
+  KEYS_COPY as C,
+  percentText,
+  qrMatrix,
+  qrPath,
+  shownWord,
+  wordLabel,
+} from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -139,6 +147,53 @@ export function QrImage({ text, size = 240 }: { text: string; size?: number }) {
   );
 }
 
+/**
+ * _Récupération de tes données…_ with how far the first pull is (its
+ * pages' `head`); no figure while the relay hasn't said (an older relay,
+ * or a pull of one page).
+ */
+export function FirstSyncProgress({ progress }: { progress: number | null }) {
+  const { colors } = useTheme();
+  const percent = progress === null ? null : percentText(progress);
+  const width = progress === null ? 0 : Math.floor(progress * 100);
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={percent ? `${C.firstSync} ${percent}` : C.firstSync}
+      accessibilityLiveRegion="polite"
+      accessibilityValue={
+        progress === null ? undefined : { min: 0, max: 100, now: width }
+      }
+      style={styles.progress}
+    >
+      <View style={styles.progressLine}>
+        <Text style={[textStyle("titleMedium"), { color: colors.onSurface }]}>
+          {C.firstSync}
+        </Text>
+        {percent ? (
+          <Text style={[textStyle("titleMedium"), { color: colors.onSurface }]}>
+            {percent}
+          </Text>
+        ) : null}
+      </View>
+      <View
+        style={[
+          styles.track,
+          { backgroundColor: colors.surfaceContainerHighest },
+        ]}
+      >
+        <View
+          style={[
+            styles.bar,
+            { width: `${width}%`, backgroundColor: colors.primary },
+          ]}
+        />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   content: { padding: space[4], gap: space[4] },
   grid: { flexDirection: "row", gap: space[2] },
@@ -153,4 +208,12 @@ const styles = StyleSheet.create({
   },
   number: { minWidth: space[5] },
   qr: { alignSelf: "center", borderRadius: space[4], padding: space[2] },
+  progress: { gap: space[3] },
+  progressLine: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: space[4],
+  },
+  track: { height: space[1], borderRadius: space[1], overflow: "hidden" },
+  bar: { height: "100%" },
 });

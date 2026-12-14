@@ -60,6 +60,19 @@ export type ControllerDeps = {
  */
 export const syncModePref = (pocketId: Id): string => `syncMode:${pocketId}`;
 
+/**
+ * A new Pocket's first envelope (the 12 words' `recovery` envelope):
+ * `pending` until the relay takes it, `refused` when another device made
+ * the Pocket's key meanwhile (409 `conflict`: this phone pairs, and what it
+ * holds moves under the key it gets). Either way the push waits: rows
+ * sealed with this phone's own key must never reach the relay.
+ */
+export type FirstEnvelope = "pending" | "refused";
+
+/** The prefs key of a Pocket's first envelope state (empty: none). */
+export const firstEnvelopePref = (pocketId: Id): string =>
+  `firstEnvelope:${pocketId}`;
+
 const IDLE_STATUS: RelaySyncStatus = {
   state: "idle",
   outbox: 0,
@@ -93,6 +106,14 @@ export type LocalController = {
   setSyncMode(mode: SyncMode): Promise<void>;
   /** The open Pocket's sync mode as last known (`cloud` until one is). */
   syncMode(): Promise<SyncMode>;
+  /** The open Pocket's first envelope, while it isn't on the relay (the push waits). */
+  firstEnvelope(): FirstEnvelope | null;
+  /**
+   * Sets it (before the store a new key opens, so nothing goes up before
+   * the envelope), kept for the next launch; null: the envelope landed, the
+   * push goes.
+   */
+  setFirstEnvelope(pocketId: Id, state: FirstEnvelope | null): Promise<void>;
   /** Changes not on the relay: the store's outbox and every waiting aside's. */
   unsentCount(): Promise<number>;
   /**
@@ -114,6 +135,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
   let runner: SyncRunner | null = null;
   let adapter: SqliteAdapter | null = null;
   let mode: SyncMode = "cloud";
+  const firstEnvelopes = new Map<Id, FirstEnvelope>();
   const listeners = new Set<() => void>();
   // Opening, saving a key and removing the budget run one at a time, in the
   // order asked: an open while a key is saved would find the new store
@@ -158,6 +180,15 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       .readPref(syncModePref(store.meta.pocketId))
       .catch(() => null);
     mode = saved === "local" ? "local" : "cloud";
+    const pocketId = store.meta.pocketId;
+    const held = await a
+      .readPref(firstEnvelopePref(pocketId))
+      .catch(() => null);
+    if (held === "pending" || held === "refused") {
+      firstEnvelopes.set(pocketId, held);
+    } else {
+      firstEnvelopes.delete(pocketId);
+    }
     runner?.stop();
     runner = createSyncRunner({
       store,
@@ -171,6 +202,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       onSyncOff: deps.onSyncOff,
       onUnauthorized: deps.onUnauthorized,
       timers: deps.timers,
+      holdPush: () => firstEnvelopes.has(pocketId),
     });
     runner.subscribe(emit);
     store.subscribe(() => {
@@ -301,6 +333,23 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       return mode;
     },
 
+    firstEnvelope() {
+      return phase.phase === "ready"
+        ? (firstEnvelopes.get(phase.store.meta.pocketId) ?? null)
+        : null;
+    },
+
+    setFirstEnvelope(pocketId, state) {
+      return serial(async () => {
+        const a = await getAdapter();
+        await a.writePref(firstEnvelopePref(pocketId), state ?? "");
+        if (state === null) firstEnvelopes.delete(pocketId);
+        else firstEnvelopes.set(pocketId, state);
+        emit();
+        if (state === null) void runner?.syncNow();
+      });
+    },
+
     async unsentCount() {
       await launched();
       const a = await getAdapter();
@@ -338,6 +387,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     }
     await deps.keys.remove();
     mode = "cloud";
+    firstEnvelopes.clear();
     setPhase({ phase: "noKey" });
   }
   return controller;

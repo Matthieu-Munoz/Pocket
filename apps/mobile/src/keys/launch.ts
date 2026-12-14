@@ -14,11 +14,16 @@
 // 3. no key: the first run (`/first-run`, which sends a Pocket that
 //    already exists to `/pair`); the store present but its key gone: the
 //    restore (`/pair?etat=cle`);
-// 4. the store open: whether another device rotated the key. A stale key
+// 4. the store open under a new Pocket's key whose first envelope isn't on
+//    the relay: back to the first run (`/first-run`), which sends it; refused
+//    there because another device made the Pocket's key at the same moment:
+//    pairing (`/pair`), and everything the store holds moves under the key
+//    it gets. Its push waits meanwhile (`firstEnvelope`);
+// 5. the store open: whether another device rotated the key. A stale key
 //    pairs again (`/pair?etat=nouvelle-cle`); the store stays open, and
 //    once the new key comes everything it holds goes up under it.
 import { canResumeRotation, type RotationStep } from "@pocket/shared";
-import type { LocalPhase } from "@/data/local-store";
+import type { FirstEnvelope, LocalPhase } from "@/data/local-store";
 
 export type LaunchAction =
   | "wait"
@@ -26,6 +31,7 @@ export type LaunchAction =
   | "migrate"
   | "firstRun"
   | "restoreKey"
+  | "pair"
   | "checkStale"
   | "none";
 
@@ -41,6 +47,8 @@ export function launchAction(s: {
   migration: "begun" | "due" | "no" | undefined;
   /** Key work running on this phone (a rotation, a key moving the store). */
   busy?: boolean;
+  /** The open store's first envelope while it isn't on the relay. */
+  firstEnvelope?: FirstEnvelope | null;
 }): LaunchAction {
   if (!s.signedIn) return "none";
   if (s.busy) return "wait";
@@ -53,6 +61,8 @@ export function launchAction(s: {
   if (s.phase === "noKey")
     return s.migration === "due" ? "migrate" : "firstRun";
   if (s.phase === "keyMissing") return "restoreKey";
+  if (open && s.firstEnvelope === "pending") return "firstRun";
+  if (open && s.firstEnvelope === "refused") return "pair";
   if (open) return "checkStale";
   return "wait";
 }
@@ -60,17 +70,21 @@ export function launchAction(s: {
 /**
  * A key that came by pairing or the 12 words: the store opens with it, or,
  * when the store is open under an older epoch of the same Pocket (a stale
- * key), everything it holds moves under it first.
+ * key) or under a key whose first envelope the relay refused (another
+ * device's key is the Pocket's, at the same epoch), everything it holds
+ * moves under it first.
  */
 export function handoverPath(s: {
   /** The key the open store holds; null when no store is open. */
   open: { pocketId: string; epoch: number } | null;
   pocketId: string;
   epoch: number;
+  /** The open store's first envelope was refused. */
+  refused?: boolean;
 }): "move" | "start" {
   return s.open !== null &&
     s.open.pocketId === s.pocketId &&
-    s.open.epoch < s.epoch
+    (s.open.epoch < s.epoch || s.refused === true)
     ? "move"
     : "start";
 }

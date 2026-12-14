@@ -47,6 +47,8 @@ export type RelayApi = {
     records: SealedRow[];
     seq: number;
     more: boolean;
+    /** The Pocket's newest seq as the page was read (an older relay leaves it out). */
+    head?: number;
   }>;
   push(rows: SealedRow[]): Promise<{
     seq: number;
@@ -65,6 +67,7 @@ export type SyncStore = Pick<
   | "cursor"
   | "quarantineCount"
   | "meta"
+  | "firstPullDone"
   | "subscribe"
 >;
 
@@ -95,6 +98,18 @@ export type RelaySyncStatus = {
   lastSyncedAt: IsoDateTime | null;
   /** The relay's refusal while `failed` (its code), else null. */
   error: string | null;
+  /**
+   * This copy has pulled to the end once (`LocalStore.firstPullDone`, kept
+   * across a clock correction): what it holds is the Pocket, not half of
+   * it. Absent: not known (no store).
+   */
+  pulled?: boolean;
+  /**
+   * How far the running pull is, 0 to 1 (below 1), when the relay says how
+   * much there is (`head`) and more than a page is left; else null. The
+   * first sync's bar after a pairing.
+   */
+  progress?: number | null;
 };
 
 type Timers = {
@@ -135,6 +150,13 @@ export type SyncRunnerDeps = {
   timers?: Timers;
   /** At most this many rows per push (`SYNC_BATCH_MAX`, 100). */
   batchMax?: number;
+  /**
+   * The push waits (the pull still runs): a new Pocket's first envelope
+   * isn't on the relay yet, or was refused because another device made the
+   * Pocket's key meanwhile. Rows sealed with a key no other device has
+   * must never reach the relay (they'd go to its quarantine there).
+   */
+  holdPush?: () => boolean;
 };
 
 export type SyncRunner = {
@@ -188,6 +210,7 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
   let syncing = false;
   let stopped = false;
   let outbox = 0;
+  let progress: number | null = null;
 
   let running: Promise<void> | null = null;
   let again = false;
@@ -218,6 +241,8 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
       quarantine: store.quarantineCount,
       lastSyncedAt: mode === "local" ? null : store.meta.lastPulledAt,
       error: state === "failed" ? (failure?.code ?? null) : null,
+      pulled: store.firstPullDone,
+      progress,
     };
   };
   let status = computeStatus();
@@ -229,7 +254,9 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
       next.outbox === status.outbox &&
       next.quarantine === status.quarantine &&
       next.lastSyncedAt === status.lastSyncedAt &&
-      next.error === status.error
+      next.error === status.error &&
+      next.pulled === status.pulled &&
+      next.progress === status.progress
     ) {
       return;
     }
@@ -326,20 +353,33 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
     again = true;
   }
 
+  /** After a page that left more: how far the pull is, from where it started to the relay's `head`. */
+  function pulledTo(start: number, seq: number, head: number | undefined) {
+    if (head === undefined || head <= start) return;
+    progress = Math.min(0.99, Math.max(0, (seq - start) / (head - start)));
+    emit();
+  }
+
   async function pullAll(): Promise<void> {
-    let after = store.cursor;
-    for (;;) {
-      const page = await relay.pull(after);
-      // A page that says more without moving the cursor would loop forever.
-      const stuck = page.more && page.seq <= after;
-      // A page below the cursor (a lying or restored relay) never moves the
-      // saved cursor back: its records are merged, the cursor stays.
-      const seq = Math.max(page.seq, after);
-      await store.applyPulled(page.records, seq, {
-        complete: !page.more,
-      });
-      after = seq;
-      if (!page.more || stuck) return;
+    const start = store.cursor;
+    let after = start;
+    try {
+      for (;;) {
+        const page = await relay.pull(after);
+        // A page that says more without moving the cursor would loop forever.
+        const stuck = page.more && page.seq <= after;
+        // A page below the cursor (a lying or restored relay) never moves the
+        // saved cursor back: its records are merged, the cursor stays.
+        const seq = Math.max(page.seq, after);
+        await store.applyPulled(page.records, seq, {
+          complete: !page.more,
+        });
+        after = seq;
+        if (!page.more || stuck) return;
+        pulledTo(start, seq, page.head);
+      }
+    } finally {
+      progress = null;
     }
   }
 
@@ -376,7 +416,7 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
     try {
       for (;;) {
         try {
-          await pushAll();
+          if (!deps.holdPush?.()) await pushAll();
           await pullAll();
           break;
         } catch (e) {

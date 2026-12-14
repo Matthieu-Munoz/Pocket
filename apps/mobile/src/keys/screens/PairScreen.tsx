@@ -1,11 +1,15 @@
 // This phone being added to a Pocket (pairing.md: the new device's side;
 // sign-in.md § Key missing with `?etat=cle`): its code as a QR, read by a
 // phone already in the Pocket, polled every 2 s; _J’ai mes 12 mots_ instead.
+// Once the key came: _Récupération de tes données…_ with the first pull's
+// progress, then Home (`first-sync.ts`).
 import { KEYS_COPY as C, CryptoError, type OpenPairing } from "@pocket/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
+import { useRelaySync } from "@/data/local-store";
 import { Button } from "@/ui/system/Button";
-import { Page, Para, QrImage } from "../parts";
+import { firstSyncShows } from "../first-sync";
+import { FirstSyncProgress, Page, Para, QrImage } from "../parts";
 import {
   openPhonePairing,
   pollPhonePairing,
@@ -21,12 +25,19 @@ type CodeState =
   | { kind: "expired" }
   | { kind: "offline" }
   | { kind: "failed" }
-  | { kind: "confirming" };
+  | { kind: "confirming" }
+  | { kind: "syncing" };
 
 export function PairScreen() {
   const { etat } = useLocalSearchParams<{ etat?: string }>();
   const keyMissing = etat === "cle";
   const [state, setState] = useState<CodeState>({ kind: "loading" });
+  const sync = useRelaySync();
+  const syncing = state.kind === "syncing";
+  const synced = syncing && !firstSyncShows(sync);
+  useEffect(() => {
+    if (synced) router.replace("/");
+  }, [synced]);
 
   const fresh = useCallback(() => {
     setState({ kind: "loading" });
@@ -54,7 +65,8 @@ export function PairScreen() {
         if (answer.status === "approved") {
           setState({ kind: "confirming" });
           await startWithHandover(answer.handover);
-          router.replace("/");
+          // The store pulls the Pocket now: its progress, then Home.
+          if (live) setState({ kind: "syncing" });
           return;
         }
         if (answer.status === "gone") {
@@ -76,6 +88,14 @@ export function PairScreen() {
       clearTimeout(timer);
     };
   }, [state]);
+
+  if (syncing) {
+    return (
+      <Page>
+        <FirstSyncProgress progress={sync.progress ?? null} />
+      </Page>
+    );
+  }
 
   return (
     <Page
@@ -100,6 +120,7 @@ export function PairScreen() {
         </>
       ) : null}
       {state.kind === "confirming" ? <Para live>{C.firstSync}</Para> : null}
+
       {state.kind === "expired" || state.kind === "failed" ? (
         <>
           <Para live>
