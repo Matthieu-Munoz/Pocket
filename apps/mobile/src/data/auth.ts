@@ -26,6 +26,7 @@ import {
   clearGoogleCredential,
   signInWithGoogle as credentialManagerSignIn,
 } from "../../modules/google-sign-in";
+import { timedFetch } from "./local-store/relay-fetch";
 
 const TOKEN_KEY = "pocket.session-token";
 const USER_KEY = "pocket.session-user";
@@ -543,12 +544,27 @@ function apiUrl(): string {
   return process.env.EXPO_PUBLIC_API_URL ?? "https://pocket.matthieu-mnz.fr";
 }
 
+/**
+ * A session call with no answer after this fails as a network error: a
+ * network that takes the request and drops it (React Native's fetch has no
+ * timeout of its own) would hold the sign-in busy for good.
+ */
+const AUTH_TIMEOUT_MS = 30_000;
+
+const authFetch = timedFetch({
+  fetch: (url, init) => fetch(url, init),
+  timeoutMs: AUTH_TIMEOUT_MS,
+  monoNow: () => performance.now(),
+  onDate: () => {},
+});
+
 /** The app's session. */
 export const auth: Auth = createAuth({
   vault: secureVault,
   client: (token) =>
     createApiClient({
       baseUrl: apiUrl(),
+      fetch: authFetch,
       getToken: token ? () => token : undefined,
     }),
   google: credentialManagerSignIn,
