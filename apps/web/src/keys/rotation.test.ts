@@ -39,6 +39,7 @@ vi.mock("@/lib/api", () => ({
       }
       return {};
     },
+    keysEnvelopePut: async () => ({}),
     syncPush: async ({ body }: { body: { records: unknown[] } }) => {
       fake.pushed += body.records.length;
       return { seq: fake.pushed, superseded: [] };
@@ -53,9 +54,15 @@ vi.mock("@/lib/api", () => ({
   },
 }));
 
-const { moveWebStore, saveRotation, savedRotation, unlockWebStore } =
-  await import("./rotation");
-const { PhraseVault } = await import("./vault");
+const {
+  moveWebStore,
+  runWebRotation,
+  saveRotation,
+  savedRotation,
+  unlockWebStore,
+} = await import("./rotation");
+const { PhraseVault, phraseVault } = await import("./vault");
+const { noteRemember } = await import("./remember");
 
 function memoryStorage(): Storage {
   const items = new Map<string, string>();
@@ -168,6 +175,43 @@ describe("a saved rotation", () => {
     expect((await savedRotation(POCKET, keys))?.newWords).toEqual(made);
     await saveRotation(POCKET, { ...state, newWords: null }, keys);
     expect((await savedRotation(POCKET, keys))?.newWords).toBeNull();
+  });
+});
+
+describe("a browser that keeps nothing (Se souvenir unchecked)", () => {
+  it("keeps the rotation's key for the tab only", async () => {
+    noteRemember(POCKET, false);
+    await saveRotation(POCKET, {
+      epoch: 5,
+      dataKey: new Uint8Array(32).fill(6),
+      step: "upload",
+      uploaded: 0,
+      newWords: null,
+    });
+    expect((await savedRotation(POCKET))?.epoch).toBe(5);
+    const stored = new KeyStore({ indexedDB: fake.idb as IDBFactory });
+    expect(await savedRotation(POCKET, stored)).toBeNull();
+    await saveRotation(POCKET, null);
+  });
+
+  it("keeps the words the rotation makes for the tab only", async () => {
+    noteRemember(POCKET, false);
+    // No words yet: the rotation makes them.
+    await phraseVault().forget(POCKET);
+    await runWebRotation({
+      pocketId: POCKET,
+      from: {
+        epoch: 6,
+        dataKey: new Uint8Array(32).fill(8),
+        step: "envelope",
+        uploaded: 0,
+        newWords: null,
+      },
+      read: () => null,
+      doneNote: null,
+    });
+    expect((await phraseVault().read(POCKET))?.words).toHaveLength(12);
+    expect(await vaultNow().read(POCKET)).toBeNull();
   });
 });
 

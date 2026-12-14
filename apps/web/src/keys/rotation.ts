@@ -1,7 +1,8 @@
 // The key rotation on the web (devices.md § Key rotation; the steps are
 // shared `rotateKey`'s): the state between steps in localStorage, the new
-// key sealed like the data key (`KeyStore`, under the rotation's own id),
-// new words in this browser's vault, kept before their envelope goes up.
+// key kept like the data key (`KeyStore`, under the rotation's own id),
+// new words in this browser's vault, kept before their envelope goes up;
+// both as this browser keeps its key (_Se souvenir de ce navigateur_).
 // Switching sends what changed since the last pass first, then removes this
 // browser's store, keeps the new key as the old one was kept and reloads:
 // the store opens empty under the new key and pulls the re-sealed records
@@ -47,6 +48,14 @@ type Saved = {
   madeWords?: boolean;
 };
 
+// The rotation's key as this browser keeps its data key: remembered, or in
+// this tab's memory only (one store for the tab, so a resume finds it).
+let tabKeys: KeyStore | null = null;
+const rotationKeys = () => {
+  tabKeys ??= new KeyStore();
+  return tabKeys;
+};
+
 export function everyRecord(state: LocalState): LocalRecord[] {
   return RECORD_KINDS.flatMap((kind) => state.records(kind)) as LocalRecord[];
 }
@@ -54,7 +63,7 @@ export function everyRecord(state: LocalState): LocalRecord[] {
 export async function saveRotation(
   pocketId: Id,
   state: RotationState | null,
-  keys: KeyStore = new KeyStore(),
+  keys: KeyStore = rotationKeys(),
 ): Promise<void> {
   if (state === null) {
     localStorage.removeItem(stateKey(pocketId));
@@ -64,7 +73,7 @@ export async function saveRotation(
   await keys.keep(
     keyIdOf(pocketId),
     { dataKey: state.dataKey, epoch: state.epoch },
-    { remember: true },
+    { remember: remembersKey(pocketId) },
   );
   const saved: Saved = {
     epoch: state.epoch,
@@ -82,7 +91,7 @@ export async function saveRotation(
  */
 export async function savedRotation(
   pocketId: Id,
-  keys: KeyStore = new KeyStore(),
+  keys: KeyStore = rotationKeys(),
 ): Promise<RotationState | null> {
   const raw = localStorage.getItem(stateKey(pocketId));
   if (!raw) return null;
@@ -222,7 +231,9 @@ export function runWebRotation(input: {
         save: (s) => saveRotation(pocketId, s),
         words: async () => (await phraseVault().read(pocketId))?.words ?? null,
         keepWords: async (words) => {
-          await phraseVault().keep(pocketId, words, { remember: true });
+          await phraseVault().keep(pocketId, words, {
+            remember: remembersKey(pocketId),
+          });
           phraseChanged();
         },
         switchKey: async (key) => {
