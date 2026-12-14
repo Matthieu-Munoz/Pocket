@@ -118,7 +118,7 @@ So the store keeps both (Tasks S2, MS1, WS1):
 - **Views replace loaders:** each web `load-*.ts` and the phone's `data/*` readers become one shared bundle (`views/<screen>.ts`) over `LocalState`; the web's server components that read services become client components reading the store (a server component can't see browser storage). `router.refresh()` calls (18 files at kick-off) become store subscriptions.
 - **The web goes client-side for data:** the app shell and the routes stay server-rendered; every data read and write happens in the browser after unlock. Pages show the existing skeletons until the store is open.
 - **Auth reuses the accounts plan** (O1–O3, its auth-server, web-auth, mobile-auth lanes) minus tenancy. `Viewer` becomes `{ userId, pocketId, deviceId }`: every relay, key and pairing route needs a device, registered at first sign-in on that device (`POST devices`, public key and label). `POCKET_SIGNUP_ALLOWLIST` gates user creation (design §16.18).
-- **The legacy routes stay read-only** from the deploy that ships this phase until cleanup-docs removes them on the owner's word: writes answer 410 `migrated`, except `POST sync` for the owner's old queue, accepted once per device (design §11.3).
+- **The legacy routes stay read-only** from the deploy that ships this phase until cleanup-docs removes them on the owner's word: writes answer 410 `migrated`, except `POST sync` for the owner's old queue, accepted, batch after batch, until the owner's Pocket is past the migration's check: a key envelope, any uploaded record, or `local` mode (design §11.3, "still accepted for this one step"; changed in wave LB). The refusal sits behind `POCKET_LEGACY_READ_ONLY=1`, off by default so the current apps and E2E keep writing until wave LC; the deploy that ships this phase turns it on.
 - **Late changes derived** (design §5.3): `monthCloseSchema` gains `lateChangesIn: Record<MonthKey, Cents>` with `.default({})`; `carried_entries` of kind `lateChange` are no longer written; the import computes `lateChangesIn` for imported closes from the legacy rows so the figures don't move (Task P4).
 
 ### Checked at kick-off (11 December)
@@ -449,7 +449,7 @@ K1 made `apps/web/src/server/auth/{sessions,viewer,request,testing}.ts`; this la
 
 ### Task B1: the server side
 
-- [ ] **Step 1:** tests: `GET legacy/export.json` owner only (others 403), equals Phase 6's export; every domain write route answers 410 `migrated`; `POST sync` accepted once per device, then 410; `legacy:import` loads an export into empty legacy tables, and export → import → export is identity.
+- [ ] **Step 1:** tests: `GET legacy/export.json` owner only (others 403), equals Phase 6's export; every domain write route answers 410 `migrated`; `POST sync` accepted until the owner's Pocket is past the migration's check, then 410; `legacy:import` loads an export into empty legacy tables, and export → import → export is identity.
 - [ ] **Step 2:** implement. Commit `feat(api): the legacy bridge`.
 
 ### Task B2: the first-run migration
