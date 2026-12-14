@@ -19,7 +19,7 @@ import {
   skipShots,
   test,
 } from "./fixtures";
-import { storeTab } from "./store";
+import { holdStoreWrites, storeTab } from "./store";
 import { saveWorld } from "./world";
 
 const MONTH = "2026-12";
@@ -328,8 +328,11 @@ test.describe
       await expect(
         page.getByText("Prépare ton premier mois", { exact: true }),
       ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: "Reprendre les premiers pas" }),
+      ).toBeVisible();
       await expectAccessible(page, "Home, before setup");
-      // Plan, empty, offers to resume (Home's own offer is home.spec's).
+      // Plan, empty, offers it too.
       await page.goto("/plan");
       await expect(
         page.getByRole("heading", { name: "Ton plan est vide" }),
@@ -709,8 +712,20 @@ test.describe
       );
       await expectAccessible(page, "the line editor, Courses on Wednesdays");
       await shoot(page, "line-editor-wednesdays", [390, 1280]);
-      // The save goes to the browser's store, at once: nothing to wait for.
-      await save("Courses, 140 euros prévus, 35 euros chaque mercredi.");
+      // While the save is on its way, _Fréquence_ and _Jour_ are read-only
+      // (patterns § Saving states): the store's write is held until checked.
+      const release = await holdStoreWrites(page);
+      await editor.getByRole("button", { name: "Enregistrer" }).click();
+      for (const label of ["Fréquence", "Jour"]) {
+        await expect(editor.getByLabel(label, { exact: true })).toHaveAttribute(
+          "aria-readonly",
+          "true",
+        );
+      }
+      await release();
+      await expect(courses).toHaveAccessibleName(
+        "Courses, 140 euros prévus, 35 euros chaque mercredi.",
+      );
 
       await page.goto(`/plan?month=${MONTH}`);
       await expect(courses).toContainText("140 €");

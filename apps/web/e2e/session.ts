@@ -37,67 +37,95 @@ function databaseUrl(): string {
  * and syncs; `device: false` leaves them without one.
  */
 export async function createE2eAccount(
-  options: {
-    name?: string;
-    email?: string;
-    sessions?: number;
-    device?: boolean;
-  } = {},
+  options: AccountOptions = {},
 ): Promise<E2eAccount & { tokens: string[] }> {
   const db = createDb(databaseUrl());
   try {
-    const email =
-      options.email ?? `e2e-${randomBytes(4).toString("hex")}@pocket.test`;
-    const [user] = await db
-      .insert(schema.users)
-      .values({ email, name: options.name ?? "Camille", pictureUrl: null })
-      .returning({ id: schema.users.id });
-    const [pocket] = await db
-      .insert(schema.pockets)
-      .values({})
-      .returning({ id: schema.pockets.id });
-    if (!user || !pocket) throw new Error("createE2eAccount: insert failed");
-    await db
-      .insert(schema.pocketMembers)
-      .values({ pocketId: pocket.id, userId: user.id });
-    const tokens: string[] = [];
-    for (let i = 0; i < (options.sessions ?? 1); i++) {
-      const token = randomBytes(32).toString("base64url");
-      const now = new Date();
-      let deviceId: (typeof user)["id"] | null = null;
-      if (options.device !== false) {
-        const [device] = await db
-          .insert(schema.devices)
-          .values({
-            pocketId: pocket.id,
-            userId: user.id,
-            platform: "web",
-            label: `Chrome ${i + 1}`,
-            publicKey: randomBytes(32),
-          })
-          .returning({ id: schema.devices.id });
-        deviceId = device?.id ?? null;
-      }
-      await db.insert(schema.sessions).values({
-        userId: user.id,
-        tokenHash: createHash("sha256").update(token).digest("hex"),
-        client: "web",
-        expiresAt: new Date(now.getTime() + 30 * DAY_MS),
-        lastSeenAt: now,
-        deviceId,
-      });
-      tokens.push(token);
-    }
-    return {
-      userId: user.id,
-      email,
-      token: tokens[0] ?? "",
-      tokens,
-      pocketId: pocket.id,
-    };
+    return await db.transaction((tx) => insertAccount(tx, options));
   } finally {
     await db.$client.end();
   }
+}
+
+type AccountOptions = {
+  name?: string;
+  email?: string;
+  sessions?: number;
+  device?: boolean;
+};
+
+type Tx = Parameters<
+  Parameters<ReturnType<typeof createDb>["transaction"]>[0]
+>[0];
+
+async function insertAccount(
+  tx: Tx,
+  options: AccountOptions,
+): Promise<E2eAccount & { tokens: string[] }> {
+  const email =
+    options.email ?? `e2e-${randomBytes(4).toString("hex")}@pocket.test`;
+  const [user] = await tx
+    .insert(schema.users)
+    .values({ email, name: options.name ?? "Camille", pictureUrl: null })
+    .returning({ id: schema.users.id });
+  const [pocket] = await tx
+    .insert(schema.pockets)
+    .values({})
+    .returning({ id: schema.pockets.id });
+  if (!user || !pocket) throw new Error("createE2eAccount: insert failed");
+  await tx
+    .insert(schema.pocketMembers)
+    .values({ pocketId: pocket.id, userId: user.id });
+  const tokens: string[] = [];
+  for (let i = 0; i < (options.sessions ?? 1); i++) {
+    tokens.push(
+      await insertSession(tx, {
+        userId: user.id,
+        pocketId: pocket.id,
+        label: `Chrome ${i + 1}`,
+        device: options.device !== false,
+      }),
+    );
+  }
+  return {
+    userId: user.id,
+    email,
+    token: tokens[0] ?? "",
+    tokens,
+    pocketId: pocket.id,
+  };
+}
+
+/** A 30-day web session, its browser registered as a device unless `device: false`. */
+async function insertSession(
+  tx: Tx,
+  at: { userId: string; pocketId: string; label: string; device: boolean },
+): Promise<string> {
+  let deviceId: string | null = null;
+  if (at.device) {
+    const [device] = await tx
+      .insert(schema.devices)
+      .values({
+        pocketId: at.pocketId as never,
+        userId: at.userId as never,
+        platform: "web",
+        label: at.label,
+        publicKey: randomBytes(32),
+      })
+      .returning({ id: schema.devices.id });
+    deviceId = device?.id ?? null;
+  }
+  const token = randomBytes(32).toString("base64url");
+  const now = new Date();
+  await tx.insert(schema.sessions).values({
+    userId: at.userId as never,
+    tokenHash: createHash("sha256").update(token).digest("hex"),
+    client: "web",
+    expiresAt: new Date(now.getTime() + 30 * DAY_MS),
+    lastSeenAt: now,
+    deviceId: deviceId as never,
+  });
+  return token;
 }
 
 /**
@@ -114,42 +142,33 @@ export async function worldAccount(): Promise<
   E2eAccount & { created: boolean }
 > {
   const db = createDb(databaseUrl());
-  let found: { userId: string; pocketId: string } | undefined;
   try {
-    const rows = await db.execute<{ userId: string; pocketId: string }>(
-      sql`select u.id as "userId", m.pocket_id as "pocketId"
-            from users u join pocket_members m on m.user_id = u.id
-           where u.email = ${WORLD_EMAIL}`,
-    );
-    found = [...rows][0];
-    if (found) {
-      const [device] = await db
-        .insert(schema.devices)
-        .values({
-          pocketId: found.pocketId as never,
-          userId: found.userId as never,
-          platform: "web",
-          label: "Chrome",
-          publicKey: randomBytes(32),
-        })
-        .returning({ id: schema.devices.id });
-      const token = randomBytes(32).toString("base64url");
-      const now = new Date();
-      await db.insert(schema.sessions).values({
-        userId: found.userId as never,
-        tokenHash: createHash("sha256").update(token).digest("hex"),
-        client: "web",
-        expiresAt: new Date(now.getTime() + 30 * DAY_MS),
-        lastSeenAt: now,
-        deviceId: device?.id ?? null,
+    // One transaction under a lock keyed by the world's email: two workers
+    // asking at once can't both miss it and make two Pockets.
+    return await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${WORLD_EMAIL}))`,
+      );
+      const rows = await tx.execute<{ userId: string; pocketId: string }>(
+        sql`select u.id as "userId", m.pocket_id as "pocketId"
+              from users u join pocket_members m on m.user_id = u.id
+             where u.email = ${WORLD_EMAIL}`,
+      );
+      const found = [...rows][0];
+      if (!found) {
+        const made = await insertAccount(tx, { email: WORLD_EMAIL });
+        return { ...made, created: true };
+      }
+      const token = await insertSession(tx, {
+        ...found,
+        label: "Chrome",
+        device: true,
       });
       return { ...found, email: WORLD_EMAIL, token, created: false };
-    }
+    });
   } finally {
     await db.$client.end();
   }
-  const made = await createE2eAccount({ email: WORLD_EMAIL });
-  return { ...made, created: true };
 }
 
 /** The browser state of a session: its `pocket_session` cookie on the server's host. */

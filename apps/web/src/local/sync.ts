@@ -50,8 +50,26 @@ export type SyncStatus = {
    * holds may be half the Pocket (`firstPullDone`).
    */
   lastPulledAt: string | null;
+  /**
+   * The store has pulled to the end once (`LocalStore.firstPullDone`): kept
+   * across launches and across a clock correction, which forgets
+   * `lastPulledAt` only.
+   */
+  pulled: boolean;
   /** Rows that couldn't be read (the sync status shows the count). */
   quarantine: number;
+  /**
+   * This browser's changes the relay hasn't taken yet (the store's outbox),
+   * kept by the leader at every write and sync: what Réglages and the
+   * sign-out dialog say.
+   */
+  unsent: number;
+  /**
+   * How far the running pull is, 0 to 1, when the relay said how much there
+   * is (`head`) and more than a page is left; null otherwise. The first
+   * sync's bar (pairing.md: _Récupération de tes données… 42 %_).
+   */
+  progress: number | null;
   /** The refusal's code (`failed`), for the screens' message. */
   error: string | null;
 };
@@ -68,7 +86,7 @@ export type RelayClient = Pick<ApiClient, "syncPull" | "syncPush">;
  */
 export function firstPullDone(sync: SyncStatus | null | undefined): boolean {
   if (!sync) return false;
-  return sync.state === "off" || sync.lastPulledAt !== null;
+  return sync.state === "off" || sync.pulled || sync.lastPulledAt !== null;
 }
 
 /** What the runner uses of the store. */
@@ -81,6 +99,8 @@ export type SyncTarget = Pick<
   | "setClockOffset"
   | "wipeTombstoneData"
   | "quarantineCount"
+  | "outboxCount"
+  | "firstPullDone"
   | "meta"
 >;
 
@@ -155,7 +175,10 @@ export class SyncRunner {
       state: "idle",
       lastSyncedAt: null,
       lastPulledAt: store.meta.lastPulledAt,
+      pulled: store.firstPullDone,
       quarantine: store.quarantineCount,
+      unsent: store.outboxCount,
+      progress: null,
       error: null,
     };
   }
@@ -169,6 +192,23 @@ export class SyncRunner {
     if (this.stopped) return;
     this.wanted = true;
     if (!this.running) this.running = this.loop();
+  }
+
+  /**
+   * The store changed outside a sync (a write): its outbox and quarantine
+   * counts published again, if they moved.
+   */
+  refresh(): void {
+    if (
+      this.current.unsent === this.store.outboxCount &&
+      this.current.quarantine === this.store.quarantineCount
+    ) {
+      return;
+    }
+    this.publish({
+      ...this.current,
+      quarantine: this.store.quarantineCount,
+    });
   }
 
   /** Runs a sync now (after the current one) and resolves with its status. */
@@ -217,6 +257,7 @@ export class SyncRunner {
           ...this.current,
           lastPulledAt: this.store.meta.lastPulledAt,
           quarantine: this.store.quarantineCount,
+          progress: null,
         });
         return;
       }
@@ -224,7 +265,10 @@ export class SyncRunner {
         state: "idle",
         lastSyncedAt: new Date(this.options.wallMs()).toISOString(),
         lastPulledAt: this.store.meta.lastPulledAt,
+        pulled: this.store.firstPullDone,
         quarantine: this.store.quarantineCount,
+        unsent: 0,
+        progress: null,
         error: null,
       });
     } catch (error) {
@@ -234,6 +278,7 @@ export class SyncRunner {
         state: stop.state,
         lastPulledAt: this.store.meta.lastPulledAt,
         quarantine: this.store.quarantineCount,
+        progress: null,
         error: stop.code,
       });
       if (stop.retry) this.scheduleRetry();
@@ -279,6 +324,7 @@ export class SyncRunner {
   }
 
   private async pull(): Promise<void> {
+    const start = this.store.cursor;
     for (let i = 0; i < MAX_PAGES; i++) {
       const after = this.store.cursor;
       let page: Awaited<ReturnType<RelayClient["syncPull"]>>;
@@ -295,8 +341,27 @@ export class SyncRunner {
       });
       if (!page.more) return;
       if (stuck) throw new Stop("failed", "bad_response", true);
+      this.pulled(start, after, page.seq, page.head);
     }
     throw new Stop("failed", "bad_response", true);
+  }
+
+  /**
+   * After a page that left more: how far the pull is, from where it started
+   * to the relay's `head`. The first page also says 0, so the bar shows
+   * from the start.
+   */
+  private pulled(
+    start: number,
+    after: number,
+    seq: number,
+    head: number | undefined,
+  ): void {
+    if (head === undefined || head <= start) return;
+    const fraction = (n: number) =>
+      Math.min(0.99, Math.max(0, (n - start) / (head - start)));
+    if (after === start) this.publish({ ...this.current, progress: 0 });
+    this.publish({ ...this.current, progress: fraction(seq) });
   }
 
   private scheduleRetry(): void {
@@ -317,8 +382,13 @@ export class SyncRunner {
     }
   }
 
+  /** Every status says the outbox and the first pull as they are now. */
   private publish(status: SyncStatus): void {
-    this.current = status;
-    this.options.onStatus?.(status);
+    this.current = {
+      ...status,
+      unsent: this.store.outboxCount,
+      pulled: this.store.firstPullDone,
+    };
+    this.options.onStatus?.(this.current);
   }
 }

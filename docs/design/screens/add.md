@@ -133,7 +133,7 @@ Medium and up: a dialog, 560px wide, centered, `corner.extraLarge`, over a scrim
 
 - `Tab` from the amount goes to _C’était quoi ?_; typing filters; arrow keys move the highlight; `Enter` picks and saves. A row with a name carries an emoji button (the web's stand-in for the long-press). _Créer « … »_ and _Ligne…_ as on Android.
 - **Compact (< 600px):** full page, identical to Android, two screens.
-- Offline: _Ajouter_ is disabled; if the connection drops while open, saving is disabled with _Pas de connexion. Les modifications ne sont pas enregistrées._
+- Offline: as Android. _Ajouter_ saves the expense in this browser and it is sent later; the first save while offline shows _Enregistrée dans ce navigateur. Envoi dès que possible._ ([Offline and sync](../patterns.md#offline-and-sync)).
 
 ## States
 

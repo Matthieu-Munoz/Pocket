@@ -156,7 +156,7 @@ No highlighter on this screen: nothing needs pointing at.
 | **First week**                       | Expenses before setup aren't listed (they're before-Pocket totals); the total counts only logged operations, with a note _Depuis tes premiers pas, mercredi 9._                                                                                            |
 | **Already done**                     | Opening it again shows the same page with _Fait dimanche à 19:05_ under the title; _Terminer_ becomes _Fermer_.                                                                                                                                            |
 | **Offline (Android)**                | Works; assignments are queued like any operation. The balance step needs the server (an adjustment is written against the server's balance): its field and buttons are disabled with _Disponible en ligne_.                                                |
-| **Offline (web)**                    | Readable; chips and correction disabled.                                                                                                                                                                                                                   |
+| **Offline (web)**                    | As Android: assignments and the correction are saved in this browser and sent later.                                                                                                                                                                       |
 
 ## Interactions
 

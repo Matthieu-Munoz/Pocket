@@ -1,0 +1,2 @@
+ALTER TABLE "key_envelopes" ADD COLUMN "written_by" uuid;--> statement-breakpoint
+ALTER TABLE "key_envelopes" ADD CONSTRAINT "key_envelopes_written_by_devices_id_fk" FOREIGN KEY ("written_by") REFERENCES "public"."devices"("id") ON DELETE set null ON UPDATE no action;

@@ -17,6 +17,9 @@ const status = (s: Partial<SyncStatus> = {}): SyncStatus => ({
   lastSyncedAt: at(NOW - 1000),
   lastPulledAt: at(NOW - 1000),
   quarantine: 0,
+  unsent: 0,
+  pulled: false,
+  progress: null,
   error: null,
   ...s,
 });
@@ -101,6 +104,7 @@ describe("catchUp", () => {
         },
       },
       asked: () => asked,
+      waited: () => clock - NOW,
     };
   }
 
@@ -113,6 +117,27 @@ describe("catchUp", () => {
   it("gives up when the relay doesn't answer", async () => {
     const w = world(2, { state: "offline", lastSyncedAt: at(NOW - 60_000) });
     expect(await catchUp({ ...w.deps, timeoutMs: 2000 })).toBe(false);
+  });
+
+  it("a sync refused for another reason ends the wait at once (review nit)", async () => {
+    const w = world(2, { state: "failed", lastSyncedAt: at(NOW - 60_000) });
+    expect(await catchUp(w.deps)).toBe(false);
+    expect(w.waited()).toBeLessThan(1000);
+  });
+
+  it("a session gone ends the wait at once, the last failure kept (review nit)", async () => {
+    const w = world(99, {});
+    const gone = status({ state: "signedOut", lastSyncedAt: null });
+    expect(await catchUp({ ...w.deps, read: () => gone })).toBe(false);
+    expect(w.waited()).toBe(0);
+  });
+
+  it("an earlier failure still read before the new sync answers: waits for it", async () => {
+    const w = world(3, { state: "idle" });
+    const old = status({ state: "failed", lastSyncedAt: null });
+    let reads = 0;
+    const read = () => (reads++ < 2 ? old : w.deps.read());
+    expect(await catchUp({ ...w.deps, read })).toBe(true);
   });
 
   it("goes on when Cloud Sync turns out to be off", async () => {

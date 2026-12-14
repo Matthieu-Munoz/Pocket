@@ -44,6 +44,7 @@ import { type DeviceKeyPair, ensureDevice } from "./device";
 import { deviceKeyCookie } from "./device-cookie";
 import { DeviceKeyStore } from "./device-key";
 import {
+  changedElsewhere,
   type EnvelopeDeps,
   startNewPocketOnce,
   uploadPendingEnvelope,
@@ -246,6 +247,7 @@ function Lock({
           pocketId,
           from: saved,
           read: () => null,
+          store: () => storeRef.current,
           doneNote: null,
           resume: true,
         });
@@ -270,7 +272,17 @@ function Lock({
       );
       await unlock(key, { remember: true }).catch(() => {});
       await uploadPendingEnvelope(envelopeDeps(), pocketId);
-    })().catch((error: unknown) => {
+    })().catch(async (error: unknown) => {
+      if (changedElsewhere(error)) {
+        // Another device made the Pocket's key at the same moment: this
+        // one isn't it. Pair over the open store, which moves what it holds.
+        const me = await api.me().catch(() => null);
+        if (live && me) {
+          sessionStorage.setItem(STALE_KEY, "1");
+          setView({ kind: "stale", me });
+        }
+        return;
+      }
       // Offline: the pairing page says _Disponible en ligne_. A 401 leaves
       // for the sign-in (the API client's own handling).
       if (live && !(error instanceof ApiError && error.status === 401)) {
@@ -297,6 +309,7 @@ function Lock({
           pocketId,
           from: saved,
           read: () => storeRef.current,
+          store: () => storeRef.current,
           doneNote: null,
           resume: true,
         }).catch((error: unknown) => {
@@ -304,8 +317,14 @@ function Lock({
         });
         return;
       }
-      await uploadPendingEnvelope(envelopeDeps(), pocketId).catch(() => {});
-      const me = await staleKeyMe(pocketId);
+      const refusedKey = await uploadPendingEnvelope(
+        envelopeDeps(),
+        pocketId,
+      ).then(
+        () => false,
+        (error: unknown) => changedElsewhere(error),
+      );
+      const me = refusedKey ? await api.me() : await staleKeyMe(pocketId);
       if (live && me) {
         // The code at once on the pairing page (not the locked panel).
         sessionStorage.setItem(STALE_KEY, "1");
@@ -341,6 +360,9 @@ function Lock({
           remember,
           read: () => storeRef.current,
         });
+        // Switched in place: the store is open under the new key.
+        sessionStorage.removeItem(STALE_KEY);
+        setView({ kind: "none" });
         return;
       }
       await unlockWebStore({ pocketId, key, remember, unlock });
@@ -359,7 +381,7 @@ function Lock({
           onKey={onKey}
         />
       ) : null}
-      {syncing ? <FirstSync /> : null}
+      {syncing ? <FirstSync progress={store.sync?.progress ?? null} /> : null}
       <div hidden={showLock || undefined} className="contents">
         {children}
       </div>

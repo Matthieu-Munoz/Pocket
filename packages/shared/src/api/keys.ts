@@ -28,11 +28,23 @@ export type KeyEnvelopeResponse = z.infer<typeof keyEnvelopeResponseSchema>;
  * `PUT keys/envelope`: stores (or replaces) the envelope of `kind` for
  * `epoch`, which must be the Pocket's current or pending epoch (else 409
  * `epoch_stale`). A new phrase only rewraps: same epoch, new blob.
+ *
+ * An epoch's envelope is replaced only by the device that wrote it, or
+ * with `replaces`: the tag (`envelopeTag`) of the envelope stored now, as
+ * the device read it. Else 409 `conflict`, the stored one kept: two first
+ * runs at once never both write, and a new phrase never overwrites one
+ * another device put up meanwhile. `replaces` with no envelope stored for
+ * the epoch: 409 `conflict` too. Optional: a client that leaves it out
+ * replaces only its own.
  */
 export const keyEnvelopePutRequestSchema = z.object({
   kind: keyEnvelopeKindSchema,
   epoch: epochSchema,
   blob: blobSchema,
+  replaces: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{43}$/)
+    .optional(),
 });
 export type KeyEnvelopePutRequest = z.infer<typeof keyEnvelopePutRequestSchema>;
 

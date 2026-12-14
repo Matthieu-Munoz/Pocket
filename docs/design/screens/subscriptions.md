@@ -98,7 +98,7 @@ Overrides are ignored for the totals (they describe the usual cost); a line with
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Loading** | Two blocks for the totals, three skeleton rows.                                                                                                         |
 | **None**    | [Empty state](../components/pocket-components.md#empty-state): `autorenew`, _Aucun abonnement_, _Coche « Abonnement » sur une charge pour la voir ici._ |
-| **Offline** | Readable (Android from local data; web with the app-level banner).                                                                                      |
+| **Offline** | Readable from the device's store (Android and the web alike).                                                                                           |
 
 ## Interactions
 

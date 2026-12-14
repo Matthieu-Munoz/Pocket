@@ -198,9 +198,25 @@ export class LocalStore {
     return this.storeMeta;
   }
 
+  /**
+   * Whether this copy has pulled to the end once: what it holds is the
+   * Pocket, not half of it (design §7.4). Kept across launches and across a
+   * clock correction, which forgets only the pull's time (`lastPulledAt`).
+   */
+  get firstPullDone(): boolean {
+    return (
+      this.storeMeta.pulledOnce === true || this.storeMeta.lastPulledAt !== null
+    );
+  }
+
   /** Rows that couldn't be read (decrypt, schema, version): kept, counted in the sync status. */
   get quarantineCount(): number {
     return this.quarantine.size;
+  }
+
+  /** The outbox's rows: this device's changes the relay hasn't taken yet. */
+  get outboxCount(): number {
+    return this.outbox.size;
   }
 
   /**
@@ -332,12 +348,17 @@ export class LocalStore {
         cursor,
         meta: {
           lastHlc: plan.lastHlc,
-          ...(pulledAt ? { lastPulledAt: pulledAt } : {}),
+          ...(pulledAt ? { lastPulledAt: pulledAt, pulledOnce: true } : {}),
         },
       });
       this.savedCursor = cursor;
-      if (pulledAt)
-        this.storeMeta = { ...this.storeMeta, lastPulledAt: pulledAt };
+      if (pulledAt) {
+        this.storeMeta = {
+          ...this.storeMeta,
+          lastPulledAt: pulledAt,
+          pulledOnce: true,
+        };
+      }
       if (plan.put.size > 0 || plan.notes.length > 0) this.emit(plan.notes);
       if (opts.complete) await this.snapshotNow();
       else if (plan.put.size > 0) this.scheduleSnapshot();
@@ -413,15 +434,19 @@ export class LocalStore {
    * A changed offset also forgets the last complete pull's time: it was read
    * on a clock now known wrong (a pull made while the clock read 2030 would
    * count as caught up for years), so tombstone data waits for the next
-   * complete pull.
+   * complete pull. `pulledOnce` keeps that a pull happened: the copy is
+   * still the whole Pocket.
    */
   setClockOffset(ms: number): Promise<void> {
     return this.enqueue(async () => {
       const wall = this.ctx.wallMs() + ms;
       const limit = wall + MAX_CLOCK_AHEAD_MS;
+      // The pull's time goes; that a pull happened stays (`firstPullDone`).
       const offset: Partial<StoreMeta> = {
         clockOffsetMs: ms,
-        ...(ms !== this.storeMeta.clockOffsetMs ? { lastPulledAt: null } : {}),
+        ...(ms !== this.storeMeta.clockOffsetMs
+          ? { lastPulledAt: null, pulledOnce: this.firstPullDone }
+          : {}),
       };
       if (millisOf(this.storeMeta.lastHlc) <= limit) {
         await this.adapter.commit({ meta: offset });

@@ -70,7 +70,7 @@ export function DevicesSection() {
   }, []);
   useEffect(load, [load]);
 
-  // After the switch's reload: _Pixel 6 retiré, nouvelle clé en place_.
+  // After a switch that reloaded: _Pixel 6 retiré, nouvelle clé en place_.
   useEffect(() => {
     if (noted.current) return;
     noted.current = true;
@@ -103,12 +103,14 @@ export function DevicesSection() {
       }
       if (!device) return;
       const epoch = me?.pocket.keyEpoch ?? 1;
-      await runWebRotation({
+      const switched = await runWebRotation({
         pocketId: device.pocketId,
         from: startRotation(provider, { epoch }),
         read: () => storeRef.current,
+        store: () => storeRef.current,
         doneNote: deviceRevoked(row.label, true),
       });
+      if (switched) snackbar.show(deviceRevoked(row.label, true));
     } catch (error) {
       snackbar.show(apiErrorMessage(error));
     }

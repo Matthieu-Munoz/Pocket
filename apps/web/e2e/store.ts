@@ -38,7 +38,7 @@ import {
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
 import { stateFromRecords } from "@pocket/shared/fixtures/state-from-world";
-import { applyWrites, txRow } from "../../../packages/shared/src/views/testing";
+import { applyWrites, txRow } from "@pocket/shared/views/testing";
 import { storeDatabaseName } from "../src/local/adapter";
 import { rememberKeyIn } from "../src/local/key";
 import { E2E_DATA_KEY } from "./world";
@@ -115,6 +115,62 @@ export function unsent(page: Page, pocketId: string): Promise<number> {
     },
     storeDatabaseName(pocketId as Id),
   );
+}
+
+/**
+ * Holds this page's IndexedDB writes (the store's commits) until the
+ * returned function lets them go: a save to the browser's store then stays
+ * on its way, as a slow disk would keep it (patterns § Saving states).
+ * Every readwrite transaction commits; only its `complete` waits.
+ */
+export async function holdStoreWrites(
+  page: Page,
+): Promise<() => Promise<void>> {
+  await page.evaluate(() => {
+    type Held = { hold: boolean; queue: (() => void)[] };
+    const w = window as unknown as { __pocketHeld?: Held };
+    if (!w.__pocketHeld) {
+      const held: Held = { hold: false, queue: [] };
+      w.__pocketHeld = held;
+      const proto = IDBTransaction.prototype;
+      const own = Object.getOwnPropertyDescriptor(proto, "oncomplete");
+      if (!own?.set || !own.get) throw new Error("no oncomplete accessor");
+      const { get, set } = own;
+      Object.defineProperty(proto, "oncomplete", {
+        configurable: true,
+        get() {
+          return get.call(this);
+        },
+        set(handler: ((ev: Event) => void) | null) {
+          const tx = this as IDBTransaction;
+          set.call(
+            tx,
+            handler === null
+              ? null
+              : (ev: Event) => {
+                  if (held.hold && tx.mode === "readwrite") {
+                    held.queue.push(() => handler.call(tx, ev));
+                  } else {
+                    handler.call(tx, ev);
+                  }
+                },
+          );
+        },
+      });
+    }
+    w.__pocketHeld.hold = true;
+  });
+  return async () => {
+    await page.evaluate(() => {
+      const held = (
+        window as unknown as {
+          __pocketHeld: { hold: boolean; queue: (() => void)[] };
+        }
+      ).__pocketHeld;
+      held.hold = false;
+      for (const done of held.queue.splice(0)) done();
+    });
+  };
 }
 
 /**

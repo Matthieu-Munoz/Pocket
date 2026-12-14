@@ -16,13 +16,10 @@ import {
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
+// The store's test kit isn't exported from @pocket/shared.
+import { logAutomaticForTest, TestStore } from "@pocket/shared/views/testing";
 import { describe, expect, it } from "vitest";
 import type { ActivityWorld } from "@/ui/activity/rows";
-// The store's test kit isn't exported from @pocket/shared.
-import {
-  logAutomaticForTest,
-  TestStore,
-} from "../../../../../packages/shared/src/views/testing";
 import {
   assignUpsert,
   checkInBannerTarget,

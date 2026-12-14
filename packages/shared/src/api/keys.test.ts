@@ -51,6 +51,13 @@ describe("key envelopes", () => {
         blob: "pas/du+base64url=",
       }).success,
     ).toBe(false);
+    // `replaces`: the current envelope's tag (envelopeTag), optional.
+    const replacing = { ...put, replaces: "A".repeat(43) };
+    expect(keyEnvelopePutRequestSchema.parse(replacing)).toEqual(replacing);
+    expect(
+      keyEnvelopePutRequestSchema.safeParse({ ...put, replaces: "court" })
+        .success,
+    ).toBe(false);
   });
 
   it("rotate: begin or commit an epoch; the answer gives both epochs", () => {

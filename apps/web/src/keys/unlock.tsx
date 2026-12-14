@@ -16,6 +16,7 @@ import {
   type OpenPairing,
   openPairing,
   PhraseError,
+  percentText,
   pollPairing,
   resolveWord,
   WrongWordsError,
@@ -164,9 +165,7 @@ export function RevokedPanel() {
 function DataHomeNote() {
   return (
     <section className="flex flex-col items-start gap-4">
-      <h1 className="text-headline-medium">
-        Tes données sont sur un autre appareil
-      </h1>
+      <h1 className="text-headline-medium">{C.dataHomeTitle}</h1>
       <Button variant="text" icon="logout" onClick={signOut}>
         {C.signOut}
       </Button>
@@ -442,20 +441,33 @@ function WordsPanel({
   );
 }
 
-/** _Récupération de tes données…_ while the first pull runs. */
-export function FirstSync() {
+/**
+ * _Récupération de tes données… 42 %_ while the first pull runs: a
+ * determinate bar (pairing.md § Added: first sync). `progress`: the sync's
+ * (0 to 1), null until the relay has said how much there is.
+ */
+export function FirstSync({ progress }: { progress: number | null }) {
+  const percent = percentText(progress ?? 0);
+  const value = Number.parseInt(percent, 10);
   return (
     <div className="fixed inset-0 z-40 grid place-items-center bg-surface text-on-surface">
       <div className="flex w-80 flex-col gap-3" aria-live="polite">
-        <p className="text-title-medium" id="first-sync">
-          {C.firstSync}
+        <p className="flex justify-between gap-4 text-title-medium">
+          <span id="first-sync">{C.firstSync}</span>
+          <span className="tabular-nums">{percent}</span>
         </p>
         <div
           role="progressbar"
           aria-labelledby="first-sync"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={value}
           className="h-1 overflow-hidden rounded-full bg-surface-container-highest"
         >
-          <div className="h-full w-1/3 animate-pulse rounded-full bg-primary" />
+          <div
+            className="h-full rounded-full bg-primary transition-[width]"
+            style={{ width: `${value}%` }}
+          />
         </div>
       </div>
     </div>

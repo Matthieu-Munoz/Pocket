@@ -56,7 +56,7 @@ import {
   neighbourAfterRemoval,
   nextRowId,
 } from "@/ui/plan/list-nav";
-import { useRun } from "@/ui/plan/local-data";
+import { useStoreWriter } from "@/ui/plan/local-data";
 import { OverridesSection } from "@/ui/plan/overrides-section";
 import { BandHeading, NoLineSelected } from "@/ui/plan/plan-band";
 import {
@@ -67,6 +67,7 @@ import {
 } from "@/ui/plan/plan-copy";
 import { PlanSummaryFigures } from "@/ui/plan/plan-summary";
 import type { PlanGroupView, PlanRow, PlanView } from "@/ui/plan/plan-view";
+import { saveGroup as saveGroupLook } from "@/ui/plan/plan-writes";
 import { SetAsideDialog } from "@/ui/plan/set-aside-dialog";
 import {
   emptySetAsideForm,
@@ -154,7 +155,8 @@ export function PlanScreen(props: PlanScreenProps) {
   } = props;
   const router = useRouter();
   const snackbar = useSnackbar();
-  const run = useRun();
+  const writer = useStoreWriter();
+  const { run } = writer;
   const [, startTransition] = useTransition();
   const dirty = useRef(false);
   const rowRefs = useRef(new Map<string, HTMLElement>());
@@ -340,14 +342,11 @@ export function PlanScreen(props: PlanScreenProps) {
   /** Throws on failure: the dialog shows the message with _Réessayer_ (R13). */
   const saveGroup = async (look: GroupLook) => {
     if (!groupEditor) return;
-    if (groupEditor.group) {
-      await run({ type: "group.patch", id: groupEditor.group.id, body: look });
-    } else {
-      await run({
-        type: "group.create",
-        body: { id: groupEditor.id, ...look },
-      });
-    }
+    await saveGroupLook(writer, {
+      groupId: groupEditor.group?.id ?? null,
+      id: groupEditor.id,
+      look,
+    });
     setGroupEditor(null);
   };
 

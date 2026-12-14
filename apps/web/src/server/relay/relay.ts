@@ -177,7 +177,8 @@ export async function pushChanges(
  * order, up to the Pocket's `last_seq` as read first (a push committing
  * meanwhile waits for the next pull). `seq` is the last row's when the page
  * is full (`more`), else the Pocket's; a cursor ahead of the Pocket's gets
- * no rows and the Pocket's `seq`. Refused while Cloud Sync is off.
+ * no rows and the Pocket's `seq`. `head` is the Pocket's `last_seq` on
+ * every page (the first sync's progress). Refused while Cloud Sync is off.
  */
 export async function pullChanges(
   db: Db,
@@ -226,5 +227,6 @@ export async function pullChanges(
     })),
     seq: more && last ? last.seq : pocket.lastSeq,
     more,
+    head: pocket.lastSeq,
   };
 }

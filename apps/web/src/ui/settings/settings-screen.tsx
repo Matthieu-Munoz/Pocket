@@ -21,9 +21,11 @@ import {
   startDaySpoken,
 } from "./settings-copy";
 import {
+  type DefaultChoice,
   SETTINGS_PAGE,
   type SettingsData,
   settingsDataOf,
+  shownDefaultAccount,
   showsStartDay,
 } from "./settings-view";
 import { StartDayDialog } from "./start-day-dialog";
@@ -38,7 +40,14 @@ import { StartDayDialog } from "./start-day-dialog";
  * exports work on the browser's store, offline too (local-first plan, Task
  * WM1).
  */
-export function SettingsScreen({ data }: { data: SettingsData | null }) {
+export function SettingsScreen({
+  data,
+  version,
+}: {
+  data: SettingsData | null;
+  /** Pocket's version: the footer keeps it while the store's rows wait. */
+  version: string;
+}) {
   const [startDayOpen, setStartDayOpen] = useState(false);
   if (!data) {
     return (
@@ -65,7 +74,7 @@ export function SettingsScreen({ data }: { data: SettingsData | null }) {
             className="h-12 w-full rounded-small bg-surface-container-high"
           />
         }
-        footer={null}
+        footer={`Pocket ${version}`}
       />
     );
   }
@@ -212,8 +221,9 @@ function Row({
 function DefaultAccountRow({ data }: { data: SettingsData }) {
   const run = useRun();
   const snackbar = useSnackbar();
-  const [account, setAccount] = useState<string>(data.defaultAccountId ?? "");
+  const [choice, setChoice] = useState<DefaultChoice | null>(null);
   const [saving, setSaving] = useState(false);
+  const account = shownDefaultAccount(data.defaultAccountId, choice);
   const options = [
     ...(data.accounts.some((a) => a.id === account)
       ? []
@@ -223,8 +233,7 @@ function DefaultAccountRow({ data }: { data: SettingsData }) {
   const change = async (id: string) => {
     // The keyboard still reaches a read-only select: one PATCH at a time.
     if (saving || !id || id === account) return;
-    const before = account;
-    setAccount(id);
+    setChoice({ id: id as Id, from: data.defaultAccountId });
     setSaving(true);
     try {
       await run({
@@ -232,7 +241,7 @@ function DefaultAccountRow({ data }: { data: SettingsData }) {
         body: { defaultAccountId: id as Id },
       });
     } catch (problem) {
-      setAccount(before);
+      setChoice(null);
       snackbar.show(apiErrorMessage(problem));
     } finally {
       setSaving(false);
@@ -267,7 +276,7 @@ export function SettingsRoute({ version }: { version: string }) {
     (s) => settingsDataOf(settingsBundle(s, { today }), { version, syncedAt }),
     [today, version, syncedAt],
   );
-  return <SettingsScreen data={data} />;
+  return <SettingsScreen data={data} version={version} />;
 }
 
 /**
@@ -275,6 +284,6 @@ export function SettingsRoute({ version }: { version: string }) {
  * browser, a failed open): the store's rows as skeleton blocks, _Rappels_
  * and _Compte Google_ as they are.
  */
-export function SettingsSkeleton() {
-  return <SettingsScreen data={null} />;
+export function SettingsSkeleton({ version }: { version: string }) {
+  return <SettingsScreen data={null} version={version} />;
 }

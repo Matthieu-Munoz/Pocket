@@ -4,6 +4,7 @@ import {
   approveTitle,
   dayMonthYear,
   deviceRevoked,
+  KEYS_COPY,
   kitCreated,
   migrationPassed,
   notInList,
@@ -35,6 +36,12 @@ describe("the keys' strings", () => {
     expect(percentText(0.429)).toBe("42 %");
     expect(kitCreated(dayMonthYear("2026-12-11" as IsoDate))).toBe(
       "Créé le 11 décembre 2026",
+    );
+  });
+
+  it("names the data home's screen (09-content § Data home)", () => {
+    expect(KEYS_COPY.dataHomeTitle).toBe(
+      "Tes données sont sur un autre appareil",
     );
   });
 

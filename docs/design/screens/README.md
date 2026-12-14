@@ -104,7 +104,7 @@ Home shows at most one banner, above the hero. Priority, highest first (details 
 5. **Check-in due**: from the reminder time (Sunday 19:00 by default) to the end of Monday, if not done.
 6. **Pending transfers**: one or more _virements à faire_.
 
-Offline on Android is never a banner (the header's range line says _hors ligne_); offline on web is the app-level banner from [Offline and sync](../patterns.md#offline-and-sync), not a Home banner.
+Offline on Android is never a banner (the header's range line says _hors ligne_); the web works offline the same way ([Offline and sync](../patterns.md#offline-and-sync)), with no Home banner.
 
 ## Main flows
 

@@ -116,6 +116,13 @@ describe("sync/changes", () => {
     expect(syncPullQuerySchema.safeParse({}).success).toBe(false);
     const page = { records: [record], seq: 42, more: false };
     expect(syncPullResponseSchema.parse(page)).toEqual(page);
+    // `head`: the Pocket's newest seq, for the first sync's progress; an
+    // older relay leaves it out.
+    const withHead = { records: [record], seq: 42, more: true, head: 90 };
+    expect(syncPullResponseSchema.parse(withHead)).toEqual(withHead);
+    expect(
+      syncPullResponseSchema.safeParse({ ...withHead, head: -1 }).success,
+    ).toBe(false);
     expect(
       syncPullResponseSchema.safeParse({ records: [record], seq: 42 }).success,
     ).toBe(false);

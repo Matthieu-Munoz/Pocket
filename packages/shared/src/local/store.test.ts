@@ -244,6 +244,7 @@ describe("LocalStore", () => {
     expect(store.pending(10)).toHaveLength(1);
     expect(row?.hlc).toBe(store.state.record("transaction", TX)?.hlc);
     expect(adapter.outbox.size).toBe(1);
+    expect(store.outboxCount).toBe(1);
 
     // A write made while a push is out survives that push's acknowledgement.
     const sent = store.pending(10);
@@ -262,6 +263,7 @@ describe("LocalStore", () => {
     );
     expect(store.pending(10)).toEqual([]);
     expect(adapter.outbox.size).toBe(0);
+    expect(store.outboxCount).toBe(0);
   });
 
   it("S2: acknowledge with a superseded slot pulls the winner and adds the conflict note", async () => {
@@ -518,6 +520,43 @@ describe("LocalStore", () => {
     await store.setClockOffset(T + 31 * DAY - in2030);
     expect(store.meta.lastPulledAt).toBe(new Date(T + 31 * DAY).toISOString());
     expect(await store.wipeTombstoneData(day31)).toBe(1);
+  });
+
+  it("S2: the first pull stays done across a clock correction (review nit: no skeletons, settings writes kept)", async () => {
+    const { adapter, p, keys, store } = await setup();
+    expect(store.firstPullDone).toBe(false);
+    const in2030 = Date.parse("2030-01-01T00:00:00.000Z");
+    wall = in2030;
+    await store.applyPulled([], 3, { complete: true });
+    expect(store.firstPullDone).toBe(true);
+    // clock_skew: the pull's time goes, the pull having happened doesn't.
+    await store.setClockOffset(T - in2030);
+    expect(store.meta.lastPulledAt).toBeNull();
+    expect(store.firstPullDone).toBe(true);
+    expect(adapter.meta?.pulledOnce).toBe(true);
+    // Kept across a launch, before any new pull.
+    const again = await open(adapter, p, keys, DEVICE);
+    expect(again.meta.lastPulledAt).toBeNull();
+    expect(again.firstPullDone).toBe(true);
+  });
+
+  it("S2: a store written before the marker: a kept lastPulledAt counts, and a correction then keeps it", async () => {
+    const { adapter, p, keys, store } = await setup();
+    await store.applyPulled([], 3, { complete: true });
+    // As a store written before `pulledOnce` existed.
+    if (adapter.meta) delete adapter.meta.pulledOnce;
+    const before = await open(adapter, p, keys, DEVICE);
+    expect(before.firstPullDone).toBe(true);
+    await before.setClockOffset(60_000);
+    expect(before.meta.lastPulledAt).toBeNull();
+    expect(before.firstPullDone).toBe(true);
+  });
+
+  it("S2: a cut first pull is not done, a correction or not", async () => {
+    const { store } = await setup();
+    await store.applyPulled([], 3);
+    await store.setClockOffset(60_000);
+    expect(store.firstPullDone).toBe(false);
   });
 
   it("S2: a write over a purged row is refused, not dropped in silence", async () => {

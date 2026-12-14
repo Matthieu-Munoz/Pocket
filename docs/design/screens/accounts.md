@@ -311,7 +311,7 @@ On the list, names lead each row and balances are the figures, in ink and in one
 | **Archived account**   | Hidden from the list; _Comptes archivés_ in the overflow lists them read-only with _Désarchiver_. Archived accounts can't be picked in Add. |
 | **Negative balance**   | Shown in ink with the minus sign (`−32,10 €`). No color. Overdrafts are information.                                                        |
 | **Offline (Android)**  | Readable; balances include queued operations; correction and _C’est fait_ are queued like any operation.                                    |
-| **Offline (web)**      | Read-only.                                                                                                                                  |
+| **Offline (web)**      | As Android: readable from the browser's store; corrections and _C’est fait_ are saved in this browser and sent later.                       |
 
 ## Interactions
 

@@ -26,7 +26,7 @@ import {
   webCryptoProvider,
 } from "@pocket/shared";
 import { stateFromRecords } from "@pocket/shared/fixtures/state-from-world";
-import { applyWrites } from "../../../packages/shared/src/views/testing";
+import { applyWrites } from "@pocket/shared/views/testing";
 import { pocketOf, waitForPush } from "./store";
 import { E2E_DATA_KEY } from "./world";
 

@@ -154,6 +154,22 @@ describe("SyncRunner", () => {
     expect(a.pending(100)).toEqual([]);
   });
 
+  it("clock_skew then a failed pull: the first pull stays done (review nit: no skeletons, settings writes kept)", async () => {
+    const { clock, relay, a, runner } = await setup();
+    const ra = runner(a);
+    await ra.syncNow();
+    await a.run(expense(nextId(), 100));
+    const serverTime = new Date(clock.now - 60 * 60_000).toISOString();
+    relay.failPush = [new ApiError(409, "clock_skew", "", { serverTime })];
+    relay.failPull = [network()];
+    const status = await ra.syncNow();
+    expect(status.state).toBe("offline");
+    expect(status.lastPulledAt).toBeNull();
+    expect(firstPullDone(status)).toBe(true);
+    // And at the next launch, before any pull.
+    expect(firstPullDone(runner(a).status)).toBe(true);
+  });
+
   it("clock_skew twice in a row: stops, with the write kept for later", async () => {
     const { clock, relay, a, runner } = await setup();
     const ra = runner(a);
@@ -291,6 +307,10 @@ describe("SyncRunner", () => {
       setClockOffset: async () => {},
       wipeTombstoneData: async () => {},
       quarantineCount: 0,
+      firstPullDone: false,
+      get outboxCount() {
+        return outbox.length;
+      },
       meta: { lastPulledAt: null },
     } as unknown as SyncTarget;
     let pushes = 0;
@@ -351,12 +371,76 @@ describe("SyncRunner", () => {
     expect(firstPullDone(next.status)).toBe(true);
   });
 
+  it("counts the outbox's rows: a write, then a push that took them; refresh() says a write at once", async () => {
+    const { relay, a, runner } = await setup();
+    const ra = runner(a);
+    await ra.syncNow();
+    expect(ra.status.unsent).toBe(0);
+    const seen: number[] = [];
+    const rb = new SyncRunner(a, {
+      client: relay,
+      wallMs: () => NOW,
+      today: () => "2026-12-13" as IsoDate,
+      onStatus: (s) => seen.push(s.unsent),
+    });
+    await a.run(expense(nextId(), 500));
+    rb.refresh();
+    expect(rb.status.unsent).toBe(1);
+    expect(seen).toEqual([1]);
+    rb.refresh(); // nothing changed: nothing published
+    expect(seen).toEqual([1]);
+    relay.failPush = [network()];
+    expect((await rb.syncNow()).unsent).toBe(1);
+    expect((await rb.syncNow()).unsent).toBe(0);
+  });
+
+  it("a paged pull says how far it is (the first sync's bar), then no progress once done", async () => {
+    const { relay, b } = await setup();
+    relay.pageSize = 10;
+    const seen: (number | null)[] = [];
+    const rb = new SyncRunner(b, {
+      client: relay,
+      wallMs: () => NOW,
+      today: () => "2026-12-13" as IsoDate,
+      onStatus: (s) => seen.push(s.progress),
+    });
+    expect(rb.status.progress).toBeNull();
+    const done = await rb.syncNow();
+    const during = seen.filter((p): p is number => p !== null);
+    expect(during.length).toBeGreaterThan(1);
+    expect(during[0]).toBe(0);
+    for (let i = 1; i < during.length; i++) {
+      expect(during[i]).toBeGreaterThan(during[i - 1] as number);
+    }
+    expect(during.at(-1)).toBeLessThan(1);
+    expect(done.progress).toBeNull();
+  });
+
+  it("a relay that sends no head: no progress, the pull as before", async () => {
+    const { relay, b } = await setup();
+    relay.pageSize = 10;
+    relay.sendsHead = false;
+    const seen: (number | null)[] = [];
+    const sub = new SyncRunner(b, {
+      client: relay,
+      wallMs: () => NOW,
+      today: () => "2026-12-13" as IsoDate,
+      onStatus: (s) => seen.push(s.progress),
+    });
+    await sub.syncNow();
+    expect(seen.every((p) => p === null)).toBe(true);
+    expect(firstPullDone(sub.status)).toBe(true);
+  });
+
   it("firstPullDone: sync off (local only) counts as pulled; no status, or offline before a pull, doesn't", () => {
     const status = (patch: Partial<SyncStatus>): SyncStatus => ({
       state: "idle",
       lastSyncedAt: null,
       lastPulledAt: null,
       quarantine: 0,
+      unsent: 0,
+      pulled: false,
+      progress: null,
       error: null,
       ...patch,
     });

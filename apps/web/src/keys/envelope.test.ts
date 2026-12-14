@@ -1,7 +1,9 @@
 // The envelope goes up only after the words that open it are kept here.
 import {
+  ApiError,
   base64urlToBytes,
   dataKeyFromWords,
+  envelopeTag,
   type Id,
   webCryptoProvider,
 } from "@pocket/shared";
@@ -24,18 +26,39 @@ function world(opts: { failPut?: boolean } = {}) {
   const storage = new Map<string, string>();
   let envelope: { epoch: number; blob: string } | null = null;
   let failPut = opts.failPut ?? false;
+  const puts: { replaces?: string }[] = [];
   const d: EnvelopeDeps = {
     provider,
     api: {
       keysEnvelopePut: async ({ body }) => {
         order.push("put");
+        puts.push({ replaces: body.replaces });
         if (failPut) {
           failPut = false;
           throw new Error("offline");
         }
+        // The relay's precondition (PUT keys/envelope's `replaces`).
+        if (
+          body.replaces !== undefined &&
+          (envelope === null || envelopeTag(envelope.blob) !== body.replaces)
+        ) {
+          throw new ApiError(409, "conflict", "changed");
+        }
         envelope = { epoch: body.epoch, blob: body.blob };
-        return { ...body, createdAt: "2026-12-14T10:00:00.000Z" };
+        return {
+          kind: body.kind,
+          epoch: body.epoch,
+          blob: body.blob,
+          createdAt: "2026-12-14T10:00:00.000Z",
+        };
       },
+      keysEnvelopeGet: async () => ({
+        envelope: envelope && {
+          kind: "recovery" as const,
+          ...envelope,
+          createdAt: "2026-12-14T10:00:00.000Z",
+        },
+      }),
     },
     vault: {
       read: async (id) => {
@@ -45,6 +68,9 @@ function world(opts: { failPut?: boolean } = {}) {
       keep: async (id, words, { remember }) => {
         order.push(`keep ${remember ? "remembered" : "tab only"}`);
         kept.set(id, { words: [...words], remember });
+      },
+      forget: async (id) => {
+        kept.delete(id);
       },
     },
     keys: {
@@ -60,7 +86,18 @@ function world(opts: { failPut?: boolean } = {}) {
     },
     changed: () => {},
   };
-  return { d, order, kept, keys, envelope: () => envelope };
+  return {
+    d,
+    order,
+    kept,
+    keys,
+    storage,
+    puts,
+    envelope: () => envelope,
+    setEnvelope: (e: { epoch: number; blob: string }) => {
+      envelope = e;
+    },
+  };
 }
 
 describe("startNewPocketOnce", () => {
@@ -104,6 +141,7 @@ describe("changeWords", () => {
     let fail = true;
     const put = w.d.api.keysEnvelopePut;
     w.d.api = {
+      ...w.d.api,
       keysEnvelopePut: async (input) => {
         if (fail) {
           fail = false;
@@ -126,5 +164,42 @@ describe("changeWords", () => {
         1,
       ),
     ).toEqual(w.keys.get(POCKET)?.dataKey);
+  });
+
+  it("a new Pocket's envelope goes up with no precondition; _Changer_ sends the tag of the one it replaces (review: no blind overwrite)", async () => {
+    const w = world();
+    await startNewPocket(w.d, POCKET, 1);
+    await uploadPendingEnvelope(w.d, POCKET);
+    const first = w.envelope()?.blob as string;
+    await changeWords(w.d, POCKET, { remember: true });
+    expect(w.puts).toEqual([
+      { replaces: undefined },
+      { replaces: envelopeTag(first) },
+    ]);
+  });
+
+  it("another device changed the words meanwhile: 409, this browser's words come back, nothing retried", async () => {
+    const w = world();
+    await startNewPocket(w.d, POCKET, 1);
+    await uploadPendingEnvelope(w.d, POCKET);
+    const before = w.kept.get(POCKET)?.words;
+    const get = w.d.api.keysEnvelopeGet;
+    w.d.api = {
+      ...w.d.api,
+      keysEnvelopeGet: async () => {
+        const read = await get();
+        // The other device's new words land right after this read.
+        w.setEnvelope({ epoch: 1, blob: "b3RoZXItZGV2aWNl" });
+        return read;
+      },
+    };
+    await expect(
+      changeWords(w.d, POCKET, { remember: true }),
+    ).rejects.toMatchObject({ status: 409, code: "conflict" });
+    expect(w.envelope()?.blob).toBe("b3RoZXItZGV2aWNl");
+    expect(w.kept.get(POCKET)?.words).toEqual(before);
+    const puts = w.puts.length;
+    await uploadPendingEnvelope(w.d, POCKET);
+    expect(w.puts.length).toBe(puts);
   });
 });

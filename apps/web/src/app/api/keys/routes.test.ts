@@ -2,7 +2,7 @@
 // route modules. Envelopes are random bytes: the server never opens one.
 import { type Db, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
-import type { Id, SealedRecordWire } from "@pocket/shared";
+import { envelopeTag, type Id, type SealedRecordWire } from "@pocket/shared";
 import {
   afterAll,
   afterEach,
@@ -60,10 +60,20 @@ async function world(): Promise<World> {
   return { owner, phone, browser };
 }
 
-const putEnvelope = (device: TestDevice, epoch: number, blob = randomB64(72)) =>
+const putEnvelope = (
+  device: TestDevice,
+  epoch: number,
+  blob = randomB64(72),
+  replaces?: string,
+) =>
   call("keysEnvelopePut", {
     headers: device.bearer,
-    body: { kind: "recovery", epoch, blob },
+    body: {
+      kind: "recovery",
+      epoch,
+      blob,
+      ...(replaces === undefined ? {} : { replaces }),
+    },
   });
 const getEnvelope = async (device: TestDevice) =>
   ok(
@@ -104,6 +114,43 @@ describe("GET and PUT keys/envelope", () => {
     ok("keysEnvelopePut", await putEnvelope(w.phone, 1, rewrapped));
     expect((await getEnvelope(w.phone))?.blob).toBe(rewrapped);
     expect(await counts(w.owner.pocketId)).toEqual(["envelope@1:1"]);
+  });
+
+  it("never replaces another device's envelope blindly: 409 conflict, the first one kept (two first runs at once)", async () => {
+    const w = await world();
+    const first = randomB64(72);
+    ok("keysEnvelopePut", await putEnvelope(w.phone, 1, first));
+    expect(failure(await putEnvelope(w.browser, 1))).toBe("409 conflict");
+    expect((await getEnvelope(w.browser))?.blob).toBe(first);
+  });
+
+  it("_Changer mes mots_ on another device: replaces with the current envelope's tag, refused with a stale one", async () => {
+    const w = await world();
+    const first = randomB64(72);
+    ok("keysEnvelopePut", await putEnvelope(w.phone, 1, first));
+    const second = randomB64(72);
+    ok(
+      "keysEnvelopePut",
+      await putEnvelope(w.browser, 1, second, envelopeTag(first)),
+    );
+    expect((await getEnvelope(w.phone))?.blob).toBe(second);
+    // The phone's change, made from the first envelope, came too late.
+    expect(
+      failure(await putEnvelope(w.phone, 1, randomB64(72), envelopeTag(first))),
+    ).toBe("409 conflict");
+    expect((await getEnvelope(w.phone))?.blob).toBe(second);
+    // A tag with no envelope to replace: refused too.
+    expect(
+      failure(await putEnvelope(w.phone, 2, randomB64(72), envelopeTag(first))),
+    ).toBe("409 epoch_stale");
+  });
+
+  it("a precondition on an epoch with no envelope yet is refused; none is needed to make the first", async () => {
+    const w = await world();
+    expect(
+      failure(await putEnvelope(w.phone, 1, randomB64(72), randomB64(32))),
+    ).toBe("409 conflict");
+    expect(await getEnvelope(w.phone)).toBeNull();
   });
 
   it("refuses an epoch that is neither the current nor the pending one", async () => {
