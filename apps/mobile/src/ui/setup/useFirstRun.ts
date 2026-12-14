@@ -6,14 +6,14 @@
 import { type LocalState, settingsResponseOf } from "@pocket/shared";
 import { router, usePathname } from "expo-router";
 import { useEffect, useRef } from "react";
-import { useBundle } from "@/data/local-store";
+import { useStoreView } from "../plan/pocket-store";
 import { launchTarget } from "./route";
 
 /** Only the settings: the root layout rebuilds this on every change. */
 const settingsOf = (state: LocalState) => settingsResponseOf(state).settings;
 
 export function useFirstRun() {
-  const settings = useBundle(settingsOf);
+  const settings = useStoreView(settingsOf);
   const pathname = usePathname();
   const done = useRef(false);
   useEffect(() => {
