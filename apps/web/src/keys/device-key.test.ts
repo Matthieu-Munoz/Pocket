@@ -21,6 +21,17 @@ describe("DeviceKeyStore", () => {
     ).toEqual(await provider.x25519.shared(peer.privateKey, first.publicKey));
   });
 
+  it("two tabs making it at once keep one pair, the first one kept", async () => {
+    const idb = new IDBFactory();
+    const pairs = await Promise.all(
+      Array.from({ length: 3 }, () =>
+        new DeviceKeyStore({ indexedDB: idb }).pair(provider),
+      ),
+    );
+    const again = await new DeviceKeyStore({ indexedDB: idb }).pair(provider);
+    for (const p of pairs) expect(p.publicKey).toEqual(again.publicKey);
+  });
+
   it("never keeps the key bytes in clear", async () => {
     const idb = new IDBFactory();
     await new DeviceKeyStore({ indexedDB: idb }).pair(provider);

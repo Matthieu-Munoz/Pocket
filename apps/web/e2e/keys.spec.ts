@@ -149,6 +149,44 @@ async function phone(baseURL: string, token: string) {
   return api;
 }
 
+/** The Pocket's devices, from the file's database. */
+async function devicesOf(pocketId: string): Promise<string[]> {
+  const db = createDb(process.env.DATABASE_URL as string);
+  try {
+    const d = schema.devices;
+    const rows = await db
+      .select({ label: d.label })
+      .from(d)
+      .where(sql`${d.pocketId} = ${pocketId}`);
+    return rows.map((row) => row.label);
+  } finally {
+    await db.$client.end();
+  }
+}
+
+test.describe("a browser's first sign-in", () => {
+  test("registers it once, with two tabs opened together", async ({
+    browser,
+    baseURL,
+  }) => {
+    const { account, contexts } = await browsers(browser, baseURL as string, 1);
+    const context = contexts[0] as BrowserContext;
+    const tabs = [await context.newPage(), await context.newPage()];
+    await Promise.all(tabs.map((tab) => tab.goto("/phrase")));
+    for (const tab of tabs) {
+      await expect(
+        tab.getByRole("button", { name: "Afficher les mots" }),
+      ).toBeVisible();
+    }
+    // Once more after a reload: the session's device, not a new one.
+    await (tabs[0] as Page).reload();
+    await expect(
+      (tabs[0] as Page).getByRole("button", { name: "Afficher les mots" }),
+    ).toBeVisible();
+    expect(await devicesOf(await pocketOf(account.userId))).toHaveLength(1);
+  });
+});
+
 test.describe("the 12 words", () => {
   test("a new Pocket on the web makes its words: hidden first, then three typed back", async ({
     page,

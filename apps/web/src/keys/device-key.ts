@@ -36,23 +36,33 @@ export class DeviceKeyStore {
     this.crypto = options.crypto ?? globalThis.crypto;
   }
 
-  /** The kept pair, or a new one made and kept now. */
+  /**
+   * The kept pair, or a new one made and kept now. Two tabs making it at
+   * once keep one: the first kept wins (`add`), the other reads it back.
+   */
   async pair(p: CryptoProvider): Promise<DeviceKeyPair> {
     const kept = await this.read();
     if (kept) {
       try {
         return await openDeviceKey(p, kept);
       } catch {
-        // Unreadable bytes: a new pair below.
+        // Unreadable bytes: a new pair below, in their place.
       }
     }
     const made = await newDeviceKey(p);
-    await this.keep(made.pkcs8);
-    made.pkcs8.fill(0);
+    try {
+      await this.keep(made.pkcs8, kept === null ? "add" : "put");
+    } catch (error) {
+      const first = kept === null ? await this.read() : null;
+      if (!first) throw error;
+      return openDeviceKey(p, first);
+    } finally {
+      made.pkcs8.fill(0);
+    }
     return { publicKey: made.publicKey, privateKey: made.privateKey };
   }
 
-  private async keep(pkcs8: Uint8Array): Promise<void> {
+  private async keep(pkcs8: Uint8Array, how: "add" | "put"): Promise<void> {
     const wrappingKey = await this.crypto.subtle.generateKey(
       { name: "AES-GCM", length: 256 },
       false,
@@ -69,7 +79,7 @@ export class DeviceKeyStore {
     const entry: Sealed = { wrappingKey, nonce, sealed };
     const db = await this.database();
     await writeTransaction(db, [STORE], (tx) => {
-      tx.objectStore(STORE).put(entry, ENTRY);
+      tx.objectStore(STORE)[how](entry, ENTRY);
     });
   }
 
