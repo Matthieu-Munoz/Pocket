@@ -1,0 +1,507 @@
+// The phone's sync through the relay (local-first Task MS2; design §7.2,
+// §8): push the outbox, then pull every page after the cursor, over the
+// local store. The queue's triggers and backoff carry over (Phase 2–4):
+// after a save, the network coming back, the app coming to the
+// foreground, launch and pull to refresh; after a failure, 5 s, 30 s, 2 min,
+// then wait for a trigger. Nothing is ever dropped: the outbox stays until
+// the relay has each row, the cursor moves only with a page's rows.
+//
+// - `clock_skew`: the server's time (the error's body, else the `Date`
+//   header) gives the clock offset (`setClockOffset`, which also restamps
+//   rows written while the clock was ahead); the sync is tried again once.
+// - `sync_off`: Cloud Sync was turned off elsewhere. Nothing more is pushed
+//   until sync is on again (`setSyncMode("cloud")`); the unsent changes stay
+//   and are counted for local-only's screens (`onSyncOff`).
+// - `local` (this phone is the data home): nothing goes to the relay, which
+//   refuses every push then; tombstone data is wiped as local-only.
+// - `unauthorized`: the session expired; local work goes on, the outbox
+//   waits for a new sign-in (`sessionRestored`).
+// - After every complete pull, tombstone data older than 30 days is wiped
+//   (once a day), only when caught up (the store checks). "Today" is read on
+//   the corrected clock (device time + the store's offset), never on the
+//   device's own: a phone set to 2030 would wipe a tombstone made a minute
+//   ago. Before the wipe, the relay's last `Date` (from any answer, with when
+//   it came) corrects the offset when the corrected clock is more than
+//   `MAX_CLOCK_AHEAD_MS` off: with nothing to push no `clock_skew` comes,
+//   and in `local` nothing is pushed at all. A changed offset forgets the
+//   last pull (the store), so that wipe waits for the next complete pull.
+
+import type { LocalStore } from "@pocket/shared";
+import {
+  ApiError,
+  type IsoDate,
+  type IsoDateTime,
+  MAX_CLOCK_AHEAD_MS,
+  PUSH_MAX_BYTES,
+  type SealedRow,
+  SYNC_BATCH_MAX,
+  type SyncMode,
+} from "@pocket/shared";
+import { deviceToday } from "../today";
+
+export type { SyncMode } from "@pocket/shared";
+
+/** The relay's two routes, rows as the store keeps them (relay.ts converts the wire). */
+export type RelayApi = {
+  pull(after: number): Promise<{
+    records: SealedRow[];
+    seq: number;
+    more: boolean;
+  }>;
+  push(rows: SealedRow[]): Promise<{
+    seq: number;
+    superseded: { slot: Uint8Array; hlc: string }[];
+  }>;
+};
+
+/** The part of the store the runner drives. */
+export type SyncStore = Pick<
+  LocalStore,
+  | "pending"
+  | "acknowledge"
+  | "applyPulled"
+  | "setClockOffset"
+  | "wipeTombstoneData"
+  | "cursor"
+  | "quarantineCount"
+  | "meta"
+  | "subscribe"
+>;
+
+/**
+ * `idle`: nothing to say. `sending`: a sync is running. `offline`: no
+ * connection, or the relay can't be reached. `failed`: the relay refused
+ * (a server error, a clock it still refuses, a stale key epoch); the
+ * backoff tries again. `expired`: the session ended; the outbox waits.
+ * `syncOff`: Cloud Sync was turned off elsewhere; nothing more is sent.
+ * `local`: this phone is the data home; there is nothing to send.
+ */
+export type RelaySyncState =
+  | "idle"
+  | "sending"
+  | "offline"
+  | "failed"
+  | "expired"
+  | "syncOff"
+  | "local";
+
+export type RelaySyncStatus = {
+  state: RelaySyncState;
+  /** Records changed here and not yet on the relay. */
+  outbox: number;
+  /** Rows kept but not readable by this version of Pocket. */
+  quarantine: number;
+  /** The last complete pull (_Synchronisé à [heure]_), or null. */
+  lastSyncedAt: IsoDateTime | null;
+  /** The relay's refusal while `failed` (its code), else null. */
+  error: string | null;
+};
+
+type Timers = {
+  setTimeout(fn: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+};
+
+export type SyncRunnerDeps = {
+  store: SyncStore;
+  relay: RelayApi;
+  /** How many rows wait in the outbox (the adapter's count). */
+  outboxCount: () => Promise<number>;
+  /** The Pocket's mode as last known (`GET me`, or this device's own choice). */
+  syncMode: () => SyncMode;
+  /**
+   * The civil date in Europe/Paris at a corrected wall-clock time, ms
+   * (default: `deviceToday` at that time, pinned in a development build).
+   */
+  todayAt?: (wallMs: number) => IsoDate;
+  /** The device's wall clock, ms (uncorrected). */
+  now: () => number;
+  /**
+   * The `Date` header of the relay's last answer and when it came, on
+   * `now`'s clock: a `clock_skew` with no time in its body, and the check
+   * before a wipe.
+   */
+  lastServerDate?: () => { date: string; receivedAtMs: number } | null;
+  /** Sync turned off elsewhere, with this many unsent records. */
+  onSyncOff?: (unsent: number) => void;
+  /** The relay answered 401: the session must be renewed. */
+  onUnauthorized?: () => void;
+  timers?: Timers;
+  /** At most this many rows per push (`SYNC_BATCH_MAX`, 100). */
+  batchMax?: number;
+};
+
+export type SyncRunner = {
+  /** Subscribes to the store's saves and runs the launch sync. */
+  start(): void;
+  stop(): void;
+  setOnline(online: boolean): void;
+  onForeground(): Promise<void>;
+  /** A trigger: sync now (the backoff starts over). Never rejects. */
+  syncNow(): Promise<void>;
+  /** Pull to refresh: a sync that rejects with the `ApiError` when it fails. */
+  refresh(): Promise<void>;
+  /** The mode changed (local-only, or `GET me`): `cloud` lifts a `sync_off`. */
+  setSyncMode(mode: SyncMode): void;
+  /** A new session after `expired`: the outbox goes. */
+  sessionRestored(): void;
+  getStatus(): RelaySyncStatus;
+  subscribe(listener: () => void): () => void;
+  /** Resolves once no sync runs and no trigger waits (tests, the emulator bench). */
+  settled(): Promise<void>;
+};
+
+/** Waits before retry number `attempt` (0-based); null: wait for a trigger. */
+const RETRY_DELAYS = [5_000, 30_000, 120_000];
+/** Push rounds in one sync, so a writer that never stops can't hold it forever. */
+const MAX_PUSH_ROUNDS = 50;
+/** A push's body stays under the relay's 1 MB with room for the JSON. */
+const PUSH_BUDGET = Math.floor(PUSH_MAX_BYTES * 0.9);
+
+/** About how many bytes a row takes in the push's JSON (base64url, field names). */
+const wireBytes = (r: SealedRow) =>
+  Math.ceil(((r.blob.length + r.slot.length) * 4) / 3) + r.hlc.length + 64;
+
+function toApiError(e: unknown): ApiError {
+  if (e instanceof ApiError) return e;
+  return new ApiError(0, "network", "network");
+}
+
+export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
+  const { store, relay } = deps;
+  const timers = deps.timers ?? (globalThis as unknown as Timers);
+  const batchMax = deps.batchMax ?? SYNC_BATCH_MAX;
+  const todayAt = deps.todayAt ?? ((ms: number) => deviceToday(new Date(ms)));
+
+  let online = true;
+  let mode: SyncMode = deps.syncMode();
+  let off = false;
+  let expired = false;
+  let unreachable = false;
+  let failure: ApiError | null = null;
+  let syncing = false;
+  let stopped = false;
+  let outbox = 0;
+
+  let running: Promise<void> | null = null;
+  let again = false;
+  let lastError: ApiError | null = null;
+  let attempt = 0;
+  let retryTimer: unknown = null;
+  const tasks = new Set<Promise<unknown>>();
+  const listeners = new Set<() => void>();
+  let unsubscribe: (() => void) | null = null;
+
+  const computeStatus = (): RelaySyncStatus => {
+    const state: RelaySyncState = syncing
+      ? "sending"
+      : mode === "local"
+        ? "local"
+        : off
+          ? "syncOff"
+          : expired
+            ? "expired"
+            : !online || unreachable
+              ? "offline"
+              : failure
+                ? "failed"
+                : "idle";
+    return {
+      state,
+      outbox,
+      quarantine: store.quarantineCount,
+      lastSyncedAt: mode === "local" ? null : store.meta.lastPulledAt,
+      error: state === "failed" ? (failure?.code ?? null) : null,
+    };
+  };
+  let status = computeStatus();
+
+  function emit() {
+    const next = computeStatus();
+    if (
+      next.state === status.state &&
+      next.outbox === status.outbox &&
+      next.quarantine === status.quarantine &&
+      next.lastSyncedAt === status.lastSyncedAt &&
+      next.error === status.error
+    ) {
+      return;
+    }
+    status = next;
+    for (const listener of listeners) {
+      try {
+        listener();
+      } catch {
+        // A screen's listener never breaks the sync.
+      }
+    }
+  }
+
+  function track<T>(p: Promise<T>): Promise<T> {
+    tasks.add(p);
+    p.finally(() => tasks.delete(p)).catch(() => {});
+    return p;
+  }
+
+  async function recount(): Promise<number> {
+    try {
+      outbox = await deps.outboxCount();
+    } catch {
+      // The count waits for the next change.
+    }
+    return outbox;
+  }
+
+  function cancelRetry() {
+    if (retryTimer !== null) timers.clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+
+  function scheduleRetry() {
+    cancelRetry();
+    const delay = RETRY_DELAYS[attempt] ?? null;
+    attempt++;
+    if (delay === null || stopped) return;
+    retryTimer = timers.setTimeout(() => {
+      retryTimer = null;
+      void track(run());
+    }, delay);
+  }
+
+  const canSend = () => online && mode === "cloud" && !off && !expired;
+
+  /** The server's time from a `clock_skew`, in ms, or null. */
+  function serverMsOf(err: ApiError): number | null {
+    if (err.serverTime) {
+      const ms = Date.parse(err.serverTime);
+      if (Number.isFinite(ms)) return ms;
+    }
+    return serverNow();
+  }
+
+  /** The server's time now, from its last `Date` and how long ago it came; or null. */
+  function serverNow(): number | null {
+    const last = deps.lastServerDate?.() ?? null;
+    if (last === null) return null;
+    const ms = Date.parse(last.date);
+    if (!Number.isFinite(ms)) return null;
+    return ms + Math.max(0, deps.now() - last.receivedAtMs);
+  }
+
+  /** The offset from the relay's last `Date`, when the corrected clock is far off. */
+  async function checkClock(): Promise<void> {
+    const server = serverNow();
+    if (server === null) return;
+    const wall = deps.now();
+    const corrected = wall + store.meta.clockOffsetMs;
+    if (Math.abs(corrected - server) <= MAX_CLOCK_AHEAD_MS) return;
+    await store.setClockOffset(server - wall);
+  }
+
+  async function pushAll(): Promise<void> {
+    for (let round = 0; round < MAX_PUSH_ROUNDS; round++) {
+      const pending = store.pending(batchMax);
+      const rows: SealedRow[] = [];
+      let bytes = 0;
+      for (const r of pending) {
+        const size = wireBytes(r);
+        if (rows.length > 0 && bytes + size > PUSH_BUDGET) break;
+        rows.push(r);
+        bytes += size;
+      }
+      if (rows.length === 0) return;
+      const answer = await relay.push(rows);
+      await store.acknowledge(
+        rows.map((r) => r.slot),
+        answer.superseded,
+      );
+    }
+    again = true;
+  }
+
+  async function pullAll(): Promise<void> {
+    let after = store.cursor;
+    for (;;) {
+      const page = await relay.pull(after);
+      // A page that says more without moving the cursor would loop forever.
+      const stuck = page.more && page.seq <= after;
+      await store.applyPulled(page.records, page.seq, {
+        complete: !page.more,
+      });
+      after = page.seq;
+      if (!page.more || stuck) return;
+    }
+  }
+
+  async function wipeTombstones(localOnly: boolean): Promise<void> {
+    try {
+      await checkClock();
+      const today = todayAt(deps.now() + store.meta.clockOffsetMs);
+      if (store.meta.tombstonesWipedOn === today) return;
+      await store.wipeTombstoneData(today, { localOnly });
+    } catch {
+      // Tried again after the next pull.
+    }
+  }
+
+  /** One sync; the error it ended with, or null. */
+  async function cycle(): Promise<ApiError | null> {
+    cancelRetry();
+    if (!online) {
+      await recount();
+      return null;
+    }
+    if (mode === "local") {
+      await wipeTombstones(true);
+      await recount();
+      return null;
+    }
+    if (off || expired) {
+      await recount();
+      return null;
+    }
+    syncing = true;
+    emit();
+    let skewRetried = false;
+    try {
+      for (;;) {
+        try {
+          await pushAll();
+          await pullAll();
+          break;
+        } catch (e) {
+          const err = toApiError(e);
+          const server =
+            err.code === "clock_skew" && !skewRetried ? serverMsOf(err) : null;
+          if (server === null) throw err;
+          skewRetried = true;
+          await store.setClockOffset(server - deps.now());
+        }
+      }
+      unreachable = false;
+      failure = null;
+      attempt = 0;
+      await wipeTombstones(false);
+      return null;
+    } catch (e) {
+      const err = toApiError(e);
+      if (err.code === "sync_off") {
+        off = true;
+        deps.onSyncOff?.(await recount());
+      } else if (err.code === "unauthorized") {
+        expired = true;
+        deps.onUnauthorized?.();
+      } else if (err.status === 0) {
+        unreachable = true;
+        scheduleRetry();
+      } else {
+        failure = err;
+        // A stale epoch waits for the new key (keys-ux), not for a timer.
+        if (err.code !== "epoch_stale") scheduleRetry();
+      }
+      return err;
+    } finally {
+      syncing = false;
+      await recount();
+      emit();
+    }
+  }
+
+  /** Runs a sync, or marks one more after the running one. */
+  function run(): Promise<void> {
+    if (stopped) return Promise.resolve();
+    if (running) {
+      again = true;
+      return running;
+    }
+    running = (async () => {
+      do {
+        again = false;
+        lastError = await cycle();
+      } while (again && !stopped);
+    })().finally(() => {
+      running = null;
+      emit();
+    });
+    return running;
+  }
+
+  /** A trigger: the backoff starts over. */
+  function trigger(): Promise<void> {
+    attempt = 0;
+    return track(run());
+  }
+
+  return {
+    start() {
+      if (unsubscribe || stopped) return;
+      unsubscribe = store.subscribe(() => {
+        void track(
+          recount().then((n) => {
+            emit();
+            if (n > 0 && canSend()) return trigger();
+          }),
+        );
+      });
+      void trigger();
+    },
+
+    stop() {
+      stopped = true;
+      cancelRetry();
+      unsubscribe?.();
+      unsubscribe = null;
+    },
+
+    setOnline(next) {
+      const was = online;
+      online = next;
+      if (!next) unreachable = false;
+      emit();
+      if (next && !was) void trigger();
+    },
+
+    onForeground() {
+      return trigger();
+    },
+
+    syncNow() {
+      return trigger();
+    },
+
+    async refresh() {
+      await trigger();
+      if (lastError) throw lastError;
+    },
+
+    setSyncMode(next) {
+      mode = next;
+      if (next === "cloud") off = false;
+      emit();
+      void trigger();
+    },
+
+    sessionRestored() {
+      expired = false;
+      emit();
+      void trigger();
+    },
+
+    getStatus() {
+      return status;
+    },
+
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+
+    async settled() {
+      while (tasks.size > 0 || running) {
+        await Promise.all([...tasks, running].map((p) => p?.catch(() => {})));
+      }
+    },
+  };
+}

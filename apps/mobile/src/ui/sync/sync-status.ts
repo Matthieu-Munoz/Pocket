@@ -44,12 +44,12 @@ export const SYNC_COPY = {
   retry: "Réessayer",
 } as const;
 
-const notSentYet = (n: number) =>
+export const notSentYet = (n: number) =>
   n === 1
     ? "1 opération pas encore envoyée"
     : `${n} opérations pas encore envoyées`;
 
-const couldNotSend = (n: number) =>
+export const couldNotSend = (n: number) =>
   n === 1
     ? "1 opération n’a pas pu être envoyée."
     : `${n} opérations n’ont pas pu être envoyées.`;
