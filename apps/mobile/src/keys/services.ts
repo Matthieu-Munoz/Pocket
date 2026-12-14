@@ -39,7 +39,7 @@ import { localController } from "@/data/local-store/device";
 import { createKeyStore } from "@/data/local-store/key-store";
 import { syncNow as sendPhase6Queue } from "@/data/sync";
 import { deviceToday } from "@/data/today";
-import { type FirstRunChoice, startPocket } from "./first-run";
+import { type FirstRunChoice, firstRunRoute, startPocket } from "./first-run";
 import { takeHandover } from "./handover";
 import { keyWork } from "./key-work";
 import { printKit } from "./kit";
@@ -81,6 +81,10 @@ export const phoneLabel = (): string => Device.modelName ?? "Android";
  * approval and the rotation would find no key.
  */
 export const currentKey = () => createKeyStore(SecureStore).read();
+
+/** Where `/first-run` goes for this phone's Pocket (`first-run.ts`). */
+export const phoneFirstRunRoute = () =>
+  firstRunRoute({ provider, api: keysApi, label: phoneLabel(), deviceKeys });
 
 /** _Continuer_ on _Où garder ton budget ?_. */
 export function startFirstRun(choice: FirstRunChoice) {

@@ -94,15 +94,17 @@ async function routeOf(
   return keyRoute(me, hasEnvelope, { legacyOwner: await isLegacyOwner(api) });
 }
 
-/** Where `/first-run` goes for this Pocket (checked again by `startPocket`). */
+/**
+ * Where `/first-run` goes for this Pocket (checked again by `startPocket`).
+ * The phone is registered first: the relay answers keys to the Pocket's
+ * devices only (a new phone's `GET keys/envelope` is refused).
+ */
 export async function firstRunRoute(
-  api: Pick<ApiClient, "me" | "keysEnvelopeGet" | "legacyExport">,
+  deps: Pick<FirstRunDeps, "api" | "provider" | "label" | "deviceKeys">,
 ): Promise<KeyRoute> {
-  const [me, { envelope }] = await Promise.all([
-    api.me(),
-    api.keysEnvelopeGet(),
-  ]);
-  return routeOf(api, me, envelope !== null);
+  const { me } = await ensurePhoneDevice(deps);
+  const { envelope } = await deps.api.keysEnvelopeGet();
+  return routeOf(deps.api, me, envelope !== null);
 }
 
 export async function startPocket(

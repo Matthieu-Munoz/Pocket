@@ -50,6 +50,7 @@ function fakes(
   const puts: { epoch: number; blob: string }[] = [];
   let kept: { pocketId: Id; words: string[] } | null = null;
   let key: { dataKey: Uint8Array; epoch: number } | null = null;
+  let registered = opts.registered ?? false;
   let envelope: { epoch: number; blob: string } | null = opts.envelope
     ? { epoch: 1, blob: "x" }
     : null;
@@ -60,10 +61,21 @@ function fakes(
     deviceKeys: { read: async () => null, keep: async () => {} },
     api: {
       me: vi.fn(async () => me),
-      devicesRegister: vi.fn(async () => ({ id: DEVICE }) as unknown as Device),
-      keysEnvelopeGet: vi.fn(async () => ({
-        envelope: envelope && { kind: "recovery", ...envelope, createdAt: "" },
-      })),
+      devicesRegister: vi.fn(async () => {
+        registered = true;
+        return { id: DEVICE } as unknown as Device;
+      }),
+      // The relay answers keys to this Pocket's devices only.
+      keysEnvelopeGet: vi.fn(async () => {
+        if (!registered) throw new ApiError(403, "forbidden", "no device");
+        return {
+          envelope: envelope && {
+            kind: "recovery",
+            ...envelope,
+            createdAt: "",
+          },
+        };
+      }),
       legacyExport: vi.fn(async () => {
         if (!opts.legacyOwner) throw new ApiError(403, "forbidden", "no");
         return {};
@@ -204,14 +216,20 @@ describe("the Android first run", () => {
 describe("where /first-run goes", () => {
   it("a Pocket with no words and no other device: new, unless the account owns the legacy data", async () => {
     const plain = fakes();
-    expect(await firstRunRoute(plain.deps.api as never)).toBe("newPocket");
+    expect(await firstRunRoute(plain.deps as never)).toBe("newPocket");
     const owner = fakes({ legacyOwner: true });
-    expect(await firstRunRoute(owner.deps.api as never)).toBe("pair");
+    expect(await firstRunRoute(owner.deps as never)).toBe("pair");
+  });
+
+  it("registers a new phone first: the relay answers keys to devices only", async () => {
+    const { deps } = fakes({ envelope: true });
+    expect(await firstRunRoute(deps as never)).toBe("pair");
+    expect(deps.api.devicesRegister).toHaveBeenCalledOnce();
   });
 
   it("asks the export only when the Pocket would be new", async () => {
     const { deps } = fakes({ envelope: true, legacyOwner: true });
-    expect(await firstRunRoute(deps.api as never)).toBe("pair");
+    expect(await firstRunRoute(deps as never)).toBe("pair");
     expect(deps.api.legacyExport).not.toHaveBeenCalled();
   });
 
@@ -220,7 +238,7 @@ describe("where /first-run goes", () => {
     deps.api.legacyExport.mockRejectedValueOnce(
       new ApiError(0, "network", "down"),
     );
-    await expect(firstRunRoute(deps.api as never)).rejects.toMatchObject({
+    await expect(firstRunRoute(deps as never)).rejects.toMatchObject({
       code: "network",
     });
   });

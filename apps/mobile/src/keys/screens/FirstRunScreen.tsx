@@ -6,13 +6,9 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Button } from "@/ui/system/Button";
 import { RadioGroup } from "@/ui/system/RadioGroup";
-import {
-  type FirstRunChoice,
-  firstRunRoute,
-  NotNewPocketError,
-} from "../first-run";
+import { type FirstRunChoice, NotNewPocketError } from "../first-run";
 import { Page, Para } from "../parts";
-import { keysApi, startFirstRun } from "../services";
+import { phoneFirstRunRoute, startFirstRun } from "../services";
 
 export function FirstRunScreen() {
   const [choice, setChoice] = useState<FirstRunChoice>("synced");
@@ -24,7 +20,7 @@ export function FirstRunScreen() {
     // Only a new Pocket starts here (no words yet, no other live device):
     // any other is joined by pairing. With sync off, the data home's
     // screen is local-only's; until then, pairing.
-    firstRunRoute(keysApi).then(
+    phoneFirstRunRoute().then(
       (route) => {
         if (live && route !== "newPocket") router.replace("/pair");
       },
