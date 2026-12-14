@@ -1,10 +1,69 @@
 // The hooks screens use (plan, Task WS1, Step 2): useStore() and
 // useBundle(bundleFn). Rendered on the server here (no DOM in these tests):
 // the store opens only in the browser, so the first render reads "opening".
+// What a browser render does after that (a new snapshot, a new version) runs
+// the hooks against a stand-in tab, with React's hooks replaced by a small
+// harness (`renderHook`): no DOM renderer is installed.
 import type { Id, LocalState } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocalStoreProvider, useBundle, useStore } from "./react";
+import type { TabSnapshot, TabStore } from "./tabs";
+
+/** While `active`, React's useContext, useSyncExternalStore and useMemo are the harness's. */
+const harness = vi.hoisted(() => ({
+  active: false,
+  context: null as unknown,
+  memos: [] as { deps: readonly unknown[]; value: unknown }[],
+  cursor: 0,
+}));
+vi.mock("react", async (importOriginal) => {
+  const real = await importOriginal<typeof import("react")>();
+  return {
+    ...real,
+    useContext: (context: never) =>
+      harness.active ? harness.context : real.useContext(context),
+    useSyncExternalStore: <T,>(
+      subscribe: (listener: () => void) => () => void,
+      getSnapshot: () => T,
+      getServerSnapshot?: () => T,
+    ) =>
+      harness.active
+        ? getSnapshot()
+        : real.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot),
+    useMemo: <T,>(compute: () => T, deps: readonly unknown[]) => {
+      if (!harness.active) return real.useMemo(compute, deps);
+      const at = harness.cursor++;
+      const memo = harness.memos[at];
+      if (
+        memo &&
+        memo.deps.length === deps.length &&
+        memo.deps.every((d, i) => Object.is(d, deps[i]))
+      ) {
+        return memo.value as T;
+      }
+      const value = compute();
+      harness.memos[at] = { deps, value };
+      return value;
+    },
+  };
+});
+
+/** One render of `hook` against `tab`, keeping memos across renders. */
+function renderHook<T>(tab: Partial<TabStore>, hook: () => T): T {
+  harness.active = true;
+  harness.context = { tab };
+  harness.cursor = 0;
+  try {
+    return hook();
+  } finally {
+    harness.active = false;
+  }
+}
+
+afterEach(() => {
+  harness.memos = [];
+});
 
 function Phase() {
   const store = useStore();
@@ -33,5 +92,58 @@ describe("useStore and useBundle", () => {
       </LocalStoreProvider>,
     );
     expect(html).toBe("<p>opening/none</p>");
+  });
+});
+
+describe("after the store opens (the browser's renders)", () => {
+  const rows: unknown[] = [{ id: "t1" }];
+  // The store keeps one state object and bumps `version` on every change.
+  const state = { all: () => rows } as unknown as LocalState;
+  const snapshot = (version: number): TabSnapshot => ({
+    phase: "ready",
+    role: "leader",
+    state,
+    version,
+    sync: null,
+    notes: [],
+    error: null,
+  });
+
+  it("useBundle recomputes after a change (a new version, the same state), and when a dep does, not otherwise", () => {
+    const tab = { snapshot: snapshot(1), subscribe: () => () => {} };
+    let computed = 0;
+    const count = (extra: number) =>
+      useBundle(
+        (s) => {
+          computed++;
+          return s.all("transaction").length + extra;
+        },
+        [extra],
+      );
+
+    expect(renderHook(tab, () => count(0))).toBe(1);
+    expect(renderHook(tab, () => count(0))).toBe(1);
+    expect(computed).toBe(1);
+
+    rows.push({ id: "t2" });
+    tab.snapshot = snapshot(2);
+    expect(renderHook(tab, () => count(0))).toBe(2);
+    expect(computed).toBe(2);
+
+    expect(renderHook(tab, () => count(10))).toBe(12);
+    expect(computed).toBe(3);
+  });
+
+  it("useStore's retry() asks this tab's store to open again", () => {
+    const retry = vi.fn();
+    const tab = {
+      snapshot: { ...snapshot(1), phase: "failed" as const, error: "x" },
+      subscribe: () => () => {},
+      retry,
+    };
+    const store = renderHook(tab, () => useStore());
+    expect(store.phase).toBe("failed");
+    store.retry();
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 });

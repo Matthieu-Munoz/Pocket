@@ -125,18 +125,23 @@ function cuttable(onRun?: () => void) {
  * BroadcastChannel in memory, for three tabs and more: Node's own can clone
  * a CryptoKey to one receiver but not to several ("Message could not be
  * posted"), which a browser does. Each receiver gets its own clone, later.
+ * `sent` keeps every message posted, `received` every clone delivered.
  */
 function memoryBus() {
   const ports = new Map<string, Set<{ onmessage: ((e: MessageEvent) => void) | null }>>();
-  return (name: string) => {
+  const sent: unknown[] = [];
+  const received: unknown[] = [];
+  const factory = (name: string) => {
     const peers = ports.get(name) ?? new Set();
     ports.set(name, peers);
     const port = {
       onmessage: null as ((e: MessageEvent) => void) | null,
       postMessage(msg: unknown) {
+        sent.push(msg);
         for (const peer of peers) {
           if (peer === port) continue;
           const data: unknown = structuredClone(msg);
+          received.push(data);
           setTimeout(() => peer.onmessage?.({ data } as MessageEvent), 0);
         }
       },
@@ -147,6 +152,21 @@ function memoryBus() {
     peers.add(port);
     return port as unknown as BroadcastChannel;
   };
+  return Object.assign(factory, { sent, received });
+}
+
+/** Every CryptoKey and every byte array in a message, however deep. */
+function keyMaterial(value: unknown) {
+  const found = { keys: [] as CryptoKey[], bytes: 0 };
+  const walk = (v: unknown): void => {
+    if (v instanceof CryptoKey) found.keys.push(v);
+    else if (ArrayBuffer.isView(v) || v instanceof ArrayBuffer) found.bytes++;
+    else if (v !== null && typeof v === "object") {
+      for (const inner of Object.values(v)) walk(inner);
+    }
+  };
+  walk(value);
+  return found;
 }
 
 /** The browser closing a tab: its messages stop and its Web Lock is released. */
@@ -443,5 +463,42 @@ describe("TabStore", () => {
     expect([a, b, c].filter((t) => t.snapshot.role === "leader")).toEqual([
       b,
     ]);
+  });
+
+  it("keys cross the channel only as non-extractable CryptoKey handles, never as bytes", async () => {
+    const { tab } = await browser();
+    const channel = memoryBus();
+    const a = tab({ devKey: null, channel });
+    await until(() => a.snapshot.phase === "locked", "a locked");
+    const b = tab({ devKey: null, channel });
+    await until(() => b.snapshot.phase === "locked", "b locked");
+    // b unlocks: the keys go to the leader (`unlock`), which opens and sends
+    // them back with the records (`state`).
+    await b.unlock(
+      { dataKey: hexToBytes(CRYPTO_VECTORS.dataKey), epoch: 1 },
+      { remember: false },
+    );
+    await until(() => ready(a) && ready(b) && txCount(b) > 0, "b follows");
+
+    const withKeys = (log: unknown[]) =>
+      log.filter((m) => {
+        const t = (m as { t: string }).t;
+        return t === "unlock" || t === "state";
+      }) as { t: string; keys: unknown }[];
+    const sent = withKeys(channel.sent);
+    expect(sent.map((m) => m.t)).toEqual(
+      expect.arrayContaining(["unlock", "state"]),
+    );
+    for (const msg of [...sent, ...withKeys(channel.received)]) {
+      const { keys, bytes } = keyMaterial(msg.keys);
+      expect(keys.length).toBeGreaterThan(0);
+      expect(bytes).toBe(0);
+      for (const key of keys) {
+        expect(key.extractable).toBe(false);
+        await expect(crypto.subtle.exportKey("raw", key)).rejects.toThrow();
+      }
+      // Nothing else in the message carries bytes either.
+      expect(keyMaterial(msg).bytes).toBe(0);
+    }
   });
 });
