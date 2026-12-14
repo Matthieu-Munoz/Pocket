@@ -127,9 +127,14 @@ async function startServer(
     // replaces Google's script (auth.spec.ts), so any id does.
     GOOGLE_CLIENT_ID:
       process.env.GOOGLE_CLIENT_ID || "e2e-web.apps.googleusercontent.com",
+    // Every sign-in through a real route hashes the client's IP with it.
+    IP_HASH_SALT: process.env.IP_HASH_SALT || "e2e-ip-hash-salt",
   };
   if (today) env.POCKET_TODAY = today;
   else delete env.POCKET_TODAY;
+  // The dev sign-in (POST auth/dev) only where it can work, `next dev`: a
+  // production server refuses to start with it set (assertSafeEnv).
+  env.POCKET_DEV_SIGN_IN = dev ? "1" : "";
   const child = spawn(
     process.execPath,
     [nextBin, dev ? "dev" : "start", "--port", String(port)],
