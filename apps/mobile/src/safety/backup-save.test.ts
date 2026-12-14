@@ -44,7 +44,12 @@ function deps(over: Partial<SaveDeps> = {}) {
   const d: SaveDeps = {
     provider,
     key: async () => KEY,
-    open: () => ({ epoch: 2, records: [RECORD] }),
+    open: () => ({
+      epoch: 2,
+      records: [RECORD],
+      quarantined: [],
+      quarantineCount: 0,
+    }),
     words: async () => ({ words: WORDS, noted: true }),
     relayEnvelope: async () => null,
     syncMode: async () => "cloud",
@@ -170,8 +175,73 @@ describe("saving a backup", () => {
       /not open/,
     );
     await expect(
-      saveBackupFile(deps({ open: () => ({ epoch: 1, records: [] }) }).d),
+      saveBackupFile(
+        deps({
+          open: () => ({
+            epoch: 1,
+            records: [],
+            quarantined: [],
+            quarantineCount: 0,
+          }),
+        }).d,
+      ),
     ).rejects.toThrow(/epoch/);
+  });
+
+  it("rows in quarantine go into the file as they are (sealed, any epoch): nothing left out", async () => {
+    const held = [
+      {
+        slot: new Uint8Array(16).fill(7),
+        epoch: 1,
+        hlc: `1765000000002-0000-${TEST_DEVICE_ID}`,
+        blob: new Uint8Array([1, 2, 3, 4]),
+      },
+      {
+        slot: new Uint8Array(16).fill(8),
+        epoch: 2,
+        hlc: `1765000000003-0000-${TEST_DEVICE_ID}`,
+        blob: new Uint8Array([5, 6, 7]),
+      },
+    ];
+    const { d, written } = deps({
+      open: () => ({
+        epoch: 2,
+        records: [RECORD],
+        quarantined: held,
+        quarantineCount: 2,
+      }),
+    });
+    expect(await saveBackupFile(d)).toBe("saved");
+    const opened = await openBackup(
+      provider,
+      WORDS,
+      written[0]?.bytes as Uint8Array,
+    );
+    expect(opened.rows).toHaveLength(3);
+    expect(opened.rows.slice(1)).toEqual(held);
+  });
+
+  it("refused when the store can't list its quarantine: never a file that leaves rows out unsaid", async () => {
+    const { d, written } = deps({
+      open: () => ({
+        epoch: 2,
+        records: [RECORD],
+        quarantined: null,
+        quarantineCount: 3,
+      }),
+    });
+    await expect(saveBackupFile(d)).rejects.toThrow(/quarantine/);
+    expect(written).toEqual([]);
+    // With nothing in quarantine, there is nothing to list.
+    const empty = deps({
+      open: () => ({
+        epoch: 2,
+        records: [RECORD],
+        quarantined: null,
+        quarantineCount: 0,
+      }),
+    });
+    expect(await saveBackupFile(empty.d)).toBe("saved");
   });
 
   it("a failed write keeps no date", async () => {

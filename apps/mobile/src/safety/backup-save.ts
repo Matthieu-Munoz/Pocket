@@ -9,12 +9,17 @@
 // of wave LA): an envelope made here from the words is opened back with
 // them before anything is written; the relay's is taken only when it says
 // it is this epoch's.
+//
+// The store's quarantine goes in too, its rows as they are: with sync off
+// the file is the only other copy. A store that can't list them while it
+// holds some gets no file rather than one that leaves them out unsaid.
 import {
   base64urlToBytes,
   type CryptoProvider,
   envelopeForWords,
   type IsoDate,
   type LocalRecord,
+  type SealedRow,
 } from "@pocket/shared";
 import type { DataKeyEntry } from "@/data/local-store/key-store";
 import type { KeptPhrase } from "@/keys/phrase-vault";
@@ -35,12 +40,22 @@ export class NeedWordsError extends Error {
   }
 }
 
+/** The open store, as a backup takes it. */
+export type OpenStore = {
+  epoch: number;
+  /** Every record, tombstones included. */
+  records: LocalRecord[];
+  /** The rows in quarantine, sealed; null when the store can't list them. */
+  quarantined: readonly SealedRow[] | null;
+  quarantineCount: number;
+};
+
 export type SaveDeps = {
   provider: CryptoProvider;
   /** The phone's data key (key-store.ts). */
   key: () => Promise<DataKeyEntry | null>;
-  /** The open store: its epoch and every record, tombstones included; null when not open. */
-  open: () => { epoch: number; records: LocalRecord[] } | null;
+  /** The open store; null when not open. */
+  open: () => OpenStore | null;
   /** The 12 words kept on this phone for the Pocket. */
   words: (pocketId: DataKeyEntry["pocketId"]) => Promise<KeptPhrase | null>;
   /** `GET keys/envelope` (throws offline, and with sync off: there is none). */
@@ -110,12 +125,22 @@ export async function buildBackup(
   if (open.epoch !== key.epoch) {
     throw new Error("backup: the store and the key differ in epoch");
   }
+  const quarantined = open.quarantined ?? [];
+  if (quarantined.length !== open.quarantineCount) {
+    throw new Error("backup: the quarantine's rows can't be listed");
+  }
   const { envelope, words } = await envelopeOf(d, key);
-  const bytes = await sealBackup(d.provider, key, envelope, open.records);
+  const bytes = await sealBackup(
+    d.provider,
+    key,
+    envelope,
+    open.records,
+    quarantined,
+  );
   if (words) {
     // The words open what is about to be written, or nothing is.
     const back = await openBackup(d.provider, words, bytes);
-    if (back.rows.length !== open.records.length) {
+    if (back.rows.length !== open.records.length + quarantined.length) {
       throw new Error("backup: the file doesn't hold every record");
     }
   }

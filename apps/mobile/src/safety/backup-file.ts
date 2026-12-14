@@ -2,7 +2,9 @@
 // Pocket's records, each sealed exactly as the relay holds it (slot, epoch,
 // clock, blob), so a restore hands them to the store as one pulled page and
 // the store checks each (schema, version, quarantine) as it checks the
-// relay's. Tombstones go too: a deleted row stays deleted after a restore.
+// relay's. Tombstones go too: a deleted row stays deleted after a restore,
+// and so do the rows the store keeps in quarantine, as they are (sealed, of
+// any epoch): they come back in quarantine, counted, never dropped.
 //
 //   plain = UTF-8 JSON { v: 1, rows: [{ slot, epoch, hlc, blob }] }, the
 //           byte fields base64url
@@ -122,12 +124,14 @@ export type BackupKey = { pocketId: Id; epoch: number; dataKey: Uint8Array };
 /**
  * The file of `records` (every record, tombstones included) under `key`,
  * its header carrying `envelope`: the recovery envelope of `key.epoch`.
+ * `asIs`: rows already sealed (the quarantine's), put in unchanged.
  */
 export async function sealBackup(
   p: CryptoProvider,
   key: BackupKey,
   envelope: Uint8Array,
   records: readonly LocalRecord[],
+  asIs: readonly SealedRow[] = [],
 ): Promise<Uint8Array> {
   const keys = await deriveKeys(p, key.dataKey, key.epoch);
   const rows: SealedRow[] = [];
@@ -140,6 +144,14 @@ export async function sealBackup(
       record,
     );
     rows.push({ slot, epoch: keys.epoch, hlc: record.hlc, blob });
+  }
+  for (const row of asIs) {
+    rows.push({
+      slot: row.slot,
+      epoch: row.epoch,
+      hlc: row.hlc,
+      blob: row.blob,
+    });
   }
   return sealFile(
     p,

@@ -8,12 +8,20 @@
 // - otherwise the phone is this account's device (registered if it isn't),
 //   the key is saved and the store opens with it (a store moved aside under
 //   the same key comes back first, the controller's rule), then takes the
-//   records.
+//   records. The Pocket stays on this phone only when the account's sync is
+//   off (`GET me`): with sync on, the phone syncs as before, and the outbox of
+//   an aside brought back goes up.
 //
 // The records go in as pulled pages, so each is checked as the relay's are
 // (schema, version, quarantine). Nothing is saved before the words open the
 // file and the Pocket is this account's.
-import type { CryptoProvider, Id, LocalStore, SealedRow } from "@pocket/shared";
+import type {
+  CryptoProvider,
+  Id,
+  LocalStore,
+  SealedRow,
+  SyncMode,
+} from "@pocket/shared";
 import type { LocalPhase } from "@/data/local-store/controller";
 import type { DataKeyEntry } from "@/data/local-store/key-store";
 import { BackupError, openBackup } from "./backup-file";
@@ -27,12 +35,15 @@ export type RestoreDeps = {
   open: () => Promise<LocalPhase>;
   /** The data key saved on this phone, if any. */
   key: () => Promise<DataKeyEntry | null>;
-  /** This account's Pocket and this phone's device id (registered if needed; online). */
-  device: () => Promise<{ pocketId: Id; deviceId: Id }>;
+  /**
+   * This account's Pocket, its sync mode and this phone's device id
+   * (registered if needed; online): `GET me`.
+   */
+  device: () => Promise<{ pocketId: Id; deviceId: Id; syncMode: SyncMode }>;
   startWithKey: (entry: DataKeyEntry) => Promise<LocalStore>;
   /**
-   * Keeps the Pocket on this phone (sync off): a backup is the sync-off way
-   * back (backup.md), and turning sync on stays the person's own act.
+   * Keeps the Pocket on this phone, when the account's sync is off: a backup
+   * is the sync-off way back (backup.md). With sync on it isn't called.
    */
   keepOnPhone: () => Promise<void>;
   /** Runs the restore as key work (`keyWork.run`). */
@@ -80,9 +91,10 @@ export async function restoreBackup(
       store = phase.store;
     } else {
       const kept = await d.key();
+      // A key kept for this Pocket: its sync mode is already this phone's.
       const device =
         kept && kept.pocketId === opened.pocketId
-          ? { pocketId: kept.pocketId, deviceId: kept.deviceId }
+          ? { pocketId: kept.pocketId, deviceId: kept.deviceId, syncMode: null }
           : await d.device();
       if (device.pocketId !== opened.pocketId) {
         throw new BackupError("otherPocket");
@@ -93,8 +105,8 @@ export async function restoreBackup(
         epoch: opened.epoch,
         dataKey: opened.dataKey,
       });
-      // Before any row, so nothing restored is ever pushed.
-      await d.keepOnPhone();
+      // Sync off: before any row, so nothing restored is ever pushed.
+      if (device.syncMode === "local") await d.keepOnPhone();
     }
     await takeRows(store, opened.rows, onProgress);
   });
