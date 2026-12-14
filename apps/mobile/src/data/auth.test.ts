@@ -1,0 +1,689 @@
+// The session on Android (local-first plan, Tasks MA1–MA2; design §8.5): a
+// token in secure storage, the signed-in user kept next to it as the local
+// data's owner. A session is needed to sync and for account actions, never to
+// use the budget: when it expires the app keeps working on its local data.
+import {
+  ApiError,
+  type Id,
+  type SignInResponse,
+  type User,
+} from "@pocket/shared";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("expo-secure-store", () => ({}));
+vi.mock("expo-crypto", () => ({}));
+vi.mock("../../modules/google-sign-in", () => ({
+  signInWithGoogle: vi.fn(),
+  clearGoogleCredential: vi.fn(),
+}));
+
+const {
+  createAuth,
+  devSignInAvailable,
+  isConfirmWord,
+  nonceFrom,
+  planSignOut,
+  routeFor,
+  SignOutNeedsConfirmation,
+  UNBOUND_LOCAL_DATA,
+} = await import("./auth");
+type LocalDataPort = import("./auth").LocalDataPort;
+type AuthDeps = import("./auth").AuthDeps;
+
+const OWNER: User = {
+  id: "00000000-0000-4000-8000-000000000001" as Id,
+  name: "Matthieu",
+  email: "owner@example.test",
+  pictureUrl: null,
+};
+const OTHER: User = {
+  ...OWNER,
+  id: "00000000-0000-4000-8000-000000000002" as Id,
+  email: "other@example.test",
+};
+
+function vault(initial: Record<string, string> = {}) {
+  const items = new Map(Object.entries(initial));
+  return {
+    items,
+    get: async (key: string) => items.get(key) ?? null,
+    set: async (key: string, value: string) => {
+      items.set(key, value);
+    },
+    delete: async (key: string) => {
+      items.delete(key);
+    },
+  };
+}
+
+function signedInAs(user: User, extra: Partial<SignInResponse> = {}) {
+  return {
+    client: "mobile" as const,
+    token: `token-${user.id.slice(-1)}`,
+    expiresAt: "2027-12-14T00:00:00.000Z",
+    user,
+    deletionCancelled: false,
+    ...extra,
+  };
+}
+
+function port(over: Partial<LocalDataPort> = {}): LocalDataPort {
+  return { ...UNBOUND_LOCAL_DATA, ...over };
+}
+
+function setup(
+  options: {
+    stored?: Record<string, string>;
+    answer?: SignInResponse | ApiError;
+    google?: AuthDeps["google"];
+    local?: LocalDataPort;
+    deleteError?: ApiError;
+    logoutAllError?: ApiError;
+    session?: ApiError | User;
+  } = {},
+) {
+  const store = vault(options.stored);
+  const calls: { route: string; token: string | null; body?: unknown }[] = [];
+  const answer = options.answer ?? signedInAs(OWNER);
+  const local = options.local ?? port();
+  const client = (token: string | null) => ({
+    authGoogleToken: async ({ body }: { body: unknown }) => {
+      calls.push({ route: "authGoogleToken", token, body });
+      if (answer instanceof ApiError) throw answer;
+      return answer;
+    },
+    authDev: async ({ body }: { body: unknown }) => {
+      calls.push({ route: "authDev", token, body });
+      if (answer instanceof ApiError) throw answer;
+      return answer;
+    },
+    authLogout: async () => {
+      calls.push({ route: "authLogout", token });
+      return { ok: true as const };
+    },
+    authLogoutAll: async () => {
+      calls.push({ route: "authLogoutAll", token });
+      if (options.logoutAllError) throw options.logoutAllError;
+      return { ok: true as const };
+    },
+    authSession: async () => {
+      calls.push({ route: "authSession", token });
+      const session = options.session ?? OWNER;
+      if (session instanceof ApiError) throw session;
+      return {
+        client: "mobile" as const,
+        expiresAt: "2027-12-14T00:00:00.000Z",
+        user: session,
+        deviceId: null,
+      };
+    },
+    meDelete: async () => {
+      calls.push({ route: "meDelete", token });
+      if (options.deleteError) throw options.deleteError;
+      return { ok: true as const };
+    },
+  });
+  const forgotGoogle = vi.fn(async () => {});
+  const auth = createAuth({
+    vault: store,
+    client,
+    google:
+      options.google ?? (async () => ({ idToken: "google-id-token" }) as const),
+    nonce: () => "n".repeat(43),
+    webClientId: "web-client.apps.googleusercontent.com",
+    forgetGoogle: forgotGoogle,
+    local: () => local,
+  });
+  return { auth, store, calls, forgotGoogle };
+}
+
+const STORED_OWNER = {
+  "pocket.session-token": "token-1",
+  "pocket.session-user": JSON.stringify(OWNER),
+};
+
+describe("Restoring the session at launch", () => {
+  it("is signed out with nothing stored: the sign-in screen", async () => {
+    const { auth } = setup();
+    expect(auth.getState()).toEqual({ status: "loading" });
+    await auth.restore();
+    expect(auth.getState()).toEqual({ status: "signedOut" });
+    expect(routeFor(auth.getState())).toBe("signIn");
+  });
+
+  it("is signed in with a token and its user", async () => {
+    const { auth } = setup({ stored: STORED_OWNER });
+    await auth.restore();
+    expect(auth.getState()).toEqual({ status: "signedIn", user: OWNER });
+    expect(await auth.getToken()).toBe("token-1");
+    expect(routeFor(auth.getState())).toBe("app");
+  });
+
+  it("is expired with the user but no token, and the app still opens", async () => {
+    const { auth } = setup({
+      stored: { "pocket.session-user": JSON.stringify(OWNER) },
+    });
+    await auth.restore();
+    expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
+    expect(await auth.getToken()).toBeNull();
+    expect(routeFor(auth.getState())).toBe("app");
+  });
+
+  it("keeps the app (never the sign-in screen) while still reading", () => {
+    expect(routeFor({ status: "loading" })).toBe("app");
+  });
+
+  it("treats an unreadable user as no user", async () => {
+    const { auth } = setup({
+      stored: { "pocket.session-token": "t", "pocket.session-user": "{oops" },
+    });
+    await auth.restore();
+    expect(auth.getState()).toEqual({ status: "signedOut" });
+  });
+});
+
+describe("Signing in with Google (Credential Manager's ID token)", () => {
+  it("posts the ID token with its nonce, keeps the token and the user", async () => {
+    const { auth, store, calls } = setup();
+    await auth.restore();
+    const result = await auth.signInWithGoogle();
+    expect(result).toEqual({ ok: true, user: OWNER, deletionCancelled: false });
+    expect(calls).toEqual([
+      {
+        route: "authGoogleToken",
+        token: null,
+        body: {
+          idToken: "google-id-token",
+          nonce: "n".repeat(43),
+          client: "mobile",
+        },
+      },
+    ]);
+    expect(store.items.get("pocket.session-token")).toBe("token-1");
+    expect(JSON.parse(store.items.get("pocket.session-user") ?? "")).toEqual(
+      OWNER,
+    );
+    expect(auth.getState()).toEqual({ status: "signedIn", user: OWNER });
+  });
+
+  it("says when the sign-in cancelled a pending deletion", async () => {
+    const { auth } = setup({
+      answer: signedInAs(OWNER, { deletionCancelled: true }),
+    });
+    await auth.restore();
+    expect(await auth.signInWithGoogle()).toMatchObject({
+      ok: true,
+      deletionCancelled: true,
+    });
+  });
+
+  it("stays signed out when the person closes Google's sheet", async () => {
+    const { auth, calls } = setup({
+      google: async () => ({ cancelled: true }) as const,
+    });
+    await auth.restore();
+    expect(await auth.signInWithGoogle()).toEqual({
+      ok: false,
+      reason: "cancelled",
+    });
+    expect(calls).toEqual([]);
+    expect(auth.getState()).toEqual({ status: "signedOut" });
+  });
+
+  it("reports Google failing as Google, not as the server", async () => {
+    const { auth } = setup({
+      google: async () => {
+        throw new Error("no network");
+      },
+    });
+    await auth.restore();
+    expect(await auth.signInWithGoogle()).toEqual({
+      ok: false,
+      reason: "google",
+    });
+  });
+
+  it("reports the server's refusal (allowlist, full, offline) with its error", async () => {
+    for (const error of [
+      new ApiError(
+        403,
+        "not_allowed",
+        "Pocket n’accepte pas encore de nouveaux comptes.",
+      ),
+      new ApiError(
+        403,
+        "full",
+        "Pocket est complet pour le moment. Réessaie plus tard.",
+      ),
+      new ApiError(
+        0,
+        "network",
+        "Le serveur ne répond pas. Réessaie dans un moment.",
+      ),
+    ]) {
+      const { auth, store } = setup({ answer: error });
+      await auth.restore();
+      expect(await auth.signInWithGoogle()).toEqual({
+        ok: false,
+        reason: "server",
+        error,
+      });
+      expect(store.items.size).toBe(0);
+      expect(auth.getState()).toEqual({ status: "signedOut" });
+    }
+  });
+
+  it("signs the same account back in after expiry: the session is back, the data kept", async () => {
+    const wipe = vi.fn(async () => {});
+    const { auth } = setup({
+      stored: { "pocket.session-user": JSON.stringify(OWNER) },
+      local: port({ wipe }),
+    });
+    await auth.restore();
+    const seen: string[] = [];
+    auth.subscribe((s) => seen.push(s.status));
+    expect(await auth.signInWithGoogle()).toMatchObject({ ok: true });
+    expect(auth.getState()).toEqual({ status: "signedIn", user: OWNER });
+    expect(seen).toEqual(["signedIn"]);
+    expect(wipe).not.toHaveBeenCalled();
+  });
+
+  it("refuses another Google account while this phone holds the first one's data", async () => {
+    const wipe = vi.fn(async () => {});
+    const { auth, store, calls } = setup({
+      stored: { "pocket.session-user": JSON.stringify(OWNER) },
+      answer: signedInAs(OTHER),
+      local: port({ wipe }),
+    });
+    await auth.restore();
+    expect(await auth.signInWithGoogle()).toEqual({
+      ok: false,
+      reason: "otherAccount",
+    });
+    // The other account's new session is dropped on the server too.
+    expect(calls.map((c) => [c.route, c.token])).toEqual([
+      ["authGoogleToken", null],
+      ["authLogout", "token-2"],
+    ]);
+    expect(store.items.get("pocket.session-token")).toBeUndefined();
+    expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
+    expect(wipe).not.toHaveBeenCalled();
+  });
+
+  it("signs in through the dev door with an email (dev builds only)", async () => {
+    const { auth, calls } = setup();
+    await auth.restore();
+    expect(await auth.signInDev("dev@example.test")).toMatchObject({
+      ok: true,
+    });
+    expect(calls[0]).toEqual({
+      route: "authDev",
+      token: null,
+      body: { email: "dev@example.test", client: "mobile" },
+    });
+  });
+});
+
+describe("The dev sign-in door", () => {
+  it("is absent from release builds", () => {
+    expect(devSignInAvailable(false)).toBe(false);
+  });
+  it("shows in dev builds", () => {
+    expect(devSignInAvailable(true)).toBe(true);
+  });
+});
+
+describe("A 401 from any call", () => {
+  it("expires the session: token gone, user kept, the app keeps working", async () => {
+    const { auth, store } = setup({ stored: STORED_OWNER });
+    await auth.restore();
+    auth.unauthorized();
+    expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
+    expect(await auth.getToken()).toBeNull();
+    await vi.waitFor(() =>
+      expect(store.items.has("pocket.session-token")).toBe(false),
+    );
+    expect(store.items.has("pocket.session-user")).toBe(true);
+    expect(routeFor(auth.getState())).toBe("app");
+  });
+
+  it("does nothing when already signed out", async () => {
+    const { auth } = setup();
+    await auth.restore();
+    auth.unauthorized();
+    expect(auth.getState()).toEqual({ status: "signedOut" });
+  });
+});
+
+describe("Checking the session with the server", () => {
+  it("expires it when the server answers 401 (deleted elsewhere, signed out everywhere)", async () => {
+    const { auth, calls } = setup({
+      stored: STORED_OWNER,
+      session: new ApiError(401, "unauthorized", "x"),
+    });
+    await auth.restore();
+    await auth.check();
+    expect(calls.map((c) => [c.route, c.token])).toEqual([
+      ["authSession", "token-1"],
+    ]);
+    expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
+  });
+
+  it("keeps it offline, and refreshes the name and picture when online", async () => {
+    const offline = setup({
+      stored: STORED_OWNER,
+      session: new ApiError(0, "network", "x"),
+    });
+    await offline.auth.restore();
+    await offline.auth.check();
+    expect(offline.auth.getState()).toEqual({
+      status: "signedIn",
+      user: OWNER,
+    });
+    const renamed = { ...OWNER, name: "Matthieu M." };
+    const online = setup({ stored: STORED_OWNER, session: renamed });
+    await online.auth.restore();
+    await online.auth.check();
+    expect(online.auth.getState()).toEqual({
+      status: "signedIn",
+      user: renamed,
+    });
+  });
+
+  it("asks nothing without a token", async () => {
+    const { auth, calls } = setup({
+      stored: { "pocket.session-user": JSON.stringify(OWNER) },
+    });
+    await auth.restore();
+    await auth.check();
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("Signing out (design §8.5)", () => {
+  it("removes this phone's data, then the session here and on the server", async () => {
+    const order: string[] = [];
+    const { auth, store, calls, forgotGoogle } = setup({
+      stored: STORED_OWNER,
+      local: port({
+        wipe: async () => {
+          order.push("wipe");
+        },
+      }),
+    });
+    await auth.restore();
+    await auth.signOut();
+    expect(order).toEqual(["wipe"]);
+    expect(calls.map((c) => [c.route, c.token])).toEqual([
+      ["authLogout", "token-1"],
+    ]);
+    expect(store.items.size).toBe(0);
+    expect(forgotGoogle).toHaveBeenCalled();
+    expect(auth.getState()).toEqual({ status: "signedOut" });
+  });
+
+  it("everywhere: ends every session of the account, then removes this phone's data", async () => {
+    const order: string[] = [];
+    const { auth, calls } = setup({
+      stored: STORED_OWNER,
+      local: port({
+        wipe: async () => {
+          order.push(`wipe after ${calls.length} call`);
+        },
+      }),
+    });
+    await auth.restore();
+    await auth.signOut({ everywhere: true });
+    expect(calls.map((c) => c.route)).toEqual(["authLogoutAll"]);
+    expect(order).toEqual(["wipe after 1 call"]);
+    expect(auth.getState()).toEqual({ status: "signedOut" });
+  });
+
+  it("everywhere: keeps everything and says so when the server doesn't end the sessions", async () => {
+    const failure = new ApiError(500, "server", "Le serveur ne répond pas.");
+    const wipe = vi.fn(async () => {});
+    const { auth, store } = setup({
+      stored: STORED_OWNER,
+      local: port({ wipe }),
+      logoutAllError: failure,
+    });
+    await auth.restore();
+    await expect(auth.signOut({ everywhere: true })).rejects.toBe(failure);
+    expect(wipe).not.toHaveBeenCalled();
+    expect(auth.getState()).toEqual({ status: "signedIn", user: OWNER });
+    expect(store.items.get("pocket.session-token")).toBe("token-1");
+  });
+
+  it("everywhere: a dead session (401) expires here, the data kept, to sign in and retry", async () => {
+    const dead = new ApiError(401, "unauthorized", "Session expirée.");
+    const wipe = vi.fn(async () => {});
+    const { auth } = setup({
+      stored: STORED_OWNER,
+      local: port({ wipe }),
+      logoutAllError: dead,
+    });
+    await auth.restore();
+    await expect(auth.signOut({ everywhere: true })).rejects.toBe(dead);
+    expect(wipe).not.toHaveBeenCalled();
+    expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
+  });
+
+  it("everywhere: needs the session (nothing to end without one)", async () => {
+    const wipe = vi.fn(async () => {});
+    const { auth, calls } = setup({
+      stored: { "pocket.session-user": JSON.stringify(OWNER) },
+      local: port({ wipe }),
+    });
+    await auth.restore();
+    await expect(auth.signOut({ everywhere: true })).rejects.toBeInstanceOf(
+      ApiError,
+    );
+    expect(calls).toEqual([]);
+    expect(wipe).not.toHaveBeenCalled();
+    expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
+  });
+
+  it("never removes unsent changes without SUPPRIMER typed (session expired, 3 unsent)", async () => {
+    const wipe = vi.fn(async () => {});
+    const { auth, calls } = setup({
+      stored: { "pocket.session-user": JSON.stringify(OWNER) },
+      local: port({ unsent: async () => 3, wipe }),
+    });
+    await auth.restore();
+    const refused = auth.signOut();
+    await expect(refused).rejects.toBeInstanceOf(SignOutNeedsConfirmation);
+    await expect(refused).rejects.toMatchObject({
+      plan: { kind: "cloud", unsent: 3 },
+    });
+    await expect(auth.signOut({ confirm: "supprimer" })).rejects.toBeInstanceOf(
+      SignOutNeedsConfirmation,
+    );
+    expect(wipe).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
+    expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
+    await auth.signOut({ confirm: "SUPPRIMER" });
+    expect(wipe).toHaveBeenCalledOnce();
+    expect(auth.getState()).toEqual({ status: "signedOut" });
+  });
+
+  it("never removes the only copy (data home, sync off) without SUPPRIMER typed", async () => {
+    const wipe = vi.fn(async () => {});
+    const { auth } = setup({
+      stored: STORED_OWNER,
+      local: port({
+        mode: async () => ({ syncMode: "local", dataHome: true }),
+        wipe,
+      }),
+    });
+    await auth.restore();
+    await expect(auth.signOut()).rejects.toBeInstanceOf(
+      SignOutNeedsConfirmation,
+    );
+    expect(wipe).not.toHaveBeenCalled();
+    await auth.signOut({ confirm: "SUPPRIMER" });
+    expect(wipe).toHaveBeenCalledOnce();
+  });
+
+  it("signs out offline or expired too: the server call is best effort", async () => {
+    const { auth } = setup({
+      stored: { "pocket.session-user": JSON.stringify(OWNER) },
+    });
+    await auth.restore();
+    await auth.signOut();
+    expect(auth.getState()).toEqual({ status: "signedOut" });
+  });
+
+  it("keeps everything when the data can't be removed", async () => {
+    const { auth, store } = setup({
+      stored: STORED_OWNER,
+      local: port({
+        wipe: async () => {
+          throw new Error("disk");
+        },
+      }),
+    });
+    await auth.restore();
+    await expect(auth.signOut()).rejects.toThrow("disk");
+    expect(auth.getState()).toEqual({ status: "signedIn", user: OWNER });
+    expect(store.items.get("pocket.session-token")).toBe("token-1");
+  });
+});
+
+describe("Deleting the account", () => {
+  it("asks the server, then keeps the data with no session (the default)", async () => {
+    const wipe = vi.fn(async () => {});
+    const { auth, calls, store } = setup({
+      stored: STORED_OWNER,
+      local: port({ wipe }),
+    });
+    await auth.restore();
+    await auth.deleteAccount();
+    expect(calls.map((c) => [c.route, c.token])).toEqual([
+      ["meDelete", "token-1"],
+    ]);
+    expect(wipe).not.toHaveBeenCalled();
+    expect(store.items.has("pocket.session-token")).toBe(false);
+    expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
+  });
+
+  it("then _Supprimer_ removes this phone's data too", async () => {
+    const wipe = vi.fn(async () => {});
+    const { auth, store } = setup({
+      stored: STORED_OWNER,
+      local: port({ wipe }),
+    });
+    await auth.restore();
+    await auth.deleteAccount();
+    await auth.forgetThisPhone();
+    expect(wipe).toHaveBeenCalledOnce();
+    expect(store.items.size).toBe(0);
+    expect(auth.getState()).toEqual({ status: "signedOut" });
+  });
+
+  it("leaves the session alone when the server refuses", async () => {
+    const refusal = new ApiError(0, "network", "Le serveur ne répond pas.");
+    const { auth, store } = setup({
+      stored: STORED_OWNER,
+      deleteError: refusal,
+    });
+    await auth.restore();
+    await expect(auth.deleteAccount()).rejects.toBe(refusal);
+    expect(store.items.get("pocket.session-token")).toBe("token-1");
+    expect(auth.getState()).toEqual({ status: "signedIn", user: OWNER });
+  });
+});
+
+describe("Planning a sign-out by mode", () => {
+  it("with sync on and nothing unsent: the plain dialog", async () => {
+    expect(await planSignOut(port(), { canPush: true })).toEqual({
+      kind: "cloud",
+      unsent: 0,
+      canExport: false,
+    });
+  });
+
+  it("with sync on and unsent changes: pushes first, then lists what is left", async () => {
+    let unsent = 3;
+    const push = vi.fn(async () => {
+      unsent = 1;
+    });
+    const plan = await planSignOut(port({ unsent: async () => unsent, push }), {
+      canPush: true,
+    });
+    expect(push).toHaveBeenCalledOnce();
+    expect(plan).toEqual({ kind: "cloud", unsent: 1, canExport: false });
+  });
+
+  it("doesn't try to push without a session, and survives a failed push", async () => {
+    const push = vi.fn(async () => {
+      throw new Error("offline");
+    });
+    expect(
+      await planSignOut(port({ unsent: async () => 2, push }), {
+        canPush: false,
+      }),
+    ).toEqual({ kind: "cloud", unsent: 2, canExport: false });
+    expect(push).not.toHaveBeenCalled();
+    expect(
+      await planSignOut(port({ unsent: async () => 2, push }), {
+        canPush: true,
+      }),
+    ).toEqual({ kind: "cloud", unsent: 2, canExport: false });
+  });
+
+  it("on the data home with sync off: the only copy, backup first and SUPPRIMER", async () => {
+    const saveBackup = async () => true;
+    expect(
+      await planSignOut(
+        port({
+          mode: async () => ({ syncMode: "local", dataHome: true }),
+          saveBackup,
+        }),
+        { canPush: true },
+      ),
+    ).toEqual({ kind: "dataHome", canBackUp: true });
+    expect(
+      await planSignOut(
+        port({ mode: async () => ({ syncMode: "local", dataHome: true }) }),
+        { canPush: true },
+      ),
+    ).toEqual({ kind: "dataHome", canBackUp: false });
+  });
+
+  it("sync off with the data home elsewhere: nothing here to lose", async () => {
+    expect(
+      await planSignOut(
+        port({ mode: async () => ({ syncMode: "local", dataHome: false }) }),
+        { canPush: true },
+      ),
+    ).toEqual({ kind: "cloud", unsent: 0, canExport: false });
+  });
+
+  it("offers the plain export when the store can write one", async () => {
+    const exportPlain = async () => true;
+    expect(
+      await planSignOut(port({ unsent: async () => 3, exportPlain }), {
+        canPush: false,
+      }),
+    ).toEqual({ kind: "cloud", unsent: 3, canExport: true });
+  });
+});
+
+describe("The typed confirmation", () => {
+  it("matches SUPPRIMER only, spaces around it forgiven", () => {
+    expect(isConfirmWord("SUPPRIMER")).toBe(true);
+    expect(isConfirmWord("  SUPPRIMER ")).toBe(true);
+    expect(isConfirmWord("supprimer")).toBe(false);
+    expect(isConfirmWord("SUPPRIME")).toBe(false);
+    expect(isConfirmWord("")).toBe(false);
+  });
+});
+
+describe("The nonce", () => {
+  it("is 32 random bytes in base64url, no padding", () => {
+    const bytes = new Uint8Array(32).map((_, i) => i * 8 + 3);
+    const nonce = nonceFrom(bytes);
+    expect(nonce).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(nonce).toBe(Buffer.from(bytes).toString("base64url"));
+  });
+});

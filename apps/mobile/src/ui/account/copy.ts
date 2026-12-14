@@ -1,0 +1,62 @@
+// Sign-in and the account's strings (09-content § Sign-in, § Account:
+// signing out and deleting, § Confirmation dialogs, § Home banners).
+const NNBSP = " ";
+
+export const ACCOUNT_COPY = {
+  // sign-in
+  tagline: "Ton budget personnel",
+  google: "Continuer avec Google",
+  privacy: "Confidentialité",
+  cancelled: "Connexion annulée.",
+  googleDown: "Google ne répond pas. Réessaie dans un instant.",
+  expired:
+    "Ta session a expiré. Reconnecte-toi pour envoyer tes modifications.",
+  deletionCancelled: "Ta demande de suppression est annulée.",
+  /**
+   * Proposed, not in 09-content yet (the lane's report asks for it): one
+   * Google account per installed app (sign-in.md), so another account is
+   * refused while this phone holds a budget.
+   */
+  otherAccount:
+    "Ce téléphone garde le budget d’un autre compte Google. Déconnecte-toi d’abord dans Réglages.",
+  /** Dev builds only, never Pocket copy (sign-in.md § States, Dev sign-in). */
+  devEmail: "E-mail (dev)",
+  // Home's banner
+  bannerHeadline: "Reconnecte-toi pour synchroniser",
+  bannerAction: "Se reconnecter",
+  // Réglages › Compte Google
+  section: "Compte Google",
+  signOut: "Se déconnecter",
+  signOutEverywhere: "Se déconnecter partout",
+  deleteAccount: "Supprimer mon compte",
+  onlineOnly: "Disponible en ligne",
+  cancel: "Annuler",
+  // dialogs
+  signOutTitle: `Se déconnecter${NNBSP}?`,
+  signOutBody:
+    "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur et sur tes autres appareils.",
+  dataHomeTitle: `Se déconnecter et effacer ton budget${NNBSP}?`,
+  dataHomeBody:
+    "Ce téléphone en est la seule copie. Enregistre d’abord une sauvegarde chiffrée.",
+  saveBackup: "Enregistrer une sauvegarde",
+  /** The plain export's name (09-content § Glossary, Backup file). */
+  exportData: "Exporter mes données",
+  typeToConfirm: "Écris SUPPRIMER pour confirmer",
+  deleteTitle: `Supprimer ton compte${NNBSP}?`,
+  deleteBody:
+    "Ton compte et la copie chiffrée de ton budget seront supprimés dans 30 jours. Reconnecte-toi avant pour annuler.",
+  remove: "Supprimer",
+  keepDataTitle: `Supprimer aussi les données de ce téléphone${NNBSP}?`,
+  keep: "Garder",
+} as const;
+
+/**
+ * _3 modifications ne sont pas encore envoyées. Reconnecte-toi en ligne
+ * d’abord, ou elles seront perdues._ The singular is proposed (09-content
+ * gives the plural pattern only).
+ */
+export function unsentParagraph(n: number): string {
+  return n === 1
+    ? "1 modification n’est pas encore envoyée. Reconnecte-toi en ligne d’abord, ou elle sera perdue."
+    : `${n} modifications ne sont pas encore envoyées. Reconnecte-toi en ligne d’abord, ou elles seront perdues.`;
+}

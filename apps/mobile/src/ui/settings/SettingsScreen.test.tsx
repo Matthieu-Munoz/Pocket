@@ -36,6 +36,7 @@ vi.mock("../system/Screen", () => ({
 }));
 vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
 vi.mock("./StartDaySheet", () => ({}));
+vi.mock("../account/AccountSection", () => ({ AccountSection: () => null }));
 vi.mock("./open-export", () => ({}));
 vi.mock("@expo/ui/jetpack-compose", () => {
   const Nothing = () => null;

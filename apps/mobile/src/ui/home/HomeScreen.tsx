@@ -51,6 +51,7 @@ import {
 } from "@/data/mutations";
 import { refresh, retrySync, useSyncStatus } from "@/data/sync";
 import { deviceToday } from "@/data/today";
+import { useSessionBanner } from "../account/useSessionBanner";
 import { usePendingDone } from "../accounts/usePendingDone";
 import { usePendingIgnore } from "../accounts/usePendingIgnore";
 import { openPendingTransfers } from "../activity/routes";
@@ -203,6 +204,9 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
     checkIn,
   });
   const banner = shown?.banner ?? null;
+  // The expired session's banner comes after a sync failure (home.md § Banners).
+  const sessionBanner = useSessionBanner();
+  const sessionFirst = sessionBanner !== null && banner?.kind !== "syncFailed";
   // One transfer is settled on the banner as on its row (round 2, item 9).
   const pendingDone = usePendingDone();
   const pendingIgnore = usePendingIgnore();
@@ -336,7 +340,17 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
       >
         <Refreshable>
           <ScreenScrollView nestedScrollEnabled>
-            {banner ? (
+            {sessionBanner && sessionFirst ? (
+              <HomeBannerRow
+                banner={sessionBanner.banner}
+                row={null}
+                confirming={false}
+                onDone={() => {}}
+                onIgnore={() => {}}
+                onAction={sessionBanner.onAction}
+                onClose={sessionBanner.onClose}
+              />
+            ) : banner ? (
               <HomeBannerRow
                 banner={banner}
                 row={bannerRow}

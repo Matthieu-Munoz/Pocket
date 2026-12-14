@@ -1,5 +1,6 @@
-// Root: the theme, then the tabs. There is no login: the app opens straight
-// into its screens. On Android the native splash goes as soon as the activity
+// Root: the theme, then the tabs. Sign-in comes first only when nobody has
+// signed in on this phone (local-first plan, Task MA1): an expired session
+// never blocks the budget, it only stops sending (screens/sign-in.md). On Android the native splash goes as soon as the activity
 // starts, onto a window background that draws the same picture
 // (plugins/splash-handoff.js); the animated splash (rebrand spec § The
 // animated splash) then covers the first screen until the app is ready. For
@@ -8,14 +9,16 @@
 // First: newId() needs Web Crypto, which Hermes lacks.
 import "@/data/crypto";
 import { getLinkingURL } from "expo-linking";
-import { Stack } from "expo-router";
+import { type Href, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { setBackgroundColorAsync } from "expo-system-ui";
-import { useEffect, useState } from "react";
+import { type ComponentProps, useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useReducedMotion } from "react-native-reanimated";
+import { routeFor, useSession } from "@/data/auth";
 import { useNotificationsBootstrap } from "@/notifications";
+import { OPEN_ROUTES, SIGNED_IN_ROUTES } from "@/ui/account/routes";
 import {
   HOME_READY_CAP_MS,
   homeReady,
@@ -36,6 +39,20 @@ import { useUpdateCheck } from "@/update";
 const DEV_HOLD_MS = __DEV__
   ? Number(process.env.EXPO_PUBLIC_SLOW_SPLASH ?? 0) || 0
   : 0;
+
+/** The group editor: a sheet over Plan (plan.md § Routes). */
+const SCREEN_OPTIONS: Partial<
+  Record<
+    (typeof SIGNED_IN_ROUTES)[number],
+    ComponentProps<typeof Stack.Screen>["options"]
+  >
+> = {
+  "plan/group/[id]": {
+    presentation: "transparentModal",
+    animation: "fade",
+    contentStyle: { backgroundColor: "transparent" },
+  },
+};
 
 export default function RootLayout() {
   return (
@@ -69,6 +86,8 @@ function RootNavigator() {
   // Home is the first screen unless a link opened another (the Add
   // shortcut skips the splash altogether).
   const [homeFirst] = useState(() => opensOnHome(getLinkingURL()));
+  // Nobody signed in here: the sign-in screen, not Home, follows the splash.
+  const mustSignIn = routeFor(useSession()) === "signIn";
   const [isHomeReady] = useSessionStore(homeReady);
   const [timedOut, setTimedOut] = useState(false);
   // Activity and Plan's month goes back to the current one after 30 minutes
@@ -95,7 +114,7 @@ function RootNavigator() {
   // (rebrand plan Task O7 Step 5); never longer than the cap.
   const { ready, awaitTarget } = splashGate({
     mode,
-    homeFirst,
+    homeFirst: homeFirst && !mustSignIn,
     homeReady: isHomeReady,
     held,
     timedOut,
@@ -119,16 +138,23 @@ function RootNavigator() {
             contentStyle: { backgroundColor: theme.colors.surface },
           }}
         >
-          <Stack.Screen name="(tabs)" />
-          {/* The group editor: a sheet over Plan (plan.md § Routes). */}
-          <Stack.Screen
-            name="plan/group/[id]"
-            options={{
-              presentation: "transparentModal",
-              animation: "fade",
-              contentStyle: { backgroundColor: "transparent" },
-            }}
-          />
+          {/* Every screen but sign-in is behind the gate: Expo Router adds
+              any route not declared here unguarded, so a reminder's link
+              would open its screen with nobody signed in (routes.ts). A
+              route name, as SDK 58's docs ask (a link is deprecated there);
+              the typed routes only know links, hence the cast. */}
+          <Stack.Protected guard={!mustSignIn} redirectTo={"sign-in" as Href}>
+            {SIGNED_IN_ROUTES.map((name) => (
+              <Stack.Screen
+                key={name}
+                name={name}
+                options={SCREEN_OPTIONS[name]}
+              />
+            ))}
+          </Stack.Protected>
+          {OPEN_ROUTES.map((name) => (
+            <Stack.Screen key={name} name={name} />
+          ))}
         </Stack>
       </SnackbarHost>
       {splashDone ? (updateDialog ?? remindersDialog) : null}
