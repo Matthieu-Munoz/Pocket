@@ -64,6 +64,12 @@ describe("/confidentialite (local-first design §9, accounts design § Leaving)"
     expect(text).toContain("CNIL");
   });
 
+  it("says turning sync off deletes the server's copy (design §8.3, §16.8: off means gone)", () => {
+    expect(text).toContain(
+      "La copie chiffrée qui était sur le serveur est alors supprimée.",
+    );
+  });
+
   it("links to the deletion page", () => {
     expect(markup).toContain('href="/compte/supprimer"');
   });

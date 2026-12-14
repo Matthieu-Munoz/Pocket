@@ -14,9 +14,20 @@ describe("/compte/supprimer (Play's deletion URL; accounts design § Leaving)", 
     expect(text).toContain("SUPPRIMER");
   });
 
-  it("says what goes, when, and how to cancel (09-content's dialog body)", () => {
+  it("opens with what the page is for, not the dialog's sentence (nothing is scheduled yet)", () => {
+    const intro = text.slice(
+      text.indexOf("Supprimer ton compte"),
+      text.indexOf("Comment faire"),
+    );
+    expect(intro).toContain(
+      "Tu peux supprimer ton compte Pocket à tout moment, sur le web ou dans l’app Android.",
+    );
+    expect(intro).not.toContain("seront supprimés");
+  });
+
+  it("says what goes, when, and how to cancel (09-content § Public pages)", () => {
     expect(text).toContain(
-      "Ton compte et la copie chiffrée de ton budget seront supprimés dans 30 jours. Reconnecte-toi avant pour annuler.",
+      "Ton compte et la copie chiffrée de ton budget sont supprimés 30 jours après ta demande. Te reconnecter avant annule la demande.",
     );
     expect(text).toContain("14 jours");
   });

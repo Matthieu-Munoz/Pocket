@@ -14,10 +14,10 @@ import { finishSignIn, postGoogleToken } from "./sign-in-flow";
 
 const browserFetch = trackedFetch((url, init) => window.fetch(url, init));
 
-/** The neutral note in the one slot above the button (never red). */
+/** The neutral outlined note in the one slot above the button (never red, never filled). */
 export function SignInNote({ text }: { text: string }) {
   return (
-    <p className="flex w-full items-start gap-3 rounded-medium bg-surface-container-high px-4 py-3 text-left text-body-medium text-on-surface">
+    <p className="flex w-full items-start gap-3 rounded-medium border border-outline-variant px-4 py-3 text-left text-body-medium text-on-surface">
       <Icon name="info" size={24} className="text-on-surface-variant" />
       <span className="min-w-0 flex-1 pt-0.5">{text}</span>
     </p>

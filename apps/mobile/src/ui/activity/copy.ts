@@ -51,7 +51,6 @@ export const ACTIVITY_COPY = {
   lastMonth: "Mois dernier",
   thisYear: "Cette année",
   allTime: "Tout",
-  offlineSearch: `Pas de connexion${NBSP}: recherche sur les 13 derniers mois.`,
   // Type filter values (glossary)
   types: {
     expense: "Dépense",

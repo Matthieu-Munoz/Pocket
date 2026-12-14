@@ -351,28 +351,3 @@ export function chipLabels(f: ActivityFilters, ctx: SearchContext): ChipLabels {
     ),
   };
 }
-
-/**
- * Whether a search reaches months older than the phone's cache (offline, a
- * line says _Pas de connexion : recherche sur les 13 derniers mois._).
- * `first` is the first budget month (nothing exists before it).
- */
-export function reachesBeyondCache(
-  f: ActivityFilters,
-  months: MonthKey[],
-  first: MonthKey,
-  ctx: SearchContext,
-): boolean {
-  const [oldest] = [...months].sort();
-  if (!oldest) return false;
-  const current = budgetMonthOf(ctx.today, ctx.rules);
-  const start =
-    f.period === "thisMonth"
-      ? current
-      : f.period === "lastMonth"
-        ? addMonths(current, -1)
-        : f.period === "thisYear"
-          ? (`${current.slice(0, 4)}-01` as MonthKey)
-          : first;
-  return (start > first ? start : first) < oldest;
-}

@@ -18,7 +18,6 @@ import {
   highlightRanges,
   isSearching,
   NO_FILTERS,
-  reachesBeyondCache,
   searchContext,
   setFilterCount,
   UNPLANNED,
@@ -368,30 +367,5 @@ describe("highlightRanges", () => {
       expect(found).toEqual(ranges);
       for (const r of found) expect(insidePair(text, r)).toBe(false);
     }
-  });
-});
-
-describe("reachesBeyondCache", () => {
-  const months = b.months; // 2025-12 … 2026-12
-  it("is true only when the period starts before the oldest cached month and after the first", () => {
-    const all = { ...NO_FILTERS, query: "x" };
-    expect(reachesBeyondCache(all, months, m("2026-07"), ctx)).toBe(false);
-    expect(reachesBeyondCache(all, months, m("2024-03"), ctx)).toBe(true);
-    expect(
-      reachesBeyondCache(
-        { ...all, period: "thisYear" },
-        months,
-        m("2024-03"),
-        ctx,
-      ),
-    ).toBe(false);
-    expect(
-      reachesBeyondCache(
-        { ...all, period: "lastMonth" },
-        months,
-        m("2024-03"),
-        ctx,
-      ),
-    ).toBe(false);
   });
 });

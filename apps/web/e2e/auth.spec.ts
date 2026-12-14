@@ -426,7 +426,7 @@ test.describe("signed in", () => {
     await confirm.click();
     // Then this browser's copy (local-first, 09-content): Garder first.
     const local = page.getByRole("alertdialog", {
-      name: `Supprimer aussi les données de ce téléphone${NNB}?`,
+      name: `Supprimer aussi les données de ce navigateur${NNB}?`,
     });
     await expect(local).toBeVisible();
     await expect(local.getByRole("button", { name: "Garder" })).toBeFocused();

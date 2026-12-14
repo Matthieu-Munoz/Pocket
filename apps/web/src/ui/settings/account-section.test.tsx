@@ -133,7 +133,7 @@ describe("DeleteLocalDataDialog (09-content § Confirmation dialogs: after askin
       <DeleteLocalDataDialog open onKeep={noop} onDelete={noop} />,
     );
     expect(html).toContain('role="alertdialog"');
-    expect(html).toContain("Supprimer aussi les données de ce téléphone ?");
+    expect(html).toContain("Supprimer aussi les données de ce navigateur ?");
     const keep = html.match(/<button[^>]*autofocus[^>]*>[\s\S]*?Garder/i)?.[0];
     expect(keep).toBeDefined();
     expect(html.indexOf("Garder")).toBeLessThan(html.lastIndexOf("Supprimer"));
