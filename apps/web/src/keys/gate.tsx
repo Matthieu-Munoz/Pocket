@@ -18,6 +18,7 @@ import {
   envelopeForWords,
   type Id,
   type IsoDate,
+  KEYS_COPY,
   type MeResponse,
   newDataKey,
   newRecoveryWords,
@@ -40,6 +41,7 @@ import {
   useStore,
 } from "@/local";
 import { defaultIndexedDb, deleteDatabase } from "@/local/idb";
+import { Button } from "@/ui/system/button";
 import { type DeviceKeyPair, ensureDevice } from "./device";
 import { lockedRoute, staleKeyAction } from "./gate-logic";
 import { FirstSync, UnlockPage } from "./unlock";
@@ -103,15 +105,17 @@ export function KeyGate({
     if (!device) register();
   }, [device, register]);
 
+  // Until this browser is registered (once per session, right after the
+  // sign-in), the page waits hidden: it mounts again inside the store, and a
+  // page someone had started using would lose what they did.
   if (!device) {
     return (
-      <div
-        className="grid min-h-60 place-items-center"
-        aria-busy={!failed || undefined}
-        data-skeleton=""
-      >
+      <>
         {failed ? <RetryRegister onRetry={register} /> : null}
-      </div>
+        <div hidden data-skeleton="">
+          {children}
+        </div>
+      </>
     );
   }
   return (
@@ -130,13 +134,11 @@ export function KeyGate({
 
 function RetryRegister({ onRetry }: { onRetry: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onRetry}
-      className="min-h-12 rounded-full px-4 text-label-large text-primary"
-    >
-      Réessayer
-    </button>
+    <div className="flex justify-end px-4 py-2">
+      <Button variant="text" onClick={onRetry}>
+        {KEYS_COPY.retry}
+      </Button>
+    </div>
   );
 }
 
@@ -220,7 +222,7 @@ function Lock({ children }: { children: ReactNode }) {
         />
       ) : null}
       {syncing ? <FirstSync /> : null}
-      <div hidden={locked || undefined} className="contents">
+      <div hidden={showLock || undefined} className="contents">
         {children}
       </div>
     </>

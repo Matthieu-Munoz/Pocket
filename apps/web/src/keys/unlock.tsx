@@ -10,6 +10,7 @@ import {
   KEYS_COPY as C,
   CryptoError,
   dataKeyFromWords,
+  type Id,
   type MeResponse,
   maskEmail,
   notInList,
@@ -47,12 +48,15 @@ export function UnlockPage({
   onUnlocked: () => void;
 }) {
   const device = useKeysDevice();
-  // A browser registered before this page (no pair of its own) that has no
-  // key chose not to remember it: the locked page first.
+  // A browser unlocked before without remembering its key: the locked page
+  // first (not after a stale key was forgotten: the code at once).
   const [mode, setMode] = useState<Mode>(() => {
     const stale = sessionStorage.getItem(STALE_KEY) !== null;
     sessionStorage.removeItem(STALE_KEY);
-    return device?.keyPair === null && !stale ? "locked" : "code";
+    const forgetful =
+      device !== null &&
+      localStorage.getItem(forgetfulKey(device.pocketId)) !== null;
+    return forgetful && !stale ? "locked" : "code";
   });
   const [remember, setRemember] = useState(true);
   const email = me?.user.email ?? null;
@@ -210,6 +214,7 @@ function CodePanel({
         if (answer.status === "approved") {
           const { dataKey, epoch } = answer.handover;
           onUnlocked();
+          if (device) noteRemember(device.pocketId, rememberRef.current);
           await store.unlock(
             { dataKey, epoch },
             { remember: rememberRef.current },
@@ -328,6 +333,7 @@ function WordsPanel({
   onUnlocked: () => void;
 }) {
   const store = useStore();
+  const device = useKeysDevice();
   const [typed, setTyped] = useState<string[]>(EMPTY);
   const [errors, setErrors] = useState<(string | null)[]>(
     EMPTY.map(() => null),
@@ -354,6 +360,7 @@ function WordsPanel({
         envelope.epoch,
       );
       onUnlocked();
+      if (device) noteRemember(device.pocketId, remember);
       await store.unlock({ dataKey, epoch: envelope.epoch }, { remember });
     } catch (error) {
       if (error instanceof PhraseError && error.index !== null) {
@@ -442,4 +449,12 @@ export function FirstSync() {
       </div>
     </div>
   );
+}
+
+/** Set while this browser keeps its key for the tab only (_Se souvenir_ unchecked). */
+const forgetfulKey = (pocketId: Id) => `pocket.keys.forgetful.${pocketId}`;
+
+function noteRemember(pocketId: Id, remember: boolean): void {
+  if (remember) localStorage.removeItem(forgetfulKey(pocketId));
+  else localStorage.setItem(forgetfulKey(pocketId), "1");
 }
