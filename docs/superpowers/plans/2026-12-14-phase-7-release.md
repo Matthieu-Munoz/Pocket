@@ -125,7 +125,7 @@ A path no lane owns (the shared kit of `apps/web/src/ui/{system,pocket}` is web-
    | 12  | Android Comptes: the pots' balances outweigh their account's                                                                      | Pots in the body style, the account in the title style, as the web does                                                         |
    | 13  | The line editor keeps a past start month (_à partir de janvier_)                                                                  | Leave out _à partir de_ when the start month is past                                                                            |
 
-   Also from the audit: (14) a negative _Non attribué_ when the pots hold more than the account (both apps agree). Recommended: show it as a sentence, _Les cagnottes dépassent le solde de 20 €._ (a new string), not a negative figure. (15) The 3-second test's three misses: A4 (the loan row reads _33 paiements sur 48_), M4 (Home's banner pushes the hero down; at 200 % banner and hero fill the screen), S8 (_Espèces / Espèces_). Recommended: A4 reads _Encore 15 paiements, jusqu’en mars 2028_ (a new string); S8 shows the account once when it equals the group; M4 stays as drawn (moving the banner is a layout change for the backlog). (16) From local-first: the Android sign-out dialog uses Expo UI's field and Compose text buttons inside an `AlertDialog`, which pocket-controls.md and D31 rule out. Recommended: a form sheet with Pocket's field and one primary button.
+   Also from the audit: (14) a negative _Non attribué_ when the pots hold more than the account (both apps agree). Recommended: show it as a sentence, _Les poches dépassent le solde de 20 €._ (a new string; _poches_ is the glossary’s word, as setup’s existing _Les poches dépassent le solde du Livret A de 120 €._), not a negative figure. (15) The 3-second test's three misses: A4 (the loan row reads _33 paiements sur 48_), M4 (Home's banner pushes the hero down; at 200 % banner and hero fill the screen), S8 (_Espèces / Espèces_). Recommended: A4 reads _Encore 15 paiements, jusqu’en mars 2028_ (a new string); S8 shows the account once when it equals the group; M4 stays as drawn (moving the banner is a layout change for the backlog). (16) From local-first: the Android sign-out dialog uses Expo UI's field and Compose text buttons inside an `AlertDialog`, which pocket-controls.md and D31 rule out. Recommended: a form sheet with Pocket's field and one primary button.
 
 2. **Performance: what do you notice?** Your line of 11 December ("audit and optimize the entire app for better…") was cut off. Before measuring: what feels slow or heavy today, on the phone and on the web? For example the launch, a tab switch, Add opening, Activity's scroll, the web's unlock or first load, the sync, the battery. The perf lane measures those first, then the card's list.
 3. **Close the legacy reads now?** (Checked at kick-off, point 2.) Recommended: yes, Task K3 before wave 7a: every legacy `GET` needs the legacy owner's session (the phone's migration check already signs in first), and a small deploy on your word, with a backup first. Alternative: leave them open until CD1 step 2 drops them (after the 4 janvier close and 14 days).
@@ -134,6 +134,23 @@ A path no lane owns (the shared kit of `apps/web/src/ui/{system,pocket}` is web-
 6. **CD1 step 2 and the ship.** Recommended: ship v1 without it; CD1 step 2 stays its own step on your word after the first real close and 14 days. The security pass checks the legacy routes as they are (closed by question 3, or open).
 7. **Backups on the VPS.** After CD1 step 2 the nightly dumps hold ciphertext and account rows only (design §11 step 7). Recommended: no extra encryption; the security lane checks their permissions (owner only) and the 14-day retention, and the plaintext dumps from before the migration are deleted on CD1 step 2's day, one kept `age`-encrypted for 30 days on your Mac.
 8. **Two provisional decisions from local-first** (wave LC, _Decided at the merge_): a phone with Phase 6 data whose account isn't the legacy owner marks the migration done and goes to the first run; your phone without Phase 6 data pairs instead of migrating. Recommended: confirm both.
+
+### Decided 15 December
+
+The owner handed every open question to this session: _"Go on, let's answer everything, make the best decision, choose what's best based on everything so far, fill in all the gaps yourself"_ (relayed verbatim by the owner's session, 15 December). Each answer below is **decided by the session on the owner's delegation, 15 December**. The v1 ship itself (push, merge to `main`, deploy of v1, APK 1.0.0) still needs the owner's word at the gate; the delegation covers these questions only.
+
+1. **The 16 design questions: as recommended**, every row of the table and items 14–16. Why: each recommendation keeps the true figure (1, 9, 14), removes a repetition or a misleading zero (2, 8, 13, S8), or brings one app in line with the other or with pocket-controls (5, 6, 12, 16), and the layout changes are the smallest that fix the measured problem (3, 4, 7, 10, 11). M4 stays as drawn and goes to the backlog: moving Home's banner is a layout change v1 doesn't need. New strings (14, A4) are written by K1 into 09-content under the same delegation.
+2. **Performance: the owner named nothing.** The perf lane measures the card's own list, in this order: Android cold start and tab switches (F2), then the web's first unlock and first sync (F3), then the decrypt cost of 10 000 records (F1 and F2: open, snapshot read, journal replay). The rest of F1–F3 follows.
+3. **Close the legacy reads now: yes**, Task K3 with its deploy (backup first, production checked after). Why: the owner's real Phase 6 budget is readable by any anonymous request until CD1 step 2, weeks away; the fix is one guard, and the phone's migration already signs in before it reads.
+4. **The owner's phone (a fact, checked over SSH on 15 December, not decided):** production holds one user, one Pocket, one device (_Pixel 7 Pro_, registered 14 December 21:00 UTC, not revoked), one key envelope and 39 sync records: the phone signed in, migrated and uploaded. No second device: **the web isn't paired yet**. The recovery rehearsal and the app lock over an open sheet can't be seen from the server. These stay owner steps before the gate (the gate's figure comparison needs the web paired); waves 7a and 7b don't wait for them.
+5. **The patch updates: yes**, Task K2. Why: patch releases of the SDK and of Next in use, the ship builds a new APK anyway, and the crypto self-test re-runs on the emulator after.
+6. **Ship without CD1 step 2: yes.** CD1 step 2 stays its own step on the owner's word after the first real close (4 janvier) and 14 days.
+7. **VPS backups: as recommended.** No extra encryption; the security lane checks permissions and the 14-day retention; the plaintext dumps from before the migration are deleted on CD1 step 2's day, one kept `age`-encrypted for 30 days on the owner's Mac.
+8. **Local-first's two provisional decisions: confirmed.** Why: a phone whose account isn't the legacy owner has no legacy data to bring, and the owner's own phone without Phase 6 data has nothing to migrate, so pairing is the right path for both.
+
+**Settled while writing them in (K1, same delegation):** item 14 reads _Les poches dépassent le solde de 20 €._, not _cagnottes_: _poche_ is the glossary's one word for a pot, and setup already says _Les poches dépassent le solde du Livret A de 120 €._ A4's count line now carries the end month, so the loan row's meta drops _fin en mars 2028_ (it read twice). The delete-account confirmation, the other one with a typed field, follows item 16 too: a form sheet on Android. M4 (Home's banner) joins the roadmap's backlog.
+
+**Paths no lane listed** (checked against `git ls-files`, 15 December): `packages/shared/src/keys/**` → resilience; `packages/shared/src/api/**`, `apps/mobile/src/crypto/**`, `apps/web/src/proxy.test.ts` → security; `packages/shared/src/fixtures/**` and `apps/mobile/src/app/dev/**` → perf; `packages/shared/src/{domain,format}/**`, `money.ts`, `brand.ts`, `index.ts`, `globals.*` and `apps/mobile/src/test/**` stay the orchestrator's (a lane that needs a change there asks).
 
 ### Where the carried items go
 
@@ -177,17 +194,17 @@ A path no lane owns (the shared kit of `apps/web/src/ui/{system,pocket}` is web-
 
 ### Task K1: the owner's answers into the docs
 
-- [ ] **Step 1:** the answers to question 1 into the design docs they change (close.md, ahead.md, plan.md, accounts.md, home.md, the components files), each marked _Phase 7, owner's decision 14 December_; new strings into 09-content (the owner approves any wording this step writes).
-- [ ] **Step 2:** the answer to question 2 into perf's Task F2 (what to measure first). Commit `docs(design): the owner's polish decisions`.
+- [x] **Step 1:** the answers to question 1 into the design docs they change (close.md, ahead.md, plan.md, accounts.md, home.md, the components files), each marked _Phase 7, owner's decision 14 December_; new strings into 09-content (the owner approves any wording this step writes).
+- [x] **Step 2:** the answer to question 2 into perf's Task F2 (what to measure first). Commit `docs(design): the owner's polish decisions`.
 
 ### Task K2: dependencies (on the owner's word, question 5)
 
-- [ ] **Step 1:** from `apps/mobile`, `npx expo install --fix`; `pnpm --filter @pocket/web add next@16.5.1`. `pnpm verify`. A dev build on `emulator-5554` (lock): Home renders, the crypto self-test passes (`pocket://dev/crypto-selftest` → `POCKET_SELFTEST ok`). Commit `chore(deps): Expo SDK 58 and Next patch updates`.
+- [x] **Step 1:** from `apps/mobile`, `npx expo install --fix`; `pnpm --filter @pocket/web add next@16.5.1`. `pnpm verify`. A dev build on `emulator-5554` (lock): Home renders, the crypto self-test passes (`pocket://dev/crypto-selftest` → `POCKET_SELFTEST ok`). Commit `chore(deps): Expo SDK 58 and Next patch updates`.
 
 ### Task K3: the legacy reads need the owner (question 3)
 
-- [ ] **Step 1:** tests in `apps/web/src/server/legacy/`: an anonymous `GET` to every legacy domain route answers 401; a session of a user who isn't the legacy owner answers 403; the legacy owner's session reads as today; the phone's migration check (`migrateFromLegacy`'s `fetchExport` and its summary reads) passes with the owner's session; `health` and `app/release` stay public.
-- [ ] **Step 2:** implement in `serviceRoute`'s legacy guard. `pnpm verify`. Commit `fix(api): the legacy reads need the owner's session`.
+- [x] **Step 1:** tests in `apps/web/src/server/legacy/`: an anonymous `GET` to every legacy domain route answers 401; a session of a user who isn't the legacy owner answers 403; the legacy owner's session reads as today; the phone's migration check (`migrateFromLegacy`'s `fetchExport` and its summary reads) passes with the owner's session; `health` and `app/release` stay public.
+- [x] **Step 2:** implement in `serviceRoute`'s legacy guard. `pnpm verify`. Commit `fix(api): the legacy reads need the owner's session`.
 - [ ] **Step 3 (on the owner's word):** backup, `deploy/deploy.sh` of that commit, then `curl` an anonymous `GET /api/accounts` → 401 and `GET /api/health` → 200.
 - [ ] **Step 4:** create the lanes of wave 7a (`lane.sh new 7 <lane>`), check the Owns lists against `git ls-files`.
 
@@ -268,12 +285,12 @@ A path no lane owns (the shared kit of `apps/web/src/ui/{system,pocket}` is web-
 
 ### Task F2: the phone (lock)
 
-- [ ] **Step 1:** release build on `emulator-5554` with 10 000 records and with five years: cold start to a still Home (`POCKET_COLD`, plus first frame), tab switches (the dock's frame monitor: Perfetto or `dumpsys gfxinfo`), Home's renders per sync (a dev counter behind the build guard), Activity's scroll over a year (`gfxinfo` janky frames), memory after an hour of scripted use (`dumpsys meminfo`), SQLite times. What the owner names in question 2 first. Each a ledger row `F<n>` with its before.
+- [ ] **Step 1:** release build on `emulator-5554` with 10 000 records and with five years. **First** (question 2, decided 15 December): cold start and tab switches, then the decrypt cost of 10 000 records (open, snapshot read, journal replay). Then: cold start to a still Home (`POCKET_COLD`, plus first frame), tab switches (the dock's frame monitor: Perfetto or `dumpsys gfxinfo`), Home's renders per sync (a dev counter behind the build guard), Activity's scroll over a year (`gfxinfo` janky frames), memory after an hour of scripted use (`dumpsys meminfo`), SQLite times. What the owner names in question 2 first. Each a ledger row `F<n>` with its before.
 - [ ] **Step 2:** fixes in this lane's files; screen fixes filed to 7b with the measurement to repeat. Commit `perf(mobile): …`.
 
 ### Task F3: the web
 
-- [ ] **Step 1:** production build, Lighthouse (mobile and desktop) on Home and Activity with a year of data: LCP, INP, CLS; the first unlock and the first sync with a year (timings in the E2E, `performance.mark`); bundle sizes per route (`next build` output). Ledger rows, before; fixes in this lane's files, the rest filed to web-screens. Commit `perf(web): …`.
+- [ ] **Step 1:** production build, Lighthouse (mobile and desktop) on Home and Activity with a year of data: LCP, INP, CLS; **first** (question 2): the first unlock and the first sync with a year (timings in the E2E, `performance.mark`); bundle sizes per route (`next build` output). Ledger rows, before; fixes in this lane's files, the rest filed to web-screens. Commit `perf(web): …`.
 
 ---
 

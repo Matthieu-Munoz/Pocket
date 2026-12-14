@@ -654,6 +654,8 @@ Confirmation buttons are the dialog's own text buttons (D31). The destructive on
 
 **Form dialogs** (web medium+: Add and the forms that are sheets on Android) end with _Annuler_ as a text button, then the confirming action as a primary button on its base, both end-aligned ([Decisions](#decisions), 16). They are web dialogs, so they hold Pocket controls; Android's native `AlertDialog` never does (D31).
 
+**The title stays pinned** (_Phase 7, decided 15 December on the owner's delegation_, audit question 5). When a web dialog's content is taller than the window, the title row (with its `close` button where it has one) stays at the top and the buttons at the bottom; only the content between them scrolls, as in Android's sheets.
+
 ### Tokens
 
 | Part      | Value                                                                                                                                                                                                                |

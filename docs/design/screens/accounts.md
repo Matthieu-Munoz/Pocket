@@ -42,8 +42,9 @@ Routes:
 │  └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘  │
 │                                          │
 │  Comptes                                 │
-│  (⊟) Compte courant          1 482,35 €  │ Account row, amount.body
-│      Compte courant, par défaut          │ meta: type, par défaut (no badge)
+│  (⊟) Compte courant          1 482,35 €  │ Account row, amount.title
+│      par défaut                          │ meta: type, par défaut (no badge); the type
+│                                          │ left out when it repeats the name (S8)
 │  (⊟) Livret A                6 200,00 €  │
 │      Compte épargne, 3 poches            │
 │      ⌓ Voyage                1 800,00 €  │ Pot row, nested: indented to the account
@@ -58,28 +59,26 @@ Routes:
 │      ⌓ Provision assurance     116,68 €  │ set-aside; lines wrap, money never
 │        auto                              │ ellipsized
 │        ▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░░░░         │
-│        116,68 € sur 350 € (prélevé en    │
+│        116,68 € sur 350 € (objectif      │
 │        juillet)                          │
 │        29,17 € par mois                  │
 │        Non attribué            203,32 €  │ ink, no avatar: the parts add up to 6 200
-│  (⊟) Carte titres-restaurant   143,50 €  │
-│      Carte titres-restaurant             │
+│  (⊟) Carte titres-restaurant   143,50 €  │ name = type: no meta line (S8)
 │  (⊟) Espèces                    40,00 €  │
-│      Espèces                             │
 │  Ajouter un compte                       │ text button
 │  Créer une poche                         │ text button
 │                                          │
 │  Prêts                                   │
 │  (⊟) Prêt auto            Reste à payer  │ Loan row
-│      216 € par mois,         3 240,00 €  │ meta wraps next to the amount
-│      fin en mars 2028                    │
+│      216 € par mois          3 240,00 €  │ meta: the monthly payment
 │      ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░    │ payments made ÷ total
-│      33 paiements sur 48                 │
+│      Encore 15 paiements, jusqu’en mars  │ what's left, as Reste à payer (A4)
+│      2028                                │
 │  (⊟) Prêt étudiant        Reste à payer  │
-│      95 € par mois, fin en   1 235,00 €  │
-│      décembre 2027                       │
+│      95 € par mois           1 235,00 €  │
 │      ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░    │
-│      23 paiements sur 36                 │
+│      Encore 13 paiements, jusqu’en       │
+│      décembre 2027                       │
 │  Ajouter un prêt                         │
 │ ╭─────────────────────────────╮ ▔▔▔▔▔▔   │ navigation dock, Comptes selected; the
 │ │  ⌂    ▤     ✎   (▣ Comptes) │ │ +  │   │ Add button adds an expense, as on every
@@ -89,7 +88,10 @@ Routes:
 
 - Order: _Virements à faire_ first (only when there are any: they're actions waiting), then _Comptes_, _Prêts_.
 - **Pots are nested under the account that holds them** (owner's decision, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), A1), as in the account detail's _Dans ce compte_: indented to the account name's edge, in the account's order of pots, and closed by _Non attribué_ (ink, no avatar) when the account holds money outside its pots. The account's balance is the total and the nested rows are its parts, so they visibly add up: Livret A 6 200,00 € = 1 800,00 + 4 080,00 + 116,68 + 203,32. A savings account with no pot has no nested rows.
-- **One balance style for every row:** accounts, pots and loans all show their balance in `amount.body`, ink, on the same amount column. A pot no longer outshouts the account it belongs to. A pot row keeps its target bar, target line, projection line and _à reprendre_ line under its name, one step smaller (`bodySmall`), with the pocket avatar on the group fill.
+- **The account outweighs its pots:** an account row's balance is `amount.title`, its nested pots' and _Non attribué_'s `amount.body`, all ink on the same amount column, so the total reads heavier than its parts, as the web already draws it (_Phase 7, decided 15 December on the owner's delegation_, audit question 12). Loans keep `amount.body`. A pot row keeps its target bar, target line, projection line and _à reprendre_ line under its name, one step smaller (`bodySmall`), with the pot's own avatar (its icon on its group fill, the same as in setup step 3).
+- **The meta doesn't repeat the name** (_Phase 7, decided 15 December on the owner's delegation_, audit S8): when an account's name is its type's name (_Espèces_, _Carte titres-restaurant_, _Compte courant_), the meta shows only what's new: _par défaut_, or no meta line at all. The spoken label keeps the type.
+- **Pots holding more than the account** (_Phase 7, decided 15 December on the owner's delegation_, audit item 14): when the pots add up to more than the account's balance, _Non attribué_ shows no negative figure; the row becomes the sentence _Les poches dépassent le solde de 20 €._ (`bodyMedium`, ink, no amount on the amount column; the figure is the excess, unsigned).
+- **Loans count what's left** (_Phase 7, decided 15 December on the owner's delegation_, audit A4): the count line under the bar reads _Encore 15 paiements, jusqu’en mars 2028_ (48 − 33 made), the same framing as _Reste à payer_ and the detail's _Restants_. The bar still fills with the payments made. With the start month unknown, the bar is hidden and the line reads the same.
 - Account rows, pot rows and loan rows are list rows on the page (no containers). On Comptes a pot is a part of its account, so it's a row, not a [Pot tile](../components/pocket-components.md#pot-tile); the tile stays where a pot is chosen on its own (the month close's pot choice), and the pot detail keeps its balance as the one big figure.
 - No grand total across accounts: net worth is _Later_ (spec), and adding a loan to a balance would be misleading.
 - Loan remaining is a real balance, so it's ink with cents (`3 240,00 €`), like every real amount. The monthly payment beside it is planned, so it's pencil without zero cents (`216 € par mois`).
@@ -173,7 +175,7 @@ A pending transfer is not in the history until it's confirmed with _C’est fait
 
 - Projection line, as on the [Pot tile](../components/pocket-components.md#pot-tile): _200 € par mois, à ce rythme 2 820 € en juin_ (1 800 − 180 owed back + 6 × 200). When that falls short of the target, the detail adds the fact _Pour juin, il faudrait 230 € par mois_ ((3 000 − 1 620) ÷ 6 months left, rounded up to the euro) with text button _Changer l’épargne_ (opens the savings line editor). If the target date passed: _Objectif de juin dépassé de 120 €_ or _Il manquait 300 € en juin_. It describes, it doesn't judge: no _En bonne voie_, no color.
 - Pot with no target: no bar, no _il faudrait_ sentence.
-- Set-aside pot: target is the bill (_sur 350 € (prélevé en juillet)_), and _Alimentée par_ lists the savings line; a second section _Sert à payer_ lists the bill line _Assurance auto, 350 € en juillet_.
+- Set-aside pot: target is the bill (_sur 350 € (objectif juillet)_: a pot's target reads _objectif_ everywhere, setup included, and _prélevé_ stays for bills; _Phase 7, decided 15 December on the owner's delegation_, audit question 6), and _Alimentée par_ lists the savings line; a second section _Sert à payer_ lists the bill line _Assurance auto, 350 € en juillet_.
 - _Payer avec cette poche_ opens Add with _Payé avec la poche Voyage_ on.
 
 ## Loan detail
@@ -276,10 +278,11 @@ Large and up (1200px): list-detail. The list pane shows the same sections as And
 
 - _+ Ajouter_ menu: _Compte_, _Poche_, _Prêt_.
 - Below large (expanded, medium, compact): list full width, detail as a page.
+- **Compact width (375px)** (_Phase 7, decided 15 December on the owner's delegation_, audit question 7): one column. Each row's balance goes under its name, on its own line, instead of on a trailing amount column, so neither the name nor the figure is squeezed; nested pots keep their indent, their bar and lines below the balance.
 
 ## Content hierarchy
 
-On the list, names lead each row and balances are the figures, in ink and in one style, `amount.body`, on account, pot and loan rows alike. A total looks like a total and its parts are visibly its parts: pots sit nested under their account and end with _Non attribué_, so they add up to the account's balance (owner's decision on the [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), A1). In details, the balance is the one big figure (`amount.display`), with the main action right under it. Pending transfers go first because they're the only thing asking for action.
+On the list, names lead each row and balances are the figures, in ink on one amount column: `amount.title` for accounts, `amount.body` for their pots and for loans (Phase 7, audit question 12). A total looks like a total and its parts are visibly its parts: pots sit nested under their account and end with _Non attribué_, so they add up to the account's balance (owner's decision on the [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), A1). In details, the balance is the one big figure (`amount.display`), with the main action right under it. Pending transfers go first because they're the only thing asking for action.
 
 ## Components
 
@@ -340,7 +343,7 @@ Pending transfer confirmed: dashed outline becomes solid and the row collapses (
 - Headings: _Comptes_ (h1), then _Virements à faire_, _Comptes_, _Prêts_ (h2). Nested pots are a list inside their account's item, so the nesting is heard: the account row says _3 poches_, and each pot row follows it.
 - Account row: _Compte courant, compte par défaut, solde 1482 euros 35._
 - Pot row: _Poche Voyage, 1800 euros, objectif 3000 euros en juin, 200 euros par mois prévus, à ce rythme 2820 euros en juin. 180 euros à reprendre._
-- Loan row: _Prêt auto, reste à payer 3240 euros, 216 euros par mois, fin en mars 2028, 33 paiements sur 48._
+- Loan row: _Prêt auto, reste à payer 3240 euros, 216 euros par mois, encore 15 paiements, jusqu’en mars 2028._
 - Pending row: _Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, pour Billets de train, depuis le 1er décembre._ _Ignorer_ and _C’est fait_ are their own focus stops and, on Android, custom actions (so the swipe is never needed).
 - Pocket-shaped avatars are decorative (`importantForAccessibility="no"`); the label carries the meaning.
 
@@ -348,4 +351,4 @@ Pending transfer confirmed: dashed outline becomes solid and the row collapses (
 
 From [09-content.md](../09-content.md): _Comptes_, _Compte_, _Compte courant_, _Compte épargne_, _Carte titres-restaurant_, _Espèces_, _Prêt_, _Compte par défaut_, _Solde_, _Corriger le solde_, _Solde affiché par ta banque_, _Reste à payer_, _Reste à payer : 3 240 € (fin en mars 2028)_, _Poche_, _Objectif_, _1 800,00 € sur 3 000 € (objectif juin)_, _Provision_, _Payer avec une poche_, _À reprendre_, _180 € à reprendre de la poche Voyage_, _Virement à faire_, _C’est fait_, _Virement noté_, _Solde corrigé : ajustement de −12,40 €_, _Archivé_, _Archiver_, _Désarchiver_, _Pas encore de poche_, _Une poche met de l’argent de côté pour un projet._, _Créer une poche_, _Supprimer « Livret A » ?_ dialog.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Virements à faire_, _Prêts_, _par défaut_, _3 poches_, _Ajouter un compte_, _Ajouter un prêt_, _Comptes archivés_, _100 € par mois_, _216 € par mois, fin en mars 2028_, _Dans ce compte_, _Non attribué_, _Historique_, _Virement depuis Compte courant_, _200 € par mois, à ce rythme 2 820 € en juin_, _dont 180 € à reprendre_, _Pour juin, il faudrait 230 € par mois_, _Changer l’épargne_, _Objectif de juin dépassé de 120 €_, _Il manquait 300 € en juin_, _Objectif atteint_, _Alimentée par_, _Sert à payer_, _Payer avec cette poche_, _La poche est vide_, _Mensualité_, _Fin_, _Restants_, _15 paiements_, _Corriger le reste à payer_, _Reste à payer affiché par ta banque_, _Au rythme actuel, le prêt finirait en mai 2028._, _Modifier la mensualité_, _Paiements_, _Remboursé_, _De la poche Voyage vers le compte courant_, _Du compte courant vers la poche Voyage_, _Depuis le 1er déc._, _33 paiements sur 48_, _Créé par la clôture de novembre_, _La dépense comptera dans le budget de décembre._, _Solde dans Pocket_, _Ajustement de −12,40 €_, _Ne compte pas dans le budget._, _C’est le même solde_, _Vérifié le 10 déc._, _Compte archivé_, _Modifier_.
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Virements à faire_, _Prêts_, _par défaut_, _3 poches_, _Ajouter un compte_, _Ajouter un prêt_, _Comptes archivés_, _100 € par mois_, _216 € par mois, fin en mars 2028_, _Dans ce compte_, _Non attribué_, _Historique_, _Virement depuis Compte courant_, _200 € par mois, à ce rythme 2 820 € en juin_, _dont 180 € à reprendre_, _Pour juin, il faudrait 230 € par mois_, _Changer l’épargne_, _Objectif de juin dépassé de 120 €_, _Il manquait 300 € en juin_, _Objectif atteint_, _Alimentée par_, _Sert à payer_, _Payer avec cette poche_, _La poche est vide_, _Mensualité_, _Fin_, _Restants_, _15 paiements_, _Corriger le reste à payer_, _Reste à payer affiché par ta banque_, _Au rythme actuel, le prêt finirait en mai 2028._, _Modifier la mensualité_, _Paiements_, _Remboursé_, _De la poche Voyage vers le compte courant_, _Du compte courant vers la poche Voyage_, _Depuis le 1er déc._, _Encore 15 paiements, jusqu’en mars 2028_, _Les poches dépassent le solde de 20 €._, _Créé par la clôture de novembre_, _La dépense comptera dans le budget de décembre._, _Solde dans Pocket_, _Ajustement de −12,40 €_, _Ne compte pas dans le budget._, _C’est le même solde_, _Vérifié le 10 déc._, _Compte archivé_, _Modifier_.

@@ -896,9 +896,11 @@ _Compte pour_ is set automatically when the operation is on a dated line and fal
 | Pot with target and date | _1 800,00 € sur 3 000 € (objectif juin)_           | _200 € par mois, à ce rythme 2 820 € en juin_ (the 180 € owed back is taken out first; _… objectif atteint en avril_ when ahead) |
 | Pot with target, no date | _1 800,00 € sur 3 000 €_                           | _200 € par mois_                                                                                                                 |
 | Pot without target       | none, no bar                                       | _200 € par mois_ if a savings line feeds it                                                                                      |
-| Provision (set-aside)    | _116,68 € sur 350 € (prélevé en juillet)_          | _29,17 € par mois_                                                                                                               |
+| Provision (set-aside)    | _116,68 € sur 350 € (objectif juillet)_            | _29,17 € par mois_                                                                                                               |
 | Target reached           | _3 000,00 € sur 3 000 € (objectif juin)_, full bar | _Objectif atteint_                                                                                                               |
 | Compact (pickers)        | one line: avatar, name, balance; no bar            | none                                                                                                                             |
+
+A pot's target reads _objectif_ on every screen, the provision's included; _prélevé_ is for bills. Its avatar is the pot's own icon on its group fill on Comptes, in setup and in pickers alike (_Phase 7, decided 15 December on the owner's delegation_, audit question 6).
 
 The projection uses the pot's savings line(s) as planned, month by month to the target month (the same computation as [Coming month row](#coming-month-row) projections). It describes, it doesn't judge: no "on track" badge, no warning when behind.
 
@@ -926,18 +928,17 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 
 ```
 (◎)  Compte courant                         1 482,35 €
-     Compte courant, par défaut
+     par défaut
 (◎)  Livret A                               6 200,00 €
      Compte épargne, 3 poches
 (◎)  Carte titres-restaurant                  143,50 €
-     Carte titres-restaurant
 ```
 
-**Parts.** Account avatar ([Avatars](#avatars)); name `bodyLarge`; meta `bodyMedium`, `onSurfaceVariant`: the account type, plus _par défaut_ for the default account (_Compte courant, par défaut_; no badge: a badge after the name doesn't fit a 360dp row with a long name and the balance) and the pot count for savings accounts; balance `amount.body`, ink, `negativeOnly` sign (an overdrawn current account shows `−32,10 €`, no color).
+**Parts.** Account avatar ([Avatars](#avatars)); name `bodyLarge`; meta `bodyMedium`, `onSurfaceVariant`: the account type, plus _par défaut_ for the default account (_Compte courant, par défaut_; no badge: a badge after the name doesn't fit a 360dp row with a long name and the balance) and the pot count for savings accounts; balance `amount.title` in the list variant (the account outweighs its nested pots, _Phase 7, decided 15 December on the owner's delegation_, audit question 12), ink, `negativeOnly` sign (an overdrawn current account shows `−32,10 €`, no color). **The type is left out when it is the name** (_Phase 7, decided 15 December on the owner's delegation_, audit S8): _Compte courant_ named _Compte courant_ reads _par défaut_ alone, _Carte titres-restaurant_ and _Espèces_ named after their type have no meta line. The spoken label keeps the type.
 
 **Variants.** List (two lines, 72dp); picker (one line, 56dp, padding `space.2` vertical: avatar, name with ellipsis, balance `amount.body`; no _par défaut_; selected = the avatar's icon becomes `check` (FILL 1), the row itself is not filled, since a `secondaryContainer` row would swallow the `secondaryContainer` avatar), used in the account picker (bottom sheet on Android and web compact, popover listbox on web medium+) and as the items of the exposed dropdowns in forms (line editor _Compte par défaut_, transfer _De_ / _Vers_); setup (the balance as usual, followed by a trailing `edit` icon button, _Modifier le solde de Compte courant_, that opens the balance field in a sheet, as in [setup.md](../screens/setup.md#step-2-accounts)). Loans are not account rows: see [Loan row](#loan-row).
 
-**Nested pots (Comptes, setup step 3).** A savings account's pots are listed right under its row, as parts of it (owner's decision on the [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), A1): each pot row indented to the account name's edge, with its pocket avatar on the group fill, its name `bodyLarge` and its balance in the same `amount.body` ink as the account, on the same amount column; under the name, smaller (`bodySmall`), the [Pot tile](#pot-tile)'s target bar, target line, projection line (pencil) and _à reprendre_ line, the ones that apply. The list ends with _Non attribué_ (no avatar, ink) when the account holds money outside its pots, so the rows add up to the account's balance. No card: the account is the total, the pots are its parts. Spoken: _Poche Voyage, dans Livret A, 1800 euros, …_ (the pot tile's label with the account), then _Non attribué, 203 euros 32._
+**Nested pots (Comptes, setup step 3).** A savings account's pots are listed right under its row, as parts of it (owner's decision on the [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), A1): each pot row indented to the account name's edge, with its pocket avatar on the group fill, its name `bodyLarge` and its balance in `amount.body` ink (one step under the account's `amount.title`), on the same amount column; under the name, smaller (`bodySmall`), the [Pot tile](#pot-tile)'s target bar, target line, projection line (pencil) and _à reprendre_ line, the ones that apply. The list ends with _Non attribué_ (no avatar, ink) when the account holds money outside its pots, so the rows add up to the account's balance. When the pots hold more than the account, the last row is not a negative figure but the sentence _Les poches dépassent le solde de 20 €._ (`bodyMedium`, ink, the excess unsigned, nothing on the amount column; _Phase 7, decided 15 December on the owner's delegation_, audit item 14). No card: the account is the total, the pots are its parts. Spoken: _Poche Voyage, dans Livret A, 1800 euros, …_ (the pot tile's label with the account), then _Non attribué, 203 euros 32._
 
 **States.** Default; selected (picker); selected in the web list-detail pane (`secondaryContainer` row fill; the avatar's container becomes `surface` so it doesn't vanish into the fill, its icon `onSurface`, see [Avatars](#avatars)); archived: hidden from Comptes and reached from _Comptes archivés_ in the overflow menu, where rows are read-only with name and balance `onSurfaceVariant`, meta _Archivé_ and a trailing text button _Désarchiver_ (accessible name _Désarchiver [compte]_); pressed / hovered / focused (state layer, web focus ring).
 
@@ -959,20 +960,20 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 
 ```
 (◎)  Prêt auto                         Reste à payer
-     216 € par mois, fin en mars 2028      3 240,00 €
+     216 € par mois                        3 240,00 €
      ██████████████████████████████░░░░░░░░░░░░
-     33 paiements sur 48
+     Encore 15 paiements, jusqu’en mars 2028
 ```
 
-**Parts.** Account avatar (`request_quote`); name `bodyLarge`; meta `bodyMedium`: monthly payment in pencil + end month (_fin en mars 2028_), wrapping to a second line when it doesn't fit next to the amount (the row grows; money is never ellipsized); trailing label _Reste à payer_ (`bodySmall`, `onSurfaceVariant`) above the amount (`amount.body`, ink, unsigned: it's what you owe, not a negative balance); progress bar ([Line progress](#line-progress) geometry, fill = the loan's bill-line group accent); count line `bodySmall`.
+**Parts.** Account avatar (`request_quote`); name `bodyLarge`; meta `bodyMedium`: monthly payment in pencil (_216 € par mois_; the end month is the count line's since A4, _Phase 7, decided 15 December on the owner's delegation_), wrapping to a second line when it doesn't fit next to the amount (the row grows; money is never ellipsized); trailing label _Reste à payer_ (`bodySmall`, `onSurfaceVariant`) above the amount (`amount.body`, ink, unsigned: it's what you owe, not a negative balance); progress bar ([Line progress](#line-progress) geometry, fill = the loan's bill-line group accent); count line `bodySmall`, what's left: _Encore 15 paiements, jusqu’en mars 2028_, the framing of _Reste à payer_ and of the detail's _Restants_ (_Phase 7, decided 15 December on the owner's delegation_, audit A4).
 
-**Progress** counts payments from the bill line's schedule: payments made since its start month ÷ total payments from start to end month. It doesn't need the original loan amount (which Pocket never asks for), and it includes months before Pocket when the line's start month is set in the past. If the start month is unknown, the bar is hidden and only _15 paiements restants_ shows: the line starts in the first budget month (where setup starts its lines) or in the budget month Pocket learnt of the loan, its starting date's (_+ Ajouter > Prêt_ after setup can only start its line in the current month, since an earlier start would plan and log payments in the open months before it). A start month set in the past from Plan's line editor is known.
+**Progress** counts payments from the bill line's schedule: payments made since its start month ÷ total payments from start to end month. It doesn't need the original loan amount (which Pocket never asks for), and it includes months before Pocket when the line's start month is set in the past. If the start month is unknown, the bar is hidden and only the count line shows (_Encore 15 paiements, jusqu’en mars 2028_): the line starts in the first budget month (where setup starts its lines) or in the budget month Pocket learnt of the loan, its starting date's (_+ Ajouter > Prêt_ after setup can only start its line in the current month, since an earlier start would plan and log payments in the open months before it). A start month set in the past from Plan's line editor is known.
 
-**Variants.** Two loans in the example: _Prêt auto, 216 € par mois, fin en mars 2028, reste à payer 3 240,00 €, 33 paiements sur 48_; _Prêt étudiant, 95 € par mois, fin en décembre 2027, reste à payer 1 235,00 €, 23 paiements sur 36_. Instalment purchases are listed with loans but use [Instalment progress](#instalment-progress).
+**Variants.** Two loans in the example: _Prêt auto, 216 € par mois, reste à payer 3 240,00 €, encore 15 paiements, jusqu’en mars 2028_; _Prêt étudiant, 95 € par mois, reste à payer 1 235,00 €, encore 13 paiements, jusqu’en décembre 2027_. Instalment purchases are listed with loans but use [Instalment progress](#instalment-progress).
 
 **States.** Default; last payment month (the meta reads _216 € par mois, dernier paiement en mars_); paid off (_Remboursé_, full bar; moves to _Comptes archivés_ by itself after the next month close, with no archive button); pressed / focused.
 
-**Accessibility.** _Prêt auto, reste à payer 3240 euros, 216 euros par mois, fin en mars 2028, 33 paiements sur 48._
+**Accessibility.** _Prêt auto, reste à payer 3240 euros, 216 euros par mois, encore 15 paiements, jusqu’en mars 2028._
 
 **Don't.** Show the remaining as `−3 240,00 €`. Model interest or show a rate.
 
@@ -1028,6 +1029,7 @@ The pot tile says the same transfer as _180 € à reprendre_ ([Pot tile](#pot-t
   | `coverFromPot`  | _Virement ignoré. La poche Voyage garde ses 150 €._ (_Virement ignoré. La poche [poche] garde ses [montant]._)          |
 
   Offline, on both apps, it is saved on the device like the delete it is, and _Annuler_ restores the transfer.
+
 - **Swipe (Android only).** A swipe from the end edge towards the start does the same as _Ignorer_. It is Activity's swipe row, with the same threshold and haptics as its delete ([Deleting](../patterns.md#deleting)); behind the row, `surfaceContainerHigh` with `do_not_disturb_on` and _Ignorer_ in `onSurface` at the trailing edge. Neutral, never red. The web has no swipe: the button is there.
 - Row tap (outside the buttons) opens the transfer detail, where the date and amount can be changed before confirming (the bank transfer may have been for a different amount).
 
@@ -1306,6 +1308,8 @@ Web (columns)
  Coiffeur     –           25 €        Rien dépensé
 ```
 
+**Web compact.** One amount column, the real amount; the planned amount goes under the line's name as on Android (_prévu 150 €_, then the tag when over), and the difference under it (_Phase 7, decided 15 December on the owner's delegation_, audit question 3).
+
 **Android layout.** The difference sits end-aligned beside _prévu_ on the second line when both fit; otherwise it wraps to a third line, start-aligned under _prévu_ (at 360dp, _prévu 150 €_ with _8,70 € de moins que prévu_ wraps; _prévu 80 €_ with _8 € de moins que prévu_ fits). The row grows to fit (min 72dp).
 
 **Difference wording.**
@@ -1322,7 +1326,7 @@ Web (columns)
 
 Income uses the same words (_12 € de plus que prévu_ on a salary is good news, said the same calm way). The difference is computed exactly and shown with cents when it has them.
 
-**Tokens.** Real `amount.body` ink; _prévu 150 €_ `bodyMedium` with the amount in pencil; difference `bodyMedium`, `onSurfaceVariant`, and overspend wording in `pocket.over` (ink: a tone step, never a color). A line over its plan adds the [Line row](#line-row)'s `+3,20 €` tag (same tokens) `space.1half` after the planned amount (web: in the _Prévu_ column, after the figure, hidden from screen readers). Not on income: more than planned there isn't overspending. Rows grouped under [Group headers](#group-header) (progress variant, real and planned group totals). Row min 72dp.
+**Tokens.** Real `amount.body` ink; _prévu 150 €_ `bodyMedium` with the amount in pencil; difference `bodyMedium`, `onSurfaceVariant`, and overspend wording in `pocket.over` (ink: a tone step, never a color). A line over its plan adds the [Line row](#line-row)'s `+3,20 €` tag (same tokens) `space.1half` after the planned amount (web: under the line's name, hidden from screen readers, so the _Prévu_ column keeps one aligned figure per row; _Phase 7, decided 15 December on the owner's delegation_, audit question 4). Not on income: more than planned there isn't overspending. Rows grouped under [Group headers](#group-header) (progress variant, real and planned group totals). Row min 72dp.
 
 **States.** Default; changed after close (a line whose real figure moved after closing shows `edit_calendar` and the old figure in the tooltip/detail); pressed / focused.
 
@@ -1445,13 +1449,13 @@ Augmente le reste à dépenser d’autant.              bodySmall
 
 **Grammar.** Segments joined with `, `; the first capitalised, the rest lowercase; no final period.
 
-| Segment         | Rule                         | Text                                                                                                                                                                                                                    |
-| --------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Frequency    | always; the glossary option  | _Tous les mois_, _Chaque semaine_, _Tous les 2 mois_, _Tous les 3 mois_, _Tous les 6 mois_, _Tous les ans_, _Une seule fois_; a weekly line with a day names it: _Chaque mercredi_ (_Chaque lundi_ … _Chaque dimanche_) |
-| 2. Which months | yearly, once, every N months | _en juillet_, _en septembre 2027_ (once, other year), _en janvier, avril, juillet et octobre_                                                                                                                           |
-| 3. Day          | dated lines only             | bill _prélevé le 5_; income _reçu le 5_; savings _versé le 28_; _le 1er_ for day 1                                                                                                                                      |
-| 4. Mode         | dated lines only             | _automatique_ or _à valider_                                                                                                                                                                                            |
-| 5. Bounds       | when set                     | _à partir de janvier_, _jusqu’à mars 2028_, both: _de novembre 2026 à février 2027_ (year shown when it isn't the current year)                                                                                         |
+| Segment         | Rule                         | Text                                                                                                                                                                                                                                                                                                                                      |
+| --------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Frequency    | always; the glossary option  | _Tous les mois_, _Chaque semaine_, _Tous les 2 mois_, _Tous les 3 mois_, _Tous les 6 mois_, _Tous les ans_, _Une seule fois_; a weekly line with a day names it: _Chaque mercredi_ (_Chaque lundi_ … _Chaque dimanche_)                                                                                                                   |
+| 2. Which months | yearly, once, every N months | _en juillet_, _en septembre 2027_ (once, other year), _en janvier, avril, juillet et octobre_                                                                                                                                                                                                                                             |
+| 3. Day          | dated lines only             | bill _prélevé le 5_; income _reçu le 5_; savings _versé le 28_; _le 1er_ for day 1                                                                                                                                                                                                                                                        |
+| 4. Mode         | dated lines only             | _automatique_ or _à valider_                                                                                                                                                                                                                                                                                                              |
+| 5. Bounds       | when set                     | _à partir de janvier_, _jusqu’à mars 2028_, both: _de novembre 2026 à février 2027_ (year shown when it isn't the current year). A start month already past is left out: _à partir de_ only for a start still to come (_Phase 7, decided 15 December on the owner's delegation_, audit question 13); the both-bounds form keeps its start |
 
 Amounts, subscription and rollover flags are not in the summary: the amount is the row's trailing figure, the flags are icons (`autorenew`, `redo`) with their own spoken words.
 
@@ -1577,6 +1581,7 @@ Dernier paiement en février                        bodySmall
 **Rules.**
 
 - Pinned just above the form's primary button; the form's fields scroll under it ([Computed results](../patterns.md#computed-results); owner's decision on the [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), P12, X9).
+- One exception: the instalment form on Android from 150 % font, where strip, button and keyboard left only a sliver for the fields. There the strip scrolls with the form as its last item; the button stays pinned (_Phase 7, decided 15 December on the owner's delegation_, audit question 10; [plan.md](../screens/plan.md#instalment-purchase)).
 - Updates on every change of a field it depends on.
 - Never an action, never an error, no highlighter. A result that can't be computed yet shows the label alone.
 
@@ -1584,7 +1589,7 @@ Dernier paiement en février                        bodySmall
 
 **Accessibility.** A polite live region, announced once typing pauses: _À mettre de côté : 29 euros 17 par mois prévus._ Planned figures say _prévu(s)_.
 
-**Don't.** Put an editable field in it, add a second figure, or let it scroll away with the form.
+**Don't.** Put an editable field in it, add a second figure, or let it scroll away with the form (except the instalment form's large-font case above).
 
 ---
 

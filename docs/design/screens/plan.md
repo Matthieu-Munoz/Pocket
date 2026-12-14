@@ -46,11 +46,10 @@ Routes:
 │  ──────────────────────────────────────  │ rule, outlineVariant
 │  Marge prévue                 552,35 €   │ the screen's figure: amount.display, pencil
 │                                          │
-│  Revenus                      2 580 €    │ band: titleMedium, subtotal amount.title
-│ ╭──────────────────────────────────────╮ │ group container, surfaceContainerLow
-│ │ € Revenus                2 580 €   ⌃ │ │ Group header: icon, name, total; expand_more
-│ │   (€) Salaire              2 400 €   │ │ line row, pencil amount; avatar = group icon
-│ │       Tous les mois, reçu le 5       │ │ schedule summary (mode drops when too long)
+│  Revenus                      2 580 €  ⌃ │ band: titleMedium, subtotal amount.title
+│ ╭──────────────────────────────────────╮ │ group container, surfaceContainerLow; its one
+│ │   (€) Salaire              2 400 €   │ │ group is Revenus too: no group header, the band
+│ │       Tous les mois, reçu le 5       │ │ takes its chevron and menu (Phase 7)
 │ │   (€) Titres-restaurant      180 €   │ │
 │ │       Tous les mois, reçu le 5       │ │
 │ │      + Ajouter une ligne             │ │ quiet text button, onSurfaceVariant
@@ -72,10 +71,9 @@ Routes:
 │ │ ▤ Prêts                     311 €  ⌄ │ │ Prêt auto 216, Prêt étudiant 95
 │ ╰──────────────────────────────────────╯ │
 │                                          │
-│  Épargne                     329,17 €    │
-│ ╭──────────────────────────────────────╮ │
-│ │ ♡ Épargne                329,17 €  ⌄ │ │ Voyage 200, Épargne générale 100,
-│ ╰──────────────────────────────────────╯ │ Provision assurance auto 29,17
+│  Épargne                     329,17 €  ⌄ │ one group, Épargne too: the band alone,
+│                                          │ collapsed (Voyage 200, Épargne générale 100,
+│                                          │ Provision assurance auto 29,17)
 │                                          │
 │  Dépenses courantes             510 €    │
 │ ╭──────────────────────────────────────╮ │
@@ -107,7 +105,9 @@ Routes:
 Notes:
 
 - **The summary is a receipt** (owner's decision, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), P1): _Revenus prévus_ and _Dépenses prévues_ as two rows, labels `bodyLarge` and figures `amount.title`, right-aligned on the amount column; then a 1dp `outlineVariant` rule; then _Marge prévue_, label `titleMedium` and figure `amount.display`, so the margin reads as the result of the two rows above it: 2 580 − 2 027,65 = 552,35 €. All three are pencil. The minus before _Dépenses prévues_ is the equation's operator, not a sign on an amount; a negative margin keeps its own sign (§ States). On the web the receipt is sized to its content, not stretched across the list pane.
+- **From 150 % font on Android the receipt leads with its result** (_Phase 7, decided 15 December on the owner's delegation_, audit question 10): when the rows stack (label above figure), _Marge prévue_ and its figure come first, then _Revenus prévus_ and _Dépenses prévues_ under it, so the margin keeps its lead at 200 %. Below 150 % the receipt stays in its equation order.
 - **Groups are banded by kind** (P2): _Revenus_, _Charges_, _Épargne_, _Dépenses courantes_, in that order, the order of the summary's terms. Each band starts with its name (`titleMedium`, `onSurface`) and its subtotal (`amount.title`, pencil) on the same amount column as the receipt, so the bands add up to the summary: _Revenus_ is _Revenus prévus_, and _Charges_ + _Épargne_ + _Dépenses courantes_ is _Dépenses prévues_ (1 188,48 + 329,17 + 510 = 2 027,65 €). A group sits in the band of its first line's kind (line order, so it stays in the same band every month), so a group whose lines are of different kinds goes with its first line; a bill paid from a pot doesn't choose the band, since it never counts in _Charges_ (Transport, led by the pot-paid Assurance auto, sits with Carburant in _Dépenses courantes_); a group with no line yet sits in _Dépenses courantes_, the default kind of a new line, until its first line decides. A line always counts in its own kind's subtotal, even inside a group placed in another band, so the subtotals add up to the summary whatever the groups hold. Inside a band the groups keep the owner's order. A band with no group and nothing planned is not shown; a band with no group of its own still shows when another band's group holds lines of its kind, so the subtotals keep adding up.
+- **A band whose only group has its name shows the band alone** (_Phase 7, decided 15 December on the owner's delegation_, audit question 8): when a band holds one group and that group is named like the band (_Revenus_ in _Revenus_, _Épargne_ in _Épargne_), the group header isn't drawn, so _Revenus 2 580 €_ reads once. The group's container and its rows stay; the band row takes the header's chevron (collapse) and its `more_vert` menu, and its subtotal is the group's total. Any other name, or a second group, and the header comes back.
 - **A group with one line is one row** (P4): the group's avatar and name, the line's schedule as meta, the amount once. When the line's name differs from the group's, the meta starts with it (_Coiffeur, tous les mois_ under _Santé_). The row opens the line editor, like a line row. It has no chevron (there is nothing to collapse) and is still followed by the group's _Ajouter une ligne_. At two lines the group becomes a header and line rows.
 - **Yearly lines not due this month stay in their group** (owner's decision, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), S3), so a line you've saved never disappears and never reads as free: Stockage en ligne stays under Abonnements in décembre, its amount slot reading _29,99 € · en mars_ in pencil (the yearly amount, then the month it falls in), its meta its schedule as usual. It counts neither in the group's total nor in the month's figures: Abonnements stays 29,48 €. In the line count, a group with one due line and one such line has two lines, so it has a header.
 - **Each group sits in its own container** (P6): `surfaceContainerLow`, `corner.large`, like grouped settings blocks, `space.3` between containers and `space.6` above a band's name. The containers separate the groups; the add button no longer does that job.
@@ -136,8 +136,8 @@ An existing line, Loyer:
 ┌──────────────────────────────────────────┐
 │  ✕  Loyer                           ⋮    │ top app bar: close, title, more_vert
 │                                          │
-│  780 € tous les mois, prélevé le 5,      │ Schedule summary, live, pencil
-│  automatique, à partir de janvier        │
+│  780 € tous les mois, prélevé le 5,      │ Schedule summary, live, pencil; no past
+│  automatique                             │ start month (Phase 7)
 │                                          │
 │  Montant                                 │
 │  ┌──────────────┐                        │
@@ -230,11 +230,13 @@ The [Schedule summary](../components/pocket-components.md#schedule-summary) at t
 
 When the month selected in Plan gives the line another amount than its usual one, the sentence names that month's amount and why, after a semicolon, so the editor matches the row it was opened from (owner's decision, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), P10): a rollover, _120 € tous les mois ; 150 € en décembre, dont 30 € reportés de novembre_; an override, _780 € tous les mois, prélevé le 5 ; 820 € en juillet 2027, montant différent pour ce mois_. When the two amounts are equal, the sentence stays as above.
 
+A start month already past is left out of the sentence (_Phase 7, decided 15 December on the owner's delegation_, audit question 13): Loyer, started in janvier 2026, reads _780 € tous les mois, prélevé le 5, automatique_ in décembre, not _…, à partir de janvier_. _À partir de_ shows only for a start month still to come ([Schedule summary](../components/pocket-components.md#schedule-summary)); the field itself keeps the month.
+
 ### Month overrides
 
 _Montants différents_ lists every override (future and past open months), oldest first. _Changer pour un mois_ opens a small sheet: month picker (defaults to the month selected in Plan), amount field showing the usual amount in pencil as a placeholder, _Enregistrer_. For weekly lines the sheet asks for an extra amount for that month, positive or negative, on top of the weekly line's month base (weekly amount × the times its day falls in the month, or × days ÷ 7 with no day) (_+20 € en décembre_, placeholder _0 €_); the weekly amount doesn't change ([spec](../../spec/02-concepts.md#weekly-lines), [patterns.md decision 1](../patterns.md#decisions)). Overrides on closed months are read-only and shown with _Clôturé_.
 
-The sheet ends with a live result sentence in pencil, a [Result strip](../components/pocket-components.md#result-strip) pinned just above _Enregistrer_ ([Computed results](../patterns.md#computed-results); owner's decision, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), P15). It says what the month becomes against what it would have been, for both kinds of line: _Loyer : 820 € en janvier au lieu de 780 €_, _Courses : 175 € en janvier au lieu de 155 €_ (an extra 20 € on the weekly base). With the field empty or equal to the usual amount, it shows the usual amount alone: _Loyer : 780 € en janvier_.
+The sheet ends with a live result sentence in pencil, a [Result strip](../components/pocket-components.md#result-strip) pinned just above _Enregistrer_ ([Computed results](../patterns.md#computed-results); owner's decision, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), P15). It says what the month becomes against what it would have been, for both kinds of line: _Loyer : 820 € en janvier au lieu de 780 €_, _Courses : 175 € en janvier au lieu de 155 €_ (an extra 20 € on the weekly base). _Au lieu de_ compares with what that month plans before the change, carry included, not with the usual amount (_Phase 7, decided 15 December on the owner's delegation_, audit question 9): Cadeaux in décembre plans 150 € (120 € + 30 € carried), so 200 € reads _Cadeaux : 200 € en décembre au lieu de 150 €_. With the field empty or equal to what the month plans, it shows that amount alone: _Loyer : 780 € en janvier_, _Cadeaux : 150 € en décembre_.
 
 From anywhere else (Home, Activity, year grid) the action is labelled _Changer pour ce mois seulement_ and opens the same sheet with the month fixed.
 
@@ -293,7 +295,7 @@ The example is the canonical Ordinateur ([Example data](../components/pocket-com
 │  └────────────────────────────────────┘  │
 ```
 
-The preview is a [Result strip](../components/pocket-components.md#result-strip) pinned just above _Enregistrer_ (owner's decision, audit P12): it stays in view while the fields scroll under it and changes as each field does, so the form never fills in blind. On the web dialog it sits above the dialog's buttons.
+The preview is a [Result strip](../components/pocket-components.md#result-strip) pinned just above _Enregistrer_ (owner's decision, audit P12): it stays in view while the fields scroll under it and changes as each field does, so the form never fills in blind. On the web dialog it sits above the dialog's buttons. On Android from 150 % font, the strip is no longer pinned: it scrolls with the form, as its last item above _Enregistrer_, so the keyboard leaves room for the field being typed in (_Phase 7, decided 15 December on the owner's delegation_, audit question 10).
 
 - _Chaque paiement_ mode lists one amount field per month, for uneven schedules; the total updates from them. A total that doesn't divide evenly gets an uneven last payment, and the preview says so: 899,99 € in 4 reads _4 paiements : 3 de 225 € puis 224,99 €, de janvier à avril 2027_.
 - Creates a bill line with start and end months, automatic on ([Instalment purchase](../../spec/02-concepts.md#instalment-purchase)). An uneven last payment needs no override: the schedule plans the last month at the remainder (899,99 € in 4 → 224,99 € in avril). _Chaque paiement_ with payments that differ otherwise writes one override per month whose payment isn't the line's amount.
@@ -346,11 +348,11 @@ Large and up (1200px): list-detail ([List-detail on web](../04-layout.md#list-de
 │            │            ───────────────────────────     │                                    │
 │            │            Marge prévue      552,35 €      │                                    │
 │            │                                            │                                    │
-│            │ Revenus                          2 580 €   │  Loyer                     ⋮       │
+│            │ Revenus                        2 580 € ⌃   │  Loyer                     ⋮       │
 │            │ ╭────────────────────────────────────────╮ │  780 € tous les mois, prélevé le 5,│
-│            │ │ € Revenus                      2 580 € │ │  automatique, à partir de janvier  │
-│            │ │   Salaire     Reçu le 5        2 400 € │ │  Montant                           │
-│            │ │   ...                                  │ │  [780,00 €]                        │
+│            │ │   Salaire     Reçu le 5        2 400 € │ │  automatique                       │
+│            │ │   ...                                  │ │  Montant                           │
+│            │ │                                        │ │  [780,00 €]                        │
 │            │ ╰────────────────────────────────────────╯ │  Fréquence                         │
 │            │ Charges                       1 188,48 €   │  [Tous les mois               ▾]   │
 │            │ ╭────────────────────────────────────────╮ │  Prélevé le                        │
@@ -368,7 +370,7 @@ Large and up (1200px): list-detail ([List-detail on web](../04-layout.md#list-de
 └────────────┴────────────────────────────────────────────┴────────────────────────────────────┘
 ```
 
-- List pane 480px; each line is one 56px row, the [Line row](../components/pocket-components.md#line-row) _Plan, web_ dense variant: 32px avatar, name, schedule summary inline, amount, a 48px target. Group headers are sticky.
+- List pane up to 480px: from large it widens with the window, so at 1 440px it is 480px and names aren't cut (_Phase 7, decided 15 December on the owner's delegation_, audit question 7, P9); each line is one 56px row, the [Line row](../components/pocket-components.md#line-row) _Plan, web_ dense variant: 32px avatar, name, schedule summary inline, amount, a 48px target. Group headers are sticky.
 - The summary is the same receipt as on Android, at the top of the list pane and sized to its content, its figures on the list's amount column. The list is banded by kind, groups sit in containers, and a one-line group is one row, as on Android.
 - The editor is one column with labels above the fields at every width, as on Android ([Alignment](../04-layout.md#alignment)).
 - The page title _Plan_ (`headlineLarge`, no swipe) comes first and the month row (name `titleLarge`, range, capsule) under it; away from the current month the row ends with the text button _Revenir à décembre_ ([bars spec](../../superpowers/specs/2026-12-09-bars-design.md#web)).
