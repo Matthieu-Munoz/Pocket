@@ -1,0 +1,40 @@
+// The backup's and the app lock's words, from 09-content (§ Backups, § Month
+// close, § Settings: Synchronisation, Appareils, Sécurité, § Keys).
+export const SAFETY_COPY = {
+  // Réglages › Synchronisation, sync off
+  syncTitle: "Synchronisation",
+  syncOff: "Ton budget est seulement sur ce téléphone.",
+  backupRow: "Sauvegarde chiffrée",
+  never: "Jamais",
+  saveNow: "Sauvegarder maintenant",
+  restoreRow: "Restaurer une sauvegarde",
+  // Mes données
+  plainWarning: "Ce fichier est lisible par qui l’ouvre.",
+  // Saving
+  wordsFirst: "Une sauvegarde s’ouvre avec tes 12 mots. Note-les d’abord.",
+  saved: "Sauvegarde enregistrée",
+  saveFailed: "Le téléphone n’a pas pu l’enregistrer. Réessaie.",
+  // The close's last step, sync off
+  noBackupYet: "Aucune sauvegarde pour l’instant.",
+  // Restoring
+  restoreTitle: "Restaurer une sauvegarde",
+  stepFile: "Choisis le fichier .pocket",
+  stepWords: "J’ai mes 12 mots",
+  wordsHint: "Avec ou sans accents. Les 4 premières lettres suffisent.",
+  restore: "Restaurer",
+  restoring: "Restauration…",
+  notBackup: "Ce fichier n’est pas une sauvegarde Pocket.",
+  wrongWords: "Ces mots n’ouvrent pas cette sauvegarde.",
+  online: "Disponible en ligne",
+  // Sécurité
+  securityTitle: "Sécurité",
+  lockSwitch: "Verrouiller Pocket",
+  lockHelp:
+    "Empreinte ou code du téléphone, à l’ouverture et après 5 minutes sans Pocket.",
+  noScreenLock: "Ajoute d’abord un verrouillage d’écran à ton téléphone.",
+  openSettings: "Ouvrir les réglages",
+  // The lock screen
+  locked: "Pocket est verrouillé",
+  unlock: "Déverrouiller",
+  prompt: "Déverrouiller Pocket",
+} as const;

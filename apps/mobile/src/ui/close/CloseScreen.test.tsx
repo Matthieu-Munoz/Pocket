@@ -116,6 +116,10 @@ vi.mock("../home/writes", () => ({
   },
 }));
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
+vi.mock("@/safety", async () => {
+  const { View } = await import("@/test/native-host");
+  return { CloseBackupOffer: () => <View testID="close-backup-offer" /> };
+});
 vi.mock("../system/snackbar", () => ({
   useSnackbar: () => ({ show: local.show }),
 }));
@@ -637,6 +641,13 @@ describe("step 3: Reste du mois", () => {
       expect(byId(tree, "pot-select")).toBeUndefined();
     }
     expect(byId(tree, "form-error")).toBeUndefined();
+  });
+
+  it("ends with the backup offer, above _Clôturer_ (backup.md: it shows only with sync off)", () => {
+    const tree = step({ ...view(reopened(NOV)), already: null });
+    const offer = byId(tree, "close-backup-offer");
+    expect(offer).toBeDefined();
+    expect(tree.nodes.at(-1)?.id).toBe(offer?.id);
   });
 
   it("a positive leftover: _Mettre dans une poche_ first, then _Garder pour décembre_; the pot select once a pot is chosen", () => {

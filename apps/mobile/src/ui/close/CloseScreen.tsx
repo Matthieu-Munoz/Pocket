@@ -41,6 +41,7 @@ import { accountsFrom } from "@/data/accounts-data";
 import { syncLocalNow, useRelaySync } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
+import { CloseBackupOffer } from "@/safety";
 import { openAfterClose } from "../activity/routes";
 import { potLookup } from "../add/pot-payment";
 import { textStyle } from "../fonts";
@@ -662,6 +663,8 @@ export function LeftoverStepContent({
           {view.title}
         </Text>
       )}
+      {/* Sync off, the last backup and _Sauvegarder maintenant_ (backup.md). */}
+      <CloseBackupOffer />
     </>
   );
 }

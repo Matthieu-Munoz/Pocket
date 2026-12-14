@@ -1,8 +1,10 @@
 // _Réglages_ on Android (settings.md § Android layout, § States, § Interactions):
 // the small top app bar, then _Budget_ (start day, default account: commands
 // on the phone, offline as online), _Rappels_ (the notifications lane's
-// section, in place), _Mes données_ (the two exports, built from the local
-// store), the version row in a block of its own, and
+// section, in place), _Synchronisation_ (keys-ux's; sync off, device-safety's
+// backup tools), _Sécurité_ (device-safety's app lock), _Mes données_ (the
+// two exports, built from the local store, and the line saying the file is
+// readable by anyone), the version row in a block of its own, and
 // the footer: the server and the last sync. Back goes to Home.
 import type { Id, IsoDate } from "@pocket/shared";
 import { space } from "@pocket/tokens";
@@ -16,6 +18,7 @@ import { useLocalStore, useRelaySync } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
 import { SyncSection } from "@/keys";
 import { RemindersSection } from "@/notifications";
+import { BackupSection, PlainExportNote, SecuritySection } from "@/safety";
 import { VersionRow } from "@/update";
 import { AccountSection } from "../account/AccountSection";
 import { textStyle } from "../fonts";
@@ -80,6 +83,12 @@ export type SettingsContentProps = {
   account?: ReactNode;
   /** keys-ux's _Synchronisation_ (a slot, so tests give their own). */
   sync?: ReactNode;
+  /** device-safety's backup rows, sync off (a slot). */
+  backup?: ReactNode;
+  /** device-safety's _Sécurité_ (a slot). */
+  security?: ReactNode;
+  /** device-safety's line under the exports (a slot). */
+  plainNote?: ReactNode;
 };
 
 /** The screen's body, from what it shows (no data, no device). */
@@ -97,6 +106,9 @@ export function SettingsContent({
   version = <VersionRow />,
   account = <AccountSection />,
   sync = <SyncSection />,
+  backup = <BackupSection />,
+  security = <SecuritySection />,
+  plainNote = <PlainExportNote />,
 }: SettingsContentProps) {
   const { colors } = useTheme();
   const footer = [textStyle("bodySmall"), { color: colors.onSurfaceVariant }];
@@ -123,6 +135,8 @@ export function SettingsContent({
       </SettingsSection>
       {reminders}
       {sync}
+      {backup}
+      {security}
       <View style={styles.data}>
         <SettingsSection title={C.data}>
           {EXPORT_ROWS.map((row) => {
@@ -141,6 +155,7 @@ export function SettingsContent({
             );
           })}
         </SettingsSection>
+        {plainNote}
         {unsent ? (
           <Text
             accessibilityLiveRegion="polite"

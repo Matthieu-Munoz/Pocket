@@ -47,6 +47,9 @@ export const SIGNED_IN_ROUTES = [
   "pair/scan",
   "devices",
   "dev/pair",
+  // The backup's restore (device-safety): it registers this phone with the
+  // signed-in account and opens that account's Pocket, so behind the gate.
+  "restore",
 ] as const;
 
 /**

@@ -1,0 +1,132 @@
+// The backup's work on this phone, wired to the real modules: the local
+// store's controller, SecureStore, the keys' relay client and words, the
+// system's folder picker (Storage Access Framework, on Téléchargements, as
+// the export) and document picker. The logic is in backup-save.ts and
+// restore.ts, tested there.
+import { type LocalRecord, RECORD_KINDS } from "@pocket/shared";
+import * as DocumentPicker from "expo-document-picker";
+import { Directory, File } from "expo-file-system";
+import * as SecureStore from "expo-secure-store";
+import { pickExportFolder } from "@/data/export-device";
+import { localController } from "@/data/local-store/device";
+import { deviceToday } from "@/data/today";
+import {
+  currentKey,
+  keysApi,
+  keyWork,
+  phoneLabel,
+  phraseVault,
+  provider,
+} from "@/keys/services";
+import { createDeviceKeyVault, ensurePhoneDevice } from "@/keys/this-device";
+import { createBackupHistory } from "./backup-history";
+import { saveBackupFile } from "./backup-save";
+import { restoreBackup } from "./restore";
+
+export const backupHistory = createBackupHistory(SecureStore);
+
+/** The open store's epoch and every record, tombstones included. */
+function openStore(): { epoch: number; records: LocalRecord[] } | null {
+  const phase = localController().getPhase();
+  if (phase.phase !== "ready") return null;
+  return {
+    epoch: phase.store.meta.epoch,
+    records: RECORD_KINDS.flatMap((kind) =>
+      phase.store.state.records(kind),
+    ) as LocalRecord[],
+  };
+}
+
+/** A file in the picked folder; a half-written one isn't left behind. */
+async function write(
+  folderUri: string,
+  name: string,
+  bytes: Uint8Array,
+): Promise<string> {
+  // `application/octet-stream`: the provider keeps the name as given.
+  const file = new Directory(folderUri).createFile(
+    name,
+    "application/octet-stream",
+  );
+  try {
+    await file.write(bytes);
+  } catch (error) {
+    try {
+      file.delete();
+    } catch {}
+    throw error;
+  }
+  return file.uri;
+}
+
+/**
+ * _Sauvegarder maintenant_: `saved`, `cancelled` (the picker), or throws
+ * `NeedWordsError` (the 12 words first) or the failure.
+ */
+export function saveBackup(): Promise<"saved" | "cancelled"> {
+  return saveBackupFile({
+    provider,
+    key: currentKey,
+    open: openStore,
+    words: (pocketId) => phraseVault.read(pocketId),
+    relayEnvelope: async () => (await keysApi.keysEnvelopeGet()).envelope,
+    pickFolder: pickExportFolder,
+    write,
+    today: deviceToday,
+    history: backupHistory,
+  });
+}
+
+/** The `.pocket` file picked in Android's document picker: its name and bytes; null when cancelled. */
+export async function pickBackupFile(): Promise<{
+  name: string;
+  bytes: Uint8Array;
+} | null> {
+  const result = await DocumentPicker.getDocumentAsync({
+    type: "*/*",
+    copyToCacheDirectory: true,
+    multiple: false,
+  });
+  const asset = result.canceled ? null : result.assets[0];
+  if (!asset) return null;
+  const copy = new File(asset.uri);
+  try {
+    return { name: asset.name, bytes: await copy.bytes() };
+  } finally {
+    // The cache's copy goes: the file stays where the person keeps it.
+    try {
+      copy.delete();
+    } catch {}
+  }
+}
+
+const deviceKeys = createDeviceKeyVault(SecureStore);
+
+/** _Restaurer_: the file with the 12 words (restore.ts). */
+export function restoreFromFile(
+  bytes: Uint8Array,
+  words: readonly string[],
+  onProgress: (fraction: number) => void,
+): Promise<void> {
+  return restoreBackup(
+    {
+      provider,
+      open: () => localController().open(),
+      key: currentKey,
+      device: async () => {
+        const { me, deviceId } = await ensurePhoneDevice({
+          api: keysApi,
+          provider,
+          label: phoneLabel(),
+          deviceKeys,
+        });
+        return { pocketId: me.pocket.id, deviceId };
+      },
+      startWithKey: (entry) => localController().startWithKey(entry),
+      work: (fn) => keyWork.run(fn),
+    },
+    bytes,
+    words,
+    onProgress,
+  );
+}
