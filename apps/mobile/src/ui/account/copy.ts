@@ -39,6 +39,8 @@ export const ACCOUNT_COPY = {
   dataHomeBody:
     "Ce téléphone en est la seule copie. Enregistre d’abord une sauvegarde chiffrée.",
   saveBackup: "Enregistrer une sauvegarde",
+  /** The plain export's name (09-content § Glossary, Backup file). */
+  exportData: "Exporter mes données",
   typeToConfirm: "Écris SUPPRIMER pour confirmer",
   deleteTitle: `Supprimer ton compte${NNBSP}?`,
   deleteBody:

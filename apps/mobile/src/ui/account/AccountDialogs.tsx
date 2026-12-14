@@ -47,16 +47,22 @@ function TypedField({ onChange }: { onChange: (text: string) => void }) {
   );
 }
 
-/** _Se déconnecter ?_ (sync on) or _Se déconnecter et effacer ton budget ?_ (the data home). */
+/**
+ * _Se déconnecter ?_ (sync on; with unsent changes, the plain export and
+ * `SUPPRIMER`) or _Se déconnecter et effacer ton budget ?_ (the data home).
+ * The typed word goes to `signOut`, which refuses without it.
+ */
 export function SignOutDialog({
   dialog,
   onConfirm,
   onBackup,
+  onExport,
   onClose,
 }: {
   dialog: SignOutDialogView;
-  onConfirm: () => void;
+  onConfirm: (typed: string) => void;
   onBackup: () => void;
+  onExport: () => void;
   onClose: () => void;
 }) {
   const { colors } = useTheme();
@@ -81,12 +87,17 @@ export function SignOutDialog({
                 <ComposeText>{dialog.backup}</ComposeText>
               </TextButton>
             ) : null}
+            {dialog.exportData ? (
+              <TextButton onClick={onExport}>
+                <ComposeText>{dialog.exportData}</ComposeText>
+              </TextButton>
+            ) : null}
             {dialog.typed ? <TypedField onChange={setTyped} /> : null}
           </Column>
         </AlertDialog.Text>
         <AlertDialog.ConfirmButton>
           <TextButton
-            onClick={onConfirm}
+            onClick={() => onConfirm(typed)}
             enabled={enabled}
             colors={
               dialog.confirmIsError ? { contentColor: colors.error } : undefined

@@ -59,6 +59,8 @@ export type SignOutDialog = {
   typed: boolean;
   /** _Enregistrer une sauvegarde_, when the backup can be saved here. */
   backup: string | null;
+  /** _Exporter mes données_ (the plain export), for unsent changes. */
+  exportData: string | null;
 };
 
 export function signOutDialog(plan: SignOutPlan): SignOutDialog {
@@ -70,7 +72,12 @@ export function signOutDialog(plan: SignOutPlan): SignOutDialog {
       confirmIsError: true,
       typed: true,
       backup: plan.canBackUp ? C.saveBackup : null,
+      exportData: null,
     };
+  // Unsent changes exist nowhere else: listed, the plain export offered, and
+  // removed only with SUPPRIMER typed (Review Focus 4; `signOut` refuses
+  // without it).
+  const unsent = plan.unsent > 0;
   return {
     title: C.signOutTitle,
     body:
@@ -78,9 +85,10 @@ export function signOutDialog(plan: SignOutPlan): SignOutDialog {
         ? [C.signOutBody, unsentParagraph(plan.unsent)]
         : [C.signOutBody],
     confirm: C.signOut,
-    confirmIsError: plan.unsent > 0,
-    typed: false,
+    confirmIsError: unsent,
+    typed: unsent,
     backup: null,
+    exportData: unsent && plan.canExport ? C.exportData : null,
   };
 }
 

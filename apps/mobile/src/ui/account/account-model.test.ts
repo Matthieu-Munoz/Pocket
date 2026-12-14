@@ -102,7 +102,9 @@ describe("Home's session banner", () => {
 
 describe("_Se déconnecter_'s dialog", () => {
   it("with sync on and everything sent", () => {
-    expect(signOutDialog({ kind: "cloud", unsent: 0 })).toEqual({
+    expect(
+      signOutDialog({ kind: "cloud", unsent: 0, canExport: true }),
+    ).toEqual({
       title: `Se déconnecter${NNBSP}?`,
       body: [
         "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur et sur tes autres appareils.",
@@ -111,18 +113,28 @@ describe("_Se déconnecter_'s dialog", () => {
       confirmIsError: false,
       typed: false,
       backup: null,
+      exportData: null,
     });
   });
 
-  it("with unsent changes: a second paragraph, the button error-colored", () => {
-    const dialog = signOutDialog({ kind: "cloud", unsent: 3 });
+  it("with unsent changes: listed, the plain export offered, SUPPRIMER typed", () => {
+    const dialog = signOutDialog({ kind: "cloud", unsent: 3, canExport: true });
     expect(dialog.body[1]).toBe(
       "3 modifications ne sont pas encore envoyées. Reconnecte-toi en ligne d’abord, ou elles seront perdues.",
     );
     expect(dialog.confirmIsError).toBe(true);
-    expect(signOutDialog({ kind: "cloud", unsent: 1 }).body[1]).toBe(
-      "1 modification n’est pas encore envoyée. Reconnecte-toi en ligne d’abord, ou elle sera perdue.",
-    );
+    expect(dialog.typed).toBe(true);
+    expect(dialog.exportData).toBe("Exporter mes données");
+    expect(
+      signOutDialog({ kind: "cloud", unsent: 1, canExport: false }),
+    ).toMatchObject({
+      body: [
+        expect.any(String),
+        "1 modification n’est pas encore envoyée. Reconnecte-toi en ligne d’abord, ou elle sera perdue.",
+      ],
+      typed: true,
+      exportData: null,
+    });
   });
 
   it("on the data home with sync off: backup first, then SUPPRIMER", () => {
@@ -135,6 +147,7 @@ describe("_Se déconnecter_'s dialog", () => {
       confirmIsError: true,
       typed: true,
       backup: "Enregistrer une sauvegarde",
+      exportData: null,
     });
     expect(
       signOutDialog({ kind: "dataHome", canBackUp: false }).backup,

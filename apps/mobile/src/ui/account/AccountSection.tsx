@@ -2,8 +2,9 @@
 // signed-in account (picture, name, address), then _Se déconnecter_,
 // _Se déconnecter partout_ and _Supprimer mon compte_, each with its dialog.
 // Signing out depends on the mode: with sync on, unsent changes are pushed
-// first and counted if some are left; on the data home with sync off this
-// phone is the only copy, so the backup comes first and `SUPPRIMER` is typed.
+// first, and those left are counted with the plain export offered and
+// `SUPPRIMER` to type; on the data home with sync off this phone is the only
+// copy, so the backup comes first and `SUPPRIMER` is typed.
 
 import { ApiError, ERROR_MESSAGES } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
@@ -15,6 +16,7 @@ import {
   auth,
   localDataPort,
   planSignOut,
+  SignOutNeedsConfirmation,
   type SignOutPlan,
   useSession,
 } from "@/data/auth";
@@ -77,13 +79,17 @@ export function AccountSection() {
     }
   };
 
-  const signOut = async (everywhere: boolean) => {
+  const signOut = async (everywhere: boolean, confirm: string) => {
     setStage(null);
     try {
-      await auth.signOut({ everywhere });
+      await auth.signOut({ everywhere, confirm });
       toSignIn();
     } catch (error) {
-      failed(error);
+      // Changes came in since the dialog opened: ask again, with SUPPRIMER.
+      if (error instanceof SignOutNeedsConfirmation)
+        setStage({ step: "signOut", plan: error.plan, everywhere });
+      // Everywhere and the server refused: nothing was removed, say why.
+      else failed(error);
     }
   };
 
@@ -172,9 +178,12 @@ export function AccountSection() {
       {stage?.step === "signOut" ? (
         <SignOutDialog
           dialog={signOutDialog(stage.plan)}
-          onConfirm={() => void signOut(stage.everywhere)}
+          onConfirm={(typed) => void signOut(stage.everywhere, typed)}
           onBackup={() => {
             void localDataPort().saveBackup?.();
+          }}
+          onExport={() => {
+            void localDataPort().exportPlain?.();
           }}
           onClose={() => setStage(null)}
         />

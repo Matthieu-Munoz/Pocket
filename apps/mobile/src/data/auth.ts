@@ -64,6 +64,11 @@ export type LocalDataPort = {
   wipe(): Promise<void>;
   /** The encrypted backup file (device-safety); true once saved. */
   saveBackup?: () => Promise<boolean>;
+  /**
+   * The plain export (_Exporter mes données_) from the local store, unsent
+   * changes included, through the system's folder picker; true once saved.
+   */
+  exportPlain?: () => Promise<boolean>;
 };
 
 /** Until the store binds itself: nothing unsent, sync on, nothing to remove. */
@@ -296,21 +301,54 @@ export function createAuth(deps: AuthDeps) {
 
     /**
      * _Se déconnecter_ (and _Se déconnecter partout_), once its dialog is
-     * confirmed: removes this phone's budget first (a failure keeps
-     * everything and throws), then the session here and on the server.
+     * confirmed. Unsent changes, or the only copy of the budget (the data
+     * home with sync off), are removed only with `SUPPRIMER` typed (`confirm`);
+     * otherwise nothing moves and `SignOutNeedsConfirmation` says what is at
+     * stake. _Se déconnecter partout_ ends every session on the server first:
+     * if that fails, everything stays here and the error is thrown, since the
+     * other devices would still be signed in. Then this phone's budget is
+     * removed (a failure keeps it and throws), then the session here; a plain
+     * sign-out tells the server last, best effort.
      */
-    async signOut(options: { everywhere?: boolean } = {}): Promise<void> {
+    async signOut(
+      options: { everywhere?: boolean; confirm?: string } = {},
+    ): Promise<void> {
       await restore();
+      const local = deps.local();
+      const plan = await planSignOut(local, { canPush: false });
+      if (needsTypedConfirmation(plan) && !isConfirmWord(options.confirm ?? ""))
+        throw new SignOutNeedsConfirmation(plan);
       const current = token;
-      await deps.local().wipe();
+      if (options.everywhere) {
+        if (!current)
+          throw new ApiError(401, "unauthorized", ERROR_MESSAGES.unauthorized);
+        try {
+          await deps.client(current).authLogoutAll();
+        } catch (error) {
+          if (
+            error instanceof ApiError &&
+            error.status === 401 &&
+            token === current
+          )
+            expire();
+          throw error;
+        }
+      }
+      try {
+        await local.wipe();
+      } catch (error) {
+        // Signed out everywhere already: this session is gone on the server too.
+        if (options.everywhere) expire();
+        throw error;
+      }
       await forgetSession();
       set({ status: "signedOut" });
-      if (current) {
-        const api = deps.client(current);
-        await (options.everywhere ? api.authLogoutAll() : api.authLogout())
+      if (current && !options.everywhere)
+        await deps
+          .client(current)
+          .authLogout()
           // Offline: the server's session dies on its own; this phone forgot it.
           .catch(() => {});
-      }
       await deps.forgetGoogle?.().catch(() => {});
     },
 
@@ -359,14 +397,34 @@ export function isConfirmWord(typed: string): boolean {
 }
 
 export type SignOutPlan =
-  | { kind: "cloud"; unsent: number }
+  | { kind: "cloud"; unsent: number; canExport: boolean }
   | { kind: "dataHome"; canBackUp: boolean };
+
+/**
+ * Signing out would delete what exists nowhere else: unsent changes, or the
+ * data home's only copy. Then only `SUPPRIMER` typed lets it (Global
+ * Constraints: the outbox is never wiped without a typed confirmation).
+ */
+export function needsTypedConfirmation(plan: SignOutPlan): boolean {
+  return plan.kind === "dataHome" || plan.unsent > 0;
+}
+
+/** `signOut` refused: what would be lost, for the dialog to ask again. */
+export class SignOutNeedsConfirmation extends Error {
+  readonly plan: SignOutPlan;
+  constructor(plan: SignOutPlan) {
+    super("SUPPRIMER needed to sign out");
+    this.name = "SignOutNeedsConfirmation";
+    this.plan = plan;
+  }
+}
 
 /**
  * Which _Se déconnecter_ dialog (design §8.5): on the data home with sync off
  * this phone is the only copy (backup first, then `SUPPRIMER`); otherwise the
  * budget is on the server and the other devices, and unsent changes are
- * pushed first, then counted in the dialog if some are left.
+ * pushed first, then counted in the dialog if some are left, with the plain
+ * export offered and `SUPPRIMER` to type.
  */
 export async function planSignOut(
   port: LocalDataPort,
@@ -380,7 +438,7 @@ export async function planSignOut(
     await port.push().catch(() => {});
     unsent = await port.unsent();
   }
-  return { kind: "cloud", unsent };
+  return { kind: "cloud", unsent, canExport: port.exportPlain !== undefined };
 }
 
 const BASE64URL =

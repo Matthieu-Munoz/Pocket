@@ -24,6 +24,7 @@ const {
   nonceFrom,
   planSignOut,
   routeFor,
+  SignOutNeedsConfirmation,
   UNBOUND_LOCAL_DATA,
 } = await import("./auth");
 type LocalDataPort = import("./auth").LocalDataPort;
@@ -77,6 +78,7 @@ function setup(
     google?: AuthDeps["google"];
     local?: LocalDataPort;
     deleteError?: ApiError;
+    logoutAllError?: ApiError;
     session?: ApiError | User;
   } = {},
 ) {
@@ -101,6 +103,7 @@ function setup(
     },
     authLogoutAll: async () => {
       calls.push({ route: "authLogoutAll", token });
+      if (options.logoutAllError) throw options.logoutAllError;
       return { ok: true as const };
     },
     authSession: async () => {
@@ -419,12 +422,106 @@ describe("Signing out (design §8.5)", () => {
     expect(auth.getState()).toEqual({ status: "signedOut" });
   });
 
-  it("everywhere: ends every session of the account", async () => {
-    const { auth, calls } = setup({ stored: STORED_OWNER });
+  it("everywhere: ends every session of the account, then removes this phone's data", async () => {
+    const order: string[] = [];
+    const { auth, calls } = setup({
+      stored: STORED_OWNER,
+      local: port({
+        wipe: async () => {
+          order.push(`wipe after ${calls.length} call`);
+        },
+      }),
+    });
     await auth.restore();
     await auth.signOut({ everywhere: true });
     expect(calls.map((c) => c.route)).toEqual(["authLogoutAll"]);
+    expect(order).toEqual(["wipe after 1 call"]);
     expect(auth.getState()).toEqual({ status: "signedOut" });
+  });
+
+  it("everywhere: keeps everything and says so when the server doesn't end the sessions", async () => {
+    const failure = new ApiError(500, "server", "Le serveur ne répond pas.");
+    const wipe = vi.fn(async () => {});
+    const { auth, store } = setup({
+      stored: STORED_OWNER,
+      local: port({ wipe }),
+      logoutAllError: failure,
+    });
+    await auth.restore();
+    await expect(auth.signOut({ everywhere: true })).rejects.toBe(failure);
+    expect(wipe).not.toHaveBeenCalled();
+    expect(auth.getState()).toEqual({ status: "signedIn", user: OWNER });
+    expect(store.items.get("pocket.session-token")).toBe("token-1");
+  });
+
+  it("everywhere: a dead session (401) expires here, the data kept, to sign in and retry", async () => {
+    const dead = new ApiError(401, "unauthorized", "Session expirée.");
+    const wipe = vi.fn(async () => {});
+    const { auth } = setup({
+      stored: STORED_OWNER,
+      local: port({ wipe }),
+      logoutAllError: dead,
+    });
+    await auth.restore();
+    await expect(auth.signOut({ everywhere: true })).rejects.toBe(dead);
+    expect(wipe).not.toHaveBeenCalled();
+    expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
+  });
+
+  it("everywhere: needs the session (nothing to end without one)", async () => {
+    const wipe = vi.fn(async () => {});
+    const { auth, calls } = setup({
+      stored: { "pocket.session-user": JSON.stringify(OWNER) },
+      local: port({ wipe }),
+    });
+    await auth.restore();
+    await expect(auth.signOut({ everywhere: true })).rejects.toBeInstanceOf(
+      ApiError,
+    );
+    expect(calls).toEqual([]);
+    expect(wipe).not.toHaveBeenCalled();
+    expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
+  });
+
+  it("never removes unsent changes without SUPPRIMER typed (session expired, 3 unsent)", async () => {
+    const wipe = vi.fn(async () => {});
+    const { auth, calls } = setup({
+      stored: { "pocket.session-user": JSON.stringify(OWNER) },
+      local: port({ unsent: async () => 3, wipe }),
+    });
+    await auth.restore();
+    const refused = auth.signOut();
+    await expect(refused).rejects.toBeInstanceOf(SignOutNeedsConfirmation);
+    await expect(refused).rejects.toMatchObject({
+      plan: { kind: "cloud", unsent: 3 },
+    });
+    await expect(auth.signOut({ confirm: "supprimer" })).rejects.toBeInstanceOf(
+      SignOutNeedsConfirmation,
+    );
+    expect(wipe).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
+    expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
+    await auth.signOut({ confirm: "SUPPRIMER" });
+    expect(wipe).toHaveBeenCalledOnce();
+    expect(auth.getState()).toEqual({ status: "signedOut" });
+  });
+
+  it("never removes the only copy (data home, sync off) without SUPPRIMER typed", async () => {
+    const wipe = vi.fn(async () => {});
+    const { auth } = setup({
+      stored: STORED_OWNER,
+      local: port({
+        mode: async () => ({ syncMode: "local", dataHome: true }),
+        wipe,
+      }),
+    });
+    await auth.restore();
+    await expect(auth.signOut()).rejects.toBeInstanceOf(
+      SignOutNeedsConfirmation,
+    );
+    expect(wipe).not.toHaveBeenCalled();
+    await auth.signOut({ confirm: "SUPPRIMER" });
+    expect(wipe).toHaveBeenCalledOnce();
   });
 
   it("signs out offline or expired too: the server call is best effort", async () => {
@@ -501,6 +598,7 @@ describe("Planning a sign-out by mode", () => {
     expect(await planSignOut(port(), { canPush: true })).toEqual({
       kind: "cloud",
       unsent: 0,
+      canExport: false,
     });
   });
 
@@ -513,7 +611,7 @@ describe("Planning a sign-out by mode", () => {
       canPush: true,
     });
     expect(push).toHaveBeenCalledOnce();
-    expect(plan).toEqual({ kind: "cloud", unsent: 1 });
+    expect(plan).toEqual({ kind: "cloud", unsent: 1, canExport: false });
   });
 
   it("doesn't try to push without a session, and survives a failed push", async () => {
@@ -524,13 +622,13 @@ describe("Planning a sign-out by mode", () => {
       await planSignOut(port({ unsent: async () => 2, push }), {
         canPush: false,
       }),
-    ).toEqual({ kind: "cloud", unsent: 2 });
+    ).toEqual({ kind: "cloud", unsent: 2, canExport: false });
     expect(push).not.toHaveBeenCalled();
     expect(
       await planSignOut(port({ unsent: async () => 2, push }), {
         canPush: true,
       }),
-    ).toEqual({ kind: "cloud", unsent: 2 });
+    ).toEqual({ kind: "cloud", unsent: 2, canExport: false });
   });
 
   it("on the data home with sync off: the only copy, backup first and SUPPRIMER", async () => {
@@ -558,7 +656,16 @@ describe("Planning a sign-out by mode", () => {
         port({ mode: async () => ({ syncMode: "local", dataHome: false }) }),
         { canPush: true },
       ),
-    ).toEqual({ kind: "cloud", unsent: 0 });
+    ).toEqual({ kind: "cloud", unsent: 0, canExport: false });
+  });
+
+  it("offers the plain export when the store can write one", async () => {
+    const exportPlain = async () => true;
+    expect(
+      await planSignOut(port({ unsent: async () => 3, exportPlain }), {
+        canPush: false,
+      }),
+    ).toEqual({ kind: "cloud", unsent: 3, canExport: true });
   });
 });
 
