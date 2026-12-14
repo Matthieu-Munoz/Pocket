@@ -1,5 +1,6 @@
 import { io } from "next/cache";
 import { type ReactNode, Suspense } from "react";
+import { DeletionCancelledSnackbar } from "@/app/connexion/deletion-cancelled";
 import { OpenSetup } from "@/app/setup/open-setup";
 import { firstRunRedirect } from "@/app/setup/setup-steps";
 import { getDb } from "@/server/db";
@@ -24,6 +25,7 @@ export default function AppLayout({
 }) {
   return (
     <SnackbarProvider>
+      <DeletionCancelledSnackbar />
       <NavigationShell banner={<OfflineBanner />} addHref="/add">
         {/* Nothing shows while the gate waits, but the marker keeps the
           shell's APK link hidden until the page lands, so it never jumps. */}

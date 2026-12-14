@@ -87,10 +87,10 @@ describe("Réglages on the web (settings.md § Web layout)", () => {
   const html = render();
   const t = text(html);
 
-  it("has the title and the three sections in order, as headings", () => {
+  it("has the title and the four sections in order, as headings", () => {
     expect(html).toMatch(/<h1[^>]*>Réglages<\/h1>/);
     const h2 = [...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => m[1]);
-    expect(h2).toEqual(["Budget", "Rappels", "Mes données"]);
+    expect(h2).toEqual(["Budget", "Rappels", "Mes données", "Compte Google"]);
   });
 
   it("Budget: the start day with today's month under it, and the default account", () => {
@@ -124,7 +124,10 @@ describe("Réglages on the web (settings.md § Web layout)", () => {
   });
 
   it("the start day dialog: the three choices, the live sentence above _Annuler_ and _Enregistrer_", () => {
-    const dialog = /<dialog[^>]*>[\s\S]*?<\/dialog>/.exec(html)?.[0] ?? "";
+    const dialog =
+      [...html.matchAll(/<dialog[^>]*>[\s\S]*?<\/dialog>/g)]
+        .map((m) => m[0])
+        .find((d) => d.includes(">Début du mois</h1>")) ?? "";
     expect(dialog).toContain(">Début du mois</h1>");
     const dt = text(dialog);
     expect(dt).toContain("Le 1er du mois");

@@ -1,0 +1,101 @@
+import type { Id, User } from "@pocket/shared";
+import type { ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/settings",
+  useRouter: () => ({ replace: () => {}, refresh: () => {} }),
+}));
+
+const { AccountView, DeleteAccountDialog, SignOutDialog } = await import(
+  "./account-section"
+);
+
+const { SnackbarProvider } = await import("@/ui/system/snackbar");
+const inApp = (node: ReactNode) =>
+  renderToStaticMarkup(<SnackbarProvider>{node}</SnackbarProvider>);
+
+const user: User = {
+  id: "01938a6e-7c1a-7d3e-9f00-1234567890ab" as Id,
+  name: "Matthieu",
+  email: "owner@example.fr",
+  pictureUrl: "https://lh3.googleusercontent.com/a/photo",
+};
+const noop = () => {};
+
+describe("AccountView (settings.md § Compte Google)", () => {
+  const html = renderToStaticMarkup(
+    <AccountView user={user} onAction={noop} />,
+  );
+
+  it("shows the picture, the name and the address", () => {
+    expect(html).toContain('src="https://lh3.googleusercontent.com/a/photo"');
+    expect(html).toContain('referrerPolicy="no-referrer"');
+    expect(html).toContain("Matthieu");
+    expect(html).toContain("owner@example.fr");
+  });
+
+  it("offers the three actions, each with its icon, offline-disabled", () => {
+    for (const [label, icon] of [
+      ["Se déconnecter", "logout"],
+      ["Se déconnecter partout", "devices"],
+      ["Supprimer mon compte", "person_remove"],
+    ]) {
+      expect(html).toContain(`>${label}<`);
+      expect(html).toContain(`>${icon}<`);
+    }
+    expect(html.match(/data-writes="true"/g)).toHaveLength(3);
+  });
+
+  it("draws the initial when there is no picture, and keeps its space while loading", () => {
+    const bare = renderToStaticMarkup(
+      <AccountView user={{ ...user, pictureUrl: null }} onAction={noop} />,
+    );
+    expect(bare).not.toContain("<img");
+    expect(bare).toContain(">M<");
+    const loading = renderToStaticMarkup(
+      <AccountView user={null} onAction={noop} />,
+    );
+    expect(loading).toContain('aria-busy="true"');
+  });
+});
+
+describe("SignOutDialog (09-content § Confirmation dialogs: Sign out, sync on)", () => {
+  it("says the budget leaves this device, Annuler first", () => {
+    const html = inApp(
+      <SignOutDialog open everywhere={false} unsent={0} onClose={noop} />,
+    );
+    expect(html).toContain('role="alertdialog"');
+    expect(html).toContain("Se déconnecter");
+    expect(html).toContain(
+      "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur et sur tes autres appareils.",
+    );
+    expect(html.indexOf("Annuler")).toBeLessThan(
+      html.lastIndexOf("Se déconnecter"),
+    );
+    expect(html).not.toContain("text-error");
+  });
+
+  it("warns about unsent changes, the button then in the error color", () => {
+    const html = inApp(
+      <SignOutDialog open everywhere unsent={3} onClose={noop} />,
+    );
+    expect(html).toContain("3 modifications ne sont pas encore envoyées.");
+    expect(html).toContain("text-error");
+  });
+});
+
+describe("DeleteAccountDialog (09-content § Account: typed confirmation)", () => {
+  it("asks for SUPPRIMER, Supprimer disabled until it matches", () => {
+    const html = inApp(<DeleteAccountDialog open onClose={noop} />);
+    expect(html).toContain("Supprimer ton compte");
+    expect(html).toContain(
+      "Ton compte et la copie chiffrée de ton budget seront supprimés dans 30 jours. Reconnecte-toi avant pour annuler.",
+    );
+    expect(html).toContain("Écris SUPPRIMER pour confirmer");
+    const submit = html.match(/<button type="submit"[^>]*>/)?.[0] ?? "";
+    expect(submit).toContain("text-error");
+    expect(submit).toContain('disabled=""');
+  });
+});

@@ -69,6 +69,8 @@ export const ICON_NAMES = [
   "download",
   "notifications",
   "logout",
+  "devices", // Se déconnecter partout (settings.md § Compte Google)
+  "person_remove", // Supprimer mon compte
   "info",
   "visibility",
   "visibility_off",

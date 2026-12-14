@@ -10,6 +10,8 @@ import { cx } from "@/ui/system/cx";
 import { Select } from "@/ui/system/select";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TopAppBar } from "@/ui/system/top-app-bar";
+import { ACCOUNT_COPY } from "./account-copy";
+import { AccountSection } from "./account-section";
 import { ExportButtons } from "./export-section";
 import {
   SETTINGS_COPY as C,
@@ -28,7 +30,8 @@ import { StartDayDialog } from "./start-day-dialog";
 /**
  * Réglages on the web (settings.md § Web layout): _Budget_ (the start day,
  * the default account), _Rappels_ (one sentence: the web has no
- * notifications), _Mes données_ (both exports), then the footer. One column
+ * notifications), _Mes données_ (both exports), _Compte Google_, then the
+ * footer. One column
  * up to medium; at expanded, a two-column form: label and description at the
  * start, the control at the end. Offline, the app's banner shows and every
  * control is disabled.
@@ -70,6 +73,10 @@ export function SettingsScreen({ data }: { data: SettingsData }) {
           <Row title={C.exportAll}>
             <ExportButtons today={data.today} />
           </Row>
+        </Section>
+
+        <Section title={ACCOUNT_COPY.section}>
+          <AccountSection />
         </Section>
 
         <p className="text-body-small text-on-surface-variant">{data.footer}</p>
