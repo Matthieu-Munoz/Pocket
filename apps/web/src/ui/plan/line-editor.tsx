@@ -31,7 +31,7 @@ import {
   useState,
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { useRun } from "@/ui/plan/local-data";
+import { useStoreWriter } from "@/ui/plan/local-data";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -56,6 +56,7 @@ import {
   monthOptions,
   validateLineForm,
 } from "./line-form";
+import { saveLine } from "./plan-writes";
 
 /** _Genre_ radio group, in the glossary's order. */
 const KIND_OPTIONS: { value: LineKind; label: string }[] = [
@@ -225,7 +226,7 @@ export function LineEditor({
   const [errors, setErrors] = useState<LineErrors>({});
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
-  const run = useRun();
+  const writer = useStoreWriter();
   const [formError, setFormError] = useState<string | null>(null);
   const invalid = useInvalidSubmit();
   // patterns § Required and optional fields: start and end month, the
@@ -374,10 +375,11 @@ export function LineEditor({
     setSaving(true);
     try {
       const { body } = result;
-      const id = lineId ?? newLineId;
-      const line = lineId
-        ? await run({ type: "line.patch", id, body })
-        : await run({ type: "line.create", body: { ...body, id } });
+      const line = await saveLine(writer, {
+        lineId: lineId ?? null,
+        id: lineId ?? newLineId,
+        body,
+      });
       setStart(form);
       onSaved(line, again);
     } catch (error) {
