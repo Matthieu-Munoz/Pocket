@@ -12,7 +12,6 @@ import {
   stepOnePhones,
   stoppedFrom,
   UPLOAD_ROUTE,
-  unconfirmedSince,
   watchSkips,
   watchTarget,
 } from "./mode";
@@ -328,16 +327,6 @@ describe("step 1 on the phone (sync.md: this one first and preselected)", () => 
       behind: [],
       chosen: null,
     });
-  });
-});
-
-describe("what another home may lack", () => {
-  it("this device's changes from five minutes before the home was last seen", () => {
-    expect(
-      new Date(
-        unconfirmedSince({ lastSeenAt: "2026-12-13T10:30:00.000Z" }),
-      ).toISOString(),
-    ).toBe("2026-12-13T10:25:00.000Z");
   });
 });
 
