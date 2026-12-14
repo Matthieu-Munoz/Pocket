@@ -19,6 +19,13 @@ export const homeDeviceSchema = z.object({
   platform: devicePlatformSchema,
   label: deviceLabelSchema,
   lastSeenAt: timestampSchema,
+  /**
+   * The relay `seq` the home had pulled up to. In `POST pocket/sync-mode
+   * {local}`'s answer, read as the server deleted its copy: a device that
+   * isn't the home keeps its own changes pushed past it
+   * (`LocalStore.keepOwnUnsent`). Absent from an older server.
+   */
+  pulledSeq: z.number().int().nonnegative().optional(),
 });
 export type HomeDevice = z.infer<typeof homeDeviceSchema>;
 

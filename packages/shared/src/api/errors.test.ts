@@ -7,6 +7,8 @@ import {
   ERROR_MESSAGES,
   ERROR_STATUS,
   errorCodeSchema,
+  homeNotCaughtUpMessage,
+  homeStoppedMessage,
   mayHaveLanded,
   monthClosedMessage,
   REQUEST_BODY_MAX_BYTES,
@@ -31,9 +33,16 @@ describe("local-first error codes (plan, Task K1)", () => {
     }
   });
 
-  it("each code the server sends has a French message, but conflict (its own per case), rate_limited (a function) and forbidden (developer-only)", () => {
+  it("each code the server sends has a French message, but conflict (its own per case), rate_limited and the home's two (functions) and forbidden (developer-only)", () => {
+    const own = [
+      "conflict",
+      "rate_limited",
+      "forbidden",
+      "home_not_caught_up",
+      "home_stopped",
+    ];
     for (const code of Object.keys(ERROR_STATUS)) {
-      if (["conflict", "rate_limited", "forbidden"].includes(code)) continue;
+      if (own.includes(code)) continue;
       expect(ERROR_MESSAGES, code).toHaveProperty(code);
     }
     expect(ERROR_MESSAGES.not_allowed).toBe(
@@ -41,6 +50,17 @@ describe("local-first error codes (plan, Task K1)", () => {
     );
     expect(ERROR_MESSAGES.unauthorized).toBe(
       "Ta session a expiré. Reconnecte-toi pour envoyer tes modifications.",
+    );
+  });
+
+  it("the chosen home's refusals name it (409)", () => {
+    expect(ERROR_STATUS.home_not_caught_up).toBe(409);
+    expect(ERROR_STATUS.home_stopped).toBe(409);
+    expect(homeNotCaughtUpMessage("Pixel 8")).toBe(
+      "Pixel 8 n’est pas à jour. Ouvre Pocket sur ce téléphone, puis réessaie.",
+    );
+    expect(homeStoppedMessage("Pixel 6")).toBe(
+      "Pixel 6 ne peut plus garder ton budget. Choisis un autre téléphone.",
     );
   });
 

@@ -38,6 +38,16 @@ export const ERROR_CODES = [
   "full",
   /** The Google account's email is not in `POCKET_SIGNUP_ALLOWLIST` (403). */
   "not_allowed",
+  /**
+   * `POST pocket/sync-mode {local}`: the chosen home hasn't pulled the
+   * relay's newest row (409, design §8.3 step 1). The server copy stays.
+   */
+  "home_not_caught_up",
+  /**
+   * `POST pocket/sync-mode {local}`: the chosen home's copy froze when sync
+   * was turned off with another home (`stoppedAt`); it pairs anew first (409).
+   */
+  "home_stopped",
 ] as const;
 export const errorCodeSchema = z.enum(ERROR_CODES);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
@@ -99,6 +109,8 @@ export const ERROR_STATUS = {
   rate_limited: 429,
   full: 403,
   not_allowed: 403,
+  home_not_caught_up: 409,
+  home_stopped: 409,
 } as const satisfies Partial<Record<ErrorCode, number>>;
 
 /** The largest request body the API reads (1 MB); past it, 413 `too_large`. */
@@ -111,6 +123,22 @@ export const REQUEST_BODY_MAX_BYTES = 1024 * 1024;
 export function rateLimitedMessage(retryAfterSeconds: number): string {
   const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
   return `Trop d’essais. Réessaie dans ${minutes} minute${minutes > 1 ? "s" : ""}.`;
+}
+
+/**
+ * `home_not_caught_up`'s message: _Pixel 8 n’est pas à jour. Ouvre Pocket
+ * sur ce téléphone, puis réessaie._ (09-content § Sync mode, proposed).
+ */
+export function homeNotCaughtUpMessage(label: string): string {
+  return `${label} n’est pas à jour. Ouvre Pocket sur ce téléphone, puis réessaie.`;
+}
+
+/**
+ * `home_stopped`'s message: _Pixel 6 ne peut plus garder ton budget. Choisis
+ * un autre téléphone._ (09-content § Sync mode, proposed).
+ */
+export function homeStoppedMessage(label: string): string {
+  return `${label} ne peut plus garder ton budget. Choisis un autre téléphone.`;
 }
 
 /** Failures on the phone itself, with no server answer (09-content § Errors). */

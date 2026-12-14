@@ -15,11 +15,17 @@ import { hashToken } from "@/server/auth/sessions";
 import type { Viewer } from "@/server/auth/viewer";
 import { type DeviceViewer, refused, toBase64url } from "@/server/relay/http";
 
-const { devices, pairings, pockets, sessions } = schema;
+const { devices, pairings, pockets, sessions, syncRecords } = schema;
 
 type DeviceRow = typeof devices.$inferSelect;
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-export function deviceOut(row: DeviceRow): Device {
+/**
+ * The device as its Pocket sees it. `newestSeq`: the relay's newest row's
+ * `seq` for the Pocket (`relaySeqs`), null when it holds none; a device
+ * is caught up once it has pulled that far, and always when there is none.
+ */
+export function deviceOut(row: DeviceRow, newestSeq: number | null): Device {
   return {
     id: row.id,
     platform: row.platform,
@@ -29,17 +35,42 @@ export function deviceOut(row: DeviceRow): Device {
     createdAt: row.createdAt.toISOString(),
     lastSeenAt: row.lastSeenAt.toISOString(),
     revokedAt: row.revokedAt?.toISOString() ?? null,
+    stoppedAt: row.stoppedAt?.toISOString() ?? null,
+    caughtUp: newestSeq === null || row.pulledSeq >= newestSeq,
   };
 }
 
+/** The oldest and newest `seq` of the rows the relay holds for the Pocket (nulls: none). */
+export async function relaySeqs(
+  db: Db | Tx,
+  pocketId: Id,
+): Promise<{ oldest: number | null; newest: number | null }> {
+  const [row] = await db
+    .select({
+      oldest: sql<string | null>`min(${syncRecords.seq})`,
+      newest: sql<string | null>`max(${syncRecords.seq})`,
+    })
+    .from(syncRecords)
+    .where(sql`${syncRecords.pocketId} = ${pocketId}`);
+  const num = (v: string | number | null | undefined) =>
+    v === null || v === undefined ? null : Number(v);
+  return { oldest: num(row?.oldest), newest: num(row?.newest) };
+}
+
 /** Every device of the Pocket, revoked ones included, oldest first. */
-export async function listDevices(db: Db, pocketId: Id): Promise<Device[]> {
-  const rows = await db
-    .select()
-    .from(devices)
-    .where(sql`${devices.pocketId} = ${pocketId}`)
-    .orderBy(devices.createdAt, devices.id);
-  return rows.map(deviceOut);
+export async function listDevices(
+  db: Db | Tx,
+  pocketId: Id,
+): Promise<Device[]> {
+  const [rows, { newest }] = await Promise.all([
+    db
+      .select()
+      .from(devices)
+      .where(sql`${devices.pocketId} = ${pocketId}`)
+      .orderBy(devices.createdAt, devices.id),
+    relaySeqs(db, pocketId),
+  ]);
+  return rows.map((row) => deviceOut(row, newest));
 }
 
 /** The Pocket's device `id`, or 404 (another Pocket's device is not found, never forbidden). */
@@ -68,11 +99,12 @@ export async function registerDevice(
   now: Date = new Date(),
 ): Promise<{ device: Device; created: boolean }> {
   const publicKey = new Uint8Array(Buffer.from(input.publicKey, "base64url"));
+  const { newest } = await relaySeqs(db, viewer.pocketId);
   const same = (row: DeviceRow) => {
     if (!Buffer.from(row.publicKey).equals(Buffer.from(publicKey))) {
       throw conflict(SCHEMA_MESSAGES.invalidRequest);
     }
-    return { device: deviceOut(row), created: false };
+    return { device: deviceOut(row, newest), created: false };
   };
   if (viewer.deviceId !== null) {
     return same(await pocketDevice(db, viewer.pocketId, viewer.deviceId));
@@ -111,7 +143,7 @@ export async function registerDevice(
       .update(sessions)
       .set({ deviceId: row.id })
       .where(sql`${sessions.tokenHash} = ${hashToken(token)}`);
-    return { device: deviceOut(row), created: true };
+    return { device: deviceOut(row, newest), created: true };
   });
 }
 
@@ -129,7 +161,7 @@ export async function renameDevice(
     .where(sql`${devices.id} = ${id}`)
     .returning();
   if (!row) throw notFound();
-  return deviceOut(row);
+  return deviceOut(row, (await relaySeqs(db, viewer.pocketId)).newest);
 }
 
 /**
