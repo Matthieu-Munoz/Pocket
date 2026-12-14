@@ -11,7 +11,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pageDevKey } from "./dev-key";
 import { requestResult } from "./idb";
-import { KeyStore, keyDatabaseName, parseDevKey } from "./key";
+import { KeyStore, keyDatabaseName, parseDevKey, rememberKeyIn } from "./key";
 
 const POCKET = CRYPTO_VECTORS.pocketId as Id;
 const OTHER = "0193a5b2-7c00-7000-8000-000000000002" as Id;
@@ -113,6 +113,25 @@ describe("KeyStore", () => {
     const keys = new KeyStore({ indexedDB: idb });
     expect(await keys.recall(OTHER)).toBeNull();
     expect(await keys.recall(POCKET)).toBeNull();
+  });
+
+  it("rememberKeyIn (self-contained: the E2E suite runs it in a page) writes what recall opens, from plain numbers", async () => {
+    const idb = new IDBFactory();
+    // As `page.evaluate` passes it: plain JSON, the page's globals by default.
+    const source = rememberKeyIn.toString();
+    expect(source).not.toMatch(
+      /\bKEYS\b|keyDatabaseName|aadOf|NONCE_BYTES|utf8Encode|writeTransaction/,
+    );
+    await rememberKeyIn(
+      { pocketId: POCKET, epoch: 2, dataKey: [...dataKey()] },
+      idb,
+      globalThis.crypto,
+    );
+    const back = await new KeyStore({ indexedDB: idb }).recall(POCKET);
+    expect(back && bytesToHex(back.dataKey)).toBe(CRYPTO_VECTORS.dataKey);
+    expect(back?.epoch).toBe(2);
+    const entry = await storedEntry(idb, POCKET);
+    expect(JSON.stringify(entry)).not.toContain(CRYPTO_VECTORS.dataKey);
   });
 
   it("refuses a data key that isn't 32 bytes", async () => {

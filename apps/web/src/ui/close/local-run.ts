@@ -1,6 +1,6 @@
 // Writes through the browser's local store for the months' screens (the
 // close, the check-in, Réglages; local-first plan, Task WM1): a command's
-// result or its refusal, the message a snackbar says, and the close's
+// result or its refusal (its message: `apiErrorMessage`), and the close's
 // caught-up rule (design §7.3: with Cloud Sync on, closing and reopening
 // need a complete sync within the last 30 s; offline, _Disponible en
 // ligne_; with Cloud Sync off the close works offline). Pure.
@@ -9,8 +9,8 @@ import {
   CAUGHT_UP_MS,
   type CommandErrorCode,
   type CommandOutcome,
-  ERROR_MESSAGES,
   ERROR_STATUS,
+  type IsoDate,
 } from "@pocket/shared";
 import type { SyncStatus } from "@/local";
 
@@ -32,16 +32,6 @@ export function resultOf<R>(outcome: CommandOutcome<R>): R {
   if ("error" in outcome)
     throw new CommandRefused(outcome.error, outcome.message);
   return outcome.result;
-}
-
-/**
- * What a snackbar says after a failed write: the refusal's or the API's
- * message; anything else (no leader tab, the leader gone) as the app says
- * a write that didn't go through.
- */
-export function localErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
-  return ERROR_MESSAGES.network;
 }
 
 /** A complete sync (pushed everything, pulled to the end) within `CAUGHT_UP_MS`, and the relay answering. */
@@ -109,19 +99,19 @@ export async function catchUp({
   return false;
 }
 
+/** The last `automatic.materialize` pass: the records' version and the day it ran for. */
+export type Materialized = { version: number; today: IsoDate };
+
 /**
- * Whether a screen may read the store: it opened holding the budget (its
- * settings record, read once as it opens), or a first sync went through or
- * can't come now (offline, Cloud Sync off, refused). A fresh browser shows
- * the loading state until its first pull is complete rather than an empty
- * or half-pulled budget (or Home's redirect).
+ * Whether the months' pages run `automatic.materialize` again: once the
+ * store opens, then only when the records or the day changed since the
+ * last pass. Every run asks for a sync and a sync moves `lastSyncedAt`, so
+ * running on every sync would never stop.
  */
-export function isSettled(
-  openedWithBudget: boolean,
-  sync: SyncStatus | null,
+export function materializeDue(
+  last: Materialized | null,
+  version: number,
+  today: IsoDate,
 ): boolean {
-  if (openedWithBudget) return true;
-  if (!sync) return false;
-  if (sync.lastSyncedAt !== null) return true;
-  return sync.state !== "idle" && sync.state !== "syncing";
+  return last === null || last.version !== version || last.today !== today;
 }

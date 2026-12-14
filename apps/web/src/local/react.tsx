@@ -127,29 +127,35 @@ type Identity = {
   pinnedToday?: IsoDate | null;
 };
 
+/**
+ * The identity the host keeps: the one it has when nothing changed, so a
+ * gate mounted again (setup ↔ the app) leaves the tab's store open.
+ */
+export function keepIdentity(now: Identity | null, next: Identity): Identity {
+  return now?.pocketId === next.pocketId &&
+    now.deviceId === next.deviceId &&
+    (now.devKey ?? null) === (next.devKey ?? null) &&
+    (now.pinnedToday ?? null) === (next.pinnedToday ?? null)
+    ? now
+    : next;
+}
+
 const SetIdentity = createContext<((identity: Identity) => void) | null>(null);
 
 /**
- * The app layout's provider (plan, Task WT1): above the page and Add's
- * dialog alike, rendered at once (the shell waits for nothing). The
- * session's Pocket and device arrive later, from inside the page's Suspense
- * (`LocalStoreIdentity`); until then the store reads `opening`. One provider,
- * so one `TabStore` per tab, and Add's dialog stays outside the page's
- * Suspense: inside it, a soft navigation to /add waits on that boundary and
- * holds back every update meanwhile.
+ * The tab's one store, in the root layout: above every page, Add's dialog
+ * and Premiers pas alike, rendered at once (the shell waits for nothing),
+ * so moving between /setup and the app or between segments never reopens
+ * it. The session's Pocket and device arrive later, from the keys gate
+ * inside the page's Suspense (`LocalStoreIdentity`, once this browser is a
+ * registered device); until then the store reads `opening`. Add's dialog
+ * stays outside the page's Suspense: inside it, a soft navigation to /add
+ * waits on that boundary and holds back every update meanwhile.
  */
 export function LocalStoreHost({ children }: { children: ReactNode }) {
   const [identity, setIdentity] = useState<Identity | null>(null);
   const set = useMemo(
-    () => (next: Identity) =>
-      setIdentity((now) =>
-        now?.pocketId === next.pocketId &&
-        now.deviceId === next.deviceId &&
-        (now.devKey ?? null) === (next.devKey ?? null) &&
-        (now.pinnedToday ?? null) === (next.pinnedToday ?? null)
-          ? now
-          : next,
-      ),
+    () => (next: Identity) => setIdentity((now) => keepIdentity(now, next)),
     [],
   );
   return (
@@ -160,9 +166,29 @@ export function LocalStoreHost({ children }: { children: ReactNode }) {
         devKey={identity?.devKey ?? null}
         pinnedToday={identity?.pinnedToday ?? null}
       >
+        <StoreMarker />
         {children}
       </LocalStoreProvider>
     </SetIdentity.Provider>
+  );
+}
+
+/**
+ * The store's state for the E2E suite, on every page: a spec waits for its
+ * writes to reach the relay (`data-local-synced-at`), and checks that a
+ * navigation kept the tab's store (`data-local-tab`).
+ */
+function StoreMarker() {
+  const tab = useContext(Context)?.tab ?? null;
+  const store = useStore();
+  return (
+    <span
+      hidden
+      data-local-store={store.phase}
+      data-local-sync={store.sync?.state ?? ""}
+      data-local-synced-at={store.sync?.lastSyncedAt ?? ""}
+      data-local-tab={tab?.tabId ?? ""}
+    />
   );
 }
 
@@ -190,6 +216,23 @@ export function useStore(): LocalStoreHandle {
   if (!context) {
     throw new Error("useStore: render inside a LocalStoreProvider");
   }
+  return useHandle(context);
+}
+
+/**
+ * This tab's store, or null outside a provider (a component test rendering
+ * one screen): a write is then refused when used, rather than the screen
+ * failing to render.
+ */
+export function useOptionalStore(): LocalStoreHandle | null {
+  const context = useContext(Context);
+  const handle = useHandle(context ?? NO_STORE);
+  return context ? handle : null;
+}
+
+const NO_STORE: ContextValue = { tab: null };
+
+function useHandle(context: ContextValue): LocalStoreHandle {
   const { tab, pocketId } = context;
   const idle =
     context.pocketId != null && context.deviceId === null ? LOCKED : OPENING;
@@ -209,13 +252,24 @@ export function useStore(): LocalStoreHandle {
         tab ? tab.unlock(key, options) : Promise.reject(new NoLeaderError()),
       syncNow: () => tab?.syncNow(),
       retry: () => tab?.retry(),
-      wipe: async () => {
-        await tab?.close();
-        if (pocketId) await wipeBrowserStore(pocketId);
-      },
+      wipe: () => wipeTab(tab, pocketId),
     }),
     [snapshot, tab, pocketId],
   );
+}
+
+/** Closes this tab's store, then deletes this browser's copy of the Pocket and its key. */
+async function wipeTab(
+  tab: TabStore | null,
+  pocketId: Id | null | undefined,
+): Promise<void> {
+  await tab?.close();
+  if (pocketId) await wipeBrowserStore(pocketId);
+}
+
+/** The server's pinned today (E2E), as the keys gate handed it; else null. */
+export function usePinnedToday(): IsoDate | null {
+  return useContext(Context)?.pinnedToday ?? null;
 }
 
 /**
@@ -223,10 +277,7 @@ export function useStore(): LocalStoreHandle {
  * else today in Paris, as the store's commands read it.
  */
 export function useToday(): IsoDate {
-  const context = useContext(Context);
-  return (
-    context?.pinnedToday ?? todayIn(POCKET_TIME_ZONE, new Date(Date.now()))
-  );
+  return usePinnedToday() ?? todayIn(POCKET_TIME_ZONE, new Date(Date.now()));
 }
 
 /**
@@ -254,13 +305,7 @@ export function useLocalWipe(): () => Promise<void> {
   const context = useContext(Context);
   const tab = context?.tab ?? null;
   const pocketId = context?.pocketId;
-  return useMemo(
-    () => async () => {
-      await tab?.close();
-      if (pocketId) await wipeBrowserStore(pocketId);
-    },
-    [tab, pocketId],
-  );
+  return useMemo(() => () => wipeTab(tab, pocketId), [tab, pocketId]);
 }
 
 /**

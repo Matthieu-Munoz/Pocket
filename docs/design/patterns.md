@@ -406,14 +406,14 @@ Every screen-level empty state shows the pocket composition: a 96dp pocket in th
 
 ### Errors
 
-| Kind                                        | Shown as                                                                                                                        | Copy                                                               |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| A field is invalid                          | Inline on the field                                                                                                             | See [Forms and validation](#inline-errors)                         |
-| A save failed                               | Message at the top of the form, values kept                                                                                     | _Le serveur ne répond pas. Réessaie dans un moment._ + _Réessayer_ |
-| One section of a page failed to load        | Inside that section, replacing its content: `sync_problem` 24dp, one line, _Réessayer_ text button. The rest of the page works. | _Impossible de charger cette partie._                              |
-| Whole screen failed, nothing cached         | Empty state with `cloud_off`                                                                                                    | _Le serveur ne répond pas. Réessaie dans un moment._ + _Réessayer_ |
-| Whole screen failed, cache exists (Android) | The cached screen, plus [Sync status](components/pocket-components.md#sync-status)                                              | none on the screen itself                                          |
-| Web offline                                 | Banner under the top of the page                                                                                                | _Pas de connexion. Les modifications ne sont pas enregistrées._    |
+| Kind                                        | Shown as                                                                                                                        | Copy                                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| A field is invalid                          | Inline on the field                                                                                                             | See [Forms and validation](#inline-errors)                                                          |
+| A save failed                               | Message at the top of the form, values kept                                                                                     | _Le serveur ne répond pas. Réessaie dans un moment._ + _Réessayer_                                  |
+| One section of a page failed to load        | Inside that section, replacing its content: `sync_problem` 24dp, one line, _Réessayer_ text button. The rest of the page works. | _Impossible de charger cette partie._                                                               |
+| Whole screen failed, nothing cached         | Empty state with `cloud_off`                                                                                                    | _Le serveur ne répond pas. Réessaie dans un moment._ + _Réessayer_                                  |
+| Whole screen failed, cache exists (Android) | The cached screen, plus [Sync status](components/pocket-components.md#sync-status)                                              | none on the screen itself                                                                           |
+| Web offline                                 | Banner under the top of the page                                                                                                | _Pas de connexion. Les modifications sont gardées dans ce navigateur et seront envoyées plus tard._ |
 
 Rules:
 

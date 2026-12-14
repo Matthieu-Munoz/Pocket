@@ -429,9 +429,9 @@ test("a loan added from Comptes: its start unknown, only the payments left", asy
       if (loan.name !== "Prêt immo") continue;
       for (const line of state.all("line")) {
         if (line.loanAccountId === loan.id)
-          await relayRun(null, { type: "line.delete", id: line.id });
+          await relayRun(page, { type: "line.delete", id: line.id });
       }
-      await relayRun(null, { type: "account.archive", id: loan.id });
+      await relayRun(page, { type: "account.archive", id: loan.id });
     }
   }
 });
@@ -460,17 +460,17 @@ test("empty pots, no loans and a reached target", async ({ page }) => {
     const state = await relayState(page);
     for (const pot of state.all("pot")) {
       if (pot.archivedAt !== null) continue;
-      await relayRun(null, { type: "pot.archive", id: pot.id });
+      await relayRun(page, { type: "pot.archive", id: pot.id });
       archived.pots.push(pot.id);
     }
     for (const loan of state.all("account")) {
       if (loan.kind !== "loan" || loan.archivedAt !== null) continue;
-      await relayRun(null, { type: "account.archive", id: loan.id });
+      await relayRun(page, { type: "account.archive", id: loan.id });
       archived.accounts.push(loan.id);
     }
     for (const line of state.all("line")) {
       if (line.name !== "Ordinateur" || line.archivedAt !== null) continue;
-      await relayRun(null, { type: "line.archive", id: line.id });
+      await relayRun(page, { type: "line.archive", id: line.id });
       archived.lines.push(line.id);
     }
     await page.goto("/accounts");

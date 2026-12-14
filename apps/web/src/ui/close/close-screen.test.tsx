@@ -87,8 +87,12 @@ function openData(
 const render = (node: React.ReactNode) =>
   plain(
     renderToStaticMarkup(
-      <LocalStoreProvider pocketId={"p" as Id} deviceId={"d" as Id}>
-        <MonthsStore today={today}>
+      <LocalStoreProvider
+        pocketId={"p" as Id}
+        deviceId={"d" as Id}
+        pinnedToday={today}
+      >
+        <MonthsStore>
           <SnackbarProvider>{node}</SnackbarProvider>
         </MonthsStore>
       </LocalStoreProvider>,

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Google_Sans_Flex } from "next/font/google";
+import { LocalStoreHost } from "@/local/react";
 import { materialSymbolsHref } from "@/ui/system/icon-names";
 import "./globals.css";
 
@@ -34,7 +35,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
         <link rel="stylesheet" href={materialSymbolsHref()} />
       </head>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        {/* The tab's one local store, above the app, Add's dialog and
+          Premiers pas: a navigation between them never reopens it. */}
+        <LocalStoreHost>{children}</LocalStoreHost>
+      </body>
     </html>
   );
 }

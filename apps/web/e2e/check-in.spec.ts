@@ -33,12 +33,12 @@ import {
   expect,
   expectAccessible,
   relayState,
-  rememberTestKey,
   runOnRelay,
   type StoreAccount,
   shotsDir,
   skipShots,
   test,
+  unlockStore,
 } from "./store-world";
 
 test.describe.configure({ mode: "serial" });
@@ -154,8 +154,7 @@ async function shootZoomed(
     timezoneId: "Europe/Paris",
   });
   const page = await zoomed.newPage();
-  await page.goto("/confidentialite");
-  await rememberTestKey(page, store.pocketId);
+  await unlockStore(page, store.pocketId);
   await page.goto("/check-in");
   await expect(
     page.getByRole("heading", { level: 1, name: "Le point de la semaine" }),

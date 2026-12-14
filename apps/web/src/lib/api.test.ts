@@ -1,5 +1,6 @@
 import { ApiError } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
+import { LeaderLostError, NoLeaderError, NotPulledError } from "@/local/tabs";
 import {
   apiErrorMessage,
   holdSignInRedirect,
@@ -14,6 +15,18 @@ describe("apiErrorMessage", () => {
         new ApiError(409, "conflict", "Ce groupe a encore des lignes"),
       ),
     ).toBe("Ce groupe a encore des lignes");
+  });
+
+  it("says a write the browser's store didn't take was this browser's, never the server's (it never went there)", () => {
+    for (const error of [
+      new NoLeaderError(),
+      new LeaderLostError(),
+      new NotPulledError(),
+    ]) {
+      expect(apiErrorMessage(error), error.name).toBe(
+        "Ce navigateur n’a pas pu l’enregistrer. Réessaie.",
+      );
+    }
   });
 
   it("says the server doesn't answer for anything else", () => {

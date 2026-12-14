@@ -1,19 +1,11 @@
-import { type ReactNode, Suspense } from "react";
-import { MonthsStoreRoot } from "@/ui/close/store-root";
-import { SettingsSkeleton } from "@/ui/settings/settings-screen";
+import type { ReactNode } from "react";
+import { MonthsStore } from "@/ui/close/months-store";
 
 /**
- * Réglages read the browser's store (local-first plan, Task WM1). The
- * fallback, while the session is read and when it has no device yet, is the
- * page with the store's rows as skeletons: Compte Google is there, since
- * signing out and deleting the account need only the connection.
+ * Réglages read the browser's store (local-first plan, Task WM1): today and
+ * the automatic entries (`MonthsStore`), over the app's one store. The page
+ * shows its own loading state until the store has pulled once.
  */
 export default function SettingsLayout({ children }: { children: ReactNode }) {
-  return (
-    <Suspense fallback={<SettingsSkeleton />}>
-      <MonthsStoreRoot fallback={<SettingsSkeleton />}>
-        {children}
-      </MonthsStoreRoot>
-    </Suspense>
-  );
+  return <MonthsStore>{children}</MonthsStore>;
 }

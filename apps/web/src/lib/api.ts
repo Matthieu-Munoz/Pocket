@@ -6,6 +6,7 @@ import {
   type FetchLike,
 } from "@pocket/shared";
 import { signInHref } from "@/app/connexion/next-path";
+import { LeaderLostError, NoLeaderError, NotPulledError } from "@/local/tabs";
 import type { ApiOutcome } from "@/ui/pocket/online";
 import { answered, reportApiRequest } from "@/ui/pocket/use-online";
 
@@ -89,7 +90,24 @@ export const api = createApiClient({
   ),
 });
 
-/** The French message to show for a failed call. */
+/** The French message to show for a failed call, or a write the store refused. */
 export function apiErrorMessage(error: unknown): string {
-  return error instanceof ApiError ? error.message : ERROR_MESSAGES.network;
+  if (error instanceof ApiError) return error.message;
+  if (
+    error instanceof NoLeaderError ||
+    error instanceof LeaderLostError ||
+    error instanceof NotPulledError
+  ) {
+    return LOCAL_WRITE_FAILED;
+  }
+  return ERROR_MESSAGES.network;
 }
+
+/**
+ * A write the browser's store didn't take (no leader tab, the store not
+ * ready or not pulled yet, the leader gone mid-write): it never went to the
+ * server, so not _Le serveur ne répond pas_ (09-content § Errors, the web's
+ * line beside the phone's _Le téléphone n’a pas pu l’enregistrer._).
+ */
+export const LOCAL_WRITE_FAILED =
+  "Ce navigateur n’a pas pu l’enregistrer. Réessaie.";

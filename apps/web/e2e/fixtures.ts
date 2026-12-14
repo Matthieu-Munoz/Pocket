@@ -16,7 +16,7 @@ import {
   sessionState,
   worldAccount,
 } from "./session";
-import { unlockStore } from "./store";
+import { notePocket, unlockStore, waitForPush } from "./store";
 import {
   E2E_DATA_KEY,
   type FileServer,
@@ -40,11 +40,13 @@ export type WorldOptions = {
  * default): nothing in the relay, the store stays locked.
  *
  * `pocket`: `"test"` (the default), each test its own account and Pocket;
- * `"world"`, one account and Pocket per database (`worldAccount`), seeded
- * once by the test that makes it, its store opened in every test. The
- * `plan` and `on-plan` projects take `"world"`: what plan.spec.ts enters
- * stays in that Pocket for its next test and, through the `plan` world's
- * copies, for every on-plan spec.
+ * `"world"`, one account and Pocket per database, so per spec file
+ * (`worldAccount`), seeded once by the test that makes it, its store opened
+ * in every test, and every test ends once its browser has sent what it
+ * wrote (the next test's browser pulls it). The `plan` and `on-plan`
+ * projects take `"world"`: what plan.spec.ts enters stays in that Pocket for
+ * its next test and, through the `plan` world's copies, for every on-plan
+ * spec; so do the months' specs (store-world.ts), whose tests chain.
  */
 export type StoreOptions = {
   seed: ExampleWorld | null;
@@ -83,24 +85,29 @@ export const test = base.extend<
     await use(server.url);
   },
   // The test's account: its own Pocket (or the world's), its browser
-  // registered as a device.
-  account: async ({ server: _, pocket }, use) => {
-    await use(
+  // registered as a device. The test that makes the Pocket seeds its relay,
+  // whether it opens a page or not.
+  account: async ({ server: _, pocket, seed }, use) => {
+    const account =
       pocket === "world"
         ? await worldAccount()
-        : { ...(await createE2eAccount()), created: true },
-    );
+        : { ...(await createE2eAccount()), created: true };
+    if (seed && account.created) {
+      await seedEncrypted(account.pocketId, E2E_DATA_KEY, seed);
+    }
+    await use(account);
   },
   // Pages need a live session (the proxy sends anyone else to /connexion).
   storageState: async ({ server, account }, use) => {
     await use(sessionState(server.url, account.token));
   },
   page: async ({ page, seed, account, pocket }, use) => {
-    if (seed && account.created) {
-      await seedEncrypted(account.pocketId, E2E_DATA_KEY, seed);
-    }
+    notePocket(page, account.pocketId);
     if (seed || pocket === "world") await unlockStore(page, account.pocketId);
     await use(page);
+    // A shared Pocket: what this test wrote reaches the relay before the
+    // browser closes, or the next test's pull would miss it.
+    if (pocket === "world") await waitForPush(page, account.pocketId);
   },
   app: async ({ page }, use) => {
     await page.goto("/plan");
