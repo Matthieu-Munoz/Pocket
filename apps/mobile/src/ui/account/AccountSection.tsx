@@ -9,7 +9,7 @@ import { ApiError, ERROR_MESSAGES } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import {
   auth,
@@ -49,6 +49,10 @@ export function AccountSection() {
   const snackbar = useSnackbar();
   const [stage, setStage] = useState<Stage>(null);
   const [busy, setBusy] = useState<"signOut" | "everywhere" | null>(null);
+  // Signed out everywhere or deleted elsewhere: say so before an action fails.
+  useEffect(() => {
+    void auth.check();
+  }, []);
   if (state.status !== "signedIn" && state.status !== "expired") return null;
   const { user } = state;
   const rows = accountRows(state, { online });

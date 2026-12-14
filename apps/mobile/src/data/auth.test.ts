@@ -77,6 +77,7 @@ function setup(
     google?: AuthDeps["google"];
     local?: LocalDataPort;
     deleteError?: ApiError;
+    session?: ApiError | User;
   } = {},
 ) {
   const store = vault(options.stored);
@@ -101,6 +102,17 @@ function setup(
     authLogoutAll: async () => {
       calls.push({ route: "authLogoutAll", token });
       return { ok: true as const };
+    },
+    authSession: async () => {
+      calls.push({ route: "authSession", token });
+      const session = options.session ?? OWNER;
+      if (session instanceof ApiError) throw session;
+      return {
+        client: "mobile" as const,
+        expiresAt: "2027-12-14T00:00:00.000Z",
+        user: session,
+        deviceId: null,
+      };
     },
     meDelete: async () => {
       calls.push({ route: "meDelete", token });
@@ -337,6 +349,51 @@ describe("A 401 from any call", () => {
     await auth.restore();
     auth.unauthorized();
     expect(auth.getState()).toEqual({ status: "signedOut" });
+  });
+});
+
+describe("Checking the session with the server", () => {
+  it("expires it when the server answers 401 (deleted elsewhere, signed out everywhere)", async () => {
+    const { auth, calls } = setup({
+      stored: STORED_OWNER,
+      session: new ApiError(401, "unauthorized", "x"),
+    });
+    await auth.restore();
+    await auth.check();
+    expect(calls.map((c) => [c.route, c.token])).toEqual([
+      ["authSession", "token-1"],
+    ]);
+    expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
+  });
+
+  it("keeps it offline, and refreshes the name and picture when online", async () => {
+    const offline = setup({
+      stored: STORED_OWNER,
+      session: new ApiError(0, "network", "x"),
+    });
+    await offline.auth.restore();
+    await offline.auth.check();
+    expect(offline.auth.getState()).toEqual({
+      status: "signedIn",
+      user: OWNER,
+    });
+    const renamed = { ...OWNER, name: "Matthieu M." };
+    const online = setup({ stored: STORED_OWNER, session: renamed });
+    await online.auth.restore();
+    await online.auth.check();
+    expect(online.auth.getState()).toEqual({
+      status: "signedIn",
+      user: renamed,
+    });
+  });
+
+  it("asks nothing without a token", async () => {
+    const { auth, calls } = setup({
+      stored: { "pocket.session-user": JSON.stringify(OWNER) },
+    });
+    await auth.restore();
+    await auth.check();
+    expect(calls).toEqual([]);
   });
 });
 

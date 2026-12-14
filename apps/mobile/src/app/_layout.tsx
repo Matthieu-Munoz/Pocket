@@ -9,7 +9,7 @@
 // First: newId() needs Web Crypto, which Hermes lacks.
 import "@/data/crypto";
 import { getLinkingURL } from "expo-linking";
-import { Stack } from "expo-router";
+import { type Href, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { setBackgroundColorAsync } from "expo-system-ui";
 import { useEffect, useState } from "react";
@@ -123,7 +123,9 @@ function RootNavigator() {
             contentStyle: { backgroundColor: theme.colors.surface },
           }}
         >
-          <Stack.Protected guard={!mustSignIn} redirectTo="sign-in">
+          {/* A route name, as SDK 58's docs ask (a link is deprecated there);
+              the typed routes only know links, hence the cast. */}
+          <Stack.Protected guard={!mustSignIn} redirectTo={"sign-in" as Href}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="add" />
             <Stack.Screen name="settings" />

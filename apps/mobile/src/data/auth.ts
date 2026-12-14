@@ -89,7 +89,12 @@ export type SessionVault = {
 
 type AuthApi = Pick<
   ApiClient,
-  "authGoogleToken" | "authDev" | "authLogout" | "authLogoutAll" | "meDelete"
+  | "authGoogleToken"
+  | "authDev"
+  | "authSession"
+  | "authLogout"
+  | "authLogoutAll"
+  | "meDelete"
 >;
 
 export type AuthDeps = {
@@ -148,6 +153,13 @@ export function createAuth(deps: AuthDeps) {
       deps.vault.delete(TOKEN_KEY).catch(() => {}),
       deps.vault.delete(USER_KEY).catch(() => {}),
     ]);
+  }
+
+  function expire(): void {
+    if (state.status !== "signedIn") return;
+    token = null;
+    set({ status: "expired", user: state.user });
+    void deps.vault.delete(TOKEN_KEY).catch(() => {});
   }
 
   /** Reads the token and its user once, at launch. */
@@ -252,13 +264,35 @@ export function createAuth(deps: AuthDeps) {
       return complete(response);
     },
 
-    /** Any 401: the session is over; the data and its owner stay. */
-    unauthorized(): void {
-      if (state.status !== "signedIn") return;
-      token = null;
-      set({ status: "expired", user: state.user });
-      void deps.vault.delete(TOKEN_KEY).catch(() => {});
+    /**
+     * Asks the server whether the session still lives (at launch, and when
+     * the account section opens): a 401 expires it here too (signed out
+     * everywhere, deletion asked on another device); offline changes nothing.
+     */
+    async check(): Promise<void> {
+      await restore();
+      const current = token;
+      if (!current || state.status !== "signedIn") return;
+      try {
+        const session = await deps.client(current).authSession();
+        if (token !== current || state.status !== "signedIn") return;
+        if (session.user.id !== state.user.id) return;
+        await deps.vault
+          .set(USER_KEY, JSON.stringify(session.user))
+          .catch(() => {});
+        set({ status: "signedIn", user: session.user });
+      } catch (error) {
+        if (
+          error instanceof ApiError &&
+          error.status === 401 &&
+          token === current
+        )
+          expire();
+      }
     },
+
+    /** Any 401: the session is over; the data and its owner stay. */
+    unauthorized: expire,
 
     /**
      * _Se déconnecter_ (and _Se déconnecter partout_), once its dialog is
@@ -405,10 +439,18 @@ export function onUnauthorized(): void {
   auth.unauthorized();
 }
 
+let checked = false;
+/** One check with the server per launch (`check`). */
+function checkOnce(): void {
+  if (checked) return;
+  checked = true;
+  void auth.check();
+}
+
 /** The session for React; reads the stored token on first use. */
 export function useSession(): SessionState {
   useEffect(() => {
-    void auth.restore();
+    void auth.restore().then(checkOnce);
   }, []);
   return useSyncExternalStore(auth.subscribe, auth.getState, auth.getState);
 }

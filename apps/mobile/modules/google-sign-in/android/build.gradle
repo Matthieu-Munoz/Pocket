@@ -15,9 +15,11 @@ android {
 }
 
 // Credential Manager and Sign in with Google (local-first plan, Task MA1).
+// googleid stays on 1.1.1: 1.2 is built with Kotlin 2.4, which SDK 58's
+// Kotlin 2.2 compiler can't read.
 dependencies {
   implementation 'androidx.core:core:1.17.0'
   implementation 'androidx.credentials:credentials:1.6.0'
   implementation 'androidx.credentials:credentials-play-services-auth:1.6.0'
-  implementation 'com.google.android.libraries.identity.googleid:googleid:1.2.1'
+  implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
 }

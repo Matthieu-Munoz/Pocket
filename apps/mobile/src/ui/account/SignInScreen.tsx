@@ -127,6 +127,7 @@ export function SignInScreen() {
           variant="text"
           tone="onBrand"
           label={C.privacy}
+          style={styles.privacy}
           onPress={() => {
             void Linking.openURL(`${API_URL}/confidentialite`);
           }}
@@ -152,6 +153,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
   },
   full: { alignSelf: "stretch" },
+  privacy: { alignSelf: "center" },
   note: {
     alignSelf: "stretch",
     flexDirection: "row",
