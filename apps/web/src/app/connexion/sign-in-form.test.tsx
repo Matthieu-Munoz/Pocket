@@ -42,6 +42,16 @@ describe("SignInForm (sign-in.md § States)", () => {
     expect(html).not.toContain("text-error");
   });
 
+  it("draws the note outlined and neutral, never filled (sign-in.md § Web layout)", () => {
+    const html = render("expired=1", {
+      googleClientId: CLIENT,
+      devSignIn: false,
+    });
+    const note = html.slice(html.indexOf("<p "), html.indexOf("</p>"));
+    expect(note).toContain("border-outline-variant");
+    expect(note).not.toContain("bg-");
+  });
+
   it("offers the dev sign-in only when the server allows it", () => {
     const html = render("", { googleClientId: CLIENT, devSignIn: true });
     expect(html).toContain("E-mail de test");

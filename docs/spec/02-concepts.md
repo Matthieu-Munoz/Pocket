@@ -183,6 +183,8 @@ Then the month is **closed**: Pocket stores a snapshot of its planned, actual an
 
 **Transactions arriving after close** (an offline expense from the 4th synced on the 6th, a forgotten receipt) are accepted: they really happened, and balances must stay right. They count in the closed month's actual figures, the month shows _changed after close: −€12_, and that difference is carried into the current open month automatically. The leftover choice already made is not redone. A month can also be reopened by hand and closed again.
 
+The carry is **derived, never stored** (local-first, December 2026): every device works it out from the records, as the closed month's figures recomputed now less its snapshot, minus what a later close already took in from that month. Each close records what it took in (and reopening drops that record), so two devices that wrote into a closed month offline agree once they have synced, and the number never drifts ([local-first design § 5.3](../superpowers/specs/2026-12-11-local-first-e2ee-design.md#53-commands)). A month closed before local-first keeps a baseline from its migration, so its old snapshot still reads as it did.
+
 ### First month after setup
 
 Setup asks for today's balances, which already include whatever happened since the month started. So for the current budget month only, setup asks:

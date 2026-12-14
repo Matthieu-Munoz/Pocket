@@ -407,7 +407,7 @@ Each Pocket has one mode, kept in `pockets.sync_mode`, plus `home_device_id` whe
 Only possible from the data home, online, from _Réglages › Synchronisation_.
 
 1. Make the recovery phrase if there is none ([§6.3](#63-the-first-device)).
-2. Upload the envelope, then every record (an upload with progress: _Envoi chiffré de tes données… 42 %_), then `POST pocket/sync-mode { mode: "cloud" }`.
+2. `POST pocket/sync-mode { mode: "cloud" }` first (in `local` the server accepts no envelope and no push from any device, the data home's included), then upload the envelope, then every record (an upload with progress: _Envoi chiffré de tes données… 42 %_). While the home uploads, another device may pull a partial copy; it gets the rest on its next pulls. (Corrected by cleanup-docs on 14 December 2026, as wave LA built the relay: this step first listed the mode switch last.)
 3. The other devices can now pair. The popup they showed now offers _Ajouter cet appareil_.
 
 ### 8.3 Turning Cloud Sync off

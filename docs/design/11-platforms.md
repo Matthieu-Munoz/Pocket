@@ -90,6 +90,22 @@ Android draws pocket shapes with `react-native-svg` (installed with the rebrand:
 
 Icon, splash and fonts are set in `app.json` from the files in [07-iconography.md](07-iconography.md#asset-files). The Android app has no iOS-specific icon: iOS, if ever built, uses `icon.png`.
 
+### Data on the phone (local-first)
+
+The phone holds the whole budget ([design](../superpowers/specs/2026-12-11-local-first-e2ee-design.md), [patterns § Offline and sync](patterns.md#offline-and-sync)). What each piece is, for whoever touches a screen:
+
+| Piece                     | Platform piece                                                                                                                                                                                                                         |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The store                 | `expo-sqlite`, one encrypted record per row, through `@/data/local-store` (`useLocalPhase`, `useBundle`, `useRelaySync`); every screen reads it, and `useBundle` rebuilds when the store's state changes, never on a sync status alone |
+| Encryption                | AES-256-GCM, HKDF and X25519 through `react-native-quick-crypto`, behind the shared `CryptoProvider` (the same code and test vectors as the web)                                                                                       |
+| The key                   | `expo-secure-store` (the Android Keystore), without user authentication, so the quick-add shortcut and a new fingerprint never lose it; `android.allowBackup: false`                                                                   |
+| Sync                      | The runner on the relay, triggered after a write, on reconnect, at foreground and on pull to refresh                                                                                                                                   |
+| Scanning a QR code        | `expo-camera` (the CAMERA permission is asked when _Scanner_ opens)                                                                                                                                                                    |
+| Printing the recovery kit | The local module `modules/pocket-print` (A4: Expo has no API that sets the paper)                                                                                                                                                      |
+| The app lock              | `expo-local-authentication` (fingerprint or the screen lock), `FLAG_SECURE` while locked                                                                                                                                               |
+| The backup file           | The system folder picker (Storage Access Framework), as the export                                                                                                                                                                     |
+| Dev pages                 | Loaded through `src/dev/pages.ts` behind build-time guards; `scripts/verify.sh` fails if their markers reach the release bundle                                                                                                        |
+
 ## Web (Next.js 16, Tailwind 4)
 
 ### Theme
@@ -116,9 +132,24 @@ The web has no component library. Each control in [components/pocket-controls.md
 
 Breakpoints are Material's window size classes ([04-layout.md](04-layout.md#web-adaptive)): `compact` < 600, `medium` 600, `expanded` 840, `large` 1200, `extraLarge` 1600, set as Tailwind's breakpoints so `expanded:` means the same thing everywhere.
 
+### Data in the browser (local-first)
+
+The browser holds the whole budget too, and works offline as the phone does ([patterns § The web](patterns.md#the-web)):
+
+| Piece         | Platform piece                                                                                                                                                                                                        |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The store     | IndexedDB (`apps/web/src/local`), one encrypted record per row; the root layout hosts the tab's only store (`LocalStoreHost`), and every page, the Add dialog and `/setup` read it through `useStore` and `useBundle` |
+| One tab leads | A Web Lock elects the tab that opens the store and syncs; the others reach it through a `BroadcastChannel`. Keys cross tabs only as non-extractable `CryptoKey`s, never bytes                                         |
+| Encryption    | `crypto.subtle` (AES-256-GCM, HKDF, X25519), the shared `CryptoProvider`                                                                                                                                              |
+| The key       | _Se souvenir de ce navigateur_ (the default): sealed by a non-extractable key this browser generated, kept in IndexedDB. Otherwise in the tab's memory only                                                           |
+| Sync          | The leader's runner on the relay, after a write, when the connection returns and when the tab comes back to the front                                                                                                 |
+| The QR code   | Drawn as SVG from `uqr`; the browser never scans                                                                                                                                                                      |
+| Pages for ids | Only the browser knows the budget's ids, so an id or month it doesn't hold renders the not-found page with HTTP 200 (a month before the first is a real 404)                                                          |
+
 ### Not on web
 
-- Offline logging (spec: web is online-only; show the offline banner and disable saving).
+- Cloud Sync off: the web needs Cloud Sync and shows the data-home screen instead of figures ([sync.md](screens/sync.md#the-data-home-screen)).
+- The backup file and the app lock.
 - Local notifications.
 - Haptics.
 - The launcher shortcut.

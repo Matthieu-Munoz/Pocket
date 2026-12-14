@@ -351,22 +351,6 @@ function Checks<V extends string>({
   );
 }
 
-/** _Pas de connexion : recherche sur les 13 derniers mois._ under the chips. */
-export function OfflineScope() {
-  const { colors } = useTheme();
-  return (
-    <Text
-      style={[
-        textStyle("bodySmall"),
-        styles.note,
-        { color: colors.onSurfaceVariant },
-      ]}
-    >
-      {C.offlineSearch}
-    </Text>
-  );
-}
-
 const styles = StyleSheet.create({
   strip: { flexGrow: 0 },
   row: {

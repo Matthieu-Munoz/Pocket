@@ -421,7 +421,7 @@ export function DeleteAccountDialog({
 }
 
 /**
- * _Supprimer aussi les données de ce téléphone ?_ (09-content § Confirmation
+ * _Supprimer aussi les données de ce navigateur ?_ (09-content § Confirmation
  * dialogs), once the deletion is asked: _Garder_ (focused, the default)
  * keeps this browser's copy; _Supprimer_ wipes it. Either way the browser
  * then lands on /connexion (the deletion ended every session).

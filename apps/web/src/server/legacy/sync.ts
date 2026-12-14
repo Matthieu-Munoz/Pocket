@@ -21,7 +21,12 @@
 // phrase's envelope, made right after the check), has ever held a record
 // (`last_seq` > 0: the upload), or keeps its data on one device (`local`,
 // which deletes the envelopes and records but not `last_seq`). None of these
-// can happen before the check passes, and none goes back.
+// can happen before the check passes. One can go back: turning sync off
+// before the upload (`last_seq` still 0) deletes the envelope, and turning it
+// on again leaves the Pocket with no envelope until the new one is put, so
+// for that window the step is open again. Only a stale Phase 6 client would
+// call this route then (wave LB's review, left with the legacy routes'
+// removal).
 import "server-only";
 import { type Db, schema, sql } from "@pocket/db";
 import type { Id } from "@pocket/shared";

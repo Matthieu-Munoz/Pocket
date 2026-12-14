@@ -23,8 +23,8 @@ export default function DeleteAccountPage() {
       title="Supprimer ton compte"
       intro={
         <p>
-          Ton compte et la copie chiffrée de ton budget seront supprimés dans 30
-          jours. Reconnecte-toi avant pour annuler.
+          Tu peux supprimer ton compte Pocket à tout moment, sur le web ou dans
+          l’app Android.
         </p>
       }
     >
@@ -52,6 +52,10 @@ export default function DeleteAccountPage() {
           <li>Tes sessions et la liste de tes appareils.</li>
           <li>La copie chiffrée de ton budget sur le serveur.</li>
         </ReadingList>
+        <p>
+          Ton compte et la copie chiffrée de ton budget sont supprimés 30 jours
+          après ta demande. Te reconnecter avant annule la demande.
+        </p>
         <p>
           Tes sessions sont fermées tout de suite, partout. Les sauvegardes du
           serveur sont gardées 14 jours, puis effacées. Ce qui est sur tes

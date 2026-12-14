@@ -485,6 +485,23 @@ describe("Signing out (design §8.5)", () => {
     expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
   });
 
+  it("everywhere: the sessions ended but this phone's data couldn't be removed: expired here, the owner and the data kept, to retry", async () => {
+    const stuck = new Error("the store refused");
+    const { auth, calls, store } = setup({
+      stored: STORED_OWNER,
+      local: port({
+        wipe: async () => {
+          throw stuck;
+        },
+      }),
+    });
+    await auth.restore();
+    await expect(auth.signOut({ everywhere: true })).rejects.toBe(stuck);
+    expect(calls.map((c) => c.route)).toEqual(["authLogoutAll"]);
+    expect(auth.getState()).toEqual({ status: "expired", user: OWNER });
+    expect(store.items.get("pocket.session-user")).toBe(JSON.stringify(OWNER));
+  });
+
   it("everywhere: needs the session (nothing to end without one)", async () => {
     const wipe = vi.fn(async () => {});
     const { auth, calls } = setup({
