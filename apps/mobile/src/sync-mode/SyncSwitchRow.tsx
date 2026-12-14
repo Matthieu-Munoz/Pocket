@@ -44,7 +44,11 @@ export function SyncSwitchRow({
       />
       {note ? (
         <Text
-          style={[textStyle("bodySmall"), { color: colors.onSurfaceVariant }]}
+          style={[
+            textStyle("bodySmall"),
+            styles.note,
+            { color: colors.onSurfaceVariant },
+          ]}
         >
           {note}
         </Text>
@@ -63,5 +67,9 @@ export function SyncSwitchRow({
 }
 
 const styles = StyleSheet.create({
-  row: { paddingHorizontal: space[4], gap: space[1] },
+  // The kit's Switch pads its own row, as the lock switch and the
+  // reminders: no inset here, or this row sits 16dp further in.
+  row: { gap: space[1] },
+  // Under the switch's label.
+  note: { paddingHorizontal: space[4] },
 });
