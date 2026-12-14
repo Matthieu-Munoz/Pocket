@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RelaySyncStatus } from "@/data/local-store/sync-runner";
 import {
-  quarantineLine,
   relayRangeView,
   relaySheetView,
   relayStatusWords,
@@ -82,16 +81,6 @@ describe("the words", () => {
     expect(relayStatusWords(status({}))).toBeNull();
   });
 
-  it("the quarantine line (09-content: records a newer Pocket wrote)", () => {
-    expect(quarantineLine(0)).toBeNull();
-    expect(quarantineLine(1)).toBe(
-      "1 élément attend une mise à jour de Pocket.",
-    );
-    expect(quarantineLine(3)).toBe(
-      "3 éléments attendent une mise à jour de Pocket.",
-    );
-  });
-
   it("Synchronisé à, in Paris time", () => {
     expect(syncedAtLine(null)).toBeNull();
     expect(syncedAtLine("2026-12-13T13:32:10.000Z")).toBe(
@@ -112,12 +101,19 @@ describe("the sheet Pas encore envoyées", () => {
           text: "3 opérations n’ont pas pu être envoyées.",
         },
         {
-          icon: "update",
-          text: "2 éléments attendent une mise à jour de Pocket.",
+          icon: "info",
+          text: "2 éléments ne peuvent pas être lus sur cet appareil. Ils sont gardés de côté.",
         },
       ],
       retry: true,
     });
+    // sync.md § Status sheet: the shared quarantine line, with `info`, one too.
+    expect(relaySheetView(status({ quarantine: 1 })).lines).toEqual([
+      {
+        icon: "info",
+        text: "1 élément ne peut pas être lu sur cet appareil. Il est gardé de côté.",
+      },
+    ]);
     expect(relaySheetView(status({ state: "offline", outbox: 1 }))).toEqual({
       title: "Pas encore envoyées",
       lines: [{ icon: "sync", text: "1 opération pas encore envoyée" }],

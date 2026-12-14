@@ -4,13 +4,14 @@
 // words (`rangeSyncText`): _hors ligne · 3 en attente_, _envoi…_, _3 non
 // envoyées_; counts are the outbox's records. The sheet _Pas encore
 // envoyées_ says how many are waiting and, when records came from a newer
-// Pocket, the quarantine line with `update` above _Réessayer_. The settings
+// Pocket or an older key, the shared quarantine line with `info` above
+// _Réessayer_ (sync.md § Status sheet). The settings
 // footer's _Synchronisé à [heure]_ is the last complete pull.
 //
 // Sync off elsewhere (`syncOff`), the data home (`local`) and an expired
 // session (`expired`) say nothing here: local-only's screens and Home's
 // banner _Reconnecte-toi pour synchroniser_ speak for them.
-import { rangeSyncText } from "@pocket/shared";
+import { quarantineLine, rangeSyncText } from "@pocket/shared";
 import type { RelaySyncStatus } from "@/data/local-store/sync-runner";
 import { syncedAtText } from "../settings/settings-model";
 import {
@@ -19,14 +20,6 @@ import {
   type RangeSyncView,
   SYNC_COPY,
 } from "./sync-status";
-
-/** 09-content § Offline and sync: records a newer Pocket wrote (status sheet). */
-export function quarantineLine(n: number): string | null {
-  if (n <= 0) return null;
-  return n === 1
-    ? "1 élément attend une mise à jour de Pocket."
-    : `${n} éléments attendent une mise à jour de Pocket.`;
-}
 
 /** _Synchronisé à 14:32_ (Paris), or null before the first complete pull. */
 export function syncedAtLine(lastSyncedAt: string | null): string | null {
@@ -83,7 +76,7 @@ export function relayStatusWords(s: RelaySyncStatus): string | null {
 }
 
 export type RelaySheetLine = {
-  icon: "sync" | "sync_problem" | "update";
+  icon: "sync" | "sync_problem" | "info";
   text: string;
 };
 
@@ -105,7 +98,8 @@ export function relaySheetView(s: RelaySyncStatus): RelaySheetView {
         : { icon: "sync", text: notSentYet(s.outbox) },
     );
   }
-  const quarantine = quarantineLine(s.quarantine);
-  if (quarantine) lines.push({ icon: "update", text: quarantine });
+  if (s.quarantine > 0) {
+    lines.push({ icon: "info", text: quarantineLine(s.quarantine) });
+  }
   return { title: SYNC_COPY.sheetTitle, lines, retry: failed };
 }
