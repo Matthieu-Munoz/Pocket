@@ -145,7 +145,9 @@ describe("turning sync off from this browser (never the home)", () => {
     const kept = await turnOffFromBrowser({
       api: {
         pocketSyncMode: async ({ body }) => {
-          calls.push(`sync-mode ${body.mode} ${body.homeDeviceId}`);
+          calls.push(
+            `sync-mode ${body.mode} ${body.mode === "local" ? body.homeDeviceId : ""}`,
+          );
           return {} as never;
         },
       },
