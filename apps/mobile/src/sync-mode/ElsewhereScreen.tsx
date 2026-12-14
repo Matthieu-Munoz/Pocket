@@ -19,8 +19,7 @@
 // The back button leaves the app: nothing behind this screen can be written.
 //
 // _Supprimer les données de cet appareil_ and _Les supprimer_ are error-
-// colored text in sync.md; the kit's text button has no error tone yet, so
-// they are default text buttons (reported).
+// colored text buttons (sync.md: the kit's `error` tone).
 import { brandPocket, seenMeta } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
@@ -164,13 +163,7 @@ export function ElsewhereScreen() {
       />
     ) : null;
   const deleteButton = (
-    <Button
-      variant="text"
-      label={C.deleteData}
-      icon="delete"
-      disabled={busy}
-      onPress={() => setAsking("delete")}
-    />
+    <DeleteDataButton busy={busy} onPress={() => setAsking("delete")} />
   );
   const exportButton = (
     <Button
@@ -221,10 +214,8 @@ export function ElsewhereScreen() {
                 disabled={busy}
                 onPress={exportUnsent}
               />
-              <Button
-                variant="text"
-                label={C.deleteChanges}
-                disabled={busy}
+              <DeleteChangesButton
+                busy={busy}
                 onPress={() => setAsking("unsent")}
               />
             </View>
@@ -345,6 +336,33 @@ export function ElsewhereScreen() {
         />
       ) : null}
     </Page>
+  );
+}
+
+/** _Supprimer les données de cet appareil_: error-colored text (sync.md). */
+export function DeleteDataButton(p: { busy: boolean; onPress: () => void }) {
+  return (
+    <Button
+      variant="text"
+      tone="error"
+      label={C.deleteData}
+      icon="delete"
+      disabled={p.busy}
+      onPress={p.onPress}
+    />
+  );
+}
+
+/** _Les supprimer_ (the unsent changes' card): error-colored text (sync.md). */
+export function DeleteChangesButton(p: { busy: boolean; onPress: () => void }) {
+  return (
+    <Button
+      variant="text"
+      tone="error"
+      label={C.deleteChanges}
+      disabled={p.busy}
+      onPress={p.onPress}
+    />
   );
 }
 

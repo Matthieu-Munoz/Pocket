@@ -28,6 +28,7 @@ vi.mock("../theme", async () => {
 });
 
 const { Button } = await import("./Button");
+const { colors } = await import("@pocket/tokens");
 
 describe("Button's label", () => {
   it("centers its lines and may shrink to wrap rather than overflow", () => {
@@ -43,5 +44,21 @@ describe("Button's label", () => {
       textAlign: "center",
       flexShrink: 1,
     });
+  });
+});
+
+describe("Button's error tone", () => {
+  it("draws a text button's label in the theme's error (_Supprimer les données de cet appareil_)", () => {
+    const tree = render(
+      <Button
+        variant="text"
+        tone="error"
+        label="Supprimer les données de cet appareil"
+        onPress={() => {}}
+      />,
+    );
+    expect(
+      tree.text("Supprimer les données de cet appareil").style,
+    ).toMatchObject({ color: colors.light.error });
   });
 });
