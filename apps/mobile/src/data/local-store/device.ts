@@ -29,7 +29,7 @@ const REQUEST_TIMEOUT_MS = 30_000;
 export type LocalSession = {
   getToken: () => string | null | Promise<string | null>;
   /** The relay answered 401: show _Reconnecte-toi pour synchroniser_. */
-  onUnauthorized?: () => void;
+  onUnauthorized?: (code?: string) => void;
 };
 
 let session: LocalSession = { getToken: () => null };
@@ -78,7 +78,7 @@ export function localController(): LocalController {
     log: (line) => console.log(line),
     lastServerDate: () => lastDate,
     monoNow: () => performance.now(),
-    onUnauthorized: () => session.onUnauthorized?.(),
+    onUnauthorized: (code) => session.onUnauthorized?.(code),
   });
   controller = created;
 

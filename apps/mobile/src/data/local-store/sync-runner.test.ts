@@ -529,6 +529,21 @@ describe("the sync runner", () => {
     expect(await a.adapter.outboxCount()).toBeGreaterThan(0);
   });
 
+  it("a revoked device: the runner stops sending like an expired session and names the code", async () => {
+    const relay = new FakeRelay();
+    const { api, hooks } = relayApi(relay);
+    hooks.beforePush = () => {
+      throw new ApiError(401, "device_revoked", "…");
+    };
+    const onUnauthorized = vi.fn();
+    const a = await device();
+    await a.store.run(account("Compte courant"));
+    const r = started(runner(a, api, { onUnauthorized }));
+    await r.syncNow();
+    expect(r.getStatus().state).toBe("expired");
+    expect(onUnauthorized).toHaveBeenCalledWith("device_revoked");
+  });
+
   it("a kill between push and acknowledge resends the same rows, once on the relay", async () => {
     const relay = new FakeRelay();
     const raw = new DatabaseSync(":memory:");

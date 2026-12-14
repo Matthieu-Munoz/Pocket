@@ -26,6 +26,7 @@ import { useNotificationsBootstrap } from "@/notifications";
 import { LockGate } from "@/safety";
 import { useSyncModeWatch } from "@/sync-mode/watch";
 import { OPEN_ROUTES, SIGNED_IN_ROUTES } from "@/ui/account/routes";
+import { useRevokedRedirect } from "@/ui/account/useRevokedRedirect";
 import {
   HOME_READY_CAP_MS,
   homeReady,
@@ -121,6 +122,8 @@ function RootNavigator() {
   // The sync mode as the server says it (local-only): the data home keeps
   // `local`; a phone that isn't the home gives way to /sync/elsewhere.
   useSyncModeWatch(hasSession(session));
+  // A 401 `device_revoked`: this phone was removed, /revoked says so.
+  useRevokedRedirect(session);
   // The launch check for a newer APK; its dialog shows once the splash is gone.
   const updateDialog = useUpdateCheck();
   // The reminders: scheduled after each sync and save, taps routed and the

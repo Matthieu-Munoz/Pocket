@@ -44,8 +44,12 @@ export type SessionState =
   /** Nobody has signed in on this phone (or the last one signed out). */
   | { status: "signedOut" }
   | { status: "signedIn"; user: User }
-  /** The session ended (401, deletion asked): local work goes on, sending waits. */
-  | { status: "expired"; user: User };
+  /**
+   * The session ended (401, deletion asked): local work goes on, sending
+   * waits. `revoked`: a 401 `device_revoked`, this phone was removed from
+   * the Pocket (devices.md § This phone revoked): /revoked, not the banner.
+   */
+  | { status: "expired"; user: User; revoked?: true };
 
 export type SignInResult =
   | { ok: true; user: User; deletionCancelled: boolean }
@@ -184,6 +188,18 @@ export function createAuth(deps: AuthDeps) {
     void deps.vault.delete(TOKEN_KEY).catch(() => {});
   }
 
+  /** A 401; `device_revoked` marks the expired session as revoked. */
+  function unauthorized(code?: string): void {
+    if (code !== "device_revoked") {
+      expire();
+      return;
+    }
+    if (state.status === "signedIn") expire();
+    if (state.status === "expired" && !state.revoked) {
+      set({ status: "expired", user: state.user, revoked: true });
+    }
+  }
+
   /** Reads the token and its user once, at launch. */
   function restore(): Promise<void> {
     restoring ??= (async () => {
@@ -313,12 +329,16 @@ export function createAuth(deps: AuthDeps) {
           error.status === 401 &&
           token === current
         )
-          expire();
+          unauthorized(error.code);
       }
     },
 
-    /** Any 401: the session is over; the data and its owner stay. */
-    unauthorized: expire,
+    /**
+     * Any 401: the session is over; the data and its owner stay. With the
+     * code `device_revoked`, this phone was removed: the state says so
+     * (`revokedRoute`).
+     */
+    unauthorized,
 
     /**
      * _Se déconnecter_ (and _Se déconnecter partout_), once its dialog is
@@ -398,6 +418,14 @@ export function createAuth(deps: AuthDeps) {
       await deps.forgetGoogle?.().catch(() => {});
     },
   };
+}
+
+/** The screen a revoked phone goes to (devices.md § This phone revoked). */
+export const REVOKED_PATH = "/revoked";
+
+/** /revoked once a 401 said `device_revoked`; null otherwise (an expired session keeps the banner). */
+export function revokedRoute(state: SessionState): string | null {
+  return state.status === "expired" && state.revoked ? REVOKED_PATH : null;
 }
 
 /** Where launch goes: the sign-in screen only when nobody has signed in here. */
@@ -535,9 +563,9 @@ export function getSessionToken(): Promise<string | null> {
   return auth.getToken();
 }
 
-/** For the API client: a 401 ends the session (the data stays). */
-export function onUnauthorized(): void {
-  auth.unauthorized();
+/** For the API client and the sync runner: a 401 ends the session (the data stays); its code says whether this phone was revoked. */
+export function onUnauthorized(code?: string): void {
+  auth.unauthorized(code);
 }
 
 let checked = false;
