@@ -1,0 +1,39 @@
+// The root stack's routes by side of the sign-in gate (screens/sign-in.md:
+// an Android launch with no session goes to the sign-in screen). Expo Router
+// guards only the screens declared inside `Stack.Protected`; any other file
+// under `src/app` is added unguarded, so every route is named here and
+// `routes.test.ts` checks the list against the folder.
+
+/** Every screen of the app: behind the gate while nobody has signed in. */
+export const SIGNED_IN_ROUTES = [
+  "(tabs)",
+  "add",
+  "settings",
+  "check-in",
+  "close/[month]",
+  "after-close/[month]",
+  "setup/[step]",
+  "transaction/[id]",
+  "line/[id]",
+  "loans/[id]",
+  "subscriptions",
+  "kit",
+  "accounts/new",
+  "accounts/archived",
+  "accounts/[id]/index",
+  "accounts/[id]/edit",
+  "pots/new",
+  "pots/[id]/index",
+  "pots/[id]/edit",
+  "plan/archived",
+  "plan/group/[id]",
+  "plan/line/[id]",
+  "plan/instalment/new",
+  "plan/set-aside/new",
+] as const;
+
+/**
+ * Outside the gate: the sign-in screen, and the crypto self-test (a dev
+ * door with no data, absent from release builds: it redirects home there).
+ */
+export const OPEN_ROUTES = ["sign-in", "dev/crypto-selftest"] as const;

@@ -12,12 +12,13 @@ import { getLinkingURL } from "expo-linking";
 import { type Href, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { setBackgroundColorAsync } from "expo-system-ui";
-import { useEffect, useState } from "react";
+import { type ComponentProps, useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useReducedMotion } from "react-native-reanimated";
 import { routeFor, useSession } from "@/data/auth";
 import { useNotificationsBootstrap } from "@/notifications";
+import { OPEN_ROUTES, SIGNED_IN_ROUTES } from "@/ui/account/routes";
 import {
   HOME_READY_CAP_MS,
   homeReady,
@@ -38,6 +39,20 @@ import { useUpdateCheck } from "@/update";
 const DEV_HOLD_MS = __DEV__
   ? Number(process.env.EXPO_PUBLIC_SLOW_SPLASH ?? 0) || 0
   : 0;
+
+/** The group editor: a sheet over Plan (plan.md § Routes). */
+const SCREEN_OPTIONS: Partial<
+  Record<
+    (typeof SIGNED_IN_ROUTES)[number],
+    ComponentProps<typeof Stack.Screen>["options"]
+  >
+> = {
+  "plan/group/[id]": {
+    presentation: "transparentModal",
+    animation: "fade",
+    contentStyle: { backgroundColor: "transparent" },
+  },
+};
 
 export default function RootLayout() {
   return (
@@ -123,23 +138,23 @@ function RootNavigator() {
             contentStyle: { backgroundColor: theme.colors.surface },
           }}
         >
-          {/* A route name, as SDK 58's docs ask (a link is deprecated there);
+          {/* Every screen but sign-in is behind the gate: Expo Router adds
+              any route not declared here unguarded, so a reminder's link
+              would open its screen with nobody signed in (routes.ts). A
+              route name, as SDK 58's docs ask (a link is deprecated there);
               the typed routes only know links, hence the cast. */}
           <Stack.Protected guard={!mustSignIn} redirectTo={"sign-in" as Href}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="add" />
-            <Stack.Screen name="settings" />
-            {/* The group editor: a sheet over Plan (plan.md § Routes). */}
-            <Stack.Screen
-              name="plan/group/[id]"
-              options={{
-                presentation: "transparentModal",
-                animation: "fade",
-                contentStyle: { backgroundColor: "transparent" },
-              }}
-            />
+            {SIGNED_IN_ROUTES.map((name) => (
+              <Stack.Screen
+                key={name}
+                name={name}
+                options={SCREEN_OPTIONS[name]}
+              />
+            ))}
           </Stack.Protected>
-          <Stack.Screen name="sign-in" />
+          {OPEN_ROUTES.map((name) => (
+            <Stack.Screen key={name} name={name} />
+          ))}
         </Stack>
       </SnackbarHost>
       {splashDone ? (updateDialog ?? remindersDialog) : null}
