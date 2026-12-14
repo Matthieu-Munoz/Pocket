@@ -6,7 +6,11 @@
 // - `seed&n=10000`: the cold-start store (`pocket-bench.db`, the vectors'
 //   test key) with the example world and transactions up to n records.
 // - `cold&snapshot=1|0`: opens it as at launch (`POCKET_COLD {ms}`), with
-//   its snapshot, or after dropping it.
+//   its snapshot, or after dropping it; `open=sync|async` and
+//   `reads=sync|async` (default sync, as the app) compare how the database
+//   opens and how the launch reads it; `delay=ms` starts it once the app's
+//   own launch work (the splash) has settled.
+// - `profile`: where a cold start's time goes, step by step.
 // - `relay-setup&email=…`: dev sign-in on the API, a device, a new key: the
 //   relay store (`pocket-bench-relay.db`, its own SecureStore items).
 // - `relay-write`: the example world imported, then one write of each kind,
@@ -24,7 +28,11 @@ import { space } from "@pocket/tokens";
 import * as Network from "expo-network";
 import { useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { openDatabaseAsync, type SQLiteDatabase } from "expo-sqlite";
+import {
+  openDatabaseAsync,
+  openDatabaseSync,
+  type SQLiteDatabase,
+} from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text } from "react-native";
 import { cryptoProvider, textDecoder } from "@/crypto/provider";
@@ -56,7 +64,22 @@ const OPTIONS = { requireAuthentication: false };
 
 type Log = (line: string) => void;
 
-async function cold(snapshot: boolean, log: Log) {
+/** How the bench opens its database and reads it at launch (A/B: `open=`, `reads=`). */
+type DbHow = { open: "sync" | "async"; reads: "sync" | "async" };
+
+async function benchDb(name: string, how: DbHow): Promise<SQLiteDatabase> {
+  const db =
+    how.open === "sync"
+      ? openDatabaseSync(name)
+      : await openDatabaseAsync(name);
+  if (how.reads === "sync") return db;
+  // Without its synchronous read, the adapter reads as before (async).
+  const asyncOnly = Object.create(db) as SQLiteDatabase;
+  Object.defineProperty(asyncOnly, "getAllSync", { value: undefined });
+  return asyncOnly;
+}
+
+async function cold(snapshot: boolean, how: DbHow, delayMs: number, log: Log) {
   const keys = createKeyStore(SecureStore, COLD_KEY_ITEM);
   if ((await keys.read()) === null) {
     await keys.save({
@@ -71,46 +94,40 @@ async function cold(snapshot: boolean, log: Log) {
     await db.runAsync("DELETE FROM snapshot");
     await db.closeAsync();
   }
+  // `delay=ms`: after the app's own launch work (its splash) has settled.
+  if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
   // Timed as the app's launch: the database's open, the key, the store.
   const opened = await launchBench(
-    () =>
-      openDatabaseAsync("pocket-bench.db").then((db) =>
-        createSqliteAdapter(db),
-      ),
+    () => benchDb("pocket-bench.db", how).then((db) => createSqliteAdapter(db)),
     keys,
     cryptoProvider(),
     () => performance.now(),
   );
   log(`POCKET_COLD ${opened.ms}`);
   log(
-    `POCKET_BENCH cold snapshot=${snapshot ? 1 : 0} records=${opened.records}`,
+    `POCKET_BENCH cold snapshot=${snapshot ? 1 : 0} open=${how.open} reads=${how.reads} delay=${delayMs} records=${opened.records}`,
   );
+  // As the app going to the background: a rebuilt snapshot is written now
+  // (the next `snapshot=1` run opens it), not at the idle.
+  await opened.store.background();
   opened.store.close();
 }
 
-async function profile(log: Log) {
+async function profile(how: DbHow, log: Log) {
+  const keys = createKeyStore(SecureStore, COLD_KEY_ITEM);
   const t0 = performance.now();
-  const db = await openDatabaseAsync("pocket-bench.db");
+  const db = await benchDb("pocket-bench.db", how);
   const t1 = performance.now();
-  await db.getAllAsync("SELECT blob FROM snapshot WHERE id = 1");
-  const t2 = performance.now();
-  await db.getAllAsync(
-    "SELECT journal_seq, cursor, meta FROM state WHERE id = 1",
-  );
-  const t3 = performance.now();
-  await db.getAllAsync("SELECT blob FROM snapshot WHERE id = 1");
-  const t4 = performance.now();
-  log(
-    `POCKET_BENCH sql openDb=${Math.round(t1 - t0)} blob=${Math.round(t2 - t1)} state=${Math.round(t3 - t2)} blobAgain=${Math.round(t4 - t3)} textDecoder=${textDecoder}`,
-  );
   const out = await profileBench(
     createSqliteAdapter(db),
+    keys,
     cryptoProvider(),
-    hexToBytes(CRYPTO_VECTORS.dataKey),
     () => performance.now(),
   );
   log(
-    `POCKET_BENCH profile ${Object.entries(out)
+    `POCKET_BENCH profile open=${how.open} reads=${how.reads} textDecoder=${textDecoder} openDb=${Math.round(t1 - t0)} ${Object.entries(
+      out,
+    )
       .map(([k, v]) => `${k}=${v}`)
       .join(" ")}`,
   );
@@ -255,6 +272,9 @@ export function StoreBench() {
     n?: string;
     snapshot?: string;
     email?: string;
+    open?: string;
+    reads?: string;
+    delay?: string;
   }>();
   const [lines, setLines] = useState<string[]>([]);
 
@@ -264,14 +284,23 @@ export function StoreBench() {
       setLines((all) => [...all, line]);
     };
     const n = Number(params.n ?? "10000");
+    const how: DbHow = {
+      open: params.open === "async" ? "async" : "sync",
+      reads: params.reads === "async" ? "async" : "sync",
+    };
     const run = async () => {
       switch (params.mode) {
         case "seed":
           return seed(n, log);
         case "profile":
-          return profile(log);
+          return profile(how, log);
         case "cold":
-          return cold(params.snapshot !== "0", log);
+          return cold(
+            params.snapshot !== "0",
+            how,
+            Number(params.delay ?? "0"),
+            log,
+          );
         case "relay-setup":
           return relaySetup(params.email ?? "bench@example.fr", log);
         case "relay-write":
@@ -291,7 +320,15 @@ export function StoreBench() {
           `POCKET_BENCH error ${error instanceof Error ? error.message : String(error)}`,
         ),
     );
-  }, [params.mode, params.n, params.snapshot, params.email]);
+  }, [
+    params.mode,
+    params.n,
+    params.snapshot,
+    params.email,
+    params.open,
+    params.reads,
+    params.delay,
+  ]);
 
   return (
     <Screen title="Store bench">

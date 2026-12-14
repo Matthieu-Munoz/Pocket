@@ -45,6 +45,12 @@ export type StoreDb = {
   runAsync(sql: string, ...params: StoreParam[]): Promise<unknown>;
   getAllAsync<T>(sql: string, ...params: StoreParam[]): Promise<T[]>;
   withTransactionAsync(task: () => Promise<void>): Promise<void>;
+  /**
+   * expo-sqlite's synchronous read. The launch's reads use it when the
+   * database has it: an async read is four native round trips (prepare,
+   * run, rows, finalize), each waiting for the JS thread at a busy launch.
+   */
+  getAllSync?<T>(sql: string, ...params: StoreParam[]): T[];
 };
 
 /** `PRAGMA user_version` of the store's database. */
@@ -206,12 +212,25 @@ export function createSqliteAdapter(
   db: StoreDb,
   now: () => Date = () => new Date(),
 ): SqliteAdapter {
+  /** A read at launch (the schema version, the state, the snapshot, the rows): synchronous when the database can. */
+  const launchRead = <T>(
+    sql: string,
+    ...params: StoreParam[]
+  ): Promise<T[]> => {
+    if (!db.getAllSync) return db.getAllAsync<T>(sql, ...params);
+    try {
+      return Promise.resolve(db.getAllSync<T>(sql, ...params));
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  };
+
   let ready: Promise<void> | null = null;
   const init = () => {
     // A launch only reads the version: the schema (and its write) runs on
     // a new database, or one an older app made.
     ready ??= (async () => {
-      const [row] = await db.getAllAsync<{ user_version: number }>(
+      const [row] = await launchRead<{ user_version: number }>(
         "PRAGMA user_version",
       );
       if (row?.user_version === STORE_SCHEMA_VERSION) return;
@@ -238,10 +257,12 @@ export function createSqliteAdapter(
   const inTransaction = (task: () => Promise<void>) =>
     serial(() => db.withTransactionAsync(task));
 
-  async function readState(): Promise<StateCols> {
-    const rows = await db.getAllAsync<StateCols>(
-      "SELECT journal_seq, cursor, meta FROM state WHERE id = 1",
-    );
+  /** The state row; `atLaunch` (outside a transaction), with the launch's read. */
+  async function readState(atLaunch = false): Promise<StateCols> {
+    const sql = "SELECT journal_seq, cursor, meta FROM state WHERE id = 1";
+    const rows = atLaunch
+      ? await launchRead<StateCols>(sql)
+      : await db.getAllAsync<StateCols>(sql);
     return rows[0] ?? { journal_seq: 0, cursor: 0, meta: null };
   }
 
@@ -277,18 +298,16 @@ export function createSqliteAdapter(
   }
 
   const journalAfter = (seq: number) =>
-    db
-      .getAllAsync<RowCols>(
-        "SELECT slot, epoch, hlc, blob FROM journal WHERE seq > ? ORDER BY seq",
-        seq,
-      )
-      .then((rows) => rows.map(sealed));
+    launchRead<RowCols>(
+      "SELECT slot, epoch, hlc, blob FROM journal WHERE seq > ? ORDER BY seq",
+      seq,
+    ).then((rows) => rows.map(sealed));
 
   return {
     open() {
       return serial(async () => {
-        const state = await readState();
-        const snaps = await db.getAllAsync<{
+        const state = await readState(true);
+        const snaps = await launchRead<{
           journal_seq: number;
           epoch: number;
           record_versions: string;
@@ -307,12 +326,12 @@ export function createSqliteAdapter(
           : null;
         const rows = await journalAfter(snapshot?.journalSeq ?? 0);
         const outbox = (
-          await db.getAllAsync<RowCols>(
+          await launchRead<RowCols>(
             "SELECT slot, epoch, hlc, blob FROM outbox ORDER BY position",
           )
         ).map(sealed);
         const quarantine = (
-          await db.getAllAsync<RowCols & { reason: QuarantineReason }>(
+          await launchRead<RowCols & { reason: QuarantineReason }>(
             "SELECT slot, epoch, hlc, blob, reason FROM quarantine",
           )
         ).map((q): QuarantinedRow => ({ ...sealed(q), reason: q.reason }));
@@ -454,7 +473,7 @@ export function createSqliteAdapter(
 
     readMeta() {
       return serial(async () => {
-        const { meta } = await readState();
+        const { meta } = await readState(true);
         return meta === null ? null : (JSON.parse(meta) as StoreMeta);
       });
     },

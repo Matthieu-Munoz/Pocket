@@ -159,9 +159,15 @@ export function createLocalController(deps: ControllerDeps): LocalController {
         try {
           // The cold start counts from here: the database's open included.
           const startedAt = (deps.perfNow ?? Date.now)();
+          // The key's read overlaps the database's open.
+          const keyRead = deps.keys.read();
+          keyRead.catch(() => {}); // Awaited by openLocal; its failure is the open's.
           adapter ??= await deps.adapter();
           const a = adapter;
-          const opened = await openLocal(openDeps(a, startedAt));
+          const opened = await openLocal({
+            ...openDeps(a, startedAt),
+            keyRead,
+          });
           if (opened.status === "ready") return await ready(opened, a);
           if (opened.status === "keyMissing") {
             deps.log?.(`POCKET_STORE key missing ${opened.aside}`);

@@ -232,4 +232,61 @@ describe("the local controller", () => {
     fail = false;
     expect(await c.open()).toEqual({ phase: "noKey" });
   });
+
+  it("reads the key while the database opens, once, and still opens", async () => {
+    const raw = new DatabaseSync(":memory:");
+    await createSqliteAdapter(testDb(raw)).hasData();
+    const s = secure();
+    await createKeyStore(s).save(entry);
+    const events: string[] = [];
+    const read = s.getItemAsync;
+    s.getItemAsync = async (k, o) => {
+      events.push("key");
+      return read(k, o);
+    };
+    let release: () => void = () => {};
+    const opening = new Promise<void>((r) => {
+      release = r;
+    });
+    const c = createLocalController({
+      adapter: async () => {
+        events.push("database");
+        await opening;
+        events.push("database opened");
+        return createSqliteAdapter(testDb(raw));
+      },
+      keys: createKeyStore(s),
+      provider,
+      relay: relayApiOf({
+        syncPull: async () => ({ records: [], seq: 0, more: false }),
+        syncPush: async () => ({ seq: 0, superseded: [] }),
+      }),
+      wallMs: () => Date.parse("2026-12-13T10:00:00.000Z"),
+      today: () => "2026-12-13" as IsoDate,
+      newId: () => "01939a00-0000-7000-8000-000000000001" as Id,
+    });
+    live.push(c);
+    const opened = c.open();
+    await vi.waitFor(() => expect(events).toContain("key"));
+    expect(events).not.toContain("database opened");
+    release();
+    expect((await opened).phase).toBe("ready");
+    expect(events.filter((e) => e === "key")).toEqual(["key"]);
+  });
+
+  it("a key that can't be read while the database opens: failed, and open tries again", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const s = secure();
+    await createKeyStore(s).save(entry);
+    const read = s.getItemAsync;
+    let busy = true;
+    s.getItemAsync = async (k, o) => {
+      if (busy) throw new Error("keystore busy");
+      return read(k, o);
+    };
+    const c = controller(raw, s);
+    expect(await c.open()).toEqual({ phase: "failed" });
+    busy = false;
+    expect((await c.open()).phase).toBe("ready");
+  });
 });
