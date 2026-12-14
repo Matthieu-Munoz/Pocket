@@ -226,25 +226,18 @@ export function AccountDetailPane({
           {
             label: ACCOUNTS_COPY.edit,
             icon: "edit",
-            writes: true,
             onSelect: onEdit,
           },
           {
             label: ACCOUNTS_COPY.archive,
             icon: "archive",
-            writes: true,
             onSelect: onArchive,
           },
         ]}
       />
       <Figure cents={account.balance} lines={[detail.kind, detail.checked]} />
       <div className="mt-6 flex flex-wrap gap-2">
-        <Button
-          variant="tonal"
-          writes
-          aria-haspopup="dialog"
-          onClick={onCorrect}
-        >
+        <Button variant="tonal" aria-haspopup="dialog" onClick={onCorrect}>
           {ACCOUNTS_COPY.correct.title}
         </Button>
         <Button
@@ -330,7 +323,6 @@ export function PotDetailPane({
           {
             label: "Modifier la poche",
             icon: "edit",
-            writes: true,
             onSelect: onEdit,
           },
         ]}
@@ -481,7 +473,7 @@ export function LoanDetailPane({
   const { loan } = detail.item;
   const v = detail.item.view;
   const menu: MenuItem[] = [
-    { label: ACCOUNTS_COPY.edit, icon: "edit", writes: true, onSelect: onEdit },
+    { label: ACCOUNTS_COPY.edit, icon: "edit", onSelect: onEdit },
   ];
   if (detail.lineId) {
     menu.push({
@@ -537,12 +529,7 @@ export function LoanDetailPane({
         </Button>
       )}
       <div className="mt-6">
-        <Button
-          variant="tonal"
-          writes
-          aria-haspopup="dialog"
-          onClick={onCorrect}
-        >
+        <Button variant="tonal" aria-haspopup="dialog" onClick={onCorrect}>
           {ACCOUNTS_COPY.correct.loanTitle}
         </Button>
       </div>

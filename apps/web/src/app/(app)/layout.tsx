@@ -1,20 +1,18 @@
-import { io } from "next/cache";
 import { type ReactNode, Suspense } from "react";
 import { DeletionCancelledSnackbar } from "@/app/connexion/deletion-cancelled";
-import { OpenSetup } from "@/app/setup/open-setup";
-import { firstRunRedirect } from "@/app/setup/setup-steps";
-import { getDb } from "@/server/db";
-import { getSetupState } from "@/server/services/setup";
+import { FirstRunGate } from "@/app/setup/first-run-gate";
+import { LocalDataRoot } from "@/ui/plan/local-root";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
 import { NavigationShell } from "@/ui/system/navigation-shell";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 
 /**
  * The app: navigation (bottom bar, rail or sidebar), the offline banner and
- * the snackbar host around every page. The shell renders at once; the page
- * waits for the first-run check: a fresh account goes to Premiers pas first
- * (setup.md § Entry points). The `modal` slot holds Add opened over the
- * current page (`@modal/(.)add`).
+ * the snackbar host around every page. The shell renders at once; the pages
+ * read the local store (`LocalDataRoot`, the session's Pocket and device)
+ * and wait for the first-run check: a fresh Pocket goes to Premiers pas
+ * first (setup.md § Entry points). The `modal` slot holds Add opened over
+ * the current page (`@modal/(.)add`).
  */
 export default function AppLayout({
   children,
@@ -30,28 +28,12 @@ export default function AppLayout({
         {/* Nothing shows while the gate waits, but the marker keeps the
           shell's APK link hidden until the page lands, so it never jumps. */}
         <Suspense fallback={<div hidden data-skeleton="" />}>
-          <FirstRunGate>{children}</FirstRunGate>
+          <LocalDataRoot>
+            <FirstRunGate>{children}</FirstRunGate>
+            {modal}
+          </LocalDataRoot>
         </Suspense>
-        {modal}
       </NavigationShell>
     </SnackbarProvider>
   );
-}
-
-async function FirstRunGate({ children }: { children: ReactNode }) {
-  // The setup state is read per request, never at build time.
-  await io();
-  // Setup not begun (nor left for later): open Premiers pas at step 1. The
-  // page still renders, hidden, so `next dev` can validate it (a layout that
-  // drops or throws past `children` can't be checked for instant navigation).
-  const setup = firstRunRedirect(await getSetupState(getDb()));
-  if (setup) {
-    return (
-      <>
-        <OpenSetup href={setup} />
-        <div hidden>{children}</div>
-      </>
-    );
-  }
-  return children;
 }

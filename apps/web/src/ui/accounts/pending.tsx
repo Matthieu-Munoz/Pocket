@@ -7,10 +7,10 @@ import {
   type PendingTransfer,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
-import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { useId, useState } from "react";
+import { apiErrorMessage } from "@/lib/api";
 import { refreshPendingBadge, showPendingBadge } from "@/ui/bars/pending-badge";
+import { useRun } from "@/ui/plan/local-data";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -58,13 +58,11 @@ export function usePendingActions({
   /** Resolves true once deleted. */
   remove: (item: PendingLook, message: string) => Promise<boolean>;
 } {
-  const router = useRouter();
+  const run = useRun();
   const snackbar = useSnackbar();
-  const [, startTransition] = useTransition();
   const [states, setStates] = useState<Record<string, PendingState>>({});
 
   const refresh = () => {
-    startTransition(() => router.refresh());
     void refreshPendingBadge();
   };
   const stillPending = (gone: string): PendingTransfer[] =>
@@ -76,8 +74,9 @@ export function usePendingActions({
     setStates((s) => ({ ...s, [id]: "done" }));
     const transactionId = newId();
     try {
-      await api.transfersDone({
-        params: { id },
+      await run({
+        type: "transfer.done",
+        id,
         body: { date: today, transactionId },
       });
     } catch (error) {
@@ -95,7 +94,7 @@ export function usePendingActions({
       // Undoing _C’est fait_ deletes its transfer: the row reopens.
       onAction: async () => {
         try {
-          await api.transactionsDelete({ params: { id: transactionId } });
+          await run({ type: "transaction.delete", id: transactionId });
           restore(id);
           refresh();
         } catch (error) {
@@ -109,7 +108,7 @@ export function usePendingActions({
   const remove = async (item: PendingLook, message: string) => {
     const id = item.transfer.id;
     try {
-      await api.transfersDelete({ params: { id } });
+      await run({ type: "transfer.delete", id });
     } catch (error) {
       snackbar.show(apiErrorMessage(error));
       return false;
@@ -120,7 +119,7 @@ export function usePendingActions({
       label: "Annuler",
       onAction: async () => {
         try {
-          await api.transfersRestore({ params: { id } });
+          await run({ type: "transfer.restore", id });
           restore(id);
           refresh();
         } catch (error) {
@@ -222,7 +221,6 @@ export function PendingRow({
             <Button
               variant="text"
               tone="muted"
-              writes
               className="relative z-10"
               disabled={done}
               onClick={onIgnore}
@@ -232,7 +230,6 @@ export function PendingRow({
             <Button
               variant="tonal"
               icon="check"
-              writes
               className="relative z-10"
               disabled={done}
               onClick={onDone}
@@ -352,7 +349,6 @@ function PendingForm({
         <Button
           variant="text"
           destructive
-          writes
           className="me-auto"
           onClick={onDelete}
         >
@@ -361,7 +357,7 @@ function PendingForm({
         <Button variant="text" onClick={onClose}>
           Annuler
         </Button>
-        <Button type="submit" writes loading={saving}>
+        <Button type="submit" loading={saving}>
           Enregistrer
         </Button>
       </div>

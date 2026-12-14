@@ -2,7 +2,7 @@
 
 import type { IsoDate } from "@pocket/shared";
 import { useState } from "react";
-import { api } from "@/lib/api";
+import { useRun } from "@/ui/plan/local-data";
 import { RadioGroup } from "@/ui/system/radio-group";
 import { Select } from "@/ui/system/select";
 import { startDayPreview } from "../setup-steps";
@@ -27,6 +27,7 @@ export function StartDayStep({
   startDay: number;
 }) {
   const { busy, advance, errorBox } = useSetupNav("start-day");
+  const run = useRun();
   const [choice, setChoice] = useState<Choice>(
     startDay === 1 ? "1" : startDay === 5 ? "5" : "other",
   );
@@ -72,7 +73,7 @@ export function StartDayStep({
         busy={busy}
         onContinue={() =>
           void advance("continue", async () => {
-            await api.settingsStartDay({ body: { startDay: day } });
+            await run({ type: "settings.startDay", body: { startDay: day } });
           })
         }
       />

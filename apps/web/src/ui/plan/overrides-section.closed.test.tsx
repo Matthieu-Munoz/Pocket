@@ -4,6 +4,7 @@ import type { Line, LineOverride, MonthKey } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import { OverridesSection } from "./overrides-section";
 
@@ -17,15 +18,17 @@ const at = (month: string, amount: number) =>
 
 describe("Montants différents with a closed month (plan.md § Month overrides)", () => {
   const html = renderToStaticMarkup(
-    <SnackbarProvider>
-      <OverridesSection
-        line={loyer}
-        overrides={[at("2026-11", 70000), at("2027-01", 0)]}
-        month={NOV}
-        current={DEC}
-        closedMonths={[NOV]}
-      />
-    </SnackbarProvider>,
+    <WithLocalStore>
+      <SnackbarProvider>
+        <OverridesSection
+          line={loyer}
+          overrides={[at("2026-11", 70000), at("2027-01", 0)]}
+          month={NOV}
+          current={DEC}
+          closedMonths={[NOV]}
+        />
+      </SnackbarProvider>
+    </WithLocalStore>,
   );
   const items = [...html.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map(
     (m) => m[1] ?? "",

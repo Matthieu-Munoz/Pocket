@@ -1,8 +1,10 @@
 "use client";
 
+import { settingsResponseOf } from "@pocket/shared";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api";
+import { useStoreWriter } from "@/ui/plan/local-data";
 import { Button } from "@/ui/system/button";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { finishLaterPatch } from "./setup-steps";
@@ -16,13 +18,18 @@ export function FinishLaterButton() {
   const router = useRouter();
   const snackbar = useSnackbar();
   const [busy, setBusy] = useState(false);
+  const { run, state } = useStoreWriter();
 
   const leave = async () => {
     if (busy) return;
     setBusy(true);
     try {
-      const patch = finishLaterPatch(await api.setupGet());
-      if (patch) await api.setupPatch({ body: patch });
+      const { settings } = settingsResponseOf(state());
+      const patch = finishLaterPatch({
+        step: settings.setupStep,
+        doneAt: settings.setupDoneAt,
+      });
+      if (patch) await run({ type: "setup.patch", body: patch });
       router.push("/");
     } catch (error) {
       snackbar.show(apiErrorMessage(error));
@@ -32,7 +39,7 @@ export function FinishLaterButton() {
   };
 
   return (
-    <Button variant="text" writes loading={busy} onClick={() => void leave()}>
+    <Button variant="text" loading={busy} onClick={() => void leave()}>
       Terminer plus tard
     </Button>
   );

@@ -64,7 +64,7 @@ export function stepGroups(
  */
 export function LinesStep(props: StepData) {
   const { current, groups, lines } = props;
-  const { busy, advance, router, errorBox } = useSetupNav("lines");
+  const { busy, advance, errorBox } = useSetupNav("lines");
   const [editing, setEditing] = useState<Editing | null>(null);
 
   const view = useMemo(
@@ -105,7 +105,6 @@ export function LinesStep(props: StepData) {
         autoFocus
         onClose={() => setEditing(null)}
         onSaved={(_line, again) => {
-          router.refresh();
           if (again) {
             setEditing({ ...editing, round: editing.round + 1 });
           } else {
@@ -126,7 +125,6 @@ export function LinesStep(props: StepData) {
         current={current}
         onClose={() => setEditing(null)}
         onSaved={() => {
-          router.refresh();
           setEditing(null);
         }}
       />

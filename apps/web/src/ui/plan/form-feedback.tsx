@@ -24,7 +24,7 @@ export function FormError({
     >
       <span className="flex-1">{message}</span>
       {onRetry ? (
-        <Button variant="text" writes onClick={onRetry}>
+        <Button variant="text" onClick={onRetry}>
           Réessayer
         </Button>
       ) : null}

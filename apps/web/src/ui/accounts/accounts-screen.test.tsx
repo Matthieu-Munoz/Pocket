@@ -5,6 +5,7 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import { AccountsScreen } from "./accounts-screen";
 import type { AccountsData, Selection } from "./accounts-view";
@@ -34,9 +35,11 @@ function render(
   history: readonly Transaction[] = [],
 ) {
   return renderToStaticMarkup(
-    <SnackbarProvider>
-      <AccountsScreen data={data} selection={selection} history={history} />
-    </SnackbarProvider>,
+    <WithLocalStore>
+      <SnackbarProvider>
+        <AccountsScreen data={data} selection={selection} history={history} />
+      </SnackbarProvider>
+    </WithLocalStore>,
   );
 }
 
@@ -328,14 +331,15 @@ describe("the details", () => {
   });
 });
 
-describe("offline (accounts.md § States: read-only)", () => {
-  it("disables C’est fait and the add buttons", () => {
+describe("offline (local-first: every write works offline)", () => {
+  it("keeps C’est fait and Ignorer enabled: the local store keeps the write", () => {
     online.value = false;
     const html = render();
     online.value = true;
     const done = /<button[^>]*>(?:(?!<\/button>).)*C’est fait/.exec(html)?.[0];
-    expect(done).toMatch(/\sdisabled=""/);
+    expect(done).toBeDefined();
+    expect(done).not.toMatch(/\sdisabled=""/);
     const ignore = buttons(html).find((b) => b.name === "Ignorer");
-    expect(ignore?.attrs).toMatch(/\sdisabled=""/);
+    expect(ignore?.attrs).not.toMatch(/\sdisabled=""/);
   });
 });

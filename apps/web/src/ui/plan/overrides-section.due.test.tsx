@@ -2,6 +2,7 @@ import type { IsoDate, Line, MonthKey } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import { OverridesSection, overrideSheetMonths } from "./overrides-section";
 
@@ -14,17 +15,19 @@ const loyer = exampleWorld.lines.find((l) => l.name === "Loyer") as Line;
 
 const section = (line: Line) =>
   renderToStaticMarkup(
-    <SnackbarProvider>
-      <OverridesSection
-        line={line}
-        overrides={[]}
-        month={DEC}
-        current={DEC}
-        closedMonths={closed}
-        today={today}
-        rules={exampleWorld.rules}
-      />
-    </SnackbarProvider>,
+    <WithLocalStore>
+      <SnackbarProvider>
+        <OverridesSection
+          line={line}
+          overrides={[]}
+          month={DEC}
+          current={DEC}
+          closedMonths={closed}
+          today={today}
+          rules={exampleWorld.rules}
+        />
+      </SnackbarProvider>
+    </WithLocalStore>,
   );
 
 // The engine plans 0 where the line doesn't occur *or* after the budget month

@@ -9,7 +9,7 @@ import {
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
 import { useId, useRef, useState } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api";
 import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
 import { focusField, invalidFields } from "@/ui/plan/form-errors";
@@ -20,6 +20,7 @@ import {
 } from "@/ui/plan/form-feedback";
 import { IconPicker } from "@/ui/plan/icon-picker";
 import { targetMonthOptions } from "@/ui/plan/line-form";
+import { useStoreWriter } from "@/ui/plan/local-data";
 import { SavingsPots } from "@/ui/plan/pot-tile";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -156,7 +157,7 @@ function PotForm({
   data: StepData;
   onDone: () => void;
 }) {
-  const { router } = useSetupNav("pots");
+  const { run, state } = useStoreWriter();
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const invalid = useInvalidSubmit();
@@ -222,18 +223,18 @@ function PotForm({
     };
     try {
       if (pot) {
-        await api.potsPatch({ params: { id: pot.id }, body: fields });
+        await run({ type: "pot.patch", id: pot.id, body: fields });
       } else {
         const id = newPotId;
         await createOrPatch({
           id,
-          list: async () => (await api.potsList()).pots,
-          create: () => api.potsCreate({ body: { id, ...fields, accountId } }),
-          patch: () => api.potsPatch({ params: { id }, body: fields }),
+          list: async () => state().all("pot"),
+          create: () =>
+            run({ type: "pot.create", body: { id, ...fields, accountId } }),
+          patch: () => run({ type: "pot.patch", id, body: fields }),
         });
       }
       onDone();
-      router.refresh();
     } catch (error) {
       setFormError(apiErrorMessage(error));
     } finally {
@@ -309,7 +310,7 @@ function PotForm({
         <Button variant="text" onClick={close}>
           Annuler
         </Button>
-        <Button type="submit" writes loading={saving}>
+        <Button type="submit" loading={saving}>
           Enregistrer
         </Button>
       </div>

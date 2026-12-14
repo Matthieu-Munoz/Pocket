@@ -19,12 +19,10 @@ import {
   SCHEMA_MESSAGES,
   withDe,
 } from "@pocket/shared";
-import { useRouter } from "next/navigation";
-import { useId, useRef, useState, useTransition } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { useId, useRef, useState } from "react";
+import { apiErrorMessage } from "@/lib/api";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { ResultStrip } from "@/ui/pocket/result-strip";
-import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { IconButton } from "@/ui/system/icon-button";
@@ -35,6 +33,7 @@ import { useSnackbar } from "@/ui/system/snackbar";
 import { DiscardDialog } from "./discard-dialog";
 import { FormError, useDialogGuard, useInvalidSubmit } from "./form-feedback";
 import { overrideMonthOptions } from "./line-form";
+import { useRun } from "./local-data";
 import { planContext } from "./plan-view";
 
 /**
@@ -154,12 +153,9 @@ export function OverridesSection({
   today?: IsoDate;
   rules?: MonthStartRule[];
 }) {
-  const router = useRouter();
   const snackbar = useSnackbar();
-  const [, startTransition] = useTransition();
+  const run = useRun();
   const [open, setOpen] = useState(false);
-  const online = useOnline();
-  const refresh = () => startTransition(() => router.refresh());
   // The month shown in Plan, unless it is closed or past and not open (P16).
   const opensOn =
     month < current && (closedMonths.includes(month) || !today)
@@ -180,22 +176,25 @@ export function OverridesSection({
         );
 
   const put = async (m: MonthKey, amount: Cents) => {
-    await api.lineOverridesPut({
-      params: { id: line.id, month: m },
+    await run({
+      type: "lineOverride.put",
+      lineId: line.id,
+      month: m,
       body: { amount },
     });
   };
 
   const remove = async (o: LineOverride) => {
     try {
-      await api.lineOverridesDelete({
-        params: { id: line.id, month: o.month },
+      await run({
+        type: "lineOverride.delete",
+        lineId: line.id,
+        month: o.month,
       });
-      refresh();
       snackbar.show(`Montant ${withDe(monthWords(o.month, current))} retiré`, {
         label: "Annuler",
         onAction: () => {
-          void put(o.month, o.amount).then(refresh, (error) => {
+          void put(o.month, o.amount).catch((error) => {
             snackbar.show(apiErrorMessage(error));
           });
         },
@@ -231,8 +230,6 @@ export function OverridesSection({
                 <IconButton
                   icon="delete"
                   label="Supprimer"
-                  // A write: off while offline, like _Changer pour un mois_.
-                  disabled={!online}
                   onClick={() => void remove(o)}
                 />
               )}
@@ -246,7 +243,6 @@ export function OverridesSection({
             variant="text"
             icon="edit_calendar"
             className="self-start"
-            writes
             aria-haspopup="dialog"
             onClick={() => setOpen(true)}
           >
@@ -263,7 +259,6 @@ export function OverridesSection({
             onSave={async (m, amount) => {
               await put(m, amount);
               setOpen(false);
-              refresh();
             }}
           />
         </>
@@ -395,7 +390,7 @@ function OverrideSheet({
           <Button variant="text" onClick={close}>
             Annuler
           </Button>
-          <Button type="submit" form={formId} writes loading={saving}>
+          <Button type="submit" form={formId} loading={saving}>
             Enregistrer
           </Button>
         </>

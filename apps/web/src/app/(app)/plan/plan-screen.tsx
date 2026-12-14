@@ -30,9 +30,8 @@ import {
   useState,
   useTransition,
 } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api";
 import { PageMonthHeader } from "@/ui/bars/month-header";
-import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { GroupEditorDialog } from "@/ui/plan/group-editor";
@@ -57,6 +56,7 @@ import {
   neighbourAfterRemoval,
   nextRowId,
 } from "@/ui/plan/list-nav";
+import { useRun } from "@/ui/plan/local-data";
 import { OverridesSection } from "@/ui/plan/overrides-section";
 import { BandHeading, NoLineSelected } from "@/ui/plan/plan-band";
 import {
@@ -75,7 +75,6 @@ import {
   setAsideFromBill,
 } from "@/ui/plan/set-aside-form";
 import { EmptyState } from "@/ui/pocket/empty-state";
-import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
@@ -124,6 +123,8 @@ export type PlanScreenProps = {
   /** The setup step to resume, while setup isn't finished. */
   setupStep: SetupStep | null;
   selection: PlanSelection;
+  /** A line's live operations (a row's menu asks before deleting). */
+  countOperations: (lineId: Id) => number;
 };
 
 /** List-detail from large (R9: the 480px list and a 400px+ editor beside the sidebar). */
@@ -153,7 +154,7 @@ export function PlanScreen(props: PlanScreenProps) {
   } = props;
   const router = useRouter();
   const snackbar = useSnackbar();
-  const online = useOnline();
+  const run = useRun();
   const [, startTransition] = useTransition();
   const dirty = useRef(false);
   const rowRefs = useRef(new Map<string, HTMLElement>());
@@ -223,11 +224,10 @@ export function PlanScreen(props: PlanScreenProps) {
     [month, current, props.showNotStarted],
   );
 
-  const refresh = () => startTransition(() => router.refresh());
+  // A write changes the store's state, which renders again: nothing to refresh.
   const go = (to: string) =>
     startTransition(() => {
       router.push(to, { scroll: false });
-      router.refresh();
     });
 
   /** In-app navigation; with unsaved changes it asks first (patterns § Leaving unsaved changes). */
@@ -341,21 +341,14 @@ export function PlanScreen(props: PlanScreenProps) {
   const saveGroup = async (look: GroupLook) => {
     if (!groupEditor) return;
     if (groupEditor.group) {
-      await api.groupsPatch({
-        params: { id: groupEditor.group.id },
-        body: look,
-      });
+      await run({ type: "group.patch", id: groupEditor.group.id, body: look });
     } else {
-      const id = groupEditor.id;
-      await createOrPatch({
-        id,
-        list: async () => (await api.groupsList()).groups,
-        create: () => api.groupsCreate({ body: { id, ...look } }),
-        patch: () => api.groupsPatch({ params: { id }, body: look }),
+      await run({
+        type: "group.create",
+        body: { id: groupEditor.id, ...look },
       });
     }
     setGroupEditor(null);
-    refresh();
   };
 
   // A group moves among its band's groups only (plan.md, `group-moves`).
@@ -369,12 +362,9 @@ export function PlanScreen(props: PlanScreenProps) {
     const patches = groupMovePatches(groups, bandOf, group, by);
     if (patches.length === 0) return;
     try {
-      await Promise.all(
-        patches.map(({ id, sortOrder }) =>
-          api.groupsPatch({ params: { id }, body: { sortOrder } }),
-        ),
-      );
-      refresh();
+      for (const { id, sortOrder } of patches) {
+        await run({ type: "group.patch", id, body: { sortOrder } });
+      }
     } catch (error) {
       fail(error);
     }
@@ -382,8 +372,7 @@ export function PlanScreen(props: PlanScreenProps) {
 
   const archiveGroup = async (group: Group) => {
     try {
-      await api.groupsArchive({ params: { id: group.id } });
-      refresh();
+      await run({ type: "group.archive", id: group.id });
     } catch (error) {
       fail(error);
     }
@@ -395,32 +384,26 @@ export function PlanScreen(props: PlanScreenProps) {
       return;
     }
     try {
-      await api.groupsDelete({ params: { id: group.id } });
-      refresh();
+      await run({ type: "group.delete", id: group.id });
       snackbar.show("Groupe supprimé", {
         label: "Annuler",
         onAction: () => {
-          api
-            .groupsCreate({
-              body: {
-                id: group.id,
-                name: group.name,
-                icon: group.icon,
-                color: group.color,
-                sortOrder: group.sortOrder,
-              },
-            })
-            .then(refresh, fail);
+          run({
+            type: "group.create",
+            body: {
+              id: group.id,
+              name: group.name,
+              icon: group.icon,
+              color: group.color,
+              sortOrder: group.sortOrder,
+            },
+          }).catch(fail);
         },
       });
     } catch (error) {
       fail(error);
     }
   };
-
-  /** Menus can't disable an item yet: offline, the write actions are left out (the banner says why). */
-  const writable = (items: MenuItem[], writes: readonly string[]) =>
-    online ? items : items.filter((i) => !writes.includes(i.label));
 
   const editGroup = (group: Group) =>
     setGroupEditor({
@@ -467,37 +450,26 @@ export function PlanScreen(props: PlanScreenProps) {
     };
   };
 
-  const groupMenu = (group: Group): MenuItem[] =>
-    writable(
-      [
-        {
-          label: "Modifier le groupe",
-          icon: "edit",
-          onSelect: () => editGroup(group),
-        },
-        {
-          label: "Ajouter une ligne",
-          icon: "add",
-          onSelect: () => navigate(href({ line: "new", group: group.id })),
-        },
-        ...groupMoves(group),
-        archiveGroupItem(group),
-        {
-          label: "Supprimer",
-          icon: "delete",
-          destructive: true,
-          onSelect: () => void deleteGroup(group),
-        },
-      ],
-      [
-        "Modifier le groupe",
-        "Ajouter une ligne",
-        "Monter",
-        "Descendre",
-        "Archiver le groupe",
-        "Supprimer",
-      ],
-    );
+  const groupMenu = (group: Group): MenuItem[] => [
+    {
+      label: "Modifier le groupe",
+      icon: "edit",
+      onSelect: () => editGroup(group),
+    },
+    {
+      label: "Ajouter une ligne",
+      icon: "add",
+      onSelect: () => navigate(href({ line: "new", group: group.id })),
+    },
+    ...groupMoves(group),
+    archiveGroupItem(group),
+    {
+      label: "Supprimer",
+      icon: "delete",
+      destructive: true,
+      onSelect: () => void deleteGroup(group),
+    },
+  ];
 
   const newGroup = () =>
     setGroupEditor({
@@ -523,17 +495,15 @@ export function PlanScreen(props: PlanScreenProps) {
     siblings[i] = other;
     siblings[j] = line;
     try {
-      await Promise.all(
-        siblings.map((l, index) =>
-          l.sortOrder === index
-            ? null
-            : api.linesPatch({
-                params: { id: l.id },
-                body: { sortOrder: index },
-              }),
-        ),
-      );
-      refresh();
+      for (const [index, l] of siblings.entries()) {
+        if (l.sortOrder !== index) {
+          await run({
+            type: "line.patch",
+            id: l.id,
+            body: { sortOrder: index },
+          });
+        }
+      }
     } catch (error) {
       fail(error);
     }
@@ -551,13 +521,13 @@ export function PlanScreen(props: PlanScreenProps) {
 
   const archiveLine = async (line: Line) => {
     try {
-      await api.linesArchive({ params: { id: line.id } });
+      await run({ type: "line.archive", id: line.id });
       dirty.current = false;
       go(afterRemoval(line));
       snackbar.show("Ligne archivée", {
         label: "Annuler",
         onAction: () => {
-          api.linesUnarchive({ params: { id: line.id } }).then(() => {
+          run({ type: "line.unarchive", id: line.id }).then(() => {
             go(isLarge() ? href({ line: line.id }) : href());
           }, fail);
         },
@@ -576,28 +546,26 @@ export function PlanScreen(props: PlanScreenProps) {
   const deleteLine = async (line: Line, withUndo: boolean) => {
     const saved = props.overrides.filter((o) => o.lineId === line.id);
     try {
-      await api.linesDelete({ params: { id: line.id } });
+      await run({ type: "line.delete", id: line.id });
       dirty.current = false;
       go(afterRemoval(line));
       if (!withUndo) return;
       snackbar.show("Ligne supprimée", {
         label: "Annuler",
         onAction: () => {
-          api
-            .linesCreate({ body: recreateBody(line) })
-            .then(() =>
-              Promise.all(
-                saved.map((o) =>
-                  api.lineOverridesPut({
-                    params: { id: line.id, month: o.month },
-                    body: { amount: o.amount },
-                  }),
-                ),
-              ),
-            )
-            .then(() => {
-              go(isLarge() ? href({ line: line.id }) : href());
-            }, fail);
+          (async () => {
+            await run({ type: "line.create", body: recreateBody(line) });
+            for (const o of saved) {
+              await run({
+                type: "lineOverride.put",
+                lineId: line.id,
+                month: o.month,
+                body: { amount: o.amount },
+              });
+            }
+          })().then(() => {
+            go(isLarge() ? href({ line: line.id }) : href());
+          }, fail);
         },
       });
     } catch (error) {
@@ -625,44 +593,24 @@ export function PlanScreen(props: PlanScreenProps) {
     if (alone) {
       sections.push({
         title: "Groupe",
-        items: writable(
-          [
-            {
-              label: "Modifier le groupe",
-              icon: "edit",
-              onSelect: () => editGroup(alone),
-            },
-            ...groupMoves(alone),
-            archiveGroupItem(alone),
-          ],
-          ["Modifier le groupe", "Monter", "Descendre", "Archiver le groupe"],
-        ),
+        items: [
+          {
+            label: "Modifier le groupe",
+            icon: "edit",
+            onSelect: () => editGroup(alone),
+          },
+          ...groupMoves(alone),
+          archiveGroupItem(alone),
+        ],
       });
     }
     return sections;
   };
 
-  /**
-   * A line's live operations, through the list (a row's menu has no count
-   * from the server, unlike the editor's).
-   */
-  const countOperations = async (lineId: Id) => {
-    let count = 0;
-    let cursor: string | undefined;
-    do {
-      const page = await api.transactionsList({
-        query: { lineId: [lineId], limit: 500, ...(cursor ? { cursor } : {}) },
-      });
-      count += page.transactions.length;
-      cursor = page.nextCursor ?? undefined;
-    } while (cursor);
-    return count;
-  };
-
   /** With operations, the dialog; without, deleted with undo (plan.md § Archive and delete). */
   const askDelete = async (line: Line, known: number | null) => {
     try {
-      const count = known ?? (await countOperations(line.id as Id));
+      const count = known ?? props.countOperations(line.id as Id);
       if (count > 0) setDeleteAsk({ line, count });
       else await deleteLine(line, true);
     } catch (error) {
@@ -675,37 +623,33 @@ export function PlanScreen(props: PlanScreenProps) {
     /** The line's operations, null when not known yet (a row's menu). */
     count: number | null,
     movable: boolean,
-  ): MenuItem[] =>
-    writable(
-      [
-        ...(movable
-          ? [
-              {
-                label: "Monter",
-                icon: "expand_less",
-                onSelect: () => void moveLine(line, -1),
-              } satisfies MenuItem,
-              {
-                label: "Descendre",
-                icon: "expand_more",
-                onSelect: () => void moveLine(line, 1),
-              } satisfies MenuItem,
-            ]
-          : []),
-        {
-          label: "Archiver la ligne",
-          icon: "archive",
-          onSelect: () => void archiveLine(line),
-        },
-        {
-          label: "Supprimer la ligne",
-          icon: "delete",
-          destructive: true,
-          onSelect: () => void askDelete(line, count),
-        },
-      ],
-      ["Monter", "Descendre", "Archiver la ligne", "Supprimer la ligne"],
-    );
+  ): MenuItem[] => [
+    ...(movable
+      ? [
+          {
+            label: "Monter",
+            icon: "expand_less",
+            onSelect: () => void moveLine(line, -1),
+          } satisfies MenuItem,
+          {
+            label: "Descendre",
+            icon: "expand_more",
+            onSelect: () => void moveLine(line, 1),
+          } satisfies MenuItem,
+        ]
+      : []),
+    {
+      label: "Archiver la ligne",
+      icon: "archive",
+      onSelect: () => void archiveLine(line),
+    },
+    {
+      label: "Supprimer la ligne",
+      icon: "delete",
+      destructive: true,
+      onSelect: () => void askDelete(line, count),
+    },
+  ];
 
   const onSaved = (line: Line) => {
     dirty.current = false;
@@ -750,33 +694,25 @@ export function PlanScreen(props: PlanScreenProps) {
     else newGroup();
   };
 
-  const pageMenu: MenuItem[] = writable(
-    [
-      {
-        label: "Nouvelle ligne",
-        icon: "add",
-        onSelect: newLine,
-      },
-      {
-        label: "Paiement en plusieurs fois",
-        icon: "add",
-        onSelect: () => setInstalmentOpen(true),
-      },
-      {
-        label: "Provision",
-        icon: "add",
-        onSelect: () => setSetAside(emptySetAsideForm(setAsideCtx)),
-      },
-      { label: "Nouveau groupe", icon: "add", onSelect: newGroup },
-      { label: "Lignes archivées", icon: "archive", href: "/plan?archived=1" },
-    ],
-    [
-      "Nouvelle ligne",
-      "Paiement en plusieurs fois",
-      "Provision",
-      "Nouveau groupe",
-    ],
-  );
+  const pageMenu: MenuItem[] = [
+    {
+      label: "Nouvelle ligne",
+      icon: "add",
+      onSelect: newLine,
+    },
+    {
+      label: "Paiement en plusieurs fois",
+      icon: "add",
+      onSelect: () => setInstalmentOpen(true),
+    },
+    {
+      label: "Provision",
+      icon: "add",
+      onSelect: () => setSetAside(emptySetAsideForm(setAsideCtx)),
+    },
+    { label: "Nouveau groupe", icon: "add", onSelect: newGroup },
+    { label: "Lignes archivées", icon: "archive", href: "/plan?archived=1" },
+  ];
 
   if (archivedView) {
     return (
@@ -787,10 +723,9 @@ export function PlanScreen(props: PlanScreenProps) {
           const group = allGroups.find((g) => g.id === line.groupId);
           try {
             if (group?.archivedAt) {
-              await api.groupsUnarchive({ params: { id: group.id } });
+              await run({ type: "group.unarchive", id: group.id });
             }
-            await api.linesUnarchive({ params: { id: line.id } });
-            refresh();
+            await run({ type: "line.unarchive", id: line.id });
           } catch (error) {
             fail(error);
           }
@@ -841,7 +776,6 @@ export function PlanScreen(props: PlanScreenProps) {
         variant="text"
         tone="muted"
         icon="add"
-        writes
         aria-label={`Ajouter une ligne dans ${group.name}`}
         // The icon on the text above: the line names (16 + 32 + 12) or, with
         // no lines, the group name (16 + 24 + 8); the button's 12px padding
@@ -944,7 +878,7 @@ export function PlanScreen(props: PlanScreenProps) {
                 Reprendre les premiers pas
               </Button>
             ) : (
-              <Button variant="tonal" icon="add" writes onClick={newGroup}>
+              <Button variant="tonal" icon="add" onClick={newGroup}>
                 Ajouter une ligne
               </Button>
             )
@@ -1005,7 +939,7 @@ export function PlanScreen(props: PlanScreenProps) {
     const lineGroup = groups.find((g) => g.id === line.groupId);
     // plan.md § Set-aside: a non-monthly bill not yet paid from a pot, with
     // an occurrence left.
-    const canSetAside = online && offersSetAside(line, current);
+    const canSetAside = offersSetAside(line, current);
     // P10: the row it was opened from, so the sentence names its amount.
     const shownRow = view.groups
       .flatMap((g) => g.rows)
@@ -1195,7 +1129,6 @@ export function PlanScreen(props: PlanScreenProps) {
             </Button>
             <Button
               variant="text"
-              writes
               onClick={() => {
                 const group = archiveAsk?.group;
                 setArchiveAsk(null);
@@ -1218,7 +1151,6 @@ export function PlanScreen(props: PlanScreenProps) {
             <Button
               variant="text"
               autoFocus
-              writes
               onClick={() => {
                 const line = deleteAsk?.line;
                 setDeleteAsk(null);
@@ -1230,7 +1162,6 @@ export function PlanScreen(props: PlanScreenProps) {
             <Button
               variant="text"
               destructive
-              writes
               onClick={() => {
                 const line = deleteAsk?.line;
                 setDeleteAsk(null);
@@ -1309,7 +1240,6 @@ function ArchivedLines({
                 </span>
                 <Button
                   variant="text"
-                  writes
                   loading={busy === line.id}
                   aria-label={`Désarchiver ${line.name}`}
                   onClick={async () => {
