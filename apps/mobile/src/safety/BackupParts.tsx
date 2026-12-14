@@ -11,6 +11,7 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
+import { phraseHref } from "@/keys/phrase-return";
 import { currentKey } from "@/keys/services";
 import { textStyle } from "@/ui/fonts";
 import { SettingsRow } from "@/ui/settings/SettingsBlock";
@@ -63,23 +64,32 @@ export function useSaveBackup(): { busy: boolean; save: () => void } {
   const save = () => {
     if (busy) return;
     setBusy(true);
-    saveBackup()
-      .then(
-        (outcome) => {
-          if (outcome === "saved") snackbar.show({ message: C.saved });
-        },
-        (error: unknown) => {
-          if (error instanceof NeedWordsError) {
-            snackbar.show({ message: C.wordsFirst });
-            if (error.kept) router.push("/phrase");
-            return;
-          }
-          snackbar.show({ message: C.saveFailed });
-        },
-      )
-      .finally(() => setBusy(false));
+    saveBackupNow(snackbar).finally(() => setBusy(false));
   };
   return { busy, save };
+}
+
+/**
+ * The save and its snackbar; the words first when they aren't noted, then,
+ * once verified, back here and on with the save (`after=backup`,
+ * keys/phrase-return.ts).
+ */
+export function saveBackupNow(snackbar: {
+  show: (s: { message: string }) => void;
+}): Promise<void> {
+  return saveBackup().then(
+    (outcome) => {
+      if (outcome === "saved") snackbar.show({ message: C.saved });
+    },
+    (error: unknown) => {
+      if (error instanceof NeedWordsError) {
+        snackbar.show({ message: C.wordsFirst });
+        if (error.kept) router.push(phraseHref("backup"));
+        return;
+      }
+      snackbar.show({ message: C.saveFailed });
+    },
+  );
 }
 
 /**

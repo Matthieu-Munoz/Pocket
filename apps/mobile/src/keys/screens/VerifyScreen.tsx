@@ -7,18 +7,21 @@ import {
   verifyPositions,
   wordLabel,
 } from "@pocket/shared";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
+import { saveBackupNow } from "@/safety/BackupParts";
 import { Button } from "@/ui/system/Button";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/TextField";
 import { Page, Para } from "../parts";
+import { afterVerified, phraseAfter } from "../phrase-return";
 import { currentKey, phraseVault } from "../services";
 
 const randomInt = (max: number) => Math.floor(Math.random() * max);
 
 export function VerifyScreen() {
   const snackbar = useSnackbar();
+  const then = phraseAfter(useLocalSearchParams<{ after?: string }>().after);
   const positions = useMemo(() => verifyPositions(randomInt), []);
   const [kept, setKept] = useState<{
     pocketId: string;
@@ -50,7 +53,11 @@ export function VerifyScreen() {
         .markNoted(kept.pocketId as never)
         .then(() => {
           snackbar.show({ message: C.verified });
-          router.replace("/");
+          afterVerified(then, {
+            home: () => router.replace("/"),
+            back: (count) => router.dismiss(count),
+            save: () => void saveBackupNow(snackbar),
+          });
         })
         .catch(() => {});
     }
