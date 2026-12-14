@@ -110,14 +110,16 @@ Not used: elevated buttons, split buttons, connected button groups (segmented bu
 
 ### Tokens
 
-| Part           | Primary                   | Secondary                              | Tonal                | Text                         |
-| -------------- | ------------------------- | -------------------------------------- | -------------------- | ---------------------------- |
-| Container      | `primary` (_Encre_)       | `pocket.field`, 1.5dp `primary` border | `primaryContainer`   | none                         |
-| Label and icon | `onPrimary`               | `primary`                              | `onPrimaryContainer` | `primary`                    |
-| Base           | `pocket.pressBasePrimary` | `pocket.pressBaseSecondary`            | none                 | none                         |
-| Shape          | `corner.full` (pill)      | `corner.full`                          | `corner.full`        | `corner.full` (state layer)  |
-| Destructive    | not allowed               | not allowed                            | not allowed          | label `error` (dialogs only) |
-| Elevation      | 0                         | 0                                      | 0                    | 0                            |
+| Part           | Primary                   | Secondary                              | Tonal                | Text                        |
+| -------------- | ------------------------- | -------------------------------------- | -------------------- | --------------------------- |
+| Container      | `primary` (_Encre_)       | `pocket.field`, 1.5dp `primary` border | `primaryContainer`   | none                        |
+| Label and icon | `onPrimary`               | `primary`                              | `onPrimaryContainer` | `primary`                   |
+| Base           | `pocket.pressBasePrimary` | `pocket.pressBaseSecondary`            | none                 | none                        |
+| Shape          | `corner.full` (pill)      | `corner.full`                          | `corner.full`        | `corner.full` (state layer) |
+| Destructive    | not allowed               | not allowed                            | not allowed          | label `error` (dialogs¹)    |
+| Elevation      | 0                         | 0                                      | 0                    | 0                           |
+
+¹ Dialogs, and the data home's delete actions on a screen that replaces the app (sync.md: _Supprimer les données de cet appareil_, _Les supprimer_).
 
 The shape never morphs on press: the press-down replaces the M3 Expressive morph (D29).
 
