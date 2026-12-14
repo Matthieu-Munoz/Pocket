@@ -1,0 +1,288 @@
+// The web's sync runner (design §7.2; plan, Task WS1): only the leader tab
+// runs one. A sync pushes the outbox (at most `SYNC_BATCH_MAX` rows a
+// request), then pulls every page after the saved cursor, then wipes old
+// tombstone data. The phone's rules carry over: triggers coalesce, failures
+// retry after 5 s, 30 s, then every 2 min, and nothing in the outbox is ever
+// dropped: a refused push leaves it for the next sync.
+import {
+  ApiError,
+  type ApiClient,
+  base64urlToBytes,
+  bytesToBase64url,
+  type IsoDate,
+  type LocalStore,
+  type SealedRecordWire,
+  type SealedRow,
+  SYNC_BATCH_MAX,
+} from "@pocket/shared";
+
+/** The retry delays after one, two, three or more failures in a row. */
+export const BACKOFF_MS = [5_000, 30_000, 120_000] as const;
+/** Pushes in one sync at most, so a tab writing non-stop can't hold the pull back. */
+const MAX_PUSHES = 50;
+/** Pages in one sync at most (a relay that never says `more: false`). */
+const MAX_PAGES = 10_000;
+
+/**
+ * - `idle`: the last sync went through (or none has run yet).
+ * - `syncing`: one runs now.
+ * - `offline`: the relay didn't answer; retried with the backoff.
+ * - `off`: Cloud Sync is off for this Pocket (`sync_off`); the outbox stays.
+ * - `signedOut`: the session is gone (401); nothing runs until sign-in.
+ * - `failed`: refused for another reason (`error`); retried with the backoff.
+ */
+export type SyncState =
+  | "idle"
+  | "syncing"
+  | "offline"
+  | "off"
+  | "signedOut"
+  | "failed";
+
+export type SyncStatus = {
+  state: SyncState;
+  /** The last sync that pushed everything and pulled to the end. */
+  lastSyncedAt: string | null;
+  /** Rows that couldn't be read (the sync status shows the count). */
+  quarantine: number;
+  /** The refusal's code (`failed`), for the screens' message. */
+  error: string | null;
+};
+
+export type RelayClient = Pick<ApiClient, "syncPull" | "syncPush">;
+
+/** What the runner uses of the store. */
+export type SyncTarget = Pick<
+  LocalStore,
+  | "pending"
+  | "acknowledge"
+  | "applyPulled"
+  | "cursor"
+  | "setClockOffset"
+  | "wipeTombstoneData"
+  | "quarantineCount"
+>;
+
+export type Timers = {
+  setTimeout(fn: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+};
+
+export type SyncRunnerOptions = {
+  client: RelayClient;
+  /** The device's wall clock (uncorrected: the store adds its offset). */
+  wallMs: () => number;
+  /** Today in Europe/Paris. */
+  today: () => IsoDate;
+  timers?: Timers;
+  onStatus?: (status: SyncStatus) => void;
+};
+
+const toWire = (row: SealedRow): SealedRecordWire => ({
+  slot: bytesToBase64url(row.slot),
+  epoch: row.epoch,
+  hlc: row.hlc,
+  blob: bytesToBase64url(row.blob),
+});
+
+const fromWire = (record: SealedRecordWire): SealedRow => ({
+  slot: base64urlToBytes(record.slot),
+  epoch: record.epoch,
+  hlc: record.hlc,
+  blob: base64urlToBytes(record.blob),
+});
+
+/** Stops a sync, with the state it leaves. */
+class Stop extends Error {
+  readonly state: SyncState;
+  readonly code: string | null;
+  readonly retry: boolean;
+
+  constructor(state: SyncState, code: string | null, retry: boolean) {
+    super(`sync: ${state}`);
+    this.state = state;
+    this.code = code;
+    this.retry = retry;
+  }
+}
+
+function stopFor(error: unknown): Stop {
+  if (!(error instanceof ApiError) || error.status === 0) {
+    return new Stop("offline", null, true);
+  }
+  if (error.status === 401) return new Stop("signedOut", error.code, false);
+  if (error.code === "sync_off") return new Stop("off", error.code, false);
+  return new Stop("failed", error.code, true);
+}
+
+export class SyncRunner {
+  private readonly store: SyncTarget;
+  private readonly options: SyncRunnerOptions;
+  private readonly timers: Timers;
+  private current: SyncStatus;
+  private running: Promise<void> | null = null;
+  private wanted = false;
+  private failures = 0;
+  private retryTimer: unknown = null;
+  private stopped = false;
+
+  constructor(store: SyncTarget, options: SyncRunnerOptions) {
+    this.store = store;
+    this.options = options;
+    this.timers = options.timers ?? (globalThis as unknown as Timers);
+    this.current = {
+      state: "idle",
+      lastSyncedAt: null,
+      quarantine: store.quarantineCount,
+      error: null,
+    };
+  }
+
+  get status(): SyncStatus {
+    return this.current;
+  }
+
+  /** A trigger (a save, back online, the tab shown, launch): one sync soon, coalesced. */
+  request(): void {
+    if (this.stopped) return;
+    this.wanted = true;
+    if (!this.running) this.running = this.loop();
+  }
+
+  /** Runs a sync now (after the current one) and resolves with its status. */
+  async syncNow(): Promise<SyncStatus> {
+    this.request();
+    await this.settled();
+    return this.current;
+  }
+
+  /** Resolves when no sync is running or wanted. */
+  async settled(): Promise<void> {
+    while (this.running) await this.running;
+  }
+
+  /** The tab hands over or closes: no more syncs, no retry timer. */
+  stop(): void {
+    this.stopped = true;
+    this.wanted = false;
+    this.clearRetry();
+  }
+
+  private async loop(): Promise<void> {
+    try {
+      while (this.wanted && !this.stopped) {
+        this.wanted = false;
+        await this.once();
+      }
+    } finally {
+      this.running = null;
+    }
+  }
+
+  private async once(): Promise<void> {
+    this.clearRetry();
+    this.publish({ ...this.current, state: "syncing", error: null });
+    try {
+      await this.push();
+      await this.pull();
+      await this.store.wipeTombstoneData(this.options.today());
+      this.failures = 0;
+      this.publish({
+        state: "idle",
+        lastSyncedAt: new Date(this.options.wallMs()).toISOString(),
+        quarantine: this.store.quarantineCount,
+        error: null,
+      });
+    } catch (error) {
+      const stop = error instanceof Stop ? error : stopFor(error);
+      this.publish({
+        ...this.current,
+        state: stop.state,
+        quarantine: this.store.quarantineCount,
+        error: stop.code,
+      });
+      if (stop.retry) this.scheduleRetry();
+    }
+  }
+
+  private async push(): Promise<void> {
+    let skewRetried = false;
+    for (let i = 0; i < MAX_PUSHES; i++) {
+      const rows = this.store.pending(SYNC_BATCH_MAX);
+      if (rows.length === 0) return;
+      let answer: Awaited<ReturnType<RelayClient["syncPush"]>>;
+      try {
+        answer = await this.options.client.syncPush({
+          body: { records: rows.map(toWire) },
+        });
+      } catch (error) {
+        if (
+          error instanceof ApiError &&
+          error.code === "clock_skew" &&
+          error.serverTime &&
+          !skewRetried
+        ) {
+          // The relay's clock against this device's: new clocks (and the
+          // outbox rows stamped too far ahead) use the corrected one.
+          skewRetried = true;
+          const offset =
+            Date.parse(error.serverTime) - this.options.wallMs();
+          await this.store.setClockOffset(offset);
+          continue;
+        }
+        throw stopFor(error);
+      }
+      await this.store.acknowledge(
+        rows.map((r) => r.slot),
+        answer.superseded.map((s) => ({
+          slot: base64urlToBytes(s.slot),
+          hlc: s.hlc,
+        })),
+      );
+    }
+  }
+
+  private async pull(): Promise<void> {
+    for (let i = 0; i < MAX_PAGES; i++) {
+      const after = this.store.cursor;
+      let page: Awaited<ReturnType<RelayClient["syncPull"]>>;
+      try {
+        page = await this.options.client.syncPull({ query: { after } });
+      } catch (error) {
+        throw stopFor(error);
+      }
+      // A page that doesn't move the cursor ends the pull here (complete
+      // only when the relay says so), so a lying relay can't spin us.
+      const stuck = page.more && page.seq <= after;
+      await this.store.applyPulled(page.records.map(fromWire), page.seq, {
+        complete: !page.more,
+      });
+      if (!page.more) return;
+      if (stuck) throw new Stop("failed", "bad_response", true);
+    }
+    throw new Stop("failed", "bad_response", true);
+  }
+
+  private scheduleRetry(): void {
+    if (this.stopped) return;
+    const delay =
+      BACKOFF_MS[Math.min(this.failures, BACKOFF_MS.length - 1)] ?? 120_000;
+    this.failures++;
+    this.retryTimer = this.timers.setTimeout(() => {
+      this.retryTimer = null;
+      this.request();
+    }, delay);
+  }
+
+  private clearRetry(): void {
+    if (this.retryTimer !== null) {
+      this.timers.clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
+  }
+
+  private publish(status: SyncStatus): void {
+    this.current = status;
+    this.options.onStatus?.(status);
+  }
+}
