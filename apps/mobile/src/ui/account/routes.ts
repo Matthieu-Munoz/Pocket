@@ -50,6 +50,12 @@ export const SIGNED_IN_ROUTES = [
   // The backup's restore (device-safety): it registers this phone with the
   // signed-in account and opens that account's Pocket, so behind the gate.
   "restore",
+  // Cloud Sync on and off, and the data home (local-only): the steps of
+  // turning it off, the upload turning it on, and the screen in place of the
+  // app on a phone that isn't the home.
+  "sync/off/[step]",
+  "sync/upload",
+  "sync/elsewhere",
 ] as const;
 
 /**

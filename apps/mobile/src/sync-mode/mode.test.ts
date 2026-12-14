@@ -1,0 +1,323 @@
+import type { Device, Id, MeResponse, PocketInfo } from "@pocket/shared";
+import { describe, expect, it } from "vitest";
+import {
+  homePhones,
+  modeFollowUp,
+  otherHomeLabel,
+  phoneModeScreen,
+  phoneReady,
+  stepOnePhones,
+  unconfirmedSince,
+} from "./mode";
+
+const POCKET = "0190a000-0000-7000-8000-000000000001" as Id;
+const ME = "0190a000-0000-7000-8000-0000000000d1" as Id;
+const OTHER = "0190a000-0000-7000-8000-0000000000d2" as Id;
+
+const cloud: PocketInfo = {
+  id: POCKET,
+  syncMode: "cloud",
+  homeDevice: null,
+  keyEpoch: 1,
+  pendingKeyEpoch: null,
+};
+const localOn = (id: Id): PocketInfo => ({
+  ...cloud,
+  syncMode: "local",
+  homeDevice: {
+    id,
+    platform: "android",
+    label: "Pixel 8",
+    lastSeenAt: "2026-12-11T10:00:00.000Z",
+  },
+});
+
+describe("phoneModeScreen", () => {
+  it("cloud: the app as usual", () => {
+    expect(
+      phoneModeScreen({
+        pocket: cloud,
+        deviceId: ME,
+        hasStore: true,
+        keptMode: "cloud",
+        uploading: false,
+        stopped: false,
+      }),
+    ).toBe("normal");
+  });
+
+  it("local, this phone the home: the app, with the backup tools in Réglages", () => {
+    expect(
+      phoneModeScreen({
+        pocket: localOn(ME),
+        deviceId: ME,
+        hasStore: true,
+        keptMode: "cloud",
+        uploading: false,
+        stopped: false,
+      }),
+    ).toBe("home");
+  });
+
+  it("local, the home elsewhere, nothing here: the data-home screen", () => {
+    expect(
+      phoneModeScreen({
+        pocket: localOn(OTHER),
+        deviceId: ME,
+        hasStore: false,
+        keptMode: "cloud",
+        uploading: false,
+        stopped: false,
+      }),
+    ).toBe("elsewhere");
+  });
+
+  it("local, the home elsewhere, an old synced copy here: the 'after' screen", () => {
+    expect(
+      phoneModeScreen({
+        pocket: localOn(OTHER),
+        deviceId: ME,
+        hasStore: true,
+        keptMode: "cloud",
+        uploading: false,
+        stopped: false,
+      }),
+    ).toBe("stopped");
+  });
+
+  it("local, the home elsewhere, this phone was the home: the old phone's screen", () => {
+    expect(
+      phoneModeScreen({
+        pocket: localOn(OTHER),
+        deviceId: ME,
+        hasStore: true,
+        keptMode: "local",
+        uploading: false,
+        stopped: false,
+      }),
+    ).toBe("notHome");
+  });
+
+  it("cloud again while this phone kept its own budget as the home: another phone's data won, so this one is no longer the home", () => {
+    expect(
+      phoneModeScreen({
+        pocket: cloud,
+        deviceId: ME,
+        hasStore: true,
+        keptMode: "local",
+        uploading: false,
+        stopped: false,
+      }),
+    ).toBe("notHome");
+  });
+
+  it("a phone stopped when sync went off elsewhere stays stopped once sync is back on: its old copy never syncs again", () => {
+    for (const pocket of [cloud, localOn(OTHER)]) {
+      expect(
+        phoneModeScreen({
+          pocket,
+          deviceId: ME,
+          hasStore: true,
+          // Stopping keeps `local`, so the relay is left alone.
+          keptMode: "local",
+          uploading: false,
+          stopped: true,
+        }),
+      ).toBe("stopped");
+    }
+  });
+
+  it("the mark of a deleted copy counts for nothing", () => {
+    expect(
+      phoneModeScreen({
+        pocket: localOn(OTHER),
+        deviceId: ME,
+        hasStore: false,
+        keptMode: "cloud",
+        uploading: false,
+        stopped: true,
+      }),
+    ).toBe("elsewhere");
+  });
+
+  it("cloud while this phone's own upload runs (sync turned on here): the app", () => {
+    expect(
+      phoneModeScreen({
+        pocket: cloud,
+        deviceId: ME,
+        hasStore: true,
+        keptMode: "local",
+        uploading: true,
+        stopped: false,
+      }),
+    ).toBe("normal");
+  });
+});
+
+describe("modeFollowUp", () => {
+  it("the home learns it is the home (sync turned off from another device)", () => {
+    expect(modeFollowUp("home", "cloud", false)).toEqual({
+      setMode: "local",
+      route: null,
+      stop: false,
+    });
+  });
+
+  it("the home that knows it does nothing", () => {
+    expect(modeFollowUp("home", "local", false)).toEqual({
+      setMode: null,
+      route: null,
+      stop: false,
+    });
+  });
+
+  it("an upload left halfway goes on", () => {
+    expect(modeFollowUp("normal", "local", true)).toEqual({
+      setMode: null,
+      route: "/sync/upload",
+      stop: false,
+    });
+  });
+
+  it("sync on, a phone whose pushes were refused but never stopped (the mode is only in its memory): it sends again", () => {
+    expect(modeFollowUp("normal", "cloud", false)).toEqual({
+      setMode: "cloud",
+      route: null,
+      stop: false,
+    });
+  });
+
+  it("stopped: marked, then `local` so its runner leaves the relay alone, and never `cloud` again", () => {
+    expect(modeFollowUp("stopped", "cloud", false)).toEqual({
+      setMode: "local",
+      route: "/sync/elsewhere",
+      stop: true,
+    });
+    expect(modeFollowUp("stopped", "local", false)).toEqual({
+      setMode: null,
+      route: "/sync/elsewhere",
+      stop: true,
+    });
+  });
+
+  it("the home elsewhere: the full screen in place of Home", () => {
+    for (const screen of ["elsewhere", "notHome"] as const) {
+      expect(modeFollowUp(screen, "cloud", false)).toEqual({
+        setMode: null,
+        route: "/sync/elsewhere",
+        stop: false,
+      });
+    }
+  });
+});
+
+describe("step 1's phones", () => {
+  const phone = (id: string, lastSeenAt: string, extra = {}) =>
+    ({
+      id: id as Id,
+      platform: "android",
+      label: id,
+      lastSeenAt,
+      revokedAt: null,
+      ...extra,
+    }) as unknown as Device;
+
+  it("live Android phones only, the most recently seen first", () => {
+    const me = {
+      devices: [
+        phone("a", "2026-12-10T10:00:00.000Z"),
+        phone("b", "2026-12-13T10:00:00.000Z"),
+        phone("web", "2026-12-13T11:00:00.000Z", { platform: "web" }),
+        phone("gone", "2026-12-13T11:00:00.000Z", {
+          revokedAt: "2026-12-13T11:00:00.000Z",
+        }),
+      ],
+    } as unknown as MeResponse;
+    expect(homePhones(me).map((d) => d.id)).toEqual(["b", "a"]);
+  });
+
+  it("another phone counts as online when seen within 65 minutes", () => {
+    const now = Date.parse("2026-12-13T12:00:00.000Z");
+    expect(phoneReady(phone("a", "2026-12-13T10:56:00.000Z"), now)).toBe(true);
+    expect(phoneReady(phone("a", "2026-12-13T10:54:00.000Z"), now)).toBe(false);
+  });
+});
+
+describe("step 1 on the phone (sync.md: this one first and preselected)", () => {
+  const device = (id: string, lastSeenAt: string) =>
+    ({
+      id: id as Id,
+      platform: "android",
+      label: id,
+      lastSeenAt,
+      revokedAt: null,
+    }) as unknown as Device;
+
+  it("this phone first, then the others, the most recently seen first; this one chosen", () => {
+    const me = {
+      deviceId: ME,
+      devices: [
+        device(ME, "2026-12-10T10:00:00.000Z"),
+        device("a", "2026-12-12T10:00:00.000Z"),
+        device("b", "2026-12-13T10:00:00.000Z"),
+      ],
+    } as unknown as MeResponse;
+    const step = stepOnePhones(me);
+    expect(step.phones.map((d) => d.id)).toEqual([ME, "b", "a"]);
+    expect(step.chosen).toBe(ME);
+  });
+
+  it("this phone not among them (revoked): nothing chosen", () => {
+    const me = {
+      deviceId: ME,
+      devices: [device("a", "2026-12-12T10:00:00.000Z")],
+    } as unknown as MeResponse;
+    expect(stepOnePhones(me)).toEqual({
+      phones: [expect.objectContaining({ id: "a" })],
+      chosen: null,
+    });
+  });
+});
+
+describe("what another home may lack", () => {
+  it("this device's changes from five minutes before the home was last seen", () => {
+    expect(
+      new Date(
+        unconfirmedSince({ lastSeenAt: "2026-12-13T10:30:00.000Z" }),
+      ).toISOString(),
+    ).toBe("2026-12-13T10:25:00.000Z");
+  });
+});
+
+describe("the phone the screens name", () => {
+  const me = (pocket: PocketInfo, devices: Device[] = []) =>
+    ({ deviceId: ME, pocket, devices }) as unknown as MeResponse;
+
+  it("the home the server names", () => {
+    expect(otherHomeLabel(me(localOn(OTHER)), "Pixel 6")).toBe("Pixel 8");
+  });
+
+  it("sync back on (no home): the one this phone last saw", () => {
+    expect(otherHomeLabel(me(cloud), "Pixel 6")).toBe("Pixel 6");
+  });
+
+  it("none seen: the other Android phone most recently seen", () => {
+    const devices = [
+      {
+        id: ME,
+        platform: "android",
+        label: "Ce Pixel",
+        lastSeenAt: "2026-12-13T12:00:00.000Z",
+        revokedAt: null,
+      },
+      {
+        id: OTHER,
+        platform: "android",
+        label: "Pixel 9",
+        lastSeenAt: "2026-12-13T11:00:00.000Z",
+        revokedAt: null,
+      },
+    ] as unknown as Device[];
+    expect(otherHomeLabel(me(cloud, devices), null)).toBe("Pixel 9");
+  });
+});

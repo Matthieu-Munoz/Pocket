@@ -61,6 +61,12 @@ export type ControllerDeps = {
 export const syncModePref = (pocketId: Id): string => `syncMode:${pocketId}`;
 
 /**
+ * `pocketPref`'s mark of a phone stopped when Cloud Sync went off elsewhere
+ * (local-only), "1" when set. It keeps `local` too, so its runner leaves the relay alone, without being the home.
+ */
+export const SYNC_STOPPED_PREF = "syncStopped";
+
+/**
  * A new Pocket's first envelope (the 12 words' `recovery` envelope):
  * `pending` until the relay takes it, `refused` when another device made
  * the Pocket's key meanwhile (409 `conflict`: this phone pairs, and what it
@@ -116,6 +122,23 @@ export type LocalController = {
   setFirstEnvelope(pocketId: Id, state: FirstEnvelope | null): Promise<void>;
   /** Changes not on the relay: the store's outbox and every waiting aside's. */
   unsentCount(): Promise<number>;
+  /**
+   * Deletes the open store's outbox, only with the typed SUPPRIMER: changes
+   * that can never be sent (Cloud Sync turned off elsewhere, local-only's
+   * _Les supprimer_). The records stay; the sync status is counted again.
+   */
+  discardUnsent(confirmation: "SUPPRIMER"): Promise<number>;
+  /**
+   * Puts this phone's own changes made since `sinceMs` back among the unsent
+   * ones (`LocalStore.keepOwnUnsent`): sync turned off from here with
+   * another phone as the home, which may not have pulled them. Resolves
+   * with the outbox's size.
+   */
+  keepOwnUnsent(sinceMs: number): Promise<number>;
+  /** A small value kept for the open Pocket (local-only's marks), null when none; it goes with the wipe. */
+  pocketPref(name: string): Promise<string | null>;
+  /** Keeps it; null removes it. */
+  setPocketPref(name: string, value: string | null): Promise<void>;
   /**
    * Removes this phone's budget (sign-out, after its typed confirmation when
    * something would be lost): the sync stops, the store closes, its tables,
@@ -318,6 +341,34 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       await phase.store.background().catch(() => {
         // Written again at the next idle or pull.
       });
+    },
+
+    async discardUnsent(confirmation) {
+      if (phase.phase !== "ready") return 0;
+      const gone = await phase.store.discardOutbox(confirmation);
+      await runner?.syncNow();
+      return gone;
+    },
+
+    async keepOwnUnsent(sinceMs) {
+      if (phase.phase !== "ready") return 0;
+      const size = await phase.store.keepOwnUnsent(sinceMs);
+      await runner?.syncNow();
+      return size;
+    },
+
+    async pocketPref(name) {
+      await launched();
+      if (phase.phase !== "ready") return null;
+      const a = await getAdapter();
+      const value = await a.readPref(`${name}:${phase.store.meta.pocketId}`);
+      return value ? value : null;
+    },
+
+    async setPocketPref(name, value) {
+      if (phase.phase !== "ready") return;
+      const a = await getAdapter();
+      await a.writePref(`${name}:${phase.store.meta.pocketId}`, value ?? "");
     },
 
     async setSyncMode(next) {

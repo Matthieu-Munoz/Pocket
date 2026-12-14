@@ -1,0 +1,97 @@
+// _Envoi chiffré de tes données… 42 %_ (sync.md § Turning it back on): the
+// upload from the data home, resumable (the watcher brings a killed one
+// back here at the next launch). `?keep=1`: the old phone's _Garder les
+// données de cet appareil_ (it becomes the home first). New words go to
+// the 12 words' first showing; else back to Réglages.
+import { space } from "@pocket/tokens";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { Page, Para } from "@/keys/parts";
+import { textStyle } from "@/ui/fonts";
+import { Button } from "@/ui/system/Button";
+import { useSnackbar } from "@/ui/system/snackbar";
+import { useTheme } from "@/ui/theme";
+import { SYNC_MODE_COPY as C, uploadProgress } from "./copy";
+import { keepThisPhoneData, turnOnHere } from "./services";
+
+export function UploadScreen() {
+  const { keep } = useLocalSearchParams<{ keep?: string }>();
+  const { colors } = useTheme();
+  const snackbar = useSnackbar();
+  const [progress, setProgress] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const running = useRef(false);
+
+  const run = () => {
+    if (running.current) return;
+    running.current = true;
+    setFailed(false);
+    const upload = keep === "1" ? keepThisPhoneData : turnOnHere;
+    upload(setProgress).then(
+      ({ newWords }) => {
+        running.current = false;
+        snackbar.show({ message: C.turnedOn });
+        router.replace(
+          (newWords
+            ? "/phrase?first=1"
+            : keep === "1"
+              ? "/"
+              : "/settings") as never,
+        );
+      },
+      () => {
+        running.current = false;
+        setFailed(true);
+      },
+    );
+  };
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, at open
+  useEffect(run, []);
+
+  const width = Math.floor(progress * 100);
+  return (
+    <Page
+      title={C.switchLabel}
+      footer={
+        failed ? (
+          <Button variant="primary" fullWidth label={C.turnOn} onPress={run} />
+        ) : null
+      }
+    >
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={uploadProgress(progress)}
+        accessibilityLiveRegion="polite"
+        accessibilityValue={{ min: 0, max: 100, now: width }}
+        style={styles.progress}
+      >
+        <Text style={[textStyle("titleMedium"), { color: colors.onSurface }]}>
+          {uploadProgress(progress)}
+        </Text>
+        <View
+          style={[
+            styles.track,
+            { backgroundColor: colors.surfaceContainerHighest },
+          ]}
+        >
+          <View
+            style={[
+              styles.bar,
+              { width: `${width}%`, backgroundColor: colors.primary },
+            ]}
+          />
+        </View>
+      </View>
+      {failed ? <Para live>{C.failed}</Para> : null}
+    </Page>
+  );
+}
+
+const styles = StyleSheet.create({
+  progress: { gap: space[3] },
+  track: { height: space[1], borderRadius: space[1], overflow: "hidden" },
+  bar: { height: "100%" },
+});

@@ -1,7 +1,7 @@
 "use client";
 // The status part of _Réglages › Synchronisation_ (docs/design/screens/
-// sync.md § The section in Réglages; the switch is local-only's): the meta
-// line, _Mots de récupération_ with _Vérifiés_ or _Pas encore notés_, and
+// sync.md § The section in Réglages): the switch with the sync's state
+// (local-only's `SyncSwitch`), _Mots de récupération_ with _Vérifiés_ or _Pas encore notés_, and
 // _Changer mes mots de récupération_ (its dialog, then the new words). The
 // web lists _Appareils_ as its own section (DevicesSection).
 import { KEYS_COPY as C, quarantineLine, syncStatusMeta } from "@pocket/shared";
@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useStore } from "@/local";
+import { SyncSwitch } from "@/sync-mode";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
@@ -51,9 +52,8 @@ export function SyncSection() {
 
   return (
     <div className="flex flex-col gap-2 py-2">
-      <p className="text-body-medium text-on-surface-variant">
-        {syncStatusMeta(state, unsent)}
-      </p>
+      {/* The switch (local-only): on, its meta the sync's state; off goes through its dialog. */}
+      <SyncSwitch meta={syncStatusMeta(state, unsent)} />
       {quarantined > 0 ? (
         <p className="flex items-center gap-2 text-body-medium text-on-surface-variant">
           {/* `update` isn't in the kit's icons yet (the report asks): `info`. */}

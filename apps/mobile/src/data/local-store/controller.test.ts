@@ -80,6 +80,55 @@ const account = {
 } as const;
 
 describe("the local controller", () => {
+  it("discardUnsent: the changes that can't be sent go only with SUPPRIMER; the records stay", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const relay = new FakeRelay();
+    const c = controller(raw, secure(), relay);
+    await c.open();
+    const store = await c.startWithKey(entry);
+    // Sync off here (nothing goes up): the change stays in the outbox.
+    await c.setSyncMode("local");
+    await store.run(account);
+    await c.sync()?.settled();
+    expect(await c.unsentCount()).toBeGreaterThan(0);
+
+    await expect(c.discardUnsent("oui" as "SUPPRIMER")).rejects.toThrow();
+    expect(await c.unsentCount()).toBeGreaterThan(0);
+
+    await c.discardUnsent("SUPPRIMER");
+    expect(await c.unsentCount()).toBe(0);
+    expect(c.getSyncStatus().outbox).toBe(0);
+    expect(store.state.all("account")).toHaveLength(1);
+    expect(relay.slots.size).toBe(0);
+  });
+
+  it("keepOwnUnsent: this phone's sent changes come back as unsent; a Pocket's prefs go with the wipe", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const relay = new FakeRelay();
+    const c = controller(raw, secure(), relay);
+    await c.open();
+    const store = await c.startWithKey(entry);
+    await store.run(account);
+    await c.sync()?.settled();
+    expect(await c.unsentCount()).toBe(0);
+    // Sync off (the relay refuses), then the changes the home may lack.
+    await c.setSyncMode("local");
+    const kept = await c.keepOwnUnsent(0);
+    expect(kept).toBeGreaterThan(0);
+    expect(await c.unsentCount()).toBe(kept);
+    expect(c.getSyncStatus().outbox).toBe(kept);
+
+    expect(await c.pocketPref("syncStopped")).toBeNull();
+    await c.setPocketPref("syncStopped", "1");
+    expect(await c.pocketPref("syncStopped")).toBe("1");
+    await c.setPocketPref("syncStopped", null);
+    expect(await c.pocketPref("syncStopped")).toBeNull();
+    await c.setPocketPref("syncStopped", "1");
+    await c.wipe();
+    await c.startWithKey(entry);
+    expect(await c.pocketPref("syncStopped")).toBeNull();
+  });
+
   it("first run: no key; a key saved by the first run opens the store and syncs", async () => {
     const raw = new DatabaseSync(":memory:");
     const relay = new FakeRelay();

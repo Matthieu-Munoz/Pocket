@@ -24,6 +24,7 @@ import { localController } from "@/data/local-store/device";
 import { useKeysRedirect } from "@/keys";
 import { useNotificationsBootstrap } from "@/notifications";
 import { LockGate } from "@/safety";
+import { useSyncModeWatch } from "@/sync-mode/watch";
 import { OPEN_ROUTES, SIGNED_IN_ROUTES } from "@/ui/account/routes";
 import {
   HOME_READY_CAP_MS,
@@ -117,6 +118,9 @@ function RootNavigator() {
   // first run, the restore, or pairing again after another device's rotation.
   // Only once the session is read: before, nobody is signed in for the relay.
   useKeysRedirect(hasSession(session));
+  // The sync mode as the server says it (local-only): the data home keeps
+  // `local`; a phone that isn't the home gives way to /sync/elsewhere.
+  useSyncModeWatch(hasSession(session));
   // The launch check for a newer APK; its dialog shows once the splash is gone.
   const updateDialog = useUpdateCheck();
   // The reminders: scheduled after each sync and save, taps routed and the

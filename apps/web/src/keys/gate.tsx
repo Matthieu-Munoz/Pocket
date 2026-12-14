@@ -10,8 +10,8 @@
 // - no key (`locked`): a new Pocket makes its key and 12 words here and goes
 //   on (they wait on Home's banner); an existing one (the legacy owner's
 //   before its migration included) shows _Ajoute cet appareil à ton Pocket_
-//   with the code, or the 12 words; with sync off and the data home
-//   elsewhere, local-only's screen;
+//   with the code, or the 12 words; with sync off, the data-home screen
+//   (`SyncModeGate`, `@/sync-mode`), key or not;
 // - a key of an older epoch (another device rotated it): the same pairing
 //   page over the open store; once the new key comes, everything the store
 //   holds goes up under it, then the store starts again (gate-logic.ts).
@@ -38,6 +38,7 @@ import {
 } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { firstPullDone, KeyStore, LocalStoreIdentity, useStore } from "@/local";
+import { SyncModeGate } from "@/sync-mode";
 import { Button } from "@/ui/system/button";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { type DeviceKeyPair, ensureDevice } from "./device";
@@ -190,7 +191,10 @@ export function KeyGate({
         devKey={devKey}
         pinnedToday={pinnedToday}
       />
-      <Lock legacyOwner={legacyOwner}>{children}</Lock>
+      {/* Sync off: the data-home screen in place of the app (local-only). */}
+      <SyncModeGate>
+        <Lock legacyOwner={legacyOwner}>{children}</Lock>
+      </SyncModeGate>
     </DeviceContext.Provider>
   );
 }
@@ -380,13 +384,14 @@ function Lock({
     },
     [stale, pocketId, unlock],
   );
-  const showLock =
-    (locked && (view.kind === "pair" || view.kind === "dataHome")) || stale;
+  // Sync off with the home elsewhere: the mode's gate shows the data-home
+  // screen above (`SyncModeGate`), whether this browser holds a key or not.
+  const showLock = (locked && view.kind === "pair") || stale;
   return (
     <>
       {showLock ? (
         <UnlockPage
-          route={view.kind === "dataHome" ? "dataHome" : "pair"}
+          route="pair"
           me={"me" in view ? view.me : null}
           onUnlocked={onUnlocked}
           onKey={onKey}

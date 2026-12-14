@@ -332,6 +332,34 @@ describe("TabStore", () => {
     );
   });
 
+  it("keepOwnUnsent from a follower: the leader puts this browser's recent sent changes back as unsent, and every tab counts them", async () => {
+    const { tab, relay } = await browser();
+    const a = tab();
+    await until(() => ready(a) && txCount(a) > 0, "a synced");
+    const b = tab();
+    await until(() => ready(b), "b ready");
+    const pushes = relay.pushes.length;
+    await b.run(expense("0193a5b2-7c00-7000-8000-00000000e00b" as Id, 1300));
+    await until(
+      () => relay.pushes.length > pushes && a.snapshot.sync?.unsent === 0,
+      "sent",
+    );
+    // Sync off: the relay refuses every push from now on.
+    relay.failPush = Array.from(
+      { length: 50 },
+      () => new ApiError(409, "sync_off", "off"),
+    );
+
+    const size = await b.keepOwnUnsent(0);
+    expect(size).toBeGreaterThan(0);
+    await until(
+      () =>
+        a.snapshot.sync?.unsent === size && b.snapshot.sync?.unsent === size,
+      "both count them",
+    );
+    expect(await a.keepOwnUnsent(0)).toBe(size);
+  });
+
   it("the leader's own write reaches the follower, and a refusal comes back as an outcome", async () => {
     const { tab } = await browser();
     const a = tab();

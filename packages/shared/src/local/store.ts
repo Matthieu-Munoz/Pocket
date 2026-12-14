@@ -547,6 +547,59 @@ export class LocalStore {
     });
   }
 
+  /**
+   * Forgets the outbox: changes that can never be sent (Cloud Sync was
+   * turned off elsewhere, design §8.3), deleted only with the typed
+   * _SUPPRIMER_ the screen asks for. The records stay as they are on this
+   * device. Resolves with how many changes went.
+   */
+  discardOutbox(confirmation: "SUPPRIMER"): Promise<number> {
+    if (confirmation !== "SUPPRIMER") {
+      return Promise.reject(
+        new Error("store: discarding the outbox needs its typed confirmation"),
+      );
+    }
+    return this.enqueue(async () => {
+      const slots = [...this.outbox.values()].map((row) => row.slot);
+      if (slots.length === 0) return 0;
+      await this.adapter.commit({ outboxDelete: slots });
+      this.outbox.clear();
+      this.inFlight.clear();
+      this.emit([]);
+      return slots.length;
+    });
+  }
+
+  /**
+   * Puts this device's own changes whose clock is at or after `sinceMs` back
+   * in the outbox, as they are (same clock, so sending one again changes
+   * nothing): Cloud Sync turned off from a device that isn't the chosen
+   * home, when nothing shows the home pulled what this device sent before
+   * the server deleted its copy (design §8.3, Review Focus 4). They count as
+   * unsent: listed, exported, deleted only with SUPPRIMER. Resolves with the
+   * outbox's size.
+   */
+  keepOwnUnsent(sinceMs: number): Promise<number> {
+    return this.enqueue(async () => {
+      const own: LocalRecord[] = [];
+      for (const kind of RECORD_KINDS) {
+        for (const r of this.records.get(kind)?.values() ?? []) {
+          if (r.hlc.slice(19) !== this.ctx.deviceId) continue;
+          if (millisOf(r.hlc) < sinceMs) continue;
+          own.push(r);
+        }
+      }
+      const rows = (await Promise.all(own.map((r) => this.seal(r)))).filter(
+        (row) => this.outbox.get(hex(row.slot))?.hlc !== row.hlc,
+      );
+      if (rows.length === 0) return this.outbox.size;
+      await this.adapter.commit({ outboxPut: rows });
+      for (const row of rows) this.outbox.set(hex(row.slot), row);
+      this.emit([]);
+      return this.outbox.size;
+    });
+  }
+
   // --- open ------------------------------------------------------------------
 
   private async load(stored: StoredState): Promise<void> {

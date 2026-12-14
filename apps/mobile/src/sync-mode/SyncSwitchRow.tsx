@@ -1,0 +1,70 @@
+// Réglages › Synchronisation's switch (sync.md § Turning sync off, § Turning
+// it back on): on, it opens the three steps (/sync/off/1); off (this phone
+// is the data home), _Activer la synchronisation ?_ then the upload
+// (/sync/upload). Online only: offline it is disabled, _Disponible en ligne_.
+import { space } from "@pocket/tokens";
+import { router } from "expo-router";
+import { useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { textStyle } from "@/ui/fonts";
+import { useOnline } from "@/ui/plan/useOnline";
+import { Switch } from "@/ui/system/Switch";
+import { useTheme } from "@/ui/theme";
+import { SYNC_MODE_COPY as C } from "./copy";
+import { ConfirmDialog } from "./dialogs";
+import { UPLOAD_ROUTE } from "./mode";
+
+export function SyncSwitchRow({
+  on,
+  meta,
+  note,
+}: {
+  /** Sync on (the Pocket is `cloud`). */
+  on: boolean;
+  /** _Chiffrée de bout en bout · à jour_ when on. */
+  meta: string;
+  /** A line under it (the rows kept but not readable). */
+  note?: string | null;
+}) {
+  const { colors } = useTheme();
+  const online = useOnline();
+  const [asking, setAsking] = useState(false);
+  const line = on ? meta : C.offMeta;
+  return (
+    <View style={styles.row}>
+      <Switch
+        label={C.switchLabel}
+        supportingText={online ? line : `${line} · ${C.online}`}
+        checked={on}
+        disabled={!online}
+        onChange={() => {
+          if (on) router.push("/sync/off/1" as never);
+          else setAsking(true);
+        }}
+      />
+      {note ? (
+        <Text
+          style={[textStyle("bodySmall"), { color: colors.onSurfaceVariant }]}
+        >
+          {note}
+        </Text>
+      ) : null}
+      {asking ? (
+        <ConfirmDialog
+          title={C.onTitle}
+          body={C.onBody}
+          confirm={C.turnOn}
+          onConfirm={() => {
+            setAsking(false);
+            router.push(UPLOAD_ROUTE as never);
+          }}
+          onClose={() => setAsking(false)}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { paddingHorizontal: space[4], gap: space[1] },
+});

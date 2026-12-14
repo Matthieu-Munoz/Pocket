@@ -10,7 +10,9 @@ import {
   signOutAndWipe,
   UnsentChangesError,
 } from "@/local/leave";
-import { useLocalUnsent, useLocalWipe } from "@/local/react";
+import { useLocalUnsent, useLocalWipe, useToday } from "@/local/react";
+import { downloadPlainExport } from "@/sync-mode/export-plain";
+import { SYNC_MODE_COPY } from "@/sync-mode/logic";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -198,7 +200,10 @@ export function SignOutDialog({
   // while the dialog is open brings the question back); `counted` is a
   // count read from this browser's store: at open when this tab has no
   // store, or the refusal's at confirm.
-  const live = useOptionalStore()?.sync?.unsent ?? null;
+  const store = useOptionalStore();
+  const live = store?.sync?.unsent ?? null;
+  const state = store?.phase === "ready" ? store.state : null;
+  const today = useToday();
   const fieldId = useId();
   const [busy, setBusy] = useState(false);
   const [counted, setCounted] = useState(initialUnsent);
@@ -286,6 +291,27 @@ export function SignOutDialog({
     >
       <p>{C.signOutBody}</p>
       {unsentLine ? <p className="mt-2">{unsentLine}</p> : null}
+      {unsentLine && state ? (
+        // The plain export first (local-only, LO2): what this browser
+        // holds, its unsent changes included.
+        <div className="mt-3">
+          <Button
+            variant="secondary"
+            icon="download"
+            disabled={busy}
+            onClick={() => {
+              try {
+                downloadPlainExport(state, today);
+                snackbar.show(SYNC_MODE_COPY.exportReady);
+              } catch {
+                snackbar.show(SYNC_MODE_COPY.exportFailed);
+              }
+            }}
+          >
+            {SYNC_MODE_COPY.exportData}
+          </Button>
+        </div>
+      ) : null}
       <form
         id={fieldId}
         className={unsentLine ? "mt-4" : undefined}

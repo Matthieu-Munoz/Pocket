@@ -4,6 +4,7 @@
 import { KEYS_COPY as C } from "@pocket/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
+import { ELSEWHERE_ROUTE } from "@/sync-mode/mode";
 import { Button } from "@/ui/system/Button";
 import { RadioGroup } from "@/ui/system/RadioGroup";
 import { type FirstRunChoice, NotNewPocketError } from "../first-run";
@@ -18,11 +19,12 @@ export function FirstRunScreen() {
   useEffect(() => {
     let live = true;
     // Only a new Pocket starts here (no words yet, no other live device):
-    // any other is joined by pairing. With sync off, the data home's
-    // screen is local-only's; until then, pairing.
+    // any other is joined by pairing. With sync off and the home another
+    // phone, the data home's screen (local-only).
     phoneFirstRunRoute().then(
       (route) => {
-        if (live && route !== "newPocket") router.replace("/pair");
+        if (!live || route === "newPocket") return;
+        router.replace(route === "dataHome" ? ELSEWHERE_ROUTE : "/pair");
       },
       () => {},
     );

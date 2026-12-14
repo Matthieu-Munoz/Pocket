@@ -1,0 +1,209 @@
+// Turning sync off from the phone (sync.md § Turning sync off): step 1 the
+// phone that keeps the budget, step 2 the backup file first (checked by
+// default), step 3 the confirmation (a native dialog over step 2). This
+// phone the home: the server copy goes once its changes are sent and it is
+// caught up. Another phone: the server copy goes, and this phone's recent
+// changes stay here as unsent (flows.ts, `turnSyncOff`).
+import { type MeResponse, seenMeta } from "@pocket/shared";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import { deviceToday } from "@/data/today";
+import { Page, Para } from "@/keys/parts";
+import { phoneLabel } from "@/keys/services";
+import { SetupProgress } from "@/ui/setup/SetupProgress";
+import { Button } from "@/ui/system/Button";
+import { Checkbox } from "@/ui/system/Checkbox";
+import { RadioGroup } from "@/ui/system/RadioGroup";
+import { useSnackbar } from "@/ui/system/snackbar";
+import {
+  backupHelp,
+  SYNC_MODE_COPY as C,
+  mustBeOnline,
+  stepLabel,
+} from "./copy";
+import { ConfirmDialog } from "./dialogs";
+import { ELSEWHERE_ROUTE, phoneReady, stepOnePhones } from "./mode";
+import { loadMe, saveBackupNow, turnOffWith } from "./services";
+
+function useMe(): MeResponse | null {
+  const [me, setMe] = useState<MeResponse | null>(null);
+  useEffect(() => {
+    let live = true;
+    loadMe().then(
+      (m) => {
+        if (live) setMe(m);
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  return me;
+}
+
+export function TurnOffScreen() {
+  const { step, home } = useLocalSearchParams<{
+    step: string;
+    home?: string;
+  }>();
+  return step === "2" && home ? <StepTwo home={home} /> : <StepOne />;
+}
+
+function Progress({ step }: { step: number }) {
+  return (
+    <SetupProgress
+      label={stepLabel(step)}
+      current={step}
+      total={3}
+      skipped={[]}
+    />
+  );
+}
+
+function StepOne() {
+  const me = useMe();
+  const [picked, setChosen] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  // This phone first and preselected (_Cet appareil_), until another is picked.
+  const step = me ? stepOnePhones(me) : { phones: [], chosen: null };
+  const phones = step.phones;
+  const chosen = picked ?? step.chosen;
+  const today = deviceToday();
+  const go = () => {
+    const phone = phones.find((p) => p.id === chosen);
+    if (!me || !phone) return;
+    if (phone.id !== me.deviceId && !phoneReady(phone, Date.now())) {
+      setNote(mustBeOnline(phone.label));
+      return;
+    }
+    router.push(`/sync/off/2?home=${phone.id}` as never);
+  };
+  return (
+    <Page
+      title={C.step1Title}
+      onBack={() => router.back()}
+      footer={
+        <Button
+          variant="primary"
+          fullWidth
+          label={C.continue}
+          disabled={chosen === null}
+          onPress={go}
+        />
+      }
+    >
+      <Progress step={1} />
+      <RadioGroup
+        legend={C.step1Title}
+        legendHidden
+        options={phones.map((d) => ({
+          value: d.id,
+          label: d.label,
+          description:
+            d.id === me?.deviceId
+              ? C.thisDevice
+              : seenMeta(d.lastSeenAt, today).text,
+        }))}
+        value={chosen}
+        onChange={(v) => {
+          setChosen(v);
+          setNote(null);
+        }}
+      />
+      {note ? <Para live>{note}</Para> : null}
+    </Page>
+  );
+}
+
+function StepTwo({ home }: { home: string }) {
+  const me = useMe();
+  const snackbar = useSnackbar();
+  const [backup, setBackup] = useState(true);
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const phone = me?.devices.find((d) => d.id === home) ?? null;
+  const label = phone?.label ?? "";
+
+  const next = async () => {
+    setNote(null);
+    if (!backup) {
+      setAsking(true);
+      return;
+    }
+    const saving = saveBackupNow();
+    if (saving === null) {
+      // The backup file isn't on this build yet (device-safety's).
+      setNote(C.backupFailed);
+      return;
+    }
+    setBusy(true);
+    try {
+      if (!(await saving)) return;
+      snackbar.show({ message: C.backupSaved });
+      setAsking(true);
+    } catch {
+      setNote(C.backupFailed);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const turnOff = async () => {
+    setAsking(false);
+    setBusy(true);
+    try {
+      const result = await turnOffWith(home as never);
+      if (result === "notCaughtUp") {
+        setNote(mustBeOnline(phoneLabel()));
+        return;
+      }
+      snackbar.show({ message: C.turnedOff });
+      router.replace(
+        (home === me?.deviceId ? "/settings" : ELSEWHERE_ROUTE) as never,
+      );
+    } catch {
+      setNote(C.failed);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Page
+      title={C.step2Title}
+      onBack={() => router.back()}
+      footer={
+        <Button
+          variant="primary"
+          fullWidth
+          label={C.continue}
+          loading={busy}
+          disabled={me === null}
+          onPress={() => void next()}
+        />
+      }
+    >
+      <Progress step={2} />
+      <Checkbox
+        label={C.step2Checkbox}
+        checked={backup}
+        onChange={setBackup}
+        supportingText={backup ? backupHelp(label) : undefined}
+      />
+      {backup ? null : <Para>{C.step2Unchecked}</Para>}
+      {note ? <Para live>{note}</Para> : null}
+      {asking ? (
+        <ConfirmDialog
+          title={C.step3Title}
+          body={C.step3Body}
+          confirm={C.turnOff}
+          destructive
+          onConfirm={() => void turnOff()}
+          onClose={() => setAsking(false)}
+        />
+      ) : null}
+    </Page>
+  );
+}

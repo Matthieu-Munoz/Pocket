@@ -292,6 +292,24 @@ describe("where /first-run goes", () => {
     expect(await firstRunRoute(owner.deps as never)).toBe("pair");
   });
 
+  it("sync off with the home another phone: the data home, without asking the relay for an envelope (it refuses in `local`)", async () => {
+    const { deps } = fakes();
+    const me = (await deps.api.me()) as unknown as {
+      pocket: Record<string, unknown>;
+    };
+    me.pocket.syncMode = "local";
+    me.pocket.homeDevice = {
+      id: "0190a000-0000-7000-8000-0000000000f6",
+      platform: "android",
+      label: "Pixel 6",
+      lastSeenAt: "2026-12-14T10:00:00.000Z",
+    };
+    deps.api.keysEnvelopeGet.mockRejectedValue(
+      new ApiError(409, "sync_off", "off"),
+    );
+    expect(await firstRunRoute(deps as never)).toBe("dataHome");
+  });
+
   it("registers a new phone first: the relay answers keys to devices only", async () => {
     const { deps } = fakes({ envelope: true });
     expect(await firstRunRoute(deps as never)).toBe("pair");
