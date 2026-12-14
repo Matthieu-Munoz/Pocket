@@ -6,7 +6,7 @@
 // unsent operations count with the store's, and the wipe empties it after
 // the store (local-first, Task RMT1).
 import type { LocalDataPort } from "../auth";
-import type { LocalController } from "./controller";
+import { type LocalController, SYNC_STOPPED_PREF } from "./controller";
 
 /** The old cache as the sign-out sees it. */
 export type OldCachePort = {
@@ -40,12 +40,16 @@ export function localDataPortOf(
       await controller().sync()?.syncNow();
     },
     mode: async () => {
-      // This phone keeps `local` for its Pocket only as its data home (the
-      // first run's _Seulement sur ce téléphone_, sync turned off with this
-      // phone chosen, starting fresh here; local-only): its budget exists
-      // nowhere else, so a sign-out offers the backup and asks SUPPRIMER.
-      const syncMode = await controller().syncMode();
-      return { syncMode, dataHome: syncMode === "local" };
+      // This phone keeps `local` for its Pocket as its data home (the first
+      // run's _Seulement sur ce téléphone_, sync turned off with this phone
+      // chosen, starting fresh here; local-only): its budget exists nowhere
+      // else, so a sign-out offers the backup and asks SUPPRIMER. A phone
+      // stopped when sync went off elsewhere keeps `local` too, but only
+      // holds an old copy: its unsent changes still ask for SUPPRIMER.
+      const c = controller();
+      const syncMode = await c.syncMode();
+      const stopped = (await c.pocketPref(SYNC_STOPPED_PREF)) !== null;
+      return { syncMode, dataHome: syncMode === "local" && !stopped };
     },
     wipe: async () => {
       await controller().wipe();

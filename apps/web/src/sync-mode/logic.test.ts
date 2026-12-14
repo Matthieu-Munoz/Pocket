@@ -9,6 +9,8 @@ import {
   phoneReady,
   stepLabel,
   stillOff,
+  turnOffFromBrowser,
+  unconfirmedSince,
   unsentCard,
   unsentDeleteTitle,
   webModeScreen,
@@ -134,5 +136,54 @@ describe("copy", () => {
     );
     expect(unsentDeleteTitle(3)).toBe("Supprimer ces 3 modifications ?");
     expect(unsentDeleteTitle(1)).toBe("Supprimer cette modification ?");
+  });
+});
+
+describe("turning sync off from this browser (never the home)", () => {
+  it("nothing is pushed just to be deleted: the server copy goes, then this browser keeps its own changes since five minutes before the phone was last seen as unsent", async () => {
+    const calls: string[] = [];
+    const kept = await turnOffFromBrowser({
+      api: {
+        pocketSyncMode: async ({ body }) => {
+          calls.push(`sync-mode ${body.mode} ${body.homeDeviceId}`);
+          return {} as never;
+        },
+      },
+      phone: { id: PIXEL8, lastSeenAt: "2026-12-13T10:30:00.000Z" },
+      keepOwnUnsent: async (since) => {
+        calls.push(`keep since ${new Date(since).toISOString()}`);
+        return 2;
+      },
+    });
+    expect(kept).toBe(2);
+    expect(calls).toEqual([
+      `sync-mode local ${PIXEL8}`,
+      "keep since 2026-12-13T10:25:00.000Z",
+    ]);
+  });
+
+  it("the server refusing: nothing is kept back", async () => {
+    const calls: string[] = [];
+    await expect(
+      turnOffFromBrowser({
+        api: {
+          pocketSyncMode: async () => {
+            throw new Error("refused");
+          },
+        },
+        phone: { id: PIXEL8, lastSeenAt: "2026-12-13T10:30:00.000Z" },
+        keepOwnUnsent: async () => {
+          calls.push("keep");
+          return 0;
+        },
+      }),
+    ).rejects.toThrow("refused");
+    expect(calls).toEqual([]);
+  });
+
+  it("the margin", () => {
+    expect(unconfirmedSince({ lastSeenAt: "2026-12-13T10:30:00.000Z" })).toBe(
+      Date.parse("2026-12-13T10:25:00.000Z"),
+    );
   });
 });

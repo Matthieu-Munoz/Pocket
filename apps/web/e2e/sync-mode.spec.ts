@@ -5,7 +5,9 @@
 // once sync is back on. The web's switch turns sync off in one dialog of
 // three steps (the phone, the backup file, the confirmation) and the server
 // copy goes. A browser left with changes it couldn't send lists them with
-// their plain export, and deletes them only with SUPPRIMER typed. The phone
+// their plain export, and deletes them only with SUPPRIMER typed; so does a
+// browser that turned sync off itself, for the changes the phone may not
+// have pulled; signing out from the data home asks as Réglages does. The phone
 // is played in Node with the shared client. Screenshots with E2E_SHOTS in
 // lf-local-only: compact and expanded, light and dark.
 import { readFile } from "node:fs/promises";
@@ -30,7 +32,7 @@ import {
   test,
 } from "./fixtures";
 import { createE2eAccount, sessionState } from "./session";
-import { unlockStore } from "./store";
+import { unlockStore, unsent, waitForPush } from "./store";
 import { E2E_DATA_KEY, seedEncrypted } from "./world";
 
 // Each test its own account and Pocket.
@@ -334,4 +336,80 @@ test("changes the relay never took when sync went off elsewhere: listed, exporte
   await remove.click();
   await expect(page.getByRole("heading", { name: DATA_HOME })).toBeVisible();
   await expect(page.getByText(/pas pu être envoyée/)).toBeHidden();
+});
+
+test("the web turns sync off after sending a change the phone may not have pulled: it stays here as unsent; signing out from the data home asks SUPPRIMER, offers the export, and deletes this browser's copy", async ({
+  browser,
+  baseURL,
+}) => {
+  const { account, page } = await browserAndPhone(browser, baseURL as string);
+  await seedEncrypted(account.pocketId);
+  await unlockStore(page, account.pocketId);
+
+  // An expense, sent within seconds: the relay has it, the phone hasn't
+  // pulled it (it was last seen when it registered, a moment ago).
+  await page.goto("/plan");
+  await page.getByRole("link", { name: "Ajouter une dépense" }).click();
+  const add = page.getByRole("dialog", { name: "Nouvelle dépense" });
+  await expect(add.getByRole("textbox", { name: /^Montant/ })).toBeFocused();
+  await page.keyboard.type("5,55");
+  await add
+    .getByRole("listbox", { name: "C’était quoi ?" })
+    .getByRole("option", { name: /^Sans nom, hors plan/ })
+    .click();
+  await expect(add).toBeHidden();
+  await waitForPush(page, account.pocketId);
+
+  await page.goto("/devices");
+  await page
+    .getByRole("switch", { name: "Synchroniser mes appareils" })
+    .click();
+  const step1 = page.getByRole("dialog", {
+    name: `Quel appareil garde ton budget${" "}?`,
+  });
+  await step1.getByRole("radio", { name: /Pixel 8/ }).check();
+  await step1.getByRole("button", { name: "Continuer" }).click();
+  const step2 = page.getByRole("dialog", { name: "Sauvegarde chiffrée" });
+  await step2
+    .getByRole("checkbox", { name: "Enregistrer une sauvegarde d’abord" })
+    .uncheck();
+  await step2.getByRole("button", { name: "Continuer" }).click();
+  await page
+    .getByRole("alertdialog", { name: `Désactiver la synchronisation${" "}?` })
+    .getByRole("button", { name: "Désactiver" })
+    .click();
+
+  await expect(page.getByRole("heading", { name: DATA_HOME })).toBeVisible();
+  expect((await serverSide(account.pocketId)).records).toBe(0);
+  // The expense and what it wrote with it wait here, listed.
+  await expect(
+    page.getByText(
+      new RegExp(
+        `^\\d+ modifications? n’(ont|a) pas pu être envoyées?${NBSP}: la synchronisation a été désactivée sur Pixel 8\\.$`,
+      ),
+    ),
+  ).toBeVisible();
+  expect(await unsent(page, account.pocketId)).toBeGreaterThan(0);
+
+  // Signing out from here: Réglages' dialog, the typed word, the export.
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  const signOut = page.getByRole("alertdialog", {
+    name: `Se déconnecter${" "}?`,
+  });
+  const confirm = signOut.getByRole("button", { name: "Se déconnecter" });
+  await expect(confirm).toBeDisabled();
+  const exported = page.waitForEvent("download");
+  await signOut.getByRole("button", { name: "Exporter mes données" }).click();
+  const data = JSON.parse(
+    await readFile(await (await exported).path(), "utf8"),
+  ) as { transactions: { amount: number }[] };
+  expect(data.transactions.some((t) => t.amount === 555)).toBe(true);
+  await signOut.getByLabel("Écris SUPPRIMER pour confirmer").fill("SUPPRIMER");
+  await confirm.click();
+  await expect(page).toHaveURL(/\/connexion/);
+  // This browser's copy of the budget is gone.
+  const left = await page.evaluate(async () =>
+    (await indexedDB.databases()).map((d) => d.name ?? ""),
+  );
+  expect(left.filter((name) => name.includes(account.pocketId))).toEqual([]);
 });

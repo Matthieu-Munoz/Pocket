@@ -12,20 +12,28 @@
 //   open is its own (not sent twice), the records go again (the relay keeps
 //   the newest version per slot). An envelope its words don't open is
 //   another device's: it stops, sends nothing.
-// - `turnSyncOff` (from any device, online): this phone's outbox is sent and
-//   the copy caught up first (`sendFirst`), then `POST pocket/sync-mode
-//   {local, home}`; the server deletes its copy. This phone keeps `local`
-//   only when it is the home.
+// - `turnSyncOff` (from any device, online): this phone the home, its
+//   outbox is sent and its copy caught up first (`sendFirst`), then `POST
+//   pocket/sync-mode {local, home}`; the server deletes its copy, and this
+//   phone keeps `local`. Another phone the home: nothing shows the home
+//   pulled what this phone sent (the server keeps no device's pull position
+//   yet), so nothing is pushed just to be deleted: after the server, this
+//   phone stops (its old copy never syncs again) and keeps its own changes
+//   since five minutes before the home was last seen as unsent, listed with
+//   their export on the 'after' screen, deleted only with SUPPRIMER.
 // - `startFresh` (_Recommencer à zéro sur cet appareil_, RECOMMENCER typed):
 //   `POST pocket/home`, then a new key opens an empty store, sync off.
 // - `keepThisPhone` (the old phone's _Garder les données de cet appareil_):
-//   `POST pocket/home`, then `turnSyncOn` with this phone's budget; the
+//   this phone the home (sync off: `POST pocket/home`; sync back on with the
+//   other budget: `POST pocket/sync-mode {local, this phone}`, which deletes
+//   that budget's copy), then `turnSyncOn` with this phone's budget; the
 //   other phone's budget then is no longer the Pocket's.
 import {
   type ApiClient,
   base64urlToBytes,
   bytesToBase64url,
   type CryptoProvider,
+  type Device,
   dataKeyFromWords,
   deriveKeys,
   envelopeForWords,
@@ -37,6 +45,7 @@ import {
   offerRecords,
   type SyncMode,
 } from "@pocket/shared";
+import { unconfirmedSince } from "./mode";
 
 export type FlowApi = Pick<
   ApiClient,
@@ -165,17 +174,26 @@ async function opensOnto(
 
 export async function turnSyncOff(deps: {
   api: Pick<FlowApi, "pocketSyncMode">;
-  homeId: Id;
+  home: Pick<Device, "id" | "lastSeenAt">;
   deviceId: Id;
   /** Sends this phone's outbox and pulls; false when not everything went or it isn't caught up. */
   sendFirst(): Promise<boolean>;
   setSyncMode(mode: SyncMode): Promise<void>;
+  /** Marks this phone's copy stopped, then keeps `local` (its runner leaves the relay alone). */
+  stop(): Promise<void>;
+  /** This phone's own changes since `sinceMs` back among the unsent ones. */
+  keepOwnUnsent(sinceMs: number): Promise<number>;
 }): Promise<"done" | "notCaughtUp"> {
-  if (!(await deps.sendFirst())) return "notCaughtUp";
-  await deps.api.pocketSyncMode({
-    body: { mode: "local", homeDeviceId: deps.homeId },
-  });
-  if (deps.homeId === deps.deviceId) await deps.setSyncMode("local");
+  const body = { mode: "local" as const, homeDeviceId: deps.home.id };
+  if (deps.home.id === deps.deviceId) {
+    if (!(await deps.sendFirst())) return "notCaughtUp";
+    await deps.api.pocketSyncMode({ body });
+    await deps.setSyncMode("local");
+    return "done";
+  }
+  await deps.api.pocketSyncMode({ body });
+  await deps.stop();
+  await deps.keepOwnUnsent(unconfirmedSince(deps.home));
   return "done";
 }
 
@@ -207,8 +225,20 @@ export async function startFresh(deps: {
 }
 
 export async function keepThisPhone(
-  deps: TurnOnDeps,
+  deps: TurnOnDeps & {
+    /** The Pocket's mode (`GET me`). */
+    mode: SyncMode;
+    deviceId: Id;
+  },
 ): Promise<{ newWords: string[] | null }> {
-  await deps.api.pocketHome();
+  // `POST pocket/home` only takes a Pocket with sync off; with sync back on
+  // (the other phone turned it on with its budget), turning it off with
+  // this phone as the home deletes that budget's copy the same way.
+  if (deps.mode === "local") await deps.api.pocketHome();
+  else {
+    await deps.api.pocketSyncMode({
+      body: { mode: "local", homeDeviceId: deps.deviceId },
+    });
+  }
   return turnSyncOn(deps);
 }

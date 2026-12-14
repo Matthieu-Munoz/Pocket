@@ -3,7 +3,10 @@
 // The data-home screen; design §8.4): a calm full screen in place of the app,
 // never over figures. The pocket shape with a phone, what happened, the one
 // thing to do (_J’ai activé la synchronisation_, which asks the server
-// again), and the web's way out: _Installer l’app Android_, _Se déconnecter_.
+// again), and the web's way out: _Installer l’app Android_, _Se déconnecter_
+// (Réglages' own dialog, `SignOutDialog`: it counts the unsent changes, asks
+// SUPPRIMER and offers the plain export when some would go, and deletes this
+// browser's copy and its key; design §8.5).
 //
 // A browser that still had changes the relay never took when sync went off
 // (design §8.3) shows them first in a card: their plain export, or deleting
@@ -12,9 +15,10 @@
 import { type MeResponse, seenMeta } from "@pocket/shared";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { api, apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api";
 import { useOptionalStore } from "@/local";
 import { useLocalWipe, useToday } from "@/local/react";
+import { SignOutDialog } from "@/ui/settings/account-section";
 import { Button, buttonClasses } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
@@ -32,13 +36,6 @@ import {
   unsentDeleteTitle,
 } from "./logic";
 
-function signOut() {
-  api
-    .authLogout()
-    .catch(() => undefined)
-    .finally(() => window.location.assign("/connexion"));
-}
-
 export function DataHomeScreen({
   me,
   recheck,
@@ -49,6 +46,7 @@ export function DataHomeScreen({
   const snackbar = useSnackbar();
   const today = useToday();
   const [busy, setBusy] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const layer = useAlone();
   const home = me.pocket.homeDevice;
   const label = home?.label ?? "";
@@ -81,9 +79,19 @@ export function DataHomeScreen({
           <PocketGlyph tone="primary" className="h-6 w-auto" />
           <Wordmark tone="primary" className="h-6" />
         </span>
-        <Button variant="text" icon="logout" onClick={signOut}>
+        <Button
+          variant="text"
+          icon="logout"
+          aria-haspopup="dialog"
+          onClick={() => setSigningOut(true)}
+        >
           {C.signOut}
         </Button>
+        <SignOutDialog
+          open={signingOut}
+          everywhere={false}
+          onClose={() => setSigningOut(false)}
+        />
       </header>
       <main className="mx-auto flex max-w-120 flex-col items-stretch gap-6 px-6 pt-6 pb-12">
         <PocketShape tone="object" className="mx-auto h-28 w-32">

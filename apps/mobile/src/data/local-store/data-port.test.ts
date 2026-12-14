@@ -1,19 +1,38 @@
 // The port the sign-out reads (data-port.ts) with the old cache bound
 // (local-first, Task RMT1: the controller's wipe leaves `pocket.db`).
 import { describe, expect, it, vi } from "vitest";
-import type { LocalController } from "./controller";
+import { type LocalController, SYNC_STOPPED_PREF } from "./controller";
 import { localDataPortOf } from "./data-port";
 
-function fakeController(unsent: number) {
+function fakeController(
+  unsent: number,
+  mode: "cloud" | "local" = "cloud",
+  prefs: Record<string, string> = {},
+) {
   return {
     unsentCount: vi.fn(async () => unsent),
     wipe: vi.fn(async () => {}),
     sync: () => null,
-    syncMode: async () => "cloud" as const,
+    syncMode: async () => mode,
+    pocketPref: async (name: string) => prefs[name] ?? null,
   } as unknown as LocalController & {
     wipe: ReturnType<typeof vi.fn>;
   };
 }
+
+describe("the local data port's mode", () => {
+  it("`local` kept: the data home", async () => {
+    const port = localDataPortOf(() => fakeController(0, "local"));
+    expect(await port.mode()).toEqual({ syncMode: "local", dataHome: true });
+  });
+
+  it("a stopped phone keeps `local` to leave the relay alone, but isn't the data home", async () => {
+    const port = localDataPortOf(() =>
+      fakeController(0, "local", { [SYNC_STOPPED_PREF]: "1" }),
+    );
+    expect(await port.mode()).toEqual({ syncMode: "local", dataHome: false });
+  });
+});
 
 describe("the local data port with the old cache", () => {
   it("counts the old queue's unsent operations with the store's", async () => {

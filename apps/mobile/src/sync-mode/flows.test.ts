@@ -215,52 +215,55 @@ describe("turnSyncOn (design §8.2, the plan's order)", () => {
 });
 
 describe("turnSyncOff (design §8.3)", () => {
-  it("this phone as the home: sent and caught up first, then the server, then its own mode", async () => {
-    const r = relay({ mode: "cloud", home: null });
-    const marks: string[] = [];
-    const outcome = await turnSyncOff({
+  const off = (
+    r: ReturnType<typeof relay>,
+    home: Id,
+    marks: string[],
+    sent = true,
+  ) =>
+    turnSyncOff({
       api: r.api,
-      homeId: ME,
+      home: { id: home, lastSeenAt: "2026-12-13T10:30:00.000Z" },
       deviceId: ME,
       sendFirst: async () => {
         marks.push("send");
-        return true;
+        return sent;
       },
       setSyncMode: async (mode) => {
         marks.push(`mode ${mode}`);
       },
+      stop: async () => {
+        marks.push("stop");
+      },
+      keepOwnUnsent: async (since) => {
+        marks.push(`keep since ${new Date(since).toISOString()}`);
+        return 1;
+      },
     });
-    expect(outcome).toBe("done");
+
+  it("this phone as the home: sent and caught up first, then the server, then its own mode", async () => {
+    const r = relay({ mode: "cloud", home: null });
+    const marks: string[] = [];
+    expect(await off(r, ME, marks)).toBe("done");
     expect(marks).toEqual(["send", "mode local"]);
     expect(r.state).toMatchObject({ mode: "local", home: ME });
   });
 
   it("not sent or not caught up: the server isn't asked", async () => {
     const r = relay({ mode: "cloud", home: null });
-    const outcome = await turnSyncOff({
-      api: r.api,
-      homeId: ME,
-      deviceId: ME,
-      sendFirst: async () => false,
-      setSyncMode: async () => {},
-    });
-    expect(outcome).toBe("notCaughtUp");
+    expect(await off(r, ME, [], false)).toBe("notCaughtUp");
     expect(r.calls).toEqual([]);
   });
 
-  it("another phone as the home: this one keeps its mode (it shows the 'after' screen)", async () => {
+  it("another phone as the home: nothing shows it pulled what this phone sent, so this phone's changes since it was last seen stay here as unsent, and this phone stops syncing", async () => {
     const r = relay({ mode: "cloud", home: null });
     const marks: string[] = [];
-    await turnSyncOff({
-      api: r.api,
-      homeId: OTHER,
-      deviceId: ME,
-      sendFirst: async () => true,
-      setSyncMode: async (mode) => {
-        marks.push(`mode ${mode}`);
-      },
-    });
-    expect(marks).toEqual([]);
+    expect(await off(r, OTHER, marks)).toBe("done");
+    // Nothing is pushed just to be deleted: the server copy goes, then this
+    // phone stops (its old copy never syncs again) and keeps its own
+    // changes made since five minutes before the home was last seen.
+    expect(r.calls).toEqual(["sync-mode local"]);
+    expect(marks).toEqual(["stop", "keep since 2026-12-13T10:25:00.000Z"]);
     expect(r.state).toMatchObject({ mode: "local", home: OTHER });
   });
 });
@@ -300,9 +303,22 @@ describe("keepThisPhone (the old phone's _Garder les données de cet appareil_)"
   it("makes this phone the home again, then turns sync on with its own budget", async () => {
     const r = relay({ mode: "local", home: OTHER });
     const d = onDeps(r, [record(1)], newPhrase(provider));
-    await keepThisPhone(d.deps);
+    await keepThisPhone({ ...d.deps, mode: "local", deviceId: ME });
     expect(r.calls.slice(0, 2)).toEqual(["home", "sync-mode cloud"]);
     expect(r.state.pushed).toHaveLength(1);
     expect(d.marks.at(-2)).toBe("mode cloud");
+  });
+
+  it("sync on with the other phone's budget (it started fresh, then turned sync on): this phone becomes the home through sync off, which deletes that budget's copy, then turns sync on", async () => {
+    const r = relay({ mode: "cloud", home: null, envelope: "theirs" });
+    r.state.pushed.push({} as SealedRecordWire);
+    const d = onDeps(r, [record(1)], newPhrase(provider));
+    await keepThisPhone({ ...d.deps, mode: "cloud", deviceId: ME });
+    expect(r.calls.slice(0, 2)).toEqual(["sync-mode local", "sync-mode cloud"]);
+    expect(r.calls).not.toContain("home");
+    // Only this phone's budget on the relay, under its own envelope.
+    expect(r.state.pushed).toHaveLength(1);
+    expect(r.state.envelope).not.toBe("theirs");
+    expect(r.state.mode).toBe("cloud");
   });
 });

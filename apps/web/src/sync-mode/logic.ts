@@ -3,6 +3,7 @@
 // off it shows the data-home screen in place of the app, and its switch only
 // turns sync off, naming an Android phone as the home.
 import {
+  type ApiClient,
   type Device,
   type IsoDate,
   type MeResponse,
@@ -40,6 +41,40 @@ export function phoneReady(
   nowMs: number,
 ): boolean {
   return nowMs - Date.parse(phone.lastSeenAt) <= PHONE_SEEN_WITHIN_MS;
+}
+
+/**
+ * How far before the home's last contact this browser's changes count as
+ * ones the home may lack. The server keeps no device's pull position yet:
+ * a phone seen at 10:30 pulled at its launch what was sent before it, give
+ * or take the clocks; what this browser wrote after 10:25 may never have
+ * reached it. The phone's rule too (`apps/mobile/src/sync-mode/mode.ts`).
+ */
+export const HOME_PULL_MARGIN_MS = 5 * 60_000;
+
+/** The clock from which this browser's changes may be missing on `home`. */
+export function unconfirmedSince(home: Pick<Device, "lastSeenAt">): number {
+  return Date.parse(home.lastSeenAt) - HOME_PULL_MARGIN_MS;
+}
+
+/**
+ * Step 3's _Désactiver_ from a browser, which is never the home (design
+ * §8.3, Review Focus 4): nothing shows the phone pulled what this browser
+ * sent, so nothing is pushed just to be deleted. `POST pocket/sync-mode
+ * {local, phone}` (the server deletes its copy, and refuses every push
+ * after), then this browser's own changes since `unconfirmedSince(phone)`
+ * go back among the unsent ones: the data-home screen lists them with their
+ * export, and only SUPPRIMER deletes them. Resolves with how many wait.
+ */
+export async function turnOffFromBrowser(deps: {
+  api: Pick<ApiClient, "pocketSyncMode">;
+  phone: Pick<Device, "id" | "lastSeenAt">;
+  keepOwnUnsent(sinceMs: number): Promise<number>;
+}): Promise<number> {
+  await deps.api.pocketSyncMode({
+    body: { mode: "local", homeDeviceId: deps.phone.id },
+  });
+  return deps.keepOwnUnsent(unconfirmedSince(deps.phone));
 }
 
 /** `pocket-2026-12-11.pocket` (09-content § Backups). */

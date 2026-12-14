@@ -6,6 +6,7 @@
 //   RECOMMENCER: this phone the home of an empty budget).
 // - `stopped` (sync went off on another phone): its unsent changes listed,
 //   exported or deleted (SUPPRIMER), the plain export, deleting this copy.
+//   It stays so once sync is back on: deleting this copy is the way to pair.
 // - `notHome` (this phone kept `local`, another is the home now): writes
 //   stop here; the backup, the plain export, _Garder les données de cet
 //   appareil_ (sync on from here), deleting this copy.
@@ -78,7 +79,7 @@ export function ElsewhereScreen() {
 
   if (!read) return <Page>{null}</Page>;
   const home = read.me.pocket.homeDevice;
-  const label = home?.label ?? "";
+  const label = read.label;
 
   const file = async (save: () => Promise<boolean> | null, ok: string) => {
     const saving = save();

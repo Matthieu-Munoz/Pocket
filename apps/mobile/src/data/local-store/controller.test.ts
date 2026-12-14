@@ -102,6 +102,33 @@ describe("the local controller", () => {
     expect(relay.slots.size).toBe(0);
   });
 
+  it("keepOwnUnsent: this phone's sent changes come back as unsent; a Pocket's prefs go with the wipe", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const relay = new FakeRelay();
+    const c = controller(raw, secure(), relay);
+    await c.open();
+    const store = await c.startWithKey(entry);
+    await store.run(account);
+    await c.sync()?.settled();
+    expect(await c.unsentCount()).toBe(0);
+    // Sync off (the relay refuses), then the changes the home may lack.
+    await c.setSyncMode("local");
+    const kept = await c.keepOwnUnsent(0);
+    expect(kept).toBeGreaterThan(0);
+    expect(await c.unsentCount()).toBe(kept);
+    expect(c.getSyncStatus().outbox).toBe(kept);
+
+    expect(await c.pocketPref("syncStopped")).toBeNull();
+    await c.setPocketPref("syncStopped", "1");
+    expect(await c.pocketPref("syncStopped")).toBe("1");
+    await c.setPocketPref("syncStopped", null);
+    expect(await c.pocketPref("syncStopped")).toBeNull();
+    await c.setPocketPref("syncStopped", "1");
+    await c.wipe();
+    await c.startWithKey(entry);
+    expect(await c.pocketPref("syncStopped")).toBeNull();
+  });
+
   it("first run: no key; a key saved by the first run opens the store and syncs", async () => {
     const raw = new DatabaseSync(":memory:");
     const relay = new FakeRelay();

@@ -10,10 +10,10 @@
 //    _Pixel 6 doit être en ligne et à jour…_ and stays.
 // 2. _Sauvegarde chiffrée_: the backup checked by default; _Continuer_
 //    downloads it first (backup.ts). Unchecking is the deliberate tap.
-// 3. _Désactiver la synchronisation ?_: this browser's outbox is sent
-//    first (nothing of it may stay behind), then `POST pocket/sync-mode
-//    {local, phone}`; the server deletes its copy. The gate then reads the
-//    mode again and shows the data-home screen.
+// 3. _Désactiver la synchronisation ?_: `POST pocket/sync-mode {local,
+//    phone}`, the server deletes its copy; this browser's changes the phone
+//    may lack stay here as unsent (`turnOffFromBrowser`). The gate then
+//    reads the mode again and shows the data-home screen, with them listed.
 import {
   base64urlToBytes,
   type Device,
@@ -44,12 +44,10 @@ import {
   homePhones,
   mustBeOnline,
   phoneReady,
+  turnOffFromBrowser,
 } from "./logic";
 
 const provider = webCryptoProvider(globalThis.crypto);
-
-/** How long step 3 waits for this browser's outbox to reach the relay. */
-const SEND_FIRST_MS = 15_000;
 
 /** The switch row: on, with the sync's meta under it; a tap opens the dialog. */
 export function SyncSwitch({ meta }: { meta: string }) {
@@ -177,14 +175,15 @@ function TurnOffDialog({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setNote(null);
     try {
-      // This browser's changes go first: once the server deletes its copy,
-      // nothing more can be sent.
-      if (!(await sentFirst(() => storeRef.current))) {
-        setNote(C.online);
-        return;
-      }
-      await api.pocketSyncMode({
-        body: { mode: "local", homeDeviceId: phone.id },
+      await turnOffFromBrowser({
+        api,
+        phone,
+        keepOwnUnsent: (sinceMs) => {
+          const now = storeRef.current;
+          return now.phase === "ready"
+            ? now.keepOwnUnsent(sinceMs)
+            : Promise.resolve(0);
+        },
       });
       snackbar.show(C.turnedOff);
       onClose();
@@ -322,24 +321,4 @@ function TurnOffDialog({ onClose }: { onClose: () => void }) {
       )}
     </Dialog>
   );
-}
-
-/** Sends this browser's outbox now; true once nothing waits (within SEND_FIRST_MS). */
-async function sentFirst(
-  read: () => ReturnType<typeof useStore>,
-): Promise<boolean> {
-  const store = read();
-  if (store.phase !== "ready") return true;
-  if ((store.sync?.unsent ?? 0) === 0) return true;
-  store.syncNow();
-  const until = Date.now() + SEND_FIRST_MS;
-  while (Date.now() < until) {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    const now = read();
-    if ((now.sync?.unsent ?? 0) === 0) return true;
-    if (now.sync?.state === "offline" || now.sync?.state === "off") {
-      return false;
-    }
-  }
-  return false;
 }

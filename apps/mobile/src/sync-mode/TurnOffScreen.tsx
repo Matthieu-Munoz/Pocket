@@ -1,7 +1,9 @@
 // Turning sync off from the phone (sync.md § Turning sync off): step 1 the
 // phone that keeps the budget, step 2 the backup file first (checked by
-// default), step 3 the confirmation (a native dialog over step 2). The
-// server copy goes once this phone's changes are sent.
+// default), step 3 the confirmation (a native dialog over step 2). This
+// phone the home: the server copy goes once its changes are sent and it is
+// caught up. Another phone: the server copy goes, and this phone's recent
+// changes stay here as unsent (flows.ts, `turnSyncOff`).
 import { type MeResponse, seenMeta } from "@pocket/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -20,7 +22,7 @@ import {
   stepLabel,
 } from "./copy";
 import { ConfirmDialog } from "./dialogs";
-import { ELSEWHERE_ROUTE, homePhones, phoneReady } from "./mode";
+import { ELSEWHERE_ROUTE, phoneReady, stepOnePhones } from "./mode";
 import { loadMe, saveBackupNow, turnOffWith } from "./services";
 
 function useMe(): MeResponse | null {
@@ -61,9 +63,12 @@ function Progress({ step }: { step: number }) {
 
 function StepOne() {
   const me = useMe();
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [picked, setChosen] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const phones = me ? homePhones(me) : [];
+  // This phone first and preselected (_Cet appareil_), until another is picked.
+  const step = me ? stepOnePhones(me) : { phones: [], chosen: null };
+  const phones = step.phones;
+  const chosen = picked ?? step.chosen;
   const today = deviceToday();
   const go = () => {
     const phone = phones.find((p) => p.id === chosen);

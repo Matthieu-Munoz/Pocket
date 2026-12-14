@@ -162,6 +162,8 @@ type Msg =
   | { t: "syncNow" }
   | { t: "switch"; from: string; to: string; id: number; keys: PocketKeys }
   | { t: "switched"; to: string; id: number; failed?: string }
+  | { t: "keep"; from: string; to: string; id: number; sinceMs: number }
+  | { t: "kept"; to: string; id: number; size?: number; failed?: string }
   | { t: "leaving"; from: string };
 
 const EVERYONE = "*";
@@ -228,6 +230,11 @@ export class TabStore {
   private switches = new Map<
     number,
     { resolve: () => void; reject: (e: Error) => void }
+  >();
+  /** `keepOwnUnsent` calls sent to the leader, by id. */
+  private keeps = new Map<
+    number,
+    { resolve: (size: number) => void; reject: (e: Error) => void }
   >();
 
   private constructor(options: TabStoreOptions) {
@@ -396,6 +403,32 @@ export class TabStore {
     if (this.current.phase !== "ready") {
       throw new Error(this.current.error ?? "local store: the switch failed");
     }
+  }
+
+  /**
+   * This browser's own changes since `sinceMs` back among the unsent ones
+   * (`LocalStore.keepOwnUnsent`), in the leader's store: Cloud Sync turned
+   * off from here, the home a phone that may not have pulled them
+   * (local-only). Every tab's count follows. Resolves with the outbox's size.
+   */
+  async keepOwnUnsent(sinceMs: number): Promise<number> {
+    if (this.releaseLock) return this.keepHere(sinceMs);
+    const leader = this.leaderId;
+    if (!leader) throw new NoLeaderError();
+    const id = ++this.nextRun;
+    return new Promise<number>((resolve, reject) => {
+      this.keeps.set(id, { resolve, reject });
+      this.post({ t: "keep", from: this.tabId, to: leader, id, sinceMs });
+    });
+  }
+
+  /** The leader's side of `keepOwnUnsent`. */
+  private async keepHere(sinceMs: number): Promise<number> {
+    await this.opening?.catch(() => undefined);
+    if (!this.store) throw new Error("local store: not open");
+    const size = await this.store.keepOwnUnsent(sinceMs);
+    this.runner?.refresh();
+    return size;
   }
 
   /**
@@ -669,6 +702,29 @@ export class TabStore {
             }),
         );
         return;
+      case "keep":
+        if (msg.to !== this.tabId || !leading) return;
+        this.keepHere(msg.sinceMs).then(
+          (size) => this.post({ t: "kept", to: msg.from, id: msg.id, size }),
+          (error: unknown) =>
+            this.post({
+              t: "kept",
+              to: msg.from,
+              id: msg.id,
+              failed: error instanceof Error ? error.message : String(error),
+            }),
+        );
+        return;
+      case "kept": {
+        if (msg.to !== this.tabId) return;
+        const pending = this.keeps.get(msg.id);
+        if (!pending) return;
+        this.keeps.delete(msg.id);
+        if (msg.failed !== undefined || msg.size === undefined) {
+          pending.reject(new Error(msg.failed ?? "local store: not kept"));
+        } else pending.resolve(msg.size);
+        return;
+      }
       case "switched": {
         if (msg.to !== this.tabId) return;
         const pending = this.switches.get(msg.id);
@@ -754,6 +810,8 @@ export class TabStore {
   private rejectSwitches(error: Error): void {
     for (const p of this.switches.values()) p.reject(error);
     this.switches.clear();
+    for (const p of this.keeps.values()) p.reject(error);
+    this.keeps.clear();
   }
 
   private post(msg: Msg): void {
