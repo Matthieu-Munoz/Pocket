@@ -9,6 +9,9 @@
 // §5.3). Nothing is queued per row: every write is in the store the moment it
 // is made, so each row reads as `sent`; what waits for the relay is the
 // sync status's outbox count.
+//
+// The one builder: Plan, setup and Comptes read it too (ui/plan/
+// pocket-store.ts), through the same cache (`cachedLocalData`).
 import {
   addMonths,
   allPendingTransfersOf,
@@ -116,7 +119,8 @@ export function localDataOf(
     transactions,
     tags: listTagsOf(state),
     pendingTransfers: allPendingTransfersOf(state),
-    carried: carriedOf(state, rules),
+    // Before setup's start day there is no budget month to carry into.
+    carried: rules.length > 0 ? carriedOf(state, rules) : [],
     closes,
     checkIns: recentCheckIns(state, today),
     closedMonthEdits,

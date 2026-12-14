@@ -1,7 +1,8 @@
 // Plan's, setup's and Comptes' data and writes on the phone's local store
 // (local-first plan, Task RMP1): `usePocketData` in place of the old
-// cache's `useLocalData` (same shape: `localDataOf` over the store's state,
-// rebuilt after every change), `usePocketAccounts` in place of
+// cache's `useLocalData` (same shape: the one `localDataOf`, ui/home/
+// local-data.ts, over the store's state, built once per change and shared
+// with Home's screens), `usePocketAccounts` in place of
 // `useAccounts`, `usePlanBundle` for a month as Plan and the line editor
 // read it, and `localApi`, the writes as commands.
 import {
@@ -16,8 +17,8 @@ import { type AccountsData, accountsFrom } from "@/data/accounts-data";
 import { useBundle, useLocalPhase } from "@/data/local-store";
 import { localController } from "@/data/local-store/device";
 import type { LocalData } from "@/data/view";
+import { cachedLocalData } from "../home/store-data";
 import { createLocalApi } from "./local-api";
-import { localDataOf } from "./local-data";
 
 /** A view of the store's state, rebuilt after every change to it (`useBundle`). */
 export function useStoreView<T>(build: (state: LocalState) => T): T | null {
@@ -46,35 +47,10 @@ export type PocketData = {
   failed: boolean;
 };
 
-/**
- * The last `localDataOf`, by the state's change count: a screen and its
- * parts each read the phone's data, and build it once per change to the
- * state (not on a sync status change).
- */
-let built: {
-  version: number;
-  state: LocalState;
-  today: IsoDate;
-  data: LocalData;
-} | null = null;
-
-function localDataNow(state: LocalState, today: IsoDate): LocalData {
-  const version = localController().getStateVersion();
-  if (
-    built?.version === version &&
-    built.state === state &&
-    built.today === today
-  )
-    return built.data;
-  const data = localDataOf(state, today, new Date().toISOString());
-  built = { version, state, today, data };
-  return data;
-}
-
 /** The phone's data from the local store; null until it is open. */
 export function usePocketData(today: IsoDate): PocketData {
   const build = useCallback(
-    (state: LocalState) => localDataNow(state, today),
+    (state: LocalState) => cachedLocalData(state, today),
     [today],
   );
   const data = useStoreView(build);
