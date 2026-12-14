@@ -89,7 +89,7 @@ function useToday(): IsoDate {
 }
 
 export function ActivityScreen() {
-  const { data, loading, error } = useStoreData();
+  const { data, loading } = useStoreData();
   const today = useToday();
   const [filters, setFilters] = useSessionFilters();
   const [searchOpen, setSearchOpen] = useSessionSearchOpen();
@@ -133,7 +133,6 @@ export function ActivityScreen() {
         <SearchView
           data={data}
           today={today}
-          first={first}
           filters={filters}
           onFilters={setFilters}
           onClose={closeSearch}

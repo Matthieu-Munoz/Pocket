@@ -1,28 +1,26 @@
 // _Réglages_ on Android (settings.md § Android layout, § States, § Interactions):
-// the small top app bar, then _Budget_ (start day, default account: both
-// online only), _Rappels_ (the notifications lane's section, in place), _Mes
-// données_ (the two exports), the version row in a block of its own, and
+// the small top app bar, then _Budget_ (start day, default account: commands
+// on the phone, offline as online), _Rappels_ (the notifications lane's
+// section, in place), _Mes données_ (the two exports, built from the local
+// store), the version row in a block of its own, and
 // the footer: the server and the last sync. Back goes to Home.
 import type { Id, IsoDate } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { API_URL, api } from "@/data/api";
+import { API_URL } from "@/data/api";
 import { EXPORT_MIME_TYPES, type ExportKind } from "@/data/export";
-import {
-  pickExportFolder,
-  prepareExport,
-  saveExport,
-} from "@/data/export-device";
-import { useLocalData } from "@/data/local";
-import { refresh } from "@/data/sync";
+import { pickExportFolder, saveExport } from "@/data/export-device";
+import { useLocalStore, useRelaySync } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
 import { RemindersSection } from "@/notifications";
 import { VersionRow } from "@/update";
 import { AccountSection } from "../account/AccountSection";
 import { textStyle } from "../fonts";
-import { useOnline, writeErrorMessage } from "../plan/useOnline";
+import { useStoreData } from "../home/store-data";
+import { writes } from "../home/writes";
+import { writeErrorMessage } from "../plan/useOnline";
 import { settle } from "../settle";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
@@ -30,6 +28,7 @@ import { useTheme } from "../theme";
 import { AccountSelectRow } from "./AccountSelectRow";
 import { SETTINGS_COPY as C } from "./copy";
 import { exportOutcomeView, runExport } from "./export-flow";
+import { prepareLocalExport } from "./local-export";
 import { openExportFile } from "./open-export";
 import { SettingsBlock, SettingsRow, SettingsSection } from "./SettingsBlock";
 import {
@@ -57,7 +56,6 @@ const EXPORT_ROWS: readonly { kind: ExportKind; label: string }[] = [
 ];
 
 export type SettingsContentProps = {
-  online: boolean;
   startDay: { value: string; spoken: string } | null;
   defaultAccount: {
     id: Id | null;
@@ -83,7 +81,6 @@ export type SettingsContentProps = {
 
 /** The screen's body, from what it shows (no data, no device). */
 export function SettingsContent({
-  online,
   startDay,
   defaultAccount,
   exporting,
@@ -107,9 +104,7 @@ export function SettingsContent({
             testID="settings-start-day"
             label={C.startDay}
             value={startDay.value}
-            spoken={online ? startDay.spoken : undefined}
-            disabled={!online}
-            disabledNote={C.onlineOnly}
+            spoken={startDay.spoken}
             onPress={onStartDay}
           />
         ) : null}
@@ -118,7 +113,6 @@ export function SettingsContent({
             value={defaultAccount.id}
             name={defaultAccount.name}
             choices={defaultAccount.choices}
-            disabled={!online}
             onChange={onDefaultAccount}
           />
         ) : null}
@@ -136,8 +130,6 @@ export function SettingsContent({
                 icon="download"
                 busy={running}
                 note={running && exporting?.slow ? C.preparing : null}
-                disabled={!online}
-                disabledNote={C.onlineOnly}
                 // One export at a time; the other rows stay usable.
                 onPress={() => (exporting ? undefined : onExport(row.kind))}
               />
@@ -183,14 +175,14 @@ type StartDayStage =
   | null;
 
 export function SettingsScreen() {
-  const { data } = useLocalData();
-  const online = useOnline();
+  const { data } = useStoreData();
+  const sync = useRelaySync();
   const snackbar = useSnackbar();
   const today: IsoDate = deviceToday();
   const [stage, setStage] = useState<StartDayStage>(null);
   // The sheet's close animation ends in `onClose`: to the dialog, or away.
   const afterSheet = useRef<StartDayStage>(null);
-  const exportState = useExport();
+  const exportState = useExport(today);
 
   const rules = data?.rules ?? [];
   const row = useMemo(
@@ -206,19 +198,14 @@ export function SettingsScreen() {
       : null;
 
   const write = (work: () => Promise<unknown>) =>
-    settle(
-      (async () => {
-        await work();
-        await refresh().catch(() => {});
-      })(),
-      { failed: (e) => snackbar.show({ message: writeErrorMessage(e) }) },
-    );
+    settle(work(), {
+      failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),
+    });
 
   return (
     <Screen title={C.title} onBack={goBack}>
       <ScreenScrollView contentContainerStyle={styles.content}>
         <SettingsContent
-          online={online}
           startDay={row}
           defaultAccount={
             data
@@ -232,12 +219,12 @@ export function SettingsScreen() {
           exporting={exportState.exporting}
           unsent={exportState.unsent}
           server={serverText(API_URL)}
-          synced={data ? syncedAtText(data.serverTime) : null}
+          synced={sync.lastSyncedAt ? syncedAtText(sync.lastSyncedAt) : null}
           onStartDay={() =>
             row && setStage({ step: "sheet", form: startDayChoice(row.day) })
           }
           onDefaultAccount={(id) =>
-            write(() => api.settingsPatch({ body: { defaultAccountId: id } }))
+            write(() => writes.patchSettings({ defaultAccountId: id }))
           }
           onExport={(kind) => exportState.start(kind)}
         />
@@ -267,7 +254,7 @@ export function SettingsScreen() {
           onChange={() => {
             const startDay = pickedDay(stage.form);
             setStage(null);
-            write(() => api.settingsStartDay({ body: { startDay } }));
+            write(() => writes.setStartDay(startDay));
           }}
         />
       ) : null}
@@ -276,8 +263,9 @@ export function SettingsScreen() {
 }
 
 /** One export at a time: the row's progress, _Préparation de l’export…_ after 2 s, then the snackbar. */
-function useExport() {
+function useExport(today: IsoDate) {
   const snackbar = useSnackbar();
+  const store = useLocalStore();
   const [running, setRunning] = useState<ExportKind | null>(null);
   const [slow, setSlow] = useState(false);
   const [unsent, setUnsent] = useState<string | null>(null);
@@ -290,7 +278,20 @@ function useExport() {
   const start = async (kind: ExportKind): Promise<void> => {
     setRunning(kind);
     const outcome = await runExport(
-      { prepare: prepareExport, pick: pickExportFolder, save: saveExport },
+      {
+        // The file from the local store: offline too, nothing left out.
+        prepare: async (k) => {
+          if (!store) throw new Error("the local store isn't open");
+          return prepareLocalExport(
+            store.state,
+            k,
+            today,
+            new Date().toISOString(),
+          );
+        },
+        pick: pickExportFolder,
+        save: saveExport,
+      },
       kind,
     );
     setRunning(null);

@@ -32,7 +32,7 @@ export type StoreSnapshot = {
   error: Error | null;
 };
 
-const OPEN_FAILED = new Error("store");
+const OPEN_FAILED = new Error("the local store failed to open");
 
 export function snapshotOf(
   phase: LocalPhase,
@@ -57,7 +57,7 @@ export function useStoreData(): StoreSnapshot {
 
 /**
  * A shared view (`homeBundle`, `closeBundle`…) over the store, with today's
- * date; null until the store is open. `build` must be stable (module level
+ * date; null until the store is open. The builder must be stable (module level
  * or memoized): it runs again after every change.
  */
 export function useTodayBundle<T>(

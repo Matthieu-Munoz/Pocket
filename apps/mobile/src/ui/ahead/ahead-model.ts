@@ -354,7 +354,7 @@ export function aheadViewOf(
   read: AheadStore,
   data: Pick<LocalData, "groups" | "pots" | "accounts" | "lines">,
 ): AheadView {
-  if (!read || !read.input.lines.some((l) => l.archivedAt === null))
+  if (!read?.input.lines.some((l) => l.archivedAt === null))
     return { kind: "empty" };
   const { input } = read;
   const billFor: BillFor = (lineId, month) => {

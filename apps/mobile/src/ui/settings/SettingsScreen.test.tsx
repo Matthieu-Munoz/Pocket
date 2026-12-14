@@ -15,8 +15,12 @@ vi.mock("react-native", async () => {
 vi.mock("expo-router", () => ({ router: {} }));
 vi.mock("@/data/api", () => ({ API_URL: "http://test", api: {} }));
 vi.mock("@/data/export-device", () => ({}));
-vi.mock("@/data/local", () => ({ useLocalData: () => ({ data: null }) }));
-vi.mock("@/data/sync", () => ({ refresh: async () => {} }));
+vi.mock("@/data/local-store", () => ({
+  useLocalStore: () => null,
+  useRelaySync: () => ({ state: "idle", outbox: 0, lastSyncedAt: null }),
+}));
+vi.mock("../home/store-data", () => ({ useStoreData: () => ({ data: null }) }));
+vi.mock("../home/writes", () => ({ writes: {} }));
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
 vi.mock("@/notifications", async () => {
   const { View } = await import("@/test/native-host");
@@ -26,10 +30,7 @@ vi.mock("@/update", async () => {
   const { View } = await import("@/test/native-host");
   return { VersionRow: () => <View testID="version-row" /> };
 });
-vi.mock("../plan/useOnline", () => ({
-  useOnline: () => true,
-  writeErrorMessage: () => "",
-}));
+vi.mock("../plan/useOnline", () => ({ writeErrorMessage: () => "" }));
 vi.mock("../system/Screen", () => ({
   Screen: ({ children }: { children: ReactNode }) => children,
   ScreenScrollView: ({ children }: { children: ReactNode }) => children,
@@ -83,7 +84,6 @@ const ONLINE_ONLY = "Disponible en ligne";
 
 function show(over: Partial<Props> = {}): Tree {
   const props: Props = {
-    online: true,
     startDay: {
       value: "Le 5 (5 déc. → 4 janv.)",
       spoken: "Début du mois, le 5.",
@@ -196,16 +196,16 @@ describe("SettingsContent", () => {
     expect(tree.text("Exporter en JSON")).toBeTruthy();
   });
 
-  it("offline: start day, default account and exports are disabled with _Disponible en ligne_; reminders stay", () => {
-    const tree = show({ online: false });
-    expect(texts(tree).filter((t) => t === ONLINE_ONLY)).toHaveLength(4);
+  it("start day, default account and exports are on the phone: never _Disponible en ligne_ (local-first)", () => {
+    const tree = show();
+    expect(texts(tree).filter((t) => t === ONLINE_ONLY)).toHaveLength(0);
     for (const id of [
       "settings-start-day",
       "settings-default-account",
       "settings-export-zip",
       "settings-export-json",
     ])
-      expect(byTestId(tree, id).props.disabled).toBe(true);
+      expect(byTestId(tree, id).props.disabled).toBeFalsy();
     // The value still reads.
     expect(tree.text("Le 5 (5 déc. → 4 janv.)")).toBeTruthy();
     expect(byTestId(tree, "reminders")).toBeTruthy();

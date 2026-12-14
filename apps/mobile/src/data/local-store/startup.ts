@@ -20,7 +20,7 @@ import { localDataPortOf, type OldCachePort } from "./data-port";
 import { localController, setLocalSession } from "./device";
 import { clearOldCache, OLD_CACHE_DB_NAME, oldCacheUnsent } from "./old-cache";
 
-/** Its own connection to the old cache, closed after `task`. */
+/** Its own connection to the old cache, closed once the work is done. */
 async function withOldCache<T>(
   task: (db: Awaited<ReturnType<typeof openDatabaseAsync>>) => Promise<T>,
 ): Promise<T> {

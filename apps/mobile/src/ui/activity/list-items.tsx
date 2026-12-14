@@ -4,7 +4,7 @@
 // the headers' indices collected.
 import type { Id, Transaction } from "@pocket/shared";
 import type { ReactElement } from "react";
-import type { LocalData } from "@/data/local";
+import type { LocalData } from "@/data/view";
 import { DayHeader, MonthHeader } from "./DayHeader";
 import {
   type DaySection,

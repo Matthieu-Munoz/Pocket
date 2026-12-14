@@ -6,12 +6,12 @@
 // last keystroke. Every month is in the phone's local store, so the search
 // covers them all, offline too (local-first, Task RMT1). Back closes it and
 // restores the month.
-import type { IsoDate, MonthKey, Transaction } from "@pocket/shared";
+import type { IsoDate, Transaction } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { type ReactElement, useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { LocalData } from "@/data/local";
+import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
 import { rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
@@ -50,15 +50,12 @@ const newestFirst = (a: Transaction, b: Transaction) =>
 export function SearchView({
   data,
   today,
-  first,
   filters,
   onFilters,
   onClose,
 }: {
   data: LocalData;
   today: IsoDate;
-  /** The first budget month (nothing exists before it). */
-  first: MonthKey;
   filters: ActivityFilters;
   onFilters: (f: ActivityFilters) => void;
   onClose: () => void;

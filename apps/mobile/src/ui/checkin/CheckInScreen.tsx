@@ -2,11 +2,11 @@
 // Task MCI1): one scrolling page pushed over where it was opened, with four
 // short sections (_Cette semaine_, _Hors plan à ranger_, _La semaine
 // prochaine_, the default account's balance) and _Terminer_ pinned under it.
-// Everything reads the phone's cache, offline as online (`localWeekReview`).
-// A chip gives the expense its line at once (queued, `assignLine`), the row
-// says _Rangée dans Courses_ with _Annuler_ for 2 s, then collapses on the
-// standard spring. The balance step is online only (the correct-balance
-// route); _Terminer_ is queued (`markCheckInDone`) and returns. The week is
+// Everything reads the phone's local store, offline as online
+// (`localWeekReview`). A chip gives the expense its line at once (a command,
+// `assignLine`), the row says _Rangée dans Courses_ with _Annuler_ for 2 s,
+// then collapses on the standard spring. The balance step and _Terminer_
+// are commands too, offline as online (local-first, Task RMT1). The week is
 // fixed when the page opens: `?week=` (any day of it), else the week
 // `checkInWeek` picks, so marking it done doesn't swap the page under it.
 import {
@@ -33,22 +33,15 @@ import Animated, {
   ReduceMotion,
 } from "react-native-reanimated";
 import { localWeekReview } from "@/data/checkin";
-import { useLocalData } from "@/data/local";
-import {
-  assignLine,
-  correctBalance,
-  deleteTransaction,
-  markCheckInDone,
-  undoAssign,
-} from "@/data/mutations";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { correctWriteMessage } from "../accounts/sheets-model";
 import { openTransaction } from "../activity/routes";
 import { LinePickerSheet } from "../add/sheets";
 import { LineRow, SectionTitle, UpcomingRow } from "../home/HomeRows";
+import { useStoreData } from "../home/store-data";
+import { writes } from "../home/writes";
 import { springLayout } from "../motion";
-import { useOnline } from "../plan/useOnline";
 import { settle } from "../settle";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";
@@ -130,7 +123,7 @@ export type BalanceState = {
 };
 
 export function CheckInScreen({ week }: { week?: string }) {
-  const { data } = useLocalData();
+  const { data } = useStoreData();
   const today = deviceToday();
   // The week is chosen once, when the data is first there.
   const day = useRef<IsoDate | null>(null);
@@ -153,7 +146,6 @@ function CheckInLoaded({
   today: IsoDate;
   day: IsoDate;
 }) {
-  const online = useOnline();
   const snackbar = useSnackbar();
   const reduced = useReducedMotion();
   const review = useMemo(
@@ -207,7 +199,7 @@ function CheckInLoaded({
     AccessibilityInfo.announceForAccessibility(
       checkInAssigned(line.name).announcement,
     );
-    settle(assignLine(tx.id, line.id), {
+    settle(writes.assignLine(tx.id, line.id), {
       done: ({ previous }) => {
         setAssigned((a) => {
           const at = a[tx.id];
@@ -234,7 +226,7 @@ function CheckInLoaded({
     timers.current.delete(id);
     setAssigned((a) => ({ ...a, [id]: { ...at, undoing: true } }));
     // Forgotten once the cache has it back (or the undo failed).
-    settle(undoAssign(id, previous), { always: () => forget(id) });
+    settle(writes.undoAssign(id, previous), { always: () => forget(id) });
   };
 
   // _Autre…_: the line picker for that expense.
@@ -258,7 +250,7 @@ function CheckInLoaded({
     if (typed === null) return;
     const gap = typed - step.balance;
     setBalance((b) => ({ ...b, saving: kind }));
-    settle(correctBalance(step.accountId, typed), {
+    settle(writes.correctBalance(step.accountId, typed), {
       done: ({ transactionId }) => {
         haptic("confirm");
         setBalance({ typed: null, saving: null, checked: true });
@@ -268,7 +260,7 @@ function CheckInLoaded({
             action: {
               label: C.undo,
               // Deleting the adjustment; _Vérifié le_ stays (Phase 4).
-              onPress: () => settle(deleteTransaction(transactionId)),
+              onPress: () => settle(writes.deleteTransaction(transactionId)),
             },
           });
       },
@@ -288,7 +280,7 @@ function CheckInLoaded({
       return;
     }
     setFinishing(true);
-    settle(markCheckInDone(review.week.start), {
+    settle(writes.markCheckInDone(review.week.start), {
       done: () => {
         haptic("confirm");
         leave();
@@ -322,7 +314,6 @@ function CheckInLoaded({
         groups={data.groups}
         balance={step}
         balanceState={balance}
-        online={online}
         finishing={finishing}
         reduced={reduced}
         on={{
@@ -368,7 +359,6 @@ export type CheckInPageProps = {
   groups: Group[];
   balance: BalanceStep | null;
   balanceState: BalanceState;
-  online: boolean;
   finishing: boolean;
   reduced: boolean;
   on: {
@@ -395,7 +385,6 @@ export function CheckInPage({
   groups,
   balance,
   balanceState,
-  online,
   finishing,
   reduced,
   on,
@@ -502,7 +491,6 @@ export function CheckInPage({
             <BalanceSection
               step={balance}
               typed={balanceState.typed}
-              online={online}
               saving={balanceState.saving}
               checked={balanceState.checked}
               onTyped={on.typed}

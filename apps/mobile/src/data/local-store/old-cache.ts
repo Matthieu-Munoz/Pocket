@@ -16,7 +16,7 @@ type Db = Pick<SqlDb, "execAsync" | "getAllAsync">;
 /** Table names, kept apart from the SQL so the icon scanner doesn't read them as symbols. */
 const OLD_TABLES = "cache ops ops_unreadable".split(" ");
 
-/** Rows of `table`, 0 when the table isn't there (a phone that never had the old cache). */
+/** Rows of that table, 0 when the table isn't there (a phone that never had the old cache). */
 async function count(db: Db, sql: string): Promise<number> {
   try {
     const rows = await db.getAllAsync<{ n: number }>(sql);

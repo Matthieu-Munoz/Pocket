@@ -2,16 +2,16 @@
 // Plan's `autorenew`, a small top app bar with back. The totals (pencil),
 // the rows by monthly equivalent, each opening its line editor (the line
 // whose editor pushed the page goes back to it: `subscriptionRowTap`), and
-// the footer sentence. Read from the cache, so it reads offline as online;
-// before the first cache arrives, two blocks and three skeleton rows.
+// the footer sentence. Read from the local store, so it reads offline as
+// online; before the store opens, two blocks and three skeleton rows.
 import { SUBSCRIPTIONS_COPY } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
-import { useLocalData } from "@/data/local";
 import { deviceToday } from "@/data/today";
 import { COPY } from "../copy";
 import { amountTextStyle, textStyle } from "../fonts";
+import { useStoreData } from "../home/store-data";
 import { EmptyState } from "../pocket/EmptyState";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useTheme } from "../theme";
@@ -38,7 +38,7 @@ function openLine(id: string, from: string | undefined) {
 }
 
 export function SubscriptionsScreen({ from }: { from?: string }) {
-  const { data } = useLocalData();
+  const { data } = useStoreData();
   const view = data ? subscriptionsView(data, deviceToday()) : null;
   return (
     <Screen title={SUBSCRIPTIONS_COPY.title} onBack={goBack}>

@@ -44,7 +44,6 @@ export function AfterCloseScreen({ month }: { month: MonthKey | null }) {
         <SearchView
           data={data}
           today={today}
-          first={first}
           filters={filters}
           onFilters={setPicked}
           onClose={leave}

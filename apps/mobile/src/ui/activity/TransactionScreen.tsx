@@ -146,7 +146,7 @@ function Detail({
   return (
     <ScreenScrollView contentContainerStyle={styles.content}>
       {failure ? (
-        <FailedNote reason={failure.reason} id={tx.id} onDelete={onDelete} />
+        <FailedNote reason={failure.reason} onDelete={onDelete} />
       ) : null}
       <View style={styles.head}>
         <ActivityAvatar avatar={detail.avatar} />
@@ -326,11 +326,9 @@ function PendingNote({
  */
 function FailedNote({
   reason,
-  id,
   onDelete,
 }: {
   reason: string;
-  id: Id;
   onDelete: () => void;
 }) {
   const { colors } = useTheme();

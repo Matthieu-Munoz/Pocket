@@ -115,7 +115,8 @@ export function createWrites(deps: WritesDeps) {
       body: Omit<DueValidateRequest, "transactionId">,
     ): Promise<{ transactionId: Id; queuedOffline: boolean }> {
       const today = deps.today();
-      const date = body.date > today ? today : body.date;
+      // ISO dates compare as strings: the earlier of the two.
+      const [date = today] = [body.date, today].sort();
       const { result } = await run({
         type: "due.validate",
         body: { ...body, date },
@@ -170,7 +171,7 @@ export function createWrites(deps: WritesDeps) {
       const { result } = await run({
         type: "transfer.done",
         id: pendingId,
-        body: { date: date > today ? today : date },
+        body: { date: [date, today].sort()[0] ?? today },
       });
       return {
         transactionId: result.transaction.id,
@@ -181,6 +182,26 @@ export function createWrites(deps: WritesDeps) {
     /** _Annuler_ after _C’est fait_: its transfer goes, which reopens the row. */
     async undoTransferDone(transactionId: Id): Promise<void> {
       await run({ type: "transaction.delete", id: transactionId });
+    },
+
+    /**
+     * _Corriger le solde_ of an account, or of one of its pots: sets _Vérifié
+     * le_ and writes the gap as an adjustment (none for the same balance).
+     */
+    async correctBalance(
+      accountId: Id,
+      balance: Cents,
+      potId?: Id,
+    ): Promise<{ transactionId: Id | null; queuedOffline: boolean }> {
+      const { result } = await run({
+        type: "account.correct",
+        id: accountId,
+        body: { balance, ...(potId === undefined ? {} : { potId }) },
+      });
+      return {
+        transactionId: result.transaction?.id ?? null,
+        queuedOffline: queuedOffline(),
+      };
     },
 
     /** _Clôturer [mois]_ (after `caughtUp` with Cloud Sync on). */

@@ -272,13 +272,12 @@ export function UnplannedItem({
 /**
  * _Solde du compte courant_: Pocket's balance, the bank's in an amount
  * field with its live _Ajustement de −12,40 €_ and _Corriger_, and _C’est
- * le même solde_. Online only on Android: offline the field and buttons are
- * disabled with _Disponible en ligne_. Once checked: _Solde vérifié_.
+ * le même solde_. A command on the phone, offline as online (local-first).
+ * Once checked: _Solde vérifié_.
  */
 export function BalanceSection({
   step,
   typed,
-  online,
   saving,
   checked,
   onTyped,
@@ -287,7 +286,6 @@ export function BalanceSection({
 }: {
   step: BalanceStep;
   typed: Cents | null;
-  online: boolean;
   saving: "correct" | "same" | null;
   checked: boolean;
   onTyped: (cents: Cents | null) => void;
@@ -322,7 +320,7 @@ export function BalanceSection({
         value={typed}
         allowZero
         allowNegative
-        disabled={!online || busy}
+        disabled={busy}
         supportingText={preview?.adjustment ?? null}
         onChange={(cents) => onTyped(cents)}
         testID="checkin-bank-balance"
@@ -331,7 +329,7 @@ export function BalanceSection({
         <Button
           variant="text"
           label={C.sameBalance}
-          disabled={!online || (busy && saving !== "same")}
+          disabled={busy && saving !== "same"}
           loading={saving === "same"}
           onPress={onSame}
           testID="checkin-same"
@@ -340,7 +338,6 @@ export function BalanceSection({
           variant="tonal"
           label={C.correct}
           disabled={
-            !online ||
             preview === null ||
             preview.gap === 0 ||
             (busy && saving !== "correct")
@@ -350,11 +347,6 @@ export function BalanceSection({
           testID="checkin-correct"
         />
       </View>
-      {online ? null : (
-        <Note inset={false} testID="checkin-online-only">
-          {C.onlineOnly}
-        </Note>
-      )}
     </View>
   );
 }

@@ -219,6 +219,21 @@ describe("today's writes on the local store", () => {
     expect(store.state.get("pendingTransfer", pending.id)?.doneAt).toBeNull();
   });
 
+  it("_Corriger le solde_ offline: an adjustment for the gap, none for the same balance", async () => {
+    status = { ...status, state: "offline" };
+    const balance = () =>
+      store.state.get("account", X.accounts.compteCourant)?.checkedOn;
+    const same = await writes.correctBalance(X.accounts.compteCourant, 148235);
+    expect(same.transactionId).toBeNull();
+    expect(balance()).toBe(today);
+    const gap = await writes.correctBalance(X.accounts.compteCourant, 148000);
+    const adjustment = gap.transactionId
+      ? store.state.get("transaction", gap.transactionId)
+      : null;
+    // The account holds 2,35 € less than Pocket thought: a signed adjustment.
+    expect(adjustment?.amount).toBe(-235);
+  });
+
   it("closes and reopens a month on the phone", async () => {
     const closed = await writes.closeMonth("2026-11" as MonthKey, null);
     expect(closed.close.month).toBe("2026-11");

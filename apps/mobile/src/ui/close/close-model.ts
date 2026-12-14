@@ -69,7 +69,6 @@ import {
 import { queuedAtCloseText } from "@/data/close";
 import { monthInputFor } from "@/data/month-input";
 import type { LocalData } from "@/data/view";
-import { CLOSE_ANDROID_COPY as A } from "./copy";
 
 const C = CLOSE_COPY;
 
