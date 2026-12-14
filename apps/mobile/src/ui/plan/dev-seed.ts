@@ -5,6 +5,9 @@
 // (keys-ux) exists. With no key yet it starts a new Pocket on this phone
 // (a random data key, epoch 1); a store whose key is missing is left to the
 // restore screen. Run twice, nothing changes: the import is zero-clocked.
+// `?empty=1` only starts the new Pocket (nothing imported), so setup runs
+// from its first step on the local store; a store already open is left as
+// it is.
 import type { Id, LocalStore } from "@pocket/shared";
 import type { LocalPhase } from "@/data/local-store";
 import { worldImport } from "@/data/local-store/bench";
@@ -24,9 +27,14 @@ export type SeedResult =
   | { ok: true; records: number }
   | { ok: false; reason: "keyMissing" | "failed" | "opening" | string };
 
-export async function seedExampleWorld(deps: SeedDeps): Promise<SeedResult> {
+export async function seedExampleWorld(
+  deps: SeedDeps,
+  options: { empty?: boolean } = {},
+): Promise<SeedResult> {
   const phase = await deps.open();
   let store: CommandRunner;
+  if (phase.phase === "ready" && options.empty)
+    return { ok: false, reason: "ready" };
   if (phase.phase === "ready") store = phase.store;
   else if (phase.phase === "noKey")
     store = await deps.start({
@@ -36,6 +44,7 @@ export async function seedExampleWorld(deps: SeedDeps): Promise<SeedResult> {
       dataKey: deps.randomBytes(32),
     });
   else return { ok: false, reason: phase.phase };
+  if (options.empty) return { ok: true, records: 0 };
   const command = worldImport();
   if (command.type !== "legacy.import") return { ok: false, reason: "failed" };
   const outcome = await store.run<"legacy.import">(command);

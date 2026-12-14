@@ -96,6 +96,25 @@ describe("seedExampleWorld", () => {
     expect(sent.map((c) => c.type)).toEqual(["legacy.import"]);
   });
 
+  it("empty: a new Pocket's key and nothing imported (setup from its first step)", async () => {
+    const { d, sent, started } = deps("noKey");
+    await expect(seedExampleWorld(d, { empty: true })).resolves.toEqual({
+      ok: true,
+      records: 0,
+    });
+    expect(started).toHaveLength(1);
+    expect(sent).toEqual([]);
+  });
+
+  it("empty on a store that already holds a budget: left as it is", async () => {
+    const { d, sent } = deps("ready");
+    await expect(seedExampleWorld(d, { empty: true })).resolves.toEqual({
+      ok: false,
+      reason: "ready",
+    });
+    expect(sent).toEqual([]);
+  });
+
   it("a store whose key is missing is left alone (restore's to decide)", async () => {
     const { d, sent, started } = deps("keyMissing");
     await expect(seedExampleWorld(d)).resolves.toEqual({
