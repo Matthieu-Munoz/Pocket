@@ -49,7 +49,12 @@ import {
   uploadPendingEnvelope,
 } from "./envelope";
 import { lockedRoute, resumeAtLaunch, staleKey } from "./gate-logic";
-import { moveWebStore, runWebRotation, savedRotation } from "./rotation";
+import {
+  moveWebStore,
+  runWebRotation,
+  savedRotation,
+  unlockWebStore,
+} from "./rotation";
 import { FirstSync, type OnKey, UnlockPage } from "./unlock";
 import { phraseChanged } from "./use-phrase";
 import { phraseVault } from "./vault";
@@ -336,7 +341,7 @@ function Lock({
         });
         return;
       }
-      await unlock(key, { remember });
+      await unlockWebStore({ pocketId, key, remember, unlock });
     },
     [stale, pocketId, unlock],
   );

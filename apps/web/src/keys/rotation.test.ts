@@ -44,9 +44,8 @@ vi.mock("@/lib/api", () => ({
   },
 }));
 
-const { moveWebStore, saveRotation, savedRotation } = await import(
-  "./rotation"
-);
+const { moveWebStore, saveRotation, savedRotation, unlockWebStore } =
+  await import("./rotation");
 const { PhraseVault } = await import("./vault");
 
 function memoryStorage(): Storage {
@@ -112,6 +111,34 @@ describe("moveWebStore", () => {
       remember: true,
       read: () => null,
     });
+    expect(await vaultNow().read(POCKET)).toEqual({ words, noted: true });
+  });
+});
+
+describe("unlockWebStore (a locked store, the key paired or typed)", () => {
+  const key = { dataKey: new Uint8Array(32).fill(7), epoch: 3 };
+  const envelopeOf = async (words: string[]) => ({
+    epoch: 3,
+    blob: bytesToBase64url(
+      await envelopeForWords(provider, words, key.dataKey, 3),
+    ),
+  });
+
+  it("unlocks, then forgets words kept here that don't open the current envelope", async () => {
+    await vaultNow().keep(POCKET, newPhrase(provider), { remember: true });
+    fake.envelope = await envelopeOf(newPhrase(provider));
+    const unlock = vi.fn(async () => {});
+    await unlockWebStore({ pocketId: POCKET, key, remember: false, unlock });
+    expect(unlock).toHaveBeenCalledWith(key, { remember: false });
+    expect(await vaultNow().read(POCKET)).toBeNull();
+  });
+
+  it("keeps words that open it", async () => {
+    const words = newPhrase(provider);
+    await vaultNow().keep(POCKET, words, { remember: true, noted: true });
+    fake.envelope = await envelopeOf(words);
+    const unlock = vi.fn(async () => {});
+    await unlockWebStore({ pocketId: POCKET, key, remember: true, unlock });
     expect(await vaultNow().read(POCKET)).toEqual({ words, noted: true });
   });
 });

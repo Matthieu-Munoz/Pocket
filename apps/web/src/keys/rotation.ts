@@ -11,6 +11,7 @@ import {
   type ApiClient,
   ApiError,
   ERROR_MESSAGES,
+  forgetWordsThatDontOpen,
   type Id,
   idFor,
   type LocalRecord,
@@ -227,6 +228,41 @@ export function runWebRotation(input: {
   return run;
 }
 
+/** This browser's words and how to forget them, for the shared checks. */
+function keptWords(pocketId: Id) {
+  return {
+    words: async () => (await phraseVault().read(pocketId))?.words ?? null,
+    forgetWords: async () => {
+      await phraseVault().forget(pocketId);
+      phraseChanged();
+    },
+  };
+}
+
+/**
+ * A locked store opened with the key that came (pairing, the 12 words):
+ * unlocked, then words this browser keeps that don't open the Pocket's
+ * current envelope are forgotten (another device rotated the key since
+ * they were kept), so /phrase and _Réglages_ never show them. Offline, the
+ * check waits for the next unlock.
+ */
+export async function unlockWebStore(input: {
+  pocketId: Id;
+  key: { dataKey: Uint8Array; epoch: number };
+  remember: boolean;
+  unlock: (
+    key: { dataKey: Uint8Array; epoch: number },
+    options: { remember: boolean },
+  ) => Promise<void>;
+}): Promise<void> {
+  await input.unlock(input.key, { remember: input.remember });
+  await forgetWordsThatDontOpen({
+    provider,
+    api,
+    ...keptWords(input.pocketId),
+  }).catch(() => {});
+}
+
 /**
  * This browser's key went stale and the new one came (pairing, the 12
  * words): everything its store holds goes up under the new key, words it
@@ -248,12 +284,7 @@ export function moveWebStore(input: {
         const state = input.read()?.state;
         return state ? everyRecord(state) : null;
       },
-      words: async () =>
-        (await phraseVault().read(input.pocketId))?.words ?? null,
-      forgetWords: async () => {
-        await phraseVault().forget(input.pocketId);
-        phraseChanged();
-      },
+      ...keptWords(input.pocketId),
       switchKey: (key) =>
         switchWebKey(input.pocketId, key, { remember: input.remember }),
     },
