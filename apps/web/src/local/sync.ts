@@ -1,7 +1,8 @@
 // The web's sync runner (design §7.2; plan, Task WS1): only the leader tab
 // runs one. A sync pushes the outbox (at most `SYNC_BATCH_MAX` rows a
 // request), then pulls every page after the saved cursor, then wipes old
-// tombstone data. The phone's rules carry over: triggers coalesce, failures
+// tombstone data. An outbox longer than one sync's pushes is sent by a
+// follow-up sync right after. The phone's rules carry over: triggers coalesce, failures
 // retry after 5 s, 30 s, then every 2 min, and nothing in the outbox is ever
 // dropped: a refused push leaves it for the next sync.
 import {
@@ -183,10 +184,20 @@ export class SyncRunner {
     this.clearRetry();
     this.publish({ ...this.current, state: "syncing", error: null });
     try {
-      await this.push();
+      const drained = await this.push();
       await this.pull();
       await this.store.wipeTombstoneData(this.options.today());
       this.failures = 0;
+      if (!drained) {
+        // Rows are left after MAX_PUSHES: not a sync that pushed everything
+        // (lastSyncedAt stays), and the loop runs one more for the rest.
+        this.wanted = true;
+        this.publish({
+          ...this.current,
+          quarantine: this.store.quarantineCount,
+        });
+        return;
+      }
       this.publish({
         state: "idle",
         lastSyncedAt: new Date(this.options.wallMs()).toISOString(),
@@ -205,11 +216,12 @@ export class SyncRunner {
     }
   }
 
-  private async push(): Promise<void> {
+  /** Pushes the outbox, MAX_PUSHES requests at most: whether it is now empty. */
+  private async push(): Promise<boolean> {
     let skewRetried = false;
     for (let i = 0; i < MAX_PUSHES; i++) {
       const rows = this.store.pending(SYNC_BATCH_MAX);
-      if (rows.length === 0) return;
+      if (rows.length === 0) return true;
       let answer: Awaited<ReturnType<RelayClient["syncPush"]>>;
       try {
         answer = await this.options.client.syncPush({
@@ -239,6 +251,7 @@ export class SyncRunner {
         })),
       );
     }
+    return this.store.pending(1).length === 0;
   }
 
   private async pull(): Promise<void> {
