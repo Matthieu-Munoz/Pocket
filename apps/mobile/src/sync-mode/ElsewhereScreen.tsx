@@ -1,24 +1,38 @@
 // /sync/elsewhere (sync.md § Another device, § The data home, § The old
 // phone): in place of the app on a phone that isn't the Pocket's home while
-// sync is off.
-// - `elsewhere` (no store here): _Tes données sont sur un autre appareil_,
-//   how to turn sync on, _Je n’ai plus ce téléphone_ (restore a backup, or
-//   RECOMMENCER: this phone the home of an empty budget).
-// - `stopped` (sync went off on another phone): its unsent changes listed,
-//   exported or deleted (SUPPRIMER), the plain export, deleting this copy.
-//   It stays so once sync is back on: deleting this copy is the way to pair.
-// - `notHome` (this phone kept `local`, another is the home now): writes
-//   stop here; the backup, the plain export, _Garder les données de cet
-//   appareil_ (sync on from here), deleting this copy.
+// sync is off. Each variant opens with the pocket shape and its one icon.
+// - `elsewhere` (no store here, `smartphone`): _Tes données sont sur un
+//   autre appareil_, how to turn sync on, _Je n’ai plus ce téléphone_ (a
+//   sheet: restore a backup, or RECOMMENCER: this phone the home of an empty
+//   budget).
+// - `stopped` (sync went off with another home, `cloud_off`): its unsent
+//   changes listed, exported alone or deleted (SUPPRIMER), the plain export,
+//   deleting this copy. It stays so once sync is back on: then _Ajouter cet
+//   appareil_ deletes this copy (SUPPRIMER first when changes are unsent)
+//   and the phone pairs.
+// - `notHome` (this phone kept `local`, another is the home now,
+//   `phonelink_erase`): writes stop here; the backup, the plain export,
+//   _Garder les données de cet appareil_ (sync on from here), deleting this
+//   copy.
+// The mode is read again when the app comes back to the foreground: a
+// variant that changed shows, and a phone the mode lets back in goes Home.
 // The back button leaves the app: nothing behind this screen can be written.
-import { seenMeta } from "@pocket/shared";
-import { corner, space } from "@pocket/tokens";
+//
+// _Supprimer les données de cet appareil_ and _Les supprimer_ are error-
+// colored text in sync.md; the kit's text button has no error tone yet, so
+// they are default text buttons (reported).
+import { brandPocket, seenMeta } from "@pocket/shared";
+import { corner, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { BackHandler, StyleSheet, View } from "react-native";
+import { AppState, BackHandler, StyleSheet, Text, View } from "react-native";
 import { deviceToday } from "@/data/today";
 import { Page, Para } from "@/keys/parts";
+import { textStyle } from "@/ui/fonts";
 import { Button } from "@/ui/system/Button";
+import { Icon, type SymbolName } from "@/ui/system/Icon";
+import { PocketShape } from "@/ui/system/PocketShape";
+import { toneColors } from "@/ui/system/pocket-shape";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useTheme } from "@/ui/theme";
 import {
@@ -26,7 +40,6 @@ import {
   dataHomeBody,
   deleteConfirmed,
   freshBody,
-  freshHelp,
   keepBody,
   restartConfirmed,
   stillOff,
@@ -36,24 +49,25 @@ import {
   unsentCardHere,
   unsentDeleteTitle,
 } from "./copy";
-import { ConfirmDialog, TypedConfirmDialog } from "./dialogs";
+import { ConfirmDialog, NoPhoneSheet, TypedConfirmDialog } from "./dialogs";
+import { elsewhereShows } from "./mode";
 import {
   deleteThisPhoneData,
   discardUnsent,
   exportPlainNow,
+  exportUnsentNow,
   type ModeRead,
   readMode,
   saveBackupNow,
   startFreshHere,
 } from "./services";
 
-type Asking = "fresh" | "unsent" | "delete" | "keep" | null;
+type Asking = "fresh" | "unsent" | "delete" | "keep" | "noPhone" | null;
 
 export function ElsewhereScreen() {
   const snackbar = useSnackbar();
   const [read, setRead] = useState<ModeRead | null>(null);
   const [asking, setAsking] = useState<Asking>(null);
-  const [noPhone, setNoPhone] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const reload = useCallback(
@@ -69,6 +83,17 @@ export function ElsewhereScreen() {
   );
   useEffect(() => {
     void reload();
+  }, [reload]);
+  // Back to the foreground: the mode again (another device may have turned
+  // sync on or off, kept its data, or started fresh meanwhile).
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      void reload().then((r) => {
+        if (r && !elsewhereShows(r.screen)) router.replace("/" as never);
+      });
+    });
+    return () => sub.remove();
   }, [reload]);
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -97,6 +122,7 @@ export function ElsewhereScreen() {
     }
   };
   const exportPlain = () => void file(exportPlainNow, C.exportReady);
+  const exportUnsent = () => void file(exportUnsentNow, C.exportReady);
 
   const act = async (work: () => Promise<unknown>, then: () => void) => {
     setAsking(null);
@@ -121,6 +147,10 @@ export function ElsewhereScreen() {
     } else router.replace("/" as never);
   };
 
+  // No route of its own: the store gone, the keys' launch hook sends this
+  // phone to the first run or pairing (a replace to Home here came after it
+  // and left Home without a store; emulator, LO2).
+  const removeCopy = () => void act(deleteThisPhoneData, () => {});
   const deleteDialog =
     asking === "delete" ? (
       <TypedConfirmDialog
@@ -129,10 +159,7 @@ export function ElsewhereScreen() {
         field={C.typeToConfirm}
         confirm={C.remove}
         typed={deleteConfirmed}
-        // No route of its own: the store gone, the keys' launch hook sends
-        // this phone to the first run or pairing (a replace to Home here
-        // came after it and left Home without a store; emulator, LO2).
-        onConfirm={() => void act(deleteThisPhoneData, () => {})}
+        onConfirm={removeCopy}
         onClose={() => setAsking(null)}
       />
     ) : null;
@@ -145,13 +172,42 @@ export function ElsewhereScreen() {
       onPress={() => setAsking("delete")}
     />
   );
+  const exportButton = (
+    <Button
+      variant="tonal"
+      label={C.exportData}
+      icon="download"
+      disabled={busy}
+      onPress={exportPlain}
+    />
+  );
 
   if (read.screen === "stopped") {
+    // Sync back on: this old copy never syncs again; deleting it is how
+    // the phone pairs (unsent changes first exported or typed away).
+    const backOn = read.me.pocket.syncMode === "cloud";
     return (
-      <Page heading={stoppedTitle(label)}>
-        <Para>{stoppedBody(label)}</Para>
+      <Page
+        footer={
+          backOn ? (
+            <Button
+              variant="primary"
+              fullWidth
+              label={C.addThisDevice}
+              loading={busy}
+              onPress={() =>
+                read.unsent > 0 ? setAsking("delete") : removeCopy()
+              }
+            />
+          ) : null
+        }
+      >
+        <Illustrated icon="cloud_off" heading={stoppedTitle(label)} />
+        <Para>
+          {backOn ? `${C.backOn} ${C.stoppedBodyTail}` : stoppedBody(label)}
+        </Para>
         {read.unsent > 0 ? (
-          <Card>
+          <Card icon="sync_problem">
             <Para>
               {read.stoppedFrom === "here"
                 ? unsentCardHere(read.unsent, label)
@@ -163,7 +219,7 @@ export function ElsewhereScreen() {
                 label={C.exportChanges}
                 icon="download"
                 disabled={busy}
-                onPress={exportPlain}
+                onPress={exportUnsent}
               />
               <Button
                 variant="text"
@@ -174,14 +230,10 @@ export function ElsewhereScreen() {
             </View>
           </Card>
         ) : null}
-        <Button
-          variant="secondary"
-          label={C.exportData}
-          icon="download"
-          disabled={busy}
-          onPress={exportPlain}
-        />
-        {deleteButton}
+        <View style={styles.stack}>
+          {exportButton}
+          {backOn ? null : deleteButton}
+        </View>
         {asking === "unsent" ? (
           <TypedConfirmDialog
             title={unsentDeleteTitle(read.unsent)}
@@ -200,28 +252,25 @@ export function ElsewhereScreen() {
 
   if (read.screen === "notHome") {
     return (
-      <Page heading={C.notHomeTitle}>
+      <Page>
+        <Illustrated icon="phonelink_erase" heading={C.notHomeTitle} />
         <Para>{C.notHomeBody}</Para>
-        <Button
-          variant="secondary"
-          label={C.saveBackup}
-          disabled={busy}
-          onPress={() => void file(saveBackupNow, C.backupSaved)}
-        />
-        <Button
-          variant="secondary"
-          label={C.exportData}
-          icon="download"
-          disabled={busy}
-          onPress={exportPlain}
-        />
-        <Button
-          variant="tonal"
-          label={C.keepData}
-          disabled={busy}
-          onPress={() => setAsking("keep")}
-        />
-        {deleteButton}
+        <View style={styles.stack}>
+          <Button
+            variant="primary"
+            label={C.saveBackup}
+            disabled={busy}
+            onPress={() => void file(saveBackupNow, C.backupSaved)}
+          />
+          {exportButton}
+          <Button
+            variant="secondary"
+            label={C.keepData}
+            disabled={busy}
+            onPress={() => setAsking("keep")}
+          />
+          {deleteButton}
+        </View>
         {asking === "keep" ? (
           <ConfirmDialog
             title={C.keepTitle}
@@ -244,7 +293,6 @@ export function ElsewhereScreen() {
   const seen = home ? seenMeta(home.lastSeenAt, deviceToday()).spoken : "";
   return (
     <Page
-      heading={C.dataHomeTitle}
       footer={
         <Button
           variant="primary"
@@ -255,39 +303,34 @@ export function ElsewhereScreen() {
         />
       }
     >
+      <Illustrated icon="smartphone" heading={C.dataHomeTitle} />
       <Para>{dataHomeBody(label, seen)}</Para>
-      <Card>
+      <Card icon="settings">
         <Para>
           {C.howToBefore}
-          {C.howToPath}
+          <Text style={styles.path}>{C.howToPath}</Text>
           {C.howToAfter}
         </Para>
       </Card>
-      {noPhone ? (
-        <View style={styles.choices}>
-          <Button
-            variant="secondary"
-            label={C.restore}
-            disabled={busy}
-            onPress={() => router.push("/restore" as never)}
-          />
-          <Para small>{C.restoreHelp}</Para>
-          <Button
-            variant="text"
-            label={C.fresh}
-            disabled={busy}
-            onPress={() => setAsking("fresh")}
-          />
-          <Para small>{freshHelp(label)}</Para>
-        </View>
-      ) : (
+      <View style={styles.start}>
         <Button
           variant="text"
           label={C.noPhone}
           disabled={busy}
-          onPress={() => setNoPhone(true)}
+          onPress={() => setAsking("noPhone")}
         />
-      )}
+      </View>
+      {asking === "noPhone" ? (
+        <NoPhoneSheet
+          label={label}
+          onRestore={() => {
+            setAsking(null);
+            router.push("/restore" as never);
+          }}
+          onFresh={() => setAsking("fresh")}
+          onClose={() => setAsking(null)}
+        />
+      ) : null}
       {asking === "fresh" ? (
         <TypedConfirmDialog
           title={C.freshTitle}
@@ -305,7 +348,36 @@ export function ElsewhereScreen() {
   );
 }
 
-function Card({ children }: { children: ReactNode }) {
+/** The pocket shape with the variant's one icon, then its title (the screen's heading). */
+function Illustrated({ icon, heading }: { icon: SymbolName; heading: string }) {
+  const theme = useTheme();
+  const { colors } = theme;
+  return (
+    <View style={styles.illustrated}>
+      <PocketShape
+        tone="brand"
+        {...brandPocket(size.pocketOutline)}
+        style={styles.pocket}
+      >
+        <View style={styles.pocketIcon}>
+          <Icon
+            name={icon}
+            size={size.emptyStateIcon}
+            color={toneColors("brand", theme).content}
+          />
+        </View>
+      </PocketShape>
+      <Text
+        accessibilityRole="header"
+        style={[textStyle("headlineSmall"), { color: colors.onSurface }]}
+      >
+        {heading}
+      </Text>
+    </View>
+  );
+}
+
+function Card({ icon, children }: { icon: SymbolName; children: ReactNode }) {
   const { colors } = useTheme();
   return (
     <View
@@ -317,18 +389,39 @@ function Card({ children }: { children: ReactNode }) {
         },
       ]}
     >
-      {children}
+      <View style={styles.cardRow}>
+        <Icon
+          name={icon}
+          color={
+            icon === "sync_problem" ? colors.error : colors.onSurfaceVariant
+          }
+        />
+        <View style={styles.cardText}>{children}</View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  illustrated: { gap: space[4], alignItems: "flex-start" },
+  pocket: { width: size.pocketOutline, height: size.pocketOutline },
+  // The symbol sits in the pocket's body, a little above its middle.
+  pocketIcon: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingBottom: space[2],
+  },
   card: {
-    gap: space[3],
     padding: space[4],
     borderWidth: 1,
     borderRadius: corner.medium,
   },
+  cardRow: { flexDirection: "row", gap: space[3] },
+  cardText: { flex: 1, gap: space[3] },
+  // The path: a place, not a link, weight 600 (sync.md).
+  path: { fontFamily: "PocketText-SemiBold" },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
-  choices: { gap: space[2] },
+  stack: { gap: space[2], alignItems: "flex-start" },
+  start: { alignItems: "flex-start" },
 });

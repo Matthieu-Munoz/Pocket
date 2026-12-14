@@ -1,21 +1,29 @@
-// The sync mode's native dialogs (09-content § Confirmation dialogs):
-// Compose dialogs with their own text buttons. _Activer la synchronisation ?_
-// is a sheet in sync.md; a Compose dialog here (the closest themed native
-// container: a sheet would host Pocket's button). The typed words
-// (SUPPRIMER, RECOMMENCER) in Compose's outlined field, as the account's.
+// The sync mode's native containers (09-content § Confirmation dialogs;
+// sync.md): Compose dialogs with their own text buttons, the typed words
+// (SUPPRIMER, RECOMMENCER) in Compose's outlined field, as the account's;
+// and two sheets, their content React Native (D31): _Activer la
+// synchronisation ?_ (`sync_lock`, one full-width primary _Activer_; drag,
+// back and the scrim cancel) and _Je n’ai plus ce téléphone_'s two ways.
 import {
   AlertDialog,
   Column,
   Text as ComposeText,
+  ModalBottomSheet,
   OutlinedTextField,
+  RNHostView,
   TextButton,
   useNativeState,
 } from "@expo/ui/jetpack-compose";
-import { useState } from "react";
-import { StyleSheet } from "react-native";
+import { space } from "@pocket/tokens";
+import { type ReactNode, useState } from "react";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { textStyle } from "@/ui/fonts";
+import { SettingsRow } from "@/ui/settings/SettingsBlock";
+import { Button } from "@/ui/system/Button";
+import { Icon } from "@/ui/system/Icon";
 import { PocketHost } from "@/ui/system/PocketHost";
 import { useTheme } from "@/ui/theme";
-import { SYNC_MODE_COPY as C } from "./copy";
+import { SYNC_MODE_COPY as C, freshHelp } from "./copy";
 
 export function ConfirmDialog({
   title,
@@ -136,6 +144,110 @@ export function TypedConfirmDialog({
   );
 }
 
+function Sheet({
+  onClose,
+  children,
+}: {
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  return (
+    <PocketHost style={styles.sheetHost} pointerEvents="none">
+      <ModalBottomSheet
+        onDismissRequest={onClose}
+        containerColor={colors.surfaceContainerLow}
+        skipPartiallyExpanded
+      >
+        <RNHostView matchContents={{ vertical: true }}>
+          <View style={[styles.sheet, { width }]}>{children}</View>
+        </RNHostView>
+      </ModalBottomSheet>
+    </PocketHost>
+  );
+}
+
+/** _Activer la synchronisation ?_ (sync.md § Turning sync on, step 1). */
+export function TurnOnSheet({
+  onConfirm,
+  onClose,
+}: {
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Sheet onClose={onClose}>
+      <View style={styles.padded}>
+        <Icon name="sync_lock" color={colors.onSurfaceVariant} />
+        <Text
+          accessibilityRole="header"
+          style={[textStyle("headlineSmall"), { color: colors.onSurface }]}
+        >
+          {C.onTitle}
+        </Text>
+        <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
+          {C.onBody}
+        </Text>
+      </View>
+      <View style={styles.action}>
+        <Button
+          variant="primary"
+          fullWidth
+          label={C.turnOn}
+          onPress={onConfirm}
+        />
+      </View>
+    </Sheet>
+  );
+}
+
+/** _Je n’ai plus ce téléphone_ (sync.md § The data-home screen): two ways. */
+export function NoPhoneSheet({
+  label,
+  onRestore,
+  onFresh,
+  onClose,
+}: {
+  label: string;
+  onRestore: () => void;
+  onFresh: () => void;
+  onClose: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Sheet onClose={onClose}>
+      <Text
+        accessibilityRole="header"
+        style={[
+          textStyle("headlineSmall"),
+          styles.padded,
+          { color: colors.onSurface },
+        ]}
+      >
+        {C.noPhone}
+      </Text>
+      <SettingsRow
+        icon="settings_backup_restore"
+        label={C.restore}
+        value={C.restoreHelp}
+        onPress={onRestore}
+      />
+      <SettingsRow
+        icon="restart_alt"
+        label={C.fresh}
+        value={freshHelp(label)}
+        onPress={onFresh}
+      />
+    </Sheet>
+  );
+}
+
 const styles = StyleSheet.create({
   host: { position: "absolute", width: 1, height: 1 },
+  sheetHost: { position: "absolute", width: 0, height: 0 },
+  sheet: { paddingBottom: space[4], gap: space[2] },
+  padded: { paddingHorizontal: space[6], gap: space[3] },
+  action: { paddingHorizontal: space[4], paddingTop: space[4] },
 });
