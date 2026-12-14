@@ -191,7 +191,6 @@ function setClock(ms: number): boolean {
 // ---- the run ----
 
 const writes: WriteLog[] = [];
-let airplaneOn = false;
 let clockAhead = false;
 let clockWorks = !opt["no-clock"];
 
@@ -259,12 +258,10 @@ async function act(action: Action, next: () => number): Promise<void> {
     }
     case "airplaneOn":
       airplane(true);
-      airplaneOn = true;
       log("airplane on");
       return;
     case "airplaneOff":
       airplane(false);
-      airplaneOn = false;
       log("airplane off");
       return;
     case "forceStop":
@@ -375,6 +372,7 @@ async function settle(): Promise<void> {
 type Figures = import("./core.ts").Figures;
 
 async function compare(): Promise<boolean> {
+  // biome-ignore lint/suspicious/noUndeclaredEnvVars: the operator's words, read by this script only
   const words = process.env.POCKET_STRESS_WORDS?.trim().split(/\s+/) ?? [];
   const url = process.env.DATABASE_URL;
   if (words.length !== 12 || !url || !opt.email) {
@@ -604,6 +602,7 @@ async function webAndPhoneShow(
     await page.goto("/");
     await page.waitForTimeout(15_000);
     await page.screenshot({ path: path.join(runDir, "web-home.png") });
+    // biome-ignore lint/performance/useDomNodeTextContent: the text as shown, not hidden nodes
     const home = await page.innerText("body");
     if (hero !== undefined)
       out.push({
@@ -614,6 +613,7 @@ async function webAndPhoneShow(
     await page.goto("/comptes");
     await page.waitForTimeout(5_000);
     await page.screenshot({ path: path.join(runDir, "web-comptes.png") });
+    // biome-ignore lint/performance/useDomNodeTextContent: the text as shown, not hidden nodes
     const comptes = await page.innerText("body");
     for (const [name, cents] of Object.entries(truth)) {
       if (!name.startsWith("account ") && !name.startsWith("pot ")) continue;

@@ -500,6 +500,9 @@ describe("plan: hostile clocks (Phase 7)", () => {
     const december = ["close:2026-12", "2027-01-05T08:00:00.000Z"];
     expect(before).toEqual([december]);
     // From midnight, janvier is the month running: its own reminder joins.
-    expect(after).toEqual([december, ["close:2027-01", "2027-02-05T08:00:00.000Z"]]);
+    expect(after).toEqual([
+      december,
+      ["close:2027-01", "2027-02-05T08:00:00.000Z"],
+    ]);
   });
 });
