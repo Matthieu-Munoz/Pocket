@@ -35,7 +35,12 @@ export const localApi = createLocalApi(openStore);
 
 export type PocketData = {
   data: LocalData | null;
-  /** The store isn't open yet (opening, or the first run hasn't given it a key). */
+  /**
+   * The store isn't open yet (opening, or the first run hasn't given it a
+   * key). Never for ever: with no key or the key gone, the keys redirect
+   * (keys/launch-hook.ts) sends the phone to the first run or the restore,
+   * wherever it opened (launch-hook.test.ts).
+   */
   loading: boolean;
   /** The store couldn't be opened: _Réessayer_ opens it again (`retryOpen`). */
   failed: boolean;
