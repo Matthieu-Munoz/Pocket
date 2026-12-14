@@ -115,6 +115,18 @@ export function createLocalController(deps: ControllerDeps): LocalController {
   let adapter: SqliteAdapter | null = null;
   let mode: SyncMode = "cloud";
   const listeners = new Set<() => void>();
+  // Opening, saving a key and removing the budget run one at a time, in the
+  // order asked: an open while a key is saved would find the new store
+  // without the key it read and move it aside as `key_missing`, and one
+  // during a wipe would open the store under the key being removed (its rows
+  // then outlive the key: the next launch's restore screen). A data key is
+  // never lost between launches.
+  let turn: Promise<unknown> = Promise.resolve();
+  const serial = <T>(work: () => Promise<T>): Promise<T> => {
+    const run = turn.then(work, work);
+    turn = run.catch(() => {});
+    return run;
+  };
 
   const emit = () => {
     version++;
@@ -198,7 +210,10 @@ export function createLocalController(deps: ControllerDeps): LocalController {
   const controller: LocalController = {
     open() {
       if (phase.phase === "ready") return Promise.resolve(phase);
-      opening ??= (async () => {
+      opening ??= serial(async () => {
+        // Asked while a key was saved or the budget removed: that work's
+        // phase, read once it is done.
+        if (phase.phase === "ready") return phase;
         try {
           // The cold start counts from here: the database's open included.
           const startedAt = (deps.perfNow ?? Date.now)();
@@ -225,20 +240,22 @@ export function createLocalController(deps: ControllerDeps): LocalController {
         } finally {
           opening = null;
         }
-      })();
+      });
       return opening;
     },
 
-    async startWithKey(entry) {
-      adapter ??= await deps.adapter();
-      await deps.keys.save(entry);
-      if (phase.phase === "ready") {
-        runner?.stop();
-        phase.store.close();
-      }
-      const opened = await openWithKey(openDeps(adapter), entry);
-      await ready(opened, adapter);
-      return opened.store;
+    startWithKey(entry) {
+      return serial(async () => {
+        adapter ??= await deps.adapter();
+        await deps.keys.save(entry);
+        if (phase.phase === "ready") {
+          runner?.stop();
+          phase.store.close();
+        }
+        const opened = await openWithKey(openDeps(adapter), entry);
+        await ready(opened, adapter);
+        return opened.store;
+      });
     },
 
     getPhase: () => phase,
@@ -294,30 +311,34 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       return (await a.outboxCount()) + waiting;
     },
 
-    async wipe() {
-      if (opening) await opening;
-      runner?.stop();
-      runner = null;
-      const a = await getAdapter();
-      if (phase.phase === "ready") {
-        const store = phase.store;
-        // The writes already queued land first, then nothing more.
-        await store.settled().catch(() => {});
-        store.close();
-        phase = { phase: "opening" };
-      }
-      try {
-        await a.removeEverything();
-      } catch (error) {
-        // Nothing removed: the store opens again, as it was.
-        phase = { phase: "opening" };
-        void controller.open();
-        throw error;
-      }
-      await deps.keys.remove();
-      mode = "cloud";
-      setPhase({ phase: "noKey" });
+    wipe() {
+      return serial(() => wipeNow());
     },
   };
+
+  /** `wipe`'s work, in its turn (`serial`). */
+  async function wipeNow(): Promise<void> {
+    runner?.stop();
+    runner = null;
+    const a = await getAdapter();
+    if (phase.phase === "ready") {
+      const store = phase.store;
+      // The writes already queued land first, then nothing more.
+      await store.settled().catch(() => {});
+      store.close();
+      phase = { phase: "opening" };
+    }
+    try {
+      await a.removeEverything();
+    } catch (error) {
+      // Nothing removed: the store opens again, as it was.
+      phase = { phase: "opening" };
+      void controller.open();
+      throw error;
+    }
+    await deps.keys.remove();
+    mode = "cloud";
+    setPhase({ phase: "noKey" });
+  }
   return controller;
 }

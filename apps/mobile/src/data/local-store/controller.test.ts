@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLocalController, type LocalController } from "./controller";
 import { createKeyStore, type SecureStoreLike } from "./key-store";
 import { relayApiOf } from "./relay";
-import { createSqliteAdapter } from "./sqlite-adapter";
+import { createSqliteAdapter, type SqliteAdapter } from "./sqlite-adapter";
 import {
   FakeRelay,
   provider,
@@ -43,10 +43,11 @@ function controller(
   s: SecureStoreLike,
   relay = new FakeRelay(),
   log: string[] = [],
+  wrap: (a: SqliteAdapter) => SqliteAdapter = (a) => a,
 ) {
   let n = 0;
   const c = createLocalController({
-    adapter: async () => createSqliteAdapter(testDb(raw)),
+    adapter: async () => wrap(createSqliteAdapter(testDb(raw))),
     keys: createKeyStore(s),
     provider,
     relay: {
@@ -412,5 +413,72 @@ describe("the local controller", () => {
     expect(await c.open()).toEqual({ phase: "failed" });
     busy = false;
     expect((await c.open()).phase).toBe("ready");
+  });
+
+  // A data key is never lost between launches: an open asked while a key
+  // is saved or the budget removed waits for that work, so it never moves
+  // the new store aside as `key_missing`, nor opens a store under a key
+  // that is about to go (its rows would stay with no key: the next launch
+  // would find the store and not its key).
+  it("an open asked while a key is being saved waits: the new store is never moved aside", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const s = secure();
+    let release = () => {};
+    let held = false;
+    const c = controller(raw, s, new FakeRelay(), [], (a) => ({
+      ...a,
+      hasData: async () => {
+        if (held) await new Promise<void>((r) => (release = r));
+        return a.hasData();
+      },
+    }));
+    expect(await c.open()).toEqual({ phase: "noKey" });
+    held = true;
+    const opened = c.open();
+    const started = c.startWithKey(entry);
+    await new Promise((r) => setTimeout(r, 20));
+    held = false;
+    release();
+    const [, store] = await Promise.all([opened, started]);
+    await store.run(account);
+    expect(c.getPhase()).toEqual({ phase: "ready", store });
+    expect(
+      raw.prepare("SELECT COUNT(*) AS n FROM asides").get() as { n: number },
+    ).toEqual({ n: 0 });
+    // The next launch opens the same store with its key.
+    c.sync()?.stop();
+    await store.settled();
+    store.close();
+    expect((await controller(raw, s).open()).phase).toBe("ready");
+  });
+
+  it("an open asked during a wipe waits for it: no store left open under the removed key", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const s = secure();
+    let entered = () => {};
+    const wiping = new Promise<void>((r) => (entered = r));
+    let release = () => {};
+    const c = controller(raw, s, new FakeRelay(), [], (a) => ({
+      ...a,
+      removeEverything: async () => {
+        entered();
+        await new Promise<void>((r) => (release = r));
+        return a.removeEverything();
+      },
+    }));
+    const store = await c.startWithKey(entry);
+    c.setOnline(false);
+    await store.run(account);
+    const wiped = c.wipe();
+    await wiping;
+    const opened = c.open();
+    release();
+    await Promise.all([wiped, opened]);
+    expect(c.getPhase()).toEqual({ phase: "noKey" });
+    expect(s.items.size).toBe(0);
+    const { n } = raw.prepare("SELECT COUNT(*) AS n FROM journal").get() as {
+      n: number;
+    };
+    expect(n).toBe(0);
   });
 });
