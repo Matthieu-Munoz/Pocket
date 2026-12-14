@@ -6,7 +6,9 @@ import {
   otherHomeLabel,
   phoneModeScreen,
   phoneReady,
+  STOPPED_HERE,
   stepOnePhones,
+  stoppedFrom,
   unconfirmedSince,
 } from "./mode";
 
@@ -125,6 +127,19 @@ describe("phoneModeScreen", () => {
         }),
       ).toBe("stopped");
     }
+  });
+
+  it("the home is never shown as stopped, even with an old stopped mark", () => {
+    expect(
+      phoneModeScreen({
+        pocket: localOn(ME),
+        deviceId: ME,
+        hasStore: true,
+        keptMode: "local",
+        uploading: false,
+        stopped: true,
+      }),
+    ).toBe("home");
   });
 
   it("the mark of a deleted copy counts for nothing", () => {
@@ -267,6 +282,37 @@ describe("step 1 on the phone (sync.md: this one first and preselected)", () => 
     expect(step.chosen).toBe(ME);
   });
 
+  it("a stopped phone is left out: its copy froze when sync went off with another home", () => {
+    const me = {
+      deviceId: ME,
+      devices: [
+        device(ME, "2026-12-10T10:00:00.000Z"),
+        {
+          ...device("a", "2026-12-13T10:00:00.000Z"),
+          stoppedAt: "2026-12-12T10:00:00.000Z",
+        },
+        { ...device("b", "2026-12-12T10:00:00.000Z"), stoppedAt: null },
+      ],
+    } as unknown as MeResponse;
+    expect(stepOnePhones(me).phones.map((d) => d.id)).toEqual([ME, "b"]);
+  });
+
+  it("a phone that isn't caught up is listed, not choosable; this phone checks itself at Désactiver", () => {
+    const me = {
+      deviceId: ME,
+      devices: [
+        { ...device(ME, "2026-12-10T10:00:00.000Z"), caughtUp: false },
+        { ...device("a", "2026-12-13T10:00:00.000Z"), caughtUp: false },
+        { ...device("b", "2026-12-12T10:00:00.000Z"), caughtUp: true },
+        device("c", "2026-12-11T10:00:00.000Z"),
+      ],
+    } as unknown as MeResponse;
+    const step = stepOnePhones(me);
+    expect(step.phones.map((d) => d.id)).toEqual([ME, "a", "b", "c"]);
+    expect(step.behind).toEqual(["a"]);
+    expect(step.chosen).toBe(ME);
+  });
+
   it("this phone not among them (revoked): nothing chosen", () => {
     const me = {
       deviceId: ME,
@@ -274,6 +320,7 @@ describe("step 1 on the phone (sync.md: this one first and preselected)", () => 
     } as unknown as MeResponse;
     expect(stepOnePhones(me)).toEqual({
       phones: [expect.objectContaining({ id: "a" })],
+      behind: [],
       chosen: null,
     });
   });
@@ -319,5 +366,13 @@ describe("the phone the screens name", () => {
       },
     ] as unknown as Device[];
     expect(otherHomeLabel(me(cloud, devices), null)).toBe("Pixel 9");
+  });
+});
+
+describe("where the stop came from (the unsent card's words)", () => {
+  it("turned off from this phone, from another device, or not stopped", () => {
+    expect(stoppedFrom(STOPPED_HERE)).toBe("here");
+    expect(stoppedFrom("1")).toBe("elsewhere");
+    expect(stoppedFrom(null)).toBeNull();
   });
 });

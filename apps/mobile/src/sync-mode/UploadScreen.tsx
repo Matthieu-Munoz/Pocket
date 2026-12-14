@@ -4,7 +4,7 @@
 // données de cet appareil_ (it becomes the home first). New words go to
 // the 12 words' first showing; else back to Réglages.
 import { space } from "@pocket/tokens";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Page, Para } from "@/keys/parts";
@@ -12,7 +12,10 @@ import { textStyle } from "@/ui/fonts";
 import { Button } from "@/ui/system/Button";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useTheme } from "@/ui/theme";
+import { appNav } from "./app-nav";
 import { SYNC_MODE_COPY as C, uploadProgress } from "./copy";
+import { AnotherEnvelopeError } from "./flows";
+import { leaveUpload, toElsewhere } from "./nav";
 import { keepThisPhoneData, turnOnHere } from "./services";
 
 export function UploadScreen() {
@@ -32,17 +35,17 @@ export function UploadScreen() {
       ({ newWords }) => {
         running.current = false;
         snackbar.show({ message: C.turnedOn });
-        router.replace(
-          (newWords
-            ? "/phrase?first=1"
-            : keep === "1"
-              ? "/"
-              : "/settings") as never,
-        );
+        leaveUpload(appNav, {
+          newWords: newWords !== null,
+          keep: keep === "1",
+        });
       },
-      () => {
+      (error) => {
         running.current = false;
-        setFailed(true);
+        // Another phone turned sync on with its budget: this one is no
+        // longer the home (its upload mark is gone), its screen says so.
+        if (error instanceof AnotherEnvelopeError) toElsewhere(appNav);
+        else setFailed(true);
       },
     );
   };

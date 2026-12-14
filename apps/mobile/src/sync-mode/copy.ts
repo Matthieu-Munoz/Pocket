@@ -16,6 +16,8 @@ export const SYNC_MODE_COPY = {
   // Turning off
   step1Title: `Quel appareil garde ton budget${N}?`,
   thisDevice: "Cet appareil",
+  /** Proposed (wave LD fixes): step 1's phone that hasn't pulled everything yet. */
+  notCaughtUpMeta: `Pas à jour${S}: ouvre Pocket sur ce téléphone.`,
   step2Title: "Sauvegarde chiffrée",
   step2Checkbox: "Enregistrer une sauvegarde d’abord",
   step2Unchecked:
@@ -40,6 +42,10 @@ export const SYNC_MODE_COPY = {
   deleteChanges: "Les supprimer",
   unsentDeleteBody: "Elles ne sont que sur ce téléphone.",
   typeToConfirm: "Écris SUPPRIMER pour confirmer",
+  /** Proposed (wave LD fixes): a stopped phone once the Pocket is `cloud` again. */
+  backOn: "La synchronisation est de nouveau activée.",
+  /** Proposed (wave LD fixes): its copy deleted, then pairing. */
+  addThisDevice: "Ajouter cet appareil",
   // The data-home screen
   dataHomeTitle: "Tes données sont sur un autre appareil",
   howToBefore: `Pour les retrouver ici${S}: sur ton téléphone, ouvre `,
@@ -95,6 +101,20 @@ export function unsentCard(n: number, label: string): string {
       : `${n} modifications n’ont pas pu être envoyées`;
   return `${what}${S}: la synchronisation a été désactivée sur ${label}.`;
 }
+
+/**
+ * Proposed (wave LD fixes): sync turned off from this phone, another one
+ * chosen as the home, which may not have pulled these.
+ */
+export function unsentCardHere(n: number, label: string): string {
+  return n === 1
+    ? `1 modification n’a peut-être pas atteint ${label}.`
+    : `${n} modifications n’ont peut-être pas atteint ${label}.`;
+}
+
+/** Proposed (wave LD fixes): the server refused the chosen home (409). */
+export const homeNotCaughtUp = (label: string): string =>
+  `${label} n’est pas à jour. Ouvre Pocket sur ce téléphone, puis réessaie.`;
 
 export function unsentDeleteTitle(n: number): string {
   return n === 1

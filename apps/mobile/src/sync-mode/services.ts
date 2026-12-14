@@ -20,6 +20,8 @@ import {
   otherHomeLabel,
   type PhoneModeScreen,
   phoneModeScreen,
+  STOPPED_HERE,
+  stoppedFrom,
 } from "./mode";
 
 export { exportPlainNow } from "./export-plain";
@@ -49,6 +51,8 @@ export type ModeRead = {
   unsent: number;
   /** The phone the screen names (`otherHomeLabel`). */
   label: string;
+  /** The stop came from this phone's own _Désactiver_ (the unsent card's words), or elsewhere. */
+  stoppedFrom: "here" | "elsewhere" | null;
 };
 
 /** The Pocket's mode as the server says it, read against this phone's store. */
@@ -73,15 +77,28 @@ export async function readMode(): Promise<ModeRead> {
   }
   const remembered = hasStore ? await c.pocketPref(HOME_LABEL_PREF) : null;
   const unsent = hasStore ? c.getSyncStatus().outbox : 0;
-  return { me, screen, unsent, label: otherHomeLabel(me, remembered) };
+  return {
+    me,
+    screen,
+    unsent,
+    label: otherHomeLabel(me, remembered),
+    stoppedFrom: stoppedFrom(stoppedBy),
+  };
 }
 
-/** Marks this phone's copy stopped (first), then keeps `local`: its runner leaves the relay alone. */
-async function stopHere(label: string): Promise<void> {
+/**
+ * Marks this phone's copy stopped (first), then keeps `local`: its runner
+ * leaves the relay alone. `here`: sync turned off from this phone (its
+ * unsent card says they may not have reached the home).
+ */
+async function stopHere(label: string, here = false): Promise<void> {
   const c = localController();
   if (c.getPhase().phase !== "ready") return;
   if (label) await c.setPocketPref(HOME_LABEL_PREF, label);
-  await c.setPocketPref(SYNC_STOPPED_PREF, "1");
+  // A stop already marked keeps where it came from.
+  if ((await c.pocketPref(SYNC_STOPPED_PREF)) === null) {
+    await c.setPocketPref(SYNC_STOPPED_PREF, here ? STOPPED_HERE : "1");
+  }
   if ((await c.syncMode()) !== "local") await c.setSyncMode("local");
 }
 
@@ -104,6 +121,13 @@ export async function followMode(): Promise<string | null> {
   if (stop) {
     await stopHere(label);
     return route;
+  }
+  // The home holds the budget: an old stopped mark goes (the screen never
+  // shows it, and it must not come back once another phone is the home).
+  if (screen === "home" && phase.phase === "ready") {
+    if ((await c.pocketPref(SYNC_STOPPED_PREF)) !== null) {
+      await c.setPocketPref(SYNC_STOPPED_PREF, null);
+    }
   }
   if (setMode && phase.phase === "ready") {
     // Only when it changes something: `cloud` after a refused push lifts it.
@@ -179,8 +203,13 @@ async function sentAndCaughtUp(): Promise<boolean> {
   return now - Date.parse(pulled) < CAUGHT_UP_MS;
 }
 
-/** Step 3's _Désactiver_: `done`, or `notCaughtUp` (the step says so). */
-export async function turnOffWith(homeId: Id): Promise<"done" | "notCaughtUp"> {
+/**
+ * Step 3's _Désactiver_: `done`, `notCaughtUp` (this phone isn't) or
+ * `homeNotCaughtUp` (the server refused the chosen phone): the step says so.
+ */
+export async function turnOffWith(
+  homeId: Id,
+): Promise<"done" | "notCaughtUp" | "homeNotCaughtUp"> {
   const me = await keysApi.me();
   const home = me.devices.find((d) => d.id === homeId);
   if (!me.deviceId || !home) return "notCaughtUp";
@@ -191,7 +220,7 @@ export async function turnOffWith(homeId: Id): Promise<"done" | "notCaughtUp"> {
     deviceId: me.deviceId,
     sendFirst: sentAndCaughtUp,
     setSyncMode: (mode) => c.setSyncMode(mode),
-    stop: () => stopHere(home.label),
+    stop: () => stopHere(home.label, true),
     keepOwnUnsent: (sinceMs) => c.keepOwnUnsent(sinceMs),
   });
 }

@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  SYNC_MODE_COPY as C,
   dataHomeBody,
   deleteConfirmed,
+  homeNotCaughtUp,
   keepBody,
   restartConfirmed,
   stoppedTitle,
   unsentCard,
+  unsentCardHere,
   unsentDeleteTitle,
   uploadProgress,
 } from "./copy";
@@ -31,6 +34,29 @@ describe("the sync mode's words on Android", () => {
       "1 modification n’a pas pu être envoyée : la synchronisation a été désactivée sur Pixel 8.",
     );
     expect(unsentDeleteTitle(3)).toBe("Supprimer ces 3 modifications ?");
+  });
+
+  it("step 1's phone that isn't caught up, and the server's refusal of it", () => {
+    expect(C.notCaughtUpMeta).toBe(
+      "Pas à jour\u00a0: ouvre Pocket sur ce téléphone.",
+    );
+    expect(homeNotCaughtUp("Pixel 8")).toBe(
+      "Pixel 8 n’est pas à jour. Ouvre Pocket sur ce téléphone, puis réessaie.",
+    );
+  });
+
+  it("sync turned off from this phone: its changes may not have reached the home", () => {
+    expect(unsentCardHere(3, "Pixel 8")).toBe(
+      "3 modifications n’ont peut-être pas atteint Pixel 8.",
+    );
+    expect(unsentCardHere(1, "Pixel 8")).toBe(
+      "1 modification n’a peut-être pas atteint Pixel 8.",
+    );
+  });
+
+  it("a stopped phone once sync is back on", () => {
+    expect(C.backOn).toBe("La synchronisation est de nouveau activée.");
+    expect(C.addThisDevice).toBe("Ajouter cet appareil");
   });
 
   it("the upload's progress", () => {

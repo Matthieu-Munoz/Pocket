@@ -33,6 +33,7 @@ import {
   stoppedBody,
   stoppedTitle,
   unsentCard,
+  unsentCardHere,
   unsentDeleteTitle,
 } from "./copy";
 import { ConfirmDialog, TypedConfirmDialog } from "./dialogs";
@@ -151,7 +152,11 @@ export function ElsewhereScreen() {
         <Para>{stoppedBody(label)}</Para>
         {read.unsent > 0 ? (
           <Card>
-            <Para>{unsentCard(read.unsent, label)}</Para>
+            <Para>
+              {read.stoppedFrom === "here"
+                ? unsentCardHere(read.unsent, label)
+                : unsentCard(read.unsent, label)}
+            </Para>
             <View style={styles.actions}>
               <Button
                 variant="tonal"
