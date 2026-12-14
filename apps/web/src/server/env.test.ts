@@ -1,7 +1,7 @@
 // The server's environment (local-first plan, Task K1 Step 4): the accounts
 // variables, and the development-only doors refused in production.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { assertSafeEnv, env } from "./env";
+import { assertSafeEnv, env, warnUnsetEnv } from "./env";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -122,5 +122,40 @@ describe("env", () => {
     vi.stubEnv("POCKET_DEV_KEY", "dGVzdA");
     expect(env.POCKET_DEV_SIGN_IN).toBe(false);
     expect(env.POCKET_DEV_KEY).toBeNull();
+  });
+});
+
+describe("POCKET_CONTACT_EMAIL: the privacy page's contact", () => {
+  it("reads a valid address, trimmed, and nothing else", () => {
+    vi.stubEnv("POCKET_CONTACT_EMAIL", "  vie-privee@example.fr ");
+    expect(env.POCKET_CONTACT_EMAIL).toBe("vie-privee@example.fr");
+    vi.stubEnv("POCKET_CONTACT_EMAIL", "pas une adresse");
+    expect(env.POCKET_CONTACT_EMAIL).toBeNull();
+    vi.stubEnv("POCKET_CONTACT_EMAIL", "");
+    expect(env.POCKET_CONTACT_EMAIL).toBeNull();
+  });
+
+  it("warns at a production start without it, and lets the server start", () => {
+    const warn = vi.fn();
+    warnUnsetEnv({ NODE_ENV: "production" }, warn);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toMatch(/POCKET_CONTACT_EMAIL/);
+    warn.mockClear();
+    warnUnsetEnv(
+      { NODE_ENV: "production", POCKET_CONTACT_EMAIL: "pas une adresse" },
+      warn,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays quiet with an address, or outside production", () => {
+    const warn = vi.fn();
+    warnUnsetEnv(
+      { NODE_ENV: "production", POCKET_CONTACT_EMAIL: "vie-privee@example.fr" },
+      warn,
+    );
+    warnUnsetEnv({ NODE_ENV: "development" }, warn);
+    warnUnsetEnv({}, warn);
+    expect(warn).not.toHaveBeenCalled();
   });
 });

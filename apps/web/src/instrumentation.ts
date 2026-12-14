@@ -6,8 +6,10 @@ export async function register() {
     const { todayOverride } = await import("./server/today");
     todayOverride();
     // Local-first: a production server with a development door open
-    // (POCKET_DEV_SIGN_IN, POCKET_DEV_KEY) refuses to start.
-    const { assertSafeEnv } = await import("./server/env");
+    // (POCKET_DEV_SIGN_IN, POCKET_DEV_KEY) refuses to start; one without the
+    // privacy page's contact starts with a warning.
+    const { assertSafeEnv, warnUnsetEnv } = await import("./server/env");
     assertSafeEnv();
+    warnUnsetEnv();
   }
 }

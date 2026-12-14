@@ -10,6 +10,8 @@ import {
   type Id,
   type IsoDate,
   LocalStore,
+  type SealedRow,
+  SYNC_BATCH_MAX,
   webCryptoProvider,
 } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
@@ -17,7 +19,13 @@ import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import { IndexedDbAdapter } from "./adapter";
 import { sealedWorld } from "./seed";
-import { BACKOFF_MS, SyncRunner } from "./sync";
+import {
+  BACKOFF_MS,
+  type RelayClient,
+  SyncRunner,
+  type SyncStatus,
+  type SyncTarget,
+} from "./sync";
 import { FakeRelay } from "./testing";
 
 const provider = webCryptoProvider(globalThis.crypto);
@@ -258,5 +266,64 @@ describe("SyncRunner", () => {
     const [sent] = relay.pushes[0] ?? [];
     expect(sent && base64urlToBytes(sent.slot)).toEqual(row?.slot);
     expect(sent?.hlc).toBe(row?.hlc);
+  });
+
+  it("an outbox longer than one sync's pushes: no lastSyncedAt until it is empty, and a follow-up sync sends the rest", async () => {
+    const clock = new Clock();
+    // More rows than MAX_PUSHES (50) batches of SYNC_BATCH_MAX hold.
+    let outbox: SealedRow[] = Array.from(
+      { length: 50 * SYNC_BATCH_MAX + 30 },
+      (_, i) => ({
+        slot: new Uint8Array(16).fill(i % 256),
+        epoch: 1,
+        hlc: `hlc-${String(i).padStart(6, "0")}`,
+        blob: new Uint8Array(32),
+      }),
+    );
+    const target = {
+      pending: (max: number) => outbox.slice(0, max),
+      acknowledge: async (slots: Uint8Array[]) => {
+        outbox = outbox.slice(slots.length);
+      },
+      applyPulled: async () => {},
+      cursor: 0,
+      setClockOffset: async () => {},
+      wipeTombstoneData: async () => {},
+      quarantineCount: 0,
+    } as unknown as SyncTarget;
+    let pushes = 0;
+    let pulls = 0;
+    const client = {
+      syncPush: async () => {
+        pushes++;
+        return { superseded: [] };
+      },
+      syncPull: async () => {
+        pulls++;
+        return { records: [], seq: 0, more: false };
+      },
+    } as unknown as RelayClient;
+    const seen: { status: SyncStatus; left: number }[] = [];
+    const runner = new SyncRunner(target, {
+      client,
+      wallMs: () => clock.now,
+      today: () => "2026-12-13" as IsoDate,
+      timers: clock,
+      onStatus: (status) => seen.push({ status, left: outbox.length }),
+    });
+
+    runner.request();
+    await runner.settled();
+    // Every pushed row: 50 pushes, a pull, then the follow-up's push and pull.
+    expect(outbox).toEqual([]);
+    expect(pushes).toBe(51);
+    expect(pulls).toBe(2);
+    expect(runner.status.state).toBe("idle");
+    expect(runner.status.lastSyncedAt).toBe(new Date(NOW).toISOString());
+    // lastSyncedAt only ever says a sync that pushed everything.
+    for (const { status, left } of seen) {
+      if (status.lastSyncedAt !== null) expect(left).toBe(0);
+    }
+    expect(clock.pending()).toEqual([]);
   });
 });

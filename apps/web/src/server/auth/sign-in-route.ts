@@ -1,5 +1,5 @@
 // What `POST auth/google/token` and `POST auth/dev` share (accounts plan,
-// Tasks A2 and A4): the Origin check and the body cap, the per-IP limit,
+// Tasks A2 and A4): the Origin checks and the body cap, the per-IP limit,
 // signIn, and the answer: the web gets the `pocket_session` cookie and no
 // token, the phone gets the token in the body.
 import "server-only";
@@ -27,6 +27,7 @@ import {
   bodyExceeds,
   forbidden,
   isCrossOriginCookieWrite,
+  isSameOriginJsonRequest,
   sessionCookie,
   tooLarge,
   unauthorized,
@@ -66,6 +67,11 @@ export async function signInRoute(
       body = undefined;
     }
     const { identity, client } = await resolve(body);
+    // The cookie only goes to the app's own page (login CSRF); the phone's
+    // token comes back in the body, which another site can't read.
+    if (client === "web" && !isSameOriginJsonRequest(request)) {
+      return forbidden();
+    }
     const result = await signIn(
       db,
       identity,

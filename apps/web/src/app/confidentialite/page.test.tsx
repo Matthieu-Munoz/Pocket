@@ -5,6 +5,15 @@ import { ContactNote, PrivacyContent, privacyContact } from "./page";
 
 const CONTACT = "vie-privee@example.fr";
 
+const contactEnv = vi.hoisted(() => ({ value: null as string | null }));
+vi.mock("@/server/env", () => ({
+  env: {
+    get POCKET_CONTACT_EMAIL() {
+      return contactEnv.value;
+    },
+  },
+}));
+
 const textOf = (markup: string) =>
   markup
     .replace(/<[^>]+>/g, " ")
@@ -79,17 +88,17 @@ describe("/confidentialite (local-first design §9, accounts design § Leaving)"
   });
 });
 
-describe("privacyContact: the address, from POCKET_CONTACT_EMAIL", () => {
+describe("privacyContact: the address, through the server's env", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+    contactEnv.value = null;
   });
 
-  it("reads a valid address, trimmed, and nothing else", () => {
-    vi.stubEnv("POCKET_CONTACT_EMAIL", `  ${CONTACT} `);
+  it("reads env.POCKET_CONTACT_EMAIL, not process.env", () => {
+    contactEnv.value = CONTACT;
+    vi.stubEnv("POCKET_CONTACT_EMAIL", "autre@example.fr");
     expect(privacyContact()).toBe(CONTACT);
-    vi.stubEnv("POCKET_CONTACT_EMAIL", "pas une adresse");
-    expect(privacyContact()).toBeNull();
-    vi.stubEnv("POCKET_CONTACT_EMAIL", "");
+    contactEnv.value = null;
     expect(privacyContact()).toBeNull();
   });
 });

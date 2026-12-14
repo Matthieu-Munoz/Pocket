@@ -6,8 +6,9 @@
 // Google is never reached: its script is replaced by a stand-in that draws a
 // button and hands the page an ID token, and `POST auth/google/token` is
 // answered here (the server's verification of real tokens is the
-// auth-server lane's, in route tests). The dev sign-in can't run either: the
-// suite runs on a production build, where it answers 404. Accounts and
+// auth-server lane's, in route tests). The dev sign-in runs only under
+// `--dev` (`next dev`, POCKET_DEV_SIGN_IN set by world.ts): the suite's
+// production build answers 404 for it, and a test says so. Accounts and
 // sessions come from session.ts. Screenshots, with E2E_SHOTS set, in
 // lf-web-auth: compact and expanded, light and dark.
 import type { BrowserContext, Page, Route } from "@playwright/test";
@@ -28,6 +29,8 @@ import {
 
 const NNB = " ";
 const GSI = "https://accounts.google.com/gsi/client";
+/** `pnpm e2e --dev`: `next dev`, with the dev sign-in on. */
+const DEV = process.env.E2E_DEV === "1";
 
 /** Google Identity Services' stand-in: a button that signs in as `credential`. */
 const GSI_STUB = `
@@ -93,7 +96,8 @@ test.describe("signed out", () => {
       page.getByRole("button", { name: "Continuer avec Google" }),
     ).toBeVisible();
     await expect(note(page)).toBeEmpty();
-    await expect(page.getByText("E-mail de test")).toHaveCount(0);
+    // The dev sign-in's form: only with POCKET_DEV_SIGN_IN (`--dev`).
+    await expect(page.getByText("E-mail de test")).toHaveCount(DEV ? 1 : 0);
     await expectAccessible(page, "/connexion, light");
     await page.emulateMedia({ colorScheme: "dark" });
     await expectAccessible(page, "/connexion, dark");
@@ -236,6 +240,64 @@ test.describe("signed out", () => {
     await expectAccessible(page, "/compte/supprimer");
     await page.getByRole("link", { name: "Se connecter" }).click();
     await expect(page).toHaveURL(/\/connexion\?next=%2Fsettings$/);
+  });
+});
+
+test.describe("the dev sign-in, through the real route", () => {
+  test.use({ storageState: SIGNED_OUT });
+
+  test("the production build refuses it: 404, and no test form", async ({
+    page,
+    baseURL,
+  }) => {
+    test.skip(DEV, "next dev has POCKET_DEV_SIGN_IN on");
+    const response = await page.request.post("/api/auth/dev", {
+      data: { email: "door@pocket.test", client: "web" },
+      headers: { origin: baseURL ?? "" },
+    });
+    expect(response.status()).toBe(404);
+    expect(response.headers()["set-cookie"]).toBeUndefined();
+    await stubGoogle(page);
+    await page.goto("/connexion");
+    await expect(
+      page.getByRole("button", { name: "Continuer avec Google" }),
+    ).toBeVisible();
+    await expect(page.getByText("E-mail de test")).toHaveCount(0);
+  });
+
+  test("POCKET_DEV_SIGN_IN: the test form posts, the server sets the cookie, and a signed-in page loads", async ({
+    page,
+    context,
+  }) => {
+    test.skip(
+      !DEV,
+      "the production build refuses the dev sign-in: run with --dev",
+    );
+    await stubGoogle(page);
+    const email = `dev-${Date.now()}@pocket.test`;
+    await page.goto("/connexion?next=%2Fsettings");
+    await page.getByLabel("E-mail de test").fill(email);
+    const answered = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/auth/dev") && r.request().method() === "POST",
+    );
+    await page.getByRole("button", { name: "Connexion de test" }).click();
+    const response = await answered;
+    expect(response.status()).toBe(200);
+    expect(await response.headerValue("set-cookie")).toMatch(
+      /^pocket_session=[^;]+; HttpOnly; Secure; SameSite=Lax; Path=\//,
+    );
+    const cookie = (await context.cookies()).find(
+      (c) => c.name === "pocket_session",
+    );
+    expect(cookie).toMatchObject({ httpOnly: true, secure: true });
+
+    // The cookie the server set is the session: a signed-in page loads.
+    await expect(page).toHaveURL(/\/settings$/);
+    const section = page.getByRole("region", { name: "Compte Google" });
+    await expect(section.getByText(email)).toBeVisible();
+    await page.reload();
+    await expect(section.getByText(email)).toBeVisible();
   });
 });
 

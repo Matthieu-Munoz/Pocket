@@ -5,7 +5,7 @@
 // first browser render read `opening`: screens show their skeletons until
 // the phase is `ready`.
 //
-//   const store = useStore();          // phase, run, unlock, syncNow…
+//   const store = useStore();          // phase, run, unlock, syncNow, retry…
 //   const home = useBundle((s) => homeBundle(s, { today }), [today]);
 import type {
   CommandInput,
@@ -40,6 +40,8 @@ export type LocalStoreHandle = TabSnapshot & {
   unlock(key: DataKey, options: { remember: boolean }): Promise<void>;
   /** A sync now (pull to refresh, _Réessayer_). */
   syncNow(): void;
+  /** After `failed`: tries to open the store again. */
+  retry(): void;
 };
 
 const OPENING: TabSnapshot = {
@@ -114,6 +116,7 @@ export function useStore(): LocalStoreHandle {
       unlock: (key: DataKey, options: { remember: boolean }) =>
         tab ? tab.unlock(key, options) : Promise.reject(new NoLeaderError()),
       syncNow: () => tab?.syncNow(),
+      retry: () => tab?.retry(),
     }),
     [snapshot, tab],
   );

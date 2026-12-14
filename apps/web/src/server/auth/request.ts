@@ -142,6 +142,29 @@ export function isCrossOriginCookieWrite(request: Request): boolean {
 }
 
 /**
+ * Whether a request may set the web session cookie (login CSRF): it comes
+ * from the app's own page and says its body is JSON. Same-origin means an
+ * `Origin` equal to the app's public origin (see publicOrigin); without one,
+ * `Sec-Fetch-Site` must be `same-origin` or `none` (typed or bookmarked), and
+ * a request with neither is refused. `application/json` is the one type a
+ * cross-site form can't send, so a page elsewhere can't post a sign-in
+ * without a preflight the API never grants. Unlike isCrossOriginCookieWrite,
+ * it doesn't wait for an existing cookie: signing in is what sets it.
+ */
+export function isSameOriginJsonRequest(request: Request): boolean {
+  const type = request.headers.get("content-type");
+  const media = type?.split(";")[0]?.trim().toLowerCase();
+  if (media !== "application/json") return false;
+  const origin = request.headers.get("origin");
+  if (origin !== null) {
+    const expected = publicOrigin(request);
+    return expected !== null && origin === expected;
+  }
+  const site = request.headers.get("sec-fetch-site")?.trim().toLowerCase();
+  return site === "same-origin" || site === "none";
+}
+
+/**
  * Whether the body is over `max` bytes: by its `Content-Length`, else by
  * reading a copy up to the limit (a chunked body says no length). The
  * handler still gets the request's own, unread body.

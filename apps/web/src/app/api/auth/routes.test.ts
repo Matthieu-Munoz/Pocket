@@ -94,6 +94,8 @@ function post(
     method: "POST",
     headers: {
       "content-type": "application/json",
+      // A browser's fetch from the app's own page says where it came from.
+      origin: BASE,
       "cf-connecting-ip": freshIp(),
       ...headers,
     },
@@ -383,6 +385,103 @@ describe("POST /api/auth/dev", () => {
     const phoneBody = (await phone.json()) as SignInResponse;
     expect(phoneBody.token).toEqual(expect.any(String));
     expect(phoneBody.user.id).toBe(webBody.user.id);
+  });
+});
+
+describe("a sign-in that sets the web cookie (login CSRF)", () => {
+  const devWeb = { email: "dev@pocket.test", client: "web" };
+  const webToken = (headers: Record<string, string>) =>
+    tokenRequest(
+      {
+        sub: "google-sub-owner",
+        aud: TEST_WEB_CLIENT_ID,
+        azp: TEST_WEB_CLIENT_ID,
+      },
+      headers,
+      "web",
+    );
+  /** A request without the Origin header `post` adds. */
+  function bare(body: string, headers: Record<string, string>): Request {
+    return new Request(`${BASE}/api/auth/dev`, {
+      method: "POST",
+      headers: { "cf-connecting-ip": freshIp(), ...headers },
+      body,
+    });
+  }
+
+  it("refuses another site's Origin with forbidden, and signs no one in", async () => {
+    const sessions = await count("sessions");
+    const dev = await devSignIn(
+      post("/api/auth/dev", devWeb, { origin: "https://evil.example" }),
+    );
+    expect(dev.status).toBe(403);
+    expect(await errorOf(dev)).toMatchObject({ code: "forbidden" });
+    expect(dev.headers.get("set-cookie")).toBeNull();
+    const google = await googleToken(
+      webToken({ origin: "https://evil.example" }),
+    );
+    expect(google.status).toBe(403);
+    expect(google.headers.get("set-cookie")).toBeNull();
+    expect(await count("sessions")).toBe(sessions);
+  });
+
+  it("refuses a form's Content-Type, even when the body is JSON", async () => {
+    for (const type of [
+      "text/plain",
+      "application/x-www-form-urlencoded",
+      "multipart/form-data; boundary=x",
+    ]) {
+      const response = await devSignIn(
+        post("/api/auth/dev", devWeb, { "content-type": type }),
+      );
+      expect(response.status).toBe(403);
+      expect(response.headers.get("set-cookie")).toBeNull();
+    }
+  });
+
+  it("without an Origin, refuses unless Sec-Fetch-Site is same-origin or none", async () => {
+    const body = JSON.stringify(devWeb);
+    const json = { "content-type": "application/json" };
+    for (const site of [undefined, "cross-site", "same-site"]) {
+      const headers: Record<string, string> = site
+        ? { ...json, "sec-fetch-site": site }
+        : json;
+      const response = await devSignIn(bare(body, headers));
+      expect(response.status).toBe(403);
+    }
+    for (const site of ["same-origin", "none"]) {
+      const response = await devSignIn(
+        bare(body, { ...json, "sec-fetch-site": site }),
+      );
+      expect(response.status).toBe(200);
+      expect(response.headers.get("set-cookie")).toMatch(/^pocket_session=/);
+    }
+  });
+
+  it("accepts the app's own origin with a JSON body", async () => {
+    const dev = await devSignIn(
+      post("/api/auth/dev", devWeb, {
+        "content-type": "application/json; charset=utf-8",
+      }),
+    );
+    expect(dev.status).toBe(200);
+    expect(dev.headers.get("set-cookie")).toMatch(/^pocket_session=/);
+    const google = await googleToken(webToken({}));
+    expect(google.status).toBe(200);
+    expect(google.headers.get("set-cookie")).toMatch(/^pocket_session=/);
+  });
+
+  it("leaves the phone alone: no Origin, no Sec-Fetch-Site, a bearer token in the body", async () => {
+    const response = await devSignIn(
+      bare(JSON.stringify({ email: "dev@pocket.test", client: "mobile" }), {
+        "content-type": "application/json",
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(((await response.json()) as SignInResponse).token).toEqual(
+      expect.any(String),
+    );
   });
 });
 
