@@ -1,0 +1,113 @@
+// The keys at launch, as a hook the root layout mounts (launch.ts holds the
+// rule).
+import type { RotationStep } from "@pocket/shared";
+import { router, usePathname } from "expo-router";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useLocalPhase, useRelaySync } from "@/data/local-store";
+import { launchAction } from "./launch";
+import {
+  keyWork,
+  migrationState,
+  phoneKeyIsStale,
+  rotateFromPhone,
+  rotations,
+} from "./services";
+
+/**
+ * The keys at launch (launch.ts), the root layout calls it: a rotation left
+ * halfway goes on first; signed in with no key, a new Pocket's first run
+ * or this phone added to the Pocket (`/first-run` sends it on when the
+ * Pocket already exists); the store present but its key gone, the restore
+ * (sign-in.md); the store open under a key another device's rotation made
+ * stale (checked at each open, and when a push is refused as
+ * `epoch_stale`), pairing again (`/pair`): the store stays, and moves under
+ * the new key once it comes. Nothing while key work runs on this phone (a
+ * rotation, a key moving the store, `key-work.ts`): its phase and saved
+ * step change under it, and its own pushes may come back `epoch_stale`.
+ */
+export function useKeysRedirect(signedIn: boolean): void {
+  const { phase } = useLocalPhase();
+  const refused = useRelaySync().error === "epoch_stale";
+  const busy = useSyncExternalStore(keyWork.subscribe, keyWork.busy);
+  const [rotation, setRotation] = useState<RotationStep | null | undefined>(
+    undefined,
+  );
+  const [migration, setMigration] = useState<
+    "begun" | "due" | "no" | undefined
+  >(undefined);
+  const resuming = useRef(false);
+  const pathname = usePathname();
+  // Each redirect once: not again to the screen already shown.
+  const go = (to: string) => {
+    if (pathname !== to.split("?")[0]) router.replace(to as never);
+  };
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read again at each phase and screen
+  useEffect(() => {
+    if (!signedIn) return;
+    // What the work changes (its saved step, the key) is read again once it
+    // ends: until then nothing read before or during it counts.
+    if (busy) {
+      setRotation(undefined);
+      return;
+    }
+    let live = true;
+    rotations.read().then(
+      (saved) => {
+        if (live) setRotation(saved?.step ?? null);
+      },
+      () => {
+        if (live) setRotation(null);
+      },
+    );
+    migrationState().then(
+      (state) => {
+        if (live) setMigration(state);
+      },
+      // Unreadable: never the first run over data that may be there.
+      () => {
+        if (live) setMigration("due");
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [signedIn, phase, pathname, busy]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a refused push checks again
+  useEffect(() => {
+    const action = launchAction({
+      signedIn,
+      phase,
+      rotation,
+      migration,
+      busy,
+    });
+    if (action === "resumeRotation") {
+      if (resuming.current) return;
+      resuming.current = true;
+      rotateFromPhone(() => {}, { resume: true })
+        .then(
+          () => setRotation(null),
+          () => {},
+        )
+        .finally(() => {
+          resuming.current = false;
+        });
+    } else if (action === "migrate") go("/migration");
+    else if (action === "firstRun") go("/first-run");
+    else if (action === "restoreKey") go("/pair?etat=cle");
+    else if (action === "checkStale") {
+      let live = true;
+      phoneKeyIsStale().then(
+        (stale) => {
+          if (live && stale) go("/pair");
+        },
+        () => {},
+      );
+      return () => {
+        live = false;
+      };
+    }
+  }, [signedIn, phase, rotation, migration, refused, busy]);
+}

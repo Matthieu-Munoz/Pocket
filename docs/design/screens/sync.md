@@ -37,7 +37,7 @@ Sync on (Android)                              Sync off (Android, the data home)
 - **_Repartir de zéro_** (sync on only) is the page's last item, error-colored text under the export it tells you to do first. It asks _Repartir de zéro ?_ with the typed word _RECOMMENCER_ (accents and case ignored); the button wakes only once the word matches. It deletes the budget from every device and the server and makes a new key ([design § 6.5](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md#65-a-lost-key-means-lost-data)); then setup starts.
 - **Web:** two-column rows; _Changer mes mots de récupération_ is a secondary button beside the status. The devices are their own section after this one ([devices.md](devices.md#web-layout)). The web is always on, so its switch only turns sync off.
 
-**Status sheet.** From Home's range line in the failed or queued state (as today, [patterns.md](../patterns.md#sync-status)): _Pas encore envoyées_, the unsent operations as rows with `sync_problem`, and _Réessayer_. When records came from a newer version of Pocket, a line with `update` above _Réessayer_: _3 éléments attendent une mise à jour de Pocket._ (the quarantine: kept, not shown, not lost).
+**Status sheet.** From Home's range line in the failed or queued state (as today, [patterns.md](../patterns.md#sync-status)): _Pas encore envoyées_, the unsent operations as rows with `sync_problem`, and _Réessayer_. When records can't be read here (a newer version of Pocket wrote them, or a restored copy brought back rows of an older key), a line with `info` above _Réessayer_: _3 éléments ne peuvent pas être lus sur cet appareil. Ils sont gardés de côté._ (the quarantine: kept, not shown, not lost; it promises no update, which wouldn't open an older key's rows).
 
 ## Turning sync on
 
@@ -127,16 +127,16 @@ If the former data home comes back online after another phone started fresh, it 
 
 ## States
 
-| State                               | What shows                                                                                     |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------- |
-| **On, caught up**                   | _Chiffrée de bout en bout · à jour_.                                                           |
-| **On, sending / offline / failed**  | The meta's other segments; failed keeps Home's banner.                                         |
-| **On, records from a newer Pocket** | The status sheet's quarantine line.                                                            |
-| **On, session expired**             | Home's banner _Reconnecte-toi pour synchroniser_ ([sign-in.md](sign-in.md)); the outbox waits. |
-| **Off, the data home**              | _Ton budget est seulement sur ce téléphone._ and the backup tools.                             |
-| **Off, another device**             | The data-home screen (a new device) or the "after" screen (a phone that had a copy).           |
-| **Off, the old home back online**   | The read-only screen.                                                                          |
-| **Offline**                         | Turning sync on or off and _Repartir de zéro_ say _Disponible en ligne_.                       |
+| State                              | What shows                                                                                     |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **On, caught up**                  | _Chiffrée de bout en bout · à jour_.                                                           |
+| **On, sending / offline / failed** | The meta's other segments; failed keeps Home's banner.                                         |
+| **On, records it can't read**      | The status sheet's quarantine line.                                                            |
+| **On, session expired**            | Home's banner _Reconnecte-toi pour synchroniser_ ([sign-in.md](sign-in.md)); the outbox waits. |
+| **Off, the data home**             | _Ton budget est seulement sur ce téléphone._ and the backup tools.                             |
+| **Off, another device**            | The data-home screen (a new device) or the "after" screen (a phone that had a copy).           |
+| **Off, the old home back online**  | The read-only screen.                                                                          |
+| **Offline**                        | Turning sync on or off and _Repartir de zéro_ say _Disponible en ligne_.                       |
 
 ## Interactions
 

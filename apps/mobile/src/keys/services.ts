@@ -6,10 +6,8 @@ import {
   type ApiClient,
   answerPairing,
   base64urlToBytes,
-  bytesToBase64url,
   createApiClient,
   dataKeyFromWords,
-  envelopeForWords,
   type Id,
   keyIsStale,
   type LocalRecord,
@@ -18,9 +16,7 @@ import {
   type MigrationResult,
   type MigrationStep,
   migrateFromLegacy,
-  moveToNewKey,
   newDataKey,
-  newPhrase,
   type OpenPairing,
   openPairing,
   type PairingPoll,
@@ -32,6 +28,7 @@ import {
   startRotation,
 } from "@pocket/shared";
 import * as Device from "expo-device";
+import * as Print from "expo-print";
 import * as SecureStore from "expo-secure-store";
 import { cryptoProvider } from "@/crypto/provider";
 import { API_URL } from "@/data/api";
@@ -42,8 +39,15 @@ import { localController } from "@/data/local-store/device";
 import { createKeyStore } from "@/data/local-store/key-store";
 import { syncNow as sendPhase6Queue } from "@/data/sync";
 import { deviceToday } from "@/data/today";
-import { type FirstRunChoice, startPocket } from "./first-run";
-import { handoverPath } from "./launch";
+import { type FirstRunChoice, firstRunRoute, startPocket } from "./first-run";
+import { takeHandover } from "./handover";
+import { keyWork } from "./key-work";
+import { printKit } from "./kit";
+import {
+  assertPocketHasNoKey,
+  makeMigrationKey,
+  PocketHasKeyError,
+} from "./migration-key";
 import { createMigrationProgress } from "./migration-progress";
 import { createPhraseVault } from "./phrase-vault";
 import { createRotationStore } from "./rotation-store";
@@ -54,6 +58,7 @@ import {
 } from "./this-device";
 
 export const provider = cryptoProvider();
+export { keyWork };
 
 /** The relay with this session's token (the client in `@/data/api` has none). */
 export const keysApi: ApiClient = createApiClient({
@@ -63,14 +68,23 @@ export const keysApi: ApiClient = createApiClient({
 });
 
 export const phraseVault = createPhraseVault(SecureStore);
-const dataKeys = createKeyStore(SecureStore);
 const deviceKeys = createDeviceKeyVault(SecureStore);
 
 /** _Pixel 8_: the model, as Android names it. */
 export const phoneLabel = (): string => Device.modelName ?? "Android";
 
-/** The data key this phone holds, or null. */
-export const currentKey = () => dataKeys.read();
+/**
+ * The data key this phone holds, or null: read from SecureStore at each call.
+ * A key store answers later reads from memory, and the local store's
+ * controller keeps the key through its own: one kept here from before the
+ * first run (null) would stay null after it, and the 12 words, the pairing
+ * approval and the rotation would find no key.
+ */
+export const currentKey = () => createKeyStore(SecureStore).read();
+
+/** Where `/first-run` goes for this phone's Pocket (`first-run.ts`). */
+export const phoneFirstRunRoute = () =>
+  firstRunRoute({ provider, api: keysApi, label: phoneLabel(), deviceKeys });
 
 /** _Continuer_ on _Où garder ton budget ?_. */
 export function startFirstRun(choice: FirstRunChoice) {
@@ -119,40 +133,38 @@ async function switchStore(entry: {
 /**
  * The key came (a code or the 12 words): the store opens with it. A store
  * open under an older epoch (another device rotated the key) first sends
- * everything it holds under the new key, its unsent changes included.
+ * everything it holds under the new key, its unsent changes included; words
+ * kept here that don't open the Pocket's envelope are forgotten
+ * (`handover.ts`). Runs as key work: the launch hook waits.
  */
-export async function startWithHandover(handover: {
+export function startWithHandover(handover: {
   dataKey: Uint8Array;
   epoch: number;
 }): Promise<void> {
-  const { me, deviceId } = await ensurePhoneDevice({
-    api: keysApi,
-    provider,
-    label: phoneLabel(),
-    deviceKeys,
-  });
-  const pocketId = me.pocket.id as Id;
-  const kept = await currentKey();
-  const open = openRecords() !== null && kept ? kept : null;
-  if (handoverPath({ open, pocketId, epoch: handover.epoch }) === "move") {
-    await moveToNewKey(
-      {
-        provider,
-        api: keysApi,
-        pocketId,
-        records: openRecords,
-        switchKey: (key) => switchStore({ pocketId, deviceId, ...key }),
+  return takeHandover(
+    {
+      provider,
+      api: keysApi,
+      work: keyWork,
+      device: async () => {
+        const { me, deviceId } = await ensurePhoneDevice({
+          api: keysApi,
+          provider,
+          label: phoneLabel(),
+          deviceKeys,
+        });
+        return { pocketId: me.pocket.id as Id, deviceId };
       },
-      handover,
-    );
-    return;
-  }
-  await startLocalWithKey({
-    pocketId,
-    deviceId,
-    epoch: handover.epoch,
-    dataKey: handover.dataKey,
-  });
+      currentKey,
+      openRecords,
+      vault: phraseVault,
+      switchStore,
+      startWithKey: async (entry) => {
+        await startLocalWithKey(entry);
+      },
+    },
+    handover,
+  );
 }
 
 /** Whether this phone's key is of an older epoch than the Pocket's (it pairs again). */
@@ -208,22 +220,32 @@ const rotationListeners = new Set<(fraction: number) => void>();
 /** One rotation at a time (the launch and Appareils may both resume it): a second call follows the first. */
 export function rotateFromPhone(
   onProgress: (fraction: number) => void,
+  /** Resume only (the launch): nothing saved, nothing starts. */
+  options: { resume?: boolean } = {},
 ): Promise<{ newWords: string[] | null }> {
   rotationListeners.add(onProgress);
-  rotating ??= runRotation((f) => {
-    for (const listener of rotationListeners) listener(f);
-  }).finally(() => {
-    rotating = null;
-    rotationListeners.clear();
-  });
+  rotating ??= keyWork
+    .run(() =>
+      runRotation((f) => {
+        for (const listener of rotationListeners) listener(f);
+      }, options),
+    )
+    .finally(() => {
+      rotating = null;
+      rotationListeners.clear();
+    });
   return rotating;
 }
 
 async function runRotation(
   onProgress: (fraction: number) => void,
+  options: { resume?: boolean },
 ): Promise<{ newWords: string[] | null }> {
   const controller = localController();
   const saved = await rotations.read();
+  // A resume that finds nothing saved (the rotation ended meanwhile) never
+  // starts a new one.
+  if (!saved && options.resume) return { newWords: null };
   const key = await currentKey();
   let pocketId: Id;
   let deviceId: Id;
@@ -276,11 +298,16 @@ export async function migrationState(): Promise<"begun" | "due" | "no"> {
   return held ? "due" : "no";
 }
 
-/** The local store open, under this phone's key (made now if it has none). */
+/**
+ * The local store open, under this phone's key: made now if it has none,
+ * only for a Pocket that has no key yet (`PocketHasKeyError` otherwise: this
+ * phone pairs).
+ */
 async function openForMigration(): Promise<LocalStore> {
   const controller = localController();
   let phase = await controller.open();
   if (phase.phase !== "ready") {
+    await assertPocketHasNoKey(keysApi);
     const { me, deviceId } = await ensurePhoneDevice({
       api: keysApi,
       provider,
@@ -350,25 +377,19 @@ export function runOwnerMigration(handlers: {
     makeKey: async () => {
       const key = await currentKey();
       if (!key) throw new Error("migration: no key");
-      let words = (await phraseVault.read(key.pocketId))?.words ?? null;
-      if (!words) {
-        words = newPhrase(provider);
-        // Kept before their envelope goes up.
-        await phraseVault.keep(key.pocketId, words);
+      try {
+        await makeMigrationKey({
+          provider,
+          api: keysApi,
+          key,
+          vault: phraseVault,
+        });
+      } catch (error) {
+        // Another device made the Pocket's key meanwhile: the import under
+        // this phone's own key goes (the Phase 6 data stays as it was).
+        if (error instanceof PocketHasKeyError) await controller.wipe();
+        throw error;
       }
-      const blob = await envelopeForWords(
-        provider,
-        words,
-        key.dataKey,
-        key.epoch,
-      );
-      await keysApi.keysEnvelopePut({
-        body: {
-          kind: "recovery",
-          epoch: key.epoch,
-          blob: bytesToBase64url(blob),
-        },
-      });
     },
     upload: async () => {
       await refreshLocal();
@@ -378,5 +399,18 @@ export function runOwnerMigration(handlers: {
     },
     onStep: handlers.onStep,
     onChecked: handlers.onChecked,
+  });
+}
+
+/** _Imprimer le kit de récupération_ (`kit.ts`): Android's print dialog, then the words noted. */
+export async function printRecoveryKit(): Promise<void> {
+  const key = await currentKey();
+  if (!key) throw new Error("keys: no key on this phone");
+  await printKit({
+    words: async () => (await phraseVault.read(key.pocketId))?.words ?? null,
+    email: async () => (await keysApi.me()).user.email,
+    today: () => deviceToday(),
+    print: (options) => Print.printAsync(options),
+    markNoted: () => phraseVault.markNoted(key.pocketId),
   });
 }

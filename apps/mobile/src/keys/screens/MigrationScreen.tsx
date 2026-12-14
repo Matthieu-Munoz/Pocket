@@ -5,7 +5,8 @@
 // one); a step that can't run (offline) says _Disponible en ligne_ and
 // offers it too. The shared `migrateFromLegacy` resumes where a kill left.
 // An account that isn't the legacy data's owner (the export refused) goes
-// on to the first run.
+// on to the first run; a Pocket that already has its key (another device
+// made it) is joined by pairing.
 import {
   ApiError,
   KEYS_COPY as C,
@@ -21,6 +22,7 @@ import { textStyle } from "@/ui/fonts";
 import { Button } from "@/ui/system/Button";
 import { Icon } from "@/ui/system/Icon";
 import { useTheme } from "@/ui/theme";
+import { PocketHasKeyError } from "../migration-key";
 import { Page, Para } from "../parts";
 import { runOwnerMigration, skipOwnerMigration } from "../services";
 
@@ -65,6 +67,11 @@ export function MigrationScreen() {
         // Not the legacy data's owner: nothing of it is this account's.
         if (error instanceof ApiError && error.status === 403) {
           void skipOwnerMigration().then(() => router.replace("/first-run"));
+          return;
+        }
+        // The Pocket has its key already: never a second one, this phone pairs.
+        if (error instanceof PocketHasKeyError) {
+          void skipOwnerMigration().then(() => router.replace("/pair"));
           return;
         }
         setState({ kind: "offline", line: line.current });

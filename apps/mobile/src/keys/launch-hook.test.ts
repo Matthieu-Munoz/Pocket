@@ -1,0 +1,139 @@
+// The launch hook itself (not only launchAction's rule): while key work runs
+// on this phone (a rotation from Appareils or resumed, a key that came by
+// pairing moving the store), its phase and saved step change under it, and
+// it redirects nowhere until the work ends.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("react", async () => (await import("./test-hooks")).hooks);
+
+const world = vi.hoisted(() => ({
+  phase: "ready" as string,
+  pathname: "/devices",
+  relayError: null as string | null,
+  saved: null as null | { step: string },
+  migration: "no" as "begun" | "due" | "no",
+  stale: false,
+  replace: [] as string[],
+  resumed: [] as unknown[],
+}));
+
+vi.mock("expo-router", () => ({
+  router: { replace: (to: string) => world.replace.push(to) },
+  usePathname: () => world.pathname,
+}));
+vi.mock("@/data/local-store", () => ({
+  useLocalPhase: () => ({ phase: world.phase }),
+  useRelaySync: () => ({ error: world.relayError }),
+}));
+vi.mock("./services", async () => {
+  const { keyWork } = await import("./key-work");
+  return {
+    keyWork,
+    rotations: { read: async () => world.saved },
+    migrationState: async () => world.migration,
+    phoneKeyIsStale: async () => world.stale,
+    rotateFromPhone: (...args: unknown[]) => {
+      world.resumed.push(args);
+      return new Promise(() => {});
+    },
+  };
+});
+
+const { renderHook } = await import("./test-hooks");
+const { keyWork } = await import("./key-work");
+const { useKeysRedirect } = await import("./launch-hook");
+
+beforeEach(() => {
+  Object.assign(world, {
+    phase: "ready",
+    pathname: "/devices",
+    relayError: null,
+    saved: null,
+    migration: "no",
+    stale: false,
+    replace: [],
+    resumed: [],
+  });
+});
+
+describe("useKeysRedirect", () => {
+  it("sends nowhere while a rotation runs from Appareils: not at the wipe, not on a refused push", async () => {
+    const hook = renderHook(() => useKeysRedirect(true));
+    await hook.settle();
+    expect(world.replace).toEqual([]);
+
+    // _Il a été perdu ou volé_: the rotation saves its steps as it goes.
+    let finish = () => {};
+    const run = keyWork.run(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    world.saved = { step: "upload" };
+    await hook.settle();
+
+    // The switch wipes the store: the phase goes to noKey at once.
+    world.saved = { step: "switch" };
+    world.phase = "noKey";
+    hook.rerender();
+    await hook.settle();
+    expect(world.replace).toEqual([]);
+
+    // The store opens again under the new key while a push made between the
+    // commit and the switch comes back refused as epoch_stale.
+    world.phase = "ready";
+    world.relayError = "epoch_stale";
+    world.stale = true;
+    hook.rerender();
+    await hook.settle();
+    expect(world.replace).toEqual([]);
+
+    // Done: the phone holds the new epoch, and the saved step read during
+    // the work (the switch) is gone: nothing resumes a finished rotation.
+    world.saved = null;
+    world.stale = false;
+    finish();
+    await run;
+    await hook.settle();
+    expect(world.replace).toEqual([]);
+    expect(world.resumed).toEqual([]);
+    hook.unmount();
+  });
+
+  it("still sends a phone with no key to the first run, and a stale one to pairing", async () => {
+    world.phase = "noKey";
+    world.pathname = "/";
+    const first = renderHook(() => useKeysRedirect(true));
+    await first.settle();
+    expect(world.replace).toEqual(["/first-run"]);
+    first.unmount();
+
+    world.replace = [];
+    world.phase = "ready";
+    world.stale = true;
+    const stale = renderHook(() => useKeysRedirect(true));
+    await stale.settle();
+    expect(world.replace).toEqual(["/pair"]);
+    stale.unmount();
+  });
+
+  it("redirects once the work ends, when the phone's key is then stale", async () => {
+    let finish = () => {};
+    const run = keyWork.run(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    world.stale = true;
+    const hook = renderHook(() => useKeysRedirect(true));
+    await hook.settle();
+    expect(world.replace).toEqual([]);
+    finish();
+    await run;
+    await hook.settle();
+    expect(world.replace).toEqual(["/pair"]);
+    hook.unmount();
+  });
+});

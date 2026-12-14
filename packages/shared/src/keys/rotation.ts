@@ -28,16 +28,32 @@
 // device pushed under epoch e after this device's last pass comes back that
 // way. The roster can't carry per-device wraps yet (the report's contract
 // request).
+//
+// The words a device shows and wraps with are always words that open the
+// Pocket's current envelope: a rotation wraps only with this device's words
+// when they open it (else it makes new ones), and a device that moves to a
+// new key forgets words that don't open the new key's envelope (another
+// device's rotation made new ones), so _Mots de récupération_ never shows
+// them as checked.
 import type { ApiClient } from "../api/client";
 import { ApiError } from "../api/errors";
 import type { SealedRecordWire } from "../api/relay";
-import { bytesToBase64url } from "../crypto/bytes";
+import { base64urlToBytes, bytesToBase64url } from "../crypto/bytes";
 import { deriveKeys, sealRecord, slotOf } from "../crypto/envelope";
 import { newPhrase } from "../crypto/phrase";
-import type { CryptoProvider, PocketKeys } from "../crypto/types";
+import {
+  type CryptoProvider,
+  PhraseError,
+  type PocketKeys,
+} from "../crypto/types";
 import type { Id } from "../domain/primitives";
 import type { Hlc, LocalRecord } from "../local/types";
-import { envelopeForWords, newDataKey } from "./first-key";
+import {
+  dataKeyFromWords,
+  envelopeForWords,
+  newDataKey,
+  WrongWordsError,
+} from "./first-key";
 
 export const ROTATION_STEPS = [
   "begin",
@@ -62,7 +78,7 @@ export type RotationState = {
 
 export type RotationApi = Pick<
   ApiClient,
-  "keysRotate" | "syncPush" | "keysEnvelopePut"
+  "keysRotate" | "syncPush" | "keysEnvelopePut" | "keysEnvelopeGet"
 > & {
   me(): Promise<{
     pocket: { keyEpoch: number; pendingKeyEpoch: number | null };
@@ -124,6 +140,52 @@ export function startRotation(
 const stale = (error: unknown) =>
   error instanceof ApiError && error.code === "epoch_stale";
 
+/**
+ * Whether `words` open the Pocket's current recovery envelope (`GET
+ * keys/envelope`). True when there is none: nothing says they don't (the
+ * first run keeps its words before their envelope goes up).
+ */
+export async function wordsOpenEnvelope(
+  p: CryptoProvider,
+  api: Pick<ApiClient, "keysEnvelopeGet">,
+  words: readonly string[],
+): Promise<boolean> {
+  const { envelope } = await api.keysEnvelopeGet();
+  if (envelope === null) return true;
+  try {
+    await dataKeyFromWords(
+      p,
+      words,
+      base64urlToBytes(envelope.blob),
+      envelope.epoch,
+    );
+    return true;
+  } catch (error) {
+    // Words that aren't even a phrase (a damaged item) open nothing either.
+    if (error instanceof WrongWordsError || error instanceof PhraseError) {
+      return false;
+    }
+    throw error;
+  }
+}
+
+/**
+ * The words this device holds forgotten when they don't open the Pocket's
+ * current envelope (another device's rotation made new ones).
+ */
+export async function forgetWordsThatDontOpen(deps: {
+  provider: CryptoProvider;
+  api: Pick<ApiClient, "keysEnvelopeGet">;
+  words(): Promise<readonly string[] | null>;
+  forgetWords(): Promise<void>;
+}): Promise<void> {
+  const held = await deps.words();
+  if (held === null) return;
+  if (!(await wordsOpenEnvelope(deps.provider, deps.api, held))) {
+    await deps.forgetWords();
+  }
+}
+
 export type OfferDeps = {
   provider: CryptoProvider;
   api: Pick<ApiClient, "syncPush">;
@@ -182,17 +244,24 @@ export async function offerRecords(
  * by pairing again: every record it holds goes up under the new key (its
  * unsent changes, and any it pushed under the old epoch after the rotating
  * device's last pass, which the commit deleted), then the platform starts
- * its store again under the new key.
+ * its store again under the new key. Words it holds that don't open the new
+ * key's envelope are forgotten first (the switch may reload the page).
  */
 export async function moveToNewKey(
   deps: OfferDeps & {
+    api: Pick<ApiClient, "syncPush" | "keysEnvelopeGet">;
     records(): readonly LocalRecord[] | null;
+    /** The 12 words this device holds, or null. */
+    words(): Promise<readonly string[] | null>;
+    /** Removes them (they open no envelope of this Pocket any more). */
+    forgetWords(): Promise<void>;
     switchKey(key: { dataKey: Uint8Array; epoch: number }): Promise<void>;
   },
   key: { dataKey: Uint8Array; epoch: number },
 ): Promise<void> {
   const keys = await deriveKeys(deps.provider, key.dataKey, key.epoch);
   await offerRecords(deps, keys, deps.records() ?? []);
+  await forgetWordsThatDontOpen(deps);
   await deps.switchKey(key);
 }
 
@@ -250,7 +319,19 @@ export async function rotateKey(
   }
 
   if (state.step === "envelope") {
-    let words = (await deps.words()) ?? state.newWords;
+    // This rotation's own new words, else this device's when they open the
+    // current envelope (words left from before another device's rotation
+    // don't: wrapping with them would lock out the words the person noted).
+    let words = state.newWords;
+    if (words === null) {
+      const held = await deps.words();
+      if (
+        held !== null &&
+        (await wordsOpenEnvelope(deps.provider, deps.api, held))
+      ) {
+        words = [...held];
+      }
+    }
     if (words === null) {
       const made = newPhrase(deps.provider);
       words = made;

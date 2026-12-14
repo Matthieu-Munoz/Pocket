@@ -475,7 +475,7 @@ The [Sync status](components/pocket-components.md#sync-status) component (_Synch
 
 Failures use `error` color on the icon only; the words stay `onSurfaceVariant`. Failed also keeps the Home banner. There's no notification for sync state.
 
-**Records from a newer Pocket.** A record another device wrote with a newer version of the app, which this one can't read yet, is kept aside (quarantine), never shown and never lost. The status sheet says so above _Réessayer_, `update` _3 éléments attendent une mise à jour de Pocket._, and the records apply after the update.
+**Records this device can't read.** A record another device wrote with a newer version of the app, or one of an older key that a restored copy brought back, is kept aside (quarantine), never shown and never lost. The status sheet says so above _Réessayer_, `info` _3 éléments ne peuvent pas être lus sur cet appareil. Ils sont gardés de côté._ A newer one applies after the update; an older key's can't be opened by any update, so the line promises none.
 
 ### Conflicts
 

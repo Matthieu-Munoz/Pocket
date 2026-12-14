@@ -13,6 +13,7 @@ import {
   TextButton,
   useNativeState,
 } from "@expo/ui/jetpack-compose";
+import { toggleable } from "@expo/ui/jetpack-compose/modifiers";
 import { approveTitle, KEYS_COPY as C, revokeTitle } from "@pocket/shared";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
@@ -140,10 +141,16 @@ export function RevokeDialog({
         <AlertDialog.Text>
           <Column verticalArrangement={{ spacedBy: 12 }}>
             <ComposeText>{C.revokeBody}</ComposeText>
-            <Row verticalAlignment="center">
+            {/* The whole row toggles it, its words included (a checkbox's
+                label is part of its target). */}
+            <Row
+              verticalAlignment="center"
+              modifiers={[
+                toggleable(lost, () => setLost(!lost), { role: "checkbox" }),
+              ]}
+            >
               <ComposeCheckbox
                 value={lost}
-                onCheckedChange={setLost}
                 colors={{
                   checkedColor: colors.primary,
                   uncheckedColor: colors.onSurfaceVariant,

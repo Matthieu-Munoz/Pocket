@@ -1,20 +1,35 @@
 import {
+  ApiError,
   base64urlToBytes,
+  bytesToBase64url,
   type Device,
   dataKeyFromWords,
+  envelopeForWords,
   type Id,
   type MeResponse,
+  newPhrase,
   webCryptoProvider,
 } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
-import { type FirstRunDeps, NotNewPocketError, startPocket } from "./first-run";
+import {
+  type FirstRunDeps,
+  firstRunRoute,
+  NotNewPocketError,
+  startPocket,
+} from "./first-run";
 
 const provider = webCryptoProvider(globalThis.crypto);
 const POCKET = "0190a000-0000-7000-8000-000000000001" as Id;
 const DEVICE = "0190a000-0000-7000-8000-0000000000d1" as Id;
 
 function fakes(
-  opts: { registered?: boolean; envelope?: boolean; others?: number } = {},
+  opts: {
+    registered?: boolean;
+    envelope?: boolean;
+    others?: number;
+    /** The legacy export's answer: 200 for its owner, 403 for anyone else. */
+    legacyOwner?: boolean;
+  } = {},
 ) {
   const other = (i: number) =>
     ({
@@ -35,6 +50,10 @@ function fakes(
   const puts: { epoch: number; blob: string }[] = [];
   let kept: { pocketId: Id; words: string[] } | null = null;
   let key: { dataKey: Uint8Array; epoch: number } | null = null;
+  let registered = opts.registered ?? false;
+  let envelope: { epoch: number; blob: string } | null = opts.envelope
+    ? { epoch: 1, blob: "x" }
+    : null;
   const deps = {
     // The fakes stand for the relay's typed client.
     provider,
@@ -42,12 +61,25 @@ function fakes(
     deviceKeys: { read: async () => null, keep: async () => {} },
     api: {
       me: vi.fn(async () => me),
-      devicesRegister: vi.fn(async () => ({ id: DEVICE }) as unknown as Device),
-      keysEnvelopeGet: vi.fn(async () => ({
-        envelope: opts.envelope
-          ? { kind: "recovery", epoch: 1, blob: "x", createdAt: "" }
-          : null,
-      })),
+      devicesRegister: vi.fn(async () => {
+        registered = true;
+        return { id: DEVICE } as unknown as Device;
+      }),
+      // The relay answers keys to this Pocket's devices only.
+      keysEnvelopeGet: vi.fn(async () => {
+        if (!registered) throw new ApiError(403, "forbidden", "no device");
+        return {
+          envelope: envelope && {
+            kind: "recovery",
+            ...envelope,
+            createdAt: "",
+          },
+        };
+      }),
+      legacyExport: vi.fn(async () => {
+        if (!opts.legacyOwner) throw new ApiError(403, "forbidden", "no");
+        return {};
+      }),
       pocketSyncMode: vi.fn(async () => me.pocket),
       keysEnvelopePut: vi.fn(
         async ({ body }: { body: { epoch: number; blob: string } }) => {
@@ -72,7 +104,15 @@ function fakes(
     ),
     setSyncMode: vi.fn(async () => {}),
   };
-  return { deps, puts, kept: () => kept };
+  return {
+    deps,
+    puts,
+    kept: () => kept,
+    /** Another device's first run put its envelope meanwhile. */
+    setEnvelope: (e: { epoch: number; blob: string } | null) => {
+      envelope = e;
+    },
+  };
 }
 
 describe("the Android first run", () => {
@@ -142,5 +182,64 @@ describe("the Android first run", () => {
     expect(deps.vault.keep).toHaveBeenCalledOnce();
     expect(puts).toHaveLength(1);
     expect(out.words).toHaveLength(12);
+  });
+
+  it("never starts a Pocket for the legacy owner: the owner's Phase 6 phone migrates it", async () => {
+    const { deps, puts } = fakes({ legacyOwner: true });
+    await expect(
+      startPocket({ ...(deps as unknown as FirstRunDeps), choice: "synced" }),
+    ).rejects.toBeInstanceOf(NotNewPocketError);
+    expect(deps.startWithKey).not.toHaveBeenCalled();
+    expect(puts).toHaveLength(0);
+  });
+
+  it("run again over another device's envelope: never overwrites it, it pairs", async () => {
+    const { deps, puts, setEnvelope } = fakes();
+    deps.api.keysEnvelopePut.mockRejectedValueOnce(new Error("offline"));
+    await expect(
+      startPocket({ ...(deps as unknown as FirstRunDeps), choice: "synced" }),
+    ).rejects.toThrow("offline");
+    const theirs = await envelopeForWords(
+      provider,
+      newPhrase(provider),
+      new Uint8Array(32).fill(3),
+      1,
+    );
+    setEnvelope({ epoch: 1, blob: bytesToBase64url(theirs) });
+    await expect(
+      startPocket({ ...(deps as unknown as FirstRunDeps), choice: "synced" }),
+    ).rejects.toBeInstanceOf(NotNewPocketError);
+    expect(puts).toHaveLength(0);
+  });
+});
+
+describe("where /first-run goes", () => {
+  it("a Pocket with no words and no other device: new, unless the account owns the legacy data", async () => {
+    const plain = fakes();
+    expect(await firstRunRoute(plain.deps as never)).toBe("newPocket");
+    const owner = fakes({ legacyOwner: true });
+    expect(await firstRunRoute(owner.deps as never)).toBe("pair");
+  });
+
+  it("registers a new phone first: the relay answers keys to devices only", async () => {
+    const { deps } = fakes({ envelope: true });
+    expect(await firstRunRoute(deps as never)).toBe("pair");
+    expect(deps.api.devicesRegister).toHaveBeenCalledOnce();
+  });
+
+  it("asks the export only when the Pocket would be new", async () => {
+    const { deps } = fakes({ envelope: true, legacyOwner: true });
+    expect(await firstRunRoute(deps as never)).toBe("pair");
+    expect(deps.api.legacyExport).not.toHaveBeenCalled();
+  });
+
+  it("offline: no answer rather than a new Pocket", async () => {
+    const { deps } = fakes();
+    deps.api.legacyExport.mockRejectedValueOnce(
+      new ApiError(0, "network", "down"),
+    );
+    await expect(firstRunRoute(deps as never)).rejects.toMatchObject({
+      code: "network",
+    });
   });
 });

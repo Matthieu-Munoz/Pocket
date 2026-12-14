@@ -5,20 +5,27 @@
 // told (`POST pocket/sync-mode {local, this phone}`), so other devices get
 // the data-home screen. Only for a new Pocket (the shared `keyRoute`: no
 // words yet and no other live device): any other is joined by pairing
-// (`NotNewPocketError`), never given a second key. Safe to run again after
-// a failure (offline at the upload): the key and the words already kept are
-// reused, never made twice.
+// (`NotNewPocketError`), never given a second key. Nor the legacy owner's
+// Pocket before its migration, as on the web: the owner's Phase 6 phone
+// migrates it and makes its key, so a phone of the owner's without that
+// data pairs (the export answers 200 to the owner, 403 to anyone else).
+// Safe to run again after a failure (offline at the upload): the key and
+// the words already kept are reused, never made twice, and an envelope
+// another device put meanwhile is never overwritten.
 import {
   type ApiClient,
+  ApiError,
   bytesToBase64url,
   type CryptoProvider,
   envelopeForWords,
   type Id,
   type KeyRoute,
   keyRoute,
+  type MeResponse,
   newDataKey,
   newPhrase,
   type SyncMode,
+  wordsOpenEnvelope,
 } from "@pocket/shared";
 import type { DataKeyEntry } from "@/data/local-store/key-store";
 import type { PhraseVault } from "./phrase-vault";
@@ -35,6 +42,7 @@ export type FirstRunDeps = {
     | "keysEnvelopeGet"
     | "keysEnvelopePut"
     | "pocketSyncMode"
+    | "legacyExport"
   >;
   /** This phone's label (_Pixel 8_). */
   label: string;
@@ -58,15 +66,51 @@ export class NotNewPocketError extends Error {
   }
 }
 
-/** Where `/first-run` goes for this Pocket (checked again by `startPocket`). */
-export async function firstRunRoute(
-  api: Pick<ApiClient, "me" | "keysEnvelopeGet">,
+/**
+ * Whether this account owns the legacy (Phase 6) data: `GET
+ * legacy/export.json` answers it, and 403 to anyone else. Any other failure
+ * (offline) throws: no answer, never a new Pocket.
+ */
+export async function isLegacyOwner(
+  api: Pick<ApiClient, "legacyExport">,
+): Promise<boolean> {
+  try {
+    await api.legacyExport();
+    return true;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403) return false;
+    throw error;
+  }
+}
+
+/** The shared `keyRoute`, the legacy owner asked only when the Pocket would be new. */
+async function routeOf(
+  api: Pick<ApiClient, "legacyExport">,
+  me: MeResponse,
+  hasEnvelope: boolean,
 ): Promise<KeyRoute> {
-  const [me, { envelope }] = await Promise.all([
-    api.me(),
-    api.keysEnvelopeGet(),
-  ]);
-  return keyRoute(me, envelope !== null);
+  const route = keyRoute(me, hasEnvelope);
+  if (route !== "newPocket") return route;
+  return keyRoute(me, hasEnvelope, { legacyOwner: await isLegacyOwner(api) });
+}
+
+/**
+ * Where `/first-run` goes for this Pocket (checked again by `startPocket`).
+ * The phone is registered first: the relay answers keys to the Pocket's
+ * devices only (a new phone's `GET keys/envelope` is refused).
+ */
+export async function firstRunRoute(deps: {
+  api: Pick<
+    ApiClient,
+    "me" | "devicesRegister" | "keysEnvelopeGet" | "legacyExport"
+  >;
+  provider: CryptoProvider;
+  label: string;
+  deviceKeys: DeviceKeyVault;
+}): Promise<KeyRoute> {
+  const { me } = await ensurePhoneDevice(deps);
+  const { envelope } = await deps.api.keysEnvelopeGet();
+  return routeOf(deps.api, me, envelope !== null);
 }
 
 export async function startPocket(
@@ -77,9 +121,10 @@ export async function startPocket(
   let key = await deps.currentKey();
   if (!key) {
     // Checked again right before the key is made (the screen's check may
-    // be old): a Pocket that has its words or another device pairs.
+    // be old): a Pocket that has its words, another device or the legacy
+    // owner's data pairs.
     const { envelope } = await deps.api.keysEnvelopeGet();
-    const route = keyRoute(me, envelope !== null);
+    const route = await routeOf(deps.api, me, envelope !== null);
     if (route !== "newPocket") throw new NotNewPocketError(route);
     const fresh = {
       dataKey: newDataKey(deps.provider),
@@ -96,6 +141,15 @@ export async function startPocket(
     return { pocketId, words: null };
   }
   let words = (await deps.vault.read(pocketId))?.words ?? null;
+  // Run again: an envelope already there is this phone's own (its words
+  // open it: nothing to send) or another device's, never overwritten.
+  const { envelope } = await deps.api.keysEnvelopeGet();
+  if (envelope !== null) {
+    if (words && (await wordsOpenEnvelope(deps.provider, deps.api, words))) {
+      return { pocketId, words };
+    }
+    throw new NotNewPocketError("pair");
+  }
   if (!words) {
     words = newPhrase(deps.provider);
     await deps.vault.keep(pocketId, words);

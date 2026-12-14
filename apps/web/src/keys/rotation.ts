@@ -36,7 +36,13 @@ const keyIdOf = (pocketId: Id) => idFor("meta", ["keys-ux/rotation", pocketId]);
 /** The snackbar the page shows after the reload (_Pixel 6 retiré, nouvelle clé en place_). */
 export const ROTATION_DONE = "pocket.rotation.done";
 
-type Saved = { epoch: number; step: RotationStep; uploaded: number };
+/** `madeWords`: this rotation made new words (in the vault, not here). */
+type Saved = {
+  epoch: number;
+  step: RotationStep;
+  uploaded: number;
+  madeWords?: boolean;
+};
 
 export function everyRecord(state: LocalState): LocalRecord[] {
   return RECORD_KINDS.flatMap((kind) => state.records(kind)) as LocalRecord[];
@@ -61,11 +67,16 @@ export async function saveRotation(
     epoch: state.epoch,
     step: state.step,
     uploaded: state.uploaded,
+    madeWords: state.newWords !== null,
   };
   localStorage.setItem(stateKey(pocketId), JSON.stringify(saved));
 }
 
-/** A rotation this browser began and didn't finish, or null (its new words are in the vault). */
+/**
+ * A rotation this browser began and didn't finish, or null. New words it
+ * made come back from the vault (resumed without them, the rotation would
+ * take them for words left from an older key and make others).
+ */
 export async function savedRotation(
   pocketId: Id,
   keys: KeyStore = new KeyStore(),
@@ -77,12 +88,15 @@ export async function savedRotation(
     if (!ROTATION_STEPS.includes(saved.step)) return null;
     const key = await keys.recall(keyIdOf(pocketId));
     if (!key || key.epoch !== saved.epoch) return null;
+    const newWords = saved.madeWords
+      ? ((await phraseVault().read(pocketId))?.words ?? null)
+      : null;
     return {
       epoch: saved.epoch,
       dataKey: key.dataKey,
       step: saved.step,
       uploaded: saved.uploaded,
-      newWords: null,
+      newWords,
     };
   } catch {
     return null;
@@ -170,7 +184,11 @@ export function runWebRotation(input: {
           provider,
           api: api as Pick<
             ApiClient,
-            "keysRotate" | "syncPush" | "keysEnvelopePut" | "me"
+            | "keysRotate"
+            | "syncPush"
+            | "keysEnvelopePut"
+            | "keysEnvelopeGet"
+            | "me"
           >,
           pocketId,
           records: () => {
@@ -211,8 +229,9 @@ export function runWebRotation(input: {
 
 /**
  * This browser's key went stale and the new one came (pairing, the 12
- * words): everything its store holds goes up under the new key, then the
- * store starts again under it.
+ * words): everything its store holds goes up under the new key, words it
+ * keeps that don't open the new key's envelope are forgotten (another
+ * device's rotation made new ones), then the store starts again under it.
  */
 export function moveWebStore(input: {
   pocketId: Id;
@@ -228,6 +247,12 @@ export function moveWebStore(input: {
       records: () => {
         const state = input.read()?.state;
         return state ? everyRecord(state) : null;
+      },
+      words: async () =>
+        (await phraseVault().read(input.pocketId))?.words ?? null,
+      forgetWords: async () => {
+        await phraseVault().forget(input.pocketId);
+        phraseChanged();
       },
       switchKey: (key) =>
         switchWebKey(input.pocketId, key, { remember: input.remember }),
