@@ -109,6 +109,9 @@ export function createLocalController(deps: ControllerDeps): LocalController {
   ): Promise<LocalPhase> {
     deps.log?.(`POCKET_COLD ${opened.coldMs}`);
     if (opened.aside) deps.log?.(`POCKET_STORE moved aside ${opened.aside}`);
+    if (opened.restored) {
+      deps.log?.(`POCKET_STORE restored ${opened.restored}`);
+    }
     const store = opened.store;
     const saved = await a.readPref(SYNC_MODE_PREF).catch(() => null);
     const mode: SyncMode = saved === "local" ? "local" : "cloud";
@@ -134,8 +137,9 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     return next;
   }
 
-  function openDeps(a: SqliteAdapter) {
+  function openDeps(a: SqliteAdapter, startedAt?: number) {
     return {
+      startedAt,
       adapter: a,
       keys: deps.keys,
       provider: deps.provider,
@@ -151,12 +155,14 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       if (phase.phase === "ready") return Promise.resolve(phase);
       opening ??= (async () => {
         try {
+          // The cold start counts from here: the database's open included.
+          const startedAt = (deps.perfNow ?? Date.now)();
           adapter ??= await deps.adapter();
           const a = adapter;
-          const opened = await openLocal(openDeps(a));
+          const opened = await openLocal(openDeps(a, startedAt));
           if (opened.status === "ready") return await ready(opened, a);
           if (opened.status === "keyMissing") {
-            deps.log?.(`POCKET_STORE moved aside ${opened.aside}`);
+            deps.log?.(`POCKET_STORE key missing ${opened.aside}`);
           }
           const next: LocalPhase = { phase: opened.status };
           setPhase(next);

@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import type { Id, IsoDate } from "@pocket/shared";
+import { ApiError, type Id, type IsoDate } from "@pocket/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLocalController, type LocalController } from "./controller";
 import { createKeyStore, type SecureStoreLike } from "./key-store";
@@ -120,7 +120,64 @@ describe("the local controller", () => {
     expect(await controller(raw, s, new FakeRelay(), log).open()).toEqual({
       phase: "keyMissing",
     });
-    expect(log).toContain("POCKET_STORE moved aside aside_1");
+    expect(log).toContain("POCKET_STORE key missing aside_1");
+  });
+
+  it("key missing stays the restore screen: on every later open and every launch", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const s = secure();
+    const c = controller(raw, s);
+    const store = await c.startWithKey(entry);
+    await store.run(account);
+    c.sync()?.stop();
+    store.close();
+    s.items.clear();
+
+    const after = controller(raw, s);
+    expect(await after.open()).toEqual({ phase: "keyMissing" });
+    // Another screen mounts (useLocalPhase opens again).
+    expect(await after.open()).toEqual({ phase: "keyMissing" });
+    // The app is closed before the restore, then launched again.
+    expect(await controller(raw, s).open()).toEqual({ phase: "keyMissing" });
+  });
+
+  it("restored with the 12 words (the same key): the unsent changes are sent, once", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const s = secure();
+    const down = new FakeRelay();
+    down.push = () => {
+      throw new ApiError(0, "network", "network");
+    };
+    down.pull = () => {
+      throw new ApiError(0, "network", "network");
+    };
+    const c = controller(raw, s, down);
+    const store = await c.startWithKey(entry);
+    await store.run(account);
+    await c.sync()?.settled();
+    const unsent = c.getSyncStatus().outbox;
+    expect(unsent).toBeGreaterThan(0);
+    c.sync()?.stop();
+    store.close();
+    s.items.clear(); // the Keystore key lost (a device transfer)
+
+    const relay = new FakeRelay();
+    const after = controller(raw, s, relay);
+    expect(await after.open()).toEqual({ phase: "keyMissing" });
+    const restored = await after.startWithKey(entry);
+    expect(restored.state.all("account").map((a) => a.name)).toEqual([
+      "Compte courant",
+    ]);
+    await after.sync()?.settled();
+    expect(relay.pushes.flat()).toHaveLength(unsent);
+    expect(after.getSyncStatus().outbox).toBe(0);
+    after.sync()?.stop();
+    restored.close();
+
+    const relaunch = controller(raw, s, relay);
+    expect((await relaunch.open()).phase).toBe("ready");
+    await relaunch.sync()?.settled();
+    expect(relay.pushes.flat()).toHaveLength(unsent);
   });
 
   it("the sync mode is kept for the next launch", async () => {

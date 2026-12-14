@@ -5,7 +5,13 @@
 //   or the migration makes the key (keys-ux, legacy-bridge).
 // - Store present, key missing (a phone transfer that copied the app's
 //   files but not its Keystore key): the store is moved aside, never
-//   deleted, and the app goes to the restore screen (`keyMissing`).
+//   deleted, and the app goes to the restore screen (`keyMissing`), on this
+//   launch and every later one until a key opens a store.
+// - A key that opens an empty store while an aside of its Pocket waits (the
+//   restore with the 12 words gives the same key back): the aside becomes
+//   the store again, so its unsent outbox goes to the relay. Every waiting
+//   aside is then settled (no more restore screen); an aside of another
+//   Pocket stays, listed with its unsent count (`asides()`).
 // - A key that can't be read right now (the Keystore busy) throws: the
 //   store is left as it is and the next launch tries again.
 // - The key of another Pocket than the store's: the store is moved aside
@@ -30,6 +36,11 @@ export type OpenDeps = {
   newId: () => Id;
   /** A monotonic clock for the cold start's timing (`performance.now`). */
   perfNow?: () => number;
+  /**
+   * When the launch began on `perfNow`'s clock (before the database opened):
+   * the cold start counts from there. Defaults to the key's read.
+   */
+  startedAt?: number;
 };
 
 export type LocalOpen =
@@ -37,23 +48,36 @@ export type LocalOpen =
       status: "ready";
       store: LocalStore;
       entry: DataKeyEntry;
-      /** Adapter open to state ready, ms: logged as `POCKET_COLD {ms}`. */
+      /**
+       * Launch to state ready, ms (the database, the key, the meta, the
+       * derived keys and the store's load): logged as `POCKET_COLD {ms}`.
+       */
       coldMs: number;
       /** Set when another Pocket's store was moved aside first. */
       aside?: string;
+      /** Set when an aside of this Pocket became the store again. */
+      restored?: string;
     }
   | { status: "noKey" }
   | { status: "keyMissing"; aside: string };
 
 /** Opens the store with the key it was sealed with; see the file's head for each case. */
 export async function openLocal(deps: OpenDeps): Promise<LocalOpen> {
+  const startedAt = deps.startedAt ?? (deps.perfNow ?? Date.now)();
   const entry = await deps.keys.read();
   if (entry === null) {
-    if (!(await deps.adapter.hasData())) return { status: "noKey" };
-    const aside = await deps.adapter.moveAside("key_missing");
-    return { status: "keyMissing", aside };
+    if (await deps.adapter.hasData()) {
+      const aside = await deps.adapter.moveAside("key_missing");
+      return { status: "keyMissing", aside };
+    }
+    const waiting = (await deps.adapter.asides()).find(
+      (a) => a.reason === "key_missing" && a.settledAt === null,
+    );
+    return waiting
+      ? { status: "keyMissing", aside: waiting.name }
+      : { status: "noKey" };
   }
-  return openWithKey(deps, entry);
+  return openWithKey({ ...deps, startedAt }, entry);
 }
 
 /** Opens (or starts) the store of `entry`'s Pocket; another Pocket's store is moved aside first. */
@@ -62,13 +86,32 @@ export async function openWithKey(
   entry: DataKeyEntry,
 ): Promise<LocalOpen & { status: "ready" }> {
   const perfNow = deps.perfNow ?? (() => Date.now());
+  const started = deps.startedAt ?? perfNow();
   let aside: string | undefined;
-  const meta = await deps.adapter.readMeta();
+  let restored: string | undefined;
+  let meta = await deps.adapter.readMeta();
   if (meta !== null && meta.pocketId !== entry.pocketId) {
     aside = await deps.adapter.moveAside("other_pocket");
+    meta = null;
+  }
+  if (meta === null) {
+    // An empty store: the rare path (first run, restore, another Pocket).
+    const asides = await deps.adapter.asides();
+    const mine = asides.find(
+      (a) =>
+        a.restoredAt === null &&
+        a.name !== aside &&
+        a.pocketId === entry.pocketId,
+    );
+    if (mine) {
+      await deps.adapter.restoreAside(mine.name);
+      restored = mine.name;
+    }
+    if (asides.some((a) => a.settledAt === null)) {
+      await deps.adapter.settleAsides();
+    }
   }
   const keys = await deriveKeys(deps.provider, entry.dataKey, entry.epoch);
-  const started = perfNow();
   const store = await LocalStore.open(deps.adapter, deps.provider, keys, {
     pocketId: entry.pocketId,
     deviceId: entry.deviceId,
@@ -77,7 +120,12 @@ export async function openWithKey(
     newId: deps.newId,
   });
   const coldMs = Math.max(0, Math.round(perfNow() - started));
-  return aside === undefined
-    ? { status: "ready", store, entry, coldMs }
-    : { status: "ready", store, entry, coldMs, aside };
+  return {
+    status: "ready",
+    store,
+    entry,
+    coldMs,
+    ...(aside === undefined ? {} : { aside }),
+    ...(restored === undefined ? {} : { restored }),
+  };
 }

@@ -102,8 +102,73 @@ describe("opening the phone's store", () => {
       .prepare("SELECT COUNT(*) AS n FROM aside_1_journal")
       .get() as { n: number };
     expect(kept.n).toBeGreaterThan(0);
-    // The next launch finds an empty store: nothing to restore from it.
-    expect(await openLocal(deps(raw, secure))).toEqual({ status: "noKey" });
+    // Every later launch goes to restore again, until a key opens a store.
+    expect(await openLocal(deps(raw, secure))).toEqual({
+      status: "keyMissing",
+      aside: "aside_1",
+    });
+    expect(await openLocal(deps(raw, secure))).toEqual({
+      status: "keyMissing",
+      aside: "aside_1",
+    });
+  });
+
+  it("restored with the same key: the aside comes back, its records and unsent outbox with it", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const secure = memorySecure();
+    await createKeyStore(secure).save(entry);
+    const first = await openLocal(deps(raw, secure));
+    if (first.status !== "ready") throw new Error(first.status);
+    await first.store.run(account);
+    const unsent = first.store.pending(100).length;
+    expect(unsent).toBeGreaterThan(0);
+    first.store.close();
+
+    secure.items.clear();
+    expect((await openLocal(deps(raw, secure))).status).toBe("keyMissing");
+    await createKeyStore(secure).save(entry); // the 12 words give the same key
+    const restored = await openLocal(deps(raw, secure));
+    if (restored.status !== "ready") throw new Error(restored.status);
+    expect(restored.restored).toBe("aside_1");
+    expect(restored.store.pending(100).length).toBe(unsent);
+    expect(
+      restored.store.state.all("account").map((a) => a.name),
+    ).toEqual(["Compte courant"]);
+    restored.store.close();
+
+    // Opened again: nothing left to restore.
+    const again = await openLocal(deps(raw, secure));
+    if (again.status !== "ready") throw new Error(again.status);
+    expect(again.restored).toBeUndefined();
+    again.store.close();
+  });
+
+  it("another Pocket's key after key missing: the aside stays, listed, and restore is over", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const secure = memorySecure();
+    await createKeyStore(secure).save(entry);
+    const first = await openLocal(deps(raw, secure));
+    if (first.status !== "ready") throw new Error(first.status);
+    await first.store.run(account);
+    first.store.close();
+
+    secure.items.clear();
+    await openLocal(deps(raw, secure));
+    const other = {
+      ...entry,
+      pocketId: "01939a00-0000-7000-8000-0000000000ff" as Id,
+    };
+    await createKeyStore(secure).save(other);
+    const opened = await openLocal(deps(raw, secure));
+    if (opened.status !== "ready") throw new Error(opened.status);
+    expect(opened.restored).toBeUndefined();
+    expect(opened.store.state.all("account")).toEqual([]);
+    opened.store.close();
+    const adapter = createSqliteAdapter(testDb(raw));
+    const [aside] = await adapter.asides();
+    expect(aside).toMatchObject({ name: "aside_1", restoredAt: null });
+    expect(aside?.settledAt).not.toBeNull();
+    expect(aside?.outbox).toBeGreaterThan(0);
   });
 
   it("a key that can't be read right now leaves the store alone", async () => {

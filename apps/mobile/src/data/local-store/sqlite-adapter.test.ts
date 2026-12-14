@@ -21,6 +21,8 @@ const meta: StoreMeta = {
   tombstonesWipedOn: null,
 };
 
+const MOVED_AT = "2026-12-14T09:00:00.000Z";
+
 const same = (a: SealedRow[], b: SealedRow[]) =>
   expect(a.map(plain)).toEqual(b.map(plain));
 const plain = (r: SealedRow) => ({
@@ -237,6 +239,102 @@ describe("the expo-sqlite adapter", () => {
     // The fresh store works, and a second move gets its own name.
     await adapter.commit({ put: [row(3)], meta });
     expect(await adapter.moveAside("other_pocket")).toBe("aside_2");
+  });
+
+  it("lists the asides with their Pocket and unsent count, and reads an aside's outbox", async () => {
+    const adapter = createSqliteAdapter(testDb(), () => new Date(MOVED_AT));
+    expect(await adapter.asides()).toEqual([]);
+    await adapter.commit({
+      put: [row(1), row(2), row(3)],
+      outboxPut: [row(2), row(3)],
+      meta,
+    });
+    await adapter.moveAside("key_missing");
+
+    expect(await adapter.asides()).toEqual([
+      {
+        name: "aside_1",
+        reason: "key_missing",
+        movedAt: MOVED_AT,
+        settledAt: null,
+        restoredAt: null,
+        pocketId: TEST_POCKET_ID,
+        outbox: 2,
+      },
+    ]);
+    same(await adapter.readAsideOutbox("aside_1"), [row(2), row(3)]);
+    await expect(adapter.readAsideOutbox("journal; --")).rejects.toThrow();
+    await expect(adapter.readAsideOutbox("aside_9")).rejects.toThrow();
+  });
+
+  it("restores an aside into an empty store, keeping its rows, outbox, cursor and meta", async () => {
+    const adapter = createSqliteAdapter(testDb(), () => new Date(MOVED_AT));
+    await adapter.commit({
+      put: [row(1), row(2)],
+      outboxPut: [row(2)],
+      cursor: 7,
+      meta,
+    });
+    await adapter.moveAside("key_missing");
+    await adapter.restoreAside("aside_1");
+
+    const stored = await adapter.open();
+    same(stored.rows, [row(1), row(2)]);
+    same(stored.outbox, [row(2)]);
+    expect(stored.cursor).toBe(7);
+    expect(stored.meta).toEqual(meta);
+    const [listed] = await adapter.asides();
+    expect(listed).toMatchObject({
+      name: "aside_1",
+      settledAt: MOVED_AT,
+      restoredAt: MOVED_AT,
+      pocketId: null,
+      outbox: 0,
+    });
+    // The journal works again, its index too.
+    await adapter.commit({ put: [row(3)] });
+    expect((await adapter.readJournal(2)).length).toBe(1);
+  });
+
+  it("refuses to restore an aside over a store with data, or twice", async () => {
+    const adapter = createSqliteAdapter(testDb());
+    await adapter.commit({ put: [row(1)], meta });
+    await adapter.moveAside("key_missing");
+    await adapter.commit({ put: [row(2)], meta });
+    await expect(adapter.restoreAside("aside_1")).rejects.toThrow();
+    same((await adapter.open()).rows, [row(2)]);
+
+    await adapter.moveAside("other_pocket");
+    await adapter.restoreAside("aside_1");
+    await adapter.moveAside("other_pocket");
+    await expect(adapter.restoreAside("aside_1")).rejects.toThrow();
+  });
+
+  it("settles the asides that wait for a key", async () => {
+    const adapter = createSqliteAdapter(testDb(), () => new Date(MOVED_AT));
+    await adapter.commit({ put: [row(1)], meta });
+    await adapter.moveAside("key_missing");
+    await adapter.settleAsides();
+    const [listed] = await adapter.asides();
+    expect(listed?.settledAt).toBe(MOVED_AT);
+    expect(listed?.restoredAt).toBeNull();
+  });
+
+  it("upgrades a version 1 store, keeping its asides", async () => {
+    const raw = new DatabaseSync(":memory:");
+    raw.exec(`CREATE TABLE asides (n INTEGER PRIMARY KEY NOT NULL, name TEXT NOT NULL,
+      reason TEXT NOT NULL, moved_at TEXT NOT NULL);
+      CREATE TABLE state (id INTEGER PRIMARY KEY NOT NULL, journal_seq INTEGER NOT NULL,
+      cursor INTEGER NOT NULL, meta TEXT);
+      INSERT INTO asides VALUES (1, 'aside_1', 'key_missing', '${MOVED_AT}');
+      PRAGMA user_version = 1;`);
+    const adapter = createSqliteAdapter(testDb(raw));
+    const [listed] = await adapter.asides();
+    expect(listed).toMatchObject({ name: "aside_1", settledAt: null });
+    expect(
+      (raw.prepare("PRAGMA user_version").get() as { user_version: number })
+        .user_version,
+    ).toBe(STORE_SCHEMA_VERSION);
   });
 
   it("carries the shared store: write, close, reopen from the snapshot and the journal", async () => {

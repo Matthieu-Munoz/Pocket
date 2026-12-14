@@ -15,13 +15,18 @@
 //   (the last known sync mode); nothing about the budget.
 // - `asides`: stores moved aside (`moveAside`), whose tables stay as
 //   `aside_<n>_<table>`: nothing is ever deleted except by `wipe`, which only
-//   runs after a typed confirmation.
+//   runs after a typed confirmation. An aside is listed with its Pocket and
+//   unsent count (`asides`), its outbox can be read (`readAsideOutbox`, the
+//   plain export of what never reached the relay) and, once its key is back,
+//   it becomes the store again (`restoreAside`). `settled_at`: no restore
+//   screen waits for it any more; `restored_at`: it is the store again.
 //
 // Every write runs in one transaction, one after the other on the one
 // connection (as sqlite-storage.ts: expo-sqlite's exclusive transaction
 // opens a second connection, which never settled on Android); reads wait for
 // the writes before them.
 import type {
+  Id,
   PersistenceAdapter,
   QuarantinedRow,
   QuarantineReason,
@@ -43,10 +48,25 @@ export type StoreDb = {
 };
 
 /** `PRAGMA user_version` of the store's database. */
-export const STORE_SCHEMA_VERSION = 1;
+export const STORE_SCHEMA_VERSION = 2;
 
 /** Why a store was moved aside. */
 export type AsideReason = "key_missing" | "other_pocket";
+
+/** A store moved aside, as listed. */
+export type AsideInfo = {
+  name: string;
+  reason: AsideReason;
+  movedAt: string;
+  /** When no restore screen waited for it any more (a key opened a store), or null. */
+  settledAt: string | null;
+  /** When it became the store again, or null. */
+  restoredAt: string | null;
+  /** The Pocket its rows belong to (null once restored). */
+  pocketId: Id | null;
+  /** Its unsent rows (0 once restored). */
+  outbox: number;
+};
 
 export type SqliteAdapter = PersistenceAdapter & {
   /** Whether anything was ever written (rows, outbox, quarantine or meta). */
@@ -60,9 +80,20 @@ export type SqliteAdapter = PersistenceAdapter & {
   readMeta(): Promise<StoreMeta | null>;
   /**
    * Renames every table to `aside_<n>_<table>` and starts an empty store, in
-   * one transaction; the name (`aside_<n>`). The rows are kept, never read.
+   * one transaction; the name (`aside_<n>`). The rows are kept.
    */
   moveAside(reason: AsideReason): Promise<string>;
+  /** Every store moved aside, newest first. */
+  asides(): Promise<AsideInfo[]>;
+  /** An aside's unsent rows, in their order (sealed: listed, or exported once opened). */
+  readAsideOutbox(name: string): Promise<SealedRow[]>;
+  /**
+   * Makes an aside the store again (its rows, outbox, cursor and meta), in
+   * one transaction. Refused when the store has data or the aside is gone.
+   */
+  restoreAside(name: string): Promise<void>;
+  /** Marks every aside as no longer waiting for a restore. */
+  settleAsides(): Promise<void>;
 };
 
 // One string, so the icon scanner doesn't read a table name as a symbol.
@@ -112,9 +143,19 @@ CREATE TABLE IF NOT EXISTS asides (
   n INTEGER PRIMARY KEY NOT NULL,
   name TEXT NOT NULL,
   reason TEXT NOT NULL,
-  moved_at TEXT NOT NULL
+  moved_at TEXT NOT NULL,
+  settled_at TEXT,
+  restored_at TEXT
 );
 `;
+
+/** Version 1 → 2: an aside is settled or restored. */
+const TO_V2 = `
+ALTER TABLE asides ADD COLUMN settled_at TEXT;
+ALTER TABLE asides ADD COLUMN restored_at TEXT;
+`;
+
+const ASIDE_NAME = /^aside_[0-9]+$/;
 
 /** Rows per multi-row INSERT (5 values each, far below SQLite's limit). */
 const CHUNK = 100;
@@ -174,6 +215,7 @@ export function createSqliteAdapter(
         "PRAGMA user_version",
       );
       if (row?.user_version === STORE_SCHEMA_VERSION) return;
+      if (row?.user_version === 1) await db.execAsync(TO_V2);
       await db.execAsync(SCHEMA);
       await db.execAsync(`PRAGMA user_version = ${STORE_SCHEMA_VERSION}`);
     })().catch((error: unknown) => {
@@ -210,6 +252,26 @@ export function createSqliteAdapter(
       s.cursor,
       s.meta,
     );
+  }
+
+  /** The aside's row, or a throw (its name goes into table names). */
+  async function asideRow(name: string): Promise<{ restored_at: string | null }> {
+    if (!ASIDE_NAME.test(name)) throw new Error("store: not an aside");
+    const [found] = await db.getAllAsync<{ restored_at: string | null }>(
+      "SELECT restored_at FROM asides WHERE name = ?",
+      name,
+    );
+    if (!found) throw new Error("store: no such aside");
+    return found;
+  }
+
+  async function liveHasData(): Promise<boolean> {
+    const [row] = await db.getAllAsync<{ n: number }>(
+      `SELECT (SELECT COUNT(*) FROM journal) + (SELECT COUNT(*) FROM outbox)
+         + (SELECT COUNT(*) FROM quarantine)
+         + (SELECT COUNT(*) FROM state WHERE meta IS NOT NULL) AS n`,
+    );
+    return (row?.n ?? 0) > 0;
   }
 
   const journalAfter = (seq: number) =>
@@ -396,14 +458,7 @@ export function createSqliteAdapter(
     },
 
     hasData() {
-      return serial(async () => {
-        const [row] = await db.getAllAsync<{ n: number }>(
-          `SELECT (SELECT COUNT(*) FROM journal) + (SELECT COUNT(*) FROM outbox)
-             + (SELECT COUNT(*) FROM quarantine)
-             + (SELECT COUNT(*) FROM state WHERE meta IS NOT NULL) AS n`,
-        );
-        return (row?.n ?? 0) > 0;
-      });
+      return serial(liveHasData);
     },
 
     moveAside(reason) {
@@ -429,6 +484,98 @@ export function createSqliteAdapter(
           now().toISOString(),
         );
       }).then(() => name);
+    },
+
+    asides() {
+      return serial(async () => {
+        const rows = await db.getAllAsync<{
+          name: string;
+          reason: AsideReason;
+          moved_at: string;
+          settled_at: string | null;
+          restored_at: string | null;
+        }>(
+          "SELECT name, reason, moved_at, settled_at, restored_at FROM asides ORDER BY n DESC",
+        );
+        const out: AsideInfo[] = [];
+        for (const r of rows) {
+          let pocketId: Id | null = null;
+          let outbox = 0;
+          if (r.restored_at === null && ASIDE_NAME.test(r.name)) {
+            try {
+              const [state] = await db.getAllAsync<{ meta: string | null }>(
+                `SELECT meta FROM ${r.name}_state WHERE id = 1`,
+              );
+              if (state?.meta) {
+                pocketId = (JSON.parse(state.meta) as StoreMeta).pocketId;
+              }
+              const [count] = await db.getAllAsync<{ n: number }>(
+                `SELECT COUNT(*) AS n FROM ${r.name}_outbox`,
+              );
+              outbox = count?.n ?? 0;
+            } catch {
+              // An aside that can't be read is still listed (never restored).
+            }
+          }
+          out.push({
+            name: r.name,
+            reason: r.reason,
+            movedAt: r.moved_at,
+            settledAt: r.settled_at,
+            restoredAt: r.restored_at,
+            pocketId,
+            outbox,
+          });
+        }
+        return out;
+      });
+    },
+
+    readAsideOutbox(name) {
+      return serial(async () => {
+        const found = await asideRow(name);
+        if (found.restored_at !== null) return [];
+        const rows = await db.getAllAsync<RowCols>(
+          `SELECT slot, epoch, hlc, blob FROM ${name}_outbox ORDER BY position`,
+        );
+        return rows.map(sealed);
+      });
+    },
+
+    restoreAside(name) {
+      return inTransaction(async () => {
+        const found = await asideRow(name);
+        if (found.restored_at !== null) {
+          throw new Error("store: this aside was restored already");
+        }
+        if (await liveHasData()) {
+          throw new Error("store: the store has data; move it aside first");
+        }
+        // The live tables are empty (checked above): dropped, and the
+        // aside's tables take their names; the journal gets its index back.
+        await db.execAsync("DROP INDEX IF EXISTS journal_by_seq");
+        for (const table of TABLES) {
+          await db.execAsync(`DROP TABLE ${table}`);
+          await db.execAsync(`ALTER TABLE ${name}_${table} RENAME TO ${table}`);
+        }
+        await db.execAsync(SCHEMA);
+        const at = now().toISOString();
+        await db.runAsync(
+          "UPDATE asides SET restored_at = ?, settled_at = COALESCE(settled_at, ?) WHERE name = ?",
+          at,
+          at,
+          name,
+        );
+      });
+    },
+
+    settleAsides() {
+      return inTransaction(async () => {
+        await db.runAsync(
+          "UPDATE asides SET settled_at = ? WHERE settled_at IS NULL",
+          now().toISOString(),
+        );
+      });
     },
   };
 }
