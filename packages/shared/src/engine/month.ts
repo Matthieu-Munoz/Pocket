@@ -17,6 +17,7 @@ import {
   budgetMonthOf,
   type DateRange,
   daysLeft,
+  type MonthStartRule,
   weekOf,
 } from "./calendar";
 import { potAvailable, potCovered } from "./pots";
@@ -49,11 +50,41 @@ function monthOfTx(tx: Transaction, input: MonthInput): MonthKey {
   return tx.countsFor ?? budgetMonthOf(tx.date, input.rules);
 }
 
+/**
+ * Rows by the month they count for, per rows array and rules array (Phase 7,
+ * F1: a view walks many months over the same history, and each formula used
+ * to scan all of it). Rows and rules are data, never changed in place: a
+ * new history is a new array.
+ */
+const byMonth = new WeakMap<
+  readonly Transaction[],
+  WeakMap<readonly MonthStartRule[], Map<MonthKey, Transaction[]>>
+>();
+
+/** The rows (live and deleted) that count for the input's month, in the input's order. */
+export function rowsOfMonth(input: MonthInput): Transaction[] {
+  let perRules = byMonth.get(input.transactions);
+  if (!perRules) {
+    perRules = new WeakMap();
+    byMonth.set(input.transactions, perRules);
+  }
+  let months = perRules.get(input.rules);
+  if (!months) {
+    months = new Map();
+    for (const tx of input.transactions) {
+      const month = monthOfTx(tx, input);
+      const rows = months.get(month);
+      if (rows) rows.push(tx);
+      else months.set(month, [tx]);
+    }
+    perRules.set(input.rules, months);
+  }
+  return months.get(input.month) ?? [];
+}
+
 /** Live rows that count for the input's month. */
 function liveInMonth(input: MonthInput): Transaction[] {
-  return input.transactions.filter(
-    (tx) => tx.deletedAt === null && monthOfTx(tx, input) === input.month,
-  );
+  return rowsOfMonth(input).filter((tx) => tx.deletedAt === null);
 }
 
 /**
@@ -457,10 +488,8 @@ function unsettledStatus(
 /** Lines with any row for the month, live or deleted. */
 function touchedLines(input: MonthInput): Set<string> {
   const ids = new Set<string>();
-  for (const tx of input.transactions) {
-    if (tx.lineId !== null && monthOfTx(tx, input) === input.month) {
-      ids.add(tx.lineId);
-    }
+  for (const tx of rowsOfMonth(input)) {
+    if (tx.lineId !== null) ids.add(tx.lineId);
   }
   return ids;
 }
