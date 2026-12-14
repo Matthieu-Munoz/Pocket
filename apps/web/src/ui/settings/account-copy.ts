@@ -15,6 +15,10 @@ export const ACCOUNT_COPY = {
     "Ton compte et la copie chiffrée de ton budget seront supprimés dans 30 jours. Reconnecte-toi avant pour annuler.",
   deleteField: "Écris SUPPRIMER pour confirmer",
   deleteConfirm: "Supprimer",
+  /** After the deletion is asked: this browser's copy goes too, or stays. */
+  deleteLocalTitle: `Supprimer aussi les données de ce téléphone${N}?`,
+  deleteLocalConfirm: "Supprimer",
+  deleteLocalKeep: "Garder",
   cancel: "Annuler",
 } as const;
 

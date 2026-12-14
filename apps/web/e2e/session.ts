@@ -6,7 +6,7 @@
 // whose token only the browser's `pocket_session` cookie holds.
 import { createHash, randomBytes } from "node:crypto";
 import type { BrowserContextOptions } from "@playwright/test";
-import { createDb, schema } from "@pocket/db";
+import { createDb, schema, sql } from "@pocket/db";
 
 export type StorageState = Exclude<
   BrowserContextOptions["storageState"],
@@ -18,6 +18,8 @@ export type E2eAccount = {
   email: string;
   /** The session cookie's value. */
   token: string;
+  /** The account's Pocket (its browser's store and the relay's rows). */
+  pocketId: string;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -28,9 +30,19 @@ function databaseUrl(): string {
   return url;
 }
 
-/** A new account with `sessions` live web sessions (one by default). */
+/**
+ * A new account with `sessions` live web sessions (one by default). Each
+ * session has registered its browser as a device of the Pocket (`POST
+ * devices`, as keys-ux's pairing leaves it), so the browser's store opens
+ * and syncs; `device: false` leaves them without one.
+ */
 export async function createE2eAccount(
-  options: { name?: string; email?: string; sessions?: number } = {},
+  options: {
+    name?: string;
+    email?: string;
+    sessions?: number;
+    device?: boolean;
+  } = {},
 ): Promise<E2eAccount & { tokens: string[] }> {
   const db = createDb(databaseUrl());
   try {
@@ -52,19 +64,92 @@ export async function createE2eAccount(
     for (let i = 0; i < (options.sessions ?? 1); i++) {
       const token = randomBytes(32).toString("base64url");
       const now = new Date();
+      let deviceId: (typeof user)["id"] | null = null;
+      if (options.device !== false) {
+        const [device] = await db
+          .insert(schema.devices)
+          .values({
+            pocketId: pocket.id,
+            userId: user.id,
+            platform: "web",
+            label: `Chrome ${i + 1}`,
+            publicKey: randomBytes(32),
+          })
+          .returning({ id: schema.devices.id });
+        deviceId = device?.id ?? null;
+      }
       await db.insert(schema.sessions).values({
         userId: user.id,
         tokenHash: createHash("sha256").update(token).digest("hex"),
         client: "web",
         expiresAt: new Date(now.getTime() + 30 * DAY_MS),
         lastSeenAt: now,
+        deviceId,
       });
       tokens.push(token);
     }
-    return { userId: user.id, email, token: tokens[0] ?? "", tokens };
+    return {
+      userId: user.id,
+      email,
+      token: tokens[0] ?? "",
+      tokens,
+      pocketId: pocket.id,
+    };
   } finally {
     await db.$client.end();
   }
+}
+
+/**
+ * The world's account (the `plan` and `on-plan` projects, `pocket:
+ * "world"`): one Pocket per database, made by the first test that asks
+ * (plan.spec.ts, on the empty world) and carried by the `plan` world's copies
+ * to every on-plan spec, relay rows included. Each test gets its own web
+ * session and device on it, as another browser of the same person.
+ * `created`: this call made it (the caller seeds its relay).
+ */
+export const WORLD_EMAIL = "world@pocket.test";
+
+export async function worldAccount(): Promise<
+  E2eAccount & { created: boolean }
+> {
+  const db = createDb(databaseUrl());
+  let found: { userId: string; pocketId: string } | undefined;
+  try {
+    const rows = await db.execute<{ userId: string; pocketId: string }>(
+      sql`select u.id as "userId", m.pocket_id as "pocketId"
+            from users u join pocket_members m on m.user_id = u.id
+           where u.email = ${WORLD_EMAIL}`,
+    );
+    found = [...rows][0];
+    if (found) {
+      const [device] = await db
+        .insert(schema.devices)
+        .values({
+          pocketId: found.pocketId as never,
+          userId: found.userId as never,
+          platform: "web",
+          label: "Chrome",
+          publicKey: randomBytes(32),
+        })
+        .returning({ id: schema.devices.id });
+      const token = randomBytes(32).toString("base64url");
+      const now = new Date();
+      await db.insert(schema.sessions).values({
+        userId: found.userId as never,
+        tokenHash: createHash("sha256").update(token).digest("hex"),
+        client: "web",
+        expiresAt: new Date(now.getTime() + 30 * DAY_MS),
+        lastSeenAt: now,
+        deviceId: device?.id ?? null,
+      });
+      return { ...found, email: WORLD_EMAIL, token, created: false };
+    }
+  } finally {
+    await db.$client.end();
+  }
+  const made = await createE2eAccount({ email: WORLD_EMAIL });
+  return { ...made, created: true };
 }
 
 /** The browser state of a session: its `pocket_session` cookie on the server's host. */

@@ -4,6 +4,8 @@ import { DeletionCancelledSnackbar } from "@/app/connexion/deletion-cancelled";
 import { OpenSetup } from "@/app/setup/open-setup";
 import { firstRunRedirect } from "@/app/setup/setup-steps";
 import { KeyRoot } from "@/keys/root";
+import { LocalStoreHost } from "@/local/react";
+import { LocalStoreSession } from "@/local/session";
 import { getDb } from "@/server/db";
 import { getSetupState } from "@/server/services/setup";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
@@ -16,7 +18,11 @@ import { SnackbarProvider } from "@/ui/system/snackbar";
  * waits for the first-run check: a fresh account goes to Premiers pas first
  * (setup.md § Entry points), behind the browser's key (`KeyRoot`:
  * pairing.md § Web). The `modal` slot holds Add opened over the
- * current page (`@modal/(.)add`).
+ * current page (`@modal/(.)add`). Both read the browser's local store: one
+ * host above them, told the session's Pocket and device from inside the
+ * page's Suspense (`LocalStoreSession`). Add stays outside that Suspense: in
+ * it, a soft navigation to /add would wait on the boundary and hold back the
+ * store's updates.
  */
 export default function AppLayout({
   children,
@@ -28,18 +34,22 @@ export default function AppLayout({
   return (
     <SnackbarProvider>
       <DeletionCancelledSnackbar />
-      <NavigationShell banner={<OfflineBanner />} addHref="/add">
-        {/* Nothing shows while the gate waits, but the marker keeps the
-          shell's APK link hidden until the page lands, so it never jumps. */}
-        <Suspense fallback={<div hidden data-skeleton="" />}>
-          {/* The browser's key (keys-ux): its store opens, or the unlock
-            pages take the screen; the pages stay mounted under them. */}
-          <KeyRoot>
-            <FirstRunGate>{children}</FirstRunGate>
-          </KeyRoot>
-        </Suspense>
-        {modal}
-      </NavigationShell>
+      <LocalStoreHost>
+        <NavigationShell banner={<OfflineBanner />} addHref="/add">
+          {/* Nothing shows while the gate waits, but the marker keeps the
+            shell's APK link hidden until the page lands, so it never jumps. */}
+          <Suspense fallback={<div hidden data-skeleton="" />}>
+            <LocalStoreSession>
+              {/* The browser's key (keys-ux): its store opens, or the unlock
+                pages take the screen; the pages stay mounted under them. */}
+              <KeyRoot>
+                <FirstRunGate>{children}</FirstRunGate>
+              </KeyRoot>
+            </LocalStoreSession>
+          </Suspense>
+          {modal}
+        </NavigationShell>
+      </LocalStoreHost>
     </SnackbarProvider>
   );
 }

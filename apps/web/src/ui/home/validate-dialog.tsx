@@ -220,7 +220,7 @@ function ValidateForm({
         <Button variant="text" onClick={onCancel}>
           {HOME_COPY.undo}
         </Button>
-        <Button type="submit" writes loading={saving}>
+        <Button type="submit" loading={saving}>
           {HOME_COPY.validate}
         </Button>
       </div>

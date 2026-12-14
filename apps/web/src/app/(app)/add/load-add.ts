@@ -1,4 +1,7 @@
-// What Add reads, through the services (the only database code). Server only.
+// What Add read through the services, before Add moved to the browser's
+// store (`ui/add/add-local.ts`). Kept only for the check-in's loader
+// (load-checkin.ts, web-rewire-months), which reads it until it moves too;
+// delete it then. Server only.
 import "server-only";
 import type { Db } from "@pocket/db";
 import {

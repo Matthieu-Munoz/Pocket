@@ -1,9 +1,7 @@
 import { idSchema, type TransactionType } from "@pocket/shared";
 import { notFound } from "next/navigation";
-import { AddScreen } from "@/ui/add/add-screen";
+import { AddOnStore } from "@/ui/add/add-on-store";
 import type { AddParams, AddType } from "@/ui/add/draft";
-import { editLimits } from "@/ui/add/draft";
-import { loadAddData } from "./load-add";
 
 export type AddSearchParams = Promise<
   Record<string, string | string[] | undefined>
@@ -19,8 +17,9 @@ const id = (v: string | string[] | undefined) => {
 
 /**
  * Add's query (add.md § Routes): `?type=income`, `?type=transfer&from=<id>`,
- * `?line=<id>`, `?edit=<id>`, `?pot=<id>` (_Payer avec cette poche_). An edit of a transaction that doesn't exist
- * (or that Add doesn't edit, an adjustment) is a 404.
+ * `?line=<id>`, `?edit=<id>`, `?pot=<id>` (_Payer avec cette poche_). An edit
+ * that isn't an id is a 404; whether an id is a transaction Add can edit is
+ * the browser's store's to say (`AddOnStore`).
  */
 export async function AddRoute({
   searchParams,
@@ -33,8 +32,6 @@ export async function AddRoute({
   const editRaw = one(query.edit);
   const editId = id(query.edit);
   if (editRaw !== undefined && !editId) notFound();
-  const data = await loadAddData(editId);
-  if (editId && (!data.edit || !editLimits(data.edit))) notFound();
   const type = one(query.type) as TransactionType | undefined;
   const params: AddParams = {
     type: TYPES.includes(type as AddType) ? (type as AddType) : undefined,
@@ -43,12 +40,11 @@ export async function AddRoute({
     pot: id(query.pot),
   };
   return (
-    <AddScreen
-      // A new edit target or new query starts a fresh form.
-      key={JSON.stringify(query)}
-      data={data}
+    <AddOnStore
+      editId={editId}
       params={params}
       container={container}
+      formKey={JSON.stringify(query)}
     />
   );
 }

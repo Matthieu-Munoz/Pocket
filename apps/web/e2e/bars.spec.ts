@@ -3,8 +3,13 @@
 // project): Home, Activité and Plan at 375 and 1280 px, the dock's
 // reselect, the back-to-now accessory, the spacing against the lab, axe.
 // Read-only.
+
 import type { Page } from "@playwright/test";
+import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { expect, expectAccessible, test } from "./fixtures";
+
+// The example world, in the browser's store.
+test.use({ seed: exampleWorld });
 
 const COMPACT = { width: 375, height: 812 };
 const WIDE = { width: 1280, height: 900 };

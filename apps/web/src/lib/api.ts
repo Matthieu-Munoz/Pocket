@@ -5,6 +5,7 @@ import {
   ERROR_MESSAGES,
   type FetchLike,
 } from "@pocket/shared";
+import { signInHref } from "@/app/connexion/next-path";
 import type { ApiOutcome } from "@/ui/pocket/online";
 import { answered, reportApiRequest } from "@/ui/pocket/use-online";
 
@@ -29,10 +30,62 @@ export function trackedFetch(
   };
 }
 
+/** The sign-in routes answer 401 for their own reasons: their screens say why. */
+const SIGN_IN_ROUTES = "/api/auth/";
+
+let redirectHolds = 0;
+
+/**
+ * Holds the redirect `signInOnExpiry` makes on a 401, while this page ends
+ * the session on purpose (signing out, deleting the account): a sync started
+ * meanwhile gets a 401 that mustn't take the page away mid-flow. Returns the
+ * release (idempotent); the flows that end on /connexion never release it.
+ */
+export function holdSignInRedirect(): () => void {
+  redirectHolds++;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    redirectHolds--;
+  };
+}
+
+/**
+ * Wraps fetch so a 401 (the session expired, was signed out elsewhere or the
+ * account deleted) sends the browser to /connexion, marked expired, and back
+ * to this page once signed in (sign-in.md § Entry points). The browser's
+ * store keeps every write meanwhile; they are sent after the sign-in. Not
+ * while a sign-out or a deletion holds it (`holdSignInRedirect`).
+ */
+export function signInOnExpiry(
+  inner: FetchLike,
+  {
+    go = (href: string) => window.location.assign(href),
+    here = () => window.location,
+    held = () => redirectHolds > 0,
+  }: {
+    go?: (href: string) => void;
+    here?: () => { pathname: string; search: string };
+    held?: () => boolean;
+  } = {},
+): FetchLike {
+  return async (url, init) => {
+    const res = await inner(url, init);
+    if (res.status === 401 && !url.startsWith(SIGN_IN_ROUTES) && !held()) {
+      const { pathname, search } = here();
+      go(signInHref(`${pathname}${search}`, { expired: true }));
+    }
+    return res;
+  };
+}
+
 export const api = createApiClient({
   baseUrl: "",
-  fetch: trackedFetch((url, init) =>
-    (globalThis as unknown as { fetch: FetchLike }).fetch(url, init),
+  fetch: signInOnExpiry(
+    trackedFetch((url, init) =>
+      (globalThis as unknown as { fetch: FetchLike }).fetch(url, init),
+    ),
   ),
 });
 

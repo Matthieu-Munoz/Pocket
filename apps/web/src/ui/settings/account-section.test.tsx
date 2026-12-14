@@ -8,9 +8,12 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: () => {}, refresh: () => {} }),
 }));
 
-const { AccountView, DeleteAccountDialog, SignOutDialog } = await import(
-  "./account-section"
-);
+const {
+  AccountView,
+  DeleteAccountDialog,
+  DeleteLocalDataDialog,
+  SignOutDialog,
+} = await import("./account-section");
 
 const { SnackbarProvider } = await import("@/ui/system/snackbar");
 const inApp = (node: ReactNode) =>
@@ -84,6 +87,29 @@ describe("SignOutDialog (09-content § Confirmation dialogs: Sign out, sync on)"
     expect(html).toContain("3 modifications ne sont pas encore envoyées.");
     expect(html).toContain("text-error");
   });
+
+  it("with unsent changes, asks for SUPPRIMER typed before signing out (Review Focus 4)", () => {
+    const signOut = (unsent: number) => {
+      const html = inApp(
+        <SignOutDialog
+          open
+          everywhere={false}
+          unsent={unsent}
+          onClose={noop}
+        />,
+      );
+      return {
+        html,
+        submit: html.match(/<button type="submit"[^>]*>/)?.[0] ?? "",
+      };
+    };
+    const waiting = signOut(1);
+    expect(waiting.html).toContain("Écris SUPPRIMER pour confirmer");
+    expect(waiting.submit).toContain('disabled=""');
+    const none = signOut(0);
+    expect(none.html).not.toContain("Écris SUPPRIMER pour confirmer");
+    expect(none.submit).not.toContain('disabled=""');
+  });
 });
 
 describe("DeleteAccountDialog (09-content § Account: typed confirmation)", () => {
@@ -97,5 +123,20 @@ describe("DeleteAccountDialog (09-content § Account: typed confirmation)", () =
     const submit = html.match(/<button type="submit"[^>]*>/)?.[0] ?? "";
     expect(submit).toContain("text-error");
     expect(submit).toContain('disabled=""');
+  });
+});
+
+describe("DeleteLocalDataDialog (09-content § Confirmation dialogs: after asking to delete the account)", () => {
+  it("asks whether this device's data goes too, Garder focused, Supprimer in the error color", () => {
+    const html = inApp(
+      <DeleteLocalDataDialog open onKeep={noop} onDelete={noop} />,
+    );
+    expect(html).toContain('role="alertdialog"');
+    expect(html).toContain("Supprimer aussi les données de ce téléphone ?");
+    const keep = html.match(/<button[^>]*autofocus[^>]*>[\s\S]*?Garder/i)?.[0];
+    expect(keep).toBeDefined();
+    expect(html.indexOf("Garder")).toBeLessThan(html.lastIndexOf("Supprimer"));
+    const buttons = html.match(/<button[^>]*>/g) ?? [];
+    expect(buttons.some((b) => b.includes("text-error"))).toBe(true);
   });
 });

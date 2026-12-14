@@ -5,7 +5,6 @@ import {
   budgetMonthOf,
   type Cents,
   capitalize,
-  createApiClient,
   formatMoney,
   type Id,
   type IsoDate,
@@ -31,7 +30,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { api, apiErrorMessage, trackedFetch } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api";
+import { useLocalApi } from "@/local/run";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
 import { FormError } from "@/ui/plan/form-feedback";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
@@ -135,23 +135,12 @@ const TYPE_OPTIONS = {
   transfer: { value: "transfer", label: "Virement" },
 } as const;
 
-/** 09-content § Offline and sync (web): the reason _Enregistrer_ is disabled. */
-const OFFLINE_NOTE =
-  "Pas de connexion. Les modifications ne sont pas enregistrées.";
-
 /**
- * A save the server doesn't answer gives up after 15 s: the form becomes
- * editable again with _Le serveur ne répond pas…_ (patterns § Saving states;
- * the aborted fetch is the client's `network` error). A retry sends the
- * same id: the PUT is an idempotent upsert.
+ * 09-content § Snackbars, _Saved offline_ (web, after local-first): the save
+ * is in this browser's store and goes to the relay when the network is back.
  */
-const SAVE_TIMEOUT_MS = 15_000;
-const saveApi = createApiClient({
-  baseUrl: "",
-  fetch: trackedFetch((url, init) =>
-    fetch(url, { ...init, signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) }),
-  ),
-});
+export const SAVED_OFFLINE =
+  "Enregistrée dans ce navigateur. Envoi dès que possible.";
 
 /** The fields in the form's order, for focus after an invalid save. */
 const FIELD_ORDER: readonly AddField[] = [
@@ -223,6 +212,7 @@ function AddForm({
   onStale,
 }: AddScreenProps & { onStale: () => void }) {
   const router = useRouter();
+  const local = useLocalApi();
   const snackbar = useSnackbar();
   const online = useOnline();
   const keypad = useMedia(KEYPAD_QUERY);
@@ -518,20 +508,23 @@ function AddForm({
     }
     setSaving(true);
     try {
-      await saveApi.transactionsUpsert({ params: { id }, body: result.body });
+      // Into this browser's store: online or not, the save lands at once
+      // and the sync sends it (offline: when the network is back).
+      await local.transactionsUpsert({ params: { id }, body: result.body });
       saved.current = true;
       if (edit) {
         leave();
+      } else if (!online) {
+        leave(() => snackbar.show(SAVED_OFFLINE));
       } else {
         const message = messageFor(next, result.body);
         leave(() =>
           snackbar.show(message, {
             label: "Annuler",
             onAction: () => {
-              void api
+              void local
                 .transactionsDelete({ params: { id } })
-                .then(() => router.refresh())
-                .catch(() => router.refresh());
+                .catch((error) => snackbar.show(apiErrorMessage(error)));
             },
           }),
         );
@@ -569,7 +562,6 @@ function AddForm({
       }
       return;
     }
-    if (!online) return;
     setDraft(next);
     void saveOnce(next);
   };
@@ -828,7 +820,7 @@ function AddForm({
         onLine={(row) => setPicker({ kind: "create", row })}
         onAllLines={() => setPicker({ kind: "all" })}
         showAllLines={anyLine}
-        disabled={saving || (!online && !selecting)}
+        disabled={saving}
         inputRef={searchRef}
       />
     ) : null;
@@ -927,13 +919,6 @@ function AddForm({
     </div>
   );
 
-  const offlineNote = online ? null : (
-    <p className="flex items-center gap-2 py-2 text-body-medium text-on-surface">
-      <Icon name="cloud_off" className="text-on-surface-variant" />
-      {OFFLINE_NOTE}
-    </p>
-  );
-
   const closeButton = (
     <IconButton icon="close" label="Fermer" onClick={askToLeave} />
   );
@@ -1022,13 +1007,12 @@ function AddForm({
             {options}
           </>,
         )}
-        {offlineNote}
         {selecting || mode === "transfer" ? (
           <div className="flex flex-wrap justify-end gap-2 pt-4">
             <Button variant="text" onClick={askToLeave}>
               Annuler
             </Button>
-            <Button type="submit" writes loading={saving}>
+            <Button type="submit" loading={saving}>
               {saveLabel}
             </Button>
           </div>
@@ -1053,7 +1037,6 @@ function AddForm({
             </div>
           </>,
         )}
-        {known ? offlineNote : null}
       </form>
     );
   } else {
@@ -1078,16 +1061,9 @@ function AddForm({
             {options}
           </>,
         )}
-        {offlineNote}
         {selecting || mode === "transfer" ? (
           <div className="pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-            <Button
-              type="submit"
-              writes
-              loading={saving}
-              fullWidth
-              size="medium"
-            >
+            <Button type="submit" loading={saving} fullWidth size="medium">
               {saveLabel}
             </Button>
           </div>
@@ -1143,7 +1119,6 @@ function AddForm({
           // In an edit, ✓ goes back to screen 2: _OK_, as on the phone.
           saveLabel={known ? "Enregistrer" : edit ? "OK" : "Suivant"}
           saveIcon={known || edit ? "check" : "arrow_forward"}
-          saveDisabled={known && !online}
           saving={saving}
         />
       ) : null}
@@ -1256,12 +1231,7 @@ function goBack(
     canGoBack: canGoBack(),
   });
   if (how === "back") {
-    // The page underneath shows the change once it's back.
-    const onPop = () => {
-      window.removeEventListener("popstate", onPop);
-      setTimeout(() => router.refresh(), 0);
-    };
-    window.addEventListener("popstate", onPop);
+    // The page underneath reads the store: it already shows the change.
     router.back();
     return;
   }

@@ -9,9 +9,8 @@ import {
   lineProgressView,
   type MonthKey,
 } from "@pocket/shared";
-import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
-import { api } from "@/lib/api";
+import { useId, useState } from "react";
+import { useLocalApi } from "@/local/run";
 import type { MoveOffer } from "@/ui/home/home-data";
 import { HomeLineRow } from "@/ui/home/home-line-row";
 import { planLineHref } from "@/ui/home/home-view";
@@ -49,8 +48,7 @@ export type LineHeaderData = {
  */
 export function LineHeader({ data }: { data: LineHeaderData }) {
   const titleId = useId();
-  const router = useRouter();
-  const [, startTransition] = useTransition();
+  const api = useLocalApi();
   const [overriding, setOverriding] = useState(false);
   const view = lineProgressView(data.progress, data.line, {
     kind: data.kind,
@@ -68,20 +66,18 @@ export function LineHeader({ data }: { data: LineHeaderData }) {
     closed: data.kind === "closed",
     canMove: offer !== null,
     planned: data.planned,
-  }).map(({ label, action, writes }) => {
+  }).map(({ label, action }) => {
     if (action === "edit") return { label, icon: "edit", href: editHref };
     if (action === "overrideMonth") {
       return {
         label,
         icon: "edit_calendar",
-        writes,
         onSelect: () => setOverriding(true),
       };
     }
     return {
       label,
       icon: "swap_vert",
-      writes,
       onSelect: () => {
         if (!offer) return;
         move.open({
@@ -141,7 +137,6 @@ export function LineHeader({ data }: { data: LineHeaderData }) {
             body: { amount },
           });
           setOverriding(false);
-          startTransition(() => router.refresh());
         }}
       />
     </section>

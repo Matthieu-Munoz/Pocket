@@ -13,11 +13,10 @@ import {
   unplannedView,
   upcomingView,
 } from "@pocket/shared";
-import { motion } from "@pocket/tokens";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useReducer, useState, useTransition } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { useEffect, useReducer, useState } from "react";
+import { apiErrorMessage } from "@/lib/api";
+import { useLocalApi } from "@/local/run";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import { HomeHeader } from "@/ui/bars/month-header";
 import { closeHeroLink } from "@/ui/close/close-view";
@@ -51,15 +50,6 @@ import {
   type ValidateTarget,
 } from "./validate-dialog";
 
-/** Ink, then the row collapses (06 § Pencil → ink), then the hero settles. */
-const CONFIRM_MS =
-  motion.web.effectsDefault.duration +
-  motion.webStandard.spatialDefault.duration;
-
-const reducedMotion = () =>
-  typeof matchMedia === "function" &&
-  matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 /** Section titles: `titleMedium`, h2 (home.md § Accessibility). */
 function SectionTitle({ id, children }: { id: string; children: string }) {
   return (
@@ -78,10 +68,9 @@ function SectionTitle({ id, children }: { id: string; children: string }) {
 export function HomeScreen({ data }: { data: HomeMonth }) {
   const { summary, monthKind: kind, info, current, today } = data;
   const month = info.month;
-  const router = useRouter();
+  // Writes go to the browser's store; the bundle above re-reads it.
+  const api = useLocalApi();
   const snackbar = useSnackbar();
-  const [, startTransition] = useTransition();
-  const refresh = () => startTransition(() => router.refresh());
   const [validating, setValidating] = useState<ValidateTarget | null>(null);
   // Validated rows, by line and month: Next keeps this state across `?month=`,
   // so a line's row in another month must not read as validated.
@@ -105,7 +94,10 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     heroVoice,
     heroVoiceStart(month, hero.spoken),
   );
+  // Before each write: the store's new figures may land before the write's
+  // promise settles. A refused write takes it back (`unchanged`).
   const changed = () => hear({ kind: "changed" });
+  const unchanged = () => hear({ kind: "answered" });
   useEffect(() => {
     hear({ kind: "shown", month, text: hero.spoken });
   }, [month, hero.spoken]);
@@ -124,6 +116,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
       provision: provisions.has(l.id as Id),
     })),
     onChanged: changed,
+    onUnchanged: unchanged,
   });
   const openMove = (key: string) => {
     const offer = data.moves[key];
@@ -148,18 +141,24 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
 
   const validate = async (item: DueItem, body: ValidateBody) => {
     const line = lineOf(item.lineId as Id);
-    const validated = await api.dueValidate({
-      body: {
-        lineId: item.lineId,
-        month: item.month,
-        amount: body.amount,
-        date: body.date as DueItem["dueDate"],
-        accountId: body.accountId,
-        // One id per _Valider_ form: a retry after a lost answer gets the
-        // transaction the first call made, not a second one.
-        transactionId: body.transactionId,
-      },
-    });
+    changed();
+    const validated = await api
+      .dueValidate({
+        body: {
+          lineId: item.lineId,
+          month: item.month,
+          amount: body.amount,
+          date: body.date as DueItem["dueDate"],
+          accountId: body.accountId,
+          // One id per _Valider_ form: a retry after a lost answer gets the
+          // transaction the first call made, not a second one.
+          transactionId: body.transactionId,
+        },
+      })
+      .catch((error: unknown) => {
+        if (!mayHaveLanded(error)) unchanged();
+        throw error;
+      });
     // A retry may find the first try's row: rewrite it with the form's
     // values if the user changed them in between (wave 3c decision).
     const correction = validateCorrection(validated.transaction, body);
@@ -169,10 +168,8 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
           body: correction,
         })
       : validated;
-    changed();
     setValidating(null);
     setConfirmed((s) => new Set(s).add(dueKey(item)));
-    setTimeout(refresh, reducedMotion() ? 0 : CONFIRM_MS);
     snackbar.show(dueValidatedMessage(line?.name ?? "", transaction.amount), {
       label: HOME_COPY.undo,
       onAction: () => {
@@ -184,9 +181,11 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
               next.delete(dueKey(item));
               return next;
             });
-            refresh();
           },
-          (error) => snackbar.show(apiErrorMessage(error)),
+          (error) => {
+            unchanged();
+            snackbar.show(apiErrorMessage(error));
+          },
         );
       },
     });
@@ -194,28 +193,27 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
 
   const skip = async (item: DueItem) => {
     const line = lineOf(item.lineId as Id);
+    changed();
     try {
       const { previous } = await api.dueSkip({
         body: { lineId: item.lineId, month: item.month },
       });
-      changed();
-      refresh();
       snackbar.show(dueSkippedMessage(line?.name ?? ""), {
         label: HOME_COPY.undo,
         onAction: () => {
           changed();
           void restoreOverrides(api, [
             { lineId: item.lineId, month: item.month, amount: previous },
-          ]).then(refresh, (error) => snackbar.show(apiErrorMessage(error)));
+          ]).catch((error) => {
+            unchanged();
+            snackbar.show(apiErrorMessage(error));
+          });
         },
       });
     } catch (error) {
-      // The skip may have landed with its answer lost: reload, so a skipped
-      // row leaves instead of inviting a second skip that would lose the undo.
-      if (mayHaveLanded(error)) {
-        changed();
-        refresh();
-      }
+      // The skip may have landed with its leader tab gone: the row leaves
+      // with the store's next change, so the hero still speaks it then.
+      if (!mayHaveLanded(error)) unchanged();
       snackbar.show(apiErrorMessage(error));
     }
   };
@@ -367,7 +365,6 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                             {
                               label: HOME_COPY.validate,
                               icon: "check" as const,
-                              writes: true,
                               onSelect: () => openValidate(item),
                             },
                           ]
@@ -375,7 +372,6 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                       {
                         label: HOME_COPY.skip,
                         icon: "event_busy",
-                        writes: true,
                         onSelect: () => void skip(item),
                       },
                       {

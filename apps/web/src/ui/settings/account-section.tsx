@@ -3,7 +3,13 @@
 import { ApiError, type User } from "@pocket/shared";
 import { useEffect, useId, useState } from "react";
 import { SIGN_IN_PATH, signInHref } from "@/app/connexion/next-path";
-import { api, apiErrorMessage } from "@/lib/api";
+import { api, apiErrorMessage, holdSignInRedirect } from "@/lib/api";
+import {
+  askAccountDeletion,
+  signOutAndWipe,
+  UnsentChangesError,
+} from "@/local/leave";
+import { useLocalUnsent, useLocalWipe } from "@/local/react";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -25,10 +31,10 @@ function toSignIn() {
  * The body of Réglages' _Compte Google_ (settings.md § Compte Google), the
  * last section: the signed-in account (from `GET auth/session`), then _Se déconnecter_,
  * _Se déconnecter partout_ and _Supprimer mon compte_ with their dialogs.
- * `unsent`: changes the local store hasn't sent yet (the sign-out dialog's
- * warning); the web store passes it once it exists.
+ * The sign-out dialog counts the changes this browser's store hasn't sent
+ * when it opens, and again before the session ends.
  */
-export function AccountSection({ unsent = 0 }: { unsent?: number }) {
+export function AccountSection() {
   const [user, setUser] = useState<User | null>(null);
   const [open, setOpen] = useState<Action | null>(null);
 
@@ -57,7 +63,6 @@ export function AccountSection({ unsent = 0 }: { unsent?: number }) {
       <SignOutDialog
         open={open === "signOut" || open === "signOutEverywhere"}
         everywhere={open === "signOutEverywhere"}
-        unsent={unsent}
         onClose={close}
       />
       <DeleteAccountDialog open={open === "delete"} onClose={close} />
@@ -160,31 +165,69 @@ function Avatar({ user }: { user: User }) {
  * _Se déconnecter ?_ (sync on: the web always syncs). With `everywhere`,
  * every session of the account ends (`POST auth/logout-all`); otherwise this
  * one (`POST auth/logout`). Either way this browser lands on /connexion.
+ * Changes not sent yet (counted on opening, and again on _Se déconnecter_)
+ * add their warning and _Écris SUPPRIMER pour confirmer_ (plan, wave LB:
+ * decided at the merge): they go only once it is typed. `unsent` is the
+ * count before the first one comes back (static renders).
  */
 export function SignOutDialog({
   open,
   everywhere,
-  unsent,
+  unsent: initialUnsent = 0,
   onClose,
 }: {
   open: boolean;
   everywhere: boolean;
-  unsent: number;
+  unsent?: number;
   onClose: () => void;
 }) {
   const snackbar = useSnackbar();
+  const wipe = useLocalWipe();
+  const countUnsent = useLocalUnsent();
+  const fieldId = useId();
   const [busy, setBusy] = useState(false);
+  const [unsent, setUnsent] = useState(initialUnsent);
+  const [typed, setTyped] = useState("");
   const unsentLine = signOutUnsentLine(unsent);
+  const ready = unsent === 0 || deleteConfirmed(typed);
+
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    setTyped("");
+    countUnsent().then(
+      (n) => {
+        if (live) setUnsent(n);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [open, countUnsent]);
 
   const confirm = async () => {
+    if (!ready || busy) return;
     setBusy(true);
     try {
-      await (everywhere ? api.authLogoutAll() : api.authLogout());
+      // Already signed out (the session ended elsewhere) counts as done.
+      // Either way this browser's copy of the budget goes, unsent changes
+      // only once SUPPRIMER is typed.
+      await signOutAndWipe({
+        unsent: countUnsent,
+        logout: () => (everywhere ? api.authLogoutAll() : api.authLogout()),
+        wipe,
+        lossConfirmed: unsent > 0 && deleteConfirmed(typed),
+        holdRedirect: holdSignInRedirect,
+      });
       toSignIn();
     } catch (error) {
-      // Already signed out (the session ended elsewhere): the same place.
-      if (error instanceof ApiError && error.status === 401) return toSignIn();
       setBusy(false);
+      if (error instanceof UnsentChangesError) {
+        // Written since the dialog opened: say so, and ask for SUPPRIMER.
+        setUnsent(error.unsent);
+        return;
+      }
       onClose();
       snackbar.show(apiErrorMessage(error));
     }
@@ -206,8 +249,10 @@ export function SignOutDialog({
           <Button
             variant="text"
             destructive={unsentLine !== null}
+            type="submit"
+            form={fieldId}
+            disabled={!ready}
             loading={busy}
-            onClick={() => void confirm()}
           >
             {C.signOut}
           </Button>
@@ -216,6 +261,28 @@ export function SignOutDialog({
     >
       <p>{C.signOutBody}</p>
       {unsentLine ? <p className="mt-2">{unsentLine}</p> : null}
+      <form
+        id={fieldId}
+        className={unsentLine ? "mt-4" : undefined}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void confirm();
+        }}
+      >
+        {unsentLine ? (
+          <TextField
+            label={C.deleteField}
+            name="confirm"
+            autoComplete="off"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            value={typed}
+            readOnly={busy}
+            onChange={(event) => setTyped(event.target.value)}
+          />
+        ) : null}
+      </form>
     </Dialog>
   );
 }
@@ -234,9 +301,12 @@ export function DeleteAccountDialog({
   onClose: () => void;
 }) {
   const snackbar = useSnackbar();
+  const wipe = useLocalWipe();
   const fieldId = useId();
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
+  // Asked: the account goes in 30 days; this browser's copy is the next question.
+  const [deleted, setDeleted] = useState(false);
   const ready = deleteConfirmed(typed);
 
   const cancel = () => {
@@ -248,14 +318,33 @@ export function DeleteAccountDialog({
     if (!ready || busy) return;
     setBusy(true);
     try {
-      await api.meDelete();
-      toSignIn();
+      // Every session ends here: a sync's 401 meanwhile must not skip the
+      // next question for /connexion (the redirect stays held until then).
+      await askAccountDeletion({
+        remove: () => api.meDelete(),
+        holdRedirect: holdSignInRedirect,
+      });
+      setDeleted(true);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) return toSignIn();
       setBusy(false);
       snackbar.show(apiErrorMessage(error));
     }
   };
+
+  if (deleted) {
+    return (
+      <DeleteLocalDataDialog
+        open
+        onKeep={toSignIn}
+        onDelete={() => {
+          void wipe()
+            .catch(() => undefined)
+            .then(toSignIn);
+        }}
+      />
+    );
+  }
 
   return (
     <Dialog
@@ -303,5 +392,40 @@ export function DeleteAccountDialog({
         />
       </form>
     </Dialog>
+  );
+}
+
+/**
+ * _Supprimer aussi les données de ce téléphone ?_ (09-content § Confirmation
+ * dialogs), once the deletion is asked: _Garder_ (focused, the default)
+ * keeps this browser's copy; _Supprimer_ wipes it. Either way the browser
+ * then lands on /connexion (the deletion ended every session).
+ */
+export function DeleteLocalDataDialog({
+  open,
+  onKeep,
+  onDelete,
+}: {
+  open: boolean;
+  onKeep: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <Dialog
+      open={open}
+      alert
+      onClose={onKeep}
+      title={C.deleteLocalTitle}
+      actions={
+        <>
+          <Button variant="text" autoFocus onClick={onKeep}>
+            {C.deleteLocalKeep}
+          </Button>
+          <Button variant="text" destructive onClick={onDelete}>
+            {C.deleteLocalConfirm}
+          </Button>
+        </>
+      }
+    />
   );
 }

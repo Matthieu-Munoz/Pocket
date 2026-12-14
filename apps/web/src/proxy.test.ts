@@ -132,6 +132,16 @@ describe("proxy: /add?edit= (add.md § Routes)", () => {
     expect(getRewrittenUrl(res)).toBe(`${ORIGIN}/add/introuvable`);
   });
 
+  it("lets any id through: the browser's store knows the transactions, the server doesn't", async () => {
+    const { token } = await createTestAccount(t.db);
+    const res = await run(
+      "/add?edit=00000000-0000-4000-8000-0000000000ff",
+      token,
+    );
+    expect(getRewrittenUrl(res)).toBeNull();
+    expect(getRedirectUrl(res)).toBeNull();
+  });
+
   it("asks for a session first", async () => {
     expect(getRedirectUrl(await run("/add?edit=not-an-id"))).toBe(
       `${ORIGIN}/connexion?next=%2Fadd%3Fedit%3Dnot-an-id`,

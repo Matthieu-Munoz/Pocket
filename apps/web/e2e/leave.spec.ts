@@ -1,0 +1,100 @@
+// Leaving with the browser's store (design §8.5; plan, Task WT1 and the
+// wave LB follow-ups): a change the relay hasn't taken is never wiped by a
+// sign-out without _SUPPRIMER_ typed (Review Focus 4), and the 401 a
+// deletion brings on itself doesn't skip _Supprimer aussi les données de ce
+// téléphone ?_ for /connexion. On the example world, its store unlocked.
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+
+const NNB = " ";
+const UNSENT_ONE =
+  "1 modification n’est pas encore envoyée. Reconnecte-toi en ligne d’abord, ou elle sera perdue.";
+
+/** Whether this browser still holds the Pocket's store. */
+async function storeKept(page: Page, pocketId: string): Promise<boolean> {
+  return page.evaluate(
+    async (name) => (await indexedDB.databases()).some((d) => d.name === name),
+    `pocket-store-${pocketId}`,
+  );
+}
+
+test("a change the relay hasn't taken: Se déconnecter asks for SUPPRIMER, the copy stays until then", async ({
+  app: page,
+  account,
+}) => {
+  // The relay takes no push: the change stays in this browser's outbox.
+  await page.route("**/api/sync/changes", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ status: 503, body: "" })
+      : route.continue(),
+  );
+  await page.getByRole("link", { name: "Ajouter une dépense" }).click();
+  const add = page.getByRole("dialog", { name: "Nouvelle dépense" });
+  await expect(add.getByRole("textbox", { name: /^Montant/ })).toBeFocused();
+  await page.keyboard.type("4,44");
+  await add
+    .getByRole("listbox", { name: "C’était quoi ?" })
+    .getByRole("option", { name: /^Sans nom, hors plan/ })
+    .click();
+  await expect(add).toBeHidden();
+
+  await page.goto("/settings");
+  const section = page.getByRole("region", { name: "Compte Google" });
+  const openSignOut = async () => {
+    await section
+      .getByRole("button", { name: "Se déconnecter", exact: true })
+      .click();
+    const dialog = page.getByRole("alertdialog", {
+      name: `Se déconnecter${NNB}?`,
+    });
+    await expect(dialog.getByText(UNSENT_ONE)).toBeVisible();
+    return dialog;
+  };
+
+  let dialog = await openSignOut();
+  const signOut = dialog.getByRole("button", { name: "Se déconnecter" });
+  await expect(signOut).toBeDisabled();
+  await dialog.getByRole("button", { name: "Annuler" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/settings$/);
+  expect(await storeKept(page, account.pocketId)).toBe(true);
+
+  dialog = await openSignOut();
+  await dialog.getByLabel("Écris SUPPRIMER pour confirmer").fill("SUPPRIMER");
+  await dialog.getByRole("button", { name: "Se déconnecter" }).click();
+  await expect(page).toHaveURL(/\/connexion$/);
+  expect(await storeKept(page, account.pocketId)).toBe(false);
+});
+
+test("deleting the account: a sync's 401 meanwhile doesn't skip the question for /connexion", async ({
+  page,
+  account,
+}) => {
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Supprimer mon compte" }).click();
+  const dialog = page.getByRole("alertdialog", {
+    name: `Supprimer ton compte${NNB}?`,
+  });
+  await dialog.getByLabel("Écris SUPPRIMER pour confirmer").fill("SUPPRIMER");
+  await dialog.getByRole("button", { name: "Supprimer" }).click();
+  const local = page.getByRole("alertdialog", {
+    name: `Supprimer aussi les données de ce téléphone${NNB}?`,
+  });
+  await expect(local).toBeVisible();
+
+  // Back online (or the tab shown again): a sync, which the ended session
+  // refuses.
+  const refused = page.waitForResponse(
+    (r) => r.url().includes("/api/sync/changes") && r.status() === 401,
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await refused;
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(local).toBeVisible();
+
+  // Garder: the copy stays, and the browser signs in again.
+  await local.getByRole("button", { name: "Garder" }).click();
+  await expect(page).toHaveURL(/\/connexion$/);
+  expect(await storeKept(page, account.pocketId)).toBe(true);
+});

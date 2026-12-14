@@ -13,9 +13,9 @@ import {
   moveSheetView,
   type PlanMoveResponse,
 } from "@pocket/shared";
-import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
-import { api, apiErrorMessage } from "@/lib/api";
+import { useId, useState } from "react";
+import { apiErrorMessage } from "@/lib/api";
+import { useLocalApi } from "@/local/run";
 import { FormError, useInvalidSubmit } from "@/ui/plan/form-feedback";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
@@ -46,24 +46,30 @@ export function useMoveMoney({
   kind,
   lines,
   onChanged,
+  onUnchanged,
 }: {
   month: MonthKey;
   kind: HomeMonthKind;
   lines: readonly MoveLine[];
-  /** A move or its undo was sent (Home's hero then says its new figure). */
+  /**
+   * A move or its undo is about to be written (Home's hero then says its
+   * new figure). Before the write: the store's new figures may come before
+   * the write's promise settles.
+   */
   onChanged?: () => void;
+  /** It was refused: nothing changed, nothing to say. */
+  onUnchanged?: () => void;
 }) {
-  const router = useRouter();
+  const api = useLocalApi();
   const snackbar = useSnackbar();
-  const [, startTransition] = useTransition();
   const [request, setRequest] = useState<MoveRequest | null>(null);
-  const refresh = () => startTransition(() => router.refresh());
 
   const undo = (response: PlanMoveResponse) => {
     onChanged?.();
-    void restoreOverrides(api, response.previous).then(refresh, (error) =>
-      snackbar.show(apiErrorMessage(error)),
-    );
+    void restoreOverrides(api, response.previous).catch((error) => {
+      onUnchanged?.();
+      snackbar.show(apiErrorMessage(error));
+    });
   };
 
   const dialog = (
@@ -94,16 +100,14 @@ export function useMoveMoney({
           kind={kind}
           lines={lines}
           onCancel={() => setRequest(null)}
+          onSending={() => onChanged?.()}
+          onRefused={() => onUnchanged?.()}
           onUncertain={(message) => {
-            onChanged?.();
             setRequest(null);
-            refresh();
             snackbar.show(message);
           }}
           onMoved={(response, amount, from) => {
-            onChanged?.();
             setRequest(null);
-            refresh();
             snackbar.show(
               movedMessage(amount, from, request.target?.name ?? null),
               { label: HOME_COPY.undo, onAction: () => undo(response) },
@@ -170,6 +174,8 @@ function MoveForm({
   kind,
   lines,
   onCancel,
+  onSending,
+  onRefused,
   onMoved,
   onUncertain,
 }: {
@@ -178,11 +184,16 @@ function MoveForm({
   kind: HomeMonthKind;
   lines: readonly MoveLine[];
   onCancel: () => void;
+  /** Right before the write. */
+  onSending: () => void;
+  /** The write was refused: nothing moved. */
+  onRefused: () => void;
   onMoved: (response: PlanMoveResponse, amount: Cents, from: string) => void;
-  /** The move may have landed (no answer, server error): close and reload. */
+  /** The move may have landed (its leader tab left before answering): close. */
   onUncertain: (message: string) => void;
 }) {
   const uid = useId();
+  const api = useLocalApi();
   const invalid = useInvalidSubmit();
   const [amount, setAmount] = useState<Cents | null>(request.over);
   const [parseError, setParseError] = useState<string | null>(null);
@@ -213,6 +224,7 @@ function MoveForm({
     const from =
       lines.find((l) => l.id === view.selected)?.name ?? view.selected;
     setSaving(true);
+    onSending();
     try {
       const response = await api.planMove({
         body: {
@@ -226,7 +238,10 @@ function MoveForm({
     } catch (error) {
       // A move isn't idempotent: sending it again could take the money twice.
       if (mayHaveLanded(error)) onUncertain(apiErrorMessage(error));
-      else setFormError(apiErrorMessage(error));
+      else {
+        onRefused();
+        setFormError(apiErrorMessage(error));
+      }
     } finally {
       setSaving(false);
     }
@@ -283,7 +298,7 @@ function MoveForm({
           {HOME_COPY.undo}
         </Button>
         {view.button ? (
-          <Button type="submit" writes loading={saving}>
+          <Button type="submit" loading={saving}>
             {view.button}
           </Button>
         ) : null}

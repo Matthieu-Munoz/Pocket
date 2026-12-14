@@ -170,7 +170,6 @@ export function HomeLineRow({
               <Button
                 variant="text"
                 icon="swap_vert"
-                writes
                 aria-haspopup="dialog"
                 className={cx(!actions && "-ms-3")}
                 onClick={onMove}

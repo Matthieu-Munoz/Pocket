@@ -3,14 +3,26 @@
 // project's world and its own server (e2e/world.ts, e2e/fixtures.ts), so the
 // files run in parallel and a targeted run runs only what it names (and
 // plan.spec.ts, for the specs on the plan it leaves).
+
 import { defineConfig, devices } from "@playwright/test";
-import type { WorldOptions } from "./e2e/fixtures";
+import { exampleWorld } from "@pocket/shared/fixtures/example-world";
+import type { StoreOptions, WorldOptions } from "./e2e/fixtures";
+import { blankWorld } from "./e2e/store";
 
 const chrome = devices["Desktop Chrome"];
 
 // On the example world, the clock pinned to its Thursday 10 December 2026.
+// The screens on the browser's store read it from the relay (`seed`).
 const SEEDED = [
   "accounts.spec.ts",
+  "activity.spec.ts",
+  "activity-pages.spec.ts",
+  "add.spec.ts",
+  "subscriptions.spec.ts",
+  "gate.spec.ts",
+  "leave.spec.ts",
+  // On no world: the kit's button (it needs no plan).
+  "press.spec.ts",
   "ahead.spec.ts",
   "bars.spec.ts",
   "close.spec.ts",
@@ -30,7 +42,7 @@ const SEEDED_SUNDAY = ["check-in.spec.ts"];
 // `next dev` takes one server per app directory: one worker at a time.
 const dev = process.env.E2E_DEV === "1";
 
-export default defineConfig<WorldOptions>({
+export default defineConfig<WorldOptions & StoreOptions>({
   testDir: "e2e",
   // Files in parallel, each on its own database and server; a file's tests
   // in order. E2E_WORKERS overrides.
@@ -57,24 +69,38 @@ export default defineConfig<WorldOptions>({
     {
       name: "plan",
       testMatch: ["plan.spec.ts"],
-      use: { ...chrome, world: "empty" },
+      // Its browser's store before setup, as a fresh account's (local-first):
+      // one Pocket for the whole file, its tests a chain.
+      use: { ...chrome, world: "empty", seed: blankWorld, pocket: "world" },
     },
     // Every other spec runs on the example plan plan.spec.ts entered.
     {
       name: "on-plan",
       testIgnore: ["open.spec.ts", "plan.spec.ts", ...SEEDED, ...SEEDED_SUNDAY],
       dependencies: ["plan"],
-      use: { ...chrome, world: "plan" },
+      // The Pocket plan.spec.ts left, its store opened in every test.
+      use: { ...chrome, world: "plan", pocket: "world" },
     },
     {
       name: "seeded",
       testMatch: SEEDED,
-      use: { ...chrome, world: "seeded", today: "2026-12-10" },
+      // The example world in the browser's store too (local-first).
+      use: {
+        ...chrome,
+        world: "seeded",
+        today: "2026-12-10",
+        seed: exampleWorld,
+      },
     },
     {
       name: "seeded-sunday",
       testMatch: SEEDED_SUNDAY,
-      use: { ...chrome, world: "seeded", today: "2026-12-13" },
+      use: {
+        ...chrome,
+        world: "seeded",
+        today: "2026-12-13",
+        seed: exampleWorld,
+      },
     },
   ],
 });
