@@ -66,6 +66,19 @@ export const syncModePref = (pocketId: Id): string => `syncMode:${pocketId}`;
  */
 export const SYNC_STOPPED_PREF = "syncStopped";
 
+/** `pocketPref`'s last home elsewhere this phone saw (named once sync is back on). */
+export const HOME_LABEL_PREF = "homeLabel";
+
+/**
+ * Local-only's marks belong to the copy they were set on, not to the
+ * Pocket: a new store for the Pocket (the phone pairs anew) starts without
+ * them, and a stopped copy moved aside is never resumed (`openWithKey`).
+ * The wipe removes them with every pref.
+ */
+const STORE_MARKS = [SYNC_STOPPED_PREF, HOME_LABEL_PREF];
+
+const markKey = (name: string, pocketId: Id): string => `${name}:${pocketId}`;
+
 /**
  * A new Pocket's first envelope (the 12 words' `recovery` envelope):
  * `pending` until the relay takes it, `refused` when another device made
@@ -199,6 +212,13 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       deps.log?.(`POCKET_STORE restored ${opened.restored}`);
     }
     const store = opened.store;
+    if (opened.fresh) {
+      for (const name of STORE_MARKS) {
+        await a
+          .writePref(markKey(name, store.meta.pocketId), "")
+          .catch(() => {});
+      }
+    }
     const saved = await a
       .readPref(syncModePref(store.meta.pocketId))
       .catch(() => null);
@@ -243,6 +263,12 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     return {
       startedAt,
       adapter: a,
+      stopped: async (pocketId: Id) =>
+        Boolean(
+          await a
+            .readPref(markKey(SYNC_STOPPED_PREF, pocketId))
+            .catch(() => null),
+        ),
       keys: deps.keys,
       provider: deps.provider,
       wallMs: deps.wallMs,
@@ -361,14 +387,14 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       await launched();
       if (phase.phase !== "ready") return null;
       const a = await getAdapter();
-      const value = await a.readPref(`${name}:${phase.store.meta.pocketId}`);
+      const value = await a.readPref(markKey(name, phase.store.meta.pocketId));
       return value ? value : null;
     },
 
     async setPocketPref(name, value) {
       if (phase.phase !== "ready") return;
       const a = await getAdapter();
-      await a.writePref(`${name}:${phase.store.meta.pocketId}`, value ?? "");
+      await a.writePref(markKey(name, phase.store.meta.pocketId), value ?? "");
     },
 
     async setSyncMode(next) {

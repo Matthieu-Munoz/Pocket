@@ -11,7 +11,10 @@ import {
 import * as SecureStore from "expo-secure-store";
 import { localDataPort } from "@/data/auth";
 import { startLocalWithKey } from "@/data/local-store";
-import { SYNC_STOPPED_PREF } from "@/data/local-store/controller";
+import {
+  HOME_LABEL_PREF,
+  SYNC_STOPPED_PREF,
+} from "@/data/local-store/controller";
 import { localController } from "@/data/local-store/device";
 import { currentKey, keysApi, phraseVault, provider } from "@/keys/services";
 import { keepThisPhone, startFresh, turnSyncOff, turnSyncOn } from "./flows";
@@ -40,9 +43,6 @@ async function setUploading(pocketId: Id, on: boolean): Promise<void> {
   if (on) await SecureStore.setItemAsync(uploadingKey(pocketId), "1");
   else await SecureStore.deleteItemAsync(uploadingKey(pocketId));
 }
-
-/** `pocketPref`'s last home elsewhere this phone saw (named once sync is back on). */
-const HOME_LABEL_PREF = "homeLabel";
 
 export type ModeRead = {
   me: MeResponse;
