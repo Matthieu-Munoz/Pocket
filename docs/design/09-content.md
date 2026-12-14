@@ -807,17 +807,18 @@ Screen: [sync.md](screens/sync.md).
 
 Screen: [backup.md](screens/backup.md).
 
-| Where                       | French                                                                                            |
-| --------------------------- | ------------------------------------------------------------------------------------------------- |
-| File name                   | `pocket-2026-12-11.pocket` (`pocket-[aaaa-mm-jj].pocket`)                                         |
-| Saved (snackbar)            | _Sauvegarde enregistrée_                                                                          |
-| Close, last step (sync off) | _Dernière sauvegarde : il y a 34 jours._ / _Sauvegarder maintenant_ ([Month close](#month-close)) |
-| Restore title               | _Restaurer une sauvegarde_                                                                        |
-| Restore steps (numbered)    | _Choisis le fichier .pocket_ · _J’ai mes 12 mots_                                                 |
-| Restore button              | _Restaurer_                                                                                       |
-| Restoring                   | _Restauration… 42 %_                                                                              |
-| Not a backup                | _Ce fichier n’est pas une sauvegarde Pocket._                                                     |
-| Wrong words for it          | _Ces mots n’ouvrent pas cette sauvegarde._                                                        |
+| Where                           | French                                                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| File name                       | `pocket-2026-12-11.pocket` (`pocket-[aaaa-mm-jj].pocket`)                                                                                  |
+| Saved (snackbar)                | _Sauvegarde enregistrée_                                                                                                                   |
+| Close, last step (sync off)     | _Dernière sauvegarde : il y a 34 jours._ / _Sauvegarder maintenant_ ([Month close](#month-close))                                          |
+| Close, saved today or yesterday | _Dernière sauvegarde : aujourd’hui._ · _Dernière sauvegarde : hier._ (never _il y a 0 jours_ or _il y a 1 jour_) (proposed, wave LD fixes) |
+| Restore title                   | _Restaurer une sauvegarde_                                                                                                                 |
+| Restore steps (numbered)        | _Choisis le fichier .pocket_ · _J’ai mes 12 mots_                                                                                          |
+| Restore button                  | _Restaurer_                                                                                                                                |
+| Restoring                       | _Restauration… 42 %_                                                                                                                       |
+| Not a backup                    | _Ce fichier n’est pas une sauvegarde Pocket._                                                                                              |
+| Wrong words for it              | _Ces mots n’ouvrent pas cette sauvegarde._                                                                                                 |
 
 #### Account: signing out and deleting
 

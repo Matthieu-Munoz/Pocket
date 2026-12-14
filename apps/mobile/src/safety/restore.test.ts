@@ -34,6 +34,8 @@ import { type RestoreDeps, restoreBackup } from "./restore";
 import { memorySecure } from "./test-secure";
 
 const WORDS = newPhrase(provider);
+/** The key of a later epoch (the words changed since the backup). */
+const NEW_KEY = provider.randomBytes(32);
 const OTHER_POCKET = "01939a00-0000-7000-8000-0000000000ff" as Id;
 const entry = {
   pocketId: TEST_POCKET_ID,
@@ -127,6 +129,7 @@ function depsFor(
       syncMode: "local",
     }),
     startWithKey: (e) => p.c.startWithKey(e),
+    makeHome: async () => {},
     keepOnPhone: () => p.c.setSyncMode("local"),
     work: (fn) => fn(),
     ...over,
@@ -154,12 +157,19 @@ describe("restoring a backup", () => {
     expect([...progress].sort((a, b) => a - b)).toEqual(progress);
   });
 
-  it("an account with sync off: the Pocket stays on this phone, set before any row", async () => {
+  it("an account with sync off: this phone becomes the Pocket's home, then keeps it, before any key or row", async () => {
     const { file } = await backupOfAPhone();
     const p = phone();
     const order: string[] = [];
     await restoreBackup(
       depsFor(p, {
+        makeHome: async () => {
+          order.push("home");
+        },
+        startWithKey: async (e) => {
+          order.push("key");
+          return p.c.startWithKey(e);
+        },
         keepOnPhone: async () => {
           order.push("local");
           await p.c.setSyncMode("local");
@@ -170,7 +180,12 @@ describe("restoring a backup", () => {
       (f) => order.push(`rows ${f}`),
     );
     expect(await p.c.syncMode()).toBe("local");
-    expect(order.indexOf("local")).toBeLessThan(order.indexOf("rows 1"));
+    expect([...new Set(order.filter((o) => o !== "rows 0"))]).toEqual([
+      "home",
+      "key",
+      "local",
+      "rows 1",
+    ]);
   });
 
   it("an account with sync on: the phone stays synced, and the unsent change of the aside it brings back goes up once", async () => {
@@ -228,6 +243,9 @@ describe("restoring a backup", () => {
           deviceId: OTHER_DEVICE_ID,
           syncMode: "cloud",
         }),
+        makeHome: async () => {
+          throw new Error("a synced Pocket has no home to take");
+        },
       }),
       file,
       WORDS,
@@ -323,6 +341,64 @@ describe("restoring a backup", () => {
       "Compte joint",
       "Livret A",
     ]);
+  });
+
+  it("old words, a store open under newer ones: the older backup's records come in, sealed again under the store's key", async () => {
+    // backup.md § States: old words still open backups made before they
+    // changed. The phone has since moved to epoch 2 and a new key.
+    const { file } = await backupOfAPhone();
+    const p = phone(1000);
+    await p.c.open();
+    const newer = {
+      ...entry,
+      deviceId: OTHER_DEVICE_ID,
+      epoch: 2,
+      dataKey: NEW_KEY,
+    };
+    const store = await p.c.startWithKey(newer);
+    await store.run(account("Compte joint"));
+    await restoreBackup(depsFor(p), file, WORDS, () => {});
+    expect(names(store)).toEqual([
+      "Compte courant",
+      "Compte joint",
+      "Livret A",
+    ]);
+    expect(store.quarantineCount).toBe(0);
+    expect(store.meta.epoch).toBe(2);
+    expect(await p.keys.read()).toMatchObject({ epoch: 2 });
+    // What goes up is under the store's epoch, never the backup's.
+    expect(store.pending(1000).every((r) => r.epoch === 2)).toBe(true);
+  });
+
+  it("old words, this Pocket's newer key kept but no store open: the store opens with the kept key, never the backup's older one", async () => {
+    const { file } = await backupOfAPhone();
+    const p = phone(1000);
+    const kept = {
+      ...entry,
+      deviceId: OTHER_DEVICE_ID,
+      epoch: 2,
+      dataKey: NEW_KEY,
+    };
+    let started: typeof kept | null = null;
+    await restoreBackup(
+      depsFor(p, {
+        open: async () => ({ phase: "failed" }),
+        key: async () => kept,
+        startWithKey: async (e) => {
+          started = e as typeof kept;
+          await p.c.open();
+          return p.c.startWithKey(e);
+        },
+      }),
+      file,
+      WORDS,
+      () => {},
+    );
+    expect(started).toMatchObject({ epoch: 2, deviceId: OTHER_DEVICE_ID });
+    const phase = p.c.getPhase();
+    if (phase.phase !== "ready") throw new Error(phase.phase);
+    expect(names(phase.store)).toEqual(["Compte courant", "Livret A"]);
+    expect(phase.store.quarantineCount).toBe(0);
   });
 
   it("wrong words: nothing opens, no key is saved", async () => {

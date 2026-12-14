@@ -5,10 +5,8 @@
 // restore.ts, tested there.
 import {
   type LocalRecord,
-  type LocalStore,
   newRecoveryWords,
   RECORD_KINDS,
-  type SealedRow,
 } from "@pocket/shared";
 import * as DocumentPicker from "expo-document-picker";
 import { Directory, File } from "expo-file-system";
@@ -31,19 +29,6 @@ import { restoreBackup } from "./restore";
 
 export const backupHistory = createBackupHistory(SecureStore);
 
-/**
- * The rows in the store's quarantine, sealed. The store keeps them private
- * so far: until it lists them (`LocalStore.quarantined()`, asked of
- * store-core), null, and a store holding some gets no backup (backup-save.ts)
- * rather than one that leaves them out.
- */
-function quarantinedOf(store: LocalStore): readonly SealedRow[] | null {
-  const list = (
-    store as unknown as { quarantined?: () => readonly SealedRow[] }
-  ).quarantined;
-  return typeof list === "function" ? list.call(store) : null;
-}
-
 /** The open store's epoch, every record (tombstones included) and its quarantine. */
 function openStore(): OpenStore | null {
   const phase = localController().getPhase();
@@ -54,7 +39,7 @@ function openStore(): OpenStore | null {
     records: RECORD_KINDS.flatMap((kind) =>
       store.state.records(kind),
     ) as LocalRecord[],
-    quarantined: quarantinedOf(store),
+    quarantined: store.quarantined(),
     quarantineCount: store.quarantineCount,
   };
 }
@@ -158,6 +143,10 @@ export function restoreFromFile(
         };
       },
       startWithKey: (entry) => localController().startWithKey(entry),
+      // Only with the account's sync off (restore.ts).
+      makeHome: async () => {
+        await keysApi.pocketHome();
+      },
       // Only with the account's sync off (restore.ts).
       keepOnPhone: () => localController().setSyncMode("local"),
       work: (fn) => keyWork.run(fn),

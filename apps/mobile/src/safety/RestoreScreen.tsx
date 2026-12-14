@@ -2,13 +2,19 @@
 // step 1 opens Android's document picker and shows the file chosen (or that
 // it isn't a backup), step 2 is the 12-word entry (pairing.md § J’ai mes 12
 // mots), then _Restaurer_: _Restauration… 42 %_ with a determinate bar and
-// nothing to tap, then Home with the backup's budget. `close` goes back with
-// nothing changed.
+// nothing to tap (no `close`, and back, the key or the gesture, held), then
+// Home with the backup's budget. `close` goes back with nothing changed.
 import { resolveWord, wordEntryErrors, wordLabel } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { router } from "expo-router";
-import { type ReactNode, useState } from "react";
-import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
+import { router, usePreventRemove } from "expo-router";
+import { type ReactNode, useEffect, useState } from "react";
+import {
+  AccessibilityInfo,
+  BackHandler,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { textStyle } from "@/ui/fonts";
 import { FormError } from "@/ui/plan/FormError";
 import { SettingsBlock, SettingsRow } from "@/ui/settings/SettingsBlock";
@@ -40,7 +46,14 @@ export function RestoreScreen() {
   const [wordsNote, setWordsNote] = useState<string | null>(null);
   const [pageNote, setPageNote] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
+  const [restored, setRestored] = useState(false);
   const restoring = progress !== null;
+
+  // Home once the hold on leaving is lifted (RestoreContent, a layout
+  // effect: before this one).
+  useEffect(() => {
+    if (restored) router.replace("/");
+  }, [restored]);
 
   const pick = () => {
     if (restoring) return;
@@ -78,7 +91,7 @@ export function RestoreScreen() {
     ).then(
       () => {
         AccessibilityInfo.announceForAccessibility(restoringText(1));
-        router.replace("/");
+        setRestored(true);
       },
       (error: unknown) => {
         setProgress(null);
@@ -100,6 +113,7 @@ export function RestoreScreen() {
       wordsNote={wordsNote}
       pageNote={pageNote}
       progress={progress}
+      restored={restored}
       onPick={pick}
       onWord={(i, text) =>
         setTyped((t) => t.map((v, j) => (j === i ? text : v)))
@@ -119,6 +133,8 @@ export type RestoreContentProps = {
   pageNote: string | null;
   /** 0–1 while restoring; null before. */
   progress: number | null;
+  /** Restored: Home replaces the screen. */
+  restored: boolean;
   onPick: () => void;
   onWord: (index: number, text: string) => void;
   onRestore: () => void;
@@ -129,10 +145,25 @@ export type RestoreContentProps = {
 export function RestoreContent(p: RestoreContentProps): ReactNode {
   const { colors } = useTheme();
   const restoring = p.progress !== null;
+  // Restoring, nothing to tap (backup.md § States): back, the key or the
+  // gesture, does nothing until it is done. The navigator's hold covers a
+  // screen it can pop; the back listener, one it can't (the first route,
+  // where back would leave Pocket).
+  const holding = restoring && !p.restored;
+  usePreventRemove(holding);
+  useEffect(() => {
+    if (!holding) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
+    return () => sub.remove();
+  }, [holding]);
   const picked = p.fileName !== null && p.fileNote === null;
   const heading = [textStyle("titleMedium"), { color: colors.onSurface }];
   return (
-    <Screen title={C.restoreTitle} navIcon="close" onBack={p.onClose}>
+    <Screen
+      title={C.restoreTitle}
+      navIcon="close"
+      onBack={restoring ? undefined : p.onClose}
+    >
       <ScreenScrollView contentContainerStyle={styles.content}>
         <View accessibilityRole="list" style={styles.steps}>
           <View style={styles.step}>

@@ -12,7 +12,16 @@ vi.mock("react-native", async () => {
     AccessibilityInfo: { announceForAccessibility() {} },
   };
 });
-vi.mock("expo-router", () => ({ router: {}, useFocusEffect: () => {} }));
+/** Each render's hold on leaving the screen (back, the gesture, `router`). */
+const held: boolean[] = [];
+vi.mock("expo-router", () => ({
+  router: {},
+  useFocusEffect: () => {},
+  usePreventRemove: (on: boolean) => {
+    held.push(on);
+    return () => {};
+  },
+}));
 vi.mock("@/data/local-store", () => ({
   useRelaySync: () => ({ state: "local" }),
 }));
@@ -44,8 +53,17 @@ vi.mock("@/ui/system/Button", async () => {
 vi.mock("@/ui/system/Screen", async () => {
   const { View, Text } = await import("@/test/native-host");
   return {
-    Screen: (p: { title?: string; navIcon?: string; children: ReactNode }) => (
-      <View testID="screen" navIcon={p.navIcon ?? "back"}>
+    Screen: (p: {
+      title?: string;
+      navIcon?: string;
+      onBack?: () => void;
+      children: ReactNode;
+    }) => (
+      <View
+        testID="screen"
+        navIcon={p.navIcon ?? "back"}
+        onBack={p.onBack ?? null}
+      >
         <Text testID="screen-title">{p.title}</Text>
         {p.children}
       </View>
@@ -163,6 +181,7 @@ function restore(over: Partial<RestoreProps> = {}): Tree {
       onWord={() => {}}
       onRestore={() => {}}
       onClose={() => {}}
+      restored={false}
       {...over}
     />,
   );
@@ -216,6 +235,33 @@ describe("the restore screen", () => {
     const lastField = byId(tree, `field-${wordLabel(12)}`) as HostNode;
     expect(note.text).toBe("Ces mots n’ouvrent pas cette sauvegarde.");
     expect(note.id).toBeGreaterThan(lastField.id);
+  });
+
+  it("before restoring: ✕ and back leave, nothing held", () => {
+    held.length = 0;
+    const tree = restore({ fileName: "pocket-2026-12-11.pocket" });
+    expect(byId(tree, "screen")?.props.onBack).toBeTypeOf("function");
+    expect(held).toEqual([false]);
+  });
+
+  it("restoring: no ✕, and back (the key, the gesture) does nothing", () => {
+    held.length = 0;
+    const tree = restore({
+      fileName: "pocket-2026-12-11.pocket",
+      progress: 0.42,
+    });
+    expect(byId(tree, "screen")?.props.onBack).toBeNull();
+    expect(held).toEqual([true]);
+  });
+
+  it("restored: the hold lifts, so Home can replace the screen", () => {
+    held.length = 0;
+    restore({
+      fileName: "pocket-2026-12-11.pocket",
+      progress: 1,
+      restored: true,
+    });
+    expect(held).toEqual([false]);
   });
 
   it("restoring: Restauration… 42 % on a determinate bar, nothing to tap", () => {
