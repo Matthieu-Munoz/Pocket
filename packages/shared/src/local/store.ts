@@ -547,6 +547,29 @@ export class LocalStore {
     });
   }
 
+  /**
+   * Forgets the outbox: changes that can never be sent (Cloud Sync was
+   * turned off elsewhere, design §8.3), deleted only with the typed
+   * _SUPPRIMER_ the screen asks for. The records stay as they are on this
+   * device. Resolves with how many changes went.
+   */
+  discardOutbox(confirmation: "SUPPRIMER"): Promise<number> {
+    if (confirmation !== "SUPPRIMER") {
+      return Promise.reject(
+        new Error("store: discarding the outbox needs its typed confirmation"),
+      );
+    }
+    return this.enqueue(async () => {
+      const slots = [...this.outbox.values()].map((row) => row.slot);
+      if (slots.length === 0) return 0;
+      await this.adapter.commit({ outboxDelete: slots });
+      this.outbox.clear();
+      this.inFlight.clear();
+      this.emit([]);
+      return slots.length;
+    });
+  }
+
   // --- open ------------------------------------------------------------------
 
   private async load(stored: StoredState): Promise<void> {

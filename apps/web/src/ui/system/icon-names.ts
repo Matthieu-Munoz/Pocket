@@ -124,6 +124,9 @@ export const ICON_NAMES = [
   "cloud",
   "computer",
   "headphones",
+  // Cloud Sync off (sync.md): the data-home screen's way out, the backup's file
+  "install_mobile",
+  "lock",
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
