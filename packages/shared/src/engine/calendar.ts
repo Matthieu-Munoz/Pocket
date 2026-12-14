@@ -51,11 +51,37 @@ export function startDayFor(month: MonthKey, rules: MonthStartRule[]): number {
   return found.startDay;
 }
 
+/**
+ * What a rules array has answered already (Phase 7, F1: every view asks the
+ * budget month of each row, again and again). Keyed by the array itself:
+ * rules are data, never changed in place (`changeStartDay` makes a new
+ * array), so an answer stays true for as long as its array lives.
+ */
+type CalendarMemo = {
+  starts: Map<MonthKey, IsoDate>;
+  months: Map<IsoDate, MonthKey>;
+};
+const memos = new WeakMap<readonly MonthStartRule[], CalendarMemo>();
+
+function memoOf(rules: readonly MonthStartRule[]): CalendarMemo {
+  let memo = memos.get(rules);
+  if (!memo) {
+    memo = { starts: new Map(), months: new Map() };
+    memos.set(rules, memo);
+  }
+  return memo;
+}
+
 function monthStart(month: MonthKey, rules: MonthStartRule[]): IsoDate {
+  const memo = memoOf(rules);
+  const known = memo.starts.get(month);
+  if (known !== undefined) return known;
   const [y, m] = parseMonthKey(month);
   // Day 29–31 rule: a start day past the month's end starts on its last day.
   const day = Math.min(startDayFor(month, rules), lastDayOfMonth(y, m));
-  return makeIsoDate(y, m, day);
+  const start = makeIsoDate(y, m, day);
+  memo.starts.set(month, start);
+  return start;
 }
 
 export function budgetMonthRange(
@@ -71,12 +97,16 @@ export function budgetMonthOf(
   date: IsoDate,
   rules: MonthStartRule[],
 ): MonthKey {
+  const memo = memoOf(rules);
+  const known = memo.months.get(date);
+  if (known !== undefined) return known;
   const [y, m] = parseIsoDate(date);
   const calendar = makeMonthKey(y, m);
   // A date belongs to its calendar month's budget month or the one before.
-  return date >= monthStart(calendar, rules)
-    ? calendar
-    : addMonths(calendar, -1);
+  const month =
+    date >= monthStart(calendar, rules) ? calendar : addMonths(calendar, -1);
+  memo.months.set(date, month);
+  return month;
 }
 
 /**

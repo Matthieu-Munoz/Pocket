@@ -239,3 +239,23 @@ describe("occurrencesOfWeekday", () => {
     expect(sum(leap)).toBe(leap.days);
   });
 });
+
+describe("the calendar's memo (Phase 7, F1)", () => {
+  it("answers each rules array for itself: a changed start day is a new array, its own answers", () => {
+    const fifth = [{ fromMonth: "2026-07" as MonthKey, startDay: 5 }];
+    const day = "2027-01-03" as IsoDate;
+    expect(budgetMonthOf(day, fifth)).toBe("2026-12");
+    expect(budgetMonthOf(day, fifth)).toBe("2026-12");
+    const first = changeStartDay(fifth, "2026-10-10" as IsoDate, 1);
+    expect(first).not.toBe(fifth);
+    expect(budgetMonthOf(day, first)).toBe("2027-01");
+    expect(budgetMonthOf(day, fifth)).toBe("2026-12");
+    // Equal rules in another array answer the same.
+    expect(
+      budgetMonthOf(day, [{ fromMonth: "2026-07" as MonthKey, startDay: 5 }]),
+    ).toBe("2026-12");
+    expect(budgetMonthRange("2027-01" as MonthKey, first)).toEqual(
+      budgetMonthRange("2027-01" as MonthKey, [...first]),
+    );
+  });
+});
