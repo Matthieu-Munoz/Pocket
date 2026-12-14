@@ -2,12 +2,19 @@
 // § States, § Accessibility).
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { type HostNode, render, type Tree } from "@/test/native-host";
+import { type HostNode, render, type Tree, View } from "@/test/native-host";
+
+const lock = vi.hoisted(() => ({ state: "open" as "open" | "locked" }));
+const exits = vi.hoisted(() => ({ count: 0 }));
 
 vi.mock("react-native", async () => {
   const m = await import("@/test/native-host");
   return {
     ...m.reactNative,
+    // A window of its own (an Android dialog), as React Native's Modal is.
+    Modal: (p: Record<string, unknown> & { children?: ReactNode }) => (
+      <m.View testID="modal-window" {...p} />
+    ),
     StyleSheet: {
       ...m.reactNative.StyleSheet,
       absoluteFill: { position: "absolute" },
@@ -17,7 +24,12 @@ vi.mock("react-native", async () => {
       currentState: "active",
       addEventListener: () => ({ remove() {} }),
     },
-    BackHandler: { addEventListener: () => ({ remove() {} }), exitApp() {} },
+    BackHandler: {
+      addEventListener: () => ({ remove() {} }),
+      exitApp() {
+        exits.count++;
+      },
+    },
   };
 });
 vi.mock("expo-status-bar", () => ({ StatusBar: () => null }));
@@ -27,7 +39,8 @@ vi.mock("react-native-svg", async () => {
 });
 vi.mock("./lock-device", () => ({
   appLock: {
-    getState: () => "open",
+    getState: () => lock.state,
+    unlock: async () => {},
     enabled: () => false,
     subscribe: () => () => {},
   },
@@ -99,7 +112,7 @@ vi.mock("@/ui/theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { LockScreen, SecurityContent } = await import("./LockParts");
+const { LockGate, LockScreen, SecurityContent } = await import("./LockParts");
 const { themeFor } = await import("@/ui/theme-map");
 const pocket = themeFor("light").pocket;
 
@@ -123,6 +136,42 @@ describe("the lock screen", () => {
     expect(unlock.props.variant).toBe("text");
     expect(unlock.props.tone).toBe("onBrand");
     expect(unlock.props.icon).toBe("fingerprint");
+  });
+});
+
+describe("the lock over the app", () => {
+  const gate = () =>
+    render(
+      <LockGate>
+        <View testID="budget" />
+      </LockGate>,
+    );
+
+  it("open: the app, no lock window", () => {
+    lock.state = "open";
+    const tree = gate();
+    expect(byId(tree, "budget")).toBeDefined();
+    expect(byId(tree, "modal-window")).toBeUndefined();
+  });
+
+  it("locked: the lock screen in a window of its own, above the sheets and dialogs open in theirs", () => {
+    lock.state = "locked";
+    const tree = gate();
+    const window = byId(tree, "modal-window") as HostNode;
+    expect(window.props).toMatchObject({
+      visible: true,
+      transparent: false,
+      animationType: "none",
+      statusBarTranslucent: true,
+      navigationBarTranslucent: true,
+    });
+    const screen = byId(tree, "lock-screen") as HostNode;
+    expect(tree.parentOf(screen).id).toBe(window.id);
+    // Back, which goes to that window: leaves Pocket.
+    exits.count = 0;
+    (window.props.onRequestClose as () => void)();
+    expect(exits.count).toBe(1);
+    lock.state = "open";
   });
 });
 

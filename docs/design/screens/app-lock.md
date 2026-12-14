@@ -6,7 +6,7 @@ An option, off by default, in its own _Sécurité_ section ([design § 8.6](../.
 
 Design pass board: [App lock, backups, signing out](local-first/canvas/LockBackup.dc.html). Lane: device-safety.
 
-Routes: none for the lock screen: on Android it is an overlay above the whole app (over whatever was open, the splash and the quick-add keypad included), not a pushed `/lock` route, which a launch redirect could replace and which would leave the screen under it mounted on back. The switch is in `/settings`.
+Routes: none for the lock screen: on Android it is an overlay above the whole app (over whatever was open, the splash and the quick-add keypad included), in a window of its own so it also covers the sheets and dialogs open in theirs, not a pushed `/lock` route, which a launch redirect could replace and which would leave the screen under it mounted on back. The switch is in `/settings`.
 
 ## Entry points
 

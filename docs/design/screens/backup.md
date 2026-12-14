@@ -56,6 +56,8 @@ Routes: Android `/restore`; saving has no route (the system's save dialog). The 
 - Step 1 opens Android's document picker; the chosen file shows under the step with `draft`.
 - Step 2 reuses the 12-word entry ([pairing.md](pairing.md#jai-mes-12-mots)).
 - _Restaurer_: _Restauration… 42 %_ with a determinate bar, then Home with the backup's budget.
+- The phone takes the account's sync mode: with sync off the Pocket stays on this phone; with sync on it syncs as before, and the changes a store moved aside still held go up once.
+- The file holds every record, deletions included, and the rows this phone keeps aside unread (the quarantine) as they are: they come back aside, counted in the sync status. A phone that can't list those rows makes no file rather than one without them.
 
 ## Store present, key missing
 

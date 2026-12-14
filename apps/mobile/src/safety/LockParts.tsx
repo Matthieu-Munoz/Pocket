@@ -7,7 +7,11 @@
 // route could be replaced by a launch redirect (the keys, the sign-in) and
 // would leave the screen it covers mounted on top of it on back; the overlay
 // covers the stack, the splash and the quick-add keypad alike, and hides
-// them from TalkBack while it shows.
+// them from TalkBack while it shows. It opens in a window of its own (React
+// Native's Modal, an Android dialog): Expo UI's sheets and dialogs each open
+// in theirs, above the activity's, so a view drawn in the activity would
+// leave an open sheet's figures on screen, and tappable, above the lock. A
+// window added after them goes above them.
 import { size, space } from "@pocket/tokens";
 import { StatusBar } from "expo-status-bar";
 import {
@@ -21,6 +25,7 @@ import {
   AccessibilityInfo,
   AppState,
   BackHandler,
+  Modal,
   StyleSheet,
   Text,
   View,
@@ -119,7 +124,18 @@ export function LockGate({ children }: { children: ReactNode }): ReactNode {
       >
         {children}
       </View>
-      {locked ? <LockScreen onUnlock={() => void appLock.unlock()} /> : null}
+      {locked ? (
+        <Modal
+          visible
+          transparent={false}
+          animationType="none"
+          statusBarTranslucent
+          navigationBarTranslucent
+          onRequestClose={() => BackHandler.exitApp()}
+        >
+          <LockScreen onUnlock={() => void appLock.unlock()} />
+        </Modal>
+      ) : null}
     </View>
   );
 }
