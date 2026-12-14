@@ -59,3 +59,31 @@ describe("the local data port with the old cache", () => {
     expect(await port.unsent()).toBe(1);
   });
 });
+
+describe("the data home and the plain export (local-only, LO1–LO2)", () => {
+  it("the phone that keeps `local` for its Pocket is its data home", async () => {
+    const c = {
+      ...fakeController(0),
+      syncMode: async () => "local" as const,
+    } as unknown as LocalController;
+    expect(await localDataPortOf(() => c).mode()).toEqual({
+      syncMode: "local",
+      dataHome: true,
+    });
+    expect(await localDataPortOf(() => fakeController(0)).mode()).toEqual({
+      syncMode: "cloud",
+      dataHome: false,
+    });
+  });
+
+  it("passes the plain export through for the sign-out dialog", async () => {
+    const exportPlain = vi.fn(async () => true);
+    const port = localDataPortOf(() => fakeController(1), undefined, {
+      exportPlain,
+    });
+    expect(await port.exportPlain?.()).toBe(true);
+    expect(localDataPortOf(() => fakeController(1)).exportPlain).toBe(
+      undefined,
+    );
+  });
+});

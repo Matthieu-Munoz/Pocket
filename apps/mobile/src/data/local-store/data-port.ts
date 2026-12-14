@@ -21,8 +21,11 @@ const UNREADABLE_OLD_QUEUE = 1;
 export function localDataPortOf(
   controller: () => LocalController,
   oldCache?: OldCachePort,
+  /** The files a sign-out offers first (local-only's plain export; device-safety's backup). */
+  files: Pick<LocalDataPort, "exportPlain" | "saveBackup"> = {},
 ): LocalDataPort {
   return {
+    ...files,
     // The outbox, every aside's that never reached the relay, and the old
     // queue's operations never sent. An old queue that can't be read
     // counts as one: the sign-out asks for SUPPRIMER rather than wipe what
@@ -36,13 +39,14 @@ export function localDataPortOf(
     push: async () => {
       await controller().sync()?.syncNow();
     },
-    mode: async () => ({
-      syncMode: await controller().syncMode(),
-      // The store doesn't record which device is the data home yet: the
-      // local-only lane (LO1) sets it with the switch to `local`. Until then
-      // no phone is the data home, so a sign-out counts only unsent changes.
-      dataHome: false,
-    }),
+    mode: async () => {
+      // This phone keeps `local` for its Pocket only as its data home (the
+      // first run's _Seulement sur ce téléphone_, sync turned off with this
+      // phone chosen, starting fresh here; local-only): its budget exists
+      // nowhere else, so a sign-out offers the backup and asks SUPPRIMER.
+      const syncMode = await controller().syncMode();
+      return { syncMode, dataHome: syncMode === "local" };
+    },
     wipe: async () => {
       await controller().wipe();
       await oldCache?.clear();

@@ -117,6 +117,12 @@ export type LocalController = {
   /** Changes not on the relay: the store's outbox and every waiting aside's. */
   unsentCount(): Promise<number>;
   /**
+   * Deletes the open store's outbox, only with the typed SUPPRIMER: changes
+   * that can never be sent (Cloud Sync turned off elsewhere, local-only's
+   * _Les supprimer_). The records stay; the sync status is counted again.
+   */
+  discardUnsent(confirmation: "SUPPRIMER"): Promise<number>;
+  /**
    * Removes this phone's budget (sign-out, after its typed confirmation when
    * something would be lost): the sync stops, the store closes, its tables,
    * the asides, the snapshot, the outbox and the prefs go, then the data
@@ -318,6 +324,13 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       await phase.store.background().catch(() => {
         // Written again at the next idle or pull.
       });
+    },
+
+    async discardUnsent(confirmation) {
+      if (phase.phase !== "ready") return 0;
+      const gone = await phase.store.discardOutbox(confirmation);
+      await runner?.syncNow();
+      return gone;
     },
 
     async setSyncMode(next) {

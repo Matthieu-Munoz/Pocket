@@ -80,6 +80,28 @@ const account = {
 } as const;
 
 describe("the local controller", () => {
+  it("discardUnsent: the changes that can't be sent go only with SUPPRIMER; the records stay", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const relay = new FakeRelay();
+    const c = controller(raw, secure(), relay);
+    await c.open();
+    const store = await c.startWithKey(entry);
+    // Sync off here (nothing goes up): the change stays in the outbox.
+    await c.setSyncMode("local");
+    await store.run(account);
+    await c.sync()?.settled();
+    expect(await c.unsentCount()).toBeGreaterThan(0);
+
+    await expect(c.discardUnsent("oui" as "SUPPRIMER")).rejects.toThrow();
+    expect(await c.unsentCount()).toBeGreaterThan(0);
+
+    await c.discardUnsent("SUPPRIMER");
+    expect(await c.unsentCount()).toBe(0);
+    expect(c.getSyncStatus().outbox).toBe(0);
+    expect(store.state.all("account")).toHaveLength(1);
+    expect(relay.slots.size).toBe(0);
+  });
+
   it("first run: no key; a key saved by the first run opens the store and syncs", async () => {
     const raw = new DatabaseSync(":memory:");
     const relay = new FakeRelay();

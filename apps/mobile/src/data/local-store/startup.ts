@@ -14,6 +14,7 @@
 import * as SecureStore from "expo-secure-store";
 import { deleteDatabaseAsync } from "expo-sqlite";
 import { createMigrationProgress } from "@/keys/migration-progress";
+import { exportPlainNow } from "@/sync-mode/export-plain";
 import {
   auth,
   bindLocalData,
@@ -65,7 +66,10 @@ export const oldCacheRetired = retireOldCache({
 
 const session = { getToken: getSessionToken, onUnauthorized };
 
-bindLocalData(localDataPortOf(localController, oldCache));
+// The sign-out's _Exporter mes données_ (local-only, LO2).
+bindLocalData(
+  localDataPortOf(localController, oldCache, { exportPlain: exportPlainNow }),
+);
 setLocalSession(session);
 
 let last: SessionState["status"] = auth.getState().status;

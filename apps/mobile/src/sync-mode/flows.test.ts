@@ -1,0 +1,308 @@
+import {
+  ApiError,
+  base64urlToBytes,
+  bytesToBase64url,
+  dataKeyFromWords,
+  envelopeForWords,
+  type Id,
+  type LocalRecord,
+  newPhrase,
+  type SealedRecordWire,
+  webCryptoProvider,
+} from "@pocket/shared";
+import { describe, expect, it } from "vitest";
+import {
+  type FlowApi,
+  keepThisPhone,
+  startFresh,
+  turnSyncOff,
+  turnSyncOn,
+} from "./flows";
+
+const provider = webCryptoProvider(globalThis.crypto);
+const POCKET = "0190a000-0000-7000-8000-000000000001" as Id;
+const ME = "0190a000-0000-7000-8000-0000000000d1" as Id;
+const OTHER = "0190a000-0000-7000-8000-0000000000d2" as Id;
+const KEY = new Uint8Array(32).map((_, i) => i + 1);
+
+const record = (n: number): LocalRecord =>
+  ({
+    kind: "tag",
+    id: `0190a000-0000-7000-8000-${String(n).padStart(12, "0")}`,
+    v: 1,
+    hlc: `1765620000000-${String(n).padStart(4, "0")}-${ME}`,
+    deletedAt: null,
+    data: { name: `Tag ${n}` },
+  }) as unknown as LocalRecord;
+
+/** A relay played in memory: the mode, the envelope and the records, and every call in order. */
+function relay(
+  opts: { mode?: "cloud" | "local"; home?: Id | null; envelope?: string } = {},
+) {
+  const calls: string[] = [];
+  const state = {
+    mode: opts.mode ?? "local",
+    home: (opts.home === undefined ? ME : opts.home) as Id | null,
+    envelope: opts.envelope ?? null,
+    pushed: [] as SealedRecordWire[],
+  };
+  const api: FlowApi = {
+    async pocketSyncMode({ body }) {
+      calls.push(`sync-mode ${body.mode}`);
+      if (body.mode === "cloud") {
+        if (state.mode === "local" && state.home !== ME) {
+          throw new ApiError(409, "conflict", "refused");
+        }
+        state.mode = "cloud";
+        state.home = null;
+      } else {
+        state.mode = "local";
+        state.home = body.homeDeviceId as Id;
+        state.envelope = null;
+        state.pushed = [];
+      }
+      return {} as never;
+    },
+    async pocketHome() {
+      calls.push("home");
+      if (state.mode !== "local") throw new ApiError(409, "conflict", "no");
+      state.home = ME;
+      return {} as never;
+    },
+    async keysEnvelopeGet() {
+      calls.push("envelope get");
+      return {
+        envelope: state.envelope
+          ? {
+              kind: "recovery",
+              epoch: 1,
+              blob: state.envelope,
+              createdAt: "2026-12-13T10:00:00.000Z",
+            }
+          : null,
+      } as never;
+    },
+    async keysEnvelopePut({ body }) {
+      calls.push("envelope put");
+      if (state.mode !== "cloud") throw new ApiError(409, "sync_off", "off");
+      if (state.envelope && !body.replaces) {
+        throw new ApiError(409, "conflict", "there");
+      }
+      state.envelope = body.blob;
+      return {} as never;
+    },
+    async syncPush({ body }) {
+      calls.push(`push ${body.records.length}`);
+      if (state.mode !== "cloud") throw new ApiError(409, "sync_off", "off");
+      state.pushed.push(...body.records);
+      return { seq: state.pushed.length, superseded: [] } as never;
+    },
+  };
+  return { api, calls, state };
+}
+
+function onDeps(
+  r: ReturnType<typeof relay>,
+  records: LocalRecord[],
+  kept: string[] | null = null,
+) {
+  const marks: string[] = [];
+  let words = kept;
+  const progress: number[] = [];
+  return {
+    marks,
+    progress,
+    words: () => words,
+    deps: {
+      api: r.api,
+      provider,
+      pocketId: POCKET,
+      key: { dataKey: KEY, epoch: 1 },
+      words: async () => words,
+      keepWords: async (w: string[]) => {
+        marks.push("keep words");
+        words = w;
+      },
+      records: () => records,
+      setUploading: async (on: boolean) => {
+        marks.push(`uploading ${on}`);
+      },
+      setSyncMode: async (mode: "cloud" | "local") => {
+        marks.push(`mode ${mode}`);
+      },
+      onProgress: (f: number) => progress.push(f),
+      batchSize: 2,
+    },
+  };
+}
+
+describe("turnSyncOn (design §8.2, the plan's order)", () => {
+  it("the mode first, then the envelope, then every record; this phone's mode last", async () => {
+    const r = relay();
+    const records = [1, 2, 3, 4, 5].map(record);
+    const d = onDeps(r, records);
+    const done = await turnSyncOn(d.deps);
+
+    expect(r.calls).toEqual([
+      "sync-mode cloud",
+      "envelope get",
+      "envelope put",
+      "push 2",
+      "push 2",
+      "push 1",
+    ]);
+    expect(d.marks).toEqual([
+      "uploading true",
+      "keep words",
+      "mode cloud",
+      "uploading false",
+    ]);
+    expect(r.state.pushed).toHaveLength(5);
+    expect(d.progress.at(-1)).toBe(1);
+    // New words were made (none kept here): they open the envelope.
+    expect(done.newWords).toHaveLength(12);
+    const opened = await dataKeyFromWords(
+      provider,
+      done.newWords as string[],
+      base64urlToBytes(r.state.envelope as string),
+      1,
+    );
+    expect([...opened]).toEqual([...KEY]);
+  });
+
+  it("the words kept here wrap the key; none are made", async () => {
+    const r = relay();
+    const words = newPhrase(provider);
+    const d = onDeps(r, [record(1)], words);
+    const done = await turnSyncOn(d.deps);
+    expect(done.newWords).toBeNull();
+    expect(d.marks).not.toContain("keep words");
+    const opened = await dataKeyFromWords(
+      provider,
+      words,
+      base64urlToBytes(r.state.envelope as string),
+      1,
+    );
+    expect([...opened]).toEqual([...KEY]);
+  });
+
+  it("run again after a kill: its own envelope isn't sent twice, the records go again", async () => {
+    const words = newPhrase(provider);
+    const envelope = bytesToBase64url(
+      await envelopeForWords(provider, words, KEY, 1),
+    );
+    const r = relay({ mode: "cloud", home: null, envelope });
+    const d = onDeps(r, [record(1), record(2)], words);
+    await turnSyncOn(d.deps);
+    expect(r.calls).toEqual(["sync-mode cloud", "envelope get", "push 2"]);
+  });
+
+  it("an envelope this phone's words don't open is another device's: stops, sends nothing", async () => {
+    const other = bytesToBase64url(
+      await envelopeForWords(
+        provider,
+        newPhrase(provider),
+        new Uint8Array(32).fill(9),
+        1,
+      ),
+    );
+    const r = relay({ mode: "cloud", home: null, envelope: other });
+    const d = onDeps(r, [record(1)], newPhrase(provider));
+    await expect(turnSyncOn(d.deps)).rejects.toThrow(/another/);
+    expect(r.state.pushed).toHaveLength(0);
+    expect(d.marks).not.toContain("mode cloud");
+  });
+});
+
+describe("turnSyncOff (design §8.3)", () => {
+  it("this phone as the home: sent and caught up first, then the server, then its own mode", async () => {
+    const r = relay({ mode: "cloud", home: null });
+    const marks: string[] = [];
+    const outcome = await turnSyncOff({
+      api: r.api,
+      homeId: ME,
+      deviceId: ME,
+      sendFirst: async () => {
+        marks.push("send");
+        return true;
+      },
+      setSyncMode: async (mode) => {
+        marks.push(`mode ${mode}`);
+      },
+    });
+    expect(outcome).toBe("done");
+    expect(marks).toEqual(["send", "mode local"]);
+    expect(r.state).toMatchObject({ mode: "local", home: ME });
+  });
+
+  it("not sent or not caught up: the server isn't asked", async () => {
+    const r = relay({ mode: "cloud", home: null });
+    const outcome = await turnSyncOff({
+      api: r.api,
+      homeId: ME,
+      deviceId: ME,
+      sendFirst: async () => false,
+      setSyncMode: async () => {},
+    });
+    expect(outcome).toBe("notCaughtUp");
+    expect(r.calls).toEqual([]);
+  });
+
+  it("another phone as the home: this one keeps its mode (it shows the 'after' screen)", async () => {
+    const r = relay({ mode: "cloud", home: null });
+    const marks: string[] = [];
+    await turnSyncOff({
+      api: r.api,
+      homeId: OTHER,
+      deviceId: ME,
+      sendFirst: async () => true,
+      setSyncMode: async (mode) => {
+        marks.push(`mode ${mode}`);
+      },
+    });
+    expect(marks).toEqual([]);
+    expect(r.state).toMatchObject({ mode: "local", home: OTHER });
+  });
+});
+
+describe("startFresh (design §8.4, RECOMMENCER)", () => {
+  it("this phone becomes the home, then a new key opens an empty store, sync off", async () => {
+    const r = relay({ mode: "local", home: OTHER });
+    const marks: string[] = [];
+    let started: { dataKey: Uint8Array; epoch: number } | null = null;
+    await startFresh({
+      api: r.api,
+      provider,
+      pocketId: POCKET,
+      deviceId: ME,
+      epoch: 3,
+      startWithKey: async (entry) => {
+        marks.push("start");
+        started = entry;
+      },
+      setSyncMode: async (mode) => {
+        marks.push(`mode ${mode}`);
+      },
+    });
+    expect(r.calls).toEqual(["home"]);
+    expect(r.state.home).toBe(ME);
+    // The store opens empty (nothing to send), then keeps `local` for this
+    // Pocket (an open reads the mode it kept, so not before).
+    expect(marks).toEqual(["start", "mode local"]);
+    expect(started).toMatchObject({ epoch: 3 });
+    expect(
+      (started as unknown as { dataKey: Uint8Array }).dataKey,
+    ).toHaveLength(32);
+  });
+});
+
+describe("keepThisPhone (the old phone's _Garder les données de cet appareil_)", () => {
+  it("makes this phone the home again, then turns sync on with its own budget", async () => {
+    const r = relay({ mode: "local", home: OTHER });
+    const d = onDeps(r, [record(1)], newPhrase(provider));
+    await keepThisPhone(d.deps);
+    expect(r.calls.slice(0, 2)).toEqual(["home", "sync-mode cloud"]);
+    expect(r.state.pushed).toHaveLength(1);
+    expect(d.marks.at(-2)).toBe("mode cloud");
+  });
+});

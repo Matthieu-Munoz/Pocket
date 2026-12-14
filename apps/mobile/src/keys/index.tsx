@@ -13,6 +13,8 @@ import { router, useFocusEffect } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
+import { BackupRow } from "@/safety";
+import { SyncSwitchRow } from "@/sync-mode/SyncSwitchRow";
 import { textStyle } from "@/ui/fonts";
 import { SettingsRow, SettingsSection } from "@/ui/settings/SettingsBlock";
 import { Button } from "@/ui/system/Button";
@@ -203,12 +205,21 @@ export function SyncSection(): ReactNode {
   const kept = useKeptPhrase();
   const status = useRelaySync();
   const words = useChangeWords();
-  if (status.state === "local") return null;
+  // This phone is the data home (sync off): the switch, off, and the
+  // backup file (device-safety's row); no devices, no words to show.
+  if (status.state === "local") {
+    return (
+      <SettingsSection title={C.syncTitle}>
+        <SyncSwitchRow on={false} meta="" />
+        <BackupRow />
+      </SettingsSection>
+    );
+  }
   return (
     <SettingsSection title={C.syncTitle}>
-      <SettingsRow
-        label={C.syncSwitch}
-        value={syncStatusMeta(status.state, status.outbox)}
+      <SyncSwitchRow
+        on
+        meta={syncStatusMeta(status.state, status.outbox)}
         note={status.quarantine > 0 ? quarantineLine(status.quarantine) : null}
       />
       <DevicesSection />
