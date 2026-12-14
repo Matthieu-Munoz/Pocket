@@ -18,6 +18,7 @@ const status = (s: Partial<SyncStatus> = {}): SyncStatus => ({
   lastPulledAt: at(NOW - 1000),
   quarantine: 0,
   unsent: 0,
+  pulled: false,
   progress: null,
   error: null,
   ...s,

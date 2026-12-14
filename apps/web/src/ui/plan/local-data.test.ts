@@ -18,6 +18,7 @@ const sync = (state: SyncState, lastPulledAt: string | null = null) => ({
   lastPulledAt,
   quarantine: 0,
   unsent: 0,
+  pulled: false,
   progress: null,
   error: null,
 });

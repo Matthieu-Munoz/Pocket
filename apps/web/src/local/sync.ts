@@ -50,6 +50,12 @@ export type SyncStatus = {
    * holds may be half the Pocket (`firstPullDone`).
    */
   lastPulledAt: string | null;
+  /**
+   * The store has pulled to the end once (`LocalStore.firstPullDone`): kept
+   * across launches and across a clock correction, which forgets
+   * `lastPulledAt` only.
+   */
+  pulled: boolean;
   /** Rows that couldn't be read (the sync status shows the count). */
   quarantine: number;
   /**
@@ -80,7 +86,7 @@ export type RelayClient = Pick<ApiClient, "syncPull" | "syncPush">;
  */
 export function firstPullDone(sync: SyncStatus | null | undefined): boolean {
   if (!sync) return false;
-  return sync.state === "off" || sync.lastPulledAt !== null;
+  return sync.state === "off" || sync.pulled || sync.lastPulledAt !== null;
 }
 
 /** What the runner uses of the store. */
@@ -94,6 +100,7 @@ export type SyncTarget = Pick<
   | "wipeTombstoneData"
   | "quarantineCount"
   | "outboxCount"
+  | "firstPullDone"
   | "meta"
 >;
 
@@ -168,6 +175,7 @@ export class SyncRunner {
       state: "idle",
       lastSyncedAt: null,
       lastPulledAt: store.meta.lastPulledAt,
+      pulled: store.firstPullDone,
       quarantine: store.quarantineCount,
       unsent: store.outboxCount,
       progress: null,
@@ -257,6 +265,7 @@ export class SyncRunner {
         state: "idle",
         lastSyncedAt: new Date(this.options.wallMs()).toISOString(),
         lastPulledAt: this.store.meta.lastPulledAt,
+        pulled: this.store.firstPullDone,
         quarantine: this.store.quarantineCount,
         unsent: 0,
         progress: null,
@@ -373,9 +382,13 @@ export class SyncRunner {
     }
   }
 
-  /** Every status says the outbox as it is now. */
+  /** Every status says the outbox and the first pull as they are now. */
   private publish(status: SyncStatus): void {
-    this.current = { ...status, unsent: this.store.outboxCount };
+    this.current = {
+      ...status,
+      unsent: this.store.outboxCount,
+      pulled: this.store.firstPullDone,
+    };
     this.options.onStatus?.(this.current);
   }
 }

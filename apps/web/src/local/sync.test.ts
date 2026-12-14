@@ -154,6 +154,22 @@ describe("SyncRunner", () => {
     expect(a.pending(100)).toEqual([]);
   });
 
+  it("clock_skew then a failed pull: the first pull stays done (review nit: no skeletons, settings writes kept)", async () => {
+    const { clock, relay, a, runner } = await setup();
+    const ra = runner(a);
+    await ra.syncNow();
+    await a.run(expense(nextId(), 100));
+    const serverTime = new Date(clock.now - 60 * 60_000).toISOString();
+    relay.failPush = [new ApiError(409, "clock_skew", "", { serverTime })];
+    relay.failPull = [network()];
+    const status = await ra.syncNow();
+    expect(status.state).toBe("offline");
+    expect(status.lastPulledAt).toBeNull();
+    expect(firstPullDone(status)).toBe(true);
+    // And at the next launch, before any pull.
+    expect(firstPullDone(runner(a).status)).toBe(true);
+  });
+
   it("clock_skew twice in a row: stops, with the write kept for later", async () => {
     const { clock, relay, a, runner } = await setup();
     const ra = runner(a);
@@ -291,6 +307,7 @@ describe("SyncRunner", () => {
       setClockOffset: async () => {},
       wipeTombstoneData: async () => {},
       quarantineCount: 0,
+      firstPullDone: false,
       get outboxCount() {
         return outbox.length;
       },
@@ -422,6 +439,7 @@ describe("SyncRunner", () => {
       lastPulledAt: null,
       quarantine: 0,
       unsent: 0,
+      pulled: false,
       progress: null,
       error: null,
       ...patch,

@@ -144,6 +144,12 @@ export type StoreMeta = {
   clockOffsetMs: number;
   /** The last complete pull: the close's "caught up" check (design §7.5). */
   lastPulledAt: IsoDateTime | null;
+  /**
+   * A complete pull happened once on this copy (`LocalStore.firstPullDone`).
+   * Unlike `lastPulledAt`, a clock correction keeps it. Absent in a store
+   * written before it: `lastPulledAt` then says it.
+   */
+  pulledOnce?: boolean;
   /** The last day `wipeTombstoneData` ran. */
   tombstonesWipedOn: IsoDate | null;
 };
