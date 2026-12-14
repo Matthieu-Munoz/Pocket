@@ -11,10 +11,12 @@
 // it (old-cache.ts). The launch deletes the file once the owner's migration
 // no longer needs it (`retireOldCache`: the migration done, or none begun
 // and nothing of Phase 6 in it); never before.
+import { type LocalRecord, RECORD_KINDS } from "@pocket/shared";
 import * as SecureStore from "expo-secure-store";
 import { deleteDatabaseAsync } from "expo-sqlite";
 import { createMigrationProgress } from "@/keys/migration-progress";
-import { exportPlainNow } from "@/sync-mode/export-plain";
+import { onlyRecords } from "@/sync-mode/unsent-export";
+import { prepareLocalExport } from "@/ui/settings/local-export";
 import {
   auth,
   bindLocalData,
@@ -22,8 +24,11 @@ import {
   onUnauthorized,
   type SessionState,
 } from "../auth";
+import { pickExportFolder, saveExport } from "../export-device";
+import { deviceToday } from "../today";
 import { localDataPortOf, type OldCachePort } from "./data-port";
 import { localController, setLocalSession } from "./device";
+import { withUnsent } from "./export-asides";
 import {
   clearOldCache,
   OLD_CACHE_DB_NAME,
@@ -66,9 +71,34 @@ export const oldCacheRetired = retireOldCache({
 
 const session = { getToken: getSessionToken, onUnauthorized };
 
-// The sign-out's _Exporter mes données_ (local-only, LO2).
+/**
+ * The sign-out's _Exporter mes données_ (local-only, LO2): the budget with
+ * the unsent changes it counts, a stopped copy's set aside included
+ * (`withUnsent`). True once saved; false when the picker is cancelled.
+ */
+async function exportPlainWithUnsent(): Promise<boolean> {
+  const c = localController();
+  const phase = c.getPhase();
+  if (phase.phase !== "ready") throw new Error("export: no store open");
+  const records = RECORD_KINDS.flatMap(
+    (kind) => phase.store.state.records(kind) as LocalRecord[],
+  );
+  const prepared = prepareLocalExport(
+    onlyRecords(withUnsent(records, await c.unsentRecords())),
+    "json",
+    deviceToday(),
+    new Date().toISOString(),
+  );
+  const folder = await pickExportFolder();
+  if (folder === null) return false;
+  await saveExport(prepared, folder);
+  return true;
+}
+
 bindLocalData(
-  localDataPortOf(localController, oldCache, { exportPlain: exportPlainNow }),
+  localDataPortOf(localController, oldCache, {
+    exportPlain: exportPlainWithUnsent,
+  }),
 );
 setLocalSession(session);
 

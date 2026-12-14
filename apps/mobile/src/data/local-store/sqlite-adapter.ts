@@ -99,6 +99,12 @@ export type SqliteAdapter = PersistenceAdapter & {
   /** An aside's unsent rows, in their order (sealed: listed, or exported once opened). */
   readAsideOutbox(name: string): Promise<SealedRow[]>;
   /**
+   * Puts these rows in place of an aside's unsent ones, in this order, in
+   * one transaction: a stopped copy's changes sealed again under the key
+   * the phone moves to, so the plain export can still open them.
+   */
+  replaceAsideOutbox(name: string, rows: readonly SealedRow[]): Promise<void>;
+  /**
    * Makes an aside the store again (its rows, outbox, cursor and meta), in
    * one transaction. Refused when the store has data or the aside is gone.
    */
@@ -592,6 +598,24 @@ export function createSqliteAdapter(
           `SELECT slot, epoch, hlc, blob FROM ${name}_outbox ORDER BY position`,
         );
         return rows.map(sealed);
+      });
+    },
+
+    replaceAsideOutbox(name, rows) {
+      return inTransaction(async () => {
+        await asideRow(name);
+        await db.runAsync(`DELETE FROM ${name}_outbox`);
+        let position = 0;
+        for (const r of rows) {
+          await db.runAsync(
+            `INSERT INTO ${name}_outbox (slot, position, epoch, hlc, blob) VALUES (?, ?, ?, ?, ?)`,
+            r.slot,
+            ++position,
+            r.epoch,
+            r.hlc,
+            r.blob,
+          );
+        }
       });
     },
 

@@ -310,6 +310,24 @@ describe("the expo-sqlite adapter", () => {
     await expect(adapter.readAsideOutbox("aside_9")).rejects.toThrow();
   });
 
+  it("replaces an aside's unsent rows (sealed again under the phone's new key), in their order; never the live outbox", async () => {
+    const adapter = createSqliteAdapter(testDb(), () => new Date(MOVED_AT));
+    await adapter.commit({ put: [row(1)], outboxPut: [row(2), row(3)], meta });
+    const name = await adapter.moveAside("stopped");
+    await adapter.commit({ outboxPut: [row(4)] });
+    const again = [
+      { ...row(3), epoch: 2 },
+      { ...row(2), epoch: 2 },
+    ];
+    await adapter.replaceAsideOutbox(name, again);
+    same(await adapter.readAsideOutbox(name), again);
+    expect((await adapter.asides())[0]?.outbox).toBe(2);
+    same((await adapter.open()).outbox, [row(4)]);
+    await expect(
+      adapter.replaceAsideOutbox("outbox; --", []),
+    ).rejects.toThrow();
+  });
+
   it("restores an aside into an empty store, keeping its rows, outbox, cursor and meta", async () => {
     const adapter = createSqliteAdapter(testDb(), () => new Date(MOVED_AT));
     await adapter.commit({

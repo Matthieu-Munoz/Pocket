@@ -10,12 +10,20 @@
 // `noKey`.
 import {
   type CryptoProvider,
+  compareHlc,
+  deriveKeys,
   type Id,
   type IsoDate,
   type LocalRecord,
   type LocalStore,
+  openRecord,
+  type PocketKeys,
+  parseRecord,
   RECORD_KINDS,
+  type SealedRow,
   type SyncMode,
+  sealRecord,
+  slotOf,
 } from "@pocket/shared";
 import type { DataKeyEntry, KeyStore } from "./key-store";
 import { type LocalOpen, openLocal, openWithKey } from "./open-local";
@@ -161,7 +169,10 @@ export type LocalController = {
   keepOwnUnsent(home: { pulledSeq: number }): Promise<number>;
   /**
    * The open store's records whose newest version waits in the outbox
-   * (tombstones included): _Exporter ces modifications_ exports these alone.
+   * (tombstones included), and every waiting aside's that open with the
+   * phone's key (a stopped copy's, sealed again when it was set aside):
+   * _Exporter ces modifications_ exports these alone. Per record, the
+   * newest version.
    */
   unsentRecords(): Promise<LocalRecord[]>;
   /** A small value kept for the open Pocket (local-only's marks), null when none; it goes with the wipe. */
@@ -304,6 +315,60 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     if (phase.phase === "opening") await controller.open();
   };
 
+  /** The store's records whose newest version waits in its outbox. */
+  async function ownUnsent(
+    store: LocalStore,
+    a: SqliteAdapter,
+  ): Promise<LocalRecord[]> {
+    const clocks = new Set(await a.outboxClocks());
+    if (clocks.size === 0) return [];
+    return RECORD_KINDS.flatMap((kind) =>
+      (store.state.records(kind) as LocalRecord[]).filter((r) =>
+        clocks.has(r.hlc),
+      ),
+    );
+  }
+
+  async function sealFor(
+    keys: PocketKeys,
+    pocketId: Id,
+    r: LocalRecord,
+  ): Promise<SealedRow> {
+    const slot = await slotOf(deps.provider, keys, r.kind, r.id);
+    return {
+      slot,
+      epoch: keys.epoch,
+      hlc: r.hlc,
+      blob: await sealRecord(
+        deps.provider,
+        keys,
+        { pocketId, slot, hlc: r.hlc },
+        r,
+      ),
+    };
+  }
+
+  /** An aside's row as a record, or null when the key doesn't open it (an older key's). */
+  async function openFor(
+    keys: PocketKeys,
+    pocketId: Id,
+    row: SealedRow,
+  ): Promise<LocalRecord | null> {
+    if (row.epoch !== keys.epoch) return null;
+    try {
+      const raw = await openRecord(
+        deps.provider,
+        keys,
+        { pocketId, slot: row.slot, hlc: row.hlc },
+        row.blob,
+      );
+      const parsed = parseRecord(raw);
+      return parsed.ok && parsed.record.hlc === row.hlc ? parsed.record : null;
+    } catch {
+      return null;
+    }
+  }
+
   const controller: LocalController = {
     open() {
       if (phase.phase === "ready") return Promise.resolve(phase);
@@ -358,18 +423,42 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     setAside(entry) {
       return serial(async () => {
         const a = await getAdapter();
+        let unsent: LocalRecord[] = [];
         runner?.stop();
         runner = null;
         if (phase.phase === "ready") {
           const store = phase.store;
           // The writes already queued land first, then nothing more.
           await store.settled().catch(() => {});
+          // Its unsent changes, read while its key opens them: sealed
+          // again under the new key once aside, so they stay exportable.
+          unsent = await ownUnsent(store, a).catch(() => []);
           store.close();
           phase = { phase: "opening" };
         }
         // Aside before the new key: killed between the two, the old key
         // opens an empty store (still stale: the phone pairs again).
-        if (await a.hasData()) await a.moveAside("stopped");
+        if (await a.hasData()) {
+          const name = await a.moveAside("stopped");
+          if (unsent.length > 0) {
+            try {
+              const keys = await deriveKeys(
+                deps.provider,
+                entry.dataKey,
+                entry.epoch,
+              );
+              await a.replaceAsideOutbox(
+                name,
+                await Promise.all(
+                  unsent.map((r) => sealFor(keys, entry.pocketId, r)),
+                ),
+              );
+            } catch {
+              // Kept as they were: still counted, not exportable.
+              deps.log?.(`POCKET_STORE aside ${name} not sealed again`);
+            }
+          }
+        }
         await a.writePref(syncModePref(entry.pocketId), "");
         await a.writePref(firstEnvelopePref(entry.pocketId), "");
         firstEnvelopes.delete(entry.pocketId);
@@ -428,13 +517,30 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     async unsentRecords() {
       if (phase.phase !== "ready") return [];
       const store = phase.store;
-      const clocks = new Set(await (await getAdapter()).outboxClocks());
-      if (clocks.size === 0) return [];
-      return RECORD_KINDS.flatMap((kind) =>
-        (store.state.records(kind) as LocalRecord[]).filter((r) =>
-          clocks.has(r.hlc),
-        ),
+      const a = await getAdapter();
+      const newest = new Map<string, LocalRecord>();
+      const keep = (r: LocalRecord) => {
+        const k = `${r.kind}:${r.id}`;
+        const held = newest.get(k);
+        if (!held || compareHlc(held.hlc, r.hlc) < 0) newest.set(k, r);
+      };
+      for (const r of await ownUnsent(store, a)) keep(r);
+      const waiting = (await a.asides()).filter(
+        (x) => x.restoredAt === null && x.outbox > 0,
       );
+      if (waiting.length > 0) {
+        const key = await deps.keys.read();
+        if (key) {
+          const keys = await deriveKeys(deps.provider, key.dataKey, key.epoch);
+          for (const aside of waiting) {
+            for (const row of await a.readAsideOutbox(aside.name)) {
+              const r = await openFor(keys, store.meta.pocketId, row);
+              if (r) keep(r);
+            }
+          }
+        }
+      }
+      return [...newest.values()];
     },
 
     async pocketPref(name) {
