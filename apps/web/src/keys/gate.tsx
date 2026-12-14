@@ -359,7 +359,7 @@ function Lock({
           onKey={onKey}
         />
       ) : null}
-      {syncing ? <FirstSync /> : null}
+      {syncing ? <FirstSync progress={store.sync?.progress ?? null} /> : null}
       <div hidden={showLock || undefined} className="contents">
         {children}
       </div>

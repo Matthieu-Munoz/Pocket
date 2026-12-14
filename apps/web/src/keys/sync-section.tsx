@@ -4,11 +4,7 @@
 // line, _Mots de récupération_ with _Vérifiés_ or _Pas encore notés_, and
 // _Changer mes mots de récupération_ (its dialog, then the new words). The
 // web lists _Appareils_ as its own section (DevicesSection).
-import {
-  KEYS_COPY as C,
-  quarantineLine,
-  syncStatusMeta,
-} from "@pocket/shared";
+import { KEYS_COPY as C, quarantineLine, syncStatusMeta } from "@pocket/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";

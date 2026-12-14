@@ -66,6 +66,8 @@ export const KEYS_COPY = {
   haveWords: "J’ai mes 12 mots",
   confirmOnPhone: "Confirme sur ton téléphone…",
   firstSync: "Récupération de tes données…",
+  // The data home (sync.md § The data home screen; its body is local-only's)
+  dataHomeTitle: "Tes données sont sur un autre appareil",
   pairingFailed: "L’ajout n’a pas abouti. Affiche un nouveau code et réessaie.",
   // Adding a device: the approving phone
   addDevice: "Ajouter un appareil",

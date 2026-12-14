@@ -19,6 +19,8 @@ export class FakeRelay implements RelayClient {
   /** Errors to throw before the next calls, in order (null: answer). */
   failPush: (Error | null)[] = [];
   failPull: (Error | null)[] = [];
+  /** Pages say the Pocket's newest seq (`head`), as the relay does; false: an older relay. */
+  sendsHead = true;
   /** Lose the answer after the push landed (the tab killed mid-push). */
   dropPushAnswer = 0;
 
@@ -63,6 +65,7 @@ export class FakeRelay implements RelayClient {
       records: page.map((r) => r.record),
       seq: more && last ? last.seq : this.seq,
       more,
+      ...(this.sendsHead ? { head: this.seq } : {}),
     };
   }
 

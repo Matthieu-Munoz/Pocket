@@ -18,6 +18,7 @@ const sync = (state: SyncState, lastPulledAt: string | null = null) => ({
   lastPulledAt,
   quarantine: 0,
   unsent: 0,
+  progress: null,
   error: null,
 });
 const PULLED = "2026-12-10T10:00:00.000Z";

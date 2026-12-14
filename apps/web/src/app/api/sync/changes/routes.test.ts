@@ -114,11 +114,12 @@ describe("POST sync/changes", () => {
     expect(res).toEqual({ seq: 2, superseded: [] });
 
     const page = ok("syncPull", await pull(w.browser, 0));
-    expect(page).toEqual({ records: [a, b], seq: 2, more: false });
+    expect(page).toEqual({ records: [a, b], seq: 2, more: false, head: 2 });
     expect(ok("syncPull", await pull(w.browser, 2))).toEqual({
       records: [],
       seq: 2,
       more: false,
+      head: 2,
     });
   });
 
@@ -282,6 +283,7 @@ describe("POST sync/changes", () => {
       records,
       seq: 2,
       more: false,
+      head: 2,
     });
   });
 
@@ -344,6 +346,8 @@ describe("GET sync/changes", () => {
         limit: 2,
       });
       pages.push(page.records.length);
+      // Every page says the Pocket's newest seq (the first sync's progress).
+      expect(page.head).toBe(5);
       after = page.seq;
       if (!page.more) break;
     }
@@ -365,6 +369,7 @@ describe("GET sync/changes", () => {
       records: [],
       seq: 1,
       more: false,
+      head: 1,
     });
   });
 });

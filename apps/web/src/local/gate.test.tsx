@@ -18,6 +18,7 @@ const sync = (
   lastPulledAt,
   quarantine: 0,
   unsent: 0,
+  progress: null,
   error: null,
 });
 

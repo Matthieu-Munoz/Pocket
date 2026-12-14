@@ -91,11 +91,17 @@ export const syncPullQuerySchema = z.object({
 });
 export type SyncPullQuery = z.input<typeof syncPullQuerySchema>;
 
-/** One page; `more` until the cursor reaches the Pocket's newest `seq`. */
+/**
+ * One page; `more` until the cursor reaches the Pocket's newest `seq`.
+ * `head`: that newest `seq` as the page was read, so a long pull can show
+ * how far it is (the first sync's bar); optional, an older relay leaves it
+ * out and the client shows no figure.
+ */
 export const syncPullResponseSchema = z.object({
   records: z.array(sealedRecordWireSchema),
   seq: seqSchema,
   more: z.boolean(),
+  head: seqSchema.optional(),
 });
 export type SyncPullResponse = z.infer<typeof syncPullResponseSchema>;
 

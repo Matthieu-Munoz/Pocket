@@ -377,6 +377,44 @@ describe("SyncRunner", () => {
     expect((await rb.syncNow()).unsent).toBe(0);
   });
 
+  it("a paged pull says how far it is (the first sync's bar), then no progress once done", async () => {
+    const { relay, b } = await setup();
+    relay.pageSize = 10;
+    const seen: (number | null)[] = [];
+    const rb = new SyncRunner(b, {
+      client: relay,
+      wallMs: () => NOW,
+      today: () => "2026-12-13" as IsoDate,
+      onStatus: (s) => seen.push(s.progress),
+    });
+    expect(rb.status.progress).toBeNull();
+    const done = await rb.syncNow();
+    const during = seen.filter((p): p is number => p !== null);
+    expect(during.length).toBeGreaterThan(1);
+    expect(during[0]).toBe(0);
+    for (let i = 1; i < during.length; i++) {
+      expect(during[i]).toBeGreaterThan(during[i - 1] as number);
+    }
+    expect(during.at(-1)).toBeLessThan(1);
+    expect(done.progress).toBeNull();
+  });
+
+  it("a relay that sends no head: no progress, the pull as before", async () => {
+    const { relay, b } = await setup();
+    relay.pageSize = 10;
+    relay.sendsHead = false;
+    const seen: (number | null)[] = [];
+    const sub = new SyncRunner(b, {
+      client: relay,
+      wallMs: () => NOW,
+      today: () => "2026-12-13" as IsoDate,
+      onStatus: (s) => seen.push(s.progress),
+    });
+    await sub.syncNow();
+    expect(seen.every((p) => p === null)).toBe(true);
+    expect(firstPullDone(sub.status)).toBe(true);
+  });
+
   it("firstPullDone: sync off (local only) counts as pulled; no status, or offline before a pull, doesn't", () => {
     const status = (patch: Partial<SyncStatus>): SyncStatus => ({
       state: "idle",
@@ -384,6 +422,7 @@ describe("SyncRunner", () => {
       lastPulledAt: null,
       quarantine: 0,
       unsent: 0,
+      progress: null,
       error: null,
       ...patch,
     });
