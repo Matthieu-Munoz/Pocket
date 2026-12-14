@@ -13,7 +13,7 @@ import { router, useFocusEffect } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
-import { BackupRow } from "@/safety";
+import { BackupRows } from "@/safety";
 import { SyncSwitchRow } from "@/sync-mode/SyncSwitchRow";
 import { textStyle } from "@/ui/fonts";
 import { SettingsRow, SettingsSection } from "@/ui/settings/SettingsBlock";
@@ -211,7 +211,7 @@ export function SyncSection(): ReactNode {
     return (
       <SettingsSection title={C.syncTitle}>
         <SyncSwitchRow on={false} meta="" />
-        <BackupRow />
+        <BackupRows />
       </SettingsSection>
     );
   }

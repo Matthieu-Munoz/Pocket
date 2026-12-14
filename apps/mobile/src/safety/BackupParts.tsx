@@ -13,7 +13,7 @@ import { useRelaySync } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
 import { currentKey } from "@/keys/services";
 import { textStyle } from "@/ui/fonts";
-import { SettingsRow, SettingsSection } from "@/ui/settings/SettingsBlock";
+import { SettingsRow } from "@/ui/settings/SettingsBlock";
 import { Button } from "@/ui/system/Button";
 import { Icon } from "@/ui/system/Icon";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -84,15 +84,13 @@ export function useSaveBackup(): { busy: boolean; save: () => void } {
 
 /**
  * Réglages › Synchronisation's backup rows, sync off (sync.md § The section
- * in Réglages, sync off). Sync on: nothing.
+ * in Réglages, sync off): placed by the section, under its switch.
  */
-export function BackupSection(): ReactNode {
-  const off = useSyncOff();
+export function BackupRows(): ReactNode {
   const saved = useLastBackup();
   const { busy, save } = useSaveBackup();
-  if (!off) return null;
   return (
-    <SettingsSection title={C.syncTitle}>
+    <>
       <SettingsRow
         icon="backup"
         label={C.backupRow}
@@ -112,7 +110,7 @@ export function BackupSection(): ReactNode {
         onPress={() => router.push("/restore")}
         testID="backup-restore"
       />
-    </SettingsSection>
+    </>
   );
 }
 

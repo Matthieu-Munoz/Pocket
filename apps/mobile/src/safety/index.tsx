@@ -4,7 +4,7 @@
 // itself for the flows that offer it (turning sync off, the sign-out on the
 // data home).
 export {
-  BackupSection,
+  BackupRows,
   CloseBackupOffer,
   PlainExportNote,
 } from "./BackupParts";

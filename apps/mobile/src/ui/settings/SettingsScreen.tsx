@@ -18,7 +18,7 @@ import { useLocalStore, useRelaySync } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
 import { SyncSection } from "@/keys";
 import { RemindersSection } from "@/notifications";
-import { BackupSection, PlainExportNote, SecuritySection } from "@/safety";
+import { PlainExportNote, SecuritySection } from "@/safety";
 import { VersionRow } from "@/update";
 import { AccountSection } from "../account/AccountSection";
 import { textStyle } from "../fonts";
@@ -83,8 +83,6 @@ export type SettingsContentProps = {
   account?: ReactNode;
   /** keys-ux's _Synchronisation_ (a slot, so tests give their own). */
   sync?: ReactNode;
-  /** device-safety's backup rows, sync off (a slot). */
-  backup?: ReactNode;
   /** device-safety's _Sécurité_ (a slot). */
   security?: ReactNode;
   /** device-safety's line under the exports (a slot). */
@@ -106,7 +104,6 @@ export function SettingsContent({
   version = <VersionRow />,
   account = <AccountSection />,
   sync = <SyncSection />,
-  backup = <BackupSection />,
   security = <SecuritySection />,
   plainNote = <PlainExportNote />,
 }: SettingsContentProps) {
@@ -135,7 +132,6 @@ export function SettingsContent({
       </SettingsSection>
       {reminders}
       {sync}
-      {backup}
       {security}
       <View style={styles.data}>
         <SettingsSection title={C.data}>

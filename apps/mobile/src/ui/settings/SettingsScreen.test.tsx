@@ -33,7 +33,6 @@ vi.mock("@/keys", async () => {
 vi.mock("@/safety", async () => {
   const { View, Text } = await import("@/test/native-host");
   return {
-    BackupSection: () => <View testID="backup-section" />,
     SecuritySection: () => <View testID="security-section" />,
     PlainExportNote: () => <Text>Ce fichier est lisible par qui l’ouvre.</Text>,
   };
@@ -145,7 +144,7 @@ afterEach(() => {
 });
 
 describe("SettingsContent", () => {
-  it("shows the sections in order: Budget, Rappels, Synchronisation (or the backup tools), Sécurité, Mes données, the version, the footer", () => {
+  it("shows the sections in order: Budget, Rappels, Synchronisation (with the backup tools, sync off), Sécurité, Mes données, the version, the footer", () => {
     const tree = show();
     const order = tree.nodes
       .map((n) =>
@@ -157,7 +156,6 @@ describe("SettingsContent", () => {
           : [
                 "reminders",
                 "sync-section",
-                "backup-section",
                 "security-section",
                 "version-row",
               ].includes(String(n.props.testID))
@@ -169,7 +167,6 @@ describe("SettingsContent", () => {
       "Budget",
       "reminders",
       "sync-section",
-      "backup-section",
       "security-section",
       "Mes données",
       "version-row",
