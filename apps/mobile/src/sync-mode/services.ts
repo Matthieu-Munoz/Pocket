@@ -205,11 +205,12 @@ async function sentAndCaughtUp(): Promise<boolean> {
 
 /**
  * Step 3's _Désactiver_: `done`, `notCaughtUp` (this phone isn't) or
- * `homeNotCaughtUp` (the server refused the chosen phone): the step says so.
+ * `homeNotCaughtUp` / `homeStopped` (the server refused the chosen phone):
+ * the step says so.
  */
 export async function turnOffWith(
   homeId: Id,
-): Promise<"done" | "notCaughtUp" | "homeNotCaughtUp"> {
+): Promise<"done" | "notCaughtUp" | "homeNotCaughtUp" | "homeStopped"> {
   const me = await keysApi.me();
   const home = me.devices.find((d) => d.id === homeId);
   if (!me.deviceId || !home) return "notCaughtUp";
@@ -221,7 +222,7 @@ export async function turnOffWith(
     sendFirst: sentAndCaughtUp,
     setSyncMode: (mode) => c.setSyncMode(mode),
     stop: () => stopHere(home.label, true),
-    keepOwnUnsent: (sinceMs) => c.keepOwnUnsent(sinceMs),
+    keepOwnUnsent: (home) => c.keepOwnUnsent(home),
   });
 }
 

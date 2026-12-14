@@ -144,12 +144,12 @@ export type LocalController = {
    */
   discardUnsent(confirmation: "SUPPRIMER"): Promise<number>;
   /**
-   * Puts this phone's own changes made since `sinceMs` back among the unsent
-   * ones (`LocalStore.keepOwnUnsent`): sync turned off from here with
-   * another phone as the home, which may not have pulled them. Resolves
-   * with the outbox's size.
+   * Puts this phone's own changes the relay took past the home's pull
+   * position back among the unsent ones (`LocalStore.keepOwnUnsent`): sync
+   * turned off from here with another phone as the home, which may not
+   * have pulled them. Resolves with the outbox's size.
    */
-  keepOwnUnsent(sinceMs: number): Promise<number>;
+  keepOwnUnsent(home: { pulledSeq: number }): Promise<number>;
   /**
    * The open store's records whose newest version waits in the outbox
    * (tombstones included): _Exporter ces modifications_ exports these alone.
@@ -383,9 +383,9 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       return gone;
     },
 
-    async keepOwnUnsent(sinceMs) {
+    async keepOwnUnsent(home) {
       if (phase.phase !== "ready") return 0;
-      const size = await phase.store.keepOwnUnsent(sinceMs);
+      const size = await phase.store.keepOwnUnsent(home);
       await runner?.syncNow();
       return size;
     },

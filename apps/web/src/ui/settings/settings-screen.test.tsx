@@ -133,6 +133,15 @@ describe("Réglages on the web (settings.md § Web layout)", () => {
     expect(labels).toContain("Exporter en JSON");
   });
 
+  it("says under the exports that the file is readable by anyone who opens it (backup.md)", () => {
+    const note = "Ce fichier est lisible par qui l’ouvre.";
+    expect(t.indexOf(note)).toBeGreaterThan(t.indexOf("Exporter en JSON"));
+    // bodySmall, with the `visibility` icon (Android's PlainExportNote).
+    expect(html).toMatch(
+      /<p class="[^"]*text-body-small[^"]*"><span[^>]*aria-hidden="true"[^>]*>visibility<\/span>Ce fichier est lisible par qui l’ouvre\.<\/p>/,
+    );
+  });
+
   it("ends with the footer", () => {
     expect(t).toContain("Pocket 0.1.0, synchronisé à 14:32");
   });

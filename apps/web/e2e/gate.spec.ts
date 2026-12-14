@@ -315,12 +315,15 @@ test("offline: the banner, Modifier waits for the network, deleting and Add's sa
     )
     .toBe(false);
 
-  // Add opened online, then the connection drops: the save lands in this
-  // browser and goes once the network is back (local-first; 09-content
-  // § Snackbars, Saved offline). The detail's writes still wait for it.
-  const dialog = await openAdd(page);
+  // Add opened offline (its button stays enabled, pocket-controls § Add
+  // button): the save lands in this browser and goes once the network is
+  // back (local-first; 09-content § Snackbars, Saved offline).
   await context.setOffline(true);
   try {
+    await expect(banner).toBeVisible();
+    const add = page.getByRole("link", { name: "Ajouter une dépense" });
+    await expect(add).not.toHaveAttribute("aria-disabled", "true");
+    const dialog = await openAdd(page);
     await page.keyboard.type("5");
     await dialog
       .getByRole("listbox", { name: "C’était quoi ?" })

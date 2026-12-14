@@ -20,6 +20,7 @@ import {
   backupHelp,
   SYNC_MODE_COPY as C,
   homeNotCaughtUp,
+  homeStopped,
   mustBeOnline,
   stepLabel,
 } from "./copy";
@@ -173,6 +174,10 @@ function StepTwo({ home }: { home: string }) {
       }
       if (result === "homeNotCaughtUp") {
         setNote(homeNotCaughtUp(label));
+        return;
+      }
+      if (result === "homeStopped") {
+        setNote(homeStopped(label));
         return;
       }
       snackbar.show({ message: C.turnedOff });

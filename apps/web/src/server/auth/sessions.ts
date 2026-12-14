@@ -6,7 +6,9 @@ import { createHash, randomBytes } from "node:crypto";
 import { type Db, schema, sql } from "@pocket/db";
 import type { Id, SessionClient } from "@pocket/shared";
 
-const { sessions } = schema;
+const { revokedSessions, sessions } = schema;
+
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -106,4 +108,45 @@ export async function deleteDeviceSessions(
   deviceId: Id,
 ): Promise<void> {
   await db.delete(sessions).where(sql`${sessions.deviceId} = ${deviceId}`);
+}
+
+/**
+ * A revoke (design §6.6): every session of the device goes at once, and the
+ * hash of each token is kept until it would have expired (`revoked_sessions`),
+ * so the device's next request answers 401 `device_revoked`. Nothing kept
+ * lets a request act. Tombstones past their expiry go on the way.
+ */
+export async function revokeDeviceSessions(
+  db: Db | Tx,
+  deviceId: Id,
+  now: Date = new Date(),
+): Promise<void> {
+  await db.execute(
+    sql`insert into ${revokedSessions} (token_hash, device_id, expires_at)
+      select token_hash, device_id, expires_at from ${sessions}
+      where device_id = ${deviceId} and expires_at > ${now.toISOString()}::timestamptz
+      on conflict (token_hash) do nothing`,
+  );
+  await db
+    .delete(revokedSessions)
+    .where(
+      sql`${revokedSessions.expiresAt} <= ${now.toISOString()}::timestamptz`,
+    );
+  await db.delete(sessions).where(sql`${sessions.deviceId} = ${deviceId}`);
+}
+
+/** Whether `token` was a session of a device since revoked (and would still be live). */
+export async function revokedToken(
+  db: Db,
+  token: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  if (!token) return false;
+  const [row] = await db
+    .select({ deviceId: revokedSessions.deviceId })
+    .from(revokedSessions)
+    .where(
+      sql`${revokedSessions.tokenHash} = ${hashToken(token)} and ${revokedSessions.expiresAt} > ${now.toISOString()}::timestamptz`,
+    );
+  return row !== undefined;
 }

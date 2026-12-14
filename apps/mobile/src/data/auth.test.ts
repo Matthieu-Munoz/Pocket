@@ -260,6 +260,21 @@ describe("Signing in with Google (Credential Manager's ID token)", () => {
     });
   });
 
+  it("reports a phone without a Google account apart (Credential Manager's ERR_NO_CREDENTIAL)", async () => {
+    const { auth } = setup({
+      google: async () => {
+        throw Object.assign(new Error("No credential"), {
+          code: "ERR_NO_CREDENTIAL",
+        });
+      },
+    });
+    await auth.restore();
+    expect(await auth.signInWithGoogle()).toEqual({
+      ok: false,
+      reason: "noAccount",
+    });
+  });
+
   it("reports the server's refusal (allowlist, full, offline) with its error", async () => {
     for (const error of [
       new ApiError(

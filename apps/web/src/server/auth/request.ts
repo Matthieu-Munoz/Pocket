@@ -27,7 +27,7 @@ import {
   takeToken,
   USER_BUCKET_RETRY_SECONDS,
 } from "@/server/rate/user-bucket";
-import { readSession } from "./sessions";
+import { readSession, revokedToken } from "./sessions";
 import { resolveViewer, type Viewer } from "./viewer";
 
 /** `{ error: { code, message } }` with the given status. */
@@ -39,6 +39,16 @@ export function apiError(
 ): Response {
   const body: ApiErrorBody = { error: { code, message } };
   return Response.json(body, { status, headers });
+}
+
+/** 401 `device_revoked`: the session's device was removed from the Pocket. */
+export function deviceRevoked(headers?: HeadersInit): Response {
+  return apiError(
+    ERROR_STATUS.device_revoked,
+    "device_revoked",
+    ERROR_MESSAGES.device_revoked,
+    headers,
+  );
 }
 
 export function unauthorized(headers?: HeadersInit): Response {
@@ -203,7 +213,11 @@ export async function requireViewer(request: Request): Promise<Viewer> {
   const token = readToken(request);
   const session = token ? await readSession(db, token) : null;
   const viewer = session ? await resolveViewer(db, session) : null;
-  if (!viewer) throw unauthorized();
+  if (!viewer) {
+    throw token && (await revokedToken(db, token))
+      ? deviceRevoked()
+      : unauthorized();
+  }
   return viewer;
 }
 
@@ -214,7 +228,8 @@ type ContextArg<Ctx> = unknown extends Ctx ? [context?: Ctx] : [context: Ctx];
  * Wraps a local-first route handler so it only runs for a viewer. In order:
  * a cookie write from another origin gets 403 `forbidden`; the handler runs
  * at request time (`connection()`, as serviceRoute); a body over 1 MB gets
- * 413 `too_large`; no session, or no viewer for it, gets 401. A thrown
+ * 413 `too_large`; no session, or no viewer for it, gets 401 (`device_revoked`
+ * for a session of a device since removed, `unauthorized` otherwise). A thrown
  * `Response` or `ServiceError` is answered; anything else is rethrown (so a
  * bug is a 500 and Next still sees its own control-flow errors).
  */

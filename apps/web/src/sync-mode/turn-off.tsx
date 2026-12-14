@@ -5,15 +5,20 @@
 // led by the setup's progress.
 //
 // 1. _Quel appareil garde ton budget ?_: the Pocket's Android phones (a
-//    browser can't be the only copy), nothing preselected; _Continuer_
-//    checks the chosen phone was seen within the server's hour, or says
-//    _Pixel 6 doit être en ligne et à jour…_ and stays.
+//    browser can't be the only copy; a phone whose copy froze when sync
+//    last went off is left out), nothing preselected; a phone that hasn't
+//    pulled the newest change is listed disabled (_Pas à jour…_).
+//    _Continuer_ checks the chosen phone was seen within the server's
+//    hour, or says _Pixel 6 doit être en ligne et à jour…_ and stays.
 // 2. _Sauvegarde chiffrée_: the backup checked by default; _Continuer_
 //    downloads it first (backup.ts). Unchecking is the deliberate tap.
 // 3. _Désactiver la synchronisation ?_: `POST pocket/sync-mode {local,
 //    phone}`, the server deletes its copy; this browser's changes the phone
-//    may lack stay here as unsent (`turnOffFromBrowser`). The gate then
-//    reads the mode again and shows the data-home screen, with them listed.
+//    may lack stay here as unsent (`turnOffFromBrowser`, a mark in
+//    localStorage until done: the gate runs it again if it failed). The
+//    server refusing a phone not caught up: _Pixel 8 n’est pas à jour…_.
+//    The gate then reads the mode again and shows the data-home screen,
+//    with them listed.
 import {
   base64urlToBytes,
   type Device,
@@ -43,8 +48,11 @@ import {
   SYNC_MODE_COPY as C,
   homePhones,
   mustBeOnline,
+  phoneBehind,
   phoneReady,
   turnOffFromBrowser,
+  turnOffNote,
+  writeTurnedOffHere,
 } from "./logic";
 
 const provider = webCryptoProvider(globalThis.crypto);
@@ -171,25 +179,28 @@ function TurnOffDialog({ onClose }: { onClose: () => void }) {
   };
 
   const turnOff = async () => {
-    if (!phone) return;
+    if (!phone || !pocketId) return;
     setBusy(true);
     setNote(null);
     try {
+      // A keep that fails (no leader tab, the store not open) stays marked:
+      // the gate runs it again once it can.
       await turnOffFromBrowser({
         api,
         phone,
-        keepOwnUnsent: (sinceMs) => {
+        keepOwnUnsent: (home) => {
           const now = storeRef.current;
           return now.phase === "ready"
-            ? now.keepOwnUnsent(sinceMs)
-            : Promise.resolve(0);
+            ? now.keepOwnUnsent(home)
+            : Promise.reject(new Error("sync-mode: the store isn't open"));
         },
+        mark: (m) => writeTurnedOffHere(localStorage, pocketId, m),
       });
       snackbar.show(C.turnedOff);
       onClose();
       await mode?.recheck().catch(() => {});
     } catch (error) {
-      setNote(apiErrorMessage(error));
+      setNote(turnOffNote(error, phone.label) ?? apiErrorMessage(error));
     } finally {
       setBusy(false);
     }
@@ -276,7 +287,10 @@ function TurnOffDialog({ onClose }: { onClose: () => void }) {
                 value: p.id,
                 label: p.label,
                 icon: "smartphone",
-                description: seenMeta(p.lastSeenAt, today).text,
+                disabled: phoneBehind(p),
+                description: phoneBehind(p)
+                  ? C.notCaughtUpMeta
+                  : seenMeta(p.lastSeenAt, today).text,
               }))}
             />
           ) : null}

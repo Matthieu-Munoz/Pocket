@@ -112,9 +112,13 @@ export function unsentCardHere(n: number, label: string): string {
     : `${n} modifications n’ont peut-être pas atteint ${label}.`;
 }
 
-/** Proposed (wave LD fixes): the server refused the chosen home (409). */
+/** Proposed (wave LD fixes): the server refused the chosen home (409 `home_not_caught_up`). */
 export const homeNotCaughtUp = (label: string): string =>
   `${label} n’est pas à jour. Ouvre Pocket sur ce téléphone, puis réessaie.`;
+
+/** The server's words (409 `home_stopped`): a stopped phone can't be the home. */
+export const homeStopped = (label: string): string =>
+  `${label} ne peut plus garder ton budget. Choisis un autre téléphone.`;
 
 export function unsentDeleteTitle(n: number): string {
   return n === 1

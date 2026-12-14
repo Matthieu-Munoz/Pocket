@@ -52,12 +52,17 @@ export function holdSignInRedirect(): () => void {
   };
 }
 
+/** Where a removed browser goes (pairing.md: _Ce navigateur a été retiré de ton Pocket._). */
+export const REVOKED_HREF = "/unlock?etat=retire";
+
 /**
  * Wraps fetch so a 401 (the session expired, was signed out elsewhere or the
  * account deleted) sends the browser to /connexion, marked expired, and back
  * to this page once signed in (sign-in.md § Entry points). The browser's
- * store keeps every write meanwhile; they are sent after the sign-in. Not
- * while a sign-out or a deletion holds it (`holdSignInRedirect`).
+ * store keeps every write meanwhile; they are sent after the sign-in. A 401
+ * `device_revoked` (this browser was removed from the Pocket) goes to the
+ * revoked page instead. Not while a sign-out or a deletion holds it
+ * (`holdSignInRedirect`).
  */
 export function signInOnExpiry(
   inner: FetchLike,
@@ -73,12 +78,35 @@ export function signInOnExpiry(
 ): FetchLike {
   return async (url, init) => {
     const res = await inner(url, init);
-    if (res.status === 401 && !url.startsWith(SIGN_IN_ROUTES) && !held()) {
-      const { pathname, search } = here();
+    if (res.status !== 401 || url.startsWith(SIGN_IN_ROUTES) || held()) {
+      return res;
+    }
+    // The body read once here, and handed on as it came.
+    const text = await res.text();
+    const out = {
+      status: res.status,
+      ok: res.ok,
+      headers: res.headers,
+      text: async () => text,
+    };
+    const { pathname, search } = here();
+    if (errorCodeOf(text) === "device_revoked") {
+      if (pathname !== "/unlock") go(REVOKED_HREF);
+    } else {
       go(signInHref(`${pathname}${search}`, { expired: true }));
     }
-    return res;
+    return out;
   };
+}
+
+function errorCodeOf(text: string): string | null {
+  try {
+    const code = (JSON.parse(text) as { error?: { code?: unknown } })?.error
+      ?.code;
+    return typeof code === "string" ? code : null;
+  } catch {
+    return null;
+  }
 }
 
 export const api = createApiClient({

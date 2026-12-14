@@ -552,6 +552,7 @@ const SERVER_TABLES = [
   "key_envelopes",
   "pairings",
   "deletion_journal",
+  "revoked_sessions",
 ];
 
 describe("local-first tables: keys and foreign keys", () => {
@@ -584,6 +585,7 @@ describe("local-first tables: keys and foreign keys", () => {
       key_envelopes: ["pocket_id", "kind", "epoch"],
       pairings: ["id"],
       deletion_journal: ["user_id"],
+      revoked_sessions: ["token_hash"],
     });
   });
 
@@ -614,6 +616,7 @@ describe("local-first tables: keys and foreign keys", () => {
         ["key_envelopes.written_by", "devices.id", "set null"],
         ["pairings.pocket_id", "pockets.id", "cascade"],
         ["pairings.created_by_device", "devices.id", "cascade"],
+        ["revoked_sessions.device_id", "devices.id", "cascade"],
       ].sort(),
     );
   });

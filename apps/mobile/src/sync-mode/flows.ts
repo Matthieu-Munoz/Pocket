@@ -46,7 +46,6 @@ import {
   offerRecords,
   type SyncMode,
 } from "@pocket/shared";
-import { unconfirmedSince } from "./mode";
 
 export type FlowApi = Pick<
   ApiClient,
@@ -193,14 +192,13 @@ async function opensOnto(
 }
 
 /** The server's refusals of the chosen home (`POST pocket/sync-mode {local}`, 409). */
-const HOME_REFUSED = new Set(["home_not_caught_up", "home_stopped"]);
+export type HomeRefusal = "homeNotCaughtUp" | "homeStopped";
 
-function homeRefused(error: unknown): boolean {
-  return (
-    error instanceof ApiError &&
-    error.status === 409 &&
-    HOME_REFUSED.has(error.code)
-  );
+function homeRefusal(error: unknown): HomeRefusal | null {
+  if (!(error instanceof ApiError) || error.status !== 409) return null;
+  if (error.code === "home_not_caught_up") return "homeNotCaughtUp";
+  if (error.code === "home_stopped") return "homeStopped";
+  return null;
 }
 
 export async function turnSyncOff(deps: {
@@ -212,30 +210,37 @@ export async function turnSyncOff(deps: {
   setSyncMode(mode: SyncMode): Promise<void>;
   /** Marks this phone's copy stopped, then keeps `local` (its runner leaves the relay alone). */
   stop(): Promise<void>;
-  /** This phone's own changes since `sinceMs` back among the unsent ones. */
-  keepOwnUnsent(sinceMs: number): Promise<number>;
-}): Promise<"done" | "notCaughtUp" | "homeNotCaughtUp"> {
+  /** This phone's own changes pushed past the home's pull position back among the unsent ones. */
+  keepOwnUnsent(home: { pulledSeq: number }): Promise<number>;
+}): Promise<"done" | "notCaughtUp" | HomeRefusal> {
   const body = { mode: "local" as const, homeDeviceId: deps.home.id };
   // The server refuses a home that hasn't pulled everything, or one that was
   // stopped: nothing changed, the step says so.
-  const ask = async (): Promise<boolean> => {
+  type Answer =
+    | { info: Awaited<ReturnType<FlowApi["pocketSyncMode"]>> }
+    | { refused: HomeRefusal };
+  const ask = async (): Promise<Answer> => {
     try {
-      await deps.api.pocketSyncMode({ body });
-      return true;
+      return { info: await deps.api.pocketSyncMode({ body }) };
     } catch (error) {
-      if (homeRefused(error)) return false;
+      const refused = homeRefusal(error);
+      if (refused) return { refused };
       throw error;
     }
   };
   if (deps.home.id === deps.deviceId) {
     if (!(await deps.sendFirst())) return "notCaughtUp";
-    if (!(await ask())) return "homeNotCaughtUp";
+    const answer = await ask();
+    if ("refused" in answer) return answer.refused;
     await deps.setSyncMode("local");
     return "done";
   }
-  if (!(await ask())) return "homeNotCaughtUp";
+  const answer = await ask();
+  if ("refused" in answer) return answer.refused;
   await deps.stop();
-  await deps.keepOwnUnsent(unconfirmedSince(deps.home));
+  await deps.keepOwnUnsent({
+    pulledSeq: answer.info?.homeDevice?.pulledSeq ?? 0,
+  });
   return "done";
 }
 

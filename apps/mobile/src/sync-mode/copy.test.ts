@@ -4,6 +4,7 @@ import {
   dataHomeBody,
   deleteConfirmed,
   homeNotCaughtUp,
+  homeStopped,
   keepBody,
   restartConfirmed,
   stoppedTitle,
@@ -42,6 +43,9 @@ describe("the sync mode's words on Android", () => {
     );
     expect(homeNotCaughtUp("Pixel 8")).toBe(
       "Pixel 8 n’est pas à jour. Ouvre Pocket sur ce téléphone, puis réessaie.",
+    );
+    expect(homeStopped("Pixel 6")).toBe(
+      "Pixel 6 ne peut plus garder ton budget. Choisis un autre téléphone.",
     );
   });
 

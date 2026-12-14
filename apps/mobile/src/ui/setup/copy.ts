@@ -11,7 +11,6 @@ export const SETUP_COPY = {
   close: "Fermer",
   save: "Enregistrer",
   saveAndAdd: "Enregistrer et ajouter",
-  offline: "Pas de connexion. Les premiers pas se font en ligne.",
   // Step 1
   firstOfMonth: "Le 1er du mois",
   fifth: "Le 5",

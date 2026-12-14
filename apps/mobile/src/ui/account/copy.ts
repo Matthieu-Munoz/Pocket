@@ -9,6 +9,9 @@ export const ACCOUNT_COPY = {
   privacy: "Confidentialité",
   cancelled: "Connexion annulée.",
   googleDown: "Google ne répond pas. Réessaie dans un instant.",
+  /** Proposed (09-content § Sign-in, wave LD fixes): Credential Manager finds no Google account. */
+  noGoogleAccount:
+    "Aucun compte Google sur ce téléphone. Ajoute-en un dans les réglages d’Android, puis réessaie.",
   expired:
     "Ta session a expiré. Reconnecte-toi pour envoyer tes modifications.",
   deletionCancelled: "Ta demande de suppression est annulée.",
@@ -21,6 +24,8 @@ export const ACCOUNT_COPY = {
     "Ce téléphone garde le budget d’un autre compte Google. Déconnecte-toi d’abord dans Réglages.",
   /** Dev builds only, never Pocket copy (sign-in.md § States, Dev sign-in). */
   devEmail: "E-mail (dev)",
+  /** Proposed (09-content § Sign-in, wave LD fixes): the web's revoked browser, on a phone. */
+  revokedTitle: "Ce téléphone a été retiré de ton Pocket.",
   // Home's banner
   bannerHeadline: "Reconnecte-toi pour synchroniser",
   bannerAction: "Se reconnecter",

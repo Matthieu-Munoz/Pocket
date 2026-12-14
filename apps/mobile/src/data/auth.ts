@@ -49,7 +49,11 @@ export type SessionState =
 
 export type SignInResult =
   | { ok: true; user: User; deletionCancelled: boolean }
-  | { ok: false; reason: "cancelled" | "google" | "otherAccount" }
+  | {
+      ok: false;
+      /** `noAccount`: no Google account on this phone (`ERR_NO_CREDENTIAL`). */
+      reason: "cancelled" | "google" | "noAccount" | "otherAccount";
+    }
   | { ok: false; reason: "server"; error: ApiError };
 
 /** What the auth needs from the local store (bound by mobile-store). */
@@ -253,7 +257,11 @@ export function createAuth(deps: AuthDeps) {
       let picked: { idToken: string } | { cancelled: true };
       try {
         picked = await deps.google({ webClientId: deps.webClientId, nonce });
-      } catch {
+      } catch (error) {
+        // Credential Manager finds no Google account on the phone.
+        const code = (error as { code?: unknown } | null)?.code;
+        if (code === "ERR_NO_CREDENTIAL")
+          return { ok: false, reason: "noAccount" };
         return { ok: false, reason: "google" };
       }
       if (!("idToken" in picked)) return { ok: false, reason: "cancelled" };
