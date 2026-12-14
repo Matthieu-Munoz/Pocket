@@ -3,8 +3,8 @@
 // (expo-print), which prints it or saves it as a PDF. A plain A4 page in
 // ink on white whatever the theme: the wordmark, _Kit de récupération
 // Pocket_, the Google account masked after its first letter, _Créé le …_,
-// _Tes 12 mots_ in large wide-set boxes, the how-to and, with `shield`, the
-// care line. Self-contained (no font, image or network): the print view
+// _Tes 12 mots_ in large wide-set boxes, the how-to and, with the shield
+// symbol, the care line. Self-contained (no font, image or network): the print view
 // reads nothing else.
 import {
   KEYS_COPY as C,
@@ -21,7 +21,7 @@ import { pocket } from "@pocket/tokens";
 /** A4 at 72 points per inch, as expo-print's page size takes it. */
 export const KIT_PAGE = { width: 595, height: 842 } as const;
 
-/** Material Symbols `shield` (outlined, 400), in its own 960 box. */
+/** The Material Symbols shield (outlined, 400), in its own 960 box. */
 const SHIELD = {
   viewBox: "0 -960 960 960",
   d: "M480-80q-139-35-229.5-159.5T160-516v-244l320-120 320 120v244q0 152-90.5 276.5T480-80Zm0-84q104-33 172-132t68-220v-189l-240-90-240 90v189q0 121 68 220t172 132Zm0-316Z",

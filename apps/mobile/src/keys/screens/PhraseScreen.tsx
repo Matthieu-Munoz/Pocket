@@ -2,7 +2,8 @@
 // (_Personne ne regarde ?_), then the grid, the warning, _Je les ai notés_.
 // From the first run (`?first=1`) there is no _Plus tard_ on the way to Home
 // but the banner stays until they are checked. _Imprimer le kit de
-// récupération_ (secondary, `print`) sends the kit to Android's print
+// récupération_ (secondary; its print icon waits for the symbol table, a
+// kits request) sends the kit to Android's print
 // dialog, which prints it or saves it as a PDF; that counts as noting them.
 import { KEYS_COPY as C } from "@pocket/shared";
 import { router, useLocalSearchParams } from "expo-router";
@@ -89,7 +90,6 @@ export function PhraseScreen() {
       {words ? (
         <Button
           variant="secondary"
-          icon="print"
           label={C.printKit}
           onPress={print}
           loading={printing}

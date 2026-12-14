@@ -155,21 +155,21 @@ Shown once, after the first sign-in of a new Pocket, before _Premiers pas_. Andr
 
 ## Synchronisation section [Screen copy, Réglages]
 
-| Where                            | French                                                                                                                                  |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Section title                    | _Synchronisation_ (existing word)                                                                                                       |
-| Switch                           | _Synchroniser mes appareils_                                                                                                            |
-| On, meta                         | _Chiffrée de bout en bout · à jour_; then the range line's segments (existing): _envoi…_, _hors ligne · 3 en attente_, _3 non envoyées_ |
-| Off, meta                        | _Ton budget est seulement sur ce téléphone._                                                                                            |
-| Rows (on)                        | _Appareils_ (_3_), _Mots de récupération_ (_Vérifiés_), _Changer mes mots de récupération_                                              |
-| Rows (off)                       | _Sauvegarde chiffrée_ (_Dernière : le 1er déc._ / _Jamais_), _Sauvegarder maintenant_, _Restaurer une sauvegarde_                       |
-| Danger row                       | _Repartir de zéro_                                                                                                                      |
-| Start-over dialog title          | _Repartir de zéro ?_                                                                                                                    |
-| Start-over dialog body           | _Ton budget sera effacé de tous tes appareils et du serveur, et une nouvelle clé sera créée. Pense à exporter tes données avant._       |
-| Start-over confirm field         | _Écris RECOMMENCER pour confirmer_                                                                                                      |
-| Start-over buttons               | _Repartir de zéro_ (error colour text), _Annuler_                                                                                       |
+| Where                            | French                                                                                                                                                                                                         |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Section title                    | _Synchronisation_ (existing word)                                                                                                                                                                              |
+| Switch                           | _Synchroniser mes appareils_                                                                                                                                                                                   |
+| On, meta                         | _Chiffrée de bout en bout · à jour_; then the range line's segments (existing): _envoi…_, _hors ligne · 3 en attente_, _3 non envoyées_                                                                        |
+| Off, meta                        | _Ton budget est seulement sur ce téléphone._                                                                                                                                                                   |
+| Rows (on)                        | _Appareils_ (_3_), _Mots de récupération_ (_Vérifiés_), _Changer mes mots de récupération_                                                                                                                     |
+| Rows (off)                       | _Sauvegarde chiffrée_ (_Dernière : le 1er déc._ / _Jamais_), _Sauvegarder maintenant_, _Restaurer une sauvegarde_                                                                                              |
+| Danger row                       | _Repartir de zéro_                                                                                                                                                                                             |
+| Start-over dialog title          | _Repartir de zéro ?_                                                                                                                                                                                           |
+| Start-over dialog body           | _Ton budget sera effacé de tous tes appareils et du serveur, et une nouvelle clé sera créée. Pense à exporter tes données avant._                                                                              |
+| Start-over confirm field         | _Écris RECOMMENCER pour confirmer_                                                                                                                                                                             |
+| Start-over buttons               | _Repartir de zéro_ (error colour text), _Annuler_                                                                                                                                                              |
 | Quarantine count (status sheet)  | _3 éléments ne peuvent pas être lus sur cet appareil. Ils sont gardés de côté._ (_[n] éléments…_; one: _1 élément ne peut pas être lu sur cet appareil. Il est gardé de côté._; the same for `ops_unreadable`) |
-| Conflict note (operation detail) | _Modifiée ailleurs, puis remplacée par cette version._ (existing)                                                                       |
+| Conflict note (operation detail) | _Modifiée ailleurs, puis remplacée par cette version._ (existing)                                                                                                                                              |
 
 ## Turning sync on [Flow copy › Sync mode]
 
