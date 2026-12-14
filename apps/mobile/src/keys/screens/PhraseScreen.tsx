@@ -10,6 +10,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Button } from "@/ui/system/Button";
 import { Page, Para, WordGrid } from "../parts";
+import { phraseAfter, verifyHref } from "../phrase-return";
 import { currentKey, phraseVault, printRecoveryKit } from "../services";
 
 function goBack() {
@@ -18,7 +19,10 @@ function goBack() {
 }
 
 export function PhraseScreen() {
-  const { first } = useLocalSearchParams<{ first?: string }>();
+  const { first, after } = useLocalSearchParams<{
+    first?: string;
+    after?: string;
+  }>();
   const [words, setWords] = useState<string[] | null>(null);
   const [shown, setShown] = useState(false);
   const [printing, setPrinting] = useState(false);
@@ -56,7 +60,7 @@ export function PhraseScreen() {
             <Button
               variant="primary"
               label={C.noted}
-              onPress={() => router.push("/phrase/verify")}
+              onPress={() => router.push(verifyHref(phraseAfter(after)))}
               fullWidth
             />
             {first ? (
