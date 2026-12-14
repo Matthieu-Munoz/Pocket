@@ -1,12 +1,11 @@
-import { type ReactNode, Suspense } from "react";
-import { CloseLoading } from "@/ui/close/close-loading";
-import { MonthsStoreRoot } from "@/ui/close/store-root";
+import type { ReactNode } from "react";
+import { MonthsStore } from "@/ui/close/months-store";
 
-/** The close reads the browser's store (local-first plan, Task WM1). */
+/**
+ * The close reads the browser's store (local-first plan, Task WM1): today and
+ * the automatic entries (`MonthsStore`), over the app's one store. The page
+ * shows its own loading state until the store has pulled once.
+ */
 export default function CloseLayout({ children }: { children: ReactNode }) {
-  return (
-    <Suspense fallback={<CloseLoading />}>
-      <MonthsStoreRoot fallback={<CloseLoading />}>{children}</MonthsStoreRoot>
-    </Suspense>
-  );
+  return <MonthsStore>{children}</MonthsStore>;
 }

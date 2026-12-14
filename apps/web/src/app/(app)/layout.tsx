@@ -2,9 +2,7 @@ import { type ReactNode, Suspense } from "react";
 import { DeletionCancelledSnackbar } from "@/app/connexion/deletion-cancelled";
 import { FirstRunGate } from "@/app/setup/first-run-gate";
 import { KeyRoot } from "@/keys/root";
-import { LocalStoreHost } from "@/local/react";
-import { LocalStoreSession } from "@/local/session";
-import { LocalDataRoot } from "@/ui/plan/local-root";
+import { PendingBadgeFeed } from "@/ui/bars/pending-badge-feed";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
 import { NavigationShell } from "@/ui/system/navigation-shell";
 import { SnackbarProvider } from "@/ui/system/snackbar";
@@ -14,12 +12,11 @@ import { SnackbarProvider } from "@/ui/system/snackbar";
  * the snackbar host around every page. The shell renders at once; the page
  * waits for the first-run check: a fresh account goes to Premiers pas first
  * (setup.md § Entry points), behind the browser's key (`KeyRoot`:
- * pairing.md § Web). The `modal` slot holds Add opened over the
- * current page (`@modal/(.)add`). Both read the browser's local store: one
- * host above them, told the session's Pocket and device from inside the
- * page's Suspense (`LocalStoreSession`). Add stays outside that Suspense: in
- * it, a soft navigation to /add would wait on the boundary and hold back the
- * store's updates.
+ * pairing.md § Web), which opens the tab's one local store (the root
+ * layout's `LocalStoreHost`) for the session's device. The `modal` slot
+ * holds Add opened over the current page (`@modal/(.)add`): it reads that
+ * store too, outside the page's Suspense (in it, a soft navigation to /add
+ * would wait on the boundary and hold back the store's updates).
  */
 export default function AppLayout({
   children,
@@ -31,26 +28,20 @@ export default function AppLayout({
   return (
     <SnackbarProvider>
       <DeletionCancelledSnackbar />
-      <LocalStoreHost>
-        <NavigationShell banner={<OfflineBanner />} addHref="/add">
-          {/* Nothing shows while the gate waits, but the marker keeps the
-            shell's APK link hidden until the page lands, so it never jumps. */}
-          <Suspense fallback={<div hidden data-skeleton="" />}>
-            <LocalStoreSession>
-              {/* The browser's key (keys-ux): its store opens, or the unlock
-                pages take the screen; the pages stay mounted under them. */}
-              <KeyRoot>
-                {/* Provisional (wave LC merge): web-rewire-plan's own store
-                  around the pages, until one host serves them all. */}
-                <LocalDataRoot>
-                  <FirstRunGate>{children}</FirstRunGate>
-                </LocalDataRoot>
-              </KeyRoot>
-            </LocalStoreSession>
-          </Suspense>
-          {modal}
-        </NavigationShell>
-      </LocalStoreHost>
+      {/* The navigation's Comptes badge, from the store. */}
+      <PendingBadgeFeed />
+      <NavigationShell banner={<OfflineBanner />} addHref="/add">
+        {/* Nothing shows while the gate waits, but the marker keeps the
+          shell's APK link hidden until the page lands, so it never jumps. */}
+        <Suspense fallback={<div hidden data-skeleton="" />}>
+          {/* The browser's key (keys-ux): the store opens, or the unlock
+            pages take the screen; the pages stay mounted under them. */}
+          <KeyRoot>
+            <FirstRunGate>{children}</FirstRunGate>
+          </KeyRoot>
+        </Suspense>
+        {modal}
+      </NavigationShell>
     </SnackbarProvider>
   );
 }

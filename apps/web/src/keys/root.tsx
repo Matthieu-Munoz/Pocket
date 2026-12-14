@@ -1,5 +1,5 @@
 // The app's keys around every screen that reads the local store (the (app)
-// layout renders it): who this browser is (the session's Pocket and device,
+// and setup layouts render it, inside their Suspense): who this browser is (the session's Pocket and device,
 // read here so a known browser opens its store at once), the server's
 // values for the store (POCKET_DEV_KEY outside production, the pinned
 // today), whether the account is the legacy owner's (its Pocket is made by

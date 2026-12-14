@@ -8,6 +8,7 @@ import type { Id, IsoDate, LocalState } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  keepIdentity,
   LocalStoreHost,
   LocalStoreIdentity,
   LocalStoreProvider,
@@ -148,7 +149,26 @@ describe("LocalStoreHost and LocalStoreIdentity", () => {
         <Phase />
       </LocalStoreHost>,
     );
-    expect(html).toBe("<p>opening/none</p>");
+    expect(html).toBe(
+      '<span hidden="" data-local-store="opening" data-local-sync="" data-local-synced-at="" data-local-tab=""></span><p>opening/none</p>',
+    );
+  });
+
+  it("a gate mounted again with the same device (setup ↔ the app, one segment to another) keeps the store: the same identity, so no new TabStore", () => {
+    const a = {
+      pocketId: "0193a5b2-7c00-7000-8000-000000000001" as Id,
+      deviceId: "0193a5b2-7c00-7000-8000-0000000000d1" as Id,
+      devKey: null,
+      pinnedToday: "2026-12-10" as IsoDate,
+    };
+    expect(keepIdentity(a, { ...a })).toBe(a);
+    expect(keepIdentity(a, { ...a, devKey: undefined })).toBe(a);
+    expect(keepIdentity(null, a)).toBe(a);
+    const other = {
+      ...a,
+      deviceId: "0193a5b2-7c00-7000-8000-0000000000d2" as Id,
+    };
+    expect(keepIdentity(a, other)).toBe(other);
   });
 
   it("the identity throws outside a host", () => {

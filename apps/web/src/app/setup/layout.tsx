@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { type ReactNode, Suspense } from "react";
-import { LocalDataRoot } from "@/ui/plan/local-root";
+import { KeyRoot } from "@/keys/root";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
@@ -13,15 +13,16 @@ export const metadata: Metadata = { title: "Premiers pas" };
  * tinted surface, no sidebar; the sidebar's lockup (the pocket mark with its
  * Surligneur bar and the wordmark in Encre, 20px) and _Terminer plus tard_ on
  * top. _Aller au contenu_ comes first, as in the app shell. The steps read
- * and write the local store (`LocalDataRoot`, per request).
+ * and write the tab's one local store, opened behind the browser's key
+ * (`KeyRoot`, as in the app): going on to the app keeps it open.
  */
 export default function SetupLayout({ children }: { children: ReactNode }) {
   return (
     <SnackbarProvider>
       <Suspense fallback={<div className="min-h-dvh bg-surface" />}>
-        <LocalDataRoot>
+        <KeyRoot>
           <SetupPage>{children}</SetupPage>
-        </LocalDataRoot>
+        </KeyRoot>
       </Suspense>
     </SnackbarProvider>
   );

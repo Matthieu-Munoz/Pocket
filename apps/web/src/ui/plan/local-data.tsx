@@ -9,35 +9,27 @@
 //   const run = useRun();
 //   await run({ type: "group.archive", id });   // throws ApiError on a refusal
 //
-// `LocalDataRoot` (server: `local-root.tsx`) starts the tab's store for the
-// session's Pocket and device; inside another one it adds nothing.
+// They read the tab's one store (`LocalStoreHost` in the root layout, opened
+// by the keys gate for the session's device); outside a provider (a
+// component test) they read nothing and a write is refused.
 import {
   ApiError,
   type CommandInput,
   type CommandOutcome,
   type CommandType,
-  type Id,
   type IsoDate,
   type LocalState,
   POCKET_TIME_ZONE,
   type ResultOf,
   todayIn,
 } from "@pocket/shared";
-import {
-  createContext,
-  type DependencyList,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useMemo,
-  useRef,
-} from "react";
+import { type DependencyList, useCallback, useMemo, useRef } from "react";
 import {
   type LocalStoreHandle,
-  LocalStoreProvider,
   NoLeaderError,
   firstPullDone as syncPulled,
-  useStore,
+  useOptionalStore,
+  usePinnedToday,
 } from "@/local";
 
 /**
@@ -91,20 +83,8 @@ export type Run = <T extends CommandType>(
   command: Extract<CommandInput, { type: T }>,
 ) => Promise<ResultOf<T>>;
 
-/**
- * The tab's store, as `LocalDataProvider` hands it down; null outside one
- * (a component test, a screen not on the store yet): a write is then
- * refused when used rather than the screen failing to render.
- */
-const Handle = createContext<LocalStoreHandle | null>(null);
-
-function StoreHandle({ children }: { children: ReactNode }) {
-  const store = useStore();
-  return <Handle.Provider value={store}>{children}</Handle.Provider>;
-}
-
 export function useRun(): Run {
-  const run = useContext(Handle)?.run ?? null;
+  const run = useOptionalStore()?.run ?? null;
   return useCallback(
     async <T extends CommandType>(
       command: Extract<CommandInput, { type: T }>,
@@ -125,7 +105,7 @@ export function useStoreWriter(): {
   state: () => LocalState;
 } {
   const run = useRun();
-  const state = useContext(Handle)?.state ?? null;
+  const state = useOptionalStore()?.state ?? null;
   const latest = useRef(state);
   latest.current = state;
   return useMemo(
@@ -142,13 +122,13 @@ export function useStoreWriter(): {
 
 /** Whether the tab's store has pulled once (`firstPullDone`); false without one. */
 export function useFirstPullDone(): boolean {
-  const store = useContext(Handle);
+  const store = useOptionalStore();
   return store !== null && firstPullDone(store);
 }
 
 /** The records once the store can be read (`hasLoaded`), else null. */
 export function useLoadedState(): LocalState | null {
-  const store = useContext(Handle);
+  const store = useOptionalStore();
   return store && hasLoaded(store) ? store.state : null;
 }
 
@@ -160,7 +140,7 @@ export function useLoadedBundle<T>(
   bundle: (state: LocalState) => T,
   deps: DependencyList = [],
 ): T | null {
-  const store = useContext(Handle);
+  const store = useOptionalStore();
   const loaded = store !== null && hasLoaded(store);
   const state = store?.state ?? null;
   const version = store?.version ?? 0;
@@ -171,8 +151,6 @@ export function useLoadedBundle<T>(
   );
 }
 
-const TodayContext = createContext<IsoDate | null>(null);
-
 /** Before the browser renders: nothing reads the store on the server. */
 const SERVER_TODAY = "1970-01-01" as IsoDate;
 
@@ -181,51 +159,8 @@ const SERVER_TODAY = "1970-01-01" as IsoDate;
  * reads no store (the screens show their skeletons), so it takes no clock.
  */
 export function useLocalToday(): IsoDate {
-  const pinned = useContext(TodayContext);
+  const pinned = usePinnedToday();
   if (pinned) return pinned;
   if (typeof window === "undefined") return SERVER_TODAY;
   return todayIn(POCKET_TIME_ZONE, new Date());
-}
-
-/**
- * The tab's store for the session's Pocket and device. Without a device
- * (this browser hasn't registered one yet: keys-ux's phrase and pairing
- * pages do it) the pages render with no store: those that read it show
- * their skeletons, and their writes are refused. Inside another root it
- * adds nothing.
- */
-export function LocalDataProvider({
-  pocketId,
-  deviceId,
-  devKey,
-  pinnedToday,
-  children,
-}: {
-  pocketId: Id | null;
-  deviceId: Id | null;
-  devKey: string | null;
-  pinnedToday: IsoDate | null;
-  children: ReactNode;
-}) {
-  const inside = useContext(Handle) !== null;
-  if (inside) return children;
-  if (!pocketId || !deviceId) {
-    return (
-      <TodayContext.Provider value={pinnedToday}>
-        {children}
-      </TodayContext.Provider>
-    );
-  }
-  return (
-    <TodayContext.Provider value={pinnedToday}>
-      <LocalStoreProvider
-        pocketId={pocketId}
-        deviceId={deviceId}
-        devKey={devKey}
-        pinnedToday={pinnedToday}
-      >
-        <StoreHandle>{children}</StoreHandle>
-      </LocalStoreProvider>
-    </TodayContext.Provider>
-  );
 }

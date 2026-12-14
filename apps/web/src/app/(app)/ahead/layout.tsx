@@ -1,18 +1,11 @@
-import { type ReactNode, Suspense } from "react";
-import { ComingSkeleton } from "@/ui/ahead/ahead-content";
-import { AHEAD_PAGE } from "@/ui/ahead/ahead-page";
-import { MonthsStoreRoot } from "@/ui/close/store-root";
+import type { ReactNode } from "react";
+import { MonthsStore } from "@/ui/close/months-store";
 
-/** À venir reads the browser's store (local-first plan, Task WM1). */
+/**
+ * À venir reads the browser's store (local-first plan, Task WM1): today and
+ * the automatic entries (`MonthsStore`), over the app's one store. The page
+ * shows its own loading state until the store has pulled once.
+ */
 export default function AheadLayout({ children }: { children: ReactNode }) {
-  const fallback = (
-    <div className={AHEAD_PAGE}>
-      <ComingSkeleton />
-    </div>
-  );
-  return (
-    <Suspense fallback={fallback}>
-      <MonthsStoreRoot fallback={fallback}>{children}</MonthsStoreRoot>
-    </Suspense>
-  );
+  return <MonthsStore>{children}</MonthsStore>;
 }

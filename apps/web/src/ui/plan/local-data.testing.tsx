@@ -4,17 +4,15 @@
 // writes would be refused.
 import type { Id } from "@pocket/shared";
 import type { ReactNode } from "react";
-import { LocalDataProvider } from "./local-data";
+import { LocalStoreProvider } from "@/local";
 
 export function WithLocalStore({ children }: { children: ReactNode }) {
   return (
-    <LocalDataProvider
+    <LocalStoreProvider
       pocketId={"01939a00-0000-7000-8000-0000000000aa" as Id}
       deviceId={"01939a00-0000-7000-8000-0000000000bb" as Id}
-      devKey={null}
-      pinnedToday={null}
     >
       {children}
-    </LocalDataProvider>
+    </LocalStoreProvider>
   );
 }

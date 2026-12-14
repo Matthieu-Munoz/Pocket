@@ -37,7 +37,7 @@ import {
   useState,
 } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
-import { firstPullDone, KeyStore, LocalStoreProvider, useStore } from "@/local";
+import { firstPullDone, KeyStore, LocalStoreIdentity, useStore } from "@/local";
 import { Button } from "@/ui/system/button";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { type DeviceKeyPair, ensureDevice } from "./device";
@@ -162,14 +162,15 @@ export function KeyGate({
   }
   return (
     <DeviceContext.Provider value={device}>
-      <LocalStoreProvider
+      {/* The tab's one store (the root layout's host) opens for this
+        device; a gate mounted again (setup ↔ the app) hands the same. */}
+      <LocalStoreIdentity
         pocketId={device.pocketId}
         deviceId={device.deviceId}
         devKey={devKey}
         pinnedToday={pinnedToday}
-      >
-        <Lock legacyOwner={legacyOwner}>{children}</Lock>
-      </LocalStoreProvider>
+      />
+      <Lock legacyOwner={legacyOwner}>{children}</Lock>
     </DeviceContext.Provider>
   );
 }
