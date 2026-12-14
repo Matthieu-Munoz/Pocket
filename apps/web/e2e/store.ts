@@ -31,8 +31,13 @@ import {
   slotOf,
   webCryptoProvider,
 } from "@pocket/shared";
+import {
+  type ExampleWorld,
+  exampleIds,
+  exampleWorld,
+} from "@pocket/shared/fixtures/example-world";
 import { stateFromRecords } from "@pocket/shared/fixtures/state-from-world";
-import { applyWrites } from "../../../packages/shared/src/views/testing";
+import { applyWrites, txRow } from "../../../packages/shared/src/views/testing";
 import { E2E_DATA_KEY } from "./world";
 
 /** The other device a spec's changes come from (never the browser's). */
@@ -238,3 +243,59 @@ export async function runOnRelay<T extends CommandType>(
   );
   return outcome.result;
 }
+
+type WorldTransaction = ExampleWorld["transactions"][number];
+
+/** A transaction for a world: an expense of 1,00 € on Compte courant on 10 December unless told otherwise. */
+export function worldTransaction(
+  // Plain strings for ids and dates: the world's schema checks them on seed.
+  fields: { [K in keyof WorldTransaction]?: unknown } & { id: string },
+): WorldTransaction {
+  return txRow({
+    accountId: exampleIds.accounts.compteCourant,
+    date: "2026-12-10" as IsoDate,
+    ...fields,
+    id: fields.id as Id,
+  } as Parameters<typeof txRow>[0]) as WorldTransaction;
+}
+
+/**
+ * The example world's plan and accounts holding only `transactions`: no
+ * automatic line (nothing logs itself on open) and nothing pending, so a
+ * month lists just the spec's rows.
+ */
+export function quietWorld(transactions: WorldTransaction[]): ExampleWorld {
+  return {
+    ...exampleWorld,
+    lines: exampleWorld.lines.map((l) => ({ ...l, automatic: false })),
+    transactions,
+    pendingTransfers: [],
+  };
+}
+
+/**
+ * A Pocket before Premiers pas: the settings row alone, setup not done (what
+ * a fresh account's browser holds). For the specs that set up by hand on
+ * the server (plan.spec) until setup writes to the store.
+ */
+export const blankWorld: ExampleWorld = {
+  ...exampleWorld,
+  rules: [],
+  settings: {
+    ...exampleWorld.settings,
+    defaultAccountId: null,
+    setupStep: null,
+    setupDoneAt: null,
+  },
+  accounts: [],
+  pots: [],
+  groups: [],
+  lines: [],
+  overrides: [],
+  transactions: [],
+  tags: [],
+  pendingTransfers: [],
+  carried: [],
+  closes: [],
+  baselineExcludes: [],
+};

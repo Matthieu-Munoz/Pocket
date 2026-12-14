@@ -8,13 +8,29 @@ import type { ReactNode } from "react";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { Button } from "@/ui/system/button";
 import { useStore } from "./react";
+import type { SyncStatus } from "./sync";
 import type { TabPhase } from "./tabs";
 
 export type StoreGate = "loading" | "failed" | "ready";
 
-export function storeGate(phase: TabPhase): StoreGate {
-  if (phase === "ready") return "ready";
-  return phase === "failed" ? "failed" : "loading";
+/** Whether this browser's copy holds anything yet, and how its sync goes. */
+export type FirstPull = Pick<SyncStatus, "state" | "lastSyncedAt"> & {
+  empty: boolean;
+};
+
+/**
+ * The skeleton while the store opens, and while a browser that holds
+ * nothing yet makes its first pull (an empty screen would flash, then jump);
+ * offline or a failed pull shows the screen as it is.
+ */
+export function storeGate(phase: TabPhase, pull?: FirstPull | null): StoreGate {
+  if (phase === "failed") return "failed";
+  if (phase !== "ready") return "loading";
+  const pulling =
+    pull?.empty === true &&
+    pull.lastSyncedAt === null &&
+    (pull.state === "idle" || pull.state === "syncing");
+  return pulling ? "loading" : "ready";
 }
 
 export const STORE_FAILED = "Impossible de charger cette partie.";
@@ -47,7 +63,14 @@ export function StoreGated({
   children: () => ReactNode;
 }) {
   const store = useStore();
-  const gate = storeGate(store.phase);
+  const gate = storeGate(
+    store.phase,
+    store.sync && {
+      state: store.sync.state,
+      lastSyncedAt: store.sync.lastSyncedAt,
+      empty: store.state === null || store.state.all("settings").length === 0,
+    },
+  );
   if (gate === "failed") return <StoreFailed onRetry={store.retry} />;
   if (gate === "loading") return fallback;
   return children();

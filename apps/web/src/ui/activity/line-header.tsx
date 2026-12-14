@@ -66,20 +66,18 @@ export function LineHeader({ data }: { data: LineHeaderData }) {
     closed: data.kind === "closed",
     canMove: offer !== null,
     planned: data.planned,
-  }).map(({ label, action, writes }) => {
+  }).map(({ label, action }) => {
     if (action === "edit") return { label, icon: "edit", href: editHref };
     if (action === "overrideMonth") {
       return {
         label,
         icon: "edit_calendar",
-        writes,
         onSelect: () => setOverriding(true),
       };
     }
     return {
       label,
       icon: "swap_vert",
-      writes,
       onSelect: () => {
         if (!offer) return;
         move.open({

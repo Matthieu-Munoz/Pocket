@@ -409,6 +409,14 @@ test.describe("signed in", () => {
     await expectAccessible(page, "the delete-account dialog");
     await shoot(page, "settings-delete");
     await confirm.click();
+    // Then this browser's copy (local-first, 09-content): Garder first.
+    const local = page.getByRole("alertdialog", {
+      name: `Supprimer aussi les données de ce téléphone${NNB}?`,
+    });
+    await expect(local).toBeVisible();
+    await expect(local.getByRole("button", { name: "Garder" })).toBeFocused();
+    await expectAccessible(page, "delete this browser's data too");
+    await local.getByRole("button", { name: "Supprimer" }).click();
     await expect(page).toHaveURL(/\/connexion$/);
 
     const db = createDb(process.env.DATABASE_URL ?? "");

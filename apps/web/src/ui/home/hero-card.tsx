@@ -308,7 +308,6 @@ export function HeroCard({
           variant="text"
           tone="onBrand"
           icon="swap_vert"
-          writes
           aria-haspopup="dialog"
           className="-ms-3 mt-2"
           onClick={onMove}

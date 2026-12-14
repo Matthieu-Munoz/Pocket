@@ -3,8 +3,11 @@
 // project's world and its own server (e2e/world.ts, e2e/fixtures.ts), so the
 // files run in parallel and a targeted run runs only what it names (and
 // plan.spec.ts, for the specs on the plan it leaves).
+
 import { defineConfig, devices } from "@playwright/test";
-import type { WorldOptions } from "./e2e/fixtures";
+import { exampleWorld } from "@pocket/shared/fixtures/example-world";
+import type { StoreOptions, WorldOptions } from "./e2e/fixtures";
+import { blankWorld } from "./e2e/store";
 
 const chrome = devices["Desktop Chrome"];
 
@@ -16,6 +19,8 @@ const SEEDED = [
   "activity-pages.spec.ts",
   "add.spec.ts",
   "subscriptions.spec.ts",
+  // On no world: the kit's button (it needs no plan).
+  "press.spec.ts",
   "ahead.spec.ts",
   "bars.spec.ts",
   "close.spec.ts",
@@ -35,7 +40,7 @@ const SEEDED_SUNDAY = ["check-in.spec.ts"];
 // `next dev` takes one server per app directory: one worker at a time.
 const dev = process.env.E2E_DEV === "1";
 
-export default defineConfig<WorldOptions>({
+export default defineConfig<WorldOptions & StoreOptions>({
   testDir: "e2e",
   // Files in parallel, each on its own database and server; a file's tests
   // in order. E2E_WORKERS overrides.
@@ -62,7 +67,8 @@ export default defineConfig<WorldOptions>({
     {
       name: "plan",
       testMatch: ["plan.spec.ts"],
-      use: { ...chrome, world: "empty" },
+      // Its browser's store before setup, as a fresh account's (local-first).
+      use: { ...chrome, world: "empty", seed: blankWorld },
     },
     // Every other spec runs on the example plan plan.spec.ts entered.
     {
@@ -74,12 +80,23 @@ export default defineConfig<WorldOptions>({
     {
       name: "seeded",
       testMatch: SEEDED,
-      use: { ...chrome, world: "seeded", today: "2026-12-10" },
+      // The example world in the browser's store too (local-first).
+      use: {
+        ...chrome,
+        world: "seeded",
+        today: "2026-12-10",
+        seed: exampleWorld,
+      },
     },
     {
       name: "seeded-sunday",
       testMatch: SEEDED_SUNDAY,
-      use: { ...chrome, world: "seeded", today: "2026-12-13" },
+      use: {
+        ...chrome,
+        world: "seeded",
+        today: "2026-12-13",
+        seed: exampleWorld,
+      },
     },
   ],
 });

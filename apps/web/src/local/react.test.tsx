@@ -7,7 +7,14 @@
 import type { Id, IsoDate, LocalState } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LocalStoreProvider, useBundle, useStore, useToday } from "./react";
+import {
+  LocalStoreHost,
+  LocalStoreIdentity,
+  LocalStoreProvider,
+  useBundle,
+  useStore,
+  useToday,
+} from "./react";
 import type { TabSnapshot, TabStore } from "./tabs";
 
 /** While `active`, React's useContext, useSyncExternalStore and useMemo are the harness's. */
@@ -115,6 +122,44 @@ describe("useStore and useBundle", () => {
       </LocalStoreProvider>,
     );
     expect(html).toBe("<p>locked/none</p>");
+  });
+
+  it("read 'opening' while the session's Pocket is still on its way (no pocket yet)", () => {
+    const html = renderToStaticMarkup(
+      <LocalStoreProvider pocketId={null} deviceId={null}>
+        <Phase />
+      </LocalStoreProvider>,
+    );
+    expect(html).toBe("<p>opening/none</p>");
+  });
+});
+
+describe("LocalStoreHost and LocalStoreIdentity", () => {
+  // The app's layout: the host above the page and Add's dialog alike, the
+  // identity streamed in from the page's Suspense (the session read).
+  it("is a provider before the identity lands: 'opening', the identity renders nothing", () => {
+    const html = renderToStaticMarkup(
+      <LocalStoreHost>
+        <LocalStoreIdentity
+          pocketId={"0193a5b2-7c00-7000-8000-000000000001" as Id}
+          deviceId={"0193a5b2-7c00-7000-8000-0000000000d1" as Id}
+          pinnedToday={"2026-12-10" as IsoDate}
+        />
+        <Phase />
+      </LocalStoreHost>,
+    );
+    expect(html).toBe("<p>opening/none</p>");
+  });
+
+  it("the identity throws outside a host", () => {
+    expect(() =>
+      renderToStaticMarkup(
+        <LocalStoreIdentity
+          pocketId={"0193a5b2-7c00-7000-8000-000000000001" as Id}
+          deviceId={null}
+        />,
+      ),
+    ).toThrow(/LocalStoreHost/);
   });
 });
 

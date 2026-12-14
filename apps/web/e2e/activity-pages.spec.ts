@@ -1,53 +1,27 @@
 // Activity's search results after the first page (hardening plan, Task W2):
-// the pages loaded as the list scrolls follow a refresh, so the list and
-// its summary row always count the same rows. Runs on the example plan
-// plan.spec.ts left (its accounts and start day) and removes what it wrote.
-import { randomUUID } from "node:crypto";
+// the pages loaded as the list scrolls follow a change, so the list and its
+// summary row always count the same rows. Local-first (plan, Task WT1): the
+// browser's store holds the example world's plan and 60 matching expenses
+// of 10 December, the oldest (1,00 €) last.
 import type { Page } from "@playwright/test";
-import { createDb, sql } from "@pocket/db";
-import { POCKET_TIME_ZONE, todayIn } from "@pocket/shared";
 import { expect, test } from "./fixtures";
+import { quietWorld, worldTransaction } from "./store";
 
 const WORD = "Pagew";
 const COUNT = 60;
 
-test.beforeAll(async ({ request }) => {
-  const accounts = await request.get("/api/accounts");
-  expect(accounts.ok()).toBe(true);
-  const { accounts: list } = (await accounts.json()) as {
-    accounts: { id: string; kind: string }[];
-  };
-  const account = list.find((a) => a.kind !== "loan");
-  if (!account) throw new Error("no account to log on");
-  const today = todayIn(POCKET_TIME_ZONE, new Date());
-  for (let i = 0; i < COUNT; i++) {
-    const put = await request.put(`/api/transactions/${randomUUID()}`, {
-      data: {
-        type: "expense",
+test.use({
+  seed: quietWorld(
+    Array.from({ length: COUNT }, (_, i) =>
+      worldTransaction({
+        id: `0000e2e2-0000-4000-8000-${String(i).padStart(12, "0")}`,
         amount: 100 + i,
-        date: today,
-        accountId: account.id,
         description: `${WORD} ${i}`,
-      },
-    });
-    expect(put.status(), await put.text()).toBe(201);
-  }
-});
-
-test.afterAll(async () => {
-  const db = createDb(String(process.env.DATABASE_URL));
-  try {
-    const like = `${WORD}%`;
-    await db.execute(
-      sql`delete from transaction_tags where transaction_id in
-        (select id from transactions where description like ${like})`,
-    );
-    await db.execute(
-      sql`delete from transactions where description like ${like}`,
-    );
-  } finally {
-    await db.$client.end();
-  }
+        createdAt: `2026-12-10T08:${String(i).padStart(2, "0")}:00.000Z`,
+        updatedAt: `2026-12-10T08:${String(i).padStart(2, "0")}:00.000Z`,
+      }),
+    ),
+  ),
 });
 
 /** Scrolls the list until every result has loaded. */
@@ -69,7 +43,7 @@ test("pages after the first follow an add and an edit", async ({ page }) => {
   await loadAll(page, 60);
 
   // Selecting rows (a click, arrow keys from large) changes only `?tx=`:
-  // the loaded pages stay, nothing is listed again.
+  // the loaded pages stay, nothing is listed again (nor asked of the server).
   let lists = 0;
   page.on("request", (r) => {
     if (r.method() === "GET" && /\/api\/transactions\?/.test(r.url())) {
@@ -102,16 +76,9 @@ test("pages after the first follow an add and an edit", async ({ page }) => {
   await expect(summary).toHaveText(/^61 opérations,/);
   await expect(rows).toHaveCount(61);
 
-  // A row from the second page, edited: its new amount shows.
-  const first = await page.request.get(`/api/transactions?q=${WORD}`);
-  const { nextCursor } = (await first.json()) as { nextCursor: string };
-  const second = await page.request.get(
-    `/api/transactions?q=${WORD}&cursor=${encodeURIComponent(nextCursor)}`,
-  );
-  const { transactions } = (await second.json()) as {
-    transactions: { id: string }[];
-  };
-  const id = transactions.at(-1)?.id;
+  // A row from the second page (the last one, the oldest), edited: its new
+  // amount shows.
+  const id = (await rows.last().getAttribute("id"))?.replace(/^operation-/, "");
   if (!id) throw new Error("no second page");
   const row = page.locator(`[id="operation-${id}"]`);
   await row.scrollIntoViewIfNeeded();

@@ -66,7 +66,7 @@ const noSubscription = () => () => {};
 
 type ContextValue = {
   tab: TabStore | null;
-  pocketId?: Id;
+  pocketId?: Id | null;
   deviceId?: Id | null;
   pinnedToday?: IsoDate | null;
 };
@@ -74,7 +74,8 @@ type ContextValue = {
 const Context = createContext<ContextValue | null>(null);
 
 export type LocalStoreProviderProps = {
-  pocketId: Id;
+  /** The session's Pocket; null while the session is still on its way (`opening`). */
+  pocketId: Id | null;
   /** The session's device; null before it has registered one (the store stays `locked`). */
   deviceId: Id | null;
   /** `pageDevKey()` (server): POCKET_DEV_KEY outside production, else null. */
@@ -93,7 +94,7 @@ export function LocalStoreProvider({
 }: LocalStoreProviderProps) {
   const [tab, setTab] = useState<TabStore | null>(null);
   useEffect(() => {
-    if (deviceId === null) return;
+    if (pocketId === null || deviceId === null) return;
     const started = TabStore.start({
       pocketId,
       deviceId,
@@ -114,6 +115,75 @@ export function LocalStoreProvider({
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
+/**
+ * Who the host opens the store for, the session's Pocket and device, with
+ * the server's per-request values (read at request time, never baked into
+ * the prerendered shell).
+ */
+type Identity = {
+  pocketId: Id;
+  deviceId: Id | null;
+  devKey?: string | null;
+  pinnedToday?: IsoDate | null;
+};
+
+const SetIdentity = createContext<((identity: Identity) => void) | null>(null);
+
+/**
+ * The app layout's provider (plan, Task WT1): above the page and Add's
+ * dialog alike, rendered at once (the shell waits for nothing). The
+ * session's Pocket and device arrive later, from inside the page's Suspense
+ * (`LocalStoreIdentity`); until then the store reads `opening`. One provider,
+ * so one `TabStore` per tab, and Add's dialog stays outside the page's
+ * Suspense: inside it, a soft navigation to /add waits on that boundary and
+ * holds back every update meanwhile.
+ */
+export function LocalStoreHost({ children }: { children: ReactNode }) {
+  const [identity, setIdentity] = useState<Identity | null>(null);
+  const set = useMemo(
+    () => (next: Identity) =>
+      setIdentity((now) =>
+        now?.pocketId === next.pocketId &&
+        now.deviceId === next.deviceId &&
+        (now.devKey ?? null) === (next.devKey ?? null) &&
+        (now.pinnedToday ?? null) === (next.pinnedToday ?? null)
+          ? now
+          : next,
+      ),
+    [],
+  );
+  return (
+    <SetIdentity.Provider value={set}>
+      <LocalStoreProvider
+        pocketId={identity?.pocketId ?? null}
+        deviceId={identity?.deviceId ?? null}
+        devKey={identity?.devKey ?? null}
+        pinnedToday={identity?.pinnedToday ?? null}
+      >
+        {children}
+      </LocalStoreProvider>
+    </SetIdentity.Provider>
+  );
+}
+
+/** Hands the session's Pocket and device to the `LocalStoreHost` above; renders nothing. */
+export function LocalStoreIdentity({
+  pocketId,
+  deviceId,
+  devKey = null,
+  pinnedToday = null,
+}: Identity) {
+  const set = useContext(SetIdentity);
+  if (!set) {
+    throw new Error("LocalStoreIdentity: render inside a LocalStoreHost");
+  }
+  useEffect(
+    () => set({ pocketId, deviceId, devKey, pinnedToday }),
+    [set, pocketId, deviceId, devKey, pinnedToday],
+  );
+  return null;
+}
+
 /** This tab's store. Throws outside a `LocalStoreProvider`. */
 export function useStore(): LocalStoreHandle {
   const context = useContext(Context);
@@ -121,7 +191,8 @@ export function useStore(): LocalStoreHandle {
     throw new Error("useStore: render inside a LocalStoreProvider");
   }
   const { tab, pocketId } = context;
-  const idle = context.deviceId === null ? LOCKED : OPENING;
+  const idle =
+    context.pocketId != null && context.deviceId === null ? LOCKED : OPENING;
   const snapshot = useSyncExternalStore(
     tab ? (listener) => tab.subscribe(listener) : noSubscription,
     () => tab?.snapshot ?? idle,

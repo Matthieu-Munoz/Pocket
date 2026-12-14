@@ -27,8 +27,6 @@ export type LineHeaderAction = "edit" | "overrideMonth" | "move";
 export type LineHeaderMenuItem = {
   label: string;
   action: LineHeaderAction;
-  /** A write: the menu disables it offline. */
-  writes: boolean;
 };
 
 export function lineHeaderMenu(args: {
@@ -39,18 +37,17 @@ export function lineHeaderMenu(args: {
   planned: boolean;
 }): LineHeaderMenuItem[] {
   return [
-    { label: HOME_COPY.editLine, action: "edit", writes: false },
+    { label: HOME_COPY.editLine, action: "edit" },
     ...(args.closed || !args.planned
       ? []
       : [
           {
             label: LINE_HEADER_COPY.thisMonthOnly,
             action: "overrideMonth" as const,
-            writes: true,
           },
         ]),
     ...(args.canMove
-      ? [{ label: HOME_COPY.move, action: "move" as const, writes: true }]
+      ? [{ label: HOME_COPY.move, action: "move" as const }]
       : []),
   ];
 }

@@ -1,146 +1,39 @@
-// Activity (phase 2 plan, Task A4): two expenses logged through the API,
-// found by amount, deleted from the row's menu and put back with Annuler.
+// Activity (phase 2 plan, Task A4): three expenses, found by amount,
+// deleted from the row's menu and put back with Annuler.
 //
-// It runs on its own copy of the plan world (e2e/world.ts). It leaves setup
-// for later so the app opens on its screens, then puts the database back as
-// it found it: the rows it wrote are removed and the settings row gets its
-// setup state back.
-import { randomUUID } from "node:crypto";
+// Local-first (plan, Task WT1): every test's browser holds its own Pocket's
+// store, seeded through the relay with the example world's plan and only
+// this file's expenses (`quietWorld`), the clock pinned to 10 December 2026.
+// What the browser wrote is read back from the relay once it synced.
 import type { Page } from "@playwright/test";
-import { createDb, sql } from "@pocket/db";
-import { POCKET_TIME_ZONE, todayIn } from "@pocket/shared";
+import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { expect, expectAccessible, shotsDir, test } from "./fixtures";
+import { quietWorld, relayState, worldTransaction } from "./store";
 
-const ACCOUNT = randomUUID();
-const CROQUETTES = randomUUID();
-const PHARMACIE = randomUUID();
-const BAGUETTE = randomUUID();
-// Quick add (Task W1): named rows, written by the last tests.
-const BOULANGERIE = randomUUID();
-const CARREFOUR = randomUUID();
+const CROQUETTES = "0000e2e1-0000-4000-8000-000000000001";
+const PHARMACIE = "0000e2e1-0000-4000-8000-000000000002";
+const BAGUETTE = "0000e2e1-0000-4000-8000-000000000003";
+// Quick add (Task W1): named rows.
+const BOULANGERIE = "0000e2e1-0000-4000-8000-000000000004";
+const CARREFOUR = "0000e2e1-0000-4000-8000-000000000005";
 
-type SettingsRow = {
-  setup_step: string | null;
-  setup_done_at: string | null;
-  default_account_id: string | null;
-};
+const THREE = [
+  worldTransaction({ id: CROQUETTES, amount: 1290, description: "Croquettes" }),
+  worldTransaction({ id: PHARMACIE, amount: 740, description: "Pharmacie" }),
+  worldTransaction({ id: BAGUETTE, amount: 310, description: "Baguette" }),
+];
 
-let before: SettingsRow | null = null;
-let rulesBefore: string[] = [];
-let automaticBefore: string[] = [];
+test.use({ seed: quietWorld(THREE) });
 
-test.beforeAll(async ({ request }) => {
-  const db = createDb(String(process.env.DATABASE_URL));
-  try {
-    const rows = await db.execute<SettingsRow>(
-      sql`select setup_step, setup_done_at, default_account_id from settings`,
-    );
-    before = rows[0] ?? null;
-    const rules = await db.execute<{ id: string }>(
-      sql`select id from month_start_rules`,
-    );
-    rulesBefore = rules.map((r) => r.id);
-    // Home logs the automatic lines due so far once setup lands on it
-    // (plan.spec): set them aside, deleted (so they aren't logged again),
-    // and the month holds only this file's rows.
-    const automatic = await db.execute<{ id: string }>(
-      sql`update transactions set deleted_at = now()
-        where source = 'automatic' and deleted_at is null returning id`,
-    );
-    automaticBefore = automatic.map((r) => r.id);
-  } finally {
-    await db.$client.end();
-  }
-
-  // A budget month to count in (Premiers pas step 1), unless one is set.
-  if (rulesBefore.length === 0) {
-    const rule = await request.post("/api/settings/start-day", {
-      data: { startDay: 1 },
-    });
-    expect(rule.ok(), await rule.text()).toBe(true);
-  }
-  // _Terminer plus tard_: the app stops sending the account to Premiers pas.
-  expect(
-    (await request.patch("/api/setup", { data: { step: null } })).ok(),
-  ).toBe(true);
-
-  const today = todayIn(POCKET_TIME_ZONE, new Date());
-  const account = await request.post("/api/accounts", {
-    data: {
-      id: ACCOUNT,
-      name: "Compte courant",
-      kind: "current",
-      startingBalance: 120000,
-      startingDate: today,
-    },
-  });
-  expect(account.status(), await account.text()).toBe(201);
-
-  for (const [id, amount, description] of [
-    [CROQUETTES, 1290, "Croquettes"],
-    [PHARMACIE, 740, "Pharmacie"],
-    [BAGUETTE, 310, "Baguette"],
-  ] as const) {
-    const put = await request.put(`/api/transactions/${id}`, {
-      data: {
-        type: "expense",
-        amount,
-        date: today,
-        accountId: ACCOUNT,
-        description,
-      },
-    });
-    expect(put.status(), await put.text()).toBe(201);
-  }
-});
-
-test.afterAll(async () => {
-  const db = createDb(String(process.env.DATABASE_URL));
-  try {
-    const ids = [CROQUETTES, PHARMACIE, BAGUETTE, BOULANGERIE, CARREFOUR];
-    if (automaticBefore.length > 0) {
-      await db.execute(
-        sql`update transactions set deleted_at = null where id in (${sql.join(
-          automaticBefore.map((id) => sql`${id}`),
-          sql`, `,
-        )})`,
-      );
-    }
-    if (before) {
-      await db.execute(
-        sql`update settings set setup_step = ${before.setup_step},
-          setup_done_at = ${before.setup_done_at},
-          default_account_id = ${before.default_account_id}`,
-      );
-    } else {
-      await db.execute(sql`delete from settings`);
-    }
-    await db.execute(
-      sql`delete from transaction_tags where transaction_id in (${sql.join(
-        ids.map((id) => sql`${id}`),
-        sql`, `,
-      )})`,
-    );
-    await db.execute(
-      sql`delete from transactions where id in (${sql.join(
-        ids.map((id) => sql`${id}`),
-        sql`, `,
-      )})`,
-    );
-    await db.execute(sql`delete from accounts where id = ${ACCOUNT}`);
-    const kept = rulesBefore.map((id) => sql`${id}`);
-    await db.execute(
-      kept.length === 0
-        ? sql`delete from month_start_rules`
-        : sql`delete from month_start_rules where id not in (${sql.join(kept, sql`, `)})`,
-    );
-  } finally {
-    await db.$client.end();
-  }
-});
+/** Whether the relay holds `id` live (not deleted): what this browser sent. */
+async function liveOnRelay(pocketId: string, id: string): Promise<boolean> {
+  const state = await relayState(pocketId);
+  return state.get("transaction", id as never) !== null;
+}
 
 test("search by amount, delete, then Annuler puts the row back", async ({
   page,
+  account,
 }) => {
   await page.goto("/activity");
   await expect(page).toHaveURL(/\/activity$/);
@@ -172,32 +65,32 @@ test("search by amount, delete, then Annuler puts the row back", async ({
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toHaveAccessibleName(/12 euros 90, Croquettes/);
 
-  // Back in the month: every row, the restored one where it was.
-  const restored = await page.request.get("/api/transactions?q=12%2C9");
-  expect(restored.ok()).toBe(true);
-  const body = (await restored.json()) as { transactions: { id: string }[] };
-  expect(body.transactions.map((t) => t.id)).toEqual([CROQUETTES]);
+  // Synced: the relay holds it, live again.
+  await expect.poll(() => liveOnRelay(account.pocketId, CROQUETTES)).toBe(true);
 });
-
-/** Sets how an operation came to be, straight in the database. */
-async function setSource(id: string, source: "manual" | "automatic") {
-  const db = createDb(String(process.env.DATABASE_URL));
-  try {
-    await db.execute(
-      sql`update transactions set source = ${source} where id = ${id}`,
-    );
-  } finally {
-    await db.$client.end();
-  }
-}
 
 const HIGHLIGHT = /(^|\s)bg-highlight(\s|$)/;
 
-test("an automatic entry seen here for the first time is lit 2 s, then fades", async ({
-  page,
-}) => {
-  await setSource(PHARMACIE, "automatic");
-  try {
+test.describe("an automatic entry", () => {
+  // Pharmacie, logged by an automatic line (Netflix's, for décembre).
+  test.use({
+    seed: quietWorld(
+      THREE.map((t) =>
+        t.id === PHARMACIE
+          ? {
+              ...t,
+              source: "automatic" as const,
+              lineId: exampleIds.lines.netflix,
+              occurrenceMonth: "2026-12" as never,
+            }
+          : t,
+      ),
+    ),
+  });
+
+  test("an automatic entry seen here for the first time is lit 2 s, then fades", async ({
+    page,
+  }) => {
     await page.goto("/activity");
     const row = page.locator(`[id="operation-${PHARMACIE}"]`);
     await expect(row).toHaveClass(HIGHLIGHT);
@@ -208,28 +101,21 @@ test("an automatic entry seen here for the first time is lit 2 s, then fades", a
     await expect(row).toBeVisible();
     await page.waitForTimeout(500);
     await expect(row).not.toHaveClass(HIGHLIGHT);
-  } finally {
-    await setSource(PHARMACIE, "manual");
-  }
-});
-
-test("the highlight fades even when the device can't store what it saw", async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    Storage.prototype.setItem = () => {
-      throw new DOMException("full", "QuotaExceededError");
-    };
   });
-  await setSource(PHARMACIE, "automatic");
-  try {
+
+  test("the highlight fades even when the device can't store what it saw", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException("full", "QuotaExceededError");
+      };
+    });
     await page.goto("/activity");
     const row = page.locator(`[id="operation-${PHARMACIE}"]`);
     await expect(row).toHaveClass(HIGHLIGHT);
     await expect(row).not.toHaveClass(HIGHLIGHT, { timeout: 4_000 });
-  } finally {
-    await setSource(PHARMACIE, "manual");
-  }
+  });
 });
 
 test("multi-select filters apply live, each choice kept while the last one loads", async ({
@@ -303,11 +189,6 @@ for (const [size, width] of [
     await expect(row(1)).toBeFocused();
     await page.keyboard.press("ArrowUp");
     await expect(row(0)).toBeFocused();
-
-    const id = String(ids[2]).replace(/^operation-/, "");
-    expect(
-      (await page.request.post(`/api/transactions/${id}/restore`)).ok(),
-    ).toBe(true);
   });
 }
 
@@ -323,10 +204,6 @@ test("Deleting the last row left moves focus to the search field", async ({
   await expect(page.getByText("Dépense supprimée")).toBeVisible();
   await expect(rows).toHaveCount(0);
   await expect(page.getByRole("searchbox")).toBeFocused();
-
-  expect(
-    (await page.request.post(`/api/transactions/${PHARMACIE}/restore`)).ok(),
-  ).toBe(true);
 });
 
 test("Supprimer in a row's menu moves focus to the next row", async ({
@@ -353,15 +230,11 @@ test("Supprimer in a row's menu moves focus to the next row", async ({
   await expect(row(1)).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(row(2)).toBeFocused();
-
-  const id = String(ids[0]).replace(/^operation-/, "");
-  expect(
-    (await page.request.post(`/api/transactions/${id}/restore`)).ok(),
-  ).toBe(true);
 });
 
 test("Annuler after a later filter change keeps the current URL", async ({
   page,
+  account,
 }) => {
   await page.goto("/activity");
   const list = page.getByRole("region", { name: "Liste" });
@@ -377,19 +250,14 @@ test("Annuler after a later filter change keeps the current URL", async ({
   await expect(page).toHaveURL(/\/activity\?q=Pharm$/);
   await expect(list.getByRole("option")).toHaveCount(1);
   await page.getByRole("button", { name: "Annuler" }).click();
-  await expect
-    .poll(async () => {
-      const r = await page.request.get(`/api/transactions?q=Croquettes`);
-      return ((await r.json()) as { transactions: unknown[] }).transactions
-        .length;
-    })
-    .toBe(1);
+  await expect.poll(() => liveOnRelay(account.pocketId, CROQUETTES)).toBe(true);
   await page.waitForTimeout(500);
   await expect(page).toHaveURL(/\/activity\?q=Pharm$/);
 });
 
 test("Annuler after leaving Activity restores without pulling you back", async ({
   page,
+  account,
 }) => {
   await page.goto("/activity");
   const list = page.getByRole("region", { name: "Liste" });
@@ -401,13 +269,7 @@ test("Annuler after leaving Activity restores without pulling you back", async (
   await page.getByRole("link", { name: "Plan", exact: true }).click();
   await expect(page).toHaveURL(/\/plan$/);
   await page.getByRole("button", { name: "Annuler" }).click();
-  await expect
-    .poll(async () => {
-      const r = await page.request.get("/api/transactions?q=Pharmacie");
-      return ((await r.json()) as { transactions: unknown[] }).transactions
-        .length;
-    })
-    .toBe(1);
+  await expect.poll(() => liveOnRelay(account.pocketId, PHARMACIE)).toBe(true);
   await page.waitForTimeout(500);
   await expect(page).toHaveURL(/\/plan$/);
 });
@@ -439,99 +301,88 @@ async function shoot(page: Page, name: string) {
   if (size) await page.setViewportSize(size);
 }
 
-async function putNamed(
-  page: Page,
-  id: string,
-  body: { amount: number; name: string; emoji: string; lineId: string | null },
-) {
-  const put = await page.request.put(`/api/transactions/${id}`, {
-    data: {
-      type: "expense",
-      date: todayIn(POCKET_TIME_ZONE, new Date()),
-      accountId: ACCOUNT,
-      ...body,
-    },
-  });
-  expect(put.status(), await put.text()).toBe(201);
-}
-
-test("a named expense with no line: its name, Hors plan, its Fluent emoji in the dashed circle", async ({
-  page,
-}) => {
-  await putNamed(page, BOULANGERIE, {
-    amount: 350,
-    name: "Boulangerie",
-    emoji: "🥐",
-    lineId: null,
-  });
-  await page.goto("/activity");
-  const list = page.getByRole("region", { name: "Liste" });
-  // The seeded rows are as they were.
-  await expect(
-    list.getByRole("option", { name: /^Hors plan, 12 euros 90, Croquettes, / }),
-  ).toBeVisible();
-  const row = list.getByRole("option", {
-    name: /^Boulangerie, 3 euros 50, hors plan, /,
-  });
-  await expect(row).toBeVisible();
-  await expect(row).toContainText("Hors plan");
-  // The emoji is its Fluent image, decorative: never the text, never spoken.
-  const image = row.locator('img[src="/emoji/1f950.webp"]');
-  await expect(image).toBeVisible();
-  await expect(image).toHaveAttribute("alt", "");
-  expect(
-    await image.evaluate((img: HTMLImageElement) => img.naturalWidth),
-  ).toBeGreaterThan(0);
-  await expectAccessible(page, "Activity, a named row with its Fluent emoji");
-
-  await row.click();
-  await expect(
-    page.getByRole("heading", { name: "Boulangerie", level: 2 }),
-  ).toBeVisible();
-  await expect(page.getByText("Dépense hors plan, aujourd’hui")).toBeVisible();
-  await expect(
-    page.locator("article").locator('img[src="/emoji/1f950.webp"]'),
-  ).toBeVisible();
-  await expectAccessible(page, "Activity, a named row's detail");
-  await shoot(page, "activity-named-unplanned");
+const BOULANGERIE_ROW = worldTransaction({
+  id: BOULANGERIE,
+  amount: 350,
+  name: "Boulangerie",
+  emoji: "🥐",
+});
+const CARREFOUR_ROW = worldTransaction({
+  id: CARREFOUR,
+  amount: 420,
+  name: "Carrefour",
+  emoji: "🛒",
+  lineId: exampleIds.lines.courses,
 });
 
-test("Carrefour 🛒 on Courses: titled Carrefour, Courses under it, the cart on the group's fill", async ({
-  page,
-}) => {
-  const lines = await page.request.get("/api/lines");
-  const courses = (
-    (await lines.json()) as { lines: { id: string; name: string }[] }
-  ).lines.find((l) => l.name === "Courses");
-  if (!courses) throw new Error("no Courses line");
-  await putNamed(page, CARREFOUR, {
-    amount: 420,
-    name: "Carrefour",
-    emoji: "🛒",
-    lineId: courses.id,
-  });
-  await page.goto("/activity");
-  const list = page.getByRole("region", { name: "Liste" });
-  const row = list.getByRole("option", {
-    name: /^Carrefour, 4 euros 20, Courses, /,
-  });
-  await expect(row).toBeVisible();
-  await expect(row.locator('img[src="/emoji/1f6d2.webp"]')).toBeVisible();
-  await expectAccessible(page, "Activity, a named row on a line");
+test.describe("named rows", () => {
+  test.use({ seed: quietWorld([...THREE, BOULANGERIE_ROW, CARREFOUR_ROW]) });
 
-  await row.click();
-  await expect(
-    page.getByRole("heading", { name: "Carrefour", level: 2 }),
-  ).toBeVisible();
-  await expect(page.getByText("Dépense, aujourd’hui")).toBeVisible();
-  const article = page.locator("article");
-  // The term's icon is ligature text, so match the term, then its value.
-  await expect(
-    article.getByRole("term").filter({ hasText: "Ligne" }),
-  ).toBeVisible();
-  await expect(
-    article.getByRole("definition").filter({ hasText: /^Courses$/ }),
-  ).toBeVisible();
-  await expectAccessible(page, "Activity, a named row on a line, its detail");
-  await shoot(page, "activity-named-line");
+  test("a named expense with no line: its name, Hors plan, its Fluent emoji in the dashed circle", async ({
+    page,
+  }) => {
+    await page.goto("/activity");
+    const list = page.getByRole("region", { name: "Liste" });
+    // The seeded rows are as they were.
+    await expect(
+      list.getByRole("option", {
+        name: /^Hors plan, 12 euros 90, Croquettes, /,
+      }),
+    ).toBeVisible();
+    const row = list.getByRole("option", {
+      name: /^Boulangerie, 3 euros 50, hors plan, /,
+    });
+    await expect(row).toBeVisible();
+    await expect(row).toContainText("Hors plan");
+    // The emoji is its Fluent image, decorative: never the text, never spoken.
+    const image = row.locator('img[src="/emoji/1f950.webp"]');
+    await expect(image).toBeVisible();
+    await expect(image).toHaveAttribute("alt", "");
+    expect(
+      await image.evaluate((img: HTMLImageElement) => img.naturalWidth),
+    ).toBeGreaterThan(0);
+    await expectAccessible(page, "Activity, a named row with its Fluent emoji");
+
+    await row.click();
+    await expect(
+      page.getByRole("heading", { name: "Boulangerie", level: 2 }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Dépense hors plan, aujourd’hui"),
+    ).toBeVisible();
+    await expect(
+      page.locator("article").locator('img[src="/emoji/1f950.webp"]'),
+    ).toBeVisible();
+    await expectAccessible(page, "Activity, a named row's detail");
+    await shoot(page, "activity-named-unplanned");
+  });
+
+  test("Carrefour 🛒 on Courses: titled Carrefour, Courses under it, the cart on the group's fill", async ({
+    page,
+  }) => {
+    await page.goto("/activity");
+    const list = page.getByRole("region", { name: "Liste" });
+    const row = list.getByRole("option", {
+      name: /^Carrefour, 4 euros 20, Courses, /,
+    });
+    await expect(row).toBeVisible();
+    await expect(row.locator('img[src="/emoji/1f6d2.webp"]')).toBeVisible();
+    await expectAccessible(page, "Activity, a named row on a line");
+
+    await row.click();
+    await expect(
+      page.getByRole("heading", { name: "Carrefour", level: 2 }),
+    ).toBeVisible();
+    await expect(page.getByText("Dépense, aujourd’hui")).toBeVisible();
+    const article = page.locator("article");
+    // The term's icon is ligature text, so match the term, then its value.
+    await expect(
+      article.getByRole("term").filter({ hasText: "Ligne" }),
+    ).toBeVisible();
+    await expect(
+      article.getByRole("definition").filter({ hasText: /^Courses$/ }),
+    ).toBeVisible();
+    await expectAccessible(page, "Activity, a named row on a line, its detail");
+    await shoot(page, "activity-named-line");
+  });
 });

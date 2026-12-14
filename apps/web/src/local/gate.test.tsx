@@ -17,6 +17,30 @@ describe("storeGate", () => {
     ];
     for (const [phase, gate] of cases) expect(storeGate(phase)).toBe(gate);
   });
+
+  it("waits for the first pull while this browser's copy is still empty", () => {
+    const first = { empty: true, lastSyncedAt: null };
+    expect(storeGate("ready", { ...first, state: "idle" })).toBe("loading");
+    expect(storeGate("ready", { ...first, state: "syncing" })).toBe("loading");
+    // Offline, or the pull failed: the (empty) screen, not a skeleton forever.
+    expect(storeGate("ready", { ...first, state: "offline" })).toBe("ready");
+    expect(storeGate("ready", { ...first, state: "failed" })).toBe("ready");
+    // Pulled once, or something to show already.
+    expect(
+      storeGate("ready", {
+        empty: true,
+        lastSyncedAt: "2026-12-10T10:00:00.000Z",
+        state: "idle",
+      }),
+    ).toBe("ready");
+    expect(
+      storeGate("ready", {
+        empty: false,
+        lastSyncedAt: null,
+        state: "syncing",
+      }),
+    ).toBe("ready");
+  });
 });
 
 describe("StoreFailed", () => {

@@ -7,15 +7,14 @@ import {
   listPendingTransfersOf,
   type PendingTransfer,
 } from "@pocket/shared";
-import { useEffect, useSyncExternalStore } from "react";
-import { useBundle } from "@/local/react";
+import { useSyncExternalStore } from "react";
 import { cx } from "@/ui/system/cx";
 
 /**
  * The live pending transfers the Comptes badge counts (system-components §
- * Badges), read from the browser's store: `PendingBadgeFeed`, inside the
- * store's provider, publishes them on every change of the records, for the
- * navigation shell outside it.
+ * Badges), read from the browser's store: `PendingBadgeFeed`
+ * (pending-badge-feed.tsx, apart so the shell doesn't load the store)
+ * publishes them on every change of the records, for the navigation shell.
  */
 let pending: readonly PendingTransfer[] | null = null;
 const listeners = new Set<() => void>();
@@ -28,15 +27,6 @@ function publish(next: readonly PendingTransfer[]) {
 /** The live pending transfers: not done, not deleted, oldest first. */
 export function pendingOnStore(state: LocalState): PendingTransfer[] {
   return listPendingTransfersOf(state).transfers;
-}
-
-/** Feeds the badge from the store; renders nothing. */
-export function PendingBadgeFeed() {
-  const list = useBundle(pendingOnStore);
-  useEffect(() => {
-    if (list) publish(list);
-  }, [list]);
-  return null;
 }
 
 /**

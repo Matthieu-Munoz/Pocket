@@ -146,7 +146,6 @@ export function UpcomingRow({
           {showValidate && view.validate ? (
             <Button
               variant="text"
-              writes
               aria-label={view.validateSpoken}
               aria-haspopup="dialog"
               className="relative z-10 -me-3"

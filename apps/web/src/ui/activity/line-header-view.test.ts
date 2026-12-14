@@ -74,16 +74,18 @@ describe("lineHeaderMenu (activity.md § Filtered by a line)", () => {
     ).toEqual(["edit"]);
   });
 
-  it("marks the two writes, so the menu disables them offline", () => {
+  it("waits for no network: the writes go to this browser's store", () => {
     const menu = lineHeaderMenu({
       closed: false,
       canMove: true,
       planned: true,
     });
-    expect(menu.filter((i) => i.writes).map((i) => i.action)).toEqual([
+    expect(menu.map((i) => i.action)).toEqual([
+      "edit",
       "overrideMonth",
       "move",
     ]);
+    expect(menu.some((i) => "writes" in i)).toBe(false);
   });
 });
 
