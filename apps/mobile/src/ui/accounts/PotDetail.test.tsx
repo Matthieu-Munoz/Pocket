@@ -12,6 +12,7 @@ import { applyQueue, type LocalData } from "@/data/view";
 import { render } from "@/test/native-host";
 
 const local = vi.hoisted(() => ({ data: null as unknown }));
+const widened = vi.hoisted(() => new Set<string>());
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -50,7 +51,10 @@ vi.mock("../pocket/MoneyText", async () => {
     MoneyText: ({ cents }: { cents: number }) => (
       <Text>{`money:${cents}`}</Text>
     ),
-    widenSeparators: (text: string) => text,
+    widenSeparators: (text: string) => {
+      widened.add(text);
+      return text;
+    },
   };
 });
 vi.mock("../system/Button", async () => {
@@ -156,5 +160,13 @@ describe("Voyage's detail on the seed (accounts.md § Pot detail, A2)", () => {
     expect(
       tree.parentOf(tree.text("Payer avec cette poche")).props.variant,
     ).toBe("tonal");
+  });
+
+  it("shows the thousands separator in every amount written in a text (R3)", () => {
+    const written = tree.nodes
+      .filter((n) => n.type === "Text" && n.text.includes("€"))
+      .map((n) => n.text);
+    expect(written.length).toBeGreaterThan(0);
+    expect(written.filter((t) => !widened.has(t))).toEqual([]);
   });
 });
