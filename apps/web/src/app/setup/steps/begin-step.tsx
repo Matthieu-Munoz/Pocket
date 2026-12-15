@@ -8,7 +8,7 @@ import {
   type IsoDateTime,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
-import { type ReactNode, useId, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useClockOffset } from "@/local/react";
 import { noteRestarted } from "@/ui/home/restarted";
 import { useInvalidSubmit } from "@/ui/plan/form-feedback";
@@ -33,11 +33,14 @@ import {
   beginStep,
   EMPTY_DRAFT,
   isTicked,
+  leaveDraft,
   lineSpoken,
   lineWhen,
   missingBalance,
   openingTotal,
   signedAmount,
+  typeBalance,
+  typedBalance,
 } from "../first-month";
 import { StepButtons, useSetupNav } from "./step-frame";
 
@@ -63,10 +66,6 @@ export function BeginStep({
   const invalid = useInvalidSubmit();
   // The store's corrected clock (R4), as the command will have it.
   const offset = useClockOffset();
-  const now = useMemo(
-    () => new Date(Date.now() + offset).toISOString() as IsoDateTime,
-    [offset],
-  );
   const [draft, setDraft] = useState<BeginDraft>(EMPTY_DRAFT);
   /** The balances whose field is open. */
   const [open, setOpen] = useState<ReadonlySet<Id>>(() => new Set());
@@ -74,11 +73,28 @@ export function BeginStep({
   const [editing, setEditing] = useState<BeginLine | null>(null);
   const read = useLoadedBundle(
     (state) => {
+      // Read with the records, never kept: a row added since an older `now`
+      // is in the balances and would be counted as spent after the start too.
+      const now = new Date(Date.now() + offset).toISOString() as IsoDateTime;
       const step = beginStep(state, today, now);
       const body = beginBody(step, draft);
       return { step, body, left: beginFigure(state, body, today, now) };
     },
-    [today, now, draft],
+    [today, offset, draft],
+  );
+  // A step left stays mounted, hidden (`cacheComponents`): its effects are
+  // cleaned up then, and run again when it is reopened.
+  const latest = useRef<BeginStepData | null>(null);
+  useEffect(() => {
+    latest.current = read?.step ?? null;
+  }, [read]);
+  useEffect(
+    () => () => {
+      const left = latest.current;
+      if (left) setDraft((d) => leaveDraft(left, d));
+      setMissing(null);
+    },
+    [],
   );
   if (!read) return null;
   const { step, body, left } = read;
@@ -123,10 +139,7 @@ export function BeginStep({
           fieldId={fieldId}
           onOpen={setOpen}
           onChange={(id, cents) => {
-            setDraft((d) => ({
-              ...d,
-              balances: new Map(d.balances).set(id, cents),
-            }));
+            setDraft((d) => typeBalance(d, id, cents));
             if (cents !== null && missing === id) setMissing(null);
           }}
         />
@@ -306,9 +319,9 @@ function Balances({
                     id={fieldId(account.id)}
                     label={account.name}
                     value={
-                      draft.balances.has(account.id)
-                        ? (draft.balances.get(account.id) ?? null)
-                        : account.balance
+                      typedBalance(account, draft) === null
+                        ? null
+                        : balanceOf(account, draft)
                     }
                     allowZero
                     allowNegative

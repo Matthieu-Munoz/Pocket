@@ -359,6 +359,93 @@ test.describe("the restart of a first month under way", () => {
     await expect(page).toHaveURL("/");
   });
 
+  /** 20 € on Courses from Home, in the app: the step left stays mounted, hidden. */
+  async function addCourses(page: Page) {
+    await page.getByRole("link", { name: "Ajouter une dépense" }).click();
+    await expect(page).toHaveURL(/\/add/);
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("textbox", { name: /^Montant/ }).fill("20");
+    // A line's row saves.
+    await dialog
+      .getByRole("option", { name: /^Courses, .*enregistrer$/ })
+      .click();
+    await expect(page).toHaveURL("/");
+  }
+  const reopen = (page: Page) =>
+    offer(page).getByRole("link", { name: "Repartir" }).click();
+  const leaveStep = async (page: Page) => {
+    await page.getByRole("link", { name: "Retour" }).click();
+    await expect(page).toHaveURL("/");
+  };
+  const restart = async (page: Page, figure: string) => {
+    await expect(pinned(page)).toContainText(figure);
+    await page.getByRole("button", { name: "Repartir d’aujourd’hui" }).click();
+    await expect(page).toHaveURL("/");
+    await expect(hero(page)).toContainText(figure);
+  };
+
+  test("an expense added after leaving the step is taken once @2026-12-15", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await reopen(page);
+    await expect(pinned(page)).toContainText("1 084,00 €");
+    await leaveStep(page);
+    await addCourses(page);
+    await reopen(page);
+    await expect(main(page)).toContainText("1 180,00 €");
+    await restart(page, "1 064,00 €");
+  });
+
+  test("a balance typed before leaving holds until the account moves @2026-12-15", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await reopen(page);
+    await page
+      .getByRole("button", { name: "Modifier le solde de Compte courant" })
+      .click();
+    const field = page.getByLabel("Compte courant", { exact: true });
+    await field.fill("1300");
+    await expect(pinned(page)).toContainText("1 184,00 €");
+    await leaveStep(page);
+    await reopen(page);
+    await expect(pinned(page)).toContainText("1 184,00 €");
+    await leaveStep(page);
+    await addCourses(page);
+    await reopen(page);
+    await expect(main(page)).toContainText("1 180,00 €");
+    await expect(field).toHaveValue(/^1\s?180(,00)?$/);
+    await restart(page, "1 064,00 €");
+  });
+
+  test("an expense synced while the step is open is taken once @2026-12-15", async ({
+    page,
+  }) => {
+    await openStep(page);
+    await expect(pinned(page)).toContainText("1 084,00 €");
+    await runOnRelay(
+      pocketOf(page),
+      {
+        type: "transaction.upsert",
+        id: "0193a5b2-7c00-7000-8000-0000000f0002" as Id,
+        body: {
+          type: "expense",
+          amount: 2000,
+          lineId: L.courses as Id,
+          accountId: A.compteCourant as Id,
+          date: "2026-12-15" as IsoDate,
+        },
+      } as never,
+      "2026-12-15" as IsoDate,
+    );
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await expect(main(page)).toContainText("1 180,00 €", { timeout: 90_000 });
+    await restart(page, "1 064,00 €");
+  });
+
   test("a restart from elsewhere closes the open step, on the new figure @2026-12-15", async ({
     page,
   }) => {

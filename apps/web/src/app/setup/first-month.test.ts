@@ -8,6 +8,7 @@ import {
   beginFigure,
   beginStep,
   EMPTY_DRAFT,
+  leaveDraft,
   lineSpoken,
   lineWhen,
   missingBalance,
@@ -62,6 +63,38 @@ describe("the last step's draft (design §1.3)", () => {
     expect(missingBalance(step, empty)).toBe(A.especes);
     expect(missingBalance(step, EMPTY_DRAFT)).toBeNull();
     expect(figure(empty)).toBe(108400);
+  });
+
+  it("a balance typed before leaving holds until its account moves, for good", () => {
+    const current = A.compteCourant as Id;
+    const at = (balance: number) => ({
+      ...step,
+      accounts: step.accounts.map((a) =>
+        a.id === current ? { ...a, balance: cents(balance) } : a,
+      ),
+    });
+    const typed = {
+      ...EMPTY_DRAFT,
+      balances: new Map([[current, cents(125000)]]),
+      ticks: new Map([[L.telephone as Id, false]]),
+    };
+    // While the step is open, what is typed wins over a synced row.
+    expect(openingTotal(at(113000), typed)).toBe(130000);
+    const left = leaveDraft(step, typed);
+    expect(openingTotal(step, left)).toBe(130000);
+    expect(openingTotal(at(113000), left)).toBe(118000);
+    expect(beginBody(at(113000), left).balances[0]?.balance).toBe(113000);
+    expect(left.ticks).toEqual(typed.ticks);
+    // Left again, then the account back where it was: not brought back.
+    const again = leaveDraft(at(113000), left);
+    expect(openingTotal(step, again)).toBe(120000);
+    // Emptied, then moved: nothing is asked for any more.
+    const empty = leaveDraft(step, {
+      ...EMPTY_DRAFT,
+      balances: new Map([[current, null]]),
+    });
+    expect(missingBalance(step, empty)).toBe(current);
+    expect(missingBalance(at(113000), empty)).toBeNull();
   });
 
   it("due today: unticked, until ticked", () => {

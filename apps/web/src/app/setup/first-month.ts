@@ -24,6 +24,11 @@ export type BeginLine = BeginStep["lines"][number];
 export type BeginDraft = {
   /** Null: emptied. */
   balances: ReadonlyMap<Id, Cents | null>;
+  /**
+   * The accounts' balances when the step was left (`leaveDraft`), for those
+   * typed before: what was typed holds as long as its account hasn't moved.
+   */
+  leftAt: ReadonlyMap<Id, Cents>;
   ticks: ReadonlyMap<Id, boolean>;
   amounts: ReadonlyMap<Id, Cents>;
   /** The income ticked under _Déjà reçu pour janvier ?_. */
@@ -32,6 +37,7 @@ export type BeginDraft = {
 
 export const EMPTY_DRAFT: BeginDraft = {
   balances: new Map(),
+  leftAt: new Map(),
   ticks: new Map(),
   amounts: new Map(),
   early: new Set(),
@@ -49,11 +55,53 @@ export const isTicked = (line: BeginLine, draft: BeginDraft): boolean =>
 export const amountOf = (line: BeginLine, draft: BeginDraft): Cents =>
   draft.amounts.get(line.lineId) ?? line.amount;
 
-/** A balance as edited; emptied, as it was until an amount is typed. */
-export const balanceOf = (
-  account: BeginStep["accounts"][number],
+type BeginAccount = BeginStep["accounts"][number];
+
+/** What was typed for a balance: null, emptied; undefined, nothing that still holds. */
+export function typedBalance(
+  account: BeginAccount,
   draft: BeginDraft,
-): Cents => draft.balances.get(account.id) ?? account.balance;
+): Cents | null | undefined {
+  const leftAt = draft.leftAt.get(account.id);
+  return leftAt === undefined || leftAt === account.balance
+    ? draft.balances.get(account.id)
+    : undefined;
+}
+
+/** A balance as edited; emptied, as it was until an amount is typed. */
+export const balanceOf = (account: BeginAccount, draft: BeginDraft): Cents =>
+  typedBalance(account, draft) ?? account.balance;
+
+export function typeBalance(
+  draft: BeginDraft,
+  accountId: Id,
+  cents: Cents | null,
+): BeginDraft {
+  const leftAt = new Map(draft.leftAt);
+  leftAt.delete(accountId);
+  return {
+    ...draft,
+    balances: new Map(draft.balances).set(accountId, cents),
+    leftAt,
+  };
+}
+
+/**
+ * The draft of a step that is left and may be opened again: its ticks and
+ * amounts stay, a balance typed only until its account moves (an expense
+ * added meanwhile is newer than it).
+ */
+export function leaveDraft(step: BeginStep, draft: BeginDraft): BeginDraft {
+  const balances = new Map<Id, Cents | null>();
+  const leftAt = new Map<Id, Cents>();
+  for (const account of step.accounts) {
+    const typed = typedBalance(account, draft);
+    if (typed === undefined) continue;
+    balances.set(account.id, typed);
+    leftAt.set(account.id, account.balance);
+  }
+  return { ...draft, balances, leftAt };
+}
 
 /** _Sur tes comptes aujourd’hui_: the balances under it, added up. */
 export const openingTotal = (step: BeginStep, draft: BeginDraft): Cents =>
@@ -61,7 +109,7 @@ export const openingTotal = (step: BeginStep, draft: BeginDraft): Cents =>
 
 /** The first account whose balance was emptied, or null. */
 export const missingBalance = (step: BeginStep, draft: BeginDraft): Id | null =>
-  step.accounts.find((a) => draft.balances.get(a.id) === null)?.id ?? null;
+  step.accounts.find((a) => typedBalance(a, draft) === null)?.id ?? null;
 
 export function beginBody(step: BeginStep, draft: BeginDraft): MonthBegin {
   const kept = step.lines.filter((l) => isTicked(l, draft));
