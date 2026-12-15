@@ -506,3 +506,56 @@ test("a screen arrives once per navigation, never on back or a sync", async ({
   await page.waitForTimeout(500);
   expect(await arrivals()).toBe(2);
 });
+
+// Opening Add, or a row's Modifier, over a screen is not a navigation: the
+// dialog opens over the page (`@modal/(.)add`), which stays still under it.
+test("opening Add or Modifier over a screen doesn't play its arrival again", async ({
+  page,
+}) => {
+  await page.setViewportSize(WIDE);
+  await page.addInitScript(() => {
+    const w = window as unknown as { arrivals: number };
+    w.arrivals = 0;
+    document.addEventListener(
+      "animationstart",
+      (e) => {
+        const el = e.target as Element;
+        if (
+          el.matches("[data-arrival]") &&
+          e.animationName === "pocket-fade-in"
+        )
+          w.arrivals++;
+      },
+      true,
+    );
+  });
+  const arrivals = () =>
+    page.evaluate(() => (window as unknown as { arrivals: number }).arrivals);
+
+  // Home, then Add over it.
+  await page.goto("/");
+  await expect.poll(arrivals).toBe(1);
+  await page
+    .getByRole("link", { name: "Ajouter une dépense" })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/add$/);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await arrivals()).toBe(1);
+
+  // Activité (a tab: it arrives), a row, then its Modifier over it.
+  await page.goto("/activity");
+  await expect.poll(arrivals).toBe(1);
+  const rows = page.getByRole("region", { name: "Liste" }).getByRole("option");
+  await rows.first().click();
+  await expect(page).toHaveURL(/[?&]tx=/);
+  await page.getByRole("link", { name: "Modifier" }).click();
+  await expect(page).toHaveURL(/\/add\?edit=/);
+  await expect(
+    page.getByRole("dialog", { name: /^Modifier/ }).first(),
+  ).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await arrivals()).toBe(1);
+});
