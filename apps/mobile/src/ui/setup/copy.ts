@@ -1,7 +1,7 @@
 // Setup copy, word for word from docs/design/09-content.md and
 // docs/design/screens/setup.md § Copy (never invent a string: add it there
 // first). Step titles and names are in steps.ts, as on the web.
-import type { AccountKind } from "@pocket/shared";
+import { type AccountKind, FIRST_MONTH_COPY } from "@pocket/shared";
 import type { SetupPhaseStep } from "./steps";
 
 export const SETUP_COPY = {
@@ -39,22 +39,19 @@ export const SETUP_COPY = {
   addLine: "Ajouter une ligne",
   newLine: "Nouvelle ligne",
   noIncome: "Sans revenu prévu, le reste à dépenser sera négatif.",
-  // Step 6
-  incomeAndBills: "Revenus et dépenses à date fixe",
-  spentDayToDay: "Déjà dépensé au quotidien",
-  detailByLine: "Détailler par ligne",
-  leftToSpendToday: "Reste à dépenser aujourd’hui",
-  editAmount: "Modifier le montant",
+  margin: "Marge prévue pour un mois complet",
 } as const;
 
-/** Each step's one sentence of help (setup.md § Steps); step 6's is `sinceSentence`. */
-export const STEP_HELP: Record<Exclude<SetupPhaseStep, "already">, string> = {
+/** Each step's one sentence of help (setup.md § Steps); step 6 with nothing to come has its own. */
+export const STEP_HELP: Record<SetupPhaseStep, string> = {
   "start-day": "Le jour où ta paie arrive, en général.",
   accounts:
-    "Le solde affiché par ta banque maintenant. Pas besoin d’historique.",
+    "Le solde affiché par ta banque maintenant. Rien à noter de ce qui s’est passé avant.",
   pots: "Une poche met de l’argent de côté pour un projet. Elle vit dans un compte épargne.",
   groups: "Coche ceux qui te servent. Tu pourras en ajouter d’autres.",
-  lines: "Ce que tu prévois chaque mois : paie, loyer, courses…",
+  lines:
+    "Ce que tu prévois pour un mois complet : paie, loyer, courses… Rien à noter de ce qui s’est passé avant aujourd’hui.",
+  already: FIRST_MONTH_COPY.help,
 };
 
 /** Account types (09-content § Accounts) and their add chips (setup.md § Step 2). */
@@ -92,9 +89,6 @@ export const usedByLines = (n: number) =>
 /** _Modifier le solde de Livret A_ (09-content § Controls). */
 export const editBalanceOf = (account: string) =>
   `Modifier le solde de ${account}`;
-
-/** _Marge prévue en décembre_. */
-export const marginIn = (month: string) => `Marge prévue en ${month}`;
 
 /**
  * _Étape 5 sur 6, Ton plan._ (setup.md § Accessibility); a title that ends

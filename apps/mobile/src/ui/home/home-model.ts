@@ -57,8 +57,8 @@ import { type PendingItem, pendingItem } from "../accounts/comptes-model";
 import { potChipLabel } from "../add/pot-payment";
 import { closeLabel } from "../close/close-model";
 import { rulesOrDefault } from "../plan/plan-data";
-import { resumeTarget, rulesForSetup, setupStateOf } from "../setup/route";
-import { SETUP_PHASE_STEPS, setupSteps } from "../setup/steps";
+import { resumeTarget, setupStateOf } from "../setup/route";
+import { SETUP_PHASE_STEPS } from "../setup/steps";
 
 // ---- the bundle, from the phone's input ----
 
@@ -323,14 +323,9 @@ export function homeModel(
  */
 export function setupPrompt(
   settings: Pick<Settings, "setupStep" | "setupDoneAt">,
-  rules: MonthStartRule[],
-  today: IsoDate,
 ): { label: string; target: string } | null {
   const state = setupStateOf(settings);
-  const target = resumeTarget(
-    state,
-    setupSteps(today, rulesForSetup(rules, today)),
-  );
+  const target = resumeTarget(state, SETUP_PHASE_STEPS);
   if (target === null) return null;
   return {
     label:

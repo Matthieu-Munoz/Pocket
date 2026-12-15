@@ -1,4 +1,4 @@
-import type { Group, IsoDate, MonthKey } from "@pocket/shared";
+import type { Group, IsoDate } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   finishLaterPatch,
@@ -10,8 +10,8 @@ import {
   previousStep,
   resumeStep,
   SETUP_PHASE_STEPS,
+  STEP_NAMES,
   STEP_TITLES,
-  setupSteps,
   skippedAnnouncement,
   skippedSteps,
   startDayPreview,
@@ -20,9 +20,7 @@ import {
 
 const plain = (s: string) => s.replace(/[  ]/g, " ");
 
-describe("setup steps (six; five on the budget month's first day)", () => {
-  const rules = [{ fromMonth: "2026-01" as MonthKey, startDay: 5 }];
-
+describe("setup steps (always six, the month's first day included)", () => {
   it("orders the six steps and labels the progress", () => {
     expect(SETUP_PHASE_STEPS).toEqual([
       "start-day",
@@ -32,8 +30,7 @@ describe("setup steps (six; five on the budget month's first day)", () => {
       "lines",
       "already",
     ]);
-    const steps = setupSteps("2026-12-10" as IsoDate, rules);
-    expect(steps).toEqual(SETUP_PHASE_STEPS);
+    const steps = SETUP_PHASE_STEPS;
     expect(nextStep("start-day", steps)).toBe("accounts");
     expect(nextStep("lines", steps)).toBe("already");
     expect(nextStep("already", steps)).toBeNull();
@@ -43,15 +40,9 @@ describe("setup steps (six; five on the budget month's first day)", () => {
     expect(stepLabel("groups", steps)).toBe("Étape 4 sur 6");
   });
 
-  it("on the first day of the budget month, step 6 is skipped", () => {
-    const steps = setupSteps("2026-12-05" as IsoDate, rules);
-    expect(steps).not.toContain("already");
-    expect(nextStep("lines", steps)).toBeNull();
-    expect(stepLabel("lines", steps)).toBe("Étape 5 sur 5");
-  });
-
-  it("the day before is still the previous month's last day: six steps", () => {
-    expect(setupSteps("2026-12-04" as IsoDate, rules)).toHaveLength(6);
+  it("names step 6 after what is still to come (owner round 4)", () => {
+    expect(STEP_TITLES.already).toBe("Ce qui reste à venir ce mois-ci");
+    expect(STEP_NAMES.already).toBe("À venir");
   });
 });
 
@@ -171,9 +162,7 @@ describe("initialGroupItems (setup.md § Step 4)", () => {
 
 describe("entering and leaving setup (setup.md § Entry points; Phase 3 Task P1)", () => {
   const done = "2026-12-08T10:00:00.000Z";
-  const rules = [{ fromMonth: "2026-01" as MonthKey, startDay: 5 }];
-  const six = setupSteps("2026-12-10" as IsoDate, rules);
-  const five = setupSteps("2026-12-05" as IsoDate, rules);
+  const six = SETUP_PHASE_STEPS;
 
   it("resumes from the stored step", () => {
     expect(resumeStep({ step: "pots", doneAt: null }, six)).toBe("pots");
@@ -182,10 +171,6 @@ describe("entering and leaving setup (setup.md § Entry points; Phase 3 Task P1)
 
   it("left for later before step 1 was saved: from step 1", () => {
     expect(resumeStep({ step: null, doneAt: null }, six)).toBe("start-day");
-  });
-
-  it("step 6 stored on the budget month's first day: step 5 is the last one", () => {
-    expect(resumeStep({ step: "already", doneAt: null }, five)).toBe("lines");
   });
 
   it("nothing to resume once finished", () => {

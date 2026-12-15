@@ -131,7 +131,7 @@ export function HomeScreen() {
       </Screen>
     );
   }
-  const prompt = setupPrompt(data.settings, data.rules, today);
+  const prompt = setupPrompt(data.settings);
   if (prompt || data.rules.length === 0) {
     return (
       <Screen>

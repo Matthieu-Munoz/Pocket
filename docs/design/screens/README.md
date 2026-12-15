@@ -172,7 +172,7 @@ Negative leftover: Garder pour décembre (lowers it) │ Couvrir avec une poche
 
 ```
 Launch ─► 1. Début du mois ─► 2. Comptes ─► 3. Poches ─► 4. Groupes
-       ─► 5. Lignes (margin preview) ─► 6. Avant Pocket (hero preview) ─► Commencer ─► Home
+       ─► 5. Lignes (margin preview) ─► 6. À venir (hero preview) ─► Commencer ─► Home
 Each step saves; leaving resumes at the first unfinished step (« Reprendre les premiers pas »).
 ```
 
@@ -234,7 +234,7 @@ Settled by the owner in December 2026; the screen files follow them.
 6. **_Épargné_ in reports:** savings-line transfers plus leftovers sent to a pot at close. A leftover kept for next month doesn't count.
 7. **Password recovery:** not needed: the password and login were removed on 8 December 2026; Google sign-in replaces them ([sign-in.md](sign-in.md)), and the budget itself is recovered with the 12 words ([recovery-phrase.md](recovery-phrase.md)).
 8. **Plan offline on Android:** editable, as everything else: each write is saved in the phone's own store and sent later (local-first; the older read-only rule is gone).
-9. **Before-Pocket day-to-day total:** one amount is enough (it counts as hors plan in the first month); _Détailler par ligne_ stays optional.
+9. **Before-Pocket day-to-day total** (_replaced by owner round 4: the month starts from today’s balances, [setup.md § Step 6](setup.md#step-6-what-is-still-to-come)_)**:** one amount is enough (it counts as hors plan in the first month); _Détailler par ligne_ stays optional.
 10. **Activity day totals:** spending only, bills included (expenses − refunds that day), income added as _… entrés_, transfers excluded.
 11. **Plan's adds.** The Add button beside the dock always adds an expense, on Plan too (D38). Every expanded group in Plan ends with a visible text button _Ajouter une ligne_ for that group (also in the group header's overflow), in a quiet style: icon and label in `onSurfaceVariant`, not `primary`. Each group sits in its own container, and the containers, not the add buttons, separate the groups (owner's decision on the [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), P6; setup's step 5 uses the same style); the adds that belong to no one group (_Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_) open from its `more_vert` menu ([plan.md](plan.md#android-layout-lines)).
 12. **Home on another month:** the way back is the back-to-now accessory _Revenir à décembre_ above the dock (Android, web compact); on web medium+ the month row ends with the text button _Revenir à décembre_ (D38, [home.md](home.md#android-layout)).

@@ -64,8 +64,8 @@ import { closedMonths } from "../bars/month-list";
 import { COPY } from "../copy";
 import { springFor, springLayout } from "../motion";
 import { EmptyState } from "../pocket/EmptyState";
-import { resumeTarget, rulesForSetup, setupStateOf } from "../setup/route";
-import { setupSteps } from "../setup/steps";
+import { resumeTarget, setupStateOf } from "../setup/route";
+import { SETUP_PHASE_STEPS } from "../setup/steps";
 import { useSharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
@@ -452,9 +452,8 @@ function PlanContent({
   const resume = useMemo(() => {
     if (!data) return null;
     const state = setupStateOf(data.settings);
-    const steps = setupSteps(today, rulesForSetup(data.rules, today));
-    return resumeTarget(state, steps);
-  }, [data, today]);
+    return resumeTarget(state, SETUP_PHASE_STEPS);
+  }, [data]);
   const [collapsed, setCollapsed] = useState(() => new Set(collapsedGroups));
   const [archiveAsk, setArchiveAsk] = useState<{
     group: Group;

@@ -1619,9 +1619,9 @@ Dernier paiement en février                        bodySmall
 Tes poches                                            headlineMedium (step title)
 ```
 
-**Steps** (order from [04-v1-scope.md](../../spec/04-v1-scope.md#screens); names from [09-content.md](../09-content.md#schedules-subscriptions-setup)): _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _Avant Pocket_. Each screen keeps its own title (_Tes poches_, _Ce qui s’est déjà passé ce mois-ci_). The spoken progress uses the screen title (_Étape 3 sur 6, Tes poches._); the skip announcement uses the step name (_Étape passée : Poches._).
+**Steps** (order from [04-v1-scope.md](../../spec/04-v1-scope.md#screens); names from [09-content.md](../09-content.md#schedules-subscriptions-setup)): _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _À venir_. Each screen keeps its own title (_Tes poches_, _Ce qui reste à venir ce mois-ci_). The spoken progress uses the screen title (_Étape 3 sur 6, Tes poches._); the skip announcement uses the step name (_Étape passée : Poches._).
 
-**Segments.** Six equal segments, one per step; five when setup runs on the first day of the budget month, since step 6 (_Avant Pocket_) has nothing to record and drops (the label reads _Étape 3 sur 5_). 6dp tall, `corner.full`, `space.1` gaps, full content width.
+**Segments.** Six equal segments, one per step, whatever the day. 6dp tall, `corner.full`, `space.1` gaps, full content width.
 
 | Segment            | Look                                                                                               |
 | ------------------ | -------------------------------------------------------------------------------------------------- |
@@ -1746,7 +1746,7 @@ Resolved while reconciling the docs:
 - Coming month row: _Marge prévue_ and the figure sit end-aligned on the month's line, wrapping together when needed; spoken parts are joined with commas.
 - Subscription totals: _par mois_ = _par an_ ÷ 12; at phone width the yearly-total note keeps each ending subscription's end. Web stacks the two figures `space.1` apart, like Android.
 - Schedule summary: segments drop one at a time as the width requires: bounds, mode, day, months.
-- Setup progress: six segments, five when setup runs on the first day of the budget month; spoken progress uses screen titles, the skip announcement step names.
+- Setup progress: always six segments; spoken progress uses screen titles, the skip announcement step names.
 
 Settled by the owner, December 2026:
 

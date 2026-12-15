@@ -1,7 +1,7 @@
 // Setup's shared frame on Android (setup.md § Android layout): what every
 // step reads (`useSetup`), how a step moves on (`useSetupNav`: _Continuer_
-// saves the step then stores the next one; the last step's _Commencer_
-// finishes setup and opens Home), and the layout: the progress, the title
+// saves the step then stores the next one; the last step's _Commencer_ is
+// its own command, which finishes setup, then opens Home), and the layout: the progress, the title
 // (the heading, carrying the progress in its label), one sentence of help,
 // the message of a failed save at the top with _Réessayer_, the step's
 // content, and the buttons at the bottom in thumb reach.
@@ -102,7 +102,7 @@ export function useSetupNav() {
           await api.setupPatch({ body: { step: next } });
           router.replace(`/setup/${next}`);
         } else {
-          await api.setupPatch({ body: { done: true } });
+          // The last step's own command finished setup (`month.begin`).
           haptic("confirm");
           leaveSetup(SETUP_DONE_TARGET);
         }
@@ -123,10 +123,13 @@ export function useSetupNav() {
 
 /** The step's scrolling body and its fixed bottom (buttons, step 5's margin). */
 export function StepLayout({
+  help: ownHelp,
   errorBox,
   bottom,
   children,
 }: {
+  /** In place of the step's help (step 6 with nothing to come). */
+  help?: string;
   errorBox: ReactNode;
   bottom: ReactNode;
   children: ReactNode;
@@ -161,7 +164,7 @@ export function StepLayout({
         <Text
           style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
         >
-          {help}
+          {ownHelp ?? help}
         </Text>
         {errorBox}
         <View style={styles.body}>{children}</View>

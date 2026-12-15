@@ -992,9 +992,9 @@ _Premiers pas_: from nothing to a working month in about ten minutes ([../spec/0
 ### Shape
 
 ```
- 1 Début du mois ─ 2 Comptes ─ 3 Poches ─ 4 Groupes ─ 5 Lignes ─ 6 Avant Pocket
+ 1 Début du mois ─ 2 Comptes ─ 3 Poches ─ 4 Groupes ─ 5 Lignes ─ 6 À venir
    (~30 s)          (~2 min)    (~1 min)   (~30 s)     (~5 min)    (~1 min)
-                                 Passer                             Passer / auto-skip
+                                 Passer
 ```
 
 [setup.md](screens/setup.md) is the source for each step: its layout, fields, strings and states. This pattern keeps the flow.
@@ -1012,13 +1012,13 @@ _Premiers pas_: from nothing to a working month in about ten minutes ([../spec/0
 3. **Poches**: pots in savings accounts ([§ Step 3](screens/setup.md#step-3-pots)).
 4. **Groupes**: the starter groups ([§ Step 4](screens/setup.md#step-4-groups)).
 5. **Lignes**: the plan, with a running _Marge prévue_ ([§ Step 5](screens/setup.md#step-5-lines)).
-6. **Avant Pocket**: what already happened this month; these become _Avant Pocket_ entries, which count in the budget, not in balances ([§ Step 6](screens/setup.md#step-6-already-happened-this-month)).
+6. **À venir**: what is still to come this month, from today's balances ([§ Step 6](screens/setup.md#step-6-what-is-still-to-come)).
 
 **Finish: _Commencer_.** Home opens with its [screen arrival](06-motion-haptics.md#screen-arrival), which swipes the hero's highlighter in for the first time (no roll). On Android, the notification explanation follows (see [Notifications](#permission)).
 
 ### Rules
 
-- No step asks for history. Nothing before today is typed except step 6's totals.
+- No step asks for history. Nothing before today is typed: the balances already hold it.
 - If the start day is changed after setup, the 09-style dialog from [Confirmations](#confirmations-and-destructive-actions) applies.
 - The time estimate isn't shown to the person; the steps are short enough not to need it.
 
