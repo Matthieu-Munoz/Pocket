@@ -26,11 +26,17 @@ vi.mock("../plan/FormSheet", async () => {
     FormSheet: (p: {
       title: string;
       dirty: boolean;
+      prose?: boolean;
       children: ReactNode;
       onClose: () => void;
       action: (close: () => void) => ReactNode;
     }) => (
-      <View testID="sheet" dirty={p.dirty} onClose={p.onClose}>
+      <View
+        testID="sheet"
+        dirty={p.dirty}
+        prose={p.prose}
+        onClose={p.onClose}
+      >
         <Text>{p.title}</Text>
         <View testID="fields">{p.children}</View>
         <View testID="action">
@@ -192,6 +198,10 @@ describe("TypedConfirmSheet", () => {
         onClose={noop}
       />,
     );
+
+  it("its title on the paragraphs' edge: a sheet of prose (MF-1)", () => {
+    expect(byTestId(sheet(""), "sheet")?.props.prose).toBe(true);
+  });
 
   it("the button waits for the word", () => {
     expect(byTestId(sheet(""), "sheet-button")?.props.disabled).toBe(true);

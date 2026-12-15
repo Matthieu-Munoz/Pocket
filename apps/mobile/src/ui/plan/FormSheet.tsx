@@ -42,6 +42,7 @@ import { pressOnce } from "./press-once";
 export function FormSheet({
   title,
   dirty,
+  prose = false,
   onClose,
   action,
   children,
@@ -49,6 +50,11 @@ export function FormSheet({
   title: string;
   /** Leaving asks first. */
   dirty: boolean;
+  /**
+   * Paragraphs under the title (a typed confirmation): the title on their
+   * edge, `space.4`, not 8dp in from it (ledger MF-1).
+   */
+  prose?: boolean;
   /** Dismissed (after _Abandonner_ when dirty), or closed after a save. */
   onClose: () => void;
   /** The full-width primary button (and anything right above it). */
@@ -95,6 +101,7 @@ export function FormSheet({
                   style={[
                     textStyle("headlineSmall"),
                     styles.title,
+                    prose && styles.proseTitle,
                     { color: theme.colors.onSurface },
                   ]}
                 >
@@ -191,6 +198,7 @@ const styles = StyleSheet.create({
   host: { position: "absolute", width: 1, height: 1 },
   sheet: { paddingTop: 0 },
   title: { paddingHorizontal: space[6], paddingBottom: space[4] },
+  proseTitle: { paddingHorizontal: space[4] },
   fields: {
     paddingHorizontal: space[4],
     gap: space[4],

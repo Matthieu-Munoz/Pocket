@@ -66,6 +66,7 @@ export function TypedConfirmSheet({
     <FormSheet
       title={title}
       dirty={false}
+      prose
       onClose={() => (confirmed.current ? onConfirm() : onClose())}
       action={(close) => (
         <SheetButton
