@@ -14,6 +14,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import Animated, {
@@ -24,6 +25,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { springFor, springLayout } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
@@ -54,7 +56,7 @@ export type RadioOption<V extends string> = {
   icon?: SymbolName;
   /** A leading mark after the ring (an avatar), decorative. */
   leading?: ReactNode;
-  /** A trailing figure, right-aligned in pencil (_105 € disponibles_). */
+  /** A trailing figure in pencil (_105 € disponibles_): at the end, under the label from 130 %. */
   trailing?: string;
   /** The option's spoken label when the visible one isn't enough. */
   spoken?: string;
@@ -202,6 +204,19 @@ function Radio<V extends string>({
   const text = disabled
     ? withOpacity(theme.colors.onSurface, motion.stateLayer.disabledContent)
     : theme.colors.onSurface;
+  // From 130 % the figure goes under the name, which keeps the row's width.
+  const stacked = stacksAt(useWindowDimensions().fontScale);
+  const trailing = option.trailing ? (
+    <Text
+      style={[
+        amountTextStyle("small", "planned"),
+        stacked ? null : styles.trailing,
+        { color: theme.pocket.pencil },
+      ]}
+    >
+      {widenSeparators(option.trailing, amountTextStyle("small", "planned"))}
+    </Text>
+  ) : null;
   return (
     <Pressable
       ref={focusRef}
@@ -235,21 +250,9 @@ function Radio<V extends string>({
             {option.description}
           </Text>
         ) : null}
+        {stacked ? trailing : null}
       </View>
-      {option.trailing ? (
-        <Text
-          style={[
-            amountTextStyle("small", "planned"),
-            styles.trailing,
-            { color: theme.pocket.pencil },
-          ]}
-        >
-          {widenSeparators(
-            option.trailing,
-            amountTextStyle("small", "planned"),
-          )}
-        </Text>
-      ) : null}
+      {stacked ? null : trailing}
     </Pressable>
   );
 }

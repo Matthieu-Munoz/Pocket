@@ -13,11 +13,6 @@
 //   store (`writes.moveMoney`).
 
 import {
-  ModalBottomSheet,
-  type ModalBottomSheetRef,
-  RNHostView,
-} from "@expo/ui/jetpack-compose";
-import {
   type Account,
   type BreakdownRow,
   type BreakdownView,
@@ -33,7 +28,7 @@ import {
   newId,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
-import { elevation, size, space } from "@pocket/tokens";
+import { size, space } from "@pocket/tokens";
 import { useCallback, useRef, useState } from "react";
 import {
   Pressable,
@@ -42,7 +37,6 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBundle } from "@/data/local-store";
 import { PotAvatar } from "../add/PotAvatar";
 import { type PotLookup, potLine, potTone } from "../add/pot-payment";
@@ -53,11 +47,10 @@ import { FormSheet, SheetButton } from "../plan/FormSheet";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { writeErrorMessage } from "../plan/useOnline";
 import { widenSeparators } from "../pocket/MoneyText";
-import { closeAfter } from "../settle";
 import { AmountField } from "../system/AmountField";
 import { DateField } from "../system/DateField";
 import { Icon } from "../system/Icon";
-import { PocketHost } from "../system/PocketHost";
+import { InfoSheet } from "../system/InfoSheet";
 import { RadioGroup } from "../system/RadioGroup";
 import { SelectField } from "../system/SelectField";
 import { useTheme } from "../theme";
@@ -83,109 +76,81 @@ export function BreakdownSheet({
   onClose: () => void;
 }) {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  // Large text: the figure goes under its label (03-typography § Scaling).
+  // From 130 % the amount goes under its label, as every amount row's does.
   const stacked = stacksAt(useWindowDimensions().fontScale);
-  const ref = useRef<ModalBottomSheetRef>(null);
-  const close = (then: () => void) =>
-    closeAfter(
-      ref.current ? () => ref.current?.hide() ?? Promise.resolve() : undefined,
-      then,
-    );
+  const rowStyle = [styles.row, stacked && styles.stacked];
   const muted = theme.colors.onSurfaceVariant;
   return (
-    <PocketHost style={styles.host}>
-      <ModalBottomSheet
-        ref={ref}
-        onDismissRequest={onClose}
-        skipPartiallyExpanded
-        containerColor={theme.colors.surfaceContainerLow}
-        scrimColor={withOpacity(theme.colors.scrim, elevation.scrimOpacity)}
-      >
-        <RNHostView matchContents={{ vertical: true }}>
-          <View style={{ paddingBottom: space[4] + insets.bottom }}>
-            <Text
-              accessibilityRole="header"
-              style={[
-                textStyle("headlineSmall"),
-                styles.title,
-                { color: theme.colors.onSurface },
-              ]}
-            >
-              {view.title}
-            </Text>
-            {view.rows.map((row) => {
-              const total = row.key === "left";
-              const content = (
-                <>
-                  <Text
-                    style={[
-                      textStyle(total ? "titleMedium" : "bodyLarge"),
-                      stacked ? null : styles.rowLabel,
-                      { color: theme.colors.onSurface },
-                    ]}
-                  >
-                    {row.label}
-                  </Text>
-                  <Text
-                    style={[
-                      amountTextStyle(total ? "title" : "body", "real"),
-                      { color: theme.pocket.ink },
-                    ]}
-                  >
-                    {widenSeparators(
-                      row.text,
-                      amountTextStyle(total ? "title" : "body", "real"),
-                    )}
-                  </Text>
-                </>
-              );
-              return row.target && row.target !== "close" ? (
-                <Pressable
-                  key={row.key}
-                  accessibilityRole="button"
-                  accessibilityLabel={row.spoken}
-                  onPress={() => close(() => onRow(row))}
-                  android_ripple={{
-                    color: withOpacity(theme.colors.onSurface, 0.1),
-                  }}
-                  style={[styles.row, stacked && styles.rowStacked]}
-                >
-                  {content}
-                </Pressable>
-              ) : (
-                <View
-                  key={row.key}
-                  accessible
-                  accessibilityLabel={row.spoken}
+    <InfoSheet title={view.title} onClose={onClose}>
+      {(close) => (
+        <>
+          {view.rows.map((row) => {
+            const total = row.key === "left";
+            const content = (
+              <>
+                <Text
                   style={[
-                    styles.row,
-                    stacked && styles.rowStacked,
-                    total && styles.total,
+                    textStyle(total ? "titleMedium" : "bodyLarge"),
+                    stacked ? null : styles.rowLabel,
+                    { color: theme.colors.onSurface },
                   ]}
                 >
-                  {content}
-                </View>
-              );
-            })}
-            {view.perDay ? (
-              <Text
-                style={[textStyle("bodyMedium"), styles.note, { color: muted }]}
+                  {row.label}
+                </Text>
+                <Text
+                  style={[
+                    amountTextStyle(total ? "title" : "body", "real"),
+                    { color: theme.pocket.ink },
+                  ]}
+                >
+                  {widenSeparators(
+                    row.text,
+                    amountTextStyle(total ? "title" : "body", "real"),
+                  )}
+                </Text>
+              </>
+            );
+            return row.target && row.target !== "close" ? (
+              <Pressable
+                key={row.key}
+                accessibilityRole="button"
+                accessibilityLabel={row.spoken}
+                onPress={() => close(() => onRow(row))}
+                android_ripple={{
+                  color: withOpacity(theme.colors.onSurface, 0.1),
+                }}
+                style={rowStyle}
               >
-                {view.perDay}
-              </Text>
-            ) : null}
-            {view.week ? (
-              <Text
-                style={[textStyle("bodyMedium"), styles.note, { color: muted }]}
+                {content}
+              </Pressable>
+            ) : (
+              <View
+                key={row.key}
+                accessible
+                accessibilityLabel={row.spoken}
+                style={[rowStyle, total && styles.total]}
               >
-                {view.week}
-              </Text>
-            ) : null}
-          </View>
-        </RNHostView>
-      </ModalBottomSheet>
-    </PocketHost>
+                {content}
+              </View>
+            );
+          })}
+          {view.perDay ? (
+            <Text
+              style={[textStyle("bodyMedium"), styles.note, { color: muted }]}
+            >
+              {view.perDay}
+            </Text>
+          ) : null}
+          {view.week ? (
+            <Text
+              style={[textStyle("bodyMedium"), styles.note, { color: muted }]}
+            >
+              {view.week}
+            </Text>
+          ) : null}
+        </>
+      )}
+    </InfoSheet>
   );
 }
 
@@ -530,26 +495,23 @@ const styles = StyleSheet.create({
   potNote: { gap: space[1], paddingVertical: space[1] },
   potNoteRow: { flexDirection: "row", alignItems: "center", gap: space[2] },
   potNoteText: { flexShrink: 1 },
-  host: { position: "absolute", width: 1, height: 1 },
-  title: { paddingHorizontal: space[6], paddingBottom: space[4] },
   row: {
     flexDirection: "row",
     alignItems: "center",
     minHeight: 56,
     paddingHorizontal: space[6],
+    paddingVertical: space[2],
     gap: space[4],
+  },
+  stacked: {
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: space.half,
   },
   total: { marginTop: space[2] },
   // Wraps beside its figure (_Dépenses à date fixe et épargne_ at 360 dp).
   // A bare `flex: 1` keeps a long label on one line inside a sheet and pushes
   // the figure off the screen.
   rowLabel: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
-  rowStacked: {
-    flexDirection: "column",
-    alignItems: "stretch",
-    justifyContent: "center",
-    gap: 0,
-    paddingVertical: space[1],
-  },
   note: { paddingHorizontal: space[6], paddingTop: space[2] },
 });

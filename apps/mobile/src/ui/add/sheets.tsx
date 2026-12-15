@@ -42,11 +42,13 @@ import { Button } from "../system/Button";
 import { Chip } from "../system/Chip";
 import { DateField } from "../system/DateField";
 import { Icon } from "../system/Icon";
+import { InfoSheet } from "../system/InfoSheet";
 import {
+  SHEET_BOTTOM,
   SHEET_CHROME,
-  sheetBottomPadding,
   sheetExpandsFor,
   sheetMaxHeight,
+  sheetWidth,
 } from "../system/keyboard";
 import { NotesField } from "../system/NotesField";
 import { PocketHost } from "../system/PocketHost";
@@ -149,7 +151,7 @@ export function AddSheet({
   children,
 }: SheetProps) {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const ref = useRef<ModalBottomSheetRef>(null);
   const sheet = useSheetKeyboard({ reveal });
   // A field focused as the sheet mounts is focused before the sheet's own
@@ -204,17 +206,7 @@ export function AddSheet({
         {/* The sheet's width, the content's height (as the other sheets):
             matching both axes sized the content to its widest child. */}
         <RNHostView matchContents={{ vertical: true }}>
-          <View
-            style={[
-              styles.sheet,
-              {
-                paddingBottom: sheetBottomPadding({
-                  bottom: insets.bottom,
-                  keyboard: sheet.keyboard,
-                }),
-              },
-            ]}
-          >
+          <View style={[styles.sheet, { width: sheetWidth(width) }]}>
             <Text
               accessibilityRole="header"
               style={[
@@ -233,7 +225,11 @@ export function AddSheet({
   );
 }
 
-/** A one-line row in a picker sheet; the chosen one carries `check`. */
+/**
+ * A row in a picker sheet; the chosen one carries `check`. The label wraps,
+ * never clamped (owner round 3, item 2); from 130 % its amount goes under it,
+ * as a pot's does.
+ */
 function PickRow({
   label,
   selected,
@@ -248,6 +244,7 @@ function PickRow({
   trailing?: ReactNode;
 }) {
   const theme = useTheme();
+  const stacked = stacksAt(useWindowDimensions().fontScale);
   return (
     <Pressable
       onPress={onPress}
@@ -262,21 +259,22 @@ function PickRow({
       ]}
     >
       {leading}
-      <Text
-        numberOfLines={1}
-        style={[
-          textStyle("bodyLarge"),
-          styles.rowLabel,
-          {
-            color: selected
-              ? theme.colors.onSecondaryContainer
-              : theme.colors.onSurface,
-          },
-        ]}
-      >
-        {label}
-      </Text>
-      {trailing}
+      <View style={styles.rowLabel}>
+        <Text
+          style={[
+            textStyle("bodyLarge"),
+            {
+              color: selected
+                ? theme.colors.onSecondaryContainer
+                : theme.colors.onSurface,
+            },
+          ]}
+        >
+          {label}
+        </Text>
+        {stacked ? trailing : null}
+      </View>
+      {stacked ? null : trailing}
       {selected ? (
         <Icon
           name="check"
@@ -301,7 +299,7 @@ export function AccountSheet({
   onClose: () => void;
 }) {
   return (
-    <AddSheet title={ADD_COPY.account} onClose={onClose}>
+    <InfoSheet title={ADD_COPY.account} onClose={onClose}>
       {(close) =>
         accounts.map((a) => (
           <PickRow
@@ -318,7 +316,7 @@ export function AccountSheet({
           />
         ))
       }
-    </AddSheet>
+    </InfoSheet>
   );
 }
 
@@ -435,7 +433,7 @@ export function PotSheet({
   onClose: () => void;
 }) {
   return (
-    <AddSheet title={ADD_COPY.payWithPot} onClose={onClose}>
+    <InfoSheet title={ADD_COPY.payWithPot} onClose={onClose}>
       {(close) => (
         <PotRows
           pots={pots}
@@ -446,7 +444,7 @@ export function PotSheet({
           }}
         />
       )}
-    </AddSheet>
+    </InfoSheet>
   );
 }
 
@@ -466,7 +464,7 @@ export function DateSheet({
 }) {
   const [other, setOther] = useState(false);
   return (
-    <AddSheet title={ADD_COPY.date} onClose={onClose}>
+    <InfoSheet title={ADD_COPY.date} onClose={onClose}>
       {(close) => (
         <>
           <PickRow
@@ -505,7 +503,7 @@ export function DateSheet({
           ) : null}
         </>
       )}
-    </AddSheet>
+    </InfoSheet>
   );
 }
 
@@ -594,6 +592,7 @@ export function LinePickerSheet({
                   <Text
                     style={[
                       textStyle("titleSmall"),
+                      styles.rowLabel,
                       { color: theme.colors.onSurface },
                     ]}
                   >
@@ -735,6 +734,7 @@ export function OptionsSheet({
                 <Chip
                   key={t}
                   label={t}
+                  wrap
                   onRemove={() => onTags((all) => all.filter((x) => x !== t))}
                 />
               ))}
@@ -754,6 +754,7 @@ export function OptionsSheet({
                   <Chip
                     key={t}
                     label={t}
+                    wrap
                     leading={
                       <Icon
                         name="sell"
@@ -865,11 +866,12 @@ export function DiscardDialog({
 
 const styles = StyleSheet.create({
   host: { position: "absolute", width: 1, height: 1 },
-  sheet: { paddingTop: 0 },
+  sheet: { paddingBottom: SHEET_BOTTOM },
   title: { paddingHorizontal: space[6], paddingBottom: space[4] },
   row: {
     minHeight: size.listOneLine,
     paddingHorizontal: space[6],
+    paddingVertical: space[2],
     flexDirection: "row",
     alignItems: "center",
     gap: space[4],

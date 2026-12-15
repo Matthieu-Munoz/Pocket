@@ -64,15 +64,22 @@ export function sheetChrome(p: {
 }
 
 /**
- * Space under a sheet's button. Compose lifts the sheet onto the keyboard,
- * which covers the navigation bar: its room is needed only with the
- * keyboard down.
+ * The space under a sheet's last row or button. Compose pads the sheet for
+ * the navigation bar and lifts it onto the keyboard, so neither inset is
+ * added here.
  */
-export function sheetBottomPadding(p: {
-  bottom: number;
-  keyboard: number;
-}): number {
-  return space[4] + (p.keyboard > 0 ? 0 : p.bottom);
+export const SHEET_BOTTOM = space[4];
+
+/** Material 3's widest modal sheet (`BottomSheetDefaults.SheetMaxWidth`). */
+const SHEET_MAX_WIDTH = 640;
+
+/**
+ * A sheet's content width. `RNHostView` with `matchContents` vertical doesn't
+ * bound it: with no width of its own the content is as wide as its widest
+ * row, past the edge of the screen.
+ */
+export function sheetWidth(window: number): number {
+  return Math.min(window, SHEET_MAX_WIDTH);
 }
 
 type Span = { y: number; height: number };
@@ -111,6 +118,31 @@ export function sheetMaxHeight(p: {
     0,
     p.window - p.top - p.chrome - Math.max(p.keyboard, p.bottom),
   );
+}
+
+/**
+ * The most the content of a sheet that isn't a form may take (`InfoSheet`):
+ * the space under the status bar less the handle, the title (with what is
+ * pinned under it), the footer and the bottom padding. `footer`: null when
+ * the sheet has none, 0 until it is measured.
+ */
+export function infoSheetCap(p: {
+  window: number;
+  top: number;
+  bottom: number;
+  title: number;
+  footer: number | null;
+}): number {
+  const measured = p.title > 0 && p.footer !== 0;
+  return sheetMaxHeight({
+    window: p.window,
+    top: p.top,
+    bottom: p.bottom,
+    keyboard: 0,
+    chrome: measured
+      ? SHEET_HANDLE + p.title + (p.footer ?? 0) + SHEET_BOTTOM
+      : SHEET_CHROME,
+  });
 }
 
 /**

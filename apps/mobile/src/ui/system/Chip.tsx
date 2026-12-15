@@ -2,7 +2,8 @@
 // `corner.small`, white with a 1.5dp outlineVariant border; selected on
 // primaryContainer with a check in place of the leading icon (a line chip's
 // group avatar stays: its own icon becomes the check). The label is one
-// line, cut after 24 characters. No base. A removable chip ends with its own
+// line, cut after 24 characters, except in a drawer (`wrap`): there every word
+// shows, and the chip grows with its lines. No base. A removable chip ends with its own
 // `close` button, _Retirer « … »_ unless told otherwise.
 //
 // The 48dp target is layout, not hitSlop: Android drops a touch outside a
@@ -72,6 +73,11 @@ export type ChipProps = {
   onRemove?: () => void;
   /** The `close` button's label; _Retirer « label »_ by default (09-content § Controls). */
   removeLabel?: string;
+  /**
+   * In a sheet or a dialog, which cuts no text (system-components § No drawer
+   * cuts its text): the whole label, on as many lines as it takes.
+   */
+  wrap?: boolean;
   disabled?: boolean;
   testID?: string;
 };
@@ -85,6 +91,7 @@ export function Chip({
   onPress,
   onRemove,
   removeLabel,
+  wrap = false,
   disabled = false,
   testID,
 }: ChipProps) {
@@ -186,6 +193,7 @@ export function Chip({
                   paddingRight: removable ? 0 : bare ? space[2] : space[4],
                 },
                 bare ? styles.faceSquare : null,
+                wrap ? styles.faceWrap : null,
                 faceColors,
                 removable ? styles.faceStart : null,
               ]}
@@ -193,11 +201,11 @@ export function Chip({
               {startContent}
               {bare ? null : (
                 <Animated.Text
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
+                  numberOfLines={wrap ? undefined : 1}
+                  ellipsizeMode={wrap ? undefined : "tail"}
                   style={[textStyle("labelLarge"), styles.label, labelColor]}
                 >
-                  {chipLabel(label)}
+                  {wrap ? label : chipLabel(label)}
                 </Animated.Text>
               )}
               {pressedLayer(pressed)}
@@ -216,7 +224,7 @@ export function Chip({
           style={[styles.target, styles.closeTarget]}
         >
           {({ pressed }) => (
-            <View style={styles.ringed}>
+            <View style={styles.closeRinged}>
               <View
                 style={[
                   styles.face,
@@ -250,7 +258,10 @@ const styles = StyleSheet.create({
   target: { paddingVertical: CHIP_INSET },
   mainTarget: { minWidth: CHIP_MIN_WIDTH, flexShrink: 1 },
   // 48dp wide; the face keeps its own width and the rest is invisible target.
-  closeTarget: { width: CHIP_CLOSE_TARGET, alignItems: "flex-start" },
+  // Rows, so its face stretches to the label's lines: growing it (flexGrow)
+  // in a column made the whole chip 580dp tall in a sheet's scroll view.
+  closeTarget: { width: CHIP_CLOSE_TARGET, flexDirection: "row" },
+  closeRinged: { flexDirection: "row" },
   // The face and its keyboard focus ring, which the face would clip.
   ringed: { flexGrow: 1 },
   face: {
@@ -266,6 +277,8 @@ const styles = StyleSheet.create({
   label: { flexShrink: 1 },
   // Icon only: a square as tall as the chip, the icon centred.
   faceSquare: { minWidth: size.chip, justifyContent: "center", flexGrow: 0 },
+  // Room above and below several lines; one line still fits the 32dp.
+  faceWrap: { paddingVertical: space[1] },
   // The label's part of an input chip: square, open end towards the close.
   faceStart: {
     borderTopRightRadius: 0,

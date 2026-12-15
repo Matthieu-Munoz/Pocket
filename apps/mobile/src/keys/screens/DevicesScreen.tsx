@@ -3,7 +3,6 @@
 // appareil_); _Ajouter un appareil_ opens the scanner. _Il a été perdu ou
 // volé_ changes the key, with its progress above the list; it resumes when
 // the screen opens again.
-import { ModalBottomSheet, RNHostView } from "@expo/ui/jetpack-compose";
 import {
   KEYS_COPY as C,
   type DeviceRow,
@@ -17,7 +16,7 @@ import {
 import { space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { syncLocalNow } from "@/data/local-store";
 import { localController } from "@/data/local-store/device";
 import { deviceToday } from "@/data/today";
@@ -28,7 +27,7 @@ import {
   SettingsSection,
 } from "@/ui/settings/SettingsBlock";
 import { Button } from "@/ui/system/Button";
-import { PocketHost } from "@/ui/system/PocketHost";
+import { InfoSheet } from "@/ui/system/InfoSheet";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useTheme } from "@/ui/theme";
 import { RenameDialog, RevokeDialog } from "../dialogs";
@@ -220,59 +219,44 @@ function RowSheet({
   onClose: () => void;
 }) {
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
   return (
-    <PocketHost style={styles.host} pointerEvents="none">
-      <ModalBottomSheet
-        onDismissRequest={onClose}
-        containerColor={colors.surfaceContainerLow}
-        skipPartiallyExpanded
-      >
-        <RNHostView matchContents={{ vertical: true }}>
-          <View style={[styles.sheet, { width }]}>
-            <Text
-              accessibilityRole="header"
-              style={[textStyle("titleLarge"), { color: colors.onSurface }]}
-            >
-              {row.label}
-            </Text>
-            <Text
-              style={[
-                textStyle("bodyMedium"),
-                { color: colors.onSurfaceVariant },
-              ]}
-            >
-              {row.meta}
-            </Text>
+    <InfoSheet title={row.label} onClose={onClose}>
+      {() => (
+        <View style={styles.sheet}>
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              styles.meta,
+              { color: colors.onSurfaceVariant },
+            ]}
+          >
+            {row.meta}
+          </Text>
+          <Button
+            variant="text"
+            icon="edit"
+            label={C.rename}
+            onPress={onRename}
+          />
+          {row.isThis ? null : (
             <Button
               variant="text"
-              icon="edit"
-              label={C.rename}
-              onPress={onRename}
+              icon="delete"
+              label={C.revoke}
+              onPress={onRevoke}
             />
-            {row.isThis ? null : (
-              <Button
-                variant="text"
-                icon="delete"
-                label={C.revoke}
-                onPress={onRevoke}
-              />
-            )}
-          </View>
-        </RNHostView>
-      </ModalBottomSheet>
-    </PocketHost>
+          )}
+        </View>
+      )}
+    </InfoSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  host: { position: "absolute", width: 1, height: 1 },
   progress: { gap: space[2] },
   track: { height: space[1], borderRadius: space[1], overflow: "hidden" },
   bar: { height: "100%" },
-  sheet: {
-    paddingHorizontal: space[4],
-    paddingBottom: space[6],
-    gap: space[2],
-  },
+  sheet: { paddingHorizontal: space[4], gap: space[2] },
+  // On the title's edge.
+  meta: { paddingHorizontal: space[2] },
 });
