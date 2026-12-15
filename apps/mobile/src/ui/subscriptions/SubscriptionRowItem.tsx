@@ -4,7 +4,9 @@
 // mois)_), then _13,49 € d’habitude, 15,99 € en décembre_ when the month is
 // overridden. The summary stays on one line beside the unit: whole segments
 // drop (bounds, mode, day, months), never an ellipsis; the spoken label keeps
-// the full schedule. The row opens the line editor.
+// the full schedule. From 130 % text (`stacksAt`) the unit goes under the
+// summary (at 200 % it squeezed the summary to one letter a line, the 7c
+// walk). The row opens the line editor.
 import { fitSegments, joinSegments } from "@pocket/shared";
 import { motion, size, space } from "@pocket/tokens";
 import { useState } from "react";
@@ -16,6 +18,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { MoneyText } from "../pocket/MoneyText";
@@ -44,6 +47,7 @@ export function SubscriptionRowItem({
       setFit({ key: fitKey, drop: drop + 1 });
   };
   const muted = theme.colors.onSurfaceVariant;
+  const stacked = stacksAt(fontScale);
 
   return (
     <Pressable
@@ -70,7 +74,7 @@ export function SubscriptionRowItem({
           </Text>
           <MoneyText cents={cents} kind="planned" amountStyle="body" />
         </View>
-        <View style={styles.line}>
+        <View style={stacked ? styles.stacked : styles.line}>
           <Text
             onTextLayout={onMetaLayout}
             style={[textStyle("bodyMedium"), styles.grow, { color: muted }]}
@@ -109,5 +113,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: space[4],
   },
+  stacked: { flexDirection: "column", gap: space.half },
   grow: { flexShrink: 1 },
 });
