@@ -58,7 +58,11 @@ import {
 } from "@/ui/plan/list-nav";
 import { useStoreWriter } from "@/ui/plan/local-data";
 import { OverridesSection } from "@/ui/plan/overrides-section";
-import { BandHeading, NoLineSelected } from "@/ui/plan/plan-band";
+import {
+  BandHeading,
+  NoLineSelected,
+  soleBandGroup,
+} from "@/ui/plan/plan-band";
 import {
   archiveGroupTitle,
   deleteLineBody,
@@ -791,8 +795,16 @@ export function PlanScreen(props: PlanScreenProps) {
    * group, no header, no chevron; right-click opens the editor's menu.
    * Otherwise the header (h3) and its rows, which collapse.
    */
-  const renderGroup = ({ group, rows, total }: PlanGroupView) => {
-    const headingId = `groupe-${group.id}`;
+  /**
+   * A group in its container. `bandId`: the band shows alone (its sole
+   * group is named like it, audit question 8): no group header, the band's
+   * heading names the rows and holds the collapse and the menu.
+   */
+  const renderGroup = (
+    { group, rows, total }: PlanGroupView,
+    bandId?: string,
+  ) => {
+    const headingId = bandId ?? `groupe-${group.id}`;
     const container =
       "flex flex-col rounded-large bg-surface-container-low pb-1";
     const only = rows.length === 1 ? rows[0] : undefined;
@@ -820,15 +832,17 @@ export function PlanScreen(props: PlanScreenProps) {
     const expanded = !collapsed.has(group.id);
     return (
       <section key={group.id} aria-labelledby={headingId} className={container}>
-        <GroupHeader
-          id={headingId}
-          group={group}
-          lines={rows.length}
-          total={total}
-          expanded={expanded}
-          onToggle={() => toggle(group.id)}
-          menu={group.archivedAt ? undefined : groupMenu(group)}
-        />
+        {bandId ? null : (
+          <GroupHeader
+            id={headingId}
+            group={group}
+            lines={rows.length}
+            total={total}
+            expanded={expanded}
+            onToggle={() => toggle(group.id)}
+            menu={group.archivedAt ? undefined : groupMenu(group)}
+          />
+        )}
         {/* The rows' height animates (spring.standard.spatial.default);
             collapsed rows leave the focus order. */}
         <div
@@ -897,14 +911,36 @@ export function PlanScreen(props: PlanScreenProps) {
               its groups in containers, `space.6` above a band's name. */}
           {view.bands.map((band) => {
             const bandId = `bande-${band.kind}`;
+            const sole = soleBandGroup(band);
             return (
               <section
                 key={band.kind}
                 aria-labelledby={bandId}
                 className="mt-6 flex flex-col gap-3"
               >
-                <BandHeading id={bandId} band={band} />
-                {band.groups.map(renderGroup)}
+                {sole ? (
+                  <>
+                    <BandHeading
+                      id={bandId}
+                      band={band}
+                      toggle={{
+                        expanded: !collapsed.has(sole.group.id),
+                        onToggle: () => toggle(sole.group.id),
+                      }}
+                      menu={
+                        sole.group.archivedAt
+                          ? undefined
+                          : groupMenu(sole.group)
+                      }
+                    />
+                    {renderGroup(sole, bandId)}
+                  </>
+                ) : (
+                  <>
+                    <BandHeading id={bandId} band={band} />
+                    {band.groups.map((g) => renderGroup(g))}
+                  </>
+                )}
               </section>
             );
           })}
