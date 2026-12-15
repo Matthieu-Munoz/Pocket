@@ -40,6 +40,7 @@ import { Button } from "@/ui/system/button";
 import { Chip } from "@/ui/system/chip";
 import { cx } from "@/ui/system/cx";
 import { DateField } from "@/ui/system/date-field";
+import { useShortDialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import {
@@ -972,8 +973,12 @@ function AddForm({
 
   const scroll = (children: ReactNode) => (
     <div
+      data-scroller=""
       className={cx(
-        "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-4",
+        "relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-4",
+        // Where the title and the buttons leave no room, the whole dialog
+        // scrolls (system-components § Dialogs; `useShortDialog`).
+        "in-data-short:flex-none in-data-short:overflow-visible",
         keypad ? "-mx-4 px-4" : "-mx-6 px-6",
       )}
     >
@@ -983,7 +988,7 @@ function AddForm({
 
   const formProps = {
     noValidate: true,
-    className: "flex min-h-0 flex-1 flex-col",
+    className: "flex min-h-0 flex-1 flex-col in-data-short:flex-none",
     onSubmit: (event: SyntheticEvent) => {
       event.preventDefault();
       save();
@@ -1192,9 +1197,11 @@ function AddDialog({
     // The amount field, not the close button (add.md § Web layout).
     dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
   }, []);
+  const short = useShortDialog(ref, true);
   return (
     <dialog
       ref={ref}
+      data-short={short ? "" : undefined}
       aria-labelledby={titleId}
       onCancel={onCancel}
       onClose={(event) => {
@@ -1207,11 +1214,11 @@ function AddDialog({
         if (!event.currentTarget.open) onClose();
       }}
       className={cx(
-        "pocket-dialog m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-surface p-0 text-on-surface",
+        "pocket-dialog m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-surface p-0 wrap-anywhere text-on-surface data-short:overflow-y-auto",
         "medium:m-auto medium:h-auto medium:max-h-[calc(100dvh-3rem)] medium:w-[calc(100%-3rem)] medium:max-w-dialog-max-width medium:rounded-extra-large medium:bg-object medium:shadow-level3",
       )}
     >
-      <div className="flex h-full flex-col medium:h-auto medium:max-h-[calc(100dvh-3rem)]">
+      <div className="flex h-full flex-col medium:h-auto medium:max-h-[calc(100dvh-3rem)] in-data-short:h-auto! in-data-short:max-h-none!">
         {children}
       </div>
     </dialog>

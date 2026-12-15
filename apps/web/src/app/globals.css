@@ -627,6 +627,8 @@ dialog::backdrop {
    anchor positioning is missing. It fades in and out; the sheet slides up and
    the listbox scales from scale-menu-enter only without reduced motion. */
 .pocket-picker {
+  /* A name with no space wraps inside the word (§ Bottom sheets). */
+  overflow-wrap: anywhere;
   inset: auto 0 0;
   margin: 0;
   padding: 0;
@@ -655,11 +657,19 @@ dialog::backdrop {
   }
 
   &[open] {
+    /* The column inside takes the picker's own height at most, so its list
+       scrolls: an inherited max-height in % of the window is none there. */
+    display: flex;
+    flex-direction: column;
     opacity: 1;
     transition:
       opacity var(--duration-effects-default) var(--easing-effects-default),
       display var(--duration-spatial-default) allow-discrete,
       overlay var(--duration-spatial-default) allow-discrete;
+
+    > * {
+      min-height: 0;
+    }
 
     &::backdrop {
       opacity: 1;
@@ -697,6 +707,18 @@ dialog::backdrop {
       inset: auto;
       margin: 0;
       margin-block-start: 0.25rem;
+      /* It opens on the side with more room and is no taller than that side
+         (100% is the anchored area, less the gap to the trigger): its list
+         scrolls to its end (§ Bottom sheets). */
+      max-height: min(
+        calc(var(--spacing-menu-item-dense) * 10),
+        80vh,
+        calc(100% - 0.25rem)
+      );
+      position-try-order: most-block-size;
+      /* Modal: shown even when its trigger has scrolled away (a phone turned
+         on its side), or the page behind it would be stuck. */
+      position-visibility: always;
       position-area: block-end span-inline-end;
       position-try-fallbacks:
         flip-block,

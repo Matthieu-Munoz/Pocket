@@ -613,6 +613,7 @@ Standard (non-modal) bottom sheets and side sheets are not used.
 - Open: slides up with the standard `spring.standard.spatial.slow` (no overshoot, it never lifts off the bottom edge) and follows the finger ([Bottom sheet](../06-motion-haptics.md#containers)). Close: drag down, scrim tap, back gesture (predictive back shrinks it).
 - Single-choice pickers close on selection; the trigger chip updates. No confirm button.
 - A sheet with a form that has unsaved changes asks once before closing (_Abandonner les modifications ?_).
+- **Web: no sheet, picker or dialog cuts its text** (_owner round 3, 15 December_). Titles, buttons, choices, chips and a select's value wrap, inside the word when a name has no space: no `truncate`, no `line-clamp`, no fixed height on them. A list row's figure goes under the name when they don't fit side by side. Segments that don't fit side by side stack. Nothing is wider than the window or scrolls sideways; what is too tall scrolls under the title. A picker under its trigger opens on the side with more room and is never taller than that side, so its last choice can be reached. It stays shown when its trigger scrolls away (a phone turned on its side). `apps/web/e2e/dialogs.spec.ts` opens them (not the three that need unsent changes: signing out, deleting this browser's data, _Supprimer aussi les données de ce navigateur ?_, built on the same confirmation) with 40-character names at 390, 320 and 195px (390 at 200 % zoom), then at 1 280 × 900, 640 × 450 (the same at 200 %) and 844 × 390 (a phone on its side), and fails on a cut, or on a title or a button out of view.
 
 ### Accessibility
 
@@ -654,7 +655,9 @@ Confirmation buttons are the dialog's own text buttons (D31). The destructive on
 
 **Form dialogs** (web medium+: Add and the forms that are sheets on Android) end with _Annuler_ as a text button, then the confirming action as a primary button on its base, both end-aligned ([Decisions](#decisions), 16). They are web dialogs, so they hold Pocket controls; Android's native `AlertDialog` never does (D31).
 
-**The title stays pinned** (_Phase 7, decided 15 December on the owner's delegation_, audit question 5). When a web dialog's content is taller than the window, the title row (with its `close` button where it has one) stays at the top and the buttons at the bottom; only the content between them scrolls, as in Android's sheets.
+**The title stays pinned** (_Phase 7, decided 15 December on the owner's delegation_, audit question 5). When a web dialog's content is taller than the window, the title row (with its `close` button where it has one) stays at the top and the buttons at the bottom; only the content between them scrolls, as in Android's sheets. A form that holds its own buttons keeps them there too. That holds at 200 % zoom and on a phone on its side too (owner round 3). One fallback: where a long title and stacked buttons leave the content less than one field (64px), the whole dialog scrolls. It is measured on the dialog, not read from the window's height.
+
+**A dialog never cuts its text** on the web: the rule and its test are in [Bottom sheets](#states-and-behaviour).
 
 ### Tokens
 
@@ -663,7 +666,7 @@ Confirmation buttons are the dialog's own text buttons (D31). The destructive on
 | Container | `surfaceContainerHigh` (M3 default) on Android; web confirmations the same, web form dialogs `pocket.object` ([../02-color.md](../02-color.md))                                                                      |
 | Shape     | `corner.extraLarge` (28)                                                                                                                                                                                             |
 | Padding   | `space.6`                                                                                                                                                                                                            |
-| Width     | `size.dialogMinWidth` (280) to `size.dialogMaxWidth` (560); web form dialogs up to 560px, Add sized to the keypad                                                                                                    |
+| Width     | `size.dialogMinWidth` (280) to `size.dialogMaxWidth` (560); web: the window less 32px, up to 560, with no minimum; web form dialogs up to 560px, Add sized to the keypad                                             |
 | Title     | `headlineSmall` `onSurface`, `space.4` below                                                                                                                                                                         |
 | Body      | `bodyMedium` `onSurfaceVariant`                                                                                                                                                                                      |
 | Buttons   | Confirmations: text buttons, `labelLarge` `primary` (destructive `error`). Form dialogs: _Annuler_ text button + primary confirming button ([Buttons](pocket-controls.md#buttons)). `space.6` above, `space.2` apart |

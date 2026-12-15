@@ -36,7 +36,7 @@ describe("Dialog without a footer (every dialog before the audit round)", () => 
     );
     expect(html).toContain('role="alertdialog"');
     expect(html).toContain(
-      '<div class="mt-5 flex shrink-0 flex-wrap justify-end gap-2 px-6 pb-6"><button type="button">Annuler</button></div>',
+      '<div data-actions="" class="mt-5 flex shrink-0 flex-wrap justify-end gap-2 px-(--dialog-inline) pb-6"><button type="button">Annuler</button></div>',
     );
     expect(html).not.toContain("data-footer");
   });
@@ -50,7 +50,7 @@ describe("Dialog without a footer (every dialog before the audit round)", () => 
       </Dialog>,
     );
     expect(html).toMatch(
-      /<h1 [^>]*class="[^"]*\bshrink-0\b[^"]*">Nouvelle ligne<\/h1><div class="[^"]*\boverflow-y-auto\b[^"]*"><div id="[^"]+" class="text-body-medium text-on-surface-variant"><form id="f">/,
+      /<h1 [^>]*class="[^"]*\bshrink-0\b[^"]*">Nouvelle ligne<\/h1><div data-scroller="" class="[^"]*\boverflow-y-auto\b[^"]*"><div id="[^"]+" class="text-body-medium text-on-surface-variant [^"]*"><form id="f">/,
     );
     const dialogClass = /<dialog[^>]*class="([^"]*)"/.exec(html)?.[1] ?? "";
     expect(dialogClass.split(" ")).toContain("open:flex");
@@ -81,13 +81,13 @@ describe("Dialog's pinned footer (form dialogs: Result strip above the buttons)"
 
   it("scrolls the form, not the title nor the footer (audit question 5)", () => {
     expect(html).toMatch(
-      /<h1[^>]*>Paiement en plusieurs fois<\/h1><div class="[^"]*\boverflow-y-auto\b[^"]*"><div id="[^"]+" class="text-body-medium text-on-surface-variant"><form id="f">/,
+      /<h1[^>]*>Paiement en plusieurs fois<\/h1><div data-scroller="" class="[^"]*\boverflow-y-auto\b[^"]*"><div id="[^"]+" class="text-body-medium text-on-surface-variant [^"]*"><form id="f">/,
     );
   });
 
   it("pins the strip then the buttons below the scrolling part", () => {
     expect(html).toMatch(
-      /<div data-footer="" class="[^"]*"><p>4 paiements de 300 €<\/p><div class="mt-2 flex flex-wrap justify-end gap-2"><button type="button">Annuler<\/button><button type="submit" form="f">Enregistrer<\/button><\/div><\/div><\/dialog>$/,
+      /<div data-footer="" class="[^"]*"><p>4 paiements de 300 €<\/p><div data-actions="" class="mt-2 flex flex-wrap justify-end gap-2"><button type="button">Annuler<\/button><button type="submit" form="f">Enregistrer<\/button><\/div><\/div><\/dialog>$/,
     );
   });
 

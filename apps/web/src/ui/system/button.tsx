@@ -103,8 +103,11 @@ export function buttonClasses({
   return cx(
     "state-layer inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap",
     size === "medium"
-      ? "h-button-medium px-6 text-title-medium"
-      : "h-button px-4 text-label-large",
+      ? "h-button-medium px-6 text-title-medium in-[.pocket-dialog]:min-h-button-medium"
+      : "h-button px-4 text-label-large in-[.pocket-dialog]:min-h-button",
+    // In a dialog a label too long for the row wraps, and the pill grows
+    // (_Prendre 20 € sur_ a long line name; system-components § Dialogs).
+    "in-[.pocket-dialog]:h-auto in-[.pocket-dialog]:max-w-full in-[.pocket-dialog]:py-2 in-[.pocket-dialog]:whitespace-normal",
     variant === "text" && tone === "onBrand"
       ? ON_BRAND
       : variant === "text" && tone === "muted" && !destructive

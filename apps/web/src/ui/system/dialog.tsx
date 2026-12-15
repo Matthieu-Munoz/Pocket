@@ -5,7 +5,9 @@ import {
   type RefObject,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
+  useState,
 } from "react";
 import { LiveAmounts } from "./cross-fade";
 import { cx } from "./cx";
@@ -91,9 +93,113 @@ export function closedBy(
   };
 }
 
+/** The least the title and the buttons may leave the content: a 56px field and its focus halo. */
+const ROOM_MIN = 64;
+
+/** The button rows that stay at the bottom of what scrolls: a form's own, the line editor's. */
+const BUTTON_ROWS = "form > div:has(> button[type=submit]), .sticky";
+
+/** The height `el`'s siblings take in the column around it, up to `dialog`. */
+function frameHeight(el: HTMLElement, dialog: HTMLElement): number {
+  const px = (length: string) => Number.parseFloat(length) || 0;
+  let height = 0;
+  let inner = el;
+  while (inner !== dialog && inner.parentElement) {
+    const parent = inner.parentElement;
+    const { paddingTop, paddingBottom } = getComputedStyle(parent);
+    height += px(paddingTop) + px(paddingBottom);
+    for (const child of parent.children) {
+      if (child === inner || !(child instanceof HTMLElement)) continue;
+      const { position, marginTop, marginBottom } = getComputedStyle(child);
+      // Out of the column: a dialog over this one, words for a screen reader.
+      if (position === "absolute" || position === "fixed") continue;
+      if (child.offsetHeight === 0) continue;
+      height += child.offsetHeight + px(marginTop) + px(marginBottom);
+    }
+    inner = parent;
+  }
+  return height;
+}
+
+/**
+ * Whether the dialog `ref` is too short to keep its title and buttons in view
+ * (system-components § Dialogs): what they leave of its height to the part
+ * that scrolls (`data-scroller`) is less than a field, and its content needs
+ * more. The whole dialog scrolls then. Measured, not a window's height: at
+ * 195px a title on one line leaves room, one on five lines doesn't. The room
+ * is the same in both layouts, and going back takes 8px more, so that one
+ * can't keep calling the other. It also keeps `--dialog-buttons`, the height
+ * of the form's own button row, for the scroller's padding: a field that
+ * takes focus isn't left under that row.
+ */
+export function useShortDialog(
+  ref: RefObject<HTMLDialogElement | null>,
+  open: boolean,
+): boolean {
+  const [short, setShort] = useState(false);
+  const measure = useRef(() => {
+    const dialog = ref.current;
+    if (!dialog?.open) return;
+    const own = (selector: string) =>
+      [...dialog.querySelectorAll<HTMLElement>(selector)].filter(
+        (el) => el.closest("dialog") === dialog,
+      );
+    const scroller = own("[data-scroller]")[0];
+    if (!scroller) return;
+    const buttons = own(BUTTON_ROWS)
+      .filter((el) => scroller.contains(el))
+      .reduce((sum, el) => sum + el.offsetHeight, 0);
+    const room = dialog.clientHeight - frameHeight(scroller, dialog) - buttons;
+    const content = scroller.scrollHeight - buttons;
+    dialog.style.setProperty("--dialog-buttons", `${buttons}px`);
+    setShort((was) =>
+      was ? room < ROOM_MIN + 8 : room < ROOM_MIN && content > room + 1,
+    );
+  });
+  // After each render: a longer title, another step, buttons that wrap.
+  useLayoutEffect(() => measure.current());
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!open || !dialog) return;
+    const observer = new ResizeObserver(() => measure.current());
+    observer.observe(dialog);
+    return () => observer.disconnect();
+  }, [ref, open]);
+  return short;
+}
+
+/**
+ * A form's own button row (its submit button's): it stays at the bottom of
+ * the dialog, on the dialog's surface and edge to edge, while the fields
+ * scroll under it (system-components § Dialogs). It holds the dialog's
+ * bottom padding, so nothing shows below it.
+ */
+const FORM_BUTTONS = [
+  "has-[form>div>button[type=submit]]:pb-0",
+  "[&_form>div:has(>button[type=submit])]:-mx-(--dialog-inline)",
+  "[&_form>div:has(>button[type=submit])]:px-(--dialog-inline)",
+  "[&_form>div:has(>button[type=submit])]:pt-3",
+  "[&_form>div:has(>button[type=submit])]:pb-6",
+].join(" ");
+
+const FORM_BUTTONS_PINNED = [
+  "[&_form>div:has(>button[type=submit])]:sticky",
+  "[&_form>div:has(>button[type=submit])]:bottom-0",
+  "[&_form>div:has(>button[type=submit])]:z-1",
+].join(" ");
+
+/** The line editor pins its own row (setup's step 5): not in a short dialog. */
+const FORM_BUTTONS_SHORT = "[&_.sticky]:static";
+
 /**
  * Native `<dialog>` opened with `showModal()`: focus containment, Escape,
  * top layer, backdrop, focus return (system-components § Dialogs).
+ *
+ * No dialog cuts its text (§ Bottom sheets, owner round 3): it is never
+ * wider than the window, its text wraps, inside a word when a name has no
+ * space, and what is too tall scrolls between the title and the buttons.
+ * Only where those two leave less than a field, the whole dialog scrolls
+ * (`useShortDialog`).
  */
 export function Dialog({
   open,
@@ -118,20 +224,50 @@ export function Dialog({
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
   }, [open]);
+  const short = useShortDialog(ref, open);
 
   // The title stays pinned and only what is under it scrolls
   // (system-components § Dialogs; Phase 7, audit question 5). The scroller
   // keeps 4px inside its edges so a field's focus halo isn't cut.
   const heading = (
-    <h1 id={titleId} className="shrink-0 px-6 pt-6 pb-3 text-headline-small">
+    <h1
+      id={titleId}
+      className="shrink-0 px-(--dialog-inline) pt-6 pb-3 text-headline-small max-[18rem]:text-title-large"
+    >
       {title}
     </h1>
   );
   const body = children ? (
-    <div id={bodyId} className="text-body-medium text-on-surface-variant">
+    <div
+      id={bodyId}
+      className={cx(
+        "text-body-medium text-on-surface-variant",
+        pinned || actions ? "pb-1" : "pb-6",
+        FORM_BUTTONS,
+        short ? FORM_BUTTONS_SHORT : FORM_BUTTONS_PINNED,
+        form
+          ? "[&_form>div:has(>button[type=submit])]:bg-object"
+          : "[&_form>div:has(>button[type=submit])]:bg-surface-container-high",
+      )}
+    >
       <LiveAmounts>{children}</LiveAmounts>
     </div>
   ) : null;
+  const scroller = (
+    <div
+      data-scroller=""
+      className={cx(
+        // Positioned: it holds its screen reader words, which would
+        // otherwise make the dialog itself taller than its edge.
+        "relative px-(--dialog-inline) pt-1",
+        short
+          ? "flex-none"
+          : "min-h-0 flex-1 scroll-pb-[calc(var(--dialog-buttons,0px)+--spacing(2))] overflow-y-auto",
+      )}
+    >
+      {body}
+    </div>
+  );
 
   return (
     <dialog
@@ -141,7 +277,11 @@ export function Dialog({
       aria-describedby={children ? bodyId : undefined}
       onClose={closedBy(onClose)}
       className={cx(
-        "pocket-dialog m-auto w-[calc(100%-2rem)] max-w-dialog-max-width min-w-dialog-min-width flex-col overflow-hidden rounded-extra-large p-0 text-on-surface shadow-level3 open:flex",
+        "pocket-dialog m-auto w-[calc(100%-2rem)] max-w-dialog-max-width flex-col rounded-extra-large p-0 wrap-anywhere text-on-surface shadow-level3 open:flex",
+        short ? "overflow-y-auto" : "overflow-hidden",
+        // The inset of the title, the content and the buttons; a phone at
+        // 200 % zoom (195px) keeps half the margins for the words.
+        "[--dialog-inline:--spacing(6)] max-[18rem]:w-[calc(100%-1rem)] max-[18rem]:[--dialog-inline:--spacing(4)]",
         pinned
           ? "bottom-[var(--keyboard-inset,0px)] max-h-[calc(100dvh-var(--keyboard-inset,0px)-2rem)]"
           : "max-h-[calc(100dvh-2rem)]",
@@ -152,13 +292,14 @@ export function Dialog({
       {heading}
       {pinned ? (
         <>
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-1 pb-1">
-            {body}
-          </div>
-          <div data-footer="" className="shrink-0 px-6 pb-6">
+          {scroller}
+          <div data-footer="" className="shrink-0 px-(--dialog-inline) pb-6">
             {footer}
             {actions ? (
-              <div className="mt-2 flex flex-wrap justify-end gap-2">
+              <div
+                data-actions=""
+                className="mt-2 flex flex-wrap justify-end gap-2"
+              >
                 {actions}
               </div>
             ) : null}
@@ -166,16 +307,12 @@ export function Dialog({
         </>
       ) : (
         <>
-          <div
-            className={cx(
-              "min-h-0 flex-1 overflow-y-auto px-6 pt-1",
-              actions ? "pb-1" : "pb-6",
-            )}
-          >
-            {body}
-          </div>
+          {scroller}
           {actions ? (
-            <div className="mt-5 flex shrink-0 flex-wrap justify-end gap-2 px-6 pb-6">
+            <div
+              data-actions=""
+              className="mt-5 flex shrink-0 flex-wrap justify-end gap-2 px-(--dialog-inline) pb-6"
+            >
               {actions}
             </div>
           ) : null}

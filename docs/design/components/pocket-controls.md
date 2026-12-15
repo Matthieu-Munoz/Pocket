@@ -457,16 +457,16 @@ Four or more options use radio buttons ([Selection controls](#selection-controls
 
 ### Tokens
 
-| Part       | Value                                                                                           |
-| ---------- | ----------------------------------------------------------------------------------------------- |
-| Height     | 40dp (`size.button`), 48dp touch target                                                         |
-| Width      | Full width on Android (equal segments); intrinsic on web, minimum 96px per segment              |
-| Shape      | Row `corner.full` (outer ends), inner edges square                                              |
-| Unselected | `pocket.field` fill, 1.5dp `outlineVariant` border shared between segments, label `onSurface`   |
-| Selected   | `primaryContainer` fill, label and `check` (18dp, `FILL 1`) `onPrimaryContainer`                |
-| Label      | `labelLarge`, one line                                                                          |
-| Base       | None                                                                                            |
-| Spacing    | Sits `space.3` below the top app bar (Android) or the page title (web), `space.6` above content |
+| Part       | Value                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Height     | 40dp (`size.button`), 48dp touch target                                                                                                                |
+| Width      | Full width on Android (equal segments); intrinsic on web, minimum 96px per segment; on web, segments that don't fit side by side stack, 48px tall each |
+| Shape      | Row `corner.full` (outer ends), inner edges square                                                                                                     |
+| Unselected | `pocket.field` fill, 1.5dp `outlineVariant` border shared between segments, label `onSurface`                                                          |
+| Selected   | `primaryContainer` fill, label and `check` (18dp, `FILL 1`) `onPrimaryContainer`                                                                       |
+| Label      | `labelLarge`, one line                                                                                                                                 |
+| Base       | None                                                                                                                                                   |
+| Spacing    | Sits `space.3` below the top app bar (Android) or the page title (web), `space.6` above content                                                        |
 
 ### States
 

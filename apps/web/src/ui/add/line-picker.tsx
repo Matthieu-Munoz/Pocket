@@ -67,7 +67,7 @@ export function LinePickerDialog({
           <p className="sr-only" aria-live="polite">
             {query.trim() === "" ? "" : `${count} lignes`}
           </p>
-          <ul className="flex max-h-[60dvh] flex-col overflow-y-auto">
+          <ul className="flex max-h-[60dvh] flex-col overflow-y-auto [@media(max-height:30rem)]:max-h-none">
             {query.trim() === "" && offerUnplanned ? (
               <li>
                 <PickRow label="Hors plan" onClick={() => pick(null)} />
@@ -121,9 +121,9 @@ function PickRow({
     <button
       type="button"
       onClick={onClick}
-      className="state-layer flex min-h-touch-target w-full items-center gap-3 rounded-small ps-11 pe-3 text-start text-body-large text-on-surface"
+      className="state-layer flex min-h-touch-target w-full items-center gap-3 rounded-small ps-11 pe-3 text-start max-[18rem]:flex-wrap max-[18rem]:gap-y-0 max-[18rem]:ps-3 text-body-large text-on-surface"
     >
-      <span className="flex-1">{label}</span>
+      <span className="min-w-0 flex-1 max-[18rem]:basis-full">{label}</span>
       {planned !== null && planned > 0 ? (
         <span className="text-body-medium text-pencil">
           sur <span className="num-pencil">{formatMoney(planned)}</span>

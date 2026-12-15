@@ -211,7 +211,7 @@ export type EmojiPickerDialogProps = {
  * `<dialog>` with the system's picker container (`.pocket-picker`): a bottom
  * sheet at compact, a popover under `anchor` from medium. The search
  * _Rechercher un émoji_, then a radio group: _Aucun émoji_, _Récents_ while
- * the search is empty, then the set (6 columns at compact, 8 from medium) or
+ * the search is empty, then the set (6 columns at compact; from medium 8, fewer where the window leaves less room) or
  * _Aucun émoji pour « … »_. Each cell is the emoji's Fluent image, spoken as
  * the emoji. Opens focused on the chosen cell (patterns § Pickers). Keys:
  * typing goes to the search, arrows move in the grid (↓ from the search
@@ -283,7 +283,7 @@ export function EmojiPickerDialog({
     if (!disabled) onChange(emoji);
   };
 
-  /** The emojis per row, as the grid is laid out now (6 or 8). */
+  /** The emojis per row, as the grid is laid out now. */
   const columns = () => {
     const grid = gridRef.current;
     if (!grid) return 8;
@@ -365,7 +365,8 @@ export function EmojiPickerDialog({
       </button>
     );
   };
-  const grid = "grid grid-cols-6 medium:grid-cols-[repeat(8,3rem)]";
+  const grid =
+    "grid grid-cols-6 medium:grid-cols-[repeat(auto-fill,3rem)] medium:justify-center";
 
   return (
     <dialog
