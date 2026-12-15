@@ -28,11 +28,13 @@ import {
   type MonthKey,
   type MonthStartRule,
   type PlanContext,
+  POCKET_TIME_ZONE,
   type Pot,
   recentCheckIns,
   settingsResponseOf,
   type Transaction,
   type TransactionUpsert,
+  todayIn,
   type WeekReview,
 } from "@pocket/shared";
 import {
@@ -115,10 +117,16 @@ export function checkInDataOf(
   const asked = isoDateSchema.safeParse(
     Array.isArray(param) ? param[0] : param,
   );
+  // Setup's own Monday reviews the week it starts (Phase 7, F1-2).
+  const setupDay = todayIn(POCKET_TIME_ZONE, new Date(settings.setupDoneAt));
   const week = asked.success
     ? asked.data
-    : checkInWeek(today, clockOn(today, now), recentCheckIns(state, today))
-        .start;
+    : checkInWeek(
+        today,
+        clockOn(today, now),
+        recentCheckIns(state, today),
+        setupDay,
+      ).start;
   const review = checkInReviewOf(state, { today, week });
   if (!review) return { kind: "setup" };
   const add = addDataOf(addBundle(state, { today }));

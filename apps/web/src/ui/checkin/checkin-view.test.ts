@@ -276,6 +276,25 @@ describe("checkInDataOf (the check-in on the browser's store)", () => {
     expect(data.kind === "review" && data.review.week.start).toBe("2026-11-30");
   });
 
+  it("setup's own Monday reviews the week it starts, not the week before Pocket (F1-2)", () => {
+    const monday = "2026-12-14" as IsoDate;
+    const setUp = new TestStore(
+      {
+        ...W,
+        settings: { ...W.settings, setupDoneAt: "2026-12-14T08:00:00.000Z" },
+      },
+      monday,
+    );
+    const data = checkInDataOf(setUp.state, {
+      today: monday,
+      now: new Date("2026-12-14T18:00:00.000Z"),
+    });
+    expect(data.kind === "review" && data.review.week).toEqual({
+      start: "2026-12-14",
+      end: "2026-12-20",
+    });
+  });
+
   it("before setup's start day: Home", () => {
     expect(
       checkInDataOf(stateFromWorld({ ...W, rules: [] }), { today, now }),
