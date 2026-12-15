@@ -6,6 +6,8 @@ import {
   useLayoutEffect,
   useState,
 } from "react";
+import { useSelectedLayoutSegments } from "@/lib/route";
+
 // The Suspense around a layout's pages (ledger G-27). The browser's key
 // (`KeyRoot`) is read per request, so the pages under it stream after the
 // prerendered shell, whose links already work. A navigation in between
@@ -18,8 +20,6 @@ import {
 // and the tab's main thread never comes back. So once the page changes
 // before its HTML has been taken over, the boundary gets a new key: React
 // drops that HTML and renders the new page itself.
-import { useSelectedLayoutSegments } from "@/lib/route";
-
 export function StreamedPages({
   fallback,
   children,

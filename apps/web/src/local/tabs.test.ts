@@ -384,6 +384,8 @@ describe("TabStore", () => {
     relay.failPush = [new ApiError(0, "network", "down")];
     await b.run(expense("0193a5b2-7c00-7000-8000-00000000e00c" as Id, 1400));
     await until(() => b.snapshot.sync?.unsent === 1, "b counts it");
+    // The send that follows the write meets the failure, not pushNow's.
+    await until(() => a.snapshot.sync?.state === "offline", "the send failed");
     const pushes = relay.pushes.length;
     expect(await b.pushNow()).toBe(0);
     expect(relay.pushes.length).toBeGreaterThan(pushes);

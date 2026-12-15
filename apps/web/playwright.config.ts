@@ -28,6 +28,7 @@ const SEEDED = [
   "close.spec.ts",
   "compact-width.spec.ts",
   "early-click.spec.ts",
+  "first-load.spec.ts",
   "home.spec.ts",
   "plan-instalments.spec.ts",
   "plan-rollover.spec.ts",
