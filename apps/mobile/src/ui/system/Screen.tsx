@@ -60,9 +60,9 @@ import { useTheme } from "../theme";
 import { IconButton } from "./IconButton";
 import {
   fieldClearance,
+  fieldRoom,
   keepRevealed,
   keyboardExtraSpace,
-  labelRoom,
   revealField,
   supportingRoom,
 } from "./keyboard";
@@ -132,8 +132,8 @@ export function useScreenScrollY(): SharedValue<number> | null {
  * sheet sizes its scroll area from the keyboard's height (the height it is
  * going to, set as it starts moving, so the sheet moves once), and unless
  * told not to reveal, the focused field scrolls into view once it is up, and
- * stays there while the sheet settles (`keepRevealed`). Pass `ref` and
- * `onScrollBeginDrag` to the sheet's scroll view.
+ * stays there while the sheet settles (`keepRevealed`). Pass `ref`, `onLayout`,
+ * `onScroll` and `onScrollBeginDrag` to the sheet's scroll view.
  */
 export function useSheetKeyboard({ reveal = true }: { reveal?: boolean } = {}) {
   const [keyboard, setKeyboard] = useState(0);
@@ -141,9 +141,9 @@ export function useSheetKeyboard({ reveal = true }: { reveal?: boolean } = {}) {
   const ref = useRef<ScrollViewInstance | null>(null);
   // Known before the next render, which a busy phone can make late.
   const up = useRef(false);
-  const settling = useRef<(() => void) | null>(null);
+  const settling = useRef<ReturnType<typeof keepRevealed> | null>(null);
   const stop = useCallback(() => {
-    settling.current?.();
+    settling.current?.cancel();
     settling.current = null;
   }, []);
   useEffect(() => stop, [stop]);
@@ -155,17 +155,16 @@ export function useSheetKeyboard({ reveal = true }: { reveal?: boolean } = {}) {
     },
     [stop],
   );
-  const label = labelRoom(fontScale);
   const show = useCallback(() => {
     stop();
     settling.current = keepRevealed(() =>
       revealField({
         view: ref.current,
         field: TextInput.State.currentlyFocusedInput() ?? null,
-        label,
+        ...fieldRoom(fontScale),
       }),
     );
-  }, [stop, label]);
+  }, [stop, fontScale]);
   useKeyboardHandler(
     {
       onStart: (e) => {
@@ -179,7 +178,13 @@ export function useSheetKeyboard({ reveal = true }: { reveal?: boolean } = {}) {
     },
     [reveal, move, show],
   );
-  return { keyboard, up, ref, onScrollBeginDrag: stop };
+  // The area takes its new height a render later, late on a busy phone: the
+  // field is shown again from there, not only from the keyboard's end.
+  const onLayout = useCallback(() => {
+    if (reveal && up.current) show();
+  }, [reveal, show]);
+  const onScroll = useCallback(() => settling.current?.moved(), []);
+  return { keyboard, up, ref, onLayout, onScroll, onScrollBeginDrag: stop };
 }
 
 /**

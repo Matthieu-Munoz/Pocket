@@ -6,10 +6,10 @@ import { space } from "@pocket/tokens";
 import { describe, expect, it, vi } from "vitest";
 import {
   fieldClearance,
+  fieldRoom,
   infoSheetCap,
   keepRevealed,
   keyboardExtraSpace,
-  labelRoom,
   revealField,
   revealOffset,
   SHEET_BOTTOM,
@@ -81,13 +81,19 @@ describe("revealOffset", () => {
   const at = (
     y: number,
     offset: number,
-    over: { height?: number; view?: number; label?: number } = {},
+    over: {
+      height?: number;
+      view?: number;
+      above?: number;
+      below?: number;
+    } = {},
   ) =>
     revealOffset({
       field: { y, height: over.height ?? 56 },
       view: over.view ?? 300,
       offset,
-      label: over.label ?? 0,
+      above: over.above ?? space[4],
+      below: over.below ?? space[4],
     });
 
   it("leaves a field that shows whole alone", () => {
@@ -108,7 +114,12 @@ describe("revealOffset", () => {
   });
 
   it("keeps the label over the field in view", () => {
-    expect(at(150, 130, { label: 32 })).toBe(150 - 32);
+    expect(at(150, 130, { above: 32 })).toBe(150 - 32);
+  });
+
+  // _Ne compte pas dans le budget._ was cut by the button under it.
+  it("keeps the line under the field in view", () => {
+    expect(at(244, 0, { below: 28 })).toBe(28);
   });
 
   it("never scrolls above the top", () => {
@@ -121,7 +132,7 @@ describe("revealOffset", () => {
   });
 
   it("with no room for the gaps, shows the field whole between them", () => {
-    // 56 in 64: 4 over it, 4 under it.
+    // 56 in 64: 4 over it, 4 under it, as the gaps are even.
     expect(at(200, 0, { view: 64 })).toBe(196);
     expect(at(200, 196, { view: 64 })).toBeNull();
   });
@@ -129,12 +140,22 @@ describe("revealOffset", () => {
   it("starts a field taller than the area at its top", () => {
     expect(at(200, 0, { height: 240, view: 200 })).toBe(200);
   });
+
+  it("leaves such a field where Android put it for the caret", () => {
+    expect(at(200, 230, { height: 240, view: 200 })).toBeNull();
+    expect(at(200, 300, { height: 240, view: 200 })).toBe(240);
+  });
 });
 
-describe("labelRoom", () => {
-  it("is a labelLarge line, space.2 under it and the box's own space.1", () => {
-    expect(labelRoom(1)).toBe(20 + space[2] + space[1]);
-    expect(labelRoom(2)).toBe(40 + space[2] + space[1]);
+describe("fieldRoom", () => {
+  it("over the input: the label's line, space.2 under it, the box's space.1", () => {
+    expect(fieldRoom(1).above).toBe(20 + space[2] + space[1]);
+    expect(fieldRoom(2).above).toBe(40 + space[2] + space[1]);
+  });
+
+  it("under it: the box's space.1, the supporting line, space.1 more", () => {
+    expect(fieldRoom(1).below).toBe(supportingRoom(1) + space[2]);
+    expect(fieldRoom(2).below).toBe(supportingRoom(2) + space[2]);
   });
 });
 
@@ -175,7 +196,7 @@ describe("revealField", () => {
 
   it("scrolls the field clear of the edge", () => {
     const s = fakeScroll(phone);
-    revealField({ view: s.view, field: s.field, label: 32 });
+    revealField({ view: s.view, field: s.field, above: 32, below: space[4] });
     expect(s.under()).toBeCloseTo(space[4]);
   });
 
@@ -184,15 +205,15 @@ describe("revealField", () => {
     // the event's 0, left the field 11 under the edge.
     const s = fakeScroll(phone);
     s.layout = 27.4;
-    revealField({ view: s.view, field: s.field, label: 32 });
+    revealField({ view: s.view, field: s.field, above: 32, below: space[4] });
     expect(s.under()).toBeCloseTo(space[4]);
   });
 
   it("does nothing with no field, or a field that shows whole", () => {
     const s = fakeScroll({ ...phone, view: 535 });
-    revealField({ view: s.view, field: s.field, label: 32 });
-    revealField({ view: s.view, field: null, label: 32 });
-    revealField({ view: null, field: s.field, label: 32 });
+    revealField({ view: s.view, field: s.field, above: 32, below: space[4] });
+    revealField({ view: s.view, field: null, above: 32, below: space[4] });
+    revealField({ view: null, field: s.field, above: 32, below: space[4] });
     expect(s.calls).toEqual([]);
   });
 });
@@ -204,13 +225,57 @@ describe("keepRevealed", () => {
     vi.useFakeTimers();
     const s = fakeScroll({ fieldY: 194.3, view: 211, content: 648 });
     keepRevealed(() =>
-      revealField({ view: s.view, field: s.field, label: 32 }),
+      revealField({ view: s.view, field: s.field, above: 32, below: space[4] }),
     );
     vi.advanceTimersByTime(200);
     s.layout = 31.2; // Android's last frame.
     expect(s.under()).toBeLessThan(1);
     vi.advanceTimersByTime(2000);
     expect(s.under()).toBeCloseTo(space[4]);
+    vi.useRealTimers();
+  });
+
+  // Opened on a busy phone, one time in ten: Android's scroll ended after
+  // the last check, and the field stayed cut for good.
+  it("checks again after a scroll that comes late", () => {
+    vi.useFakeTimers();
+    const s = fakeScroll({ fieldY: 194.3, view: 211, content: 648 });
+    const following = keepRevealed(() =>
+      revealField({
+        view: s.view,
+        field: s.field,
+        above: 32,
+        below: space[4],
+      }),
+    );
+    vi.advanceTimersByTime(1500);
+    s.layout = 31.2;
+    following.moved();
+    vi.advanceTimersByTime(1000);
+    expect(s.under()).toBeCloseTo(space[4]);
+    vi.useRealTimers();
+  });
+
+  it("lets later scrolls be: TalkBack's, going through the fields", () => {
+    vi.useFakeTimers();
+    const reveal = vi.fn();
+    const following = keepRevealed(reveal);
+    vi.advanceTimersByTime(10_000);
+    const calls = reveal.mock.calls.length;
+    following.moved();
+    vi.advanceTimersByTime(5000);
+    expect(reveal).toHaveBeenCalledTimes(calls);
+    vi.useRealTimers();
+  });
+
+  it("stays stopped, whatever moves after", () => {
+    vi.useFakeTimers();
+    const reveal = vi.fn();
+    const following = keepRevealed(reveal);
+    following.cancel();
+    following.moved();
+    vi.advanceTimersByTime(5000);
+    expect(reveal).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
   });
 
@@ -225,7 +290,7 @@ describe("keepRevealed", () => {
     vi.advanceTimersByTime(5000);
     expect(reveal).toHaveBeenCalledTimes(calls);
     const dragged = vi.fn();
-    keepRevealed(dragged)();
+    keepRevealed(dragged).cancel();
     vi.advanceTimersByTime(5000);
     expect(dragged).toHaveBeenCalledTimes(1);
     vi.useRealTimers();

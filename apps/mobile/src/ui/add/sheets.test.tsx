@@ -71,6 +71,8 @@ vi.mock("../system/Screen", () => ({
     keyboard: drawn.keyboard,
     up: { current: drawn.keyboard > 0 },
     ref: { current: null },
+    onLayout: () => {},
+    onScroll: () => {},
     onScrollBeginDrag: () => {},
   }),
 }));

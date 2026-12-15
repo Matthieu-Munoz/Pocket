@@ -90,7 +90,7 @@ type SheetProps = {
 /** What a sheet's scroll view takes; the handlers when a field is in it. */
 export type SheetScroll = Pick<
   ReturnType<typeof useSheetKeyboard>,
-  "ref" | "onScrollBeginDrag"
+  "ref" | "onLayout" | "onScrollBeginDrag"
 > & {
   /** What the measured title and footer leave it, above the keyboard. */
   maxHeight: number;
@@ -179,9 +179,11 @@ export function AddSheet({
   }, [autoFocused, scroller, up]);
   const scroll: SheetScroll = {
     ref: scroller,
+    onLayout: sheet.onLayout,
     onScrollBeginDrag: sheet.onScrollBeginDrag,
     onScroll: (e) => {
       offset.current = e.nativeEvent.contentOffset.y;
+      sheet.onScroll();
     },
     maxHeight: infoSheetCap({
       window: height,
@@ -725,6 +727,7 @@ export function OptionsSheet({
           nestedScrollEnabled
           keyboardShouldPersistTaps="handled"
           onScroll={sheet.onScroll}
+          onLayout={sheet.onLayout}
           onScrollBeginDrag={sheet.onScrollBeginDrag}
           scrollEventThrottle={16}
           style={{ maxHeight: sheet.maxHeight }}

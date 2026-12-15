@@ -90,20 +90,25 @@ export function sheetWidth(window: number): number {
 }
 
 /**
- * The label over a field (FieldFrame): one labelLarge line, `space.2` under
- * it, and the `space.1` the box keeps over its input.
+ * What belongs to a sheet's field around its input (FieldFrame), kept in view
+ * with it. `above`: one labelLarge line, `space.2` under it, and the
+ * `space.1` the box keeps over the input. `below`: the box's own `space.1`,
+ * the supporting line, and `space.1` clear of the button.
  */
-export function labelRoom(fontScale: number): number {
-  return type.labelLarge.lineHeight * fontScale + space[2] + space[1];
+export function fieldRoom(fontScale: number): { above: number; below: number } {
+  return {
+    above: type.labelLarge.lineHeight * fontScale + space[2] + space[1],
+    below: supportingRoom(fontScale) + space[2],
+  };
 }
 
 /** Closer than this is the same place (both ends round to pixels). */
 const SAME = 0.5;
 
 /**
- * The scroll offset that shows a sheet's focused field whole, `space.4`
- * clear of the scroll area's edges and its label (`labelRoom`) in view, or
- * null when it shows so already. `field.y` is its place in the content, which
+ * The scroll offset that shows a sheet's focused field whole, with the room
+ * around it (`fieldRoom`) inside the scroll area, or null when it shows so
+ * already. `field.y` is its place in the content, which
  * scrolling doesn't change; `view` the scroll area's height. With less room
  * than that, the field stays whole; one taller than the area starts at its
  * top.
@@ -112,20 +117,25 @@ export function revealOffset(p: {
   field: { y: number; height: number };
   view: number;
   offset: number;
-  label: number;
+  above: number;
+  below: number;
 }): number | null {
   const { y, height } = p.field;
-  const least = y + height + space[4] - p.view;
-  const most = Math.max(0, y - Math.max(space[4], p.label));
+  const least = y + height + p.below - p.view;
+  const most = Math.max(0, y - p.above);
   if (least <= most) {
     if (p.offset < least - SAME) return least;
     if (p.offset > most + SAME) return most;
     return null;
   }
-  const target = Math.max(
-    0,
-    Math.min(y, Math.max(y + height - p.view, (least + most) / 2)),
-  );
+  // Too little room for the gaps: whole, between what there is. Taller than
+  // the area: anywhere it fills it (Android scrolls it to the caret).
+  const start = Math.max(0, Math.min(y, y + height - p.view));
+  const end = Math.max(y, y + height - p.view);
+  const target =
+    height > p.view
+      ? Math.max(y, Math.min(p.offset, end))
+      : Math.max(start, Math.min(y, (least + most) / 2));
   return Math.abs(p.offset - target) <= SAME ? null : target;
 }
 
@@ -147,7 +157,8 @@ export function revealField<Content>(p: {
     measureLayout: (within: Content, done: Measured) => void;
     measureInWindow: (done: Measured) => void;
   } | null;
-  label: number;
+  above: number;
+  below: number;
 }): void {
   const { view, field } = p;
   const content = view?.getInnerViewRef();
@@ -159,7 +170,8 @@ export function revealField<Content>(p: {
           field: { y, height },
           view: room,
           offset: y - (at - top),
-          label: p.label,
+          above: p.above,
+          below: p.below,
         });
         if (to !== null) view.scrollTo({ y: to, animated: true });
       }),
@@ -168,25 +180,47 @@ export function revealField<Content>(p: {
 }
 
 /** Longer than Android's own scroll to a focused field (250 ms), and ours. */
-const REVEAL_EVERY = 300;
-const REVEAL_CHECKS = 3;
+const REVEAL_MS = 300;
+const REVEAL_TRIES = 3;
+/** How long a scroll no finger made may be Android's, opening the keyboard. */
+const FOLLOW_MS = 3000;
 
 /**
- * Calls `reveal` now, then again until the sheet has settled (just under a
- * second). As its area shrinks for the keyboard, Android's ScrollView scrolls
- * the focused field in by itself, to the very edge; over our scroll, whichever
- * ended last won, so the field was whole one time and cut the next. Returns
- * the cancel: a finger on the list, the keyboard going, the sheet closing.
+ * Calls `reveal` now, then again until the sheet has settled: just under a
+ * second, and that long after each scroll (`moved`) in the first 3 seconds.
+ * As its area shrinks for the keyboard, Android's ScrollView scrolls the
+ * focused field in by itself, to the very edge; over our scroll, whichever
+ * ended last won, so the field was whole one time and cut the next, and on a
+ * busy phone Android's ends late. `cancel`: a finger on the list, the keyboard
+ * going, the sheet closing.
  */
-export function keepRevealed(reveal: () => void): () => void {
-  let left = REVEAL_CHECKS;
-  const id = setInterval(() => {
-    left -= 1;
-    if (left <= 0) clearInterval(id);
-    reveal();
-  }, REVEAL_EVERY);
+export function keepRevealed(reveal: () => void): {
+  moved: () => void;
+  cancel: () => void;
+} {
+  const until = Date.now() + FOLLOW_MS;
+  let id: ReturnType<typeof setInterval> | undefined;
+  let stopped = false;
+  const check = () => {
+    clearInterval(id);
+    let left = REVEAL_TRIES;
+    id = setInterval(() => {
+      left -= 1;
+      if (left <= 0) clearInterval(id);
+      reveal();
+    }, REVEAL_MS);
+  };
+  check();
   reveal();
-  return () => clearInterval(id);
+  return {
+    moved: () => {
+      if (!stopped && Date.now() < until) check();
+    },
+    cancel: () => {
+      stopped = true;
+      clearInterval(id);
+    },
+  };
 }
 
 /**
