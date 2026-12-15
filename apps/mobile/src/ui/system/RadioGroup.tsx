@@ -42,8 +42,8 @@ const DOT_FADE = {
   ...springFor(motion.expressive.effectsFast),
   reduceMotion: ReduceMotion.Never,
 };
-const RING = 20;
-const DOT = 10;
+const RING = size.radio;
+const DOT = size.radioDot;
 
 export type RadioOption<V extends string> = {
   value: V;
@@ -392,7 +392,7 @@ const styles = StyleSheet.create({
   group: { gap: space[1], alignSelf: "stretch" },
   cards: { gap: space[3] },
   card: {
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderRadius: corner.large,
     overflow: "hidden",
   },
@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
     width: RING,
     height: RING,
     borderRadius: corner.full,
-    borderWidth: 2,
+    borderWidth: size.selectionOutline,
     alignItems: "center",
     justifyContent: "center",
   },

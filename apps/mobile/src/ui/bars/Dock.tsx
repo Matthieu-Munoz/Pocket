@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     borderRadius: corner.full,
-    borderWidth: 1,
+    borderWidth: size.hairline,
   },
   pillEnd: {
     position: "absolute",

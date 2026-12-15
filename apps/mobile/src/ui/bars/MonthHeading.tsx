@@ -207,7 +207,7 @@ export function RangeLine({
       <Icon
         name={sync.icon}
         color={sync.error ? colors.error : muted}
-        size={SYNC_ICON}
+        size={size.syncIcon}
       />
       <Text
         numberOfLines={lines}
@@ -240,9 +240,6 @@ export function RangeLine({
     </View>
   );
 }
-
-/** The segment's icon: 14dp (no size token; the spec's number). */
-const SYNC_ICON = 14;
 
 const styles = StyleSheet.create({
   root: { flexShrink: 1, minWidth: 0 },
