@@ -9,7 +9,13 @@
 import { space } from "@pocket/tokens";
 import { useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { BackHandler, StyleSheet, Text, View } from "react-native";
+import {
+  AccessibilityInfo,
+  BackHandler,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { Page, Para } from "@/keys/parts";
 import { textStyle } from "@/ui/fonts";
 import { Button } from "@/ui/system/Button";
@@ -52,6 +58,9 @@ export function UploadScreen() {
     if (running.current) return;
     running.current = true;
     setFailed(false);
+    // Announced at start and at the end (the snackbar, or the failure's
+    // live line), not at each percent (sync.md § Accessibility, MF-2).
+    AccessibilityInfo.announceForAccessibility(C.uploadName);
     const upload = keep === "1" ? keepThisPhoneData : turnOnHere;
     upload(setProgress).then(
       ({ newWords }) => {
@@ -89,8 +98,7 @@ export function UploadScreen() {
       <View
         accessible
         accessibilityRole="progressbar"
-        accessibilityLabel={uploadProgress(progress)}
-        accessibilityLiveRegion="polite"
+        accessibilityLabel={C.uploadName}
         accessibilityValue={{ min: 0, max: 100, now: width }}
         style={styles.progress}
       >
