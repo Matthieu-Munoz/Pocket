@@ -29,8 +29,10 @@
 // resolveViewer (server/auth): a live session whose user has a Pocket. It
 // doesn't slide the session; the API does that on the next call.
 //
-// A database error here is not caught: the request answers 500, as any page
-// whose data can't be read.
+// A database error here answers 500, as any page whose data can't be read.
+// It is logged with its name and database code only, and goes on as a new
+// error without a cause: Drizzle's message carries the query and its params
+// (the session token's hash), and Next would log it whole (as serverError).
 import { createHash, randomBytes } from "node:crypto";
 import { createDb, type Db, schema, sql } from "@pocket/db";
 import { idSchema, SESSION_COOKIE } from "@pocket/shared";
@@ -63,8 +65,39 @@ export function proxyDb(): Db {
   return shared.db;
 }
 
+/** The database's code, from the error or its causes (`pgCode` in server/api). */
+function pgCode(error: unknown): string | undefined {
+  for (
+    let e = error;
+    e && typeof e === "object";
+    e = (e as { cause?: unknown }).cause
+  ) {
+    const code = (e as { code?: unknown }).code;
+    if (typeof code === "string") return code;
+  }
+  return undefined;
+}
+
+/** `lookup`, its failure logged and rethrown without the query or its params. */
+async function sessionLookup<T>(lookup: () => Promise<T>): Promise<T> {
+  try {
+    return await lookup();
+  } catch (error) {
+    const name = error instanceof Error ? error.name : typeof error;
+    const code = pgCode(error);
+    console.error(
+      `[proxy] session lookup failed: ${name}${code ? ` code=${code}` : ""}`,
+    );
+    throw new Error("proxy: the session lookup failed");
+  }
+}
+
 /** Whether `token` is a live session of a user who has a Pocket. */
-async function liveSession(token: string): Promise<boolean> {
+function liveSession(token: string): Promise<boolean> {
+  return sessionLookup(() => liveSessionRow(token));
+}
+
+async function liveSessionRow(token: string): Promise<boolean> {
   const s = schema.sessions;
   const m = schema.pocketMembers;
   const hash = createHash("sha256").update(token).digest("hex");
@@ -82,7 +115,11 @@ async function liveSession(token: string): Promise<boolean> {
  * (`revoked_sessions`, kept until it would have expired): the page says it
  * was removed rather than asking to sign in again.
  */
-async function revokedSession(token: string): Promise<boolean> {
+function revokedSession(token: string): Promise<boolean> {
+  return sessionLookup(() => revokedSessionRow(token));
+}
+
+async function revokedSessionRow(token: string): Promise<boolean> {
   const r = schema.revokedSessions;
   const hash = createHash("sha256").update(token).digest("hex");
   const [row] = await proxyDb()

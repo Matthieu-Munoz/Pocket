@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { schema, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import {
@@ -156,6 +157,50 @@ describe("proxy: the signed-out state (sign-in.md § Entry points)", () => {
     ).toBe(`${ORIGIN}/`);
     // A dead cookie on /connexion stays there (and isn't marked expired twice).
     expect(getRedirectUrl(await run("/connexion", "dead"))).toBeNull();
+  });
+});
+
+describe("proxy: a database error in the session lookup (security, reviewer nit)", () => {
+  it("is logged with its name and code only, never the query or its params (the token's hash)", async () => {
+    const token = "a-session-token";
+    const hash = createHash("sha256").update(token).digest("hex");
+    const failure = Object.assign(
+      new Error(
+        `Failed query: select "id" from "sessions" where "token_hash" = $1\nparams: ${hash}`,
+      ),
+      {
+        cause: Object.assign(new Error(`terminating ${hash}`), {
+          code: "57P01",
+        }),
+      },
+    );
+    const chain = {
+      from: () => chain,
+      innerJoin: () => chain,
+      where: () => chain,
+      limit: () => Promise.reject(failure),
+    };
+    global.db = { select: () => chain };
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const thrown = await proxy(page("/plan", token)).then(
+        () => null,
+        (error: unknown) => error,
+      );
+      expect(thrown).toBeInstanceOf(Error);
+      const told = [
+        String((thrown as Error).message),
+        String((thrown as Error).stack),
+        JSON.stringify((thrown as Error & { cause?: unknown }).cause ?? null),
+        ...logged.mock.calls.flat().map(String),
+      ].join("\n");
+      expect(told).not.toContain(hash);
+      expect(told).not.toContain("Failed query");
+      expect(logged.mock.calls.flat().join(" ")).toMatch(/Error code=57P01/);
+    } finally {
+      logged.mockRestore();
+      delete global.db;
+    }
   });
 });
 

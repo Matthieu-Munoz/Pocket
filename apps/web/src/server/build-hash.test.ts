@@ -4,7 +4,13 @@
 // APK and `GET /api/build-hash.txt` answers. Run here on a fake build.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,8 +29,13 @@ function fakeBuild(): string {
     ".next/static/chunks/a.js": "console.log('a')",
     ".next/static/media/font.woff2": "font",
     "public/robots.txt": "User-agent: *",
+    // The app-route icons (app/favicon.ico, icon.svg), served from their
+    // prerendered bodies at /favicon.ico and /icon.svg.
+    ".next/server/app/favicon.ico.body": "ico",
+    ".next/server/app/icon.svg.body": "<svg/>",
     // Not served as static files: left out.
     ".next/server/app/page.js": "server",
+    ".next/server/app/icon.svg/route.js": "route",
   };
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(join(app, path, ".."), { recursive: true });
@@ -49,11 +60,27 @@ describe("deploy/build-hash.sh", () => {
         `${sha("console.log('a')")}  /_next/static/chunks/a.js`,
         `${sha("console.log('b')")}  /_next/static/chunks/b.js`,
         `${sha("font")}  /_next/static/media/font.woff2`,
+        `${sha("ico")}  /favicon.ico`,
+        `${sha("<svg/>")}  /icon.svg`,
         `${sha("User-agent: *")}  /robots.txt`,
         "",
       ].join("\n"),
     );
     rmSync(app, { recursive: true });
+  });
+
+  it("fails on a file it can't read, never printing an empty hash", () => {
+    const app = fakeBuild();
+    const file = join(app, ".next/static/chunks/a.js");
+    chmodSync(file, 0o000);
+    try {
+      expect(() =>
+        execFileSync("bash", [SCRIPT, app, "0da9b433"], { stdio: "pipe" }),
+      ).toThrow();
+    } finally {
+      chmodSync(file, 0o644);
+      rmSync(app, { recursive: true });
+    }
   });
 
   it("fails without a static folder, so a deploy never publishes an empty list", () => {

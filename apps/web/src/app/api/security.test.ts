@@ -29,7 +29,9 @@ import {
 } from "vitest";
 import { serviceRoute } from "@/server/api";
 import { withViewer } from "@/server/auth/request";
+import { signInRoute } from "@/server/auth/sign-in-route";
 import { createTestAccount, type TestAccount } from "@/server/auth/testing";
+import { refusedLegacyRequest } from "@/server/legacy/read-only";
 import { resetRelayRate } from "@/server/relay/rate";
 
 const state = vi.hoisted(() => ({ db: undefined as Db | undefined }));
@@ -269,6 +271,54 @@ describe("an unexpected error", () => {
       lines,
       marker,
     );
+  });
+
+  /** A database whose every query fails with `error`. */
+  function failingDb(error: unknown): Db {
+    const chain: unknown = new Proxy(() => {}, {
+      get: (_, key) =>
+        key === "then"
+          ? (_ok: unknown, fail: (e: unknown) => unknown) => fail(error)
+          : chain,
+      apply: () => chain,
+    });
+    return chain as Db;
+  }
+
+  it("in the sign-in (serverError): the same, the identity's email never logged", async () => {
+    production();
+    const lines = spyOnConsole();
+    const marker = "personne@exemple.fr";
+    const error = await databaseError(marker);
+    const res = await signInRoute(
+      new Request("http://localhost:3000/api/auth/google/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ client: "mobile" }),
+      }),
+      async () => {
+        throw error;
+      },
+    );
+    await expectGeneric(res, lines, marker);
+  });
+
+  it("in a legacy read's session check (refusedLegacyRequest): the same", async () => {
+    production();
+    const lines = spyOnConsole();
+    const marker = "SESSION-24680";
+    const error = await databaseError(marker);
+    state.db = failingDb(error);
+    try {
+      const refused = await refusedLegacyRequest(
+        new Request("http://localhost:3000/api/accounts", {
+          headers: owner.bearer,
+        }),
+      );
+      await expectGeneric(refused as Response, lines, marker);
+    } finally {
+      state.db = t.db;
+    }
   });
 });
 
