@@ -10,7 +10,10 @@
 // Large text (10-accessibility § Text size and zoom): from 130 % (`stacksAt`,
 // as Plan's line rows) each amount goes under its label, which then has the
 // row's width and breaks only between words (at 200 % _Dépenses prévues_
-// squeezed beside its amount broke as 'Dépe/nses').
+// squeezed beside its amount broke as 'Dépe/nses'). From 150 % the receipt
+// leads with its result (audit question 10, decided 15 December): _Marge
+// prévue_ and its figure, the rule, then _Revenus prévus_ and _Dépenses
+// prévues_, so at 200 % the margin isn't pushed under two stacked rows.
 import {
   type Cents,
   MINUS,
@@ -32,6 +35,7 @@ import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
 import { PLAN_COPY } from "./copy";
 import { negativeMargin, summaryRegionLabel } from "./labels";
+import { from150 } from "./large-font";
 
 export function PlanSummaryFigures({
   summary,
@@ -43,7 +47,39 @@ export function PlanSummaryFigures({
   currentMonth: MonthKey;
 }) {
   const { colors } = useTheme();
+  const lead = from150(useWindowDimensions().fontScale);
   const over = negativeMargin(summary.margin);
+  const terms = (
+    <>
+      <Figure
+        label={PLAN_COPY.income}
+        cents={summary.income}
+        labelStyle={textStyle("bodyLarge")}
+        amountStyle="title"
+      />
+      <Figure
+        label={PLAN_COPY.expenses}
+        cents={summary.expenses}
+        labelStyle={textStyle("bodyLarge")}
+        amountStyle="title"
+        operator
+      />
+    </>
+  );
+  const rule = (
+    <View
+      testID="receipt-rule"
+      style={[styles.rule, { backgroundColor: colors.outlineVariant }]}
+    />
+  );
+  const margin = (
+    <Figure
+      label={PLAN_COPY.margin}
+      cents={summary.margin}
+      labelStyle={textStyle("titleMedium")}
+      amountStyle="display"
+    />
+  );
   const overStyle = [
     textStyle("bodyMedium"),
     styles.over,
@@ -56,29 +92,19 @@ export function PlanSummaryFigures({
       style={styles.root}
     >
       <View accessible accessibilityLabel={planReceiptLabel(summary)}>
-        <Figure
-          label={PLAN_COPY.income}
-          cents={summary.income}
-          labelStyle={textStyle("bodyLarge")}
-          amountStyle="title"
-        />
-        <Figure
-          label={PLAN_COPY.expenses}
-          cents={summary.expenses}
-          labelStyle={textStyle("bodyLarge")}
-          amountStyle="title"
-          operator
-        />
-        <View
-          testID="receipt-rule"
-          style={[styles.rule, { backgroundColor: colors.outlineVariant }]}
-        />
-        <Figure
-          label={PLAN_COPY.margin}
-          cents={summary.margin}
-          labelStyle={textStyle("titleMedium")}
-          amountStyle="display"
-        />
+        {lead ? (
+          <>
+            {margin}
+            {rule}
+            {terms}
+          </>
+        ) : (
+          <>
+            {terms}
+            {rule}
+            {margin}
+          </>
+        )}
       </View>
       {over ? (
         <Text style={overStyle}>{widenSeparators(over, overStyle)}</Text>

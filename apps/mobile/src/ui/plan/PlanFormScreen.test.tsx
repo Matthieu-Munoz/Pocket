@@ -46,7 +46,49 @@ vi.mock("../system/Button", async () => {
 
 const { PlanFormScreen } = await import("./PlanFormScreen");
 
+function screen(stripScrolls?: boolean) {
+  return render(
+    <PlanFormScreen
+      title="Paiement en plusieurs fois"
+      form={{
+        saving: false,
+        formError: null,
+        run: async () => {},
+        close: () => {},
+        discard: null,
+        setDiscard: () => {},
+      }}
+      scrollRef={{ current: null }}
+      onScrollY={() => {}}
+      onSave={() => {}}
+      strip={<View testID="strip" />}
+      stripScrolls={stripScrolls}
+    >
+      <View testID="field" />
+    </PlanFormScreen>,
+  );
+}
+
 describe("PlanFormScreen's result strip (P12)", () => {
+  // Audit question 10: at 150 % and more the strip, the button and the
+  // keyboard left a sliver for the fields; the instalment form's strip then
+  // scrolls with it, as its last item, and the button stays pinned.
+  it("scrolls with the form as its last item when asked, the button still pinned", () => {
+    const tree = screen(true);
+    const scroll = tree.nodes.find((n) => n.props.testID === "scroll");
+    const bottom = tree.nodes.find((n) => n.props.testID === "bottom");
+    const strip = tree.nodes.find((n) => n.props.testID === "strip");
+    const field = tree.nodes.find((n) => n.props.testID === "field");
+    const save = tree.nodes.find(
+      (n) => n.props.testID === "button:Enregistrer",
+    );
+    expect(strip?.parent).toBe(scroll?.id);
+    expect(tree.nodes.indexOf(strip as never)).toBeGreaterThan(
+      tree.nodes.indexOf(field as never),
+    );
+    expect(save?.parent).toBe(bottom?.id);
+  });
+
   it("sits in the bottom bar, right above Enregistrer, not in the scrolled fields", () => {
     const tree = render(
       <PlanFormScreen

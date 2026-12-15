@@ -151,3 +151,43 @@ describe.each([Math.fround(1.3), 2])("Plan's summary at %s", (scale) => {
     }
   });
 });
+
+// Audit question 10 (decided 15 December): from 150 % the rows stack, and
+// _Marge prévue_ would sink under them; it leads instead, then the rule,
+// then _Revenus prévus_ and _Dépenses prévues_. Below 150 % the equation's order.
+const order = (tree: ReturnType<typeof renderSummary>, texts: string[]) =>
+  texts.map((t) => tree.text(t).id);
+const sorted = (ids: number[]) => [...ids].sort((a, b) => a - b);
+
+describe.each([Math.fround(1.5), 2])("Plan's summary at %s", (scale) => {
+  beforeEach(() => {
+    device.fontScale = scale;
+  });
+
+  it("leads with Marge prévue, then the rule, then the two terms", () => {
+    const tree = renderSummary();
+    const rule = tree.nodes.find((n) => n.props.testID === "receipt-rule");
+    const ids = [
+      tree.text("Marge prévue").id,
+      rule?.id ?? -1,
+      ...order(tree, ["Revenus prévus", "Dépenses prévues"]),
+    ];
+    expect(sorted(ids)).toEqual(ids);
+    expect(tree.text("55235").props.amountStyle).toBe("display");
+  });
+});
+
+describe.each([1, Math.fround(1.3)])("Plan's summary at %s", (scale) => {
+  beforeEach(() => {
+    device.fontScale = scale;
+  });
+
+  it("keeps the equation's order", () => {
+    const ids = order(renderSummary(), [
+      "Revenus prévus",
+      "Dépenses prévues",
+      "Marge prévue",
+    ]);
+    expect(sorted(ids)).toEqual(ids);
+  });
+});
