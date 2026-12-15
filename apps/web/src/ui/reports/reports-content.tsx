@@ -30,7 +30,11 @@ export function ReportsContent({
         view={page.view}
         range={<RangeButtons range={page.range} month={page.month} />}
       />
-      <GroupsReport view={page.groupsView} month={page.switcher} />
+      <GroupsReport
+        view={page.groupsView}
+        month={page.switcher}
+        partial={page.partial}
+      />
     </div>
   );
 }

@@ -5,6 +5,7 @@
 // Plan). A one-line group's row names its line first (P4); a yearly line not
 // due this month says when it falls (S3). Pure: no React.
 import {
+  FIRST_MONTH_COPY,
   type LineMeta,
   type LineMetaIcon,
   type LineRowOptions,
@@ -24,7 +25,8 @@ export type MetaPiece =
 
 /**
  * The shared row text: PlanRow's amount includes the carry, PlanLineText's
- * `planned` doesn't; a line not due this month speaks its due month's amount.
+ * `planned` doesn't; a line not due this month speaks its due month's amount,
+ * one the first month's opening holds what it would have planned.
  */
 export function planLineText(row: PlanRow, month: MonthKey): PlanLineText {
   if (row.notDue) {
@@ -32,6 +34,16 @@ export function planLineText(row: PlanRow, month: MonthKey): PlanLineText {
       line: row.line,
       month,
       planned: row.notDue.amount,
+      override: null,
+      carried: 0,
+      archived: row.archived,
+    };
+  }
+  if (typeof row.ignored === "number") {
+    return {
+      line: row.line,
+      month,
+      planned: row.ignored,
       override: null,
       carried: 0,
       archived: row.archived,
@@ -61,9 +73,14 @@ export function rowText(
     ...(opts.groupName !== undefined ? { groupName: opts.groupName } : {}),
     ...(row.notDue ? { notDue: { dueMonth: row.notDue.dueMonth } } : {}),
   };
+  const label = spokenLineLabel(text, ctx, options);
   return {
     meta: lineMeta(text, ctx, options),
-    label: spokenLineLabel(text, ctx, options),
+    // _Loyer, 780 euros prévus, le 5, avant Pocket._
+    label:
+      typeof row.ignored !== "number"
+        ? label
+        : `${label.replace(/\.$/, "")}, ${FIRST_MONTH_COPY.ignored}.`,
   };
 }
 

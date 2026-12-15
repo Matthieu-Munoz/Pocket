@@ -30,6 +30,11 @@ export type SettingsData = {
   accounts: SettingsAccount[];
   /** _Pocket 0.1.0, synchronisé à 14:32_: the last complete sync (none yet: the version alone). */
   footer: string;
+  /**
+   * _Repartir de tes soldes d’aujourd’hui_: the first month's last day while
+   * its start can still be given; null otherwise.
+   */
+  restartUntil: IsoDate | null;
 };
 
 /** Réglages from the store's settings, with Pocket's version and the last complete sync. */
@@ -41,6 +46,7 @@ export function settingsDataOf(
     today: bundle.today,
     rules: bundle.rules,
     setupDone: bundle.setupDone,
+    restartUntil: bundle.restart?.until ?? null,
     defaultAccountId: bundle.defaultAccountId,
     accounts: settingsAccounts(bundle.accounts),
     footer:

@@ -12,28 +12,28 @@ import { marginStrip, stepGroups } from "./lines-step";
 const plain = (s: string) => s.replace(/[  ]/g, " ");
 
 describe("step 5's pinned margin (setup.md § Step 5, audit S4)", () => {
-  it("the margin in pencil: _Marge prévue en décembre 582,35 €_", () => {
-    const strip = marginStrip(58235 as Cents, "décembre");
+  it("the margin in pencil: _Marge prévue pour un mois complet 582,35 €_", () => {
+    const strip = marginStrip(58235 as Cents);
     expect(strip).toEqual({
-      label: "Marge prévue en décembre",
+      label: "Marge prévue pour un mois complet",
       amount: 58235,
     });
   });
 
   it("below zero in words, never a minus on money", () => {
-    const strip = marginStrip(-31100 as Cents, "décembre");
+    const strip = marginStrip(-31100 as Cents);
     expect(strip.amount).toBeUndefined();
     expect(plain(strip.sentence ?? "")).toBe(
       "311 € de plus que les revenus prévus",
     );
     // Spoken with the amount's _prévus_ (decided between waves, point 5).
     expect(plain(strip.spoken ?? "")).toBe(
-      "Marge prévue en décembre : 311 euros prévus de plus que les revenus prévus.",
+      "Marge prévue pour un mois complet : 311 euros prévus de plus que les revenus prévus.",
     );
     const html = plain(
       renderToStaticMarkup(<ResultStrip {...strip} kind="planned" />),
     );
-    expect(html).toContain("Marge prévue en décembre");
+    expect(html).toContain("Marge prévue pour un mois complet");
     expect(html).not.toContain("−");
   });
 });

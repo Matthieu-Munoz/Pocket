@@ -6,6 +6,7 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
+import { firstMonthWorld } from "@/ui/first-month/first-month.testing";
 import { settingsDataOf, shownDefaultAccount } from "./settings-view";
 
 const today = "2026-12-10" as IsoDate;
@@ -27,6 +28,37 @@ describe("settingsDataOf", () => {
     expect(data.accounts.map((a) => a.id)).not.toContain(
       exampleIds.accounts.pretEtudiant as Id,
     );
+  });
+
+  it("the restart: offered until the first month's last day, gone once started", () => {
+    const world = { setupDoneAt: "2026-12-06T10:00:00.000Z" };
+    const of = (w: Parameters<typeof firstMonthWorld>[0], day: string) =>
+      settingsDataOf(
+        settingsBundle(stateFromWorld(firstMonthWorld(w)), {
+          today: day as IsoDate,
+        }),
+        { version: "0.1.0", syncedAt: null },
+      ).restartUntil;
+    expect(of(world, "2026-12-15")).toBe("2027-01-04");
+    expect(of(world, "2027-01-04")).toBe("2027-01-04");
+    expect(of(world, "2027-01-05")).toBeNull();
+    expect(of({}, "2026-12-15")).toBeNull();
+    expect(
+      of(
+        {
+          ...world,
+          start: {
+            at: "2026-12-15T17:00:00.000Z",
+            day: "2026-12-15" as IsoDate,
+            opening: 120000,
+            passed: [],
+            later: [],
+            held: [],
+          },
+        },
+        "2026-12-15",
+      ),
+    ).toBeNull();
   });
 
   it("the footer: the version and the last complete sync (settings.md § App update)", () => {

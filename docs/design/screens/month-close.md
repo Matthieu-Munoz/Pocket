@@ -246,6 +246,8 @@ Reading page, 720px, all steps as sections of one scrolling page at medium and u
 - **The over-plan tag sits under the line's name** (_Phase 7, decided 15 December on the owner's delegation_, audit question 4): in the table the `+3,20 €` tag no longer follows the _Prévu_ figure, which kept the column from aligning; it goes on a second line under _Électricité_, so _Prévu_ keeps one right-aligned figure per row. Still hidden from screen readers.
 - **Compact width has one amount column** (_Phase 7, decided 15 December on the owner's delegation_, audit question 3): below medium, where the page would otherwise show _Réel_ and _Prévu_ side by side, the table keeps only the real amount on the amount column, and the planned amount moves under the line's name in pencil (_prévu 68 €_, as on Android), with the over-plan tag after it. _Différence_ wraps under them.
 
+The first month, started from the balances, is named as partial: the dates under the title read _5 déc. → 4 janv., depuis le 15 décembre_, and the equation opens with _Sur tes comptes au 15 décembre_.
+
 ## Content hierarchy
 
 1. On Android step 2 and the web table, the kind totals carry the page; individual lines are secondary. The equation at the end shows how the kind totals, _Hors plan_ and the carries make _Reste du mois_.

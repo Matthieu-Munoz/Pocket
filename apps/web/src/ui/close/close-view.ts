@@ -13,7 +13,9 @@ import {
   type ClosePreview,
   closeEquation,
   closeLineOverTag,
+  type DateRange,
   formatMoney,
+  formatRange,
   type HomeBanner,
   type HomeMonthKind,
   type Id,
@@ -26,6 +28,7 @@ import {
   type MonthInfo,
   type MonthKey,
   type MonthSnapshot,
+  type MonthStartRule,
   monthToClose,
   NBSP,
   type PendingTransfer,
@@ -34,6 +37,7 @@ import {
   type ReplacedOverride,
   rolloverCarryText,
   type SnapshotLine,
+  sinceMonth,
   skippedRows,
   snapshotPlanned,
 } from "@pocket/shared";
@@ -258,12 +262,23 @@ export function openSkipped(
   };
 }
 
+/** _5 déc. → 4 janv._, the first month _…, depuis le 15 décembre_. */
+export function closeRangeText(
+  range: DateRange,
+  month: MonthKey,
+  rules: MonthStartRule[],
+): string {
+  const since = sinceMonth(month, rules);
+  return since ? `${formatRange(range)}, ${since}` : formatRange(range);
+}
+
 /** The equation's figures (`closeEquation`), formatted for the _Réel_ column. */
 function equationView(
   snapshot: MonthSnapshot,
   month: MonthKey,
+  rules?: MonthStartRule[],
 ): CloseTableView["equation"] {
-  const eq = closeEquation(snapshot, month);
+  const eq = closeEquation(snapshot, month, rules);
   const rows: EquationRowView[] = eq.terms.map((term, i) => {
     const money = formatMoney(term.amount, ALWAYS);
     // The first term starts the sum: no operator unless it takes away.
@@ -296,6 +311,8 @@ export function closeTable(
   lines: readonly Line[],
   month: MonthKey,
   skipped: CloseSkipped = NONE_SKIPPED,
+  /** The budget's: they name the day of the first month's opening. */
+  rules?: MonthStartRule[],
 ): CloseTableView {
   const skips = new Map(
     skippedRows({
@@ -365,7 +382,7 @@ export function closeTable(
     },
     unplannedHref: unplannedActivityHref(month),
     hiddenCount,
-    equation: equationView(snapshot, month),
+    equation: equationView(snapshot, month, rules),
   };
 }
 

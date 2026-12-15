@@ -48,6 +48,16 @@ const SEEDED = [
 // example check-in's (weekly-check-in.md § The example; Phase 6 gate).
 const SEEDED_SUNDAY = ["check-in.spec.ts"];
 
+// The first month, started from the balances (owner round 4, design §7): one
+// file, a project for each day it is checked on, its tests tagged by theirs.
+const FIRST_MONTH = "first-month.spec.ts";
+const FIRST_MONTH_DAYS = [
+  "2026-12-05",
+  "2026-12-15",
+  "2026-12-31",
+  "2027-01-04",
+];
+
 // `next dev` takes one server per app directory: one worker at a time.
 const dev = process.env.E2E_DEV === "1";
 
@@ -81,12 +91,25 @@ export default defineConfig<WorldOptions & StoreOptions>({
       // A fresh account's Pocket (local-first: nothing in the relay yet, so
       // its first pull completes empty and the first run opens Premiers
       // pas): one Pocket for the whole file, its tests a chain.
-      use: { ...chrome, world: "empty", pocket: "world" },
+      // On the budget month's first day: its opening and its whole-month
+      // shares don't depend on the day the suite runs.
+      use: {
+        ...chrome,
+        world: "empty",
+        pocket: "world",
+        today: "2026-12-05",
+      },
     },
     // Every other spec runs on the example plan plan.spec.ts entered.
     {
       name: "on-plan",
-      testIgnore: ["open.spec.ts", "plan.spec.ts", ...SEEDED, ...SEEDED_SUNDAY],
+      testIgnore: [
+        "open.spec.ts",
+        "plan.spec.ts",
+        FIRST_MONTH,
+        ...SEEDED,
+        ...SEEDED_SUNDAY,
+      ],
       dependencies: ["plan"],
       // The Pocket plan.spec.ts left, its store opened in every test.
       use: { ...chrome, world: "plan", pocket: "world" },
@@ -112,5 +135,11 @@ export default defineConfig<WorldOptions & StoreOptions>({
         seed: exampleWorld,
       },
     },
+    ...FIRST_MONTH_DAYS.map((today) => ({
+      name: `first-month-${today}`,
+      testMatch: [FIRST_MONTH],
+      grep: new RegExp(`@${today}`),
+      use: { ...chrome, world: "seeded" as const, today },
+    })),
   ],
 });

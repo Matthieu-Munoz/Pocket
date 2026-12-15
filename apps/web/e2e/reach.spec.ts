@@ -16,6 +16,7 @@ const APP = join(__dirname, "../src/app");
 const NOT_LED_TO: Record<string, string> = {
   "/connexion": "signed out only",
   "/unlock": "shown by the key gate, over any page",
+  "/appareil": "public, opened by scanning a pairing code (keys.spec)",
   "/kit": "the component gallery, for development",
   "/setup/start-day": "Premiers pas, opened by the first run",
   "/setup/accounts": "Premiers pas",

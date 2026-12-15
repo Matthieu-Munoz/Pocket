@@ -3,6 +3,7 @@
 import {
   bannerFor,
   type CheckInBanner,
+  FIRST_MONTH_COPY,
   type Id,
   type IsoDate,
   type MonthKey,
@@ -31,6 +32,8 @@ const DISMISSED_KEY = {
   local: "pocket.home.pendingBanner",
   session: "pocket.home.closeBanner",
   checkIn: "pocket.home.checkInBanner",
+  // _Plus tard_: the first month it was said for, on this device.
+  restart: "pocket.home.restartOffer",
 } as const;
 type BannerStorage = keyof typeof DISMISSED_KEY;
 const CHANGED = "pocket:pending-banner";
@@ -45,7 +48,9 @@ function subscribe(listener: () => void) {
 }
 
 function storageOf(kind: BannerStorage): Storage {
-  return kind === "local" ? window.localStorage : window.sessionStorage;
+  return kind === "local" || kind === "restart"
+    ? window.localStorage
+    : window.sessionStorage;
 }
 
 function readDismissed(kind: BannerStorage): string | null {
@@ -71,8 +76,105 @@ function dismiss(kind: BannerStorage, key: string) {
  */
 const UNKNOWN = "\u0000";
 
+/** Closes a banner: it collapses within 150 ms (Home banner, Motion), then is remembered. */
+function useClosing() {
+  const [closing, setClosing] = useState(false);
+  const close = (kind: BannerStorage, key: string) => {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setClosing(true);
+    setTimeout(
+      () => {
+        dismiss(kind, key);
+        setClosing(false);
+      },
+      reduce ? 0 : 150,
+    );
+  };
+  return { closing, close };
+}
+
+type TaskBannerProps = Parameters<typeof TaskBanner>[0];
+
 /**
- * Home's banner (pocket-components § Home banner; home.md § Banners): on the
+ * Home's one banner: the restart's offer while the first month can still
+ * start from today's balances (`restart`, that month; owner round 4, design
+ * §1.5), until _Plus tard_ on this device; else the month's own.
+ */
+export function HomeBanner({
+  restart = null,
+  ...tasks
+}: TaskBannerProps & { restart?: MonthKey | null }) {
+  const dismissed = useSyncExternalStore(
+    subscribe,
+    () => readDismissed("restart"),
+    () => UNKNOWN,
+  );
+  return restart !== null && dismissed !== restart ? (
+    <RestartBanner month={restart} unknown={dismissed === UNKNOWN} />
+  ) : (
+    <TaskBanner {...tasks} />
+  );
+}
+
+/** _Repartir de tes soldes d’aujourd’hui ?_: _Repartir_ opens setup's last step, _Plus tard_ closes it. */
+function RestartBanner({
+  month,
+  unknown,
+}: {
+  month: MonthKey;
+  unknown: boolean;
+}) {
+  const id = useId();
+  const { closing, close } = useClosing();
+  return (
+    <div className={bannerClass(unknown, closing)}>
+      <section
+        aria-labelledby={id}
+        className="min-h-0 overflow-hidden"
+        inert={closing}
+      >
+        <div className="pb-6">
+          <div className="mt-2 flex items-start gap-2 rounded-large bg-surface-container-low py-3 ps-4 pe-2 medium:mt-0 medium:gap-4">
+            <Icon
+              name="event_repeat"
+              className="mt-0.5 shrink-0 text-on-surface-variant"
+            />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <h2 id={id} className="pe-2 text-body-large text-on-surface">
+                {FIRST_MONTH_COPY.offerTitle}
+              </h2>
+              <p className="pe-2 text-body-medium text-on-surface-variant">
+                {FIRST_MONTH_COPY.offerText}
+              </p>
+              <div className="flex flex-wrap justify-end medium:gap-2">
+                <Button
+                  variant="text"
+                  tone="muted"
+                  onClick={() => close("restart", month)}
+                >
+                  {FIRST_MONTH_COPY.offerLater}
+                </Button>
+                <Button variant="text" href="/setup/already">
+                  {FIRST_MONTH_COPY.offerAccept}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+const bannerClass = (unknown: boolean, gone: boolean) =>
+  cx(
+    unknown && "invisible",
+    "pocket-arrive grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-150 motion-safe:ease-standard-spatial-default",
+    gone ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
+  );
+
+/**
+ * The month's banner (pocket-components § Home banner; home.md § Banners): on the
  * web the month to close (_Novembre est terminé_, _Clôturer_ → its close,
  * ✕ hides it for the session), the week's check-in (_Le point de la
  * semaine_, _189 € dépensés cette semaine._, _Faire le point_ → the check-in,
@@ -95,7 +197,7 @@ const UNKNOWN = "\u0000";
  * wouldn't fit in two lines beside them (a longer pot name or amount, a
  * narrow window, large text): the pot's name is never cut to make room.
  */
-export function HomeBanner({
+function TaskBanner({
   pending,
   pots,
   monthToClose = null,
@@ -136,7 +238,7 @@ export function HomeBanner({
     () => readDismissed(target.storage),
     () => UNKNOWN,
   );
-  const [closing, setClosing] = useState(false);
+  const { closing, close } = useClosing();
   const actions = usePendingActions({ today, pending });
   const unknown = dismissed === UNKNOWN;
   if (!banner || (!unknown && !bannerShown(target.key, dismissed))) {
@@ -147,35 +249,17 @@ export function HomeBanner({
   const settled = look ? actions.states[look.transfer.id] : undefined;
   // Settled on the banner, it collapses as ✕ does; _Annuler_ brings it back.
   const gone = closing || settled === "gone";
-  const close = () => {
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setClosing(true);
-    // Collapses within 150 ms (pocket-components § Home banner, Motion).
-    setTimeout(
-      () => {
-        dismiss(target.storage, target.key);
-        setClosing(false);
-      },
-      reduce ? 0 : 150,
-    );
-  };
   const closeButton = (
     <IconButton
       icon="close"
       label="Fermer"
       className="text-on-surface-variant"
-      onClick={close}
+      onClick={() => close(target.storage, target.key)}
     />
   );
   const total = banner.pending?.total ?? null;
   return (
-    <div
-      className={cx(
-        unknown && "invisible",
-        "pocket-arrive grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-150 motion-safe:ease-standard-spatial-default",
-        gone ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
-      )}
-    >
+    <div className={bannerClass(unknown, gone)}>
       <section
         aria-labelledby={id}
         className="min-h-0 overflow-hidden"

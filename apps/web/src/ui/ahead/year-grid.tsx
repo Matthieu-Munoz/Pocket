@@ -267,6 +267,11 @@ export function YearGrid({ view }: { view: YearGridView }) {
                       </span>
                     ) : null}
                   </span>
+                  {col.since ? (
+                    <span className="block whitespace-normal text-body-small font-normal text-on-surface-variant">
+                      {col.since}
+                    </span>
+                  ) : null}
                 </th>
               ))}
             </tr>

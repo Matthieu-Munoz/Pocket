@@ -37,6 +37,7 @@ const data: SettingsData = {
   today: W.today,
   rules: W.rules,
   setupDone: true,
+  restartUntil: null,
   defaultAccountId: exampleIds.accounts.compteCourant,
   accounts: settingsAccounts(W.accounts as Account[]),
   footer: "Pocket 0.1.0, synchronisé à 14:32",

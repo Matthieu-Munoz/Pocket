@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  FIRST_MONTH_COPY,
+  formatMoney,
   type Group,
   type MonthKey,
   maxDrop,
@@ -88,6 +90,10 @@ export function LineRow({
   const metaRef = useRef<HTMLSpanElement>(null);
   const most = maxDrop(meta);
   const drop = useFitDrop(metaRef, most, meta.text);
+  // Already in the balances: nothing to log or confirm, so no mode icon.
+  const pieces = metaPieces(meta, drop).filter(
+    (piece) => typeof row.ignored !== "number" || piece.kind === "text",
+  );
   // Nothing left to drop: on a small phone what is still too long wraps.
   const wraps = drop === most;
   const filled = selected || marked;
@@ -123,7 +129,7 @@ export function LineRow({
               filled ? "text-on-secondary-container" : "text-pencil",
             )}
           >
-            {metaPieces(meta, drop).map((piece, i) =>
+            {pieces.map((piece, i) =>
               piece.kind === "text" ? (
                 <span
                   // biome-ignore lint/suspicious/noArrayIndexKey: pieces keep their order
@@ -169,6 +175,17 @@ export function LineRow({
               text={notDueAmountText(row.notDue.amount, row.notDue.dueMonth)}
               pencil
             />
+          </span>
+        ) : typeof row.ignored === "number" ? (
+          // Counted nowhere: the balances given at the start hold it already.
+          <span
+            className={cx(
+              "flex shrink-0 flex-col items-end whitespace-nowrap text-body-medium max-[18.75rem]:ms-11 max-[18.75rem]:items-start",
+              filled ? "text-on-secondary-container" : "text-pencil",
+            )}
+          >
+            <MoneyInText text={formatMoney(row.ignored)} pencil />
+            <span className="text-body-small">{FIRST_MONTH_COPY.ignored}</span>
           </span>
         ) : (
           <MoneyText

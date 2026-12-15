@@ -9,12 +9,14 @@ import {
   addMonths,
   budgetMonthOf,
   type CalendarContext,
+  checkInMonthTitle,
   checkInReviewOf,
   checkInUnplannedMeta,
   checkInUnplannedSpoken,
   checkInWeek,
   clockOn,
   type DateRange,
+  firstMonthOf,
   type Group,
   type Id,
   type IsoDate,
@@ -36,6 +38,7 @@ import {
   progressToday,
   recentCheckIns,
   settingsResponseOf,
+  sinceMonth,
   type Transaction,
   type TransactionUpsert,
   todayIn,
@@ -119,8 +122,11 @@ export function checkInDataOf(
   const asked = isoDateSchema.safeParse(
     Array.isArray(param) ? param[0] : param,
   );
-  // Setup's own Monday reviews the week it starts (Phase 7, F1-2).
-  const setupDay = todayIn(POCKET_TIME_ZONE, new Date(settings.setupDoneAt));
+  // Setup's own Monday reviews the week it starts (Phase 7, F1-2); a restart
+  // is a setup of its own: the day the balances were given.
+  const setupDay =
+    firstMonthOf(rules)?.start.day ??
+    todayIn(POCKET_TIME_ZONE, new Date(settings.setupDoneAt));
   const week = asked.success
     ? asked.data
     : checkInWeek(
@@ -159,6 +165,17 @@ export function checkInDataOf(
       today,
     ),
   };
+}
+
+/** _Reste à dépenser en décembre_, the first month _depuis le 15 décembre_. */
+export function checkInFigureTitle(
+  month: MonthKey,
+  rules: MonthStartRule[],
+): string {
+  const since = sinceMonth(month, rules);
+  return since
+    ? `${checkInMonthTitle(month)}, ${since}`
+    : checkInMonthTitle(month);
 }
 
 /** How many suggested lines a hors plan row offers before _Autre…_. */
