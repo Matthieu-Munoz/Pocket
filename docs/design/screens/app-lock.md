@@ -10,7 +10,7 @@ Routes: none for the lock screen: on Android it is an overlay above the whole ap
 
 ## Entry points
 
-- _Réglages › Sécurité › Verrouiller Pocket_ turns it on or off.
+- _Réglages › Sécurité › Verrouiller Pocket_ turns it on or off, after the system prompt.
 - The lock screen shows at launch (the quick-add shortcut's cold start too) and when Pocket comes back after 5 minutes in the background.
 
 ## Android layout
@@ -44,20 +44,22 @@ Routes: none for the lock screen: on Android it is an overlay above the whole ap
 - The system's BiometricPrompt opens over it at once, titled _Déverrouiller Pocket_ (its _Annuler_ is the system's): at launch as soon as Pocket is in front, after 5 minutes away, and again when Pocket comes back to a lock screen whose prompt the system cancelled because the person left. Cancelled by the person (_Annuler_, the prompt's or the phone's PIN screen's), the lock screen stays; _Déverrouiller_ opens the prompt again.
 - The prompt accepts the fingerprint or the phone's PIN, pattern or password.
 
+**Changing the switch** opens the same system prompt first, both ways: titled _Verrouiller Pocket_ to turn it on, _Ne plus verrouiller Pocket_ to turn it off. The switch moves only on a success; a cancel or a failure leaves it as it was, with no message. A second tap while the prompt is open does nothing. The prompt's own trip away (the phone's PIN screen) locks nothing. Left for 5 minutes or more with the prompt open, then cancelled, Pocket locks.
+
 ## States
 
-| State                           | What shows                                                                                                                                                                                                                                             |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Off** (default)               | The switch off; no lock.                                                                                                                                                                                                                               |
-| **On**                          | The lock at launch and after 5 minutes away.                                                                                                                                                                                                           |
-| **No screen lock on the phone** | A row above the switch, as the notifications' permission row: `info` _Ajoute d’abord un verrouillage d’écran à ton téléphone._ with _Ouvrir les réglages_ (the system's security settings). The switch is disabled.                                    |
-| **Locked**                      | The lock screen; the app switcher shows nothing of the budget (`FLAG_SECURE` while locked, and from the moment Pocket goes to the background with the lock on, when Android takes the recents thumbnail; cleared when it comes back within 5 minutes). |
+| State                           | What shows                                                                                                                                                                                                                                                                 |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Off** (default)               | The switch off; no lock.                                                                                                                                                                                                                                                   |
+| **On**                          | The lock at launch and after 5 minutes away.                                                                                                                                                                                                                               |
+| **No screen lock on the phone** | A row above the switch, as the notifications' permission row: `info` _Ajoute d’abord un verrouillage d’écran à ton téléphone._ with _Ouvrir les réglages_ (the system's security settings). Off, the switch is disabled; still on, it can be turned off, without a prompt. |
+| **Locked**                      | The lock screen; the app switcher shows nothing of the budget (`FLAG_SECURE` while locked, and from the moment Pocket goes to the background with the lock on, when Android takes the recents thumbnail; cleared when it comes back within 5 minutes).                     |
 
 ## Interactions
 
 | Target                  | Gesture | Result                                                |
 | ----------------------- | ------- | ----------------------------------------------------- |
-| _Verrouiller Pocket_    | Tap     | On or off.                                            |
+| _Verrouiller Pocket_    | Tap     | The system prompt; on success, on or off.             |
 | _Ouvrir les réglages_   | Tap     | Android's security settings; back, the row re-checks. |
 | _Déverrouiller_         | Tap     | The system prompt.                                    |
 | Back on the lock screen | Gesture | Leaves Pocket (to the launcher).                      |

@@ -185,8 +185,8 @@ export function SecurityContent({
       <Switch
         label={C.lockSwitch}
         supportingText={C.lockHelp}
-        checked={enabled && !missing}
-        disabled={missing}
+        checked={enabled}
+        disabled={missing && !enabled}
         onChange={onToggle}
         testID="lock-switch"
       />
@@ -196,8 +196,9 @@ export function SecurityContent({
 
 /**
  * Réglages › Sécurité (Android): _Verrouiller Pocket_; with no screen lock on
- * the phone, the row saying so above a disabled switch, checked again when
- * Pocket comes back from Android's settings.
+ * the phone, the row saying so above a switch that can only be turned off,
+ * checked again when Pocket comes back from Android's settings. The switch
+ * moves once the system prompt says yes (lock-model.ts).
  */
 export function SecuritySection(): ReactNode {
   const enabled = useSyncExternalStore(

@@ -17,6 +17,7 @@ function setup(over: Partial<AppLockDeps> & { on?: boolean } = {}) {
   let enabled = over.on ?? true;
   const secure: boolean[] = [];
   const asked: number[] = [];
+  const titles: string[] = [];
   let answer: "success" | "cancel" | "unavailable" = "success";
   const lock = createAppLock({
     enabled: () => enabled,
@@ -24,8 +25,9 @@ function setup(over: Partial<AppLockDeps> & { on?: boolean } = {}) {
       enabled = on;
     },
     now: () => now,
-    authenticate: async () => {
+    authenticate: async (title) => {
       asked.push(now);
+      titles.push(title);
       return answer;
     },
     setSecure: (on) => {
@@ -37,6 +39,8 @@ function setup(over: Partial<AppLockDeps> & { on?: boolean } = {}) {
     lock,
     secure,
     asked,
+    titles,
+    stored: () => enabled,
     later: (ms: number) => {
       now += ms;
     },
@@ -140,6 +144,48 @@ describe("the app lock", () => {
       expect(appLock.getState()).toBe("open");
     } finally {
       vi.useRealTimers();
+      vi.doUnmock("expo");
+    }
+  });
+
+  it("the switch's title is the system prompt's, and only its success is stored", async () => {
+    vi.resetModules();
+    const titles: string[] = [];
+    const stored: string[] = [];
+    let success = false;
+    vi.doMock("expo", () => ({ requireOptionalNativeModule: () => null }));
+    vi.doMock("expo-intent-launcher", () => ({}));
+    vi.doMock("expo-local-authentication", () => ({
+      SecurityLevel: { NONE: 0 },
+      getEnrolledLevelAsync: async () => 2,
+      authenticateAsync: async (o: { promptMessage: string }) => {
+        titles.push(o.promptMessage);
+        return success ? { success } : { success, error: "user_cancel" };
+      },
+    }));
+    vi.doMock("expo-secure-store", () => ({
+      getItem: () => null,
+      setItemAsync: async (_: string, value: string) => {
+        stored.push(value);
+      },
+      deleteItemAsync: async () => {
+        stored.push("off");
+      },
+    }));
+    try {
+      const { appLock } = await import("./lock-device");
+      expect(await appLock.setEnabled(true)).toBe(false);
+      expect(stored).toEqual([]);
+      success = true;
+      expect(await appLock.setEnabled(true)).toBe(true);
+      expect(await appLock.setEnabled(false)).toBe(true);
+      expect(stored).toEqual(["on", "off"]);
+      expect(titles).toEqual([
+        "Verrouiller Pocket",
+        "Verrouiller Pocket",
+        "Ne plus verrouiller Pocket",
+      ]);
+    } finally {
       vi.doUnmock("expo");
     }
   });
@@ -343,6 +389,219 @@ describe("the app lock", () => {
     t.lock.subscribe(() => told++);
     await t.lock.unlock();
     expect(told).toBeGreaterThan(0);
+  });
+});
+
+// Owner round 4, §4: the switch asks before it changes, both ways.
+describe("the switch asks first", () => {
+  type Answer = "success" | "cancel" | "unavailable";
+  /** Open and in front, its next prompts answered by hand. */
+  async function opened(on: boolean, over: Partial<AppLockDeps> = {}) {
+    const answers: ((a: Answer) => void)[] = [];
+    let byHand = false;
+    const titles: string[] = [];
+    const t = setup({
+      on,
+      authenticate: (title) => {
+        titles.push(title);
+        return byHand
+          ? new Promise((resolve) => answers.push(resolve))
+          : Promise.resolve("success");
+      },
+      ...over,
+    });
+    lockOnAppState(t.lock, "active");
+    await t.lock.unlock();
+    byHand = true;
+    titles.length = 0;
+    return { ...t, titles, answer: (a: Answer) => answers.shift()?.(a) };
+  }
+
+  it.each([
+    [true, "Verrouiller Pocket"],
+    [false, "Ne plus verrouiller Pocket"],
+  ])(
+    "to %s: one prompt, its own title, saved only on success",
+    async (next, title) => {
+      const t = await opened(!next);
+      const change = t.lock.setEnabled(next);
+      expect(t.titles).toEqual([title]);
+      expect(t.lock.enabled()).toBe(!next);
+      expect(t.stored()).toBe(!next);
+      t.answer("success");
+      expect(await change).toBe(true);
+      expect(t.titles).toHaveLength(1);
+      expect(t.lock.enabled()).toBe(next);
+      expect(t.stored()).toBe(next);
+      expect(t.lock.getState()).toBe("open");
+    },
+  );
+
+  it("the lock screen's prompt keeps its title", async () => {
+    const t = setup();
+    await t.lock.unlock();
+    expect(t.titles).toEqual(["Déverrouiller Pocket"]);
+  });
+
+  it.each([true, false])("to %s, cancelled: nothing changes", async (next) => {
+    const t = await opened(!next);
+    const change = t.lock.setEnabled(next);
+    t.answer("cancel");
+    expect(await change).toBe(false);
+    expect(t.lock.enabled()).toBe(!next);
+    expect(t.stored()).toBe(!next);
+    expect(t.lock.getState()).toBe("open");
+    // And the switch can be tapped again.
+    const again = t.lock.setEnabled(next);
+    t.answer("success");
+    expect(await again).toBe(true);
+  });
+
+  it.each([true, false])(
+    "to %s, the prompt or the save rejects: nothing changes, nothing thrown",
+    async (next) => {
+      let saves = 0;
+      const prompt = setup({
+        on: !next,
+        authenticate: async () => {
+          throw new Error("no prompt");
+        },
+        saveEnabled: async () => {
+          saves++;
+        },
+      });
+      expect(await prompt.lock.setEnabled(next)).toBe(false);
+      expect(prompt.lock.enabled()).toBe(!next);
+      expect(saves).toBe(0);
+
+      const save = await opened(!next, {
+        saveEnabled: async () => {
+          throw new Error("no keystore");
+        },
+      });
+      const change = save.lock.setEnabled(next);
+      save.answer("success");
+      expect(await change).toBe(false);
+      expect(save.lock.enabled()).toBe(!next);
+      expect(save.stored()).toBe(!next);
+      expect(save.lock.getState()).toBe("open");
+    },
+  );
+
+  it("no screen lock on the phone any more: off works, on doesn't", async () => {
+    const off = await opened(true);
+    const turnOff = off.lock.setEnabled(false);
+    off.answer("unavailable");
+    expect(await turnOff).toBe(true);
+    expect(off.stored()).toBe(false);
+
+    const on = await opened(false);
+    const turnOn = on.lock.setEnabled(true);
+    on.answer("unavailable");
+    expect(await turnOn).toBe(false);
+    expect(on.lock.enabled()).toBe(false);
+    expect(on.stored()).toBe(false);
+  });
+
+  it("a second tap while the prompt is open does nothing; the value it has already asks nothing", async () => {
+    const t = await opened(false);
+    const change = t.lock.setEnabled(true);
+    expect(await t.lock.setEnabled(true)).toBe(false);
+    expect(await t.lock.setEnabled(false)).toBe(false);
+    expect(t.titles).toHaveLength(1);
+    t.answer("success");
+    expect(await change).toBe(true);
+    expect(await t.lock.setEnabled(true)).toBe(false);
+    expect(t.titles).toHaveLength(1);
+  });
+
+  // Every switch, every answer, and the answer before or after the return.
+  for (const next of [true, false])
+    for (const answer of ["success", "cancel"] as const)
+      for (const first of ["answer", "return"] as const)
+        it(`to ${next}, ${answer}, the ${first} first: the prompt's own trip away locks nothing and owes nothing; the next 5 minutes away lock as usual`, async () => {
+          const t = await opened(!next);
+          const states: string[] = [];
+          t.lock.subscribe(() => states.push(t.lock.getState()));
+          const change = t.lock.setEnabled(next);
+          lockOnAppState(t.lock, "background");
+          t.later(20_000);
+          if (first === "return") lockOnAppState(t.lock, "active");
+          t.answer(answer);
+          await change;
+          t.later(PROMPT_AWAY_MS);
+          if (first === "answer") lockOnAppState(t.lock, "active");
+          await t.lock.promptIfOwed();
+          expect(t.lock.getState()).toBe("open");
+          expect(states).not.toContain("locked");
+          expect(t.titles).toHaveLength(1);
+          expect(t.secure.at(-1) ?? false).toBe(false);
+
+          lockOnAppState(t.lock, "background");
+          t.later(LOCK_AFTER_MS);
+          lockOnAppState(t.lock, "active");
+          expect(t.lock.getState()).toBe(t.stored() ? "locked" : "open");
+        });
+
+  it("a long trip ends with a success: never locked on the way", async () => {
+    const t = await opened(true);
+    const states: string[] = [];
+    t.lock.subscribe(() => states.push(t.lock.getState()));
+    const change = t.lock.setEnabled(false);
+    lockOnAppState(t.lock, "background");
+    t.later(LOCK_AFTER_MS);
+    lockOnAppState(t.lock, "active");
+    t.answer("success");
+    await change;
+    expect(states).not.toContain("locked");
+    expect(t.secure.at(-1)).toBe(false);
+  });
+
+  it.each(["answer", "return"])(
+    "left for 5 minutes with the prompt open, then cancelled (the %s first): locked, the window secured meanwhile",
+    async (first) => {
+      const t = await opened(true);
+      const change = t.lock.setEnabled(false);
+      lockOnAppState(t.lock, "background");
+      expect(t.secure.at(-1)).toBe(true);
+      if (first === "answer") {
+        t.answer("cancel");
+        await change;
+      }
+      t.later(LOCK_AFTER_MS);
+      lockOnAppState(t.lock, "active");
+      if (first === "return") {
+        t.answer("cancel");
+        await change;
+      }
+      expect(t.lock.getState()).toBe("locked");
+      expect(t.lock.enabled()).toBe(true);
+      expect(t.secure.at(-1)).toBe(true);
+      void t.lock.promptIfOwed();
+      expect(t.titles.at(-1)).toBe("Déverrouiller Pocket");
+    },
+  );
+
+  it("cancelled after 5 minutes away: the lock screen's prompt opens at once, when the gate asks in the same turn", async () => {
+    const t = await opened(true);
+    // React runs the gate's effect in a microtask queued by the change.
+    t.lock.subscribe(() => {
+      if (t.lock.getState() === "locked") {
+        queueMicrotask(() => void t.lock.promptIfOwed());
+      }
+    });
+    const before = t.titles.length;
+    const change = t.lock.setEnabled(false);
+    lockOnAppState(t.lock, "background");
+    t.later(LOCK_AFTER_MS);
+    lockOnAppState(t.lock, "active");
+    t.answer("cancel");
+    expect(await change).toBe(false);
+    await Promise.resolve();
+    expect(t.titles.slice(before)).toEqual([
+      "Ne plus verrouiller Pocket",
+      "Déverrouiller Pocket",
+    ]);
   });
 });
 

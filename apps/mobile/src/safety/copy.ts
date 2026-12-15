@@ -33,6 +33,8 @@ export const SAFETY_COPY = {
     "Empreinte ou code du téléphone, à l’ouverture et après 5 minutes sans Pocket.",
   noScreenLock: "Ajoute d’abord un verrouillage d’écran à ton téléphone.",
   openSettings: "Ouvrir les réglages",
+  promptOn: "Verrouiller Pocket",
+  promptOff: "Ne plus verrouiller Pocket",
   // The lock screen
   locked: "Pocket est verrouillé",
   unlock: "Déverrouiller",
