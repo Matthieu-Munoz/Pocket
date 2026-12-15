@@ -20,6 +20,7 @@ import { monthInputFor } from "@/data/month-input";
 import { bootstrapFixture, date, ids, month } from "@/data/test-fixtures";
 import type { LocalData } from "@/data/view";
 import {
+  amountsInWords,
   closedSummaryView,
   closeLinesView,
   closeRequest,
@@ -1100,5 +1101,16 @@ describe("closedSummaryView", () => {
     expect(closedSummaryView(novClose(), ctx()).ignored).toBeNull();
     const waiting = withIgnored(() => ({ deletedAt: null }));
     expect(closedSummaryView(novClose(), waiting).ignored).toBeNull();
+  });
+});
+
+describe("amountsInWords (ledger MF-2)", () => {
+  it("speaks a negative figure with its sign in words", () => {
+    expect(amountsInWords("−20\u00A0€ restaient le 4 décembre.")).toBe(
+      "moins 20 euros restaient le 4 décembre.",
+    );
+    expect(amountsInWords("Il manquait −1\u202F234,50\u00A0€.")).toBe(
+      "Il manquait moins 1234 euros 50.",
+    );
   });
 });
