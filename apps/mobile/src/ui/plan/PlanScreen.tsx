@@ -64,8 +64,8 @@ import { closedMonths } from "../bars/month-list";
 import { COPY } from "../copy";
 import { springFor, springLayout } from "../motion";
 import { EmptyState } from "../pocket/EmptyState";
-import { resumeTarget, rulesForSetup, setupStateOf } from "../setup/route";
-import { setupSteps } from "../setup/steps";
+import { resumeTarget, setupStateOf } from "../setup/route";
+import { SETUP_PHASE_STEPS } from "../setup/steps";
 import { useSharedMonth } from "../shared-month";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
@@ -440,8 +440,11 @@ function PlanContent({
   // The month from the store (`planBundle`): its carries, its close.
   const bundle = usePlanBundle(today, month);
   const ctx = useMemo(
-    () => (bundle ? planContextOf(bundle) : buildPlanContext(source, today)),
-    [bundle, source, today],
+    () =>
+      bundle
+        ? planContextOf(bundle, data?.transactions)
+        : buildPlanContext(source, today),
+    [bundle, source, today, data?.transactions],
   );
   const [revealed, setRevealed] = useState<MonthKey | null>(null);
   const view = useMemo(
@@ -452,9 +455,8 @@ function PlanContent({
   const resume = useMemo(() => {
     if (!data) return null;
     const state = setupStateOf(data.settings);
-    const steps = setupSteps(today, rulesForSetup(data.rules, today));
-    return resumeTarget(state, steps);
-  }, [data, today]);
+    return resumeTarget(state, SETUP_PHASE_STEPS);
+  }, [data]);
   const [collapsed, setCollapsed] = useState(() => new Set(collapsedGroups));
   const [archiveAsk, setArchiveAsk] = useState<{
     group: Group;
@@ -705,6 +707,7 @@ function PlanContent({
         group={section.group}
         options={options}
         row={r.notDue ? { notDue: r.notDue } : undefined}
+        ignored={r.ignored}
         instalment={
           data && !r.notDue
             ? instalmentViewOf(r.planned.line, data, today, "compact")
@@ -750,6 +753,7 @@ function PlanContent({
                 groupName: section.group.name,
                 ...(only.notDue ? { notDue: only.notDue } : {}),
               }}
+              ignored={only.ignored}
               instalment={
                 data && !only.notDue
                   ? instalmentViewOf(only.planned.line, data, today, "compact")
@@ -903,6 +907,7 @@ function PlanContent({
                   summary={view.summary}
                   month={month}
                   currentMonth={bounds.current}
+                  rules={ctx.rules}
                 />
               </Arrive>
               {view.bands.map((band) => {

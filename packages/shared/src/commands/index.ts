@@ -8,6 +8,7 @@ export * from "./close";
 export * from "./correct";
 export * from "./due";
 export * from "./export";
+export * from "./first-month";
 export * from "./groups";
 export * from "./import";
 export * from "./instalment";

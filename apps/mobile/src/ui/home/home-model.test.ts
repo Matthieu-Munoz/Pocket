@@ -488,7 +488,7 @@ describe("moveSheetInput", () => {
 describe("setupPrompt (home.md § States: Empty, before setup)", () => {
   it("is null once setup is done", () => {
     const data = local();
-    expect(setupPrompt(data.settings, data.rules, TODAY)).toBeNull();
+    expect(setupPrompt(data.settings)).toBeNull();
   });
 
   it("starts setup when it never started", () => {
@@ -498,7 +498,7 @@ describe("setupPrompt (home.md § States: Empty, before setup)", () => {
       setupStep: "start-day" as const,
       setupDoneAt: null,
     };
-    expect(setupPrompt(settings, [], TODAY)).toEqual({
+    expect(setupPrompt(settings)).toEqual({
       label: "Commencer",
       target: "/setup/start-day",
     });
@@ -511,7 +511,7 @@ describe("setupPrompt (home.md § States: Empty, before setup)", () => {
       setupStep: "groups" as const,
       setupDoneAt: null,
     };
-    expect(setupPrompt(settings, data.rules, TODAY)).toEqual({
+    expect(setupPrompt(settings)).toEqual({
       label: "Reprendre les premiers pas",
       target: "/setup/groups",
     });

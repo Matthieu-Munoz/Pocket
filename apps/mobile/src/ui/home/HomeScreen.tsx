@@ -76,6 +76,7 @@ import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { bannerSlot } from "./banner-order";
 import { HomeBannerRow } from "./HomeChrome";
 import { HomeHero } from "./HomeHero";
 import {
@@ -101,7 +102,9 @@ import {
 import { homeReady } from "./home-ready";
 import { MonthFade } from "./MonthFade";
 import { MonthRows, type MonthRowsActions } from "./MonthRows";
+import { RestartOffer } from "./RestartOffer";
 import { relayFailed } from "./relay-status";
+import { useRestartOffer } from "./restart-offer";
 import { useStoreData, useTodayBundle } from "./store-data";
 import { writes } from "./writes";
 
@@ -131,7 +134,7 @@ export function HomeScreen() {
       </Screen>
     );
   }
-  const prompt = setupPrompt(data.settings, data.rules, today);
+  const prompt = setupPrompt(data.settings);
   if (prompt || data.rules.length === 0) {
     return (
       <Screen>
@@ -216,7 +219,14 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   // The expired session's banner comes after a sync failure (home.md § Banners).
   const sessionBanner = useSessionBanner();
   const phraseBanner = usePhraseBanner();
-  const sessionFirst = sessionBanner !== null && banner?.kind !== "syncFailed";
+  // The month can start again from today's balances: before the month to close.
+  const restart = useRestartOffer(today);
+  const slot = bannerSlot({
+    phrase: phraseBanner,
+    session: sessionBanner !== null,
+    restart: restart.home,
+    banner: banner?.kind ?? null,
+  });
   // One transfer is settled on the banner as on its row (round 2, item 9).
   const pendingDone = usePendingDone();
   const pendingIgnore = usePendingIgnore();
@@ -350,9 +360,9 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
         <Refreshable>
           <ScreenScrollView nestedScrollEnabled>
             {/* The 12 words first, and alone (home.md § Banners). */}
-            {phraseBanner ? (
+            {slot === "phrase" ? (
               <PhraseBanner />
-            ) : sessionBanner && sessionFirst ? (
+            ) : slot === "session" && sessionBanner ? (
               <HomeBannerRow
                 banner={sessionBanner.banner}
                 row={null}
@@ -361,6 +371,11 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
                 onIgnore={() => {}}
                 onAction={sessionBanner.onAction}
                 onClose={sessionBanner.onClose}
+              />
+            ) : slot === "restart" ? (
+              <RestartOffer
+                onLater={restart.later}
+                onRestart={() => router.push("/setup/already")}
               />
             ) : banner ? (
               <HomeBannerRow

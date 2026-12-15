@@ -322,7 +322,7 @@ Dismissed (_Ignorer_) is a delete. In a closed month a change is a late change (
 
 ## Setup's resumable steps
 
-`apps/mobile/src/ui/setup/steps.ts` (web `setup-steps.ts`). Six steps, five on the budget month's first day (_Avant Pocket_ skipped). `setup.patch` saves the step reached; `resumeStep` reopens it (step 5 when step 6 is stored on a first day); `launchRedirect` opens step 1 only while step 1 isn't saved; leaving before step 1 marks it left for later (Home resumes it); `doneAt` once finished (finishing again keeps the first date, a step after it is ignored: `setup.test.ts`).
+`apps/mobile/src/ui/setup/steps.ts` (web `setup-steps.ts`). Six steps, whatever the day. `setup.patch` saves the step reached; `resumeStep` reopens it; `launchRedirect` opens step 1 only while step 1 isn't saved; leaving before step 1 marks it left for later (Home resumes it); step 6 finishes with `month.begin`, which sets `doneAt` (finishing again keeps the first date, a step after it is ignored: `setup.test.ts`).
 
 ## The month switcher's away state
 

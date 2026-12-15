@@ -6,7 +6,7 @@
 // two exports, built from the local store, and the line saying the file is
 // readable by anyone), the version row in a block of its own, and
 // the footer: the server and the last sync. Back goes to Home.
-import type { Id, IsoDate } from "@pocket/shared";
+import { FIRST_MONTH_COPY, type Id, type IsoDate } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -22,6 +22,7 @@ import { PlainExportNote, SecuritySection } from "@/safety";
 import { VersionRow } from "@/update";
 import { AccountSection } from "../account/AccountSection";
 import { textStyle } from "../fonts";
+import { useRestartOffer } from "../home/restart-offer";
 import { useStoreData } from "../home/store-data";
 import { writes } from "../home/writes";
 import { writeErrorMessage } from "../plan/useOnline";
@@ -69,6 +70,9 @@ export type SettingsContentProps = {
   unsent: string | null;
   server: string;
   synced: string | null;
+  /** _Possible jusqu’au 4 janvier_; null once the month can't restart. */
+  restart: { until: string } | null;
+  onRestart: () => void;
   onStartDay: () => void;
   onDefaultAccount: (id: Id) => void;
   onExport: (kind: ExportKind) => void;
@@ -94,6 +98,8 @@ export function SettingsContent({
   unsent,
   server,
   synced,
+  restart,
+  onRestart,
   onStartDay,
   onDefaultAccount,
   onExport,
@@ -116,6 +122,14 @@ export function SettingsContent({
             value={startDay.value}
             spoken={startDay.spoken}
             onPress={onStartDay}
+          />
+        ) : null}
+        {restart ? (
+          <SettingsRow
+            testID="settings-restart"
+            label={FIRST_MONTH_COPY.settingsTitle}
+            value={restart.until}
+            onPress={onRestart}
           />
         ) : null}
         {defaultAccount ? (
@@ -186,6 +200,7 @@ export function SettingsScreen() {
   const sync = useRelaySync();
   const snackbar = useSnackbar();
   const today: IsoDate = deviceToday();
+  const { settings: restart } = useRestartOffer(today);
   const [stage, setStage] = useState<StartDayStage>(null);
   const stageRef = useRef<StartDayStage>(null);
   const exportState = useExport(today);
@@ -233,6 +248,12 @@ export function SettingsScreen() {
                 }
               : null
           }
+          restart={
+            restart
+              ? { until: FIRST_MONTH_COPY.settingsUntil(restart.until) }
+              : null
+          }
+          onRestart={() => router.push("/setup/already")}
           exporting={exportState.exporting}
           unsent={exportState.unsent}
           server={serverText(API_URL)}

@@ -1,0 +1,359 @@
+// The first month on Android's screens, to the cent (owner round 4, design
+// §1.4, §7): one store set up on its last step, read by Home, Plan, the
+// close, the check-in, the coming months, Activité and Add.
+import {
+  homeBundle,
+  type Id,
+  type IsoDate,
+  type MonthBegin,
+  type MonthKey,
+  planBundle,
+} from "@pocket/shared";
+import { describe, expect, it } from "vitest";
+import { localWeekReview } from "@/data/checkin";
+import { upsertBody } from "@/data/test-fixtures";
+import { rowContext, rowText } from "../activity/days";
+import { lineTransactions } from "../activity/line-header-model";
+import { editedRow, startNote } from "../add/start-note";
+import { buildAhead } from "../ahead/ahead-model";
+import { checkInView } from "../checkin/checkin-model";
+import { buildCloseState } from "../close/close-bundle";
+import {
+  closedSummaryView,
+  closeLinesView,
+  stepLinesView,
+} from "../close/close-model";
+import { planContextOf, planView } from "../plan/plan-data";
+import { type FirstMonthStore, firstMonthStore } from "./first-month-store";
+import { homeContext, homeModel } from "./home-model";
+import { localDataOf } from "./local-data";
+
+const d = (date: string) => date as IsoDate;
+const DEC = "2026-12" as MonthKey;
+const JAN = "2027-01" as MonthKey;
+const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
+
+const dataOf = (s: FirstMonthStore, today: IsoDate) =>
+  localDataOf(s.store.state, today, `${today}T10:00:00.000Z`);
+function home(s: FirstMonthStore, today: IsoDate) {
+  const bundle = homeBundle(s.store.state, { today });
+  if (bundle.kind !== "month") throw new Error("setup");
+  return homeModel(bundle.summary, homeContext(dataOf(s, today), today));
+}
+function plan(s: FirstMonthStore, today: IsoDate, month = DEC) {
+  const bundle = planBundle(s.store.state, { today, month });
+  return planView(month, planContextOf(bundle, dataOf(s, today).transactions));
+}
+
+/** The example on its last step on `day`, confirmed as it opened. */
+async function begun(
+  day: string,
+  body: (s: FirstMonthStore) => Partial<MonthBegin> = () => ({}),
+) {
+  const s = await firstMonthStore(d(day));
+  await s.api.monthBegin({
+    body: { ...s.untouched(d(day)), ...body(s) },
+  });
+  return s;
+}
+const addRow = (
+  s: FirstMonthStore,
+  id: string,
+  fields: Parameters<typeof upsertBody>[0],
+) =>
+  s.store.run({
+    type: "transaction.upsert",
+    id: id as Id,
+    body: upsertBody({
+      accountId: s.ids.courant,
+      lineId: s.ids.courses,
+      ...fields,
+    }),
+  });
+const ROW = "01939a00-0000-7000-8000-00000000f001";
+const LATE = "01939a00-0000-7000-8000-00000000f002";
+
+const breakdown = (s: FirstMonthStore, today: IsoDate) =>
+  home(s, today).breakdown?.rows.map((r) => [r.label, r.amount + 0]);
+
+describe("Home (§7)", () => {
+  it("the 15th: from 1 200 € on the accounts to 1 084 €, no ignored line", async () => {
+    const today = d("2026-12-15");
+    const s = await begun("2026-12-15");
+    const model = home(s, today);
+    expect(model.hero.amount).toBe(108400);
+    expect(breakdown(s, today)).toEqual([
+      ["Sur tes comptes au 15 décembre", 120000],
+      ["Dépenses à date fixe et épargne", -11600],
+      ["Déjà dépensé", 0],
+      ["Reste à dépenser", 108400],
+    ]);
+    expect(model.upcoming.map((u) => u.line.name)).toEqual([
+      "Téléphone",
+      "Épargne",
+    ]);
+    // Courses: 21 of 31 days.
+    expect(model.lines.map((l) => l.line.name)).toEqual(["Courses"]);
+  });
+
+  it("the 5th, the first day: the whole month", async () => {
+    const today = d("2026-12-05");
+    const s = await begun("2026-12-05", (w) => ({
+      kept: [w.ids.salaire, w.ids.loyer, w.ids.telephone, w.ids.epargne],
+    }));
+    expect(breakdown(s, today)).toEqual([
+      ["Sur tes comptes au 5 décembre", 120000],
+      ["Revenus attendus", 240000],
+      ["Dépenses à date fixe et épargne", -89600],
+      ["Déjà dépensé", 0],
+      ["Reste à dépenser", 270400],
+    ]);
+  });
+
+  it("4 January, the last day: what is on the accounts", async () => {
+    const today = d("2027-01-04");
+    const s = await begun("2027-01-04");
+    expect(breakdown(s, today)).toEqual([
+      ["Sur tes comptes au 4 janvier", 120000],
+      ["Dépenses à date fixe et épargne", 0],
+      ["Déjà dépensé", 0],
+      ["Reste à dépenser", 120000],
+    ]);
+    expect(home(s, today).nothingDue).toBe(true);
+  });
+
+  it("31 December then 4 January: the same opening, less what was spent", async () => {
+    const s = await begun("2026-12-31");
+    expect(s.left(d("2026-12-31"))).toBe(120000);
+    s.setToday(d("2027-01-04"));
+    await addRow(s, ROW, { amount: 4250, date: d("2027-01-04") });
+    expect(breakdown(s, d("2027-01-04"))).toEqual([
+      ["Sur tes comptes au 31 décembre", 120000],
+      ["Dépenses à date fixe et épargne", 0],
+      ["Déjà dépensé", -4250],
+      ["Reste à dépenser", 115750],
+    ]);
+    // The next month is an ordinary one.
+    expect(plan(s, d("2027-01-04"), JAN).summary).toEqual({
+      income: 240000,
+      expenses: 119600,
+      margin: 120400,
+    });
+  });
+});
+
+describe("Plan", () => {
+  it("starts from the opening; the ignored lines stay, in no total", async () => {
+    const s = await begun("2026-12-15");
+    const view = plan(s, d("2026-12-15"));
+    expect(view.summary).toEqual({
+      opening: 120000,
+      income: 0,
+      expenses: 1600 + 10000 + 20300,
+      margin: 120000 - 1600 - 10000 - 20300,
+    });
+    const [section] = view.sections;
+    expect(
+      section?.rows.map((r) => [
+        r.planned.line.name,
+        r.planned.planned,
+        r.ignored,
+      ]),
+    ).toEqual([
+      ["Salaire", 240000, true],
+      ["Loyer", 78000, true],
+      ["Téléphone", 1600, false],
+      ["Épargne", 10000, false],
+      ["Courses", 20300, false],
+    ]);
+    expect(section?.total).toBe(1600 + 10000 + 20300);
+    expect(view.bands.reduce((sum, b) => sum + b.subtotal, 0)).toBe(
+      view.summary.expenses,
+    );
+    // Home's planned margin is Plan's.
+    const b = homeBundle(s.store.state, { today: d("2026-12-15") });
+    expect(b.kind === "month" && b.summary.plannedMargin).toBe(
+      view.summary.margin,
+    );
+  });
+
+  it("a line whose payment counts after all isn't ignored", async () => {
+    const s = await begun("2026-12-15");
+    await addRow(s, ROW, {
+      amount: 78000,
+      lineId: s.ids.loyer,
+      date: d("2026-12-15"),
+    });
+    const rows = plan(s, d("2026-12-15")).sections.flatMap((x) => x.rows);
+    const loyer = rows.filter((r) => r.planned.line.id === s.ids.loyer);
+    expect(loyer.some((r) => r.ignored)).toBe(false);
+  });
+
+  it("no start, no ignored line", async () => {
+    const s = await firstMonthStore(d("2026-12-15"), { old: true });
+    const view = plan(s, d("2026-12-15"));
+    expect(view.summary).not.toHaveProperty("opening");
+    expect(view.sections.flatMap((x) => x.rows).some((r) => r.ignored)).toBe(
+      false,
+    );
+  });
+});
+
+describe("the close, the check-in and the coming months", () => {
+  it("the close starts from the opening and says since when", async () => {
+    const s = await begun("2026-12-15");
+    await addRow(s, ROW, { amount: 4250, date: d("2026-12-15") });
+    const later = d("2027-01-06");
+    s.setToday(later);
+    const state = buildCloseState(s.store.state, later, DEC);
+    if (state.kind !== "open") throw new Error(state.kind);
+    const { lines, groups, rules } = dataOf(s, later);
+    const view = stepLinesView(state.preview, {
+      lines,
+      groups,
+      rules,
+      firstMonth: state.firstMonth,
+      overrides: [],
+    });
+    expect(plain(view.range)).toBe("5 déc. → 4 janv. · depuis le 15 décembre");
+    // _Inclut ce qui s’est passé avant Pocket_ isn't true of it.
+    expect(view.note).toBeNull();
+    expect(view.equation.terms[0]).toMatchObject({
+      label: "Sur tes comptes au 15 décembre",
+      sign: null,
+    });
+    expect(plain(view.equation.terms[0]?.amount ?? "")).toBe("1 200,00 €");
+    expect(plain(view.equation.result)).toBe("1 157,50 €");
+    const names = view.sections.flatMap((x) => x.rows).map((r) => r.name);
+    expect(names).not.toContain("Salaire");
+    expect(names).not.toContain("Loyer");
+  });
+
+  it("a closed month's summary says it too, and its Plan keeps its lines", async () => {
+    const s = await begun("2026-12-15");
+    const later = d("2027-01-06");
+    s.setToday(later);
+    const out = await s.store.run({
+      type: "month.close",
+      month: DEC,
+      body: { leftoverChoice: { kind: "carry" } },
+    });
+    expect(out).not.toHaveProperty("error");
+    const data = dataOf(s, later);
+    const state = buildCloseState(s.store.state, later, DEC);
+    if (state.kind !== "closed") throw new Error(state.kind);
+    const view = closedSummaryView(state.close, {
+      ...data,
+      firstMonth: state.firstMonth,
+      lateChange: state.lateChange,
+    });
+    expect(view.lines.note).toBe("Depuis le 15 décembre");
+    expect(view.lines.equation.terms[0]?.label).toBe(
+      "Sur tes comptes au 15 décembre",
+    );
+  });
+
+  it("a first month with no start keeps its note", async () => {
+    const s = await firstMonthStore(d("2026-12-15"), { old: true });
+    s.setToday(d("2027-01-06"));
+    const state = buildCloseState(s.store.state, d("2027-01-06"), DEC);
+    if (state.kind !== "open") throw new Error(state.kind);
+    const view = closeLinesView(state.preview, {
+      ...dataOf(s, d("2027-01-06")),
+      firstMonth: state.firstMonth,
+    });
+    expect(view.note).toBe("Inclut ce qui s’est passé avant Pocket.");
+    expect(plain(view.range)).toBe("5 déc. → 4 janv.");
+  });
+
+  it("the check-in has Home's figure, and says since when", async () => {
+    const today = d("2026-12-20");
+    const s = await begun("2026-12-15");
+    s.setToday(today);
+    const data = dataOf(s, today);
+    const review = localWeekReview(data, today);
+    if (!review) throw new Error("no review");
+    const { month } = checkInView(review, data, today);
+    expect(month.leftToSpend).toBe(s.left(today));
+    expect(month.title).toBe(
+      "Reste à dépenser en décembre, depuis le 15 décembre",
+    );
+  });
+
+  it("the coming months start with the next one: none is partial here", async () => {
+    const today = d("2026-12-15");
+    const s = await begun("2026-12-15");
+    expect(buildAhead(s.store.state, today)?.ahead.months[0]?.month).toBe(JAN);
+  });
+});
+
+describe("a row from before the start", () => {
+  const today = d("2026-12-15");
+
+  it("reads _Avant Pocket_ in Activité, and isn't in its line's list", async () => {
+    const s = await begun("2026-12-15");
+    await addRow(s, ROW, { amount: 4250, date: today });
+    await addRow(s, LATE, { amount: 3000, date: d("2026-12-12") });
+    expect(s.left(today)).toBe(108400 - 4250);
+    const data = dataOf(s, today);
+    const ctx = rowContext(data, today);
+    const late = data.transactions.find((t) => t.id === LATE);
+    if (!late) throw new Error("no row");
+    expect(rowText(late, ctx).spoken).toMatch(/avant Pocket/i);
+    expect(
+      lineTransactions(data, s.ids.courses, DEC, ctx.counted).map((t) => t.id),
+    ).toEqual([ROW]);
+  });
+
+  it("so does one typed before a restart, with its account's balance kept", async () => {
+    const s = await firstMonthStore(today, { old: true });
+    await addRow(s, ROW, { amount: 4250, date: today });
+    s.wait();
+    await s.api.monthBegin({ body: s.untouched(today) });
+    const data = dataOf(s, today);
+    const ctx = rowContext(data, today);
+    const row = data.transactions.find((t) => t.id === ROW);
+    if (!row) throw new Error("no row");
+    expect(row.beforePocket).toBe(false);
+    expect(rowText(row, ctx).spoken).toMatch(/avant Pocket/i);
+    expect(lineTransactions(data, s.ids.courses, DEC, ctx.counted)).toEqual([]);
+    // The restart's own corrections are from today, not before.
+    for (const tx of data.transactions.filter((t) => t.type === "adjustment"))
+      expect(rowText(tx, ctx).spoken).not.toMatch(/avant Pocket/i);
+  });
+
+  it("Add says so for a date before the start, and only then", async () => {
+    const s = await begun("2026-12-15");
+    const data = dataOf(s, today);
+    const note =
+      "Avant le 15 décembre, c’est déjà dans tes soldes : ni ton reste à dépenser ni tes comptes ne changent.";
+    expect(plain(startNote(d("2026-12-14"), undefined, data) ?? "")).toBe(note);
+    expect(startNote(today, undefined, data)).toBeNull();
+  });
+
+  it("the edit form: a row typed since, not one typed before a restart", async () => {
+    const s = await firstMonthStore(today, { old: true });
+    await addRow(s, ROW, { amount: 4250, date: d("2026-12-12") });
+    await s.api.monthBegin({ body: s.untouched(today) });
+    s.setToday(d("2026-12-16"));
+    await addRow(s, LATE, { amount: 3000, date: d("2026-12-12") });
+    const data = dataOf(s, d("2026-12-16"));
+    const row = (id: string) => data.transactions.find((t) => t.id === id);
+    // Its effect on the balances stays: the sentence would be false.
+    expect(startNote(d("2026-12-12"), row(ROW), data)).toBeNull();
+    expect(startNote(d("2026-12-12"), row(LATE), data)).not.toBeNull();
+    // A late row is edited like any other: its date corrected, it counts.
+    expect(row(LATE)?.beforePocket).toBe(true);
+    expect(editedRow(row(LATE), data)?.beforePocket).toBe(false);
+  });
+
+  it("an income received early keeps its short form", async () => {
+    const s = await begun("2026-12-31", (w) => ({
+      early: [{ lineId: w.ids.salaire, amount: 100000 }],
+    }));
+    const data = dataOf(s, d("2026-12-31"));
+    const row = data.transactions.find((t) => t.lineId === s.ids.salaire);
+    expect(editedRow(row, data)?.beforePocket).toBe(true);
+    expect(startNote(d("2026-12-31"), row, data)).toBeNull();
+  });
+});

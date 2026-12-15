@@ -121,4 +121,24 @@ describe("Plan's line row", () => {
       "Stockage en ligne, 29 euros 99 prévus en mars, pas ce mois-ci.",
     );
   });
+
+  it("shows a first month's line from before its start in pencil (owner round 4)", () => {
+    const tree = render(
+      <PlanLineRow
+        planned={plannedOf(X.lines.loyer)}
+        group={group(X.groups.logement)}
+        options={options}
+        ignored
+        divider={false}
+        onPress={() => {}}
+      />,
+    );
+    const amount = tree.text("780\u00a0€");
+    const before = tree.text(" · avant Pocket");
+    expect(tree.parentOf(amount).id).toBe(tree.parentOf(before).id);
+    const row = tree.nodes.find((n) => n.type === "Pressable");
+    expect(row?.props.accessibilityLabel).toMatch(
+      /^Loyer, 780 euros prévus, .*, avant Pocket\.$/,
+    );
+  });
 });

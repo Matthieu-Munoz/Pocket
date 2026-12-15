@@ -139,21 +139,22 @@ Medium and up: a dialog, 560px wide, centered, `corner.extraLarge`, over a scrim
 
 ## States
 
-| State                        | What shows                                                                                      |
-| ---------------------------- | ----------------------------------------------------------------------------------------------- |
-| **Fresh**                    | Screen 1, `0 €` in pencil.                                                                      |
-| **No history** (first weeks) | Screen 2's suggestions are the spending lines in Plan order.                                    |
-| **No lines**                 | Screen 2 lists names only and _Sans nom, hors plan_; _Toutes les lignes_ hides.                 |
-| **Save with no amount**      | Screen 1 stays, _Indique un montant_ under the amount, `REJECT`.                                |
-| **Line due today chosen**    | Saving confirms the due item; snackbar _Électricité validée : 71,20 €_.                         |
-| **Pot doesn't hold enough**  | Information line under the amount on screen 2, save allowed.                                    |
-| **Date in a closed month**   | Information line (`info`) on screen 2, save allowed.                                            |
-| **Offline (Android)**        | Nothing changes before saving; snackbar _Enregistrée sur le téléphone. Envoi dès que possible._ |
-| **Save error (web)**         | The dialog stays with its values; _Le serveur ne répond pas. Réessaie dans un moment._          |
+| State                             | What shows                                                                                                                                                                                                                                                                                                                           |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Fresh**                         | Screen 1, `0 €` in pencil.                                                                                                                                                                                                                                                                                                           |
+| **No history** (first weeks)      | Screen 2's suggestions are the spending lines in Plan order.                                                                                                                                                                                                                                                                         |
+| **No lines**                      | Screen 2 lists names only and _Sans nom, hors plan_; _Toutes les lignes_ hides.                                                                                                                                                                                                                                                      |
+| **Save with no amount**           | Screen 1 stays, _Indique un montant_ under the amount, `REJECT`.                                                                                                                                                                                                                                                                     |
+| **Line due today chosen**         | Saving confirms the due item; snackbar _Électricité validée : 71,20 €_.                                                                                                                                                                                                                                                              |
+| **Pot doesn't hold enough**       | Information line under the amount on screen 2, save allowed.                                                                                                                                                                                                                                                                         |
+| **Date in a closed month**        | Information line (`info`) on screen 2, save allowed.                                                                                                                                                                                                                                                                                 |
+| **Date before the month’s start** | First month only: information line (`info`) on screen 2, as soon as the date chip’s day is picked: _Avant le 15 décembre, c’est déjà dans tes soldes : ni ton reste à dépenser ni tes comptes ne changent._ Save allowed. The edit form says it too, except for an entry typed before the start, whose effect on the balances stays. |
+| **Offline (Android)**             | Nothing changes before saving; snackbar _Enregistrée sur le téléphone. Envoi dès que possible._                                                                                                                                                                                                                                      |
+| **Save error (web)**              | The dialog stays with its values; _Le serveur ne répond pas. Réessaie dans un moment._                                                                                                                                                                                                                                               |
 
 ### Edit mode
 
-Opened from a transaction's detail, on screen 2: the current choice first, selected; a row tap **selects** (never saves); _Enregistrer les modifications_ at the bottom saves. Tapping the amount opens screen 1, whose tall key is ✓ and returns to screen 2. Type changes follow [patterns.md](../patterns.md#editing-deleting-and-undo). Before-Pocket entries: amount and line only. Adjustments open _Corriger le solde_ instead.
+Opened from a transaction's detail, on screen 2: the current choice first, selected; a row tap **selects** (never saves); _Enregistrer les modifications_ at the bottom saves. Tapping the amount opens screen 1, whose tall key is ✓ and returns to screen 2. Type changes follow [patterns.md](../patterns.md#editing-deleting-and-undo). Before-Pocket entries of the start itself: amount and line only; one that is before Pocket by its date alone is edited like any other, and counts again once its date is corrected. Adjustments open _Corriger le solde_ instead.
 
 ## Accessibility
 

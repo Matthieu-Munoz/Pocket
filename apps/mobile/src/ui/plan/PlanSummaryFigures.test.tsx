@@ -10,7 +10,7 @@
 // label, which has the row's width and breaks only between words; below,
 // label and amount share the row.
 
-import { MINUS, type MonthKey, NBSP } from "@pocket/shared";
+import { type IsoDate, MINUS, type MonthKey, NBSP } from "@pocket/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
 import { themeFor } from "../theme-map";
@@ -25,11 +25,13 @@ vi.mock("../pocket/MoneyText", async () => {
     MoneyText: ({
       cents,
       amountStyle,
+      kind,
     }: {
       cents: number;
       amountStyle?: string;
+      kind?: string;
     }) => (
-      <Text testID="money" amountStyle={amountStyle}>
+      <Text testID="money" amountStyle={amountStyle} kind={kind}>
         {String(cents)}
       </Text>
     ),
@@ -189,5 +191,57 @@ describe.each([1, Math.fround(1.3)])("Plan's summary at %s", (scale) => {
       "Marge prévue",
     ]);
     expect(sorted(ids)).toEqual(ids);
+  });
+});
+
+// Owner round 4: a first month starts from what was on the accounts.
+describe("Plan's summary in a month started from its balances", () => {
+  beforeEach(() => {
+    device.fontScale = 1;
+  });
+  const tree = () =>
+    render(
+      <PlanSummaryFigures
+        summary={{
+          opening: 120000,
+          income: 0,
+          expenses: 31900,
+          margin: 88100,
+        }}
+        month={"2026-12" as MonthKey}
+        currentMonth={"2026-12" as MonthKey}
+        rules={[
+          {
+            fromMonth: "2026-12" as MonthKey,
+            startDay: 5,
+            start: {
+              at: "2026-12-15T10:00:00.000Z",
+              day: "2026-12-15" as IsoDate,
+              opening: 120000,
+              passed: [],
+              later: [],
+              held: [],
+            },
+          },
+        ]}
+      />,
+    );
+
+  it("leads with the opening, in ink; the plan stays pencil", () => {
+    const money = tree().nodes.filter((n) => n.props.testID === "money");
+    expect(money.map((n) => [n.text, n.props.kind])).toEqual([
+      ["120000", "real"],
+      ["0", "planned"],
+      ["31900", "planned"],
+      ["88100", "planned"],
+    ]);
+    expect(tree().text("Sur tes comptes au 15 décembre")).toBeDefined();
+  });
+
+  it("is read first", () => {
+    const stop = tree().nodes.find((n) => n.props.accessible === true);
+    expect(stop?.props.accessibilityLabel).toBe(
+      "Sur tes comptes au 15 décembre 1200 euros, revenus prévus 0 euro, dépenses prévues 319 euros, marge prévue 881 euros.",
+    );
   });
 });

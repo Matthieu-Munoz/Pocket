@@ -211,7 +211,7 @@ function LineEditor({
   const shownMonth = useMemo(() => {
     if (shownLineId === null) return null;
     const ctx = bundle
-      ? planContextOf(bundle)
+      ? planContextOf(bundle, data.transactions)
       : buildPlanContext(planSourceFrom(data), today);
     return editorMonth(planView(month, ctx), shownLineId, ctx);
   }, [bundle, data, today, month, shownLineId]);

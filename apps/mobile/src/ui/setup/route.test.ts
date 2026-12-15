@@ -45,7 +45,6 @@ describe("launchTarget (Launch opens setup only at the start-day step)", () => {
 
 describe("stepGuard", () => {
   const six = SETUP_PHASE_STEPS;
-  const five = SETUP_PHASE_STEPS.filter((s) => s !== "already");
 
   it("shows a step setup runs today", () => {
     expect(stepGuard("pots", setupStateOf(settings("pots")), six)).toEqual({
@@ -59,14 +58,10 @@ describe("stepGuard", () => {
     ).toEqual({ show: "start-day" });
   });
 
-  it("redirects a step not in today's steps to the resume step", () => {
-    // Step 6 on the budget month's first day: five steps, step 5 resumes.
+  it("shows step 6 every day of the month", () => {
     expect(
-      stepGuard("already", setupStateOf(settings("already")), five),
-    ).toEqual({ redirect: "/setup/lines" });
-    expect(stepGuard("already", setupStateOf(settings("pots")), five)).toEqual({
-      redirect: "/setup/pots",
-    });
+      stepGuard("already", setupStateOf(settings("already")), six),
+    ).toEqual({ show: "already" });
   });
 
   it("redirects an unknown step to the resume step, step 1 when none is stored", () => {
@@ -86,6 +81,23 @@ describe("stepGuard", () => {
         six,
       ),
     ).toEqual({ redirect: SETUP_DONE_TARGET });
+  });
+});
+
+describe("stepGuard for a restart (owner round 4)", () => {
+  const done = setupStateOf(settings(null, "2026-12-07T10:00:00.000Z"));
+  it("opens the last step again while the month can restart", () => {
+    expect(stepGuard("already", done, SETUP_PHASE_STEPS, true)).toEqual({
+      show: "already",
+    });
+  });
+  it("no other step, and none once it can't: a restart came from elsewhere", () => {
+    expect(stepGuard("lines", done, SETUP_PHASE_STEPS, true)).toEqual({
+      redirect: SETUP_DONE_TARGET,
+    });
+    expect(stepGuard("already", done, SETUP_PHASE_STEPS, false)).toEqual({
+      redirect: SETUP_DONE_TARGET,
+    });
   });
 });
 

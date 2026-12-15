@@ -18,6 +18,9 @@ vi.mock("@/data/local-store", () => ({
   useRelaySync: () => ({ state: "idle", outbox: 0, lastSyncedAt: null }),
 }));
 vi.mock("../home/store-data", () => ({ useStoreData: () => ({ data: null }) }));
+vi.mock("../home/restart-offer", () => ({
+  useRestartOffer: () => ({ home: false, settings: null, later: () => {} }),
+}));
 vi.mock("../home/writes", () => ({ writes: {} }));
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
 vi.mock("@/notifications", async () => {
@@ -114,6 +117,8 @@ function show(over: Partial<Props> = {}): Tree {
     unsent: null,
     server: "Serveur : pocket.exemple.fr",
     synced: "Synchronisé à 14:32",
+    restart: null,
+    onRestart: () => {},
     onStartDay: () => {},
     onDefaultAccount: () => {},
     onExport: () => {},
@@ -121,6 +126,23 @@ function show(over: Partial<Props> = {}): Tree {
   };
   return render(<SettingsContent {...props} />);
 }
+
+describe("the restart's row (settings.md § Starting again)", () => {
+  const until = "Possible jusqu’au 4 janvier";
+  it("sits in _Budget_ while the month can restart, and says until when", () => {
+    const tree = show({ restart: { until } });
+    const row = byTestId(tree, "settings-restart");
+    expect(row.props.accessibilityLabel).toBe(
+      `Repartir de tes soldes d’aujourd’hui, ${until}`,
+    );
+  });
+  it("is gone otherwise", () => {
+    const tree = show({ restart: null });
+    expect(tree.nodes.some((n) => n.props.testID === "settings-restart")).toBe(
+      false,
+    );
+  });
+});
 
 const byTestId = (tree: Tree, id: string): HostNode => {
   const found = tree.nodes.find((n) => n.props.testID === id);

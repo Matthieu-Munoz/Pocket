@@ -39,6 +39,7 @@ import {
   monthRowsOf,
   moveSheetView,
   moveSources,
+  openingOf,
   pendingTransfersKey,
   planFor,
   planSummary,
@@ -57,8 +58,8 @@ import { type PendingItem, pendingItem } from "../accounts/comptes-model";
 import { potChipLabel } from "../add/pot-payment";
 import { closeLabel } from "../close/close-model";
 import { rulesOrDefault } from "../plan/plan-data";
-import { resumeTarget, rulesForSetup, setupStateOf } from "../setup/route";
-import { SETUP_PHASE_STEPS, setupSteps } from "../setup/steps";
+import { resumeTarget, setupStateOf } from "../setup/route";
+import { SETUP_PHASE_STEPS } from "../setup/steps";
 
 // ---- the bundle, from the phone's input ----
 
@@ -117,7 +118,10 @@ export function summaryFromInput(
     current: input.month === budgetMonthOf(today, input.rules),
     today,
     figures: leftToSpend(input, today),
-    plannedMargin: planSummary(planFor(input.month, input)).margin,
+    plannedMargin: planSummary(
+      planFor(input.month, input),
+      openingOf(input.month, input.rules),
+    ).margin,
     ...monthRowsOf(input, today),
     unplanned: unplannedOf(input),
     close,
@@ -296,7 +300,10 @@ export function homeModel(
 
   const breakdown =
     kind === "current" || kind === "pastOpen"
-      ? breakdownRows(summary.figures, summary.month, { kind })
+      ? breakdownRows(summary.figures, summary.month, {
+          kind,
+          rules: ctx.rules,
+        })
       : null;
 
   return {
@@ -323,14 +330,9 @@ export function homeModel(
  */
 export function setupPrompt(
   settings: Pick<Settings, "setupStep" | "setupDoneAt">,
-  rules: MonthStartRule[],
-  today: IsoDate,
 ): { label: string; target: string } | null {
   const state = setupStateOf(settings);
-  const target = resumeTarget(
-    state,
-    setupSteps(today, rulesForSetup(rules, today)),
-  );
+  const target = resumeTarget(state, SETUP_PHASE_STEPS);
   if (target === null) return null;
   return {
     label:

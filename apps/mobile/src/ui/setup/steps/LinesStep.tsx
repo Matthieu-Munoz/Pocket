@@ -3,7 +3,7 @@
 // (_350 € · en juillet_, counted nowhere; audit S3), each group's quiet
 // _Ajouter une ligne_ opening the quick line form in a sheet (with
 // _Enregistrer et ajouter_ to chain lines; the new-line field order), a
-// line opening the same form to edit it; the current month's margin in a
+// line opening the same form to edit it; a full month's margin in a
 // result strip pinned above the buttons, updating as lines go in, in words
 // below zero (audit S4). Optional, but without income a note says what
 // follows.
@@ -11,7 +11,6 @@ import {
   editorSummary,
   type Group,
   type Line,
-  monthWords,
   newId,
   startingKind,
 } from "@pocket/shared";
@@ -46,7 +45,7 @@ import { ResultStrip } from "../../pocket/ResultStrip";
 import { Button } from "../../system/Button";
 import { haptic } from "../../system/haptics";
 import { useTheme } from "../../theme";
-import { SETUP_COPY as C, marginIn } from "../copy";
+import { SETUP_COPY as C } from "../copy";
 import { StepButtons, StepLayout, useSetup, useSetupNav } from "../frame";
 
 type Editing =
@@ -74,10 +73,7 @@ export function LinesStep() {
         <>
           <View style={styles.margin}>
             <ResultStrip
-              {...marginStrip(
-                view.summary.margin,
-                marginIn(monthWords(current, current)),
-              )}
+              {...marginStrip(view.summary.margin, C.margin)}
               kind="planned"
             />
             {hasIncome ? null : (
