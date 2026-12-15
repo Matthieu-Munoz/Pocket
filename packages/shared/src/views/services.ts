@@ -5,6 +5,7 @@
 import type { AccountWithBalance } from "../api/accounts";
 import type { LinesListResponse } from "../api/lines";
 import type {
+  LineProgress,
   MonthSummary,
   MonthsListResponse,
   SubscriptionsResponse,
@@ -18,7 +19,7 @@ import type { CarriedEntry, MonthClose } from "../domain/months";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Tag, Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
-import { countedMonthOf } from "../engine/account-months";
+import { countedMonthOf, ownMonthAccounts } from "../engine/account-months";
 import {
   addMonths,
   budgetMonthOf,
@@ -28,12 +29,14 @@ import {
 import { closePreview } from "../engine/close";
 import {
   dueItems,
+  dueToday,
   leftToSpend,
   lineProgress,
+  progressToday,
   subscriptionTotals,
 } from "../engine/month";
 import { potCovered } from "../engine/pots";
-import { planFor, planSummary } from "../engine/schedule";
+import { planFor, plannedIn, planSummary } from "../engine/schedule";
 import type { MonthInput } from "../engine/types";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
@@ -359,6 +362,39 @@ export function unplannedOf(input: MonthInput): UnplannedSummary {
   return { amount, count };
 }
 
+/** A month's summary as Home shows it. */
+export type ShownMonthSummary = MonthSummary & {
+  /**
+   * Only when an account has a month of its own, on today's month: every
+   * spending line in the budget month itself, when `lines` may show one in
+   * its account's. The hero's contributor reads these.
+   */
+  monthLines?: LineProgress[];
+};
+
+/**
+ * The lines and due items Home shows for `input`'s month: the month's, and on
+ * today's budget month each line in the month its account is in
+ * (`progressToday`, `dueToday`).
+ */
+export function monthRowsOf(
+  input: MonthInput,
+  today: IsoDate,
+): Pick<ShownMonthSummary, "lines" | "due" | "monthLines"> {
+  const lines = lineProgress(input, today);
+  if (
+    !ownMonthAccounts(input.accounts) ||
+    input.month !== budgetMonthOf(today, input.rules)
+  ) {
+    return { lines, due: dueItems(input, today) };
+  }
+  return {
+    lines: progressToday(input, today),
+    due: dueToday(input, today),
+    monthLines: lines,
+  };
+}
+
 /**
  * `getMonthSummary` without the check-in banner (`checkIn: null`; the
  * check-in's bundle adds it): null for a month before the first budget
@@ -368,7 +404,7 @@ export function monthSummaryOf(
   state: LocalState,
   month: MonthKey,
   today: IsoDate,
-): MonthSummary | null {
+): ShownMonthSummary | null {
   const rules = rulesOf(state);
   if (rules.length === 0 || month < firstBudgetMonth(rules)) return null;
   const input = monthInputWithRules(state, rules, month);
@@ -381,8 +417,7 @@ export function monthSummaryOf(
     today,
     figures: leftToSpend(input, today),
     plannedMargin: planSummary(planFor(month, input)).margin,
-    lines: lineProgress(input, today),
-    due: dueItems(input, today),
+    ...monthRowsOf(input, today),
     unplanned: unplannedOf(input),
     close,
     lateChange: lateChangeOf(state, rules, month),
@@ -413,6 +448,7 @@ export function subscriptionsOf(
   const rules = rulesOf(state);
   if (rules.length === 0) return null;
   const month = budgetMonthOf(today, rules);
+  const ctx = monthInputWithRules(state, rules, month);
   const groupOrder = new Map(
     state.all("group").map((g) => [g.id, g.sortOrder]),
   );
@@ -423,7 +459,10 @@ export function subscriptionsOf(
         l.kind === "bill" &&
         l.subscription &&
         l.archivedAt === null &&
-        (l.endMonth === null || l.endMonth >= month) &&
+        // Past its stored end, a change of its account's day can plan it still.
+        (l.endMonth === null ||
+          l.endMonth >= month ||
+          plannedIn(l, month, ctx)) &&
         groupOrder.has(l.groupId),
     )
     .sort(
@@ -433,6 +472,5 @@ export function subscriptionsOf(
         (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0) ||
         (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
     );
-  const ctx = monthInputWithRules(state, rules, month);
   return { lines, ...subscriptionTotals(lines, month, ctx) };
 }

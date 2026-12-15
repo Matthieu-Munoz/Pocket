@@ -8,19 +8,22 @@ import type { CheckIn } from "../domain/habits";
 import {
   addDays,
   type IsoDate,
-  type MonthKey,
   POCKET_TIME_ZONE,
   todayIn,
 } from "../domain/primitives";
 import {
-  addMonths,
   budgetMonthOf,
-  budgetMonthRange,
   type DateRange,
   type MonthStartRule,
   weekOf,
 } from "../engine/calendar";
-import { checkInBanner, checkInWeek, weekReview } from "../engine/checkin";
+import {
+  checkInBanner,
+  checkInMonths,
+  checkInWeek,
+  weekReview,
+} from "../engine/checkin";
+import { inputOfMonth } from "../engine/month";
 import type { MonthInput } from "../engine/types";
 import type { LocalState } from "../local/types";
 import { monthInputWithRules } from "./month-input";
@@ -73,34 +76,21 @@ export function clockOn(today: IsoDate, now: Date): Date {
 
 /**
  * The engine's inputs for `week` as of `today`: today's month, and the other
- * months the review reaches: the week's own when it starts before today's (a
- * Monday that opens a budget month reviews the last one's end), and the next
- * when the week or the next one reaches it; both when today's month is short.
+ * months the review reaches (`checkInMonths`).
  */
 export function checkInInputs(
   state: LocalState,
   rules: MonthStartRule[],
   week: DateRange,
   today: IsoDate,
-): { input: MonthInput; next?: MonthInput; earlier?: MonthInput } {
-  const month = budgetMonthOf(today, rules);
-  const input = monthInputWithRules(state, rules, month);
-  const other = (m: MonthKey): MonthInput => ({
-    ...input,
-    month: m,
-    range: budgetMonthRange(m, rules),
-  });
-  const weekMonth = budgetMonthOf(week.start, rules);
-  const earlier = weekMonth < month ? other(weekMonth) : undefined;
-  const following = addMonths(month, 1);
-  const nextWeekEnd = addDays(week.end, 7);
-  const reaches =
-    budgetMonthOf(week.end, rules) >= following ||
-    budgetMonthOf(nextWeekEnd, rules) >= following;
-  const next = reaches ? other(following) : undefined;
-  // The engine reads one other month as `next`: the week's own alone, else the following one.
-  if (!next) return earlier ? { input, next: earlier } : { input };
-  return earlier ? { input, next, earlier } : { input, next };
+): { input: MonthInput; others: MonthInput[] } {
+  const input = monthInputWithRules(state, rules, budgetMonthOf(today, rules));
+  return {
+    input,
+    others: checkInMonths(week, today, input).map((m) =>
+      inputOfMonth(input, m),
+    ),
+  };
 }
 
 /** The done check-ins from `CHECK_INS_KEPT_WEEKS` back to today's week, oldest first. */
@@ -123,8 +113,8 @@ export function checkInReviewOf(
   const rules = rulesOf(state);
   if (rules.length === 0) return null;
   const week = weekOf(day ?? today);
-  const { input, next, earlier } = checkInInputs(state, rules, week, today);
-  const review = weekReview(input, week, today, next, earlier);
+  const { input, others } = checkInInputs(state, rules, week, today);
+  const review = weekReview(input, week, today, ...others);
   // The balance step: the settings' default account, else the engine's guess, with its real balance.
   const id =
     settingsOf(state)?.defaultAccountId ??
@@ -166,8 +156,8 @@ export function checkInBannerOf(
     setupDay,
   );
   if (due === null) return null;
-  const { input, next, earlier } = checkInInputs(state, rules, week, today);
-  const { spent } = weekReview(input, week, today, next, earlier);
+  const { input, others } = checkInInputs(state, rules, week, today);
+  const { spent } = weekReview(input, week, today, ...others);
   return checkInBanner(
     settings.reminders,
     done,

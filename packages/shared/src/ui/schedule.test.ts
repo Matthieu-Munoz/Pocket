@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { Line } from "../domain/lines";
 import type { IsoDate, MonthKey } from "../domain/primitives";
 import { exampleIds, exampleWorld as W } from "../fixtures/example-world";
+import { ownMonthWorld } from "../fixtures/own-month";
 import {
   editorSummary,
   fitMeta,
@@ -261,7 +262,12 @@ describe("fitSegments: whole segments drop when the row is too narrow", () => {
 });
 
 describe("editorSummary (plan.md § Fields by kind)", () => {
-  const editor = { month: DEC, current: DEC, rules: RULES };
+  const editor = {
+    month: DEC,
+    current: DEC,
+    rules: RULES,
+    accounts: W.accounts,
+  };
 
   it("weekly shows the month conversion for the Plan month", () => {
     expect(plain(editorSummary(byId(X.lines.courses), editor))).toBe(
@@ -319,7 +325,12 @@ describe("weeklyMeta, usualMeta (plan.md § Copy)", () => {
 describe("a weekly line with a day (plan.md § Fields by kind, 09-content)", () => {
   const courses = byId(X.lines.courses);
   const on = (weekDay: number | null): Line => ({ ...courses, weekDay });
-  const editor = { month: DEC, current: DEC, rules: RULES };
+  const editor = {
+    month: DEC,
+    current: DEC,
+    rules: RULES,
+    accounts: W.accounts,
+  };
 
   it("offers Pas de jour fixe, then Lundi … Dimanche", () => {
     expect(WEEK_DAY_OPTIONS).toEqual([
@@ -365,7 +376,12 @@ describe("a weekly line with a day (plan.md § Fields by kind, 09-content)", () 
       { fromMonth: m("2025-01"), startDay: 31 },
       { fromMonth: m("2027-02"), startDay: 1 },
     ];
-    const janvier = { month: m("2027-01"), current: DEC, rules };
+    const janvier = {
+      month: m("2027-01"),
+      current: DEC,
+      rules,
+      accounts: W.accounts,
+    };
     expect(plain(editorSummary(on(7), janvier))).toBe(
       "35 € chaque dimanche, soit 35 € en janvier 2027 (1 dimanche)",
     );
@@ -725,8 +741,42 @@ describe("metaParts: the mode icon right after its words, no space before the co
 
 // Audit round, lane shared-views, Task SV2: the editor names this month's
 // amount (P10), the override sheet's result (P15) and its months (P16).
+describe("editorSummary on an account with a month of its own (owner round 3)", () => {
+  const world = ownMonthWorld(2);
+  const courses = world.lines.find((l) => l.id === X.lines.courses);
+  const ctx = { month: DEC, current: DEC, rules: RULES };
+
+  it("Courses counts 5 Wednesdays in décembre, the budget's 4", () => {
+    if (!courses) throw new Error("no line");
+    expect(
+      plain(editorSummary(courses, { ...ctx, accounts: world.accounts })),
+    ).toBe("35 € chaque mercredi, soit 175 € en décembre (5 mercredis)");
+    expect(
+      plain(editorSummary(courses, { ...ctx, accounts: W.accounts })),
+    ).toBe("35 € chaque mercredi, soit 140 € en décembre (4 mercredis)");
+  });
+
+  it("its usual month amount is its own: 175 € with no override names nothing", () => {
+    if (!courses) throw new Error("no line");
+    expect(
+      plain(
+        editorSummary(
+          courses,
+          { ...ctx, accounts: world.accounts },
+          { month: DEC, planned: 17500, carried: 0, override: 0 },
+        ),
+      ),
+    ).toBe("35 € chaque mercredi, soit 175 € en décembre (5 mercredis)");
+  });
+});
+
 describe("editorSummary with this month's amount (plan.md § Line editor, P10)", () => {
-  const editor = { month: DEC, current: DEC, rules: RULES };
+  const editor = {
+    month: DEC,
+    current: DEC,
+    rules: RULES,
+    accounts: W.accounts,
+  };
 
   it("a rollover: _120 € tous les mois ; 150 € en décembre, dont 30 € reportés de novembre_", () => {
     const sentence = editorSummary(byId(X.lines.cadeaux), editor, {

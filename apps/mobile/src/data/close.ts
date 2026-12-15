@@ -301,12 +301,12 @@ export function lateChangeOf(
     : entries.reduce((sum, c) => sum + c.amount, 0);
 }
 
-/** The banner's `monthToClose`: the earliest past month without a live close. */
+/** The banner's `monthToClose`: the earliest month that is over without a live close. */
 export function monthToCloseFor(
-  data: Pick<BootstrapResponse, "closes" | "rules">,
+  data: Pick<BootstrapResponse, "closes" | "rules" | "accounts">,
   today: IsoDate,
 ): MonthKey | null {
-  return monthToClose(data.closes, data.rules, today);
+  return monthToClose(data.closes, data, today);
 }
 
 // ---- projections ----

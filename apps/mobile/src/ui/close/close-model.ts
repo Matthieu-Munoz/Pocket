@@ -18,8 +18,6 @@
 //   poche_ form for a cover). On a reclose after a done transfer the chosen
 //   amount is the difference, not the leftover.
 import {
-  budgetMonthOf,
-  budgetMonthRange,
   type CarriedEntry,
   type Cents,
   CLOSE_COPY,
@@ -50,10 +48,11 @@ import {
   type MonthSnapshot,
   monthKeySchema,
   monthName,
+  monthNotOverText,
+  monthOverAfter,
   monthToClose,
   type PendingTransfer,
   type PotWithBalance,
-  parseIsoDate,
   parseMoney,
   parseMonthKey,
   partialCoverText,
@@ -77,12 +76,6 @@ const ALWAYS = { centsMode: "always" } as const;
 /** _novembre_. */
 function monthOnly(month: MonthKey): string {
   return monthName(parseMonthKey(month)[1], "long");
-}
-
-/** _4 janvier_, _1er janvier_: a date in running text. */
-function longDate(date: IsoDate): string {
-  const [, m, d] = parseIsoDate(date);
-  return `${d === 1 ? "1er" : d} ${monthName(m, "long")}`;
 }
 
 function nextMonthOf(month: MonthKey): MonthKey {
@@ -142,15 +135,10 @@ export function closeScreenState(
   const firstMonth = month === first;
   const close = liveClose(data.closes, month);
   if (close) return { kind: "closed", close, firstMonth };
-  const current = budgetMonthOf(today, data.rules);
-  if (month >= current) {
-    const end = budgetMonthRange(month, data.rules).end;
-    return {
-      kind: "notOver",
-      text: `${capitalize(monthOnly(month))} se termine le ${longDate(end)}.`,
-    };
+  if (today <= monthOverAfter(month, data)) {
+    return { kind: "notOver", text: monthNotOverText(month, data) };
   }
-  const earliest = monthToClose(data.closes, data.rules, today);
+  const earliest = monthToClose(data.closes, data, today);
   if (earliest !== null && earliest < month) {
     return {
       kind: "closeFirst",

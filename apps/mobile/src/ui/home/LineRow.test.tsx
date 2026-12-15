@@ -79,6 +79,7 @@ const row = (spent: number, planned: number) =>
       row={{
         line: sorties,
         group: null,
+        month: ctx.month,
         view: lineProgressView(progress(spent, planned), sorties, ctx),
       }}
       onPress={() => {}}

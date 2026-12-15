@@ -418,7 +418,6 @@ describe("Home's banner, Novembre est terminé (home.md § Banners)", () => {
       current: false,
       lateChange: null,
     }) as MonthInfo;
-  const rules = exampleWorld.rules;
   const today = "2026-12-10" as IsoDate;
 
   it("the earliest past month not closed, from the months list", () => {
@@ -428,14 +427,14 @@ describe("Home's banner, Novembre est terminé (home.md § Banners)", () => {
     expect(
       homeMonthToClose(
         [...months, info("2026-11", "open"), info("2026-12", "open")],
-        rules,
+        exampleWorld,
         today,
       ),
     ).toBe("2026-11");
     expect(
       homeMonthToClose(
         [...months, info("2026-11", "closed"), info("2026-12", "open")],
-        rules,
+        exampleWorld,
         today,
       ),
     ).toBeNull();

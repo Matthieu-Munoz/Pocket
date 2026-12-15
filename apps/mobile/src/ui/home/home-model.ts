@@ -15,7 +15,6 @@ import {
   type CheckInBanner,
   countedMonthOf,
   type DueItem,
-  dueItems,
   type Group,
   type HeroView,
   HOME_COPY,
@@ -28,14 +27,14 @@ import {
   type Line,
   type LineProgressView,
   leftToSpend,
-  lineProgress,
+  lineMonthKind,
   lineProgressView,
   type MonthClose,
   type MonthInput,
   type MonthKey,
   type MonthStartRule,
-  type MonthSummary,
   type MoveSheetView,
+  monthRowsOf,
   moveSheetView,
   moveSources,
   pendingTransfersKey,
@@ -43,6 +42,7 @@ import {
   planSummary,
   potCovered,
   type Settings,
+  type ShownMonthSummary,
   type UnplannedSummary,
   type UnplannedView,
   type UpcomingView,
@@ -106,7 +106,7 @@ function unplannedOf(input: MonthInput): UnplannedSummary {
 export function summaryFromInput(
   input: MonthInput,
   today: IsoDate,
-): MonthSummary {
+): ShownMonthSummary {
   const close = activeClose(input.closes, input.month);
   return {
     month: input.month,
@@ -116,8 +116,7 @@ export function summaryFromInput(
     today,
     figures: leftToSpend(input, today),
     plannedMargin: planSummary(planFor(input.month, input)).margin,
-    lines: lineProgress(input, today),
-    due: dueItems(input, today),
+    ...monthRowsOf(input, today),
     unplanned: unplannedOf(input),
     close,
     lateChange: lateChangeOf(input.carried, input.month),
@@ -152,6 +151,8 @@ export function homeContext(data: LocalData, today: IsoDate): HomeContext {
 export type HomeLineRow = {
   line: Line;
   group: Group | null;
+  /** The month the figures are for: the line's account may be in another. */
+  month: MonthKey;
   view: LineProgressView;
 };
 
@@ -208,7 +209,10 @@ export function upcomingRowFor(
   };
 }
 
-export function homeModel(summary: MonthSummary, ctx: HomeContext): HomeModel {
+export function homeModel(
+  summary: ShownMonthSummary,
+  ctx: HomeContext,
+): HomeModel {
   const kind = homeMonthKind(
     summary.month,
     { current: summary.current, status: summary.status },
@@ -229,6 +233,7 @@ export function homeModel(summary: MonthSummary, ctx: HomeContext): HomeModel {
     pots: ctx.pots,
     // A negative current month names its biggest contributor (M1).
     lines: summary.lines,
+    monthLines: summary.monthLines,
     unplanned: summary.unplanned,
     lineNames: ctx.lines.map((l) => ({ id: l.id, name: l.name })),
   });
@@ -240,7 +245,8 @@ export function homeModel(summary: MonthSummary, ctx: HomeContext): HomeModel {
     lines.push({
       line,
       group: groupOf(line),
-      view: lineProgressView(progress, line, { kind, month: summary.month }),
+      month: progress.month,
+      view: lineProgressView(progress, line, { kind, month: progress.month }),
     });
   }
 
@@ -343,7 +349,7 @@ export function homeBanner(
   const failedKey = String(state.failed);
   const pendingKey = pendingTransfersKey(data.pendingTransfers);
   const toClose = monthToCloseFor(
-    { closes: data.closes, rules: ctx.rules },
+    { closes: data.closes, rules: ctx.rules, accounts: data.accounts },
     ctx.today,
   );
   const banner = bannerFor({
@@ -552,14 +558,6 @@ export function moveSheetInput(
   },
 ): MoveSheetModel {
   const sources = moveSources(input, ctx.today, target);
-  const kind = homeMonthKind(
-    input.month,
-    {
-      current: input.month === budgetMonthOf(ctx.today, input.rules),
-      status: activeClose(input.closes, input.month) ? "closed" : "open",
-    },
-    ctx.today,
-  );
   const named = ctx.lines.map((l) => ({
     id: l.id,
     name: l.name,
@@ -569,6 +567,16 @@ export function moveSheetInput(
     target.lineId === null
       ? null
       : (ctx.lines.find((l) => l.id === target.lineId) ?? null);
+  const info = {
+    month: input.month,
+    current: input.month === budgetMonthOf(ctx.today, input.rules),
+    status: activeClose(input.closes, input.month)
+      ? ("closed" as const)
+      : ("open" as const),
+  };
+  const kind = targetLine
+    ? lineMonthKind(targetLine, info, ctx.today, input)
+    : homeMonthKind(input.month, info, ctx.today);
   const view = moveSheetView({
     kind,
     month: input.month,
