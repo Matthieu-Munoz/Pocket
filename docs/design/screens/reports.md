@@ -8,7 +8,7 @@ Route: web `/reports`, with `?month=2026-11` for the second report.
 
 ## Entry points
 
-- Web sidebar _Rapports_.
+- Web rail and sidebar _Rapports_; below 600px, Plan's overflow `⋮` › _Rapports_.
 - Month close summary (web): _Voir les rapports_ under the leftover.
 - Home on a closed month (web): the page header overflow _Voir dans les rapports_.
 

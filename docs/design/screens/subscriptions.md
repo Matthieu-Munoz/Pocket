@@ -9,7 +9,7 @@ Routes: Android `/subscriptions` (pushed from Plan), web `/subscriptions`.
 ## Entry points
 
 - Android: the `autorenew` icon in Plan's title row (content description _Abonnements_).
-- Web: sidebar _Abonnements_.
+- Web: rail and sidebar _Abonnements_; below 600px the `autorenew` icon in Plan's title row, as on Android.
 - Line editor: the _Abonnement_ switch's helper links here (_Voir tous les abonnements_).
 
 ## The example

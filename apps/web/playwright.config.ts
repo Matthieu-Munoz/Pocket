@@ -30,6 +30,7 @@ const SEEDED = [
   "plan-instalments.spec.ts",
   "plan-rollover.spec.ts",
   "pot-flows.spec.ts",
+  "reach.spec.ts",
   "reports.spec.ts",
   "settings.spec.ts",
   "separator.spec.ts",

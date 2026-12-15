@@ -187,11 +187,12 @@ Reading page, 720px. At expanded width, a two-column form is allowed ([Alignment
 │            │  Supprimer mon compte                                      │
 │            │  Repartir de zéro                                          │ error color text
 │            │                                                            │
+│            │  Confidentialité                                           │ text button, /confidentialite
 │            │  Pocket 0.1.0, synchronisé à 14:32                         │
 └────────────┴────────────────────────────────────────────────────────────┘
 ```
 
-Web has no notifications in v1 ([What runs where](../../spec/04-v1-scope.md#what-runs-where)), so _Rappels_ is one sentence: no switches and no time picker on web. The web is always synced, so its switch only turns sync off ([sync.md](sync.md#turning-sync-off)), and it has no _Sécurité_ section. Medium and compact: single column, same order.
+Web has no notifications in v1 ([What runs where](../../spec/04-v1-scope.md#what-runs-where)), so _Rappels_ is one sentence: no switches and no time picker on web. The web is always synced, so its switch only turns sync off ([sync.md](sync.md#turning-sync-off)), and it has no _Sécurité_ section. Medium and compact: single column, same order. _Confidentialité_ (text button, as on the sign-in card) opens `/confidentialite` above the version line: the only way there once signed in (Phase 7, G-28).
 
 ## Content hierarchy
 

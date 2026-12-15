@@ -1,0 +1,95 @@
+// Every page can be reached by clicks at 390 px (G-28): from Accueil, the
+// links a person sees (a menu's too, when its button shows), page after page.
+// The pages come from the app's own folders, so a new one without a way in
+// fails here. The example world, the clock pinned to Thursday 10 December
+// 2026. Read-only.
+import { readdirSync } from "node:fs";
+import { basename, join, relative, sep } from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+
+test.use({ viewport: { width: 390, height: 844 } });
+
+const APP = join(__dirname, "../src/app");
+
+/** Pages no signed-in person is led to, and why. */
+const NOT_LED_TO: Record<string, string> = {
+  "/connexion": "signed out only",
+  "/unlock": "shown by the key gate, over any page",
+  "/kit": "the component gallery, for development",
+  "/setup/start-day": "Premiers pas, opened by the first run",
+  "/setup/accounts": "Premiers pas",
+  "/setup/pots": "Premiers pas",
+  "/setup/groups": "Premiers pas",
+  "/setup/lines": "Premiers pas",
+  "/setup/already": "Premiers pas",
+  "/phrase": "its row shows once this browser holds the words (keys.spec)",
+  "/phrase/verify": "from /phrase (keys.spec)",
+  "/phrase/kit": "from /phrase (keys.spec)",
+};
+
+/** `/accounts/[id]` and its like, from the folders holding a `page.tsx`. */
+function pages(): string[] {
+  return readdirSync(APP, { recursive: true, encoding: "utf8" })
+    .filter((f) => basename(f) === "page.tsx" && !f.includes("@"))
+    .map((f) => relative(APP, join(APP, f)).split(sep).slice(0, -1))
+    .map((parts) => `/${parts.filter((p) => !p.startsWith("(")).join("/")}`);
+}
+
+const asRegExp = (page: string) =>
+  new RegExp(`^${page.replace(/\[[^\]]+\]/g, "[^/]+")}$`);
+
+/** The page's links a person can press, the items of its open-able menus included. */
+function links(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const visible = (el: Element | null) =>
+      el instanceof HTMLElement &&
+      el.checkVisibility({ visibilityProperty: true }) &&
+      el.getBoundingClientRect().width > 1;
+    return Array.from(document.querySelectorAll<HTMLAnchorElement>("a[href]"))
+      .filter((a) => {
+        const menu = a.closest("[popover]");
+        return menu
+          ? visible(document.querySelector(`[popovertarget="${menu.id}"]`))
+          : visible(a);
+      })
+      .filter((a) => a.origin === location.origin)
+      .map((a) => a.pathname);
+  });
+}
+
+test("every page can be reached by clicks from Accueil at 390 px", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const all = pages();
+  // A fixed segment names its page before a `[id]` does.
+  const pageOf = (path: string) =>
+    all.find((p) => p === path) ?? all.find((p) => asRegExp(p).test(path));
+  const reached = new Set<string>(["/"]);
+  const queue = ["/"];
+  for (let url = queue.shift(); url; url = queue.shift()) {
+    await page.goto(url);
+    await expect(page.locator("main").first()).toBeVisible();
+    await expect(page.locator("[data-skeleton]:visible")).toHaveCount(0);
+    await expect(page.getByText("Chargement…")).toHaveCount(0);
+    const led = await links(page);
+    // Its two views are segmented buttons, not links (ahead.md).
+    if (url === "/ahead") {
+      await page.getByRole("radio", { name: "Vue année" }).click();
+      await page.waitForURL("/ahead/year");
+      led.push("/ahead/year");
+    }
+    for (const path of led) {
+      const found = pageOf(path);
+      if (!found || reached.has(found)) continue;
+      reached.add(found);
+      // Add opens over the page: its own links are the page's.
+      if (found !== "/add") queue.push(path);
+    }
+  }
+  const missing = all.filter((p) => !reached.has(p) && !(p in NOT_LED_TO));
+  expect(missing).toEqual([]);
+  // The list above stays honest: a page it names that gets a way in leaves it.
+  expect(Object.keys(NOT_LED_TO).filter((p) => !all.includes(p))).toEqual([]);
+});
