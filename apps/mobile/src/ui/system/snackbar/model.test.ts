@@ -9,6 +9,7 @@ import {
   snackbarBottom,
   snackbarHeight,
   snackbarLift,
+  snackbarPlace,
   snackbarReducer,
   snackbarTimeout,
   UNDO_MS,
@@ -174,6 +175,100 @@ describe("placement", () => {
     expect(snackbarHeight({ shown: false, measured: 56, margin: 8 })).toBe(0);
     expect(snackbarHeight({ shown: true, measured: 0, margin: 8 })).toBe(0);
     expect(snackbarHeight({ shown: true, measured: 48, margin: 8 })).toBe(56);
+  });
+});
+
+// G-34: opening Add or a transaction, the dock is still drawn while the new
+// screen comes in, so the snackbar stays above it.
+describe("snackbarPlace (a screen coming in over the dock)", () => {
+  const tabs = { key: "(tabs) /", name: "(tabs)", inTabs: true };
+  const add = { key: "add /add", name: "add", inTabs: false };
+  const ended = (name: string, count: number) => ({ name, count });
+  const none = ended("", 0);
+  const atRest = snackbarPlace(null, {
+    ...tabs,
+    target: 104,
+    panel: false,
+    ended: none,
+  });
+
+  it("is where it should be at first, and follows the tabs' chrome", () => {
+    expect(atRest).toMatchObject({ bottom: 104, moving: false });
+    expect(
+      snackbarPlace(atRest, {
+        ...tabs,
+        target: 156,
+        panel: false,
+        ended: none,
+      }),
+    ).toMatchObject({ bottom: 156, moving: false });
+  });
+
+  it("keeps its place, untouchable, until the new screen has come in", () => {
+    const i = { ...add, target: 24, panel: false };
+    const leaving = snackbarPlace(atRest, { ...i, ended: none });
+    expect(leaving).toMatchObject({ bottom: 104, moving: true });
+    // The tabs' own transition ending isn't the new screen's.
+    const still = snackbarPlace(leaving, { ...i, ended: ended("(tabs)", 1) });
+    expect(still).toMatchObject({ bottom: 104, moving: true });
+    expect(
+      snackbarPlace(still, { ...i, ended: ended("add", 2) }),
+    ).toMatchObject({ bottom: 24, moving: false });
+  });
+
+  it("goes above the new screen's panel at once, touchable once it has come in", () => {
+    const leaving = snackbarPlace(atRest, {
+      ...add,
+      target: 24,
+      panel: false,
+      ended: none,
+    });
+    const above = snackbarPlace(leaving, {
+      ...add,
+      target: 392,
+      panel: true,
+      ended: none,
+    });
+    expect(above).toMatchObject({ bottom: 392, moving: true });
+    expect(
+      snackbarPlace(above, {
+        ...add,
+        target: 392,
+        panel: true,
+        ended: ended("add", 1),
+      }),
+    ).toMatchObject({ bottom: 392, moving: false });
+  });
+
+  it("an earlier visit's transition doesn't end this one", () => {
+    const before = ended("add", 3);
+    expect(
+      snackbarPlace(atRest, {
+        ...add,
+        target: 24,
+        panel: false,
+        ended: before,
+      }),
+    ).toMatchObject({ bottom: 104, moving: true });
+  });
+
+  it("back on the tabs it is above the dock at once", () => {
+    const i = { ...add, target: 392, panel: true, ended: none };
+    const onAdd = snackbarPlace(atRest, i);
+    expect(
+      snackbarPlace(onAdd, {
+        ...tabs,
+        target: 104,
+        panel: false,
+        ended: none,
+      }),
+    ).toMatchObject({ bottom: 104, moving: false });
+  });
+
+  it("is the same object while nothing changes", () => {
+    const i = { ...add, target: 24, panel: false, ended: none };
+    const leaving = snackbarPlace(atRest, i);
+    expect(snackbarPlace(leaving, i)).toBe(leaving);
   });
 });
 

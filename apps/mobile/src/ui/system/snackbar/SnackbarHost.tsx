@@ -4,7 +4,8 @@
 // above the dock and the back-to-now accessory (or the bottom inset off the
 // tabs; bars spec § Back-to-now accessory). On a screen with a fixed bottom
 // panel it sits above the panel (panel.ts), and above the keyboard with it,
-// so it never covers a key or a button (G-7).
+// so it never covers a key or a button (G-7). While a screen comes in over
+// the tabs it stays where it was, and takes no tap (G-34, transition.ts).
 //
 // Compose's host queues snackbars and has no dismiss, so Pocket drives it:
 // every snackbar is shown with `duration: 'indefinite'` on a freshly mounted
@@ -63,16 +64,19 @@ import {
   dismissOnScreenChange,
   INITIAL_SNACKBAR,
   SHORT_MS,
+  type SnackbarPlace,
   type SnackbarRequest,
   showWhenReady,
   snackbarBottom,
   snackbarHeight,
   snackbarLift,
+  snackbarPlace,
   snackbarReducer,
   snackbarTimeout,
   UNDO_MS,
 } from "./model";
 import { snackbarPanels } from "./panel";
+import { screenTransitions, TRANSITION_CAP_MS } from "./transition";
 
 export type SnackbarApi = {
   show(s: SnackbarRequest): void;
@@ -244,12 +248,38 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
     [show, dismiss, height],
   );
 
-  const bottom = snackbarBottom({
-    inTabs: segments[0] === "(tabs)",
-    insetBottom: insets.bottom,
-    chrome: chromeHeight(bottomChromeOf(chrome, focused)),
-    panel: panel?.height,
+  // The route changes before the screen does: the snackbar keeps its place,
+  // and takes no tap, until the new screen is there (G-34).
+  const inTabs = segments[0] === "(tabs)";
+  const name = inTabs ? "(tabs)" : segments.join("/");
+  const ended = useSyncExternalStore(
+    screenTransitions.subscribe,
+    screenTransitions.get,
+  );
+  const [placed, setPlaced] = useState<SnackbarPlace | null>(null);
+  const place = snackbarPlace(placed, {
+    key: inTabs ? name : `${name} ${pathname}`,
+    name,
+    inTabs,
+    target: snackbarBottom({
+      inTabs,
+      insetBottom: insets.bottom,
+      chrome: chromeHeight(bottomChromeOf(chrome, focused)),
+      panel: panel?.height,
+    }),
+    panel: panel !== null,
+    ended,
   });
+  if (place !== placed) setPlaced(place);
+  const { bottom, moving: comingIn } = place;
+  useEffect(() => {
+    if (!comingIn) return;
+    const timer = setTimeout(
+      () => screenTransitions.ended(name),
+      TRANSITION_CAP_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [comingIn, name]);
   const rides = panel?.rides ?? false;
   const behind = panel?.behind ?? 0;
   const moving = useAnimatedStyle(() => ({
@@ -273,7 +303,8 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
       {children}
       {Platform.OS === "android" ? (
         <Animated.View
-          pointerEvents="box-none"
+          // Coming in: the layer takes the tap itself, _Annuler_ gets none.
+          pointerEvents={comingIn ? "box-only" : "box-none"}
           style={[styles.layer, { bottom: bottom + MARGIN }, moving]}
           testID="snackbar-layer"
         >
