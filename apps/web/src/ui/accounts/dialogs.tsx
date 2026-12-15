@@ -725,6 +725,15 @@ function PotForm({
 const POT_ARCHIVED = "Archivée";
 
 /**
+ * An archived row: on a phone its balance and _Désarchiver_ go under the
+ * name, which keeps the width and wraps (system-components § Dialogs).
+ */
+const ARCHIVED_ROW =
+  "flex min-h-list-two-line flex-wrap items-center gap-x-3 px-2 py-2";
+const ARCHIVED_NAME = "flex min-w-0 flex-[1_1_9rem] flex-col";
+const ARCHIVED_END = "ms-auto flex flex-wrap items-center justify-end gap-x-3";
+
+/**
  * _Comptes archivés_ (pocket-components § Account row, archived): read-only
  * rows, name and balance in `onSurfaceVariant`, meta _Archivé_, and
  * _Désarchiver_. Archived pots sit under their account (phase 6, open
@@ -782,21 +791,21 @@ export function ArchivedDialog({
         {archivedList(data).map(({ account, archived, pots }) => (
           <li key={account.id} className="flex flex-col">
             {archived ? (
-              <div className="flex min-h-list-two-line items-center gap-3 px-2">
+              <div className={ARCHIVED_ROW}>
                 <AccountAvatar kind={account.kind} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-body-large">
-                    {account.name}
-                  </span>
+                <span className={ARCHIVED_NAME}>
+                  <span className="text-body-large">{account.name}</span>
                   <span className="text-body-medium">
                     {ACCOUNTS_COPY.archived}
                   </span>
                 </span>
-                <MoneyText
-                  cents={account.balance}
-                  className="text-on-surface-variant!"
-                />
-                {unarchiveButton("account", account.id as Id, account.name)}
+                <span className={ARCHIVED_END}>
+                  <MoneyText
+                    cents={account.balance}
+                    className="text-on-surface-variant!"
+                  />
+                  {unarchiveButton("account", account.id as Id, account.name)}
+                </span>
               </div>
             ) : (
               <p className="px-2 pt-3 pb-1 text-title-small text-on-surface-variant">
@@ -806,28 +815,25 @@ export function ArchivedDialog({
             {pots.length > 0 ? (
               <ul className="flex flex-col ps-6">
                 {pots.map((pot) => (
-                  <li
-                    key={pot.id}
-                    className="flex min-h-list-two-line items-center gap-3 px-2"
-                  >
+                  <li key={pot.id} className={ARCHIVED_ROW}>
                     <PotAvatar
                       icon={pot.icon}
                       color={potColor(pot, data)}
                       size="dense"
                     />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-body-large">
-                        {pot.name}
-                      </span>
+                    <span className={ARCHIVED_NAME}>
+                      <span className="text-body-large">{pot.name}</span>
                       <span className="text-body-medium">{POT_ARCHIVED}</span>
                     </span>
-                    <MoneyText
-                      cents={pot.balance}
-                      className="text-on-surface-variant!"
-                    />
-                    {archived
-                      ? null
-                      : unarchiveButton("pot", pot.id as Id, pot.name)}
+                    <span className={ARCHIVED_END}>
+                      <MoneyText
+                        cents={pot.balance}
+                        className="text-on-surface-variant!"
+                      />
+                      {archived
+                        ? null
+                        : unarchiveButton("pot", pot.id as Id, pot.name)}
+                    </span>
                   </li>
                 ))}
               </ul>

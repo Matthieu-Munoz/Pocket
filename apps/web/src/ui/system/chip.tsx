@@ -19,7 +19,7 @@ export type ChipProps = Omit<
 };
 
 const LOOK =
-  "inline-flex h-chip shrink-0 items-center rounded-small border-(length:--spacing-field-border) text-label-large font-medium whitespace-nowrap transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)";
+  "inline-flex h-chip shrink-0 items-center rounded-small border-(length:--spacing-field-border) text-label-large font-medium whitespace-nowrap transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast) in-[.pocket-dialog]:h-auto in-[.pocket-dialog]:min-h-chip in-[.pocket-dialog]:max-w-full in-[.pocket-dialog]:whitespace-normal";
 
 const FADE =
   "transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast)";
@@ -36,7 +36,8 @@ function look(selected: boolean | undefined, disabled: boolean | undefined) {
  * `outlineVariant` border and an `onSurfaceVariant` label, `primaryContainer`
  * with a check when selected, `small` corners. No base: chips toggle, they
  * don't press. The fill fades and the leading content cross-fades to the
- * check on effects-fast; labels ellipsize after 24 characters.
+ * check on effects-fast; labels ellipsize after 24 characters, but in a
+ * dialog, where they wrap (system-components § Dialogs).
  */
 export function Chip({
   selected,
@@ -84,7 +85,9 @@ export function Chip({
       {...rest}
     >
       {lead}
-      <span className="max-w-[24ch] truncate">{children}</span>
+      <span className="max-w-[24ch] truncate in-[.pocket-dialog]:max-w-none in-[.pocket-dialog]:py-1 in-[.pocket-dialog]:text-start in-[.pocket-dialog]:whitespace-normal">
+        {children}
+      </span>
     </button>
   );
   if (!onRemove) return main;

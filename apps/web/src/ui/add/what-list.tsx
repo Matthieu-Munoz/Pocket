@@ -152,6 +152,8 @@ export function WhatList({
                 onClick={() => pick(row)}
                 className={cx(
                   "state-layer flex min-h-14 cursor-pointer items-center gap-3 rounded-medium px-2 py-1 text-start",
+                  // A phone at 200 % zoom: the figure goes under the name.
+                  "max-[18rem]:flex-wrap max-[18rem]:gap-x-2 max-[18rem]:gap-y-0",
                   "data-active:before:opacity-(--state-layer-focus)",
                   selectedKey !== null &&
                     selected &&
@@ -161,15 +163,18 @@ export function WhatList({
               >
                 {/* Seen once, said once: the visible parts are hidden from
                     the tree and the row's sentence is read instead. */}
-                <span aria-hidden className="contents">
+                <span aria-hidden className="contents max-[18rem]:hidden">
                   <RowAvatarView avatar={row.avatar} size="row" />
                 </span>
-                <span aria-hidden className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-body-large text-on-surface">
+                <span
+                  aria-hidden
+                  className="flex min-w-0 flex-1 flex-col max-[18rem]:basis-full"
+                >
+                  <span className="text-body-large text-on-surface">
                     {row.title}
                   </span>
                   {row.subtitle ? (
-                    <span className="truncate text-body-medium text-on-surface-variant">
+                    <span className="text-body-medium text-on-surface-variant">
                       {row.subtitle}
                     </span>
                   ) : null}
@@ -200,7 +205,10 @@ export function WhatList({
         </div>
         <div className="col-start-2 grid grid-rows-subgrid" style={span}>
           {rows.map((row) => (
-            <div key={row.key} className="flex items-center gap-1 ps-1">
+            <div
+              key={row.key}
+              className="flex items-center gap-1 ps-1 max-[18rem]:flex-col"
+            >
               {row.key === "create" ? (
                 <Button
                   variant="text"
