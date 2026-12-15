@@ -17,7 +17,7 @@ import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { PocketShape } from "@/ui/system/pocket-shape";
 import { RollingDigits, useHeroMotion } from "./hero-motion";
-import { rollColumns } from "./hero-motion-logic";
+import { lastToRest, rollColumns } from "./hero-motion-logic";
 
 /** `785` and `,65 €`: the cents take the half-size hero style. */
 export function heroParts(text: string): { euros: string; cents: string } {
@@ -70,6 +70,7 @@ function Digits({
 }) {
   const { euros, cents } = heroParts(text);
   const columns = from === null ? null : rollColumns(from, text);
+  const last = columns ? lastToRest(columns) : -1;
   return (
     <>
       <span
@@ -81,7 +82,7 @@ function Digits({
         style={HERO_SIZE}
       >
         {columns ? (
-          <RollingDigits columns={columns.slice(0, euros.length)} />
+          <RollingDigits columns={columns.slice(0, euros.length)} last={last} />
         ) : (
           euros
         )}
@@ -96,7 +97,7 @@ function Digits({
           style={CENTS_SIZE}
         >
           {columns ? (
-            <RollingDigits columns={columns.slice(euros.length)} />
+            <RollingDigits columns={columns.slice(euros.length)} last={last} />
           ) : (
             cents
           )}

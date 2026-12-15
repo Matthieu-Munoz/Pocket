@@ -51,6 +51,18 @@ export type RollColumn = {
   i: number | null;
 };
 
+/**
+ * The `i` of the digit that comes to rest last, the leftmost that rolls; -1
+ * when none does. Over the whole figure: the roll ends once, not with the
+ * cents.
+ */
+export function lastToRest(columns: readonly RollColumn[]): number {
+  return Math.max(
+    -1,
+    ...columns.map((c) => (c.from === null ? -1 : (c.i ?? -1))),
+  );
+}
+
 const digit = (char: string) => /\d/.test(char);
 
 /** `to` in columns, each digit against the one at its place from the right in `from` (0 where there was none). */
