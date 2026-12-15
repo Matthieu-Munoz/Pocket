@@ -2,6 +2,14 @@
 
 A private, French-language console for the operator of [Pocket](https://pocket-app.fr). The production target is [admin.pocket-app.fr](https://admin.pocket-app.fr). Deployment needs both an Access application and an independently enrolled passkey.
 
+## Delivery status · 15 December 2026
+
+The nine dashboard sections, WebAuthn and Access checks, registration controls, lifecycle commands, daily reporting, deployment and recovery tools are implemented locally. The hostname is pending publication. No live Access policy, audience, DNS, tunnel route, database rollout, cron entry or owner passkey was created during local verification.
+
+The development branch `codex/pocket-admin` starts at `43451b0e` and includes Android version reporting. The server release branch `codex/pocket-admin-release` starts at the observed VPS revision `d3e4c186` and keeps the existing Android build. Recheck the deployed revision and migration numbering before releasing. These branches carry the same migration. Apply it only once. Bring the Android change into a future mobile build through the development branch.
+
+See [release evidence](08-roadmap.md) before publishing.
+
 ## Start here
 
 | Question                       | Guide                                                                                                                 |

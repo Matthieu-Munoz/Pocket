@@ -14,6 +14,15 @@
 | A8    | Check last backup, disk, current health, relay failures and scheduled jobs after a complete cycle      |
 | A9    | Run local CI and Docker smoke tests, review production logs and record the actual deployed revisions   |
 
+## Local release evidence · 15 December 2026
+
+- Development revision `134d47e3` passed lint, type checks, the production Admin build and both Admin Playwright scenarios. A virtual authenticator exercised enrollment, login, action confirmation, suspension, restoration and an invitation using the restricted PostgreSQL role. Automated accessibility scans covered the lock screen, overview, account detail and registration controls. Real Dashlane enrollment remains a production check.
+- The combined verification command encountered machine-load timeouts. Separate workspace test runs, Android bundle generation, schema checks and Docker checks completed. The consumer browser rerun had 180 passes, one skip and one failure counting animations on back navigation. That case passed three isolated reruns. Keep it under observation during the release check.
+- The four development images were built from Git. A disposable Compose project verified provisioning, repeat seeding, denial without Access, consumer health after removing Admin and offline execution of the purge job. The database contained no live accounts. Verify real backup age, job completion and DNS after rollout.
+- Server release revision `56003d90` passed consumer type checking, 32 targeted consumer tests and four Admin tests. Build the production images from the selected release revision. Do not mix the local verification tags with production images.
+
+The remaining order is owner-only Access, audience capture, coordinated migration and consumer rollout, restricted role provisioning, loopback deployment, protected route, real enrollment and post-release verification. Port 3501 was free at inspection. Check it again immediately before deployment.
+
 ## Future work
 
 A team release requires a permissions matrix, per-actor history and delegation review. Billing needs independent purchase verification and reporting, separated from budget data. Support cases, feature flags, acquisition and opt-in client diagnostics each need their own data purpose and lifecycle. Keep those navigation entries hidden until they provide a working service.
