@@ -534,7 +534,9 @@ describe("runSync: one bad op never fails the batch", () => {
       // Released when this transaction ends.
       void pending;
     });
-    await vi.waitFor(() => expect(finished).toBe(true));
+    await vi.waitFor(() => expect(finished).toBe(true), {
+      timeout: 15_000,
+    });
     expect(await getTransaction(t.db, id)).not.toBeNull();
   });
 

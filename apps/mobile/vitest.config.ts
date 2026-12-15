@@ -15,5 +15,9 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts", "src/**/*.test.tsx", "plugins/**/*.test.ts"],
+    // As the web and db: the bench and exhaustive tests take seconds, and
+    // more while other lanes' checks share the machine.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });

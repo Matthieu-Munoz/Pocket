@@ -43,7 +43,7 @@ Both run after 7g is merged, before the gate, on `phase-7`.
 | Starts                               | Lanes                                                                                                                                                               |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | now                                  | months-engine (M1), words (W1), expenses (E1, E2), drawers-android (D1 and D2 on the phone), drawers-web (D1 and D2 on the web), move-once (Phase 7's R2), web-nits |
-| M1 committed                         | months-screens-data (M2, then M4) and months-change (M3), together                                                                                                  |
+| M1 committed, M1b beside them        | months-screens-data (M2, then M4) and months-change (M3), together                                                                                                  |
 | M3 committed, expenses merged        | months-ui (U1, U2)                                                                                                                                                  |
 | everything merged into `owner-round` | drawers-android's shots taken again on the final labels and the account's new field, `pnpm verify`, then `owner-round` into `phase-7` and the gate                  |
 
@@ -155,6 +155,20 @@ it("a shortened month without the line's day doesn't plan it", () => {
 - [ ] **Step 4:** follow the compiler. Every caller passes its context. The four contexts built with `accounts: []` get the real accounts: `apps/mobile/src/data/accounts-data.ts`, `apps/mobile/src/ui/subscriptions/subscriptions-view.ts`, `apps/web/src/ui/plan/{instalment-meta,plan-view}.ts`, `packages/shared/src/views/plan.ts`. Replace the private copies (`storedMonth`, `monthOfTx`, `countedMonth`, `view.ts`'s and `days.ts`'s `tx.countsFor ?? budgetMonthOf(…)`) with `countedMonthOf`.
 - [ ] **Step 5:** `scripts/swarm/check.sh` green with **no golden figure edited**. Commit `feat(shared): a line and a row read their account's month`.
 
+### Task M1b: a payment is planned once, never twice, never lost
+
+M1's review found that a month shortened by a change of day could drop a bill from every month. Decided by the orchestrator on the owner's delegation, from the spec's third failure (_counted twice, or lost, across a change of day_):
+
+- **Left out of the shortened month only when the next month plans the same day.** `dayLeftOut` is true when the month is the account's own (its dates differ from the budget's), the line's day falls after the month's end, and the line also occurs in the next month with its day in the same calendar month. This replaces both the "target calendar month has that day" and the "next start day is lower" conditions: a steady start day of 31 keeps the 30th in mars, and from the 31st to the 5th in février the rent is planned once.
+- **A one-off, an every-2, 3 or 6 months and a yearly line** have no occurrence in the next month: they stay in the shortened month, on its last day, as the budget's own clamp does.
+- **A monthly line with an end** (an instalment purchase, a loan's payment, a line until a month) keeps its number of payments: its last month moves one month later for each month left out, worked out by the engine from the account's setting, never stored. Example: 4 payments from décembre due on the 3rd, then day 2 from janvier: décembre is left out, and janvier to avril are planned, the same four dates as before. The instalment's amounts, its last payment's remainder, _payé_ and _reste à payer_ read the same months, so paid + to pay is always the total. An end in the shortened month itself moves to the next one.
+- **Going back** to _Comme le budget_ gives the line its first months again, since nothing was stored.
+
+**Files:** `engine/{schedule,pots}.ts`, `ui/plan-bands.ts` (`notDueLines`), every caller of `occursIn` and `instalmentMonths` that decides what a month plans or how many payments there are (`engine/month.ts` yearly total, the web's `add-view.ts`), their tests.
+
+- [ ] **Step 1: failing tests:** the review's cases (budget on the 5th, account on the 2nd from 2027-01, day 3): `once` in 2026-12 stays planned there at 120000; `yearly` likewise, then 2027-12; 899,99 € in 4 at 225 € keeps 4 payments and paid + to pay = 89999, before and after each payment is made; a line ending 2026-12 is planned once, in 2027-01; from the 31st to the 5th in février, day 30 and day 29: one rent per calendar month; a steady 31 unchanged. A property test over start days 1 to 31 before and after, due days 1 to 31, every frequency, with and without an end: the dates planned are never fewer than with the old setting alone and no calendar month plans a monthly line twice because of the change. A lengthened month still plans its day once.
+- [ ] **Step 2:** implement; with no account setting every figure stays identical. Commit `fix(shared): a change of day never loses or doubles a payment`.
+
 ### Task M2: the month's formulas on each line's range
 
 **Files:** Modify `engine/{month,close,checkin,pots,projection,reports,logging}.ts`, `views/checkin.ts`, `ui/schedule.ts` and their tests.
@@ -168,7 +182,7 @@ it("a shortened month without the line's day doesn't plan it", () => {
   - `weekReview` of the week 21 → 27 December, today 2026-12-27: `dueNextWeek` holds _Titres-restaurant_ due 2027-01-02, once.
   - `scheduleSentence` for _Courses_ counts 5 Wednesdays in décembre.
 - [ ] **Step 2:** run them: FAIL.
-- [ ] **Step 3:** per-line uses of `input.range` (`lineProgress`, `shifted`, `movedInWeek`) read `ownRange`. `checkInInputs` adds the next month as soon as any active account reaches it. `weekReview` drops its month-range filter for lines with their own month. `potTargetPace` keeps the budget's month.
+- [ ] **Step 3:** per-line uses of `input.range` (`lineProgress`, `shifted`, `movedInWeek`) read `ownRange`. `checkInInputs` adds the next month as soon as any active account reaches it. `weekReview` drops its month-range filter for lines with their own month. `potTargetPace` keeps the budget's month. Mobile's `overrideStripSentence` (`apps/mobile/src/ui/plan/override-sheet.ts`) works out a weekly line's base on the line's own dates (`lineRules`).
 - [ ] **Step 4:** checks green. Commit `feat(shared): progress, moves and the check-in on the line's own month`.
 
 ### Task M3: changing an account's month
@@ -300,6 +314,7 @@ monthToClose(closes, ctx: CalendarContext, today); monthNotOverText(month, ctx: 
 
 ### Task U2: what the screens say
 
+- [ ] **Step 0:** the month Pocket suggests is always among _Compte pour_'s choices: an account that starts later than the budget can suggest the month before (the 10th, on 7 January: décembre). `offeredMonths` (web) and `countsForChoices` (mobile) include it, a test each.
 - [ ] **Step 1: failing tests,** both apps, on 2027-01-03 with vouchers on the 2nd: Home (_Décembre_) shows _Courses_ with January's figures and _janvier_ in its meta, and _Titres-restaurant_ due on 2 January with _Valider_; tapping _Courses_ opens its page on janvier; Add with _Courses_ picked shows the chip _Compte pour janvier_ and, after the save, the snackbar's figure is January's; Activity explains the row with _Compte pour janvier_; _À clôturer_ and its notification come on the day after `monthOverAfter`.
 - [ ] **Step 2:** FAIL. **Step 3:** implement from the shared bundles; no date arithmetic in the apps. Screen readers hear the month (_Courses, janvier, …_).
 - [ ] **Step 4:** checks; `home`, `add`, `activity`, `close`, `check-in` specs green. An end-to-end run: set day 2 on the phone, sync, the web shows the same figures to the cent. The screens' docs. Commit `feat: lines say when their month isn't the budget's`.
