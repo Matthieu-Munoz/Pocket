@@ -38,7 +38,7 @@ The hatch direction is always bottom-left to top-right. Planned values never use
 | Épargné (saved)                | `group.mimosa.*.accent` | `#A08000`                                   | `#D4AC22` |
 | A group                        | `group.<color>.accent`  | see [02-color.md](02-color.md#group-colors) |           |
 
-Report 1 asks _did I save money?_, so _Épargné_ is the only colored series; _Entrées_ and _Dépenses_ are neutral (owner's decision on the [visual hierarchy audit](../audits/2026-12-11-visual-hierarchy.md), R1). The three still differ in lightness (light grey, dark grey, yellow-brown mid), so they stay apart in greyscale and for the common color-vision deficiencies; the light _Entrées_ bars carry a 1px `outline` edge so they hold 3:1 against the page. They are also always labelled directly.
+Report 1 asks _did I save money?_, so _Épargné_ is the only colored series; _Entrées_ and _Dépenses_ are neutral (owner's decision on the [visual hierarchy audit](../audits/2026-12-11-visual-hierarchy.md), R1). They stay apart in greyscale and for the common color-vision deficiencies: _Entrées_ is light, _Dépenses_ dark, and _Épargné_, too close to _Dépenses_ in lightness, is banded straight across its bar (4px of accent, 2px of `surface`; never diagonal, which is the plan's hatch and the overspend's); the light _Entrées_ bars carry a 1px `outline` edge so they hold 3:1 against the page. They are also always labelled directly.
 
 ### Axes, grid, labels
 

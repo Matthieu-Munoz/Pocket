@@ -30,6 +30,7 @@ import {
   reportsPage,
   SERIES,
   SERIES_LOOK,
+  SERIES_STRIPES,
 } from "./reports-view";
 
 // Audit round, lane web-months, Task WM2 (R1): report 1 answers _did I save
@@ -53,6 +54,18 @@ describe("report 1 leads with the answer (R1)", () => {
       spending: "bg-secondary",
       saved: "bg-group-mimosa-accent",
     });
+  });
+
+  it("Épargné alone is striped across its bar, so it isn't Dépenses in greyscale", () => {
+    expect(Object.keys(SERIES_STRIPES)).toEqual(["saved"]);
+    // The page shows between bands of the accent (3.6:1 on it), across the
+    // bar: the plan's and the overspend's hatches run at 135 degrees.
+    expect(SERIES_STRIPES.saved?.up.backgroundImage).toBe(
+      "repeating-linear-gradient(to top, transparent 0 4px, var(--color-surface) 4px 6px)",
+    );
+    expect(SERIES_STRIPES.saved?.along.backgroundImage).toBe(
+      "repeating-linear-gradient(to right, transparent 0 4px, var(--color-surface) 4px 6px)",
+    );
   });
 });
 
