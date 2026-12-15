@@ -29,7 +29,9 @@ export function heroMotion(
     return null;
   const from = before.text;
   const sameShape = from.includes(",") === now.text.includes(",");
-  if (!now.own || !now.rolls || now.reduced || !sameShape)
+  // No digit rolls (only its sign or its thousands went): no roll to end.
+  const rolling = lastToRest(rollColumns(from, now.text)) >= 0;
+  if (!now.own || !now.rolls || now.reduced || !sameShape || !rolling)
     return { kind: "fade", from };
   // Narrower: the swipe follows. Wider: its new width at once, so that no
   // digit ever sits on the blue card.

@@ -19,7 +19,7 @@ import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
-import { bannerShown } from "./home-view";
+import { bannerShown, twoLines } from "./home-view";
 
 /**
  * What ✕ closed: the pending transfers' set (`pendingTransfersKey`, kept
@@ -89,8 +89,11 @@ const UNKNOWN = "\u0000";
  * _2 virements à faire · 306,40 €_ (the total in pencil), _Voir_ → Comptes'
  * _Virements à faire_.
  *
- * At compact its words take two lines at most (audit M4): the action sits
- * beside the close button, and the second line waits for 600px.
+ * At compact its words take two lines at most (audit M4): the actions sit
+ * beside the close button, and the second line waits for 600px, as does one
+ * transfer's avatar. Its two actions go under its sentence when the sentence
+ * wouldn't fit in two lines beside them (a longer pot name or amount, a
+ * narrow window, large text): the pot's name is never cut to make room.
  */
 export function HomeBanner({
   pending,
@@ -197,14 +200,23 @@ export function HomeBanner({
           >
             {look ? (
               <>
-                <span aria-hidden className="shrink-0 pt-1">
+                {/* Under 600px its width goes to the words, which name the pot. */}
+                <span aria-hidden className="shrink-0 pt-1 max-medium:hidden">
                   <PendingRowAvatar avatar={look.avatar} />
                 </span>
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 pt-2">
-                  <div className="flex min-w-[min(100%,16rem)] flex-1 flex-col">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-1 medium:gap-x-4 medium:pt-2">
+                  <div className="flex min-w-0 max-w-full flex-auto flex-col medium:min-w-[min(100%,16rem)] medium:flex-1">
+                    {/* As wide as the sentence on two lines, unseen: under 600px
+                        this alone sizes the column, so the actions wrap when
+                        the sentence needs their room. */}
+                    <span
+                      aria-hidden
+                      data-lines={twoLines(banner.headline)}
+                      className="invisible block h-0 overflow-hidden whitespace-pre text-body-medium before:content-[attr(data-lines)] medium:hidden"
+                    />
                     <h2
                       id={id}
-                      className="line-clamp-2 text-body-large text-on-surface medium:line-clamp-none"
+                      className="line-clamp-2 w-0 min-w-full text-body-medium text-on-surface medium:line-clamp-none medium:w-auto medium:min-w-0 medium:text-body-large"
                     >
                       <span aria-hidden>{banner.headline}</span>
                       <span className="sr-only">{look.view.spoken}</span>
@@ -216,9 +228,10 @@ export function HomeBanner({
                       {look.view.why}
                     </p>
                   </div>
-                  <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
+                  <div className="ms-auto flex flex-wrap items-center justify-end medium:gap-2">
                     <Button
                       variant="text"
+                      className="max-medium:px-2!"
                       tone="muted"
                       writes
                       disabled={settled === "done"}
@@ -230,6 +243,7 @@ export function HomeBanner({
                     </Button>
                     <Button
                       variant="text"
+                      className="max-medium:px-2!"
                       writes
                       disabled={settled === "done"}
                       onClick={() => void actions.done(look)}

@@ -1,6 +1,8 @@
 "use client";
 
 import { useLoadedBundle, useLocalToday } from "@/ui/plan/local-data";
+import { SettlingAmounts } from "@/ui/system/cross-fade";
+import { RowFades } from "@/ui/system/row-fades";
 import { type PlanParams, planScreenData } from "./plan-data";
 import { PlanScreen } from "./plan-screen";
 import { PlanSkeleton } from "./plan-skeleton";
@@ -18,5 +20,15 @@ export function PlanRoute({ params }: { params: PlanParams }) {
     [today, month, all, archived, line, group],
   );
   if (!data) return <PlanSkeleton />;
-  return <PlanScreen {...data} />;
+  return (
+    // Selecting a line changes no figure of the plan.
+    <SettlingAmounts scope={JSON.stringify([data.month, all, archived])}>
+      <RowFades
+        scope={JSON.stringify([data.month, all, archived, line, group])}
+        rows='[role="option"], [data-total]'
+      >
+        <PlanScreen {...data} />
+      </RowFades>
+    </SettlingAmounts>
+  );
 }

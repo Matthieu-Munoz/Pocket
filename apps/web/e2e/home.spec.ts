@@ -11,6 +11,7 @@ import type { Locator, Page } from "@playwright/test";
 import { sql } from "@pocket/db";
 import type { IsoDate } from "@pocket/shared";
 import {
+  type ExampleWorld,
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
@@ -291,15 +292,120 @@ test("a row with Valider is as tall as the others (audit M2)", async ({
   }
 });
 
-test("the banner takes two lines at most at 390px, Voir beside its close button (audit M4)", async ({
+test("the one-transfer banner takes two lines at most at 390px, its actions beside its title and its close button (audit M4)", async ({
   page,
 }) => {
+  // Measured at rest: not while the page arrives.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const banner = page.getByRole("region", { name: /^Virement à faire/ });
-  const title = await banner.getByRole("heading").boundingBox();
-  expect(title?.height).toBeLessThanOrEqual(48);
+  const boxOf = async (locator: Locator) => {
+    const box = await locator.boundingBox();
+    if (!box) throw new Error("not drawn");
+    return { ...box, end: box.x + box.width, middle: box.y + box.height / 2 };
+  };
+  const heading = banner.getByRole("heading");
+  await expect(heading).toBeVisible();
+  // Whole, not cut: the pot's name shows.
+  expect(
+    await heading.evaluate((el) => el.scrollHeight - el.clientHeight),
+  ).toBeLessThanOrEqual(1);
+  const title = await boxOf(heading);
+  const ignore = await boxOf(banner.getByRole("button", { name: "Ignorer" }));
+  const done = await boxOf(banner.getByRole("button", { name: "C’est fait" }));
+  const close = await boxOf(banner.getByRole("button", { name: "Fermer" }));
+  expect(title.height).toBeLessThanOrEqual(48);
+  // One row: the title, Ignorer, C’est fait, ✕, none over the next.
+  for (const [a, b] of [
+    [title, ignore],
+    [ignore, done],
+    [done, close],
+  ] as const) {
+    expect(a.end).toBeLessThanOrEqual(b.x + 1);
+    expect(Math.abs(a.middle - b.middle)).toBeLessThanOrEqual(4);
+  }
+  // The banner is as tall as two lines of words (72px), no more.
+  const outline = await boxOf(banner.locator("> div > div").first());
+  expect(outline.height).toBeLessThanOrEqual(73);
 });
+
+/** The example world with one transfer to do, of `amount`, its pot named `pot`. */
+function oneTransferWorld(
+  kind: "potRepay" | "leftoverToPot",
+  amount: number,
+  pot: string,
+): ExampleWorld {
+  const [repay, leftover] = exampleWorld.pendingTransfers;
+  if (!repay || !leftover) throw new Error("no transfers in the example world");
+  const kept =
+    kind === "potRepay"
+      ? repay
+      : { ...leftover, doneAt: null, transferTransactionId: null };
+  return {
+    ...exampleWorld,
+    pots: exampleWorld.pots.map((p) =>
+      p.id === exampleIds.pots.voyage ? { ...p, name: pot } : p,
+    ),
+    pendingTransfers: [{ ...kept, amount }],
+  };
+}
+
+for (const [kind, amount, pot, sentence] of [
+  ["leftoverToPot", 12640, "Voyage", "126,40 € à mettre dans la poche Voyage"],
+  [
+    "potRepay",
+    18000,
+    "Vacances d’été",
+    "180 € à reprendre de la poche Vacances d’été",
+  ],
+  [
+    "potRepay",
+    15000,
+    "Assurance auto",
+    "150 € à reprendre de la poche Assurance auto",
+  ],
+  ["potRepay", 125050, "Voyage", "1 250,50 € à reprendre de la poche Voyage"],
+] as const) {
+  test.describe(`a longer sentence: ${sentence}`, () => {
+    test.use({ seed: oneTransferWorld(kind, amount, pot) });
+
+    test("the one-transfer banner never cuts the pot's name: the actions go under it", async ({
+      page,
+    }) => {
+      const banner = page.getByRole("region", { name: /^Virement à faire/ });
+      const heading = banner.getByRole("heading");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto("/");
+      await expect(heading).toContainText(pot);
+      for (const width of [360, 375, 390, 412, 480, 599]) {
+        await page.setViewportSize({ width, height: 844 });
+        const drawn = await heading.evaluate((el) => ({
+          cut: el.scrollHeight - el.clientHeight,
+          height: el.clientHeight,
+        }));
+        expect(drawn.cut, `cut at ${width}`).toBeLessThanOrEqual(1);
+        expect(drawn.height, `two lines at ${width}`).toBeLessThanOrEqual(41);
+      }
+      await page.setViewportSize({ width: 390, height: 844 });
+      const [title, ignore, done, close] = await Promise.all([
+        heading.boundingBox(),
+        banner.getByRole("button", { name: "Ignorer" }).boundingBox(),
+        banner.getByRole("button", { name: "C’est fait" }).boundingBox(),
+        banner.getByRole("button", { name: "Fermer" }).boundingBox(),
+      ]);
+      if (!title || !ignore || !done || !close) throw new Error("not drawn");
+      // Under the sentence, on one row, the close button still at its end.
+      expect(ignore.y).toBeGreaterThanOrEqual(title.y + title.height);
+      expect(done.y).toBeCloseTo(ignore.y, 0);
+      expect(title.x + title.width).toBeLessThanOrEqual(close.x + 1);
+      expect(close.y).toBeLessThan(ignore.y);
+      await expectAccessible(page, `Home, ${sentence}`);
+      await shoot(page, `banner-${kind}-${amount}`);
+    });
+  });
+}
 
 /** How opaque `locator` is drawn: its opacity times its ancestors'. */
 function shownOpacity(locator: Locator): Promise<number> {
@@ -561,6 +667,36 @@ test("the hero's digits roll after the user's own change, and only cross-fade af
     .click();
   await expectHero(page, "762,45 €");
   expect((await reduced()).kinds).toEqual(["fade"]);
+});
+
+test("a roll cut short by leaving Home is over when Home shows again", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expectHero(page, "785,65 €");
+  // Still rolling when the person leaves, whatever the machine's speed.
+  await page.addStyleTag({
+    content: ".m-hero-digit { animation-duration: 60s !important; }",
+  });
+  await row(page, "À venir ce mois-ci", "Électricité")
+    .getByRole("button", { name: /^Valider/ })
+    .click();
+  const dialog = page.getByRole("dialog", { name: /Valider/ });
+  await dialog.getByLabel("Montant réel").fill("71,20");
+  await dialog.getByRole("button", { name: "Valider" }).click();
+  await expect(page.locator("[data-motion=roll]")).toBeVisible();
+  const main = page.getByRole("navigation");
+  await main
+    .getByRole("link", { name: "Plan", exact: true })
+    .filter({ visible: true })
+    .click();
+  await expect(page).toHaveURL(/\/plan/);
+  await main
+    .getByRole("link", { name: "Accueil", exact: true })
+    .filter({ visible: true })
+    .click();
+  await expectHero(page, "782,45 €");
+  await expect(page.locator("[data-motion]")).toHaveCount(0);
 });
 
 /** At 390 the `settings` icon stays on the capsule's row (bars spec § Header). */

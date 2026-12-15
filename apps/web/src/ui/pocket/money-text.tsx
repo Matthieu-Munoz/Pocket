@@ -51,7 +51,11 @@ export type MoneyTextProps = {
   strong?: boolean;
   /** Inside a row whose own label already speaks the amount: no separate spoken text. */
   inRow?: boolean;
-  /** A figure that cross-fades in place when it changes (06-motion § Other changes); with the month it belongs to, if any. */
+  /**
+   * A figure that cross-fades in place when it changes (06-motion § Other
+   * changes), with the month it belongs to, if any. By default, inside
+   * `SettlingAmounts` (Plan, Activité); `false`: never.
+   */
   settles?: boolean | string;
   className?: string;
 };
@@ -69,7 +73,7 @@ export function MoneyText({
   centsMode,
   strong = false,
   inRow = false,
-  settles = false,
+  settles,
   className,
 }: MoneyTextProps) {
   const pencil = style === "pencil";
@@ -86,11 +90,12 @@ export function MoneyText({
       : "num-ink text-ink",
     className,
   );
-  const drawn = settles ? (
-    <CrossFade text={text} scope={settles === true ? "" : settles} />
-  ) : (
-    text
-  );
+  const drawn =
+    settles === false ? (
+      text
+    ) : (
+      <CrossFade text={text} scope={settles === true ? "" : settles} />
+    );
   if (inRow) return <span className={classes}>{drawn}</span>;
   return (
     <span className={classes}>
@@ -168,7 +173,7 @@ export function MoneyInText({
     if (pencil)
       return (
         <span key={at} className="num-pencil">
-          {part.text}
+          <CrossFade text={part.text} />
         </span>
       );
     return widened(part.text, at);

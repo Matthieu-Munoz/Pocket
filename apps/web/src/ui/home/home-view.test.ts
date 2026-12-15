@@ -20,6 +20,7 @@ import {
   lineActivityHref,
   planLineHref,
   splitFigures,
+  twoLines,
   unplannedActivityHref,
   upcomingItems,
   upcomingPot,
@@ -439,5 +440,22 @@ describe("bannerShown (home.md § Banners: ✕ until the state changes)", () => 
     expect(bannerShown("a:18000", "a:18000")).toBe(false);
     expect(bannerShown("a:18000,b:25000", "a:18000")).toBe(true);
     expect(bannerShown("", null)).toBe(false);
+  });
+});
+
+describe("twoLines (home.md § Web: the one-transfer banner's two lines)", () => {
+  it("splits where the longer line is the shortest, never inside an amount", () => {
+    expect(twoLines("180\u00a0€ à reprendre de la poche Voyage")).toBe(
+      "180\u00a0€ à reprendre\nde la poche Voyage",
+    );
+    expect(
+      twoLines("1\u202f250,00\u00a0€ à reprendre de la poche Voyage"),
+    ).toBe("1\u202f250,00\u00a0€ à reprendre\nde la poche Voyage");
+    expect(twoLines("Un virement")).toBe("Un\nvirement");
+  });
+
+  it("one word stays whole", () => {
+    expect(twoLines("Voyage")).toBe("Voyage");
+    expect(twoLines("")).toBe("");
   });
 });

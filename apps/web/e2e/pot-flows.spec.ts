@@ -192,6 +192,18 @@ test("two transfers: counted with their total in pencil, Voir opens Comptes' Vir
   await expect(several.getByRole("button", { name: "Ignorer" })).toHaveCount(0);
   await expectAccessible(page, "Home, two pending transfers");
   await shoot(page, "home-banner-several");
+  // At 390px, Voir beside the close button (audit M4).
+  await page.setViewportSize({ width: 390, height: 844 });
+  const [see, close] = await Promise.all([
+    several.getByRole("link", { name: /Voir/ }).boundingBox(),
+    several.getByRole("button", { name: "Fermer" }).boundingBox(),
+  ]);
+  if (!see || !close) throw new Error("the banner's controls aren't drawn");
+  expect(see.x + see.width).toBeLessThanOrEqual(close.x + 1);
+  expect(
+    Math.abs(see.y + see.height / 2 - (close.y + close.height / 2)),
+  ).toBeLessThanOrEqual(1);
+  await page.setViewportSize({ width: 1280, height: 900 });
   await several.getByRole("link", { name: /Voir/ }).click();
   await expect(page).toHaveURL(/\/accounts#virements$/);
 });

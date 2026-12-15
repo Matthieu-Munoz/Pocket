@@ -311,3 +311,23 @@ export function validatePotLine(
 export function bannerShown(key: string, dismissed: string | null): boolean {
   return key !== "" && key !== dismissed;
 }
+
+/**
+ * `text` on two lines, split at the space that leaves the longer line the
+ * shortest. Any box as wide as that line shows the whole text in two lines,
+ * wherever the browser breaks it.
+ */
+export function twoLines(text: string): string {
+  const words = text.split(" ");
+  let best = text;
+  let width = text.length;
+  for (let i = 1; i < words.length; i++) {
+    const lines = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
+    const longest = Math.max(...lines.map((line) => line.length));
+    if (longest < width) {
+      width = longest;
+      best = lines.join("\n");
+    }
+  }
+  return best;
+}

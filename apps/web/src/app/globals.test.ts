@@ -188,6 +188,20 @@ describe("globals.css", () => {
       );
   });
 
+  it("lights an amount the person changed, and moves it only without reduced motion (06 § Other changes)", () => {
+    const [reduced, moving] = motionSplit();
+    expect(block(".m-amount-change {")).toMatch(
+      /pocket-amount-lit var\(--duration-effects-slow\)[^;]*var\(--duration-effects-default\)\) backwards/,
+    );
+    expect(reduced).not.toMatch(/animation:[^;]*pocket-amount-move/);
+    expect(moving).toMatch(
+      /\.m-amount-change > \.m-crossfade \{[^}]*pocket-amount-move var\(--duration-standard-spatial-fast\)/,
+    );
+    expect(block("@keyframes pocket-amount-move {")).toContain(
+      "var(--direction) * var(--offset-change)",
+    );
+  });
+
   it("grows the focus ring on spatial-fast, only without reduced motion (06 § Focus ring)", () => {
     const [, moving] = motionSplit();
     expect(moving).toMatch(

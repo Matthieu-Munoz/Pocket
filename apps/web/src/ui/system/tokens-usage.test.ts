@@ -116,6 +116,9 @@ describe("globals.css reads only variables that exist", () => {
     "--roll-delay",
     "--swipe-start",
     "--swipe-end",
+    // An amount changing in place (ui/system/cross-fade).
+    "--change-delay",
+    "--direction",
   ];
 
   it("declares every var() it reads in globals.css or tokens.css", () => {
