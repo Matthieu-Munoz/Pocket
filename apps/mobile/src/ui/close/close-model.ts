@@ -269,6 +269,8 @@ export type CloseEquationView = {
   result: string;
   /** The list read in its order, the operator spoken (one focus stop). */
   spoken: string;
+  /** _Reste du mois 126 euros 40._: step 2's result up front (audit question 11). */
+  resultSpoken: string;
 };
 
 /** The items skipped at close: a closed month's `effects`, or `openSkipped`. */
@@ -387,15 +389,26 @@ export function stepLinesView(
 /** The equation's view from the shared `closeEquation` (C3). */
 function equationView(snapshot: MonthSnapshot): CloseEquationView {
   const eq = closeEquation(snapshot, snapshot.month);
+  // A zero term gets no row (audit question 2, month-close.md § Step 2):
+  // an empty month never reads _− 0,00 €_; the result always shows.
+  const terms = eq.terms.filter((t) => t.amount !== 0);
+  const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+  const spokenTerms = terms.map((t, i) =>
+    i === 0
+      ? `${t.label} ${spokenMoney((t.sign === "−" ? -t.amount : t.amount) as Cents)}`
+      : `${t.sign === "+" ? "plus" : "moins"} ${lower(t.label)} ${spokenMoney(t.amount)}`,
+  );
+  const result = `${C.steps.leftover} ${spokenMoney(eq.result)}`;
   return {
-    terms: eq.terms.map((t, i) => ({
+    terms: terms.map((t, i) => ({
       label: t.label,
       sign: i === 0 && t.sign === "+" ? null : t.sign,
       amount: formatMoney(t.amount, ALWAYS),
     })),
     label: C.steps.leftover,
     result: formatMoney(eq.result, ALWAYS),
-    spoken: eq.spoken,
+    spoken: `${[...spokenTerms, terms.length > 0 ? lower(result) : result].join(", ")}.`,
+    resultSpoken: `${result}.`,
   };
 }
 

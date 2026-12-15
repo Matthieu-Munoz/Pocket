@@ -89,6 +89,7 @@ const view: CloseLinesView = {
     result: "126,40 €",
     spoken:
       "Revenus 2580 euros, moins hors plan 512 euros 05, reste du mois 126 euros 40.",
+    resultSpoken: "Reste du mois 126 euros 40.",
   },
   hidden: 0,
   note: null,
@@ -263,6 +264,41 @@ describe("step 2's rows, Hors plan and the equation (C3)", () => {
     const total = tree.nodes.filter((n) => n.text === "Reste du mois").at(-1);
     expect(total?.style.fontFamily).toBe("PocketText-SemiBold");
     expect(rule && rule.id < result.id).toBe(true);
+  });
+
+  // Audit question 11: on Android, step 2 shows its figure before any
+  // scroll and before _Toutes les lignes_; the equation still ends the list.
+  it("with `resultFirst`: _Reste du mois_ and its figure above the kinds, in the result's style, one focus stop", () => {
+    const tree = render(
+      <LinesContent
+        view={{ ...view, hidden: 2 }}
+        expanded={false}
+        resultFirst
+        onExpand={() => {}}
+        onLine={(_: Id) => {}}
+        onUnplanned={() => {}}
+      />,
+    );
+    const first = tree.nodes.find((n) => n.props.testID === "close-result");
+    expect(first?.props.accessible).toBe(true);
+    expect(first?.props.accessibilityLabel).toBe("Reste du mois 126 euros 40.");
+    const kind = tree.nodes.find((n) => n.text === "Revenus");
+    const expand = tree.nodes.find((n) => n.props.testID === "close-all-lines");
+    expect(first && kind && first.id < kind.id).toBe(true);
+    expect(first && expand && first.id < expand.id).toBe(true);
+    const figures = tree.nodes.filter((n) => n.text === "126,40 €");
+    expect(figures).toHaveLength(2);
+    expect(figures[0]?.style.fontFamily).toBe("PocketNum-SemiBold");
+    expect(
+      tree.nodes.find((n) => n.props.testID === "close-equation"),
+    ).toBeTruthy();
+  });
+
+  it("without it (the closed summary): no result row up front", () => {
+    const tree = draw(view);
+    expect(
+      tree.nodes.find((n) => n.props.testID === "close-result"),
+    ).toBeUndefined();
   });
 
   it("widens the thousands separator in its amounts (03-typography § Money)", () => {

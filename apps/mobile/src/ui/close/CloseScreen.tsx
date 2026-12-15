@@ -447,7 +447,13 @@ function CloseFlow({
           />
         }
       >
-        <ScreenScrollView ref={scroller} contentContainerStyle={styles.content}>
+        <ScreenScrollView
+          ref={scroller}
+          contentContainerStyle={[
+            styles.content,
+            step === "lines" ? styles.underPinned : null,
+          ]}
+        >
           <Animated.View
             key={step}
             entering={entering}
@@ -466,6 +472,7 @@ function CloseFlow({
                 <LinesContent
                   view={lines}
                   expanded={expanded}
+                  resultFirst
                   onExpand={() => setExpanded(true)}
                   onLine={(id) => openLine(id, month)}
                   onUnplanned={() => openLine("unplanned", month)}
@@ -933,6 +940,10 @@ const styles = StyleSheet.create({
     paddingBottom: space[6],
     gap: space[3],
   },
+  // Step 2's list ends the height of the pinned _Continuer_ (its 56dp and
+  // the bar's margins) above the bottom, so the button never covers the
+  // equation's first rows (audit question 11).
+  underPinned: { paddingBottom: size.buttonMedium + space[3] + space[4] },
   step: { gap: space[3] },
   heading: { gap: space[1], paddingTop: space[2] },
   loading: {
