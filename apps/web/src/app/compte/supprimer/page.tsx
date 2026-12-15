@@ -1,5 +1,6 @@
 import { NARROW_NBSP as N } from "@pocket/shared";
 import type { Metadata } from "next";
+import { RequestTimeHole } from "@/app/at-request-time";
 import {
   ReadingList,
   ReadingPage,
@@ -67,6 +68,7 @@ export default function DeleteAccountPage() {
           <TextLink href="/confidentialite">Confidentialité</TextLink>.
         </p>
       </ReadingSection>
+      <RequestTimeHole />
     </ReadingPage>
   );
 }

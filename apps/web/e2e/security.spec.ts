@@ -107,8 +107,8 @@ async function checkPublicPage(
 test.describe("signed out", () => {
   test.use({ storageState: SIGNED_OUT });
 
-  // /compte/supprimer was fully static (ledger S5): it holds the root
-  // not-found's request-time hole now, as every page (S18).
+  // /compte/supprimer was fully static (ledger S5): it has its own
+  // request-time hole now (`RequestTimeHole`), as the not-found page (S18).
   for (const path of ["/connexion", "/confidentialite", "/compte/supprimer"]) {
     test(`${path}: headers, scripts, origins, no violation`, async ({
       page,

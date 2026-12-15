@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { RequestTimeHole } from "@/app/at-request-time";
 import DeleteAccountPage from "./page";
 
 const html = renderToStaticMarkup(<DeleteAccountPage />);
@@ -35,5 +36,19 @@ describe("/compte/supprimer (Play's deletion URL; accounts design § Leaving)", 
   it("links to sign-in (then Réglages) and to the privacy page", () => {
     expect(html).toContain('href="/connexion?next=%2Fsettings"');
     expect(html).toContain('href="/confidentialite"');
+  });
+});
+
+/** Whether a React element tree holds an element of `type`. */
+function holds(node: unknown, type: unknown): boolean {
+  if (Array.isArray(node)) return node.some((n) => holds(n, type));
+  if (!node || typeof node !== "object" || !("props" in node)) return false;
+  const el = node as { type: unknown; props: { children?: unknown } };
+  return el.type === type || holds(el.props.children, type);
+}
+
+describe("/compte/supprimer under the CSP (ledger S5)", () => {
+  it("holds its own request-time hole, so its scripts carry the request's nonce", () => {
+    expect(holds(DeleteAccountPage(), RequestTimeHole)).toBe(true);
   });
 });
