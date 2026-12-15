@@ -78,6 +78,19 @@ export function useKeyboardInset(
 }
 
 /**
+ * A `<dialog>`'s `close` handler: the event arrives a task after `close()`,
+ * so one from an earlier close leaves a dialog opened again since open
+ * (_Annuler_ then the same button at once, G-29).
+ */
+export function closedBy(
+  onClose: () => void,
+): (event: { readonly currentTarget: { readonly open: boolean } }) => void {
+  return (event) => {
+    if (!event.currentTarget.open) onClose();
+  };
+}
+
+/**
  * Native `<dialog>` opened with `showModal()`: focus containment, Escape,
  * top layer, backdrop, focus return (system-components § Dialogs).
  */
@@ -125,7 +138,7 @@ export function Dialog({
       role={alert ? "alertdialog" : undefined}
       aria-labelledby={titleId}
       aria-describedby={children ? bodyId : undefined}
-      onClose={onClose}
+      onClose={closedBy(onClose)}
       className={cx(
         "pocket-dialog m-auto w-[calc(100%-2rem)] max-w-dialog-max-width min-w-dialog-min-width flex-col overflow-hidden rounded-extra-large p-0 text-on-surface shadow-level3 open:flex",
         pinned

@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { cx } from "@/ui/system/cx";
+import { closedBy } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { listboxMove } from "@/ui/system/listbox";
@@ -110,7 +111,7 @@ export function MonthList({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={onClose}
+      onClose={closedBy(onClose)}
       onClick={(e) => {
         if (e.target === e.currentTarget) ref.current?.close();
       }}

@@ -127,6 +127,32 @@ test("Réglages: the sections, the footer, axe", async ({ page }) => {
   expect(await storeTab(page)).toBe(tab);
 });
 
+// G-29: `close` arrives a task after _Annuler_; by then the dialog may be
+// open again (a fast second tap, a slow device).
+test("a dialog opened again at once after Annuler stays open", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  const row = page.getByRole("button", { name: "Début du mois, le 5." });
+  await row.click();
+  const form = page.getByRole("dialog", { name: "Début du mois" });
+  await expect(form).toBeVisible();
+  const cancel = await form
+    .getByRole("button", { name: "Annuler" })
+    .elementHandle();
+  // Both in one task, React rendering between them (a microtask).
+  await row.evaluate(async (button: HTMLElement, close) => {
+    (close as HTMLElement).click();
+    for (let i = 0; i < 10; i++) await null;
+    button.click();
+  }, cancel);
+  // Time for a late event to arrive.
+  await page.waitForTimeout(300);
+  await expect(form).toBeVisible();
+  await form.getByRole("button", { name: "Annuler" }).click();
+  await expect(form).toBeHidden();
+});
+
 // Keyboard only (WS-A7): every step from the keyboard, never a click.
 test("the start day to the 1st: the live sentence, the confirm, then Plan's janvier", async ({
   page,
