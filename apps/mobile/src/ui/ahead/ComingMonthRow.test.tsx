@@ -77,6 +77,8 @@ const JAN: ComingMonthRowView = {
   income: 258000,
   expenses: 199765,
   marginText: "582,35 €",
+  changeText: null,
+  showIncome: true,
   bar: { start: 0, width: 0.74, zero: null },
   chips: [],
   more: 0,
@@ -126,7 +128,7 @@ describe("Coming month row", () => {
     expect(line.style.flexWrap).toBe("wrap");
     expect(line.style.justifyContent).toBe("space-between");
     const pair = tree.commonParent(label, margin);
-    expect(pair.style.marginStart).toBe("auto");
+    expect(tree.parentOf(pair).style.marginStart).toBe("auto");
     expect(margin.style.color).toBe(theme.pocket.pencil);
   });
 
@@ -140,6 +142,26 @@ describe("Coming month row", () => {
     expect(tree.text("2580 €").style.color).toBe(theme.pocket.pencil);
     expect(tree.text("1997,65 €").style.color).toBe(theme.pocket.pencil);
     expect(tree.nodes.filter((n) => n.text === " ")).toHaveLength(2);
+  });
+
+  it("a month like the one above: the margin's difference under it, no Revenus (H2)", () => {
+    const tree = show({
+      ...JAN,
+      month: "2027-07" as MonthKey,
+      title: "Juillet 2027",
+      marginText: "782,35 €",
+      changeText: "+195 €",
+      showIncome: false,
+    });
+    expect(tree.nodes.some((n) => n.text === "Revenus")).toBe(false);
+    expect(tree.text("Dépenses prévues")).toBeDefined();
+    const change = tree.text("+195 €");
+    expect(change.style.color).toBe(theme.pocket.pencil);
+    // On the margin's column, under it.
+    const column = tree.commonParent(tree.text("782,35 €"), change);
+    expect(column.style.alignItems).toBe("flex-end");
+    expect(change.id).toBeGreaterThan(tree.text("782,35 €").id);
+    expect(show(JAN).nodes.some((n) => n.text.startsWith("+"))).toBe(false);
   });
 
   it("hides the bar from TalkBack and draws no track", () => {
