@@ -581,6 +581,28 @@ describe("the switch asks first", () => {
       expect(t.titles.at(-1)).toBe("Déverrouiller Pocket");
     },
   );
+
+  it("cancelled after 5 minutes away: the lock screen's prompt opens at once, when the gate asks in the same turn", async () => {
+    const t = await opened(true);
+    // React runs the gate's effect in a microtask queued by the change.
+    t.lock.subscribe(() => {
+      if (t.lock.getState() === "locked") {
+        queueMicrotask(() => void t.lock.promptIfOwed());
+      }
+    });
+    const before = t.titles.length;
+    const change = t.lock.setEnabled(false);
+    lockOnAppState(t.lock, "background");
+    t.later(LOCK_AFTER_MS);
+    lockOnAppState(t.lock, "active");
+    t.answer("cancel");
+    expect(await change).toBe(false);
+    await Promise.resolve();
+    expect(t.titles.slice(before)).toEqual([
+      "Ne plus verrouiller Pocket",
+      "Déverrouiller Pocket",
+    ]);
+  });
 });
 
 // Phase 7, R2 (docs/design/states.md § The app lock): every sequence of

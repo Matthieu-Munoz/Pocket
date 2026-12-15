@@ -108,11 +108,9 @@ export function createAppLock(deps: AppLockDeps): AppLock {
   /** The switch's prompt, then the save: whether it changed. */
   const change = async (next: boolean): Promise<boolean> => {
     const answer = await ask(next ? C.promptOn : C.promptOff);
-    if (answer === "cancel") {
-      if (overdue) lockNow();
-      return false;
-    }
+    if (answer === "cancel") return false;
     const saved = (answer === "success" || !next) && (await save(next));
+    overdue = false;
     if (saved) on = next;
     // Still away (the PIN screen's answer comes first): the 5 minutes start
     // here, and the window stays secured until Pocket is back.
@@ -184,7 +182,10 @@ export function createAppLock(deps: AppLockDeps): AppLock {
       try {
         return await change(next);
       } finally {
+        // First: the gate asks for the lock screen's prompt as soon as it
+        // hears of the lock, and `unlock` asks nothing while `changing`.
         changing = false;
+        if (overdue) lockNow();
       }
     },
   };
