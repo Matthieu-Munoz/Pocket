@@ -233,8 +233,8 @@ export function SectionTitle({
 }
 
 /**
- * A section's text button (_Ajouter un compte_, _Créer une poche_), at the
- * start. Its full-width wrapper stays a native view (`collapsable={false}`):
+ * A section's add (_Ajouter un compte_, _Créer une poche_), at the start, in
+ * the quiet style of Plan's _Ajouter une ligne_ (audit X5). Its full-width wrapper stays a native view (`collapsable={false}`):
  * Android orders a parent's children for TalkBack by their place on screen,
  * and the button alone, inset and overlapping the next section's title by a
  * rounded pixel, was read after that title (_Prêts_, then _Créer une poche_).
@@ -254,6 +254,7 @@ export function SectionButton({
     <View collapsable={false} style={styles.sectionButton}>
       <Button
         variant="text"
+        tone="muted"
         label={label}
         icon={icon}
         disabled={disabled}
@@ -457,14 +458,17 @@ export function InstalmentBar({
 export function AccountRowItem({
   item,
   onPress,
-  trailing,
+  action,
   muted,
   header = false,
 }: {
   item: Pick<AccountItem, "view" | "icon">;
   onPress?: () => void;
-  /** The archived list's _Désarchiver_. */
-  trailing?: ReactNode;
+  /**
+   * The archived list's _Désarchiver_, under the row's text and a stop of its
+   * own: the balance stays last in its row (audit X2).
+   */
+  action?: ReactNode;
   /** Archived: name and balance `onSurfaceVariant`. */
   muted?: boolean;
   /** Not pressable: the header of the pots under it (setup step 3). */
@@ -511,7 +515,6 @@ export function AccountRowItem({
           </Text>
         ) : null}
       </View>
-      {trailing}
     </>
   );
   if (!onPress)
@@ -525,6 +528,7 @@ export function AccountRowItem({
         >
           {content}
         </View>
+        {action ? <View style={styles.rowAction}>{action}</View> : null}
       </View>
     );
   return (
@@ -1136,6 +1140,8 @@ const styles = StyleSheet.create({
     paddingVertical: space[3],
     gap: space[4],
   },
+  // Its label on the name's edge: the button's own 16 before it.
+  rowAction: { alignItems: "flex-start", paddingStart: NEST_INDENT - space[4] },
   rowText: { flex: 1, minWidth: 0 },
   // A name beside its amount (or a row's first part beside its trailing
   // one). From 130 % the name takes the whole line and the amount stacks

@@ -322,6 +322,7 @@ function NoPots({ onCreate }: { onCreate: () => void }) {
       <View style={styles.emptyAction}>
         <Button
           variant="text"
+          tone="muted"
           label={ACCOUNTS_COPY.createPot}
           onPress={onCreate}
         />

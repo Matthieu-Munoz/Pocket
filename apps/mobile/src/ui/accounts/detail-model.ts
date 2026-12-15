@@ -53,8 +53,6 @@ import {
   type AvatarLook,
   currentInput,
   inAccount,
-  type PendingItem,
-  pendingItem,
   potAvatar,
 } from "./comptes-model";
 
@@ -243,8 +241,6 @@ export type PotDetail = {
   view: PotTileView;
   pace: PotPace;
   avatar: Extract<AvatarLook, { kind: "pot" }>;
-  /** The pot's _virements à faire_ (out of it or into it). */
-  pending: PendingItem[];
   fedBy: FedByLine[];
   pays: PaysLine[];
   history: HistoryDay[];
@@ -308,9 +304,6 @@ export function potDetail(
     view,
     pace,
     avatar: potAvatar(pot, data.lines, groups),
-    pending: acc.pending
-      .filter((p) => p.fromPotId === pot.id || p.toPotId === pot.id)
-      .map((p) => pendingItem(p, data, current)),
     fedBy,
     pays,
     history: history(data, today, (tx) => potDelta(tx, pot.id), {

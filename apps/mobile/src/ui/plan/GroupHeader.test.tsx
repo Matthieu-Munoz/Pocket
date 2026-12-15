@@ -133,7 +133,7 @@ describe("Plan's group header", () => {
     device.fontScale = 1;
     const { tree } = renderHeader();
     const root = tree.nodes.find((n) => n.type === "Pressable");
-    const { paddingStart, paddingEnd, gap } = root?.style as Record<
+    const { paddingStart, paddingEnd, gap } = (root?.style ?? {}) as Record<
       string,
       number
     >;

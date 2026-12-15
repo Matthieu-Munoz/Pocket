@@ -12,7 +12,7 @@
 // smaller, then _Non attribué_ (ink, no avatar).
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { device, render, type Tree } from "@/test/native-host";
+import { device, render, Text, type Tree } from "@/test/native-host";
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -257,7 +257,7 @@ const cases: [string, () => ReactNode, string, string][] = [
           } as unknown as Props<typeof ArchivedPotRow>["pot"]
         }
         look={{ kind: "pot", icon: "savings", color: null }}
-        trailing={null}
+        action={null}
       />
     ),
     "Vacances",
@@ -632,6 +632,49 @@ describe("a section's text button", () => {
     expect(outer?.type).toBe("View");
     expect(outer?.props.collapsable).toBe(false);
     expect(outer?.style.alignSelf ?? "stretch").toBe("stretch");
+  });
+});
+
+// Nothing after an amount (audit X2): _Désarchiver_ goes under the row's
+// text, the balance stays at the row's end; and it is a stop of its own, not
+// inside the row's.
+describe("an archived row's _Désarchiver_", () => {
+  it.each([
+    [
+      "an account",
+      () => <AccountRowItem item={account} action={<Text>Désarchiver</Text>} />,
+    ],
+    [
+      "a pot",
+      () => (
+        <ArchivedPotRow
+          pot={{ name: "Voyage", balance: 0, available: 0 } as never}
+          look={{ kind: "pot", icon: "savings", color: null } as never}
+          action={<Text>Désarchiver</Text>}
+        />
+      ),
+    ],
+  ])("%s: under the row, outside its stop", (_name, element) => {
+    device.fontScale = 1;
+    const tree = render(element());
+    const action = tree.text("Désarchiver");
+    const stop = tree.nodes.find((n) => n.props.accessible === true);
+    if (!stop) throw new Error("no stop");
+    const shared = tree.commonParent(action, stop);
+    expect(shared.style.flexDirection ?? "column").toBe("column");
+    expect(action.id).toBeGreaterThan(stop.id);
+    expect(shared.id).toBeLessThan(stop.id);
+  });
+});
+
+// The lists' adds are quiet, as Plan's (audit X5).
+describe("a list's add", () => {
+  it("is a muted text button", () => {
+    const tree = render(
+      <SectionButton label="Ajouter un compte" onPress={() => {}} />,
+    );
+    const button = tree.nodes.find((n) => n.props.tone !== undefined);
+    expect(button?.props.tone).toBe("muted");
   });
 });
 
