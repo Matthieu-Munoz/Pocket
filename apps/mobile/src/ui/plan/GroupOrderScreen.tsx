@@ -49,7 +49,6 @@ import {
   rowShift,
 } from "./group-order";
 import { type MenuItem, OverflowMenu } from "./OverflowMenu";
-import { buildPlanContext, monthBounds, planView } from "./plan-data";
 import { localApi as api } from "./pocket-store";
 import { writeErrorMessage } from "./useOnline";
 import { usePlan } from "./usePlan";
@@ -321,17 +320,13 @@ export function GroupOrderScreen() {
   const { state } = usePlan();
   const snackbar = useSnackbar();
   const ready = state.status === "ready" ? state : null;
-  const bands = useMemo(() => {
-    if (!ready) return [];
-    const month = monthBounds(ready.source.rules, ready.today).current;
-    const ctx = buildPlanContext(ready.source, ready.today);
-    return groupBands(planView(month, ctx, { reveal: true }).bands);
-  }, [ready]);
+  const source = ready?.source;
+  const bands = useMemo(() => (source ? groupBands(source) : []), [source]);
   const order = (ids: Id[]) => {
     settle(
       (async () => {
         for (const { id, sortOrder } of groupOrderWrites(
-          ready?.source.groups ?? [],
+          source?.groups ?? [],
           ids,
         ))
           await api.groupsPatch({ params: { id }, body: { sortOrder } });

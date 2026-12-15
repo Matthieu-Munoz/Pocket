@@ -3,22 +3,33 @@
 // is the groups' `sortOrder`, written with the command the web sends too
 // (`group.patch`, its `group-moves.ts`). Pure: the screen draws the rows and
 // sends the writes; what the drag reads runs on the UI thread.
-import type { Group, Id, LineKind } from "@pocket/shared";
-import type { BandSection } from "./plan-data";
+import {
+  type Group,
+  type Id,
+  type LineKind,
+  type PlanContext,
+  planBands,
+} from "@pocket/shared";
 
 /** A band with the groups the owner can order, in their order. */
 export type GroupBand = { kind: LineKind; groups: Group[] };
 
-/** Plan's bands with their active groups; a band with none is left out. */
-export function groupBands(bands: readonly BandSection[]): GroupBand[] {
-  return bands
-    .map((band) => ({
-      kind: band.kind,
-      groups: band.sections
-        .map((s) => s.group)
-        .filter((g) => g.archivedAt === null),
-    }))
-    .filter((band) => band.groups.length > 0);
+/**
+ * Every active group under its band (`planBands`: its lines' kind, the same
+ * every month), in the owner's order; a band with none is left out. Not a
+ * month's view: that one leaves out a group with nothing due in it, which
+ * still has its place to change.
+ */
+export function groupBands({
+  groups,
+  lines,
+}: Pick<PlanContext, "groups" | "lines">): GroupBand[] {
+  const active = groups.filter((g) => g.archivedAt === null);
+  const byId = new Map(active.map((g) => [g.id, g]));
+  return planBands({ groups: active, lines, planned: [] }).map((band) => ({
+    kind: band.kind,
+    groups: band.groupIds.flatMap((id) => byId.get(id) ?? []),
+  }));
 }
 
 /** Whether a group has another one in its band to change places with; any of them without an id. */

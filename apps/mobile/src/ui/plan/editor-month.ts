@@ -28,8 +28,8 @@ export type EditorMonth = {
 export function editorMonth(
   view: PlanView,
   lineId: string,
-  /** The closes and carries the view was built from (a closed month's). */
-  ctx?: Pick<PlanContext, "closes" | "carried">,
+  /** What the view was built from: every group's lines, a closed month's closes and carries. */
+  ctx: Pick<PlanContext, "groups" | "lines" | "closes" | "carried">,
 ): EditorMonth {
   for (const section of view.sections) {
     const row = section.rows.find((r) => r.planned.line.id === lineId);
@@ -38,7 +38,7 @@ export function editorMonth(
     return {
       monthAmount: row.notDue
         ? null
-        : ctx && liveClose(ctx.closes, p.month)
+        : liveClose(ctx.closes, p.month)
           ? closedMonthAmount(p.month, lineId, p.planned + p.carried, ctx)
           : {
               month: p.month,
@@ -47,7 +47,7 @@ export function editorMonth(
               override: p.override,
             },
       onlyRow: section.rows.length === 1,
-      groupMoves: movable(groupBands(view.bands), section.group.id),
+      groupMoves: movable(groupBands(ctx), section.group.id),
     };
   }
   return { monthAmount: null, onlyRow: false, groupMoves: false };
