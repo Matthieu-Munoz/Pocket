@@ -70,7 +70,7 @@ Money has its own styles. All of them: `tnum`, `lnum`, `ROND 60` (soft numerals)
 
 **Field labels** sit above the field in `labelLarge` at weight 500, `onSurface` (`primary` while focused), never floating inside it. An optional field adds _(facultatif)_ after the label in `onSurfaceVariant`.
 
-The hero shrinks to fit its width, down to 44 (Android) or 56 (web), before the cents part drops below the baseline on a second line. It never truncates.
+The hero shrinks to fit its width, down to 22 (Android: `amount.title`, so the cents and the `€` stay on its line at 200 %) or 56 (web), before the cents part drops below the baseline on a second line. It never truncates.
 
 `amount.entry` shrinks the same way, 2 at a time, down to 40 / 44 (same weight and axes) when `99 999,99 €` doesn't fit the width. It never wraps.
 

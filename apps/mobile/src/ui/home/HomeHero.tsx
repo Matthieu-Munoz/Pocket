@@ -6,8 +6,9 @@
 // - The figure: ink digits on the Surligneur swipe (positive current month),
 //   `pocket.onBrand` on the card (zero, negative, past months), slanted
 //   pencil (`brandPencil`) for a future month's margin. Shrink-to-fit: the
-//   size steps down 2sp at a time to 44sp, and further at large text when
-//   44sp doesn't fit (G-9), so the cents and the _€_ stay on the line.
+//   size steps down 2sp at a time, to 22sp (`amount.title`) at the least, so
+//   the cents and the _€_ stay on the line (G-9); wider still, the cents go
+//   under the euros. A new figure keeps the size until its own is known.
 // - The number settles (06-motion-haptics § The signature moment): after a
 //   write made on the phone each digit column rolls like an odometer,
 //   rightmost first, `stagger-digit` apart (expressive spatial spring); a
@@ -81,9 +82,9 @@ const SLOW = {
 /** The roll's time budget (06 § The signature moment: 700 ms). */
 const ROLL_MS = 700;
 /**
- * The smallest the figure goes, past the design's 44sp, when large text
- * leaves no room for it on one line: `amount.title`, the figures under it.
- * Wider still, the cents go under the euros.
+ * The smallest the figure goes, when large text leaves no room for it on
+ * one line: 22sp, `amount.title`, as the figures under it. Wider still, the
+ * cents go under the euros (03-typography § Money).
  */
 const LAST_SIZE = type.amount.title.fontSize;
 const STEP = 2;
@@ -194,18 +195,16 @@ export function HomeHero({
   const { fontScale } = useWindowDimensions();
   const [content, setContent] = useState(0);
   const room = content - 2 * space[3];
-  // Starts over at full size when the figure, the room or the text size
-  // changes; `over`: too wide at the last size too.
+  // The measure starts over at full size when the figure, the room or the
+  // text size changes. The figure drawn keeps the size it had until the
+  // measure has settled (G-33): it never jumps back to full size, nor does
+  // the page under it. `over`: too wide at the last size too.
   const fitKey = `${hero.text}|${hero.look}|${content}|${fontScale}`;
-  const [fit, setFit] = useState<{ key: string; size: number; over: boolean }>({
-    key: "",
-    size: HERO.fontSize,
-    over: false,
-  });
-  const fitted = fit.key === fitKey;
-  const fontSize = fitted ? fit.size : HERO.fontSize;
-  const wrap = fitted && fit.over;
-  const scale = fontSize / HERO.fontSize;
+  const [probe, setProbe] = useState({ key: "", size: HERO.fontSize });
+  const probeSize = probe.key === fitKey ? probe.size : HERO.fontSize;
+  const [fit, setFit] = useState({ size: HERO.fontSize, over: false });
+  const wrap = fit.over;
+  const scale = fit.size / HERO.fontSize;
 
   // ---- the swipe ----
   const swiped = hero.look === "swipe";
@@ -244,19 +243,23 @@ export function HomeHero({
     hero.look === "pencil" ? "PocketNum-PencilLarge" : "PocketHero-Medium";
   const parts = heroPartsOf(hero.text);
   const contributor = hero.contributor ?? null;
-  const euroStyle = {
+  const euroStyleAt = (at: number) => ({
     fontFamily: euroFont,
-    fontSize: HERO.fontSize * scale,
-    lineHeight: HERO.lineHeight * scale,
+    fontSize: HERO.fontSize * at,
+    lineHeight: HERO.lineHeight * at,
     letterSpacing: HERO.letterSpacing,
     color: figureColor,
     fontVariant: ["tabular-nums" as const],
-  };
-  const centsStyle = {
+  });
+  const centsStyleAt = (at: number) => ({
     fontFamily: centsFont,
-    fontSize: CENTS.fontSize * scale,
+    fontSize: CENTS.fontSize * at,
     letterSpacing: 0,
-  };
+  });
+  const euroStyle = euroStyleAt(scale);
+  const centsStyle = centsStyleAt(scale);
+  const probeEuros = euroStyleAt(probeSize / HERO.fontSize);
+  const probeCents = centsStyleAt(probeSize / HERO.fontSize);
 
   const figure =
     motionState.kind === "roll" ? (
@@ -312,21 +315,27 @@ export function HomeHero({
           style={styles.measure}
         >
           <Text
-            key={`${fitKey}|${fontSize}`}
-            style={euroStyle}
+            key={`${fitKey}|${probeSize}`}
+            style={probeEuros}
             onTextLayout={(e: TextLayoutEvent) => {
               const width = e.nativeEvent.lines.reduce(
                 (w, l) => Math.max(w, l.width),
                 0,
               );
-              const size = nextHeroSize(fontSize, width, room);
-              const over = room > 0 && size === fontSize && width > room;
-              if (size !== fontSize || over !== wrap)
-                setFit({ key: fitKey, size, over });
+              // Before the card is laid out there is nothing to fit in.
+              if (room <= 0 || width <= 0) return;
+              const size = nextHeroSize(probeSize, width, room);
+              if (size !== probeSize) {
+                setProbe({ key: fitKey, size });
+                return;
+              }
+              const over = width > room;
+              if (size !== fit.size || over !== fit.over)
+                setFit({ size, over });
             }}
           >
-            {widenSeparators(parts.euros, euroStyle)}
-            <Text style={centsStyle}>{parts.rest}</Text>
+            {widenSeparators(parts.euros, probeEuros)}
+            <Text style={probeCents}>{parts.rest}</Text>
           </Text>
         </View>
         <Pressable
