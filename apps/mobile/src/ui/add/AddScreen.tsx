@@ -159,6 +159,7 @@ import {
   type PotRowItem,
   PotSheet,
 } from "./sheets";
+import { TYPE_ROW_END } from "./type-row";
 import { useLatestState } from "./useLatestState";
 import { WhatStep } from "./WhatStep";
 import {
@@ -1282,10 +1283,8 @@ const styles = StyleSheet.create({
   top: {
     flexDirection: "row",
     alignItems: "flex-start",
-    paddingHorizontal: space[1],
-    gap: space[2],
   },
-  types: { flex: 1, paddingEnd: space[3] },
+  types: { flex: 1, paddingEnd: TYPE_ROW_END },
   middle: { flex: 1 },
   middleContent: { flexGrow: 1, justifyContent: "center" },
   potLine: {

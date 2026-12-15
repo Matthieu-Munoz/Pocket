@@ -54,6 +54,7 @@ The snackbar after a save from screen 2 says where the money went: _Courses : re
 - Nothing sits between the amount and the keypad: no chips, no name field, no options (they are on screen 2).
 - The tall key is _Suivant_ (`arrow_forward`). With no amount it doesn't move on: _Indique un montant_ under the amount, `REJECT` haptic; zero: _Le montant doit être supérieur à 0_.
 - When the line is already known (`?line=`, `?pot=`), the tall key is _Enregistrer_ (`check`) and saves from here.
+- The chosen type has its check, as on the web, from 411dp wide; on a narrower phone the three labels take the room and the fill marks it (its state is spoken either way).
 - No system keyboard on screen 1.
 
 ### Screen 2: C’était quoi ?
