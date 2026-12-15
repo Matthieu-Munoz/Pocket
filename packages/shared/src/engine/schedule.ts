@@ -229,6 +229,23 @@ export function lastMonthOf(line: Line, ctx: CalendarContext): MonthKey | null {
 }
 
 /**
+ * Whether the line still has a month to come or under way: not archived, and
+ * its last month not over. `current` is the budget's month; on an account
+ * later than the budget, the line's own month may still be the one before.
+ */
+export function lineRuns(
+  line: Line,
+  current: MonthKey,
+  today: IsoDate,
+  ctx: CalendarContext,
+): boolean {
+  if (line.archivedAt !== null) return false;
+  const last = lastMonthOf(line, ctx);
+  if (last === null || last >= current) return true;
+  return last >= lineMonthOf(line, today, ctx);
+}
+
+/**
  * Whether a change of the account's start day left the month without the
  * line's day, which the next month plans: from the 5th to the 2nd in janvier,
  * décembre runs 5 December → 1 January and the 3rd of January is janvier's.

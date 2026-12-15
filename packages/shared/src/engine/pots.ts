@@ -18,6 +18,7 @@ import {
   dayLeftOut,
   instalmentMonths,
   lastMonthOf,
+  lineRuns,
   planFor,
   plannedAmount,
   plannedIn,
@@ -171,10 +172,7 @@ export function potTargetPace(
     (l) => l.kind === "savings" && l.potId === pot.id,
   );
   const monthly = savings
-    .filter((l) => {
-      const last = lastMonthOf(l, input);
-      return l.archivedAt === null && (last === null || last >= current);
-    })
+    .filter((l) => lineRuns(l, current, today, input))
     .reduce((sum, l) => sum + l.amount, 0);
   const earlier = earlierOccurrences(input, current, today);
   const bill = setAsideTarget(pot, input, current, earlier);
@@ -358,8 +356,8 @@ export function setAsideProposal(
  *   `made`: those before the current month, plus the current one if settled.
  *   On an account with its own month, a payment already made for a later
  *   month is made too (`alreadyMade`), and one still to come for an earlier
- *   month isn't yet (`earlierOccurrences`). Both null when the line has no end month or its start is unknown (the
- *   bar is hidden): the line starts in the first budget month (setup starts
+ *   month isn't yet (`earlierOccurrences`). Both null when the line has no
+ *   end month or its start is unknown (the bar is hidden): the line starts in the first budget month (setup starts
  *   its lines there) or in the budget month Pocket learnt of the loan, its
  *   starting date's (_Ajouter un prêt_ after setup can only start its line
  *   in the current month: an earlier start would plan and log payments in

@@ -784,6 +784,14 @@ describe("loanProgress, an account ahead of or behind the budget", () => {
     expect(
       at(10, 8, JAN, "2027-01-07", [], { overrides: [skipped] }),
     ).toMatchObject(late);
+    const { closes } = ownMonthWorld(10);
+    const [close] = closes;
+    if (!close) throw new Error("no close");
+    expect(
+      at(10, 8, JAN, "2027-01-07", [], {
+        closes: [...closes, { ...close, month: DEC, reopenedAt: null }],
+      }),
+    ).toMatchObject(late);
   });
 
   it("later, décembre's is the last one: the loan ends with it", () => {

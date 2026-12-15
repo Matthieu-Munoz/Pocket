@@ -19,8 +19,8 @@ import {
   type Line,
   type LoanProgress,
   type LoanRowView,
-  lastMonthOf,
   leftoverMonths,
+  lineRuns,
   loanProgress,
   loanRowView,
   type MonthKey,
@@ -277,12 +277,7 @@ export function potDetail(
   const pace = potTargetPace(pot, input, today);
   const account = data.accounts.find((a) => a.id === pot.accountId);
   const view = potTileView(pot, pace, account?.name ?? "", { current });
-  // Until its last month, which a change of its account's day can move past
-  // the stored end.
-  const live = (l: Line) => {
-    const last = lastMonthOf(l, input);
-    return l.archivedAt === null && (last === null || last >= current);
-  };
+  const live = (l: Line) => lineRuns(l, current, today, input);
   const fedBy = data.lines
     .filter((l) => l.kind === "savings" && l.potId === pot.id && live(l))
     .sort((a, b) => a.sortOrder - b.sortOrder)

@@ -21,6 +21,7 @@ import {
   type Line,
   type LoanProgress,
   type LoanRowView,
+  lineRuns,
   loanRowView,
   type MonthKey,
   type MonthStartRule,
@@ -545,8 +546,9 @@ export function potDetail(data: AccountsData, id: Id): PotDetail | null {
   const item = potItem(pot, data);
   const pace = paceOf(pot, data);
   const ctx = { month: data.current, current: data.current };
+  const runs = (l: Line) => lineRuns(l, data.current, data.today, data);
   const fedBy = data.lines
-    .filter((l) => l.kind === "savings" && l.potId === id && active(l))
+    .filter((l) => l.kind === "savings" && l.potId === id && runs(l))
     .map((line) => {
       const group = data.groups.find((g) => g.id === line.groupId);
       return {
@@ -558,7 +560,7 @@ export function potDetail(data: AccountsData, id: Id): PotDetail | null {
       };
     });
   const pays = data.lines
-    .filter((l) => l.kind === "bill" && l.paidFromPotId === id && active(l))
+    .filter((l) => l.kind === "bill" && l.paidFromPotId === id && runs(l))
     .map((line) => {
       const next =
         pace.fromBill === line.id &&

@@ -277,6 +277,26 @@ describe("details (accounts.md § Account detail, § Pot detail, § Loan detail)
     ]);
   });
 
+  it("a line past its last month is in neither list, as on the phone", () => {
+    const ending = (endMonth: string) => {
+      const ended = {
+        ...data,
+        lines: data.lines.map((l) =>
+          l.id === X.lines.voyage || l.paidFromPotId === X.pots.provision
+            ? { ...l, endMonth: endMonth as never }
+            : l,
+        ),
+      };
+      return [
+        potDetail(ended, X.pots.voyage)?.fedBy.length,
+        potDetail(ended, X.pots.provision)?.pays.length,
+      ];
+    };
+    expect(data.current).toBe("2026-12");
+    expect(ending("2026-12")).toEqual([1, 1]);
+    expect(ending("2026-11")).toEqual([0, 0]);
+  });
+
   it("Prêt auto: Mensualité, Fin, Restants", () => {
     const detail = loanDetail(data, X.accounts.pretAuto);
     expect(

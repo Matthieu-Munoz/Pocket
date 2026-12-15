@@ -250,6 +250,9 @@ describe("potDetail", () => {
     expect(lists(2, "2027-02-10")).toEqual([[], []]);
     expect(lists(null, "2026-12-10")).toEqual(both);
     expect(lists(null, "2027-01-10")).toEqual([[], []]);
+    // 5 until décembre, then 10: décembre lasts until 9 January there.
+    expect(lists(10, "2027-01-07")).toEqual(both);
+    expect(lists(10, "2027-01-10")).toEqual([[], []]);
   });
 });
 
