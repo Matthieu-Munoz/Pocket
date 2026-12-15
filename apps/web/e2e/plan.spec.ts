@@ -607,15 +607,21 @@ test.describe
       // Banded by kind (P2): the subtotals add up to the receipt (a first
       // month: Cadeaux plans 120 €, no carry).
       await expect(
-        page.getByRole("heading", { level: 2 }).filter({ hasText: /€/ }),
+        page
+          .getByRole("heading", { level: 2 })
+          .filter({ hasText: /prévus\.$/ }),
       ).toHaveText([
         // Revenus and Épargne hold one group of their name: the band shows
-        // alone, with the group's chevron (audit question 8).
-        "Revenus2 580 €expand_moreRevenus, 2580 euros prévus.",
+        // alone, with the group's chevron (audit question 8); the heading is
+        // then the row's button, its subtotal beside it.
+        "Revenus, 2580 euros prévus.",
         "Charges1 188,48 €Charges, 1188 euros 48 prévus.",
-        "Épargne329,17 €expand_moreÉpargne, 329 euros 17 prévus.",
+        "Épargne, 329 euros 17 prévus.",
         "Dépenses courantes480 €Dépenses courantes, 480 euros prévus.",
       ]);
+      await expect(
+        page.getByText("329,17 €", { exact: true }).first(),
+      ).toBeVisible();
       await expect(
         page.getByRole("heading", { level: 3, name: /^Revenus,/ }),
       ).toHaveCount(0);
