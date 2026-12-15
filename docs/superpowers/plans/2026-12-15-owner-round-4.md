@@ -41,23 +41,23 @@
 
 ## Waves
 
-| Wave | Lanes                                                | Why together                                                                                  |
-| ---- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| 4a   | scroll, pairing, lock, first-month, lists, ledger    | Independent. **scroll** merges first, as one merge commit, so it could ship alone             |
-| 4b   | android-month, web-month                             | Need first-month's functions and the lists lane's rows                                         |
+| Wave | Lanes                                             | Why together                                                                      |
+| ---- | ------------------------------------------------- | --------------------------------------------------------------------------------- |
+| 4a   | scroll, pairing, lock, first-month, lists, ledger | Independent. **scroll** merges first, as one merge commit, so it could ship alone |
+| 4b   | android-month, web-month                          | Need first-month's functions and the lists lane's rows                            |
 
 Branches: the integration branch is `owner4-round`. The swarm scripts refuse a digit in a round's name, so the lanes run as round `owner-four`, from `owner-four-round`, a ref kept equal to `owner4-round` after each merge.
 
-| Lane              | Owns                                                                                                                                                                                                                                                                                                                             |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **scroll**        | `apps/mobile/src/ui/activity/SwipeRow.tsx` and its users' props, `ui/system/PressBase*`, the long presses, `scripts/gestures/**` (new), `06-motion-haptics.md`                                                                                                                                                                     |
-| **pairing**       | `packages/shared/src/{crypto/pairing,keys/pairing-flow,keys/copy}.ts`, both apps' `keys/**`, `+native-intent.tsx`, `app.json`'s intent filter, the web's new public page and `.well-known`, `proxy.ts` / `next-path.ts`, `pairing.md`                                                                                              |
-| **lock**          | `apps/mobile/src/safety/{lock-*,LockParts,copy}`, `app-lock.md`                                                                                                                                                                                                                                                                    |
-| **first-month**   | `packages/shared/src/{engine,commands,local,domain,api,export}/**` except the files above, `views/**` except the line lists, `ui/{home,close,plan-bands,schedule}.ts`, `ui/first-month.ts` (new), `apps/mobile/src/data/**`, `02-concepts.md`                                                                                       |
-| **lists**         | the line lists and their links: `views/{activity,line-header}.ts`, both apps' `ui/activity/**` except `SwipeRow.tsx`, the close's and Home's links to a line; `scripts/stress/**`; `views/testing.ts`; `activity.md`                                                                                                                |
-| **ledger**        | Reads everything; fixes only in files no other lane owns, and files the rest                                                                                                                                                                                                                                                     |
-| **android-month** | `apps/mobile/src/ui/{setup,home,plan,close,ahead,checkin,settings,add}/**`, its routes; `setup.md`, `home.md`, `plan.md` (with web-month: each edits its own layout section, android-month the shared ones)                                                                                                                         |
-| **web-month**     | the same on the web, `apps/web/e2e/**`                                                                                                                                                                                                                                                                                            |
+| Lane              | Owns                                                                                                                                                                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **scroll**        | `apps/mobile/src/ui/activity/SwipeRow.tsx` and its users' props, `ui/system/PressBase*`, the long presses, `scripts/gestures/**` (new), `06-motion-haptics.md`                                                                                |
+| **pairing**       | `packages/shared/src/{crypto/pairing,keys/pairing-flow,keys/copy}.ts`, both apps' `keys/**`, `+native-intent.tsx`, `app.json`'s intent filter, the web's new public page and `.well-known`, `proxy.ts` / `next-path.ts`, `pairing.md`         |
+| **lock**          | `apps/mobile/src/safety/{lock-*,LockParts,copy}`, `app-lock.md`                                                                                                                                                                               |
+| **first-month**   | `packages/shared/src/{engine,commands,local,domain,api,export}/**` except the files above, `views/**` except the line lists, `ui/{home,close,plan-bands,schedule}.ts`, `ui/first-month.ts` (new), `apps/mobile/src/data/**`, `02-concepts.md` |
+| **lists**         | the line lists and their links: `views/{activity,line-header}.ts`, both apps' `ui/activity/**` except `SwipeRow.tsx`, the close's and Home's links to a line; `scripts/stress/**`; `views/testing.ts`; `activity.md`                          |
+| **ledger**        | Reads everything; fixes only in files no other lane owns, and files the rest                                                                                                                                                                  |
+| **android-month** | `apps/mobile/src/ui/{setup,home,plan,close,ahead,checkin,settings,add}/**`, its routes; `setup.md`, `home.md`, `plan.md` (with web-month: each edits its own layout section, android-month the shared ones)                                   |
+| **web-month**     | the same on the web, `apps/web/e2e/**`                                                                                                                                                                                                        |
 
 ## Decisions (orchestrator)
 
@@ -201,12 +201,25 @@ export const firstMonthStartSchema = z.object({
 });
 
 // engine/first-month.ts
-export function firstMonthOf(rules: MonthStartRule[]): { month: MonthKey; start: FirstMonthStart } | null;
-export function ignoredIn(line: Line, month: MonthKey, ctx: CalendarContext): boolean; // read by plannedIn
+export function firstMonthOf(
+  rules: MonthStartRule[],
+): { month: MonthKey; start: FirstMonthStart } | null;
+export function ignoredIn(
+  line: Line,
+  month: MonthKey,
+  ctx: CalendarContext,
+): boolean; // read by plannedIn
 /** The line's own month from the start day on; the whole month without a start. */
-export function countedRange(line: Line, month: MonthKey, ctx: CalendarContext): BudgetMonthRange;
+export function countedRange(
+  line: Line,
+  month: MonthKey,
+  ctx: CalendarContext,
+): BudgetMonthRange;
 /** The rows the months read; the same array without a start. One stable array per (rows, start). */
-export function countedRows(rows: Transaction[], ctx: RowContext): Transaction[];
+export function countedRows(
+  rows: Transaction[],
+  ctx: RowContext,
+): Transaction[];
 // optional, absent without a start: LeftToSpend.opening, MonthSnapshot.opening, PlanSummary.opening
 ```
 
