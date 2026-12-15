@@ -1,10 +1,12 @@
 // Where Activity and the transaction screen navigate to.
 import type { Id, MonthClose, MonthKey } from "@pocket/shared";
 import { router } from "expo-router";
+import { addOpening } from "../add/opening";
 import { sharedMonth } from "../shared-month";
 
 /** Add (expense), from the Add button or the empty month's _Ajouter une dépense_. */
 export function openAdd(): void {
+  addOpening();
   router.push("/add");
 }
 

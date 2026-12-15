@@ -10,10 +10,12 @@
 import { size, space } from "@pocket/tokens";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { openAdd } from "../activity/routes";
+import { keypadHeight } from "../add/keypad-size";
+import { keypadToCome } from "../add/opening";
 import { useSessionStore } from "../session-store";
 import { AddButton } from "../system/AddButton";
 import { haptic } from "../system/haptics";
@@ -55,6 +57,11 @@ export function BottomChrome({
     focusedTab.set(current);
   }, [current]);
   useEffect(() => () => focusedTab.set(null), []);
+  // Where the snackbar goes when Add is pressed (G-34).
+  const { height } = useWindowDimensions();
+  useEffect(() => {
+    keypadToCome(keypadHeight({ window: height, bottomInset: insets.bottom }));
+  }, [height, insets.bottom]);
 
   if (chrome[current].hidden) return null;
   const accessory = accessoryFor(chrome, current);

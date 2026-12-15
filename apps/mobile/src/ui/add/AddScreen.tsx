@@ -151,6 +151,7 @@ import {
 } from "./lines";
 import { type EntrySheet, entryOptions } from "./OptionsRow";
 import { createOfflineNotice } from "./offline-notice";
+import { addOpened } from "./opening";
 import { addExit, addOrigin, type NavState } from "./origin";
 import { PotAvatar } from "./PotAvatar";
 import {
@@ -347,10 +348,12 @@ export function AddScreen({ params }: { params: AddParams }) {
   const stepNow = useRef(step);
   // The keypad's height is known before it is laid out, so the snackbar gets
   // it with Add's first frame: until then it lies over the dock, with
-  // _Annuler_ on the Add button (G-34). The time between the route's change
-  // and that first frame is the snackbar host's to cover.
+  // _Annuler_ on the Add button (G-34). `opening.ts` holds its place from the
+  // press to here.
   const { height: windowHeight } = useWindowDimensions();
+  const [panelGiven, setPanelGiven] = useState(false);
   useLayoutEffect(() => {
+    setPanelGiven(true);
     if (stepNow.current !== "amount") return;
     onPanelLayout({
       nativeEvent: {
@@ -363,6 +366,11 @@ export function AddScreen({ params }: { params: AddParams }) {
       },
     } as LayoutChangeEvent);
   }, [onPanelLayout, windowHeight, insets.bottom]);
+  // After `useSnackbarPanel`'s own effect in the same commit: its panel is
+  // there when this one goes.
+  useEffect(() => {
+    if (panelGiven) addOpened();
+  }, [panelGiven]);
   const setStep = useCallback(
     (next: Step) => {
       stepNow.current = next;
