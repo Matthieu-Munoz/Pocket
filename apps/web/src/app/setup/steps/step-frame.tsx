@@ -13,40 +13,14 @@ import type {
 } from "@pocket/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useCallback, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { FormError } from "@/ui/plan/form-feedback";
 import { useRun } from "@/ui/plan/local-data";
 import { Button, buttonClasses } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { useKeyboardInset } from "@/ui/system/dialog";
-import {
-  nextStep,
-  previousStep,
-  SETUP_PHASE_STEPS,
-  type SetupPhaseStep,
-} from "../setup-steps";
-
-/** The steps setup runs today (`setupSteps`: five on the month's first day). */
-const StepsContext =
-  createContext<readonly SetupPhaseStep[]>(SETUP_PHASE_STEPS);
-
-export function SetupStepsProvider({
-  steps,
-  children,
-}: {
-  steps: readonly SetupPhaseStep[];
-  children: ReactNode;
-}) {
-  return <StepsContext value={steps}>{children}</StepsContext>;
-}
+import { nextStep, previousStep, type SetupPhaseStep } from "../setup-steps";
 
 /** What every step after the first reads (server-loaded by the page). */
 export type StepData = {
@@ -63,15 +37,15 @@ export type StepData = {
 
 /**
  * Moving between steps: _Continuer_ runs the step's save, then stores the
- * next step (`PATCH setup`) and opens it; the last step (_Commencer_)
- * finishes setup and opens Home. A failed save keeps the step and its values, and its message
+ * next step (`PATCH setup`) and opens it; the last step's own save
+ * (`month.begin`) finishes setup, and the page then leaves for Home by
+ * itself (`SetupStepPage`). A failed save keeps the step and its values, and its message
  * shows at the top of the step with _Réessayer_ (R13): render `errorBox`
  * above the step's fields.
  */
 export function useSetupNav(step: SetupPhaseStep) {
   const router = useRouter();
   const run = useRun();
-  const steps = useContext(StepsContext);
   const [busy, setBusy] = useState<"continue" | "skip" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const last = useRef<() => void>(() => {});
@@ -88,13 +62,10 @@ export function useSetupNav(step: SetupPhaseStep) {
       setError(null);
       try {
         if (save && (await save()) === false) return;
-        const next = nextStep(step, steps);
+        const next = nextStep(step);
         if (next) {
           await run({ type: "setup.patch", body: { step: next } });
           router.push(`/setup/${next}`);
-        } else {
-          await run({ type: "setup.patch", body: { done: true } });
-          router.push("/");
         }
       } catch (error) {
         fail(error);
@@ -102,7 +73,7 @@ export function useSetupNav(step: SetupPhaseStep) {
         setBusy(null);
       }
     },
-    [busy, step, steps, router, run, fail],
+    [busy, step, router, run, fail],
   );
 
   const errorBox = <FormError message={error} onRetry={() => last.current()} />;
@@ -113,7 +84,7 @@ export function useSetupNav(step: SetupPhaseStep) {
 /**
  * The buttons at the bottom of a step (setup.md § Web layout): _Retour_ from
  * step 2, _Passer_ where the step is optional, _Continuer_ (on the last step,
- * _Commencer_). At the bottom of the content, not sticky, except with
+ * `continueLabel`). At the bottom of the content, not sticky, except with
  * `pinned` (steps 5 and 6): `before` (the Result strip) and the buttons stay
  * at the window's bottom while the step scrolls under them, above the
  * on-screen keyboard.
@@ -124,6 +95,8 @@ export function StepButtons({
   onContinue,
   onSkip,
   continueDisabled = false,
+  continueLabel = "Continuer",
+  backHref,
   before,
   pinned = false,
 }: {
@@ -132,14 +105,17 @@ export function StepButtons({
   onContinue: () => void;
   onSkip?: () => void;
   continueDisabled?: boolean;
+  /** The last step's: _Commencer_, _Repartir d’aujourd’hui_. */
+  continueLabel?: string;
+  /** _Retour_'s page, when it isn't the step before (the restart). */
+  backHref?: string;
   /** Above the buttons (step 5's margin, step 6's _Reste à dépenser_). */
   before?: ReactNode;
   /** Pinned to the window's bottom with `before` (steps 5 and 6). */
   pinned?: boolean;
 }) {
-  const steps = useContext(StepsContext);
-  const back = previousStep(step, steps);
-  const last = nextStep(step, steps) === null;
+  const previous = previousStep(step);
+  const back = backHref ?? (previous ? `/setup/${previous}` : null);
   const ref = useRef<HTMLDivElement>(null);
   useKeyboardInset(ref, pinned);
   return (
@@ -157,10 +133,7 @@ export function StepButtons({
         className={cx(pinned && "mt-2", "flex flex-wrap items-center gap-2")}
       >
         {back ? (
-          <Link
-            href={`/setup/${back}`}
-            className={buttonClasses({ variant: "text" })}
-          >
+          <Link href={back} className={buttonClasses({ variant: "text" })}>
             Retour
           </Link>
         ) : null}
@@ -175,7 +148,7 @@ export function StepButtons({
           disabled={continueDisabled}
           onClick={onContinue}
         >
-          {last ? "Commencer" : "Continuer"}
+          {continueLabel}
         </Button>
       </div>
     </div>

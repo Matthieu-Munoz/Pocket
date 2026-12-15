@@ -225,7 +225,8 @@ Reading page, 720px, same steps and frame, on the plain `surface`: no card aroun
 │  ━━━━━━━━━  ━━━━━━━━━  ━━━━━━━━━  ━━━━━━━━━  ░░░░░░░░░  ─────────        │
 │                                                                          │
 │  Ton plan                                                                │
-│  Ce que tu prévois chaque mois : paie, loyer, courses…                   │
+│  Ce que tu prévois pour un mois complet : paie, loyer, courses…          │
+│  Rien à noter de ce qui s’est passé avant aujourd’hui.                   │
 │                                                                          │
 │  Revenus                                                                 │
 │  Salaire              2 400 €   reçu le 5                                │
@@ -233,12 +234,33 @@ Reading page, 720px, same steps and frame, on the plain `surface`: no card aroun
 │  Ajouter une ligne                                                       │
 │  ...                                                                     │
 ├──────────────────────────────────────────────────────────────────────────┤ pinned to the window's bottom
-│  Marge prévue en décembre                                     582,35 €   │ Result strip, pencil, amount.title
+│  Marge prévue pour un mois complet                            582,35 €   │ Result strip, pencil, amount.title
 │                                                Passer   [ Continuer ]    │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
 No sidebar during setup on web; the dock and the Add button hidden on Android (setup is a pushed screen). A `close` icon (Android) or _Terminer plus tard_ link (web) leaves setup and lands on Home's _Reprendre les premiers pas_ state.
+
+Step 6 keeps the same column. Each balance's `✎` opens its amount field under its row, the figures above and below following what is typed; a line's `✎` opens a form dialog, _Téléphone, ce mois-ci_, with the one field _Montant_ and _Enregistrer_. There is no _Passer_ on step 6: _Commencer_ needs nothing filled in.
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│  Étape 6 sur 6                                                           │
+│  Ce qui reste à venir ce mois-ci                                         │
+│  ...                                                                     │
+│  Sur tes comptes aujourd’hui                                1 200,00 €   │
+│    Compte courant                                           1 150,00 € ✎ │
+│    Espèces                                                     50,00 € ✎ │
+│                                                                          │
+│  [✓] Téléphone, le 20                                         − 16 €   ✎ │
+│  [✓] Épargne, le 28                                          − 100 €   ✎ │
+├──────────────────────────────────────────────────────────────────────────┤ pinned to the window's bottom
+│  Reste à dépenser aujourd’hui                               1 084,00 €   │ Result strip, ink, amount.display
+│  Retour                                                  [ Commencer ]   │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+The restart from Home or Réglages opens this page, `/setup/already`, without the progress, the step's number or _Terminer plus tard_: its button is _Repartir d’aujourd’hui_, and _Retour_ goes to Home.
 
 ## Content hierarchy
 

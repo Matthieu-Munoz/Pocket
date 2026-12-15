@@ -1,15 +1,14 @@
-// Setup's steps (six, five on the budget month's first day) and the pure
-// parts of their content (setup.md).
+// Setup's six steps and the pure parts of their content (setup.md).
 import {
   addMonths,
   budgetMonthOf,
   budgetMonthRange,
   type Cents,
+  FIRST_MONTH_COPY,
   formatMoney,
   type Group,
   type Id,
   type IsoDate,
-  type MonthStartRule,
   makeMonthKey,
   monthName,
   monthOf,
@@ -38,35 +37,12 @@ export const SETUP_PHASE_STEPS = [
 ] as const satisfies readonly SetupStep[];
 export type SetupPhaseStep = (typeof SETUP_PHASE_STEPS)[number];
 
-/**
- * The steps setup runs today: step 6 (_Avant Pocket_) is skipped on the
- * budget month's first day, when nothing can have happened yet, and the
- * progress shows five steps (setup.md § States).
- */
-export function setupSteps(
-  today: IsoDate,
-  rules: MonthStartRule[],
-): readonly SetupPhaseStep[] {
-  const { start } = budgetMonthRange(budgetMonthOf(today, rules), rules);
-  return start === today
-    ? SETUP_PHASE_STEPS.filter((s) => s !== "already")
-    : SETUP_PHASE_STEPS;
+export function nextStep(step: SetupPhaseStep): SetupPhaseStep | null {
+  return SETUP_PHASE_STEPS[SETUP_PHASE_STEPS.indexOf(step) + 1] ?? null;
 }
 
-export function nextStep(
-  step: SetupPhaseStep,
-  steps: readonly SetupPhaseStep[],
-): SetupPhaseStep | null {
-  const i = steps.indexOf(step);
-  return i < 0 ? null : (steps[i + 1] ?? null);
-}
-
-export function previousStep(
-  step: SetupPhaseStep,
-  steps: readonly SetupPhaseStep[],
-): SetupPhaseStep | null {
-  const i = steps.indexOf(step);
-  return i > 0 ? (steps[i - 1] ?? null) : null;
+export function previousStep(step: SetupPhaseStep): SetupPhaseStep | null {
+  return SETUP_PHASE_STEPS[SETUP_PHASE_STEPS.indexOf(step) - 1] ?? null;
 }
 
 /**
@@ -95,11 +71,8 @@ export function finishLaterPatch(state: SetupState): SetupPatch | null {
 }
 
 /** _Étape 5 sur 6_ (09-content § Setup progress). */
-export function stepLabel(
-  step: SetupPhaseStep,
-  steps: readonly SetupPhaseStep[],
-): string {
-  return `Étape ${steps.indexOf(step) + 1} sur ${steps.length}`;
+export function stepLabel(step: SetupPhaseStep): string {
+  return `Étape ${SETUP_PHASE_STEPS.indexOf(step) + 1} sur ${SETUP_PHASE_STEPS.length}`;
 }
 
 /** Each step's title (setup.md § Steps), the h1. */
@@ -109,23 +82,30 @@ export const STEP_TITLES: Record<SetupPhaseStep, string> = {
   pots: "Tes poches",
   groups: "Tes groupes",
   lines: "Ton plan",
-  already: "Ce qui s’est déjà passé ce mois-ci",
+  already: FIRST_MONTH_COPY.title,
 };
 
-/** The step names (09-content § Setup), for the skip announcement. */
-export const STEP_NAMES: Record<SetupPhaseStep, string> = {
-  "start-day": "Début du mois",
-  accounts: "Comptes",
+/** Each step's one sentence of help (09-content § Setup); step 6 says its own. */
+export const STEP_HELP: Record<Exclude<SetupPhaseStep, "already">, string> = {
+  "start-day": "Le jour où ta paie arrive, en général.",
+  accounts:
+    "Le solde affiché par ta banque maintenant. Rien à noter de ce qui s’est passé avant.",
+  pots: "Une poche met de l’argent de côté pour un projet. Elle vit dans un compte épargne.",
+  groups: "Coche ceux qui te servent. Tu pourras en ajouter d’autres.",
+  lines:
+    "Ce que tu prévois pour un mois complet\u00a0: paie, loyer, courses… Rien à noter de ce qui s’est passé avant aujourd’hui.",
+};
+
+/** The steps that can be skipped, and how it is announced (09-content § Setup). */
+type SkippableStep = "pots";
+const STEP_NAMES: Record<SkippableStep, string> = {
   pots: "Poches",
-  groups: "Groupes",
-  lines: "Lignes",
-  already: "Avant Pocket",
 };
 
 /**
  * The steps behind `step` left with _Passer_, as the data shows them:
- * _Poches_ passed with a savings account and no pot. (_Lignes_ and _Avant
- * Pocket_, the other optional steps, leave nothing to tell apart.)
+ * _Poches_ passed with a savings account and no pot. (_Lignes_, the other
+ * optional step, leaves nothing to tell apart.)
  */
 export function skippedSteps(
   step: SetupPhaseStep,
@@ -133,7 +113,7 @@ export function skippedSteps(
     accounts: readonly { kind: string }[];
     pots: readonly unknown[];
   },
-): SetupPhaseStep[] {
+): SkippableStep[] {
   const behind = (s: SetupPhaseStep) =>
     SETUP_PHASE_STEPS.indexOf(s) < SETUP_PHASE_STEPS.indexOf(step);
   const hasSavings = data.accounts.some((a) => a.kind === "savings");
@@ -141,7 +121,7 @@ export function skippedSteps(
 }
 
 /** _Étape passée : Poches._, read on the last step (setup.md § Accessibility). */
-export function skippedAnnouncement(steps: readonly SetupPhaseStep[]): string {
+export function skippedAnnouncement(steps: readonly SkippableStep[]): string {
   return steps.map((s) => `Étape passée\u00a0: ${STEP_NAMES[s]}.`).join(" ");
 }
 
