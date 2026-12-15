@@ -4,6 +4,7 @@
 // group's only row, so the menu carries the group's actions.
 import {
   editorSummary,
+  type Group,
   type IsoDate,
   type Line,
   type MonthKey,
@@ -43,7 +44,7 @@ const line = (id: string) => W.lines.find((l) => l.id === id) as Line;
 
 describe("editorMonth", () => {
   it("gives Cadeaux's décembre with its carry, so the sentence names it (P10)", () => {
-    const { monthAmount } = editorMonth(view, X.lines.cadeaux);
+    const { monthAmount } = editorMonth(view, X.lines.cadeaux, ctx);
     expect(monthAmount).toEqual({
       month: DEC,
       planned: 12000,
@@ -63,15 +64,17 @@ describe("editorMonth", () => {
   });
 
   it("a line not due this month has no month amount", () => {
-    expect(editorMonth(view, X.lines.assuranceAuto).monthAmount).toBeNull();
+    expect(
+      editorMonth(view, X.lines.assuranceAuto, ctx).monthAmount,
+    ).toBeNull();
   });
 
   it("knows when the line is its group's only row (P4)", () => {
-    expect(editorMonth(view, X.lines.coiffeur).onlyRow).toBe(true);
-    expect(editorMonth(view, X.lines.loyer).onlyRow).toBe(false);
+    expect(editorMonth(view, X.lines.coiffeur, ctx).onlyRow).toBe(true);
+    expect(editorMonth(view, X.lines.loyer, ctx).onlyRow).toBe(false);
     // Transport lists Assurance auto (not due) and Carburant: two rows.
-    expect(editorMonth(view, X.lines.carburant).onlyRow).toBe(false);
-    expect(editorMonth(view, "nope").onlyRow).toBe(false);
+    expect(editorMonth(view, X.lines.carburant, ctx).onlyRow).toBe(false);
+    expect(editorMonth(view, "nope", ctx).onlyRow).toBe(false);
   });
 
   it("knows whether its group can change places in its band (Déplacer)", () => {
@@ -81,9 +84,33 @@ describe("editorMonth", () => {
       );
     // Several groups share Loyer's band; a band of one group has no order.
     expect(bandOf(X.lines.loyer)?.sections.length).toBeGreaterThan(1);
-    expect(editorMonth(view, X.lines.loyer).groupMoves).toBe(true);
+    expect(editorMonth(view, X.lines.loyer, ctx).groupMoves).toBe(true);
     expect(bandOf(X.lines.salaire)?.sections.length).toBe(1);
-    expect(editorMonth(view, X.lines.salaire).groupMoves).toBe(false);
+    expect(editorMonth(view, X.lines.salaire, ctx).groupMoves).toBe(false);
+  });
+
+  it("a group with nothing this month still counts in its band's order", () => {
+    // A second income group, its one line every three months from janvier.
+    const prime = {
+      ...line(X.lines.salaire),
+      id: "prime",
+      groupId: "primes",
+      frequency: "every3",
+      anchorMonth: "2027-01",
+    } as unknown as Line;
+    const revenus = W.groups.find(
+      (g) => g.id === line(X.lines.salaire).groupId,
+    );
+    const more = {
+      ...ctx,
+      groups: [...ctx.groups, { ...revenus, id: "primes" } as Group],
+      lines: [...ctx.lines, prime],
+    };
+    const shown = planView(DEC, more);
+    expect(shown.sections.some((s) => s.group.id === prime.groupId)).toBe(
+      false,
+    );
+    expect(editorMonth(shown, X.lines.salaire, more).groupMoves).toBe(true);
   });
 });
 

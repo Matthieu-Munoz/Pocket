@@ -606,7 +606,7 @@ function PlanContent({
     if (ask) setArchiveAsk(ask);
     else void archiveGroup(group);
   };
-  const orderable = groupBands(view.bands);
+  const orderable = groupBands(ctx);
   const canMove = (group: Group) => movable(orderable, group.id);
   const rowMenuOf = (group: Group, line: Line) =>
     lineMenu({

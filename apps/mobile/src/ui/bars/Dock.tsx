@@ -30,19 +30,17 @@ import {
   View,
 } from "react-native";
 import Animated, {
-  FadeIn,
   type SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
-  ZoomIn,
 } from "react-native-reanimated";
 import { useBundle } from "@/data/local-store";
-import { textStyle } from "../fonts";
-import { springFor, springLayout } from "../motion";
+import { springFor } from "../motion";
 import { usePlainTooltip } from "../system/Tooltip";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
+import { badgePops, CountBadge } from "./CountBadge";
 import {
   DOCK_LABEL_SCALE_CAP,
   DOCK_TABS,
@@ -83,7 +81,17 @@ export function Dock({
   const reduced = useReducedMotion();
   // The transfers to make, from the local store: _C’est fait_ takes the
   // badge down at once, offline too.
-  const badge = comptesBadge(useBundle(allPendingTransfersOf) ?? []);
+  const transfers = useBundle(allPendingTransfersOf);
+  const badge = comptesBadge(transfers ?? []);
+  // The count shown before this one: a change pops, the first one read
+  // doesn't (`badgePops`).
+  const ready = transfers !== null;
+  const [counts, setCounts] = useState<{
+    before: string | null | undefined;
+    now: string | null | undefined;
+  }>({ before: undefined, now: ready ? badge.label : undefined });
+  if (ready && counts.now !== badge.label)
+    setCounts({ before: counts.now, now: badge.label });
   // Each label's width as drawn (at the capped scale), measured off screen.
   const [labels, setLabels] = useState<Partial<Record<TabName, number>>>({});
   // The tab just tapped, until the navigation shows it.
@@ -174,6 +182,7 @@ export function Dock({
             icon={tab.icon as GlyphName}
             selected={i === index}
             badge={tab.name === "accounts" ? badge.label : null}
+            badgePops={badgePops(counts.before, badge.label)}
             x={iconStart(g, f, i, index, DOCK_TABS.length)}
             gap={g.padding.gap}
             labelMax={g.labelMax}
@@ -255,6 +264,7 @@ function TabFace({
   icon,
   selected,
   badge,
+  badgePops: pops,
   x,
   gap,
   labelMax,
@@ -265,6 +275,8 @@ function TabFace({
   icon: GlyphName;
   selected: boolean;
   badge: string | null;
+  /** The badge's count just changed (`badgePops`). */
+  badgePops: boolean;
   /** The icon's start from the dock's edge (`iconStart`). */
   x: number;
   gap: number;
@@ -297,7 +309,9 @@ function TabFace({
           filled={selected}
           color={selected ? look.onPill : look.icon}
         />
-        {badge !== null ? <CountBadge label={badge} reduced={reduced} /> : null}
+        {badge !== null ? (
+          <CountBadge key={badge} label={badge} pops={pops} reduced={reduced} />
+        ) : null}
       </View>
       <Animated.Text
         numberOfLines={1}
@@ -360,53 +374,7 @@ function DockTarget({
   );
 }
 
-/**
- * A large (count) badge on a 24dp icon's top-end corner (decorative: the tab
- * says it). Its figure keeps its size at large text: the circle is 16dp, and
- * the line height, which `maxFontSizeMultiplier` doesn't cap, pushed the
- * figure out of it at 200 % (G-9).
- */
-function CountBadge({ label, reduced }: { label: string; reduced: boolean }) {
-  const { colors } = useTheme();
-  return (
-    <Animated.View
-      key={label}
-      entering={
-        reduced ? FadeIn : springLayout(ZoomIn, motion.expressive.spatialFast)
-      }
-      accessible={false}
-      importantForAccessibility="no-hide-descendants"
-      pointerEvents="none"
-      style={[styles.badge, { backgroundColor: colors.primary }]}
-    >
-      <Text
-        allowFontScaling={false}
-        style={[
-          textStyle("labelSmall"),
-          styles.badgeText,
-          { color: colors.onPrimary },
-        ]}
-      >
-        {label}
-      </Text>
-    </Animated.View>
-  );
-}
-
 const styles = StyleSheet.create({
-  badge: {
-    position: "absolute",
-    // M3: the top `space.1` above the icon's, the start 12dp before its end.
-    top: -space[1],
-    start: size.icon - space[3],
-    minWidth: size.badge,
-    height: size.badge,
-    paddingHorizontal: space[1],
-    borderRadius: corner.full,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badgeText: { textAlign: "center" },
   dock: {
     height: size.dock,
     borderRadius: corner.full,

@@ -7,14 +7,23 @@
 // the amount's baseline: centred in the box beside an input whose own
 // padding and font metrics differ. It now sits in the input's row, aligned
 // on the input's baseline.
+import { useEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { type HostNode, render, type Tree } from "@/test/native-host";
+import { live, mount } from "@/test/live-render";
+import { device, type HostNode, render, type Tree } from "@/test/native-host";
+
+/** Every input mounted, with the props it mounted with. */
+const inputs = vi.hoisted(() => [] as Record<string, unknown>[]);
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => ({
     ...m.reactNative,
     TextInput: (props: Record<string, unknown>) => {
       const { ref: _, ...rest } = props;
+      // biome-ignore lint/correctness/useExhaustiveDependencies: on mount
+      useEffect(() => {
+        inputs.push(rest);
+      }, []);
       return <m.View {...rest} accessibilityRole="textinput" />;
     },
   })),
@@ -102,5 +111,33 @@ describe("The amount field's €", () => {
       flexShrink: 1,
     });
     expect(tree.itemIn(row, euro).style.flexShrink).toBe(0);
+  });
+
+  // MK-P7: on the emulator, a display size changed while the form was open
+  // left the figure 5dp above the €: Android's text box keeps metrics in the
+  // old density's pixels. A new input has the new ones.
+  it("stays on it after a live change of display size: a new input, focus kept", async () => {
+    inputs.length = 0;
+    const field = (
+      <AmountField label="Montant" value={12_50} onChange={() => {}} />
+    );
+    const root = await mount(field);
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]?.autoFocus).toBe(false);
+    const focus = inputs[0]?.onFocus as () => void;
+    await live(focus);
+    await root.rerender(
+      <AmountField label="Montant" value={12_50} onChange={() => {}} />,
+    );
+    expect(inputs).toHaveLength(1);
+
+    device.scale = 2.25;
+    await root.rerender(
+      <AmountField label="Montant" value={12_50} onChange={() => {}} />,
+    );
+    device.scale = 3;
+    expect(inputs).toHaveLength(2);
+    expect(inputs[1]).toMatchObject({ value: "12,50", autoFocus: true });
+    await root.unmount();
   });
 });

@@ -9,6 +9,7 @@ import { corner, size, space } from "@pocket/tokens";
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
+import { FocusRing, useKeyboardFocus } from "../system/FocusRing";
 import { Icon } from "../system/Icon";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
@@ -138,8 +139,10 @@ function Swatch({
   const theme = useTheme();
   const tone = theme.group(color);
   const name = GROUP_COLOR_LABELS[color];
+  const { focused, focusProps } = useKeyboardFocus();
   return (
     <Pressable
+      {...focusProps}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       accessibilityLabel={selected ? `${name}, ${SELECTED}` : name}
@@ -161,6 +164,7 @@ function Swatch({
         {selected ? (
           <Icon name="check" color={tone.onFill} size={size.iconInline} />
         ) : null}
+        {focused ? <FocusRing radius={corner.full} /> : null}
       </View>
       <Text
         numberOfLines={1}

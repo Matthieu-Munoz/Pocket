@@ -5,6 +5,7 @@ import { GROUP_ICON_THEMES, groupIconLabel } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
+import { FocusRing, useKeyboardFocus } from "../system/FocusRing";
 import { Icon, type SymbolName } from "../system/Icon";
 import { useTheme } from "../theme";
 
@@ -43,40 +44,51 @@ export function IconGrid({
             {theme.label}
           </Text>
           <View style={styles.grid}>
-            {theme.icons.map((icon) => {
-              const selected = value === icon;
-              const label = groupIconLabel(icon);
-              return (
-                <Pressable
-                  key={icon}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={
-                    selected ? `${label}, ${SELECTED}` : label
-                  }
-                  onPress={() => onChange(icon)}
-                  style={[
-                    styles.cell,
-                    selected
-                      ? { backgroundColor: colors.secondaryContainer }
-                      : null,
-                  ]}
-                >
-                  <Icon
-                    name={icon as SymbolName}
-                    color={
-                      selected
-                        ? colors.onSecondaryContainer
-                        : colors.onSurfaceVariant
-                    }
-                  />
-                </Pressable>
-              );
-            })}
+            {theme.icons.map((icon) => (
+              <IconCell
+                key={icon}
+                icon={icon}
+                selected={value === icon}
+                onPress={() => onChange(icon)}
+              />
+            ))}
           </View>
         </View>
       ))}
     </View>
+  );
+}
+
+function IconCell({
+  icon,
+  selected,
+  onPress,
+}: {
+  icon: Parameters<typeof groupIconLabel>[0];
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const { focused, focusProps } = useKeyboardFocus();
+  const label = groupIconLabel(icon);
+  return (
+    <Pressable
+      {...focusProps}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      accessibilityLabel={selected ? `${label}, ${SELECTED}` : label}
+      onPress={onPress}
+      style={[
+        styles.cell,
+        selected ? { backgroundColor: colors.secondaryContainer } : null,
+      ]}
+    >
+      <Icon
+        name={icon as SymbolName}
+        color={selected ? colors.onSecondaryContainer : colors.onSurfaceVariant}
+      />
+      {focused ? <FocusRing radius={corner.full} /> : null}
+    </Pressable>
   );
 }
 

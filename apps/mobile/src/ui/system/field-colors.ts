@@ -107,7 +107,6 @@ export function amountKeyboard(
 
 /**
  * Compose's text selection default (`TextSelectionColors`: primary at 40 %).
- * No Pocket token holds it yet.
  */
 export const TEXT_SELECTION_ALPHA = opacity.textSelection;
 

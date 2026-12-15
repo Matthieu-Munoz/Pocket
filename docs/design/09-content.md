@@ -933,18 +933,19 @@ Strings used inside [components/pocket-components.md](components/pocket-componen
 
 #### Months, sync, ahead, grid
 
-| French                                            | Where                                                                           |
-| ------------------------------------------------- | ------------------------------------------------------------------------------- |
-| _Choisir un mois_                                 | month heading hint, and the title of the month list sheet opened from it        |
-| _en cours_, _mois en cours_                       | spoken month state                                                              |
-| _à venir_                                         | spoken month state for a future month, in the month heading's label             |
-| _Synchronisation_                                 | web sidebar item and rail status                                                |
-| _Synchronisation…_                                | sync status while sending, spoken (in 06-motion-haptics)                        |
-| _Pas encore envoyées_                             | sync sheet title (rows say _Pas encore envoyée_)                                |
-| _Le plan dépasse les revenus de {montant}._       | negative margin (from 08-data-viz)                                              |
-| _{pot} atteint {montant}_, _{nom} terminé_        | projection chips (from 08-data-viz)                                             |
-| _Revenus {montant}_, _Dépenses prévues {montant}_ | coming month row; spoken _revenus {montant} prévus, dépenses prévues {montant}_ |
-| _Montants en €, arrondis à l’euro_                | year grid caption                                                               |
+| French                                            | Where                                                                             |
+| ------------------------------------------------- | --------------------------------------------------------------------------------- |
+| _Choisir un mois_                                 | month heading hint, and the title of the month list sheet opened from it          |
+| _en cours_, _mois en cours_                       | spoken month state                                                                |
+| _à venir_                                         | spoken month state for a future month, in the month heading's label               |
+| _Synchronisation_                                 | web sidebar item and rail status                                                  |
+| _Synchronisation…_                                | sync status while sending, spoken (in 06-motion-haptics)                          |
+| _Pas encore envoyées_                             | sync sheet title (rows say _Pas encore envoyée_)                                  |
+| _Le plan dépasse les revenus de {montant}._       | negative margin (from 08-data-viz)                                                |
+| _{pot} atteint {montant}_, _{nom} terminé_        | projection chips (from 08-data-viz)                                               |
+| _Revenus {montant}_, _Dépenses prévues {montant}_ | coming month row; spoken _revenus {montant} prévus, dépenses prévues {montant}_   |
+| _195 € de plus qu’en juin_ (spoken)               | a coming month's margin against the month above; _de moins qu’en juin_ when lower |
+| _Montants en €, arrondis à l’euro_                | year grid caption                                                                 |
 
 #### Month close and moving money
 

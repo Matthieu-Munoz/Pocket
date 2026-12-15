@@ -1,7 +1,7 @@
 // _Réorganiser les groupes_ (plan.md § Groups): a band's new order as the
 // group writes the web sends too (`group.patch`, sortOrder), and where a
 // dragged row lands.
-import type { Group, Id, LineKind } from "@pocket/shared";
+import type { Group, Id, Line, LineKind } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   dropIndex,
@@ -12,7 +12,6 @@ import {
   moved,
   rowShift,
 } from "./group-order";
-import type { BandSection } from "./plan-data";
 
 const group = (
   id: string,
@@ -20,8 +19,18 @@ const group = (
   archivedAt: string | null = null,
 ) => ({ id, name: id, sortOrder, archivedAt }) as unknown as Group;
 const ids = (...all: string[]) => all as unknown as Id[];
-const band = (kind: LineKind, ...groups: Group[]): BandSection =>
-  ({ kind, subtotal: 0, sections: groups.map((g) => ({ group: g })) }) as never;
+const line = (
+  groupId: string,
+  kind: LineKind,
+  archivedAt: string | null = null,
+) =>
+  ({
+    groupId,
+    kind,
+    archivedAt,
+    sortOrder: 0,
+    paidFromPotId: null,
+  }) as unknown as Line;
 
 const revenus = group("revenus", 0);
 const logement = group("logement", 1);
@@ -31,17 +40,34 @@ const sante = group("sante", 4);
 const all = [revenus, logement, courses, abonnements, sante];
 
 describe("groupBands", () => {
-  it("lists each band's groups in order, no archived group, no empty band", () => {
+  it("lists every active group under its first line's kind, in order, no empty band", () => {
     expect(
-      groupBands([
-        band("income", revenus),
-        band("bill", logement, group("vieux", 9, "2026-11-01"), abonnements),
-        band("savings", group("vide", 8, "2026-11-01")),
-      ]),
+      groupBands({
+        groups: [
+          abonnements,
+          group("vieux", 9, "2026-11-01"),
+          ...all.slice(0, 2),
+        ],
+        lines: [
+          line("revenus", "income"),
+          line("logement", "bill"),
+          line("abonnements", "bill"),
+          line("vieux", "savings", "2026-11-01"),
+        ],
+      }),
     ).toEqual([
       { kind: "income", groups: [revenus] },
       { kind: "bill", groups: [logement, abonnements] },
     ]);
+  });
+
+  it("a group with no active line is in Dépenses courantes", () => {
+    expect(
+      groupBands({
+        groups: [sante],
+        lines: [line("sante", "bill", "2026-11-01")],
+      }),
+    ).toEqual([{ kind: "spending", groups: [sante] }]);
   });
 });
 

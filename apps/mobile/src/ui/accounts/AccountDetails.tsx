@@ -363,7 +363,7 @@ function ListRow({
               },
             ]}
           >
-            {sub}
+            {widenSeparators(sub, textStyle("bodyMedium"))}
           </Text>
         ) : null}
       </View>
@@ -512,7 +512,10 @@ export function PotDetailScreen({ id }: { id: Id }) {
                     { color: theme.pocket.pencil },
                   ]}
                 >
-                  {line.amount}
+                  {widenSeparators(
+                    line.amount,
+                    amountTextStyle("body", "planned"),
+                  )}
                 </Text>
               }
               sub={line.schedule}

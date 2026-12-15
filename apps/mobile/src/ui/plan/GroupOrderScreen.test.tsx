@@ -1,8 +1,20 @@
 // _Réorganiser les groupes_ (plan.md § Groups; 10-accessibility § Touch and
 // pointer: a drag always has _Monter_ and _Descendre_ too).
-import type { Group } from "@pocket/shared";
+import type { Group, Line } from "@pocket/shared";
+import {
+  exampleIds,
+  exampleWorld as W,
+} from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it, vi } from "vitest";
 import { render, type Tree } from "@/test/native-host";
+
+type Pan = {
+  onActivate(): void;
+  onUpdate(e: { translationY: number }): void;
+  onDeactivate(): void;
+};
+/** Each row's drag, in the order the rows are drawn. */
+const pans = vi.hoisted(() => [] as Pan[]);
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -14,7 +26,10 @@ vi.mock("react-native-reanimated", async () => {
     default: { View },
     useAnimatedStyle: () => ({}),
     useSharedValue: (value: unknown) => ({ value }),
-    withSpring: (value: unknown) => value,
+    withSpring: (value: unknown, _: unknown, landed?: () => void) => {
+      landed?.();
+      return value;
+    },
   };
 });
 vi.mock("react-native-gesture-handler", async () => {
@@ -22,21 +37,30 @@ vi.mock("react-native-gesture-handler", async () => {
   return {
     GestureDetector: ({ children }: { children: unknown }) => children,
     GestureHandlerRootView: View,
-    usePanGesture: () => ({}),
+    usePanGesture: (pan: Pan) => {
+      pans.push(pan);
+      return {};
+    },
   };
 });
-vi.mock("react-native-worklets", () => ({ scheduleOnRN: () => {} }));
+vi.mock("react-native-worklets", () => ({
+  scheduleOnRN: (fn: (...args: unknown[]) => void, ...args: unknown[]) =>
+    fn(...args),
+}));
 vi.mock("./pocket-store", () => ({
   localApi: {},
   usePlanBundle: () => null,
   usePocketData: () => ({ data: null }),
 }));
-vi.mock("./usePlan", () => ({ usePlan: () => ({ state: {}, retry() {} }) }));
-vi.mock("./useOnline", () => ({ writeErrorMessage: () => "" }));
-vi.mock("../system/Screen", () => ({
-  Screen: () => null,
-  ScreenScrollView: () => null,
+const plan = vi.hoisted(() => ({ state: {} as unknown }));
+vi.mock("./usePlan", () => ({
+  usePlan: () => ({ state: plan.state, retry() {} }),
 }));
+vi.mock("./useOnline", () => ({ writeErrorMessage: () => "" }));
+vi.mock("../system/Screen", async () => {
+  const { View } = await import("@/test/native-host");
+  return { Screen: View, ScreenScrollView: View };
+});
 vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
 vi.mock("../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../system/Icon", async () => {
@@ -61,7 +85,7 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { GroupOrderList } = await import("./GroupOrderScreen");
+const { GroupOrderList, GroupOrderScreen } = await import("./GroupOrderScreen");
 
 const group = (id: string, name: string, sortOrder: number) =>
   ({
@@ -125,6 +149,64 @@ describe("Réorganiser les groupes", () => {
       nativeEvent: { actionName: string };
     }) => void;
     act({ nativeEvent: { actionName: "up" } });
-    expect(onOrder).toHaveBeenCalledWith(["l", "s", "a"]);
+    expect(onOrder).toHaveBeenCalledWith(["l", "s", "a"], expect.anything());
+  });
+
+  it("a drop that couldn't be saved goes back, and the next drag works", () => {
+    pans.length = 0;
+    const onOrder = vi.fn();
+    render(<GroupOrderList bands={bands} onOrder={onOrder} />);
+    const logement = pans[1] as Pan;
+    const drop = () => {
+      logement.onActivate();
+      logement.onUpdate({ translationY: 60 });
+      logement.onDeactivate();
+    };
+    drop();
+    expect(onOrder).toHaveBeenCalledTimes(1);
+    expect(onOrder.mock.calls[0]?.[0]).toEqual(["a", "l", "s"]);
+    // While it is being saved, no other drag.
+    drop();
+    expect(onOrder).toHaveBeenCalledTimes(1);
+    onOrder.mock.calls[0]?.[1]();
+    drop();
+    expect(onOrder).toHaveBeenCalledTimes(2);
+  });
+
+  // _Déplacer_ opens it from any month: a group whose only line isn't due in
+  // the current one (every three months from janvier, on 10 décembre) is
+  // there too, under its line's band.
+  it("lists a group with nothing this month under its line's band", () => {
+    const group = {
+      ...(W.groups.find((g) => g.id === exampleIds.groups.logement) as Group),
+      id: "impots",
+      name: "Impôts",
+      sortOrder: 99,
+    } as unknown as Group;
+    const line = {
+      ...(W.lines.find((l) => l.id === exampleIds.lines.loyer) as Line),
+      id: "taxe",
+      groupId: group.id,
+      frequency: "every3",
+      startMonth: "2026-10",
+      anchorMonth: "2027-01",
+      sortOrder: 99,
+    } as unknown as Line;
+    plan.state = {
+      status: "ready",
+      today: "2026-12-10",
+      source: {
+        rules: W.rules,
+        groups: [...W.groups, group],
+        lines: [...W.lines, line],
+        overrides: W.overrides,
+        setupDone: true,
+      },
+    };
+    const tree = render(<GroupOrderScreen />);
+    const at = (words: string) => tree.nodes.findIndex((n) => n.text === words);
+    expect(at("Impôts")).toBeGreaterThan(at("Charges"));
+    expect(at("Impôts")).toBeLessThan(at("Dépenses courantes"));
+    expect(actions(tree, "Impôts")).toEqual(["Monter"]);
   });
 });

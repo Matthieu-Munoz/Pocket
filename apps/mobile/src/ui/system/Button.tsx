@@ -80,6 +80,7 @@ export function Button({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ busy: loading }}
       stateLayer={look.stateLayer ?? undefined}
+      focusColor={tone === "onBrand" ? look.content : undefined}
       minTarget={BUTTON_TARGET}
       testID={testID}
       style={[fullWidth ? styles.full : styles.hug, style]}

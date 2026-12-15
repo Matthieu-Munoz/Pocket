@@ -37,16 +37,16 @@ All three are automatic bills in the Abonnements group ([Example data](../compon
 │      Tous les mois, prélevé le 12    par mois  │ schedule summary, mode dropped to fit
 │  (◎) Netflix                          13,49 €  │
 │      Tous les mois, prélevé le 15    par mois  │
-│  (◎) Stockage en ligne                 2,50 €  │ one unit down the column
-│      29,99 € par an, en mars         par mois  │ mode and day dropped; never
-│                                                │ ellipsized (full text in the spoken label)
+│  (◎) Stockage en ligne                 2,50 €  │ every row in euros a month, so they compare
+│      29,99 € par an, en mars         par mois  │ what is really paid leads the summary; mode and
+│                                                │ day dropped, never ellipsized (full text spoken)
 │  Une charge devient un abonnement avec le      │ bodySmall, pencil
 │  réglage « Abonnement ».                       │
 └────────────────────────────────────────────────┘
 ```
 
 - The two totals are the content; the list explains them. Both totals are planned (pencil, slanted): they come from the plan, not from what was paid.
-- One list, no sections: rows are [Line rows](../components/pocket-components.md#line-row) (plan variant), sorted by monthly equivalent, largest first, so the expensive ones are on top whatever their frequency. The amount column is one unit, euros a month, so it compares and follows the order: a yearly row shows its monthly equivalent, _2,50 €_ _par mois_, and its meta leads with what is really paid, _29,99 € par an_ (_15 € tous les 3 mois_). On Android the row still shows _29,99 €_ and _par an (2,50 € par mois)_ until its own lane.
+- One list, no sections: rows are [Line rows](../components/pocket-components.md#line-row) (plan variant), sorted by monthly equivalent, largest first, so the expensive ones are on top whatever their frequency. The amount column is one unit, euros a month, so it compares and follows the order: a yearly row shows its monthly equivalent, _2,50 €_ _par mois_, and its meta leads with what is really paid, _29,99 € par an_ (_15 € tous les 3 mois_). See [Subscription totals](../components/pocket-components.md#subscription-totals).
 - The meta is the [Schedule summary](../components/pocket-components.md#schedule-summary). When it doesn't fit beside the unit, segments drop from the end (bounds, then mode, then day, then months; the frequency, or what is paid, never drops); it's never ellipsized, and the spoken label keeps the full text.
 - No Add button. To add a subscription, create a bill line in Plan and turn on _Abonnement_; the footer sentence says so.
 - Lines with an end month show it in the summary (_jusqu’à mars 2027_) and both totals count only their remaining months (the monthly one is the yearly ÷ 12), with _Calculé sur les 12 prochains mois_ under the yearly figure. At phone width, where the end is the first segment to drop from the row, the note keeps it: _Calculé sur les 12 prochains mois (Netflix jusqu’à mars 2027)_. Subscriptions starting later show _à partir de février_.

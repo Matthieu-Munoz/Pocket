@@ -106,6 +106,10 @@ The visual slant of planned figures is invisible to a screen reader, so the word
 | Offline save             | _Enregistrée sur le téléphone. Envoi dès que possible._                                                             |
 | Month closed             | _Novembre clôturé. Virement à faire : 126,40 €._ (the close snackbar)                                               |
 
+## Keyboard (Android)
+
+With a keyboard, a D-pad or a switch attached, a focused Pocket control draws the same ring as on the web: 2dp `primary`, 2dp outside the control, following its corners (`pocket.onBrand` on a brand surface, inset in a segmented button). A trigger field (date, time, select) takes its own focused border and halo instead. A finger never focuses a control, so a touch leaves no ring, and Android's own grey rectangle never shows on one. Native containers keep Material's focus.
+
 ## Keyboard (web)
 
 Pocket has no custom keyboard shortcuts (spec: _Never_), but everything must work with a keyboard using standard keys.

@@ -26,6 +26,7 @@ import Animated, {
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { FocusRing, useKeyboardFocus } from "./FocusRing";
 import type { Haptic } from "./haptic-kinds";
 import { haptic as playHaptic } from "./haptics";
 import { hasBase, pressBaseColor, pressedLook, pressHaptic } from "./press";
@@ -52,6 +53,10 @@ export type PressBaseProps = {
   accessibilityHint?: string;
   /** Corner radius of the object and its base. Default `corner.full` (pill). */
   radius?: number;
+  /** The keyboard focus ring's colour; `primary` by default. */
+  focusColor?: string;
+  /** The ring's corners where the object isn't a rounded rectangle. */
+  focusCorners?: ViewStyle;
   /** Draws a base that isn't a rounded rectangle (the pocket Add button). */
   renderBase?: (color: string) => ReactNode;
   /** The pressed state layer's color (10 %); none when omitted. */
@@ -81,6 +86,8 @@ export function PressBase({
   accessibilityState,
   accessibilityHint,
   radius = corner.full,
+  focusColor,
+  focusCorners,
   renderBase,
   stateLayer,
   style,
@@ -92,6 +99,7 @@ export function PressBase({
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const [pressed, setPressed] = useState(false);
+  const { focused, focusProps } = useKeyboardFocus();
   const look = pressedLook({
     variant,
     pressed,
@@ -114,6 +122,7 @@ export function PressBase({
 
   return (
     <Pressable
+      {...focusProps}
       onPress={onPress}
       onLongPress={onLongPress}
       onPressIn={() => {
@@ -180,6 +189,13 @@ export function PressBase({
             />
           ) : null}
         </Animated.View>
+        {focused ? (
+          <FocusRing
+            radius={radius}
+            color={focusColor}
+            corners={focusCorners}
+          />
+        ) : null}
       </View>
     </Pressable>
   );

@@ -11,7 +11,7 @@
 // it doesn't draw in), filled `task_alt` after a closed one, pencil for a
 // future one, nothing for a past month not closed. No status dot.
 import type { MonthSwitcherText } from "@pocket/shared";
-import { motion, size, space, type TypeRole } from "@pocket/tokens";
+import { corner, motion, size, space, type TypeRole } from "@pocket/tokens";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   PanResponder,
@@ -33,6 +33,7 @@ import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { type RangeSyncView, SYNC_COPY } from "../sync/sync-status";
+import { FocusRing, useKeyboardFocus } from "../system/FocusRing";
 import { Icon } from "../system/Icon";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
@@ -98,11 +99,13 @@ export function MonthHeading({
   const scaleStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
+  const { focused, focusProps } = useKeyboardFocus();
   const range = showRange ? text.range : null;
   const segment = showRange ? sync : null;
   return (
     <View {...pan.panHandlers} style={[styles.root, style]}>
       <Pressable
+        {...focusProps}
         onPress={onPress}
         accessibilityRole="header"
         accessibilityLabel={text.spoken}
@@ -133,6 +136,7 @@ export function MonthHeading({
         {range || segment ? (
           <RangeLine range={range} sync={segment} onSync={onSync} />
         ) : null}
+        {focused ? <FocusRing radius={corner.small} /> : null}
       </Pressable>
     </View>
   );
@@ -200,6 +204,7 @@ export function RangeLine({
   onSync: (() => void) | null;
 }) {
   const { colors } = useTheme();
+  const { focused, focusProps } = useKeyboardFocus();
   const muted = colors.onSurfaceVariant;
   const body = textStyle("bodySmall");
   const large = stacksAt(useWindowDimensions().fontScale);
@@ -239,8 +244,14 @@ export function RangeLine({
         </Text>
       ) : null}
       {words && sync?.opensSheet && onSync ? (
-        <Pressable onPress={onSync} hitSlop={space[3]} style={styles.shrink}>
+        <Pressable
+          {...focusProps}
+          onPress={onSync}
+          hitSlop={space[3]}
+          style={styles.shrink}
+        >
           {words}
+          {focused ? <FocusRing radius={corner.extraSmall} /> : null}
         </Pressable>
       ) : (
         words

@@ -34,6 +34,7 @@ import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { FieldFrame } from "./FieldFrame";
+import { useKeyboardFocus } from "./FocusRing";
 import { useFieldFocus } from "./field-focus";
 import { haptic } from "./haptics";
 import { Icon, useSymbolSource } from "./Icon";
@@ -75,6 +76,7 @@ export function SelectField<V extends string>({
 }: SelectFieldProps<V>) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
+  const { focused, focusProps } = useKeyboardFocus();
   const focusTarget = useFieldFocus();
   const chosen = options.find((o) => o.value === value) ?? null;
   const body = textStyle("bodyLarge");
@@ -87,6 +89,7 @@ export function SelectField<V extends string>({
 
   return (
     <Pressable
+      {...focusProps}
       ref={focusTarget}
       onPress={() => {
         // A text field above keeps its focus through the tap (the screens'
@@ -109,7 +112,7 @@ export function SelectField<V extends string>({
         optional={optional}
         errorText={errorText}
         supportingText={supportingText}
-        focused={open}
+        focused={open || focused}
         error={Boolean(errorText)}
         disabled={disabled}
         trailing={

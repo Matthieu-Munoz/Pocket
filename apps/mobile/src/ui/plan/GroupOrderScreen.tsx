@@ -14,7 +14,7 @@ import {
 } from "@pocket/shared";
 import { corner, elevation, motion, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
   GestureDetector,
@@ -49,7 +49,6 @@ import {
   rowShift,
 } from "./group-order";
 import { type MenuItem, OverflowMenu } from "./OverflowMenu";
-import { buildPlanContext, monthBounds, planView } from "./plan-data";
 import { localApi as api } from "./pocket-store";
 import { writeErrorMessage } from "./useOnline";
 import { usePlan } from "./usePlan";
@@ -59,14 +58,16 @@ const ROOM = springFor(motion.expressive.spatialDefault);
 const LAND = springFor(motion.standard.spatialFast);
 const tick = () => haptic("segmentTick");
 
+type OnOrder = (ids: Id[], back: () => void) => void;
+
 /** Every band, from its groups (tests render it without data). */
 export function GroupOrderList({
   bands,
   onOrder,
 }: {
   bands: readonly GroupBand[];
-  /** A band's groups in their new order. */
-  onOrder: (ids: Id[]) => void;
+  /** A band's groups in their new order; `back` when it couldn't be saved. */
+  onOrder: OnOrder;
 }) {
   return (
     <View>
@@ -98,7 +99,7 @@ function BandGroups({
 }: {
   kind: LineKind;
   groups: readonly Group[];
-  onOrder: (ids: Id[]) => void;
+  onOrder: OnOrder;
 }) {
   const { colors } = useTheme();
   const from = useSharedValue(-1);
@@ -107,13 +108,14 @@ function BandGroups({
   const heights = useSharedValue<number[]>(groups.map(() => size.listOneLine));
   const drag: Drag = { from, to, dy, heights };
   const order = groups.map((g) => g.id).join();
-  // Dropped: the rows are drawn in their new order, no shift left.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: on a new order
-  useLayoutEffect(() => {
+  const rest = useCallback(() => {
     from.value = -1;
     to.value = -1;
     dy.value = 0;
-  }, [order, from, to, dy]);
+  }, [from, to, dy]);
+  // Dropped: the rows are drawn in their new order, no shift left.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on a new order
+  useLayoutEffect(rest, [order, rest]);
   const move = (a: number, b: number) => {
     if (a !== b)
       onOrder(
@@ -122,6 +124,8 @@ function BandGroups({
           a,
           b,
         ),
+        // Not saved: the order stays, so the row goes back and drags again.
+        rest,
       );
   };
   return (
@@ -173,6 +177,8 @@ function GroupRow({
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const { from, to, dy, heights } = drag;
+  /** This touch lifted the row: `from` stays set while a drop is saved. */
+  const lifted = useSharedValue(false);
   const alone = count < 2;
   const up: MenuItem[] =
     index > 0
@@ -189,12 +195,13 @@ function GroupRow({
       "worklet";
       // One row at a time, and none while the last one lands.
       if (from.value !== -1) return;
+      lifted.value = true;
       from.value = index;
       to.value = index;
     },
     onUpdate: (e) => {
       "worklet";
-      if (from.value !== index) return;
+      if (!lifted.value) return;
       dy.value = e.translationY;
       const at = dropIndex(heights.value, index, e.translationY);
       if (at === to.value) return;
@@ -203,7 +210,8 @@ function GroupRow({
     },
     onDeactivate: () => {
       "worklet";
-      if (from.value !== index) return;
+      if (!lifted.value) return;
+      lifted.value = false;
       const at = to.value;
       dy.value = withSpring(
         rowShift(heights.value, index, index, at),
@@ -321,22 +329,23 @@ export function GroupOrderScreen() {
   const { state } = usePlan();
   const snackbar = useSnackbar();
   const ready = state.status === "ready" ? state : null;
-  const bands = useMemo(() => {
-    if (!ready) return [];
-    const month = monthBounds(ready.source.rules, ready.today).current;
-    const ctx = buildPlanContext(ready.source, ready.today);
-    return groupBands(planView(month, ctx, { reveal: true }).bands);
-  }, [ready]);
-  const order = (ids: Id[]) => {
+  const source = ready?.source;
+  const bands = useMemo(() => (source ? groupBands(source) : []), [source]);
+  const order: OnOrder = (ids, back) => {
     settle(
       (async () => {
         for (const { id, sortOrder } of groupOrderWrites(
-          ready?.source.groups ?? [],
+          source?.groups ?? [],
           ids,
         ))
           await api.groupsPatch({ params: { id }, body: { sortOrder } });
       })(),
-      { failed: (e) => snackbar.show({ message: writeErrorMessage(e) }) },
+      {
+        failed: (e) => {
+          back();
+          snackbar.show({ message: writeErrorMessage(e) });
+        },
+      },
     );
   };
   return (
