@@ -142,6 +142,8 @@ vi.mock("./sheets", () => ({
 
 const { AddScreen } = await import("./AddScreen");
 const { snackbarPanels } = await import("../system/snackbar/panel");
+const { keypadHeight } = await import("./keypad-size");
+const { device } = await import("@/test/native-host");
 
 const TODAY = "2026-12-10" as IsoDate;
 const FORTY_TWO = formatMoney(4200, { centsMode: "always" });
@@ -427,6 +429,19 @@ describe("Add right after a press (G-31)", () => {
 describe("Add's bottom panel (G-7)", () => {
   const lay = (name: string, fn: string, height: number) =>
     call(name, fn, { nativeEvent: { layout: { height } } });
+
+  // G-34: without a panel the snackbar lies over the dock, _Annuler_ on the
+  // Add button.
+  it("puts the snackbar above the keypad before it is laid out", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    expect(snackbarPanels.get()?.height).toBe(
+      keypadHeight({ window: device.height, bottomInset: 0 }),
+    );
+    await lay("keypad", "onLayout", 368);
+    expect(snackbarPanels.get()?.height).toBe(368);
+    await root.unmount();
+    expect(snackbarPanels.get()).toBeNull();
+  });
 
   it("puts the snackbar above the keypad, then above screen 2's options", async () => {
     const root = await mount(<AddScreen params={{}} />);

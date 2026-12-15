@@ -17,6 +17,7 @@ import { PressBase } from "../system/PressBase";
 import { useTheme } from "../theme";
 import { ADD_COPY } from "./copy";
 import type { KeypadKey } from "./keypad-input";
+import { keypadRowHeight } from "./keypad-size";
 
 const ROWS: readonly (readonly KeypadKey[])[] = [
   ["1", "2", "3"],
@@ -24,9 +25,6 @@ const ROWS: readonly (readonly KeypadKey[])[] = [
   ["7", "8", "9"],
   [",", "0", "00"],
 ];
-
-/** Windows at least this tall get 72dp rows. */
-const TALL_WINDOW = 800;
 
 const SPOKEN: Partial<Record<KeypadKey, string>> = {
   ",": ADD_COPY.keys.comma,
@@ -65,8 +63,7 @@ export function Keypad({
 }: KeypadProps) {
   const theme = useTheme();
   const { height } = useWindowDimensions();
-  const rowHeight =
-    height >= TALL_WINDOW ? size.keypadKeyHeight : size.keypadKeyMinHeight;
+  const rowHeight = keypadRowHeight(height);
   const keyText = {
     fontFamily: "PocketKey-Medium",
     fontSize: type.amount.key.fontSize,
