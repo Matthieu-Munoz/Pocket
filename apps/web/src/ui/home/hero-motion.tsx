@@ -5,6 +5,7 @@ import {
   type CSSProperties,
   type RefObject,
   useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 import { takeOwnChange } from "@/ui/pocket/own-change";
@@ -36,6 +37,7 @@ export function useHeroMotion(
 } {
   const { month, text, rolls, answer } = figure;
   const [played, setPlayed] = useState<{
+    month: MonthKey;
     text: string;
     motion: HeroMotion;
     waits: boolean;
@@ -54,13 +56,30 @@ export function useHeroMotion(
     // Before the paint: the new figure never shows ahead of its motion.
     if (motion) {
       const waits = document.querySelector("dialog[open]") !== null;
-      setPlayed({ text, motion, waits });
+      setPlayed({ month, text, motion, waits });
+    } else {
+      // Another month's figure cut it short: it doesn't wait for this one's return.
+      setPlayed((p) => (p?.month === month && p.text === text ? p : null));
     }
   }, [box, month, text, rolls, answer]);
+  // Home leaving the screen mid-motion (Next keeps it, hidden) ends it: its
+  // `animationend` never comes, and shown again it would play once more. Once
+  // the commit is over, so an effect only run twice (StrictMode) leaves it playing.
+  const left = useRef(false);
+  useLayoutEffect(() => {
+    left.current = false;
+    return () => {
+      left.current = true;
+      queueMicrotask(() => {
+        if (left.current) setPlayed(null);
+      });
+    };
+  }, []);
+  const now = played?.month === month && played.text === text ? played : null;
   return {
     // A figure that changed again meanwhile starts its own.
-    motion: played?.text === text ? played.motion : null,
-    waits: played?.waits ?? false,
+    motion: now?.motion ?? null,
+    waits: now?.waits ?? false,
     end: () => setPlayed(null),
   };
 }

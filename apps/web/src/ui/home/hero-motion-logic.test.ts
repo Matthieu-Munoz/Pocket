@@ -48,6 +48,12 @@ describe("heroMotion", () => {
     expect(heroMotion(shown, now({ rolls: false }))?.kind).toBe("fade");
   });
 
+  it("cross-fades a change in which no digit rolls: nothing would end the roll", () => {
+    const long = { ...shown, text: "1 785,65 €" };
+    expect(heroMotion(long, now({ text: "785,65 €" }))?.kind).toBe("fade");
+    expect(heroMotion(shown, now({ text: "−785,65 €" }))?.kind).toBe("fade");
+  });
+
   it("plays nothing on arrival, for the same figure or another month", () => {
     expect(heroMotion(null, now())).toBeNull();
     expect(heroMotion(shown, now({ text: shown.text }))).toBeNull();

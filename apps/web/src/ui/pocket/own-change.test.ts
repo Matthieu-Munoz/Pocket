@@ -1,7 +1,7 @@
 // Whether a new figure is the person's own doing (06-motion, principles 1
 // and 2): movement answers what they did here; a sync cross-fades.
-import { describe, expect, it } from "vitest";
-import { ownApi, ownChange, takeOwnChange } from "./own-change";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ownApi, ownChange, ownChangeNow, takeOwnChange } from "./own-change";
 
 describe("own changes", () => {
   it("waits for the next figure, once", async () => {
@@ -35,5 +35,41 @@ describe("own changes", () => {
     const api = ownApi({ dueSkip: async (n: number) => n + 1 });
     expect(await api.dueSkip(1)).toBe(2);
     expect(takeOwnChange()).toBe(true);
+  });
+});
+
+describe("ownChangeNow: what is landing on the screen", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("from the write's start until just after it lands, read by any number of amounts", async () => {
+    vi.useFakeTimers({ toFake: ["performance"] });
+    vi.advanceTimersByTime(10_000);
+    expect(ownChangeNow()).toBe(false);
+    let land = () => {};
+    const write = ownChange(
+      () =>
+        new Promise<void>((resolve) => {
+          land = resolve;
+        }),
+    );
+    expect(ownChangeNow()).toBe(true);
+    expect(ownChangeNow()).toBe(true);
+    land();
+    await write;
+    expect(ownChangeNow()).toBe(true);
+    // What a sync brings later is nobody's doing here.
+    vi.advanceTimersByTime(101);
+    expect(ownChangeNow()).toBe(false);
+  });
+
+  it("a refused write changes nothing", async () => {
+    vi.useFakeTimers({ toFake: ["performance"] });
+    vi.advanceTimersByTime(20_000);
+    await expect(
+      ownChange(() => Promise.reject(new Error("refused"))),
+    ).rejects.toThrow("refused");
+    expect(ownChangeNow()).toBe(false);
   });
 });

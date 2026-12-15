@@ -286,14 +286,40 @@ test("a row with Valider is as tall as the others (audit M2)", async ({
   }
 });
 
-test("the banner takes two lines at most at 390px, Voir beside its close button (audit M4)", async ({
+test("the one-transfer banner takes two lines at most at 390px, its actions beside its title and its close button (audit M4)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const banner = page.getByRole("region", { name: /^Virement à faire/ });
-  const title = await banner.getByRole("heading").boundingBox();
-  expect(title?.height).toBeLessThanOrEqual(48);
+  const boxOf = async (locator: Locator) => {
+    const box = await locator.boundingBox();
+    if (!box) throw new Error("not drawn");
+    return { ...box, end: box.x + box.width, middle: box.y + box.height / 2 };
+  };
+  const heading = banner.getByRole("heading");
+  await expect(heading).toBeVisible();
+  // Whole, not cut: the pot's name shows.
+  expect(
+    await heading.evaluate((el) => el.scrollHeight - el.clientHeight),
+  ).toBeLessThanOrEqual(1);
+  const title = await boxOf(heading);
+  const ignore = await boxOf(banner.getByRole("button", { name: "Ignorer" }));
+  const done = await boxOf(banner.getByRole("button", { name: "C’est fait" }));
+  const close = await boxOf(banner.getByRole("button", { name: "Fermer" }));
+  expect(title.height).toBeLessThanOrEqual(48);
+  // One row: the title, Ignorer, C’est fait, ✕, none over the next.
+  for (const [a, b] of [
+    [title, ignore],
+    [ignore, done],
+    [done, close],
+  ] as const) {
+    expect(a.end).toBeLessThanOrEqual(b.x + 1);
+    expect(Math.abs(a.middle - b.middle)).toBeLessThanOrEqual(4);
+  }
+  // The banner is as tall as two lines of words (72px), no more.
+  const outline = await boxOf(banner.locator("> div > div").first());
+  expect(outline.height).toBeLessThanOrEqual(73);
 });
 
 /** How opaque `locator` is drawn: its opacity times its ancestors'. */
@@ -556,6 +582,36 @@ test("the hero's digits roll after the user's own change, and only cross-fade af
     .click();
   await expectHero(page, "762,45 €");
   expect((await reduced()).kinds).toEqual(["fade"]);
+});
+
+test("a roll cut short by leaving Home is over when Home shows again", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expectHero(page, "785,65 €");
+  // Still rolling when the person leaves, whatever the machine's speed.
+  await page.addStyleTag({
+    content: ".m-hero-digit { animation-duration: 60s !important; }",
+  });
+  await row(page, "À venir ce mois-ci", "Électricité")
+    .getByRole("button", { name: /^Valider/ })
+    .click();
+  const dialog = page.getByRole("dialog", { name: /Valider/ });
+  await dialog.getByLabel("Montant réel").fill("71,20");
+  await dialog.getByRole("button", { name: "Valider" }).click();
+  await expect(page.locator("[data-motion=roll]")).toBeVisible();
+  const main = page.getByRole("navigation");
+  await main
+    .getByRole("link", { name: "Plan", exact: true })
+    .filter({ visible: true })
+    .click();
+  await expect(page).toHaveURL(/\/plan/);
+  await main
+    .getByRole("link", { name: "Accueil", exact: true })
+    .filter({ visible: true })
+    .click();
+  await expectHero(page, "782,45 €");
+  await expect(page.locator("[data-motion]")).toHaveCount(0);
 });
 
 /** At 390 the `settings` icon stays on the capsule's row (bars spec § Header). */

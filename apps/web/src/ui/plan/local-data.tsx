@@ -1,4 +1,17 @@
 "use client";
+// Plan, setup and Comptes on the browser's local store (local-first plan,
+// Task WP1): the screens read bundles over the store's records and write
+// through `store.run`; a write shows at once, since the store's state
+// changes, so no screen asks the server again (`router.refresh()` is gone).
+//
+//   const today = useLocalToday();
+//   const plan = useLoadedBundle((s) => planBundle(s, { today, month }), [today, month]);
+//   const run = useRun();
+//   await run({ type: "group.archive", id });   // throws ApiError on a refusal
+//
+// They read the tab's one store (`LocalStoreHost` in the root layout, opened
+// by the keys gate for the session's device); outside a provider (a
+// component test) they read nothing and a write is refused.
 import {
   ApiError,
   type CommandInput,
@@ -18,19 +31,6 @@ import {
   usePinnedToday,
 } from "@/local";
 import { useToday } from "@/local/react";
-// Plan, setup and Comptes on the browser's local store (local-first plan,
-// Task WP1): the screens read bundles over the store's records and write
-// through `store.run`; a write shows at once, since the store's state
-// changes, so no screen asks the server again (`router.refresh()` is gone).
-//
-//   const today = useLocalToday();
-//   const plan = useLoadedBundle((s) => planBundle(s, { today, month }), [today, month]);
-//   const run = useRun();
-//   await run({ type: "group.archive", id });   // throws ApiError on a refusal
-//
-// They read the tab's one store (`LocalStoreHost` in the root layout, opened
-// by the keys gate for the session's device); outside a provider (a
-// component test) they read nothing and a write is refused.
 import { ownChange } from "@/ui/pocket/own-change";
 
 /**

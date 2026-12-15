@@ -226,7 +226,7 @@ function SummaryFigure({
   return (
     <span className="flex min-w-0 flex-col items-center medium:flex-row medium:items-baseline medium:gap-1">
       <span className="text-amount-title num-ink text-on-brand">
-        <CrossFade text={figure} scope={month} align="center" />
+        <CrossFade text={figure} scope={month} align="center" quiet />
       </span>
       <span className="text-body-medium text-brand-pencil">{label}</span>
     </span>

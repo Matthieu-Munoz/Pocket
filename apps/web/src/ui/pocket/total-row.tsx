@@ -53,6 +53,7 @@ export function CollapsingTotalRow({
 }) {
   return (
     <div
+      data-total=""
       className={cx(
         "group/total flex min-h-touch-target items-center gap-2 px-4",
         className,

@@ -7,6 +7,8 @@ import { useMemo } from "react";
 import { StoreGated } from "@/local/gate";
 import { useBundle, useClockOffset, useToday } from "@/local/react";
 import { useAutomaticEntries } from "@/local/run";
+import { SettlingAmounts } from "@/ui/system/cross-fade";
+import { RowFades } from "@/ui/system/row-fades";
 import { homeDataFrom, homeMonthParam } from "./home-local";
 import { HomeBeforeSetup, HomeScreen } from "./home-screen";
 import { HomeSkeleton } from "./home-skeleton";
@@ -38,5 +40,12 @@ function HomeOnStore({ month }: { month: string | string[] | undefined }) {
   if (data.kind === "setup") {
     return <HomeBeforeSetup resume={data.resume} href={data.href} />;
   }
-  return <HomeScreen data={data} />;
+  return (
+    <SettlingAmounts scope={data.info.month}>
+      {/* A hidden list (the figure's detail, closed) has no row to fade. */}
+      <RowFades scope={data.info.month} rows="li">
+        <HomeScreen data={data} />
+      </RowFades>
+    </SettlingAmounts>
+  );
 }
