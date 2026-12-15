@@ -832,4 +832,4 @@ On the owner's word, before the last lane (android-stall) was done; what it adds
 - **Nightly purge:** `pocket-admin-jobs:current` rebuilt from this commit and run once: ok.
 - **Android:** version code 1884, its SHA-256 the one in the release record. On an emulator, 1461 offers the update, and the published file installs over it and opens.
 - **The stress run** (release build of `930198cd`): 115 writes in two runs, none lost, doubled, or with a wrong amount or day; phone and web figures equal to the cent. The 30-minute run's script says FAIL for one record: its random taps pressed _C'est fait_ on a real transfer. `NEVER_TAP` needs that label.
-- **Not run on this exact commit before the deploy:** the whole `pnpm verify --docker` (it passed on `5cf60c94`; later commits passed lint, types and unit tests, and targeted browser tests).
+- **`pnpm verify --docker` on `e0ce556e`:** run just after the deploy, all passed (373 browser tests, 1 skipped). Before it, the whole run had last passed on `5cf60c94`.
