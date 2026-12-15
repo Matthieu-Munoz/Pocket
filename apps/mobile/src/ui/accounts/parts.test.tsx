@@ -557,6 +557,16 @@ describe("the pending transfer row's thousands separator", () => {
   });
 });
 
+// Audit S8 (decided 15 December): an account named after its type has no
+// meta line once the shared meta leaves the type out.
+describe("an account row without meta", () => {
+  it("draws no empty meta line", () => {
+    const bare = { ...account, view: { ...account.view, meta: "" } };
+    const tree = render(<AccountRowItem item={bare} onPress={noop} />);
+    expect(tree.nodes.filter((n) => n.type === "Text")).toHaveLength(2);
+  });
+});
+
 // Setup step 3 (setup.md § Step 3): each savings account is the header its
 // pots sit under.
 describe("an account row as a header", () => {

@@ -483,14 +483,17 @@ export function AccountRowItem({
             ]}
           />
         </View>
-        <Text
-          style={[
-            textStyle("bodyMedium"),
-            { color: theme.colors.onSurfaceVariant },
-          ]}
-        >
-          {view.meta}
-        </Text>
+        {/* No meta line when it would only repeat the name (S8). */}
+        {view.meta ? (
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              { color: theme.colors.onSurfaceVariant },
+            ]}
+          >
+            {view.meta}
+          </Text>
+        ) : null}
       </View>
       {trailing}
     </>
