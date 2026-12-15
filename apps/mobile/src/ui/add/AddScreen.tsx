@@ -34,14 +34,23 @@ import {
   useNavigation,
   usePreventRemove,
 } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   AccessibilityInfo,
   AppState,
   BackHandler,
+  type LayoutChangeEvent,
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import Animated, {
@@ -126,6 +135,7 @@ import {
   MAX_HELPER_MS,
   maxHelperOnce,
 } from "./keypad-input";
+import { keypadHeight } from "./keypad-size";
 import {
   accountOptions,
   chipSpoken,
@@ -333,6 +343,24 @@ export function AddScreen({ params }: { params: AddParams }) {
   // Plan); only a change of step slides.
   const slid = useRef(false);
   const stepNow = useRef(step);
+  // The keypad's height is known before it is laid out, so the snackbar gets
+  // it with Add's first frame: until then it lies over the dock, with
+  // _Annuler_ on the Add button (G-34). The time between the route's change
+  // and that first frame is the snackbar host's to cover.
+  const { height: windowHeight } = useWindowDimensions();
+  useLayoutEffect(() => {
+    if (stepNow.current !== "amount") return;
+    onPanelLayout({
+      nativeEvent: {
+        layout: {
+          height: keypadHeight({
+            window: windowHeight,
+            bottomInset: insets.bottom,
+          }),
+        },
+      },
+    } as LayoutChangeEvent);
+  }, [onPanelLayout, windowHeight, insets.bottom]);
   const setStep = useCallback(
     (next: Step) => {
       stepNow.current = next;
