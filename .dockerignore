@@ -8,3 +8,8 @@
 .env
 .env.*
 !.env.example
+graphify-out
+**/test-results
+**/playwright-report
+**/.env*
+**/client_secret_*.json

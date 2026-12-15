@@ -33,7 +33,7 @@ const addMs = (date: Date, ms: number) => new Date(date.getTime() + ms);
 export const ts = (date: Date) => sql`${date.toISOString()}::timestamptz`;
 
 export async function createSession(
-  db: Db,
+  db: Db | Tx,
   userId: Id,
   client: SessionClient,
   now: Date = new Date(),

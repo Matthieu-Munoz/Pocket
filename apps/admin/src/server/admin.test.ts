@@ -1,0 +1,162 @@
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createTestDb, type TestDb } from "@pocket/db/testing";
+import { generateKeyPair, SignJWT } from "jose";
+import postgres from "postgres";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { configSchema, type DB, hash, identity, session } from "./access";
+import { perform } from "./commands";
+import { dispatch } from "./handler";
+import { overview, profile } from "./reports";
+
+const cfg = configSchema.parse({
+  ADMIN_ORIGIN: "https://admin.pocket-app.fr",
+  WEBAUTHN_RP_ID: "admin.pocket-app.fr",
+  CF_ACCESS_TEAM_DOMAIN: "example.cloudflareaccess.com",
+  CF_ACCESS_AUD: "a".repeat(64),
+  ADMIN_OWNER_EMAIL: "owner@example.org",
+  ADMIN_SESSION_SECRET: "s".repeat(32),
+  ADMIN_DATABASE_URL: "postgres://localhost/example",
+});
+let t: TestDb, db: DB;
+const role = `admin_test_${randomBytes(8).toString("hex")}`;
+let user: string;
+beforeAll(async () => {
+  t = await createTestDb();
+  const sql = t.db.$client;
+  const pass = randomBytes(20).toString("hex");
+  await sql.unsafe(`create role ${role} login password '${pass}'`);
+  await sql.unsafe(
+    readFileSync("../../deploy/admin/grants.sql", "utf8").replaceAll(
+      ':"role"',
+      role,
+    ),
+  );
+  const url = new URL(t.url);
+  url.username = role;
+  url.password = pass;
+  db = postgres(url.href);
+  const [p] =
+    await sql`insert into users(name,email) values ('Camille','camille@example.org') returning id`;
+  user = p.id;
+  await sql`insert into admin.policy(mode,capacity) values('invite',50)`;
+});
+afterAll(async () => {
+  await db?.end();
+  if (t) {
+    const sql = t.db.$client;
+    await sql.unsafe(`drop owned by ${role}`);
+    await sql.unsafe(`drop role ${role}`);
+    await t.drop();
+  }
+});
+it("checks signed identity, hostname, audience and exact owner", async () => {
+  const pair = await generateKeyPair("RS256");
+  const jwt = await new SignJWT({ email: cfg.ADMIN_OWNER_EMAIL })
+    .setProtectedHeader({ alg: "RS256" })
+    .setIssuer(`https://${cfg.CF_ACCESS_TEAM_DOMAIN}`)
+    .setAudience(cfg.CF_ACCESS_AUD)
+    .setSubject("owner")
+    .setExpirationTime("5m")
+    .sign(pair.privateKey);
+  const headers = new Headers({
+    host: cfg.WEBAUTHN_RP_ID,
+    "cf-access-jwt-assertion": jwt,
+  });
+  const verify = async () => pair.publicKey;
+  expect(await identity(headers, cfg, verify)).toBe("owner");
+  for (const patch of [
+    { ADMIN_OWNER_EMAIL: "other@example.org" },
+    { CF_ACCESS_AUD: "b".repeat(64) },
+  ])
+    await expect(
+      identity(headers, { ...cfg, ...patch }, verify),
+    ).rejects.toThrow();
+  headers.set("host", "wrong");
+  await expect(identity(headers, cfg, verify)).rejects.toThrow();
+});
+it("exposes only the designated metadata and reports missing measurements", async () => {
+  for (const table of [
+    "accounts",
+    "users",
+    "sessions",
+    "key_envelopes",
+    "sync_records",
+    "transactions",
+  ])
+    await expect(
+      db.unsafe(`select * from public.${table} limit 0`),
+    ).rejects.toMatchObject({ code: "42501" });
+  await expect(
+    db`update admin.policy set public_enabled=true`,
+  ).rejects.toMatchObject({ code: "42501" });
+  const info = await profile(db, user, "actor");
+  expect(info.user.name).toBe("Camille");
+  expect(info.user.picture_url).toBeUndefined();
+  const report = await overview(db, { from: "2026-01-01", to: "2026-01-07" });
+  expect(report.summary.accounts).toBe(1);
+  expect(report.days).toHaveLength(7);
+  expect(report.days[0].attempts).toBeNull();
+});
+it("requires a live session and exact origin, and expires idle and absolute sessions", async () => {
+  const digest = hash(cfg, "secret");
+  const req = new Request(`${cfg.ADMIN_ORIGIN}/api/admin/users`);
+  await expect(
+    dispatch(req, "users", db, cfg, "owner", ""),
+  ).rejects.toMatchObject({ status: 401 });
+  await db`insert into admin.sessions(digest,subject) values(${digest},'owner')`;
+  expect(await session(db, digest, "owner")).toBe(true);
+  expect(await session(db, digest, "other")).toBe(false);
+  await expect(
+    dispatch(
+      new Request(req, { method: "POST" }),
+      "auth/logout",
+      db,
+      cfg,
+      "owner",
+      "secret",
+    ),
+  ).rejects.toMatchObject({ status: 403 });
+  await db`update admin.sessions set seen_at=now()-interval '31 minutes'`;
+  expect(await session(db, digest, "owner")).toBe(false);
+  await db`update admin.sessions set seen_at=now(),created_at=now()-interval '9 hours'`;
+  expect(await session(db, digest, "owner")).toBe(false);
+});
+it("applies atomic account commands and gated registration policy changes", async () => {
+  const command = (
+    op: "suspend" | "restore" | "request_delete" | "cancel_delete",
+  ) =>
+    db.begin((tx) =>
+      perform(tx, "actor", {
+        type: "account",
+        id: user,
+        op,
+        reason: "verified_request",
+      }),
+    );
+  await command("suspend");
+  expect((await profile(db, user, "actor")).user.suspended_at).toBeTruthy();
+  await command("restore");
+  await command("request_delete");
+  await command("cancel_delete");
+  expect((await profile(db, user, "actor")).events).toHaveLength(4);
+  await expect(
+    db.begin((tx) =>
+      perform(tx, "actor", {
+        type: "registration",
+        mode: "open",
+        capacity: 80,
+        revision: 1,
+      }),
+    ),
+  ).rejects.toMatchObject({ status: 409 });
+  await db.begin((tx) =>
+    perform(tx, "actor", {
+      type: "registration",
+      mode: "closed",
+      capacity: 1,
+      revision: 1,
+    }),
+  );
+  expect((await db`select mode from admin.policy`)[0].mode).toBe("closed");
+});

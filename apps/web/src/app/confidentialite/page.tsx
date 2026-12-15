@@ -162,7 +162,15 @@ export function PrivacyContent({
       <ReadingSection title="Pourquoi">
         <p>
           Pour te connecter, synchroniser tes appareils et protéger le service
-          contre les abus. Rien d’autre.
+          contre les abus. Je peux aussi consulter les informations de ton
+          compte et de tes appareils pour répondre à une demande d’assistance ou
+          suspendre un accès. Je ne peux pas ouvrir ton budget.
+        </p>
+        <p>
+          Des compteurs quotidiens indiquent le nombre d’inscriptions,
+          d’appareils vus par le serveur, de synchronisations et d’échecs, ainsi
+          que le volume de stockage utilisé. Ces statistiques ne contiennent ni
+          nom ni adresse e-mail.
         </p>
       </ReadingSection>
 
@@ -178,6 +186,11 @@ export function PrivacyContent({
           Tant que ton compte existe. Après une demande de suppression, ton
           compte et la copie chiffrée de ton budget sont supprimés 30 jours plus
           tard{N}; te reconnecter avant annule la demande.
+        </p>
+        <p>
+          Je conserve un journal des consultations de fiches et des actions
+          administratives pendant six mois. La suppression du compte retire son
+          identifiant de ce journal.
         </p>
         <p>
           Les sauvegardes du serveur sont gardées 14 jours. Si l’une d’elles

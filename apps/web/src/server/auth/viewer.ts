@@ -26,6 +26,7 @@ export async function resolveViewer(
   db: Db,
   session: Session,
   now: Date = new Date(),
+  version?: string,
 ): Promise<Viewer | null> {
   const members = await db
     .select({ pocketId: schema.pocketMembers.pocketId })
@@ -45,6 +46,8 @@ export async function resolveViewer(
       pocketId: schema.devices.pocketId,
       revokedAt: schema.devices.revokedAt,
       lastSeenAt: schema.devices.lastSeenAt,
+      appVersion: schema.devices.appVersion,
+      platform: schema.devices.platform,
     })
     .from(schema.devices)
     .where(sql`${schema.devices.id} = ${session.deviceId}`);
@@ -53,10 +56,19 @@ export async function resolveViewer(
     return null;
   }
   if (!device || device.pocketId !== pocketId) return drop(db, session);
-  if (now.getTime() - device.lastSeenAt.getTime() >= SEEN_EVERY_MS) {
+  const reported =
+    device.platform === "web" ? process.env.APP_VERSION : version;
+  const appVersion =
+    reported && /^[A-Za-z0-9.()+ -]{1,40}$/.test(reported)
+      ? reported
+      : undefined;
+  if (
+    now.getTime() - device.lastSeenAt.getTime() >= SEEN_EVERY_MS ||
+    (appVersion && appVersion !== device.appVersion)
+  ) {
     await db
       .update(schema.devices)
-      .set({ lastSeenAt: now })
+      .set({ lastSeenAt: now, appVersion })
       .where(sql`${schema.devices.id} = ${session.deviceId}`);
   }
   return { userId: session.userId, pocketId, deviceId: session.deviceId };

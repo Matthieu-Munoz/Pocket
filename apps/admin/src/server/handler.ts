@@ -1,0 +1,136 @@
+import { z } from "zod";
+import { commandSchema, pathFor } from "../commands";
+import {
+  type Config,
+  cookieName,
+  type DB,
+  hash,
+  Rejected,
+  session,
+} from "./access";
+import { begin, finish } from "./passkeys";
+import { list, metrics, overview, profile, system } from "./reports";
+
+const answer = (value: unknown, status = 200) =>
+  Response.json(value, {
+    status,
+    headers: { "Cache-Control": "private, no-store" },
+  });
+function signedIn(secret: string) {
+  const response = answer({ ok: true });
+  response.headers.set(
+    "Set-Cookie",
+    cookieName +
+      "=" +
+      secret +
+      "; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=" +
+      (secret ? 28800 : 0),
+  );
+  return response;
+}
+export async function dispatch(
+  req: Request,
+  path: string,
+  db: DB,
+  cfg: Config,
+  subject: string,
+  secret: string,
+) {
+  const digest = hash(cfg, secret);
+  const active = !!secret && (await session(db, digest, subject));
+  const ctx = { cfg, db, subject, digest, active };
+  const actor = hash(cfg, subject);
+  const url = new URL(req.url);
+  if (req.method === "GET") {
+    if (path === "auth/state") {
+      const [r] =
+        await db`select exists(select 1 from admin.credentials) as enrolled`;
+      return answer({ active, enrolled: r.enrolled });
+    }
+    if (!active) throw new Rejected(401);
+    const input = Object.fromEntries(url.searchParams);
+    switch (path) {
+      case "overview":
+        return answer(await overview(db, input));
+      case "metrics":
+        return answer(await metrics(db, input));
+      case "users":
+        return answer(await list(db, input));
+      case "system":
+        return answer(await system(db));
+      case "registration":
+        return answer(
+          (
+            await db`select mode,capacity,revision,public_enabled from admin.policy`
+          )[0] ?? null,
+        );
+      case "approvals":
+        return answer(
+          await db`select email,added_at from admin.approvals order by added_at desc`,
+        );
+      case "audit": {
+        const before = z.uuid().optional().parse(input.before);
+        return answer(
+          await db`select id,at,action,reason,outcome,target from admin.audit where ${before ?? null}::uuid is null or id<${before ?? null}::uuid order by id desc limit 51`,
+        );
+      }
+      case "auth/keys":
+        return answer(
+          await db`select id,created_at from admin.credentials order by created_at`,
+        );
+    }
+    if (/^users\/[^/]+$/.test(path))
+      return answer(await profile(db, path.slice(6), actor));
+    throw new Rejected(404);
+  }
+  if (
+    req.method !== "POST" ||
+    req.headers.get("origin") !== cfg.ADMIN_ORIGIN ||
+    req.headers.get("content-type")?.split(";")[0] !== "application/json"
+  )
+    throw new Rejected();
+  if (Number(req.headers.get("content-length")) > 65536)
+    throw new Rejected(413);
+  const raw = await req.text();
+  if (raw.length > 65536) throw new Rejected(413);
+  const body = z
+    .object({
+      code: z.string().min(20).max(128).optional(),
+      command: commandSchema.optional(),
+      proof: z.unknown().optional(),
+      operation: z.enum(["enroll", "extra", "login"]).optional(),
+      search: z.unknown().optional(),
+    })
+    .parse(JSON.parse(raw));
+  if (path === "users" && active) return answer(await list(db, body.search));
+  if (path === "auth/logout") {
+    await db`delete from admin.sessions where digest=${digest} and subject=${subject}`;
+    return signedIn("");
+  }
+  try {
+    if (path === "auth/begin")
+      return answer(await begin(ctx, body.command, body.code));
+    if (path === "auth/finish" && body.operation) {
+      const result = await finish(ctx, body.proof, body.operation);
+      return "secret" in result && result.secret
+        ? signedIn(result.secret)
+        : answer({ ok: true });
+    }
+    if (body.command && path === pathFor(body.command)) {
+      return answer(await finish(ctx, body.proof, body.command));
+    }
+    throw new Rejected(400);
+  } catch (e) {
+    await db`insert into admin.audit(actor,action,outcome) values(${actor},${body.command?.type ?? "authentication"},'refused')`;
+    throw e;
+  }
+}
+export function failure(e: unknown) {
+  const status =
+    e instanceof Rejected
+      ? e.status
+      : e instanceof z.ZodError || e instanceof SyntaxError
+        ? 400
+        : 503;
+  return answer({ error: status }, status);
+}

@@ -17,6 +17,10 @@ vi.mock("expo", () => ({
       ? { elapsedRealtime: () => 86_400_000, bootCount: () => 12 }
       : null,
 }));
+vi.mock("expo-application", () => ({
+  nativeApplicationVersion: "1.0.0",
+  nativeBuildVersion: "42",
+}));
 vi.mock("expo-network", () => ({
   getNetworkStateAsync: () => new Promise(() => {}),
   addNetworkStateListener: () => ({ remove: () => {} }),

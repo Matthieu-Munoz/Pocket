@@ -254,3 +254,59 @@ describe("signIn, a known identity", () => {
     expect(third.ok && third.deletionCancelled).toBe(false);
   });
 });
+
+describe("managed accounts", () => {
+  it("applies registration changes only to new users, and respects suspension and the purge window", async () => {
+    const person = google();
+    const known = await signIn(t.db, person, "web", open(person), NOW);
+    if (!known.ok) throw new Error("setup");
+    const uid = known.user.id;
+    await t.db.execute(
+      sql`insert into admin.policy(mode,capacity) values('closed',999)`,
+    );
+    const fresh = google();
+    expect((await signIn(t.db, fresh, "web", open(fresh), NOW)).ok).toBe(false);
+    expect((await signIn(t.db, person, "web", open(person), NOW)).ok).toBe(
+      true,
+    );
+    await t.db.execute(
+      sql`select admin.account_command(${uid},'suspend',null)`,
+    );
+    expect(await readSession(t.db, known.token, NOW)).toBeNull();
+    expect((await signIn(t.db, person, "web", open(person), NOW)).ok).toBe(
+      false,
+    );
+    await t.db.execute(
+      sql`select admin.account_command(${uid},'restore',null)`,
+    );
+    expect((await signIn(t.db, person, "web", open(person), NOW)).ok).toBe(
+      true,
+    );
+    await t.db.execute(sql`update admin.policy set mode='open'`);
+    expect((await signIn(t.db, fresh, "web", open(fresh), NOW)).ok).toBe(false);
+    await t.db.execute(sql`update admin.policy set mode='invite'`);
+    await t.db.execute(
+      sql`insert into admin.approvals(email) values(${fresh.email})`,
+    );
+    expect(
+      (await signIn(t.db, fresh, "web", { allowlist: [], maxUsers: 0 }, NOW))
+        .ok,
+    ).toBe(true);
+    await t.db.execute(
+      sql`update admin.policy set mode='open',public_enabled=true`,
+    );
+    expect(
+      (await signIn(t.db, google(), "web", { allowlist: [], maxUsers: 0 }, NOW))
+        .ok,
+    ).toBe(true);
+    await t.db.execute(
+      sql`select admin.account_command(${uid},'request_delete',null)`,
+    );
+    await t.db.execute(
+      sql`update users set deletion_requested_at='2026-10-01' where id=${uid}`,
+    );
+    expect((await signIn(t.db, person, "web", open(person), NOW)).ok).toBe(
+      false,
+    );
+  });
+});

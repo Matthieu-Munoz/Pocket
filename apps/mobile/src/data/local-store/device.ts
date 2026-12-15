@@ -7,6 +7,7 @@
 // registers its source with `setLocalSession`; until then the relay answers
 // 401 and the sync waits (`expired`), local work going on.
 import { createApiClient, newId } from "@pocket/shared";
+import * as Application from "expo-application";
 import * as Network from "expo-network";
 import * as SecureStore from "expo-secure-store";
 import { openDatabaseSync } from "expo-sqlite";
@@ -47,7 +48,20 @@ export function setLocalSession(next: LocalSession): void {
 // since-boot clock, so neither a phone clock changed meanwhile nor hours of
 // deep sleep (`performance.now` stops there) can hide a skew.
 const relayFetch = timedFetch({
-  fetch: (url, init) => fetch(url, init),
+  fetch: (url, init) =>
+    fetch(url, {
+      ...init,
+      headers: {
+        ...init.headers,
+        "X-Pocket-Version":
+          Application.nativeApplicationVersion && Application.nativeBuildVersion
+            ? Application.nativeApplicationVersion +
+              " (" +
+              Application.nativeBuildVersion +
+              ")"
+            : "",
+      },
+    }),
   timeoutMs: REQUEST_TIMEOUT_MS,
   monoNow: elapsedNow,
   onDate: (date) => {
