@@ -310,14 +310,16 @@ async function check(
   // Its backdrop answers for the dialog itself: look for what is inside.
   const drawn = () =>
     dialog.evaluate((el) =>
-      [...el.querySelectorAll("h1, h2, button, p, li")].some((inside) => {
-        const r = inside.getBoundingClientRect();
-        const at = document.elementFromPoint(
-          r.left + r.width / 2,
-          r.top + r.height / 2,
-        );
-        return at !== null && at !== el && el.contains(at);
-      }),
+      [...el.querySelectorAll("h1, h2, button, p, li, label, [role]")].some(
+        (inside) => {
+          const r = inside.getBoundingClientRect();
+          const at = document.elementFromPoint(
+            r.left + r.width / 2,
+            r.top + r.height / 2,
+          );
+          return at !== null && at !== el && el.contains(at);
+        },
+      ),
     );
   const width = page.viewportSize()?.width ?? 0;
   expect.soft(await drawn(), `${name} at ${width}px: drawn`).toBe(true);

@@ -730,6 +730,9 @@ dialog::backdrop {
       &[data-wide] {
         position-area: block-end span-all;
         position-try-fallbacks: flip-block;
+        /* Too small a side overflows, so it changes side when the window is
+           resized or turned under it. */
+        min-block-size: 10rem;
       }
     }
   }
