@@ -33,7 +33,7 @@ export function PendingPairing({
 }: {
   /** The splash is gone: a dialog can show. */
   ready: boolean;
-  /** The launch's other dialogs, while no code asks. */
+  /** The launch's other dialogs, while no code waits, is read, asks or is sent. */
   otherwise: ReactNode;
 }): ReactNode {
   const snackbar = useSnackbar();
@@ -92,7 +92,9 @@ export function PendingPairing({
   }, [code, busy, free, approval]);
 
   if (!ready) return null;
-  if (!asking) return otherwise;
+  // From the code's arrival to its answer no other dialog shows: this one would
+  // take its place, _Ajouter_ under a finger aimed at _Installer_.
+  if (!asking) return busy || code !== null ? null : otherwise;
   if (!open) return null;
   return (
     <ApproveDialog

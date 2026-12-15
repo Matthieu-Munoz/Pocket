@@ -99,6 +99,7 @@ Lens, the camera app or the page's _Ouvrir dans Pocket_ open Pocket on Home, and
 - With the app lock on, the fingerprint comes first; the dialog shows once Pocket is open, and goes if the lock comes back.
 - The code stays in memory, one at a time (the latest), 5 minutes at most. It never goes into a route or a log.
 - The same link delivered twice shows one dialog. Another code never changes a dialog already open: it is asked next.
+- The launch's other dialogs (an update, the reminders) wait from the code's arrival until it is answered and sent: none is ever replaced by this one under the finger.
 - When the phone can't add the device, a snackbar says why, one sentence per case ([States](#states)).
 
 ## The code's page

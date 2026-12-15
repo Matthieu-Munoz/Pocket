@@ -87,6 +87,7 @@ beforeEach(() => {
   w.busy = false;
   w.session = { status: "signedIn" };
   w.dialog = null;
+  w.others = 0;
   w.facts.mockReset().mockResolvedValue({
     signedIn: true,
     keyEpoch: 1,
@@ -122,6 +123,45 @@ describe("PendingPairing", () => {
     expect(w.approve).toHaveBeenCalledTimes(1);
     expect(w.approve).toHaveBeenCalledWith(CODE);
     expect(await shown()).toBe(false);
+  });
+
+  it("the launch's other dialogs wait from the code's arrival to its answer: none is swapped under the finger", async () => {
+    const facts = await w.facts();
+    let answer = (_: unknown) => {};
+    w.facts.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    // Waiting (a key moves), then read while `GET me` runs.
+    w.busy = true;
+    pendingCode.put(CODE);
+    root = await mount(tree());
+    expect(await shown()).toBe(false);
+    expect(w.others).toBe(0);
+    await live(() => {
+      w.busy = false;
+      tell();
+    });
+    expect(pendingCode.waiting()).toBe(false);
+    expect(await shown()).toBe(false);
+    expect(w.others).toBe(0);
+    await live(() => answer(facts));
+    expect(await shown()).toBe(true);
+    expect(w.others).toBe(0);
+    // The key being sent.
+    let sent = () => {};
+    w.approve.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        sent = resolve;
+      }),
+    );
+    await live(() => w.dialog?.onApprove());
+    expect(await shown()).toBe(false);
+    expect(w.others).toBe(0);
+    await live(() => sent());
+    expect(await shown()).toBe(false);
+    expect(w.others).toBeGreaterThan(0);
   });
 
   it("one link delivered twice: one dialog", async () => {
