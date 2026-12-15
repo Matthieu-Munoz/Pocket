@@ -101,6 +101,7 @@ const {
   SectionButton,
   SectionTitle,
   UnassignedRowItem,
+  FactRow,
 } = await import("./parts");
 const { ArchivedPotRow } = await import("./ArchivedPots");
 const { formatMoney } = await import("@pocket/shared");
@@ -631,5 +632,34 @@ describe("a section's text button", () => {
     expect(outer?.type).toBe("View");
     expect(outer?.props.collapsable).toBe(false);
     expect(outer?.style.alignSelf ?? "stretch").toBe("stretch");
+  });
+});
+
+// The loan detail at 200 % (G-9): _Mensual/ité_ and _Restant/s_ broke in
+// their fixed column. From 130 % the label sits over its value, as a
+// transaction's detail rows.
+describe("a fact row", () => {
+  const row = (fontScale: number) => {
+    device.fontScale = fontScale;
+    const tree = render(
+      <FactRow label="Mensualité" value="216 € le 10" tone="pencil" />,
+    );
+    const label = tree.text("Mensualité");
+    return {
+      label,
+      row: tree.commonParent(label, tree.text("216 € le 10")),
+    };
+  };
+
+  it("keeps the label's column beside the value at 100 %", () => {
+    const at = row(1);
+    expect(at.row.style.flexDirection).toBe("row");
+    expect(at.label.style.width).toBe(112);
+  });
+
+  it("puts the label over the value, full width, from 130 %", () => {
+    const at = row(1.3);
+    expect(at.row.style.flexDirection).toBe("column");
+    expect(at.label.style.width).toBeUndefined();
   });
 });

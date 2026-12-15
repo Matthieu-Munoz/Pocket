@@ -195,7 +195,6 @@ export function CorrectSheet({
   onClose: () => void;
 }) {
   const theme = useTheme();
-  const muted = theme.colors.onSurfaceVariant;
   const snackbar = useSnackbar();
   const [typed, setTyped] = useState<Cents | null>(null);
   const [saving, setSaving] = useState(false);
@@ -237,6 +236,7 @@ export function CorrectSheet({
   return (
     <FormSheet
       title={sheet.title}
+      subtitle={name}
       dirty={typed !== null && !saving}
       onClose={onClose}
       action={(close) => (
@@ -250,9 +250,6 @@ export function CorrectSheet({
         </>
       )}
     >
-      <Text style={[textStyle("bodyLarge"), styles.subtitle, { color: muted }]}>
-        {name}
-      </Text>
       <FormError
         message={formError}
         onRetry={() => void save(lastClose.current)}
@@ -301,7 +298,6 @@ export function CorrectSheet({
 
 const styles = StyleSheet.create({
   start: { alignItems: "flex-start", marginStart: -space[4] },
-  subtitle: { marginTop: -space[3] },
   pocketRow: { flexDirection: "row", alignItems: "center", gap: space[2] },
   grow: { flex: 1 },
 });
