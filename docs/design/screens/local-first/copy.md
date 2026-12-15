@@ -135,23 +135,23 @@ Shown once, after the first sign-in of a new Pocket, before _Premiers pas_. Andr
 
 ## Appareils [Screen copy, Réglages]
 
-| Where                      | French                                                                                                 |
-| -------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Section and screen title   | _Appareils_                                                                                            |
-| Row meta, this one         | _Cet appareil_                                                                                         |
-| Row meta, others           | _Vu aujourd’hui_, _Vu hier_, _Vu il y a 2 jours_, _Vu le 3 nov._                                       |
-| Row actions (sheet)        | _Renommer_, _Retirer cet appareil_ (design)                                                            |
-| Rename field               | _Nom de l’appareil_                                                                                    |
-| Revoke dialog title        | _Retirer « Pixel 6 » ?_                                                                                |
-| Revoke dialog body         | _Il ne pourra plus rien recevoir ni envoyer. Ce qu’il affiche déjà y reste._                           |
-| Lost or stolen (checkbox)  | _Il a été perdu ou volé_                                                                               |
-| Lost help                  | _Pocket change alors la clé de ton budget, pour que ce téléphone ne puisse plus rien lire de nouveau._ |
-| Revoke buttons             | _Retirer_, _Annuler_                                                                                   |
-| Rotation progress          | _Nouvelle clé : rechiffrement de ton budget… 42 %_                                                     |
-| Rotation offline           | _Disponible en ligne_ (existing)                                                                       |
-| Revoked snackbar           | _Pixel 6 retiré_                                                                                       |
-| Revoked + rotated snackbar | _Pixel 6 retiré, nouvelle clé en place_                                                                |
-| Revoke this one            | not offered: _Se déconnecter_ is the way                                                               |
+| Where                      | French                                                                                                                                                                              |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Section and screen title   | _Appareils_                                                                                                                                                                         |
+| Row meta, this one         | _Cet appareil_                                                                                                                                                                      |
+| Row meta, others           | _Vu aujourd’hui_, _Vu hier_, _Vu il y a 2 jours_, _Vu le 3 nov._; two devices of one name add the day each was added, this one included: _Vu aujourd’hui · ajouté le 12 déc._ (web) |
+| Row actions (sheet)        | _Renommer_, _Retirer cet appareil_ (design)                                                                                                                                         |
+| Rename field               | _Nom de l’appareil_                                                                                                                                                                 |
+| Revoke dialog title        | _Retirer « Pixel 6 » ?_                                                                                                                                                             |
+| Revoke dialog body         | _Il ne pourra plus rien recevoir ni envoyer. Ce qu’il affiche déjà y reste._                                                                                                        |
+| Lost or stolen (checkbox)  | _Il a été perdu ou volé_                                                                                                                                                            |
+| Lost help                  | _Pocket change alors la clé de ton budget, pour que l’appareil retiré ne puisse plus rien lire de nouveau._                                                                         |
+| Revoke buttons             | _Retirer_, _Annuler_                                                                                                                                                                |
+| Rotation progress          | _Nouvelle clé : rechiffrement de ton budget… 42 %_                                                                                                                                  |
+| Rotation offline           | _Disponible en ligne_ (existing)                                                                                                                                                    |
+| Revoked snackbar           | _Pixel 6 retiré_                                                                                                                                                                    |
+| Revoked + rotated snackbar | _Pixel 6 retiré, nouvelle clé en place_                                                                                                                                             |
+| Revoke this one            | not offered: _Se déconnecter_ is the way                                                                                                                                            |
 
 ## Synchronisation section [Screen copy, Réglages]
 

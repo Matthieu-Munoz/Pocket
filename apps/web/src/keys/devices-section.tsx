@@ -27,6 +27,8 @@ import {
 import { api, apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
 import { useToday } from "@/local/react";
+import { useSyncMode } from "@/sync-mode";
+import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
 import { Dialog } from "@/ui/system/dialog";
@@ -42,6 +44,7 @@ import {
   runWebRotation,
   subscribeRotation,
 } from "./rotation";
+import { tellApart } from "./same-name";
 
 type Open =
   | { kind: "rename"; row: DeviceRow }
@@ -55,7 +58,11 @@ export function DevicesSection() {
   const snackbar = useSnackbar();
   // _Aujourd’hui_ on a device's row: the store's corrected clock (R4).
   const today = useToday();
-  const [me, setMe] = useState<MeResponse | null>(null);
+  const online = useOnline();
+  const [own, setMe] = useState<MeResponse | null>(null);
+  // Until this section's own answer (offline), the list the mode's gate read.
+  const gateMe = useSyncMode()?.me ?? null;
+  const me = own ?? gateMe;
   const [open, setOpen] = useState<Open>(null);
   // The rotation runs once per tab (the gate resumes a saved one).
   const rotating = useSyncExternalStore(
@@ -68,7 +75,10 @@ export function DevicesSection() {
   const load = useCallback(() => {
     api.me().then(setMe, () => {});
   }, []);
-  useEffect(load, [load]);
+  // Again when the connection comes back.
+  useEffect(() => {
+    if (online) load();
+  }, [load, online]);
 
   // After a switch that reloaded: _Pixel 6 retiré, nouvelle clé en place_.
   useEffect(() => {
@@ -117,7 +127,10 @@ export function DevicesSection() {
   };
 
   const rows = me
-    ? deviceRows(me.devices, device?.deviceId ?? null, today)
+    ? tellApart(
+        deviceRows(me.devices, device?.deviceId ?? null, today),
+        me.devices,
+      )
     : null;
 
   return (
@@ -143,7 +156,9 @@ export function DevicesSection() {
           </div>
         </div>
       ) : null}
-      {rows === null ? (
+      {rows === null && !online ? (
+        <p className="text-body-medium text-on-surface-variant">{C.online}</p>
+      ) : rows === null ? (
         <div
           aria-hidden
           data-skeleton=""

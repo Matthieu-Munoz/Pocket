@@ -84,6 +84,8 @@ test("Réglages: the sections, the footer, axe", async ({ page }) => {
   await expect(main(page).getByRole("heading", { level: 2 })).toHaveText([
     "Budget",
     "Rappels",
+    "Synchronisation",
+    "Appareils",
     "Mes données",
     "Compte Google",
   ]);

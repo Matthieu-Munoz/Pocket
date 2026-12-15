@@ -4,7 +4,7 @@ import { type DayGroup, dayTotalText } from "./days";
 /**
  * A day header (pocket-components § Day header): the label in `titleSmall`,
  * the money that left that day in `amount.small` ink, then the income
- * (_2 580,00 € entrés_), which moves to a second line, end-aligned, only
+ * (_780,00 € · 2 580,00 € entrés_), which moves to a second line, end-aligned, only
  * when it doesn't fit. Sticky under the top app bar; an h3 that reads
  * _Samedi 5 décembre, 780 euros dépensés, 2580 euros entrés._
  */
@@ -32,9 +32,9 @@ export function DayHeader({
       {spent || income ? (
         <span
           aria-hidden
-          className="flex flex-wrap items-center justify-end gap-x-3 text-amount-small text-ink num-ink"
+          className="flex flex-wrap items-center justify-end gap-x-1 text-amount-small text-ink num-ink"
         >
-          {spent ? <span>{spent}</span> : null}
+          {spent ? <span>{income ? `${spent} ·` : spent}</span> : null}
           {income ? <span>{income}</span> : null}
         </span>
       ) : null}

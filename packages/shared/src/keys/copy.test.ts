@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Cents, IsoDate } from "../domain/primitives";
 import {
+  addedMeta,
   approveTitle,
   dayMonthYear,
   deviceRevoked,
@@ -37,6 +38,23 @@ describe("the keys' strings", () => {
     expect(kitCreated(dayMonthYear("2026-12-11" as IsoDate))).toBe(
       "Créé le 11 décembre 2026",
     );
+  });
+
+  it("the remove dialog's help names the removed device, never the one in hand", () => {
+    expect(KEYS_COPY.lostOrStolenHelp).toBe(
+      "Pocket change alors la clé de ton budget, pour que l’appareil retiré ne puisse plus rien lire de nouveau.",
+    );
+  });
+
+  it("says the day a device was added, written and spoken", () => {
+    expect(addedMeta("2026-12-12" as IsoDate)).toEqual({
+      text: "ajouté le 12 déc.",
+      spoken: "ajouté le 12 décembre",
+    });
+    expect(addedMeta("2026-11-01" as IsoDate)).toEqual({
+      text: "ajouté le 1er nov.",
+      spoken: "ajouté le 1er novembre",
+    });
   });
 
   it("names the data home's screen (09-content § Data home)", () => {

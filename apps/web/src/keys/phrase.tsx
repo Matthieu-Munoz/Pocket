@@ -29,6 +29,10 @@ import { useKeysDevice } from "./gate";
 import { phraseChanged, usePhrase } from "./use-phrase";
 import { phraseVault } from "./vault";
 
+/** The reading page (recovery-phrase.md § Web layout), with the app's side margins. */
+const PAGE =
+  "mx-auto flex max-w-180 flex-col gap-4 px-4 py-4 medium:px-6 expanded:px-8";
+
 function Warning() {
   return (
     <p className="flex items-start gap-3 rounded-medium border border-outline p-4 text-body-large">
@@ -76,7 +80,7 @@ export function PhraseScreen() {
   }, [shown]);
 
   return (
-    <article className="mx-auto flex max-w-180 flex-col gap-4 py-4">
+    <article className={PAGE}>
       <h1 className="text-headline-small">{C.phraseTitle}</h1>
       <p className="text-body-large">{C.phraseIntro}</p>
       {kept === undefined ? (
@@ -148,7 +152,7 @@ export function VerifyScreen() {
 
   return (
     <form
-      className="mx-auto flex max-w-180 flex-col gap-4 py-4"
+      className={PAGE}
       noValidate
       onSubmit={(event) => {
         event.preventDefault();

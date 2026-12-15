@@ -270,12 +270,17 @@ export const stillOff = (label: string): string =>
 export const dataHomeBody = (label: string, seen: string): string =>
   `Ton Pocket est sur ton téléphone ${label} (${seen}). La synchronisation est désactivée, donc cet appareil ne peut pas les voir.`;
 
-/** The card for changes this device couldn't send; the singular follows its plural. */
-export function unsentCard(n: number, label: string): string {
+/**
+ * The card for changes this device couldn't send; the singular follows its
+ * plural. `label`: the phone sync was turned off on, null once sync is back
+ * on (nothing names it then): the count alone.
+ */
+export function unsentCard(n: number, label: string | null): string {
   const what =
     n === 1
       ? "1 modification n’a pas pu être envoyée"
       : `${n} modifications n’ont pas pu être envoyées`;
+  if (label === null) return `${what}.`;
   return `${what}${S}: la synchronisation a été désactivée sur ${label}.`;
 }
 

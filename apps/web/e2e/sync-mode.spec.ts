@@ -265,20 +265,32 @@ test("the web turns sync off: a phone, the backup file first, then the server co
   await phone.api.keysEnvelopePut({
     body: { kind: "recovery", epoch: 1, blob: bytesToBase64url(envelope) },
   });
-  // The home must be caught up (design §8.3 step 1).
-  await phone.catchUp();
   await unlockStore(page, account.pocketId);
 
-  await page.goto("/devices");
+  await page.goto("/settings");
   const switchRow = page.getByRole("switch", {
     name: "Synchroniser mes appareils",
   });
   await expect(switchRow).toBeChecked();
-  await switchRow.click();
 
   const step1 = page.getByRole("dialog", {
     name: `Quel appareil garde ton budget${" "}?`,
   });
+  // The home must be caught up (design §8.3 step 1). Réglages logs the
+  // month's automatic entries as it opens, so the phone pulls until it has
+  // them too.
+  await expect(async () => {
+    await phone.catchUp();
+    await switchRow.click();
+    try {
+      await expect(step1.getByRole("radio", { name: /Pixel 8/ })).toBeEnabled({
+        timeout: 1_000,
+      });
+    } catch (behind) {
+      await step1.getByRole("button", { name: "Annuler" }).click();
+      throw behind;
+    }
+  }).toPass({ timeout: 15_000 });
   await expect(
     step1.getByText(
       `Un navigateur ne peut pas être la seule copie${NBSP}: choisis un téléphone.`,
@@ -445,7 +457,7 @@ test("the web turns sync off: a phone behind is listed disabled, and the server'
   await waitForPush(page, account.pocketId);
 
   const openStep1 = async () => {
-    await page.goto("/devices");
+    await page.goto("/settings");
     await page
       .getByRole("switch", { name: "Synchroniser mes appareils" })
       .click();
@@ -583,6 +595,10 @@ test("sync back on: a browser stopped when it went off never resumes its old cop
   await expect(page.getByRole("navigation")).toBeHidden();
   expect((await serverSide(account.pocketId)).records).toBe(1);
   expect(await unsent(page, account.pocketId)).toBeGreaterThan(0);
+  // How many wait, whatever turned sync off (G-19).
+  await expect(
+    page.getByText(/^\d+ modifications? n’(ont|a) pas pu être envoyées?\.$/),
+  ).toBeVisible();
   await expectAccessible(page, "the stopped browser");
   await shoot(page, "stopped-browser");
 

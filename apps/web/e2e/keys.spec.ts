@@ -26,6 +26,7 @@ import {
   test,
 } from "./fixtures";
 import { createE2eAccount, sessionState } from "./session";
+import { synced } from "./store-world";
 import { seedEncrypted } from "./world";
 
 // Each test its own account: a new Pocket, its key made in the browser (not
@@ -362,6 +363,107 @@ test.describe("adding a browser", () => {
   });
 });
 
+/**
+ * The example world in the relay under the Pocket's own key, pulled by its
+ * first browser (`page`, on /phrase), so the next page is past the first run.
+ */
+async function seedUnderWords(
+  page: Page,
+  baseURL: string,
+  token: string,
+  pocketId: string,
+  words: string[],
+) {
+  const api = await phone(baseURL, token);
+  const { envelope } = await api.keysEnvelopeGet();
+  if (!envelope) throw new Error("no envelope");
+  const dataKey = await dataKeyFromWords(
+    provider,
+    words,
+    base64urlToBytes(envelope.blob),
+    envelope.epoch,
+  );
+  expect(await seedEncrypted(pocketId, dataKey)).toBeGreaterThan(0);
+  const since = Date.now();
+  await page.reload();
+  await synced(page, since);
+}
+
+test.describe("Réglages", () => {
+  test("from Accueil, by clicks only: the sync switch, Mots de récupération, Appareils, at 390 and 1280px; /devices lands on Appareils", async ({
+    browser,
+    baseURL,
+  }) => {
+    test.setTimeout(120_000);
+    const { account, contexts, pages, spare } = await browsers(
+      browser,
+      baseURL as string,
+      1,
+    );
+    const page = pages[0] as Page;
+    const words = await firstDevice(page);
+    await seedUnderWords(
+      page,
+      baseURL as string,
+      spare,
+      await pocketOf(account.userId),
+      words,
+    );
+    const main = page.getByRole("main");
+    for (const [width, height] of [
+      [390, 844],
+      [1280, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const opened = Date.now();
+      await page.goto("/");
+      // Home loaded: a click before it hydrates can freeze the tab (filed
+      // in the lane's report, older than this test).
+      await synced(page, opened);
+      await page.getByRole("link", { name: "Réglages" }).click();
+      await expect(main.getByRole("heading", { level: 2 })).toHaveText([
+        "Budget",
+        "Rappels",
+        "Synchronisation",
+        "Appareils",
+        "Mes données",
+        "Compte Google",
+      ]);
+      const sync = main.getByRole("region", { name: "Synchronisation" });
+      await expect(
+        sync.getByRole("switch", { name: "Synchroniser mes appareils" }),
+      ).toBeChecked();
+      const devices = main
+        .getByRole("region", { name: "Appareils" })
+        .getByRole("list", { name: "Appareils" });
+      // This browser and the phone played in Node.
+      await expect(devices.getByRole("listitem")).toHaveCount(2);
+      await expectAccessible(page, `Réglages with its devices, ${width}px`);
+      await sync.getByRole("link", { name: /^Mots de récupération/ }).click();
+      await expect(page).toHaveURL("/phrase");
+      const title = page.getByRole("heading", {
+        name: "Tes 12 mots de récupération",
+      });
+      await expect(title).toBeVisible();
+      // Never against the window's edge (G-20).
+      const box = await title.boundingBox();
+      expect(box?.x).toBeGreaterThanOrEqual(16);
+      await page.goBack();
+      await expect(page).toHaveURL("/settings");
+    }
+    await shoot(page, "settings");
+
+    // The old address: the section, on screen.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/devices");
+    await expect(page).toHaveURL("/settings#appareils");
+    await expect(
+      main.getByRole("heading", { level: 2, name: "Appareils" }),
+    ).toBeInViewport();
+    for (const c of contexts) await c.close();
+  });
+});
+
 test.describe("devices", () => {
   test("rename, then remove a lost one: the key changes, a third browser pairs again", async ({
     browser,
@@ -377,19 +479,13 @@ test.describe("devices", () => {
     const words = await firstDevice(first);
     const pocketId = await pocketOf(account.userId);
     // Records in the relay under the first key: the rotation re-seals them.
-    const envelopeApi = await phone(
+    await seedUnderWords(
+      first,
       baseURL as string,
       account.tokens[3] as string,
-    );
-    const { envelope } = await envelopeApi.keysEnvelopeGet();
-    if (!envelope) throw new Error("no envelope");
-    const dataKey = await dataKeyFromWords(
-      provider,
+      pocketId,
       words,
-      base64urlToBytes(envelope.blob),
-      envelope.epoch,
     );
-    expect(await seedEncrypted(pocketId, dataKey)).toBeGreaterThan(0);
 
     for (const page of [second, third]) {
       await page.goto("/plan");
@@ -400,11 +496,18 @@ test.describe("devices", () => {
       await expect(page.getByRole("heading", { name: ADD_TITLE })).toBeHidden();
     }
 
-    await first.goto("/devices");
+    await first.goto("/settings");
     const list = first.getByRole("list", { name: "Appareils" });
     // The three browsers and the phone played in Node.
     await expect(list.getByRole("listitem")).toHaveCount(4);
-    await expect(list.getByText("Cet appareil", { exact: true })).toBeVisible();
+    // Three browsers of one name: the day each was added tells them apart.
+    await expect(list.getByText(/^Cet appareil · ajouté le /)).toBeVisible();
+    await expect(
+      list.getByText(/^Vu aujourd’hui · ajouté le \d{1,2}(er)? \S+$/),
+    ).toHaveCount(2);
+    await expect(list.getByText("Vu aujourd’hui", { exact: true })).toHaveCount(
+      1,
+    );
     await expectAccessible(first, "Appareils");
     await shoot(first, "devices");
 
@@ -496,7 +599,7 @@ test.describe("devices", () => {
 
     // The second browser opens Appareils with the words, not remembered:
     // its key lives in the tab's memory only.
-    await second.goto("/devices");
+    await second.goto("/settings");
     await second
       .getByRole("checkbox", { name: "Se souvenir de ce navigateur" })
       .uncheck();
@@ -511,7 +614,7 @@ test.describe("devices", () => {
     const other = list
       .getByRole("listitem")
       // Its spoken label, not the menu's _Retirer cet appareil_.
-      .filter({ hasNotText: /, cet appareil\./ })
+      .filter({ hasNotText: /, cet appareil[.,]/ })
       .filter({ hasNotText: "Pixel 8" });
     await other.getByRole("button", { name: /^Plus d’actions pour / }).click();
     await second

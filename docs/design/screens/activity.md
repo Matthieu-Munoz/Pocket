@@ -78,7 +78,7 @@ Row anatomy (see [Transaction row](../components/pocket-components.md#transactio
 - Avatar: the line's group avatar; with no line, the dashed unplanned circle, holding the expense's emoji when it has one (`more_horiz` otherwise). The emoji isn't shown while the expense has a line.
 - Trailing: amount in ink. Expenses unsigned, income and refunds with `+`, transfers unsigned in neutral `onSurfaceVariant` (not spending), adjustments signed.
 - Meta after the secondary text: the words are always shown, with the 18dp icon after them (_Compte courant, automatique_ `bolt`): `bolt` (automatic), `savings` (paid from a pot: _Payée avec la poche Voyage_), `event_repeat` (counts for another month: _Compte pour novembre_), `history` (_Avant Pocket_). The one exception is the tag: `sell` comes before the first tag's name (_Resto,_ `sell` _Anniversaire Léa_), because it marks the token.
-- Day header: _Aujourd’hui_, _Hier_, then the weekday and date (_Mardi 8 décembre_); trailing: the money that left that day (expenses on any line, bills included, minus refunds; transfers, income and pot-paid expenses excluded). Income that day follows the total on the same line, _2 580,00 € entrés_ (at 360dp _Samedi 5 décembre 780,00 € 2 580,00 € entrés_ fits); only when the label, total and income don't fit one line does the income go to a second line, right-aligned (header 56dp). A day with only transfers shows no total. See [Day header](../components/pocket-components.md#day-header).
+- Day header: _Aujourd’hui_, _Hier_, then the weekday and date (_Mardi 8 décembre_); trailing: the money that left that day (expenses on any line, bills included, minus refunds; transfers, income and pot-paid expenses excluded). Income that day follows the total on the same line, _2 580,00 € entrés_ (at 360dp _Samedi 5 décembre 780,00 € 2 580,00 € entrés_ fits); only when the label, total and income don't fit one line does the income go to a second line, right-aligned (header 56dp). A day with only transfers shows no total. On the web the two figures are separated by a middle dot, _780,00 € · 2 580,00 € entrés_. See [Day header](../components/pocket-components.md#day-header).
 - No dividers between rows of a day; days are separated by their header.
 
 ## Filtered by a line
@@ -173,7 +173,7 @@ Large and up (1200px): [list-detail](../04-layout.md#list-detail-on-web).
 └────────────┴──────────────────────────────────────┴──────────────────────────────────┘
 ```
 
-- List pane 480px, rows 48px with the line, description or account, and amount on one line (dense web rows).
+- List pane 480px, rows 48px with the line, description or account, and amount on one line (dense web rows). At compact width a transfer's row stacks them: its name, whole, on two lines if it must (_Virement vers Épargne générale_), then its accounts, so two transfers never both read _Virement vers…_ (Phase 7, G-14).
 - The detail pane shows the same read-only rows as Android. _Modifier_ (text button in the pane's header) opens the Add dialog in edit mode; `more_vert` holds _Supprimer_. Inline editing in the pane is not in v1.
 - Selected row: `secondaryContainer` fill; URL becomes `/activity?tx=<id>`.
 - Below large (expanded, medium, compact): list full width (compact uses the Android header, the dock and the Add button beside it); selecting opens the detail as a page with `arrow_back`, and _Modifier_ opens the Add dialog in edit mode.

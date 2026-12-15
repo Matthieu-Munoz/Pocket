@@ -24,6 +24,12 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh() {}, push() {} }),
   usePathname: () => "/settings",
 }));
+// The keys' sections have their own tests (and E2E, keys.spec.ts): here,
+// where Réglages puts them.
+vi.mock("@/keys", () => ({
+  SyncSection: () => <p>le bloc synchronisation</p>,
+  DevicesSection: () => <p>le bloc appareils</p>,
+}));
 
 const NBSP = " ";
 
@@ -101,10 +107,22 @@ describe("Réglages on the web (settings.md § Web layout)", () => {
   const html = render();
   const t = text(html);
 
-  it("has the title and the four sections in order, as headings", () => {
+  it("has the title and the six sections in order, as headings", () => {
     expect(html).toMatch(/<h1[^>]*>Réglages<\/h1>/);
     const h2 = [...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => m[1]);
-    expect(h2).toEqual(["Budget", "Rappels", "Mes données", "Compte Google"]);
+    expect(h2).toEqual([
+      "Budget",
+      "Rappels",
+      "Synchronisation",
+      "Appareils",
+      "Mes données",
+      "Compte Google",
+    ]);
+    expect(t).toMatch(
+      /Synchronisation le bloc synchronisation Appareils le bloc appareils Mes données/,
+    );
+    // Where /devices lands.
+    expect(html).toMatch(/<section id="appareils"/);
   });
 
   it("Budget: the start day with today's month under it, and the default account", () => {
