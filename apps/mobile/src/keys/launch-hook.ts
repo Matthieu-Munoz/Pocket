@@ -90,7 +90,7 @@ export function useKeysRedirect(signedIn: boolean): void {
   }, [signedIn, phase, pathname, busy]);
 
   // The app coming back: words changed on another device meanwhile stop
-  // showing _Vérifiés_ (`resumePhoneWords` checks the kept words, Y5). Not
+  // showing _Notés_ (`resumePhoneWords` checks the kept words, Y5). Not
   // while key work runs (a rotation keeps its own new words).
   useEffect(() => {
     if (!signedIn || phase !== "ready" || busy) return;

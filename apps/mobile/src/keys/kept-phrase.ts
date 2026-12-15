@@ -7,12 +7,12 @@ import { useRelaySync } from "@/data/local-store";
 import { currentKey, phraseVault, subscribeKeptWords } from "./services";
 
 /**
- * The 12 words kept on this phone and whether they were checked; null when
+ * The 12 words kept on this phone and whether they were noted; null when
  * none, undefined while read. Read again each time the screen comes back,
  * when Pocket comes back in front, after each sync and when
  * `resumePhoneWords` forgot them (ledger Y5: words
  * changed on another device are forgotten here, and the old ones must stop
- * showing _Vérifiés_ without leaving the screen).
+ * showing _Notés_ without leaving the screen).
  */
 export function useKeptPhrase(): { noted: boolean } | null | undefined {
   const [kept, setKept] = useState<{ noted: boolean } | null | undefined>(

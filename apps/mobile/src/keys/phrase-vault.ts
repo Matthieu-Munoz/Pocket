@@ -1,8 +1,7 @@
 // The 12 words on the phone until they are noted (recovery-phrase.md § When:
 // Home's banner, _Réglages › Mots de récupération_): one SecureStore item,
-// beside the data key's, for the Pocket they belong to. They stay once the
-// three words are typed back (_Mots de récupération_ shows them again);
-// `noted` hides the banner.
+// beside the data key's, for the Pocket they belong to. They stay once
+// noted (_Mots de récupération_ shows them again); `noted` hides the banner.
 import type { Id } from "@pocket/shared";
 import type { SecureStoreLike } from "@/data/local-store/key-store";
 

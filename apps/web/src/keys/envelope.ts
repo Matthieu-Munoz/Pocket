@@ -241,7 +241,7 @@ export async function changeWords(
 /**
  * The words this browser keeps forgotten when they no longer open the
  * Pocket's envelope (`GET keys/envelope`): another device changed them or
- * rotated the key, so Réglages stops saying _Vérifiés_ (Y5); the screens
+ * rotated the key, so Réglages stops saying _Notés_ (Y5); the screens
  * reading them are told (`changed`). Not while this browser's own upload
  * waits (new words, a new Pocket's first envelope): its words aren't on the
  * relay yet. Whether it forgot them; offline, the error goes up and nothing

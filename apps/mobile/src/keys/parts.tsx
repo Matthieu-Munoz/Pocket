@@ -10,17 +10,36 @@ import {
   wordLabel,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { type ReactNode, useCallback, useRef } from "react";
+import {
+  AccessibilityInfo,
+  type HostInstance,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
 import { textStyle } from "@/ui/fonts";
 import { BottomBar } from "@/ui/system/BottomBar";
 import { Screen, ScreenScrollView } from "@/ui/system/Screen";
 import { useTheme } from "@/ui/theme";
 
+/** Gives the first view it gets TalkBack's focus, a frame later (laid out). */
+function useFocusOnce() {
+  const done = useRef(false);
+  return useCallback((view: HostInstance | null) => {
+    if (!view || done.current) return;
+    done.current = true;
+    requestAnimationFrame(() =>
+      AccessibilityInfo.sendAccessibilityEvent(view, "focus"),
+    );
+  }, []);
+}
+
 export function Page({
   title,
   heading,
+  focusHeading = false,
   onBack,
   footer,
   children,
@@ -29,17 +48,21 @@ export function Page({
   title?: string;
   /** The page's own headline (first run, the 12 words). */
   heading?: string;
+  /** TalkBack starts on the headline, not on the bar's back button. */
+  focusHeading?: boolean;
   onBack?: () => void;
   /** The pinned bottom bar: one full-width primary button (and a text one). */
   footer?: ReactNode;
   children: ReactNode;
 }) {
   const { colors } = useTheme();
+  const focusRef = useFocusOnce();
   return (
     <Screen title={title} onBack={onBack}>
       <ScreenScrollView contentContainerStyle={styles.content}>
         {heading ? (
           <Text
+            ref={focusHeading ? focusRef : undefined}
             accessibilityRole="header"
             style={[textStyle("headlineSmall"), { color: colors.onSurface }]}
           >

@@ -1,19 +1,15 @@
 "use client";
-// The 12 words on the web (docs/design/screens/recovery-phrase.md): hidden
-// first, every time (it may be opened in public); the numbered grid read row
-// by row (four columns of three when wide, three otherwise, two at large
-// text); the warning; _Imprimer le kit de récupération_ and _Je les ai
-// notés_. Then _Vérifions trois mots_, and the printable kit.
+// The 12 words on the web (docs/design/screens/recovery-phrase.md): one
+// page, the words visible at once in their numbered grid, read row by row
+// (four columns of three when wide, three otherwise, two at large text);
+// the warning; _Imprimer le kit de récupération_ and _C’est noté_, which
+// notes them and goes on to Home. Then the printable kit.
 import {
   KEYS_COPY as C,
-  checkVerifyWords,
   dayMonthYear,
   kitCreated,
   maskEmail,
-  notThatWord,
   shownWord,
-  type VerifyMark,
-  verifyPositions,
   wordLabel,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
@@ -22,8 +18,6 @@ import { api } from "@/lib/api";
 import { useToday } from "@/local/react";
 import { Button } from "@/ui/system/button";
 import { Icon } from "@/ui/system/icon";
-import { useSnackbar } from "@/ui/system/snackbar";
-import { TextField } from "@/ui/system/text-field";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { useKeysDevice } from "./gate";
 import { phraseChanged, usePhrase, usePhraseOrLeave } from "./use-phrase";
@@ -73,15 +67,37 @@ export function WordGrid({ words }: { words: readonly string[] }) {
 export function PhraseScreen() {
   const device = useKeysDevice();
   const kept = usePhraseOrLeave(device?.pocketId ?? null);
-  const [shown, setShown] = useState(false);
-  const gridRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const noting = useRef(false);
   useEffect(() => {
-    if (shown) gridRef.current?.focus();
-  }, [shown]);
+    titleRef.current?.focus();
+  }, []);
+
+  const note = () => {
+    if (!device || noting.current) return;
+    noting.current = true;
+    const goOn = () => {
+      // The page is kept behind Home: back on it, the button works again.
+      noting.current = false;
+      router.push("/");
+    };
+    // Not kept as noted: on all the same, Home's reminder asks again.
+    phraseVault()
+      .markNoted(device.pocketId)
+      .then(phraseChanged)
+      .then(goOn, goOn);
+  };
 
   return (
     <article className={PAGE}>
-      <h1 className="text-headline-small">{C.phraseTitle}</h1>
+      <h1
+        ref={titleRef}
+        tabIndex={-1}
+        className="text-headline-small focus:outline-none"
+      >
+        {C.phraseTitle}
+      </h1>
       <p className="text-body-large">{C.phraseIntro}</p>
       {kept === undefined ? (
         <div
@@ -89,22 +105,8 @@ export function PhraseScreen() {
           data-skeleton=""
           className="h-48 rounded-large bg-surface-container"
         />
-      ) : kept === null ? null : shown ? (
-        <div ref={gridRef} tabIndex={-1} className="outline-none">
-          <WordGrid words={kept.words} />
-        </div>
-      ) : (
-        <div className="flex flex-col items-center gap-3 rounded-large border-2 border-dashed border-outline-variant p-6 text-center">
-          <Icon name="visibility_off" size={40} />
-          <p className="text-body-large">{C.hiddenTitle}</p>
-          <Button
-            variant="secondary"
-            icon="visibility"
-            onClick={() => setShown(true)}
-          >
-            {C.showWords}
-          </Button>
-        </div>
+      ) : kept === null ? null : (
+        <WordGrid words={kept.words} />
       )}
       <Warning />
       <p className="text-body-small text-on-surface-variant">{C.phraseHint}</p>
@@ -113,87 +115,12 @@ export function PhraseScreen() {
           <Button variant="secondary" icon="download" href="/phrase/kit">
             {C.printKit}
           </Button>
-          <Button variant="primary" href="/phrase/verify">
+          <Button variant="primary" onClick={note}>
             {C.noted}
           </Button>
         </div>
       ) : null}
     </article>
-  );
-}
-
-export function VerifyScreen() {
-  const device = useKeysDevice();
-  const kept = usePhraseOrLeave(device?.pocketId ?? null);
-  const router = useRouter();
-  const snackbar = useSnackbar();
-  const hintId = useId();
-  const [positions] = useState(() =>
-    verifyPositions((n) => {
-      const r = new Uint32Array(1);
-      crypto.getRandomValues(r);
-      return (r[0] as number) % n;
-    }),
-  );
-  const [typed, setTyped] = useState(["", "", ""]);
-  const [marks, setMarks] = useState<VerifyMark[] | null>(null);
-
-  const submit = async () => {
-    if (!kept || !device) return;
-    const next = checkVerifyWords(kept.words, positions, typed);
-    setMarks(next);
-    if (next.every((m) => m === "ok")) {
-      await phraseVault().markNoted(device.pocketId);
-      phraseChanged();
-      snackbar.show(C.verified);
-      router.push("/");
-    }
-  };
-
-  return (
-    <form
-      className={PAGE}
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
-      <h1 className="text-headline-small">{C.verifyTitle}</h1>
-      <p id={hintId} className="text-body-medium text-on-surface-variant">
-        {C.verifyHint}
-      </p>
-      {positions.map((position, i) => (
-        <TextField
-          key={position}
-          label={wordLabel(position + 1)}
-          value={typed[i] ?? ""}
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          aria-describedby={hintId}
-          errorText={marks?.[i] === "wrong" ? notThatWord(position + 1) : null}
-          trailing={
-            marks?.[i] === "ok" ? (
-              <Icon name="check" size={20} className="text-primary" />
-            ) : undefined
-          }
-          onChange={(event) => {
-            const next = [...typed];
-            next[i] = event.target.value;
-            setTyped(next);
-          }}
-        />
-      ))}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button variant="text" href="/phrase">
-          {C.reviewWords}
-        </Button>
-        <Button variant="primary" type="submit">
-          {C.verify}
-        </Button>
-      </div>
-    </form>
   );
 }
 
@@ -260,7 +187,7 @@ export function KitPage() {
 }
 
 /**
- * Home's first banner until the words are checked (home.md § Banners), on
+ * Home's first banner until the words are noted (home.md § Banners), on
  * the browser that holds them: _Note tes 12 mots de récupération_, _Les
  * noter_. No close.
  */

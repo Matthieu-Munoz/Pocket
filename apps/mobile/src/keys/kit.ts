@@ -94,7 +94,7 @@ export function kitHtml(kit: {
 /**
  * _Imprimer le kit de récupération_: the kit in Android's print dialog
  * (print or save as PDF), then the words count as noted (the banner
- * leaves, _Réglages_ reads _Vérifiés_), as the web's `afterprint` does:
+ * leaves, _Réglages_ reads _Notés_), as the web's `afterprint` does:
  * Android tells nothing more once its dialog is open.
  */
 export async function printKit(deps: {

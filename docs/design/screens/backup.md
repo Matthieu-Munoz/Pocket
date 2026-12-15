@@ -16,7 +16,7 @@ Routes: Android `/restore`; saving has no route (the system's save dialog). The 
 
 ## Saving
 
-1. No 12 words yet: _Une sauvegarde s’ouvre avec tes 12 mots. Note-les d’abord._, then the words' screen and the verify step ([recovery-phrase.md](recovery-phrase.md)); once verified, back where the save began and on to step 2 (from Réglages or Home's banner, the words land on Home as before).
+1. No 12 words yet: _Une sauvegarde s’ouvre avec tes 12 mots. Note-les d’abord._, then the words' screen ([recovery-phrase.md](recovery-phrase.md)); once noted, back where the save began and on to step 2 (from Réglages or Home's banner, the words land on Home as before).
 2. Android's own save dialog (Storage Access Framework, opening on _Téléchargements_), the name filled in: `pocket-2026-12-11.pocket`. System UI, not Pocket's.
 3. Saved: the snackbar _Sauvegarde enregistrée_; _Réglages_ reads _Dernière : le 11 déc._ Cancelling the dialog saves nothing and shows nothing.
 

@@ -22,7 +22,7 @@ function memory(): SecureStoreLike & { items: Map<string, string> } {
 }
 
 describe("the phone's 12 words", () => {
-  it("keeps them in SecureStore, not noted, until the three words are typed back", async () => {
+  it("keeps them in SecureStore, not noted, until C’est noté", async () => {
     const secure = memory();
     const vault = createPhraseVault(secure);
     expect(await vault.read(POCKET)).toBeNull();

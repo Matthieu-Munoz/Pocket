@@ -10,23 +10,15 @@ export const KEYS_COPY = {
   // The 12 words
   phraseTitle: "Tes 12 mots de récupération",
   phraseIntro:
-    "Écris-les sur papier, dans l’ordre. Avec ton compte Google, ils ouvrent ton budget sur un nouvel appareil.",
+    "Écris-les sur papier, dans l’ordre. Ils rouvrent ton budget si tu perds ton téléphone.",
   phraseWarning:
     "Sans ces mots, personne ne pourra récupérer tes données, même pas nous.",
   phraseHint:
     "Pas de capture d’écran ni de note dans le téléphone : si tu le perds, tu perds aussi les mots.",
-  hiddenTitle: "Personne ne regarde ?",
-  showWords: "Afficher les mots",
-  noted: "Je les ai notés",
+  noted: "C’est noté",
   printKit: "Imprimer le kit de récupération",
   later: "Plus tard",
   gridLabel: "Tes 12 mots",
-  // Verify
-  verifyTitle: "Vérifions trois mots",
-  verifyHint: "Avec ou sans accents. Les 4 premières lettres suffisent.",
-  verify: "Vérifier",
-  reviewWords: "Revoir les mots",
-  verified: "Mots de récupération vérifiés",
   // Kit
   kitTitle: "Kit de récupération Pocket",
   kitAccount: "Compte Google",
@@ -37,7 +29,7 @@ export const KEYS_COPY = {
     "Range cette feuille avec tes papiers importants. Avec ces mots et ton compte Google, on peut lire ton budget.",
   // Settings rows
   wordsRow: "Mots de récupération",
-  wordsChecked: "Vérifiés",
+  wordsNoted: "Notés",
   wordsNotNoted: "Pas encore notés",
   changeWords: "Changer mes mots de récupération",
   changeWordsTitle: "Changer tes 12 mots ?",
@@ -154,9 +146,6 @@ export function addedMeta(day: IsoDate): { text: string; spoken: string } {
 }
 /** _Mot n° 3_ (1-based). */
 export const wordLabel = (n: number): string => `Mot n° ${n}`;
-/** _Ce n’est pas le mot n° 7._ */
-export const notThatWord = (n: number): string =>
-  `Ce n’est pas le mot n° ${n}.`;
 /** _« abeil » n’est pas dans la liste._ */
 export const notInList = (typed: string): string =>
   `« ${typed} » n’est pas dans la liste.`;

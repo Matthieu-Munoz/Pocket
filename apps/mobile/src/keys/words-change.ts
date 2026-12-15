@@ -212,7 +212,7 @@ export async function changeWords(d: WordsChangeDeps): Promise<string[]> {
 /**
  * The words kept on this phone forgotten when they no longer open the
  * Pocket's envelope (`GET keys/envelope`): another device changed them, or
- * rotated the key, so Réglages stops saying _Vérifiés_ (Y5). Not while this
+ * rotated the key, so Réglages stops saying _Notés_ (Y5). Not while this
  * phone's own change is pending: its new words aren't on the relay yet.
  * Whether it forgot them; offline, the error goes up and nothing changes.
  */

@@ -45,7 +45,7 @@ export function usePhraseBanner(): boolean {
 /**
  * Home's first banner (home.md § Banners): as the other banners, quiet on
  * `surfaceContainerLow`, with `key`, and no close: it stays until the words
- * are checked. One line of words and its action, as the others (audit M4);
+ * are noted. One line of words and its action, as the others (audit M4);
  * from 130 % text, with its second line and the action under. Home shows it when `usePhraseBanner()` says so.
  */
 export function PhraseBanner(): ReactNode {
@@ -144,8 +144,7 @@ function changeWordsNote(error: unknown): string {
 
 /**
  * _Changer mes mots de récupération_: its dialog, then the new words
- * (hidden first, then the three words typed back) once their envelope is
- * on the relay. A change left pending goes up again when Réglages shows;
+ * on their screen once their envelope is on the relay. A change left pending goes up again when Réglages shows;
  * a refusal found then is said once.
  */
 function useChangeWords() {
@@ -215,7 +214,7 @@ export function SyncSection(): ReactNode {
         <SettingsRow
           icon="key"
           label={C.wordsRow}
-          value={kept.noted ? C.wordsChecked : C.wordsNotNoted}
+          value={kept.noted ? C.wordsNoted : C.wordsNotNoted}
           onPress={() => router.push("/phrase")}
         />
       ) : null}
