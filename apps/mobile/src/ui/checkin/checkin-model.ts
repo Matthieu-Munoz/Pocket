@@ -39,6 +39,7 @@ import {
   type MonthKey,
   monthOverAfter,
   POCKET_TIME_ZONE,
+  sinceMonth,
   spokenMoney,
   type Transaction,
   type WeekReview,
@@ -274,6 +275,8 @@ export function checkInView(
   const { week } = review;
   const ctx = homeContext(data, today);
   const done = review.doneAt !== null;
+  // The first month is partial: _…, depuis le 15 décembre_.
+  const since = sinceMonth(review.monthReminder.month, data.rules);
   const lines = review.weeklyLines
     .map((w) => weeklyLineRow(w, week, review.monthReminder.month, data))
     .filter((r): r is HomeLineRow => r !== null);
@@ -303,7 +306,9 @@ export function checkInView(
     nothingSpent: review.spent === 0 ? CHECKIN_COPY.nothingSpent : null,
     lines,
     month: {
-      title: checkInMonthTitle(review.monthReminder.month),
+      title: since
+        ? `${checkInMonthTitle(review.monthReminder.month)}, ${since}`
+        : checkInMonthTitle(review.monthReminder.month),
       leftToSpend: review.monthReminder.leftToSpend,
       perDay: checkInPerDayText(
         review.monthReminder.perDay,

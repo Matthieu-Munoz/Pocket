@@ -23,7 +23,11 @@ const planned = (l: Line, extra: Partial<PlannedLine> = {}): PlannedLine => ({
   ...extra,
 });
 
-const row = (p: PlannedLine) => ({ planned: p, notDue: null });
+const row = (p: PlannedLine) => ({
+  planned: p,
+  notDue: null,
+  ignored: false,
+});
 
 describe("groupLabel (Group header § Accessibility)", () => {
   it("names the group, its line count and its planned total", () => {
@@ -49,6 +53,7 @@ describe("groupLabel (Group header § Accessibility)", () => {
           {
             planned: planned(line(X.lines.assuranceAuto)),
             notDue: { dueMonth: m("2027-07") },
+            ignored: false,
           },
           row(planned(line(X.lines.carburant))),
         ],

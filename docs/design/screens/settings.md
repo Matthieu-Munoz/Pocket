@@ -111,6 +111,10 @@ On Android the sheet has one full-width primary _Enregistrer_ and no _Annuler_: 
 
 Changing the day asks once, naming the transition month: _Changer le début du mois ?_ / _Décembre garde ses dates. Janvier ira du 5 au 31 janvier, puis chaque mois commencera le 1er._ / _Changer_, _Annuler_. The new day applies from the next budget month; the current month keeps its dates, so nothing on screen changes mid-month, and closed months never change ([Budget month](../../spec/02-concepts.md#budget-month)). The sheet previews the same sentence live as a day is picked.
 
+### Starting again from today's balances
+
+In the first month of a budget set up before setup ended on [what is still to come](setup.md#step-6-what-is-still-to-come), _Budget_ has one more row, under _Début du mois_: _Repartir de tes soldes d’aujourd’hui_ / _Possible jusqu’au 4 janvier_ (the month's last day). It opens the same step as [Home's offer](home.md#starting-again-from-todays-balances), whether or not _Plus tard_ was tapped there. It goes once the month has restarted, on this device or another, was closed, or is over.
+
 ### Default account
 
 A select of active accounts (archived ones excluded); changing it takes effect on the next Add. Lines with their own default keep it.
@@ -218,6 +222,7 @@ Sections in the order they're needed: budget behavior first (rare but important)
 | Target                                                                            | Gesture       | Result                                                                                                                |
 | --------------------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------- |
 | _Début du mois_                                                                   | Tap           | Start-day sheet, then the confirm dialog on save.                                                                     |
+| _Repartir de tes soldes d’aujourd’hui_                                            | Tap           | [Setup’s last step](setup.md#step-6-what-is-still-to-come), opened for a restart; back returns here.                  |
 | _Compte par défaut_                                                               | Tap           | Account select.                                                                                                       |
 | Reminder switch                                                                   | Tap           | On / off (`TOGGLE_ON` / `TOGGLE_OFF`); schedules or cancels the local notification.                                   |
 | Reminder row                                                                      | Tap           | Time picker (and day select for the check-in).                                                                        |

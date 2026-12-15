@@ -25,7 +25,7 @@ The full flow, including the order of decisions and the ranking, is in [Adding a
 | Line row in Activity (filtered by line) _Ajouter_  | Screen 1, the line set, the tall key _Enregistrer_ | Back to the filtered list                                                  |
 | Transaction detail _Modifier_                      | Screen 2 in edit mode ([Edit mode](#edit-mode))    | Back to the detail, no snackbar                                            |
 
-The snackbar after a save from screen 2 says where the money went: _Courses : reste 8,80 €_ (a line), _Courses : 2,40 € de dépassement_ (over its plan), _Boulangerie enregistrée_ (a name with no line), _Dépense enregistrée_ (neither). Every save from screen 2 shows it with _Annuler_, Home included, since a tap saves.
+The snackbar after a save from screen 2 says where the money went: _Courses : reste 8,80 €_ (a line), _Courses : 2,40 € de dépassement_ (over its plan), _Boulangerie enregistrée_ (a name with no line), _Dépense enregistrée_ (neither, or a date before the first month’s start, which changes no figure; with a name, _Boulangerie enregistrée_). Every save from screen 2 shows it with _Annuler_, Home included, since a tap saves.
 
 ## Android layout
 
@@ -139,21 +139,22 @@ Medium and up: a dialog, 560px wide, centered, `corner.extraLarge`, over a scrim
 
 ## States
 
-| State                        | What shows                                                                                      |
-| ---------------------------- | ----------------------------------------------------------------------------------------------- |
-| **Fresh**                    | Screen 1, `0 €` in pencil.                                                                      |
-| **No history** (first weeks) | Screen 2's suggestions are the spending lines in Plan order.                                    |
-| **No lines**                 | Screen 2 lists names only and _Sans nom, hors plan_; _Toutes les lignes_ hides.                 |
-| **Save with no amount**      | Screen 1 stays, _Indique un montant_ under the amount, `REJECT`.                                |
-| **Line due today chosen**    | Saving confirms the due item; snackbar _Électricité validée : 71,20 €_.                         |
-| **Pot doesn't hold enough**  | Information line under the amount on screen 2, save allowed.                                    |
-| **Date in a closed month**   | Information line (`info`) on screen 2, save allowed.                                            |
-| **Offline (Android)**        | Nothing changes before saving; snackbar _Enregistrée sur le téléphone. Envoi dès que possible._ |
-| **Save error (web)**         | The dialog stays with its values; _Le serveur ne répond pas. Réessaie dans un moment._          |
+| State                             | What shows                                                                                                                                                                                                                                                                                                                           |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Fresh**                         | Screen 1, `0 €` in pencil.                                                                                                                                                                                                                                                                                                           |
+| **No history** (first weeks)      | Screen 2's suggestions are the spending lines in Plan order.                                                                                                                                                                                                                                                                         |
+| **No lines**                      | Screen 2 lists names only and _Sans nom, hors plan_; _Toutes les lignes_ hides.                                                                                                                                                                                                                                                      |
+| **Save with no amount**           | Screen 1 stays, _Indique un montant_ under the amount, `REJECT`.                                                                                                                                                                                                                                                                     |
+| **Line due today chosen**         | Saving confirms the due item; snackbar _Électricité validée : 71,20 €_.                                                                                                                                                                                                                                                              |
+| **Pot doesn't hold enough**       | Information line under the amount on screen 2, save allowed.                                                                                                                                                                                                                                                                         |
+| **Date in a closed month**        | Information line (`info`) on screen 2, save allowed.                                                                                                                                                                                                                                                                                 |
+| **Date before the month’s start** | First month only: information line (`info`) on screen 2, as soon as the date chip’s day is picked: _Avant le 15 décembre, c’est déjà dans tes soldes : ni ton reste à dépenser ni tes comptes ne changent._ Save allowed. The edit form says it too, except for an entry typed before the start, whose effect on the balances stays. |
+| **Offline (Android)**             | Nothing changes before saving; snackbar _Enregistrée sur le téléphone. Envoi dès que possible._                                                                                                                                                                                                                                      |
+| **Save error (web)**              | The dialog stays with its values; _Le serveur ne répond pas. Réessaie dans un moment._                                                                                                                                                                                                                                               |
 
 ### Edit mode
 
-Opened from a transaction's detail, on screen 2: the current choice first, selected; a row tap **selects** (never saves); _Enregistrer les modifications_ at the bottom saves. Tapping the amount opens screen 1, whose tall key is ✓ and returns to screen 2. Type changes follow [patterns.md](../patterns.md#editing-deleting-and-undo). Before-Pocket entries: amount and line only. Adjustments open _Corriger le solde_ instead.
+Opened from a transaction's detail, on screen 2: the current choice first, selected; a row tap **selects** (never saves); _Enregistrer les modifications_ at the bottom saves. Tapping the amount opens screen 1, whose tall key is ✓ and returns to screen 2. Type changes follow [patterns.md](../patterns.md#editing-deleting-and-undo). Before-Pocket entries of the start itself: amount and line only; one that is before Pocket by its date alone is edited like any other, and counts again once its date is corrected. Adjustments open _Corriger le solde_ instead.
 
 ## Accessibility
 

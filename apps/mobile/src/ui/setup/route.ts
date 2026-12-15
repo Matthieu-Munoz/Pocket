@@ -1,7 +1,7 @@
 // Where setup's routes go (setup.md § Entry points, plan 2026-12-09 § Wave
-// 3a decisions): launch opens setup only at the start-day step; a step setup
-// doesn't run today (step 6 on the budget month's first day) or an unknown
-// one goes to the resume step; a finished setup is never shown again.
+// 3a decisions): launch opens setup only at the start-day step; an unknown
+// step goes to the resume step; a finished setup is never shown
+// again, save its last step to start the first month again (owner round 4).
 import {
   addMonths,
   type IsoDate,
@@ -50,9 +50,15 @@ export function stepGuard(
   param: string | string[] | undefined,
   state: SetupState,
   steps: readonly SetupPhaseStep[],
+  /** The first month can start again (`canRestart`): the last step opens for it. */
+  restart = false,
 ): StepGuard {
-  if (state.doneAt !== null) return { redirect: SETUP_DONE_TARGET };
   const step = parseStep(param);
+  if (state.doneAt !== null) {
+    return restart && step === "already"
+      ? { show: step }
+      : { redirect: SETUP_DONE_TARGET };
+  }
   if (step && steps.includes(step)) return { show: step };
   const resume = resumeStep(state, steps) ?? SETUP_PHASE_STEPS[0];
   return { redirect: `/setup/${resume}` };

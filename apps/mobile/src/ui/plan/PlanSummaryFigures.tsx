@@ -5,7 +5,8 @@
 // right-aligned on the amount column. The minus before _Dépenses prévues_ is
 // the equation's operator, not a sign on the amount; a negative margin keeps
 // its own minus and gets one plain sentence under it, no color. TalkBack
-// reads the receipt as one stop, in its order (`planReceiptLabel`).
+// reads the receipt as one stop, in its order (`planReceiptLabel`). The first
+// month starts with _Sur tes comptes au 15 décembre_, real money, in ink.
 //
 // Large text (10-accessibility § Text size and zoom): from 130 % (`stacksAt`,
 // as Plan's line rows) each amount goes under its label, which then has the
@@ -18,7 +19,9 @@ import {
   type Cents,
   MINUS,
   type MonthKey,
+  type MonthStartRule,
   NBSP,
+  openingLabelOf,
   type PlanSummary,
   planReceiptLabel,
 } from "@pocket/shared";
@@ -26,6 +29,7 @@ import { space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import {
+  type AmountKind,
   amountTextStyle,
   type MoneyStyle,
   type TextRoleStyle,
@@ -42,16 +46,28 @@ export function PlanSummaryFigures({
   summary,
   month,
   currentMonth,
+  rules,
 }: {
   summary: PlanSummary;
   month: MonthKey;
   currentMonth: MonthKey;
+  /** The budget's: they name the day a first month starts from. */
+  rules?: MonthStartRule[];
 }) {
   const { colors } = useTheme();
   const lead = from150(useWindowDimensions().fontScale);
   const over = negativeMargin(summary.margin);
   const terms = (
     <>
+      {summary.opening === undefined ? null : (
+        <Figure
+          label={openingLabelOf(rules)}
+          cents={summary.opening}
+          kind="real"
+          labelStyle={textStyle("bodyLarge")}
+          amountStyle="title"
+        />
+      )}
       <Figure
         label={PLAN_COPY.income}
         cents={summary.income}
@@ -92,7 +108,7 @@ export function PlanSummaryFigures({
       accessibilityLabel={summaryRegionLabel(month, currentMonth)}
       style={styles.root}
     >
-      <View accessible accessibilityLabel={planReceiptLabel(summary)}>
+      <View accessible accessibilityLabel={planReceiptLabel(summary, rules)}>
         {lead ? (
           <>
             {margin}
@@ -119,19 +135,22 @@ function Figure({
   cents,
   labelStyle,
   amountStyle,
+  kind = "planned",
   operator = false,
 }: {
   label: string;
   cents: Cents;
   labelStyle: TextRoleStyle;
   amountStyle: MoneyStyle;
+  /** The opening is real money, in ink; the plan is pencil. */
+  kind?: AmountKind;
   /** The receipt's minus before the amount: the equation's operator. */
   operator?: boolean;
 }) {
   const { colors, pocket } = useTheme();
   const { fontScale } = useWindowDimensions();
   const money = (
-    <MoneyText cents={cents} kind="planned" amountStyle={amountStyle} />
+    <MoneyText cents={cents} kind={kind} amountStyle={amountStyle} />
   );
   return (
     <View style={stacksAt(fontScale) ? styles.figureStacked : styles.figure}>

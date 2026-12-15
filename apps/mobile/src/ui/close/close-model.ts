@@ -46,6 +46,7 @@ import {
   type MonthInput,
   type MonthKey,
   type MonthSnapshot,
+  type MonthStartRule,
   monthKeySchema,
   monthName,
   monthNotOverText,
@@ -62,6 +63,7 @@ import {
   reopenFirstText,
   rolloverCarryText,
   type SnapshotLine,
+  sinceMonth,
   skippedRows,
   spokenMoney,
   withDe,
@@ -269,7 +271,7 @@ export type SkippedInput = {
 };
 
 export type CloseLinesView = {
-  /** _5 nov. → 4 déc._ */
+  /** _5 nov. → 4 déc._; a first month adds _· depuis le 15 décembre_. */
   range: string;
   sections: CloseKindSection[];
   /**
@@ -365,6 +367,8 @@ export function stepLinesView(
     lines: Line[];
     groups: Group[];
     firstMonth: boolean;
+    /** The budget's: a first month started from its balances says since when. */
+    rules?: MonthStartRule[];
     /** The month's overrides: the usual amounts the skips replace. */
     overrides: readonly MonthOverride[];
   },
@@ -376,9 +380,12 @@ export function stepLinesView(
 }
 
 /** The equation's view from the shared `closeEquation` (C3). */
-function equationView(snapshot: MonthSnapshot): CloseEquationView {
+function equationView(
+  snapshot: MonthSnapshot,
+  rules?: MonthStartRule[],
+): CloseEquationView {
   // A zero term has no row and isn't spoken (audit question 2): shared's.
-  const eq = closeEquation(snapshot, snapshot.month);
+  const eq = closeEquation(snapshot, snapshot.month, rules);
   return {
     terms: eq.terms.map((t, i) => ({
       label: t.label,
@@ -402,6 +409,7 @@ export function closeLinesView(
     lines: Line[];
     groups: Group[];
     firstMonth: boolean;
+    rules?: MonthStartRule[];
     /** The items skipped at close; none when absent (a close before Phase 5). */
     skipped?: SkippedInput;
   },
@@ -501,9 +509,11 @@ export function closeLinesView(
     };
   });
   const n = snapshot.unplannedCount;
+  const range = `${formatDayMonth(snapshot.range.start)} → ${formatDayMonth(snapshot.range.end)}`;
+  const since = sinceMonth(snapshot.month, ctx.rules ?? []);
   const count = n === 1 ? "1 dépense" : `${n} dépenses`;
   return {
-    range: `${formatDayMonth(snapshot.range.start)} → ${formatDayMonth(snapshot.range.end)}`,
+    range: since ? `${range} · ${since}` : range,
     sections,
     unplanned: {
       real: formatMoney(snapshot.unplanned, ALWAYS),
@@ -511,9 +521,10 @@ export function closeLinesView(
       count,
       spoken: `${C.kinds.unplanned}, ${spentSpoken(snapshot.unplanned)}, ${C.nothingPlanned}, ${count}.`,
     },
-    equation: equationView(snapshot),
+    equation: equationView(snapshot, ctx.rules),
     hidden: sections.flatMap((s) => s.rows).filter((r) => r.collapsed).length,
-    note: ctx.firstMonth ? C.firstMonth : null,
+    // A started month counts nothing from before: the note isn't true of it.
+    note: ctx.firstMonth && !since ? C.firstMonth : null,
   };
 }
 
@@ -803,6 +814,7 @@ export function closedSummaryView(
     pendingTransfers: PendingTransfer[];
     accounts: { id: Id; name: string }[];
     firstMonth: boolean;
+    rules?: MonthStartRule[];
     /** The store's _Modifié après clôture_ (`closeBundle`); absent: from `carried`. */
     lateChange?: Cents | null;
   },
@@ -820,6 +832,14 @@ export function closedSummaryView(
     .map((c) => c.month)
     .sort();
   const blockedBy = later[later.length - 1] ?? null;
+  const since = sinceMonth(month, ctx.rules ?? []);
+  const lines = closeLinesView(snapshot, {
+    ...ctx,
+    skipped: {
+      lineIds: close.effects.skippedLineIds,
+      replacedOverrides: close.effects.replacedOverrides,
+    },
+  });
   return {
     title: capitalize(monthOnly(month)),
     subtitle: closedOnText(close),
@@ -829,13 +849,8 @@ export function closedSummaryView(
     choice: choiceText,
     ignored: ignoredCloseTransferText(close, ctx.pendingTransfers, ctx),
     // What the close skipped (none for a close from before Phase 5's effects).
-    lines: closeLinesView(snapshot, {
-      ...ctx,
-      skipped: {
-        lineIds: close.effects.skippedLineIds,
-        replacedOverrides: close.effects.replacedOverrides,
-      },
-    }),
+    // The summary shows no range: its note says since when.
+    lines: since ? { ...lines, note: capitalize(since) } : lines,
     reopen: {
       label: blockedBy ? reopenFirstText(blockedBy) : C.reopen,
       blockedBy,

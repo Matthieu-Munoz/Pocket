@@ -1,4 +1,4 @@
-// Setup's steps (six, five on the budget month's first day) and the pure
+// Setup's steps (always six) and the pure
 // parts of their content (setup.md). Mirrors the web's setup-steps.ts; the
 // launch redirect is Android's own (Phase 3 Task P1).
 import {
@@ -6,11 +6,11 @@ import {
   budgetMonthOf,
   budgetMonthRange,
   type Cents,
+  FIRST_MONTH_COPY,
   formatMoney,
   type Group,
   type Id,
   type IsoDate,
-  type MonthStartRule,
   makeMonthKey,
   monthName,
   monthOf,
@@ -27,7 +27,10 @@ import {
   STARTER_GROUPS,
 } from "../plan/group-style";
 
-/** Every step, in order (setup.md § Steps). */
+/**
+ * Every step, in order (setup.md § Steps), whatever the day. `already` is
+ * the stored name of _Ce qui reste à venir ce mois-ci_: older apps know it.
+ */
 export const SETUP_PHASE_STEPS = [
   "start-day",
   "accounts",
@@ -37,21 +40,6 @@ export const SETUP_PHASE_STEPS = [
   "already",
 ] as const satisfies readonly SetupStep[];
 export type SetupPhaseStep = (typeof SETUP_PHASE_STEPS)[number];
-
-/**
- * The steps setup runs today: step 6 (_Avant Pocket_) is skipped on the
- * budget month's first day, when nothing can have happened yet, and the
- * progress shows five steps (setup.md § States).
- */
-export function setupSteps(
-  today: IsoDate,
-  rules: MonthStartRule[],
-): readonly SetupPhaseStep[] {
-  const { start } = budgetMonthRange(budgetMonthOf(today, rules), rules);
-  return start === today
-    ? SETUP_PHASE_STEPS.filter((s) => s !== "already")
-    : SETUP_PHASE_STEPS;
-}
 
 export function nextStep(
   step: SetupPhaseStep,
@@ -81,8 +69,7 @@ export function parseStep(
 
 /**
  * The step setup opens on: the stored one; step 1 when setup was left for
- * later before step 1 was saved (no step); step 5 when step 6 is stored but
- * today is the budget month's first day. Null once finished.
+ * later before step 1 was saved (no step). Null once finished.
  */
 export function resumeStep(
   state: SetupState,
@@ -132,7 +119,7 @@ export const STEP_TITLES: Record<SetupPhaseStep, string> = {
   pots: "Tes poches",
   groups: "Tes groupes",
   lines: "Ton plan",
-  already: "Ce qui s’est déjà passé ce mois-ci",
+  already: FIRST_MONTH_COPY.title,
 };
 
 /** The step names (09-content § Setup), for the skip announcement. */
@@ -142,13 +129,13 @@ export const STEP_NAMES: Record<SetupPhaseStep, string> = {
   pots: "Poches",
   groups: "Groupes",
   lines: "Lignes",
-  already: "Avant Pocket",
+  already: "À venir",
 };
 
 /**
  * The steps behind `step` left with _Passer_, as the data shows them:
- * _Poches_ passed with a savings account and no pot. (_Lignes_ and _Avant
- * Pocket_, the other optional steps, leave nothing to tell apart.)
+ * _Poches_ passed with a savings account and no pot. (_Lignes_, the other
+ * optional step, leaves nothing to tell apart.)
  */
 export function skippedSteps(
   step: SetupPhaseStep,
