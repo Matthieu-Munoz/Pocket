@@ -874,7 +874,7 @@ function AddForm({
       {/* A date before the first month's start: said as soon as it's picked. */}
       <p
         aria-live="polite"
-        className="px-4 text-body-small text-on-surface-variant empty:hidden"
+        className="-mt-5 mb-2 px-4 text-body-small text-on-surface-variant empty:hidden"
       >
         {beforeNote(draft.date, edit, ctx)}
       </p>

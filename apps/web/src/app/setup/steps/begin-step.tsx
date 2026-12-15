@@ -276,7 +276,7 @@ function Balances({
         </h2>
         <MoneyText
           cents={openingTotal(step, draft)}
-          className={cx(TOTAL_AMOUNT, "ms-auto pe-13")}
+          className={cx(TOTAL_AMOUNT, "ms-auto pe-11")}
         />
       </div>
       <ul className="flex flex-col">
@@ -326,7 +326,7 @@ function Balances({
           );
         })}
         {restart && step.alreadyCounted !== 0 ? (
-          <li className="flex min-h-12 flex-wrap items-center gap-x-4 ps-4 pe-13">
+          <li className="flex min-h-12 flex-wrap items-center gap-x-4 ps-4 pe-11">
             <span className="min-w-0 flex-1 max-[18.75rem]:basis-full text-body-large text-on-surface-variant">
               {C.alreadyCounted(step.nextMonth)}
             </span>
@@ -384,7 +384,7 @@ function LineBox({
         <span
           className={cx(
             "flex items-center gap-1 max-[18.75rem]:ms-auto",
-            action ? "pe-0" : "pe-13",
+            action ? "pe-4" : "pe-15",
           )}
         >
           <MoneyText
