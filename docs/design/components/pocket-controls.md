@@ -457,20 +457,20 @@ Four or more options use radio buttons ([Selection controls](#selection-controls
 
 ### Tokens
 
-| Part       | Value                                                                                                                                                  |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Height     | 40dp (`size.button`), 48dp touch target                                                                                                                |
-| Width      | Full width on Android (equal segments); intrinsic on web, minimum 96px per segment; on web, segments that don't fit side by side stack, 48px tall each |
-| Shape      | Row `corner.full` (outer ends), inner edges square                                                                                                     |
-| Unselected | `pocket.field` fill, 1.5dp `outlineVariant` border shared between segments, label `onSurface`                                                          |
-| Selected   | `primaryContainer` fill, label and `check` (18dp, `FILL 1`) `onPrimaryContainer`                                                                       |
-| Label      | `labelLarge`, one line                                                                                                                                 |
-| Base       | None                                                                                                                                                   |
-| Spacing    | Sits `space.3` below the top app bar (Android) or the page title (web), `space.6` above content                                                        |
+| Part       | Value                                                                                                                                                                                                                                                      |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Height     | 40dp (`size.button`), 48dp touch target                                                                                                                                                                                                                    |
+| Width      | Full width on Android: equal segments, or sized to their content where a label and the check don’t fit an equal share (Add at 360dp, G-25); intrinsic on web, minimum 96px per segment; on web, segments that don't fit side by side stack, 48px tall each |
+| Shape      | Row `corner.full` (outer ends), inner edges square                                                                                                                                                                                                         |
+| Unselected | `pocket.field` fill, 1.5dp `outlineVariant` border shared between segments, label `onSurface`                                                                                                                                                              |
+| Selected   | `primaryContainer` fill, label and `check` (18dp, `FILL 1`) `onPrimaryContainer`                                                                                                                                                                           |
+| Label      | `labelLarge`, one line                                                                                                                                                                                                                                     |
+| Base       | None                                                                                                                                                                                                                                                       |
+| Spacing    | Sits `space.3` below the top app bar (Android) or the page title (web), `space.6` above content                                                                                                                                                            |
 
 ### States
 
-Hover 8%, focus 10% + web focus ring (inset 2px, following the segment's shape: `primary`, or `onPrimaryContainer` on the selected segment), pressed 10%. Selection change: the fill with `spring.effects.fast`; on Android, where segments are equal, the check fades and scales in and the label shifts inside the segment; on web, where segments are as wide as their content, the check enters by widening the segment (`spring.spatial.fast`, [Selected segment](../06-motion-haptics.md#touch-reactions)). Pressed is a 10% layer on the visible face, no ripple on Android, as for chips. Haptic `SEGMENT_TICK`. Disabled segments are not used.
+Hover 8%, focus 10% + web focus ring (inset 2px, following the segment's shape: `primary`, or `onPrimaryContainer` on the selected segment), pressed 10%. Selection change: the fill with `spring.effects.fast`; on Android the check fades and scales in and the label shifts inside an equal segment, or widens one sized to its content; on web, where segments are as wide as their content, the check enters by widening the segment (`spring.spatial.fast`, [Selected segment](../06-motion-haptics.md#touch-reactions)). Pressed is a 10% layer on the visible face, no ripple on Android, as for chips. Haptic `SEGMENT_TICK`. Disabled segments are not used.
 
 ### Accessibility
 

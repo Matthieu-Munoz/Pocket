@@ -11,6 +11,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkFits,
+  contentFits,
   SEGMENT_CHROME,
   SEGMENT_PADDING,
   segmentsFit,
@@ -69,5 +70,30 @@ describe("checkFits", () => {
   it("is unknown until measured", () => {
     expect(checkFits(0, 3, 59.6)).toBeNull();
     expect(checkFits(284, 3, undefined)).toBeNull();
+  });
+});
+
+// G-25: sized to their content, Add's three types hold the chosen one's check
+// on a 360dp screen: 172.3 of labels, 3 × 27 of padding, 26 of check = 279.3.
+describe("contentFits", () => {
+  it("fits Add's modes with the check at 100 % on a 360dp screen", () => {
+    expect(contentFits(284, add100)).toBe(true);
+    expect(contentFits(279, add100)).toBe(false);
+  });
+
+  it("doesn't fit them at 115 %", () => {
+    expect(contentFits(284, add115)).toBe(false);
+  });
+
+  it("counts each option's own icon, where the check then goes", () => {
+    expect(contentFits(305, [60, 50, 62], [false, false, true])).toBe(true);
+    expect(contentFits(304, [60, 50, 62], [false, false, true])).toBe(false);
+    // Every option has its icon: the check takes its place, no more room.
+    expect(contentFits(331, [60, 50, 62], [true, true, true])).toBe(true);
+  });
+
+  it("is unknown until the row and every label are measured", () => {
+    expect(contentFits(0, add100)).toBeNull();
+    expect(contentFits(284, [58, undefined, 62])).toBeNull();
   });
 });
