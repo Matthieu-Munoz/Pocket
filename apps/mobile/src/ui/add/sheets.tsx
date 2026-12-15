@@ -651,7 +651,7 @@ export function OptionsSheet({
   recentTags: string[];
   /** Expense mode only. */
   refund: boolean | null;
-  onRefund: (on: boolean) => void;
+  onRefund: () => void;
   /**
    * _Payé avec la poche…_ (expense mode, at least one pot): the switch, then
    * the pots. `locked`: its repay is done, the pot can't change.

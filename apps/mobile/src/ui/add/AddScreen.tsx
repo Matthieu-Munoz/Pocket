@@ -505,8 +505,8 @@ export function AddScreen({ params }: { params: AddParams }) {
   // System back: screen 2 → screen 1 (an edit: screen 1 → screen 2), the
   // amount kept; else leaving. Opened by the shortcut, back lands on Home,
   // whatever is under Add.
-  const backState = useRef({ start, editing });
-  backState.current = { start, editing };
+  const backState = useRef({ start, editing, leaving: leaving !== null });
+  backState.current = { start, editing, leaving: leaving !== null };
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       const s = backState.current;
@@ -518,16 +518,24 @@ export function AddScreen({ params }: { params: AddParams }) {
         setStep("what");
         return true;
       }
+      // Already leaving, or a save under way: the screen goes by itself.
+      if (savingNow.current || s.leaving) return true;
+      // Asked here, not only by `usePreventRemove`: its answer is the last
+      // render's, and a key can come just before the back (G-31).
+      if (closeAsks(latestDraft(), s.start, s.editing)) {
+        setDiscard(() => back);
+        return true;
+      }
       if (router.canGoBack() && !shortcut) return false;
-      if (closeAsks(latestDraft(), s.start, s.editing)) setDiscard(() => back);
-      else close();
+      close();
       return true;
     });
     return () => sub.remove();
   }, [close, back, shortcut, setStep, latestDraft]);
 
   const onKey = (key: KeypadKey) => {
-    if (savingNow.current) return;
+    // _Suivant_ closes the amount: a digit still on its way isn't part of it.
+    if (savingNow.current || stepNow.current !== "amount") return;
     const r = keyPress(latestDraft(), key);
     if (r.outcome === "ok") {
       if (key === "clear") haptic("longPress");
@@ -649,7 +657,10 @@ export function AddScreen({ params }: { params: AddParams }) {
   const gate = useRef(
     onceAtATime((d: Draft, from: Step) => saveRef.current(d, from)),
   ).current;
-  const save = (d: Draft, from: Step) => void gate(d, from);
+  /** From the screen still shown: a tap late by a back saves nothing. */
+  const save = (d: Draft, from: Step) => {
+    if (stepNow.current === from) void gate(d, from);
+  };
 
   const tallKeyOf = (d: Draft) =>
     tallKey({
@@ -680,7 +691,7 @@ export function AddScreen({ params }: { params: AddParams }) {
 
   /** A row's answer: a new operation saves; an edit selects. */
   const answer = (pick: WhatPick) => {
-    if (savingNow.current) return;
+    if (savingNow.current || stepNow.current !== "what") return;
     setWhatError(null);
     const next = applyWhat(latestDraft(), pick, ctx);
     setDraft(next);
@@ -732,6 +743,8 @@ export function AddScreen({ params }: { params: AddParams }) {
   const countsFor = effectiveCountsFor(draft, ctx);
   const ends = transferEnds(data?.accounts ?? [], data?.pots ?? []);
 
+  // A toggle flips the newest draft: two taps before a render undo each other.
+  const toggleRefund = () => setDraft((d) => setRefund(d, !d.refund));
   const optionChips = entryOptions({
     draft,
     beforePocket,
@@ -741,7 +754,7 @@ export function AddScreen({ params }: { params: AddParams }) {
     pot: chosenPot,
     locked,
     open: (kind) => setSheet({ kind }),
-    onRefund: (on) => setDraft((d) => setRefund(d, on)),
+    onRefund: toggleRefund,
   });
 
   // Screen 2's rows: computed per mode and search once the data is there,
@@ -1176,7 +1189,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           onTags={(change) => setDraft((d) => setTags(d, change(d.tags)))}
           recentTags={(data?.tags ?? []).map((t) => t.name)}
           refund={draft.type === "expense" ? draft.refund : null}
-          onRefund={(on) => setDraft((d) => setRefund(d, on))}
+          onRefund={toggleRefund}
           countsFor={countsFor}
           countsForChoices={countsForChoices(draft, ctx)}
           onCountsFor={(m) => setDraft((d) => setCountsFor(d, m))}
