@@ -142,9 +142,10 @@ test("an expense on Courses: Compte pour janvier, then janvier's figures everywh
   await shoot(page, "activity");
 });
 
-// Home's Hors plan and the list its row opens: the same rows, the same total
-// (the 3rd is janvier on the voucher card, décembre on the current account).
-test.describe("Hors plan, janvier on the 10th", () => {
+// Home's Hors plan and the list its row opens: the same rows, the same total.
+// Dates can't tell: 3 January is in the budget's décembre but janvier on the
+// voucher card, and 2 December was chosen by hand to count for décembre.
+test.describe("Hors plan, counted by the account's month or by hand", () => {
   const world = ownMonthWorld(2);
   const horsPlan = (n: number, fields: Parameters<typeof ownMonthExpense>[0]) =>
     ownMonthExpense({
@@ -155,23 +156,16 @@ test.describe("Hors plan, janvier on the 10th", () => {
   const day = (date: string) =>
     date as Parameters<typeof ownMonthExpense>[0]["date"];
   test.use({
-    world: "seeded",
-    today: "2027-01-10",
     seed: {
       ...world,
       transactions: [
         ...world.transactions,
         horsPlan(1, { date: day("2027-01-03"), amount: 1200 }),
         horsPlan(2, {
-          date: day("2027-01-03"),
-          amount: 700,
-          accountId: X.accounts.compteCourant,
-        }),
-        horsPlan(3, {
-          date: day("2026-12-20"),
+          date: day("2026-12-02"),
           amount: 2345,
           accountId: X.accounts.compteCourant,
-          countsFor: "2027-01" as never,
+          countsFor: "2026-12" as never,
         }),
       ],
     },
@@ -179,20 +173,20 @@ test.describe("Hors plan, janvier on the 10th", () => {
 
   test("its row opens the rows it counts, to the cent", async ({ page }) => {
     await page.goto("/");
-    const row = section(page, "Dépenses au fil du mois").getByRole("link", {
-      name: /^Hors plan, 35 euros 45, 2 dépenses/,
-    });
-    await row.click();
+    // The seed's 42,50 € and the 23,45 € of 2 December, not the card's 12 €.
+    await section(page, "Dépenses au fil du mois")
+      .getByRole("link", { name: /^Hors plan, 65 euros 95, 4 dépenses/ })
+      .click();
     await expect(page).toHaveURL(
-      "/activity?month=2027-01&period=counted&unplanned=1",
+      "/activity?month=2026-12&period=counted&unplanned=1",
     );
     await expect(
-      main(page).getByText("2 opérations, 35,45 € au total"),
+      main(page).getByText(/^4 opérations, 65,95\s€ au total$/),
     ).toBeVisible();
     await expect(
-      main(page).getByRole("button", { name: /Période\s:\sjanvier 2027/ }),
+      main(page).getByRole("button", { name: /^Période\s: décembre 2026$/ }),
     ).toBeVisible();
-    await expectAccessible(page, "Activity, janvier's hors plan");
+    await expectAccessible(page, "Activity, décembre's hors plan");
     await shoot(page, "hors-plan");
   });
 });
