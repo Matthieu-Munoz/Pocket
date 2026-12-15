@@ -8,7 +8,12 @@
 // WM1): they are swept on the store world, a session with a device and the
 // example world in the relay (e2e/store-world.ts).
 import type { Page } from "@playwright/test";
-import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
+import type { Id, IsoDate } from "@pocket/shared";
+import {
+  type ExampleWorld,
+  exampleWorld,
+  exampleIds as X,
+} from "@pocket/shared/fixtures/example-world";
 import { expect, expectNoSidewaysScroll, test } from "./fixtures";
 import { expectNothingCut, NARROW } from "./narrow";
 import { test as storeTest, synced } from "./store-world";
@@ -145,6 +150,34 @@ test("a hidden tooltip takes no room, and still shows on hover and focus", async
   await expect(tip).toHaveCSS("opacity", "1");
 });
 
+/** The example world, and one more entry on Wednesday 9 December, with no line by default. */
+function worldWith(
+  type: "expense" | "income",
+  amount: number,
+  lineId: Id | null = null,
+): ExampleWorld {
+  const like = exampleWorld.transactions.find(
+    (t) => t.id === X.transactions.horsPlanApresCloture,
+  );
+  if (!like) throw new Error("no entry without a line in the example world");
+  return {
+    ...exampleWorld,
+    transactions: [
+      ...exampleWorld.transactions,
+      {
+        ...like,
+        id: "00000000-0000-4000-8000-00000000f001" as Id,
+        type,
+        amount,
+        lineId,
+        date: "2026-12-09" as IsoDate,
+        createdAt: "2026-12-09T18:00:00.000Z",
+        updatedAt: "2026-12-09T18:00:00.000Z",
+      },
+    ],
+  };
+}
+
 const ZOOMED: Record<string, string> = {
   home: "/",
   "home-past": "/?month=2026-11",
@@ -173,6 +206,23 @@ const ZOOMED: Record<string, string> = {
   "delete-account": "/compte/supprimer",
 };
 
+/** The pages whose figures grow with an entry that has no line. */
+const LONG_AMOUNTS = Object.fromEntries(
+  [
+    "home",
+    "plan",
+    "accounts",
+    "account",
+    "activity",
+    "activity-line",
+    "activity-hors-plan",
+    "check-in",
+    "ahead",
+    "year",
+    "reports",
+  ].map((name) => [name, ZOOMED[name] ?? "/"]),
+);
+
 test.describe("at 200 % zoom", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -184,6 +234,49 @@ test.describe("at 200 % zoom", () => {
         if (!["privacy", "delete-account"].includes(name)) await synced(page);
         await expect(page.getByText("Calcul du mois…")).toHaveCount(0);
         await expectNothingCut(page, name);
+      }
+    });
+  }
+
+  // The amount steps down under 390 px only: from there it keeps its size, and
+  // its last digit.
+  test("Add shows a long amount whole at 390 px and up", async ({ page }) => {
+    for (const width of [390, 400, 412]) {
+      await page.setViewportSize({ width, height: 844 });
+      await settled(page, "/add");
+      await synced(page);
+      const amount = page.getByRole("textbox", { name: /^Montant/ });
+      for (const typed of ["99999,99", "12345,67"]) {
+        await amount.fill(typed);
+        await expectNothingCut(page, `add-${typed}`);
+      }
+    }
+  });
+
+  // Amounts of 1 000 € and more where the example world has short ones: the
+  // month over plan, a large sum left, then a line far over its plan.
+  for (const [what, seed, left] of [
+    ["over plan", worldWith("expense", 203021), "1 244,56"],
+    ["a lot left", worldWith("income", 1000000), "10 785,65"],
+    ["a line far over", worldWith("expense", 123456, X.lines.courses), null],
+  ] as const) {
+    test.describe(`long amounts, ${what}`, () => {
+      test.use({ seed });
+
+      for (const [name, url] of Object.entries(LONG_AMOUNTS)) {
+        test(`nothing is cut: ${name}`, async ({ page }) => {
+          for (const [width, height] of NARROW) {
+            await page.setViewportSize({ width, height });
+            await settled(page, url);
+            await synced(page);
+            await expect(page.getByText("Calcul du mois…")).toHaveCount(0);
+            if (left && (name === "home" || name === "check-in"))
+              await expect(page.locator("main")).toContainText(
+                new RegExp(left.replace(/ /g, "\\s")),
+              );
+            await expectNothingCut(page, `${name}-${what.replace(/ /g, "-")}`);
+          }
+        });
       }
     });
   }
