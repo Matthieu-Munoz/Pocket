@@ -54,22 +54,31 @@ const shellReady = (page: Page) =>
   );
 
 /**
- * Counts the page's router requests; the returned function waits until the
- * ones sent are answered, so the page asked for is ready to render while
- * the first one is still streaming (the order that hung the tab).
+ * Follows the page's router requests; the returned function waits until
+ * they are answered and none has moved for half a second (an answer asks for
+ * the next): the links' pages prefetched before the click, then the one
+ * asked for ready to render while the first is still streaming. That is the
+ * order that hung the tab.
  */
 function routerRequests(page: Page): () => Promise<void> {
   const open = new Set<Request>();
+  let moved = Date.now();
   page.on("request", (request) => {
-    if (request.headers().rsc) open.add(request);
+    if (!request.headers().rsc) return;
+    open.add(request);
+    moved = Date.now();
   });
-  const done = (request: Request) => open.delete(request);
+  const done = (request: Request) => {
+    if (open.delete(request)) moved = Date.now();
+  };
   page.on("requestfinished", done);
   page.on("requestfailed", done);
   return () =>
     expect
-      .poll(() => open.size, { message: "router requests on their way" })
-      .toBe(0);
+      .poll(() => open.size === 0 && Date.now() - moved > 500, {
+        message: "the router's requests answered",
+      })
+      .toBe(true);
 }
 
 // Every page of the app a browser can open first.
@@ -102,6 +111,7 @@ for (const from of APP_PAGES) {
     const release = stream.hold();
     await page.goto(from, { waitUntil: "commit" });
     await shellReady(page);
+    await answered();
     await page.getByRole("link", { name: label, exact: true }).first().click();
     await expect(page).toHaveURL(new RegExp(`${to}$`));
     await answered();
@@ -128,6 +138,7 @@ test("a reload of Rapports, then Retour to Accueil before it has streamed: Accue
   const release = stream.hold();
   await page.reload({ waitUntil: "commit" });
   await shellReady(page);
+  await answered();
   await page.evaluate(() => history.back());
   await expect(page).toHaveURL(/\/$/);
   await answered();
