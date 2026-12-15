@@ -1,4 +1,5 @@
 "use client";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 // The app's screens arrive once per navigation (06-motion § Screen
 // arrival, WS-P2): the page's rows rise `offset-arrive` and fade in,
 // `stagger-list` apart (`.pocket-arrive`; reduced motion, the fade alone) on a forward
@@ -9,8 +10,7 @@
 // opened over a page (`@modal/(.)add`, Activité's Modifier too) makes the
 // URL `/add` while the page stays under its dialog, and opening a dialog is
 // not a navigation.
-import { useSelectedLayoutSegments } from "next/navigation";
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { useSelectedLayoutSegments } from "@/lib/route";
 import { useOptionalStoreSelect } from "@/local";
 import { useFirstPullDone } from "@/ui/plan/local-data";
 import {

@@ -1,9 +1,9 @@
 "use client";
 
 import type { SignInResponse } from "@pocket/shared";
-import { useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { api, trackedFetch } from "@/lib/api";
+import { useSearchParams } from "@/lib/route";
 import { Button } from "@/ui/system/button";
 import { Icon } from "@/ui/system/icon";
 import { TextField } from "@/ui/system/text-field";

@@ -33,6 +33,7 @@ const SEEDED = [
   "plan-rollover.spec.ts",
   "pot-flows.spec.ts",
   "reports.spec.ts",
+  "server-error.spec.ts",
   "settings.spec.ts",
 ];
 

@@ -1,8 +1,8 @@
 "use client";
 
 import { type LocalState, settingsResponseOf } from "@pocket/shared";
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { usePathname } from "@/lib/route";
 import { useFirstPullDone, useLoadedState } from "@/ui/plan/local-data";
 import { OpenSetup } from "./open-setup";
 import { firstRunRedirect } from "./setup-steps";
