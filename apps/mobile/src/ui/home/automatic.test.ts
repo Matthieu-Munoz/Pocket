@@ -1,6 +1,7 @@
 import type { IsoDate } from "@pocket/shared";
-import { describe, expect, it } from "vitest";
-import { msToNextDay, watchAutomatic } from "./automatic";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { setClockOffset } from "@/data/today";
+import { msToNextDay, nextDayTimer, watchAutomatic } from "./automatic";
 
 function source() {
   const listeners = new Set<() => void>();
@@ -139,5 +140,25 @@ describe("msToNextDay (Paris)", () => {
     expect(msToNextDay(new Date("2026-12-10T09:00:00.000Z"))).toBe(3_600_000);
     // 23:59:59.500 in Paris (summer, UTC+2).
     expect(msToNextDay(new Date("2026-07-01T21:59:59.500Z"))).toBe(1_500);
+  });
+});
+
+describe("nextDayTimer", () => {
+  afterEach(() => {
+    setClockOffset(() => 0);
+    vi.useRealTimers();
+  });
+
+  it("finds midnight on the corrected clock, not on a phone clock that is wrong", () => {
+    // The phone says 10:00 in Paris in 2030; the relay, 23:30 on 10 December.
+    const wall = Date.parse("2030-06-15T08:00:00.000Z");
+    vi.useFakeTimers({ now: wall });
+    setClockOffset(() => Date.parse("2026-12-10T22:30:00.000Z") - wall);
+    const fire = vi.fn();
+    nextDayTimer(fire);
+    vi.advanceTimersByTime(30 * 60_000);
+    expect(fire).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1_000);
+    expect(fire).toHaveBeenCalledTimes(1);
   });
 });

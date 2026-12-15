@@ -1,11 +1,13 @@
 // Automatic entries on the phone (design §5.3, `automatic.materialize`):
 // the store logs the ones due when it opens, when the day changes, and after
 // each complete pull (another device's plan may have made one due). The
-// day is also checked by a timer at the next midnight in Paris, so a phone
+// day is also checked by a timer at the next midnight in Paris on the
+// corrected clock (the one `deviceToday()` reads), so a phone
 // left open overnight with nothing syncing logs the new day's entries. The
 // command is deterministic, so two devices' entries are the same records.
 // Pure of React and native modules: the root layout starts it.
 import { type IsoDate, POCKET_TIME_ZONE } from "@pocket/shared";
+import { correctedNow } from "@/data/today";
 
 /** The longest the day timer waits before it looks again (a clock or DST change). */
 const LOOK_AGAIN_MS = 3_600_000;
@@ -37,9 +39,9 @@ export function msToNextDay(now: Date): number {
 /** Calls `fire` at the next day's start (or sooner); returns the cancel. */
 export type NextDayTimer = (fire: () => void) => () => void;
 
-/** The device's day timer (`setTimeout` to `msToNextDay`). */
+/** The device's day timer (`setTimeout` to `msToNextDay` on the corrected clock). */
 export const nextDayTimer: NextDayTimer = (fire) => {
-  const handle = setTimeout(fire, msToNextDay(new Date()));
+  const handle = setTimeout(fire, msToNextDay(correctedNow()));
   return () => clearTimeout(handle);
 };
 
