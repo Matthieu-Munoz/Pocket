@@ -1,5 +1,6 @@
 // What the Home page hands its client screen (load-home.ts builds it).
 import type {
+  CalendarContext,
   Cents,
   Group,
   HomeMonthKind,
@@ -32,6 +33,8 @@ export type HomeMonth = {
   kind: "month";
   today: IsoDate;
   rules: MonthStartRule[];
+  /** The months' dates: the budget's, and each account's own (`ownRange`). */
+  calendar: CalendarContext;
   current: MonthKey;
   months: MonthInfo[];
   info: MonthInfo;

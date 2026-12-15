@@ -1,7 +1,11 @@
 // Add's data from the browser's store (local-first plan, Task WT1): the
 // shared `addBundle` in the shape `AddScreen` reads (what load-add.ts built
 // from the services). Pure.
-import { type AddBundle, lineProgress, type Transaction } from "@pocket/shared";
+import {
+  type AddBundle,
+  progressToday,
+  type Transaction,
+} from "@pocket/shared";
 import type { AddData } from "./add-view";
 
 export function addDataFrom(bundle: AddBundle): AddData {
@@ -18,7 +22,7 @@ export function addDataFrom(bundle: AddBundle): AddData {
     defaultAccountId: bundle.defaultAccountId,
     tags: bundle.tags,
     transactions: unique([...bundle.recent, ...bundle.months]),
-    progress: lineProgress(bundle.monthInput, bundle.today),
+    progress: progressToday(bundle.monthInput, bundle.today),
     ...(edit !== undefined
       ? { edit: edit && edit.deletedAt === null ? edit : null }
       : {}),

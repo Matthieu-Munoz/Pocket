@@ -2,9 +2,14 @@
 
 import {
   ACCOUNT_KIND_LABELS,
+  ACCOUNT_MONTH_COPY,
+  ACCOUNT_START_OPTIONS,
   ACCOUNTS_COPY,
   type AccountKind,
   type AccountWithBalance,
+  accountMonthSentence,
+  accountStartChoice,
+  accountStartDayOf,
   type Cents,
   correctedMessage,
   correctPreview,
@@ -15,7 +20,6 @@ import {
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
 import { useId, useRef, useState } from "react";
-import { saveAccount } from "@/app/setup/setup-writes";
 import { apiErrorMessage } from "@/lib/api";
 import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
@@ -42,6 +46,7 @@ import { Select } from "@/ui/system/select";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";
+import { saveAccountForm } from "./account-save";
 import { type AccountsData, potColor } from "./accounts-view";
 import { archivedList } from "./archived";
 import { AccountAvatar, PotAvatar } from "./parts";
@@ -229,9 +234,10 @@ export type AccountSheet =
 /**
  * New and edit dialogs for an account or a loan (accounts.md § Routes, web:
  * dialog), setup's step 2 sheet in Comptes: a new account with its type,
- * name, today's balance and _Compte par défaut_; a new loan with what is
+ * name, today's balance, _Début du mois_ with its live sentence and _Compte
+ * par défaut_; a new loan with what is
  * left, the payment, its day and its end (its bill line goes in _Prêts_);
- * an edit changes the name and the default (the balance is corrected, not
+ * an edit changes the name, _Début du mois_ and the default (the balance is corrected, not
  * edited).
  */
 export function AccountDialog({
@@ -275,7 +281,6 @@ function AccountForm({
   onDone: () => void;
 }) {
   const store = useStoreWriter();
-  const { run } = store;
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const invalid = useInvalidSubmit();
@@ -295,6 +300,11 @@ function AccountForm({
   const [endMonth, setEndMonth] = useState<MonthKey | "">("");
   const wasDefault = account !== null && account.id === data.defaultAccountId;
   const [isDefault, setIsDefault] = useState(wasDefault);
+  // _Début du mois_ once picked; until then, the account's own.
+  const [picked, setPicked] = useState<string | null>(null);
+  const monthStart = account?.monthStart ?? [];
+  const storedStart = accountStartChoice(monthStart);
+  const start = picked ?? storedStart;
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -305,6 +315,7 @@ function AccountForm({
     monthly !== null ||
     dueDay !== "" ||
     endMonth !== "" ||
+    start !== storedStart ||
     isDefault !== wasDefault;
   const close = () => (dirty ? setConfirmLeave(true) : onDone());
   useDialogGuard(formRef, dirty && !saving, () => setConfirmLeave(true));
@@ -357,39 +368,24 @@ function AccountForm({
     }
     setSaving(true);
     try {
-      if (account) {
-        if (name.trim() !== account.name) {
-          await run({
-            type: "account.patch",
-            id: account.id,
-            body: { name: name.trim() },
-          });
-        }
-        if (isDefault && !wasDefault) {
-          await run({
-            type: "settings.patch",
-            body: { defaultAccountId: account.id },
-          });
-        }
-      } else if (balance !== null) {
-        await saveAccount(store, {
-          ids,
-          account: null,
-          name: name.trim(),
-          kind,
-          balance,
-          today: data.today,
-          isDefault,
-          defaultAccountId: data.defaultAccountId,
-          loanLine:
-            loan && monthly !== null
-              ? (groupId) => {
-                  const line = loanLine(groupId);
-                  return line.ok ? line.body : null;
-                }
-              : null,
-        });
-      }
+      await saveAccountForm(store, {
+        ids,
+        account,
+        name: name.trim(),
+        kind,
+        balance,
+        today: data.today,
+        isDefault,
+        defaultAccountId: data.defaultAccountId,
+        loanLine:
+          loan && monthly !== null
+            ? (groupId) => {
+                const line = loanLine(groupId);
+                return line.ok ? line.body : null;
+              }
+            : null,
+        startDay: picked === null ? undefined : accountStartDayOf(picked),
+      });
       onDone();
     } catch (problem) {
       // Part of it may be stored, and shows behind the dialog. Another press
@@ -483,6 +479,22 @@ function AccountForm({
             }}
           />
         </>
+      ) : null}
+      {!loan ? (
+        <Select
+          label={ACCOUNT_MONTH_COPY.label}
+          value={start}
+          options={ACCOUNT_START_OPTIONS}
+          readOnly={saving}
+          supportingText={accountMonthSentence({
+            monthStart,
+            base: data.rules,
+            closed: new Set(data.closed),
+            today: data.today,
+            startDay: accountStartDayOf(start),
+          })}
+          onChange={(event) => setPicked(event.target.value)}
+        />
       ) : null}
       {!loan ? (
         <Switch

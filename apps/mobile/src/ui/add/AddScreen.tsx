@@ -18,9 +18,7 @@ import {
   type Id,
   type IsoDate,
   type LikelyLine,
-  type LineProgress,
   likelyLines,
-  lineProgress,
   newId,
   recentEmojis,
   spendFromPot,
@@ -57,7 +55,6 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { accountsFrom } from "@/data/accounts-data";
 import { useRelaySync } from "@/data/local-store";
-import { monthInputFor } from "@/data/month-input";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
@@ -165,9 +162,10 @@ import { WhatStep } from "./WhatStep";
 import {
   choiceKey,
   emojiKeyOf,
-  leftAfterSave,
   onceAtATime,
   pinnedOf,
+  progressNow,
+  savedLineLeft,
   savedMessage,
   screenRows,
   type WhatRow,
@@ -587,12 +585,6 @@ export function AddScreen({ params }: { params: AddParams }) {
     });
     // Where the money went, read before the save moves the figures.
     const saved = asSaved(id, r.body);
-    // The figure of the month on screen only: another month's would go
-    // unnamed, so that save says what it was instead.
-    const input =
-      data && r.body.countsFor === budgetMonthOf(now, ctx.rules)
-        ? monthInputFor(data, r.body.countsFor, now)
-        : null;
     // Paid from a pot: the pot covers part of it, the line the rest.
     const pot = r.body.paidFromPotId
       ? potItems.find((c) => c.id === r.body.paidFromPotId)
@@ -618,7 +610,7 @@ export function AddScreen({ params }: { params: AddParams }) {
         saved.lineId === null
           ? null
           : (data?.lines.find((l) => l.id === saved.lineId)?.name ?? null),
-      left: input ? leftAfterSave(input, saved, now, fromPot) : null,
+      left: data ? savedLineLeft(data, saved, now, fromPot) : null,
       due,
     });
     try {
@@ -772,12 +764,7 @@ export function AddScreen({ params }: { params: AddParams }) {
     frozen.current.set(k, suggestions);
   }
   if (beforePocket) suggestions = suggestions.filter((s) => s.kind === "line");
-  const progress = useMemo(() => {
-    const input = data ? monthInputFor(data, month, today) : null;
-    return new Map<Id, LineProgress>(
-      input ? lineProgress(input, today).map((p) => [p.lineId, p]) : [],
-    );
-  }, [data, month, today]);
+  const progress = useMemo(() => progressNow(data, today), [data, today]);
   const pinned = editing
     ? pinnedOf(original ?? null, draft, data?.lines ?? [])
     : undefined;

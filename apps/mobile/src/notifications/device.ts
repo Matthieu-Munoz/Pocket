@@ -183,6 +183,7 @@ async function run(): Promise<void> {
       setupDone: data.settings.setupDoneAt !== null,
       loggedToday: loggedToday(data, today),
       rules: data.rules,
+      accounts: data.accounts,
       closes: data.closes,
       weekly: (day): NotificationText | null => {
         const review = localWeekReview(data, today, day);

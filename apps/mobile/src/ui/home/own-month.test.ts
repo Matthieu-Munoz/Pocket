@@ -3,10 +3,13 @@
 // shared formulas, as the web's bundles do.
 import {
   checkInReviewOf,
+  DEFAULT_REMINDERS,
   type IsoDate,
+  lineRowMeta,
   type MonthInput,
   type MonthKey,
   monthSummaryOf,
+  type Transaction,
 } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import {
@@ -20,6 +23,23 @@ import { monthToCloseFor } from "@/data/close";
 import { monthInputFor } from "@/data/month-input";
 import type { LocalData } from "@/data/view";
 import { linkContext } from "@/notifications/links";
+import { plan } from "@/notifications/scheduler";
+import { rowContext, rowText } from "@/ui/activity/days";
+import { transactionDetail } from "@/ui/activity/detail";
+import {
+  lineHeaderModel,
+  lineHeaderMonth,
+} from "@/ui/activity/line-header-model";
+import { ADD_COPY } from "@/ui/add/copy";
+import {
+  buildSave,
+  type DraftContext,
+  effectiveCountsFor,
+  keyPress,
+  newDraft,
+  showCountsForChip,
+} from "@/ui/add/draft";
+import { progressNow, savedLineLeft } from "@/ui/add/what-rows";
 import { closeScreenState } from "@/ui/close/close-model";
 import {
   heroAction,
@@ -82,6 +102,79 @@ describe("3 January, the vouchers on the 2nd", () => {
     expect(titleIn(DEC)).toContain("décembre");
   });
 
+  it("the rows say janvier, seen and heard; the others nothing (Task U2)", () => {
+    const model = homeModel(summary, homeContext(data, THIRD));
+    const row = model.lines.find((l) => l.line.id === COURSES);
+    expect(row && lineRowMeta(row.view)).toBe("Cette semaine · janvier");
+    expect(row?.view.spoken).toMatch(/^Courses, janvier, cette semaine /);
+    for (const other of model.lines.filter((l) => l !== row))
+      expect(other.view.monthLabel).toBeNull();
+    const titres = model.upcoming.find(
+      (u) => u.line.id === X.lines.titresRestaurant,
+    );
+    expect(titres?.item.month).toBe(JAN);
+    expect(titres?.view.meta).toBe("Prévu le 2, à valider · janvier");
+    expect(titres?.view.validate).toBe(true);
+    expect(titres?.spoken).toMatch(/^Titres-restaurant, janvier, /);
+  });
+
+  it("the line's page opens on janvier, with its week (Task U2)", () => {
+    const line = data.lines.find((l) => l.id === COURSES);
+    if (!line) throw new Error("no line");
+    expect(lineHeaderMonth(line, THIRD, data)).toBe(JAN);
+    expect(lineHeaderMonth(null, THIRD, data)).toBe(DEC);
+    const input = monthInputFor(data, JAN, THIRD) as MonthInput;
+    const header = lineHeaderModel(input, COURSES, THIRD);
+    expect(header?.week?.label).toBe("Cette semaine");
+    expect(header?.month.bar).toMatchObject({ spent: 21000, planned: 14000 });
+    // Décembre is over for the line: no week.
+    const before = monthInputFor(data, DEC, THIRD) as MonthInput;
+    expect(lineHeaderModel(before, COURSES, THIRD)?.week).toBeNull();
+  });
+
+  it("Activity explains the row: Compte pour janvier (Task U2)", () => {
+    const tx = data.transactions.find(
+      (t) => t.lineId === COURSES && t.date === THIRD,
+    ) as Transaction;
+    const ctx = rowContext(data, THIRD);
+    expect(
+      rowText(tx, ctx)
+        .lines.flat()
+        .map((p) => p.text.toLowerCase()),
+    ).toContain("compte pour janvier");
+    expect(rowText(tx, ctx).spoken).toContain("ompte pour janvier");
+    const detail = transactionDetail(tx, ctx);
+    expect(detail.rows.find((r) => r.key === "countsFor")?.value).toBe(
+      "Janvier",
+    );
+  });
+
+  it("Add: the chip says janvier, and the figures are janvier's (Task U2)", () => {
+    const ctx: DraftContext = { ...data, defaultAccountId: null };
+    const picked = newDraft({ today: THIRD, ctx, lineId: COURSES });
+    const draft = keyPress(keyPress(picked, "1").draft, "2").draft;
+    expect(showCountsForChip(draft, ctx)).toBe(true);
+    expect(ADD_COPY.countsFor(effectiveCountsFor(draft, ctx))).toBe(
+      "Compte pour janvier",
+    );
+    // Before the save: _reste_ of the line's own month and week.
+    const now = progressNow(data, THIRD).get(COURSES);
+    expect(now).toMatchObject({ month: JAN, spent: 21000 });
+    const save = buildSave(draft, ctx, undefined);
+    if (!save.ok) throw new Error("refused");
+    expect(save.body.countsFor).toBe(JAN);
+    const saved = {
+      ...(data.transactions.find((t) => t.lineId === COURSES) as Transaction),
+      ...save.body,
+      id: X.transactions.loyer,
+    } as Transaction;
+    // This week (28 December → 3 January): 35 € less 210 €, then 12 € more.
+    expect(savedLineLeft(data, saved, THIRD)).toBe(3500 - 21000 - 1200);
+    // Counted for décembre by hand: not the figure on screen.
+    const other = { ...saved, countsFor: DEC };
+    expect(savedLineLeft(data, other, THIRD)).toBeNull();
+  });
+
   it("the check-in of 21 → 27 December reads janvier, as the web's", () => {
     const today = d("2026-12-27");
     const then = phone(2, today);
@@ -139,6 +232,32 @@ describe("an account on the 10th", () => {
     };
     expect(row(closed).month).toBe(DEC);
     expect(row(closed).view.move).toBeNull();
+  });
+
+  it("the close's notification comes on the 10th, at 9 (Task U2)", () => {
+    const day = d("2027-01-04");
+    const closeAt = (startDay: number) => {
+      const { data } = phone(startDay, day);
+      return plan(
+        DEFAULT_REMINDERS,
+        {
+          permission: "granted",
+          setupDone: true,
+          loggedToday: false,
+          rules: data.rules,
+          accounts: data.accounts,
+          closes: data.closes,
+          weekly: () => null,
+          scheduled: [],
+        },
+        new Date("2027-01-04T12:00:00.000Z"),
+      )
+        .schedule.filter((n) => n.id === "close:2026-12")
+        .map((n) => n.at);
+    };
+    expect(closeAt(10)).toEqual([Date.parse("2027-01-10T08:00:00.000Z")]);
+    // An account that ends its month before the budget's doesn't change it.
+    expect(closeAt(2)).toEqual([Date.parse("2027-01-05T08:00:00.000Z")]);
   });
 
   it("décembre waits for 10 January", () => {

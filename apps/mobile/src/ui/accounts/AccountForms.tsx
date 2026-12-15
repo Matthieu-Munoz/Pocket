@@ -10,13 +10,21 @@
 // A new loan takes its bill line in _Prêts_ as in setup (setup's
 // `saveAccount`).
 import {
+  ACCOUNT_MONTH_COPY,
+  ACCOUNT_START_OPTIONS,
   ACCOUNTS_COPY,
   type AccountKind,
   type AccountWithBalance,
+  accountMonthSentence,
+  accountStartChoice,
+  accountStartDayOf,
   budgetMonthOf,
   type Cents,
   type Id,
+  liveClosedMonths,
+  type MonthClose,
   type MonthKey,
+  type MonthStartRule,
   newId,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
@@ -152,18 +160,33 @@ export function AccountFormScreen(
       : null;
   if (props.mode === "edit" && !account)
     return <Screen navIcon="close" onBack={goBack} />;
+  const rules = rulesOrDefault(data.rules, deviceToday());
   return (
     <AccountForm
       account={account}
       kind={account?.kind ?? (props.mode === "new" ? props.kind : "current")}
       defaultAccountId={data.settings.defaultAccountId}
       firstGroupId={data.groups[0]?.id ?? null}
-      current={budgetMonthOf(
-        deviceToday(),
-        rulesOrDefault(data.rules, deviceToday()),
-      )}
+      rules={rules}
+      closes={data.closes}
+      current={budgetMonthOf(deviceToday(), rules)}
     />
   );
+}
+
+/**
+ * _Début du mois_, after the account's own changes (owner round 3, design
+ * §4): nothing when the account already stands on it, as stored now (an
+ * earlier press may have written it).
+ */
+async function saveAccountStart(id: Id, choice: string): Promise<void> {
+  const { accounts } = await api.accountsList();
+  const stored = accounts.find((a) => a.id === id)?.monthStart ?? [];
+  if (accountStartChoice(stored) === choice) return;
+  await api.accountsMonthStart({
+    params: { id },
+    body: { startDay: accountStartDayOf(choice) },
+  });
 }
 
 function AccountForm({
@@ -171,12 +194,16 @@ function AccountForm({
   kind,
   defaultAccountId,
   firstGroupId,
+  rules,
+  closes,
   current,
 }: {
   account: AccountWithBalance | null;
   kind: AccountKind;
   defaultAccountId: Id | null;
   firstGroupId: Id | null;
+  rules: MonthStartRule[];
+  closes: readonly MonthClose[];
   current: MonthKey;
 }) {
   const loan = kind === "loan";
@@ -192,6 +219,11 @@ function AccountForm({
   const [dueDay, setDueDay] = useState<string>("");
   const [endMonth, setEndMonth] = useState<MonthKey | null>(null);
   const [isDefault, setIsDefault] = useState(startDefault);
+  // _Début du mois_ once picked; until then, the account's own.
+  const [picked, setPicked] = useState<string | null>(null);
+  const monthStart = account?.monthStart ?? [];
+  const storedStart = accountStartChoice(monthStart);
+  const start = picked ?? storedStart;
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -207,6 +239,7 @@ function AccountForm({
     monthly !== null ||
     dueDay !== "" ||
     endMonth !== null ||
+    start !== storedStart ||
     isDefault !== startDefault;
 
   const loanLine = (groupId: Id) =>
@@ -268,6 +301,8 @@ function AccountForm({
               : null,
         });
       }
+      if (!loan && picked !== null)
+        await saveAccountStart(account?.id ?? ids.account, picked);
       return true;
     } catch (error) {
       setFormError(writeErrorMessage(error));
@@ -335,6 +370,22 @@ function AccountForm({
             onChange={(v) => setEndMonth(v === NO_END ? null : (v as MonthKey))}
           />
         </>
+      ) : null}
+      {!loan ? (
+        <SelectField
+          label={ACCOUNT_MONTH_COPY.label}
+          value={start}
+          options={ACCOUNT_START_OPTIONS}
+          supportingText={accountMonthSentence({
+            monthStart,
+            base: rules,
+            closed: liveClosedMonths(closes),
+            today: deviceToday(),
+            startDay: accountStartDayOf(start),
+          })}
+          disabled={readOnly}
+          onChange={setPicked}
+        />
       ) : null}
       {!loan ? (
         <Switch

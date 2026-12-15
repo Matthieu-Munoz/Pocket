@@ -4,6 +4,7 @@ import {
   CHECKIN_COPY,
   type Id,
   monthName,
+  ownMonthAccounts,
   parseMonthKey,
   type Transaction,
 } from "@pocket/shared";
@@ -751,6 +752,9 @@ export function ActivityScreen({
                   closed: data.closedMonths.includes(data.month),
                   closedMonths: data.closedMonths,
                   lateChange: data.lateChange,
+                  started:
+                    data.transactions.length > 0 &&
+                    ownMonthAccounts(data.accounts) !== null,
                   hrefFor: (m) =>
                     activityHref({
                       ...EMPTY_QUERY,

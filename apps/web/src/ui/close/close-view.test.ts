@@ -16,6 +16,7 @@ import {
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
+import { ownMonthWorld } from "@pocket/shared/fixtures/own-month";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 // The engine's test kit isn't exported from @pocket/shared; its novembre rows
@@ -749,6 +750,32 @@ describe("closeDataOf (the close page on the local store)", () => {
     });
   });
 
+  it("a line's link covers its account's own dates for the month (owner round 3, §4)", () => {
+    const tenth = "2027-01-10" as IsoDate;
+    const dec = closeBundle(stateFromWorld(ownMonthWorld(10)), {
+      today: tenth,
+      month: DEC,
+    });
+    if (dec.kind !== "open") throw new Error(dec.kind);
+    const t = closeTable(
+      closeSnapshot(dec.preview),
+      dec.lines,
+      DEC,
+      undefined,
+      dec.calendar,
+    );
+    const hrefOf = (id: Id) =>
+      t.kinds
+        .flatMap((k) => [...k.shown, ...k.hidden])
+        .find((r) => r.lineId === id)?.href;
+    expect(hrefOf(L.courses as Id)).toBe(
+      `/activity?month=2026-12&from=2026-12-10&to=2027-01-09&line=${L.courses}`,
+    );
+    expect(hrefOf(L.sorties as Id)).toBe(
+      `/activity?month=2026-12&from=2026-12-05&to=2027-01-04&line=${L.sorties}`,
+    );
+  });
+
   it("lists the pot the last close sent its leftover to first", () => {
     const voyageFirst = closeDataOf({
       kind: "open",
@@ -760,6 +787,7 @@ describe("closeDataOf (the close page on the local store)", () => {
       preview,
       firstMonth: false,
       rules: [],
+      calendar: exampleWorld,
       groups: [],
       accounts: [],
       defaultAccountId: null,

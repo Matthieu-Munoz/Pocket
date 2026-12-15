@@ -11,6 +11,7 @@ import {
   exampleWorld as W,
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
+import { ownMonthWorld } from "@pocket/shared/fixtures/own-month";
 import { describe, expect, it } from "vitest";
 import {
   addNeedsSetup,
@@ -725,6 +726,28 @@ describe("the account is always there (U3, Decisions: no usable account in Add)"
 });
 
 describe("a hand-picked Compte pour follows the date (U3)", () => {
+  it("an account that starts later: the month before is offered, and a pick of it stays", () => {
+    // The card on the 10th: on 7 January Courses is still in décembre.
+    const today = d("2027-01-07");
+    const c: DraftContext = { ...ctx, accounts: ownMonthWorld(10).accounts };
+    const three = [m("2026-12"), m("2027-01"), m("2027-02")];
+    const none = { due: false, planned: 0 };
+    const draft = selectLine(newDraft({ today, ctx: c }), L.courses, c, none);
+    expect(effectiveCountsFor(draft, c)).toBe(m("2026-12"));
+    expect(countsForChoices(draft, c)).toEqual(three);
+    // Another month by hand: the suggestion is still there to go back to.
+    const january = setCountsFor(draft, m("2027-01"));
+    expect(countsForChoices(january, c)).toEqual(three);
+    const picked = setCountsFor(draft, m("2026-12"));
+    const moved = setDate(picked, d("2027-01-06"), today, c).draft;
+    expect(moved.countsFor).toBe(m("2026-12"));
+    // A line of the budget's own month: its two, as ever.
+    expect(countsForChoices(selectLine(draft, L.sorties, c, none), c)).toEqual([
+      m("2027-01"),
+      m("2027-02"),
+    ]);
+  });
+
   it("resets to the suggestion when a date change takes it out of the choices", () => {
     const picked = setCountsFor(fresh(), m("2027-01"));
     expect(countsForChoices(picked, ctx)).toContain(m("2027-01"));

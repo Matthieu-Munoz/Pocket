@@ -8,8 +8,11 @@ import {
   HOME_COPY,
   heroView,
   type Id,
+  type Line,
   lineProgressView,
+  type MonthKey,
   mayHaveLanded,
+  ownRange,
   unplannedView,
   upcomingView,
 } from "@pocket/shared";
@@ -113,12 +116,23 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const provisions = new Set(data.provisions);
   // The lines' names: a negative current month names its biggest
   // contributor (`summary.lines` and `summary.unplanned` come with it, M1).
+  // A line's Activity runs over its own account's dates for the month.
+  const lineHref = (line: Line, of: MonthKey) =>
+    lineActivityHref(line.id as Id, of, ownRange(line, of, data.calendar));
   const hero = heroView({
     ...summary,
     kind,
     pots: data.pots,
     lineNames: data.lines,
   });
+  const named = hero.contributor?.target;
+  const namedLine =
+    named && named !== "unplanned" ? lineOf(named as Id) : undefined;
+  const contributorHref = namedLine
+    ? lineHref(namedLine, month)
+    : named
+      ? heroContributorHref(named, month, summary.range)
+      : null;
   // The hero's live region: the new figure after the user's own change only.
   const [voice, hear] = useReducer(
     heroVoice,
@@ -319,15 +333,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
             onMove={() => openMove(HERO_MOVE)}
             link={closeHeroLink(kind, month, data.monthOver)}
             aheadLink={kind === "future"}
-            contributorHref={
-              hero.contributor
-                ? heroContributorHref(
-                    hero.contributor.target,
-                    month,
-                    summary.range,
-                  )
-                : null
-            }
+            contributorHref={contributorHref}
           />
 
           <section aria-labelledby={linesId}>
@@ -340,6 +346,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                   const view = lineProgressView(progress, line, {
                     kind: data.lineKinds[progress.lineId as Id] ?? kind,
                     month: progress.month,
+                    shown: month,
                   });
                   return (
                     <HomeLineRow
@@ -347,8 +354,8 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                       line={line}
                       group={groupOf(line.groupId as Id)}
                       view={view}
-                      month={month}
-                      href={lineActivityHref(line.id as Id, month, info.range)}
+                      month={progress.month}
+                      href={lineHref(line, progress.month)}
                       onMove={
                         view.move !== null && data.moves[progress.lineId]
                           ? () => openMove(progress.lineId)
@@ -395,10 +402,10 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                   {upcoming.map((item) => {
                     const line = lineOf(item.lineId as Id);
                     if (!line) return null;
-                    const view = upcomingView(item, line, today);
+                    const view = upcomingView(item, line, today, month);
                     const editHref = planLineHref(
                       line.id as Id,
-                      month,
+                      item.month,
                       current,
                     );
                     const menu: MenuItem[] = [

@@ -24,7 +24,8 @@ import { ROW_TARGET } from "./home-line-row";
  * the meta line's height, so the row keeps the others' (audit M2), its own
  * 48px target, and the `more_vert` menu (_Valider_, _Pas ce mois-ci_,
  * _Modifier la ligne_). The row opens the line editor. Once validated it
- * turns ink, its ring solid, then collapses (06 § Pencil → ink).
+ * turns ink, its ring solid, then collapses (06 § Pencil → ink). On a phone
+ * at 200 % (under 300px) the amount and _Valider_ go under the words, whole.
  */
 export function UpcomingRow({
   line,
@@ -57,13 +58,13 @@ export function UpcomingRow({
   return (
     <li
       className={cx(
-        "grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:delay-(--duration-effects-default) motion-safe:duration-(--duration-standard-spatial-default) motion-safe:ease-standard-spatial-default",
+        "grid grid-cols-[minmax(0,1fr)] motion-safe:transition-[grid-template-rows,opacity] motion-safe:delay-(--duration-effects-default) motion-safe:duration-(--duration-standard-spatial-default) motion-safe:ease-standard-spatial-default",
         confirmed ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
       )}
     >
       <div
         className={cx(
-          "group/row relative flex min-h-0 items-start gap-4 rounded-small px-4 py-3",
+          "group/row relative flex min-h-0 items-start gap-4 rounded-small px-4 py-3 max-[18.75rem]:flex-wrap",
           // Only while it collapses: _Valider_'s target reaches past the row.
           confirmed && "overflow-hidden",
         )}
@@ -96,9 +97,9 @@ export function UpcomingRow({
         <span
           aria-hidden
           // On touch the menu always shows: the words stop before it.
-          className="flex min-w-0 flex-1 flex-col pt-1 pointer-coarse:pe-8"
+          className="flex min-w-0 flex-1 flex-col pt-1 pointer-coarse:pe-8 max-[18.75rem]:pe-0"
         >
-          <span className="truncate text-body-large text-on-surface">
+          <span className="truncate text-body-large text-on-surface max-[18.75rem]:whitespace-normal">
             {line.name}
           </span>
           {pot ? (
@@ -119,7 +120,7 @@ export function UpcomingRow({
             {view.metaEnd}
           </span>
         </span>
-        <span className="relative flex shrink-0 flex-col items-end pt-1">
+        <span className="relative flex shrink-0 flex-col items-end pt-1 max-[18.75rem]:w-full max-[18.75rem]:flex-row max-[18.75rem]:flex-wrap max-[18.75rem]:items-center max-[18.75rem]:justify-between max-[18.75rem]:ps-15 max-[18.75rem]:pt-0">
           {/* The `more_vert` menu sits just before the amount, out of the
               row's flow, so the amount ends on the section's edge like every
               Home amount (04-layout § Alignment). With a mouse it shows on
@@ -127,7 +128,7 @@ export function UpcomingRow({
               row's own color; on touch it always shows. */}
           <span
             className={cx(
-              "absolute end-full -top-1 z-10 me-1 isolate rounded-full transition-opacity",
+              "absolute end-full -top-1 z-10 me-1 isolate rounded-full transition-opacity max-[18.75rem]:start-1 max-[18.75rem]:end-auto",
               TOOLTIPS_END,
               // The mask: the page's surface plus the hovered row's own state
               // layer (current color at the hover opacity), so it reads as the row.
@@ -156,7 +157,7 @@ export function UpcomingRow({
               aria-haspopup="dialog"
               // Its 40px pill and 48px target centered on the 20px meta line,
               // its label on the amounts' edge.
-              className="relative z-10 -my-2.5 -me-4"
+              className="relative z-10 -my-2.5 -me-4 max-[18.75rem]:-ms-4"
               onClick={onValidate}
             >
               {HOME_COPY.validate}

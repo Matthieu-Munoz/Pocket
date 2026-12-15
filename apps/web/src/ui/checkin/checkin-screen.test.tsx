@@ -94,7 +94,6 @@ function data(patch: Partial<ReviewInput> = {}, more: Partial<Review> = {}) {
     kind: "review",
     today,
     review: weekReviewSchema.parse({ ...review, ...patch }),
-    monthRange: { start: "2026-12-05", end: "2027-01-04" },
     current: "2026-12" as MonthKey,
     rules: W.rules,
     groups: W.groups,

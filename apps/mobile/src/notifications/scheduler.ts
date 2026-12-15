@@ -13,16 +13,17 @@
 // - The weekly text is frozen at scheduling (local notifications keep their
 //   content), so only the next one is scheduled, with the text now; it is
 //   replaced whenever its text changes.
-// - _Clôture du mois_ fires at 09:00 on the new budget month's first day if
+// - _Clôture du mois_ fires at 09:00 the day after the month's last, the
+//   budget's or an active account's own (`monthOverAfter`), if
 //   the month before isn't closed (a reopened one counts as open), and goes
 //   once it is.
 // - Nothing before setup is finished or before the permission is granted.
 // - Identifiers name the day or month, so the same inputs give no change.
 import {
+  type Account,
   addDays,
   addMonths,
   budgetMonthOf,
-  budgetMonthRange,
   closeReminder,
   dailyReminder,
   type IsoDate,
@@ -30,6 +31,7 @@ import {
   type MonthClose,
   type MonthKey,
   type MonthStartRule,
+  monthOverAfter,
   type NotificationText,
   POCKET_TIME_ZONE,
   parseIsoDate,
@@ -78,6 +80,8 @@ export type SchedulerState = {
   /** Something was logged today, on this phone or synced (`loggedToday`). */
   loggedToday: boolean;
   rules: readonly MonthStartRule[];
+  /** An account's own month may end after the budget's (`monthOverAfter`). */
+  accounts: Account[];
   closes: readonly Pick<MonthClose, "month" | "reopenedAt">[];
   /**
    * The weekly notification's text for the week holding `day`
@@ -206,7 +210,10 @@ function closings(
   const out: PlannedNotification[] = [];
   for (const month of [addMonths(current, -1), current] as MonthKey[]) {
     if (month < first || closed.has(month)) continue;
-    const firstDay = addDays(budgetMonthRange(month, rules).end, 1);
+    const firstDay = addDays(
+      monthOverAfter(month, { rules, accounts: state.accounts }),
+      1,
+    );
     const at = parisInstant(firstDay, CLOSE_TIME);
     if (at <= now) continue;
     out.push({

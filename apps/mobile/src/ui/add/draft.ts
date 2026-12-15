@@ -430,10 +430,15 @@ export function showCountsForChip(draft: Draft, ctx: DraftContext): boolean {
   );
 }
 
-/** The two months Add offers: the date's own and the next one. */
+/**
+ * The months Add offers: the date's own, the next one and the suggested one
+ * (the month before, for an account that starts its months later than the
+ * budget), oldest first.
+ */
 export function countsForChoices(draft: Draft, ctx: DraftContext): MonthKey[] {
   const own = budgetMonthOf(draft.date, ctx.rules);
-  return [own, addMonths(own, 1)];
+  const suggested = effectiveCountsFor({ ...draft, countsFor: null }, ctx);
+  return [...new Set([own, addMonths(own, 1), suggested])].sort();
 }
 
 /** The date chip: _Aujourd’hui_, _Hier_, else _8 déc._; spoken lowercase. */

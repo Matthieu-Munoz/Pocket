@@ -15,6 +15,7 @@ import {
   type LocalState,
   ledgerCalendar,
   lineHeaderBundle,
+  lineMonthOf,
   listLinesOf,
   type MonthKey,
   type MonthStartRule,
@@ -163,6 +164,11 @@ export function lineHeaderOnStore(
   ];
   return {
     month: bundle.month,
+    // In its account's own month, which isn't the budget's: the header says it.
+    shown:
+      bundle.month === lineMonthOf(line, today, calendar)
+        ? bundle.current
+        : bundle.month,
     current: bundle.current,
     kind: bundle.kind,
     progress: bundle.progress,

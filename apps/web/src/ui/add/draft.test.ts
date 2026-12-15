@@ -13,6 +13,7 @@ import {
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
+import { ownMonthWorld } from "@pocket/shared/fixtures/own-month";
 import { describe, expect, it } from "vitest";
 import {
   type AddContext,
@@ -194,6 +195,30 @@ describe("counts for (patterns § Counts-for suggestion)", () => {
     d = setDate(d, "2026-12-03" as IsoDate, c);
     expect(countsForOf(d, c)).toBe("2026-11");
     expect(countsForShown(d, c)).toBe(false);
+  });
+
+  it("an account that starts later: the month before is offered, and a pick of it stays", () => {
+    // The card on the 10th: on 7 January Courses is still in décembre.
+    const c: AddContext = {
+      ...ctx,
+      today: "2027-01-07" as IsoDate,
+      accounts: ownMonthWorld(10).accounts,
+    };
+    const three = ["2026-12", "2027-01", "2027-02"];
+    let d = selectLine(newDraft(c), L.courses, c);
+    expect(countsForOf(d, c)).toBe("2026-12");
+    expect(countsForChoices(d, c)).toEqual(three);
+    // Another month by hand: the suggestion is still there to go back to.
+    d = setCountsFor(d, "2027-01" as MonthKey);
+    expect(countsForChoices(d, c)).toEqual(three);
+    d = setCountsFor(d, "2026-12" as MonthKey);
+    d = setDate(d, "2027-01-06" as IsoDate, c);
+    expect(d.countsFor).toBe("2026-12");
+    // A line of the budget's own month: its two, as ever.
+    expect(countsForChoices(selectLine(newDraft(c), L.sorties, c), c)).toEqual([
+      "2027-01",
+      "2027-02",
+    ]);
   });
 
   it("a manual month the new date no longer offers goes: shown is saved", () => {

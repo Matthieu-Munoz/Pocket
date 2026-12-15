@@ -197,10 +197,12 @@ export type HomeModel = {
 export function upcomingRowFor(
   item: DueItem,
   ctx: Pick<HomeContext, "lines" | "groups" | "pots" | "today">,
+  /** Home's month: an item of another one says its own (_· janvier_). */
+  shown?: MonthKey,
 ): HomeUpcomingRow | null {
   const line = ctx.lines.find((l) => l.id === item.lineId);
   if (!line) return null;
-  const view = upcomingView(item, line, ctx.today);
+  const view = upcomingView(item, line, ctx.today, shown);
   const pot =
     line.paidFromPotId === null
       ? undefined
@@ -277,6 +279,7 @@ export function homeModel(
           ctx,
         ),
         month: progress.month,
+        shown: summary.month,
       }),
     });
   }
@@ -286,7 +289,7 @@ export function homeModel(
   if (showUpcoming) {
     for (const item of summary.due) {
       if (item.status !== "due" && item.status !== "upcoming") continue;
-      const row = upcomingRowFor(item, ctx);
+      const row = upcomingRowFor(item, ctx, summary.month);
       if (row) upcoming.push(row);
     }
   }

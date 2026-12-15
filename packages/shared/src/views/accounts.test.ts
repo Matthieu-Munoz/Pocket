@@ -21,6 +21,7 @@ describe("accountsBundle", () => {
     expect(json(b.groups)).toEqual(fixture.groups);
     expect(b).toMatchObject({
       current: "2026-12",
+      closed: W.closes.filter((c) => c.reopenedAt === null).map((c) => c.month),
       defaultAccountId: X.accounts.compteCourant,
     });
     expect(Object.keys(b.paces).sort()).toEqual(

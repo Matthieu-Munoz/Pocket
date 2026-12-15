@@ -4,6 +4,7 @@
 // the leftovers' months). Pure.
 import type { AccountWithBalance } from "../api/accounts";
 import type { PotWithBalance } from "../api/pots";
+import { closedMonthsOf } from "../commands/late-changes";
 import type { Group } from "../domain/groups";
 import type { Line } from "../domain/lines";
 import {
@@ -43,6 +44,8 @@ export type AccountsBundle = {
   today: IsoDate;
   current: MonthKey;
   rules: MonthStartRule[];
+  /** The months closed, not reopened: where a change of _Début du mois_ can start. */
+  closed: MonthKey[];
   defaultAccountId: Id | null;
   /** Every account, archived ones too, in list order. */
   accounts: AccountWithBalance[];
@@ -126,6 +129,7 @@ function accountsBundleOnce(
     today,
     current,
     rules,
+    closed: closedMonthsOf(state),
     defaultAccountId: settings.defaultAccountId,
     accounts,
     pots,

@@ -27,6 +27,11 @@ import { MonthName } from "./month-name";
 
 /** Which month a page shows and where the others are (bars spec § Header). */
 export type MonthNav = {
+  /**
+   * The month already has operations, though it is still to come for the
+   * budget (an account ahead of it): no _Mois à venir : seulement le plan._
+   */
+  started?: boolean;
   month: MonthKey;
   /** The budget month today falls in. */
   current: MonthKey;

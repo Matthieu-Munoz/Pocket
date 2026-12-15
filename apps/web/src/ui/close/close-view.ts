@@ -28,6 +28,7 @@ import {
   type MonthSnapshot,
   monthToClose,
   NBSP,
+  ownRange,
   type PendingTransfer,
   partialCoverText,
   potAfterMoveText,
@@ -296,8 +297,12 @@ export function closeTable(
   lines: readonly Line[],
   month: MonthKey,
   skipped: CloseSkipped = NONE_SKIPPED,
+  /** With it, a line's link covers its account's own dates for the month. */
+  calendar?: CalendarContext,
 ): CloseTableView {
   const range = snapshot.range;
+  const rangeOf = (line: Line | undefined) =>
+    line && calendar ? ownRange(line, month, calendar) : range;
   const skips = new Map(
     skippedRows({
       lineIds: skipped.skippedLineIds,
@@ -320,7 +325,7 @@ export function closeTable(
       const line = lines.find((l) => l.id === row.lineId);
       const skip = skips.get(row.lineId as Id);
       if (skip) {
-        shown.push(skippedRow(skip, month, range));
+        shown.push(skippedRow(skip, month, rangeOf(line)));
         continue;
       }
       const diff = differenceText(row, month);
@@ -334,7 +339,7 @@ export function closeTable(
         difference: diff.text,
         over: row.actual > row.planned,
         icon: diff.icon,
-        href: lineActivityHref(row.lineId as Id, month, range),
+        href: lineActivityHref(row.lineId as Id, month, rangeOf(line)),
         skipped: false,
         usual: null,
       };

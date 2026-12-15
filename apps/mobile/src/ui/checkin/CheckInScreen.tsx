@@ -19,6 +19,7 @@ import {
   type IsoDate,
   type LikelyLine,
   type Line,
+  lineMonthOf,
   type MonthKey,
   type Transaction,
   type TransactionUpsert,
@@ -320,7 +321,11 @@ function CheckInLoaded({
           leave,
           finish,
           openClose,
-          openLine: (id) => openLine(id, month),
+          openLine: (id) => {
+            // The month the line is in: its account's own.
+            const line = data.lines.find((l) => l.id === id);
+            openLine(id, line ? lineMonthOf(line, today, data) : month);
+          },
           openEditor,
           openTransaction,
           assign,

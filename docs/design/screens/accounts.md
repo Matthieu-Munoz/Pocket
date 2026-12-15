@@ -235,6 +235,23 @@ A bottom sheet (Android) or dialog (web), from an account's detail, the weekly c
 - Same value as Pocket: the button reads _C’est le même solde_ and saves nothing but a "checked today" note (shown in the detail as _Vérifié le 10 déc._).
 - Loans: _Reste à payer affiché par ta banque_.
 
+## Account form
+
+New or edit: full screen on Android, a dialog on the web. _Nom_, the balance today (new only: later _Corriger le solde_ writes it), _Début du mois_, _Compte par défaut_; a loan has its payment fields instead of the last two.
+
+```
+│  Début du mois                           │
+│  ┌──────────────────────────────────┐    │
+│  │ Le 2                           ▾ │    │ select
+│  └──────────────────────────────────┘    │
+│  Décembre ira du 2 décembre au           │ live sentence, supporting text,
+│  1er janvier.                            │ wraps
+```
+
+- _Début du mois_ gives the account [its own month](../../spec/02-concepts.md#budget-month): _Comme le budget_ (default), _Le 1er du mois_, _Le 2_ … _Le 31_. Both apps read the choices and the sentence from `@pocket/shared` (`ui/account-month.ts`).
+- The sentence names the first month, from the one today is in for the account, whose dates change (_ira_), read from what the save will store: with the month before closed, only this month's end moves (_Décembre ira du 5 décembre au 1er janvier._); back to _Comme le budget_ in Pocket's first month applies at once. When no date changes, it says the month as it is (_Décembre va du 5 décembre au 4 janvier._).
+- It is saved after the account's own changes, or after a new account is made, and only when the choice changed. If that second write fails, the form stays open with the choice kept, and _Réessayer_ finishes it. No _Annuler_ afterwards: going back is a change like any other.
+
 ## Web layout
 
 Large and up (1200px): list-detail. The list pane shows the same sections as Android, pots nested under their account with _Non attribué_ (the same nested pot row as on Android, its bar, target line, projection and _à reprendre_ included, in the narrow pane too); the detail pane shows the selected account, pot or loan. One row style in both states, with or without a selection.
@@ -347,4 +364,4 @@ Pending transfer confirmed: dashed outline becomes solid and the row collapses (
 
 From [09-content.md](../09-content.md): _Comptes_, _Compte_, _Compte courant_, _Compte épargne_, _Carte titres-restaurant_, _Espèces_, _Prêt_, _Compte par défaut_, _Solde_, _Corriger le solde_, _Solde affiché par ta banque_, _Reste à payer_, _Reste à payer : 3 240 € (fin en mars 2028)_, _Poche_, _Objectif_, _1 800,00 € sur 3 000 € (objectif juin)_, _Provision_, _Payer avec une poche_, _À reprendre_, _180 € à reprendre de la poche Voyage_, _Virement à faire_, _C’est fait_, _Virement noté_, _Solde corrigé : ajustement de −12,40 €_, _Archivé_, _Archiver_, _Désarchiver_, _Pas encore de poche_, _Une poche met de l’argent de côté pour un projet._, _Créer une poche_, _Supprimer « Livret A » ?_ dialog.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Virements à faire_, _Prêts_, _par défaut_, _3 poches_, _Ajouter un compte_, _Ajouter un prêt_, _Comptes archivés_, _100 € par mois_, _216 € par mois_, _Encore 15 paiements, jusqu’en mars 2028_, _Dans ce compte_, _Non attribué_, _Historique_, _Virement depuis Compte courant_, _200 € par mois, à ce rythme 2 820 € en juin_, _dont 180 € à reprendre_, _Pour juin, il faudrait 230 € par mois_, _Changer l’épargne_, _Objectif de juin dépassé de 120 €_, _Il manquait 300 € en juin_, _Objectif atteint_, _Alimentée par_, _Sert à payer_, _Payer avec cette poche_, _La poche est vide_, _Mensualité_, _Fin_, _Restants_, _15 paiements_, _Corriger le reste à payer_, _Reste à payer affiché par ta banque_, _Au rythme actuel, le prêt finirait en mai 2028._, _Modifier la mensualité_, _Paiements_, _Remboursé_, _De la poche Voyage vers le compte courant_, _Du compte courant vers la poche Voyage_, _Depuis le 1er déc._, _Encore 15 paiements, jusqu’en mars 2028_, _Les poches dépassent le solde de 20 €._, _Créé par la clôture de novembre_, _La dépense comptera dans le budget de décembre._, _Solde dans Pocket_, _Ajustement de −12,40 €_, _Ne compte pas dans le budget._, _C’est le même solde_, _Vérifié le 10 déc._, _Compte archivé_, _Modifier_.
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Virements à faire_, _Prêts_, _par défaut_, _3 poches_, _Ajouter un compte_, _Ajouter un prêt_, _Comptes archivés_, _100 € par mois_, _216 € par mois_, _Encore 15 paiements, jusqu’en mars 2028_, _Dans ce compte_, _Non attribué_, _Historique_, _Virement depuis Compte courant_, _200 € par mois, à ce rythme 2 820 € en juin_, _dont 180 € à reprendre_, _Pour juin, il faudrait 230 € par mois_, _Changer l’épargne_, _Objectif de juin dépassé de 120 €_, _Il manquait 300 € en juin_, _Objectif atteint_, _Alimentée par_, _Sert à payer_, _Payer avec cette poche_, _La poche est vide_, _Mensualité_, _Fin_, _Restants_, _15 paiements_, _Corriger le reste à payer_, _Reste à payer affiché par ta banque_, _Au rythme actuel, le prêt finirait en mai 2028._, _Modifier la mensualité_, _Paiements_, _Remboursé_, _De la poche Voyage vers le compte courant_, _Du compte courant vers la poche Voyage_, _Depuis le 1er déc._, _Encore 15 paiements, jusqu’en mars 2028_, _Les poches dépassent le solde de 20 €._, _Créé par la clôture de novembre_, _La dépense comptera dans le budget de décembre._, _Solde dans Pocket_, _Ajustement de −12,40 €_, _Ne compte pas dans le budget._, _C’est le même solde_, _Vérifié le 10 déc._, _Compte archivé_, _Modifier_, _Début du mois_, _Comme le budget_, _Décembre ira du 2 décembre au 1er janvier._.

@@ -4,7 +4,9 @@
 // them (where the money went); the emoji sheet's recents. Pure.
 import {
   type Account,
+  budgetMonthOf,
   type Cents,
+  countedMonthOf,
   EXPENSE_NAME_MAX,
   formatMoney,
   type Group,
@@ -14,14 +16,18 @@ import {
   type Line,
   type LineProgress,
   lineLeft,
+  lineMonthOf,
   lineProgress,
   type MonthInput,
   overChoice,
+  progressToday,
   searchKey,
   spokenMoney,
   type Transaction,
   type WhatSuggestion,
 } from "@pocket/shared";
+import { monthInputFor } from "@/data/month-input";
+import type { LocalData } from "@/data/view";
 import type { RowAvatar } from "../activity/days";
 import { ADD_COPY } from "./copy";
 import { type AddType, lineFits, type WhatPick } from "./draft";
@@ -400,6 +406,39 @@ export function screenRows(i: {
   }
   if (pinnedKey !== "none") rows.push(at(NONE_PARTS));
   return rows;
+}
+
+/** What each line has spent and planned today, in its own month: Home's figures. */
+export function progressNow(
+  data: LocalData | null,
+  today: IsoDate,
+): Map<Id, LineProgress> {
+  const input =
+    data && data.rules.length > 0
+      ? monthInputFor(data, budgetMonthOf(today, data.rules), today)
+      : null;
+  return new Map(
+    input ? progressToday(input, today).map((p) => [p.lineId, p]) : [],
+  );
+}
+
+/**
+ * The snackbar's figure: `leftAfterSave` in the month the line is in today
+ * (its account's own). Null when the row counts for another one: its figure
+ * would go unnamed, so the snackbar says what was saved instead.
+ */
+export function savedLineLeft(
+  data: LocalData,
+  saved: Transaction,
+  today: IsoDate,
+  fromPot: Cents = 0,
+): Cents | null {
+  const line = data.lines.find((l) => l.id === saved.lineId);
+  if (!line || data.rules.length === 0) return null;
+  const month = lineMonthOf(line, today, data);
+  if (countedMonthOf(saved, data) !== month) return null;
+  const input = monthInputFor(data, month, today);
+  return input ? leftAfterSave(input, saved, today, fromPot) : null;
 }
 
 /**

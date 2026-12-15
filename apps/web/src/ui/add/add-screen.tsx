@@ -2,7 +2,6 @@
 
 import {
   addDays,
-  budgetMonthOf,
   type Cents,
   capitalize,
   formatMoney,
@@ -458,14 +457,7 @@ function AddForm({
       );
       if (choice) fromPot = spendFromPot(choice.available, body.amount).fromPot;
     }
-    const left = progress
-      ? leftAfterSave(
-          progress,
-          body,
-          budgetMonthOf(data.today, data.rules),
-          fromPot,
-        )
-      : null;
+    const left = progress ? leftAfterSave(progress, body, fromPot) : null;
     // A line still due before this save is confirmed by it (add.md § States).
     const due =
       edit === null &&

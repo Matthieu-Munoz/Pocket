@@ -127,11 +127,12 @@ export function detailRows(tx: Transaction, world: ActivityWorld): DetailRow[] {
   if (tx.tags.length > 0) {
     rows.push({ icon: "sell", label: "Étiquettes", value: tx.tags.join(", ") });
   }
-  if (countsForOther(tx, world.rules) && tx.countsFor) {
+  const otherMonth = countsForOther(tx, world);
+  if (otherMonth) {
     rows.push({
       icon: "event_repeat",
       label: "Compte pour",
-      value: monthTitle(tx.countsFor, world.today),
+      value: monthTitle(otherMonth, world.today),
     });
   }
   const paidWith = pot(tx.paidFromPotId);
