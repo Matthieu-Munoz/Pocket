@@ -96,9 +96,8 @@ vi.mock("../../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { SnackbarHost, useSnackbar, useSnackbarHeight } = await import(
-  "./SnackbarHost"
-);
+const { SnackbarHost, TOUCH_LAG_MS, useSnackbar, useSnackbarHeight } =
+  await import("./SnackbarHost");
 const { snackbarPanels } = await import("./panel");
 
 const { screenTransitions, TRANSITION_CAP_MS } = await import("./transition");
@@ -251,8 +250,14 @@ describe("a tap on _Annuler_ as a screen comes in", () => {
       route.segments = ["add"];
       return root.rerender(tree());
     };
-    const answer = () =>
-      live(() => native.shown.at(-1)?.answer("actionPerformed"));
+    /** Compose says _Annuler_ was pressed; `then` comes just after, as its touch may. */
+    const answer = (then = () => {}) =>
+      live(async () => {
+        native.shown.at(-1)?.answer("actionPerformed");
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        then();
+        await new Promise((resolve) => setTimeout(resolve, TOUCH_LAG_MS));
+      });
     return { root, undo, open, answer };
   }
 
@@ -269,6 +274,19 @@ describe("a tap on _Annuler_ as a screen comes in", () => {
     ]);
     layer.touch();
     await answer();
+    expect(undo).toHaveBeenCalledTimes(1);
+    await root.unmount();
+  });
+
+  // On the emulator the press reached JS 9 ms before its own touch did.
+  it("is told by its touch when that comes after the press", async () => {
+    const { root, undo, open, answer } = await saved();
+    await open();
+    await answer(() => layer.touch());
+    expect(undo).not.toHaveBeenCalled();
+    expect(native.shown).toHaveLength(2);
+    await live(() => screenTransitions.ended("add"));
+    await answer(() => layer.touch());
     expect(undo).toHaveBeenCalledTimes(1);
     await root.unmount();
   });
