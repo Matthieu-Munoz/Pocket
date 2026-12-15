@@ -11,7 +11,9 @@ import type { RecordKind } from "./types";
  * 16 bytes, version 8 and the RFC 9562 variant. A tag's name is folded first
  * (NFC, lower case, accents kept). Keys: `settings` and `meta` [];
  * `monthStartRule` [fromMonth]; `lineOverride` [lineId, month]; an automatic
- * `transaction` [lineId, occurrenceMonth]; `tag` [name]; `monthClose`
+ * `transaction` [lineId, occurrenceMonth] (or [lineId, occurrenceMonth,
+ * dueDate] when a change of its account's day gave that month a second
+ * payment); `tag` [name]; `monthClose`
  * [month]; a close's `carriedEntry` [month, lineId | "leftover"]; `checkIn`
  * [week].
  */
