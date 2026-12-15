@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type CalendarContext,
   type Cents,
   capitalize,
   formatMonth,
@@ -58,13 +59,16 @@ export function overrideMonthChoices(
 
 /**
  * The month rules, or calendar months for a caller that has none (Activity's
- * line header): the engine's archived-month check needs them.
+ * line header): the engine's archived-month check needs them. The accounts
+ * come along: a line follows its account's month.
  */
-function knownRules(
-  rules: MonthStartRule[],
+function knownCalendar(
+  calendar: CalendarContext,
   month: MonthKey,
-): MonthStartRule[] {
-  return rules.length > 0 ? rules : [{ fromMonth: month, startDay: 1 }];
+): CalendarContext {
+  return calendar.rules.length > 0
+    ? calendar
+    : { ...calendar, rules: [{ fromMonth: month, startDay: 1 }] };
 }
 
 /**
@@ -79,9 +83,9 @@ export function dueMonths(
   line: Line,
   months: readonly MonthKey[],
   selected: MonthKey,
-  rules: MonthStartRule[] = [],
+  calendar: CalendarContext,
 ): { months: MonthKey[]; opensOn: MonthKey } | null {
-  const known = knownRules(rules, selected);
+  const known = knownCalendar(calendar, selected);
   const due = months.filter((m) => plannedIn(line, m, known));
   if (due.includes(selected)) return { months: due, opensOn: selected };
   const opensOn = due.find((m) => m > selected) ?? due.at(-1);
@@ -96,15 +100,15 @@ export function dueMonths(
 export function overrideSheetMonths(
   line: Line,
   today: IsoDate,
-  rules: MonthStartRule[],
+  calendar: CalendarContext,
   closedMonths: readonly MonthKey[],
   selected: MonthKey,
 ): { months: MonthKey[]; opensOn: MonthKey } | null {
   return dueMonths(
     line,
-    overrideMonthChoices(today, rules, closedMonths, selected),
+    overrideMonthChoices(today, calendar.rules, closedMonths, selected),
     selected,
-    rules,
+    calendar,
   );
 }
 
@@ -115,13 +119,13 @@ export function overrideSheetMonths(
 function usualAmount(
   line: Line,
   month: MonthKey,
-  rules: MonthStartRule[],
+  calendar: CalendarContext,
 ): Cents {
   return plannedAmount(
     line,
     month,
     planContext({
-      rules: knownRules(rules, month),
+      ...knownCalendar(calendar, month),
       groups: [],
       lines: [line],
       overrides: [],
@@ -178,6 +182,10 @@ export function OverridesSection({
   const snackbar = useSnackbar();
   const run = useRun();
   const state = useLoadedState();
+  const calendar = {
+    rules: rules ?? [],
+    accounts: state?.all("account") ?? [],
+  };
   const [open, setOpen] = useState(false);
   // The month shown in Plan, unless it is closed or past and not open (P16).
   const opensOn =
@@ -204,7 +212,7 @@ export function OverridesSection({
             line,
             m,
             planContext({
-              rules: knownRules(rules, m),
+              ...knownCalendar(calendar, m),
               groups: [],
               lines: [line],
               overrides: mine,
@@ -215,11 +223,12 @@ export function OverridesSection({
   // and _Changer pour un mois_ isn't offered (it would change nothing).
   const sheet =
     today && rules
-      ? overrideSheetMonths(line, today, rules, closedMonths, opensOn)
+      ? overrideSheetMonths(line, today, calendar, closedMonths, opensOn)
       : dueMonths(
           line,
           overrideMonthOptions(current, opensOn).map((o) => o.value),
           opensOn,
+          calendar,
         );
 
   const put = async (m: MonthKey, amount: Cents) => {
@@ -368,6 +377,11 @@ function OverrideSheet({
   onSave,
 }: OverrideDialogProps) {
   const weekly = line.frequency === "weekly";
+  // The dialog is also Activity's, outside Plan: it reads the accounts itself.
+  const calendar = {
+    rules,
+    accounts: useLoadedState()?.all("account") ?? [],
+  };
   const uid = useId();
   const formId = `${uid}-form`;
   const formRef = useRef<HTMLFormElement>(null);
@@ -387,7 +401,7 @@ function OverrideSheet({
         line,
         pool.map((o) => o.value),
         month,
-        rules,
+        calendar,
       ) ?? { months: [month], opensOn: month });
   const start = offered.opensOn;
   const [m, setM] = useState<MonthKey>(start);
@@ -406,7 +420,7 @@ function OverrideSheet({
 
   // What the month becomes against what it plans before the change (P15;
   // carry included on both sides, audit question 9).
-  const base = usualAmount(line, m, rules);
+  const base = usualAmount(line, m, calendar);
   const figures = overrideAmounts(
     line,
     amount,

@@ -12,11 +12,13 @@ import type {
 } from "../api/months";
 import type { PotWithBalance } from "../api/pots";
 import type { SettingsResponse } from "../api/settings";
+import { ledgerCalendar } from "../commands/late-changes";
 import type { Group } from "../domain/groups";
 import type { CarriedEntry, MonthClose } from "../domain/months";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Tag, Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
+import { countedMonthOf } from "../engine/account-months";
 import {
   addMonths,
   budgetMonthOf,
@@ -44,7 +46,6 @@ import {
   activeClose,
   balanceInputs,
   closesOf,
-  countedMonth,
   firstBudgetMonth,
   pendingTransfersOf,
   transactionsOf,
@@ -161,8 +162,9 @@ export function transactionsForMonthsOf(
   rules: MonthStartRule[],
 ): Transaction[] {
   const wanted = new Set<string>(months);
+  const calendar = ledgerCalendar(state, rules);
   return transactionsOf(state).filter((t) =>
-    wanted.has(countedMonth(t, rules)),
+    wanted.has(countedMonthOf(t, calendar)),
   );
 }
 
@@ -205,7 +207,10 @@ export function transactionsCountingAfterOf(
   month: MonthKey,
   rules: MonthStartRule[],
 ): Transaction[] {
-  return transactionsOf(state).filter((t) => countedMonth(t, rules) > month);
+  const calendar = ledgerCalendar(state, rules);
+  return transactionsOf(state).filter(
+    (t) => countedMonthOf(t, calendar) > month,
+  );
 }
 
 /**
@@ -341,7 +346,7 @@ export function unplannedOf(input: MonthInput): UnplannedSummary {
   for (const tx of input.transactions) {
     if (tx.deletedAt !== null) continue;
     if (tx.lineId !== null && lineIds.has(tx.lineId)) continue;
-    if (countedMonth(tx, input.rules) !== input.month) continue;
+    if (countedMonthOf(tx, input) !== input.month) continue;
     if (tx.type === "expense") {
       const uncovered = tx.amount - potCovered(tx, input.pendingTransfers);
       if (uncovered <= 0) continue;

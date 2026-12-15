@@ -19,6 +19,7 @@ import {
   type Transaction,
 } from "@pocket/shared";
 import { listOrder, pgCode } from "@/server/api";
+import { accountOf } from "./accounts";
 import { automaticReach, ensureAutomaticLogged } from "./automatic";
 import {
   loadBalanceInputs,
@@ -146,7 +147,11 @@ async function readBundle(
         months,
         settings,
         rules,
-        accounts: await withAccountBalances(tx, accountRows, inputs),
+        accounts: await withAccountBalances(
+          tx,
+          accountRows.map(accountOf),
+          inputs,
+        ),
         pots: await withPotBalances(tx, potRows, inputs),
         groups: await tx
           .select()

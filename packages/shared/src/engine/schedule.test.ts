@@ -4,7 +4,8 @@ import type { Line, LineOverride } from "../domain/lines";
 import type { Id, MonthKey } from "../domain/primitives";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
-import { addMonths, budgetMonthRange } from "./calendar";
+import type { CalendarContext } from "./account-months";
+import { addMonths, budgetMonthRange, type MonthStartRule } from "./calendar";
 import {
   dueDate,
   instalmentSchedule,
@@ -17,6 +18,11 @@ import {
 
 const DEC = "2026-12" as MonthKey;
 const ctx = buildMonthInput(W, DEC);
+/** Accounts with no month of their own: every line reads the budget's rules. */
+const onBudget = (rules: MonthStartRule[]): CalendarContext => ({
+  rules,
+  accounts: W.accounts,
+});
 
 function fixtureLine(id: Id): Line {
   const found = W.lines.find((l) => l.id === id);
@@ -196,44 +202,50 @@ describe("dueDate", () => {
   const bill = (dueDay: number) => line({ kind: "bill", dueDay });
 
   it("is the due day in the calendar month the budget month starts in", () => {
-    expect(dueDate(bill(5), DEC, W.rules)).toBe("2026-12-05");
-    expect(dueDate(bill(31), DEC, W.rules)).toBe("2026-12-31");
-    expect(dueDate(loyer, DEC, W.rules)).toBe("2026-12-05");
-    expect(dueDate(line({ kind: "income", dueDay: 5 }), DEC, W.rules)).toBe(
-      "2026-12-05",
-    );
+    expect(dueDate(bill(5), DEC, onBudget(W.rules))).toBe("2026-12-05");
+    expect(dueDate(bill(31), DEC, onBudget(W.rules))).toBe("2026-12-31");
+    expect(dueDate(loyer, DEC, onBudget(W.rules))).toBe("2026-12-05");
+    expect(
+      dueDate(line({ kind: "income", dueDay: 5 }), DEC, onBudget(W.rules)),
+    ).toBe("2026-12-05");
   });
 
   it("falls in the next calendar month when the due day is before the start day", () => {
-    expect(dueDate(bill(1), DEC, W.rules)).toBe("2027-01-01");
-    expect(dueDate(bill(4), DEC, W.rules)).toBe("2027-01-04");
+    expect(dueDate(bill(1), DEC, onBudget(W.rules))).toBe("2027-01-01");
+    expect(dueDate(bill(4), DEC, onBudget(W.rules))).toBe("2027-01-04");
   });
 
   it("falls on the month's last day when the due day is past its end", () => {
-    expect(dueDate(bill(30), "2027-02" as MonthKey, W.rules)).toBe(
+    expect(dueDate(bill(30), "2027-02" as MonthKey, onBudget(W.rules))).toBe(
       "2027-02-28",
     );
-    expect(dueDate(bill(31), "2027-04" as MonthKey, W.rules)).toBe(
+    expect(dueDate(bill(31), "2027-04" as MonthKey, onBudget(W.rules))).toBe(
       "2027-04-30",
     );
-    expect(dueDate(bill(29), "2028-02" as MonthKey, W.rules)).toBe(
+    expect(dueDate(bill(29), "2028-02" as MonthKey, onBudget(W.rules))).toBe(
       "2028-02-29",
     );
   });
 
   it("is null for spending lines", () => {
     expect(
-      dueDate(line({ kind: "spending", dueDay: null }), DEC, W.rules),
+      dueDate(line({ kind: "spending", dueDay: null }), DEC, onBudget(W.rules)),
     ).toBeNull();
   });
 
   it("start day 31 (28 in février): due day 30 in février falls on 2027-03-30", () => {
     const r31 = [{ fromMonth: "2026-07" as MonthKey, startDay: 31 }];
     // budget month 2027-02 runs 28 Feb → 30 Mar: the 30th is 30 March
-    expect(dueDate(bill(30), "2027-02" as MonthKey, r31)).toBe("2027-03-30");
+    expect(dueDate(bill(30), "2027-02" as MonthKey, onBudget(r31))).toBe(
+      "2027-03-30",
+    );
     // budget month 2027-01 runs 31 Jan → 27 Feb, no 30th in it: its last day
-    expect(dueDate(bill(30), "2027-01" as MonthKey, r31)).toBe("2027-02-27");
-    expect(dueDate(bill(31), "2027-02" as MonthKey, r31)).toBe("2027-02-28");
+    expect(dueDate(bill(30), "2027-01" as MonthKey, onBudget(r31))).toBe(
+      "2027-02-27",
+    );
+    expect(dueDate(bill(31), "2027-02" as MonthKey, onBudget(r31))).toBe(
+      "2027-02-28",
+    );
   });
 
   it("always lies within the budget month", () => {
@@ -245,7 +257,7 @@ describe("dueDate", () => {
       for (const month of months) {
         const range = budgetMonthRange(month, rules);
         for (let day = 1; day <= 31; day++) {
-          const due = dueDate(bill(day), month, rules);
+          const due = dueDate(bill(day), month, onBudget(rules));
           expect(due, `start ${startDay}, ${month}, day ${day}`).not.toBeNull();
           expect(
             (due as string) >= range.start && (due as string) <= range.end,
@@ -406,9 +418,15 @@ describe("dueDate in a start-day transition", () => {
   ];
   const bill = line({ kind: "bill", dueDay: 3 });
   it("falls on the transition month's last day when it holds no such day", () => {
-    expect(dueDate(bill, "2027-01" as MonthKey, rules)).toBe("2027-02-03");
-    expect(dueDate(bill, "2027-02" as MonthKey, rules)).toBe("2027-02-28");
-    expect(dueDate(bill, "2027-03" as MonthKey, rules)).toBe("2027-03-03");
+    expect(dueDate(bill, "2027-01" as MonthKey, onBudget(rules))).toBe(
+      "2027-02-03",
+    );
+    expect(dueDate(bill, "2027-02" as MonthKey, onBudget(rules))).toBe(
+      "2027-02-28",
+    );
+    expect(dueDate(bill, "2027-03" as MonthKey, onBudget(rules))).toBe(
+      "2027-03-03",
+    );
   });
 });
 

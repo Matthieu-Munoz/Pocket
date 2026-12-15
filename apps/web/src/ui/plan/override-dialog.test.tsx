@@ -130,7 +130,7 @@ describe("the sheet's months: only those the line falls in", () => {
     const { months, opensOn } = overrideSheetMonths(
       assurance,
       today,
-      exampleWorld.rules,
+      exampleWorld,
       closed,
       DEC,
     ) ?? { months: [], opensOn: null };
@@ -158,7 +158,7 @@ describe("the sheet's months: only those the line falls in", () => {
     const { months, opensOn } = overrideSheetMonths(
       loyer,
       today,
-      exampleWorld.rules,
+      exampleWorld,
       closed,
       DEC,
     ) ?? { months: [], opensOn: null };

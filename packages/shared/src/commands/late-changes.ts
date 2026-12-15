@@ -52,6 +52,7 @@ import type { CarriedEntry, MonthClose } from "../domain/months";
 import type { Cents, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
+import type { RowContext } from "../engine/account-months";
 import { potBalance } from "../engine/balances";
 import {
   addMonths,
@@ -72,6 +73,17 @@ export function ledgerRules(state: LocalState): MonthStartRule[] {
     .all("monthStartRule")
     .map(({ fromMonth, startDay }) => ({ fromMonth, startDay }))
     .sort((a, b) => cmp(a.fromMonth, b.fromMonth));
+}
+
+/**
+ * What a row's month is read from (`countedMonthOf`): the rules (those given,
+ * or the stored ones), every line and every account, archived ones included.
+ */
+export function ledgerCalendar(
+  state: LocalState,
+  rules: MonthStartRule[] = ledgerRules(state),
+): RowContext {
+  return { rules, lines: state.all("line"), accounts: state.all("account") };
 }
 
 /** Sort order, then creation, then id (the server's `listOrder`). */

@@ -13,6 +13,7 @@ const data = {
   groups: W.groups,
   lines: W.lines,
   overrides: W.overrides,
+  accounts: W.accounts,
 };
 
 describe("subscriptionsView on the phone (subscriptions.md, from the cache)", () => {

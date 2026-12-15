@@ -19,17 +19,17 @@
 import { ERROR_MESSAGES, VALIDATION_MESSAGES } from "../api/errors";
 import type { Cents, Id } from "../domain/primitives";
 import type { PendingTransfer } from "../domain/transfers";
+import { countedMonthOf } from "../engine/account-months";
 import type { LocalState } from "../local/types";
 import { potOverdrawnError } from "../ui/accounts";
 import { closedMonthEditWrites } from "./closed-edits";
 import {
   isMonthClosedIn,
-  ledgerRules,
+  ledgerCalendar,
   pendingRowOf,
   transactionRowOf,
 } from "./late-changes";
 import {
-  countedMonthOf,
   LedgerWrites,
   ledgerOutcome,
   ledgerWithWrites,
@@ -53,9 +53,9 @@ function pendingRow(state: LocalState, id: Id): PendingTransfer {
 /** A potRepay changed: `closedMonth` when its expense counts for a closed month. */
 function expenseNotes(state: LocalState, expense: TxRow | null): Note[] {
   if (!expense) return [];
-  const rules = ledgerRules(state);
-  if (rules.length === 0) return [];
-  const month = countedMonthOf(expense, rules);
+  const calendar = ledgerCalendar(state);
+  if (calendar.rules.length === 0) return [];
+  const month = countedMonthOf(expense, calendar);
   return isMonthClosedIn(state, month) ? [{ code: "closedMonth", month }] : [];
 }
 

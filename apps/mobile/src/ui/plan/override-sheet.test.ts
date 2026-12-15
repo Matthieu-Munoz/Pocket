@@ -31,7 +31,7 @@ describe("overrideSheetMonths (P16)", () => {
     );
     const options = overrideSheetMonths(
       TODAY,
-      W.rules,
+      W,
       closes,
       m("2026-12"),
       line("Loyer"),
@@ -46,7 +46,7 @@ describe("overrideSheetMonths (P16)", () => {
     const closes = ["2026-07", "2026-08", "2026-10", "2026-11"].map(closed);
     const values = overrideSheetMonths(
       TODAY,
-      W.rules,
+      W,
       closes,
       m("2026-12"),
       line("Loyer"),
@@ -61,7 +61,7 @@ describe("overrideSheetMonths (P16)", () => {
     );
     const values = overrideSheetMonths(
       TODAY,
-      W.rules,
+      W,
       closes,
       m("2028-03"),
       line("Loyer"),
@@ -77,7 +77,7 @@ describe("overrideSheetMonths (P16)", () => {
   it("offers only the months the line plans: a yearly bill its due month", () => {
     const values = overrideSheetMonths(
       TODAY,
-      W.rules,
+      W,
       allClosed(),
       m("2026-12"),
       line("Assurance auto"),
@@ -92,12 +92,12 @@ describe("overrideSheetMonths (P16)", () => {
       anchorMonth: m("2026-10"),
     } as Line;
     expect(
-      overrideSheetMonths(TODAY, W.rules, allClosed(), m("2026-12"), once),
+      overrideSheetMonths(TODAY, W, allClosed(), m("2026-12"), once),
     ).toEqual([]);
-    expect(overrideOffered(TODAY, W.rules, allClosed(), once)).toBe(false);
-    expect(
-      overrideOffered(TODAY, W.rules, allClosed(), line("Assurance auto")),
-    ).toBe(true);
+    expect(overrideOffered(TODAY, W, allClosed(), once)).toBe(false);
+    expect(overrideOffered(TODAY, W, allClosed(), line("Assurance auto"))).toBe(
+      true,
+    );
   });
 });
 

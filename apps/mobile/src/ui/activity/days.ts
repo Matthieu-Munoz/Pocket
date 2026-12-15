@@ -20,7 +20,9 @@ import {
   type BootstrapResponse,
   budgetMonthOf,
   type Cents,
+  type RowContext as CountedContext,
   capitalize,
+  countedMonthOf,
   formatMoney,
   type Group,
   type Id,
@@ -77,22 +79,14 @@ export function dayLabel(date: IsoDate, today: IsoDate): string {
   return capitalize(spokenDay(date, today));
 }
 
-/** The budget month a stored transaction counts for. */
-export function countedMonth(
-  tx: Transaction,
-  rules: MonthStartRule[],
-): MonthKey {
-  return tx.countsFor ?? budgetMonthOf(tx.date, rules);
-}
-
 /** The live operations that count for `month`. */
 export function monthTransactions(
   txs: Transaction[],
   month: MonthKey,
-  rules: MonthStartRule[],
+  ctx: CountedContext,
 ): Transaction[] {
   return txs.filter(
-    (tx) => tx.deletedAt === null && countedMonth(tx, rules) === month,
+    (tx) => tx.deletedAt === null && countedMonthOf(tx, ctx) === month,
   );
 }
 
@@ -150,12 +144,12 @@ export type MonthSection = {
 export function groupByMonth(
   txs: Transaction[],
   today: IsoDate,
-  rules: MonthStartRule[],
+  ctx: CountedContext,
 ): MonthSection[] {
-  const current = budgetMonthOf(today, rules);
+  const current = budgetMonthOf(today, ctx.rules);
   const byMonth = new Map<MonthKey, Transaction[]>();
   for (const tx of txs) {
-    const month = countedMonth(tx, rules);
+    const month = countedMonthOf(tx, ctx);
     const list = byMonth.get(month) ?? [];
     list.push(tx);
     byMonth.set(month, list);
@@ -254,6 +248,8 @@ export function dayHeader(
 export type RowContext = {
   today: IsoDate;
   rules: MonthStartRule[];
+  /** What a row's month is read from (`countedMonthOf`). */
+  counted: CountedContext;
   lines: Map<Id, Line>;
   groups: Map<Id, Group>;
   accounts: Map<Id, Account>;
@@ -279,6 +275,7 @@ export function rowContext(
   return {
     today,
     rules: data.rules,
+    counted: { rules: data.rules, lines: data.lines, accounts: data.accounts },
     lines: index(data.lines),
     groups: index(data.groups),
     accounts: index(data.accounts),
@@ -412,7 +409,7 @@ function metaOf(
   if (tx.source === "automatic") meta.push(part(C.automatic, "bolt"));
   const pot = potName(ctx, tx.paidFromPotId);
   if (pot) meta.push(part(`${C.paidWithPot} ${pot}`, "savings"));
-  const counted = countedMonth(tx, ctx.rules);
+  const counted = countedMonthOf(tx, ctx.counted);
   if (counted !== budgetMonthOf(tx.date, ctx.rules)) {
     const current = budgetMonthOf(ctx.today, ctx.rules);
     meta.push(

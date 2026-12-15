@@ -56,7 +56,7 @@ export function OverrideSheet({
   // from Plan's décembre), the sheet starts on the first it does.
   const months = overrideSheetMonths(
     today,
-    rules,
+    { rules, accounts: data?.accounts ?? [] },
     data?.closes ?? [],
     month,
     line,

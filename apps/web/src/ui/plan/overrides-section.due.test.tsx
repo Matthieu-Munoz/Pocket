@@ -42,7 +42,7 @@ describe("the sheet's months: only those the line is planned in", () => {
     const { months, opensOn } = overrideSheetMonths(
       archived,
       today,
-      exampleWorld.rules,
+      exampleWorld,
       closed,
       DEC,
     ) ?? { months: [], opensOn: null };
@@ -58,7 +58,7 @@ describe("the sheet's months: only those the line is planned in", () => {
       anchorMonth: "2028-02",
     } as Line;
     expect(
-      overrideSheetMonths(once, today, exampleWorld.rules, closed, DEC),
+      overrideSheetMonths(once, today, exampleWorld, closed, DEC),
     ).toBeNull();
   });
 

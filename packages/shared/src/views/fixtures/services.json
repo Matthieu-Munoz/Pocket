@@ -652,6 +652,7 @@
       "sortOrder": 0,
       "archivedAt": null,
       "checkedOn": null,
+      "monthStart": [],
       "balance": 148235
     },
     {
@@ -665,6 +666,7 @@
       "sortOrder": 1,
       "archivedAt": null,
       "checkedOn": null,
+      "monthStart": [],
       "balance": 620000
     },
     {
@@ -678,6 +680,7 @@
       "sortOrder": 2,
       "archivedAt": null,
       "checkedOn": null,
+      "monthStart": [],
       "balance": 14350
     },
     {
@@ -691,6 +694,7 @@
       "sortOrder": 3,
       "archivedAt": null,
       "checkedOn": null,
+      "monthStart": [],
       "balance": 4000
     },
     {
@@ -704,6 +708,7 @@
       "sortOrder": 4,
       "archivedAt": null,
       "checkedOn": null,
+      "monthStart": [],
       "balance": 324000
     },
     {
@@ -717,6 +722,7 @@
       "sortOrder": 5,
       "archivedAt": null,
       "checkedOn": null,
+      "monthStart": [],
       "balance": 123500
     }
   ],

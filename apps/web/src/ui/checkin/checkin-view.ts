@@ -3,6 +3,7 @@
 // Every word comes from @pocket/shared (ui/checkin.ts, ui/home.ts); this
 // module only picks and shapes.
 import {
+  type Account,
   type AddBundle,
   addBundle,
   budgetMonthOf,
@@ -60,7 +61,7 @@ export type CheckInData =
       groups: Group[];
       /** Active and archived. */
       lines: Line[];
-      accounts: { id: Id; name: string }[];
+      accounts: Account[];
       pots: Pick<Pot, "id" | "name" | "accountId">[];
       defaultAccountId: Id | null;
       /** The two suggested lines on every hors plan row. */
@@ -141,7 +142,7 @@ export function checkInDataOf(
     rules,
     groups: add.groups,
     lines: add.lines,
-    accounts: add.accounts.map((a) => ({ id: a.id, name: a.name })),
+    accounts: add.accounts,
     pots: add.pots.map((p) => ({
       id: p.id,
       name: p.name,

@@ -12,7 +12,8 @@ import {
 } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
-import { addMonths, budgetMonthOf, type MonthStartRule } from "./calendar";
+import { type CalendarContext, rowRules } from "./account-months";
+import { addMonths, budgetMonthOf } from "./calendar";
 import { dueDate, plannedIn } from "./schedule";
 
 /** Transactions that move money: live and not before-Pocket. */
@@ -139,9 +140,10 @@ const COUNTS_FOR_WINDOW_DAYS = 7;
 /**
  * The budget month a transaction counts for: its `countsFor` when set, the
  * next budget month when it is on a dated line within 7 days before that
- * line's due date there, else the budget month of its date.
+ * line's due date there, else the month of its date. Both are read on the
+ * row's own calendar (`rowRules`): its line's, else its account's.
  *
- * "Next" is `addMonths(budgetMonthOf(date), 1)`, the line must be planned in
+ * "Next" is the month after the date's, the line must be planned in
  * it (it occurs there and wasn't archived before it), and its due date is
  * `dueDate`'s (clamped) one. The date's own month wins when the line's own
  * occurrence there is due on or after the date (a transition month can clamp
@@ -152,20 +154,21 @@ const COUNTS_FOR_WINDOW_DAYS = 7;
 export function countsForMonth(
   tx: Transaction,
   lines: Line[],
-  rules: MonthStartRule[],
+  ctx: CalendarContext,
 ): MonthKey {
   if (tx.countsFor !== null) return tx.countsFor;
-  const own = budgetMonthOf(tx.date, rules);
+  const { rules, accounts } = ctx;
+  const own = budgetMonthOf(tx.date, rowRules(tx, { rules, accounts, lines }));
   const line =
     tx.lineId === null ? undefined : lines.find((l) => l.id === tx.lineId);
   if (!line) return own;
   const next = addMonths(own, 1);
-  if (!plannedIn(line, next, rules)) return own;
-  if (plannedIn(line, own, rules)) {
-    const ownDue = dueDate(line, own, rules);
+  if (!plannedIn(line, next, ctx)) return own;
+  if (plannedIn(line, own, ctx)) {
+    const ownDue = dueDate(line, own, ctx);
     if (ownDue !== null && ownDue >= tx.date) return own;
   }
-  const due = dueDate(line, next, rules);
+  const due = dueDate(line, next, ctx);
   if (due === null) return own;
   const daysBefore = diffDays(tx.date, due);
   return daysBefore >= 1 && daysBefore <= COUNTS_FOR_WINDOW_DAYS ? next : own;

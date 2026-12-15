@@ -3,7 +3,7 @@
 // Pure.
 import {
   ACCOUNTS_COPY,
-  budgetMonthOf,
+  countedMonthOf,
   formatDayMonth,
   type IsoDate,
   NBSP,
@@ -143,7 +143,7 @@ export function detailRows(tx: Transaction, world: ActivityWorld): DetailRow[] {
     });
   }
   if (tx.type === "transfer" && line) {
-    const month = tx.countsFor ?? budgetMonthOf(tx.date, world.rules);
+    const month = countedMonthOf(tx, world);
     rows.push({
       icon: "savings",
       label: null,

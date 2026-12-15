@@ -6,6 +6,7 @@ import {
   budgetMonthOf,
   type Cents,
   capitalize,
+  countedMonthOf,
   formatMoney,
   type Group,
   type GroupColor,
@@ -19,7 +20,6 @@ import {
   type MonthClose,
   type MonthKey,
   type MonthlyTotal,
-  type MonthStartRule,
   monthInputWithRules,
   monthKeySchema,
   monthlyReportOf,
@@ -27,6 +27,7 @@ import {
   type PlannedLine,
   parseMonthKey,
   planFor,
+  type RowContext,
   settingsResponseOf,
   spokenMoney,
   type Transaction,
@@ -381,13 +382,13 @@ export function groupsReport(
 export function changedAfterClose(
   transactions: Transaction[],
   close: Pick<MonthClose, "month" | "closedAt">,
-  rules: MonthStartRule[],
+  ctx: RowContext,
 ): { lines: Id[]; unplanned: boolean } {
   const at = Date.parse(close.closedAt);
   const lines = new Set<Id>();
   let unplanned = false;
   for (const tx of transactions) {
-    const month = tx.countsFor ?? budgetMonthOf(tx.date, rules);
+    const month = countedMonthOf(tx, ctx);
     if (month !== close.month) continue;
     const created = Date.parse(tx.createdAt);
     const deleted = tx.deletedAt === null ? null : Date.parse(tx.deletedAt);
@@ -489,7 +490,7 @@ export function reportsPage(
         changedAfterClose(
           monthInputWithRules(state, rules, groups.month).transactions,
           close,
-          rules,
+          input,
         ),
         input.carried.some(
           (c) => c.reason === "lateChange" && c.fromMonth === groups.month,

@@ -27,7 +27,7 @@ const salaryForJanuary: Transaction = {
 };
 
 const base = {
-  rules: b.rules,
+  calendar: b,
   current: m("2026-12"),
   cachedMonths: b.months,
   older: { status: "idle" } as const,

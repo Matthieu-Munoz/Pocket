@@ -8,6 +8,7 @@ import { stateFromWorld } from "../fixtures/state-from-world";
 import { planBands } from "../ui/plan-bands";
 import fixture from "./fixtures/services.json";
 import { planBundle } from "./plan";
+import { transactionsForMonthsOf } from "./services";
 import { setupBundle } from "./setup";
 
 const today = fixture.today as IsoDate;
@@ -63,6 +64,45 @@ describe("planBundle", () => {
       planned: 12000,
       carried: 0,
     });
+  });
+
+  it("a line plans its account's own month, the account archived or not", () => {
+    const CARD = X.accounts.carteTitresRestaurant;
+    const world = (archivedAt: string | null) =>
+      stateFromWorld({
+        ...W,
+        accounts: W.accounts.map((a) =>
+          a.id === CARD
+            ? {
+                ...a,
+                archivedAt,
+                monthStart: [{ fromMonth: DEC, startDay: 2 }],
+              }
+            : a,
+        ),
+        lines: W.lines.map((l) =>
+          l.id === X.lines.courses ? { ...l, weekDay: 3 } : l,
+        ),
+        transactions: W.transactions.map((t) =>
+          t.id === X.transactions.coursesDimanche
+            ? { ...t, date: "2027-01-03" as IsoDate, countsFor: null }
+            : t,
+        ),
+      });
+    const planned = (s: typeof state, month: MonthKey) =>
+      planFor(month, planBundle(s, { today, month }).ctx).find(
+        (p) => p.line.id === X.lines.courses,
+      )?.planned;
+    const JAN = "2027-01" as MonthKey;
+    for (const s of [world(null), world("2026-12-09T10:00:00.000Z")]) {
+      expect(planned(s, DEC)).toBe(17500); // 2, 9, 16, 23, 30 December
+      expect(planned(s, JAN)).toBe(14000);
+      // Its row of 3 January is listed in janvier, not in the budget's décembre.
+      const listed = (month: MonthKey) =>
+        transactionsForMonthsOf(s, [month], W.rules).map((t) => t.id);
+      expect(listed(JAN)).toContain(X.transactions.coursesDimanche);
+      expect(listed(DEC)).not.toContain(X.transactions.coursesDimanche);
+    }
   });
 
   it("fed to the plan builders: receipt 258000 / 202765 / 55235, bands 258000 / 118848 / 32917 / 51000", () => {

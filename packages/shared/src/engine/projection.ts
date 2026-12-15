@@ -13,6 +13,7 @@ import {
   makeMonthKey,
 } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
+import { countedMonthOf } from "./account-months";
 import { loanRemaining } from "./balances";
 import { addMonths, budgetMonthOf, budgetMonthRange } from "./calendar";
 import { isSettled } from "./logging";
@@ -301,7 +302,7 @@ function walk(
       else if (line.paidFromPotId === null) bills += amount;
       if (amount <= 0 || skip(line)) continue;
 
-      const date = dueDate(line, month, ctx.rules);
+      const date = dueDate(line, month, ctx);
       if (line.kind === "savings" && line.potId !== null) {
         events.push({
           date: date ?? range.start,
@@ -508,11 +509,6 @@ function futureCells(ctx: PlanContext, month: MonthKey): MonthCells {
   return { lines, unplanned: null };
 }
 
-/** The month a row counts for. */
-function monthOfTx(tx: Transaction, ctx: PlanContext): MonthKey {
-  return tx.countsFor ?? budgetMonthOf(tx.date, ctx.rules);
-}
-
 /**
  * What a row adds to its cell: on a spending line or hors plan, expenses less
  * the part a pot pays, refunds back out (as _spent_); on a dated line,
@@ -546,7 +542,7 @@ function realCells(ctx: PlanContext, month: MonthKey): MonthCells {
   }
   let unplanned = 0;
   for (const tx of ctx.transactions) {
-    if (tx.deletedAt !== null || monthOfTx(tx, ctx) !== month) continue;
+    if (tx.deletedAt !== null || countedMonthOf(tx, ctx) !== month) continue;
     const line = tx.lineId === null ? undefined : byId.get(tx.lineId);
     const amount = contribution(tx, line, ctx);
     if (!line) {
@@ -593,7 +589,7 @@ function lateDelta(
   const lines = new Map<Id, Cents>();
   let unplanned = 0;
   for (const tx of ctx.transactions) {
-    if (monthOfTx(tx, ctx) !== close.month) continue;
+    if (countedMonthOf(tx, ctx) !== close.month) continue;
     const created = Date.parse(tx.createdAt);
     let sign = 0;
     if (created > at && tx.deletedAt === null) sign = 1;

@@ -5,7 +5,7 @@
 // months closed now, and stores what this answers.
 import type { ClosedMonthEditKind } from "../domain/habits";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
-import { budgetMonthOf, type MonthStartRule } from "./calendar";
+import { countedMonthOf, type RowContext } from "./account-months";
 
 /**
  * A transaction as stored, before or after a write. `tags` may be names or
@@ -15,6 +15,8 @@ export type LoggedTransaction = {
   readonly id: Id;
   readonly date: IsoDate;
   readonly countsFor: MonthKey | null;
+  readonly accountId: Id;
+  readonly lineId: Id | null;
   readonly deletedAt: string | null;
   readonly tags?: readonly string[];
   readonly [field: string]: unknown;
@@ -41,11 +43,6 @@ const NOT_AN_EDIT = new Set([
   "countsFor",
   "tags",
 ]);
-
-/** The budget month a row counts for. */
-function monthOf(row: LoggedTransaction, rules: MonthStartRule[]): MonthKey {
-  return row.countsFor ?? budgetMonthOf(row.date, rules);
-}
 
 function sameTags(a: readonly string[] = [], b: readonly string[] = []) {
   const set = new Set(a);
@@ -85,7 +82,7 @@ export function closedMonthEditsFor(
   before: LoggedTransaction | null,
   after: LoggedTransaction | null,
   closedMonths: Iterable<MonthKey>,
-  rules: MonthStartRule[],
+  ctx: RowContext,
 ): ClosedMonthEditEntry[] {
   const closed = new Set(closedMonths);
   const live = (row: LoggedTransaction | null): row is LoggedTransaction =>
@@ -93,11 +90,11 @@ export function closedMonthEditsFor(
   const edits: { month: MonthKey; kind: ClosedMonthEditKind }[] = [];
 
   if (live(after)) {
-    const into = monthOf(after, rules);
+    const into = countedMonthOf(after, ctx);
     if (before === null) edits.push({ month: into, kind: "added" });
     else if (!live(before)) edits.push({ month: into, kind: "restored" });
     else {
-      const from = monthOf(before, rules);
+      const from = countedMonthOf(before, ctx);
       if (from !== into) {
         edits.push({ month: from, kind: "movedOut" });
         edits.push({ month: into, kind: "edited" });
@@ -106,7 +103,7 @@ export function closedMonthEditsFor(
       }
     }
   } else if (live(before)) {
-    edits.push({ month: monthOf(before, rules), kind: "deleted" });
+    edits.push({ month: countedMonthOf(before, ctx), kind: "deleted" });
   }
 
   const transactionId = (after ?? before)?.id;

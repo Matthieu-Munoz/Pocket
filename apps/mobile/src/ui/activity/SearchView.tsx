@@ -119,7 +119,7 @@ export function SearchView({
       </Text>,
     );
     const shown = found.results.slice(0, pages * PAGE);
-    pushMonths(items, sticky, groupByMonth(shown, today, rules), {
+    pushMonths(items, sticky, groupByMonth(shown, today, ctx.counted), {
       ctx,
       delivery: data.delivery,
       onDelete: remove,

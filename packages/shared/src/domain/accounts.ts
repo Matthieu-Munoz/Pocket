@@ -9,7 +9,7 @@ import {
   timestampSchema,
 } from "./common";
 import { SCHEMA_MESSAGES } from "./messages";
-import { idSchema, isoDateSchema } from "./primitives";
+import { idSchema, isoDateSchema, monthKeySchema } from "./primitives";
 
 export const ACCOUNT_KINDS = [
   "current",
@@ -36,6 +36,16 @@ const accountFields = {
   sortOrder: sortOrderSchema,
 };
 
+/**
+ * From `fromMonth` on, the account's months start on `startDay`, whatever the
+ * budget's (owner round 3, design §4). Null: _Comme le budget_.
+ */
+export const accountMonthStartSchema = z.object({
+  fromMonth: monthKeySchema,
+  startDay: z.int().min(1).max(31).nullable(),
+});
+export type AccountMonthStart = z.infer<typeof accountMonthStartSchema>;
+
 export const accountSchema = z.object({
   ...rowFields,
   ...accountFields,
@@ -46,6 +56,12 @@ export const accountSchema = z.object({
    * before Phase 4 still reads.
    */
   checkedOn: isoDateSchema.nullable().default(null),
+  /**
+   * The account's own month, dated (_Début du mois_); empty, the budget's.
+   * Only `account.monthStart` writes it, so create and patch don't take it.
+   * Defaults to none so a record from before owner round 3 still reads.
+   */
+  monthStart: z.array(accountMonthStartSchema).default([]),
 });
 export type Account = z.infer<typeof accountSchema>;
 

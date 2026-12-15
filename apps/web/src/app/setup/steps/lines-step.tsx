@@ -77,11 +77,12 @@ export function LinesStep(props: StepData) {
           groups,
           lines,
           overrides: props.overrides,
+          accounts: props.accounts,
         }),
         showNotStarted: true,
         showOffMonth: true,
       }),
-    [current, groups, lines, props.rules, props.overrides],
+    [current, groups, lines, props.rules, props.overrides, props.accounts],
   );
   const hasIncome = lines.some((l) => l.kind === "income");
 

@@ -420,11 +420,7 @@ export function monthRules(
 
 /** The month it counts for: the hand-picked one, else the counts-for rule. */
 export function effectiveCountsFor(draft: Draft, ctx: DraftContext): MonthKey {
-  return countsForMonth(
-    asTransaction(draft, draft.countsFor),
-    ctx.lines,
-    ctx.rules,
-  );
+  return countsForMonth(asTransaction(draft, draft.countsFor), ctx.lines, ctx);
 }
 
 /** _Compte pour décembre_ shows only when the month isn't the date's own. */
@@ -618,11 +614,7 @@ export function draftFromTransaction(
       : tx.type === "transfer"
         ? "transfer"
         : "expense";
-  const automatic = countsForMonth(
-    { ...tx, countsFor: null },
-    ctx.lines,
-    ctx.rules,
-  );
+  const automatic = countsForMonth({ ...tx, countsFor: null }, ctx.lines, ctx);
   return {
     type,
     refund: tx.type === "refund",

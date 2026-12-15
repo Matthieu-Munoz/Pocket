@@ -13,6 +13,7 @@ import {
   type Id,
   type IsoDate,
   type LocalState,
+  ledgerCalendar,
   lineHeaderBundle,
   listLinesOf,
   type MonthKey,
@@ -170,7 +171,7 @@ export function lineHeaderOnStore(
       current: bundle.current,
       rules,
     }),
-    planned: plannedIn(line, bundle.month, rules),
+    planned: plannedIn(line, bundle.month, ledgerCalendar(state, rules)),
     group: bundle.group,
     move: bundle.kind === "closed" ? null : bundle.move,
     lines: lines.map((l) => ({

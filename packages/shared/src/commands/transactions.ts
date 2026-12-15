@@ -36,6 +36,7 @@ import type { TransactionNote, TransactionResponse } from "../api/transactions";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction, TransactionUpsert } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
+import { countedMonthOf } from "../engine/account-months";
 import { potBalance } from "../engine/balances";
 import { budgetMonthOf, type MonthStartRule } from "../engine/calendar";
 import { potAvailable, spendFromPot } from "../engine/pots";
@@ -45,6 +46,7 @@ import type { LocalRecord, LocalState, RecordKind } from "../local/types";
 import { closedMonthEditsOf, closedMonthEditWrites } from "./closed-edits";
 import {
   isMonthClosedIn,
+  ledgerCalendar,
   ledgerPendingTransfers,
   ledgerRules,
   ledgerTransactions,
@@ -217,14 +219,6 @@ export function ledgerWithWrites(
 }
 
 // ---- reading ----
-
-/** The budget month a row counts for. */
-export function countedMonthOf(
-  row: { countsFor: MonthKey | null; date: IsoDate },
-  rules: MonthStartRule[],
-): MonthKey {
-  return row.countsFor ?? budgetMonthOf(row.date, rules);
-}
 
 /** A row as the routes answer it: tag ids read as names, in name order. */
 export function transactionOf(state: LocalState, row: TxRow): Transaction {
@@ -763,7 +757,10 @@ export function upsertTransactionIn(
   }
   writes.put(...closedMonthEditWrites(state, stored, row, ctx));
 
-  const months = [into, ...(stored ? [countedMonthOf(stored, rules)] : [])];
+  const months = [
+    into,
+    ...(stored ? [countedMonthOf(stored, ledgerCalendar(state, rules))] : []),
+  ];
   const closed = closedNotes(state, months);
   notes.push(...closed.notes);
   outcome.push(...closed.outcome);
@@ -812,7 +809,9 @@ export function setTransactionDeletedIn(
     }
   }
   writes.put(...closedMonthEditWrites(state, stored, row, ctx));
-  const closed = closedNotes(state, [countedMonthOf(row, rules)]);
+  const closed = closedNotes(state, [
+    countedMonthOf(row, ledgerCalendar(state, rules)),
+  ]);
   const after = ledgerWithWrites(state, writes.list(), ctx);
   return {
     writes,

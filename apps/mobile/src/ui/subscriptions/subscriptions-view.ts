@@ -4,6 +4,7 @@
 // (`subscriptionRows`, `subscriptionTotalsView`, `subscriptionsNote`), the
 // same the web shows. Pure.
 import {
+  type Account,
   budgetMonthOf,
   type Group,
   type IsoDate,
@@ -42,6 +43,7 @@ export type SubscriptionsSource = {
   groups: Group[];
   lines: Line[];
   overrides: LineOverride[];
+  accounts: Account[];
 };
 
 /** The page for today's budget month (the server's `GET subscriptions`, computed here). */
@@ -65,7 +67,7 @@ export function subscriptionsView(
     carried: [],
     pendingTransfers: [],
     pots: [],
-    accounts: [],
+    accounts: data.accounts,
     closes: [],
   });
   const lines = new Map<string, Line>(data.lines.map((l) => [l.id, l]));

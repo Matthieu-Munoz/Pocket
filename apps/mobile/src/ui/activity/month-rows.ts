@@ -4,7 +4,7 @@
 // month too), so a cached month and a future month both list from it; a
 // future month with none shows the future empty state. A month older than
 // the cache lists what was fetched for it, minus the rows deleted here.
-import type { Id, MonthKey, MonthStartRule, Transaction } from "@pocket/shared";
+import type { Id, MonthKey, RowContext, Transaction } from "@pocket/shared";
 import { monthTransactions } from "./days";
 import type { OlderMonth } from "./useOlderMonth";
 
@@ -20,7 +20,8 @@ export function isOlderMonth(
 export function monthRows(i: {
   month: MonthKey;
   current: MonthKey;
-  rules: MonthStartRule[];
+  /** What a row's month is read from: rules, lines and accounts. */
+  calendar: RowContext;
   cachedMonths: readonly MonthKey[];
   /** The phone's transactions (cache and queue). */
   transactions: Transaction[];
@@ -29,12 +30,12 @@ export function monthRows(i: {
   hidden: ReadonlySet<Id>;
 }): Transaction[] | null {
   if (!isOlderMonth(i.month, i.current, i.cachedMonths))
-    return monthTransactions(i.transactions, i.month, i.rules);
+    return monthTransactions(i.transactions, i.month, i.calendar);
   if (i.older.status !== "ready") return null;
   return monthTransactions(
     i.older.transactions.filter((t) => !i.hidden.has(t.id)),
     i.month,
-    i.rules,
+    i.calendar,
   );
 }
 

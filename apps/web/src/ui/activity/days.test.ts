@@ -184,7 +184,7 @@ describe("groupMonths", () => {
         [T.croquettes, T.billetsDeTrain, T.cadeaux].includes(t.id),
       ),
     );
-    const months = groupMonths(rows, TODAY, exampleWorld.rules);
+    const months = groupMonths(rows, TODAY, exampleWorld);
     expect(months.map((m) => [m.month, m.title])).toEqual([
       ["2026-12" as MonthKey, "Décembre"],
       ["2026-11" as MonthKey, "Novembre"],
@@ -211,7 +211,26 @@ describe("groupMonths", () => {
       date: "2026-12-04" as IsoDate,
       countsFor: "2026-12" as MonthKey,
     };
-    const months = groupMonths([moved, old], TODAY, exampleWorld.rules);
+    const months = groupMonths([moved, old], TODAY, exampleWorld);
     expect(months.map((m) => m.title)).toEqual(["Décembre", "Décembre 2025"]);
+  });
+
+  it("places a row with no stored month by its line's account's month", () => {
+    const courses = exampleWorld.transactions.find(
+      (t) => t.id === T.coursesDimanche,
+    ) as Transaction;
+    const row = { ...courses, date: "2027-01-03" as IsoDate, countsFor: null };
+    const accounts = exampleWorld.accounts.map((a) =>
+      a.id === exampleIds.accounts.carteTitresRestaurant
+        ? {
+            ...a,
+            monthStart: [{ fromMonth: "2026-12" as MonthKey, startDay: 2 }],
+          }
+        : a,
+    );
+    const monthOf = (ctx: Parameters<typeof groupMonths>[2]) =>
+      groupMonths([row], TODAY, ctx).map((m) => m.month);
+    expect(monthOf(exampleWorld)).toEqual(["2026-12"]);
+    expect(monthOf({ ...exampleWorld, accounts })).toEqual(["2027-01"]);
   });
 });

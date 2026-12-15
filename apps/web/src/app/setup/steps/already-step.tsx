@@ -44,8 +44,9 @@ export function AlreadyStep(props: StepData) {
         groups: props.groups,
         lines: props.lines,
         overrides: props.overrides,
+        accounts: props.accounts,
       }),
-    [props.rules, props.groups, props.lines, props.overrides],
+    [props.rules, props.groups, props.lines, props.overrides, props.accounts],
   );
   const rows = useMemo(() => alreadyRows(today, ctx), [today, ctx]);
   const spending = useMemo(() => dayToDayLines(today, ctx), [today, ctx]);

@@ -13,10 +13,11 @@
 // a soft delete, as in the legacy store: its line stays handled. One command
 // at a time on a device, so two runs never leave both sets.
 import type { Id } from "../domain/primitives";
+import { countedMonthOf } from "../engine/account-months";
 import { budgetMonthOf } from "../engine/calendar";
 import type { DataOf } from "../local/records";
+import { ledgerCalendar } from "./late-changes";
 import {
-  countedMonthOf,
   ledgerOutcome,
   ledgerRequireRules,
   ledgerRefuse as refuse,
@@ -44,11 +45,12 @@ export const beforePocketCommands: CommandHandlers<"beforePocket.set"> = {
 
       // Every before-Pocket row of the month, live or deleted by hand,
       // purged: the legacy hard delete.
+      const calendar = ledgerCalendar(state, rules);
       const replaced: RecordWrite[] = state
         .records("transaction")
         .flatMap((r) => {
           const t = r.data;
-          return t?.beforePocket && countedMonthOf(t, rules) === month
+          return t?.beforePocket && countedMonthOf(t, calendar) === month
             ? [{ kind: "transaction", id: r.id, data: null, purge: true }]
             : [];
         });

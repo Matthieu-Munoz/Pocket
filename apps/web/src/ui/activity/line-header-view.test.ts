@@ -65,7 +65,7 @@ describe("lineHeaderMenu (activity.md § Filtered by a line)", () => {
       (l) => l.name === "Assurance auto",
     );
     if (!assurance) throw new Error("no Assurance auto");
-    const planned = plannedIn(assurance, ctx.month, ctx.rules);
+    const planned = plannedIn(assurance, ctx.month, exampleWorld);
     expect(planned).toBe(false);
     expect(
       lineHeaderMenu({ closed: false, canMove: false, planned }).map(

@@ -3,6 +3,7 @@
 // the shared `overrideMonths` and `overrideResult`, as on the web.
 import {
   budgetMonthRange,
+  type CalendarContext,
   type Cents,
   capitalize,
   formatMonth,
@@ -26,17 +27,17 @@ import {
  */
 export function overrideSheetMonths(
   today: IsoDate,
-  rules: MonthStartRule[],
+  calendar: CalendarContext,
   closes: readonly Pick<MonthClose, "month" | "reopenedAt">[],
   selected: MonthKey,
   line: Line,
 ): { value: MonthKey; label: string }[] {
-  const months = overrideMonths(today, rules, closes);
+  const months = overrideMonths(today, calendar.rules, closes);
   const values = months.includes(selected)
     ? months
     : [...months, selected].sort();
   return values
-    .filter((value) => plannedIn(line, value, rules))
+    .filter((value) => plannedIn(line, value, calendar))
     .map((value) => ({
       value,
       label: capitalize(formatMonth(value, "long")),
@@ -46,12 +47,12 @@ export function overrideSheetMonths(
 /** Whether _Changer pour un mois_ has a month to offer the line at all. */
 export function overrideOffered(
   today: IsoDate,
-  rules: MonthStartRule[],
+  calendar: CalendarContext,
   closes: readonly Pick<MonthClose, "month" | "reopenedAt">[],
   line: Line,
 ): boolean {
-  return overrideMonths(today, rules, closes).some((m) =>
-    plannedIn(line, m, rules),
+  return overrideMonths(today, calendar.rules, closes).some((m) =>
+    plannedIn(line, m, calendar),
   );
 }
 

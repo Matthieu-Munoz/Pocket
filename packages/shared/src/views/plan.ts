@@ -141,7 +141,8 @@ function planBundleOnce(
       carried,
       pendingTransfers: [],
       pots: [],
-      accounts: [],
+      // Archived ones too: a line keeps its account's month.
+      accounts: state.all("account"),
       closes: [],
     },
   };

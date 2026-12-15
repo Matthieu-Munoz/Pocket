@@ -13,7 +13,7 @@ import {
   type MonthKey,
 } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
-import { budgetMonthOf, type MonthStartRule } from "./calendar";
+import { countedMonthOf } from "./account-months";
 import { planFor } from "./schedule";
 import type { PlanContext } from "./types";
 
@@ -160,21 +160,12 @@ function recentUse(txs: Transaction[], today: IsoDate): Map<string, bigint> {
   return use;
 }
 
-/**
- * The month a stored transaction counts for. Rows are stored resolved
- * (`countsFor` set on every write); an older row without one counts for the
- * budget month of its date.
- */
-function storedMonth(tx: Transaction, rules: MonthStartRule[]): MonthKey {
-  return tx.countsFor ?? budgetMonthOf(tx.date, rules);
-}
-
 /** Ids of the lines with a live transaction counting for `month`. */
 function settledLineIds(month: MonthKey, ctx: PlanContext): Set<string> {
   const ids = new Set<string>();
   for (const tx of ctx.transactions) {
     if (tx.deletedAt !== null || tx.lineId === null) continue;
-    if (storedMonth(tx, ctx.rules) === month) ids.add(tx.lineId);
+    if (countedMonthOf(tx, ctx) === month) ids.add(tx.lineId);
   }
   return ids;
 }
@@ -182,8 +173,7 @@ function settledLineIds(month: MonthKey, ctx: PlanContext): Set<string> {
 /**
  * Live transactions on line L that count for `month` (settles a due line).
  * Any type counts, before-Pocket entries included (setup step 6 records what
- * already happened). The month is the stored `countsFor`, else the budget
- * month of the date.
+ * already happened). The month is the row's (`countedMonthOf`).
  */
 export function isSettled(
   line: Line,

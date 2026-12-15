@@ -9,10 +9,10 @@ import {
   makeIsoDate,
   parseMonthKey,
 } from "../domain/primitives";
+import { type CalendarContext, lineMonthOf, lineRules } from "./account-months";
 import {
   addMonths,
   type BudgetMonthRange,
-  budgetMonthOf,
   budgetMonthRange,
   type MonthStartRule,
   monthsBetween,
@@ -62,20 +62,22 @@ export function weeklyBase(
 /**
  * The amount planned for the month: 0 if it doesn't occur; the override when
  * there is one; weekly lines their month base (`weeklyBase`) plus the
- * override as an extra. Rollover carry not included. An instalment line's last
- * payment, with no override, is the remainder (`instalmentRemainder`).
+ * override as an extra, over the line's own month. Rollover carry not
+ * included. An instalment line's last payment, with no override, is the
+ * remainder (`instalmentRemainder`).
  */
 export function plannedAmount(
   line: Line,
   month: MonthKey,
   ctx: PlanContext,
 ): Cents {
-  if (archivedBefore(line, month, ctx.rules) || !occursIn(line, month)) {
-    return 0;
-  }
+  if (!plannedIn(line, month, ctx)) return 0;
   const override = overrideFor(line, month, ctx);
   if (line.frequency === "weekly") {
-    const base = weeklyBase(line, budgetMonthRange(month, ctx.rules));
+    const base = weeklyBase(
+      line,
+      budgetMonthRange(month, lineRules(line, ctx)),
+    );
     return Math.max(0, base + (override ?? 0));
   }
   if (override === null && isLastInstalment(line, month)) {
@@ -142,29 +144,86 @@ function overrideFor(
 /**
  * Whether the line was archived in a budget month before this one. An archived
  * line still plans the month it was archived in (Europe/Paris civil date of
- * `archivedAt`), and nothing after it; its schedule is untouched, so
- * unarchiving brings the later months back.
+ * `archivedAt`, in the line's own calendar), and nothing after it; its
+ * schedule is untouched, so unarchiving brings the later months back.
  */
 function archivedBefore(
   line: Line,
   month: MonthKey,
-  rules: MonthStartRule[],
+  ctx: CalendarContext,
 ): boolean {
   if (line.archivedAt === null) return false;
   const archivedOn = parisDayOf(line.archivedAt);
-  return month > budgetMonthOf(archivedOn, rules);
+  return month > lineMonthOf(line, archivedOn, ctx);
 }
 
 /**
  * Whether the line is planned in the month: it occurs there and wasn't
- * archived in an earlier budget month (as for `planFor`).
+ * archived in an earlier budget month (as for `planFor`), nor is the month
+ * one that a change of its account's start day left without its day
+ * (`dayLeftOut`).
  */
 export function plannedIn(
   line: Line,
   month: MonthKey,
-  rules: MonthStartRule[],
+  ctx: CalendarContext,
 ): boolean {
-  return occursIn(line, month) && !archivedBefore(line, month, rules);
+  return (
+    occursIn(line, month) &&
+    !archivedBefore(line, month, ctx) &&
+    !dayLeftOut(line, month, ctx)
+  );
+}
+
+/**
+ * The line's day in the budget month, before any clamp to its end: the
+ * calendar month it falls in, and the date there (a day past that calendar
+ * month's end is its last day).
+ */
+function dayIn(
+  dueDay: number,
+  month: MonthKey,
+  rules: MonthStartRule[],
+): { date: IsoDate; exists: boolean } {
+  const target =
+    dueDay < startDayFor(month, rules) ? addMonths(month, 1) : month;
+  const [y, m] = parseMonthKey(target);
+  const last = lastDayOfMonth(y, m);
+  return {
+    date: makeIsoDate(y, m, Math.min(dueDay, last)),
+    exists: dueDay <= last,
+  };
+}
+
+/**
+ * Whether a change of the account's start day cut this month short of the
+ * line's day: from the 5th to the 2nd in janvier, décembre runs 5 December →
+ * 1 January and the 3rd of January is janvier's. The line isn't planned in
+ * the cut month, so it keeps one occurrence a month.
+ *
+ * Only for a month that is the account's own and that a lower start day after
+ * it shortened: the budget's own change keeps its clamp (`dueDate`), and so
+ * does a month short by the calendar alone (start days 29–31).
+ */
+function dayLeftOut(
+  line: Line,
+  month: MonthKey,
+  ctx: CalendarContext,
+): boolean {
+  const rules = lineRules(line, ctx);
+  if (rules === ctx.rules || !isDated(line)) return false;
+  if (startDayFor(addMonths(month, 1), rules) >= startDayFor(month, rules)) {
+    return false;
+  }
+  const { start, end } = budgetMonthRange(month, rules);
+  const budget = budgetMonthRange(month, ctx.rules);
+  if (start === budget.start && end === budget.end) return false;
+  const day = dayIn(line.dueDay, month, rules);
+  return day.exists && day.date > end;
+}
+
+function isDated(line: Line): line is Line & { dueDay: number } {
+  return DATED_LINE_KINDS.includes(line.kind) && line.dueDay !== null;
 }
 
 /**
@@ -178,20 +237,17 @@ export function plannedIn(
  * and due day 30 falls on 30 March, not on 28 February. With start days 29–31
  * a budget month can hold no such day at all (31 Jan → 27 Feb has no 30th):
  * the date then falls on the budget month's last day, so it always lies
- * within `budgetMonthRange(month, rules)`.
+ * within `budgetMonthRange(month, rules)`, `rules` being the line's own
+ * (`lineRules`).
  */
 export function dueDate(
   line: Line,
   month: MonthKey,
-  rules: MonthStartRule[],
+  ctx: CalendarContext,
 ): IsoDate | null {
-  if (!DATED_LINE_KINDS.includes(line.kind) || line.dueDay === null) {
-    return null;
-  }
-  const target =
-    line.dueDay < startDayFor(month, rules) ? addMonths(month, 1) : month;
-  const [y, m] = parseMonthKey(target);
-  const date = makeIsoDate(y, m, Math.min(line.dueDay, lastDayOfMonth(y, m)));
+  if (!isDated(line)) return null;
+  const rules = lineRules(line, ctx);
+  const { date } = dayIn(line.dueDay, month, rules);
   // Never before the start (the start day is the rule's day, clamped the same
   // way); past the end only when the budget month has no such day.
   const { end } = budgetMonthRange(month, rules);
@@ -250,7 +306,7 @@ export function planFor(month: MonthKey, ctx: PlanContext): PlannedLine[] {
   const rank = (line: Line) =>
     groupRank.get(line.groupId) ?? Number.MAX_SAFE_INTEGER;
   return ctx.lines
-    .filter((line) => plannedIn(line, month, ctx.rules))
+    .filter((line) => plannedIn(line, month, ctx))
     .sort((a, b) => rank(a) - rank(b) || a.sortOrder - b.sortOrder)
     .map((line) => ({
       line,
@@ -265,6 +321,6 @@ export function planFor(month: MonthKey, ctx: PlanContext): PlannedLine[] {
             c.intoMonth === month,
         )
         .reduce((sum, c) => sum + c.amount, 0),
-      dueDate: dueDate(line, month, ctx.rules),
+      dueDate: dueDate(line, month, ctx),
     }));
 }

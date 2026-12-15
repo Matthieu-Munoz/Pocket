@@ -17,6 +17,7 @@ import {
   addMonths,
   amountQuery,
   budgetMonthOf,
+  countedMonthOf,
   type Id,
   type MonthClose,
   type MonthKey,
@@ -25,7 +26,7 @@ import {
   type Transaction,
 } from "@pocket/shared";
 import { ACTIVITY_COPY as C, chipValue } from "./copy";
-import { countedMonth, type RowContext, rowContext } from "./days";
+import { type RowContext, rowContext } from "./days";
 
 export type Period = "thisMonth" | "lastMonth" | "thisYear" | "all";
 export type TypeFilter =
@@ -186,7 +187,7 @@ function inPeriod(
 ): boolean {
   if (period === null || period === "all") return true;
   const current = budgetMonthOf(ctx.today, ctx.rules);
-  const month = countedMonth(tx, ctx.rules);
+  const month = countedMonthOf(tx, ctx.counted);
   if (period === "thisMonth") return month === current;
   if (period === "lastMonth") return month === addMonths(current, -1);
   return month.slice(0, 4) === current.slice(0, 4);
@@ -232,7 +233,7 @@ function matchesChips(
     const moved =
       ctx.countedBefore[tx.id] === month ||
       (ctx.movedOut[tx.id]?.includes(month) ?? false);
-    if (countedMonth(tx, ctx.rules) !== month && !moved) return false;
+    if (countedMonthOf(tx, ctx.counted) !== month && !moved) return false;
     if (Date.parse(tx.updatedAt) <= Date.parse(f.afterClose.since))
       return false;
   }

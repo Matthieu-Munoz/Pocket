@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type Account,
   type AccountWithBalance,
   type Cents,
   type Group,
@@ -122,6 +123,8 @@ export type PlanScreenProps = {
   archivedLines: Line[];
   overrides: LineOverride[];
   accounts: AccountWithBalance[];
+  /** Every account, archived ones too: a line follows its account's month. */
+  calendarAccounts: Account[];
   pots: PotWithBalance[];
   /** Every live row on an instalment line (their progress). */
   instalmentTransactions?: Transaction[];
@@ -262,6 +265,7 @@ export function PlanScreen(props: PlanScreenProps) {
         current,
         rules: props.rules,
         overrides: props.overrides,
+        accounts: props.calendarAccounts,
         transactions: instalmentTransactions ?? [],
       }),
     [
@@ -270,6 +274,7 @@ export function PlanScreen(props: PlanScreenProps) {
       current,
       props.rules,
       props.overrides,
+      props.calendarAccounts,
       instalmentTransactions,
     ],
   );

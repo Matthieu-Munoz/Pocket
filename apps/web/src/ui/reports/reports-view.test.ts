@@ -292,7 +292,11 @@ describe("changedAfterClose", () => {
     month: "2026-11" as MonthKey,
     closedAt: "2026-12-05T10:00:00.000Z",
   };
-  const rules = [{ fromMonth: "2026-07" as MonthKey, startDay: 5 }];
+  const ctx = {
+    rules: [{ fromMonth: "2026-07" as MonthKey, startDay: 5 }],
+    lines: [],
+    accounts: [],
+  };
   const tx = (over: Partial<Transaction>) =>
     ({
       id: "t" as Id,
@@ -306,7 +310,7 @@ describe("changedAfterClose", () => {
     }) as Transaction;
 
   it("a hors plan expense added after the close: Hors plan changed", () => {
-    expect(changedAfterClose([tx({})], close, rules)).toEqual({
+    expect(changedAfterClose([tx({})], close, ctx)).toEqual({
       lines: [],
       unplanned: true,
     });
@@ -325,7 +329,7 @@ describe("changedAfterClose", () => {
           tx({ createdAt: "2026-11-10T10:00:00.000Z" }),
         ],
         close,
-        rules,
+        ctx,
       ),
     ).toEqual({ lines: [X.lines.courses], unplanned: false });
   });
