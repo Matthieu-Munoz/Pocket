@@ -55,7 +55,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { useContentPadding, useReselect } from "../bars/chrome";
 import { reselectAction, type TabName } from "../bars/dock-geometry";
-import { stacksAt } from "../font-scale";
+import { fontScaleKey, stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
@@ -205,7 +205,8 @@ export function Screen({
   const scroller = useRef<ScrollViewInstance | null>(null);
   const padding = useContentPadding(tab ?? "accounts");
   const [bar, setBar] = useState(0);
-  const wraps = stacksAt(useWindowDimensions().fontScale);
+  const { fontScale } = useWindowDimensions();
+  const wraps = stacksAt(fontScale);
 
   useReselect(tab ?? null, () => {
     if (!tab) return;
@@ -297,7 +298,12 @@ export function Screen({
               {actions ? <View style={styles.actions}>{actions}</View> : null}
             </View>
           ) : title !== undefined || onBack || actions ? (
-            <PocketHost matchContents={{ vertical: true }} style={styles.bar}>
+            <PocketHost
+              // Mounted again at a new font size: Compose's title follows it.
+              key={fontScaleKey(fontScale)}
+              matchContents={{ vertical: true }}
+              style={styles.bar}
+            >
               <TopAppBar
                 windowInsets={{ start: 0, top: 0, end: 0, bottom: 0 }}
                 colors={{

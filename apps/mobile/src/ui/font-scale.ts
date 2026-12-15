@@ -30,3 +30,12 @@ export function fontScaleChanged(before: number, now: number): boolean {
  * lands before the measure.
  */
 export const FONT_SCALE_RELAYOUT_MS = [100, 500] as const;
+
+/**
+ * A key for native (Compose) text that React Native's relayout doesn't
+ * reach: the top app bar's title is mounted again at a new font size, not
+ * left at the old one until a cold start (ledger MF-1).
+ */
+export function fontScaleKey(fontScale: number): string {
+  return `font-${Math.round(fontScale * 100)}`;
+}
