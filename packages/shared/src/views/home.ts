@@ -11,6 +11,7 @@ import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Settings } from "../domain/settings";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
+import { monthOverAfter } from "../engine/account-months";
 import type { MonthStartRule } from "../engine/calendar";
 import { potAvailable } from "../engine/pots";
 import type { Cents } from "../format/money";
@@ -18,7 +19,7 @@ import type { LocalState } from "../local/types";
 import { monthToClose } from "../ui/close";
 import type { HomeMonthKind } from "../ui/home";
 import { checkInBannerOf } from "./checkin";
-import { type MoveOffer, movesOf, shownMonth } from "./months";
+import { lineKindsOf, type MoveOffer, movesOf, shownMonth } from "./months";
 import { inReadScope } from "./read-scope";
 import { closesOf } from "./rows";
 import {
@@ -48,6 +49,10 @@ export type HomeBundle =
       months: MonthInfo[];
       info: MonthInfo;
       monthKind: HomeMonthKind;
+      /** The month shown is over for every active account too (`monthOverAfter`): it can be closed. */
+      monthOver: boolean;
+      /** Each of `summary.lines` in the month its figures are for (`lineKindsOf`). */
+      lineKinds: Record<Id, HomeMonthKind>;
       summary: ShownMonthSummary;
       /** Active and archived (archived lines still count in their month). */
       lines: Line[];
@@ -107,6 +112,7 @@ function homeBundleOnce(
     checkIn:
       now === undefined ? null : checkInBannerOf(state, today, new Date(now)),
   };
+  const calendar = ledgerCalendar(state, rules);
   const groups = [
     ...listGroupsOf(state),
     ...listGroupsOf(state, { archived: true }),
@@ -138,6 +144,8 @@ function homeBundleOnce(
     months: shown.months,
     info: shown.info,
     monthKind: shown.kind,
+    monthOver: today > monthOverAfter(shown.info.month, calendar),
+    lineKinds: lineKindsOf(shown, summary.lines, lines, today, calendar),
     summary,
     lines,
     groups,
@@ -146,11 +154,7 @@ function homeBundleOnce(
     pendingTransfers: transfers,
     allAccounts: [...accounts, ...listAccountsOf(state, { archived: true })],
     pendingSource,
-    monthToClose: monthToClose(
-      closesOf(state),
-      ledgerCalendar(state, rules),
-      today,
-    ),
+    monthToClose: monthToClose(closesOf(state), calendar, today),
     defaultAccountId: settings.defaultAccountId,
     provisions: lines
       .filter(

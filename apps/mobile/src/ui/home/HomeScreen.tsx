@@ -497,7 +497,7 @@ function MonthContent({
   onMoveHero: () => void;
   onHeroAction: (target: HeroAction["target"]) => void;
 } & MonthRowsActions) {
-  const heroButton = heroAction(model.kind, model.month);
+  const heroButton = heroAction(model.kind, model.month, model.over);
   return (
     <Animated.View entering={FADE}>
       <View style={styles.heroGap} />

@@ -599,12 +599,16 @@ export function keptOrSentText(
 /**
  * The hero's text button for the close (home.md § States): _Clôturer
  * novembre_ on a past month not closed, _Voir la clôture_ on a closed one.
+ * `over`: the month is over for every active account too (`monthOverAfter`);
+ * until then it can't be closed, like the banner.
  */
 export function closeHeroLink(
   kind: HomeMonthKind,
   month: MonthKey,
+  over: boolean,
 ): { label: string; href: string } | null {
   if (kind === "pastOpen") {
+    if (!over) return null;
     return { label: closeAction(month), href: closeHref(month) };
   }
   if (kind === "closed") {

@@ -36,6 +36,10 @@ export type HomeMonth = {
   months: MonthInfo[];
   info: MonthInfo;
   monthKind: HomeMonthKind;
+  /** The month shown is over for every active account too: it can be closed. */
+  monthOver: boolean;
+  /** Each line in the month its figures are for, by line id. */
+  lineKinds: Record<Id, HomeMonthKind>;
   summary: ShownMonthSummary;
   /** Every line, archived ones too (an old month still names them). */
   lines: Line[];

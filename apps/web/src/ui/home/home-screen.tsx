@@ -155,6 +155,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     move.open({
       target: target ? { id: target.id as Id, name: target.name } : null,
       month: offer.month,
+      kind: offer.target ? data.lineKinds[offer.target] : kind,
       over: offer.over,
       sources: offer.sources,
     });
@@ -316,7 +317,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
             announcement={voice.said}
             answer={summary}
             onMove={() => openMove(HERO_MOVE)}
-            link={closeHeroLink(kind, month)}
+            link={closeHeroLink(kind, month, data.monthOver)}
             aheadLink={kind === "future"}
             contributorHref={
               hero.contributor
@@ -337,7 +338,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                   const line = lineOf(progress.lineId as Id);
                   if (!line) return null;
                   const view = lineProgressView(progress, line, {
-                    kind,
+                    kind: data.lineKinds[progress.lineId as Id] ?? kind,
                     month: progress.month,
                   });
                   return (

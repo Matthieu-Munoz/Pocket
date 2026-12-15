@@ -393,16 +393,19 @@ describe("steps", () => {
 describe("Home's links to the close (home.md § States)", () => {
   const nov = "2026-11" as MonthKey;
   it("a past open month: Clôturer novembre; a closed one: Voir la clôture", () => {
-    expect(closeHeroLink("pastOpen", nov)).toEqual({
+    expect(closeHeroLink("pastOpen", nov, true)).toEqual({
       label: "Clôturer novembre",
       href: "/close/2026-11",
     });
-    expect(closeHeroLink("closed", nov)).toEqual({
+    expect(closeHeroLink("closed", nov, true)).toEqual({
       label: "Voir la clôture",
       href: "/close/2026-11",
     });
-    expect(closeHeroLink("current", nov)).toBeNull();
-    expect(closeHeroLink("future", nov)).toBeNull();
+    expect(closeHeroLink("current", nov, false)).toBeNull();
+    expect(closeHeroLink("future", nov, false)).toBeNull();
+  });
+  it("a past month an account is still in: no Clôturer yet", () => {
+    expect(closeHeroLink("pastOpen", nov, false)).toBeNull();
   });
   it("the breakdown's close rows open the close", () => {
     expect(heroBreakdownHref(nov)).toBe("/close/2026-11");

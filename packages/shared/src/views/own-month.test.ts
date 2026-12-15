@@ -143,6 +143,49 @@ describe("the hero and the moves", () => {
   });
 });
 
+describe("Home's lines in a month that isn't the one shown", () => {
+  const seventh = d("2027-01-07");
+  const home = (s: TestStore, month: MonthKey) => {
+    const read = homeBundle(s.state, { today: seventh, month });
+    if (read.kind !== "month") throw new Error("setup");
+    return read;
+  };
+  const over = (archived: boolean) => {
+    const s = store(10, seventh, [onCourses(40000, d("2027-01-06"))]);
+    const card = s.get("account", CARD);
+    if (archived && card) {
+      s.put("account", { ...card, archivedAt: "2027-01-05T10:00:00.000Z" });
+    }
+    return s;
+  };
+
+  it("décembre closed before its archived account's last day: no move, as the command refuses it", () => {
+    const s = over(true);
+    s.ok({
+      type: "month.close",
+      month: DEC,
+      body: { leftoverChoice: { kind: "carry" } },
+    });
+    const read = home(s, JAN);
+    expect(read.summary.lines.find((l) => l.lineId === COURSES)).toMatchObject({
+      month: DEC,
+    });
+    expect(read.lineKinds[COURSES]).toBe("closed");
+    expect(read.moves[COURSES]).toBeUndefined();
+    expect(read.lineKinds[X.lines.sorties]).toBe("current");
+  });
+
+  it("décembre open: the move is décembre's, from janvier and from décembre", () => {
+    const s = over(false);
+    for (const month of [JAN, DEC]) {
+      const read = home(s, month);
+      expect(read.lineKinds[COURSES]).toBe("current");
+      expect(read.moves[COURSES]).toMatchObject({ month: DEC });
+    }
+    expect(home(s, DEC).lineKinds[X.lines.sorties]).toBe("pastOpen");
+  });
+});
+
 describe("lineHeaderBundle", () => {
   const s = store(2, THIRD, [onCourses()]);
   it("opens on the month the line is in; the month asked for otherwise", () => {
@@ -230,6 +273,14 @@ describe("the close waits for every active account", () => {
     expect(toClose(s, fifth)).toBeNull();
     const home = homeBundle(s.state, { today: fifth });
     expect(home).toMatchObject({ kind: "month", monthToClose: null });
+    const overOn = (today: IsoDate, month: MonthKey) => {
+      const read = homeBundle(s.state, { today, month });
+      return read.kind === "month" && read.monthOver;
+    };
+    expect(overOn(fifth, DEC)).toBe(false);
+    expect(overOn(d("2027-01-09"), DEC)).toBe(false);
+    expect(overOn(d("2027-01-10"), DEC)).toBe(true);
+    expect(overOn(fifth, NOV)).toBe(true);
 
     const tenth = d("2027-01-10");
     s.at(tenth);

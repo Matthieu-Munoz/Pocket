@@ -31,6 +31,8 @@ export type MoveRequest = {
   target: { id: Id; name: string } | null;
   /** The month the money moves in, when it isn't the screen's. */
   month?: MonthKey;
+  /** That month's kind, when it isn't the screen's. */
+  kind?: HomeMonthKind;
   over: Cents;
   sources: MoveSources;
 };
@@ -82,7 +84,7 @@ export function useMoveMoney({
       title={
         request
           ? moveSheetView({
-              kind,
+              kind: request.kind ?? kind,
               month: request.month ?? month,
               target: request.target,
               over: request.over,
@@ -100,7 +102,7 @@ export function useMoveMoney({
           key={`${request.target?.id ?? "hero"}-${request.over}`}
           request={request}
           month={request.month ?? month}
-          kind={kind}
+          kind={request.kind ?? kind}
           lines={lines}
           onCancel={() => setRequest(null)}
           onSending={() => onChanged?.()}

@@ -18,9 +18,11 @@ import { describe, expect, it } from "vitest";
 import { checkInInput, localWeekReview } from "@/data/checkin";
 import { monthToCloseFor } from "@/data/close";
 import { monthInputFor } from "@/data/month-input";
+import type { LocalData } from "@/data/view";
 import { linkContext } from "@/notifications/links";
 import { closeScreenState } from "@/ui/close/close-model";
 import {
+  heroAction,
   homeContext,
   homeModel,
   moveSheetInput,
@@ -93,6 +95,52 @@ describe("3 January, the vouchers on the 2nd", () => {
 });
 
 describe("an account on the 10th", () => {
+  const modelOf = (data: LocalData, month: MonthKey, today: IsoDate) =>
+    homeModel(
+      summaryFromInput(monthInputFor(data, month, today) as MonthInput, today),
+      homeContext(data, today),
+    );
+
+  it("décembre's hero offers its close from 10 January", () => {
+    const buttonOn = (today: IsoDate) => {
+      const { kind, month, over } = modelOf(phone(10, today).data, DEC, today);
+      expect(kind).toBe("pastOpen");
+      return heroAction(kind, month, over);
+    };
+    expect(buttonOn(d("2027-01-05"))).toBeNull();
+    expect(buttonOn(d("2027-01-09"))).toBeNull();
+    expect(buttonOn(d("2027-01-10"))?.label).toBe("Clôturer décembre");
+  });
+
+  it("on 7 January Courses' move is décembre's; none once décembre is closed", () => {
+    const today = d("2027-01-07");
+    const { data } = phone(10, today);
+    const row = (world: LocalData, month = JAN) => {
+      const found = modelOf(world, month, today).lines.find(
+        (l) => l.line.id === COURSES,
+      );
+      if (!found) throw new Error("no row");
+      return found;
+    };
+    expect(row(data).month).toBe(DEC);
+    expect(row(data).view.move).toBeGreaterThan(0);
+    // From décembre too, the line reads its current month.
+    expect(row(data, DEC).view.weekLabel).not.toBeNull();
+    const [close] = data.closes;
+    if (!close) throw new Error("no close");
+    const closed = {
+      ...data,
+      accounts: data.accounts.map((a) =>
+        a.id === X.accounts.carteTitresRestaurant
+          ? { ...a, archivedAt: "2027-01-05T10:00:00.000Z" }
+          : a,
+      ),
+      closes: [...data.closes, { ...close, month: DEC, reopenedAt: null }],
+    };
+    expect(row(closed).month).toBe(DEC);
+    expect(row(closed).view.move).toBeNull();
+  });
+
   it("décembre waits for 10 January", () => {
     const fifth = d("2027-01-05");
     const { data } = phone(10, fifth);

@@ -2,6 +2,7 @@
 // web: the asked month when it exists, today's otherwise) and the moves a
 // month offers (Home and a line's header). Pure.
 import type { LineProgress, MonthInfo } from "../api/months";
+import { ledgerCalendar } from "../commands/late-changes";
 import type { Line } from "../domain/lines";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import {
@@ -85,6 +86,32 @@ export function lineMonthKind(
   return info.month > current ? "future" : "pastOpen";
 }
 
+/**
+ * Each line's `lineMonthKind`, by line id, in the month its figures are for
+ * (`progress.month`): another one than the month shown when its account has
+ * its own, with that month's own status.
+ */
+export function lineKindsOf(
+  shown: Pick<ShownMonth, "months">,
+  progress: readonly LineProgress[],
+  lines: readonly Line[],
+  today: IsoDate,
+  ctx: CalendarContext,
+): Record<Id, HomeMonthKind> {
+  const kinds: Record<Id, HomeMonthKind> = {};
+  for (const { lineId, month } of progress) {
+    const line = lines.find((l) => l.id === lineId);
+    if (!line) continue;
+    const info = shown.months.find((m) => m.month === month) ?? {
+      month,
+      current: false,
+      status: "open" as const,
+    };
+    kinds[lineId] = lineMonthKind(line, info, today, ctx);
+  }
+  return kinds;
+}
+
 /** Each move the month offers, by target line id and `HERO_MOVE` (load-home.ts). */
 export function movesOf(
   state: LocalState,
@@ -97,12 +124,13 @@ export function movesOf(
   if (shown.kind === "closed") return {};
   const { month } = shown.info;
   const moves: Record<string, MoveOffer> = {};
+  const calendar = ledgerCalendar(state, rulesOf(state));
+  const kinds = lineKindsOf(shown, summary.lines, lines, today, calendar);
   for (const progress of summary.lines) {
     const line = lines.find((l) => l.id === progress.lineId);
-    // A line shown in another month is in its account's current one.
-    const offer = line
-      ? lineMoveOf(state, progress, line, shown.kind, today)
-      : null;
+    const kind = kinds[progress.lineId];
+    const offer =
+      line && kind ? lineMoveOf(state, progress, line, kind, today) : null;
     if (offer) moves[progress.lineId] = offer;
   }
   const hero = heroView({ ...summary, kind: shown.kind, pots });
@@ -112,7 +140,10 @@ export function movesOf(
   return moves;
 }
 
-/** A line's move in the month its figures are for, or null when it isn't over. */
+/**
+ * A line's move in the month its figures are for (`kind` is that month's), or
+ * null when it isn't over or that month is closed.
+ */
 export function lineMoveOf(
   state: LocalState,
   progress: LineProgress,
