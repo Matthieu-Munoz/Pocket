@@ -2,7 +2,6 @@
 // its months (audit P16) and its result strip's sentence (audit P15), from
 // the shared `overrideMonths` and `overrideResult`, as on the web.
 import {
-  budgetMonthRange,
   type CalendarContext,
   type Cents,
   capitalize,
@@ -11,9 +10,9 @@ import {
   type Line,
   type MonthClose,
   type MonthKey,
-  type MonthStartRule,
   overrideMonths,
   overrideResult,
+  ownRange,
   plannedIn,
   weeklyBase,
 } from "@pocket/shared";
@@ -72,15 +71,19 @@ export function overrideStripSentence({
   line,
   month,
   amount,
-  rules,
+  calendar,
   current,
   monthPlan,
 }: {
-  line: Pick<Line, "name" | "amount" | "frequency" | "weekDay">;
+  line: Pick<
+    Line,
+    "name" | "amount" | "frequency" | "weekDay" | "defaultAccountId"
+  >;
   month: MonthKey;
   /** What the field holds: the month's amount, or a weekly line's extra. */
   amount: Cents | null;
-  rules: MonthStartRule[];
+  /** The budget's rules and the accounts: a weekly line counts its own days. */
+  calendar: CalendarContext;
   /** The current month: another year's month is named with its year. */
   current?: MonthKey;
   /** What Plan plans for the line that month: after any override, and its carry. */
@@ -90,7 +93,7 @@ export function overrideStripSentence({
     line.frequency === "weekly"
       ? weeklyBase(
           { amount: line.amount, weekDay: line.weekDay ?? null },
-          budgetMonthRange(month, rules),
+          ownRange(line, month, calendar),
         )
       : line.amount;
   const carried = monthPlan?.carried ?? 0;

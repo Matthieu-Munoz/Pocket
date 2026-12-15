@@ -15,6 +15,7 @@ import {
   exampleWorld as W,
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
+import { ownMonthWorld } from "@pocket/shared/fixtures/own-month";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 // The store's test kit isn't exported from @pocket/shared.
 import { logAutomaticForTest, TestStore } from "@pocket/shared/views/testing";
@@ -196,18 +197,39 @@ describe("monthEndedInWeek", () => {
     expect(
       monthEndedInWeek(
         [open("2026-11"), open("2026-12")],
-        rules,
+        { rules, accounts: [] },
         ended,
         "2026-12-06" as IsoDate,
       ),
     ).toBe("2026-11");
   });
 
+  it("an account on the 10th: novembre ends with it, on 9 December", () => {
+    const calendar = {
+      rules,
+      accounts: ownMonthWorld(10, "2026-11" as MonthKey).accounts,
+    };
+    const ask = (week: { start: IsoDate; end: IsoDate }, day: string) =>
+      monthEndedInWeek(
+        [open("2026-11"), open("2026-12")],
+        calendar,
+        week,
+        day as IsoDate,
+      );
+    expect(ask(ended, "2026-12-06")).toBeNull();
+    const next = {
+      start: "2026-12-07" as IsoDate,
+      end: "2026-12-13" as IsoDate,
+    };
+    expect(ask(next, "2026-12-09")).toBeNull();
+    expect(ask(next, "2026-12-10")).toBe("2026-11");
+  });
+
   it("octobre still open too: the week still names novembre", () => {
     expect(
       monthEndedInWeek(
         [open("2026-10"), open("2026-11"), open("2026-12")],
-        rules,
+        { rules, accounts: [] },
         ended,
         "2026-12-06" as IsoDate,
       ),
@@ -219,18 +241,23 @@ describe("monthEndedInWeek", () => {
     expect(
       monthEndedInWeek(
         months,
-        rules,
+        { rules, accounts: [] },
         { start: "2026-12-07" as IsoDate, end: "2026-12-13" as IsoDate },
         today,
       ),
     ).toBeNull();
     expect(
-      monthEndedInWeek(months, rules, ended, "2026-12-04" as IsoDate),
+      monthEndedInWeek(
+        months,
+        { rules, accounts: [] },
+        ended,
+        "2026-12-04" as IsoDate,
+      ),
     ).toBeNull();
     expect(
       monthEndedInWeek(
         [closed("2026-11"), open("2026-12")],
-        rules,
+        { rules, accounts: [] },
         ended,
         "2026-12-06" as IsoDate,
       ),

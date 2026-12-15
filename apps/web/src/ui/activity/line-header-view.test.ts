@@ -18,6 +18,7 @@ const line = (id: Id) => {
   return found;
 };
 const ctx = {
+  accounts: exampleWorld.accounts,
   month: "2026-12" as MonthKey,
   current: "2026-12" as MonthKey,
   rules: exampleWorld.rules,

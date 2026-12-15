@@ -13,18 +13,19 @@ import {
   makeMonthKey,
 } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
-import { countedMonthOf } from "./account-months";
+import { countedMonthOf, lineRules, ownRange } from "./account-months";
 import { loanRemaining } from "./balances";
 import { addMonths, budgetMonthOf, budgetMonthRange } from "./calendar";
 import { isSettled } from "./logging";
 import { leftToSpend } from "./month";
-import { potAvailable, potCovered } from "./pots";
+import { earlierOccurrences, potAvailable, potCovered } from "./pots";
 import { dueDate, planFor, planSummary } from "./schedule";
 import type {
   ComingMonth,
   Milestone,
   MonthInput,
   PlanContext,
+  PlannedLine,
   YearGridRow,
 } from "./types";
 
@@ -45,22 +46,30 @@ import type {
  *   listed until the month it reaches 0, not after.
  *
  * The walk starts at the current month, whose occurrences already settled
- * (`isSettled`) are in today's balances and so are skipped, and walks every
- * month up to `from` before reporting. `ctx` must be a `MonthInput` of today's
- * month (the server's `loadMonthInput`, the phone's input of today's month):
- * its `month` is the current month. A `ctx` without `month`, or a `from`
- * before it, throws a `RangeError` (callers reject such a `from` with a 400).
+ * (`isSettled`) are in today's balances and so are skipped (a line on an
+ * account with its own month may be ahead: skipped in any month), and walks
+ * every month up to `from` before reporting. A line on an account later than
+ * the budget is still in an earlier month `today`: its occurrences not settled
+ * there yet move the pots and loans in the walk's first month
+ * (`earlierOccurrences`), so the figures are the same before and after the
+ * payment; that earlier month's bills stay out of every margin. `ctx` must be
+ * a `MonthInput` of `today`'s month (the server's `loadMonthInput`, the
+ * phone's input of today's month): its `month` is the current month. A `ctx`
+ * without `month`, or a `from` before it, throws a `RangeError` (callers
+ * reject such a `from` with a 400).
  *
  * Input: `ctx.pots` with their balance over every row, `ctx.transactions`
  * holding every row of the loans' payment lines (for `loanRemaining`) and the
- * current month's rows (for `isSettled`).
+ * current month's rows, with the months around it when an account has its own
+ * (for `isSettled`).
  */
 export function comingMonths(
   ctx: PlanContext,
   from: MonthKey,
   count: number,
+  today: IsoDate,
 ): ComingMonth[] {
-  return walk(ctx, currentOf(ctx, from), from, count).months;
+  return walk(ctx, currentOf(ctx, from), from, count, today).months;
 }
 
 /**
@@ -80,8 +89,9 @@ export function milestones(
   ctx: PlanContext,
   from: MonthKey,
   count: number,
+  today: IsoDate,
 ): Milestone[] {
-  return walk(ctx, currentOf(ctx, from), from, count).milestones;
+  return walk(ctx, currentOf(ctx, from), from, count, today).milestones;
 }
 
 /**
@@ -173,7 +183,7 @@ export function yearGridColumns(
   const current = budgetMonthOf(today, ctx.rules);
   const future = columns.filter((c) => c.status === "future");
   const projected = future[0]
-    ? walk(ctx, current, future[0].month, future.length).months
+    ? walk(ctx, current, future[0].month, future.length, today).months
     : [];
   return columns.map(({ month, status }) => {
     if (status === "closed") {
@@ -225,6 +235,8 @@ type PotEvent = {
   potId: Id;
   line: Line;
   amount: Cents;
+  /** Of a month before today's budget month (`earlierOccurrences`). */
+  earlier: boolean;
 };
 
 /**
@@ -252,6 +264,7 @@ function walk(
   current: MonthKey,
   from: MonthKey,
   count: number,
+  today: IsoDate,
 ): Walk {
   const months: ComingMonth[] = [];
   const found: Milestone[] = [];
@@ -287,7 +300,8 @@ function walk(
     const range = budgetMonthRange(month, ctx.rules);
     const planned = planFor(month, ctx);
     const skip = (line: Line) =>
-      month === current && isSettled(line, month, ctx);
+      (month === current || lineRules(line, ctx) !== ctx.rules) &&
+      isSettled(line, month, ctx);
 
     let income = 0;
     let bills = 0;
@@ -295,40 +309,50 @@ function walk(
     let spending = 0;
     const events: PotEvent[] = [];
     const ended: Array<{ accountId: Id; lineId: Id }> = [];
-    for (const { line, planned: amount } of planned) {
-      if (line.kind === "income") income += amount;
-      else if (line.kind === "savings") savings += amount;
-      else if (line.kind === "spending") spending += amount;
-      else if (line.paidFromPotId === null) bills += amount;
-      if (amount <= 0 || skip(line)) continue;
-
-      const date = dueDate(line, month, ctx);
+    /** What an occurrence not in today's balances moves: its pot, its loan. */
+    const apply = ({ line, month: of, planned: amount }: PlannedLine) => {
+      if (amount <= 0) return;
+      const date = dueDate(line, of, ctx);
+      const earlier = of < month;
       if (line.kind === "savings" && line.potId !== null) {
         events.push({
-          date: date ?? range.start,
+          date: date ?? ownRange(line, of, ctx).start,
           order: 0,
           potId: line.potId,
           line,
           amount,
+          earlier,
         });
       } else if (line.kind === "bill" && line.paidFromPotId !== null) {
         events.push({
-          date: date ?? range.end,
+          date: date ?? ownRange(line, of, ctx).end,
           order: 1,
           potId: line.paidFromPotId,
           line,
           amount,
+          earlier,
         });
       }
       if (line.kind === "bill" && line.loanAccountId !== null) {
         const remaining = loans.get(line.loanAccountId);
-        if (remaining === undefined || remaining <= 0) continue;
+        if (remaining === undefined || remaining <= 0) return;
         const next = Math.max(0, remaining - amount);
         loans.set(line.loanAccountId, next);
         if (next === 0) {
           ended.push({ accountId: line.loanAccountId, lineId: line.id });
         }
       }
+    };
+    if (month === current) {
+      for (const p of earlierOccurrences(ctx, current, today)) apply(p);
+    }
+    for (const p of planned) {
+      const { line, planned: amount } = p;
+      if (line.kind === "income") income += amount;
+      else if (line.kind === "savings") savings += amount;
+      else if (line.kind === "spending") spending += amount;
+      else if (line.paidFromPotId === null) bills += amount;
+      if (!skip(line)) apply(p);
     }
 
     events.sort((a, b) =>
@@ -344,6 +368,8 @@ function walk(
       }
       const covered = Math.min(Math.max(balance ?? 0, 0), event.amount);
       if (balance !== undefined) pots.set(event.potId, balance - covered);
+      // Its month isn't one of the walk's: neither is what its pot can't cover.
+      if (event.earlier) continue;
       const short = event.amount - covered;
       bills += short;
       potMilestones.push({

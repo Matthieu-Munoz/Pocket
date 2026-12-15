@@ -32,11 +32,8 @@ import {
   todayIn,
 } from "../domain/primitives";
 import type { PendingTransfer } from "../domain/transfers";
-import {
-  addMonths,
-  budgetMonthOf,
-  type MonthStartRule,
-} from "../engine/calendar";
+import { type CalendarContext, monthOverAfter } from "../engine/account-months";
+import { addMonths } from "../engine/calendar";
 import { capitalize, formatDayMonth, monthName } from "../format/dates";
 import { formatMoney, NARROW_NBSP, NBSP, spokenMoney } from "../format/money";
 import { accountPhrase } from "./accounts";
@@ -501,21 +498,21 @@ export function snapshotPlanned(close: MonthClose, lineId: Id): Cents | null {
 
 /**
  * The month Home's banner asks to close (`bannerFor`'s `monthToClose`): the
- * earliest past budget month, from the first one (the first month rule),
- * without a live close (none, or reopened). Null when all are closed.
+ * earliest budget month, from the first one (the first month rule), that is
+ * over (`monthOverAfter`: for every active account too) without a live close
+ * (none, or reopened). Null when all are closed.
  */
 export function monthToClose(
   closes: Pick<MonthClose, "month" | "reopenedAt">[],
-  rules: MonthStartRule[],
+  ctx: CalendarContext,
   today: IsoDate,
 ): MonthKey | null {
-  const first = rules.map((r) => r.fromMonth).sort()[0];
+  const first = ctx.rules.map((r) => r.fromMonth).sort()[0];
   if (first === undefined) return null;
-  const current = budgetMonthOf(today, rules);
   const closed = new Set(
     closes.filter((c) => c.reopenedAt === null).map((c) => c.month),
   );
-  for (let m = first; m < current; m = addMonths(m, 1)) {
+  for (let m = first; monthOverAfter(m, ctx) < today; m = addMonths(m, 1)) {
     if (!closed.has(m)) return m;
   }
   return null;

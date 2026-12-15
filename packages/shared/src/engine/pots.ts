@@ -7,12 +7,18 @@ import type { Line } from "../domain/lines";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
-import { countedMonthOf } from "./account-months";
+import {
+  countedMonthOf,
+  lineMonthOf,
+  lineRules,
+  ownMonthAccounts,
+} from "./account-months";
 import { addMonths, budgetMonthOf, monthsBetween } from "./calendar";
 import {
   dayLeftOut,
   instalmentMonths,
   lastMonthOf,
+  planFor,
   plannedAmount,
   plannedIn,
   scheduledIn,
@@ -22,6 +28,7 @@ import type {
   LoanProgress,
   MonthInput,
   PlanContext,
+  PlannedLine,
   PotPace,
   PotWithBalance,
   SetAsideProposal,
@@ -79,6 +86,44 @@ export function potCovered(tx: Transaction, pending: PendingTransfer[]): Cents {
 const MAX_MONTHS_AHEAD = 1200;
 
 /**
+ * The payments still to come of months before `current`: on an account later
+ * than the budget (the 10th, the budget on the 5th), a line is still in
+ * décembre on 7 January. From the line's own month on; not those settled, nor
+ * those of a closed month (its close settled or skipped them). Months in
+ * order, lines in plan order.
+ *
+ * Input: `ctx.transactions` with the rows of the months around `current` when
+ * an account has its own month.
+ */
+export function earlierOccurrences(
+  ctx: PlanContext,
+  current: MonthKey,
+  today: IsoDate,
+): PlannedLine[] {
+  if (!ownMonthAccounts(ctx.accounts)) return [];
+  const since = new Map<Id, MonthKey>();
+  let first = current;
+  for (const line of ctx.lines) {
+    const month = lineMonthOf(line, today, ctx);
+    if (month >= current) continue;
+    since.set(line.id, month);
+    if (month < first) first = month;
+  }
+  const found: PlannedLine[] = [];
+  for (let month = first; month < current; month = addMonths(month, 1)) {
+    if (ctx.closes.some((c) => c.month === month && c.reopenedAt === null)) {
+      continue;
+    }
+    for (const p of planFor(month, ctx)) {
+      const start = since.get(p.line.id);
+      if (start === undefined || month < start) continue;
+      if (!lineActuals(p.line, ctx).has(month)) found.push(p);
+    }
+  }
+  return found;
+}
+
+/**
  * The pot's savings lines month by month to its target month, from today's
  * budget month (accounts.md § Data, Projection; Phase 4 plan, Pace):
  *
@@ -89,7 +134,12 @@ const MAX_MONTHS_AHEAD = 1200;
  * - the months run from the current month to the target month; the current
  *   month only when one of the pot's lines planned in it isn't settled (or
  *   none is planned in it). Each counts every unsettled occurrence of the
- *   pot's savings lines at its planned amount (overrides included);
+ *   pot's savings lines at its planned amount (overrides included). A line on
+ *   an account with its own month may already have made a later month's
+ *   saving: that month is read as the current one (`alreadyMade`). One on an
+ *   account later than the budget may still have an earlier month's to come
+ *   (`earlierOccurrences`): it counts as already in the pot, outside `months`,
+ *   so the figures are the same before and after that payment;
  * - `projectedAtTarget` = available (balance − owed back) + those amounts;
  *   `neededMonthly` = (target − available) ÷ months, rounded up to the euro,
  *   when the projection falls short and a month is left (null with `months`
@@ -100,7 +150,9 @@ const MAX_MONTHS_AHEAD = 1200;
  * - `monthly`: Σ the amounts of the pot's live savings lines not ended yet.
  *
  * No target month, or one before the current month: only `monthly` and the
- * target fields; `months` 0 and the projection null.
+ * target fields; `months` 0 and the projection null. A set-aside pot's bill
+ * still to pay for an earlier month, on an account later than the budget, has
+ * a projection (`months` 0, that month's savings still to come included).
  *
  * Input: `pot` with its balance from `potBalance` over every row (as
  * `input.pots` carries it); `input.transactions` holding the
@@ -122,7 +174,8 @@ export function potTargetPace(
       return l.archivedAt === null && (last === null || last >= current);
     })
     .reduce((sum, l) => sum + l.amount, 0);
-  const bill = setAsideTarget(pot, input, current);
+  const earlier = earlierOccurrences(input, current, today);
+  const bill = setAsideTarget(pot, input, current, earlier);
   const targetAmount = bill ? bill.amount : pot.targetAmount;
   const targetMonth = bill ? bill.month : pot.targetMonth;
   const pace: PotPace = {
@@ -135,23 +188,34 @@ export function potTargetPace(
     reachedIn: null,
     fromBill: bill ? bill.lineId : null,
   };
-  if (targetMonth === null || targetMonth < current) return pace;
+  if (targetMonth === null) return pace;
+  const isPast = targetMonth < current;
+  if (isPast && !bill) return pace;
 
-  const settledNow = savings.filter((l) => lineActuals(l, input).has(current));
-  const plannedNow = savings.filter((l) => plannedIn(l, current, input));
-  const allSettled =
-    plannedNow.length > 0 && plannedNow.every((l) => settledNow.includes(l));
-  const first = allSettled ? addMonths(current, 1) : current;
+  const made = new Map(savings.map((l) => [l.id, lineActuals(l, input)]));
+  const isMade = (line: Line, month: MonthKey) =>
+    alreadyMade(line, month, made.get(line.id), current, input);
+  const allMade = (month: MonthKey) => {
+    const planned = savings.filter((l) => plannedIn(l, month, input));
+    return planned.length > 0 && planned.every((l) => isMade(l, month));
+  };
 
-  const available = potAvailable(pot);
+  let available = potAvailable(pot);
+  for (const { line, month, planned } of earlier) {
+    if (line.kind !== "savings" || line.potId !== pot.id) continue;
+    if (month <= targetMonth) available += planned;
+  }
   let running = available;
-  let reachedIn: MonthKey | null =
-    targetAmount !== null && running >= targetAmount ? current : null;
+  let reachedIn: MonthKey | null = null;
+  if (targetAmount !== null && running >= targetAmount) {
+    reachedIn = isPast ? targetMonth : current;
+  }
   let months = 0;
-  for (let month = first; month <= targetMonth; month = addMonths(month, 1)) {
+  for (let month = current; month <= targetMonth; month = addMonths(month, 1)) {
+    if (allMade(month)) continue;
     months += 1;
     for (const line of savings) {
-      if (month === current && settledNow.includes(line)) continue;
+      if (isMade(line, month)) continue;
       running += plannedAmount(line, month, input);
     }
     if (
@@ -176,15 +240,44 @@ export function potTargetPace(
 }
 
 /**
+ * Whether the line's occurrence of the month is settled, so in today's
+ * balance: read in the current month, and in any month for a line whose
+ * account has its own (`comingMonths` skips the same ones).
+ */
+function alreadyMade(
+  line: Line,
+  month: MonthKey,
+  actuals: ReadonlyMap<MonthKey, Cents> | undefined,
+  current: MonthKey,
+  input: MonthInput,
+): boolean {
+  if (month !== current && lineRules(line, input) === input.rules) return false;
+  return actuals?.has(month) ?? false;
+}
+
+/**
  * A set-aside pot's bill: among the live bill lines paid from the pot, the
  * earliest next occurrence from `current` (this month's only if not settled
- * yet), at its planned amount. Null for a pot no bill draws on.
+ * yet), at its planned amount; before it, one still to pay for an earlier
+ * month (`earlier`, from `earlierOccurrences`). Null for a pot no bill draws
+ * on.
  */
 function setAsideTarget(
   pot: PotWithBalance,
   input: MonthInput,
   current: MonthKey,
+  earlier: PlannedLine[],
 ): { lineId: Id; month: MonthKey; amount: Cents } | null {
+  const due = earlier.find(
+    ({ line, planned }) =>
+      line.kind === "bill" &&
+      line.paidFromPotId === pot.id &&
+      line.archivedAt === null &&
+      planned > 0,
+  );
+  if (due) {
+    return { lineId: due.line.id, month: due.month, amount: due.planned };
+  }
   let found: { lineId: Id; month: MonthKey; amount: Cents } | null = null;
   for (const line of input.lines) {
     if (line.kind !== "bill" || line.paidFromPotId !== pot.id) continue;
@@ -196,7 +289,7 @@ function setAsideTarget(
       if (found !== null && month >= found.month) break;
       if (last !== null && month > last) break;
       if (!plannedIn(line, month, input)) continue;
-      if (i === 0 && settled.has(month)) continue;
+      if (alreadyMade(line, month, settled, current, input)) continue;
       found = {
         lineId: line.id,
         month,

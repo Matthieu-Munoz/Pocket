@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { subscriptionsResponseSchema } from "../api/months";
 import type { IsoDate, MonthKey } from "../domain/primitives";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
+import { ownMonthWorld } from "../fixtures/own-month";
+import { subscriptionRows, subscriptionsNote } from "../ui/subscriptions";
 import { subscriptionsOf } from "./services";
 import { subscriptionsBundle } from "./subscriptions";
 import { TestStore } from "./testing";
@@ -54,5 +56,70 @@ describe("subscriptionsOf (listSubscriptions)", () => {
     const s = new TestStore(null, today);
     expect(subscriptionsOf(s.state, today)).toBeNull();
     expect(subscriptionsBundle(s.state, { today })).toEqual({ kind: "none" });
+  });
+});
+
+// The voucher card goes from the budget's 5th to the 2nd in janvier, so
+// décembre has no 3rd left: Netflix, due on the 3rd until décembre, is paid
+// once more on 3 January (plan, Task M1b).
+describe("a subscription whose last payment moved past its end month", () => {
+  const JAN = "2027-01" as MonthKey;
+  const inJanuary = "2027-01-06" as IsoDate;
+  const world = (startDay: number | null) => {
+    const own = ownMonthWorld(startDay, JAN);
+    return {
+      ...own,
+      lines: own.lines.map((l) =>
+        l.id === L.netflix
+          ? {
+              ...l,
+              defaultAccountId: X.accounts.carteTitresRestaurant,
+              dueDay: 3,
+              endMonth: "2026-12" as MonthKey,
+            }
+          : l,
+      ),
+    };
+  };
+  const page = (startDay: number | null, on: IsoDate) => {
+    const { state } = new TestStore(world(startDay), on);
+    const bundle = subscriptionsBundle(state, { today: on });
+    if (bundle.kind !== "list") throw new Error("none");
+    const { month, response, calendar, overrides } = bundle;
+    const ctx = { ...calendar, current: month, overrides };
+    return {
+      response,
+      rows: subscriptionRows(response.lines, month, ctx),
+      note: subscriptionsNote(response.lines, month, ctx),
+    };
+  };
+  const ids = (rows: { lineId: string }[]) => rows.map((r) => r.lineId).sort();
+
+  it("the response and the rows both list it, as the total counts it", () => {
+    const { response, rows, note } = page(2, inJanuary);
+    const all = [L.telephone, L.netflix, L.stockageEnLigne].sort();
+    expect(response.yearly).toBe(12 * 1599 + 2999 + 1349);
+    expect(response.lines.map((l) => l.id).sort()).toEqual(all);
+    expect(ids(rows)).toEqual(all);
+    // Its end, on the row and in the note, is the month it is last paid in.
+    expect(rows.find((r) => r.lineId === L.netflix)?.summary).toContain(
+      "jusqu’à janvier",
+    );
+    expect(note?.withEnds).toBe(
+      "Calculé sur les 12 prochains mois (Netflix jusqu’à janvier)",
+    );
+  });
+
+  it("from février it is ended in both", () => {
+    const { response, rows } = page(2, "2027-02-06" as IsoDate);
+    expect(response.yearly).toBe(12 * 1599 + 2999);
+    expect(response.lines.map((l) => l.id)).not.toContain(L.netflix);
+    expect(ids(rows)).not.toContain(L.netflix);
+  });
+
+  it("with no account setting it ended with décembre", () => {
+    const { response, rows } = page(null, inJanuary);
+    expect(response.lines.map((l) => l.id)).not.toContain(L.netflix);
+    expect(ids(rows)).not.toContain(L.netflix);
   });
 });

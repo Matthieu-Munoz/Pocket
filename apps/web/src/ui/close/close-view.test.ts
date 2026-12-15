@@ -395,16 +395,19 @@ describe("steps", () => {
 describe("Home's links to the close (home.md § States)", () => {
   const nov = "2026-11" as MonthKey;
   it("a past open month: Clôturer novembre; a closed one: Voir la clôture", () => {
-    expect(closeHeroLink("pastOpen", nov)).toEqual({
+    expect(closeHeroLink("pastOpen", nov, true)).toEqual({
       label: "Clôturer novembre",
       href: "/close/2026-11",
     });
-    expect(closeHeroLink("closed", nov)).toEqual({
+    expect(closeHeroLink("closed", nov, true)).toEqual({
       label: "Voir la clôture",
       href: "/close/2026-11",
     });
-    expect(closeHeroLink("current", nov)).toBeNull();
-    expect(closeHeroLink("future", nov)).toBeNull();
+    expect(closeHeroLink("current", nov, false)).toBeNull();
+    expect(closeHeroLink("future", nov, false)).toBeNull();
+  });
+  it("a past month an account is still in: no Clôturer yet", () => {
+    expect(closeHeroLink("pastOpen", nov, false)).toBeNull();
   });
   it("the breakdown's close rows open the close", () => {
     expect(heroBreakdownHref(nov)).toBe("/close/2026-11");
@@ -420,7 +423,6 @@ describe("Home's banner, Novembre est terminé (home.md § Banners)", () => {
       current: false,
       lateChange: null,
     }) as MonthInfo;
-  const rules = exampleWorld.rules;
   const today = "2026-12-10" as IsoDate;
 
   it("the earliest past month not closed, from the months list", () => {
@@ -430,14 +432,14 @@ describe("Home's banner, Novembre est terminé (home.md § Banners)", () => {
     expect(
       homeMonthToClose(
         [...months, info("2026-11", "open"), info("2026-12", "open")],
-        rules,
+        exampleWorld,
         today,
       ),
     ).toBe("2026-11");
     expect(
       homeMonthToClose(
         [...months, info("2026-11", "closed"), info("2026-12", "open")],
-        rules,
+        exampleWorld,
         today,
       ),
     ).toBeNull();

@@ -355,7 +355,7 @@ export function LineEditor({
             amount: form.amount,
             dueDay: Number.parseInt(form.dueDay, 10) || null,
           } as unknown as Parameters<typeof editorSummary>[0],
-          { month, current, rules },
+          { month, current, rules, accounts },
           monthAmountFor(monthAmount, start, form),
         )
       : null;

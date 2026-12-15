@@ -53,10 +53,13 @@ export function subscriptionsView(
 ): SubscriptionsView {
   const rules = rulesOrDefault(data.rules, today);
   const month = budgetMonthOf(today, rules);
-  const rows = subscriptionRows(data.lines, month, {
+  const ctx = {
     current: month,
     overrides: data.overrides,
-  });
+    rules,
+    accounts: data.accounts,
+  };
+  const rows = subscriptionRows(data.lines, month, ctx);
   if (rows.length === 0) return { kind: "none" };
   const totals = subscriptionTotals(data.lines, month, {
     rules,
@@ -82,7 +85,7 @@ export function subscriptionsView(
         group: (line && groups.get(line.groupId)) ?? null,
       };
     }),
-    note: subscriptionsNote(data.lines, month, { current: month }),
+    note: subscriptionsNote(data.lines, month, ctx),
     footer: SUBSCRIPTIONS_COPY.footer,
   };
 }

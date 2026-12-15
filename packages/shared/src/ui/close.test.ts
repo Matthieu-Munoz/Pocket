@@ -329,7 +329,7 @@ describe("monthToClose", () => {
   const live = W.closes;
 
   it("is null when every past month is closed (the seed)", () => {
-    expect(monthToClose(live, W.rules, today)).toBeNull();
+    expect(monthToClose(live, W, today)).toBeNull();
   });
   it("is the reopened month", () => {
     const closes = live.map((c) =>
@@ -337,27 +337,27 @@ describe("monthToClose", () => {
         ? { ...c, reopenedAt: "2026-12-09T10:00:00.000Z" }
         : c,
     );
-    expect(monthToClose(closes, W.rules, today)).toBe("2026-11");
+    expect(monthToClose(closes, W, today)).toBe("2026-11");
   });
   it("is the earliest unclosed past month from the first month", () => {
     const closes = live.filter(
       (c) => c.month !== "2026-08" && c.month !== "2026-10",
     );
-    expect(monthToClose(closes, W.rules, today)).toBe("2026-08");
-    expect(monthToClose([], W.rules, today)).toBe("2026-07");
+    expect(monthToClose(closes, W, today)).toBe("2026-08");
+    expect(monthToClose([], W, today)).toBe("2026-07");
   });
   it("never offers the current month", () => {
     // 4 December is still novembre's last day.
     expect(
       monthToClose(
         live.filter((c) => c.month !== "2026-11"),
-        W.rules,
+        W,
         "2026-12-04" as IsoDate,
       ),
     ).toBeNull();
   });
   it("is null without month rules", () => {
-    expect(monthToClose([], [], today)).toBeNull();
+    expect(monthToClose([], { rules: [], accounts: [] }, today)).toBeNull();
   });
 });
 

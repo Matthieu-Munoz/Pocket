@@ -45,6 +45,7 @@ describe("the links", () => {
     const data = {
       settings: DONE as Settings,
       rules,
+      accounts: [],
       closes: [
         { month: m("2026-07"), reopenedAt: null },
         { month: m("2026-08"), reopenedAt: null },

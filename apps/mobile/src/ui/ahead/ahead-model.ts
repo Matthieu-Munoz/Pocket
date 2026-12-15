@@ -377,8 +377,8 @@ export function buildAhead(state: LocalState, today: IsoDate): AheadStore {
   const from = addMonths(current, 1);
   return {
     ahead: {
-      months: comingMonths(input, from, 12),
-      milestones: milestones(input, from, 12),
+      months: comingMonths(input, from, 12, today),
+      milestones: milestones(input, from, 12, today),
     },
     input,
   };

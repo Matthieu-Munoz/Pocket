@@ -34,7 +34,7 @@ const loanAt = (m: ComingMonth, accountId: Id) =>
   m.loans.find((l) => l.accountId === accountId)?.remaining;
 
 describe("comingMonths", () => {
-  const months = comingMonths(ctx, JAN, 13);
+  const months = comingMonths(ctx, JAN, 13, TODAY);
 
   it("gives 13 budget months from janvier 2027 with their ranges", () => {
     expect(months.map((m) => m.month)).toEqual([
@@ -92,7 +92,12 @@ describe("comingMonths", () => {
   });
 
   it("with Courses on Wednesdays, janvier's margin is 562,35 € (17500 for Courses)", () => {
-    const [jan] = comingMonths(withLine(L.courses, { weekDay: 3 }), JAN, 1);
+    const [jan] = comingMonths(
+      withLine(L.courses, { weekDay: 3 }),
+      JAN,
+      1,
+      TODAY,
+    );
     expect(jan?.spending).toBe(32500 + 17500);
     expect(jan?.margin).toBe(56235);
   });
@@ -158,16 +163,17 @@ describe("comingMonths", () => {
       { ...ctx, pendingTransfers: [...ctx.pendingTransfers, pending] },
       JAN,
       1,
+      TODAY,
     );
     expect(jan && potAt(jan, P.epargneGenerale)).toBe(418000 + 5000);
   });
 
   it("from any month: pots and loans start from today, the months in between walked", () => {
-    const [june] = comingMonths(ctx, "2027-06" as MonthKey, 2);
+    const [june] = comingMonths(ctx, "2027-06" as MonthKey, 2, TODAY);
     expect(june && potAt(june, P.voyage)).toBe(282000);
     expect(june && loanAt(june, A.pretAuto)).toBe(194400);
     expect(june && loanAt(june, A.pretEtudiant)).toBe(57000);
-    const [dec] = comingMonths(ctx, DEC, 2);
+    const [dec] = comingMonths(ctx, DEC, 2, TODAY);
     expect(dec?.month).toBe(DEC);
     expect(dec && potAt(dec, P.voyage)).toBe(162000);
   });
@@ -175,19 +181,19 @@ describe("comingMonths", () => {
   it("refuses a context without today's month, and a month before it", () => {
     const { month: _m, range: _r, ...plain } = ctx;
     const noMonth: PlanContext = plain;
-    expect(() => comingMonths(noMonth, "2027-06" as MonthKey, 2)).toThrow(
-      RangeError,
-    );
-    expect(() => comingMonths(noMonth, DEC, 2)).toThrow(RangeError);
-    expect(() => milestones(noMonth, JAN, 13)).toThrow(RangeError);
-    expect(() => comingMonths(ctx, "2026-11" as MonthKey, 2)).toThrow(
+    expect(() =>
+      comingMonths(noMonth, "2027-06" as MonthKey, 2, TODAY),
+    ).toThrow(RangeError);
+    expect(() => comingMonths(noMonth, DEC, 2, TODAY)).toThrow(RangeError);
+    expect(() => milestones(noMonth, JAN, 13, TODAY)).toThrow(RangeError);
+    expect(() => comingMonths(ctx, "2026-11" as MonthKey, 2, TODAY)).toThrow(
       RangeError,
     );
   });
 
   it("a pot-paid bill before the month's saving: the pot stops at 0 and the 29,13 € shortfall counts in the margin", () => {
     const short = withLine(L.assuranceAuto, { dueDay: 12 });
-    const july = comingMonths(short, JAN, 8)[6];
+    const july = comingMonths(short, JAN, 8, TODAY)[6];
     // 320,87 € covers, 29,13 € in juillet's margin, then July's 29,17 € in
     expect(july?.margin).toBe(78235 - 2913);
     expect(july?.bills).toBe(118848 + 2913);
@@ -196,7 +202,7 @@ describe("comingMonths", () => {
 });
 
 describe("milestones", () => {
-  const found = milestones(ctx, JAN, 13);
+  const found = milestones(ctx, JAN, 13, TODAY);
 
   it("Prêt étudiant ends in décembre 2027: a loanEnd milestone in 2027-12", () => {
     expect(found.filter((m) => m.kind === "loanEnd")).toEqual([
@@ -235,7 +241,7 @@ describe("milestones", () => {
       p.id === P.voyage ? { ...p, targetAmount: 240000 } : p,
     );
     expect(
-      milestones({ ...ctx, pots }, JAN, 13).filter(
+      milestones({ ...ctx, pots }, JAN, 13, TODAY).filter(
         (m) => m.kind === "potTarget",
       ),
     ).toEqual([
@@ -255,6 +261,7 @@ describe("milestones", () => {
       withLine(L.assuranceAuto, { dueDay: 12 }),
       JAN,
       13,
+      TODAY,
     );
     expect(short.filter((m) => m.kind === "potShort")).toEqual([
       {
@@ -279,9 +286,9 @@ describe("milestones", () => {
       updatedAt: "2026-12-10T09:00:00.000Z",
     };
     const over = { ...ctx, overrides: [...ctx.overrides, override] };
-    expect(comingMonths(over, JAN, 1)[0]?.margin).toBe(58235 - 70000);
+    expect(comingMonths(over, JAN, 1, TODAY)[0]?.margin).toBe(58235 - 70000);
     expect(
-      milestones(over, JAN, 13).filter((m) => m.kind === "overPlanned"),
+      milestones(over, JAN, 13, TODAY).filter((m) => m.kind === "overPlanned"),
     ).toEqual([
       {
         month: JAN,
@@ -333,7 +340,7 @@ describe("yearGridColumns", () => {
     expect(next.every((c) => c.status === "future")).toBe(true);
     expect(next.every((c) => c.endOfMonthActual === null)).toBe(true);
     expect(next.map((c) => c.endOfMonthPlanned)).toEqual(
-      comingMonths(ctx, JAN, 12).map((m) => m.margin),
+      comingMonths(ctx, JAN, 12, TODAY).map((m) => m.margin),
     );
   });
 

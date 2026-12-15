@@ -19,10 +19,10 @@ import {
   type MonthKey,
   parseMonthKey,
 } from "../domain/primitives";
+import { type CalendarContext, ownRange } from "../engine/account-months";
 import {
   addMonths,
   budgetMonthOf,
-  budgetMonthRange,
   type MonthStartRule,
   occurrencesOfWeekday,
 } from "../engine/calendar";
@@ -51,6 +51,9 @@ export type ScheduleLine = Pick<
   | "paidFromPotId"
   | "instalmentCount"
 >;
+
+/** A schedule whose month has dates: its account's own (`ownRange`). */
+export type DatedScheduleLine = ScheduleLine & Pick<Line, "defaultAccountId">;
 
 export type ScheduleContext = {
   /** The month shown (Plan's month switcher). */
@@ -294,8 +297,8 @@ export function scheduleSummary(
  * last payment is its schedule, not an exception).
  */
 export function editorSummary(
-  line: ScheduleLine,
-  ctx: ScheduleContext & { rules: MonthStartRule[] },
+  line: DatedScheduleLine,
+  ctx: ScheduleContext & CalendarContext,
   monthAmount?: EditorMonthAmount,
 ): string {
   if (!monthAmount) return usualSentence(line, ctx, false);
@@ -305,7 +308,7 @@ export function editorSummary(
     line.frequency === "weekly"
       ? weeklyBase(
           { amount: line.amount, weekDay: weeklyDay(line) },
-          budgetMonthRange(month, ctx.rules),
+          ownRange(line, month, ctx),
         )
       : line.amount;
   if ((carried === 0 && override === null) || total === usual) {
@@ -340,15 +343,15 @@ export type EditorMonthAmount = {
 
 /** The editor's sentence for the usual schedule; `short` leaves out the mode and bounds. */
 function usualSentence(
-  line: ScheduleLine,
-  ctx: ScheduleContext & { rules: MonthStartRule[] },
+  line: DatedScheduleLine,
+  ctx: ScheduleContext & CalendarContext,
   short: boolean,
 ): string {
   const amount = formatMoney(line.amount);
   const frequency = frequencyLabel(line).toLowerCase();
   if (line.frequency === "weekly") {
     const weekDay = weeklyDay(line);
-    const range = budgetMonthRange(ctx.month, ctx.rules);
+    const range = ownRange(line, ctx.month, ctx);
     const monthly = weeklyBase({ amount: line.amount, weekDay }, range);
     const sentence = `${amount} ${frequency}, soit ${formatMoney(monthly)} en ${monthWords(ctx.month, ctx.current)}`;
     if (weekDay === null) return sentence;

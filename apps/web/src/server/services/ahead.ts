@@ -111,8 +111,8 @@ export async function getAhead(
     if (from < current) throw invalid(SCHEMA_MESSAGES.invalidRequest);
     const ctx = await loadAheadContext(tx, rules, today);
     return {
-      months: comingMonths(ctx, from, count),
-      milestones: milestones(ctx, from, count),
+      months: comingMonths(ctx, from, count, today),
+      milestones: milestones(ctx, from, count, today),
     };
   }, READ);
 }

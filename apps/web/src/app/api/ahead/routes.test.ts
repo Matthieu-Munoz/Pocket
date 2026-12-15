@@ -90,8 +90,8 @@ describe("GET ahead", () => {
     expect(body.months.map((m) => m.month)[0]).toBe(JAN);
     expect(body.months).toHaveLength(12);
     expect(body).toEqual({
-      months: comingMonths(world, JAN, 12),
-      milestones: milestones(world, JAN, 12),
+      months: comingMonths(world, JAN, 12, TODAY),
+      milestones: milestones(world, JAN, 12, TODAY),
     });
   });
 

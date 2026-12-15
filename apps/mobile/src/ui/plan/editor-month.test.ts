@@ -55,7 +55,7 @@ describe("editorMonth", () => {
     expect(
       editorSummary(
         cadeaux,
-        { month: DEC, current: DEC, rules: W.rules },
+        { month: DEC, current: DEC, rules: W.rules, accounts: W.accounts },
         monthAmount ?? undefined,
       ),
     ).toBe(
@@ -174,7 +174,12 @@ describe("editorMonth on a closed month", () => {
   const say = (id: string) =>
     editorSummary(
       line(id),
-      { month: DEC, current: "2027-01" as MonthKey, rules: W.rules },
+      {
+        month: DEC,
+        current: "2027-01" as MonthKey,
+        rules: W.rules,
+        accounts: W.accounts,
+      },
       editorMonth(closedView, id, closedCtx).monthAmount ?? undefined,
     );
 

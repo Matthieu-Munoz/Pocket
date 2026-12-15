@@ -45,6 +45,7 @@ const args = {
   current: DEC,
   groups: W.groups,
   overrides: [] as LineOverride[],
+  calendar: { rules: W.rules, accounts: W.accounts },
 };
 
 describe("subscriptionsView (subscriptions.md, the example)", () => {

@@ -1,24 +1,26 @@
 // A line's header in Activity from the local state: what
 // `load-line-header.ts` reads, the same shapes, `planned` included. Pure.
 import type { LineProgress } from "../api/months";
+import { ledgerCalendar } from "../commands/late-changes";
 import type { Group } from "../domain/groups";
 import type { Line } from "../domain/lines";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
+import { lineMonthOf } from "../engine/account-months";
 import type { MonthStartRule } from "../engine/calendar";
+import { lineProgress } from "../engine/month";
 import { planFor } from "../engine/schedule";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
 import type { HomeMonthKind } from "../ui/home";
 import { monthInputWithRules } from "./month-input";
-import { type MoveOffer, movesOf, shownMonth } from "./months";
-import { inReadScope } from "./read-scope";
 import {
-  listGroupsOf,
-  listLinesOf,
-  listPotsOf,
-  monthSummaryOf,
-  settingsResponseOf,
-} from "./services";
+  lineMonthKind,
+  lineMoveOf,
+  type MoveOffer,
+  shownMonth,
+} from "./months";
+import { inReadScope } from "./read-scope";
+import { listGroupsOf, listLinesOf, settingsResponseOf } from "./services";
 
 export type LineHeaderBundle = {
   month: MonthKey;
@@ -54,31 +56,33 @@ function lineHeaderBundleOnce(
 ): LineHeaderBundle {
   const { settings, rules } = settingsResponseOf(state);
   if (settings.setupDoneAt === null || rules.length === 0) return null;
-  const shown = shownMonth(state, today, month);
-  if (!shown) return null;
-  const summary = monthSummaryOf(state, shown.info.month, today);
-  if (!summary) return null;
   const lines = [
     ...listLinesOf(state).lines,
     ...listLinesOf(state, { archived: true }).lines,
   ];
   const line = lines.find((l) => l.id === lineId);
-  const progress = summary.lines.find((p) => p.lineId === lineId);
-  if (!line || !progress) return null;
-  const pots = listPotsOf(state).map((p) => ({ id: p.id, name: p.name }));
-  const moves = movesOf(state, shown, summary, lines, pots, today, lineId);
-  const plan = planFor(
-    shown.info.month,
-    monthInputWithRules(state, rules, shown.info.month),
+  if (!line) return null;
+  // With no month asked for, the one the line is in: its account's own.
+  const calendar = ledgerCalendar(state, rules);
+  const shown = shownMonth(
+    state,
+    today,
+    month ?? lineMonthOf(line, today, calendar),
   );
-  const row = plan.find((p) => p.line.id === lineId);
+  if (!shown) return null;
+  const { month: shownKey } = shown.info;
+  const input = monthInputWithRules(state, rules, shownKey);
+  const progress = lineProgress(input, today).find((p) => p.lineId === lineId);
+  if (!progress) return null;
+  const kind = lineMonthKind(line, shown.info, today, calendar);
+  const row = planFor(shownKey, input).find((p) => p.line.id === lineId);
   const provisionPots = new Set(
     lines.flatMap((l) => (l.paidFromPotId ? [l.paidFromPotId] : [])),
   );
   return {
-    month: shown.info.month,
+    month: shownKey,
     current: shown.current,
-    kind: shown.kind,
+    kind,
     rules,
     progress,
     line,
@@ -87,7 +91,7 @@ function lineHeaderBundleOnce(
       ...listGroupsOf(state),
       ...listGroupsOf(state, { archived: true }),
     ].find((g) => g.id === line.groupId),
-    move: moves[lineId] ?? null,
+    move: lineMoveOf(state, progress, line, kind, today),
     provisions: lines
       .filter(
         (l) =>

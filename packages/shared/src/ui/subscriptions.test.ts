@@ -20,7 +20,12 @@ const NN = " ";
 
 const m = (s: string) => s as MonthKey;
 const DEC = m("2026-12");
-const ctx = { current: DEC, overrides: [] as LineOverride[] };
+const ctx = {
+  current: DEC,
+  overrides: [] as LineOverride[],
+  rules: W.rules,
+  accounts: W.accounts,
+};
 const L = X.lines;
 
 const line = (id: Id): Line => {

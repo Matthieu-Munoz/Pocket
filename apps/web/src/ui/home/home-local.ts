@@ -57,6 +57,8 @@ export function homeDataFrom(bundle: HomeBundle): HomeData {
     months: bundle.months,
     info: bundle.info,
     monthKind: bundle.monthKind,
+    monthOver: bundle.monthOver,
+    lineKinds: bundle.lineKinds,
     summary: bundle.summary,
     lines: bundle.lines,
     groups: bundle.groups,

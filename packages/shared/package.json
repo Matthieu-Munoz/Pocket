@@ -9,6 +9,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./fixtures/example-world": "./src/fixtures/example-world.ts",
+    "./fixtures/own-month": "./src/fixtures/own-month.ts",
     "./fixtures/state-from-world": "./src/fixtures/state-from-world.ts",
     "./fixtures/synthetic-year": "./src/fixtures/synthetic-year.ts",
     "./crypto/selftest": "./src/crypto/selftest.ts",

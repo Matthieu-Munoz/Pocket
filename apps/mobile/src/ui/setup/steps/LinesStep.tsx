@@ -222,7 +222,7 @@ function QuickLineSheet({
             amount: form.amount,
             dueDay: Number.parseInt(form.dueDay, 10) || null,
           } as unknown as Parameters<typeof editorSummary>[0],
-          { month: current, current, rules },
+          { month: current, current, rules, accounts: data.accounts },
         )
       : null;
 
