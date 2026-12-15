@@ -17,7 +17,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import path from "node:path";
-import { createDb, schema, sql } from "@pocket/db";
+import { schema, sql } from "@pocket/db";
 import {
   bytesToBase64url,
   deriveKeys,
@@ -31,6 +31,7 @@ import {
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
 import { sealedWorld } from "../src/local/seed";
+import { closeFileDb, fileDb, openDb } from "./db";
 
 export type WorldName = "empty" | "seeded" | "plan";
 
@@ -51,7 +52,7 @@ export const runPrefix = () => `pocket_e2e_${fromRunner("E2E_RUN_ID")}_`;
 
 /** The test Postgres's admin database, for creating and dropping others. */
 async function admin(statement: string): Promise<void> {
-  const db = createDb(fromRunner("E2E_ADMIN_URL"));
+  const db = await openDb(fromRunner("E2E_ADMIN_URL"));
   try {
     await db.execute(sql.raw(statement));
   } finally {
@@ -195,6 +196,7 @@ let copies = 0;
 export async function stopFileServer(): Promise<void> {
   const done = running;
   running = null;
+  await closeFileDb();
   if (!done) return;
   await done.stop();
   await done.drop();
@@ -233,6 +235,7 @@ export async function fileServer(
  */
 export async function saveWorld(world: WorldName): Promise<void> {
   if (!running) throw new Error("saveWorld: this file has no database");
+  await closeFileDb();
   await running.stop();
   await copyDb(running.database, templateOf(world));
 }
@@ -257,43 +260,36 @@ export async function seedEncrypted(
   world: ExampleWorld = exampleWorld,
 ): Promise<number> {
   const pocketId = pocket as Id;
-  const url = process.env.DATABASE_URL;
-  if (!url)
-    throw new Error("seedEncrypted: no database (call fileServer first)");
-  const db = createDb(url);
-  try {
-    const [pocket] = await db
-      .select({
-        epoch: schema.pockets.keyEpoch,
-        lastSeq: schema.pockets.lastSeq,
-      })
-      .from(schema.pockets)
+  const db = await fileDb();
+  const [relay] = await db
+    .select({
+      epoch: schema.pockets.keyEpoch,
+      lastSeq: schema.pockets.lastSeq,
+    })
+    .from(schema.pockets)
+    .where(sql`${schema.pockets.id} = ${pocketId}`);
+  if (!relay) throw new Error(`seedEncrypted: no Pocket ${pocketId}`);
+  const provider = webCryptoProvider(globalThis.crypto);
+  const keys = await deriveKeys(provider, key, relay.epoch);
+  const rows = await sealedWorld(provider, keys, pocketId, world);
+  await db.transaction(async (tx) => {
+    let seq = relay.lastSeq;
+    for (const row of rows) {
+      await tx.insert(schema.syncRecords).values({
+        pocketId,
+        slot: row.slot,
+        epoch: row.epoch,
+        hlc: row.hlc,
+        deviceId: null,
+        seq: ++seq,
+        blob: row.blob,
+        size: row.blob.length,
+      });
+    }
+    await tx
+      .update(schema.pockets)
+      .set({ lastSeq: seq })
       .where(sql`${schema.pockets.id} = ${pocketId}`);
-    if (!pocket) throw new Error(`seedEncrypted: no Pocket ${pocketId}`);
-    const provider = webCryptoProvider(globalThis.crypto);
-    const keys = await deriveKeys(provider, key, pocket.epoch);
-    const rows = await sealedWorld(provider, keys, pocketId, world);
-    await db.transaction(async (tx) => {
-      let seq = pocket.lastSeq;
-      for (const row of rows) {
-        await tx.insert(schema.syncRecords).values({
-          pocketId,
-          slot: row.slot,
-          epoch: row.epoch,
-          hlc: row.hlc,
-          deviceId: null,
-          seq: ++seq,
-          blob: row.blob,
-          size: row.blob.length,
-        });
-      }
-      await tx
-        .update(schema.pockets)
-        .set({ lastSeq: seq })
-        .where(sql`${schema.pockets.id} = ${pocketId}`);
-    });
-    return rows.length;
-  } finally {
-    await db.$client.end();
-  }
+  });
+  return rows.length;
 }

@@ -2,7 +2,6 @@
 
 import type { ComptesBadge } from "@pocket/shared";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
   type ComponentProps,
   type ReactNode,
@@ -11,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { usePathname } from "@/lib/route";
 import { useOptionalStoreSelect } from "@/local/react";
 import { Dock } from "@/ui/bars/dock";
 import {

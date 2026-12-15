@@ -6,7 +6,8 @@
 // whose token only the browser's `pocket_session` cookie holds.
 import { createHash, randomBytes } from "node:crypto";
 import type { BrowserContextOptions } from "@playwright/test";
-import { createDb, schema, sql } from "@pocket/db";
+import { type Db, schema, sql } from "@pocket/db";
+import { fileDb } from "./db";
 
 export type StorageState = Exclude<
   BrowserContextOptions["storageState"],
@@ -24,12 +25,6 @@ export type E2eAccount = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function databaseUrl(): string {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is unset: ask for `server` first");
-  return url;
-}
-
 /**
  * A new account with `sessions` live web sessions (one by default). Each
  * session has registered its browser as a device of the Pocket (`POST
@@ -39,12 +34,8 @@ function databaseUrl(): string {
 export async function createE2eAccount(
   options: AccountOptions = {},
 ): Promise<E2eAccount & { tokens: string[] }> {
-  const db = createDb(databaseUrl());
-  try {
-    return await db.transaction((tx) => insertAccount(tx, options));
-  } finally {
-    await db.$client.end();
-  }
+  const db = await fileDb();
+  return await db.transaction((tx) => insertAccount(tx, options));
 }
 
 type AccountOptions = {
@@ -54,9 +45,7 @@ type AccountOptions = {
   device?: boolean;
 };
 
-type Tx = Parameters<
-  Parameters<ReturnType<typeof createDb>["transaction"]>[0]
->[0];
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 async function insertAccount(
   tx: Tx,
@@ -141,34 +130,30 @@ export const WORLD_EMAIL = "world@pocket.test";
 export async function worldAccount(): Promise<
   E2eAccount & { created: boolean }
 > {
-  const db = createDb(databaseUrl());
-  try {
-    // One transaction under a lock keyed by the world's email: two workers
-    // asking at once can't both miss it and make two Pockets.
-    return await db.transaction(async (tx) => {
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(hashtext(${WORLD_EMAIL}))`,
-      );
-      const rows = await tx.execute<{ userId: string; pocketId: string }>(
-        sql`select u.id as "userId", m.pocket_id as "pocketId"
-              from users u join pocket_members m on m.user_id = u.id
-             where u.email = ${WORLD_EMAIL}`,
-      );
-      const found = [...rows][0];
-      if (!found) {
-        const made = await insertAccount(tx, { email: WORLD_EMAIL });
-        return { ...made, created: true };
-      }
-      const token = await insertSession(tx, {
-        ...found,
-        label: "Chrome",
-        device: true,
-      });
-      return { ...found, email: WORLD_EMAIL, token, created: false };
+  const db = await fileDb();
+  // One transaction under a lock keyed by the world's email: two workers
+  // asking at once can't both miss it and make two Pockets.
+  return await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${WORLD_EMAIL}))`,
+    );
+    const rows = await tx.execute<{ userId: string; pocketId: string }>(
+      sql`select u.id as "userId", m.pocket_id as "pocketId"
+            from users u join pocket_members m on m.user_id = u.id
+           where u.email = ${WORLD_EMAIL}`,
+    );
+    const found = [...rows][0];
+    if (!found) {
+      const made = await insertAccount(tx, { email: WORLD_EMAIL });
+      return { ...made, created: true };
+    }
+    const token = await insertSession(tx, {
+      ...found,
+      label: "Chrome",
+      device: true,
     });
-  } finally {
-    await db.$client.end();
-  }
+    return { ...found, email: WORLD_EMAIL, token, created: false };
+  });
 }
 
 /** The browser state of a session: its `pocket_session` cookie on the server's host. */
