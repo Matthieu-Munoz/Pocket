@@ -8,9 +8,15 @@
 // - Lines with the same monthly equivalent keep the order they came in.
 // - A once line whose month has passed is ended, like an end month before
 //   the month shown.
+// - A line ends with the last month it is planned in (`lastMonthOf`), in the
+//   list and in the words: a change of its account's day can move the last
+//   payment past its stored end month.
 import type { Frequency, Line, LineOverride } from "../domain/lines";
 import type { Cents, Id, MonthKey } from "../domain/primitives";
+import type { CalendarContext } from "../engine/account-months";
 import { addMonths } from "../engine/calendar";
+import { subscriptionRuns } from "../engine/month";
+import { lastMonthOf } from "../engine/schedule";
 import { formatMoney, NARROW_NBSP, NBSP, spokenMoney } from "../format/money";
 import {
   joinSegments,
@@ -27,7 +33,8 @@ export const SUBSCRIPTIONS_COPY = {
   footer: `Une charge devient un abonnement avec le réglage «${NARROW_NBSP}Abonnement${NARROW_NBSP}».`,
 } as const;
 
-export type SubscriptionsContext = {
+/** With the calendar: the list and the totals read each line's own month. */
+export type SubscriptionsContext = CalendarContext & {
   /** Today's budget month: a month in its year is named without the year. */
   current: MonthKey;
   /** The month's overrides (any month's may be passed; only `month`'s count). */
@@ -72,20 +79,26 @@ const EVERY: Partial<Record<Frequency, number>> = {
   yearly: 12,
 };
 
-/** Active subscriptions in `month`: bills with _Abonnement_ on, not archived, not ended. */
-function activeSubscriptions(lines: Line[], month: MonthKey): Line[] {
-  return lines.filter((line) => {
-    if (line.kind !== "bill" || !line.subscription) return false;
-    if (line.archivedAt !== null) return false;
-    if (line.endMonth !== null && line.endMonth < month) return false;
-    if (
-      line.frequency === "once" &&
-      line.anchorMonth !== null &&
-      line.anchorMonth < month
+/**
+ * Active subscriptions in `month` (`subscriptionRuns`, less the once lines
+ * already past), each with the last month it is planned in as its end.
+ */
+function activeSubscriptions(
+  lines: Line[],
+  month: MonthKey,
+  ctx: CalendarContext,
+): Line[] {
+  return lines
+    .filter(
+      (line) =>
+        subscriptionRuns(line, month, ctx) &&
+        !(
+          line.frequency === "once" &&
+          line.anchorMonth !== null &&
+          line.anchorMonth < month
+        ),
     )
-      return false;
-    return true;
-  });
+    .map((line) => ({ ...line, endMonth: lastMonthOf(line, ctx) }));
 }
 
 function monthlyEquivalent(line: Line): Cents | null {
@@ -127,7 +140,7 @@ export function subscriptionRows(
   ctx: SubscriptionsContext,
 ): SubscriptionRow[] {
   const schedule = { month, current: ctx.current };
-  const rows = activeSubscriptions(lines, month).map((line) => {
+  const rows = activeSubscriptions(lines, month, ctx).map((line) => {
     const monthly = monthlyEquivalent(line);
     const segments = scheduleSegments(line, schedule);
     const override =
@@ -194,22 +207,20 @@ export function subscriptionRows(
 export function subscriptionsNote(
   lines: Line[],
   month: MonthKey,
-  ctx: Pick<SubscriptionsContext, "current">,
+  ctx: Omit<SubscriptionsContext, "overrides">,
 ): { text: string; withEnds: string } | null {
   const last = addMonths(month, 11);
-  const ids = new Set(
-    activeSubscriptions(lines, month)
-      .filter((l) => l.endMonth !== null && l.endMonth <= last)
-      .map((l) => l.id),
-  );
-  if (ids.size === 0) return null;
-  const byId = new Map(lines.map((l) => [l.id, l]));
-  const ends = subscriptionRows(lines, month, { ...ctx, overrides: [] })
-    .filter((r) => ids.has(r.lineId))
-    .map((r) => {
-      const end = byId.get(r.lineId)?.endMonth as MonthKey;
-      return `${r.name} jusqu’à ${monthWords(end, ctx.current)}`;
-    });
+  const endOf = new Map<Id, MonthKey>();
+  for (const { id, endMonth } of activeSubscriptions(lines, month, ctx))
+    if (endMonth !== null && endMonth <= last) endOf.set(id, endMonth);
+  if (endOf.size === 0) return null;
+  const ends = subscriptionRows(lines, month, {
+    ...ctx,
+    overrides: [],
+  }).flatMap((r) => {
+    const end = endOf.get(r.lineId);
+    return end ? [`${r.name} jusqu’à ${monthWords(end, ctx.current)}`] : [];
+  });
   const text = "Calculé sur les 12 prochains mois";
   return { text, withEnds: `${text} (${ends.join(", ")})` };
 }

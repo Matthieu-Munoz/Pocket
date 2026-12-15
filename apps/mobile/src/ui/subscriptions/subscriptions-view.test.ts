@@ -3,6 +3,7 @@ import {
   exampleWorld as W,
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
+import { ownMonthWorld } from "@pocket/shared/fixtures/own-month";
 import { describe, expect, it } from "vitest";
 import { subscriptionsView } from "./subscriptions-view";
 
@@ -96,6 +97,32 @@ describe("subscriptionsView on the phone (subscriptions.md, from the cache)", ()
     expect(view.items.find((i) => i.row.lineId === netflix)?.row.usual).toBe(
       `13,49${NB}€ d’habitude, 15,99${NB}€ en décembre`,
     );
+  });
+
+  it("a last payment its account's own month moved to janvier: still listed, as the total counts it", () => {
+    const own = ownMonthWorld(2, "2027-01" as MonthKey);
+    const lines = own.lines.map((l) =>
+      l.id === X.lines.netflix
+        ? {
+            ...l,
+            defaultAccountId: X.accounts.carteTitresRestaurant,
+            dueDay: 3,
+            endMonth: "2026-12" as MonthKey,
+          }
+        : l,
+    );
+    const view = subscriptionsView(
+      { ...data, accounts: own.accounts, lines },
+      "2027-01-06" as IsoDate,
+    );
+    if (view.kind !== "list") throw new Error("expected the list");
+    expect(view.items.map((i) => i.row.name)).toEqual([
+      "Téléphone",
+      "Netflix",
+      "Stockage en ligne",
+    ]);
+    expect(view.totals.count).toBe("3 abonnements");
+    expect(view.totals.yearly).toBe(`235,36${NB}€ par an`);
   });
 
   it("none: no subscription line", () => {

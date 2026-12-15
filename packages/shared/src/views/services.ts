@@ -33,10 +33,11 @@ import {
   leftToSpend,
   lineProgress,
   progressToday,
+  subscriptionRuns,
   subscriptionTotals,
 } from "../engine/month";
 import { potCovered } from "../engine/pots";
-import { planFor, plannedIn, planSummary } from "../engine/schedule";
+import { planFor, planSummary } from "../engine/schedule";
 import type { MonthInput } from "../engine/types";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
@@ -454,17 +455,7 @@ export function subscriptionsOf(
   );
   const lines = state
     .all("line")
-    .filter(
-      (l) =>
-        l.kind === "bill" &&
-        l.subscription &&
-        l.archivedAt === null &&
-        // Past its stored end, a change of its account's day can plan it still.
-        (l.endMonth === null ||
-          l.endMonth >= month ||
-          plannedIn(l, month, ctx)) &&
-        groupOrder.has(l.groupId),
-    )
+    .filter((l) => subscriptionRuns(l, month, ctx) && groupOrder.has(l.groupId))
     .sort(
       (a, b) =>
         (groupOrder.get(a.groupId) ?? 0) - (groupOrder.get(b.groupId) ?? 0) ||

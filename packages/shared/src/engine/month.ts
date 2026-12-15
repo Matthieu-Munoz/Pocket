@@ -6,6 +6,7 @@ import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
 import {
+  type CalendarContext,
   countedMonthOf,
   lineMonthOf,
   ownMonthAccounts,
@@ -23,6 +24,7 @@ import { parisDayOf } from "./paris-day";
 import { potAvailable, potCovered } from "./pots";
 import {
   dayLeftOut,
+  lastMonthOf,
   planFor,
   plannedAmount,
   plannedIn,
@@ -594,6 +596,24 @@ function byDateThenCreation(a: Transaction, b: Transaction): number {
   if (a.date !== b.date) return a.date < b.date ? -1 : 1;
   if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+/**
+ * Whether _Abonnements_ still holds the line in the month: a bill with
+ * _Abonnement_ on, not archived, its last month (`lastMonthOf`: its stored
+ * end, or later when a change of its account's day moved its last payment)
+ * not passed. The response, the rows and the note all read it, so the page
+ * lists what `subscriptionTotals` counts.
+ */
+export function subscriptionRuns(
+  line: Line,
+  month: MonthKey,
+  ctx: CalendarContext,
+): boolean {
+  if (line.kind !== "bill" || !line.subscription) return false;
+  if (line.archivedAt !== null) return false;
+  const last = lastMonthOf(line, ctx);
+  return last === null || last >= month;
 }
 
 /**
