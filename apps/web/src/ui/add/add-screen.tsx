@@ -974,6 +974,9 @@ function AddForm({
     <div
       className={cx(
         "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-4",
+        // In a short window (200 % zoom) the whole dialog scrolls
+        // (system-components § Dialogs).
+        "in-[.pocket-dialog]:[@media(max-height:30rem)]:flex-none in-[.pocket-dialog]:[@media(max-height:30rem)]:overflow-visible",
         keypad ? "-mx-4 px-4" : "-mx-6 px-6",
       )}
     >
@@ -983,7 +986,8 @@ function AddForm({
 
   const formProps = {
     noValidate: true,
-    className: "flex min-h-0 flex-1 flex-col",
+    className:
+      "flex min-h-0 flex-1 flex-col in-[.pocket-dialog]:[@media(max-height:30rem)]:flex-none",
     onSubmit: (event: SyntheticEvent) => {
       event.preventDefault();
       save();
@@ -1207,11 +1211,11 @@ function AddDialog({
         if (!event.currentTarget.open) onClose();
       }}
       className={cx(
-        "pocket-dialog m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-surface p-0 text-on-surface",
+        "pocket-dialog m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-surface p-0 wrap-anywhere text-on-surface [@media(max-height:30rem)]:overflow-y-auto",
         "medium:m-auto medium:h-auto medium:max-h-[calc(100dvh-3rem)] medium:w-[calc(100%-3rem)] medium:max-w-dialog-max-width medium:rounded-extra-large medium:bg-object medium:shadow-level3",
       )}
     >
-      <div className="flex h-full flex-col medium:h-auto medium:max-h-[calc(100dvh-3rem)]">
+      <div className="flex h-full flex-col medium:h-auto medium:max-h-[calc(100dvh-3rem)] [@media(max-height:30rem)]:h-auto [@media(max-height:30rem)]:max-h-none">
         {children}
       </div>
     </dialog>

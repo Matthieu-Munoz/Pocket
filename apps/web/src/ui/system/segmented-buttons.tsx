@@ -57,6 +57,9 @@ export function SegmentedButtons<V extends string>({
       className={cx(
         // No overflow clip: it would cut each segment's 48px touch target.
         "inline-flex min-h-button rounded-full border-(length:--spacing-field-border) border-outline-variant bg-field",
+        // A phone at 200 % text (195px): three segments don't fit side by
+        // side, they stack.
+        "max-[18rem]:flex-col max-[18rem]:rounded-large",
         className,
       )}
     >
@@ -83,12 +86,14 @@ export function SegmentedButtons<V extends string>({
               buttons.current[next]?.focus();
             }}
             className={cx(
-              "state-layer touch-target focus-inset inline-flex min-w-24 items-center justify-center px-4 text-label-large font-medium whitespace-nowrap",
+              "state-layer touch-target focus-inset inline-flex min-w-24 max-[18rem]:min-h-touch-target items-center justify-center px-4 text-label-large font-medium whitespace-nowrap",
               "transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
-              i === 0 && "rounded-s-full",
-              i === options.length - 1 && "rounded-e-full",
+              i === 0 &&
+                "rounded-s-full max-[18rem]:rounded-none max-[18rem]:rounded-t-large",
+              i === options.length - 1 &&
+                "rounded-e-full max-[18rem]:rounded-none max-[18rem]:rounded-b-large",
               i > 0 &&
-                "border-s-(length:--spacing-field-border) border-outline-variant",
+                "border-s-(length:--spacing-field-border) border-outline-variant max-[18rem]:border-s-0 max-[18rem]:border-t-(length:--spacing-field-border)",
               // R18: an inset ring on the selected fill takes its content colour.
               checked
                 ? "bg-primary-container text-on-primary-container focus-visible:outline-on-primary-container"

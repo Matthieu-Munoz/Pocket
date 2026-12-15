@@ -91,8 +91,37 @@ export function closedBy(
 }
 
 /**
+ * A form's own button row (its submit button's): it stays at the bottom of
+ * the dialog, on the dialog's surface and edge to edge, while the fields
+ * scroll under it (system-components § Dialogs). It holds the dialog's
+ * bottom padding, so nothing shows below it.
+ */
+const FORM_BUTTONS = [
+  "has-[form>div>button[type=submit]]:pb-0",
+  "[&_form>div:has(>button[type=submit])]:-mx-(--dialog-inline)",
+  "[&_form>div:has(>button[type=submit])]:px-(--dialog-inline)",
+  "[&_form>div:has(>button[type=submit])]:pt-3",
+  "[&_form>div:has(>button[type=submit])]:pb-6",
+  "[@media(min-height:30rem)]:[&_form>div:has(>button[type=submit])]:sticky",
+  "[@media(min-height:30rem)]:[&_form>div:has(>button[type=submit])]:bottom-0",
+  "[@media(min-height:30rem)]:[&_form>div:has(>button[type=submit])]:z-1",
+  // The line editor pins its own (setup's step 5): not in a short window.
+  "[@media(max-height:30rem)]:[&_.sticky]:static",
+].join(" ");
+
+/** What scrolls between the title and the buttons; in a short window the dialog does. */
+const SCROLLER =
+  "min-h-0 flex-1 scroll-pb-24 overflow-y-auto px-(--dialog-inline) pt-1 [@media(max-height:30rem)]:flex-none [@media(max-height:30rem)]:overflow-visible";
+
+/**
  * Native `<dialog>` opened with `showModal()`: focus containment, Escape,
  * top layer, backdrop, focus return (system-components § Dialogs).
+ *
+ * No dialog cuts its text (§ Bottom sheets, owner round 3): it is never
+ * wider than the window, its text wraps, inside a word when a name has no
+ * space, and what is too tall scrolls between the title and the buttons. In
+ * a window under 480px tall (a phone at 200 % zoom, or on its side) they
+ * would leave it a line or two: there the whole dialog scrolls.
  */
 export function Dialog({
   open,
@@ -122,12 +151,25 @@ export function Dialog({
   // (system-components § Dialogs; Phase 7, audit question 5). The scroller
   // keeps 4px inside its edges so a field's focus halo isn't cut.
   const heading = (
-    <h1 id={titleId} className="shrink-0 px-6 pt-6 pb-3 text-headline-small">
+    <h1
+      id={titleId}
+      className="shrink-0 px-(--dialog-inline) pt-6 pb-3 text-headline-small max-[18rem]:text-title-large"
+    >
       {title}
     </h1>
   );
   const body = children ? (
-    <div id={bodyId} className="text-body-medium text-on-surface-variant">
+    <div
+      id={bodyId}
+      className={cx(
+        "text-body-medium text-on-surface-variant",
+        pinned || actions ? "pb-1" : "pb-6",
+        FORM_BUTTONS,
+        form
+          ? "[&_form>div:has(>button[type=submit])]:bg-object"
+          : "[&_form>div:has(>button[type=submit])]:bg-surface-container-high",
+      )}
+    >
       {children}
     </div>
   ) : null;
@@ -140,7 +182,10 @@ export function Dialog({
       aria-describedby={children ? bodyId : undefined}
       onClose={closedBy(onClose)}
       className={cx(
-        "pocket-dialog m-auto w-[calc(100%-2rem)] max-w-dialog-max-width min-w-dialog-min-width flex-col overflow-hidden rounded-extra-large p-0 text-on-surface shadow-level3 open:flex",
+        "pocket-dialog m-auto w-[calc(100%-2rem)] max-w-dialog-max-width flex-col overflow-hidden rounded-extra-large p-0 wrap-anywhere text-on-surface shadow-level3 open:flex [@media(max-height:30rem)]:overflow-y-auto",
+        // The inset of the title, the content and the buttons; a phone at
+        // 200 % zoom (195px) keeps half the margins for the words.
+        "[--dialog-inline:--spacing(6)] max-[18rem]:w-[calc(100%-1rem)] max-[18rem]:[--dialog-inline:--spacing(4)]",
         pinned
           ? "bottom-[var(--keyboard-inset,0px)] max-h-[calc(100dvh-var(--keyboard-inset,0px)-2rem)]"
           : "max-h-[calc(100dvh-2rem)]",
@@ -151,10 +196,8 @@ export function Dialog({
       {heading}
       {pinned ? (
         <>
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-1 pb-1">
-            {body}
-          </div>
-          <div data-footer="" className="shrink-0 px-6 pb-6">
+          <div className={SCROLLER}>{body}</div>
+          <div data-footer="" className="shrink-0 px-(--dialog-inline) pb-6">
             {footer}
             {actions ? (
               <div className="mt-2 flex flex-wrap justify-end gap-2">
@@ -165,16 +208,9 @@ export function Dialog({
         </>
       ) : (
         <>
-          <div
-            className={cx(
-              "min-h-0 flex-1 overflow-y-auto px-6 pt-1",
-              actions ? "pb-1" : "pb-6",
-            )}
-          >
-            {body}
-          </div>
+          <div className={SCROLLER}>{body}</div>
           {actions ? (
-            <div className="mt-5 flex shrink-0 flex-wrap justify-end gap-2 px-6 pb-6">
+            <div className="mt-5 flex shrink-0 flex-wrap justify-end gap-2 px-(--dialog-inline) pb-6">
               {actions}
             </div>
           ) : null}
