@@ -50,6 +50,8 @@ export const startOn = (
   day: d(day),
   opening: 120000,
   passed: [],
+  later: [],
+  held: [],
   ...fields,
 });
 

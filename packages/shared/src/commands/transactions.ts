@@ -674,7 +674,9 @@ export function isLate(
 ): boolean | null {
   const first = firstMonthOf(ctx.rules);
   if (!first) return null;
-  const { at, day } = first.start;
+  const { at, day, later } = first.start;
+  // It left the opening: it moves its balance whatever its date.
+  if (stored && later.includes(stored.id)) return null;
   // An automatic entry's `createdAt` is its due date, not when it was logged.
   const since =
     stored === null ||

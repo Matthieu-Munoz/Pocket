@@ -300,11 +300,18 @@ describe("rows from before the start", () => {
         countsFor: JAN,
       }),
     ];
-    const january = exampleInput(JAN, undefined, { transactions });
+    const start = startOn("2026-12-15", {
+      later: transactions.map((t) => t.id),
+    });
+    const january = exampleInput(JAN, start, { transactions });
     expect(dueItems(january, d("2027-01-05"))[0]).toMatchObject({
       lineId: ID.salaire,
       status: "settled",
     });
+    // Not one the start let out (moved to janvier since): the opening holds it.
+    expect(exampleInput(JAN, undefined, { transactions }).transactions).toEqual(
+      [],
+    );
     // Typed after the start, the balance given then already holds it.
     const late = transactions.map((t) => ({
       ...t,

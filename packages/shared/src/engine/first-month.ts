@@ -21,6 +21,7 @@ import {
   daysLeft,
   type MonthStartRule,
 } from "./calendar";
+import { parisDayOf } from "./paris-day";
 import { dueDate } from "./schedule";
 
 /**
@@ -137,7 +138,7 @@ export function countedRows(
   let kept = perCalendar.get(key);
   if (!kept) {
     const lines = new Map(ctx.lines.map((l) => [l.id, l]));
-    kept = rows.filter((tx) => countsFrom(first, tx, lines, ctx));
+    kept = rows.filter((tx) => countsFrom(first.start, tx, lines, ctx));
     perCalendar.set(key, kept);
   }
   return kept;
@@ -146,45 +147,52 @@ export function countedRows(
 /** What decides whether a row counts (`countsFrom`). */
 type CountedRow = Pick<
   Transaction,
-  "accountId" | "countsFor" | "createdAt" | "date" | "lineId" | "source"
+  "accountId" | "countsFor" | "createdAt" | "date" | "id" | "lineId" | "source"
 >;
 
 /** Whether the months read this row: one of `countedRows`. Always, without a start. */
 export function isCounted(tx: CountedRow, ctx: RowContext): boolean {
   const first = firstMonthOf(ctx.rules);
   if (!first) return true;
-  return countsFrom(first, tx, new Map(ctx.lines.map((l) => [l.id, l])), ctx);
+  return countsFrom(
+    first.start,
+    tx,
+    new Map(ctx.lines.map((l) => [l.id, l])),
+    ctx,
+  );
 }
 
 /**
- * Whether a row counts once the month started:
+ * Whether a row counts once the month started. What the opening holds is
+ * settled at the start, so a row's later month or date never decides it alone
+ * (moved to janvier, a row it holds would be deducted twice):
  *
- * - for the first month or earlier: dated from the start day on, and typed
- *   after the start. An automatic entry's `createdAt` is its due date, so it
- *   is judged by its date, and dropped when its line is one of `passed`;
- * - for a later month: always, unless it was typed after the start for a day
- *   before it: the balances given at the start already held it. One typed
- *   before the start left the opening then (_Déjà compté en janvier_).
+ * - typed before the start: only one of `later`, which left the opening;
+ * - typed after it: when dated from the start day on. The balances given
+ *   already held an earlier one;
+ * - an automatic entry's `createdAt` is its due date, so it is judged by that
+ *   day and its date, and dropped when the opening holds it: one of `held`, or
+ *   the payment of a line of `passed`, logged on another device.
  */
 function countsFrom(
-  { month, start }: { month: MonthKey; start: FirstMonthStart },
+  start: FirstMonthStart,
   tx: CountedRow,
   lines: ReadonlyMap<string, Line>,
   ctx: RowContext,
 ): boolean {
-  const early = tx.date < start.day;
-  const of = countedMonthOf(tx, ctx);
-  const at = Date.parse(start.at);
-  if (tx.source === "automatic") {
-    const line = tx.lineId === null ? undefined : lines.get(tx.lineId);
-    if (line && start.passed.includes(line.id)) {
-      if (of === lineMonthOf(line, start.day, ctx)) return false;
-    }
-    return of > month || !early;
+  if (start.later.includes(tx.id)) return true;
+  if (tx.date < start.day) return false;
+  if (tx.source !== "automatic") {
+    return Date.parse(tx.createdAt) >= Date.parse(start.at);
   }
-  const typed = Date.parse(tx.createdAt);
-  if (of > month) return !early || typed <= at;
-  return !early && typed >= at;
+  const due = parisDayOf(tx.createdAt);
+  if (due < start.day || start.held.includes(tx.id)) return false;
+  const line = tx.lineId === null ? undefined : lines.get(tx.lineId);
+  if (!line || !start.passed.includes(line.id)) return true;
+  return (
+    due > start.day &&
+    countedMonthOf(tx, ctx) !== lineMonthOf(line, start.day, ctx)
+  );
 }
 
 /**

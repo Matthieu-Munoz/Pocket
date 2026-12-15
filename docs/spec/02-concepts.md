@@ -223,7 +223,7 @@ From the second month on, everything is as usual, and the first month is closed 
 
 Example: the month runs from 5 December to 4 January, and setup ends on 15 December with €1,200 on the accounts. Salary €2,400 and Rent €780 (both the 5th) are ignored; Phone €16 (the 20th) and Savings €100 (the 28th) are still to come. Left to spend is 1,200 − 16 − 100 = **€1,084**. Groceries, €300 a month, plans 21 days of 31: €203.
 
-**Starting again from today's balances.** A budget set up before this existed can do the same once, during its first month, as long as that month was never closed. Each balance typed is recorded as an adjustment where it differs. Every transaction stays with its effect on the balances, but those typed before the restart no longer count in the month; what was already logged for the next month leaves the opening. It can be undone. On several devices, the last restart wins.
+**Starting again from today's balances.** A budget set up before this existed can do the same once, during its first month, as long as that month was never closed. Each balance typed is recorded as an adjustment where it differs. Every transaction stays with its effect on the balances, but those typed before the restart no longer count in the month; what was already logged for the next month leaves the opening. Which ones did is kept: a transaction typed before the restart never counts twice, even if its month changes later. It can be undone. On several devices, the last restart wins.
 
 Budgets set up the old way may hold **before-Pocket entries**: they count in the budget but don't change any account balance, and only their amount and line can change.
 

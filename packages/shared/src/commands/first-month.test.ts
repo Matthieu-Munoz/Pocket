@@ -328,6 +328,36 @@ describe("month.begin at the end of setup", () => {
     }
   });
 
+  it("an entry logged during setup on an account already in janvier counts there once", () => {
+    const s = inSetup("2027-01-03");
+    s.edit("account", ID.especes, {
+      startingDate: d("2027-01-03"),
+      monthStart: [{ fromMonth: DEC, startDay: 2 }],
+    });
+    s.put(
+      fixtureRecord(
+        "line",
+        line({
+          id: ID.extra,
+          name: "Cantine",
+          kind: "bill",
+          amount: 1600,
+          dueDay: 3,
+          automatic: true,
+          startMonth: JAN,
+          defaultAccountId: ID.especes,
+        }),
+      ),
+    );
+    s.materialize();
+    expect(s.accountBalance(ID.especes)).toBe(3400);
+    expect(beginPreview(s.state, s.today, "").alreadyCounted).toBe(-1600);
+    expect(begin(s).left).toBe(120000);
+    expect(s.accountBalance(ID.especes)).toBe(3400);
+    expect(item(s, ID.extra, JAN)?.status).toBe("settled");
+    expect(left(s, JAN)).toBe(240000 - 78000 - 1600 - 10000 - 1600);
+  });
+
   it("setup begun in novembre and finished in décembre starts in décembre", () => {
     const s = inSetup();
     s.drop("monthStartRule", idFor("monthStartRule", [DEC]));
@@ -393,6 +423,169 @@ describe("a restart", () => {
     });
     expect(left(s, JAN)).toBe(240000 - 78000 - 1600 - 10000);
     expect(s.accountBalance(ID.courant)).toBe(355000);
+  });
+
+  /** Cash, expense of 50 € of 3 January, then a restart on that day. */
+  const restarted = (over: Record<string, unknown> = {}) => {
+    const s = oldSetup();
+    s.at(d("2027-01-03"));
+    upsert(s, tx(3), "2027-01-03", { accountId: ID.especes, ...over });
+    begin(s);
+    return s;
+  };
+  const JAN_FULL = 240000 - 78000 - 1600 - 10000;
+
+  it("a row the opening holds counts nowhere, whatever month it moves to (Review Focus 1)", () => {
+    const s = restarted();
+    const balance = s.accountBalance(ID.especes);
+    const figure = left(s);
+    const same = () =>
+      expect([left(s), left(s, JAN), s.accountBalance(ID.especes)]).toEqual([
+        figure,
+        JAN_FULL,
+        balance,
+      ]);
+    same();
+    // Its date corrected.
+    s.at(d("2027-01-06"));
+    upsert(s, tx(3), "2027-01-05", { accountId: ID.especes });
+    expect(s.tx(tx(3))?.countsFor).toBe(JAN);
+    same();
+    // Its _Compte pour_ changed by hand.
+    upsert(s, tx(3), "2027-01-03", { accountId: ID.especes, countsFor: JAN });
+    same();
+  });
+
+  it("nor when its account takes a month start of its own", () => {
+    const s = restarted();
+    const figure = left(s);
+    s.ok({
+      type: "account.monthStart",
+      id: ID.especes,
+      body: { startDay: 2 },
+    });
+    expect(s.tx(tx(3))?.countsFor).toBe(JAN);
+    expect([left(s), left(s, JAN)]).toEqual([figure, JAN_FULL]);
+  });
+
+  it("a row that left the opening counts once, moved back to décembre too", () => {
+    for (const over of [
+      { countsFor: JAN },
+      { countsFor: JAN, type: "income", lineId: ID.salaire, amount: 240000 },
+    ]) {
+      const s = restarted(over);
+      const signed = over.type === "income" ? 240000 : -5000;
+      const [dec, jan] = [left(s) as number, left(s, JAN) as number];
+      expect(dec).toBe(beforeRow(s) - signed);
+      upsert(s, tx(3), "2027-01-03", {
+        accountId: ID.especes,
+        ...over,
+        countsFor: DEC,
+      });
+      expect(left(s)).toBe(dec + signed);
+      // The salary of janvier is to come again.
+      expect(left(s, JAN)).toBe(over.lineId ? jan : jan + 5000);
+    }
+  });
+  /** What is on the opening accounts. */
+  const beforeRow = (s: Ledger) =>
+    s.accountBalance(ID.courant) + s.accountBalance(ID.especes);
+
+  it("an old before-Pocket salary that counts for janvier leaves the opening", () => {
+    const s = oldSetup();
+    s.at(d("2027-01-03"));
+    s.put(
+      fixtureRecord("transaction", {
+        ...row({
+          id: tx(4),
+          date: d("2026-12-15"),
+          type: "income",
+          amount: 240000,
+          lineId: ID.salaire,
+          countsFor: JAN,
+          beforePocket: true,
+        }),
+        tags: [],
+      }),
+    );
+    expect(beginPreview(s.state, s.today, "").alreadyCounted).toBe(240000);
+    expect(begin(s, typed(355000)).left).toBe(120000);
+    expect(left(s, JAN)).toBe(JAN_FULL);
+  });
+
+  it("an automatic entry of the start day stays in the opening, off its line and in janvier too", () => {
+    const s = oldSetup();
+    s.edit("line", ID.telephone, { automatic: true });
+    s.at(d("2026-12-20"));
+    s.materialize();
+    const entry = s.state
+      .all("transaction")
+      .find((t) => t.source === "automatic");
+    if (!entry) throw new Error("not logged");
+    begin(s);
+    const figure = left(s);
+    const jan = left(s, JAN);
+    const balance = s.accountBalance(ID.courant);
+    for (const over of [
+      { lineId: ID.courses },
+      { lineId: ID.telephone, countsFor: JAN },
+      { lineId: null, countsFor: JAN },
+    ]) {
+      upsert(s, entry.id, "2026-12-20", { amount: 1600, ...over });
+      expect(left(s)).toBe(figure);
+      expect(left(s, JAN)).toBe(jan);
+      expect(s.accountBalance(ID.courant)).toBe(balance);
+    }
+  });
+
+  it("an automatic entry from before the start stays there, its date corrected", () => {
+    const s = oldSetup();
+    s.edit("line", ID.telephone, { automatic: true });
+    s.at(d("2026-12-20"));
+    s.materialize();
+    const entry = s.state
+      .all("transaction")
+      .find((t) => t.source === "automatic");
+    if (!entry) throw new Error("not logged");
+    s.at(d("2026-12-22"));
+    begin(s);
+    const figure = left(s);
+    for (const day of ["2026-12-22", "2026-12-21"]) {
+      upsert(s, entry.id, day, { amount: 1600, lineId: ID.telephone });
+      expect(left(s)).toBe(figure);
+      expect(s.tx(entry.id)?.beforePocket).toBe(false);
+    }
+  });
+
+  it("an amount for this month only goes with the restart that loses (Review Focus 4)", () => {
+    for (const own of [null, 1200]) {
+      const a = oldSetup();
+      if (own !== null) {
+        a.ok({
+          type: "lineOverride.put",
+          lineId: ID.telephone,
+          month: DEC,
+          body: { amount: own },
+        });
+      }
+      const amounts = () =>
+        a.state.all("lineOverride").map((o) => [o.lineId, o.amount]);
+      const before = amounts();
+      const b = a.fork(DEVICE_B);
+      b.ctx();
+      b.ctx();
+      begin(a, {
+        ...typed(115000),
+        amounts: [{ lineId: ID.telephone, amount: 9000 }],
+      });
+      const shown = begin(b, typed(115000)).left;
+      expect(shown).toBe(120000 - (own ?? 1600) - 10000);
+      Ledger.sync(a, b);
+      expect([left(a), left(b)]).toEqual([shown, shown]);
+      b.ok({ type: "month.undoRestart" });
+      Ledger.sync(a, b);
+      expect(amounts()).toEqual(before);
+    }
   });
 
   it("two devices offline: one start, one set of corrections (Review Focus 4)", () => {

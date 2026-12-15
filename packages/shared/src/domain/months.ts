@@ -55,6 +55,17 @@ export const firstMonthStartSchema = z.object({
   opening: centsSchema,
   /** The dated lines already in the balances, whatever their day. */
   passed: z.array(idSchema),
+  /**
+   * The rows typed before it that already counted for a later month: they left
+   * the opening, so they alone of the earlier rows count, in whichever month
+   * they are now.
+   */
+  later: z.array(idSchema),
+  /**
+   * The automatic entries already logged that the opening holds: their
+   * `createdAt` is their due date, not the moment they were logged.
+   */
+  held: z.array(idSchema),
 });
 export type FirstMonthStart = z.infer<typeof firstMonthStartSchema>;
 

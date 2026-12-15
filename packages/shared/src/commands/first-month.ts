@@ -6,10 +6,13 @@
 //   for the next month: the rows logged for it before a restart (_Déjà compté
 //   en janvier_) and the income ticked as received early. Stored once, with
 //   the lines the balances already hold (`passed`).
+// - Which earlier rows left the opening (`later`) is stored too: a row may
+//   change month afterwards, by hand or with its account's month start.
 // - At the end of setup the balances are the accounts' starting ones. At a
 //   restart each is corrected by one adjustment under a natural-key id, written
 //   as deleted when there is nothing to correct, so two restarts on two
-//   devices merge into the later one's.
+//   devices merge into the later one's. So is each line's amount for this
+//   month, changed or not.
 // - The step's figure is this very command run in memory (`beginResult`), so it
 //   is Home's next one.
 import { ERROR_MESSAGES, monthClosedMessage } from "../api/errors";
@@ -94,7 +97,7 @@ export type BeginStep = {
   /** Income due in the next month's first days, in this month's last ones. */
   early: { lineId: Id; name: string; dueDate: IsoDate; amount: Cents }[];
   nextMonth: MonthKey;
-  /** What the balances hold that already counts for a later month, signed (a restart only). */
+  /** What the balances hold that already counts for a later month, signed. */
   alreadyCounted: Cents;
 };
 
@@ -107,22 +110,20 @@ function openingAccounts(state: LocalState): Account[] {
 }
 
 /**
- * What the opening accounts hold that a month after `month` counts: each live
+ * What the opening accounts hold that one of `rows`' months counts: each live
  * row's part there, as that month's _Reste à dépenser_ reads it (an expense
  * less what its pot pays, a transfer only on a line, an adjustment nothing).
+ * A before-Pocket row too: the balances hold its money since setup.
  */
-function countedLater(
+function partsOf(
   state: LocalState,
   input: MonthInput,
-  month: MonthKey,
+  rows: MonthInput["transactions"],
 ): Cents {
   const accounts = new Set<Id>(openingAccounts(state).map((a) => a.id));
   let sum = 0;
-  for (const tx of input.transactions) {
-    if (tx.deletedAt !== null || tx.beforePocket) continue;
-    if (!accounts.has(tx.accountId) || countedMonthOf(tx, input) <= month) {
-      continue;
-    }
+  for (const tx of rows) {
+    if (tx.deletedAt !== null || !accounts.has(tx.accountId)) continue;
     if (tx.type === "expense") {
       sum -= tx.amount - potCovered(tx, input.pendingTransfers);
     } else if (tx.type === "transfer") {
@@ -136,6 +137,11 @@ type Step = BeginStep & {
   month: MonthKey;
   /** Lines of the first month settled already: their rows are in the balances. */
   settled: Id[];
+  /** The dated lines of the first month, each with its own month. */
+  planned: { lineId: Id; month: MonthKey }[];
+  /** `FirstMonthStart`'s. */
+  later: Id[];
+  held: Id[];
 };
 
 /** Reads the state as it is before the start: every line planned, every row counted. */
@@ -143,7 +149,15 @@ function stepOf(state: LocalState, today: IsoDate): Step {
   const rules = ledgerRules(state);
   const month = budgetMonthOf(today, rules);
   const nextMonth = addMonths(month, 1);
-  const empty = { lines: [], early: [], alreadyCounted: 0, settled: [] };
+  const empty = {
+    lines: [],
+    early: [],
+    alreadyCounted: 0,
+    settled: [],
+    planned: [],
+    later: [],
+    held: [],
+  };
   const transactions = ledgerTransactions(state);
   const accounts = openingAccounts(state).map((a) => ({
     id: a.id,
@@ -206,6 +220,11 @@ function stepOf(state: LocalState, today: IsoDate): Step {
             dueDate: d.dueDate,
             amount: d.planned,
           }));
+  // Deleted rows too: restored, one counts again where it did.
+  const later = input.transactions.filter(
+    (tx) => countedMonthOf(tx, input) > month,
+  );
+  const left = new Set<Id>(later.map((tx) => tx.id));
   return {
     accounts,
     lines,
@@ -213,10 +232,13 @@ function stepOf(state: LocalState, today: IsoDate): Step {
     month,
     nextMonth,
     settled,
-    alreadyCounted:
-      settingsOf(state)?.setupDoneAt == null
-        ? 0
-        : countedLater(state, input, month),
+    planned: items.map(({ lineId, month: of }) => ({ lineId, month: of })),
+    later: [...left].sort(),
+    held: input.transactions
+      .filter((tx) => tx.source === "automatic" && !left.has(tx.id))
+      .map((tx) => tx.id)
+      .sort(),
+    alreadyCounted: partsOf(state, input, later),
   };
 }
 
@@ -231,8 +253,11 @@ export function beginPreview(
   today: IsoDate,
   _now: IsoDateTime,
 ): BeginStep {
-  const { month: _month, settled: _settled, ...step } = stepOf(state, today);
-  return step;
+  const { accounts, lines, early, nextMonth, alreadyCounted } = stepOf(
+    state,
+    today,
+  );
+  return { accounts, lines, early, nextMonth, alreadyCounted };
 }
 
 /**
@@ -365,6 +390,7 @@ function begin(state: LocalState, body: MonthBegin, ctx: CommandContext) {
     const row = overrideRow(state, { lineId, month: of, amount }, ctx.now);
     writes.put({ kind: "lineOverride", id: row.id, data: row });
   }
+  if (restart) writes.put(...sameAmounts(state, step, made, ctx));
 
   const early = earlyIncome(state, step, body.early, balances, restart, ctx);
   writes.put(...early.writes);
@@ -384,6 +410,8 @@ function begin(state: LocalState, body: MonthBegin, ctx: CommandContext) {
         ...step.lines.map((l) => l.lineId).filter((id) => !kept.has(id)),
       ]),
     ].sort(),
+    later: step.later,
+    held: step.held,
   };
   writes.put({
     kind: "firstMonth",
@@ -493,6 +521,30 @@ function corrections(
         ctx,
       ),
     );
+  });
+}
+
+/**
+ * At a restart, the amounts left as they are, written again (or as deleted):
+ * another device's restart, earlier and not seen yet, may have changed one for
+ * this month, and the later restart's figure is the one shown.
+ */
+function sameAmounts(
+  state: LocalState,
+  { planned }: Step,
+  made: FirstMonth["made"],
+  ctx: CommandContext,
+): RecordWrite[] {
+  const changed = new Set<Id>(made.overrides.map((o) => o.lineId));
+  return planned.flatMap(({ lineId, month }): RecordWrite[] => {
+    if (changed.has(lineId)) return [];
+    const stored = overrideOf(state, lineId, month);
+    if (!stored) {
+      const id = idFor("lineOverride", [lineId, month]);
+      return [{ kind: "lineOverride", id, data: null }];
+    }
+    const data = { ...stored, updatedAt: ctx.now };
+    return [{ kind: "lineOverride", id: stored.id, data }];
   });
 }
 

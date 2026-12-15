@@ -84,8 +84,9 @@ export function withStart(
   const record = firstMonthRecord(state);
   const [first, ...others] = rules;
   if (!record || !first) return rules;
-  const { at, day, opening, passed } = record;
-  return [{ ...first, start: { at, day, opening, passed } }, ...others];
+  const { at, day, opening, passed, later, held } = record;
+  const start = { at, day, opening, passed, later, held };
+  return [{ ...first, start }, ...others];
 }
 
 /** The month start rules, oldest first (empty before setup's start day). */

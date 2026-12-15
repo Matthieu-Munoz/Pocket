@@ -24,7 +24,7 @@ import { closedMonthsOf, ledgerCalendar } from "./late-changes";
 import type { CommandContext, RecordWrite } from "./types";
 
 type EditedRow = LoggedTransaction &
-  Pick<DataOf<"transaction">, "createdAt" | "source">;
+  Pick<DataOf<"transaction">, "createdAt" | "id" | "source">;
 
 /**
  * The log's records for one write of a transaction, given its row `before`
