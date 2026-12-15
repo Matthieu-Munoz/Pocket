@@ -24,7 +24,6 @@ vi.mock("react-native", async () => {
   const m = await import("@/test/native-host");
   return {
     ...m.reactNative,
-    ActivityIndicator: () => m.View({ testID: "loading-indicator" }),
     BackHandler: { addEventListener: () => ({ remove() {} }) },
   };
 });
@@ -74,6 +73,7 @@ vi.mock("@expo/ui/jetpack-compose", async () => {
     },
   );
   return {
+    LoadingIndicator: () => <View testID="loading-indicator" />,
     AlertDialog,
     Text: ({ children }: { children: ReactNode }) => <Text>{children}</Text>,
     TextButton: (p: { onClick: () => void; children: ReactNode }) => (

@@ -9,6 +9,7 @@
 import {
   AlertDialog,
   Text as ComposeText,
+  LoadingIndicator,
   TextButton,
 } from "@expo/ui/jetpack-compose";
 import {
@@ -27,7 +28,6 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
-  ActivityIndicator,
   BackHandler,
   Pressable,
   type ScrollViewInstance,
@@ -224,7 +224,9 @@ function Loading() {
   }, []);
   return (
     <View style={styles.loading} accessibilityLiveRegion="polite">
-      <ActivityIndicator size="large" color={colors.primary} />
+      <PocketHost style={styles.indicator}>
+        <LoadingIndicator color={colors.primary} />
+      </PocketHost>
       {slow ? (
         <Text
           style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
@@ -934,6 +936,7 @@ export function ReopenDialog({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  indicator: { width: size.loadingIndicator, height: size.loadingIndicator },
   center: { textAlign: "center" },
   content: {
     paddingHorizontal: space[4],

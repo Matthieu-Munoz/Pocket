@@ -38,14 +38,15 @@ import { SettingsBlock, SettingsRow, SettingsSection } from "./SettingsBlock";
 import {
   pickedDay,
   StartDayDialog,
-  type StartDayForm,
   StartDaySheet,
 } from "./StartDaySheet";
 import {
   defaultAccountChoices,
   defaultAccountName,
+  type StartDayEvent,
+  type StartDayStage,
   serverText,
-  startDayChoice,
+  startDayFlow,
   startDayPreview,
   startDayRow,
   syncedAtText,
@@ -184,20 +185,13 @@ function goBack() {
   else router.replace("/");
 }
 
-/** The start-day sheet, then its dialog; `null` when neither shows. */
-type StartDayStage =
-  | { step: "sheet"; form: StartDayForm }
-  | { step: "ask"; form: StartDayForm }
-  | null;
-
 export function SettingsScreen() {
   const { data } = useStoreData();
   const sync = useRelaySync();
   const snackbar = useSnackbar();
   const today: IsoDate = deviceToday();
   const [stage, setStage] = useState<StartDayStage>(null);
-  // The sheet's close animation ends in `onClose`: to the dialog, or away.
-  const afterSheet = useRef<StartDayStage>(null);
+  const stageRef = useRef<StartDayStage>(null);
   const exportState = useExport(today);
 
   const rules = data?.rules ?? [];
@@ -217,6 +211,17 @@ export function SettingsScreen() {
     settle(work(), {
       failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),
     });
+  // The start-day change's steps (`startDayFlow`, tested there); the
+  // sheet's close animation ends in `closed`: to the dialog, or away.
+  // Read through a ref: the sheet's close callback was taken before the
+  // save's render.
+  const send = (event: StartDayEvent) => {
+    const next = startDayFlow(stageRef.current, event);
+    stageRef.current = next.stage;
+    setStage(next.stage);
+    const day = next.save;
+    if (day !== undefined) write(() => writes.setStartDay(day));
+  };
 
   return (
     <Screen title={C.title} onBack={goBack}>
@@ -236,42 +241,33 @@ export function SettingsScreen() {
           unsent={exportState.unsent}
           server={serverText(API_URL)}
           synced={sync.lastSyncedAt ? syncedAtText(sync.lastSyncedAt) : null}
-          onStartDay={() =>
-            row && setStage({ step: "sheet", form: startDayChoice(row.day) })
-          }
+          onStartDay={() => row && send({ type: "open", day: row.day })}
           onDefaultAccount={(id) =>
             write(() => writes.patchSettings({ defaultAccountId: id }))
           }
           onExport={(kind) => exportState.start(kind)}
         />
       </ScreenScrollView>
-      {stage?.step === "sheet" && preview && row ? (
+      {(stage?.step === "sheet" || stage?.step === "closing") &&
+      preview &&
+      row ? (
         <StartDaySheet
           form={stage.form}
-          dirty={pickedDay(stage.form) !== row.day}
+          dirty={stage.step === "sheet" && pickedDay(stage.form) !== row.day}
           sentence={preview.sentence}
-          onChange={(next) => setStage({ step: "sheet", form: next })}
+          onChange={(next) => send({ type: "pick", form: next })}
           onSave={(close) => {
-            afterSheet.current = preview.changes
-              ? { step: "ask", form: stage.form }
-              : null;
+            send({ type: "save", changes: preview.changes });
             close();
           }}
-          onClose={() => {
-            setStage(afterSheet.current);
-            afterSheet.current = null;
-          }}
+          onClose={() => send({ type: "closed" })}
         />
       ) : null}
       {stage?.step === "ask" && preview ? (
         <StartDayDialog
           body={preview.dialogBody}
-          onCancel={() => setStage({ step: "sheet", form: stage.form })}
-          onChange={() => {
-            const startDay = pickedDay(stage.form);
-            setStage(null);
-            write(() => writes.setStartDay(startDay));
-          }}
+          onCancel={() => send({ type: "cancel" })}
+          onChange={() => send({ type: "confirm" })}
         />
       ) : null}
     </Screen>

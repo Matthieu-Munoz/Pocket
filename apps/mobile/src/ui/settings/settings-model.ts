@@ -119,6 +119,80 @@ export function startDayChoice(day: number): {
   return { choice: "other", other: day };
 }
 
+/** The start-day sheet's form: a choice, and the day _Un autre jour_ holds. */
+export type StartDayFormValue = { choice: StartDayChoice; other: number };
+
+/**
+ * Where the start-day change is: its sheet, the sheet closing (then the
+ * dialog, or nothing), its dialog, or nothing.
+ */
+export type StartDayStage =
+  | { step: "sheet"; form: StartDayFormValue }
+  | {
+      step: "closing";
+      form: StartDayFormValue;
+      next: { step: "ask"; form: StartDayFormValue } | null;
+    }
+  | { step: "ask"; form: StartDayFormValue }
+  | null;
+
+export type StartDayEvent =
+  /** The row: the sheet on the stored day. */
+  | { type: "open"; day: number }
+  | { type: "pick"; form: StartDayFormValue }
+  /** _Enregistrer_; `changes`: the new day changes a month (the dialog asks). */
+  | { type: "save"; changes: boolean }
+  /** The sheet's close animation ended (after a save, or dismissed). */
+  | { type: "closed" }
+  /** The dialog's _Annuler_. */
+  | { type: "cancel" }
+  /** The dialog's _Changer_. */
+  | { type: "confirm" };
+
+/**
+ * The screen's wiring of the start-day change (settings.md § Start day): the
+ * row opens the sheet; _Enregistrer_ closes it and, once closed, asks only
+ * when the day changes something; _Annuler_ brings the sheet back as it was;
+ * _Changer_ saves the picked day (`save`).
+ */
+export function startDayFlow(
+  stage: StartDayStage,
+  event: StartDayEvent,
+): { stage: StartDayStage; save?: number } {
+  switch (event.type) {
+    case "open":
+      return { stage: { step: "sheet", form: startDayChoice(event.day) } };
+    case "pick":
+      return stage?.step === "sheet"
+        ? { stage: { step: "sheet", form: event.form } }
+        : { stage };
+    case "save":
+      if (stage?.step !== "sheet") return { stage };
+      return {
+        stage: {
+          step: "closing",
+          form: stage.form,
+          next: event.changes ? { step: "ask", form: stage.form } : null,
+        },
+      };
+    case "closed":
+      return { stage: stage?.step === "closing" ? stage.next : null };
+    case "cancel":
+      return stage?.step === "ask"
+        ? { stage: { step: "sheet", form: stage.form } }
+        : { stage };
+    case "confirm":
+      if (stage?.step !== "ask") return { stage };
+      return {
+        stage: null,
+        save:
+          stage.form.choice === "other"
+            ? stage.form.other
+            : Number(stage.form.choice),
+      };
+  }
+}
+
 /** The account select: active accounts that pay (archived ones and loans left out). */
 export function defaultAccountChoices(
   accounts: readonly AccountWithBalance[],
