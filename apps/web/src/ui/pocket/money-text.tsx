@@ -46,6 +46,8 @@ export type MoneyTextProps = {
    * year grid and charts only.
    */
   centsMode?: CentsMode;
+  /** A total row's amount (`TotalRow`, audit X1): weight 600, pencil or ink. */
+  strong?: boolean;
   /** Inside a row whose own label already speaks the amount: no separate spoken text. */
   inRow?: boolean;
   className?: string;
@@ -62,6 +64,7 @@ export function MoneyText({
   size = "body",
   sign = "negativeOnly",
   centsMode,
+  strong = false,
   inRow = false,
   className,
 }: MoneyTextProps) {
@@ -73,8 +76,9 @@ export function MoneyText({
   });
   const classes = cx(
     SIZE[size],
+    strong && "font-semibold",
     pencil
-      ? cx("num-pencil text-pencil", PENCIL_WEIGHT[size])
+      ? cx("num-pencil text-pencil", !strong && PENCIL_WEIGHT[size])
       : "num-ink text-ink",
     className,
   );

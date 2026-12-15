@@ -48,6 +48,7 @@ All examples use the same data as the screen specs: **Thursday 10 December 2026*
 | [Line progress](#line-progress)               | Home, Activity (line filter header), weekly check-in, Plan (line detail)                                                                 |
 | [Line row](#line-row)                         | Home, Plan, weekly check-in                                                                                                              |
 | [Group header](#group-header)                 | Plan, weekly check-in, line picker sheet, year grid (as subtotal row)                                                                    |
+| [Total row](#total-row)                       | Plan, month close, year grid                                                                                                             |
 | [Avatars](#avatars)                           | Every row; line picker chips                                                                                                             |
 | [Transaction row](#transaction-row)           | Activity, line and account detail, search results, weekly check-in                                                                       |
 | [Day header](#day-header)                     | Activity, account detail                                                                                                                 |
@@ -375,14 +376,14 @@ Name column 160 to 200px, bar fills the middle (min 120px), amounts right-aligne
 
 **Variants.**
 
-| Variant                       | Where                    | Trailing                                                                                                     | Below the name                                                                                                                                                                                                        |
-| ----------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Spending, monthly             | Home, check-in           | real `amount.body` ink + _sur 60 €_ `amount.small` pencil; over, the `+20 €` tag before _sur 60 €_           | bar, state sentence                                                                                                                                                                                                   |
-| Spending, weekly              | Home, check-in           | this week's real + _sur 35 €_; over its week, the `+8 €` tag before _sur 35 €_                               | _Cette semaine_, weekly bar, month line                                                                                                                                                                               |
-| Dated (bill, income, savings) | Plan, line detail        | planned, pencil, until settled; then real, ink                                                               | [Schedule summary](#schedule-summary) or settled date                                                                                                                                                                 |
-| Plan                          | Plan list                | planned for the month shown, pencil: a weekly line shows its monthly total (_155 €_ for Courses in December) | [Schedule summary](#schedule-summary); a weekly line shows _35 € par semaine_ with `view_week` instead, which carries the frequency; one with a day shows _35 € chaque mercredi_ (and its total, _140 €_ in December) |
-| Plan, web                     | Plan list on web (dense) | as Plan: planned for the month shown, pencil                                                                 | nothing: one 56px line, 32px avatar, the name then the [Schedule summary](#schedule-summary) inline in `bodyMedium` pencil, the amount trailing; the whole row is the target (at least 48px)                          |
-| Unplanned                     | Home (_Hors plan_)       | total real, ink                                                                                              | _3 dépenses_                                                                                                                                                                                                          |
+| Variant                       | Where                    | Trailing                                                                                                     | Below the name                                                                                                                                                                                                                                        |
+| ----------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Spending, monthly             | Home, check-in           | real `amount.body` ink + _sur 60 €_ `amount.small` pencil; over, the `+20 €` tag before _sur 60 €_           | bar, state sentence                                                                                                                                                                                                                                   |
+| Spending, weekly              | Home, check-in           | this week's real + _sur 35 €_; over its week, the `+8 €` tag before _sur 35 €_                               | _Cette semaine_, weekly bar, month line                                                                                                                                                                                                               |
+| Dated (bill, income, savings) | Plan, line detail        | planned, pencil, until settled; then real, ink                                                               | [Schedule summary](#schedule-summary) or settled date                                                                                                                                                                                                 |
+| Plan                          | Plan list                | planned for the month shown, pencil: a weekly line shows its monthly total (_155 €_ for Courses in December) | [Schedule summary](#schedule-summary); a weekly line shows _35 € par semaine_ with `view_week` instead, which carries the frequency; one with a day shows _35 € chaque mercredi_ (and its total, _140 €_ in December)                                 |
+| Plan, web                     | Plan list on web (dense) | as Plan: planned for the month shown, pencil                                                                 | nothing: one 56px row of three columns, the 32px avatar and the name (one width for every row, two lines at most), the [Schedule summary](#schedule-summary) in `bodyMedium` pencil, the amount trailing; the whole row is the target (at least 48px) |
+| Unplanned                     | Home (_Hors plan_)       | total real, ink                                                                                              | _3 dépenses_                                                                                                                                                                                                                                          |
 
 **States.**
 
@@ -430,18 +431,18 @@ Name column 160 to 200px, bar fills the middle (min 120px), amounts right-aligne
 **Anatomy.**
 
 ```
-(◉) Logement                     780,00 € sur 848 €    ⌄
- 24dp avatar, titleSmall          amount.small pairs   expand_more (Plan only)
+⌃ (◉) Logement                                   848 €
+ expand_more (Plan only), 24dp avatar, titleSmall    the total, last
 ```
 
 **Variants.**
 
-| Variant      | Trailing                                           | Where                                           |
-| ------------ | -------------------------------------------------- | ----------------------------------------------- |
-| Plan         | planned total for the month shown, pencil; chevron | Plan                                            |
-| Progress     | real total ink + _sur_ planned pencil              | weekly check-in (Plan never shows real amounts) |
-| Picker       | none                                               | line picker sheet                               |
-| Subtotal row | real and planned per month                         | [Year grid](#year-grid)                         |
+| Variant      | Trailing                                                            | Where                                           |
+| ------------ | ------------------------------------------------------------------- | ----------------------------------------------- |
+| Plan         | planned total for the month shown, pencil ([Total row](#total-row)) | Plan                                            |
+| Progress     | real total ink + _sur_ planned pencil                               | weekly check-in (Plan never shows real amounts) |
+| Picker       | none                                                                | line picker sheet                               |
+| Subtotal row | real and planned per month                                          | [Year grid](#year-grid)                         |
 
 **Tokens.** Avatar 24dp (`size.avatarChip`, [Avatars](#avatars)), `space.2` to the name. Name `titleSmall`, `onSurface`. Height 48dp; `space.8` above (it starts a section), `space.2` below. No divider, no background.
 
@@ -452,6 +453,18 @@ The progress example reads _780,00 € sur 848 €_: Loyer is paid, Électricit�
 **Accessibility.** Heading role, one level below the screen's section headings (h3 on Plan, under its kind bands; h3 in the weekly check-in, under _Cette semaine_). Expandable headers are also buttons whose expanded state is exposed natively (`aria-expanded` on web, the expand/collapse state on Android), so the label doesn't repeat it: _Logement, 2 lignes, 848 euros prévus._
 
 **Don't.** Fill the header with the group color. Use caps or tracking.
+
+---
+
+## Total row
+
+**Purpose.** A total and what it sums, so the eye tells one from the other at a glance (_Phase 7, wave 7g_, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), X1 and X2). One component per app: Plan's group headers, the month close's kinds and _Hors plan_, the year grid's groups.
+
+**Anatomy.** Label `titleSmall`, `onSurface`; amount `amount.body` at weight 600, ink or pencil as the rows it sums, on their amount column. The amount is always the last thing in the row: an `expand_more` goes before the icon, a menu before the amount (on the web with a mouse, on hover, focus and while open; on touch, always) or on a long press (Android). A band's subtotal in Plan stays one level above (`titleMedium`, `amount.title`).
+
+**Accessibility.** The heading's button covers the row and reads one sentence; the menu is the next stop.
+
+**Don't.** Put a control after an amount. Use a colour to make a total stand out.
 
 ---
 

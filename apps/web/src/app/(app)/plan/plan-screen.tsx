@@ -781,9 +781,9 @@ export function PlanScreen(props: PlanScreenProps) {
         icon="add"
         aria-label={`Ajouter une ligne dans ${group.name}`}
         // The icon on the text above: the line names (16 + 32 + 12) or, with
-        // no lines, the group name (16 + 24 + 8); the button's 12px padding
-        // comes before its icon.
-        className={cx("self-start", hasRows ? "ms-12" : "ms-9")}
+        // no lines, the group name (16 + 24 + 8 + 24 + 8); the button's 12px
+        // padding comes before its icon.
+        className={cx("self-start", hasRows ? "ms-12" : "ms-17")}
         onClick={() => navigate(href({ line: "new", group: group.id }))}
       >
         Ajouter une ligne
@@ -865,8 +865,8 @@ export function PlanScreen(props: PlanScreenProps) {
                 {rows.map((row) => renderRow(row, group, false))}
               </div>
             ) : (
-              // On the group name's edge (16 + 24 + 8).
-              <p className="ps-12 pt-1 text-body-medium text-on-surface-variant">
+              // On the group name's edge (16 + 24 + 8 + 24 + 8).
+              <p className="ps-20 pt-1 text-body-medium text-on-surface-variant">
                 Aucune ligne dans ce groupe
               </p>
             )}

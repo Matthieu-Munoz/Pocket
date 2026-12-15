@@ -50,6 +50,14 @@ describe("LineRow, Plan web dense variant (R11)", () => {
     expect(out).toMatch(/flex-col[^"]*medium:flex-row/);
   });
 
+  it("from 600px the name and the meta are two columns: the names share one width (P9)", () => {
+    const out = html();
+    // The name's column; a longer name takes two lines, never an ellipsis.
+    expect(out).toMatch(/medium:w-52[^"]*large:w-40[^"]*"[^>]*>Loyer</);
+    expect(out).toMatch(/medium:line-clamp-2[^"]*"[^>]*>Loyer</);
+    expect(out).not.toContain("medium:max-w-1/2");
+  });
+
   it("joins what follows the mode icon to it: no space before the comma (S11)", () => {
     const pret = byName("Prêt auto");
     const out = html({
