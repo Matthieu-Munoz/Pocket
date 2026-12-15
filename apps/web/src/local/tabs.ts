@@ -94,28 +94,33 @@ export class LeaderLostError extends Error {
 }
 
 /**
- * A write to the settings record refused before this copy's first complete
- * pull (`firstPullDone`): the record may only not have arrived yet, and a
- * command would make it from the defaults, with a newer clock than the
- * Pocket's own, which would then replace it on every device. Not applied.
+ * A write refused before this copy's first complete pull (`firstPullDone`).
+ * To the settings record: it may only not have arrived yet, and a command
+ * would make it from the defaults, with a newer clock than the Pocket's own,
+ * which would then replace it on every device. An account's month: its closes
+ * and rows may not have arrived, so a closed month could move and open rows
+ * be missed. Not applied.
  */
 export class NotPulledError extends Error {
   constructor() {
-    super("local store: the settings wait for the first complete pull");
+    super("local store: this write waits for the first complete pull");
     this.name = "NotPulledError";
   }
 }
 
 /**
- * The commands that may write the settings singleton (`ensureSettings`):
- * the reminders and the default account, setup's step, the start day, and
- * a first account (it becomes the default one).
+ * The commands that wait for the first complete pull (`NotPulledError`):
+ * those that may write the settings singleton (`ensureSettings`: the
+ * reminders and the default account, setup's step, the start day, and a
+ * first account, which becomes the default one), and an account's month,
+ * which reads every close and places every open row again.
  */
-const SETTINGS_WRITES: ReadonlySet<CommandType> = new Set<CommandType>([
+const WHOLE_COPY_WRITES: ReadonlySet<CommandType> = new Set<CommandType>([
   "settings.patch",
   "setup.patch",
   "settings.startDay",
   "account.create",
+  "account.monthStart",
 ]);
 
 /** Sync triggers besides launch and a save: back online, the tab shown or hidden. */
@@ -336,7 +341,7 @@ export class TabStore {
     command: Extract<CommandInput, { type: T }>,
   ): Promise<CommandOutcome<ResultOf<T>>> {
     if (
-      SETTINGS_WRITES.has(command.type) &&
+      WHOLE_COPY_WRITES.has(command.type) &&
       !firstPullDone(this.current.sync)
     ) {
       return Promise.reject(new NotPulledError());

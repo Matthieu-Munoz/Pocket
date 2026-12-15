@@ -16,6 +16,8 @@ import {
   notFound,
   type Refusal,
 } from "../views/support";
+import { placeAgain } from "./account-month";
+import { ledgerCalendar } from "./late-changes";
 import type { CommandHandlers, Ok, RecordWrite } from "./types";
 
 export const lineWrite = (row: Line): RecordWrite => ({
@@ -145,7 +147,9 @@ export const lineCommands: CommandHandlers<
   /**
    * Merges the patch into the stored line and checks the result with
    * `lineSchema`. A line moved to another group goes last there unless
-   * `sortOrder` is given; switching to or from weekly drops its overrides.
+   * `sortOrder` is given; switching to or from weekly drops its overrides. A
+   * new default account brings its month: the line's open rows are placed
+   * again (`placeAgain`).
    */
   "line.patch": (state, { id, body: patch }, ctx) => {
     const stored = state.get("line", id);
@@ -189,6 +193,11 @@ export const lineCommands: CommandHandlers<
       }
     }
     const row: Line = { ...stored, ...set, updatedAt: ctx.now };
+    if (row.defaultAccountId !== stored.defaultAccountId) {
+      const before = ledgerCalendar(state);
+      const lines = before.lines.map((l) => (l.id === id ? row : l));
+      writes.push(...placeAgain(state, before, { ...before, lines }, ctx));
+    }
     return done([lineWrite(row), ...writes], row);
   },
 

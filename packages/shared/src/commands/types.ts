@@ -2,8 +2,9 @@
 // Orchestrator-owned: a lane that needs a new command asks.
 //
 // One variant per write the web services expose today (the write routes of
-// `apiRoutes` and the phone's sync kinds), named `${area}.${verb}`, plus two
-// the store runs itself (`automatic.materialize`, `legacy.import`). Each
+// `apiRoutes` and the phone's sync kinds), named `${area}.${verb}`, plus
+// `account.monthStart` (newer than those services) and two the store runs
+// itself (`automatic.materialize`, `legacy.import`). Each
 // variant carries the route's path parameters and, as `body`, the route's
 // existing request schema. A command is pure: `run(state, command, ctx)`
 // reads only `state` and `ctx` (never the clock, randomness or the network)
@@ -43,6 +44,7 @@ import { beforePocketRequestSchema, setupPatchSchema } from "../api/setup";
 import {
   type Account,
   accountCreateSchema,
+  accountMonthStartSchema,
   accountPatchSchema,
 } from "../domain/accounts";
 import {
@@ -146,6 +148,13 @@ export const commandSchema = z.discriminatedUnion("type", [
   // check-in (checkin.ts)
   command("checkIn.done", { body: checkInDoneRequestSchema }),
 
+  // newer than the web services: no legacy route (account-month.ts)
+  /** _Début du mois_: the account's own start day, null for _Comme le budget_. */
+  command("account.monthStart", {
+    ...id,
+    body: accountMonthStartSchema.pick({ startDay: true }),
+  }),
+
   // run by the store, not a screen (automatic.ts, import.ts)
   /** `ensureAutomaticLogged`'s successor: at launch, on foreground, after each pull. */
   command("automatic.materialize", {}),
@@ -209,6 +218,7 @@ export type CommandResults = {
   "month.close": CloseResponse;
   "month.reopen": ReopenResponse;
   "checkIn.done": CheckIn;
+  "account.monthStart": Account;
   /** How many automatic entries it wrote (0: nothing due). */
   "automatic.materialize": { logged: number };
   /** How many records the import wrote. */

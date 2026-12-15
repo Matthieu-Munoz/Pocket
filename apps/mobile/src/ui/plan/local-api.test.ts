@@ -52,6 +52,10 @@ describe("createLocalApi", () => {
       body: { amount: 9000 },
     });
     await api.setupPatch({ body: { done: true } });
+    await api.accountsMonthStart({
+      params: { id: X.accounts.carteTitresRestaurant },
+      body: { startDay: 2 },
+    });
     await api.potsUnarchive({ params: { id: X.pots.voyage } }).catch(() => {});
     expect(sent).toEqual([
       { type: "group.archive", id: X.groups.sorties },
@@ -63,6 +67,11 @@ describe("createLocalApi", () => {
         body: { amount: 9000 },
       },
       { type: "setup.patch", body: { done: true } },
+      {
+        type: "account.monthStart",
+        id: X.accounts.carteTitresRestaurant,
+        body: { startDay: 2 },
+      },
       { type: "pot.unarchive", id: X.pots.voyage },
     ]);
   });

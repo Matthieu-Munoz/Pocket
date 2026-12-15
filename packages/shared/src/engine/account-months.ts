@@ -2,10 +2,16 @@
 // "Budget month"). An account may start its months on a day of its own; a line
 // follows its default account, a row its line, else the account that paid.
 // Month keys stay shared: only the dates a month covers differ. Pure.
-import type { Account } from "../domain/accounts";
+import type { Account, AccountMonthStart } from "../domain/accounts";
 import type { Line } from "../domain/lines";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
-import { budgetMonthOf, type MonthStartRule, startDayFor } from "./calendar";
+import {
+  addMonths,
+  budgetMonthOf,
+  budgetMonthRange,
+  type MonthStartRule,
+  startDayFor,
+} from "./calendar";
 import type { PlanContext } from "./types";
 
 /** What a line's calendar is read from: the budget's rules and the accounts. */
@@ -173,4 +179,60 @@ function keyed<V>(map: WeakMap<object, V>, key: object, make: () => V): V {
     map.set(key, value);
   }
   return value;
+}
+
+/**
+ * An account's setting after _Début du mois_ is changed to `startDay` (null:
+ * _Comme le budget_). It applies from the month `today` is in for the
+ * account, or from the next one:
+ *
+ * - when the month before is closed (`closed`: the months with a live close),
+ *   since this month's first day is the closed one's end;
+ * - when this month is the budget's first and would start later: the days
+ *   before would belong to no month.
+ *
+ * Entries from that month on are replaced, and one that repeats the day
+ * before it is dropped. The day already set: the same array, nothing to write.
+ */
+export function changeAccountStart(input: {
+  monthStart: AccountMonthStart[];
+  base: MonthStartRule[];
+  closed: ReadonlySet<MonthKey>;
+  today: IsoDate;
+  startDay: number | null;
+}): AccountMonthStart[] {
+  const { monthStart, base, closed, today, startDay } = input;
+  const ordered = [...monthStart].sort((a, b) =>
+    a.fromMonth < b.fromMonth ? -1 : 1,
+  );
+  if ((ordered.at(-1)?.startDay ?? null) === startDay) return monthStart;
+
+  const rules = accountRules({ monthStart }, base);
+  const first = firstRuleMonth(base);
+  let from = budgetMonthOf(today, rules);
+  if (from < first) from = first;
+  while (closed.has(from) || closed.has(addMonths(from, -1))) {
+    from = addMonths(from, 1);
+  }
+  const startsFrom = (month: MonthKey): AccountMonthStart[] =>
+    [
+      ...ordered.filter((e) => e.fromMonth < month),
+      { fromMonth: month, startDay },
+    ].filter(
+      (e, i, all) => e.startDay !== (i === 0 ? null : all[i - 1]?.startDay),
+    );
+  const next = startsFrom(from);
+  const firstDay = (own: AccountMonthStart[]) =>
+    budgetMonthRange(first, accountRules({ monthStart: own }, base)).start;
+  if (from === first && firstDay(next) > firstDay(monthStart)) {
+    return startsFrom(addMonths(from, 1));
+  }
+  return next;
+}
+
+/** The budget's first month. Month keys compare as strings. */
+export function firstRuleMonth(base: MonthStartRule[]): MonthKey {
+  const first = base.map((r) => r.fromMonth).sort()[0];
+  if (first === undefined) throw new Error("No month start rule");
+  return first;
 }

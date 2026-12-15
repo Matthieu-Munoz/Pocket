@@ -290,7 +290,7 @@ describe("TabStore", () => {
     expect(b.snapshot.clockOffsetMs).toBe(offset);
   });
 
-  it("before its first complete pull, a tab refuses every write to the settings record (it would replace the Pocket's from defaults)", async () => {
+  it("before its first complete pull, a tab refuses every write to the settings record (it would replace the Pocket's from defaults) and an account's month (its closes and rows may be missing)", async () => {
     const { tab, relay } = await browser();
     relay.pageSize = 5;
     relay.failPull = [null, new ApiError(0, "network", "Serveur injoignable")];
@@ -314,6 +314,11 @@ describe("TabStore", () => {
           startingBalance: 0,
           startingDate: "2026-12-01",
         },
+      },
+      {
+        type: "account.monthStart",
+        id: "0193a5b2-7c00-7000-8000-00000000e0aa",
+        body: { startDay: 2 },
       },
     ];
     for (const t of [a, b]) {
