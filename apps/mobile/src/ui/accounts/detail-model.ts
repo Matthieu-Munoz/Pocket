@@ -336,7 +336,7 @@ export function loanDetail(
   const loan = acc.loans.find((a) => a.id === loanId);
   if (!loan) return null;
   const { current, input } = currentInput(data, today);
-  const progress = loanProgress(loan, input, loan.balance);
+  const progress = loanProgress(loan, input, loan.balance, today);
   const lineIds = new Set(
     data.lines.filter((l) => l.loanAccountId === loan.id).map((l) => l.id),
   );

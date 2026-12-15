@@ -388,7 +388,7 @@ export function comptesModel(
     (line && groups.get(line.groupId)?.color) ?? null;
 
   const loans: LoanItem[] = acc.loans.map((loan) => {
-    const progress = loanProgress(loan, input, loan.balance);
+    const progress = loanProgress(loan, input, loan.balance, today);
     const line =
       progress.lineId === null
         ? undefined
