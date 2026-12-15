@@ -8,6 +8,7 @@ import {
   showWhenReady,
   snackbarBottom,
   snackbarHeight,
+  snackbarLift,
   snackbarReducer,
   snackbarTimeout,
   UNDO_MS,
@@ -143,6 +144,30 @@ describe("placement", () => {
     expect(snackbarBottom({ inTabs: false, insetBottom: 24, chrome: 80 })).toBe(
       24,
     );
+  });
+
+  it("sits above the screen's fixed bottom panel, on the tabs or not (G-7)", () => {
+    // Add's keypad: 4 rows of 72, 3 gaps of 8, 16 above and below, inset 24.
+    for (const inTabs of [true, false])
+      expect(
+        snackbarBottom({ inTabs, insetBottom: 24, chrome: 80, panel: 368 }),
+      ).toBe(368);
+  });
+
+  it("rides on the keyboard with the panel, whose inset goes behind it", () => {
+    // BottomBar: 92 with the inset of 24; the keyboard is 300 tall. Open, the
+    // bar's top is 300 + 92 - 24 from the edge.
+    const bar = { bottom: 92, rides: true, behind: 24 };
+    expect(snackbarLift({ ...bar, keyboard: 0, progress: 0 })).toBe(0);
+    expect(snackbarLift({ ...bar, keyboard: 150, progress: 0.5 })).toBe(138);
+    expect(snackbarLift({ ...bar, keyboard: 300, progress: 1 })).toBe(276);
+  });
+
+  it("goes above the keyboard when nothing rides on it", () => {
+    const at = { bottom: 104, rides: false, behind: 0 };
+    expect(snackbarLift({ ...at, keyboard: 0, progress: 0 })).toBe(0);
+    expect(snackbarLift({ ...at, keyboard: 60, progress: 0.2 })).toBe(0);
+    expect(snackbarLift({ ...at, keyboard: 300, progress: 1 })).toBe(196);
   });
 
   it("height: the shown snackbar plus its margin, 0 when none", () => {

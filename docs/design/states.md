@@ -4,7 +4,7 @@ Every machine Pocket runs, as built after local-first (Phase 7, resilience pass,
 
 Conventions: a state is in `code`; an event is what the code calls or receives; "guard" is the condition the code checks before it moves. "—" means the event is ignored in that state (the machine stays where it is). Files are relative to the repo root.
 
-Contents: [Commands](#commands) · [Phone local store](#the-phones-local-store-controller) · [Web tabs](#the-webs-tabs-leader-and-followers) · [Sync runners](#the-sync-runners-outbox-and-cursor) · [Keys and launch](#keys-at-launch-android) · [First envelope](#the-first-envelope) · [Pairing](#pairing) · [Sync mode and data home](#sync-mode-and-the-data-home) · [Migration](#the-owners-migration-migratefromlegacy) · [App lock](#the-app-lock) · [In-app update](#the-in-app-update) · [Notification scheduler](#the-notification-scheduler) · [Check-in](#the-check-ins-done-state) · [Add's draft](#adds-draft) · [Month close](#the-month-close) · [Pending transfers](#pending-transfers) · [Automatic lines and due items](#automatic-lines-and-due-items) · [Setup](#setups-resumable-steps) · [Month switcher](#the-month-switchers-away-state) · [Offline and online](#offline-and-online) · [Export](#the-export)
+Contents: [Commands](#commands) · [Phone local store](#the-phones-local-store-controller) · [Web tabs](#the-webs-tabs-leader-and-followers) · [Sync runners](#the-sync-runners-outbox-and-cursor) · [Keys and launch](#keys-at-launch-android) · [First envelope](#the-first-envelope) · [Pairing](#pairing) · [Sync mode and data home](#sync-mode-and-the-data-home) · [Migration](#the-owners-migration-migratefromlegacy) · [App lock](#the-app-lock) · [In-app update](#the-in-app-update) · [Notification scheduler](#the-notification-scheduler) · [Check-in](#the-check-ins-done-state) · [Add's draft](#adds-draft) · [Snackbar's place](#the-snackbars-place-android) · [Month close](#the-month-close) · [Pending transfers](#pending-transfers) · [Automatic lines and due items](#automatic-lines-and-due-items) · [Setup](#setups-resumable-steps) · [Month switcher](#the-month-switchers-away-state) · [Offline and online](#offline-and-online) · [Export](#the-export)
 
 ---
 
@@ -235,9 +235,22 @@ Hostile cases: another zone (a flight between two runs: no change), the DST week
 
 ## Add's draft
 
-`apps/mobile/src/ui/add/draft.ts` (screen state, mobile-today): `newDraft` (the defaults: the last account, today, the counts-for suggestion), then `setType` (`expense`, `income`, `transfer`; fields that don't fit the type cleared), `setRefund`, `setPot`, `selectLine` (a due line fills its planned amount), `setAccount`; edit mode starts from the stored transaction. _Enregistrer_ saves `transaction.upsert` with an id made at the save (`newId()`, the stored one in edit mode); the screen's gate (`onceAtATime` in `AddScreen.tsx`) lets one save run at a time and stays shut once it saved, so a double tap, or a row and the keyboard's action key together, write once. A sync landing while it is open never replaces what is typed (sync's Y2).
+`apps/mobile/src/ui/add/draft.ts` (screen state, mobile-today): `newDraft` (the defaults: the last account, today, the counts-for suggestion), then `setType` (`expense`, `income`, `transfer`; fields that don't fit the type cleared), `setRefund`, `setPot`, `selectLine` (a due line fills its planned amount), `setAccount`; edit mode starts from the stored transaction. _Enregistrer_ saves `transaction.upsert` with an id made at the save (`newId()`, the stored one in edit mode); the screen's gate (`onceAtATime` in `AddScreen.tsx`) lets one save run at a time and stays shut once it saved, so a double tap, or a row and the keyboard's action key together, write once. Every change applies to the newest draft, not the last render's (`useLatestState.ts`): a key, _Suivant_, the row that saves or a pick pressed before the one before it has rendered still counts (G-6), and the reject haptic and the maximum's helper follow what the key really did. While a save runs, nothing changes its draft. A sync landing while it is open never replaces what is typed (sync's Y2).
 
 **Missing:** R8: on the emulator's store before setup (the stress run's dry run), every save from Add was refused with the generic _La requête est invalide._: the draft can't be saved and the message doesn't say why. Cause not established (likely a draft with no account).
+
+## The snackbar's place (Android)
+
+`apps/mobile/src/ui/system/snackbar/` (`panel.ts`, `snackbarBottom` and `snackbarLift` in `model.ts`). One place at a time, always `space.2` above what is named; pinned by `model.test.ts`, `panel.test.tsx`, `SnackbarHost.test.tsx` and `AddScreen.sync.test.tsx` § G-7.
+
+| The focused screen has…                  | Keyboard closed                                  | Keyboard open                                        |
+| ---------------------------------------- | ------------------------------------------------ | ---------------------------------------------------- |
+| a fixed bottom panel riding the keyboard | above the panel, at the height it is laid out at | above the panel, on the keyboard                     |
+| a fixed bottom panel it covers (sign-in) | above the panel                                  | above the panel or the keyboard, whichever is higher |
+| the dock (a tab)                         | above the dock, or the accessory while it shows  | above the dock or the keyboard, whichever is higher  |
+| neither                                  | above the bottom inset                           | above the keyboard                                   |
+
+A panel counts from its first layout until its screen loses focus or the panel goes; Add keeps one registration for its two screens, so the snackbar doesn't drop between them. A modal sheet or dialog is its own window, over the snackbar.
 
 ## The month close
 

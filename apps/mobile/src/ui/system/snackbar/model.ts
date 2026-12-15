@@ -77,16 +77,41 @@ export function dismissOnScreenChange(i: {
 }
 
 /**
- * Distance from the screen's bottom edge: on the tabs, above the bottom
- * chrome (`chrome`: the dock, and the accessory while it shows; 0 when a
- * tab hides them), above the inset elsewhere.
+ * Distance from the screen's bottom edge: above the screen's fixed bottom
+ * panel when it has one (`panel`: its height, the inset it pads included);
+ * on the tabs, above the bottom chrome (`chrome`: the dock, and the
+ * accessory while it shows; 0 when a tab hides them); above the inset
+ * elsewhere.
  */
 export function snackbarBottom(i: {
   inTabs: boolean;
   insetBottom: number;
   chrome: number;
+  panel?: number | null;
 }): number {
+  if (i.panel != null) return i.panel;
   return i.insetBottom + (i.inTabs ? i.chrome : 0);
+}
+
+/**
+ * How far the keyboard moves the snackbar up from `bottom`. A panel that
+ * rides on the keyboard takes the snackbar with it, its own inset (`behind`)
+ * going behind the keyboard (`BottomBar`); anything else is covered, and the
+ * snackbar goes above the keyboard once it passes `bottom`. Runs on the UI
+ * thread, every frame the keyboard moves.
+ */
+export function snackbarLift(i: {
+  bottom: number;
+  /** The keyboard's height now, and how open it is (0 to 1). */
+  keyboard: number;
+  progress: number;
+  rides: boolean;
+  behind: number;
+}): number {
+  "worklet";
+  return i.rides
+    ? Math.max(0, i.keyboard - i.progress * i.behind)
+    : Math.max(0, i.keyboard - i.bottom);
 }
 
 /** What `useSnackbar().height` says: the shown snackbar plus its margin, 0 when none. */

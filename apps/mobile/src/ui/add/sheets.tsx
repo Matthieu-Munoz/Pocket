@@ -646,7 +646,8 @@ export function OptionsSheet({
   description: string;
   onDescription: (text: string) => void;
   tags: string[];
-  onTags: (tags: string[]) => void;
+  /** A change of the tags, not a new list: two can come before a render. */
+  onTags: (change: (tags: string[]) => string[]) => void;
   recentTags: string[];
   /** Expense mode only. */
   refund: boolean | null;
@@ -674,8 +675,7 @@ export function OptionsSheet({
   // The switch on with no pot picked yet shows the pots to pick from.
   const [potOpen, setPotOpen] = useState(pot?.selectedId != null);
   const addTag = (name: string) => {
-    const next = withTypedTag(tags, name);
-    if (next !== tags) onTags(next);
+    onTags((all) => withTypedTag(all, name));
     setDraftTag("");
   };
   // Dismissed (scrim, drag, back) with a tag typed but not submitted: it's
@@ -735,7 +735,7 @@ export function OptionsSheet({
                 <Chip
                   key={t}
                   label={t}
-                  onRemove={() => onTags(tags.filter((x) => x !== t))}
+                  onRemove={() => onTags((all) => all.filter((x) => x !== t))}
                 />
               ))}
             </View>

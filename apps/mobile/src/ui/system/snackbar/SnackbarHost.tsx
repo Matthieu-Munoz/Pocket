@@ -2,7 +2,9 @@
 // Expo UI's `SnackbarHost`, themed (`inverseSurface`, `inverseOnSurface`,
 // `inversePrimary`), at the bottom with `space.4` side margins and `space.2`
 // above the dock and the back-to-now accessory (or the bottom inset off the
-// tabs; bars spec § Back-to-now accessory).
+// tabs; bars spec § Back-to-now accessory). On a screen with a fixed bottom
+// panel it sits above the panel (panel.ts), and above the keyboard with it,
+// so it never covers a key or a button (G-7).
 //
 // Compose's host queues snackbars and has no dismiss, so Pocket drives it:
 // every snackbar is shown with `duration: 'indefinite'` on a freshly mounted
@@ -37,8 +39,10 @@ import {
   useReducer,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { AccessibilityInfo, Platform, StyleSheet, View } from "react-native";
+import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
   Easing,
   ReduceMotion,
@@ -63,10 +67,12 @@ import {
   showWhenReady,
   snackbarBottom,
   snackbarHeight,
+  snackbarLift,
   snackbarReducer,
   snackbarTimeout,
   UNDO_MS,
 } from "./model";
+import { snackbarPanels } from "./panel";
 
 export type SnackbarApi = {
   show(s: SnackbarRequest): void;
@@ -125,6 +131,11 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(snackbarReducer, INITIAL_SNACKBAR);
   const [chrome] = useSessionStore(tabChrome);
   const [focused] = useSessionStore(focusedTab);
+  const panel = useSyncExternalStore(
+    snackbarPanels.subscribe,
+    snackbarPanels.get,
+  );
+  const keyboard = useReanimatedKeyboardAnimation();
   const [measured, setMeasured] = useState(0);
   const hostRef = useRef<SnackbarHostRef>(null);
   const shownAt = useRef(0);
@@ -237,8 +248,25 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
     inTabs: segments[0] === "(tabs)",
     insetBottom: insets.bottom,
     chrome: chromeHeight(bottomChromeOf(chrome, focused)),
+    panel: panel?.height,
   });
-  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const rides = panel?.rides ?? false;
+  const behind = panel?.behind ?? 0;
+  const moving = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [
+      {
+        translateY: -snackbarLift({
+          bottom,
+          // The controller counts the keyboard's height down from 0.
+          keyboard: -keyboard.height.value,
+          progress: keyboard.progress.value,
+          rides,
+          behind,
+        }),
+      },
+    ],
+  }));
 
   return (
     <SnackbarContext value={api}>
@@ -246,7 +274,8 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
       {Platform.OS === "android" ? (
         <Animated.View
           pointerEvents="box-none"
-          style={[styles.layer, { bottom: bottom + MARGIN }, fade]}
+          style={[styles.layer, { bottom: bottom + MARGIN }, moving]}
+          testID="snackbar-layer"
         >
           <PocketHost
             key={state.hostKey}
