@@ -14,10 +14,11 @@
 //   the income and a pot short of its bill are sentences under the bar.
 import {
   type AheadResponse,
-  aheadOf,
+  addMonths,
   budgetMonthOf,
   type Cents,
   capitalize,
+  comingMonths,
   formatMoney,
   formatMonth,
   type Id,
@@ -27,6 +28,7 @@ import {
   type MilestoneNames,
   type MonthInput,
   type MonthKey,
+  milestones,
   milestoneText,
   monthInputFor,
   plannedAmount,
@@ -341,11 +343,17 @@ export type AheadStore = { ahead: AheadResponse; input: MonthInput } | null;
 export function buildAhead(state: LocalState, today: IsoDate): AheadStore {
   const { rules } = settingsResponseOf(state);
   if (rules.length === 0) return null;
-  const ahead = aheadOf(state, {}, today);
-  if (!ahead || "error" in ahead) return null;
+  // One input for today's month and the 12 after it (F2-8): `aheadOf`
+  // derived the same input again, every closed month's late change with it.
+  const current = budgetMonthOf(today, rules);
+  const input = monthInputFor(state, current);
+  const from = addMonths(current, 1);
   return {
-    ahead,
-    input: monthInputFor(state, budgetMonthOf(today, rules)),
+    ahead: {
+      months: comingMonths(input, from, 12),
+      milestones: milestones(input, from, 12),
+    },
+    input,
   };
 }
 

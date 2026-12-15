@@ -108,13 +108,28 @@ export function clockOn(today: IsoDate, now: Date): Date {
  */
 export function reviewDay(
   param: string | undefined,
-  data: Pick<LocalData, "checkIns">,
+  data: Pick<LocalData, "checkIns" | "settings">,
   today: IsoDate,
   now: Date = new Date(),
 ): IsoDate {
   const asked = isoDateSchema.safeParse(param);
   if (asked.success) return asked.data;
-  return checkInWeek(today, clockOn(today, now), data.checkIns).start;
+  return checkInWeek(
+    today,
+    clockOn(today, now),
+    data.checkIns,
+    setupDayOf(data),
+  ).start;
+}
+
+/**
+ * The day setup was done (Paris), or null before: a week that ended before
+ * it has nothing to review, so setup's own Monday opens on the week it
+ * starts (the shared `checkInWeek`'s `setupDay`, as the web's checkin-view).
+ */
+export function setupDayOf(data: Pick<LocalData, "settings">): IsoDate | null {
+  const at = data.settings.setupDoneAt;
+  return at === null ? null : dayOf(at);
 }
 
 /**
@@ -132,7 +147,7 @@ export function homeCheckIn(
   if (settings.setupDoneAt === null || data.rules.length === 0) return null;
   const setupDay = dayOf(settings.setupDoneAt);
   const clock = clockOn(today, now);
-  const week = checkInWeek(today, clock, data.checkIns);
+  const week = checkInWeek(today, clock, data.checkIns, setupDay);
   // Due at this hour at all? Asked with a placeholder before the engine runs.
   const due = checkInBanner(
     settings.reminders,

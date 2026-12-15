@@ -45,7 +45,6 @@ import {
   refreshLocal,
   syncLocalNow,
   useBundle,
-  useLocalStore,
   useRelaySync,
 } from "@/data/local-store";
 import { localController } from "@/data/local-store/device";
@@ -158,7 +157,6 @@ export function HomeScreen() {
 function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   const snackbar = useSnackbar();
   const status = useRelaySync();
-  const store = useLocalStore();
   const rules = useMemo(
     () => rulesOrDefault(data.rules, today),
     [data.rules, today],
@@ -199,6 +197,15 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   const [validating, setValidating] = useState<HomeUpcomingRow | null>(null);
   const [menu, setMenu] = useState<HomeUpcomingRow | null>(null);
   const [moving, setMoving] = useState<MoveTarget | null>(null);
+  // The move sheet's month input: built once per change of the store, and
+  // only while the sheet is open (F2-8: it was built on every render, 55 ms
+  // with 10 000 records).
+  const isMoving = moving !== null;
+  const buildMoveInput = useCallback(
+    (state: LocalState) => (isMoving ? monthInputFor(state, month) : null),
+    [isMoving, month],
+  );
+  const moveInput = useBundle(buildMoveInput);
   const [bannerDismissed, setBannerDismissed] =
     useState<BannersDismissed>(NONE_DISMISSED);
   const { pots } = useMemo(() => accountsFrom(data, true), [data]);
@@ -420,9 +427,9 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
           onValidate={(r) => validate(validating, r)}
         />
       ) : null}
-      {moving && store ? (
+      {moving && moveInput ? (
         <MoveSheet
-          input={monthInputFor(store.state, month)}
+          input={moveInput}
           ctx={ctx}
           target={moving}
           onClose={() => setMoving(null)}
