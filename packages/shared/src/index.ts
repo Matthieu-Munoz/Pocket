@@ -16,6 +16,8 @@ export * from "./local";
 export * from "./migrate";
 export { type Cents, fromCents, toCents } from "./money";
 export * from "./ui";
+// Owner round 3: an account's own _Début du mois_, its choices and its sentence.
+export * from "./ui/account-month";
 // Lane pots-shared (phase 4): the wording Comptes, pots, loans and pending transfers share.
 export * from "./ui/accounts";
 // Lane engine-checkin (phase 6): the weekly check-in's words and the reminders'.

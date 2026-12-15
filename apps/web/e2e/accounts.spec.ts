@@ -226,6 +226,59 @@ test("the seed figures", async ({ page }) => {
   await shoot(page, "loan");
 });
 
+// Owner round 3, Task U1. Novembre is closed in the example world: décembre
+// keeps its first day.
+test("the voucher card gets its own début du mois, then the budget's again", async ({
+  page,
+}) => {
+  await page.goto("/accounts");
+  await section(page, "Comptes")
+    .getByRole("link", { name: /^Carte titres-restaurant,/ })
+    .click();
+  await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]+$/);
+  const edit = async () => {
+    await main(page)
+      .getByRole("button", {
+        name: "Plus d’actions pour Carte titres-restaurant",
+      })
+      .last()
+      .click();
+    await page.getByRole("menuitem", { name: "Modifier", exact: true }).click();
+    return page.getByRole("dialog");
+  };
+  const dialog = await edit();
+  const start = dialog.getByLabel("Début du mois");
+  const asIs = "Décembre va du 5 décembre au 4 janvier.";
+  await expect(start).toHaveValue("budget");
+  await expect(start).toHaveAccessibleDescription(asIs);
+  await start.selectOption("Le 2");
+  await expect(start).toHaveAccessibleDescription(
+    "Décembre ira du 5 décembre au 1er janvier.",
+  );
+  await expectAccessible(page, "the account's dialog");
+  await shoot(page, "account-edit");
+  await dialog.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(dialog).toBeHidden();
+
+  const again = await edit();
+  const stored = again.getByLabel("Début du mois");
+  await expect(stored).toHaveValue("2");
+  await expect(stored).toHaveAccessibleDescription(
+    "Décembre va du 5 décembre au 1er janvier.",
+  );
+  await stored.selectOption("Comme le budget");
+  await expect(stored).toHaveAccessibleDescription(
+    "Décembre ira du 5 décembre au 4 janvier.",
+  );
+  await again.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(again).toBeHidden();
+  const last = await edit();
+  await expect(last.getByLabel("Début du mois")).toHaveValue("budget");
+  await expect(last).toContainText(asIs);
+  await page.keyboard.press("Escape");
+  await expect(last).toBeHidden();
+});
+
 test("250 € from Voyage, C’est fait with undo, edit and delete with undo", async ({
   page,
 }) => {

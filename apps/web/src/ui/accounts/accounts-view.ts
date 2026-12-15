@@ -53,6 +53,8 @@ export type AccountsData = {
   /** Today's budget month (`budgetMonthOf(today, rules)`): the view helpers' reference month. */
   current: MonthKey;
   rules: MonthStartRule[];
+  /** The months closed, not reopened (`accountMonthSentence`). */
+  closed: MonthKey[];
   defaultAccountId: Id | null;
   /** Every account, archived ones too (loans included), in list order. */
   accounts: AccountWithBalance[];
