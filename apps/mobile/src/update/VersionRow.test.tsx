@@ -91,7 +91,9 @@ vi.mock("./device", () => ({
   INSTALLED: { versionCode: 100, versionName: "0.1.0" },
 }));
 
-const { VersionRow, VersionRowContent } = await import("./VersionRow");
+const { VersionRow, VersionRowContent, spokenDecade } = await import(
+  "./VersionRow"
+);
 const { UpdateDialog } = await import("./UpdateDialog");
 
 const R: AppRelease = {
@@ -175,7 +177,7 @@ describe("VersionRowContent", () => {
     ]);
   });
 
-  it("downloading: the percent, spoken as it changes, and no action", () => {
+  it("downloading: the percent shown every step, spoken once per 10 %, and no action", () => {
     const tree = row([
       restored,
       { type: "install" },
@@ -185,10 +187,19 @@ describe("VersionRowContent", () => {
       "Pocket 0.1.0 (100)",
       `Téléchargement… 42${NN}%`,
     ]);
-    expect(
-      tree.text(`Téléchargement… 42${NN}%`).props.accessibilityLiveRegion,
-    ).toBe("polite");
+    const status = tree.text(`Téléchargement… 42${NN}%`);
+    // Not a live region (it would read every step): announced per decade.
+    expect(status.props.accessibilityLiveRegion).toBeUndefined();
+    expect(status.props.accessibilityLabel).toBe(`Téléchargement… 40${NN}%`);
     expect(button(tree)).toBeUndefined();
+  });
+
+  it("spokenDecade: the percent read once per 10 %", () => {
+    expect(spokenDecade(0)).toBe(0);
+    expect(spokenDecade(9)).toBe(0);
+    expect(spokenDecade(10)).toBe(10);
+    expect(spokenDecade(99)).toBe(90);
+    expect(spokenDecade(100)).toBe(100);
   });
 
   it("download failed and check failed, each with Réessayer", () => {

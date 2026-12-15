@@ -9,6 +9,7 @@
 import {
   AlertDialog,
   Text as ComposeText,
+  LoadingIndicator,
   TextButton,
 } from "@expo/ui/jetpack-compose";
 import {
@@ -27,7 +28,6 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
-  ActivityIndicator,
   BackHandler,
   Pressable,
   type ScrollViewInstance,
@@ -224,7 +224,9 @@ function Loading() {
   }, []);
   return (
     <View style={styles.loading} accessibilityLiveRegion="polite">
-      <ActivityIndicator size="large" color={colors.primary} />
+      <PocketHost style={styles.indicator}>
+        <LoadingIndicator color={colors.primary} />
+      </PocketHost>
       {slow ? (
         <Text
           style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
@@ -447,7 +449,13 @@ function CloseFlow({
           />
         }
       >
-        <ScreenScrollView ref={scroller} contentContainerStyle={styles.content}>
+        <ScreenScrollView
+          ref={scroller}
+          contentContainerStyle={[
+            styles.content,
+            step === "lines" ? styles.underPinned : null,
+          ]}
+        >
           <Animated.View
             key={step}
             entering={entering}
@@ -466,6 +474,7 @@ function CloseFlow({
                 <LinesContent
                   view={lines}
                   expanded={expanded}
+                  resultFirst
                   onExpand={() => setExpanded(true)}
                   onLine={(id) => openLine(id, month)}
                   onUnplanned={() => openLine("unplanned", month)}
@@ -927,12 +936,17 @@ export function ReopenDialog({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  indicator: { width: size.loadingIndicator, height: size.loadingIndicator },
   center: { textAlign: "center" },
   content: {
     paddingHorizontal: space[4],
     paddingBottom: space[6],
     gap: space[3],
   },
+  // Step 2's list ends the height of the pinned _Continuer_ (its 56dp and
+  // the bar's margins) above the bottom, so the button never covers the
+  // equation's first rows (audit question 11).
+  underPinned: { paddingBottom: size.buttonMedium + space[3] + space[4] },
   step: { gap: space[3] },
   heading: { gap: space[1], paddingTop: space[2] },
   loading: {

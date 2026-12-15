@@ -4,13 +4,11 @@ import type { Id } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { device, type HostNode, render, type Tree } from "@/test/native-host";
+import { themeFor } from "../theme-map";
 
 vi.mock("react-native", async () => {
   const m = await import("@/test/native-host");
-  return {
-    ...m.reactNative,
-    ActivityIndicator: (p: { testID?: string }) => <m.View testID={p.testID} />,
-  };
+  return m.reactNative;
 });
 vi.mock("expo-router", () => ({ router: {} }));
 vi.mock("@/data/api", () => ({ API_URL: "http://test", api: {} }));
@@ -50,9 +48,13 @@ vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
 vi.mock("./StartDaySheet", () => ({}));
 vi.mock("../account/AccountSection", () => ({ AccountSection: () => null }));
 vi.mock("./open-export", () => ({}));
-vi.mock("@expo/ui/jetpack-compose", () => {
+vi.mock("@expo/ui/jetpack-compose", async () => {
+  const { View } = await import("@/test/native-host");
   const Nothing = () => null;
   return {
+    LoadingIndicator: (p: { color?: string }) => (
+      <View testID="compose-loading" color={p.color} />
+    ),
     Box: Nothing,
     Icon: Nothing,
     Text: Nothing,
@@ -66,6 +68,7 @@ vi.mock("@expo/ui/jetpack-compose", () => {
 });
 vi.mock("@expo/ui/jetpack-compose/modifiers", () => ({
   fillMaxSize: () => ({}),
+  size: () => ({}),
 }));
 vi.mock("../system/PocketHost", async () => {
   const { View } = await import("@/test/native-host");
@@ -244,6 +247,11 @@ describe("SettingsContent", () => {
     const json = byTestId(tree, "settings-export-json");
     const progress = byTestId(tree, "settings-row-progress");
     expect(within(tree, progress, zip)).toBe(true);
+    // Expo UI's LoadingIndicator in `primary` (system-components § Progress
+    // and loading), not React Native's spinner.
+    const indicator = byTestId(tree, "compose-loading");
+    expect(within(tree, indicator, progress)).toBe(true);
+    expect(indicator.props.color).toBe(themeFor("light").colors.primary);
     expect(
       tree.nodes.some(
         (n) => n.props.testID === "icon-download" && within(tree, n, zip),

@@ -1,12 +1,15 @@
 // Les mois à venir on the phone (ahead.md § Android layout, § States, § Data,
 // § Accessibility; pocket-components § Coming month row), from the cache on
 // the seed (today 10 December 2026, Phase 5 plan, Seed figures).
-import type {
-  AheadResponse,
-  Cents,
-  Id,
-  IsoDate,
-  MonthKey,
+import {
+  type AheadResponse,
+  aheadOf,
+  type Cents,
+  type Id,
+  type IsoDate,
+  type LocalState,
+  type MonthKey,
+  monthInputFor,
 } from "@pocket/shared";
 import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
@@ -112,6 +115,29 @@ describe("Ahead from the local store (local-first, Task RMT1)", () => {
 
   it("empty before setup's start day", () => {
     expect(aheadViewOf(null, seed())).toEqual({ kind: "empty" });
+  });
+
+  it("derives today's month input once, not once more for the coming months (F2-8)", () => {
+    const state = stateFromWorld(W);
+    const reads = (run: (s: LocalState) => unknown) => {
+      let n = 0;
+      const counted = new Proxy(state, {
+        get(target, key, receiver) {
+          const value = Reflect.get(target, key, receiver);
+          if (key !== "all" || typeof value !== "function") return value;
+          return (...args: unknown[]) => {
+            n++;
+            return value.apply(target, args);
+          };
+        },
+      });
+      run(counted);
+      return n;
+    };
+    const oneInput = reads((s) => monthInputFor(s, "2026-12" as MonthKey));
+    const ahead = buildAhead(state, TODAY);
+    expect(ahead?.ahead).toEqual(aheadOf(state, {}, TODAY));
+    expect(reads((s) => buildAhead(s, TODAY))).toBeLessThan(oneInput * 1.5);
   });
 });
 

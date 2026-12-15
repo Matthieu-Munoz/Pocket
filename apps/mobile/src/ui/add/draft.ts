@@ -121,6 +121,19 @@ export function usableAccount(
   return open[0]?.id ?? null;
 }
 
+/**
+ * Add with nothing to save on (R8): the data loaded and no open account that
+ * takes operations, which is the phone before setup (setup creates the
+ * accounts). Every save would be refused, so Add leaves for Home, whose
+ * before-setup state has no Add button and offers setup (home.md § States).
+ */
+export function addNeedsSetup(
+  data: { accounts: readonly Account[] } | null,
+): boolean {
+  if (data === null) return false;
+  return !data.accounts.some((a) => a.archivedAt === null && a.kind !== "loan");
+}
+
 function followLine(
   draft: Draft,
   ctx: DraftContext,

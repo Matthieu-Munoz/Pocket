@@ -83,6 +83,7 @@ import { AmountEntry } from "./AmountEntry";
 import { ADD_COPY } from "./copy";
 import {
   type AddType,
+  addNeedsSetup,
   addTitle,
   amountError,
   applyWhat,
@@ -473,6 +474,12 @@ export function AddScreen({ params }: { params: AddParams }) {
   useEffect(() => {
     if (refused) close();
   }, [refused, close]);
+  // Before setup there is no account to save on (R8): leave for Home's
+  // _Prépare ton premier mois_ instead of a form every save refuses.
+  const needsSetup = addNeedsSetup(stored);
+  useEffect(() => {
+    if (needsSetup) close();
+  }, [needsSetup, close]);
   const leave = () => {
     if (asks) setDiscard(() => back);
     else close();

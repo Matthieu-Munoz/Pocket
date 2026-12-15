@@ -11,7 +11,7 @@ import { corner, size, space } from "@pocket/tokens";
 import { CameraView } from "expo-camera";
 import { router, useFocusEffect } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { AppState, StyleSheet, Text, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
 import { BackupRows } from "@/safety";
 import { SyncSwitchRow } from "@/sync-mode/SyncSwitchRow";
@@ -37,16 +37,29 @@ export { useKeysRedirect } from "./launch-hook";
 
 /**
  * The 12 words kept on this phone and whether they were checked; null when
- * none, undefined while read. Read again each time the screen comes back
- * (the words checked meanwhile).
+ * none, undefined while read. Read again each time the screen comes back,
+ * when Pocket comes back in front and after each sync (ledger Y5: words
+ * changed on another device are forgotten here, and the old ones must stop
+ * showing _Vérifiés_ without leaving the screen).
  */
 function useKeptPhrase(): { noted: boolean } | null | undefined {
   const [kept, setKept] = useState<{ noted: boolean } | null | undefined>(
     undefined,
   );
+  const { lastSyncedAt } = useRelaySync();
+  const [front, setFront] = useState(0);
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") setFront((n) => n + 1);
+    });
+    return () => sub.remove();
+  }, []);
   useFocusEffect(
     useCallback(() => {
       let live = true;
+      // Read again on these: the effect's inputs, not used otherwise.
+      void front;
+      void lastSyncedAt;
       currentKey()
         .then((key) => (key ? phraseVault.read(key.pocketId) : null))
         .then(
@@ -58,7 +71,7 @@ function useKeptPhrase(): { noted: boolean } | null | undefined {
       return () => {
         live = false;
       };
-    }, []),
+    }, [front, lastSyncedAt]),
   );
   return kept;
 }

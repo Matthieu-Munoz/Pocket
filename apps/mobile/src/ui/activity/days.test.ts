@@ -543,3 +543,34 @@ describe("rowText", () => {
     );
   });
 });
+
+// Ledger Y11: a sync landing while Activity is open keeps its scroll. The
+// list is one scroll view whose rows are keyed by day and by transaction:
+// a row from elsewhere adds its own key and moves none of the others, so
+// React keeps every mounted row and the scroll view where it is.
+describe("a sync keeps Activity's rows (Y11)", () => {
+  const dec = monthTransactions(b.transactions, m("2026-12"), b.rules);
+  const before = groupByDay(dec, b.today);
+  const pulled = like(T.croquettes, {
+    id: tid("sync-pulled"),
+    date: d("2026-12-06"),
+    createdAt: "2026-12-10T09:00:00.000Z",
+  });
+  const after = groupByDay([...dec, pulled], b.today);
+
+  it("every day keeps its key and its rows' order; the new row joins its day", () => {
+    expect(after.map((day) => day.key)).toEqual(before.map((day) => day.key));
+    for (const day of before) {
+      const same = after.find((x) => x.key === day.key);
+      const ids = same?.transactions.map((t) => t.id) ?? [];
+      expect(ids.filter((id) => id !== pulled.id)).toEqual(
+        day.transactions.map((t) => t.id),
+      );
+    }
+    expect(
+      after
+        .find((day) => day.key === "2026-12-06")
+        ?.transactions.some((t) => t.id === pulled.id),
+    ).toBe(true);
+  });
+});

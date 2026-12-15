@@ -343,6 +343,70 @@ describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () =>
     );
   });
 
+  it("a zero term gets no row: an empty month never reads − 0,00 € (audit question 2)", () => {
+    const snapshot = {
+      ...novClose().snapshot,
+      savings: 0 as Cents,
+      unplanned: 0 as Cents,
+      rolloverCarried: 0 as Cents,
+    };
+    const { equation } = closeLinesView(snapshot, {
+      lines: seed().lines,
+      groups: seed().groups,
+      firstMonth: false,
+    });
+    expect(
+      equation.terms.map((t) => [t.label, t.sign, plain(t.amount)]),
+    ).toEqual([
+      ["Revenus", null, "2 580,00 €"],
+      ["Charges", "−", "1 191,68 €"],
+      ["Dépenses courantes", "−", "390,70 €"],
+    ]);
+    expect(plain(equation.spoken)).toBe(
+      "Revenus 2580 euros, moins charges 1191 euros 68, moins dépenses courantes 390 euros 70, reste du mois 126 euros 40.",
+    );
+  });
+
+  it("an empty month: no term at all, the result still shows, 0,00 € included", () => {
+    const snapshot = {
+      ...novClose().snapshot,
+      income: 0 as Cents,
+      bills: 0 as Cents,
+      spending: 0 as Cents,
+      savings: 0 as Cents,
+      unplanned: 0 as Cents,
+      carriedIn: 0 as Cents,
+      rolloverCarried: 0 as Cents,
+      leftover: 0 as Cents,
+    };
+    const { equation } = closeLinesView(snapshot, {
+      lines: seed().lines,
+      groups: seed().groups,
+      firstMonth: false,
+    });
+    expect(equation.terms).toEqual([]);
+    expect(equation.label).toBe("Reste du mois");
+    expect(plain(equation.result)).toBe("0,00 €");
+    expect(plain(equation.spoken)).toBe("Reste du mois 0 euro.");
+    expect(plain(equation.resultSpoken)).toBe("Reste du mois 0 euro.");
+  });
+
+  it("no income: the first row keeps its minus", () => {
+    const snapshot = {
+      ...novClose().snapshot,
+      income: 0 as Cents,
+    };
+    const { equation } = closeLinesView(snapshot, {
+      lines: seed().lines,
+      groups: seed().groups,
+      firstMonth: false,
+    });
+    expect([equation.terms[0]?.label, equation.terms[0]?.sign]).toEqual([
+      "Charges",
+      "−",
+    ]);
+  });
+
   it("novembre's close skipped nothing: no _Pas ce mois-ci_ row", () => {
     const rows = novView().sections.flatMap((s) => s.rows);
     expect(rows.every((r) => r.skipped === null)).toBe(true);

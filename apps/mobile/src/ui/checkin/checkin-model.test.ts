@@ -151,6 +151,14 @@ describe("reviewDay (which week the page opens on)", () => {
     });
     expect(reviewDay(undefined, doneData, monday)).toBe("2026-12-14");
   });
+
+  it("setup's own Monday reviews the week it starts, not the one before Pocket (F1-2)", () => {
+    const monday = date("2026-12-14");
+    const setUpToday = phone(monday, (b) => {
+      b.settings = { ...b.settings, setupDoneAt: "2026-12-14T09:00:00.000Z" };
+    });
+    expect(reviewDay(undefined, setUpToday, monday)).toBe("2026-12-14");
+  });
 });
 
 // Home open across midnight (review fix): the banner's day is the ticking

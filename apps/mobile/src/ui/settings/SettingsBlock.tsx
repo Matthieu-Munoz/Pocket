@@ -4,17 +4,14 @@
 // hairlines. Rows have no trailing chevron: the value under the label says
 // what a tap changes. A disabled row (offline) keeps its value and says
 // _Disponible en ligne_ under it.
+import { LoadingIndicator } from "@expo/ui/jetpack-compose";
+import { size as sized } from "@expo/ui/jetpack-compose/modifiers";
 import { corner, motion, size, space } from "@pocket/tokens";
 import { Children, Fragment, isValidElement, type ReactNode } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
 import { Icon, type SymbolName } from "../system/Icon";
+import { PocketHost } from "../system/PocketHost";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 
@@ -130,11 +127,16 @@ export function SettingsRow({
       {icon ? (
         <View style={styles.leading}>
           {busy ? (
-            <ActivityIndicator
-              testID="settings-row-progress"
-              size="small"
-              color={colors.primary}
-            />
+            // Expo UI's indicator at the icon's size (system-components
+            // § Progress and loading), in place of the icon.
+            <View testID="settings-row-progress" style={styles.progress}>
+              <PocketHost style={styles.progress}>
+                <LoadingIndicator
+                  color={colors.primary}
+                  modifiers={[sized(size.icon, size.icon)]}
+                />
+              </PocketHost>
+            </View>
           ) : (
             <Icon name={icon} color={fade(colors.onSurfaceVariant)} />
           )}
@@ -170,6 +172,7 @@ export function SettingsRow({
 }
 
 const styles = StyleSheet.create({
+  progress: { width: size.icon, height: size.icon },
   section: { gap: space[2] },
   sectionTitle: { paddingHorizontal: space[4], paddingTop: space[2] },
   block: {

@@ -280,12 +280,18 @@ export function CloseLineRow({
 export function LinesContent({
   view,
   expanded,
+  resultFirst = false,
   onExpand,
   onLine,
   onUnplanned,
 }: {
   view: CloseLinesView;
   expanded: boolean;
+  /**
+   * Step 2 on Android: _Reste du mois_ and its figure above the kinds, so
+   * the step shows its figure before any scroll (audit question 11).
+   */
+  resultFirst?: boolean;
   onExpand: () => void;
   onLine: (lineId: Id) => void;
   onUnplanned: () => void;
@@ -296,6 +302,7 @@ export function LinesContent({
   const rowTop = useRowTop();
   return (
     <View style={styles.lines}>
+      {resultFirst ? <EquationResult equation={view.equation} /> : null}
       {view.sections.map((section) => (
         <View key={section.kind}>
           <KindHeader section={section} />
@@ -415,16 +422,44 @@ function Equation({ equation }: { equation: CloseLinesView["equation"] }) {
         style={[styles.rule, { backgroundColor: colors.outlineVariant }]}
         testID="close-equation-rule"
       />
-      <View style={styles.equationRow}>
-        <Text
-          style={[textStyle("bodyMedium"), styles.semiBold, styles.grow, ink]}
-        >
-          {equation.label}
-        </Text>
-        <Text style={[amount, styles.semiBoldAmount, ink]}>
-          {widenSeparators(equation.result, amount)}
-        </Text>
-      </View>
+      <ResultRow equation={equation} />
+    </View>
+  );
+}
+
+/** _Reste du mois_ at weight 600 and its figure on the amount column. */
+function ResultRow({ equation }: { equation: CloseLinesView["equation"] }) {
+  const { colors } = useTheme();
+  const ink = { color: colors.onSurface };
+  const amount = amountTextStyle("body", "real");
+  return (
+    <View style={styles.equationRow}>
+      <Text
+        style={[textStyle("bodyMedium"), styles.semiBold, styles.grow, ink]}
+      >
+        {equation.label}
+      </Text>
+      <Text style={[amount, styles.semiBoldAmount, ink]}>
+        {widenSeparators(equation.result, amount)}
+      </Text>
+    </View>
+  );
+}
+
+/** Step 2's result up front (audit question 11): one focus stop. */
+function EquationResult({
+  equation,
+}: {
+  equation: CloseLinesView["equation"];
+}) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={equation.resultSpoken}
+      style={styles.resultFirst}
+      testID="close-result"
+    >
+      <ResultRow equation={equation} />
     </View>
   );
 }
@@ -676,6 +711,7 @@ const styles = StyleSheet.create({
   difference: { flexDirection: "row", alignItems: "center", gap: space[1] },
   unplanned: { paddingVertical: space[2], gap: space[1], minHeight: 72 },
   equation: { gap: space[1], paddingTop: space[4] },
+  resultFirst: { paddingBottom: space[2] },
   equationRow: {
     flexDirection: "row",
     alignItems: "baseline",

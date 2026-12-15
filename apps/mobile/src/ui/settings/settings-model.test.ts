@@ -13,6 +13,7 @@ import {
   defaultAccountName,
   serverText,
   startDayChoice,
+  startDayFlow,
   startDayPreview,
   startDayRow,
   syncedAtText,
@@ -162,5 +163,75 @@ describe("footer", () => {
     expect(syncedAtText("2026-07-10T06:05:00.000Z")).toBe(
       "Synchronisé à 08:05",
     );
+  });
+});
+
+// The screen's wiring (Phase 6 nit, mobile-settings): the row opens the
+// sheet, _Enregistrer_ closes it and asks only when the day changes, the
+// dialog's _Annuler_ brings the sheet back as it was, _Changer_ saves.
+describe("startDayFlow (the row → the sheet → the dialog → the save)", () => {
+  const five = { choice: "5" as const, other: 27 };
+  const first = { choice: "1" as const, other: 27 };
+
+  it("the row opens the sheet on the stored day", () => {
+    expect(startDayFlow(null, { type: "open", day: 5 })).toEqual({
+      stage: { step: "sheet", form: five },
+    });
+  });
+
+  it("a pick stays on the sheet", () => {
+    expect(
+      startDayFlow(
+        { step: "sheet", form: five },
+        { type: "pick", form: first },
+      ),
+    ).toEqual({ stage: { step: "sheet", form: first } });
+  });
+
+  it("_Enregistrer_ with the same day: the sheet closes, nothing asked, nothing saved", () => {
+    const saved = startDayFlow(
+      { step: "sheet", form: five },
+      { type: "save", changes: false },
+    );
+    // The sheet stays on screen, as it was, while it animates away.
+    expect(saved).toEqual({
+      stage: { step: "closing", form: five, next: null },
+    });
+    expect(startDayFlow(saved.stage, { type: "closed" })).toEqual({
+      stage: null,
+    });
+  });
+
+  it("_Enregistrer_ with a new day: once the sheet is closed, the dialog asks", () => {
+    const saved = startDayFlow(
+      { step: "sheet", form: first },
+      { type: "save", changes: true },
+    );
+    expect(startDayFlow(saved.stage, { type: "closed" })).toEqual({
+      stage: { step: "ask", form: first },
+    });
+  });
+
+  it("the dialog's _Annuler_ brings the sheet back as it was", () => {
+    expect(
+      startDayFlow({ step: "ask", form: first }, { type: "cancel" }),
+    ).toEqual({ stage: { step: "sheet", form: first } });
+  });
+
+  it("_Changer_ saves the picked day and closes everything", () => {
+    expect(
+      startDayFlow(
+        { step: "ask", form: { choice: "other", other: 12 } },
+        {
+          type: "confirm",
+        },
+      ),
+    ).toEqual({ stage: null, save: 12 });
+  });
+
+  it("dismissed (drag, back, the scrim): gone, nothing saved", () => {
+    expect(
+      startDayFlow({ step: "sheet", form: first }, { type: "closed" }),
+    ).toEqual({ stage: null });
   });
 });

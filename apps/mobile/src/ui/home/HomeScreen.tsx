@@ -26,7 +26,6 @@ import {
   type IsoDate,
   type LocalState,
   type MonthKey,
-  monthInputFor,
   movedMessage,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
@@ -45,7 +44,6 @@ import {
   refreshLocal,
   syncLocalNow,
   useBundle,
-  useLocalStore,
   useRelaySync,
 } from "@/data/local-store";
 import { localController } from "@/data/local-store/device";
@@ -82,7 +80,7 @@ import { withOpacity } from "../theme-map";
 import { HomeBannerRow } from "./HomeChrome";
 import { HomeHero } from "./HomeHero";
 import { LineRow, SectionTitle, UnplannedRow, UpcomingRow } from "./HomeRows";
-import { BreakdownSheet, MoveSheet, ValidateSheet } from "./HomeSheets";
+import { BreakdownSheet, MoveSheetHost, ValidateSheet } from "./HomeSheets";
 import {
   type BannersDismissed,
   dismissBanner,
@@ -158,7 +156,6 @@ export function HomeScreen() {
 function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   const snackbar = useSnackbar();
   const status = useRelaySync();
-  const store = useLocalStore();
   const rules = useMemo(
     () => rulesOrDefault(data.rules, today),
     [data.rules, today],
@@ -420,9 +417,9 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
           onValidate={(r) => validate(validating, r)}
         />
       ) : null}
-      {moving && store ? (
-        <MoveSheet
-          input={monthInputFor(store.state, month)}
+      {moving ? (
+        <MoveSheetHost
+          month={month}
           ctx={ctx}
           target={moving}
           onClose={() => setMoving(null)}

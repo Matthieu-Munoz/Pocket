@@ -13,6 +13,7 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
 import {
+  addNeedsSetup,
   amountError,
   applyWhat,
   buildSave,
@@ -1004,5 +1005,23 @@ describe("applyWhat: a screen 2 row on the draft (quick add § Screen 2)", () =>
   it("a transfer's draft is left alone (no names on transfers)", () => {
     const transfer = setType(four(), "transfer", ctx);
     expect(applyWhat(transfer, { kind: "none" }, ctx)).toBe(transfer);
+  });
+});
+
+describe("addNeedsSetup (R8: Add before setup has no account to save on)", () => {
+  it("not while the data loads", () => {
+    expect(addNeedsSetup(null)).toBe(false);
+  });
+
+  it("with an open account that takes operations: Add opens", () => {
+    expect(addNeedsSetup({ accounts: W.accounts })).toBe(false);
+  });
+
+  it("no account yet (setup not done), or only loans and archived ones: Add leaves for Home", () => {
+    expect(addNeedsSetup({ accounts: [] })).toBe(true);
+    const onlyLoans = W.accounts.map((a) =>
+      a.kind === "loan" ? a : { ...a, archivedAt: "2026-12-01T00:00:00.000Z" },
+    );
+    expect(addNeedsSetup({ accounts: onlyLoans })).toBe(true);
   });
 });
