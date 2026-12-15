@@ -1,9 +1,10 @@
 // Where the snackbar is drawn (G-7): `space.2` above the focused screen's
 // fixed bottom panel, and with it on the keyboard.
 import { space } from "@pocket/tokens";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@/test/live-render";
+import type { SnackbarRequest } from "./model";
 
 const keyboard = vi.hoisted(() => ({
   height: { value: 0 },
@@ -12,6 +13,11 @@ const keyboard = vi.hoisted(() => ({
 const layer = vi.hoisted(() => ({
   style: [] as object[],
   pointerEvents: "" as string | undefined,
+  touch: () => {},
+}));
+/** Compose's host: each `showSnackbar` call, and the way to answer it. */
+const native = vi.hoisted(() => ({
+  shown: [] as { message: string; answer: (result: string) => void }[],
 }));
 const route = vi.hoisted(() => ({ path: "/add", segments: ["add"] }));
 vi.mock("react-native", async () => {
@@ -33,10 +39,12 @@ vi.mock("react-native-reanimated", async () => {
       View: (p: {
         style: object[];
         pointerEvents?: string;
+        onTouchStart: () => void;
         children: ReactNode;
       }) => {
         layer.style = p.style;
         layer.pointerEvents = p.pointerEvents;
+        layer.touch = p.onTouchStart;
         return p.children;
       },
     },
@@ -60,15 +68,27 @@ vi.mock("expo-router", () => ({
   usePathname: () => route.path,
   useSegments: () => route.segments,
 }));
-vi.mock("@expo/ui/jetpack-compose", () => ({
-  SnackbarHost: () => null,
-  Snackbar: () => null,
-}));
+vi.mock("@expo/ui/jetpack-compose", async () => {
+  const { useImperativeHandle } = await import("react");
+  return {
+    SnackbarHost: (p: { ref: Ref<unknown> }) => {
+      useImperativeHandle(p.ref, () => ({
+        showSnackbar: ({ message }: { message: string }) =>
+          new Promise((answer) => native.shown.push({ message, answer })),
+      }));
+      return null;
+    },
+    Snackbar: () => null,
+  };
+});
 const content = vi.hoisted(() => ({ laidOut: (_: unknown) => {} }));
 vi.mock("../PocketHost", () => ({
-  PocketHost: (p: { onLayoutContent: (e: unknown) => void }) => {
+  PocketHost: (p: {
+    onLayoutContent: (e: unknown) => void;
+    children: ReactNode;
+  }) => {
     content.laidOut = p.onLayoutContent;
-    return null;
+    return p.children;
   },
 }));
 vi.mock("../../theme", async () => {
@@ -76,9 +96,8 @@ vi.mock("../../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { SnackbarHost, useSnackbar, useSnackbarHeight } = await import(
-  "./SnackbarHost"
-);
+const { SnackbarHost, TOUCH_LAG_MS, useSnackbar, useSnackbarHeight } =
+  await import("./SnackbarHost");
 const { snackbarPanels } = await import("./panel");
 
 const { screenTransitions, TRANSITION_CAP_MS } = await import("./transition");
@@ -155,6 +174,61 @@ describe("a screen opening over the tabs", () => {
     await root.unmount();
   });
 
+  // The layer takes the tap: over Add's 7, 8 and 9 until Add said its height,
+  // it lost the digit typed at once.
+  it("is off Add's keypad from the first frame the next time", async () => {
+    const { root } = await open("/add", ["add"]);
+    await live(() => {
+      off = snackbarPanels.add({ height: 368, rides: true, behind: 0 });
+    });
+    await live(() => screenTransitions.ended("add"));
+    const go = (path: string, segments: string[]) => {
+      route.path = path;
+      route.segments = segments;
+      return root.rerender(<SnackbarHost>{null}</SnackbarHost>);
+    };
+    off();
+    await go("/", ["(tabs)"]);
+    expect(drawn()).toBeLessThan(368);
+    await go("/add", ["add"]);
+    expect(drawn()).toBe(368 + space[2]);
+    await root.unmount();
+  });
+
+  // The route changes before Add blurs: its keypad was taken for the
+  // transaction's own panel, and lifted the snackbar at every later visit.
+  it("never takes the panel of the screen it leaves for the new one's", async () => {
+    const { root, dock } = await open("/transaction/1", [
+      "transaction",
+      "[id]",
+    ]);
+    const go = (path: string, segments: string[]) => {
+      route.path = path;
+      route.segments = segments;
+      return root.rerender(<SnackbarHost>{null}</SnackbarHost>);
+    };
+    await live(() => screenTransitions.ended("transaction/[id]"));
+    // Modifier, then back to the transaction: Add's panel goes a render late.
+    await go("/add", ["add"]);
+    await live(() => {
+      off = snackbarPanels.add({ height: 368, rides: true, behind: 0 });
+    });
+    await live(() => screenTransitions.ended("add"));
+    await go("/transaction/1", ["transaction", "[id]"]);
+    expect(drawn()).toBe(368 + space[2]);
+    await live(() => off());
+    expect(drawn()).toBe(368 + space[2]);
+    await live(() => screenTransitions.ended("transaction/[id]"));
+    expect(drawn()).toBe(24 + space[2]);
+    await go("/", ["(tabs)"]);
+    expect(drawn()).toBe(dock);
+    await go("/transaction/2", ["transaction", "[id]"]);
+    expect(drawn()).toBe(dock);
+    await live(() => screenTransitions.ended("transaction/[id]"));
+    expect(drawn()).toBe(24 + space[2]);
+    await root.unmount();
+  });
+
   it("lets go by itself when no transition is ever reported", async () => {
     vi.useFakeTimers();
     const { root } = await open("/transaction/1", ["transaction", "[id]"]);
@@ -171,7 +245,7 @@ describe("a screen opening over the tabs", () => {
 // measuring and hiding it each rendered every mounted screen again.
 const seen = {
   screens: 0,
-  show: (_: { message: string }) => {},
+  show: (_: SnackbarRequest) => {},
   heights: [] as number[],
 };
 function Screen() {
@@ -183,8 +257,88 @@ function Room() {
   seen.heights.push(useSnackbarHeight());
   return null;
 }
+// `pointerEvents` reaches the native view a frame or more late on a busy
+// phone: on the emulator a tap sent as Add came in still undid the save.
+describe("a tap on _Annuler_ as a screen comes in", () => {
+  const tree = () => (
+    <SnackbarHost>
+      <Screen />
+    </SnackbarHost>
+  );
+  async function saved() {
+    route.path = "/";
+    route.segments = ["(tabs)"];
+    focusedTab.set("index");
+    native.shown = [];
+    const undo = vi.fn();
+    const root = await mount(tree());
+    await live(() =>
+      seen.show({
+        message: "Enregistrée",
+        action: { label: "Annuler", onPress: undo },
+      }),
+    );
+    expect(native.shown).toHaveLength(1);
+    const open = () => {
+      route.path = "/add";
+      route.segments = ["add"];
+      return root.rerender(tree());
+    };
+    /** Compose says _Annuler_ was pressed; `then` comes just after, as its touch may. */
+    const answer = (then = () => {}) =>
+      live(async () => {
+        native.shown.at(-1)?.answer("actionPerformed");
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        then();
+        await new Promise((resolve) => setTimeout(resolve, TOUCH_LAG_MS));
+      });
+    return { root, undo, open, answer };
+  }
+
+  it("undoes nothing, and the snackbar is offered again", async () => {
+    const { root, undo, open, answer } = await saved();
+    await open();
+    layer.touch();
+    await live(() => screenTransitions.ended("add"));
+    await answer();
+    expect(undo).not.toHaveBeenCalled();
+    expect(native.shown.map((s) => s.message)).toEqual([
+      "Enregistrée",
+      "Enregistrée",
+    ]);
+    layer.touch();
+    await answer();
+    expect(undo).toHaveBeenCalledTimes(1);
+    await root.unmount();
+  });
+
+  // On the emulator the press reached JS 9 ms before its own touch did.
+  it("is told by its touch when that comes after the press", async () => {
+    const { root, undo, open, answer } = await saved();
+    await open();
+    await answer(() => layer.touch());
+    expect(undo).not.toHaveBeenCalled();
+    expect(native.shown).toHaveLength(2);
+    await live(() => screenTransitions.ended("add"));
+    await answer(() => layer.touch());
+    expect(undo).toHaveBeenCalledTimes(1);
+    await root.unmount();
+  });
+
+  it("undoes when it began before the screen did", async () => {
+    const { root, undo, open, answer } = await saved();
+    layer.touch();
+    await open();
+    await answer();
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(native.shown).toHaveLength(1);
+    await root.unmount();
+  });
+});
+
 describe("a screen that shows a snackbar", () => {
   it("isn't rendered again by it; only who reads its height is", async () => {
+    seen.screens = 0;
     const screen = <Screen />;
     const root = await mount(
       <SnackbarHost>
