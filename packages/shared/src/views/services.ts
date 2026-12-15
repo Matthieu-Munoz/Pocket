@@ -36,7 +36,7 @@ import {
   subscriptionTotals,
 } from "../engine/month";
 import { potCovered } from "../engine/pots";
-import { planFor, planSummary } from "../engine/schedule";
+import { planFor, plannedIn, planSummary } from "../engine/schedule";
 import type { MonthInput } from "../engine/types";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
@@ -448,6 +448,7 @@ export function subscriptionsOf(
   const rules = rulesOf(state);
   if (rules.length === 0) return null;
   const month = budgetMonthOf(today, rules);
+  const ctx = monthInputWithRules(state, rules, month);
   const groupOrder = new Map(
     state.all("group").map((g) => [g.id, g.sortOrder]),
   );
@@ -458,7 +459,10 @@ export function subscriptionsOf(
         l.kind === "bill" &&
         l.subscription &&
         l.archivedAt === null &&
-        (l.endMonth === null || l.endMonth >= month) &&
+        // Past its stored end, a change of its account's day can plan it still.
+        (l.endMonth === null ||
+          l.endMonth >= month ||
+          plannedIn(l, month, ctx)) &&
         groupOrder.has(l.groupId),
     )
     .sort(
@@ -468,6 +472,5 @@ export function subscriptionsOf(
         (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0) ||
         (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
     );
-  const ctx = monthInputWithRules(state, rules, month);
   return { lines, ...subscriptionTotals(lines, month, ctx) };
 }
