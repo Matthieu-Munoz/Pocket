@@ -75,6 +75,7 @@ test("enrollment, sign-in, navigation, step-up, account management and mobile la
             health: null,
             size: 1000,
             latency: 12,
+            publicStatus: "challenge",
           },
         });
       const response = await dispatch(

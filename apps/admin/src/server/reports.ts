@@ -72,29 +72,51 @@ export async function overview(db: DB, input: unknown) {
     updated: new Date().toISOString(),
   };
 }
-async function probe<T>(path: string, schema: z.ZodType<T>) {
+const healthSchema = z.object({
+  version: z.string(),
+  status: z.string(),
+  db: z.string(),
+});
+const options = () => ({
+  cache: "no-store" as const,
+  redirect: "error" as const,
+  signal: AbortSignal.timeout(4500),
+});
+
+// No credentials or request headers cross the service boundary.
+async function originProbe<T>(
+  path: "health" | "app/release",
+  schema: z.ZodType<T>,
+) {
   try {
-    const r = await fetch(`https://pocket-app.fr/api/${path}`, {
-      cache: "no-store",
-      redirect: "error",
-      signal: AbortSignal.timeout(4500),
-    });
-    return schema.parse(await r.json());
+    const response = await fetch(`http://web:3000/api/${path}`, options());
+    return schema.parse(await response.json());
   } catch {
     return null;
   }
 }
+async function publicProbe() {
+  try {
+    const response = await fetch("https://pocket-app.fr/api/health", options());
+    if (response.headers.get("cf-mitigated") === "challenge") {
+      await response.body?.cancel();
+      return "challenge";
+    }
+    const health = healthSchema.parse(await response.json());
+    return response.ok && health.status === "ok" ? "ok" : "degraded";
+  } catch {
+    return "unknown";
+  }
+}
 export async function system(db: DB) {
   const start = performance.now();
-  const [h, release, [size], history] = await Promise.all([
-    probe(
-      "health",
-      z.object({ version: z.string(), status: z.string(), db: z.string() }),
-    ).then((health) => ({
+  const [h, publicStatus, release, [size], history] = await Promise.all([
+    originProbe("health", healthSchema).then((health) => ({
       health,
       latency: Math.round(performance.now() - start),
     })),
-    probe(
+    publicProbe(),
+    originProbe(
       "app/release",
       z.object({
         versionName: z.string(),
@@ -106,5 +128,5 @@ export async function system(db: DB) {
     db`select pg_database_size(current_database())::float8 as bytes`,
     db`select id,name,completed_at,ok from admin.job_history order by id desc limit 28`,
   ]);
-  return { ...h, release, size: size.bytes, history };
+  return { ...h, publicStatus, release, size: size.bytes, history };
 }

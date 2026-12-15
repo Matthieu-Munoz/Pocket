@@ -3,11 +3,11 @@ import { readFileSync } from "node:fs";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
 import { generateKeyPair, SignJWT } from "jose";
 import postgres from "postgres";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { configSchema, type DB, hash, identity, session } from "./access";
 import { perform } from "./commands";
 import { dispatch } from "./handler";
-import { overview, profile } from "./reports";
+import { overview, profile, system } from "./reports";
 
 const cfg = configSchema.parse({
   ADMIN_ORIGIN: "https://admin.pocket-app.fr",
@@ -178,4 +178,37 @@ it("applies atomic account commands and gated registration policy changes", asyn
     }),
   );
   expect((await db`select mode from admin.policy`)[0].mode).toBe("closed");
+});
+
+it("keeps origin health and release data when the public probe is challenged", async () => {
+  const mock = vi.fn(async (url: string, _options: RequestInit) => {
+    if (url === "https://pocket-app.fr/api/health")
+      return new Response("challenge", {
+        status: 403,
+        headers: { "cf-mitigated": "challenge" },
+      });
+    if (url === "http://web:3000/api/health")
+      return Response.json({ status: "ok", version: "release", db: "ok" });
+    if (url === "http://web:3000/api/app/release")
+      return Response.json({
+        versionName: "1.0",
+        versionCode: 3,
+        commit: "test",
+        publishedAt: "2026-12-15",
+      });
+    throw new Error("Unexpected destination");
+  });
+  vi.stubGlobal("fetch", mock);
+  try {
+    const report = await system(db);
+    expect(report.health?.status).toBe("ok");
+    expect(report.release?.versionCode).toBe(3);
+    expect(report.publicStatus).toBe("challenge");
+    for (const [, opts] of mock.mock.calls) {
+      expect(opts.headers).toBeUndefined();
+      expect(opts.redirect).toBe("error");
+    }
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

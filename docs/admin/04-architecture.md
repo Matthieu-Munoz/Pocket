@@ -4,7 +4,7 @@ Chrome connects to Cloudflare Access, then the existing vps-main tunnel reaches 
 
 The consumer web process retains its normal PostgreSQL connection. It consults the managed registration policy and suspension state within the sign-in transaction. The dashboard uses a dedicated PostgreSQL login with a fixed set of grants. It cannot query the underlying user, session or financial tables directly. The deployment operator runs the migrator, maintenance image and recovery commands separately.
 
-The public health and Android release probes use fixed URLs, short timeouts and strict field selection. They never forward administrative credentials. A public health response establishes end-to-end availability. It does not expose per-connector tunnel status.
+Admin reads health and Android release metadata over the private Docker network at `http://web:3000/api/`. A separate HTTPS probe checks the public health endpoint. A Cloudflare browser challenge leaves public availability unknown while internal results remain visible. Neither probe follows redirects or forwards credentials. Both use fixed destinations and a 4.5 second timeout.
 
 Failure of the dashboard process has no effect on existing client routes. Shared database availability remains a dependency. Deploy schema additions before dependent applications. Keep the current schema in place when rolling back the dashboard.
 

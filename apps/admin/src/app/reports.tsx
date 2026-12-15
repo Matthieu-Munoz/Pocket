@@ -446,14 +446,19 @@ export function Services({
         <h2>Services</h2>
         <Lines
           items={{
-            "API Pocket":
+            "API Pocket · réseau privé":
               s.health?.status === "ok"
                 ? "Disponible"
                 : s.health
                   ? "Dégradée"
                   : "Injoignable",
-            "Tunnel · accès public": s.health ? "Joignable" : "Non vérifié",
-            "Durée de la sonde": `${s.latency} ms`,
+            "Tunnel · accès public": {
+              ok: "Joignable",
+              degraded: "Dégradé",
+              challenge: "Vérification Cloudflare requise",
+              unknown: "Non vérifié",
+            }[s.publicStatus],
+            "Durée de la sonde interne": `${s.latency} ms`,
             PostgreSQL: s.health?.db ?? "Inconnu",
             "Taille de la base": size(s.size),
             "Espace libre sur le VPS":
@@ -462,8 +467,8 @@ export function Services({
           }}
         />
         <p>
-          La sonde vérifie le parcours public de bout en bout. Elle ne mesure
-          pas chaque connecteur du tunnel.
+          La sonde interne vérifie Pocket sur le réseau privé. Si Cloudflare
+          demande une vérification, la disponibilité publique reste inconnue.
         </p>
       </section>
       <section>

@@ -81,6 +81,7 @@ export type Audit = {
   target: string | null;
 };
 export type SystemInfo = {
+  publicStatus: "ok" | "degraded" | "challenge" | "unknown";
   history: { id: string; name: string; completed_at: string; ok: boolean }[];
   health: { version: string; status: string; db: string } | null;
   release: {
