@@ -2,7 +2,12 @@
 // hero plays when its figure changes.
 import type { MonthKey } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
-import { heroMotion, rollColumns, type ShownHero } from "./hero-motion-logic";
+import {
+  heroMotion,
+  lastToRest,
+  rollColumns,
+  type ShownHero,
+} from "./hero-motion-logic";
 
 const DEC = "2026-12" as MonthKey;
 const shown: ShownHero = {
@@ -81,5 +86,16 @@ describe("rollColumns", () => {
     const [first, , second] = rollColumns("985,00 €", "1 085,00 €");
     expect(first).toEqual({ char: "1", from: 0, i: 5 });
     expect(second).toEqual({ char: "0", from: 9, i: 4 });
+  });
+});
+
+describe("lastToRest", () => {
+  it("is the leftmost digit that changed, cents and euros together: the roll ends with it", () => {
+    expect(lastToRest(rollColumns("785,65 €", "743,15 €"))).toBe(3);
+    expect(lastToRest(rollColumns("1 085,00 €", "985,50 €"))).toBe(4);
+  });
+
+  it("is a cents digit when only the cents changed", () => {
+    expect(lastToRest(rollColumns("785,65 €", "785,15 €"))).toBe(1);
   });
 });

@@ -458,13 +458,16 @@ test("the hero speaks after the user's change, never on a month switch", async (
   }
 });
 
-/** The hero's motions from now on, by what it played (`data-motion`), and the digits that rolled. */
+/**
+ * The hero's motions from now on, by what it played (`data-motion`), the
+ * digits that started to roll and those that came to rest on their own.
+ */
 async function watchHero(page: Page) {
   await page.evaluate(() => {
     const w = window as unknown as {
-      hero: { kinds: string[]; rolled: number };
+      hero: { kinds: string[]; rolled: number; rested: number };
     };
-    w.hero = { kinds: [], rolled: 0 };
+    w.hero = { kinds: [], rolled: 0, rested: 0 };
     const played = new WeakSet<Element>();
     new MutationObserver(() => {
       for (const el of document.querySelectorAll("[data-motion]")) {
@@ -481,12 +484,23 @@ async function watchHero(page: Page) {
     document.addEventListener("animationstart", (e) => {
       if (e.animationName === "pocket-digit-roll") w.hero.rolled++;
     });
+    // Captured: counted before the hero hears it and puts its plain text back.
+    document.addEventListener(
+      "animationend",
+      (e) => {
+        if (e.animationName === "pocket-digit-roll") w.hero.rested++;
+      },
+      true,
+    );
   });
   return () =>
     page.evaluate(
       () =>
-        (window as unknown as { hero: { kinds: string[]; rolled: number } })
-          .hero,
+        (
+          window as unknown as {
+            hero: { kinds: string[]; rolled: number; rested: number };
+          }
+        ).hero,
     );
 }
 
@@ -510,6 +524,8 @@ test("the hero's digits roll after the user's own change, and only cross-fade af
   // At rest the figure is plain text again, at its exact value.
   await expect(page.locator("[data-motion]")).toHaveCount(0);
   await expectHero(page, "782,45 €");
+  // Neither was cut short: the cents rest first, the euros after them.
+  expect((await own()).rested).toBe(2);
 
   // Another device's expense, pulled by this tab's next sync.
   const sync = await watchHero(page);

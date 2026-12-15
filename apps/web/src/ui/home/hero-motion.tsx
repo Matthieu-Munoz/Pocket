@@ -68,11 +68,16 @@ export function useHeroMotion(
 /**
  * Digits on their way: the new number in the flow, its changed digits each
  * hidden under a 0–9 strip rolling from the old digit (`.m-hero-digit`).
+ * `last` is the whole figure's (`lastToRest`): these columns may be its
+ * euros or its cents only.
  */
-export function RollingDigits({ columns }: { columns: readonly RollColumn[] }) {
-  const last = Math.max(
-    ...columns.map((c) => (c.from === null ? -1 : (c.i ?? -1))),
-  );
+export function RollingDigits({
+  columns,
+  last,
+}: {
+  columns: readonly RollColumn[];
+  last: number;
+}) {
   return columns.map((column, index) => {
     // The row of columns is fixed for the length of one roll.
     const key = `${index}-${column.char}`;
