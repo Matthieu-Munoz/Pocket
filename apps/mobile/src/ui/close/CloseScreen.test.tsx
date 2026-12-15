@@ -271,8 +271,14 @@ vi.mock("../system/Button", async () => {
       onPress: () => void;
       disabled?: boolean;
       testID?: string;
+      accessibilityLabel?: string;
     }) => (
-      <Pressable testID={p.testID} disabled={p.disabled} onPress={p.onPress}>
+      <Pressable
+        testID={p.testID}
+        disabled={p.disabled}
+        onPress={p.onPress}
+        accessibilityLabel={p.accessibilityLabel}
+      >
         <Text>{p.label}</Text>
       </Pressable>
     ),
@@ -567,6 +573,14 @@ describe("the route's states", () => {
     expect(hasText(tree, "Électricité")).toBe(true);
     expect(hasText(tree, "Pas ce mois-ci")).toBe(true);
     expect(hasText(tree, "Valider")).toBe(true);
+    // TalkBack names whose they are, as the web does (the 7c walk: _Valider_,
+    // _Valider_ with nothing to tell them apart).
+    const named = (id: string) =>
+      tree.nodes
+        .filter((x) => x.props.testID === id)
+        .map((x) => x.props.accessibilityLabel);
+    expect(named("close-due-skip")).toContain("Pas ce mois-ci, Électricité");
+    expect(named("close-due-validate")).toContain("Valider Électricité");
     // C5: no second line under _Continuer_ saying the opposite.
     expect(byId(tree, "close-remaining")).toBeUndefined();
     expect(texts(tree).some((t) => t.includes("restant"))).toBe(false);
