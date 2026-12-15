@@ -116,7 +116,7 @@ export function TextField({
   const input = useRef<TextInputInstance>(null);
   const focusTarget = useFieldFocus();
   useImperativeHandle(ref, () => input.current as TextInputInstance, []);
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, scale } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
   // What an uncontrolled field holds, for the placeholder rule.
   const [typed, setTyped] = useState(defaultValue ?? "");
@@ -168,7 +168,7 @@ export function TextField({
             keyboardType={keyboardType}
             returnKeyType={multiline ? undefined : returnKeyType}
             editable={!readOnly && !disabled}
-            autoFocus={autoFocus}
+            autoFocus={autoFocus || (suffix !== undefined && focused)}
             placeholder={hint}
             placeholderTextColor={theme.colors.onSurfaceVariant}
             maxLength={maxLength}
@@ -196,9 +196,12 @@ export function TextField({
         );
         if (!suffix) return field;
         // The suffix shares the input's row and baseline: centred beside it
-        // in the box, the € sat below the amount's baseline (MP-P3).
+        // in the box, the € sat below the amount's baseline (MP-P3). A new row
+        // for a new display size (MK-P7): Android's text box keeps its
+        // metrics in the old density's pixels, the figure off the €'s
+        // baseline; an input that had focus takes it back.
         return (
-          <View style={styles.suffixRow}>
+          <View key={scale} style={styles.suffixRow}>
             {field}
             {suffix}
           </View>
