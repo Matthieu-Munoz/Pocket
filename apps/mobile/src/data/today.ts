@@ -21,7 +21,7 @@ function pinnedToday(): IsoDate | null {
   return pinned.success ? pinned.data : null;
 }
 
-/** The store's offset to the relay's clock, in ms (`StoreMeta.clockOffsetMs`). */
+/** The store's offset to the relay's clock as of now, in ms (`LocalStore.meta.clockOffsetMs`). */
 let clockOffset: () => number = () => 0;
 
 /**
@@ -35,7 +35,8 @@ export function setClockOffset(source: () => number): void {
 
 /**
  * The corrected clock: the wall clock plus the store's offset to the relay
- * (the device's own clock while no offset is known). What a screen reads
+ * (the device's own clock while no offset is known). Once the relay has
+ * answered, the sum holds whatever the wall clock is set to (G-5). What a screen reads
  * when it needs the time of day too (Home's check-in banner, R4).
  */
 export function correctedNow(): Date {

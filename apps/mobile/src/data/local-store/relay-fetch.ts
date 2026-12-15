@@ -2,8 +2,9 @@
 // a call with no answer within `timeoutMs` fails as a network failure, the
 // body's read included (a body that stops half-way would otherwise hold the
 // sync forever), so the rows go again. The relay's `Date` header is handed
-// on with when it came on a monotonic clock (`performance.now`): the age of
-// that time can't be hidden by the phone's clock changing meanwhile.
+// on with when it came on a monotonic clock (the phone's since-boot clock):
+// the age of that time can't be hidden by the phone's clock changing or by
+// deep sleep meanwhile.
 import type { FetchLike, ResponseLike } from "@pocket/shared";
 
 /** The relay's last `Date` and when it came, on the monotonic clock. */
@@ -14,7 +15,7 @@ type Init = Parameters<FetchLike>[1] & { signal: AbortSignal };
 export type TimedFetchOptions = {
   fetch: (url: string, init: Init) => Promise<ResponseLike>;
   timeoutMs: number;
-  /** A monotonic clock, ms. */
+  /** A monotonic clock, ms, that counts through deep sleep. */
   monoNow: () => number;
   onDate: (date: ServerDate) => void;
 };

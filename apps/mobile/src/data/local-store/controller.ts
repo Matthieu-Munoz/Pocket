@@ -9,6 +9,7 @@
 // `wipe` (sign-out) removes this phone's whole budget and goes back to
 // `noKey`.
 import {
+  type BootClock,
   type CryptoProvider,
   compareHlc,
   deriveKeys,
@@ -49,6 +50,8 @@ export type ControllerDeps = {
   provider: CryptoProvider;
   relay: RelayApi;
   wallMs: () => number;
+  /** The phone's since-boot clock (`StoreContext.bootClock`, G-5). */
+  bootClock?: () => BootClock | null;
   /** Today in Paris at the store's corrected clock (`StoreContext.today`, R4). */
   today: (correctedWallMs: number) => IsoDate;
   newId: () => Id;
@@ -58,7 +61,7 @@ export type ControllerDeps = {
   /** The civil date at a corrected wall-clock time (the sync's wipe). */
   todayAt?: SyncRunnerDeps["todayAt"];
   lastServerDate?: SyncRunnerDeps["lastServerDate"];
-  /** The clock `lastServerDate`'s `receivedAtMs` is on (monotonic: `performance.now`). */
+  /** The clock `lastServerDate`'s `receivedAtMs` is on (monotonic, deep sleep counted). */
   monoNow?: SyncRunnerDeps["monoNow"];
   onSyncOff?: SyncRunnerDeps["onSyncOff"];
   onUnauthorized?: SyncRunnerDeps["onUnauthorized"];
@@ -310,6 +313,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       keys: deps.keys,
       provider: deps.provider,
       wallMs: deps.wallMs,
+      bootClock: deps.bootClock,
       today: deps.today,
       newId: deps.newId,
       perfNow: deps.perfNow,

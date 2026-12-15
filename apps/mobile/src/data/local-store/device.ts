@@ -12,6 +12,7 @@ import * as SecureStore from "expo-secure-store";
 import { openDatabaseSync } from "expo-sqlite";
 import { AppState } from "react-native";
 import { cryptoProvider } from "@/crypto/provider";
+import { bootClock, elapsedNow } from "../../../modules/pocket-clock";
 import { API_URL } from "../api";
 import { isOnline } from "../network";
 import { deviceToday, setClockOffset } from "../today";
@@ -33,7 +34,7 @@ export type LocalSession = {
 };
 
 let session: LocalSession = { getToken: () => null };
-/** The relay's last `Date` header and when it came (`performance.now`, monotonic). */
+/** The relay's last `Date` header and when it came (`elapsedNow`, the since-boot clock). */
 let lastDate: ServerDate | null = null;
 
 /** The sign-in's token source (mobile-auth); a new session lets the outbox go. */
@@ -43,11 +44,12 @@ export function setLocalSession(next: LocalSession): void {
 }
 
 // The timeout covers the body too; the Date's age is measured on the
-// monotonic clock, so a phone clock changed meanwhile can't hide a skew.
+// since-boot clock, so neither a phone clock changed meanwhile nor hours of
+// deep sleep (`performance.now` stops there) can hide a skew.
 const relayFetch = timedFetch({
   fetch: (url, init) => fetch(url, init),
   timeoutMs: REQUEST_TIMEOUT_MS,
-  monoNow: () => performance.now(),
+  monoNow: elapsedNow,
   onDate: (date) => {
     lastDate = date;
   },
@@ -72,16 +74,19 @@ export function localController(): LocalController {
     provider: cryptoProvider(),
     relay: relayApiOf(api),
     wallMs: () => Date.now(),
+    bootClock,
     today: (ms) => deviceToday(new Date(ms)),
     newId,
     perfNow: () => performance.now(),
     log: (line) => console.log(line),
     lastServerDate: () => lastDate,
-    monoNow: () => performance.now(),
+    monoNow: elapsedNow,
     onUnauthorized: (code) => session.onUnauthorized?.(code),
   });
   controller = created;
-  // Screens' today follows the store's corrected clock (R4, C-3).
+  // Screens' today follows the store's corrected clock (R4, C-3), as of now:
+  // the meta's offset counts the anchor in, so a clock set by hand offline
+  // moves no screen (G-5).
   setClockOffset(() => {
     const phase = created.getPhase();
     return phase.phase === "ready" ? phase.store.meta.clockOffsetMs : 0;

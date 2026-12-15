@@ -6,7 +6,8 @@
 // sent everything, the relay read in Node with the Pocket's key, and a
 // browser of the same Pocket (Playwright) pulling it: every write the run
 // saw saved is there exactly once, an unknown one (killed or offline before
-// the run could tell) at most once, none twice; and each figure the relay's
+// the run could tell) at most once, none twice, each with the amount typed
+// and on the real day (this computer's, never the phone's); and each figure the relay's
 // records give (every month's _Reste à dépenser_ on Home, every account,
 // loan and pot on Comptes) is the one the web and the phone show, read from
 // each figure's own spoken label and equal to the cent; and no live
@@ -16,7 +17,10 @@
 //     scripts/stress/android.ts [--minutes 5] [--seed 1] [--serial emulator-5554] \
 //       [--package fr.matthieumnz.pocket] [--out /private/tmp/pocket-stress] \
 //       [--web http://localhost:3041] [--email <the phone's account>] \
-//       [--no-compare] [--no-clock]
+//       [--no-compare] [--no-clock] [--plan random|clock]
+//
+// `--plan clock` runs the clock's own steps instead of the random ones
+// (`CLOCK_PLAN`, a few minutes whatever `--minutes` says).
 //
 // Before it (the gate prepares these; the run checks what it can):
 // - the emulator lock (`mkdir /private/tmp/pocket-emulator.lock`), the
@@ -64,10 +68,11 @@ registerHooks({
 
 const core = await import("./core.ts");
 const {
+  CLOCK_PLAN,
   center,
-  datedAfter,
   differences,
   findNode,
+  findTab,
   heroFigure,
   judge,
   outboxSettled,
@@ -82,6 +87,8 @@ const {
 } = core;
 type UiNode = import("./core.ts").UiNode;
 type WriteLog = import("./core.ts").WriteLog;
+type LiveTx = import("./core.ts").LiveTx;
+type Id = import("../../packages/shared/src/index.ts").Id;
 type Action = import("./core.ts").Action;
 type Row = import("./core.ts").Row;
 
@@ -99,6 +106,7 @@ const { values: opt } = parseArgs({
     email: { type: "string" },
     "no-compare": { type: "boolean", default: false },
     "no-clock": { type: "boolean", default: false },
+    plan: { type: "string", default: "random" },
   },
 });
 
@@ -201,8 +209,12 @@ function setClock(ms: number): boolean {
 // ---- the run ----
 
 const writes: WriteLog[] = [];
-let clockAhead = false;
+let clockWrong = false;
 let clockWorks = !opt["no-clock"];
+
+/** The real day in Paris, by this computer's clock. */
+const realDay = (ms: number) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(ms);
 
 /** The keypad's key for a character of `4321,07`. */
 const KEY: Record<string, string> = { ",": "Virgule" };
@@ -218,7 +230,13 @@ async function addOnce(double: boolean): Promise<void> {
   const cents = stressCents(n);
   if (findNode(screen(), /^Nouvelle dépense$/)) await leaveAdd();
   link("pocket://ajouter");
-  if (!(await waitFor("Suivant", 6_000))) {
+  let keypad = await waitFor("Suivant", 6_000);
+  if (!keypad) {
+    // A link that comes while the app still starts can be dropped: once more.
+    link("pocket://ajouter");
+    keypad = await waitFor("Suivant", 6_000);
+  }
+  if (!keypad) {
     log("add: no keypad", { n });
     return;
   }
@@ -240,9 +258,17 @@ async function addOnce(double: boolean): Promise<void> {
     return;
   }
   // From here the write may land: logged before the tap.
-  const entry: WriteLog = { n, cents, seen: "unknown" };
+  const at = Date.now();
+  const entry: WriteLog = {
+    n,
+    cents,
+    seen: "unknown",
+    at,
+    days: [realDay(at)],
+  };
   writes.push(entry);
   tap(row, double ? 2 : 1);
+  if (realDay(Date.now()) !== realDay(at)) entry.days.push(realDay(Date.now()));
   await sleep(1_500);
   nodes = screen();
   // Saved only on a positive sign (the snackbar); Add merely gone stays unknown.
@@ -309,20 +335,14 @@ async function act(action: Action, next: () => number): Promise<void> {
       await sleep(2_500);
       return;
     case "clockJump":
-      if (!clockWorks || clockAhead) return;
       // 2030, as Review Focus 1 has it.
-      if (setClock(Date.parse("2030-06-15T10:00:00Z"))) {
-        clockAhead = true;
-        log("clock → 2030-06-15");
-      } else {
-        clockWorks = false;
-        log("clock: the build refuses set-time, jumps skipped");
-      }
-      return;
+      return setWrongClock("2030-06-15");
+    case "clockPast":
+      return setWrongClock("2023-06-16");
     case "clockBack":
-      if (!clockAhead) return;
+      if (!clockWrong) return;
       setClock(Date.now());
-      clockAhead = false;
+      clockWrong = false;
       log("clock → now");
       return;
     case "pullToRefresh": {
@@ -330,6 +350,18 @@ async function act(action: Action, next: () => number): Promise<void> {
       log("pull to refresh");
       return;
     }
+  }
+}
+
+/** The phone's clock set to 10:00 UTC on `day`; skipped when the build refuses. */
+function setWrongClock(day: string): void {
+  if (!clockWorks) return;
+  if (setClock(Date.parse(`${day}T10:00:00Z`))) {
+    clockWrong = true;
+    log(`clock → ${day}`);
+  } else {
+    clockWorks = false;
+    log("clock: the build refuses set-time, jumps skipped");
   }
 }
 
@@ -357,10 +389,11 @@ async function run(): Promise<void> {
   await sleep(3_000);
   const next = rng(SEED);
   const deadline = startedAt + MINUTES * 60_000;
+  const plan = opt.plan === "clock" ? CLOCK_PLAN : null;
   let steps = 0;
   try {
-    while (Date.now() < deadline) {
-      const action = pick(next);
+    while (plan ? steps < plan.length : Date.now() < deadline) {
+      const action = plan?.[steps] ?? pick(next);
       try {
         await act(action, next);
       } catch (error) {
@@ -423,7 +456,11 @@ async function settle(): Promise<boolean> {
 
 type Figures = import("./core.ts").Figures;
 
-async function compare(): Promise<boolean> {
+/**
+ * The relay's records of the phone's Pocket, opened here with its 12 words;
+ * null (and said) when the run wasn't given what that takes.
+ */
+async function openRelay() {
   // biome-ignore lint/suspicious/noUndeclaredEnvVars: the operator's words, read by this script only
   const words = process.env.POCKET_STRESS_WORDS?.trim().split(/\s+/) ?? [];
   const url = process.env.DATABASE_URL;
@@ -431,7 +468,7 @@ async function compare(): Promise<boolean> {
     log(
       "compare skipped: POCKET_STRESS_WORDS (12 words), DATABASE_URL and --email are needed",
     );
-    return false;
+    return null;
   }
   const shared = await import("../../packages/shared/src/index.ts");
   const { createDb, schema, sql } = await import(
@@ -451,10 +488,12 @@ async function compare(): Promise<boolean> {
       )),
     ];
     if (!who) throw new Error(`stress: no account ${opt.email}`);
+    const userId = who.userId as Id;
+    const pocketId = who.pocketId as Id;
     const [pocket] = await db
       .select({ epoch: schema.pockets.keyEpoch })
       .from(schema.pockets)
-      .where(sql`${schema.pockets.id} = ${who.pocketId}`);
+      .where(sql`${schema.pockets.id} = ${pocketId}`);
     const [envelope] = await db
       .select({
         blob: schema.keyEnvelopes.blob,
@@ -462,7 +501,7 @@ async function compare(): Promise<boolean> {
       })
       .from(schema.keyEnvelopes)
       .where(
-        sql`${schema.keyEnvelopes.pocketId} = ${who.pocketId} and ${schema.keyEnvelopes.kind} = 'recovery' and ${schema.keyEnvelopes.epoch} = ${pocket?.epoch ?? 1}`,
+        sql`${schema.keyEnvelopes.pocketId} = ${pocketId} and ${schema.keyEnvelopes.kind} = 'recovery' and ${schema.keyEnvelopes.epoch} = ${pocket?.epoch ?? 1}`,
       );
     if (!pocket || !envelope) throw new Error("stress: no recovery envelope");
     const dataKey = await shared.dataKeyFromWords(
@@ -472,86 +511,92 @@ async function compare(): Promise<boolean> {
       envelope.epoch,
     );
     const keys = await shared.deriveKeys(provider, dataKey, pocket.epoch);
-    const rows = await db
-      .select({
-        slot: schema.syncRecords.slot,
-        epoch: schema.syncRecords.epoch,
-        hlc: schema.syncRecords.hlc,
-        blob: schema.syncRecords.blob,
-      })
-      .from(schema.syncRecords)
-      .where(sql`${schema.syncRecords.pocketId} = ${who.pocketId}`);
-    const records = [];
-    let unreadable = 0;
-    for (const row of rows) {
-      if (row.epoch !== pocket.epoch) {
-        unreadable++;
-        continue;
+
+    /** Every record the relay holds now, and the live transactions among them. */
+    const read = async () => {
+      const rows = await db
+        .select({
+          slot: schema.syncRecords.slot,
+          epoch: schema.syncRecords.epoch,
+          hlc: schema.syncRecords.hlc,
+          blob: schema.syncRecords.blob,
+        })
+        .from(schema.syncRecords)
+        .where(sql`${schema.syncRecords.pocketId} = ${pocketId}`);
+      const records = [];
+      let unreadable = 0;
+      for (const row of rows) {
+        if (row.epoch !== pocket.epoch) {
+          unreadable++;
+          continue;
+        }
+        const plain = await shared.openRecord(
+          provider,
+          keys,
+          {
+            pocketId,
+            slot: new Uint8Array(row.slot),
+            hlc: row.hlc as never,
+          },
+          new Uint8Array(row.blob),
+        );
+        const parsed = shared.parseRecord(plain);
+        if (parsed.ok) records.push(parsed.record);
+        else unreadable++;
       }
-      const plain = await shared.openRecord(
-        provider,
-        keys,
-        {
-          pocketId: who.pocketId as never,
-          slot: new Uint8Array(row.slot),
-          hlc: row.hlc as never,
-        },
-        new Uint8Array(row.blob),
-      );
-      const parsed = shared.parseRecord(plain);
-      if (parsed.ok) records.push(parsed.record);
-      else unreadable++;
-    }
-    const state = stateFromRecords(records);
-    const liveTx = state
-      .all("transaction")
-      .filter((t: { deletedAt: string | null }) => t.deletedAt === null)
-      .map((t: { amount: number; date: string }) => ({
-        amount: t.amount,
-        date: t.date,
-      }));
-    const today = shared.todayIn(shared.POCKET_TIME_ZONE, new Date());
-    const verdict = judge(
-      writes,
-      liveTx.map((t: { amount: number }) => t.amount),
-      datedAfter(liveTx, today),
-    );
-    const { truth, months, rows: shownRows } = truthOf(shared, state, today);
-    const shown = await webAndPhoneShow(
-      who,
-      dataKey,
-      pocket.epoch,
-      truth,
-      months,
-      shownRows,
-      db,
-      schema,
-    );
-    const ok = verdict.ok && shown.every((s) => s.differences.length === 0);
-    const result = { verdict, unreadable, truth, shown };
-    writeFileSync(
-      path.join(runDir, "verdict.json"),
-      JSON.stringify(result, null, 2),
-    );
-    log("verdict", {
-      ok,
-      lost: verdict.lost,
-      doubled: verdict.doubled,
-      strangers: verdict.strangers,
-      future: verdict.future,
-      landed: verdict.landed,
-      unknownLanded: verdict.unknownLanded,
-      unknownMissing: verdict.unknownMissing,
-      unreadable,
-      differences: shown.flatMap((s) =>
-        s.differences.map((d) => ({ where: s.where, ...d })),
-      ),
-    });
-    dataKey.fill(0);
-    return ok;
-  } finally {
+      const state = stateFromRecords(records);
+      const live: LiveTx[] = state
+        .all("transaction")
+        .filter((t: { deletedAt: string | null }) => t.deletedAt === null)
+        .map(({ id, amount, date, createdAt, source }: LiveTx) => ({
+          id,
+          amount,
+          date,
+          createdAt,
+          source,
+        }));
+      return { state, live, unreadable };
+    };
+    return {
+      ...{ shared, db, schema, sql, userId, pocketId, dataKey, read },
+      epoch: pocket.epoch,
+      close: async () => {
+        dataKey.fill(0);
+        await db.$client.end();
+      },
+    };
+  } catch (error) {
     await db.$client.end();
+    throw error;
   }
+}
+type Relay = NonNullable<Awaited<ReturnType<typeof openRelay>>>;
+
+/** `before`: the transactions the Pocket held before the run. */
+async function compare(
+  relay: Relay,
+  before: ReadonlySet<string>,
+): Promise<boolean> {
+  const { shared } = relay;
+  const { state, live, unreadable } = await relay.read();
+  const today = shared.todayIn(shared.POCKET_TIME_ZONE, new Date());
+  const verdict = judge(writes, live, today, before);
+  const { truth, months, rows } = truthOf(shared, state, today);
+  const shown = await webAndPhoneShow(relay, truth, months, rows);
+  const ok = verdict.ok && shown.every((s) => s.differences.length === 0);
+  writeFileSync(
+    path.join(runDir, "verdict.json"),
+    JSON.stringify({ ok, verdict, unreadable, truth, shown }, null, 2),
+  );
+  log("verdict", {
+    ...verdict,
+    ok,
+    unreadable,
+    differences: shown.flatMap((s) =>
+      s.differences.map((d) => ({ where: s.where, ...d })),
+    ),
+  });
+  return ok;
 }
 
 /** The month capsule's back arrow (mobile `PLAN_COPY.previousMonth`). */
@@ -628,22 +673,33 @@ async function phoneLabels(steps: number): Promise<string[]> {
 }
 
 /**
+ * Home's hero for the month named, once the screen has it (a cold start, the
+ * month's change) and its figure has settled: the same twice in a row. Null
+ * after 15 s without.
+ */
+async function phoneHero(month: string | null): Promise<number | null> {
+  const until = Date.now() + 15_000;
+  let last: number | null = null;
+  while (Date.now() < until) {
+    await sleep(1_000);
+    const cents = heroFigure(await phoneLabels(0), month);
+    if (cents !== null && cents === last) return cents;
+    last = cents;
+  }
+  return last;
+}
+
+/**
  * The phone and the web each read every figure of the truth from the
  * screens (`heroFigure` on Home month by month, `rowFigures` on Comptes),
  * then compared to the cent: a figure missing, misplaced or off by a cent
  * is a difference.
  */
 async function webAndPhoneShow(
-  who: { userId: string; pocketId: string },
-  dataKey: Uint8Array,
-  epoch: number,
+  { db, schema, sql, userId, pocketId, dataKey, epoch }: Relay,
   truth: Figures,
   months: readonly MonthToRead[],
   rows: readonly Row[],
-  // biome-ignore lint/suspicious/noExplicitAny: the db and schema of the dynamic import
-  db: any,
-  // biome-ignore lint/suspicious/noExplicitAny: the db and schema of the dynamic import
-  schema: any,
 ): Promise<
   {
     where: "phone" | "web";
@@ -660,12 +716,14 @@ async function webAndPhoneShow(
     if (cents !== null) seen[month.key] = cents;
   };
 
-  // The phone: Home's hero from the current month back to the first, then Comptes.
+  // The phone: Home's hero from the current month back to the first, then
+  // Comptes. From a cold start: warm, Pocket comes back on the tab and the
+  // month it was left on (July, after an earlier reading), and the current
+  // month and those after it read empty (the gate's follow-up runs).
   const phone: Figures = {};
+  shell("am", "force-stop", PKG);
   launch();
-  await sleep(4_000);
-  const back = [...months].reverse();
-  for (const [i, m] of back.entries()) {
+  for (const [i, m] of [...months].reverse().entries()) {
     if (i > 0) {
       const previous = findNode(screen(), PREVIOUS_MONTH);
       if (!previous) {
@@ -673,11 +731,12 @@ async function webAndPhoneShow(
         break;
       }
       tap(previous);
-      await sleep(1_500);
     }
-    put(phone, m, heroFigure(await phoneLabels(0), m.name));
+    const cents = await phoneHero(m.name);
+    if (cents === null) log("phone: no hero", { month: m.month });
+    put(phone, m, cents);
   }
-  const tab = findNode(screen(), "Comptes");
+  const tab = findTab(screen(), "Comptes");
   if (tab) {
     tap(tab);
     await sleep(2_000);
@@ -695,13 +754,14 @@ async function webAndPhoneShow(
   const [device] = await db
     .insert(schema.devices)
     .values({
-      pocketId: who.pocketId,
-      userId: who.userId,
+      pocketId,
+      userId,
       platform: "web",
       label: "Stress",
       publicKey: randomBytes(32),
     })
     .returning({ id: schema.devices.id });
+  if (!device) throw new Error("stress: no web device");
   const token = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   // Removed once the web is read (its session first, then the device: the
@@ -723,7 +783,7 @@ async function webAndPhoneShow(
   const web: Figures = {};
   try {
     await db.insert(schema.sessions).values({
-      userId: who.userId,
+      userId,
       tokenHash,
       client: "web",
       expiresAt: new Date(Date.now() + 86_400_000),
@@ -759,7 +819,7 @@ async function webAndPhoneShow(
         );
       await page.goto("/confidentialite");
       await page.evaluate(rememberKeyIn, {
-        pocketId: who.pocketId,
+        pocketId,
         epoch,
         dataKey: [...dataKey],
       });
@@ -786,13 +846,20 @@ async function webAndPhoneShow(
 }
 
 let passed = false;
+let relay: Relay | null = null;
 try {
+  // Opened before the run, so a wrong word or account stops it at once.
+  if (!opt["no-compare"]) relay = await openRelay();
+  const before = new Set((await relay?.read())?.live.map((t) => t.id));
   await run();
   const settled = await settle();
-  passed = settled && (opt["no-compare"] ? true : await compare());
+  if (opt["no-compare"]) passed = settled;
+  else passed = relay !== null && (await compare(relay, before)) && settled;
 } catch (error) {
   log("stress failed", { error: String(error) });
   restore();
+} finally {
+  await relay?.close();
 }
 log(
   passed

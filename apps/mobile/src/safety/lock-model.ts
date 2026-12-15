@@ -1,7 +1,8 @@
 // The app lock's rule (app-lock.md, design §8.6), free of React and of the
 // device: off by default; on, Pocket is locked from launch (the quick-add
 // shortcut's cold start too) and when it comes back after 5 minutes in the
-// background, a clock set back counting as long enough. The system prompt
+// background, counted on the phone's since-boot clock, which no setting
+// moves (a clock that went back all the same counts as long enough). The system prompt
 // (fingerprint, or the phone's PIN, pattern or password) opens it; cancelled,
 // it stays locked. It gates the screens, never the key: a phone with no
 // screen lock any more is let in rather than locked out.
@@ -33,7 +34,7 @@ export type AppLockDeps = {
   /** Whether the lock is on (read at once: the first frame must know). */
   enabled: () => boolean;
   saveEnabled: (on: boolean) => Promise<void>;
-  /** Wall-clock milliseconds. */
+  /** Milliseconds on a clock the phone's settings don't move, deep sleep counted. */
   now: () => number;
   /** The system prompt: `unavailable` when the phone has no screen lock. */
   authenticate: () => Promise<"success" | "cancel" | "unavailable">;

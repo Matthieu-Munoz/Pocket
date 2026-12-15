@@ -23,6 +23,7 @@ export type Action =
   | "airplaneOff"
   | "forceStop"
   | "clockJump"
+  | "clockPast"
   | "clockBack"
   | "pullToRefresh";
 
@@ -35,9 +36,24 @@ export const WEIGHTS: Record<Action, number> = {
   airplaneOff: 2,
   forceStop: 2,
   clockJump: 1,
+  clockPast: 1,
   clockBack: 1,
   pullToRefresh: 1,
 };
+
+/**
+ * The clock's own run (`--plan clock`, ledger G-5): offline, the clock set
+ * ahead then behind, the app killed between, a write at each turn; the
+ * network comes back once the clock is right, then once while it is wrong.
+ */
+export const CLOCK_PLAN: readonly Action[] = [
+  ...(["pullToRefresh", "airplaneOn"] as const),
+  ...(["clockJump", "add", "forceStop", "add"] as const),
+  ...(["clockPast", "add", "forceStop", "add"] as const),
+  ...(["clockBack", "add", "airplaneOff", "pullToRefresh", "add"] as const),
+  ...(["airplaneOn", "clockJump", "forceStop", "add"] as const),
+  ...(["airplaneOff", "pullToRefresh", "add", "clockBack", "add"] as const),
+];
 
 /** The next action, by weight. */
 export function pick(next: () => number): Action {
@@ -149,18 +165,32 @@ export function savedSign(nodes: readonly UiNode[]): boolean {
 }
 
 /**
- * What `tapAround` never taps: a destructive or leaving control, a close
+ * What `tapAround` never taps: a destructive or leaving control (the
+ * snackbar's _Annuler_ takes back a write the run counts), a close
  * or reopen, and the two that end the run's own session of the phone
  * (_Synchroniser mes appareils_ opens pairing, _Verrouiller Pocket_ locks).
  */
 const NEVER_TAP =
-  /Supprimer|Déconnecter|Se déconnecter|Effacer|Désactiver|Réinitialiser|SUPPRIMER|Révoquer|Retirer|Clôturer|Rouvrir|Synchroniser mes appareils|Verrouiller Pocket/;
+  /Annuler|Supprimer|Déconnecter|Se déconnecter|Effacer|Désactiver|Réinitialiser|SUPPRIMER|Révoquer|Retirer|Clôturer|Rouvrir|Synchroniser mes appareils|Verrouiller Pocket/;
 export function tappable(node: UiNode): boolean {
   return node.clickable && !NEVER_TAP.test(`${node.text} ${node.desc}`);
 }
 
 /** The tab bar's labels: Home or another tab is on screen. */
 const TABS = ["Accueil", "Activité", "Plan", "Comptes"];
+/**
+ * A tab of the bar, its badge's count read with it (_Comptes, 2 virements à
+ * faire_): the lowest node of that name, so never a screen's title.
+ */
+export function findTab(nodes: readonly UiNode[], name: string): UiNode | null {
+  const named = (s: string) => s === name || s.startsWith(`${name}, `);
+  return nodes
+    .filter((n) => named(n.text) || named(n.desc))
+    .reduce<UiNode | null>(
+      (low, n) => (low === null || n.bounds[1] > low.bounds[1] ? n : low),
+      null,
+    );
+}
 /** The range line's words while changes wait (`rangeSyncText`). */
 const PENDING = /en attente|envoi…|non envoyées?/;
 
@@ -169,7 +199,7 @@ const PENDING = /en attente|envoi…|non envoyées?/;
  * blank read) and no range line saying a change waits.
  */
 export function outboxSettled(nodes: readonly UiNode[]): boolean {
-  const tabs = TABS.some((t) => findNode(nodes, t) !== null);
+  const tabs = TABS.some((t) => findTab(nodes, t) !== null);
   return tabs && findNode(nodes, PENDING) === null;
 }
 
@@ -188,9 +218,27 @@ export function center(node: UiNode): [number, number] {
  */
 export type WriteLog = {
   n: number;
+  /** The amount typed. */
   cents: number;
   seen: "saved" | "unknown" | "refused";
+  /** The computer's time just before the tap that saves, ms: never the phone's. */
+  at: number;
+  /** The real day (Paris) of the save; two when it fell around midnight. */
+  days: string[];
 };
+
+/** A live transaction, as the relay's records hold it. */
+export type LiveTx = {
+  id: string;
+  amount: number;
+  date: string;
+  createdAt: string;
+  /** `manual` for what Add saves; `automatic` and `due` are Pocket's own. */
+  source: string;
+};
+
+/** A live transaction's amount and date. */
+export type LiveDated = { amount: number; date: string };
 
 export type Verdict = {
   ok: boolean;
@@ -198,17 +246,18 @@ export type Verdict = {
   doubled: number[];
   /** Refused by the app, yet landed. */
   ghosts: number[];
+  /** Landed with another amount than the one typed (a key lost). */
+  wrongAmount: { n: number; typed: number; saved: number }[];
+  /** Landed on another day than the real one, past or future. */
+  wrongDate: { n: number; days: string[]; saved: string }[];
   landed: number;
   unknownLanded: number;
   unknownMissing: number;
-  /** Stress amounts found that the run never wrote (a write from another run, or a bug). */
-  strangers: number[];
-  /** Live transactions dated after today (the clock jump's writes once it is back: R4). */
+  /** Saved by hand during the run, yet by none of its writes. */
+  strangers: LiveDated[];
+  /** Live transactions dated after today, the automatic entries included (R4). */
   future: LiveDated[];
 };
-
-/** A live transaction's amount and date. */
-export type LiveDated = { amount: number; date: string };
 
 /** The live transactions dated after `today` (none may be: Global Constraints). */
 export function datedAfter(
@@ -220,58 +269,121 @@ export function datedAfter(
     .map(({ amount, date }) => ({ amount, date }));
 }
 
+/** Every amount the keypad shows for `cents` typed with some keys lost (or none). */
+function typedWithKeysLost(cents: number): Set<number> {
+  let typed = [""];
+  for (const key of typedAmount(cents)) {
+    typed = [...new Set(typed.flatMap((t) => [t, t + key]))];
+  }
+  return new Set(
+    typed.map((t) => {
+      const [units = "", decimals = ""] = t.split(",");
+      return Number(units) * 100 + Number(decimals.padEnd(2, "0"));
+    }),
+  );
+}
+
+/** The phone's time may read a little before the tap's: the relay's `Date` is in whole seconds. */
+const CREATED_SLACK_MS = 5_000;
+
 /**
  * Every write against the live transactions of the Pocket's records (the
  * relay's or a device's): a saved one exactly once, an unknown one at most
- * once, none twice.
+ * once, none twice, each with the amount typed and on the real day.
+ *
+ * A transaction belongs to the write whose turn it was created in, not to
+ * the one whose amount it has: an amount saved wrong is then wrong, neither
+ * a write lost nor, when it falls on another write's amount, one doubled.
+ * Created at a time the run doesn't know (the phone's clock was wrong), it
+ * goes to the write of its amount, then to one a lost key explains.
+ * `before` holds the ids the Pocket had before the run.
  */
 export function judge(
   writes: readonly WriteLog[],
-  liveAmounts: readonly number[],
-  future: readonly LiveDated[] = [],
+  live: readonly LiveTx[],
+  today: string,
+  before: ReadonlySet<string> = new Set(),
 ): Verdict {
-  const counts = new Map<number, number>();
-  for (const cents of liveAmounts) {
-    const n = stressIndex(cents);
-    if (n !== null) counts.set(n, (counts.get(n) ?? 0) + 1);
+  const made = new Map<number, LiveTx[]>(writes.map((w) => [w.n, []]));
+  const keysLost = new Map(
+    writes.map((w) => [w.n, typedWithKeysLost(w.cents)]),
+  );
+  const of = (w: WriteLog) => made.get(w.n) as LiveTx[];
+  const free = (w: WriteLog) => of(w).length === 0;
+  const fits = (w: WriteLog, t: LiveTx) =>
+    keysLost.get(w.n)?.has(t.amount) === true;
+  const inTurn = (w: WriteLog, t: LiveTx) => {
+    const at = Date.parse(t.createdAt) + CREATED_SLACK_MS;
+    const next = writes[writes.indexOf(w) + 1];
+    return at >= w.at && (next === undefined || at < next.at);
+  };
+  let left = live.filter((t) => t.source === "manual" && !before.has(t.id));
+  for (const belongs of [
+    (w: WriteLog, t: LiveTx) => inTurn(w, t) && fits(w, t),
+    (w: WriteLog, t: LiveTx) => free(w) && t.amount === w.cents,
+    (w: WriteLog, t: LiveTx) => free(w) && inTurn(w, t),
+    (w: WriteLog, t: LiveTx) => free(w) && fits(w, t),
+    // A second copy whose creation time says nothing.
+    (w: WriteLog, t: LiveTx) => t.amount === w.cents,
+  ]) {
+    left = left.filter((t) => {
+      const write = writes.find((w) => belongs(w, t));
+      if (write) of(write).push(t);
+      return write === undefined;
+    });
   }
+
   const lost: number[] = [];
   const doubled: number[] = [];
   const ghosts: number[] = [];
+  const wrongAmount: Verdict["wrongAmount"] = [];
+  const wrongDate: Verdict["wrongDate"] = [];
   let landed = 0;
   let unknownLanded = 0;
   let unknownMissing = 0;
-  const written = new Set<number>();
   for (const w of writes) {
-    written.add(w.n);
-    const count = counts.get(w.n) ?? 0;
-    if (count > 1) doubled.push(w.n);
-    if (count >= 1) landed++;
-    if (w.seen === "saved" && count === 0) lost.push(w.n);
-    if (w.seen === "refused" && count > 0) ghosts.push(w.n);
+    const txs = of(w);
+    if (txs.length > 1) doubled.push(w.n);
+    if (txs.length >= 1) landed++;
+    if (w.seen === "saved" && txs.length === 0) lost.push(w.n);
+    if (w.seen === "refused" && txs.length > 0) ghosts.push(w.n);
     if (w.seen === "unknown") {
-      if (count === 0) unknownMissing++;
+      if (txs.length === 0) unknownMissing++;
       else unknownLanded++;
     }
+    for (const t of txs) {
+      if (t.amount !== w.cents) {
+        wrongAmount.push({ n: w.n, typed: w.cents, saved: t.amount });
+      }
+      if (!w.days.includes(t.date)) {
+        wrongDate.push({ n: w.n, days: w.days, saved: t.date });
+      }
+    }
   }
-  const strangers = [...counts.keys()]
-    .filter((n) => !written.has(n))
-    .sort((a, b) => a - b);
+  const strangers = left
+    .map(({ amount, date }) => ({ amount, date }))
+    .sort((a, b) => a.amount - b.amount);
+  const future = datedAfter(live, today);
   return {
-    ok:
-      lost.length === 0 &&
-      doubled.length === 0 &&
-      ghosts.length === 0 &&
-      strangers.length === 0 &&
-      future.length === 0,
+    ok: [
+      lost,
+      doubled,
+      ghosts,
+      wrongAmount,
+      wrongDate,
+      strangers,
+      future,
+    ].every((faults) => faults.length === 0),
     lost,
     doubled,
     ghosts,
+    wrongAmount,
+    wrongDate,
     landed,
     unknownLanded,
     unknownMissing,
     strangers,
-    future: [...future],
+    future,
   };
 }
 

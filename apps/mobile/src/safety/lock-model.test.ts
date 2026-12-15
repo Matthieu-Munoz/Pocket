@@ -3,7 +3,7 @@
 // minutes in the background; the fingerprint or the phone's screen lock
 // opens it; FLAG_SECURE while locked. It gates the screens, never the key:
 // a phone whose screen lock went away is let in.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   type AppLockDeps,
   createAppLock,
@@ -101,6 +101,47 @@ describe("the app lock", () => {
     t.later(LOCK_AFTER_MS);
     t.lock.foreground();
     expect(t.lock.getState()).toBe("locked");
+  });
+
+  it("the phone's clock set back by the time away: still locked, the time is the since-boot clock's (R7)", async () => {
+    vi.resetModules();
+    const phone = { wall: Date.parse("2026-12-10T18:00:00Z"), elapsed: 9_000 };
+    vi.useFakeTimers({ now: phone.wall, toFake: ["Date"] });
+    vi.doMock("expo", () => ({
+      requireOptionalNativeModule: (name: string) =>
+        name === "PocketClock"
+          ? { elapsedRealtime: () => phone.elapsed, bootCount: () => 7 }
+          : null,
+    }));
+    vi.doMock("expo-intent-launcher", () => ({}));
+    vi.doMock("expo-local-authentication", () => ({
+      SecurityLevel: { NONE: 0 },
+      getEnrolledLevelAsync: async () => 2,
+      authenticateAsync: async () => ({ success: true }),
+    }));
+    vi.doMock("expo-secure-store", () => ({ getItem: () => "on" }));
+    try {
+      const { appLock } = await import("./lock-device");
+      appLock.foreground();
+      await appLock.unlock();
+      expect(appLock.getState()).toBe("open");
+      // Six minutes away, and the clock put back six minutes before the return.
+      appLock.background();
+      phone.elapsed += LOCK_AFTER_MS + 60_000;
+      vi.setSystemTime(phone.wall);
+      appLock.foreground();
+      expect(appLock.getState()).toBe("locked");
+      // A short trip with the clock set to 2030: no lock.
+      await appLock.unlock();
+      appLock.background();
+      phone.elapsed += 10_000;
+      vi.setSystemTime(Date.parse("2030-06-15T10:00:00Z"));
+      appLock.foreground();
+      expect(appLock.getState()).toBe("open");
+    } finally {
+      vi.useRealTimers();
+      vi.doUnmock("expo");
+    }
   });
 
   it("a clock set back while away counts as away long enough", async () => {
