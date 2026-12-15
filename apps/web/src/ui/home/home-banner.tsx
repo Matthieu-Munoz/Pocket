@@ -89,8 +89,10 @@ const UNKNOWN = "\u0000";
  * _2 virements à faire · 306,40 €_ (the total in pencil), _Voir_ → Comptes'
  * _Virements à faire_.
  *
- * At compact its words take two lines at most (audit M4): the action sits
- * beside the close button, and the second line waits for 600px.
+ * At compact its words take two lines at most (audit M4): the actions sit
+ * beside the close button, and the second line waits for 600px, as does one
+ * transfer's avatar. Where they don't fit beside the words (narrower than
+ * 390px, large text), its two actions go under them.
  */
 export function HomeBanner({
   pending,
@@ -197,14 +199,15 @@ export function HomeBanner({
           >
             {look ? (
               <>
-                <span aria-hidden className="shrink-0 pt-1">
+                {/* Under 600px its width goes to the words, which name the pot. */}
+                <span aria-hidden className="shrink-0 pt-1 max-medium:hidden">
                   <PendingRowAvatar avatar={look.avatar} />
                 </span>
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 pt-2">
-                  <div className="flex min-w-[min(100%,16rem)] flex-1 flex-col">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-1 medium:gap-x-4 medium:pt-2">
+                  <div className="flex min-w-[min(100%,8rem)] flex-1 flex-col medium:min-w-[min(100%,16rem)]">
                     <h2
                       id={id}
-                      className="line-clamp-2 text-body-large text-on-surface medium:line-clamp-none"
+                      className="line-clamp-2 text-body-medium text-on-surface medium:line-clamp-none medium:text-body-large"
                     >
                       <span aria-hidden>{banner.headline}</span>
                       <span className="sr-only">{look.view.spoken}</span>
@@ -216,9 +219,10 @@ export function HomeBanner({
                       {look.view.why}
                     </p>
                   </div>
-                  <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
+                  <div className="ms-auto flex flex-wrap items-center justify-end medium:gap-2">
                     <Button
                       variant="text"
+                      className="max-medium:px-2!"
                       tone="muted"
                       writes
                       disabled={settled === "done"}
@@ -230,6 +234,7 @@ export function HomeBanner({
                     </Button>
                     <Button
                       variant="text"
+                      className="max-medium:px-2!"
                       writes
                       disabled={settled === "done"}
                       onClick={() => void actions.done(look)}
