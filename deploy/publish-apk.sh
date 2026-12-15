@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the Android release APK against production and publish it at
-# https://pocket.matthieu-mnz.fr/pocket.apk. No web redeploy needed: the web
+# https://pocket-app.fr/pocket.apk. No web redeploy needed: the web
 # container serves /opt/pocket/downloads/pocket.apk, mounted read-only.
 #
 #   ./deploy/publish-apk.sh                  build from this checkout, then upload
@@ -37,7 +37,7 @@ cd "$(dirname "$0")/.."
 
 HOST="${POCKET_SSH:-pocket-vps}"
 DIR="${POCKET_DIR:-/opt/pocket}"
-URL=https://pocket.matthieu-mnz.fr
+URL=https://pocket-app.fr
 # SHA-256 of the release certificate (CN=Pocket), created 11 December 2026.
 CERT_SHA256=759dd0bbf7bd1172c3aceb7f33a819e33bfe0953b1b087138b74b8772d7c95c2
 

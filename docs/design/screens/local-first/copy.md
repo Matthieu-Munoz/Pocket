@@ -183,7 +183,7 @@ From the data home only, online.
 | No 12 words yet        | the 12-words screen, then the verify step, then the upload                                                                                                   |
 | Upload                 | _Envoi chiffré de tes données… 42 %_ (design)                                                                                                                |
 | Done snackbar          | _Synchronisation activée_                                                                                                                                    |
-| Done, next step (card) | _Ajoute ton ordinateur : ouvre pocket.matthieu-mnz.fr et scanne le code._ / _Ajouter un appareil_                                                            |
+| Done, next step (card) | _Ajoute ton ordinateur : ouvre pocket-app.fr et scanne le code._ / _Ajouter un appareil_                                                                     |
 | Offline                | _Disponible en ligne_ (existing)                                                                                                                             |
 
 ## Turning sync off [Flow copy › Sync mode]

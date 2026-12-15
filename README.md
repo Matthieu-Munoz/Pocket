@@ -2,7 +2,7 @@
 
 A personal budget app: simple, good-looking, no bloat. Web (Next.js) and Android (Expo / React Native), backed by Postgres on a self-hosted VPS.
 
-Live at **https://pocket.matthieu-mnz.fr**. There is no login for now: the web app, the Android app and the API open without credentials. Google sign-in is planned ([design](docs/superpowers/specs/2026-12-08-google-accounts-design.md)).
+Live at **https://pocket-app.fr**. Pocket uses Google sign-in for sync. To use an existing encrypted budget on the new domain, pair the browser with a synced device or use your recovery phrase.
 
 ## Docs
 
@@ -119,7 +119,7 @@ pnpm --filter @pocket/mobile build:apk   # local Gradle build, release APK; read
 # or with EAS (cloud): npx eas-cli@latest build -p android --profile preview
 ```
 
-Publish one for download at **https://pocket.matthieu-mnz.fr/pocket.apk**:
+Publish one for download at **https://pocket-app.fr/pocket.apk**:
 
 ```bash
 ./deploy/publish-apk.sh             # build against production and upload; no web redeploy

@@ -7,11 +7,11 @@
     "preview": {
       "distribution": "internal",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://pocket.matthieu-mnz.fr" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://pocket-app.fr" }
     },
     "production": {
       "android": { "buildType": "app-bundle" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://pocket.matthieu-mnz.fr" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://pocket-app.fr" }
     }
   }
 }
