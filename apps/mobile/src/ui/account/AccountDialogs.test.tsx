@@ -31,12 +31,7 @@ vi.mock("../plan/FormSheet", async () => {
       onClose: () => void;
       action: (close: () => void) => ReactNode;
     }) => (
-      <View
-        testID="sheet"
-        dirty={p.dirty}
-        prose={p.prose}
-        onClose={p.onClose}
-      >
+      <View testID="sheet" dirty={p.dirty} prose={p.prose} onClose={p.onClose}>
         <Text>{p.title}</Text>
         <View testID="fields">{p.children}</View>
         <View testID="action">

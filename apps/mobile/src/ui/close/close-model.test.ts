@@ -716,6 +716,15 @@ describe("leftoverView (step 3)", () => {
       "156,40 € restaient le 4 décembre, moins 30 € reportés sur Cadeaux.",
     );
     expect(v.already).toBeNull();
+    expect(v.alreadySpoken).toBeNull();
+    // Spoken in words, never as € figures (MF-2).
+    expect(v.explanationSpoken).toBe(
+      "156 euros 40 restaient le 4 décembre, moins 30 euros reportés sur Cadeaux.",
+    );
+    expect(v.options.map((o) => o.descriptionSpoken)).toEqual([
+      "Un virement à faire du compte courant vers la poche.",
+      "126 euros 40 de plus à dépenser en décembre.",
+    ]);
     expect(plain(v.title)).toBe("Que faire des 126,40 € ?");
     expect(v.toChoose).toBe(12640);
     expect(
@@ -812,6 +821,9 @@ describe("leftoverView (step 3)", () => {
     );
     expect(plain(v.text)).toBe("114,40 €");
     expect(plain(v.already)).toBe("Déjà mis dans la poche Voyage : 126,40 €");
+    expect(plain(v.alreadySpoken)).toBe(
+      "Déjà mis dans la poche Voyage : 126 euros 40",
+    );
     expect(v.toChoose).toBe(-1200);
     expect(plain(v.title)).toBe("Comment couvrir ces 12 € ?");
   });

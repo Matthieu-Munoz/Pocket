@@ -49,6 +49,8 @@ export type RadioOption<V extends string> = {
   value: V;
   label: string;
   description?: string;
+  /** The description as TalkBack says it (its figures in words), when they differ. */
+  descriptionSpoken?: string;
   icon?: SymbolName;
   /** A leading mark after the ring (an avatar), decorative. */
   leading?: ReactNode;
@@ -207,7 +209,7 @@ function Radio<V extends string>({
       disabled={disabled}
       accessibilityRole="radio"
       accessibilityLabel={option.spoken ?? option.label}
-      accessibilityHint={option.description}
+      accessibilityHint={option.descriptionSpoken ?? option.description}
       accessibilityState={{ checked: selected, disabled }}
       android_ripple={{
         color: withOpacity(theme.colors.onSurface, motion.stateLayer.pressed),
@@ -347,7 +349,7 @@ function RadioCard<V extends string>({
         disabled={disabled}
         accessibilityRole="radio"
         accessibilityLabel={option.spoken ?? option.label}
-        accessibilityHint={option.description}
+        accessibilityHint={option.descriptionSpoken ?? option.description}
         accessibilityState={{ checked: selected, disabled }}
         android_ripple={{
           color: withOpacity(look.content, motion.stateLayer.pressed),

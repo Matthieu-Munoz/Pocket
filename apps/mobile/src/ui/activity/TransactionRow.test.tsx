@@ -22,7 +22,11 @@ const META = "Compte courant";
 const text: RowText = {
   primary: "Courses",
   lines: [[{ text: META, icon: null, iconFirst: false, tone: "default" }]],
-  amount: { cents: -4520 as RowText["amount"]["cents"], sign: "auto" as RowText["amount"]["sign"], neutral: false },
+  amount: {
+    cents: -4520 as RowText["amount"]["cents"],
+    sign: "auto" as RowText["amount"]["sign"],
+    neutral: false,
+  },
   avatar: { kind: "none" } as unknown as RowText["avatar"],
   spoken: "Courses, 45 euros 20, Compte courant",
 };

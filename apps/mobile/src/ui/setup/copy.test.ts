@@ -11,8 +11,8 @@ describe("titleLabel", () => {
   });
 
   it("leaves a question's mark alone", () => {
-    expect(
-      titleLabel("Étape 1 sur 6", "Quand commence ton mois ?"),
-    ).toBe("Étape 1 sur 6, Quand commence ton mois ?");
+    expect(titleLabel("Étape 1 sur 6", "Quand commence ton mois ?")).toBe(
+      "Étape 1 sur 6, Quand commence ton mois ?",
+    );
   });
 });

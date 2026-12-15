@@ -3,9 +3,9 @@
 // JavaScript, under 1.3; it must still count as 130 %.
 import { describe, expect, it } from "vitest";
 import {
-  fontScaleKey,
   FONT_SCALE_RELAYOUT_MS,
   fontScaleChanged,
+  fontScaleKey,
   stacksAt,
 } from "./font-scale";
 

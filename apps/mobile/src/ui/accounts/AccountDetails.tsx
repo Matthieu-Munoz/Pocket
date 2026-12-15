@@ -49,11 +49,7 @@ import {
   archivedPotView,
   unarchivePotSteps,
 } from "./archived-model";
-import {
-  ACCOUNT_ICONS,
-  type PendingItem,
-  potAvatar,
-} from "./comptes-model";
+import { ACCOUNT_ICONS, type PendingItem, potAvatar } from "./comptes-model";
 import { accountDetail, loanDetail, potDetail } from "./detail-model";
 import {
   AccountRowItem,

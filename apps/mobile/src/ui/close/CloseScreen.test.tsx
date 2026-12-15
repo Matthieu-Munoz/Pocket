@@ -676,6 +676,8 @@ describe("step 3: Reste du mois", () => {
           value: "pot" as const,
           label: "Mettre dans une poche",
           description: "Un virement à faire du compte courant vers la poche.",
+          descriptionSpoken:
+            "Un virement à faire du compte courant vers la poche.",
           disabled: false,
           note: null,
         },
@@ -683,6 +685,7 @@ describe("step 3: Reste du mois", () => {
           value: "carry" as const,
           label: "Garder pour décembre",
           description: "126,40 € de plus à dépenser en décembre.",
+          descriptionSpoken: "126 euros 40 de plus à dépenser en décembre.",
           disabled: false,
           note: null,
         },
