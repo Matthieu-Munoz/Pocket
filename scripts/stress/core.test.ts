@@ -15,6 +15,7 @@ import {
   outboxSettled,
   parseUi,
   pick,
+  planOf,
   rng,
   rowFigures,
   STRESS_BASE_CENTS,
@@ -38,6 +39,27 @@ describe("the plan", () => {
       Array.from({ length: 500 }, () => pick(b)),
     );
     assert.deepEqual([...new Set(first)].sort(), Object.keys(WEIGHTS).sort());
+  });
+});
+
+describe("--plan", () => {
+  it("random has no fixed steps, clock has its own", () => {
+    assert.equal(planOf("random", { noClock: false }), null);
+    assert.equal(planOf("random", { noClock: true }), null);
+    assert.equal(planOf("clock", { noClock: false }), CLOCK_PLAN);
+  });
+
+  it("refuses an unknown plan, naming the two", () => {
+    for (const name of ["clok", "Clock", "", "toString"]) {
+      assert.throws(
+        () => planOf(name, { noClock: false }),
+        /unknown --plan .*random.*clock/,
+      );
+    }
+  });
+
+  it("refuses the clock's plan with --no-clock: nothing of it would run", () => {
+    assert.throws(() => planOf("clock", { noClock: true }), /--no-clock/);
   });
 });
 

@@ -55,6 +55,25 @@ export const CLOCK_PLAN: readonly Action[] = [
   ...(["airplaneOff", "pullToRefresh", "add", "clockBack", "add"] as const),
 ];
 
+/**
+ * `--plan`'s steps: null for the random run, else the plan's own. Throws on a
+ * name it doesn't know (a typo would run the random plan and pass for the
+ * other), and on the clock's plan with `--no-clock`, which skips its steps.
+ */
+export function planOf(
+  name: string,
+  { noClock }: { noClock: boolean },
+): readonly Action[] | null {
+  if (name === "random") return null;
+  if (name !== "clock") {
+    throw new Error(`stress: unknown --plan "${name}" (random or clock)`);
+  }
+  if (noClock) {
+    throw new Error("stress: --plan clock can't run with --no-clock");
+  }
+  return CLOCK_PLAN;
+}
+
 /** The next action, by weight. */
 export function pick(next: () => number): Action {
   const entries = Object.entries(WEIGHTS) as [Action, number][];

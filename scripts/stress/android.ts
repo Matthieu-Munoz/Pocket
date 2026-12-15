@@ -20,7 +20,8 @@
 //       [--no-compare] [--no-clock] [--plan random|clock]
 //
 // `--plan clock` runs the clock's own steps instead of the random ones
-// (`CLOCK_PLAN`, a few minutes whatever `--minutes` says).
+// (`CLOCK_PLAN`, a few minutes whatever `--minutes` says). Any other name is
+// refused, and so is `--plan clock` with `--no-clock`.
 //
 // Before it (the gate prepares these; the run checks what it can):
 // - the emulator lock (`mkdir /private/tmp/pocket-emulator.lock`), the
@@ -68,7 +69,6 @@ registerHooks({
 
 const core = await import("./core.ts");
 const {
-  CLOCK_PLAN,
   center,
   differences,
   findNode,
@@ -78,6 +78,7 @@ const {
   outboxSettled,
   parseUi,
   pick,
+  planOf,
   rng,
   rowFigures,
   savedSign,
@@ -114,6 +115,8 @@ const PKG = opt.package as string;
 const SERIAL = opt.serial as string;
 const MINUTES = Number(opt.minutes);
 const SEED = Number(opt.seed);
+// Before anything is touched: a plan it can't run stops here.
+const plan = planOf(opt.plan as string, { noClock: opt["no-clock"] === true });
 const runDir = path.join(
   opt.out as string,
   new Date().toISOString().replaceAll(":", "-").slice(0, 19),
@@ -389,7 +392,6 @@ async function run(): Promise<void> {
   await sleep(3_000);
   const next = rng(SEED);
   const deadline = startedAt + MINUTES * 60_000;
-  const plan = opt.plan === "clock" ? CLOCK_PLAN : null;
   let steps = 0;
   try {
     while (plan ? steps < plan.length : Date.now() < deadline) {
