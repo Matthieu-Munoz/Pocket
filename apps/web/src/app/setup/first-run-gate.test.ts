@@ -39,8 +39,8 @@ describe("firstRunHref", () => {
     expect(firstRunHref(withSettings(fresh), true)).toBe("/setup/start-day");
   });
 
-  it("leaves the device's own pages alone (the 12 words, adding a device, Appareils): they're this browser's, not the budget's", () => {
-    for (const path of ["/phrase", "/phrase/verify", "/pair", "/devices"]) {
+  it("leaves the device's own pages alone (the 12 words, adding a device, Réglages with Appareils): they're this browser's, not the budget's", () => {
+    for (const path of ["/phrase", "/phrase/verify", "/pair", "/settings"]) {
       expect(firstRunHref(withSettings(null), true, path), path).toBeNull();
     }
     expect(firstRunHref(withSettings(null), true, "/plan")).toBe(

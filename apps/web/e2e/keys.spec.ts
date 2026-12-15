@@ -462,6 +462,27 @@ test.describe("Réglages", () => {
     ).toBeInViewport();
     for (const c of contexts) await c.close();
   });
+
+  test("a new Pocket, setup not begun: /devices still lands on Appareils, the rest opens Premiers pas", async ({
+    browser,
+    baseURL,
+  }) => {
+    const { contexts, pages } = await browsers(browser, baseURL as string, 1);
+    const page = pages[0] as Page;
+    await firstDevice(page);
+    const opened = Date.now();
+    await page.goto("/devices");
+    // The first run is decided once the store has pulled to the end.
+    await synced(page, opened);
+    await expect(
+      page.getByRole("main").getByRole("list", { name: "Appareils" }),
+    ).toBeInViewport();
+    await expect(page).toHaveURL("/settings#appareils");
+    await shoot(page, "settings-before-setup");
+    await page.goto("/");
+    await expect(page).toHaveURL("/setup/start-day");
+    for (const c of contexts) await c.close();
+  });
 });
 
 test.describe("devices", () => {

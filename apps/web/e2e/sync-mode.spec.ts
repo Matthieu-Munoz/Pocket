@@ -267,6 +267,21 @@ test("the web turns sync off: a phone, the backup file first, then the server co
   });
   await unlockStore(page, account.pocketId);
 
+  // Réglages logs the month's automatic entries as it opens. Their push is
+  // held a while: until it reaches the relay the phone looks caught up, then
+  // it isn't, so the phone must pull after it.
+  await page.route("**/api/sync/changes", async (route) => {
+    if (route.request().method() === "POST") {
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+    }
+    await route.continue();
+  });
+  const pushed = page.waitForResponse(
+    (r) =>
+      r.url().includes("/api/sync/changes") &&
+      r.request().method() === "POST" &&
+      r.ok(),
+  );
   await page.goto("/settings");
   const switchRow = page.getByRole("switch", {
     name: "Synchroniser mes appareils",
@@ -276,21 +291,13 @@ test("the web turns sync off: a phone, the backup file first, then the server co
   const step1 = page.getByRole("dialog", {
     name: `Quel appareil garde ton budget${" "}?`,
   });
-  // The home must be caught up (design §8.3 step 1). Réglages logs the
-  // month's automatic entries as it opens, so the phone pulls until it has
-  // them too.
-  await expect(async () => {
-    await phone.catchUp();
-    await switchRow.click();
-    try {
-      await expect(step1.getByRole("radio", { name: /Pixel 8/ })).toBeEnabled({
-        timeout: 1_000,
-      });
-    } catch (behind) {
-      await step1.getByRole("button", { name: "Annuler" }).click();
-      throw behind;
-    }
-  }).toPass({ timeout: 15_000 });
+  // The home must be caught up (design §8.3 step 1): the page's own push
+  // first, then the phone pulls it.
+  await pushed;
+  await waitForPush(page, account.pocketId);
+  await phone.catchUp();
+  await switchRow.click();
+  await expect(step1.getByRole("radio", { name: /Pixel 8/ })).toBeEnabled();
   await expect(
     step1.getByText(
       `Un navigateur ne peut pas être la seule copie${NBSP}: choisis un téléphone.`,
