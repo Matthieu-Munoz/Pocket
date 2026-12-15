@@ -14,14 +14,7 @@ export const READING_PAGE =
  * equivalent, the footer sentence; none: the empty state. Offline, the page
  * already on screen stays readable under the app's offline banner.
  */
-export function SubscriptionsScreen({
-  view,
-  amounts,
-}: {
-  view: SubscriptionsView;
-  /** Each row's usual amount in cents, by line id. */
-  amounts: Record<string, number>;
-}) {
+export function SubscriptionsScreen({ view }: { view: SubscriptionsView }) {
   return (
     <div className={READING_PAGE}>
       <TopAppBar title={SUBSCRIPTIONS_COPY.title} />
@@ -36,11 +29,7 @@ export function SubscriptionsScreen({
           <SubscriptionTotals view={view} />
           <ul className="-mx-4 flex flex-col">
             {view.items.map((item) => (
-              <SubscriptionRowLink
-                key={item.row.lineId}
-                item={item}
-                cents={amounts[item.row.lineId] ?? 0}
-              />
+              <SubscriptionRowLink key={item.row.lineId} item={item} />
             ))}
           </ul>
           <p className="text-body-small text-pencil">{view.footer}</p>

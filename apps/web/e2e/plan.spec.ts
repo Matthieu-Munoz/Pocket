@@ -384,7 +384,7 @@ test.describe
         page.getByRole("button", { name: "Continuer" }),
       ).toBeDisabled();
       await addAccount(page, "Compte courant", { balance: "1482,35" });
-      await expect(page.getByText("Compte courant, par défaut")).toBeVisible();
+      await expect(page.getByText("par défaut", { exact: true })).toBeVisible();
 
       // A missing name says so under the field and keeps focus there (R14).
       await page.getByRole("button", { name: "Espèces", exact: true }).click();
@@ -447,6 +447,12 @@ test.describe
         ).toBeVisible();
       }
       await expectNoSidewaysScroll(page, "setup step 2");
+      // S7: the loans under their own heading, a debt apart from the money.
+      await expect(
+        page.getByRole("region", { name: "Prêts" }).getByRole("listitem"),
+      ).toHaveCount(2);
+      await expectAccessible(page, "setup step 2, accounts and loans");
+      await shoot(page, "setup-step-2");
       await page.getByRole("button", { name: "Continuer" }).click();
       await expect(page).toHaveURL("/setup/pots");
 
@@ -574,6 +580,19 @@ test.describe
         await expectAccessible(page, "setup step 6");
         await expectNoSidewaysScroll(page, "setup step 6");
         await shoot(page, "setup-step-6");
+        // S9: the total shared out by line, counting down.
+        const total = page.getByLabel("Déjà dépensé au quotidien");
+        await total.fill("276,70");
+        await page.getByRole("button", { name: "Détailler par ligne" }).click();
+        await expect(page.getByText(/^276,70.€ à répartir$/)).toBeVisible();
+        const courses = page.getByLabel("Courses", { exact: true });
+        await expect(courses).toHaveAttribute("placeholder", "sur 155");
+        await courses.fill("276,70");
+        await expect(page.getByText(/^0.€ à répartir$/)).toBeVisible();
+        await courses.fill("296,70");
+        await expect(page.getByText(/^20.€ de trop$/)).toBeVisible();
+        await expectAccessible(page, "setup step 6, by line");
+        await shoot(page, "setup-step-6-by-line");
         await page.getByRole("button", { name: "Passer" }).click();
       }
       // _Commencer_ and _Passer_ land on Home.
@@ -607,15 +626,21 @@ test.describe
       // Banded by kind (P2): the subtotals add up to the receipt (a first
       // month: Cadeaux plans 120 €, no carry).
       await expect(
-        page.getByRole("heading", { level: 2 }).filter({ hasText: /€/ }),
+        page
+          .getByRole("heading", { level: 2 })
+          .filter({ hasText: /prévus\.$/ }),
       ).toHaveText([
         // Revenus and Épargne hold one group of their name: the band shows
-        // alone, with the group's chevron (audit question 8).
-        "Revenus2 580 €expand_moreRevenus, 2580 euros prévus.",
+        // alone, with the group's chevron (audit question 8); the heading is
+        // then the row's button, its subtotal beside it.
+        "Revenus, 2580 euros prévus.",
         "Charges1 188,48 €Charges, 1188 euros 48 prévus.",
-        "Épargne329,17 €expand_moreÉpargne, 329 euros 17 prévus.",
+        "Épargne, 329 euros 17 prévus.",
         "Dépenses courantes480 €Dépenses courantes, 480 euros prévus.",
       ]);
+      await expect(
+        page.getByText("329,17 €", { exact: true }).first(),
+      ).toBeVisible();
       await expect(
         page.getByRole("heading", { level: 3, name: /^Revenus,/ }),
       ).toHaveCount(0);

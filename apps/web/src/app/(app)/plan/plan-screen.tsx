@@ -94,6 +94,7 @@ import {
 } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TopAppBar } from "@/ui/system/top-app-bar";
+import { useCompact } from "@/ui/system/use-compact";
 
 export type PlanSelection =
   | { kind: "line"; line: Line; transactionCount: number }
@@ -147,6 +148,7 @@ function recreateBody(line: Line) {
 const rowDomId = (id: string) => `ligne-${id}`;
 
 export function PlanScreen(props: PlanScreenProps) {
+  const compact = useCompact();
   const {
     month,
     current,
@@ -697,7 +699,7 @@ export function PlanScreen(props: PlanScreenProps) {
     else newGroup();
   };
 
-  const pageMenu: MenuItem[] = [
+  const adds: MenuItem[] = [
     {
       label: "Nouvelle ligne",
       icon: "add",
@@ -714,7 +716,14 @@ export function PlanScreen(props: PlanScreenProps) {
       onSelect: () => setSetAside(emptySetAsideForm(setAsideCtx)),
     },
     { label: "Nouveau groupe", icon: "add", onSelect: newGroup },
+  ];
+  const places: MenuItem[] = [
     { label: "Lignes archivées", icon: "archive", href: "/plan?archived=1" },
+    // The dock has four places: the rail and the sidebar lead there from
+    // `medium` up (plan.md; G-28).
+    ...(compact
+      ? [{ label: "Rapports", icon: "bar_chart", href: "/reports" } as const]
+      : []),
   ];
 
   if (archivedView) {
@@ -781,9 +790,9 @@ export function PlanScreen(props: PlanScreenProps) {
         icon="add"
         aria-label={`Ajouter une ligne dans ${group.name}`}
         // The icon on the text above: the line names (16 + 32 + 12) or, with
-        // no lines, the group name (16 + 24 + 8); the button's 12px padding
-        // comes before its icon.
-        className={cx("self-start", hasRows ? "ms-12" : "ms-9")}
+        // no lines, the group name (16 + 24 + 8 + 24 + 8); the button's 12px
+        // padding comes before its icon.
+        className={cx("self-start", hasRows ? "ms-12" : "ms-17")}
         onClick={() => navigate(href({ line: "new", group: group.id }))}
       >
         Ajouter une ligne
@@ -865,8 +874,8 @@ export function PlanScreen(props: PlanScreenProps) {
                 {rows.map((row) => renderRow(row, group, false))}
               </div>
             ) : (
-              // On the group name's edge (16 + 24 + 8).
-              <p className="ps-12 pt-1 text-body-medium text-on-surface-variant">
+              // On the group name's edge (16 + 24 + 8 + 24 + 8).
+              <p className="ps-20 pt-1 text-body-medium text-on-surface-variant">
                 Aucune ligne dans ce groupe
               </p>
             )}
@@ -1072,7 +1081,17 @@ export function PlanScreen(props: PlanScreenProps) {
       <div className={cx("contents", hasDetail && "max-large:hidden")}>
         <PageMonthHeader
           title="Plan"
-          actions={<Menu items={pageMenu} />}
+          actions={
+            <>
+              <IconButton
+                icon="autorenew"
+                label="Abonnements"
+                href="/subscriptions"
+                className="medium:hidden"
+              />
+              <Menu items={adds} sections={[{ items: places }]} />
+            </>
+          }
           nav={{
             month,
             current,

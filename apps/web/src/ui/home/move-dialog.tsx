@@ -15,8 +15,8 @@ import {
 } from "@pocket/shared";
 import { useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { useLocalApi } from "@/local/run";
 import { FormError, useInvalidSubmit } from "@/ui/plan/form-feedback";
+import { useOwnApi } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
 import { MoneyField } from "@/ui/system/money-field";
@@ -60,7 +60,7 @@ export function useMoveMoney({
   /** It was refused: nothing changed, nothing to say. */
   onUnchanged?: () => void;
 }) {
-  const api = useLocalApi();
+  const api = useOwnApi();
   const snackbar = useSnackbar();
   const [request, setRequest] = useState<MoveRequest | null>(null);
 
@@ -193,7 +193,7 @@ function MoveForm({
   onUncertain: (message: string) => void;
 }) {
   const uid = useId();
-  const api = useLocalApi();
+  const api = useOwnApi();
   const invalid = useInvalidSubmit();
   const [amount, setAmount] = useState<Cents | null>(request.over);
   const [parseError, setParseError] = useState<string | null>(null);

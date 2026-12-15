@@ -16,11 +16,11 @@ import {
 import Link from "next/link";
 import { useEffect, useReducer, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { useLocalApi } from "@/local/run";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import { HomeHeader } from "@/ui/bars/month-header";
 import { closeHeroLink } from "@/ui/close/close-view";
 import { EmptyState } from "@/ui/pocket/empty-state";
+import { useOwnApi } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { IconButton } from "@/ui/system/icon-button";
 import type { MenuItem } from "@/ui/system/menu";
@@ -59,17 +59,46 @@ function SectionTitle({ id, children }: { id: string; children: string }) {
   );
 }
 
+/** _Hors plan_, the last row of _Dépenses courantes_: it is spending, and it counts in the hero (audit M3). */
+export function UnplannedRow({
+  view,
+  href,
+}: {
+  view: ReturnType<typeof unplannedView>;
+  href: string;
+}) {
+  return (
+    <li className="relative flex items-center gap-4 rounded-small px-4 py-3">
+      <Link href={href} aria-label={view.spoken} className={ROW_TARGET} />
+      <RowAvatarView avatar={{ kind: "unplanned" }} size="row" />
+      <span aria-hidden className="flex min-w-0 flex-1 flex-col">
+        <span className="text-body-large text-on-surface">{view.label}</span>
+        <span className="text-body-medium text-on-surface-variant">
+          {view.meta}
+        </span>
+      </span>
+      <span
+        aria-hidden
+        className="text-amount-body num-ink text-ink whitespace-nowrap"
+      >
+        {view.amount}
+      </span>
+    </li>
+  );
+}
+
 /**
  * Home on the web (home.md § Web layout): the month header (bars spec) as the page
- * header, the hero card, _Dépenses courantes_; _À venir ce mois-ci_ and
- * _Hors plan_ in the side pane from 1100px, under the main column below.
+ * header, the hero card, _Dépenses courantes_ closed by _Hors plan_ (audit
+ * M3); _À venir ce mois-ci_ in the side pane from 1100px, under the main
+ * column below.
  * Validate, skip and move money end with a snackbar offering _Annuler_.
  */
 export function HomeScreen({ data }: { data: HomeMonth }) {
   const { summary, monthKind: kind, info, current, today } = data;
   const month = info.month;
   // Writes go to the browser's store; the bundle above re-reads it.
-  const api = useLocalApi();
+  const api = useOwnApi();
   const snackbar = useSnackbar();
   const [validating, setValidating] = useState<ValidateTarget | null>(null);
   // Validated rows, by line and month: Next keeps this state across `?month=`,
@@ -239,7 +268,6 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
 
   const linesId = "home-lines";
   const upcomingId = "home-upcoming";
-  const unplannedId = "home-unplanned";
 
   return (
     <div className="mx-auto w-full px-4 medium:max-w-160 medium:pb-24 medium:px-6 expanded:px-8 min-[68.75rem]:max-w-none">
@@ -285,6 +313,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
             breakdown={breakdown}
             month={month}
             announcement={voice.said}
+            answer={summary}
             onMove={() => openMove(HERO_MOVE)}
             link={closeHeroLink(kind, month)}
             aheadLink={kind === "future"}
@@ -301,7 +330,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
 
           <section aria-labelledby={linesId}>
             <SectionTitle id={linesId}>{HOME_COPY.sections.lines}</SectionTitle>
-            {summary.lines.length > 0 ? (
+            {summary.lines.length > 0 || unplanned.visible ? (
               <ul className="-mx-4 flex flex-col gap-2">
                 {summary.lines.map((progress) => {
                   const line = lineOf(progress.lineId as Id);
@@ -313,6 +342,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                       line={line}
                       group={groupOf(line.groupId as Id)}
                       view={view}
+                      month={month}
                       href={lineActivityHref(line.id as Id, month, info.range)}
                       onMove={
                         view.move !== null && data.moves[progress.lineId]
@@ -322,8 +352,15 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                     />
                   );
                 })}
+                {unplanned.visible ? (
+                  <UnplannedRow
+                    view={unplanned}
+                    href={unplannedActivityHref(month, info.range)}
+                  />
+                ) : null}
               </ul>
-            ) : (
+            ) : null}
+            {summary.lines.length > 0 ? null : (
               <EmptyState
                 variant="section"
                 title={HOME_COPY.noLines}
@@ -404,38 +441,6 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
               )}
             </section>
           )}
-
-          {unplanned.visible ? (
-            <section aria-labelledby={unplannedId}>
-              <h2 id={unplannedId} className="sr-only">
-                {HOME_COPY.sections.unplanned}
-              </h2>
-              <ul className="-mx-4">
-                <li className="relative flex items-center gap-4 rounded-small px-4 py-3">
-                  <Link
-                    href={unplannedActivityHref(month, info.range)}
-                    aria-label={unplanned.spoken}
-                    className={ROW_TARGET}
-                  />
-                  <RowAvatarView avatar={{ kind: "unplanned" }} size="row" />
-                  <span aria-hidden className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-body-large text-on-surface">
-                      {unplanned.label}
-                    </span>
-                    <span className="text-body-medium text-on-surface-variant">
-                      {unplanned.meta}
-                    </span>
-                  </span>
-                  <span
-                    aria-hidden
-                    className="text-amount-body num-ink text-ink whitespace-nowrap"
-                  >
-                    {unplanned.amount}
-                  </span>
-                </li>
-              </ul>
-            </section>
-          ) : null}
         </div>
       </div>
 

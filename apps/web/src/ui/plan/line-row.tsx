@@ -49,10 +49,10 @@ export type LineRowProps = {
 
 /**
  * A line in the Plan list, the _Plan, web_ dense variant (pocket-components
- * § Line row; R11): from 600px one 56px line, the 32px group avatar, the
- * name then the schedule summary inline in pencil, dropping whole segments to
- * fit, the month's amount in pencil; below 600px the meta goes under the
- * name, as on Android (P9). The mode icon follows the mode words. A yearly
+ * § Line row; R11): from 600px a 56px row of three columns, the 32px group
+ * avatar and the name (a long one on two lines), the schedule summary in
+ * pencil, dropping whole segments to fit, the month's amount in pencil;
+ * below 600px the meta goes under the name, as on Android (P9). The mode icon follows the mode words. A yearly
  * line not due this month shows _29,99 € · en mars_ as its amount (S3). One
  * focus stop, one spoken sentence from @pocket/shared. Selected (or marked
  * after a save): `secondaryContainer`, every part of it
@@ -96,11 +96,12 @@ export function LineRow({
     <>
       <span aria-hidden="true" className="contents">
         <GroupAvatar color={group.color} icon={group.icon} size="dense" />
-        {/* Below 600px the name over the meta (P9); from 600px one line. */}
+        {/* Below 600px the name over the meta; from 600px three columns, the
+            names' one width, the metas, the amounts (P9). */}
         <span className="flex min-w-0 flex-1 flex-col medium:flex-row medium:items-center medium:gap-3">
           <span
             className={cx(
-              "truncate text-body-large medium:max-w-1/2 medium:shrink-0",
+              "max-medium:truncate text-body-large medium:w-52 medium:shrink-0 large:w-40 medium:line-clamp-2",
               filled
                 ? "text-on-secondary-container"
                 : row.archived

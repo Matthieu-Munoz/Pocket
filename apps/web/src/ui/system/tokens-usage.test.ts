@@ -110,6 +110,12 @@ describe("globals.css reads only variables that exist", () => {
     "--font-material-symbols",
     "--i",
     "--icon-",
+    // The hero's roll (ui/home/hero-motion, hero-card).
+    "--from",
+    "--to",
+    "--roll-delay",
+    "--swipe-start",
+    "--swipe-end",
   ];
 
   it("declares every var() it reads in globals.css or tokens.css", () => {

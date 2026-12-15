@@ -32,9 +32,12 @@ const SEEDED = [
   "plan-instalments.spec.ts",
   "plan-rollover.spec.ts",
   "pot-flows.spec.ts",
+  "reach.spec.ts",
   "reports.spec.ts",
   "server-error.spec.ts",
   "settings.spec.ts",
+  "separator.spec.ts",
+  "visual.spec.ts",
 ];
 
 // On the example world, the date pinned to Sunday 13 December 2026, the

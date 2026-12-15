@@ -52,6 +52,7 @@ export function PlanSummaryFigures({
           style="pencil"
           size="title"
           inRow
+          settles={month}
           className="justify-self-end whitespace-nowrap"
         />
         <span className="text-body-large text-on-surface-variant">
@@ -64,6 +65,7 @@ export function PlanSummaryFigures({
             style="pencil"
             size="title"
             inRow
+            settles={month}
           />
         </span>
         <span className="col-span-2 my-1 h-px bg-outline-variant" />
@@ -73,6 +75,7 @@ export function PlanSummaryFigures({
           style="pencil"
           size="display"
           inRow
+          settles={month}
           className="justify-self-end whitespace-nowrap"
         />
       </div>

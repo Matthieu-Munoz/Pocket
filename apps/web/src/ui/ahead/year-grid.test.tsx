@@ -94,3 +94,37 @@ describe("the grid's positions (aria-rowindex, aria-colindex)", () => {
     );
   });
 });
+
+describe("the totals (audit Y1)", () => {
+  const row = (label: string) =>
+    html.split("<tr").find((tr) => tr.includes(`>${label}<`)) ?? "";
+
+  it("a group's row is a total row: titleSmall, amount.body at 600", () => {
+    expect(row("Logement")).toContain("text-title-small");
+    // A `font-normal` would win over the role's own weight.
+    const label = /<th[^>]*class="([^"]*)"/.exec(row("Logement"))?.[1];
+    expect(label).not.toContain("font-normal");
+    expect(novembreCell("Logement")).toMatch(
+      /text-amount-body font-semibold[^"]*"[^>]*>851/,
+    );
+    // Its lines stay a step under it.
+    expect(novembreCell("Loyer")).toMatch(/text-amount-small[^"]*"[^>]*>780/);
+  });
+
+  it("Fin du mois is heavier, under a rule, opaque while it sticks", () => {
+    const total = row("Fin du mois");
+    expect(total).toContain("text-title-medium");
+    const cells = total.split(/<t[dh]/).slice(1);
+    expect(cells.length).toBe(view.columns.length + 1);
+    for (const cell of cells) {
+      const classes = /class="([^"]*)"/.exec(cell)?.[1] ?? "";
+      expect(classes).toContain("border-t");
+      expect(classes).toContain("sticky bottom-0");
+      // One opaque fill, the current month's column included.
+      expect(classes.match(/\bbg-[\w-]+/g)).toHaveLength(1);
+    }
+    expect(novembreCell("Fin du mois")).toMatch(
+      /text-amount-body font-semibold[^"]*"[^>]*>126/,
+    );
+  });
+});

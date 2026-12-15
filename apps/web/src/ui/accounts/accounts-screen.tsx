@@ -294,19 +294,11 @@ export function AccountsScreen({
       );
   } else if (selection?.kind === "pot") {
     const d = potDetail(data, selection.id);
-    const pending = d?.pending.filter(
-      (p) => rowStates[p.transfer.id] !== "gone",
-    );
     if (d)
       detail = (
         <PotDetailPane
           detail={d}
           ctx={ctx}
-          pending={
-            pending && pending.length > 0 ? (
-              <div className="mt-6">{pendingRows(pending)}</div>
-            ) : null
-          }
           onEdit={() => setPotSheet({ pot: d.item.pot })}
         />
       );
@@ -330,6 +322,7 @@ export function AccountsScreen({
   const createPot = (className: string) => (
     <Button
       variant="text"
+      tone="muted"
       icon="add"
       aria-haspopup="dialog"
       className={className}
@@ -415,6 +408,7 @@ export function AccountsScreen({
             <div className="mt-1 flex flex-col items-start">
               <Button
                 variant="text"
+                tone="muted"
                 icon="add"
                 aria-haspopup="dialog"
                 onClick={() => setAccountSheet({ mode: "new", loan: false })}
@@ -452,6 +446,7 @@ export function AccountsScreen({
               {view.hasLoans ? (
                 <Button
                   variant="text"
+                  tone="muted"
                   icon="add"
                   aria-haspopup="dialog"
                   className="mt-1 self-start"

@@ -534,10 +534,13 @@ dialog::backdrop {
 
 /* The thousands separator inside running text (MoneyInText): Google Sans
    Flex draws U+202F about 0.11em wide in proportional figures (0.126em at
-   bodySmall with its tracking), so "1 800" reads "1800". The added spacing
-   brings it to about 0.2em; the character stays U+202F (03-typography § Money). */
+   bodySmall with its tracking), so "1 800" reads "1800". The padding
+   leaves at least 0.3em of blank between the digits, after a 1 too, as the
+   tabular figures do (audit R3; e2e/separator.spec.ts measures it). Padding,
+   not letter-spacing, which Chrome drops on a lone space; the character
+   stays U+202F (03-typography § Money). */
 .money-sep {
-  letter-spacing: 0.09em;
+  padding-inline-end: 0.12em;
 }
 
 /* Result strip: a new figure or sentence fades in (spring.effects.default);
@@ -793,6 +796,58 @@ dialog::backdrop {
 
   .pocket-step[data-dir="back"] {
     --pocket-step-from: calc(-1 * var(--offset-shared-axis));
+  }
+}
+
+/* The quiet cross-fade (06-motion § Other changes): a value changes in place,
+   the old one fading out over the new one (ui/system/cross-fade). Kept under
+   reduced motion: nothing moves. */
+.m-crossfade {
+  animation: pocket-fade-in var(--duration-effects-default)
+    var(--easing-effects-default) both;
+}
+
+.m-crossfade-out {
+  pointer-events: none;
+  animation: pocket-fade-out var(--duration-effects-default)
+    var(--easing-effects-default) both;
+}
+
+/* The number settles (06-motion § The signature moment): a hero digit's 0-9
+   strip rolls from its old digit (--from) to the new one (--to), rightmost
+   first (--i), the swipe following a number that gets narrower. Only drawn
+   when motion is allowed (ui/home/hero-motion). */
+.m-hero-digit {
+  translate: 0 calc(var(--to) * -10%);
+  animation: pocket-digit-roll var(--duration-spatial-default)
+    var(--easing-spatial-default) both;
+  animation-delay: calc(
+    var(--roll-delay, 0ms) +
+    var(--i) *
+    var(--stagger-digit)
+  );
+}
+
+.m-swipe-follow {
+  animation: pocket-swipe-follow var(--duration-standard-spatial-fast)
+    var(--easing-standard-spatial-fast) var(--roll-delay, 0ms) backwards;
+}
+
+@keyframes pocket-digit-roll {
+  from {
+    translate: 0 calc(var(--from) * -10%);
+  }
+}
+
+@keyframes pocket-swipe-follow {
+  from {
+    margin-inline: var(--swipe-start) var(--swipe-end);
+  }
+}
+
+@keyframes pocket-fade-out {
+  to {
+    opacity: 0;
   }
 }
 

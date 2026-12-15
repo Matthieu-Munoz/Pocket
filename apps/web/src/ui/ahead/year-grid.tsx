@@ -5,6 +5,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { OverBand } from "@/ui/home/line-bar";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { HIGHLIGHTED } from "@/ui/pocket/month-parts";
+import { TOTAL_AMOUNT, TOTAL_LABEL } from "@/ui/pocket/total-row";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { PlainTooltip, TOOLTIP_TRIGGER } from "@/ui/system/tooltip";
@@ -23,6 +24,12 @@ const TIP_LINES = "[&_.pocket-tooltip]:whitespace-pre-line";
 
 /** The sticky first column (`pocket.object`). */
 const STICKY = "sticky start-0 z-10 bg-object";
+
+/**
+ * _Fin du mois_, the grid's result (audit Y1): a rule above it and an
+ * opaque fill in every cell, so no row shows through while it sticks.
+ */
+const RESULT = "sticky bottom-0 border-t border-t-outline";
 
 /**
  * Vue année (pocket-components § Year grid): a real `<table>` as an ARIA
@@ -98,11 +105,12 @@ export function YearGrid({ view }: { view: YearGridView }) {
         aria-colindex={1}
         className={cx(
           STICKY,
-          "w-year-grid-label-column max-w-year-grid-label-column border-e border-outline-variant px-2 text-start font-normal",
-          row.kind === "group" || row.kind === "total"
-            ? "text-title-small font-medium text-on-surface"
-            : "text-body-medium text-on-surface",
-          row.kind === "total" && "sticky bottom-0 z-20",
+          "w-year-grid-label-column max-w-year-grid-label-column border-e border-outline-variant px-2 text-start",
+          row.kind === "total"
+            ? cx("z-20 text-title-medium text-on-surface", RESULT)
+            : row.kind === "group"
+              ? TOTAL_LABEL
+              : "text-body-medium font-normal text-on-surface",
         )}
       >
         <span
@@ -144,12 +152,14 @@ export function YearGrid({ view }: { view: YearGridView }) {
             onFocus={() => setPos({ row: r, column: c })}
             onKeyDown={(e) => onKeyDown(e, cell)}
             className={cx(
-              "relative min-w-year-grid-column border-e border-outline-variant px-2 py-1 text-end whitespace-nowrap",
+              "min-w-year-grid-column border-e border-outline-variant px-2 py-1 text-end whitespace-nowrap",
+              row.kind !== "total" && "relative",
               "state-layer focus-inset",
               cell.href && "cursor-pointer",
-              view.columns[c]?.status === "current" &&
-                "bg-surface-container-low",
-              row.kind === "total" && "sticky bottom-0 bg-surface",
+              row.kind === "total"
+                ? cx("z-10 bg-surface", RESULT)
+                : view.columns[c]?.status === "current" &&
+                    "bg-surface-container-low",
               TOOLTIP_TRIGGER,
               TIP_LINES,
               active && tipHidden && "[&_.pocket-tooltip]:hidden",
@@ -158,7 +168,7 @@ export function YearGrid({ view }: { view: YearGridView }) {
             {/* Named from its content: the rounded figures are hidden, the
                 sentence read (an aria-label would leave them out, WCAG 2.5.3). */}
             <span className="sr-only">{cell.label}</span>
-            <CellFigures cell={cell} />
+            <CellFigures cell={cell} total={row.kind !== "line"} />
             <PlainTooltip label={cell.tooltip.join("\n")} />
           </td>
         );
@@ -271,8 +281,18 @@ export function YearGrid({ view }: { view: YearGridView }) {
   );
 }
 
-/** Real (ink, amount.small) above planned (pencil, amount.caption); a future month one pencil figure. */
-function CellFigures({ cell }: { cell: GridCell }) {
+/**
+ * Real (ink, amount.small) above planned (pencil, amount.caption); a future
+ * month one pencil figure. A group's row and _Fin du mois_ are totals: their
+ * main figure takes the shared total row's look (audit Y1).
+ */
+function CellFigures({ cell, total }: { cell: GridCell; total: boolean }) {
+  const pencil = cx(
+    "num-pencil text-pencil",
+    total
+      ? TOTAL_AMOUNT
+      : "text-amount-small font-(--pencil-amount-small-font-weight)",
+  );
   if (cell.toClose) {
     return (
       <span aria-hidden className="text-body-small text-on-surface-variant">
@@ -284,7 +304,10 @@ function CellFigures({ cell }: { cell: GridCell }) {
     return (
       <span
         aria-hidden
-        className="inline-block rounded-extra-small border border-dashed border-pencil-line px-1 text-amount-small font-(--pencil-amount-small-font-weight) num-pencil text-pencil"
+        className={cx(
+          "inline-block rounded-extra-small border border-dashed border-pencil-line px-1",
+          pencil,
+        )}
       >
         {cell.planned}
       </span>
@@ -292,20 +315,21 @@ function CellFigures({ cell }: { cell: GridCell }) {
   }
   if (cell.future) {
     return cell.planned === null ? null : (
-      <span
-        aria-hidden
-        className="text-amount-small font-(--pencil-amount-small-font-weight) num-pencil text-pencil"
-      >
+      <span aria-hidden className={pencil}>
         {cell.planned}
       </span>
     );
   }
   return (
-    <span aria-hidden className="flex flex-col items-end">
+    <span
+      aria-hidden
+      className={cx("flex flex-col items-end", !total && "gap-0.5")}
+    >
       <span
         className={cx(
-          "inline-flex items-center gap-1 text-amount-small num-ink text-ink",
-          cell.over && "font-semibold",
+          "inline-flex items-center gap-1 num-ink text-ink",
+          total ? TOTAL_AMOUNT : "text-amount-small",
+          cell.over && !total && "font-semibold",
         )}
       >
         {cell.actual ?? ""}

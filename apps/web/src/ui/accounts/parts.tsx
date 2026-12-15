@@ -14,6 +14,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { GROUP_COLOR_CLASSES } from "@/ui/plan/group-style";
 import { MoneyInText, MoneyText } from "@/ui/pocket/money-text";
+import { MENU_SLOT } from "@/ui/pocket/total-row";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import type { IconName } from "@/ui/system/icon-names";
@@ -231,10 +232,9 @@ export function InstalmentBar({
   );
 }
 
-/** A row's link, less its end padding (`pe-6`, none before a menu). */
-const ROW_LINK =
-  "state-layer flex w-full items-center gap-4 rounded-medium ps-4 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
-const ROW = `${ROW_LINK} pe-6`;
+/** A row's link: every row of the list ends on one amount column (`pe-4`). */
+const ROW =
+  "state-layer flex w-full items-center gap-4 rounded-medium px-4 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
 
 /** Seen once, said once: the parts hidden from the tree, the sentence read. */
 function Spoken({ text, children }: { text: string; children: ReactNode }) {
@@ -250,9 +250,11 @@ function Spoken({ text, children }: { text: string; children: ReactNode }) {
 
 /**
  * pocket-components § Account row, list variant: 72px, two lines; the name
- * wraps (the row grows), the balance is never cut. On web the row ends with
- * its overflow menu, _Plus d’actions pour Compte courant_, a focus stop of
- * its own after the row's link.
+ * wraps (the row grows), the balance is never cut and always last (audit
+ * X2). On web the row has its overflow menu before the balance, _Plus
+ * d’actions pour Compte courant_, a focus stop of its own after the row's
+ * link: on hover or focus with a mouse, always on touch. The link covers the
+ * row; what is seen is hidden from the tree and the sentence read instead.
  */
 export function AccountRow({
   item,
@@ -263,22 +265,23 @@ export function AccountRow({
   selected?: boolean;
   menu?: readonly MenuItem[];
 }) {
-  const withMenu = menu.length > 0;
-  const link = (
-    <Link
-      href={item.href}
-      aria-current={selected ? "page" : undefined}
+  return (
+    <div
       className={cx(
-        ROW_LINK,
-        "min-h-list-two-line py-2",
-        withMenu
-          ? "min-w-0 flex-1"
-          : cx("pe-6", selected && "bg-secondary-container"),
+        "group/total relative flex min-h-list-two-line items-center gap-4 rounded-medium px-4 py-2",
+        selected && "bg-secondary-container",
       )}
     >
-      <Spoken text={item.view.spoken}>
+      <Link
+        href={item.href}
+        aria-current={selected ? "page" : undefined}
+        className="state-layer absolute inset-0 rounded-medium outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      >
+        <span className="sr-only">{item.view.spoken}</span>
+      </Link>
+      <span aria-hidden className="pointer-events-none contents">
         <AccountAvatar kind={item.account.kind} selected={selected} />
-        <span className="flex min-w-0 flex-1 flex-col">
+        <span className="pointer-events-none flex min-w-0 flex-1 flex-col">
           <span className="text-body-large text-on-surface">
             {item.view.name}
           </span>
@@ -293,32 +296,29 @@ export function AccountRow({
             cents={item.account.balance}
             size="title"
             inRow
+            settles
             className="medium:hidden"
           />
         </span>
-        {/* The account outweighs its pots (audit question 12). */}
+      </span>
+      {menu.length > 0 ? (
+        // Its tooltip opens end-aligned so it never spills past the window.
+        <span className={cx(MENU_SLOT, TOOLTIPS_END, "-mx-2")}>
+          <Menu
+            items={menu}
+            label={`Plus d’actions pour ${item.account.name}`}
+          />
+        </span>
+      ) : null}
+      {/* The account outweighs its pots (audit question 12). */}
+      <span aria-hidden className="contents">
         <MoneyText
           cents={item.account.balance}
           size="title"
           inRow
-          className="max-medium:hidden"
+          settles
+          className="pointer-events-none shrink-0 max-medium:hidden"
         />
-      </Spoken>
-    </Link>
-  );
-  if (!withMenu) return link;
-  return (
-    <div
-      className={cx(
-        "flex items-center rounded-medium",
-        selected && "bg-secondary-container",
-      )}
-    >
-      {link}
-      {/* The icon's own inset spaces it from the balance; its tooltip
-          opens end-aligned so it never spills past the window. */}
-      <span className={cx("shrink-0", TOOLTIPS_END)}>
-        <Menu items={menu} label={`Plus d’actions pour ${item.account.name}`} />
       </span>
     </div>
   );
@@ -327,12 +327,10 @@ export function AccountRow({
 /**
  * A row nested under its account (pocket-components § Account row, Nested
  * pots): indented to the account name's edge (the account row's `ps-4`,
- * avatar and `gap-4`), ending on the account's amount column: on Comptes
- * before the account row's menu button (`size-button`), in setup (no menu)
- * at the row's own `pe-4`.
+ * avatar and `gap-4`), ending on the account's amount column, the row's
+ * own `pe-4`.
  */
-const NESTED = "ps-18 pe-10";
-const NESTED_NO_MENU = "ps-18 pe-4";
+const NESTED = "ps-18 pe-4";
 
 /**
  * A savings account as the header of its pots, where the row is no link
@@ -385,7 +383,7 @@ export function NestedPotRow({
   const v = item.view;
   const className = cx(
     "state-layer flex w-full items-start gap-3 rounded-medium py-2 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
-    onOpen ? NESTED_NO_MENU : NESTED,
+    NESTED,
     selected && "bg-secondary-container",
   );
   const content = (
@@ -401,6 +399,7 @@ export function NestedPotRow({
           <MoneyText
             cents={item.pot.balance}
             inRow
+            settles
             className="shrink-0 whitespace-nowrap"
           />
         </span>
@@ -464,20 +463,10 @@ export function NestedPotRow({
 }
 
 /** _Non attribué_, the last nested row: ink, no avatar, read as one sentence. */
-export function UnassignedRow({
-  unassigned,
-  menus = true,
-}: {
-  unassigned: Unassigned;
-  /** The account rows end with a menu (Comptes): keep their amount column. */
-  menus?: boolean;
-}) {
+export function UnassignedRow({ unassigned }: { unassigned: Unassigned }) {
   return (
     <div
-      className={cx(
-        "flex min-h-list-one-line items-center gap-3 py-2",
-        menus ? NESTED : NESTED_NO_MENU,
-      )}
+      className={cx("flex min-h-list-one-line items-center gap-3 py-2", NESTED)}
     >
       <Spoken text={unassigned.spoken}>
         <span className="size-avatar-dense shrink-0" />
@@ -534,7 +523,7 @@ export function NestedPots({
       ))}
       {unassigned ? (
         <li>
-          <UnassignedRow unassigned={unassigned} menus={!onOpen} />
+          <UnassignedRow unassigned={unassigned} />
         </li>
       ) : null}
     </ul>

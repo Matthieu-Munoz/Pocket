@@ -6,6 +6,7 @@ import { DevicesSection, SyncSection } from "@/keys";
 import { apiErrorMessage } from "@/lib/api";
 import { useStoreSelect } from "@/local";
 import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
+import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { DialogSelect } from "@/ui/system/dialog-select";
 import { Select } from "@/ui/system/select";
@@ -171,9 +172,15 @@ function SettingsFrame({
           <AccountSection />
         </Section>
 
-        {footer ? (
-          <p className="text-body-small text-on-surface-variant">{footer}</p>
-        ) : null}
+        <div className="flex flex-col items-start gap-2">
+          {/* The same words and button as on the sign-in card. */}
+          <Button variant="text" href="/confidentialite" className="-ms-4">
+            {C.privacy}
+          </Button>
+          {footer ? (
+            <p className="text-body-small text-on-surface-variant">{footer}</p>
+          ) : null}
+        </div>
       </div>
       {children}
     </div>

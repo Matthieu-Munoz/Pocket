@@ -24,6 +24,37 @@ const NOVEMBER = "2026-11" as MonthKey;
 const classesOf = (tag: string) =>
   (/class="([^"]*)"/.exec(tag)?.[1] ?? "").split(/\s+/);
 
+describe("HeroCard's alignment (audit M6)", () => {
+  const html = renderToStaticMarkup(
+    <HeroCard
+      view={{
+        ...closed,
+        look: "swipe",
+        status: null,
+        lateChange: null,
+        summary: {
+          perDay: "30,21 €",
+          week: "120,86 €",
+          spoken: "30 euros 21 par jour",
+        } as HeroView["summary"],
+      }}
+      breakdown={null}
+      month={NOVEMBER}
+      announcement=""
+      onMove={() => {}}
+    />,
+  );
+
+  it("is centered on compact web, as on Android, and starts at the edge from 600px", () => {
+    expect(html).toMatch(/items-center[^"]*text-center[^"]*medium:items-start/);
+    expect(html).toMatch(/medium:text-start/);
+    // Each figure over its label, centered in its column.
+    expect(html).toMatch(
+      /items-center[^"]*medium:flex-row[^"]*"><span[^>]*>30,21/,
+    );
+  });
+});
+
 describe("HeroCard's Modifié après clôture link (pocket-controls § On a brand surface)", () => {
   const html = renderToStaticMarkup(
     <HeroCard

@@ -102,3 +102,18 @@ describe("compact keeps one amount column, the real (audit question 3)", () => {
     expect(row).not.toContain("max-medium:justify-between");
   });
 });
+
+describe("CloseTable: a kind's totals outweigh its lines (audit C2)", () => {
+  it("draws the kind's and Hors plan's amounts as totals, the lines a step smaller", () => {
+    expect(html).toMatch(
+      /class="[^"]*text-amount-body font-semibold[^"]*"[^>]*>1 191,68 €/,
+    );
+    expect(html).toMatch(
+      /class="[^"]*text-amount-body font-semibold[^"]*"[^>]*>1 188,48 €/,
+    );
+    expect(html).toMatch(
+      /class="[^"]*text-amount-body font-semibold[^"]*"[^>]*>52,40 €/,
+    );
+    expect(html).toMatch(/class="[^"]*text-amount-small[^"]*"[^>]*>71,20 €/);
+  });
+});

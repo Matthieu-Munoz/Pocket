@@ -104,8 +104,14 @@ describe("HomeHeader (bars spec § Header, Accueil)", () => {
     );
   });
 
-  it("marks the current month with the highlighter swipe, no dot", () => {
-    const html = home();
+  it("leaves the highlighter to the hero: the current month's name has no swipe on Accueil (M5)", () => {
+    expect(home()).not.toContain("month-swipe");
+  });
+
+  it("marks the current month with the highlighter swipe on Activité and Plan, no dot", () => {
+    const html = renderToStaticMarkup(
+      <PageMonthHeader title="Plan" nav={nav()} />,
+    );
     expect(html).toMatch(/month-swipe[^>]*>Décembre</);
     expect(html).not.toContain("size-status-dot");
   });

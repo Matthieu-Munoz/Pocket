@@ -261,7 +261,8 @@ describe("details (accounts.md § Account detail, § Pot detail, § Loan detail)
     expect(plain(detail?.item.view.fact?.text)).toBe(
       "Pour juin, il faudrait 230 € par mois",
     );
-    expect(detail?.pending).toHaveLength(1);
+    // Its transfer is in the list; the detail says what is owed (A2).
+    expect(plain(detail?.item.view.owedNote)).toBe("dont 180 € à reprendre");
     expect(detail?.fedBy.map((f) => plain(f.amount))).toEqual([
       "200 € par mois",
     ]);

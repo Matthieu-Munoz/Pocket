@@ -22,7 +22,12 @@ const text = (d: DayGroup) =>
 
 describe("DayHeader (G-21)", () => {
   it("separates what went out from what came in", () => {
-    expect(text(day({}))).toContain("|780,00 € ·|2 580,00 € entrés|");
+    expect(text(day({}))).toContain("|780,00 €|·|2 580,00 € entrés|");
+  });
+  it("draws the dot in the gap after the first figure, past the line's end, so a wrapped line clips it", () => {
+    const html = renderToStaticMarkup(<DayHeader day={day({})} />);
+    expect(html).toMatch(/class="[^"]*overflow-x-clip[^"]*justify-end/);
+    expect(html).toMatch(/class="absolute start-full[^"]*"[^>]*>·</);
   });
   it("one figure alone has no separator", () => {
     expect(text(day({ income: null }))).not.toContain("·");

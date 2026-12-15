@@ -31,10 +31,10 @@ import {
   useSyncExternalStore,
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { useLocalApi } from "@/local/run";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
 import { FormError } from "@/ui/plan/form-feedback";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
+import { useOwnApi } from "@/ui/pocket/own-change";
 import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { Chip } from "@/ui/system/chip";
@@ -212,7 +212,7 @@ function AddForm({
   onStale,
 }: AddScreenProps & { onStale: () => void }) {
   const router = useRouter();
-  const local = useLocalApi();
+  const local = useOwnApi();
   const snackbar = useSnackbar();
   const online = useOnline();
   const keypad = useMedia(KEYPAD_QUERY);
