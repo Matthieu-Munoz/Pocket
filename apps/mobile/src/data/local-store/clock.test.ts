@@ -198,6 +198,19 @@ describe("the trusted today offline (G-5)", () => {
     expect(nowOf(c)).toBe(phone.real);
   });
 
+  it("the clock set to 2030 offline, the app sent to the background, then the phone restarted: the real time (C-2)", async () => {
+    const c = await firstSync();
+    phone.online = false;
+    pass(HOUR);
+    phone.wall = IN_2030;
+    await c.onBackground();
+    pass(60_000);
+    Object.assign(phone, { elapsed: 9_000, boot: 4 });
+    const again = launch();
+    await again.open();
+    expect(nowOf(again)).toBe(phone.real);
+  });
+
   it("the phone restarted offline: the wall clock plus the kept offset, never before the anchor", async () => {
     phone.wall = REAL + 600_000; // ten minutes fast
     await firstSync();
