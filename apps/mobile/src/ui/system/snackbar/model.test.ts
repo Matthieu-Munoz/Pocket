@@ -216,6 +216,48 @@ describe("snackbarPlace (a screen coming in over the dock)", () => {
     ).toMatchObject({ bottom: 24, moving: false });
   });
 
+  it("goes straight above a panel it knows: Add's keypad, opened before", () => {
+    const open = (was: typeof atRest, count: number) => {
+      const i = { ...add, target: 24, panel: false };
+      const coming = snackbarPlace(was, { ...i, ended: ended("add", count) });
+      const said = snackbarPlace(coming, {
+        ...add,
+        target: 368,
+        panel: true,
+        ended: ended("add", count),
+      });
+      // Its second step has a lower panel, here before Add has come in: the
+      // tallest is the one it opens on.
+      const inside = snackbarPlace(said, {
+        ...add,
+        target: 140,
+        panel: true,
+        ended: ended("add", count),
+      });
+      const back = snackbarPlace(inside, {
+        ...tabs,
+        target: 104,
+        panel: false,
+        ended: ended("add", count + 1),
+      });
+      return { coming, back };
+    };
+    const first = open(atRest, 0);
+    expect(first.coming).toMatchObject({ bottom: 104, moving: true });
+    expect(first.back).toMatchObject({ bottom: 104, moving: false });
+    expect(open(first.back, 1).coming).toMatchObject({
+      bottom: 368,
+      moving: true,
+    });
+  });
+
+  it("never comes down onto the dock for a low panel it knows", () => {
+    const was = { ...atRest, panels: { add: 60 } };
+    expect(
+      snackbarPlace(was, { ...add, target: 24, panel: false, ended: none }),
+    ).toMatchObject({ bottom: 104, moving: true });
+  });
+
   it("goes above the new screen's panel at once, touchable once it has come in", () => {
     const leaving = snackbarPlace(atRest, {
       ...add,
