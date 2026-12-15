@@ -1,6 +1,7 @@
-import { type ReactNode, Suspense } from "react";
+import type { ReactNode } from "react";
 import { DeletionCancelledSnackbar } from "@/app/connexion/deletion-cancelled";
 import { FirstRunGate } from "@/app/setup/first-run-gate";
+import { StreamedPages } from "@/app/streamed-pages";
 import { KeyRoot } from "@/keys/root";
 import { PendingBadgeFeed } from "@/ui/bars/pending-badge-feed";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
@@ -34,7 +35,7 @@ export default function AppLayout({
       <NavigationShell banner={<OfflineBanner />} addHref="/add">
         {/* Nothing shows while the gate waits, but the marker keeps the
           shell's APK link hidden until the page lands, so it never jumps. */}
-        <Suspense fallback={<div hidden data-skeleton="" />}>
+        <StreamedPages fallback={<div hidden data-skeleton="" />}>
           {/* The browser's key (keys-ux): the store opens, or the unlock
             pages take the screen; the pages stay mounted under them. */}
           <KeyRoot>
@@ -43,7 +44,7 @@ export default function AppLayout({
               <ScreenArrival>{children}</ScreenArrival>
             </FirstRunGate>
           </KeyRoot>
-        </Suspense>
+        </StreamedPages>
         {modal}
       </NavigationShell>
     </SnackbarProvider>

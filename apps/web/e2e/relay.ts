@@ -6,7 +6,7 @@
 // writes when its store next pulls (a page opened after them does).
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { createDb, schema, sql } from "@pocket/db";
+import { schema, sql } from "@pocket/db";
 import {
   type CommandInput,
   type CommandType,
@@ -27,6 +27,7 @@ import {
 } from "@pocket/shared";
 import { stateFromRecords } from "@pocket/shared/fixtures/state-from-world";
 import { applyWrites } from "@pocket/shared/views/testing";
+import { fileDb } from "./db";
 import { pocketOf, waitForPush } from "./store";
 import { E2E_DATA_KEY } from "./world";
 
@@ -39,43 +40,32 @@ type Held = {
   records: Map<string, LocalRecord>;
 };
 
-function databaseUrl(): string {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is unset: ask for `server` first");
-  return url;
-}
-
 async function load(pocketId: Id): Promise<Held> {
-  const db = createDb(databaseUrl());
-  try {
-    const [pocket] = await db
-      .select({ epoch: schema.pockets.keyEpoch })
-      .from(schema.pockets)
-      .where(sql`${schema.pockets.id} = ${pocketId}`);
-    if (!pocket) throw new Error(`relay: no Pocket ${pocketId}`);
-    const p = provider();
-    const keys = await deriveKeys(p, E2E_DATA_KEY, pocket.epoch);
-    const rows = await db
-      .select()
-      .from(schema.syncRecords)
-      .where(sql`${schema.syncRecords.pocketId} = ${pocketId}`);
-    const records = new Map<string, LocalRecord>();
-    for (const row of rows) {
-      const opened = await openRecord(
-        p,
-        keys,
-        { pocketId, slot: row.slot, hlc: row.hlc },
-        row.blob,
-      );
-      const parsed = parseRecord(opened);
-      if (!parsed.ok)
-        throw new Error(`relay: a record fails (${parsed.reason})`);
-      records.set(`${parsed.record.kind}:${parsed.record.id}`, parsed.record);
-    }
-    return { keys, records };
-  } finally {
-    await db.$client.end();
+  const db = await fileDb();
+  const [pocket] = await db
+    .select({ epoch: schema.pockets.keyEpoch })
+    .from(schema.pockets)
+    .where(sql`${schema.pockets.id} = ${pocketId}`);
+  if (!pocket) throw new Error(`relay: no Pocket ${pocketId}`);
+  const p = provider();
+  const keys = await deriveKeys(p, E2E_DATA_KEY, pocket.epoch);
+  const rows = await db
+    .select()
+    .from(schema.syncRecords)
+    .where(sql`${schema.syncRecords.pocketId} = ${pocketId}`);
+  const records = new Map<string, LocalRecord>();
+  for (const row of rows) {
+    const opened = await openRecord(
+      p,
+      keys,
+      { pocketId, slot: row.slot, hlc: row.hlc },
+      row.blob,
+    );
+    const parsed = parseRecord(opened);
+    if (!parsed.ok) throw new Error(`relay: a record fails (${parsed.reason})`);
+    records.set(`${parsed.record.kind}:${parsed.record.id}`, parsed.record);
   }
+  return { keys, records };
 }
 
 /**
@@ -101,56 +91,52 @@ async function push(
   changed: readonly LocalRecord[],
 ): Promise<void> {
   const p = provider();
-  const db = createDb(databaseUrl());
-  try {
-    await db.transaction(async (tx) => {
-      const [pocket] = await tx
-        .select({ lastSeq: schema.pockets.lastSeq })
-        .from(schema.pockets)
-        .where(sql`${schema.pockets.id} = ${pocketId}`)
-        .for("update");
-      let seq = pocket?.lastSeq ?? 0;
-      for (const record of changed) {
-        const slot = await slotOf(p, keys, record.kind, record.id);
-        const blob = await sealRecord(
-          p,
-          keys,
-          { pocketId, slot, hlc: record.hlc },
-          record,
-        );
-        const row = {
-          pocketId,
-          slot,
-          epoch: keys.epoch,
-          hlc: record.hlc,
-          deviceId: null,
-          seq: ++seq,
-          blob,
-          size: blob.length,
-        };
-        await tx
-          .insert(schema.syncRecords)
-          .values(row)
-          .onConflictDoUpdate({
-            target: [schema.syncRecords.pocketId, schema.syncRecords.slot],
-            set: {
-              epoch: row.epoch,
-              hlc: row.hlc,
-              deviceId: null,
-              seq: row.seq,
-              blob,
-              size: row.size,
-            },
-          });
-      }
+  const db = await fileDb();
+  await db.transaction(async (tx) => {
+    const [pocket] = await tx
+      .select({ lastSeq: schema.pockets.lastSeq })
+      .from(schema.pockets)
+      .where(sql`${schema.pockets.id} = ${pocketId}`)
+      .for("update");
+    let seq = pocket?.lastSeq ?? 0;
+    for (const record of changed) {
+      const slot = await slotOf(p, keys, record.kind, record.id);
+      const blob = await sealRecord(
+        p,
+        keys,
+        { pocketId, slot, hlc: record.hlc },
+        record,
+      );
+      const row = {
+        pocketId,
+        slot,
+        epoch: keys.epoch,
+        hlc: record.hlc,
+        deviceId: null,
+        seq: ++seq,
+        blob,
+        size: blob.length,
+      };
       await tx
-        .update(schema.pockets)
-        .set({ lastSeq: seq })
-        .where(sql`${schema.pockets.id} = ${pocketId}`);
-    });
-  } finally {
-    await db.$client.end();
-  }
+        .insert(schema.syncRecords)
+        .values(row)
+        .onConflictDoUpdate({
+          target: [schema.syncRecords.pocketId, schema.syncRecords.slot],
+          set: {
+            epoch: row.epoch,
+            hlc: row.hlc,
+            deviceId: null,
+            seq: row.seq,
+            blob,
+            size: row.size,
+          },
+        });
+    }
+    await tx
+      .update(schema.pockets)
+      .set({ lastSeq: seq })
+      .where(sql`${schema.pockets.id} = ${pocketId}`);
+  });
 }
 
 /** Applies `writes` as a device would and pushes them to the relay. */

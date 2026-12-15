@@ -2,7 +2,8 @@
 
 import type { ComptesBadge } from "@pocket/shared";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { usePathname } from "@/lib/route";
 import { AddButton } from "@/ui/system/add-button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
