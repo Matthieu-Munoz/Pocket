@@ -84,6 +84,18 @@ fi
 
 # 4. Migrate, then swap the web container.
 compose up -d --no-build --wait --remove-orphans </dev/null
+
+# 5. Publish the build hash (local-first design §10): the SHA-256 of every
+#    static file the new container serves, read inside it, beside the APK,
+#    served at /api/build-hash.txt. The new web already serves: a failure
+#    here removes the old list (never a wrong one) and the check below fails.
+rm -f downloads/build-hash.txt
+if compose exec -T web sh -s -- /app/apps/web "$2" <deploy/build-hash.sh >downloads/build-hash.txt.new; then
+  mv downloads/build-hash.txt.new downloads/build-hash.txt
+else
+  rm -f downloads/build-hash.txt.new
+  echo "The build hash could not be read from the web container." >&2
+fi
 docker image prune -f >/dev/null
 compose ps
 REMOTE
@@ -97,3 +109,9 @@ if [[ "$health" != *"\"version\":\"$VERSION\""* ]]; then
   echo "Production does not report $VERSION: the deploy did not complete." >&2
   exit 1
 fi
+hashes="$(curl -fsS https://pocket.matthieu-mnz.fr/api/build-hash.txt | head -1)"
+if [[ "$hashes" != "# Pocket $VERSION:"* ]]; then
+  echo "/api/build-hash.txt doesn't list $VERSION: the build hash wasn't published." >&2
+  exit 1
+fi
+echo "Build hash published: https://pocket.matthieu-mnz.fr/api/build-hash.txt"

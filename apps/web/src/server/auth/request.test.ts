@@ -190,7 +190,7 @@ describe("withViewer", () => {
     expect((await res.json()).echo.records[0]).toHaveLength(1000);
   });
 
-  it("answers a thrown ServiceError or Response, and rethrows anything else", async () => {
+  it("answers a thrown ServiceError or Response, and anything else with the generic 500", async () => {
     const authed = () => new Request(URL_, { headers: a.bearer });
     const missing = withViewer(() => {
       throw notFound();
@@ -209,11 +209,15 @@ describe("withViewer", () => {
     });
     expect((await thrownResponse(authed())).status).toBe(409);
 
-    const boom = new Error("boom");
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const thrownError = withViewer(() => {
-      throw boom;
+      throw new Error("boom");
     });
-    await expect(thrownError(authed())).rejects.toBe(boom);
+    const failed = await thrownError(authed());
+    expect(failed.status).toBe(500);
+    expect((await failed.json()).error.code).toBe("server");
+    expect(String(logged.mock.calls[0]?.[0])).not.toContain("boom");
+    logged.mockRestore();
   });
 });
 

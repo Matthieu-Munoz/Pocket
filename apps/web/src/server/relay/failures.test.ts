@@ -6,7 +6,7 @@
 import { inspect } from "node:util";
 import { type Db, sql } from "@pocket/db";
 import { createTestDb, type TestDb } from "@pocket/db/testing";
-import type { Id } from "@pocket/shared";
+import { ERROR_MESSAGES, type Id } from "@pocket/shared";
 import {
   afterAll,
   afterEach,
@@ -88,15 +88,18 @@ async function world(): Promise<World> {
   return { owner, phone, browser };
 }
 
-/** What the route threw, as Next would log it (with its cause and own fields). */
+/**
+ * What the route answered and what it threw on the way (the sanitized
+ * relay error, inspected as Next would log it): the generic 500 (Phase 7,
+ * serverError), and its log line.
+ */
 async function thrown(request: Promise<CallResult>): Promise<string> {
-  const error = await request.then(
-    () => null,
-    (e: unknown) => e,
-  );
-  expect(error).toBeInstanceOf(Error);
-  console.error(error);
-  return inspect(error, { depth: 10 });
+  const res = await request;
+  expect(res.status).toBe(500);
+  expect(res.body).toEqual({
+    error: { code: "server", message: ERROR_MESSAGES.server },
+  });
+  return [inspect(res.body, { depth: 10 }), ...lines].join("\n");
 }
 
 /**
@@ -129,7 +132,7 @@ describe("a failed write never carries its blob into an error or a log", () => {
       }),
     );
     expectNoBlob(error, blob);
-    expect(error).toContain("database error P0001");
+    expect(error).toContain("RelayWriteError code=P0001");
     expectNoBlob(lines.join("\n"), blob);
   });
 
@@ -144,7 +147,7 @@ describe("a failed write never carries its blob into an error or a log", () => {
       }),
     );
     expectNoBlob(error, blob);
-    expect(error).toContain("database error P0001");
+    expect(error).toContain("RelayWriteError code=P0001");
     expectNoBlob(lines.join("\n"), blob);
   });
 
@@ -164,7 +167,7 @@ describe("a failed write never carries its blob into an error or a log", () => {
       }),
     );
     expectNoBlob(error, payload);
-    expect(error).toContain("database error P0001");
+    expect(error).toContain("RelayWriteError code=P0001");
     expectNoBlob(lines.join("\n"), payload);
   });
 });

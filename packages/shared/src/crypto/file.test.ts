@@ -217,6 +217,21 @@ describe("the backup file", () => {
     expect(await sync(() => readFileHeader(zeroEpoch))).toBe("format");
   });
 
+  it("sealFile refuses an epoch its 4-byte header can't hold; the largest one round-trips", async () => {
+    const plain = utf8Encode("{}");
+    const top = await keys(0xffff_ffff);
+    const file = await sealFile(p, top, header, plain);
+    expect(readFileHeader(file).epoch).toBe(0xffff_ffff);
+    expect(await openFile(p, top, file)).toEqual(plain);
+    const over = { ...top, epoch: 0x1_0000_0000 };
+    expect(await reason(sealFile(p, over, header, plain))).toBe("format");
+    for (const epoch of [0, -1, 1.5, Number.NaN]) {
+      expect(await reason(sealFile(p, { ...top, epoch }, header, plain))).toBe(
+        "format",
+      );
+    }
+  });
+
   it("sealFile refuses a header it can't write", async () => {
     const k = await keys();
     const plain = utf8Encode("{}");

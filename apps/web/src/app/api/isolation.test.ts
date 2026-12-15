@@ -396,3 +396,40 @@ describe("auth-server's routes never reach another Pocket", () => {
     );
   }
 });
+
+// ---- routes added since wave LA (Phase 7, S1) ----
+
+describe("the legacy export answers its owner only", () => {
+  it("another Pocket's owner gets 403 and no data, whichever Pocket is the legacy owner's", async () => {
+    vi.stubEnv("POCKET_TODAY", "2026-12-15");
+    vi.stubEnv("POCKET_LEGACY_OWNER", b.owner.email);
+    const { GET } = (await import("./legacy/export.json/route")) as {
+      GET: (request: Request) => Promise<Response>;
+    };
+    const res = await GET(
+      new Request("http://localhost:3000/api/legacy/export.json", {
+        headers: a.phone.bearer,
+      }),
+    );
+    expect(res.status).toBe(403);
+    const text = await res.text();
+    expect(text).not.toContain(b.owner.pocketId);
+    expect(Object.keys(JSON.parse(text))).toEqual(["error"]);
+    vi.unstubAllEnvs();
+  });
+
+  it("every route of apiRoutes with a session rule is in one of the isolation lists", () => {
+    const covered = new Set<string>([
+      ...LANE_ROUTES,
+      ...Object.keys(AUTH_ROUTES),
+      "legacyExport",
+    ]);
+    const localFirst = (Object.keys(apiRoutes) as ApiRouteName[]).filter(
+      (key) =>
+        /^\/api\/(me|devices|pocket|keys|pairings|sync\/changes|auth\/(session|logout)|legacy)/.test(
+          apiRoutes[key].path,
+        ),
+    );
+    expect(localFirst.filter((key) => !covered.has(key))).toEqual([]);
+  });
+});

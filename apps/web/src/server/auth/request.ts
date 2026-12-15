@@ -20,7 +20,7 @@ import {
   SESSION_COOKIE,
 } from "@pocket/shared";
 import { connection } from "next/server";
-import { ServiceError } from "@/server/api";
+import { ServiceError, serverError } from "@/server/api";
 import { getDb } from "@/server/db";
 import { rateLimited } from "@/server/rate/rate-limited";
 import {
@@ -230,8 +230,8 @@ type ContextArg<Ctx> = unknown extends Ctx ? [context?: Ctx] : [context: Ctx];
  * at request time (`connection()`, as serviceRoute); a body over 1 MB gets
  * 413 `too_large`; no session, or no viewer for it, gets 401 (`device_revoked`
  * for a session of a device since removed, `unauthorized` otherwise). A thrown
- * `Response` or `ServiceError` is answered; anything else is rethrown (so a
- * bug is a 500 and Next still sees its own control-flow errors).
+ * `Response` or `ServiceError` is answered; anything else is the generic 500
+ * (`serverError`: Next's control-flow errors rethrown, no message logged).
  */
 export function withViewer<Req extends Request = Request, Ctx = unknown>(
   handler: (
@@ -256,7 +256,7 @@ export function withViewer<Req extends Request = Request, Ctx = unknown>(
       if (error instanceof ServiceError) {
         return apiError(error.status, error.code, error.message);
       }
-      throw error;
+      return serverError(error);
     }
   };
 }

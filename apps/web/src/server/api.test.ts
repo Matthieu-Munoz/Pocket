@@ -1,5 +1,6 @@
 // The service-error and request-parsing helpers every Phase 1 route uses.
 import {
+  ERROR_MESSAGES,
   lineCreateSchema,
   linesListQuerySchema,
   newId,
@@ -185,11 +186,28 @@ describe("serviceRoute", () => {
     });
   });
 
-  it("a plain Error is rethrown", async () => {
+  it("a plain Error answers the generic 500, its message not logged", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const route = serviceRoute(async () => {
-      throw new Error("boom");
+      throw new Error("boom 12,34 €");
     });
-    await expect(route(new Request(URL_BASE))).rejects.toThrow("boom");
+    const res = await route(new Request(URL_BASE));
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({
+      error: { code: "server", message: ERROR_MESSAGES.server },
+    });
+    expect(logged).toHaveBeenCalledOnce();
+    expect(String(logged.mock.calls[0]?.[0])).toMatch(
+      /^\[api\] unexpected Error/,
+    );
+    expect(String(logged.mock.calls[0]?.[0])).not.toContain("boom");
+    logged.mockRestore();
+  });
+
+  it("Next's own control-flow errors are rethrown", async () => {
+    const { notFound: nextNotFound } = await import("next/navigation");
+    const route = serviceRoute(async () => nextNotFound());
+    await expect(route(new Request(URL_BASE))).rejects.toThrow();
   });
 
   it("passes the route context through", async () => {

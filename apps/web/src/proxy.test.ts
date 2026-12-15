@@ -6,8 +6,16 @@ import {
   unstable_doesMiddlewareMatch,
 } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { config, proxy, proxyDb } from "./proxy";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { config, contentSecurityPolicy, proxy, proxyDb } from "./proxy";
 import { createTestAccount } from "./server/auth/testing";
 
 const ORIGIN = "http://localhost:3000";
@@ -197,5 +205,86 @@ describe("proxyDb", () => {
     process.env.DATABASE_URL = "postgres://u:p@127.0.0.1:1/x";
     const made = proxyDb();
     expect(global.db).toBe(made);
+  });
+});
+
+// ---- The Content Security Policy (Phase 7, S2; local-first design §10) ----
+
+/** The policy's directives, by name. */
+function directives(policy: string): Map<string, string[]> {
+  return new Map(
+    policy
+      .split(";")
+      .map((d) => d.trim().split(/\s+/))
+      .filter((parts) => parts[0])
+      .map(([name, ...values]) => [name as string, values]),
+  );
+}
+
+describe("proxy: the Content Security Policy", () => {
+  it("every page answer carries one, with a fresh nonce, and hands it to Next's render", async () => {
+    const { token } = await createTestAccount(t.db);
+    const nonces = new Set<string>();
+    for (const res of [
+      await run("/plan", token),
+      await run("/plan", token),
+      await run("/connexion"),
+      await run("/add?edit=not-an-id", token),
+    ]) {
+      const policy = res.headers.get("content-security-policy") ?? "";
+      const nonce = /'nonce-([A-Za-z0-9+/=]+)'/.exec(policy)?.[1];
+      expect(nonce).toBeDefined();
+      nonces.add(nonce ?? "");
+      // Next reads the nonce off the request's own header.
+      expect(
+        res.headers.get("x-middleware-request-content-security-policy"),
+      ).toBe(policy);
+    }
+    expect(nonces.size).toBe(4);
+  });
+
+  it("is strict: scripts from the site, the nonce or React's one inline hash; no inline, no eval, no frames", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const d = directives(contentSecurityPolicy("bm9uY2U=", "/plan"));
+    const script = d.get("script-src") ?? [];
+    expect(script.slice(0, 2)).toEqual(["'self'", "'nonce-bm9uY2U='"]);
+    expect(script.filter((s) => s.startsWith("'sha256-"))).toHaveLength(1);
+    expect(script).not.toContain("'unsafe-inline'");
+    expect(script).not.toContain("'unsafe-eval'");
+    expect(script.some((s) => s.startsWith("http"))).toBe(false);
+    expect(d.get("default-src")).toEqual(["'self'"]);
+    expect(d.get("object-src")).toEqual(["'none'"]);
+    expect(d.get("base-uri")).toEqual(["'self'"]);
+    expect(d.get("form-action")).toEqual(["'self'"]);
+    expect(d.get("frame-ancestors")).toEqual(["'none'"]);
+    expect(d.get("frame-src")).toEqual(["'none'"]);
+    expect(d.get("connect-src")).toEqual(["'self'"]);
+    vi.unstubAllEnvs();
+  });
+
+  it("names Google Identity Services on /connexion only", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const signIn = directives(contentSecurityPolicy("bg==", "/connexion"));
+    expect(signIn.get("script-src")).toContain(
+      "https://accounts.google.com/gsi/client",
+    );
+    expect(signIn.get("frame-src")).toEqual([
+      "https://accounts.google.com/gsi/",
+    ]);
+    expect(signIn.get("connect-src")).toContain(
+      "https://accounts.google.com/gsi/",
+    );
+    for (const path of ["/", "/settings", "/unlock", "/confidentialite"]) {
+      expect(contentSecurityPolicy("bg==", path)).not.toContain(
+        "accounts.google.com",
+      );
+    }
+    vi.unstubAllEnvs();
+  });
+
+  it("allows eval in development only (React's dev tools)", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    expect(contentSecurityPolicy("bg==", "/")).toContain("'unsafe-eval'");
+    vi.unstubAllEnvs();
   });
 });

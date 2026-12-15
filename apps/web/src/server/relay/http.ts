@@ -140,6 +140,8 @@ export async function withoutBlobs<T>(
       `[relay] ${event} failed: database error ${failureCode(error)}`,
     );
     failure.name = "RelayWriteError";
+    // serverError logs the name and this code, never a message.
+    Object.assign(failure, { code: failureCode(error) });
     throw failure;
   }
 }

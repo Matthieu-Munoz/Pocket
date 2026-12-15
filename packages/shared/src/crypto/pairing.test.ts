@@ -262,4 +262,33 @@ describe("pairing", () => {
     expect(ok).toEqual({ dataKey: dk, epoch: 1, roster: [] });
     expect(base64urlToBytes(bytesToBase64url(dk))).toEqual(dk);
   });
+
+  it("approvePairing refuses to seal a handover finishPairing would refuse (Phase 7, S3: encodeHandover's roster)", async () => {
+    const started = await startPairing(p, pairingId);
+    const device = handover.roster[0];
+    if (!device) throw new Error("the test handover has a device");
+    const bad: Handover[] = [
+      { ...handover, epoch: 0 },
+      { ...handover, epoch: 1.5 },
+      { ...handover, roster: [{ ...device, deviceId: "x" as Id }] },
+      { ...handover, roster: [{ ...device, publicKey: new Uint8Array(31) }] },
+      { ...handover, roster: [{ ...device, label: "" }] },
+      {
+        ...handover,
+        roster: [
+          { ...device, platform: "ios" as Handover["roster"][0]["platform"] },
+        ],
+      },
+    ];
+    for (const h of bad) {
+      expect(await reason(approvePairing(p, started.qr, h))).toBe("format");
+    }
+    expect(
+      await finishPairing(
+        p,
+        started,
+        await approvePairing(p, started.qr, handover),
+      ),
+    ).toEqual(handover);
+  });
 });

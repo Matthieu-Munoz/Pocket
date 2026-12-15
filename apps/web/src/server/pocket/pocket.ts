@@ -173,6 +173,12 @@ export async function setSyncMode(
           syncMode: "local",
           homeDeviceId: home.id,
           pendingKeyEpoch: null,
+          // At least 1, never back to 0: the legacy POST sync reads
+          // `last_seq > 0` as past the migration (legacy/sync.ts), and the
+          // envelope it also reads goes with the server copy below, so sync
+          // off then on before the first upload would open it again (Phase
+          // 7, S1). The relay's seqs may skip a number; pulls read ranges.
+          lastSeq: sql`greatest(${pockets.lastSeq}, 1)`,
         })
         .where(sql`${pockets.id} = ${pocket.id}`);
       // Every other copy froze now: their pushes are refused and none can

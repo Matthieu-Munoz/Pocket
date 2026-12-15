@@ -14,6 +14,16 @@
 //    codes). Whether the id is a transaction Add can edit only the browser's
 //    store knows (local-first): Add shows its not-found state then.
 //
+// 3. The Content Security Policy (Phase 7, S2; local-first design §10): every
+//    page answer gets one with a fresh nonce, also set on the request so Next
+//    puts the nonce on the scripts it renders. Prerendered shells were built
+//    before any nonce: their external scripts come from 'self' (with SRI,
+//    next.config.ts) and their one inline script is React's `$RT` line,
+//    allowed by its hash. No page may be fully static (its flight data would
+//    be inline scripts with no nonce): the root not-found holds a
+//    request-time hole (app/not-found.tsx), so every page's tree does. No
+//    'strict-dynamic' (it would drop 'self'), no 'unsafe-inline' for scripts.
+//
 // Both read the database straight: `@/server` modules are `server-only`,
 // which Proxy can't import. The session check mirrors readSession and
 // resolveViewer (server/auth): a live session whose user has a Pocket. It
@@ -21,7 +31,7 @@
 //
 // A database error here is not caught: the request answers 500, as any page
 // whose data can't be read.
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { createDb, type Db, schema, sql } from "@pocket/db";
 import { idSchema, SESSION_COOKIE } from "@pocket/shared";
 import { type NextRequest, NextResponse } from "next/server";
@@ -83,6 +93,63 @@ async function revokedSession(token: string): Promise<boolean> {
   return row !== undefined;
 }
 
+/**
+ * The one inline script a prerendered shell holds: React's
+ * `requestAnimationFrame(function(){$RT=performance.now()});`, by its
+ * SHA-256. The E2E security spec fails if a shell holds another.
+ */
+export const REACT_SHELL_SCRIPT_HASH =
+  "'sha256-7mu4H06fwDCjmnxxr/xNHyuQC6pLTHr4M2E4jXw5WZs='";
+
+/** Google Identity Services, on the sign-in page only (its CSP guide's origins). */
+const GSI = {
+  script: "https://accounts.google.com/gsi/client",
+  style: "https://accounts.google.com/gsi/style",
+  frame: "https://accounts.google.com/gsi/",
+  connect: "https://accounts.google.com/gsi/",
+};
+
+/**
+ * The page's policy. Third-party origins at runtime: Google Identity
+ * Services on /connexion; the Material Symbols font (fonts.googleapis.com
+ * and fonts.gstatic.com, ledger S-row filed to web-screens); the Google
+ * profile picture on Réglages (lh3.googleusercontent.com).
+ */
+export function contentSecurityPolicy(nonce: string, pathname: string): string {
+  const signIn = pathname === SIGN_IN_PATH;
+  const dev = process.env.NODE_ENV === "development";
+  const list = (...values: (string | false)[]) =>
+    values.filter((v): v is string => v !== false).join(" ");
+  return [
+    "default-src 'self'",
+    `script-src ${list("'self'", `'nonce-${nonce}'`, REACT_SHELL_SCRIPT_HASH, signIn && GSI.script, dev && "'unsafe-eval'")}`,
+    `style-src ${list("'self'", "'unsafe-inline'", "https://fonts.googleapis.com", signIn && GSI.style)}`,
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https://lh3.googleusercontent.com",
+    `connect-src ${list("'self'", signIn && GSI.connect)}`,
+    `frame-src ${signIn ? GSI.frame : "'none'"}`,
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+}
+
+/** `NextResponse.next()` (or a rewrite to `rewrite`) with the policy on the request and the answer. */
+function withPolicy(request: NextRequest, rewrite?: URL): NextResponse {
+  const nonce = randomBytes(16).toString("base64");
+  const policy = contentSecurityPolicy(nonce, request.nextUrl.pathname);
+  const headers = new Headers(request.headers);
+  headers.set("Content-Security-Policy", policy);
+  const response = rewrite
+    ? NextResponse.rewrite(rewrite, { request: { headers } })
+    : NextResponse.next({ request: { headers } });
+  response.headers.set("Content-Security-Policy", policy);
+  return response;
+}
+
 /** The removed browser's page (pairing.md): it holds no data, so it opens without a session. */
 const REVOKED_HREF = "/unlock?etat=retire";
 const isRevokedPage = (pathname: string, etat: string | null) =>
@@ -111,7 +178,7 @@ export async function proxy(request: NextRequest) {
       const next = safeNextPath(searchParams.get("next"));
       return NextResponse.redirect(here(request, next));
     }
-    return NextResponse.next();
+    return withPolicy(request);
   }
 
   if (!signedIn && token !== null && (await revokedSession(token))) {
@@ -131,10 +198,10 @@ export async function proxy(request: NextRequest) {
   }
 
   const edit = pathname === "/add" ? searchParams.getAll("edit")[0] : undefined;
-  if (edit === undefined) return NextResponse.next();
+  if (edit === undefined) return withPolicy(request);
   // Any id goes on: the transactions are in the browser's store, which
   // shows Add's not-found state for one it doesn't hold (local-first).
-  if (idSchema.safeParse(edit).success) return NextResponse.next();
+  if (idSchema.safeParse(edit).success) return withPolicy(request);
   // No route answers there: the app's not-found page, with a 404.
-  return NextResponse.rewrite(new URL("/add/introuvable", request.url));
+  return withPolicy(request, new URL("/add/introuvable", request.url));
 }

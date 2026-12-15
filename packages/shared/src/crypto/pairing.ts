@@ -146,9 +146,15 @@ const handoverSchema = z.object({
   ),
 });
 
+/**
+ * The handover's bytes. Checked against the same schema `decodeHandover`
+ * reads with (Phase 7, S3): the approving device never seals an epoch or a
+ * roster entry (a server-sent device list among them) the new device would
+ * refuse, so a bad roster fails here, before anything leaves the phone.
+ */
 function encodeHandover(handover: Handover): Uint8Array {
   if (handover.dataKey.length !== KEY_BYTES) throw format("data key length");
-  const json = JSON.stringify({
+  const parsed = handoverSchema.safeParse({
     epoch: handover.epoch,
     roster: handover.roster.map((d) => ({
       deviceId: d.deviceId,
@@ -157,7 +163,8 @@ function encodeHandover(handover: Handover): Uint8Array {
       publicKey: bytesToBase64url(d.publicKey),
     })),
   });
-  return concatBytes(handover.dataKey, utf8Encode(json));
+  if (!parsed.success) throw format("handover");
+  return concatBytes(handover.dataKey, utf8Encode(JSON.stringify(parsed.data)));
 }
 
 function decodeHandover(plain: Uint8Array): Handover {

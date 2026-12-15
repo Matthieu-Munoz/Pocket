@@ -203,6 +203,37 @@ describe("POST sync, legacy routes read-only", () => {
       .where(sql`${schema.pockets.id} = ${local.pocketId}`);
     isMigrated(await post({ ops: [expenseOp()] }, local.bearer));
   });
+
+  it("stays closed after sync goes off then on before the first upload (Phase 7, S1)", async () => {
+    readOnly();
+    const phone = await ownerPhone("Pixel 9");
+    // The check passed: the phrase's envelope is on the server, nothing uploaded yet.
+    await t.db.insert(schema.keyEnvelopes).values({
+      pocketId: phone.pocketId,
+      kind: "recovery",
+      epoch: 1,
+      blob: new Uint8Array(48),
+    });
+    isMigrated(await post({ ops: [expenseOp()] }, phone.bearer));
+
+    const { POST: syncMode } = await import("@/app/api/pocket/sync-mode/route");
+    const turn = (body: unknown) =>
+      syncMode(
+        new Request("http://localhost:3000/api/pocket/sync-mode", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...phone.bearer },
+          body: JSON.stringify(body),
+        }),
+      );
+    expect(
+      (await turn({ mode: "local", homeDeviceId: phone.deviceId })).status,
+    ).toBe(200);
+    expect((await turn({ mode: "cloud" })).status).toBe(200);
+
+    const late = expenseOp();
+    isMigrated(await post({ ops: [late] }, phone.bearer));
+    expect(await stored(late.id)).toBe(false);
+  });
 });
 
 describe("POST sync, switch off (the default)", () => {

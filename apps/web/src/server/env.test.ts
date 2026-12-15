@@ -137,12 +137,19 @@ describe("POCKET_CONTACT_EMAIL: the privacy page's contact", () => {
 
   it("warns at a production start without it, and lets the server start", () => {
     const warn = vi.fn();
-    warnUnsetEnv({ NODE_ENV: "production" }, warn);
+    warnUnsetEnv(
+      { NODE_ENV: "production", POCKET_LEGACY_READ_ONLY: "1" },
+      warn,
+    );
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]?.[0]).toMatch(/POCKET_CONTACT_EMAIL/);
     warn.mockClear();
     warnUnsetEnv(
-      { NODE_ENV: "production", POCKET_CONTACT_EMAIL: "pas une adresse" },
+      {
+        NODE_ENV: "production",
+        POCKET_LEGACY_READ_ONLY: "1",
+        POCKET_CONTACT_EMAIL: "pas une adresse",
+      },
       warn,
     );
     expect(warn).toHaveBeenCalledTimes(1);
@@ -151,11 +158,34 @@ describe("POCKET_CONTACT_EMAIL: the privacy page's contact", () => {
   it("stays quiet with an address, or outside production", () => {
     const warn = vi.fn();
     warnUnsetEnv(
-      { NODE_ENV: "production", POCKET_CONTACT_EMAIL: "vie-privee@example.fr" },
+      {
+        NODE_ENV: "production",
+        POCKET_LEGACY_READ_ONLY: "1",
+        POCKET_CONTACT_EMAIL: "vie-privee@example.fr",
+      },
       warn,
     );
     warnUnsetEnv({ NODE_ENV: "development" }, warn);
     warnUnsetEnv({}, warn);
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe("warnUnsetEnv: the legacy routes' switch (Phase 7, S1)", () => {
+  it("warns at a production start with POCKET_LEGACY_READ_ONLY off: the legacy API would answer anyone", () => {
+    const warn = vi.fn();
+    for (const value of [undefined, "", "0", "false"]) {
+      warn.mockClear();
+      warnUnsetEnv(
+        {
+          NODE_ENV: "production",
+          POCKET_CONTACT_EMAIL: "vie-privee@example.fr",
+          POCKET_LEGACY_READ_ONLY: value,
+        },
+        warn,
+      );
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0]?.[0]).toMatch(/POCKET_LEGACY_READ_ONLY/);
+    }
   });
 });

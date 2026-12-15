@@ -11,7 +11,7 @@ import {
   signInResponseSchema,
 } from "@pocket/shared";
 import { connection } from "next/server";
-import { ServiceError } from "@/server/api";
+import { ServiceError, serverError } from "@/server/api";
 import { getDb } from "@/server/db";
 import { env } from "@/server/env";
 import {
@@ -112,7 +112,8 @@ export async function signInRoute(
       console.error(error);
       return apiError(ERROR_STATUS.server, "server", ERROR_MESSAGES.server);
     }
-    throw error;
+    // The identity's email and name are in a failed insert's params.
+    return serverError(error);
   } finally {
     if (ok) await settleAuthAttempt(db, claim.id, true);
   }

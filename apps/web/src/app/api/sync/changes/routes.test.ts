@@ -277,15 +277,17 @@ describe("POST sync/changes", () => {
         body: { kind: "recovery", epoch: 1, blob: randomB64(72) },
       }),
     );
+    // Turning sync off kept `last_seq` at 1 at least (the legacy sync's
+    // marker, Phase 7 S1): the relay's first seq is then 2.
     expect(ok("syncPush", await push(w.phone, records))).toEqual({
-      seq: 2,
+      seq: 3,
       superseded: [],
     });
     expect(ok("syncPull", await pull(w.browser, 0))).toEqual({
       records,
-      seq: 2,
+      seq: 3,
       more: false,
-      head: 2,
+      head: 3,
     });
   });
 

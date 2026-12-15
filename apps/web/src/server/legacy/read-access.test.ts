@@ -31,7 +31,7 @@ vi.mock("@/server/db", () => ({
 const API = fileURLToPath(new URL("../../app/api/", import.meta.url));
 const OWNER = "proprietaire@example.fr";
 
-/** Not legacy domain routes: local-first's, the bridge, and the public two. */
+/** Not legacy domain routes: local-first's, the bridge, and the public ones. */
 const NOT_LEGACY = [
   "auth/",
   "me/",
@@ -43,6 +43,7 @@ const NOT_LEGACY = [
   "legacy/",
   "health/",
   "app/",
+  "build-hash.txt/",
 ];
 
 function routeFiles(dir: string): string[] {

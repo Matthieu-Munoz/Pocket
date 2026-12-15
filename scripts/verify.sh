@@ -81,6 +81,24 @@ pnpm typecheck
 step "Build web"
 pnpm build
 
+step "No dev door in the web's production build"
+# As the Android bundle's check below (Phase 7, S3): the crypto self-test and
+# its vectors' fixed test key, the example world and the E2E seeding
+# (apps/web/src/local/seed.ts) are test-only; a string only they hold must be
+# absent from what `next build` emits, client and server. The kit (/kit)
+# stays: its page answers 404 in production (apps/web/src/app/kit/page.tsx).
+web_dev_doors() {
+  local marker found=""
+  for marker in POCKET_SEED POCKET_SELFTEST POCKET_DEVPAIR POCKET_BENCH exampleWorld stateFromWorld recordsFromWorld sealedWorld "unwrap another epoch" 01080f161d242b32; do
+    if grep -rqa "$marker" apps/web/.next/static apps/web/.next/server; then
+      echo "Web production build holds dev-only code: $marker" >&2
+      found=1
+    fi
+  done
+  [[ -z "$found" ]]
+}
+web_dev_doors
+
 step "Test database (Docker container pocket-test-pg)"
 scripts/swarm/test-db.sh up
 

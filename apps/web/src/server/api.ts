@@ -9,10 +9,11 @@
 //   });
 //
 // serviceRoute answers a thrown ServiceError with `{ error: { code, message } }`.
-// Anything else is rethrown, so a bug is a 500 and Next still sees its own
-// control-flow errors. There is no login: every route answers without credentials.
+// Next's own control-flow errors are rethrown; anything else is a bug, answered
+// with the generic 500 (`serverError`) and logged without its message.
 // With POCKET_LEGACY_READ_ONLY on (local-first, design §11.2), every write
-// answers 410 `migrated` first (server/legacy/read-only.ts).
+// answers 410 `migrated` first and every read needs the legacy owner's
+// session (server/legacy/read-only.ts).
 import "server-only";
 import { type Db, type schema, sql } from "@pocket/db";
 import {
@@ -25,6 +26,7 @@ import {
   SCHEMA_MESSAGES,
   type Timestamp,
 } from "@pocket/shared";
+import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import type { z } from "zod";
 import { refusedLegacyRequest } from "@/server/legacy/read-only";
@@ -68,6 +70,35 @@ export function conflict(message: string): ServiceError {
 /** 400 with a message from 09-content § Errors. */
 export function invalid(message: string): ServiceError {
   return new ServiceError(400, "invalid", message);
+}
+
+/** The error's name and the database's code, never its message (see serverError). */
+function failureLine(error: unknown): string {
+  const name = error instanceof Error ? error.name : typeof error;
+  const code = pgCode(error);
+  const frames =
+    error instanceof Error && error.stack
+      ? error.stack
+          .split("\n")
+          .filter((line) => /^\s+at /.test(line))
+          .slice(0, 8)
+          .join("\n")
+      : "";
+  return `[api] unexpected ${name}${code ? ` code=${code}` : ""}${frames ? `\n${frames}` : ""}`;
+}
+
+/**
+ * A bug or an outage (Phase 7 security pass): the generic 500 body
+ * (`server`, _Pocket ne répond pas_), and one log line with the error's name,
+ * its database code and its stack frames. Never the message or the cause:
+ * Drizzle's message carries the query and its params (an email, a figure, a
+ * blob), and Next would log it whole. Next's own control-flow errors
+ * (`notFound()`, a prerender bailout) are rethrown first.
+ */
+export function serverError(error: unknown): Response {
+  unstable_rethrow(error);
+  console.error(failureLine(error));
+  return apiError(500, "server", ERROR_MESSAGES.server);
 }
 
 /** Malformed JSON, or a failure with no issue: only a broken client sends these (R35). */
@@ -141,8 +172,9 @@ export function json<S extends z.ZodType>(
 type ContextArg<Ctx> = unknown extends Ctx ? [context?: Ctx] : [context: Ctx];
 
 /**
- * Wraps a route handler: it always runs at request time, and a thrown
- * ServiceError becomes its `{ error }` response. `connection()` matters with
+ * Wraps a route handler: it always runs at request time, a thrown
+ * ServiceError becomes its `{ error }` response and anything else the
+ * generic 500 (`serverError`). `connection()` matters with
  * `cacheComponents`: a GET that never reads the request (tags, settings,
  * setup) would otherwise be prerendered by `next build`, which has no
  * database (the production image fails to build). While the legacy routes
@@ -167,7 +199,7 @@ export function serviceRoute<Req extends Request = Request, Ctx = unknown>(
       if (error instanceof ServiceError) {
         return apiError(error.status, error.code, error.message);
       }
-      throw error;
+      return serverError(error);
     }
   };
 }

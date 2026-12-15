@@ -116,7 +116,19 @@ Each deploy, on the VPS:
 2. builds the new images while the old ones still serve;
 3. starts the database if it is stopped and runs `deploy/backup.sh`. Only a
    first deploy, with no `pocket_db-data` volume yet, skips the backup;
-4. migrates and swaps the web container.
+4. migrates and swaps the web container;
+5. publishes the build hash: `deploy/build-hash.sh`, run inside the new web
+   container, lists the SHA-256 of every static file it serves by URL path
+   into `downloads/build-hash.txt`, served at `/api/build-hash.txt`. Its
+   first line names the commit `/api/health` reports. To check the site
+   against it from anywhere:
+
+   ```bash
+   curl -fsS https://pocket.matthieu-mnz.fr/api/build-hash.txt | tail -n +2 |
+     while read -r sum url; do
+       [ "$(curl -fsS "https://pocket.matthieu-mnz.fr$url" | shasum -a 256 | cut -d' ' -f1)" = "$sum" ] || echo "differs: $url"
+     done
+   ```
 
 If the database won't start or the backup fails, the deploy stops before
 step 4: the checkout and the images have changed, the database and the

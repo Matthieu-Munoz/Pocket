@@ -21,6 +21,7 @@ export type TestAccountOptions = {
 
 export type TestAccount = {
   userId: Id;
+  email: string;
   pocketId: Id;
   deviceId: Id | null;
   token: string;
@@ -78,6 +79,7 @@ export async function createTestAccount(
   }
   return {
     userId: user.id,
+    email,
     pocketId: pocket.id,
     deviceId,
     token,

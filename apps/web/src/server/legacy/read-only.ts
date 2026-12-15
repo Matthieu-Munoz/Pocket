@@ -17,6 +17,7 @@ import {
   ERROR_MESSAGES,
   ERROR_STATUS,
 } from "@pocket/shared";
+import { serverError } from "@/server/api";
 import { requireViewer } from "@/server/auth/request";
 import { getDb } from "@/server/db";
 import { isLegacyOwner, notLegacyOwner } from "./owner";
@@ -58,6 +59,6 @@ export async function refusedLegacyRequest(
     return (await isLegacyOwner(getDb(), viewer)) ? null : notLegacyOwner();
   } catch (error) {
     if (error instanceof Response) return error;
-    throw error;
+    return serverError(error);
   }
 }

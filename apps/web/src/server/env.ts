@@ -108,13 +108,22 @@ export function assertSafeEnv(vars: Env = process.env): void {
 
 /**
  * Warns at a production start about what the server runs without but
- * shouldn't (it still starts): the privacy page's contact address.
+ * shouldn't (it still starts): the legacy routes' read-only switch, the
+ * privacy page's contact address.
  */
 export function warnUnsetEnv(
   vars: Env = process.env,
   warn: (message: string) => void = console.warn,
 ): void {
   if (!isProduction(vars)) return;
+  // Until CD1 step 2 drops them, the legacy domain routes hold the owner's
+  // Phase 6 budget; with the switch off they answer reads and writes with no
+  // session (server/legacy/read-only.ts). Phase 7, S1.
+  if (!flag(vars.POCKET_LEGACY_READ_ONLY)) {
+    warn(
+      "POCKET_LEGACY_READ_ONLY is off: the legacy domain routes answer reads and writes without a session.",
+    );
+  }
   if (emailAddress(vars.POCKET_CONTACT_EMAIL) === null) {
     warn(
       "POCKET_CONTACT_EMAIL is unset or not an address: /confidentialite shows no contact for questions and data requests.",
