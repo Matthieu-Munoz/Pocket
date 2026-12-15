@@ -29,6 +29,7 @@ import {
   checkInUnplannedSpoken,
   checkInWeek,
   checkInWeekTitle,
+  formatMoney,
   type Id,
   type IsoDate,
   isoDateSchema,
@@ -38,6 +39,7 @@ import {
   lineProgressView,
   type MonthKey,
   POCKET_TIME_ZONE,
+  spokenMoney,
   type Transaction,
   type WeekReview,
 } from "@pocket/shared";
@@ -201,7 +203,13 @@ export type CheckInView = {
   /** The weekly lines as Line rows (week figures only). */
   lines: HomeLineRow[];
   /** The month in one line. */
-  month: { title: string; leftToSpend: Cents; perDay: string };
+  month: {
+    title: string;
+    leftToSpend: Cents;
+    perDay: string;
+    /** The same, the figure in words for TalkBack (10-accessibility § Money). */
+    perDaySpoken: string;
+  };
   /** Straddle, first week and late-change notes, in that order. */
   notes: string[];
   /** Next week's dated lines as Upcoming rows. */
@@ -298,6 +306,13 @@ export function checkInView(
       perDay: checkInPerDayText(
         review.monthReminder.perDay,
         review.monthReminder.monthEnd,
+      ),
+      perDaySpoken: checkInPerDayText(
+        review.monthReminder.perDay,
+        review.monthReminder.monthEnd,
+      ).replace(
+        formatMoney(review.monthReminder.perDay),
+        spokenMoney(review.monthReminder.perDay),
       ),
     },
     notes,
