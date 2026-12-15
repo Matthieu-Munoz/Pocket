@@ -3,7 +3,9 @@
 // changed, made by a rotation), in this tab or another of the browser (a
 // tab that read the vault before another kept the words reads it again).
 import type { Id } from "@pocket/shared";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { useOptionalStoreSelect } from "@/local";
 import { type KeptPhrase, phraseVault } from "./vault";
 
 const CHANGED = "pocket:phrase-changed";
@@ -68,5 +70,55 @@ export function usePhrase(pocketId: Id | null): KeptPhrase | null | undefined {
       tabs?.close();
     };
   }, [read]);
+  return kept;
+}
+
+/**
+ * Whether this browser surely holds no words: none read, then none read
+ * again once its store is open. A new Pocket's first page reads the vault
+ * before its words are made, but keeps them before its store opens
+ * (`startNewPocketOnce`, then `unlock`), so it is never sure too early.
+ */
+export async function holdsNoWords({
+  kept,
+  ready,
+  read,
+}: {
+  kept: KeptPhrase | null | undefined;
+  ready: boolean;
+  read: () => Promise<KeptPhrase | null>;
+}): Promise<boolean> {
+  if (kept !== null || !ready) return false;
+  return read().then(
+    (now) => now === null,
+    () => false,
+  );
+}
+
+/**
+ * The words for the pages that show them (/phrase, its verify step, the
+ * kit): without any on this browser there is nothing to show, so the page
+ * gives way to Réglages (G-1; no row leads here then).
+ */
+export function usePhraseOrLeave(
+  pocketId: Id | null,
+): KeptPhrase | null | undefined {
+  const kept = usePhrase(pocketId);
+  const ready = useOptionalStoreSelect((s) => s?.phase === "ready") ?? false;
+  const router = useRouter();
+  useEffect(() => {
+    if (!pocketId) return;
+    let live = true;
+    holdsNoWords({
+      kept,
+      ready,
+      read: () => phraseVault().read(pocketId),
+    }).then((none) => {
+      if (live && none) router.replace("/settings");
+    });
+    return () => {
+      live = false;
+    };
+  }, [kept, ready, pocketId, router]);
   return kept;
 }

@@ -26,7 +26,7 @@ import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/text-field";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { useKeysDevice } from "./gate";
-import { phraseChanged, usePhrase } from "./use-phrase";
+import { phraseChanged, usePhrase, usePhraseOrLeave } from "./use-phrase";
 import { phraseVault } from "./vault";
 
 /** The reading page (recovery-phrase.md § Web layout), with the app's side margins. */
@@ -72,7 +72,7 @@ export function WordGrid({ words }: { words: readonly string[] }) {
 
 export function PhraseScreen() {
   const device = useKeysDevice();
-  const kept = usePhrase(device?.pocketId ?? null);
+  const kept = usePhraseOrLeave(device?.pocketId ?? null);
   const [shown, setShown] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -124,7 +124,7 @@ export function PhraseScreen() {
 
 export function VerifyScreen() {
   const device = useKeysDevice();
-  const kept = usePhrase(device?.pocketId ?? null);
+  const kept = usePhraseOrLeave(device?.pocketId ?? null);
   const router = useRouter();
   const snackbar = useSnackbar();
   const hintId = useId();
@@ -206,7 +206,7 @@ export function KitPage() {
   // The day the kit is printed, at the store's corrected clock (R4).
   const today = useToday();
   const device = useKeysDevice();
-  const kept = usePhrase(device?.pocketId ?? null);
+  const kept = usePhraseOrLeave(device?.pocketId ?? null);
   const [email, setEmail] = useState<string | null>(null);
   useEffect(() => {
     api.me().then(
