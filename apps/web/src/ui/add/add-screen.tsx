@@ -649,7 +649,7 @@ function AddForm({
       </label>
       {/* Under 390px a long amount steps down to fit, never cut. */}
       <span
-        className="flex max-w-full items-baseline justify-center gap-2"
+        className="flex max-[24.375rem]:max-w-full items-baseline justify-center gap-2"
         style={{ "--amount-chars": amountChars } as CSSProperties}
       >
         <input

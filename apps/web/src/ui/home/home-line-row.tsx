@@ -42,7 +42,7 @@ function Trailing({ view, scope }: { view: LineProgressView; scope: string }) {
         <CrossFade text={trailing.text} scope={scope} />
       </span>
       {view.plan ? (
-        <span className="flex items-center gap-1 whitespace-nowrap max-[18.75rem]:flex-wrap text-amount-small num-pencil text-pencil font-(--pencil-amount-small-font-weight)">
+        <span className="flex items-center gap-1 whitespace-nowrap max-[24.375rem]:flex-wrap max-[24.375rem]:justify-end max-[18.75rem]:justify-start text-amount-small num-pencil text-pencil font-(--pencil-amount-small-font-weight)">
           {view.overTag ? <OverTag>{view.overTag}</OverTag> : null}
           <CrossFade text={view.plan} scope={scope} />
           {view.rollover ? (
@@ -61,7 +61,8 @@ function Trailing({ view, scope }: { view: LineProgressView; scope: string }) {
  * over. Inside a main column of 600px or more the bar sits inline between
  * the name and the amounts (04-layout § Home on expanded web). A phone at
  * 200 % (under 300px) has no room for two columns: the amounts go under the
- * name and its meta, both whole.
+ * name and its meta, both whole. Under 390px the overspend tag may go above
+ * the plan, so a long one never squeezes the name out.
  */
 export function HomeLineRow({
   line,
@@ -143,7 +144,7 @@ export function HomeLineRow({
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div
           aria-hidden
-          className="grid grid-cols-[minmax(0,1fr)_auto] max-[18.75rem]:grid-cols-[minmax(0,1fr)] items-start gap-x-4 gap-y-2 @min-[37.5rem]/main:grid-cols-[minmax(10rem,12.5rem)_minmax(7.5rem,1fr)_10rem] @min-[37.5rem]/main:items-center"
+          className="grid grid-cols-[minmax(0,1fr)_auto] max-[24.375rem]:grid-cols-[minmax(min-content,1fr)_fit-content(60%)] max-[18.75rem]:grid-cols-[minmax(0,1fr)] items-start gap-x-4 gap-y-2 @min-[37.5rem]/main:grid-cols-[minmax(10rem,12.5rem)_minmax(7.5rem,1fr)_10rem] @min-[37.5rem]/main:items-center"
         >
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-body-large text-on-surface max-[24.375rem]:whitespace-normal">

@@ -401,7 +401,7 @@ export function CheckInScreen({ data }: { data: Data }) {
           </ul>
         ) : null}
         <div className="flex flex-col gap-0.5">
-          <p className="flex items-baseline justify-between gap-4 text-body-medium text-on-surface">
+          <p className="flex items-baseline justify-between gap-4 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0 text-body-medium text-on-surface">
             <span>{checkInMonthTitle(monthReminder.month)}</span>
             <MoneyText cents={monthReminder.leftToSpend} />
           </p>

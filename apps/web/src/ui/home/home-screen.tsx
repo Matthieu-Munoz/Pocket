@@ -72,10 +72,14 @@ export function UnplannedRow({
   href: string;
 }) {
   return (
-    <li className="relative flex items-center gap-4 rounded-small px-4 py-3">
+    <li className="relative flex items-center gap-4 rounded-small px-4 py-3 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0">
       <Link href={href} aria-label={view.spoken} className={ROW_TARGET} />
       <RowAvatarView avatar={{ kind: "unplanned" }} size="row" />
-      <span aria-hidden className="flex min-w-0 flex-1 flex-col">
+      {/* A phone at 200 %: the amount under the words, on their edge. */}
+      <span
+        aria-hidden
+        className="flex min-w-0 flex-1 flex-col max-[18.75rem]:basis-[calc(100%-3.5rem)]"
+      >
         <span className="text-body-large text-on-surface">{view.label}</span>
         <span className="text-body-medium text-on-surface-variant">
           {view.meta}
@@ -83,7 +87,7 @@ export function UnplannedRow({
       </span>
       <span
         aria-hidden
-        className="text-amount-body num-ink text-ink whitespace-nowrap"
+        className="text-amount-body num-ink text-ink whitespace-nowrap max-[18.75rem]:ms-14"
       >
         <CrossFade text={view.amount} />
       </span>
