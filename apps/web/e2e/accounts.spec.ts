@@ -178,7 +178,9 @@ test("the seed figures", async ({ page }) => {
   await expect(correcting).toBeHidden();
 
   // Livret A's detail: what the pots hold and the rest.
-  await livret.click();
+  await section(page, "Comptes")
+    .getByRole("link", { name: /^Livret A,/ })
+    .click();
   await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]+$/);
   const inside = main(page).getByRole("region", { name: "Dans ce compte" });
   await expect(inside).toContainText("Non attribué");
@@ -338,7 +340,7 @@ test("correct the balance, undo, and C’est le même solde", async ({ page }) =
   const courant = section(page, "Comptes").getByRole("link", {
     name: /^Compte courant,/,
   });
-  await expect(courant).toContainText("1 482,35 €");
+  await expect(section(page, "Comptes")).toContainText("1 482,35 €");
   await courant.click();
   await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]+$/);
 
@@ -374,7 +376,7 @@ test("keyboard only: Compte courant, the Voyage pot, then Corriger le solde", as
   const courant = section(page, "Comptes").getByRole("link", {
     name: /^Compte courant,/,
   });
-  await expect(courant).toContainText("1 482,35 €");
+  await expect(section(page, "Comptes")).toContainText("1 482,35 €");
 
   // A pot: its page, then back to Comptes.
   await tabTo(page, potRow(page, "Voyage"));

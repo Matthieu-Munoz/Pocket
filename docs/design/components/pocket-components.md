@@ -609,7 +609,7 @@ Avant Pocket                                 [total]      ← first month only: 
 **Content.**
 
 - Label: _Aujourd’hui_, _Hier_, then weekday + day + month (_Mardi 8 décembre_), with the year when it isn't the current one. There is no _Avant-hier_.
-- Total: the day's spending, expenses − refunds on any line, **bills included** (they really left that day), excluding transfers, adjustments, income and pot-paid expenses. This differs on purpose from _spent_ in the hero, where bills count in _committed_ ([02-concepts.md](../../spec/02-concepts.md#left-to-spend-this-month-one-pool)). A day with income adds it after the total, _2 580,00 € entrés_; when the label, the total and the income don't fit one line, the income moves to a second line, right-aligned, and the header grows to 56dp. On the web a middle dot separates the two figures, _780,00 € · 2 580,00 € entrés_, so they never read as one (Phase 7, G-21). A day with only income shows _… entrés_ alone. A day with only transfers or adjustments, or nothing, shows no total.
+- Total: the day's spending, expenses − refunds on any line, **bills included** (they really left that day), excluding transfers, adjustments, income and pot-paid expenses. This differs on purpose from _spent_ in the hero, where bills count in _committed_ ([02-concepts.md](../../spec/02-concepts.md#left-to-spend-this-month-one-pool)). A day with income adds it after the total, _2 580,00 € entrés_; when the label, the total and the income don't fit one line, the income moves to a second line, right-aligned, and the header grows to 56dp. On the web a middle dot separates the two figures, _780,00 € · 2 580,00 € entrés_, so they never read as one (Phase 7, G-21); when the income wraps to its own line the dot goes, it never ends a line. A day with only income shows _… entrés_ alone. A day with only transfers or adjustments, or nothing, shows no total.
 - _Avant Pocket_ (first month only): a day-level header, same style, height, heading level and total rule as a day header, with the label _Avant Pocket_ in place of a date, at the bottom of the month; the before-Pocket entries sit under it.
 - Month headers when search spans several months (_Décembre_, _Novembre_), one level above day headers: `titleMedium`, `onSurface`, 48dp, sticky like day headers.
 
@@ -1514,8 +1514,8 @@ Amounts, subscription and rollover flags are not in the summary: the amount is t
     Tous les mois, prélevé le 12, automatique        par mois
 (◎) Netflix                                           13,49 €
     Tous les mois, prélevé le 15, automatique        par mois
-(◎) Stockage en ligne                                 29,99 €
-    Tous les ans, en mars, prélevé le 20   par an (2,50 € par mois)   ← mode dropped to fit, no ellipsis
+(◎) Stockage en ligne                                  2,50 €
+    29,99 € par an, en mars, prélevé le 20           par mois   ← mode dropped to fit, no ellipsis
 ```
 
 **Rules.**
@@ -1523,7 +1523,7 @@ Amounts, subscription and rollover flags are not in the summary: the amount is t
 - Yearly total = Σ what each subscription costs over the next 12 months (amount × its occurrences in those months). Monthly total = the yearly total ÷ 12, rounded to the cent: what the next 12 months really cost per month, not the sum of rounded monthly equivalents. In the example: 15,99 × 12 + 13,49 × 12 + 29,99 = 383,75 € par an; 383,75 ÷ 12 = 31,98 € par mois.
 - Both figures are planned: pencil, `hideZero` cents.
 - Only active, non-archived bill lines with the _Abonnement_ flag. A subscription that ends within the next 12 months shows _jusqu’à_ in its summary; both totals count it only for its remaining months, and the line _Calculé sur les 12 prochains mois_ sits under the yearly figure. At phone width, where the bounds segment is the first to drop from the row, that note keeps each end: _Calculé sur les 12 prochains mois (Netflix jusqu’à mars 2027)_.
-- Rows are [Line rows](#line-row) (plan variant), sorted by monthly equivalent, largest first; non-monthly ones show their own unit and the monthly equivalent in parentheses. The schedule summary follows the [Schedule summary](#schedule-summary) drop order when it doesn't fit; it's never ellipsized.
+- Rows are [Line rows](#line-row) (plan variant), sorted by monthly equivalent, largest first; every amount is per month, so the column compares; a non-monthly one shows its monthly equivalent and its meta leads with what is paid (_29,99 € par an_). The schedule summary follows the [Schedule summary](#schedule-summary) drop order when it doesn't fit; it's never ellipsized.
 
 **Tokens.** Left aligned on both platforms (it's a page head, not the hero); `space.1` between the two figures; `space.8` to the list. No highlighter (the screen's highlight budget stays unused).
 

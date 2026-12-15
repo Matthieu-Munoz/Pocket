@@ -72,6 +72,26 @@ test("search by amount, delete, then Annuler puts the row back", async ({
   await expect.poll(() => liveOnRelay(account.pocketId, CROQUETTES)).toBe(true);
 });
 
+test.describe("the filter chips at 390px", () => {
+  test.use({ seed: exampleWorld, viewport: { width: 390, height: 844 } });
+
+  test("show that they scroll, and where (G-2)", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/activity");
+    const chip = (name: RegExp) => page.getByRole("button", { name }).first();
+    await expect(chip(/^Ligne/)).toBeInViewport();
+    const next = page.locator('button[aria-label="Suivant"]');
+    const back = page.locator('button[aria-label="Précédent"]');
+    await expect(back).toHaveCount(0);
+    await next.click();
+    // At the end: the last chip whole, and the way back.
+    await expect(next).toHaveCount(0);
+    await expect(chip(/^Type/)).toBeInViewport({ ratio: 1 });
+    await back.click();
+    await expect(next).toHaveCount(1);
+  });
+});
+
 test.describe("the 5th, with its transfers and its income, at 390px", () => {
   test.use({ seed: exampleWorld, viewport: { width: 390, height: 844 } });
 
@@ -94,7 +114,16 @@ test.describe("the 5th, with its transfers and its income, at 390px", () => {
       expect(cut, name).toBe(false);
     }
     const day = list.getByRole("heading", { name: /^Samedi 5 décembre/ });
-    await expect(day).toContainText(/780,00\s€ ·\s*2\s580,00\s€ entrés/);
+    await expect(day).toContainText(/780,00\s€·2\s580,00\s€ entrés/);
+    // V4: no meta is cut either (_Compte courant_, never _Compte cou…_).
+    const cuts = await list
+      .locator("[data-meta]")
+      .evaluateAll((all) =>
+        all
+          .filter((el) => el.scrollHeight > el.clientHeight + 1)
+          .map((el) => el.textContent),
+      );
+    expect(cuts).toEqual([]);
     await expectAccessible(page, "Activity at 390px, its transfers");
     const dir = shotsDir("p7-web-gaps");
     if (!dir) return;
