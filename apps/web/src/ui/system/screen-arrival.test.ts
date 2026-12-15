@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ArrivalTracker,
+  arrivalStale,
   replayArrival,
   watchTraversals,
 } from "./screen-arrival-logic";
@@ -145,6 +146,52 @@ describe("replayArrival", () => {
     ]);
     // One reflow restarts them all.
     expect(log.filter((l) => l === "reflow")).toHaveLength(1);
+  });
+
+  it("skips what isn't drawn: a route kept hidden beside the page", () => {
+    const { el, log } = tree(["a", "b"]);
+    const page = el.children[0] as Fake & { checkVisibility?: () => boolean };
+    const hidden = { ...page, name: "hidden", checkVisibility: () => false };
+    el.children = [hidden, page];
+    replayArrival(el);
+    expect(log.filter((l) => l.includes("+"))).toEqual([
+      "a+pocket-arrive",
+      "b+pocket-arrive",
+    ]);
+  });
+
+  it("a display: contents wrapper is passed through: its children are rows", () => {
+    const { el, log } = tree(["h1", "h2", "a", "b"]);
+    const page = el.children[0] as Fake;
+    const [h1, h2, a, b] = page.children as [Fake, Fake, Fake, Fake];
+    const header = {
+      ...page,
+      name: "header",
+      display: "contents",
+      checkVisibility: () => false,
+      children: [h1, h2],
+    };
+    page.children = [header, a, b];
+    replayArrival(
+      el,
+      (n) => (n as { display?: string }).display === "contents",
+    );
+    expect(log.filter((l) => l.includes("--i="))).toEqual([
+      "h1--i=0",
+      "h2--i=1",
+      "a--i=2",
+      "b--i=3",
+    ]);
+  });
+
+  it("is stale once the page swapped its rows (a skeleton for the content)", () => {
+    const { el } = tree(["a", "b"]);
+    const page = el.children[0] as Fake & { isConnected?: boolean };
+    for (const row of page.children) Object.assign(row, { isConnected: true });
+    replayArrival(el);
+    expect(arrivalStale(el)).toBe(false);
+    Object.assign(page.children[0] as Fake, { isConnected: false });
+    expect(arrivalStale(el)).toBe(true);
   });
 
   it("a screen of one block arrives whole", () => {

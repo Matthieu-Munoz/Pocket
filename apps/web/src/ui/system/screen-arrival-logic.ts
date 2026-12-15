@@ -67,6 +67,9 @@ type Animated = {
   };
   readonly offsetWidth: number;
   getAnimations(): readonly { finished: Promise<unknown> }[];
+  /** False for an element with no box (`display: none`, a hidden route). */
+  checkVisibility?: () => boolean;
+  readonly isConnected?: boolean;
   /** Elements, each an HTML or SVG element in the page (a `style`). */
   readonly children: ArrayLike<unknown>;
 };
@@ -74,17 +77,47 @@ type Animated = {
 const ARRIVE = "pocket-arrive";
 const plays = new WeakMap<Animated, { play: number; rows: Animated[] }>();
 
+/** Whether an element draws no box of its own (`display: contents`). */
+export type IsContents = (el: Animated) => boolean;
+
+const cssContents: IsContents = (el) =>
+  typeof getComputedStyle === "function" &&
+  getComputedStyle(el as unknown as Element).display === "contents";
+
 /**
- * The screen's rows, top to bottom: the children of the first element under
- * `el` that has more than one (the page's wrappers passed through); a screen
- * of one block is that block.
+ * An element's children that are drawn, a `display: contents` wrapper's
+ * own children in its place (a route kept hidden draws nothing).
  */
-export function arrivalRows(el: Animated): Animated[] {
-  let at = el;
-  while (at.children.length === 1) at = at.children[0] as Animated;
-  return at.children.length > 1
-    ? (Array.from(at.children) as Animated[])
-    : [el];
+function shown(el: Animated, isContents: IsContents): Animated[] {
+  return (Array.from(el.children) as Animated[]).flatMap((child) =>
+    isContents(child)
+      ? shown(child, isContents)
+      : (child.checkVisibility?.() ?? true)
+        ? [child]
+        : [],
+  );
+}
+
+/**
+ * The screen's rows, top to bottom: the drawn children of the first element
+ * under `el` that has more than one (the page's wrappers passed through); a
+ * screen of one block is that block.
+ */
+export function arrivalRows(
+  el: Animated,
+  isContents: IsContents = cssContents,
+): Animated[] {
+  let rows = shown(el, isContents);
+  while (rows.length === 1) rows = shown(rows[0] as Animated, isContents);
+  return rows.length > 1 ? rows : [el];
+}
+
+/**
+ * The rows the last arrival played are gone (the page swapped its skeleton
+ * for its content): its new rows should arrive in their place.
+ */
+export function arrivalStale(el: Animated): boolean {
+  return (plays.get(el)?.rows ?? []).some((row) => row.isConnected === false);
 }
 
 /**
@@ -94,10 +127,13 @@ export function arrivalRows(el: Animated): Animated[] {
  * they end: nothing stays filled (a kept `translate` would make a row the
  * containing block of its fixed parts), and a newer arrival keeps its own.
  */
-export function replayArrival(el: Animated): void {
+export function replayArrival(
+  el: Animated,
+  isContents: IsContents = cssContents,
+): void {
   const before = plays.get(el);
   const play = (before?.play ?? 0) + 1;
-  const rows = arrivalRows(el);
+  const rows = arrivalRows(el, isContents);
   plays.set(el, { play, rows });
   const clear = (row: Animated) => {
     row.classList.remove(ARRIVE);
