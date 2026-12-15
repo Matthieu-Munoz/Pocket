@@ -12,6 +12,7 @@ import {
   type IsoDate,
   type MeResponse,
   rotationProgress,
+  tellApart,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router } from "expo-router";
@@ -93,7 +94,10 @@ export function DevicesScreen() {
   }, [rotate]);
 
   const rows = me
-    ? deviceRows(me.devices, me.deviceId, deviceToday() as IsoDate)
+    ? tellApart(
+        deviceRows(me.devices, me.deviceId, deviceToday() as IsoDate),
+        me.devices,
+      )
     : [];
 
   const revoke = async (row: DeviceRow, lost: boolean) => {
