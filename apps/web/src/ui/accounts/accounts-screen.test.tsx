@@ -214,7 +214,7 @@ describe("Comptes (accounts.md § Web layout)", () => {
 
   it("shows the loans and the instalment purchase", () => {
     expect(flat).toContain("Prêt auto");
-    expect(flat).toContain("33 paiements sur 48");
+    expect(flat).toContain("Encore 15 paiements, jusqu’en mars 2028");
     expect(flat).toContain("Ordinateur");
     expect(flat).toContain("Déjà payé 600,00 €");
   });

@@ -119,13 +119,16 @@ test("the seed figures", async ({ page }) => {
     "200 € par mois, à ce rythme 2 820 € en juin",
   );
   await expect(potRow(page, "Provision assurance auto")).toContainText(
-    "116,68 € sur 350 € (prélevé en juillet)",
+    "116,68 € sur 350 € (objectif juillet)",
   );
   const loans = section(page, "Prêts");
-  await expect(loans).toContainText("216 € par mois, fin en mars 2028");
-  await expect(loans).toContainText("33 paiements sur 48");
-  await expect(loans).toContainText("95 € par mois, fin en décembre 2027");
-  await expect(loans).toContainText("23 paiements sur 36");
+  await expect(loans).toContainText("216 € par mois");
+  await expect(loans).toContainText("Encore 15 paiements, jusqu’en mars 2028");
+  await expect(loans).toContainText("95 € par mois");
+  await expect(loans).toContainText(
+    "Encore 13 paiements, jusqu’en décembre 2027",
+  );
+  await expect(loans).not.toContainText("fin en mars 2028");
   const row = pendingRow(page, "180 €");
   // Round 2, item 9: the direction as title, why and since when.
   await expect(row).toContainText("Poche Voyage vers Compte courant");
@@ -420,7 +423,9 @@ test("a loan added from Comptes: its start unknown, only the payments left", asy
     const row = section(page, "Prêts")
       .getByRole("link")
       .filter({ hasText: "Prêt immo" });
-    await expect(row).toContainText("125 paiements restants");
+    await expect(row).toContainText(
+      "Encore 125 paiements, jusqu’en décembre 2040",
+    );
     await expect(row).not.toContainText(" sur 169");
   } finally {
     // Prêt immo and its line go again.

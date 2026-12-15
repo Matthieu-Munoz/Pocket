@@ -144,8 +144,11 @@ describe("comptesModel on the seed", () => {
       "Carte titres-restaurant",
       "Espèces",
     ]);
-    const [cc, livret] = m.accounts;
-    expect(cc?.view.meta).toBe("Compte courant, par défaut");
+    const [cc, livret, titres, especes] = m.accounts;
+    // The type isn't said again when it's the name (S8).
+    expect(cc?.view.meta).toBe("par défaut");
+    expect(titres?.view.meta).toBeNull();
+    expect(especes?.view.meta).toBeNull();
     expect(plain(cc?.view.balance)).toBe("1 482,35 €");
     expect(cc?.icon).toBe("account_balance");
     expect(livret?.view.meta).toBe("Compte épargne, 3 poches");
@@ -202,7 +205,7 @@ describe("comptesModel on the seed", () => {
     expect(epargne?.view.bar).toBeNull();
     expect(plain(epargne?.view.projection?.text)).toBe("100 € par mois");
     expect(plain(provision?.view.target)).toBe(
-      "116,68 € sur 350 € (prélevé en juillet)",
+      "116,68 € sur 350 € (objectif juillet)",
     );
     expect(plain(provision?.view.projection?.text)).toBe("29,17 € par mois");
   });
@@ -251,7 +254,10 @@ describe("comptesModel on the seed", () => {
     expect(plain(unassigned?.label)).toBe(
       "Les poches dépassent le solde de 20 €.",
     );
-    expect(unassigned?.spoken).toBe(unassigned?.label);
+    // Spoken in words, no € nor narrow space (MP-P4).
+    expect(unassigned?.spoken).toBe(
+      "Les poches dépassent le solde de 20 euros.",
+    );
   });
 
   it("_Prêts_: the two loans, then Ordinateur's instalments", () => {
@@ -261,15 +267,15 @@ describe("comptesModel on the seed", () => {
     const [auto, etudiant, ordinateur] = m.loans;
     if (auto?.kind !== "loan" || etudiant?.kind !== "loan")
       throw new Error("loans first");
-    expect(plain(auto.view.meta)).toBe("216 € par mois, fin en mars 2028");
+    expect(plain(auto.view.meta)).toBe("216 € par mois");
     expect(plain(auto.view.remaining)).toBe("3 240,00 €");
-    expect(auto.view.count).toBe("33 paiements sur 48");
+    expect(auto.view.count).toBe("Encore 15 paiements, jusqu’en mars 2028");
     expect(auto.view.bar).toEqual({ made: 33, total: 48 });
-    expect(plain(etudiant.view.meta)).toBe(
-      "95 € par mois, fin en décembre 2027",
-    );
+    expect(plain(etudiant.view.meta)).toBe("95 € par mois");
     expect(plain(etudiant.view.remaining)).toBe("1 235,00 €");
-    expect(etudiant.view.count).toBe("23 paiements sur 36");
+    expect(etudiant.view.count).toBe(
+      "Encore 13 paiements, jusqu’en décembre 2027",
+    );
     if (ordinateur?.kind !== "instalment") throw new Error("instalment last");
     expect(plain(ordinateur.view.title)).toBe("Ordinateur : 2 paiements sur 4");
     expect(plain(ordinateur.view.paid)).toBe("Déjà payé 600,00 €");

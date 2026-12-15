@@ -280,8 +280,9 @@ export type CloseEquation = {
  * (month-close.md § Step 2, § Data; audit C3), all real figures:
  * _Revenus_ (+ _Reporté de [mois]_, what the previous month carried in) −
  * _Charges_ − _Dépenses courantes_ − _Épargne_ − _Hors plan_ − _Reporté sur
- * [mois]_ (the rollover carries out) = _Reste du mois_. The kinds always
- * show; the two carries only when they aren't 0. A negative carry in, or an
+ * [mois]_ (the rollover carries out) = _Reste du mois_. A term whose figure
+ * is 0 gets no row and isn't spoken (audit question 2, month-close.md § Step
+ * 2: an empty month never reads _− 0,00 €_); the result always shows. A negative carry in, or an
  * overspent carry out, turns its operator around rather than signing its
  * amount. `month` is the month closed.
  */
@@ -300,26 +301,18 @@ export function closeEquation(
     amount: Math.abs(cents) as Cents,
     sign: cents < 0 ? "+" : "−",
   });
-  const terms: EquationTerm[] = [{ ...add(K.income, snapshot.income) }];
-  if (snapshot.carriedIn !== 0) {
-    terms.push(
-      add(
-        `Reporté ${withDe(monthOnly(addMonths(month, -1)))}`,
-        snapshot.carriedIn,
-      ),
-    );
-  }
-  terms.push(
+  const terms: EquationTerm[] = [
+    add(K.income, snapshot.income),
+    add(
+      `Reporté ${withDe(monthOnly(addMonths(month, -1)))}`,
+      snapshot.carriedIn,
+    ),
     sub(K.bill, snapshot.bills),
     sub(K.spending, snapshot.spending),
     sub(K.savings, snapshot.savings),
     sub(K.unplanned, snapshot.unplanned),
-  );
-  if (snapshot.rolloverCarried !== 0) {
-    terms.push(
-      sub(`Reporté sur ${nextMonthName(month)}`, snapshot.rolloverCarried),
-    );
-  }
+    sub(`Reporté sur ${nextMonthName(month)}`, snapshot.rolloverCarried),
+  ].filter((t) => t.amount !== 0);
   const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
   const spokenTerms = terms.map((t, i) => {
     if (i === 0) {
@@ -331,10 +324,11 @@ export function closeEquation(
     const op = t.sign === "+" ? "plus" : "moins";
     return `${op} ${lower(t.label)} ${spokenMoney(t.amount)}`;
   });
+  const result = `${CLOSE_COPY.steps.leftover} ${spokenMoney(snapshot.leftover)}`;
   return {
     terms,
     result: snapshot.leftover,
-    spoken: `${[...spokenTerms, `${lower(CLOSE_COPY.steps.leftover)} ${spokenMoney(snapshot.leftover)}`].join(", ")}.`,
+    spoken: `${[...spokenTerms, terms.length > 0 ? lower(result) : result].join(", ")}.`,
   };
 }
 
