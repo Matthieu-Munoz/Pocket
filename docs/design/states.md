@@ -250,7 +250,7 @@ Hostile cases: another zone (a flight between two runs: no change), the DST week
 | the dock (a tab)                         | above the dock, or the accessory while it shows  | above the dock or the keyboard, whichever is higher  |
 | neither                                  | above the bottom inset                           | above the keyboard                                   |
 
-A panel counts from its first layout until its screen loses focus or the panel goes; Add keeps one registration for its two screens, so the snackbar doesn't drop between them. A modal sheet or dialog is its own window, over the snackbar.
+A panel counts from its first layout until its screen loses focus or the panel goes; Add keeps one registration for its two screens, so the snackbar doesn't drop between them. Screen 2's list gives its rows room to scroll clear of the snackbar and keeps it once the snackbar goes (`WhatStep.test.tsx`): a list at its end would otherwise jump under a tap that saves. A modal sheet or dialog is its own window, over the snackbar.
 
 ## The month close
 

@@ -8,7 +8,7 @@
 // A transfer shows its ends instead of the search, and a full-width
 // _Enregistrer_; an edit ends with _Enregistrer les modifications_.
 import { motion, size, space } from "@pocket/tokens";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import {
   type LayoutChangeEvent,
   Pressable,
@@ -64,13 +64,22 @@ export type WhatStepProps = {
   bottomInset: number;
   /** The bottom panel's height (the options, the save): the snackbar sits above it. */
   onPanelLayout?: (e: LayoutChangeEvent) => void;
-  /** Room the shown snackbar takes over the rows: they scroll clear of it. */
+  /**
+   * Room the shown snackbar takes over the rows: they scroll clear of it.
+   * Once given it stays, whatever this says next (see `room`).
+   */
   snackbarHeight?: number;
 };
 
 export function WhatStep(p: WhatStepProps) {
   const theme = useTheme();
   const { colors } = theme;
+  // The most room given so far. Taken back when the snackbar goes, it would
+  // move a list scrolled to its end in one jump (React Native clamps the
+  // offset with no animation), and a row tap saves: the wrong line.
+  const given = p.snackbarHeight ?? 0;
+  const [room, setRoom] = useState(given);
+  if (given > room) setRoom(given);
   return (
     <View style={styles.step}>
       <View style={styles.top}>
@@ -111,7 +120,7 @@ export function WhatStep(p: WhatStepProps) {
       )}
       <ScrollView
         style={styles.list}
-        contentContainerStyle={{ paddingBottom: p.snackbarHeight ?? 0 }}
+        contentContainerStyle={{ paddingBottom: room }}
         keyboardShouldPersistTaps="handled"
       >
         {p.transfer
