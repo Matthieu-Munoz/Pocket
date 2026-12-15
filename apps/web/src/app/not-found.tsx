@@ -13,9 +13,7 @@ export default function NotFound() {
   return (
     <main className="min-h-dvh bg-surface px-4">
       <EmptyState
-        // 07-iconography names `search_off`; it isn't in the loaded icon set
-        // yet (ds-web-kit owns ICON_NAMES).
-        icon="search"
+        icon="search_off"
         title="Cette page n’existe pas."
         action={
           <Button variant="tonal" href="/plan">
