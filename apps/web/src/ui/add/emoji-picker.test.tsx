@@ -340,6 +340,7 @@ describe("EmojiPicker in the browser", () => {
   const harness = `
     import { createElement as h, useState } from "react";
     import { createRoot } from "react-dom/client";
+    import { flushSync } from "react-dom";
     import { EmojiPicker, EmojiPickerDialog } from "@/ui/add/emoji-picker";
     window.submits = 0;
     function Form() {
@@ -356,6 +357,10 @@ describe("EmojiPicker in the browser", () => {
       const [open, setOpen] = useState(false);
       return [
         h("button", { key: "b", type: "button", onClick: () => setOpen(true) }, "Ouvrir"),
+        h("button", { key: "r", type: "button", id: "reopen", onClick: () => {
+          flushSync(() => setOpen(false));
+          flushSync(() => setOpen(true));
+        } }, "Rouvrir"),
         h(EmojiPickerDialog, { key: "d", open, onClose: () => setOpen(false), value: null, onChange: () => {} }),
       ];
     }
@@ -540,10 +545,31 @@ describe("EmojiPicker in the browser", () => {
 
     // No anchor: centred in the window, not in its top-left corner.
     const page = await open("dialog");
-    await page.getByRole("button", { name: "Ouvrir" }).click();
+    await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
     const centred = await dialogBox(page);
     expect(Math.abs(centred.x + centred.width / 2 - 600)).toBeLessThan(2);
     expect(Math.abs(centred.y + centred.height / 2 - 400)).toBeLessThan(2);
+    await page.context().close();
+  }, 60_000);
+
+  it("stays open when its earlier close event arrives late (G-29)", async () => {
+    const page = await open("dialog");
+    await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Émoji" });
+    await expect.poll(() => dialog.isVisible()).toBe(true);
+    // Closed and opened again in one task: the close event comes after.
+    const closed = await page.evaluate(
+      () =>
+        new Promise<boolean>((resolve) => {
+          const el = document.querySelector("dialog");
+          el?.addEventListener("close", () =>
+            setTimeout(() => resolve(!el.open), 50),
+          );
+          document.getElementById("reopen")?.click();
+        }),
+    );
+    expect(closed).toBe(false);
+    expect(await dialog.isVisible()).toBe(true);
     await page.context().close();
   }, 60_000);
 });

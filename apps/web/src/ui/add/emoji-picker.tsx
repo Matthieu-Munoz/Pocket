@@ -18,6 +18,7 @@ import {
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import { Emoji } from "@/ui/emoji/emoji";
 import { cx } from "@/ui/system/cx";
+import { closedBy } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { SearchField } from "@/ui/system/search-field";
@@ -383,7 +384,8 @@ export function EmojiPickerDialog({
       onClose={(event) => {
         stop(event);
         setQuery("");
-        onClose();
+        // Opened again since: its earlier close says nothing (G-29).
+        closedBy(onClose)(event);
       }}
       onClick={(event) => {
         if (event.target === event.currentTarget) shut();
