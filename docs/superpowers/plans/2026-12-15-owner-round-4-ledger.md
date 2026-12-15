@@ -1,6 +1,6 @@
 # Owner round 4: every open row, against the code
 
-Task D1 of the [round's plan](2026-12-15-owner-round-4.md). Each row of Phase 7's [findings ledger](2026-12-14-phase-7-release.md#findings-ledger), each follow-up and _After v1_ item since local-first, and the backlog, read again in the code on 15 December at `82ad1158`, whatever its status column said. The whole unit and integration suite passed on that commit (8 254 tests), so a test named here is a test that passes. Browser specs (`e2e/`) were read, not run.
+Task D1 of the [round's plan](2026-12-15-owner-round-4.md). Each row of Phase 7's [findings ledger](2026-12-14-phase-7-release.md#findings-ledger), each follow-up and _After v1_ item since local-first, and the backlog, read again in the code on 15 December at `82ad1158`, whatever its status column said. The whole unit and integration suite passed on that commit (8 254 tests), so a test named here is a test that passes. The store, security, clock, export and link rows were read in the source; most screen rows (layout, TalkBack, large text) rest on the named test being there and passing, not on a new look at the screen. Browser specs (`e2e/`) were found by name, not run, and no emulator was used.
 
 - **done**: the code does it; the file and the test that show it. An accepted limit is _done_, with the limit said.
 - **defect**: the input that shows it, then the commit that fixed it or the lane it goes to.
