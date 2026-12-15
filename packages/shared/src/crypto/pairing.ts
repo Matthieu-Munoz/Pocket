@@ -1,7 +1,11 @@
 // Pairing by QR code: X25519 plus a 128-bit optical secret S (design §6.4),
 // as the vectors pin it:
 //
-//   QR      = "pocket:pair:v1:<pairingId>:<base64url publicKey>:<base64url S>"
+//   code    = "v1:<pairingId>:<base64url publicKey>:<base64url S>"
+//   QR      = "<server's origin>/appareil#" code (owner round 4: any scanner
+//             opens it, and what follows # never reaches a server), or
+//             "pocket://appareil#" code (the public page's button), or
+//             "pocket:pair:" code (the first form, still read; the vectors')
 //   key     = HKDF-SHA-256(X25519(ephemeral, publicKey) ‖ S, "pocket/pairing/v1")
 //   sealed  = nonce (12) ‖ AES-256-GCM(key, handover, aad) ‖ tag (16)
 //   aad     = UTF-8 "pocket/pairing/v1|pairingId"
@@ -31,7 +35,11 @@ import {
   type PairingStarted,
 } from "./types";
 
+/** The code's page on the web, and its path in a `pocket://` link. */
+export const PAIRING_PATH = "/appareil";
+
 const PREFIX = "pocket:pair:v1:";
+const VERSION = "v1:";
 const INFO = "pocket/pairing/v1";
 const SECRET_BYTES = 16;
 const KEY_BYTES = 32;
@@ -47,10 +55,57 @@ export type PairingQr = {
   secret: Uint8Array;
 };
 
-/** The QR text's parts; throws `CryptoError` `format` for anything that isn't a Pocket pairing code. */
-export function parsePairingQr(qr: string): PairingQr {
-  if (!qr.startsWith(PREFIX)) throw format("not a pairing code");
-  const parts = qr.slice(PREFIX.length).split(":");
+/** `localhost` or a private IPv4 address: where a server may answer without TLS (development). */
+function isLocalHost(host: string): boolean {
+  if (host === "localhost" || host === "[::1]") return true;
+  const bytes = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (!bytes) return false;
+  const [a, b, c, d] = bytes.slice(1).map(Number) as [
+    number,
+    number,
+    number,
+    number,
+  ];
+  if ([a, b, c, d].some((n) => n > 255)) return false;
+  return (
+    a === 127 ||
+    a === 10 ||
+    (a === 192 && b === 168) ||
+    (a === 172 && b >= 16 && b <= 31)
+  );
+}
+
+/** What follows `v1:` in any of the code's three forms, or null. */
+function codeOf(text: string): string | null {
+  if (text.startsWith(PREFIX)) return text.slice(PREFIX.length);
+  const hash = text.indexOf("#");
+  if (hash < 0 || !text.startsWith(VERSION, hash + 1)) return null;
+  const code = text.slice(hash + 1 + VERSION.length);
+  const address = text.slice(0, hash);
+  // No URL class: the phone's reads a custom scheme its own way.
+  const link = /^(https?|pocket):\/\/([^/?#@\s]+)(\/[^?]*)?$/i.exec(address);
+  if (!link) return null;
+  const scheme = (link[1] as string).toLowerCase();
+  const host = (link[2] as string).toLowerCase();
+  if (scheme === "pocket") {
+    return `/${host}` === PAIRING_PATH && link[3] === undefined ? code : null;
+  }
+  if (link[3] !== PAIRING_PATH) return null;
+  if (scheme === "http" && !isLocalHost(host.replace(/:\d+$/, ""))) return null;
+  return code;
+}
+
+/** The code as an address on the server that made it: `<origin>/appareil#v1:<id>:<key>:<secret>`. */
+export function pairingUrl(origin: string, qr: PairingQr): string {
+  const at = origin.replace(/\/+$/, "");
+  return `${at}${PAIRING_PATH}#${VERSION}${qr.pairingId}:${bytesToBase64url(qr.publicKey)}:${bytesToBase64url(qr.secret)}`;
+}
+
+/** The code's parts, from any of its forms; throws `CryptoError` `format` for anything that isn't a Pocket pairing code. */
+export function parsePairingQr(text: string): PairingQr {
+  const code = codeOf(text);
+  if (code === null) throw format("not a pairing code");
+  const parts = code.split(":");
   if (parts.length !== 3) throw format("not a pairing code");
   const [id, publicKey, secret] = parts as [string, string, string];
   const pairingId = idSchema.safeParse(id);

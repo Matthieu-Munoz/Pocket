@@ -137,6 +137,7 @@ export function startFirstRun(choice: FirstRunChoice) {
 export const openPhonePairing = (): Promise<OpenPairing> =>
   openThisPhonePairing({
     api: keysApi,
+    origin: API_URL,
     provider,
     label: phoneLabel(),
     deviceKeys,

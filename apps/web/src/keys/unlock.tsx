@@ -200,7 +200,12 @@ function CodePanel({
 
   const fresh = useCallback(() => {
     setState({ kind: "loading" });
-    openPairing(provider, api, device?.keyPair ?? undefined).then(
+    openPairing(
+      provider,
+      api,
+      window.location.origin,
+      device?.keyPair ?? undefined,
+    ).then(
       (pairing) => setState({ kind: "valid", pairing }),
       () => setState({ kind: "offline" }),
     );
