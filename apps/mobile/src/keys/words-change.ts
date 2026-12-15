@@ -14,6 +14,10 @@
 // `CONFLICT_MESSAGES.envelopeChanged`. A refusal after an upload that landed
 // but lost its answer is no refusal: the new words open what the relay
 // holds, so they stay.
+//
+// Words changed on another device: the ones kept here then open nothing;
+// `forgetWordsChangedElsewhere` forgets them (at launch, when Réglages
+// shows, when the app comes back), unless this phone's own change waits.
 import {
   type ApiClient,
   ApiError,
@@ -24,6 +28,7 @@ import {
   dataKeyFromWords,
   envelopeForWords,
   envelopeTag,
+  forgetWordsThatDontOpen,
   type Id,
   newPhrase,
   PhraseError,
@@ -202,4 +207,30 @@ export async function changeWords(d: WordsChangeDeps): Promise<string[]> {
   await d.vault.keep(key.pocketId, words);
   await uploadPendingWords(d);
   return words;
+}
+
+/**
+ * The words kept on this phone forgotten when they no longer open the
+ * Pocket's envelope (`GET keys/envelope`): another device changed them, or
+ * rotated the key, so Réglages stops saying _Vérifiés_ (Y5). Not while this
+ * phone's own change is pending: its new words aren't on the relay yet.
+ * Whether it forgot them; offline, the error goes up and nothing changes.
+ */
+export async function forgetWordsChangedElsewhere(
+  d: WordsChangeDeps,
+): Promise<boolean> {
+  const key = await d.key();
+  if (!key) return false;
+  if ((await d.pending.read(key.pocketId)) !== null) return false;
+  let forgot = false;
+  await forgetWordsThatDontOpen({
+    provider: d.provider,
+    api: d.api,
+    words: async () => (await d.vault.read(key.pocketId))?.words ?? null,
+    forgetWords: async () => {
+      await d.vault.forget();
+      forgot = true;
+    },
+  });
+  return forgot;
 }

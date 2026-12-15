@@ -3,6 +3,7 @@
 import type { RotationStep } from "@pocket/shared";
 import { router, usePathname } from "expo-router";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AppState } from "react-native";
 import {
   useFirstEnvelope,
   useLocalPhase,
@@ -87,6 +88,17 @@ export function useKeysRedirect(signedIn: boolean): void {
       live = false;
     };
   }, [signedIn, phase, pathname, busy]);
+
+  // The app coming back: words changed on another device meanwhile stop
+  // showing _Vérifiés_ (`resumePhoneWords` checks the kept words, Y5). Not
+  // while key work runs (a rotation keeps its own new words).
+  useEffect(() => {
+    if (!signedIn || phase !== "ready" || busy) return;
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void resumePhoneWords();
+    });
+    return () => subscription.remove();
+  }, [signedIn, phase, busy]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a refused push checks again
   useEffect(() => {

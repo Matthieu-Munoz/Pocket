@@ -69,6 +69,7 @@ import { createDeviceKeyVault, ensurePhoneDevice } from "./this-device";
 import {
   changeWords,
   createPendingWords,
+  forgetWordsChangedElsewhere,
   uploadPendingWords,
   type WordsChangeDeps,
   WordsChangedElsewhereError,
@@ -490,16 +491,41 @@ let wordsNotice = false;
 export const changePhoneWords = (): Promise<string[]> =>
   changeWords(wordsDeps());
 
+const keptWordsListeners = new Set<() => void>();
+
 /**
- * A change whose upload didn't land, sent again (with its tag): at launch
- * and when Réglages shows. Never rejects; a refusal (the previous words put
- * back) is kept for `takeWordsNotice`.
+ * Told when `resumePhoneWords` forgot the kept words (changed on another
+ * device): the screens reading them (`useKeptPhrase`) read them again.
+ */
+export function subscribeKeptWords(listener: () => void): () => void {
+  keptWordsListeners.add(listener);
+  return () => {
+    keptWordsListeners.delete(listener);
+  };
+}
+
+/**
+ * A change whose upload didn't land, sent again (with its tag), then the
+ * kept words checked against the Pocket's envelope and forgotten when they
+ * no longer open it (changed on another device, Y5): at launch, when
+ * Réglages shows and when the app comes back. Never rejects; a refusal
+ * (the previous words put back) is kept for `takeWordsNotice`.
  */
 export async function resumePhoneWords(): Promise<void> {
+  const deps = wordsDeps();
   try {
-    await uploadPendingWords(wordsDeps());
+    await uploadPendingWords(deps);
   } catch (error) {
     if (error instanceof WordsChangedElsewhereError) wordsNotice = true;
+    // Offline (still pending): nothing to check against.
+    else return;
+  }
+  try {
+    if (await forgetWordsChangedElsewhere(deps)) {
+      for (const listener of keptWordsListeners) listener();
+    }
+  } catch {
+    // Offline: checked again at the next return.
   }
 }
 

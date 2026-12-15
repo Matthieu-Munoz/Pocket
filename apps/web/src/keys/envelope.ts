@@ -22,6 +22,7 @@ import {
   dataKeyFromWords,
   envelopeForWords,
   envelopeTag,
+  forgetWordsThatDontOpen,
   type Id,
   newDataKey,
   newPhrase,
@@ -235,4 +236,32 @@ export async function changeWords(
     }
     throw error;
   }
+}
+
+/**
+ * The words this browser keeps forgotten when they no longer open the
+ * Pocket's envelope (`GET keys/envelope`): another device changed them or
+ * rotated the key, so Réglages stops saying _Vérifiés_ (Y5); the screens
+ * reading them are told (`changed`). Not while this browser's own upload
+ * waits (new words, a new Pocket's first envelope): its words aren't on the
+ * relay yet. Whether it forgot them; offline, the error goes up and nothing
+ * changes.
+ */
+export async function forgetWordsChangedElsewhere(
+  d: EnvelopeDeps,
+  pocketId: Id,
+): Promise<boolean> {
+  if (d.storage.getItem(pendingEnvelope(pocketId)) !== null) return false;
+  let forgot = false;
+  await forgetWordsThatDontOpen({
+    provider: d.provider,
+    api: d.api,
+    words: async () => (await d.vault.read(pocketId))?.words ?? null,
+    forgetWords: async () => {
+      await d.vault.forget(pocketId);
+      forgot = true;
+    },
+  });
+  if (forgot) d.changed();
+  return forgot;
 }

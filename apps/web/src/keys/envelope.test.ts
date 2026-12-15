@@ -13,6 +13,7 @@ import {
   changeWords,
   clearRefusedEnvelope,
   type EnvelopeDeps,
+  forgetWordsChangedElsewhere,
   startNewPocket,
   startNewPocketOnce,
   uploadPendingEnvelope,
@@ -300,5 +301,73 @@ describe("a new Pocket's first envelope and the push", () => {
         1,
       ),
     ).toEqual(w.keys.get(POCKET)?.dataKey);
+  });
+});
+
+describe("words changed on another device (Y5)", () => {
+  /** A Pocket whose envelope this browser's words open, then another device's words. */
+  async function changedElsewhere() {
+    const w = world();
+    let changes = 0;
+    w.d.changed = () => {
+      changes++;
+    };
+    await startNewPocket(w.d, POCKET, 1);
+    await uploadPendingEnvelope(w.d, POCKET);
+    const key = w.keys.get(POCKET) as { dataKey: Uint8Array; epoch: number };
+    const other = world();
+    await other.d.keys.keep(POCKET, key, { remember: true });
+    await changeWords(other.d, POCKET, { remember: true });
+    return { w, other, changes: () => changes };
+  }
+
+  it("the kept words no longer open the Pocket's envelope: forgotten, and the screens told", async () => {
+    const { w, other, changes } = await changedElsewhere();
+    w.setEnvelope(other.envelope() as { epoch: number; blob: string });
+    const before = changes();
+    expect(await forgetWordsChangedElsewhere(w.d, POCKET)).toBe(true);
+    expect(w.kept.get(POCKET)).toBeUndefined();
+    expect(changes()).toBe(before + 1);
+  });
+
+  it("the kept words still open it: kept, nobody told", async () => {
+    const { w, changes } = await changedElsewhere();
+    const before = changes();
+    expect(await forgetWordsChangedElsewhere(w.d, POCKET)).toBe(false);
+    expect(w.kept.get(POCKET)).toBeDefined();
+    expect(changes()).toBe(before);
+  });
+
+  it("this browser's own change pending: no check, its new words kept", async () => {
+    const { w, other } = await changedElsewhere();
+    w.setEnvelope(other.envelope() as { epoch: number; blob: string });
+    const realApi = w.d.api;
+    w.d.api = {
+      ...realApi,
+      keysEnvelopePut: async () => {
+        throw new Error("offline");
+      },
+    };
+    // The tag read first is the other device's: the retry would land.
+    await expect(changeWords(w.d, POCKET, { remember: true })).rejects.toThrow(
+      "offline",
+    );
+    w.d.api = realApi;
+    const mine = w.kept.get(POCKET);
+    expect(await forgetWordsChangedElsewhere(w.d, POCKET)).toBe(false);
+    expect(w.kept.get(POCKET)).toEqual(mine);
+  });
+
+  it("offline: nothing forgotten, the error goes up", async () => {
+    const { w, other } = await changedElsewhere();
+    w.setEnvelope(other.envelope() as { epoch: number; blob: string });
+    w.d.api = {
+      ...w.d.api,
+      keysEnvelopeGet: async () => {
+        throw new ApiError(0, "network", "down");
+      },
+    };
+    await expect(forgetWordsChangedElsewhere(w.d, POCKET)).rejects.toThrow();
+    expect(w.kept.get(POCKET)).toBeDefined();
   });
 });
