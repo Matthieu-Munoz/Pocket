@@ -36,6 +36,8 @@ async function settled(page: Page, url: string) {
 
 for (const [name, url] of SCREENS) {
   test(`${name} passes axe at both sizes, light and dark`, async ({ page }) => {
+    // Four scans: the longest page (year) needs half the usual limit alone.
+    test.slow();
     const dir = shotsDir("web-visual");
     await page.emulateMedia({ reducedMotion: "reduce" });
     for (const size of SIZES) {
