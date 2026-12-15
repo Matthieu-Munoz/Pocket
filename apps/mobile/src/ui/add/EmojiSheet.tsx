@@ -9,19 +9,10 @@
 import { EXPENSE_EMOJIS, isExpenseEmoji, searchEmojis } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import { useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Emoji } from "../emoji/Emoji";
 import { textStyle } from "../fonts";
 import { Icon } from "../system/Icon";
-import { SHEET_CHROME, sheetMaxHeight } from "../system/keyboard";
 import { SearchField } from "../system/SearchField";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -40,9 +31,6 @@ export const EMOJI_SHEET_COPY = {
   recent: ADD_COPY.emojiRecent,
   noneFor: ADD_COPY.emojiNoneFor,
 } as const;
-
-/** The grid scrolls past this share of the window (200 % font, short phones). */
-const SHARE = 0.6;
 
 /**
  * What the sheet lists: _Récents_ (only with no search; the set's emojis,
@@ -80,14 +68,28 @@ export function EmojiSheet({
 }) {
   const [query, setQuery] = useState("");
   return (
-    <AddSheet title={ADD_COPY.emojiTitle} onClose={onClose} long reveal={false}>
+    <AddSheet
+      title={ADD_COPY.emojiTitle}
+      onClose={onClose}
+      long
+      reveal={false}
+      header={
+        <View style={styles.field}>
+          <SearchField
+            label={EMOJI_SHEET_COPY.search}
+            value={query}
+            onChange={setQuery}
+            onClear={() => setQuery("")}
+          />
+        </View>
+      }
+    >
       {(close, sheet) => (
         <EmojiPicker
           selected={selected}
           recent={recent}
           query={query}
-          onQuery={setQuery}
-          keyboard={sheet.keyboard}
+          maxHeight={sheet.maxHeight}
           onPick={(emoji) => {
             onPick(emoji);
             close();
@@ -98,46 +100,28 @@ export function EmojiSheet({
   );
 }
 
-/** The sheet's content for a given search (the sheet holds the query). */
+/** What the sheet lists for a given search (the sheet holds the query). */
 export function EmojiPicker({
   selected,
   recent,
   query,
-  onQuery,
   onPick,
-  keyboard = 0,
+  maxHeight,
 }: {
   selected: string | null;
   recent: string[];
   query: string;
-  onQuery: (query: string) => void;
   onPick: (emoji: string | null) => void;
-  /** The keyboard's height: with it up, the grid ends above it. */
-  keyboard?: number;
+  /** What the sheet leaves the grid; it scrolls past that. */
+  maxHeight: number;
 }) {
   const theme = useTheme();
   const { colors } = theme;
-  const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
   const ripple = {
     color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
   };
   const sections = emojiSections({ query, recent });
   const none = selected === null;
-  const usual = height * SHARE;
-  const maxHeight =
-    keyboard === 0
-      ? usual
-      : Math.min(
-          usual,
-          sheetMaxHeight({
-            window: height,
-            top: insets.top,
-            bottom: insets.bottom,
-            chrome: SHEET_CHROME,
-            keyboard,
-          }),
-        );
   // `checkable`: the grid's cell; a recent one never shows as chosen, so the
   // radio group has one checked cell even when the choice is also recent.
   const cell = (emoji: string, checkable: boolean) => {
@@ -167,87 +151,77 @@ export function EmojiPicker({
     );
   };
   return (
-    <View>
-      <View style={styles.field}>
-        <SearchField
-          label={EMOJI_SHEET_COPY.search}
-          value={query}
-          onChange={onQuery}
-          onClear={() => onQuery("")}
-        />
-      </View>
-      <ScrollView
-        nestedScrollEnabled
-        keyboardShouldPersistTaps="handled"
-        style={{ maxHeight }}
-        accessibilityRole="radiogroup"
-        accessibilityLabel={ADD_COPY.emojiTitle}
+    <ScrollView
+      nestedScrollEnabled
+      keyboardShouldPersistTaps="handled"
+      style={{ maxHeight }}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={ADD_COPY.emojiTitle}
+    >
+      <Pressable
+        accessibilityRole="radio"
+        accessibilityLabel={ADD_COPY.noEmoji}
+        accessibilityState={{ checked: none }}
+        android_ripple={ripple}
+        onPress={() => onPick(null)}
+        style={[
+          styles.none,
+          none ? { backgroundColor: colors.secondaryContainer } : null,
+        ]}
       >
-        <Pressable
-          accessibilityRole="radio"
-          accessibilityLabel={ADD_COPY.noEmoji}
-          accessibilityState={{ checked: none }}
-          android_ripple={ripple}
-          onPress={() => onPick(null)}
+        <Text
           style={[
-            styles.none,
-            none ? { backgroundColor: colors.secondaryContainer } : null,
+            textStyle("bodyLarge"),
+            styles.noneLabel,
+            {
+              color: none ? colors.onSecondaryContainer : colors.onSurface,
+            },
           ]}
         >
-          <Text
-            style={[
-              textStyle("bodyLarge"),
-              styles.noneLabel,
-              {
-                color: none ? colors.onSecondaryContainer : colors.onSurface,
-              },
-            ]}
-          >
-            {ADD_COPY.noEmoji}
-          </Text>
-          {none ? (
-            <Icon
-              name="check"
-              size={size.iconDense}
-              color={colors.onSecondaryContainer}
-            />
-          ) : null}
-        </Pressable>
-        {sections.recent.length > 0 ? (
-          <>
-            <Text
-              accessibilityRole="header"
-              style={[
-                textStyle("titleSmall"),
-                styles.header,
-                { color: colors.onSurfaceVariant },
-              ]}
-            >
-              {EMOJI_SHEET_COPY.recent}
-            </Text>
-            <View testID="emoji-recent" style={styles.grid}>
-              {sections.recent.map((e) => cell(e, false))}
-            </View>
-          </>
+          {ADD_COPY.noEmoji}
+        </Text>
+        {none ? (
+          <Icon
+            name="check"
+            size={size.iconDense}
+            color={colors.onSecondaryContainer}
+          />
         ) : null}
-        {sections.grid.length > 0 ? (
-          <View testID="emoji-grid" style={styles.grid}>
-            {sections.grid.map((e) => cell(e, true))}
-          </View>
-        ) : (
+      </Pressable>
+      {sections.recent.length > 0 ? (
+        <>
           <Text
-            accessibilityLiveRegion="polite"
+            accessibilityRole="header"
             style={[
-              textStyle("bodyMedium"),
-              styles.empty,
+              textStyle("titleSmall"),
+              styles.header,
               { color: colors.onSurfaceVariant },
             ]}
           >
-            {EMOJI_SHEET_COPY.noneFor(query.trim())}
+            {EMOJI_SHEET_COPY.recent}
           </Text>
-        )}
-      </ScrollView>
-    </View>
+          <View testID="emoji-recent" style={styles.grid}>
+            {sections.recent.map((e) => cell(e, false))}
+          </View>
+        </>
+      ) : null}
+      {sections.grid.length > 0 ? (
+        <View testID="emoji-grid" style={styles.grid}>
+          {sections.grid.map((e) => cell(e, true))}
+        </View>
+      ) : (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[
+            textStyle("bodyMedium"),
+            styles.empty,
+            { color: colors.onSurfaceVariant },
+          ]}
+        >
+          {EMOJI_SHEET_COPY.noneFor(query.trim())}
+        </Text>
+      )}
+    </ScrollView>
   );
 }
 

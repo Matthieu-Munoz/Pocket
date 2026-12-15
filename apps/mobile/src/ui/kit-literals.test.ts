@@ -68,6 +68,8 @@ const ALLOWED: Record<string, string> = {
     "the native splash image's size, set by expo-splash-screen",
   "system/keyboard.ts: const SHEET_MAX_WIDTH = 640":
     "Material's widest sheet, set by Compose",
+  "system/keyboard.ts: const SAME = 0.5":
+    "two measures this close are one place: under a pixel",
   // Counts, ratios, scales and times: not style values.
   "system/add-button.ts: const COLLAPSE_AFTER_DP = 8": "a scroll distance",
   "system/selection-look.ts: const CHIP_LABEL_MAX = 24": "characters",

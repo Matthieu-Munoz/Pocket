@@ -8,37 +8,40 @@ import { EXPENSE_EMOJIS, searchEmojis } from "@pocket/shared";
 import { size } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
 import { type HostNode, render, type Tree } from "@/test/native-host";
 
+/** The search field's last props, and the emojis drawn since it was reset. */
+const seen = vi.hoisted(() => ({
+  search: {} as {
+    value: string;
+    onChange: (query: string) => void;
+    onClear: () => void;
+  },
+  grid: 0,
+}));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
-vi.mock("react-native-safe-area-context", () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
-}));
 vi.mock("./sheets", async () => {
   const { View } = await import("@/test/native-host");
   return {
-    // The sheet itself: its title, `close` as a spy the test reads, and the
-    // keyboard down.
+    // The sheet itself: its title, its search field, and `close` as a spy
+    // the test reads.
     AddSheet: ({
       title,
+      header,
       children,
       onClose,
     }: {
       title: string;
+      header?: ReactNode;
       onClose: () => void;
-      children: (
-        close: () => void,
-        sheet: { keyboard: number; ref: unknown; onScroll: () => void },
-      ) => ReactNode;
+      children: (close: () => void, sheet: { maxHeight: number }) => ReactNode;
     }) => (
       <View testID={`sheet:${title}`}>
-        {children(onClose, {
-          keyboard: 0,
-          ref: { current: null },
-          onScroll: () => {},
-        })}
+        {header}
+        {children(onClose, { maxHeight: 400 })}
       </View>
     ),
   };
@@ -46,17 +49,19 @@ vi.mock("./sheets", async () => {
 vi.mock("../system/SearchField", async () => {
   const { View } = await import("@/test/native-host");
   return {
-    SearchField: (props: Record<string, unknown>) => (
-      <View testID="search" {...props} />
-    ),
+    SearchField: (props: Record<string, unknown>) => {
+      seen.search = props as typeof seen.search;
+      return <View testID="search" {...props} />;
+    },
   };
 });
 vi.mock("../emoji/Emoji", async () => {
   const { View } = await import("@/test/native-host");
   return {
-    Emoji: ({ emoji, size }: { emoji: string; size: number }) => (
-      <View testID={`emoji:${emoji}`} emoji={emoji} size={size} />
-    ),
+    Emoji: ({ emoji, size }: { emoji: string; size: number }) => {
+      seen.grid += 1;
+      return <View testID={`emoji:${emoji}`} emoji={emoji} size={size} />;
+    },
   };
 });
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
@@ -271,7 +276,7 @@ describe("EmojiPicker with a search", () => {
         selected={null}
         recent={recent}
         query={query}
-        onQuery={() => {}}
+        maxHeight={400}
         onPick={() => {}}
       />,
     );
@@ -286,8 +291,6 @@ describe("EmojiPicker with a search", () => {
     expect(tree.nodes.some((n) => n.props.testID === "emoji-recent")).toBe(
       false,
     );
-    const search = tree.nodes.find((n) => n.props.testID === "search");
-    expect(search?.props.value).toBe("pai");
   });
 
   it("a blank search is no search", () => {
@@ -306,23 +309,22 @@ describe("EmojiPicker with a search", () => {
     expect(labels(radios(tree))).toEqual(["Aucun émoji"]);
     expect(tree.nodes.some((n) => n.props.testID === "emoji-grid")).toBe(false);
   });
+});
 
-  it("the search field's typing and clearing go to onQuery", () => {
-    const onQuery = vi.fn();
-    const tree = render(
-      <EmojiPicker
-        selected={null}
-        recent={[]}
-        query="pai"
-        onQuery={onQuery}
-        onPick={() => {}}
-      />,
+describe("the search field", () => {
+  it("is pinned over the grid; typing filters it, clearing shows all", async () => {
+    const root = await mount(
+      <EmojiSheet selected={null} onPick={() => {}} onClose={() => {}} />,
     );
-    const search = tree.nodes.find((n) => n.props.testID === "search");
-    if (!search) throw new Error("no search field");
-    (search.props.onChange as (q: string) => void)("pain");
-    expect(onQuery).toHaveBeenLastCalledWith("pain");
-    (search.props.onClear as () => void)();
-    expect(onQuery).toHaveBeenLastCalledWith("");
+    expect(seen.search.value).toBe("");
+    seen.grid = 0;
+    await live(() => seen.search.onChange("pai"));
+    expect(seen.search.value).toBe("pai");
+    expect(seen.grid).toBe(searchEmojis("pai").length);
+    seen.grid = 0;
+    await live(() => seen.search.onClear());
+    expect(seen.search.value).toBe("");
+    expect(seen.grid).toBe(EXPENSE_EMOJIS.length);
+    await root.unmount();
   });
 });

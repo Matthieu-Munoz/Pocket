@@ -26,8 +26,6 @@ import {
   useState,
 } from "react";
 import {
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
   Text as RNText,
   type ScrollViewInstance,
   type ScrollViewProps,
@@ -62,8 +60,10 @@ import { useTheme } from "../theme";
 import { IconButton } from "./IconButton";
 import {
   fieldClearance,
+  fieldRoom,
+  keepRevealed,
   keyboardExtraSpace,
-  revealOffset,
+  revealField,
   supportingRoom,
 } from "./keyboard";
 import { PocketHost } from "./PocketHost";
@@ -131,51 +131,60 @@ export function useScreenScrollY(): SharedValue<number> | null {
  * sheet rose to the status bar and left its button under the keyboard. The
  * sheet sizes its scroll area from the keyboard's height (the height it is
  * going to, set as it starts moving, so the sheet moves once), and unless
- * told not to reveal, the focused field scrolls into view once it is up.
- * Pass `ref` and `onScroll` to the sheet's scroll view.
+ * told not to reveal, the focused field scrolls into view once it is up, and
+ * stays there while the sheet settles (`keepRevealed`). Pass `ref`, `onLayout`,
+ * `onScroll` and `onScrollBeginDrag` to the sheet's scroll view.
  */
 export function useSheetKeyboard({ reveal = true }: { reveal?: boolean } = {}) {
   const [keyboard, setKeyboard] = useState(0);
+  const { fontScale } = useWindowDimensions();
   const ref = useRef<ScrollViewInstance | null>(null);
-  const offset = useRef(0);
-  const show = useCallback(() => {
-    const view = ref.current;
-    const field = TextInput.State.currentlyFocusedInput();
-    if (!view || !field) return;
-    // After the frame the shrunk scroll area is laid out in.
-    requestAnimationFrame(() =>
-      view.measureInWindow((_vx, vy, _vw, vh) =>
-        field.measureInWindow((_fx, fy, _fw, fh) => {
-          const y = revealOffset({
-            field: { y: fy, height: fh },
-            view: { y: vy, height: vh },
-            offset: offset.current,
-          });
-          if (y !== null) view.scrollTo({ y, animated: true });
-        }),
-      ),
-    );
+  // Known before the next render, which a busy phone can make late.
+  const up = useRef(false);
+  const settling = useRef<ReturnType<typeof keepRevealed> | null>(null);
+  const stop = useCallback(() => {
+    settling.current?.cancel();
+    settling.current = null;
   }, []);
+  useEffect(() => stop, [stop]);
+  const move = useCallback(
+    (height: number) => {
+      up.current = height > 0;
+      if (height === 0) stop();
+      setKeyboard(height);
+    },
+    [stop],
+  );
+  const show = useCallback(() => {
+    stop();
+    settling.current = keepRevealed(() =>
+      revealField({
+        view: ref.current,
+        field: TextInput.State.currentlyFocusedInput() ?? null,
+        ...fieldRoom(fontScale),
+      }),
+    );
+  }, [stop, fontScale]);
   useKeyboardHandler(
     {
       onStart: (e) => {
         "worklet";
-        scheduleOnRN(setKeyboard, e.height);
+        scheduleOnRN(move, e.height);
       },
       onEnd: (e) => {
         "worklet";
         if (reveal && e.height > 0) scheduleOnRN(show);
       },
     },
-    [reveal, show],
+    [reveal, move, show],
   );
-  return {
-    keyboard,
-    ref,
-    onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      offset.current = e.nativeEvent.contentOffset.y;
-    },
-  };
+  // The area takes its new height a render later, late on a busy phone: the
+  // field is shown again from there, not only from the keyboard's end.
+  const onLayout = useCallback(() => {
+    if (reveal && up.current) show();
+  }, [reveal, show]);
+  const onScroll = useCallback(() => settling.current?.moved(), []);
+  return { keyboard, up, ref, onLayout, onScroll, onScrollBeginDrag: stop };
 }
 
 /**
