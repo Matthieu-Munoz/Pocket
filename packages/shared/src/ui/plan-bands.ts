@@ -22,8 +22,9 @@ import type { Group } from "../domain/groups";
 import type { Line, LineKind } from "../domain/lines";
 import type { Cents, Id, MonthKey } from "../domain/primitives";
 import { parseMonthKey } from "../domain/primitives";
+import { countedMonthOf } from "../engine/account-months";
 import { addMonths, type MonthStartRule } from "../engine/calendar";
-import { ignoredIn } from "../engine/first-month";
+import { countedRows, ignoredIn } from "../engine/first-month";
 import {
   lastMonthOf,
   plannedAmount,
@@ -141,17 +142,26 @@ export function planReceiptLabel(
  * The lines whose payment of the month the first month's opening already
  * holds (_avant Pocket_, in pencil): planned by their schedule, in no total,
  * with the amount the month would have had. In the order given; none without a
- * start or in another month.
+ * start or in another month. Not one with a payment the month counts too.
  */
 export function ignoredLines(
   lines: readonly Line[],
   month: MonthKey,
   ctx: PlanContext,
 ): { lineId: Id; amount: Cents }[] {
+  // A payment typed since the start counts: its line isn't in no total.
+  const counted = new Set(
+    countedRows(ctx.transactions, ctx)
+      .filter(
+        (tx) => tx.deletedAt === null && countedMonthOf(tx, ctx) === month,
+      )
+      .map((tx) => tx.lineId),
+  );
   return lines
     .filter(
       (l) =>
         l.archivedAt === null &&
+        !counted.has(l.id) &&
         scheduledIn(l, month, ctx) &&
         ignoredIn(l, month, ctx),
     )

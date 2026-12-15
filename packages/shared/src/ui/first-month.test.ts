@@ -229,6 +229,24 @@ describe("Plan", () => {
     expect(ignoredLines(LINES, DEC, usual)).toEqual([]);
   });
 
+  it("ignoredLines: not one that has a counted payment in the month", () => {
+    const rent = (over: object) =>
+      row({ date: d("2026-12-15"), lineId: ID.loyer, amount: 78000, ...over });
+    const listed = (over: object) =>
+      ignoredLines(
+        LINES,
+        DEC,
+        exampleInput(DEC, undefined, { transactions: [rent(over)] }),
+      ).map((l) => l.lineId);
+    const after = { createdAt: "2026-12-15T18:00:00.000Z" };
+    expect(listed(after)).toEqual([ID.salaire]);
+    // Deleted, counted elsewhere, or held by the opening: in no total.
+    const both = [ID.salaire, ID.loyer];
+    expect(listed({ ...after, deletedAt: after.createdAt })).toEqual(both);
+    expect(listed({ ...after, countsFor: JAN })).toEqual(both);
+    expect(listed({})).toEqual(both);
+  });
+
   it("the editor's sentence counts the weeks left of the first month", () => {
     const weekly = line({
       id: ID.extra,

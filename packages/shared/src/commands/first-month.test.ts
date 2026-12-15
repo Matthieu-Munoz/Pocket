@@ -1,11 +1,18 @@
 // `month.begin` and its undo (owner round 4, Task E2), on the spec's worked
 // example (first-month.testkit.ts) as records: a setup at its last step, and
 // an old setup restarted.
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { MonthBegin } from "../api/setup";
 import type { Group } from "../domain/groups";
 import type { Pot } from "../domain/pots";
-import type { Id, MonthKey } from "../domain/primitives";
+import {
+  addDays,
+  diffDays,
+  type Id,
+  type MonthKey,
+} from "../domain/primitives";
+import { closePreview } from "../engine/close";
 import {
   ACCOUNTS,
   account,
@@ -387,7 +394,8 @@ describe("a restart", () => {
 
     const { start, left: figure } = begin(s, typed(115000));
     expect(figure).toBe(108400);
-    expect(start.passed).toContain(ID.loyer);
+    // Their rows settle them.
+    expect(start.passed).toEqual([]);
     expect(s.accountBalance(ID.courant)).toBe(115000);
     expect(s.accountBalance(ID.especes)).toBe(5000);
     expect(s.state.all("transaction")).toEqual(expect.arrayContaining(before));
@@ -523,7 +531,7 @@ describe("a restart", () => {
       .find((t) => t.source === "automatic");
     if (!entry) throw new Error("not logged");
     begin(s);
-    const figure = left(s);
+    const figure = left(s) as number;
     const jan = left(s, JAN) as number;
     const balance = s.accountBalance(ID.courant);
     for (const [over, paid] of [
@@ -533,7 +541,8 @@ describe("a restart", () => {
       [{ lineId: null, countsFor: JAN }, 0],
     ] as const) {
       upsert(s, entry.id, "2026-12-20", { amount: 1600, ...over });
-      expect(left(s)).toBe(figure);
+      // Décembre's is to come again, as with no restart.
+      expect(left(s)).toBe(figure - 1600);
       expect(left(s, JAN)).toBe(jan + paid);
       expect(s.accountBalance(ID.courant)).toBe(balance);
     }
@@ -1165,6 +1174,363 @@ describe("a due item validated with a date before the start", () => {
       expect(s.materialize()).toBe(0);
       expect([left(s), s.accountBalance(ID.courant)]).toEqual([108400, 115000]);
     }
+  });
+});
+
+describe("an automatic entry logged after the start, on a line already paid then", () => {
+  it("moved into the first month, it counts there as a row typed by hand", () => {
+    const move = (s: Ledger, lineId: Id, over: Record<string, unknown>) => {
+      const entry = s.state
+        .all("transaction")
+        .find((t) => t.source === "automatic" && t.lineId === lineId);
+      if (!entry) throw new Error("not logged");
+      upsert(s, entry.id, entry.date, { lineId, countsFor: DEC, ...over });
+    };
+    const rent = oldSetup();
+    rent.edit("line", ID.loyer, { automatic: true });
+    expect(begin(rent).left).toBe(26400);
+    rent.at(d("2027-01-05"));
+    expect(rent.materialize()).toBe(1);
+    move(rent, ID.loyer, { amount: 78000 });
+    expect(left(rent)).toBe(-51600);
+
+    const salary = oldSetup();
+    salary.edit("line", ID.salaire, { automatic: true });
+    begin(salary);
+    salary.at(d("2027-01-05"));
+    salary.materialize();
+    move(salary, ID.salaire, { type: "income", amount: 240000 });
+    expect(left(salary)).toBe(26400 + 240000);
+
+    const fresh = inSetup();
+    fresh.edit("line", ID.telephone, { automatic: true });
+    expect(begin(fresh, { kept: [ID.epargne] }).left).toBe(110000);
+    fresh.at(d("2027-01-20"));
+    expect(fresh.materialize()).toBe(1);
+    move(fresh, ID.telephone, { amount: 1600 });
+    expect(left(fresh)).toBe(108400);
+  });
+});
+
+describe("a line left unticked", () => {
+  it("is never logged, its account's next month taking its day since", () => {
+    const s = inSetup("2026-12-28");
+    s.put(
+      fixtureRecord(
+        "line",
+        line({
+          id: ID.extra,
+          name: "Cantine",
+          kind: "bill",
+          amount: 4000,
+          dueDay: 3,
+          automatic: true,
+          defaultAccountId: ID.especes,
+        }),
+      ),
+    );
+    begin(s, { kept: [] });
+    s.ok({
+      type: "account.monthStart",
+      id: ID.especes,
+      body: { startDay: 2 },
+    });
+    s.at(d("2027-01-03"));
+    s.ok({ type: "automatic.materialize" });
+    expect(s.accountBalance(ID.especes)).toBe(5000);
+    s.at(d("2027-02-03"));
+    s.ok({ type: "automatic.materialize" });
+    expect(s.accountBalance(ID.especes)).toBe(1000);
+  });
+});
+
+describe("another line's entry put on a line left unticked", () => {
+  it("counts: it isn't the payment the balances held", () => {
+    const s = inSetup();
+    s.edit("line", ID.epargne, { kind: "bill", potId: null, automatic: true });
+    begin(s, { kept: [ID.epargne] });
+    s.at(d("2026-12-28"));
+    expect(s.materialize()).toBe(1);
+    const [entry] = s.state.all("transaction");
+    if (!entry) throw new Error("not logged");
+    upsert(s, entry.id, "2026-12-28", { amount: 10000, lineId: ID.telephone });
+    expect(s.accountBalance(ID.courant)).toBe(105000);
+    // Épargne is to come again.
+    expect(left(s)).toBe(120000 - 10000 - 10000);
+  });
+});
+
+describe("a line paid before the restart", () => {
+  const paidEarly = () => {
+    const s = oldSetup();
+    s.edit("line", ID.telephone, { automatic: true });
+    s.at(d("2026-12-16"));
+    const row = { amount: 1600, lineId: ID.telephone };
+    upsert(s, tx(3), "2026-12-16", { ...row, countsFor: DEC });
+    const plain = s.fork(DEVICE_B);
+    const { start, left: figure } = begin(s);
+    expect(start.passed).toEqual([]);
+    expect(item(s, ID.telephone)).toBeUndefined();
+    return { s, plain, row, figure };
+  };
+
+  it("moved to janvier, it settles janvier only", () => {
+    const { s, plain, row, figure } = paidEarly();
+    for (const w of [s, plain]) {
+      upsert(w, tx(3), "2026-12-16", { ...row, countsFor: JAN });
+    }
+    expect(item(s, ID.telephone)?.status).toBe("upcoming");
+    expect(left(s)).toBe(figure - 1600);
+    for (const w of [s, plain]) {
+      w.at(d("2026-12-20"));
+      expect(w.materialize()).toBe(1);
+      w.at(d("2027-01-04"));
+      expect(w.materialize()).toBe(0);
+      w.at(d("2027-01-20"));
+      expect(w.materialize()).toBe(0);
+      expect(w.accountBalance(ID.courant)).toBe(29800);
+    }
+  });
+
+  it("deleted, it is to come again, never logged alone", () => {
+    const { s, figure } = paidEarly();
+    s.ok({ type: "transaction.delete", id: tx(3) });
+    s.at(d("2026-12-20"));
+    expect(s.materialize()).toBe(0);
+    expect(item(s, ID.telephone)).toMatchObject({
+      status: "due",
+      automatic: false,
+    });
+    expect(left(s)).toBe(figure - 1600);
+  });
+});
+
+describe("a row deleted before the restart, whose money the balances hold anyway", () => {
+  it("dated before its account's first day, restored it counts nowhere", () => {
+    const s = oldSetup();
+    upsert(s, tx(3), "2026-12-10");
+    const balance = s.accountBalance(ID.courant);
+    s.ok({ type: "transaction.delete", id: tx(3) });
+    begin(s);
+    s.ok({ type: "transaction.restore", id: tx(3) });
+    expect(s.accountBalance(ID.courant)).toBe(balance);
+    expect(left(s)).toBe(26400);
+  });
+
+  it("a before-Pocket salary of janvier, restored, settles janvier once", () => {
+    const s = oldSetup();
+    s.at(d("2027-01-03"));
+    s.put(
+      fixtureRecord("transaction", {
+        ...row({
+          id: tx(4),
+          date: d("2026-12-15"),
+          type: "income",
+          amount: 240000,
+          lineId: ID.salaire,
+          countsFor: JAN,
+          beforePocket: true,
+        }),
+        tags: [],
+      }),
+    );
+    s.ok({ type: "transaction.delete", id: tx(4) });
+    expect(begin(s, typed(355000)).left).toBe(360000);
+    s.ok({ type: "transaction.restore", id: tx(4) });
+    expect(left(s)).toBe(360000);
+    expect(item(s, ID.salaire, JAN)).toBeUndefined();
+    expect(left(s, JAN)).toBe(-78000 - 1600 - 10000);
+  });
+});
+
+describe("the undo, after rows typed with a day before the restart", () => {
+  it("they count as if the restart never was", () => {
+    const write = (s: Ledger) => {
+      upsert(s, tx(3), "2026-12-17");
+      upsert(s, tx(4), "2026-12-18", { amount: 3000, paidFromPotId: ID.pot });
+      upsert(s, tx(5), "2026-12-18", { amount: 700 });
+      s.ok({ type: "transaction.delete", id: tx(5) });
+      s.ok({
+        type: "due.validate",
+        body: {
+          lineId: ID.telephone,
+          month: DEC,
+          amount: 1600,
+          accountId: ID.especes,
+          date: d("2026-12-19"),
+          transactionId: tx(6),
+        },
+      });
+    };
+    const s = oldSetup();
+    s.at(d("2026-12-20"));
+    const plain = s.fork(DEVICE_B);
+    begin(s);
+    write(s);
+    write(plain);
+    expect(s.accountBalance(ID.courant)).toBe(33000);
+    s.ok({ type: "month.undoRestart" });
+    for (const w of [s, plain]) {
+      w.ok({ type: "transaction.restore", id: tx(5) });
+      w.ok({ type: "transaction.delete", id: tx(5) });
+    }
+    const read = (w: Ledger) => ({
+      balances: [ID.courant, ID.especes].map((id) => w.accountBalance(id)),
+      pot: w.potBalance(ID.pot),
+      repays: w.repaysOf(tx(4)).map((p) => [p.amount, p.deletedAt]),
+      left: [left(w), left(w, JAN)],
+      early: w.state
+        .all("transaction")
+        .filter((t) => t.beforePocket)
+        .map((t) => t.lineId),
+    });
+    expect(read(s)).toEqual(read(plain));
+    expect(read(s)).toMatchObject({
+      balances: [33000 - 5000 - 3000, 3400],
+      early: [ID.salaire],
+    });
+  });
+
+  it("the 50 € of the 17th: 280 €", () => {
+    const s = oldSetup();
+    s.at(d("2026-12-20"));
+    begin(s);
+    upsert(s, tx(3), "2026-12-17");
+    expect(s.accountBalance(ID.courant)).toBe(33000);
+    s.ok({ type: "month.undoRestart" });
+    expect(s.accountBalance(ID.courant)).toBe(28000);
+  });
+});
+
+describe("the months' actual figures add up to the accounts", () => {
+  // Opening, then every row counted once, whatever is done after a restart.
+  const FEB = "2027-02" as MonthKey;
+  const MAR = "2027-03" as MonthKey;
+  const LINE_OF = [null, ID.courses, ID.loyer, ID.telephone, ID.extra];
+  const DAYS = ["2026-12-15", "2026-12-18", "2026-12-28", "2027-01-03"];
+  const op = fc.record({
+    kind: fc.constantFrom("type", "type", "edit", "edit", "start", "later"),
+    n: fc.nat(1000),
+    day: fc.nat(40),
+    month: fc.constantFrom(null, DEC, JAN, FEB),
+    line: fc.constantFrom(...LINE_OF),
+    type: fc.constantFrom("expense", "expense", "refund", "income"),
+    account: fc.constantFrom(ID.courant, ID.especes),
+    amount: fc.integer({ min: 1, max: 90000 }),
+    startDay: fc.constantFrom(null, 2, 10, 28),
+  });
+  type Op = typeof op extends fc.Arbitrary<infer T> ? T : never;
+
+  const actual = (s: Ledger) =>
+    [DEC, JAN, FEB, MAR].reduce(
+      (sum, month) => sum + closePreview(s.input(month), []).leftToSpend,
+      0,
+    );
+  const apply = (s: Ledger, o: Op, id: Id) => {
+    if (o.kind === "later") {
+      const next = addDays(s.today, 1 + (o.n % 12));
+      if (next < "2027-02-20") s.at(next);
+      s.ok({ type: "automatic.materialize" });
+      return;
+    }
+    if (o.kind === "start") {
+      s.ok({
+        type: "account.monthStart",
+        id: o.account,
+        body: { startDay: o.startDay },
+      });
+      return;
+    }
+    // Any day from the accounts' first one to today: before the start too.
+    const span = diffDays(d("2026-12-15"), s.today) + 1;
+    const date = addDays(d("2026-12-15"), o.day % span);
+    if (o.kind === "type") {
+      const income = o.type === "income";
+      const lineId = income ? ID.salaire : o.line;
+      upsert(s, id, date, {
+        type: o.type,
+        amount: o.amount,
+        accountId: o.account,
+        lineId,
+        countsFor: o.month,
+      });
+      return;
+    }
+    // An edit: day, month and line, never what the row is worth.
+    const rows = s.state
+      .all("transaction")
+      .filter((t) => ["expense", "refund", "income"].includes(t.type))
+      // Setup's own salary can't change its day, and a row dated before its
+      // account's first day, which never moved it, would once corrected (a
+      // known limit, in the plan).
+      .filter((t) => t.date >= "2026-12-15")
+      .filter((t) => t.createdAt !== "2026-12-15T16:42:00.000Z");
+    const t = rows[o.n % Math.max(rows.length, 1)];
+    if (!t) return;
+    const out = s.run({
+      type: "transaction.upsert",
+      id: t.id,
+      body: {
+        type: t.type,
+        amount: t.amount,
+        date,
+        accountId: t.accountId,
+        lineId: t.type === "income" ? ID.salaire : o.line,
+        countsFor: o.month,
+      },
+    });
+    // The one refusal: the line has that automatic entry already.
+    if ("error" in out) expect(out.error).toBe("conflict");
+  };
+
+  it("over random moves, late rows, refunds, month starts and automatic entries", () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...DAYS),
+        fc.array(op, { maxLength: 4 }),
+        fc.array(op, { minLength: 1, maxLength: 9 }),
+        (day, before, after) => {
+          const s = oldSetup();
+          for (const id of [ID.salaire, ID.loyer, ID.telephone]) {
+            s.edit("line", id, { automatic: true });
+          }
+          s.put(
+            fixtureRecord(
+              "line",
+              line({
+                id: ID.extra,
+                name: "Cantine",
+                kind: "bill",
+                amount: 4000,
+                dueDay: 3,
+                automatic: true,
+                defaultAccountId: ID.especes,
+              }),
+            ),
+          );
+          let n = 100;
+          for (const o of before) apply(s, o, tx(n++));
+          if (s.today < day) s.at(d(day));
+          s.ok({ type: "automatic.materialize" });
+          if (!canRestart(s.state, s.today)) return;
+          const lines = beginPreview(s.state, s.today, "").lines;
+          begin(s, {
+            ...typed(150000, 20000),
+            kept: lines.filter((_, i) => i % 2 === 0).map((l) => l.lineId),
+          });
+          const same = () =>
+            expect(actual(s)).toBe(
+              s.accountBalance(ID.courant) + s.accountBalance(ID.especes),
+            );
+          same();
+          for (const o of after) {
+            apply(s, o, tx(n++));
+            same();
+          }
+        },
+      ),
+      { seed: 20261215, numRuns: 200 },
+    );
   });
 });
 

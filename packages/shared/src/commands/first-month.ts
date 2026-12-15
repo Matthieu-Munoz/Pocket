@@ -5,7 +5,8 @@
 // - The opening is the sum of the balances given, less what already counts
 //   for the next month: the rows logged for it before a restart (_Déjà compté
 //   en janvier_) and the income ticked as received early. Stored once, with
-//   the lines the balances already hold (`passed`).
+//   the lines left unticked, whose payment they
+//   already hold (`passed`).
 // - Which earlier rows the opening doesn't hold (`later`) is stored too: a row may
 //   change month afterwards, by hand or with its account's month start.
 // - At the end of setup the balances are the accounts' starting ones. At a
@@ -49,6 +50,7 @@ import {
   ledgerMonthInput,
   ledgerRules,
   ledgerTransactions,
+  transactionRowOf,
 } from "./late-changes";
 import { overrideOf, overrideRow } from "./overrides";
 import { settingsWrite } from "./settings";
@@ -60,6 +62,8 @@ import {
   ledgerRefuse as refuse,
   rowWrite,
   setTransactionDeletedIn,
+  transactionOf,
+  upsertTransactionIn,
 } from "./transactions";
 import type { CommandContext, CommandHandlers, RecordWrite } from "./types";
 
@@ -135,8 +139,6 @@ function partsOf(
 
 type Step = BeginStep & {
   month: MonthKey;
-  /** Lines of the first month settled already: their rows are in the balances. */
-  settled: Id[];
   /** The dated lines of the first month. */
   planned: Id[];
   /** `FirstMonthStart`'s. */
@@ -153,7 +155,6 @@ function stepOf(state: LocalState, today: IsoDate): Step {
     lines: [],
     early: [],
     alreadyCounted: 0,
-    settled: [],
     planned: [],
     later: [],
     held: [],
@@ -169,16 +170,14 @@ function stepOf(state: LocalState, today: IsoDate): Step {
   const input = ledgerMonthInput(state, month);
   const names = new Map(input.lines.map((l) => [l.id, l]));
   const lines: BeginStep["lines"] = [];
-  const settled: Id[] = [];
   // The month being started, and no other: what is listed is what the figure
   // counts. An account already in its next month plans its lines there, and
   // one later than the budget may have one due after the budget's last day.
   const items = dueItems(input, today);
   for (const item of items) {
-    if (item.status === "settled") {
-      settled.push(item.lineId);
-      continue;
-    }
+    // Paid by a row of its own, which settles it as long as it stays
+    // (`withPaid`): not one of `passed`.
+    if (item.status === "settled") continue;
     if (item.planned <= 0 || item.dueDate < today) continue;
     lines.push({
       lineId: item.lineId,
@@ -212,13 +211,17 @@ function stepOf(state: LocalState, today: IsoDate): Step {
             dueDate: d.dueDate,
             amount: d.planned,
           }));
-  const later = input.transactions.filter(
-    (tx) => countedMonthOf(tx, input) > month,
-  );
-  // A deleted row isn't in the balances: restored, it counts where it is, but
-  // a before-Pocket one, whose money they hold whatever becomes of it.
+  const live = input.transactions.filter((tx) => tx.deletedAt === null);
+  const later = live.filter((tx) => countedMonthOf(tx, input) > month);
+  // A deleted row isn't in the balances: restored, it counts where it is.
+  // Unless it never moved them (before-Pocket, or dated before its account's
+  // first day): they hold its money whatever becomes of it.
+  const startOf = new Map(input.accounts.map((a) => [a.id, a.startingDate]));
   const gone = input.transactions.filter(
-    (tx) => tx.deletedAt !== null && !tx.beforePocket,
+    (tx) =>
+      tx.deletedAt !== null &&
+      !tx.beforePocket &&
+      tx.date >= (startOf.get(tx.accountId) ?? tx.date),
   );
   const left = new Set<Id>([...later, ...gone].map((tx) => tx.id));
   return {
@@ -227,7 +230,6 @@ function stepOf(state: LocalState, today: IsoDate): Step {
     early,
     month,
     nextMonth,
-    settled,
     planned: items.map(({ lineId }) => lineId),
     later: [...left].sort(),
     held: input.transactions
@@ -396,12 +398,10 @@ function begin(state: LocalState, body: MonthBegin, ctx: CommandContext) {
     at: ctx.now,
     day: ctx.today,
     opening,
-    passed: [
-      ...new Set([
-        ...step.settled,
-        ...step.lines.map((l) => l.lineId).filter((id) => !kept.has(id)),
-      ]),
-    ].sort(),
+    passed: step.lines
+      .map((l) => l.lineId)
+      .filter((id) => !kept.has(id))
+      .sort(),
     later: step.later,
     held: step.held,
   };
@@ -627,7 +627,51 @@ function undoRestart(state: LocalState, ctx: CommandContext) {
     }
   }
   writes.put({ kind: "firstMonth", id: START_ID, data: null });
+  writes.put(...lateRowsBack(state, record, writes.list(), ctx));
   return { writes: writes.list(), result: {}, notes: [] };
+}
+
+/**
+ * The rows this restart made before-Pocket (`isLate`: typed since, dated
+ * before it), as they would be without it: they move their balances, and one
+ * paid from a pot has its transfer to do. `undone`: the undo's other writes.
+ */
+function lateRowsBack(
+  state: LocalState,
+  { at, held, made }: FirstMonth,
+  undone: RecordWrite[],
+  ctx: CommandContext,
+): RecordWrite[] {
+  const writes = new LedgerWrites();
+  let now = ledgerWithWrites(state, undone, ctx);
+  for (const record of state.records("transaction")) {
+    const row = transactionRowOf(record);
+    if (!row?.beforePocket || made.transactionIds.includes(row.id)) continue;
+    // An automatic entry's `createdAt` is its due date: only its late date
+    // makes it before-Pocket, and `held` ones never are.
+    const since =
+      row.source === "automatic"
+        ? !held.includes(row.id)
+        : Date.parse(row.createdAt) > Date.parse(at);
+    if (!since) continue;
+    const back = { ...row, beforePocket: false, updatedAt: ctx.now };
+    const plain = [rowWrite("transaction", back)];
+    writes.put(...plain);
+    now = ledgerWithWrites(now, plain, ctx);
+    if (back.paidFromPotId === null || back.deletedAt !== null) continue;
+    // Saved again as it is: the rule of any row paid from a pot. Refused (its
+    // pot or line gone since), it stays a plain row.
+    const { clientOpId: _sent, ...tx } = transactionOf(now, back);
+    const saved = ledgerOutcome(() => ({
+      writes: upsertTransactionIn(now, back.id, tx, ctx).writes.list(),
+      result: null,
+      notes: [],
+    }));
+    if ("error" in saved) continue;
+    writes.put(...saved.writes);
+    now = ledgerWithWrites(now, saved.writes, ctx);
+  }
+  return writes.list();
 }
 
 export const firstMonthCommands: CommandHandlers<

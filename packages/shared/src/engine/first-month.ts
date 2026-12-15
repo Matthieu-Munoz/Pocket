@@ -7,10 +7,10 @@ import type { Line } from "../domain/lines";
 import type { FirstMonthStart, PaidOccurrence } from "../domain/months";
 import type { Cents, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
+import { idFor } from "../local/ids";
 import {
   type CalendarContext,
   countedMonthOf,
-  lineMonthOf,
   ownRange,
   type RowContext,
   rowCalendarKey,
@@ -98,10 +98,8 @@ function passedIn(
   first: { month: MonthKey; start: FirstMonthStart },
   ctx: CalendarContext,
 ): boolean {
-  const { day, passed } = first.start;
-  if (!passed.includes(line.id)) return false;
-  if (month === first.month) return true;
-  if (month !== lineMonthOf(line, day, ctx)) return false;
+  if (!first.start.passed.includes(line.id)) return false;
+  if (month <= first.month) return month === first.month;
   const due = dueDate(line, month, ctx);
   return due !== null && due <= budgetMonthRange(first.month, ctx.rules).end;
 }
@@ -221,7 +219,14 @@ export function countedRows(
 /** What decides whether a row counts (`countsFrom`). */
 type CountedRow = Pick<
   Transaction,
-  "accountId" | "countsFor" | "createdAt" | "date" | "id" | "lineId" | "source"
+  | "accountId"
+  | "countsFor"
+  | "createdAt"
+  | "date"
+  | "id"
+  | "lineId"
+  | "occurrenceMonth"
+  | "source"
 >;
 
 /** What `withPaid` reads of a row. */
@@ -250,7 +255,9 @@ export function isCounted(tx: CountedRow, ctx: RowContext): boolean {
  *   already held an earlier one;
  * - an automatic entry's `createdAt` is its due date, so it is judged by that
  *   day and its date, and dropped when the opening holds it: one of `held`, or
- *   the payment of a line of `passed`, logged on another device.
+ *   the first month's payment of a line of `passed`, logged on another device.
+ *   Which payment it is was settled when it was logged: a later one counts
+ *   wherever it is moved, the first month included.
  */
 function countsFrom(
   start: FirstMonthStart,
@@ -266,10 +273,19 @@ function countsFrom(
   const due = parisDayOf(tx.createdAt);
   if (due < start.day || start.held.includes(tx.id)) return false;
   const line = tx.lineId === null ? undefined : lines.get(tx.lineId);
-  if (!line || !start.passed.includes(line.id)) return true;
-  if (due === start.day) return false;
-  const first = { month: budgetMonthOf(start.day, ctx.rules), start };
-  return !passedIn(line, countedMonthOf(tx, ctx), first, ctx);
+  const month = tx.occurrenceMonth;
+  if (!line || month === null || !start.passed.includes(line.id)) return true;
+  const first = budgetMonthOf(start.day, ctx.rules);
+  if (month !== first && due > budgetMonthRange(first, ctx.rules).end) {
+    return true;
+  }
+  // Another line's entry put on this one since isn't its payment: the id says
+  // which line it was logged for.
+  const key = [line.id, month];
+  return (
+    tx.id !== idFor("transaction", key) &&
+    tx.id !== idFor("transaction", [...key, due])
+  );
 }
 
 /**

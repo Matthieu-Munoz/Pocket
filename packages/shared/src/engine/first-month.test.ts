@@ -6,6 +6,7 @@ import type { Line, LineOverride } from "../domain/lines";
 import type { MonthClose } from "../domain/months";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import { addDays } from "../domain/primitives";
+import { idFor } from "../local/ids";
 import { accountBalance, countsForMonth } from "./balances";
 import { weekOf } from "./calendar";
 import { weekReview } from "./checkin";
@@ -324,10 +325,12 @@ describe("rows from before the start", () => {
 
   it("an automatic entry is judged by its date and `passed`", () => {
     const entry = row({
+      id: idFor("transaction", [ID.telephone, DEC]),
       date: d("2026-12-15"),
       lineId: ID.telephone,
       amount: 1600,
       source: "automatic",
+      occurrenceMonth: DEC,
       createdAt: "2026-12-14T23:00:00.000Z",
     });
     const kept = exampleInput(DEC, undefined, { transactions: [entry] });
