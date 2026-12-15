@@ -2,6 +2,7 @@
 // month the change starts in, and the open rows it places again. Review
 // Focus 1 (a payment already logged is neither logged twice nor due again)
 // and 3 (the month before is already closed).
+import fc from "fast-check";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ERROR_MESSAGES } from "../api/errors";
 import { deriveKeys, sealRecord, slotOf } from "../crypto/envelope";
@@ -387,6 +388,15 @@ describe("a payment already made is neither logged twice nor due again", () => {
     expect([statusOf(NOV), statusOf(DEC)]).toEqual([undefined, "settled"]);
   });
 
+  it("paid by hand, its month chosen by hand: the same payment isn't logged again", () => {
+    rent({ automatic: true });
+    const id = add("2026-12-09", { lineId: L.loyer, countsFor: NOV });
+    setDay(2);
+    ledger.materialize();
+    expect(monthOf(id)).toBe(DEC);
+    expect(rentRows()).toEqual([["2026-12-09", DEC]]);
+  });
+
   it("an automatic rent paid by hand early: not logged on its day", () => {
     rent({ automatic: true });
     ledger.today = d("2026-12-01");
@@ -568,6 +578,44 @@ describe("a payment already made is neither logged twice nor due again", () => {
     expect(ledger.state.get("account", CARD)?.monthStart).toEqual([]);
     expect(ids.map(monthOf)).toEqual(before);
   });
+});
+
+describe("any day to any other (property)", () => {
+  it("an automatic rent is logged once a calendar month, and back again", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 31 }),
+        fc.integer({ min: 1, max: 31 }),
+        fc.boolean(),
+        (startDay, dueDay, back) => {
+          open();
+          rent({ automatic: true, dueDay });
+          const until = (day: string) => {
+            ledger.today = d(day);
+            ledger.materialize();
+          };
+          until("2026-12-15");
+          setDay(startDay);
+          until("2026-12-15");
+          if (back) {
+            until("2026-12-31");
+            setDay(null);
+          }
+          until("2027-02-28");
+          const months = rentRows().map(([date]) => date?.slice(0, 7));
+          expect(new Set(months).size).toBe(months.length);
+          // A day still to come when its month is stretched over two of them
+          // isn't planned (spec §4): only the days logged before the change.
+          if (dueDay <= 15 && !back) {
+            expect(months).toEqual(
+              expect.arrayContaining(["2026-12", "2027-01", "2027-02"]),
+            );
+          }
+        },
+      ),
+      { numRuns: 60 },
+    );
+  }, 60_000);
 });
 
 describe("automatic.materialize", () => {

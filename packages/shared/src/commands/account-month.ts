@@ -176,7 +176,8 @@ function followPayment(
  *   _Pas ce mois-ci_ included). A one-off, a yearly line or one every few
  *   months keeps its month, which still plans it.
  * - Any other row moves when its month is the one its date gave
- *   (`countsForMonth`); one chosen by hand stays.
+ *   (`countsForMonth`); one chosen by hand stays. (On a monthly line, a month
+ *   chosen by hand says which payment it is: it follows as above.)
  * - A before-Pocket row stays, unless its month no longer plans the payment
  *   it settles.
  * - Nothing goes into, out of or within a closed month, or a month before
@@ -352,11 +353,11 @@ function overrideWrites(
       after.endMonth !== null
         ? sameRank(before, after, o.month, from, to)
         : monthHolding(after, payment, to);
-    const archived = keepsArchived(after, o.month, target, to);
-    if (archived) target = o.month;
-    if (!isOpen(target)) continue;
+    // As for the rows: it stays where its payment can't follow.
+    const stays = !isOpen(target) || keepsArchived(after, o.month, target, to);
+    if (stays) target = o.month;
     const planned =
-      archived ||
+      stays ||
       after.endMonth !== null ||
       paymentOf(after, target, to) === payment;
     if (planned) amounts.set(target, o.amount);
