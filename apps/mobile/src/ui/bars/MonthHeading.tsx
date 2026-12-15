@@ -12,7 +12,7 @@
 // future one, nothing for a past month not closed. No status dot.
 import type { MonthSwitcherText } from "@pocket/shared";
 import { motion, size, space, type TypeRole } from "@pocket/tokens";
-import { type ReactNode, useEffect, useMemo, useRef } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   PanResponder,
   Pressable,
@@ -185,8 +185,10 @@ export function MonthName({
 }
 
 /**
- * _5 déc. → 4 janv. · ⛅ hors ligne_: the range, then the sync segment; from
- * 130 % text the segment goes under the range, neither cut (G-9).
+ * _5 déc. → 4 janv. · ⛅ hors ligne_: the range, then the sync segment. The
+ * segment goes under the range, neither cut, when the two don't fit side by
+ * side (_hors ligne · 3 en attente_ beside the capsule: G-24), measured on a
+ * hidden copy, and always from 130 % text (G-9).
  */
 export function RangeLine({
   range,
@@ -200,7 +202,11 @@ export function RangeLine({
   const { colors } = useTheme();
   const muted = colors.onSurfaceVariant;
   const body = textStyle("bodySmall");
-  const stacked = stacksAt(useWindowDimensions().fontScale);
+  const large = stacksAt(useWindowDimensions().fontScale);
+  const both = range !== null && sync !== null;
+  const [room, setRoom] = useState(0);
+  const [natural, setNatural] = useState(0);
+  const stacked = large || (both && room > 0 && natural > room);
   const lines = stacked ? undefined : 1;
   const words = sync ? (
     <View style={styles.segment}>
@@ -219,6 +225,8 @@ export function RangeLine({
   ) : null;
   return (
     <View
+      testID="range-line"
+      onLayout={(e) => setRoom(e.nativeEvent.layout.width)}
       style={stacked ? styles.rangeStacked : styles.rangeRow}
       importantForAccessibility="no-hide-descendants"
     >
@@ -237,6 +245,22 @@ export function RangeLine({
       ) : (
         words
       )}
+      {both && !large ? (
+        // Both on one line, unseen: what they need side by side.
+        <View pointerEvents="none" style={styles.measure}>
+          <View
+            testID="range-line-natural"
+            onLayout={(e) => setNatural(e.nativeEvent.layout.width)}
+            style={styles.rangeRow}
+          >
+            <Text style={body}>{`${range} · `}</Text>
+            <View style={styles.segment}>
+              <View style={styles.syncIcon} />
+              <Text style={body}>{sync.text}</Text>
+            </View>
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -269,5 +293,14 @@ const styles = StyleSheet.create({
   rangeStacked: { flexDirection: "column", alignItems: "flex-start" },
   rangeRow: { flexDirection: "row", alignItems: "center" },
   segment: { flexDirection: "row", alignItems: "center", gap: space[1] },
+  syncIcon: { width: SYNC_ICON },
   shrink: { flexShrink: 1 },
+  // Wider than any line, so the copy never wraps.
+  measure: {
+    position: "absolute",
+    opacity: 0,
+    left: -9999,
+    width: 4000,
+    flexDirection: "row",
+  },
 });
