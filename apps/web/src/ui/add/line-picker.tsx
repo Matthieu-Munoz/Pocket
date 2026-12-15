@@ -32,7 +32,7 @@ export function LinePickerDialog({
 }: {
   open: boolean;
   offerUnplanned?: boolean;
-  data: Pick<AddData, "groups" | "lines" | "today" | "rules">;
+  data: Pick<AddData, "groups" | "lines" | "today" | "rules" | "accounts">;
   mode: Parameters<typeof pickerGroups>[1];
   planned: ReadonlyMap<Id, Cents>;
   onClose: () => void;

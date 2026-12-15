@@ -32,7 +32,12 @@ const EVERY_N_MONTHS: Record<Exclude<Frequency, "once">, number> = {
   yearly: 12,
 };
 
-/** Whether the line's schedule (frequency, anchor, start, end) has an occurrence in this budget month. */
+/**
+ * Whether the line's schedule as stored (frequency, anchor, start, end) has an
+ * occurrence in this budget month. What a month plans is `scheduledIn` or
+ * `plannedIn`: a change of the account's start day can leave a month without
+ * the line's day, and move its end.
+ */
 export function occursIn(line: Line, month: MonthKey): boolean {
   if (month < line.startMonth) return false;
   if (line.endMonth !== null && month > line.endMonth) return false;
@@ -80,7 +85,7 @@ export function plannedAmount(
     );
     return Math.max(0, base + (override ?? 0));
   }
-  if (override === null && isLastInstalment(line, month)) {
+  if (override === null && isLastInstalment(line, month, ctx)) {
     return instalmentRemainder(line, ctx);
   }
   // A negative override only makes sense as a weekly extra; never plan below 0.
@@ -90,28 +95,37 @@ export function plannedAmount(
 /**
  * The months of an instalment line's payments: its first `instalmentCount`
  * occurrences from `startMonth` (one a month for the lines the instalment
- * route creates), none past `endMonth`. Fewer than the count when the end
- * month cuts the schedule short; empty for a line without a count.
+ * route creates), none past its last month. They are the months `scheduledIn`
+ * gives, so a month left out by a change of day moves the rest one later.
+ * Fewer than the count when the end month cuts the schedule short; empty for
+ * a line without a count.
  */
-export function instalmentMonths(line: Line): MonthKey[] {
+export function instalmentMonths(line: Line, ctx: CalendarContext): MonthKey[] {
   const count = line.instalmentCount;
   if (count === null || count < 1) return [];
+  const last = lastMonthOf(line, ctx);
   const months: MonthKey[] = [];
-  // Every frequency occurs at least once a year: 12 months a payment bound the walk.
-  for (let i = 0; months.length < count && i < count * 12 + 12; i += 1) {
+  // Every frequency occurs at least once a year: 12 months a payment bound
+  // the walk, and one more for each change of day.
+  const bound = count * 12 + 12 + lineRules(line, ctx).length;
+  for (let i = 0; months.length < count && i < bound; i += 1) {
     const month = addMonths(line.startMonth, i);
-    if (line.endMonth !== null && month > line.endMonth) break;
-    if (occursIn(line, month)) months.push(month);
+    if (last !== null && month > last) break;
+    if (scheduledIn(line, month, ctx)) months.push(month);
   }
   return months;
 }
 
 /** Whether the month is an instalment line's last payment (its count-th occurrence). */
-function isLastInstalment(line: Line, month: MonthKey): boolean {
+function isLastInstalment(
+  line: Line,
+  month: MonthKey,
+  ctx: CalendarContext,
+): boolean {
   if (line.instalmentCount === null || line.instalmentTotal === null) {
     return false;
   }
-  const months = instalmentMonths(line);
+  const months = instalmentMonths(line, ctx);
   return months.length === line.instalmentCount && months.at(-1) === month;
 }
 
@@ -121,7 +135,7 @@ function isLastInstalment(line: Line, month: MonthKey): boolean {
  * _Chaque paiement_'s overrides on earlier months, still what makes the total.
  */
 function instalmentRemainder(line: Line, ctx: PlanContext): Cents {
-  const earlier = instalmentMonths(line).slice(0, -1);
+  const earlier = instalmentMonths(line, ctx).slice(0, -1);
   let planned = 0;
   for (const month of earlier) {
     planned += Math.max(0, overrideFor(line, month, ctx) ?? line.amount);
@@ -158,68 +172,121 @@ function archivedBefore(
 }
 
 /**
- * Whether the line is planned in the month: it occurs there and wasn't
- * archived in an earlier budget month (as for `planFor`), nor is the month
- * one that a change of its account's start day left without its day
- * (`dayLeftOut`).
+ * Whether the line is planned in the month: its schedule plans it there
+ * (`scheduledIn`) and it wasn't archived in an earlier budget month (as for
+ * `planFor`).
  */
 export function plannedIn(
   line: Line,
   month: MonthKey,
   ctx: CalendarContext,
 ): boolean {
+  return scheduledIn(line, month, ctx) && !archivedBefore(line, month, ctx);
+}
+
+/**
+ * Whether the line's schedule plans the month on its account's calendar,
+ * archived or not: `occursIn` until its last month (`lastMonthOf`), less the
+ * months a change of day left without its day (`dayLeftOut`). With no account
+ * setting it is `occursIn`.
+ */
+export function scheduledIn(
+  line: Line,
+  month: MonthKey,
+  ctx: CalendarContext,
+): boolean {
+  if (lineRules(line, ctx) === ctx.rules) return occursIn(line, month);
+  const endMonth = lastMonthOf(line, ctx);
   return (
-    occursIn(line, month) &&
-    !archivedBefore(line, month, ctx) &&
-    !dayLeftOut(line, month, ctx)
+    occursIn({ ...line, endMonth }, month) && !nextHasDay(line, month, ctx)
   );
 }
 
 /**
- * The line's day in the budget month, before any clamp to its end: the
- * calendar month it falls in, and the date there (a day past that calendar
- * month's end is its last day).
+ * The line's last month, null with no end: its `endMonth`, one month later
+ * for each month a change of its account's day left out, so a monthly line
+ * keeps its number of payments (an instalment purchase, a loan, a line until
+ * a month). Worked out here, never stored: back on the budget's month, the
+ * line has its first months again.
  */
-function dayIn(
-  dueDay: number,
-  month: MonthKey,
-  rules: MonthStartRule[],
-): { date: IsoDate; exists: boolean } {
-  const target =
-    dueDay < startDayFor(month, rules) ? addMonths(month, 1) : month;
-  const [y, m] = parseMonthKey(target);
-  const last = lastDayOfMonth(y, m);
-  return {
-    date: makeIsoDate(y, m, Math.min(dueDay, last)),
-    exists: dueDay <= last,
-  };
+export function lastMonthOf(line: Line, ctx: CalendarContext): MonthKey | null {
+  const rules = lineRules(line, ctx);
+  if (line.endMonth === null || rules === ctx.rules) return line.endMonth;
+  let last = line.endMonth;
+  // Only the month before a new day can be cut short of the line's.
+  for (const before of rules.map((r) => addMonths(r.fromMonth, -1)).sort()) {
+    if (before > last) break;
+    if (nextHasDay(line, before, ctx)) last = addMonths(last, 1);
+  }
+  return last;
 }
 
 /**
- * Whether a change of the account's start day cut this month short of the
- * line's day: from the 5th to the 2nd in janvier, décembre runs 5 December →
- * 1 January and the 3rd of January is janvier's. The line isn't planned in
- * the cut month, so it keeps one occurrence a month.
- *
- * Only for a month that is the account's own and that a lower start day after
- * it shortened: the budget's own change keeps its clamp (`dueDate`), and so
- * does a month short by the calendar alone (start days 29–31).
+ * Whether a change of the account's start day left the month without the
+ * line's day, which the next month plans: from the 5th to the 2nd in janvier,
+ * décembre runs 5 December → 1 January and the 3rd of January is janvier's.
+ * False outside the line's months.
  */
-function dayLeftOut(
+export function dayLeftOut(
+  line: Line,
+  month: MonthKey,
+  ctx: CalendarContext,
+): boolean {
+  const last = lastMonthOf(line, ctx);
+  return (last === null || month <= last) && nextHasDay(line, month, ctx);
+}
+
+/**
+ * `dayLeftOut`, the line's end apart. True only when the next month plans the
+ * very day this one is missing, so a payment is planned once, never lost:
+ *
+ * - the line is monthly. A one-off or a line every N months has no occurrence
+ *   in the next month: it stays, on the month's last day (`dueDate`);
+ * - the change is the account's: this month's start day or the next one's
+ *   isn't the budget's. The budget's own change keeps its clamp;
+ * - the day falls after the month's end, and in the next month it falls in
+ *   the same calendar month. A start day of 31 held all year also ends mars
+ *   before the 30th, but avril's 30th is in May: mars keeps its own;
+ * - the line wasn't archived before the next month began.
+ */
+function nextHasDay(
   line: Line,
   month: MonthKey,
   ctx: CalendarContext,
 ): boolean {
   const rules = lineRules(line, ctx);
   if (rules === ctx.rules || !isDated(line)) return false;
-  if (startDayFor(addMonths(month, 1), rules) >= startDayFor(month, rules)) {
+  if (line.frequency !== "monthly" || month < line.startMonth) return false;
+  const next = addMonths(month, 1);
+  if (
+    startDayFor(month, rules) === startDayFor(month, ctx.rules) &&
+    startDayFor(next, rules) === startDayFor(next, ctx.rules)
+  ) {
     return false;
   }
-  const { start, end } = budgetMonthRange(month, rules);
-  const budget = budgetMonthRange(month, ctx.rules);
-  if (start === budget.start && end === budget.end) return false;
-  const day = dayIn(line.dueDay, month, rules);
-  return day.exists && day.date > end;
+  const date = dayIn(line.dueDay, month, rules);
+  return (
+    date > budgetMonthRange(month, rules).end &&
+    date === dayIn(line.dueDay, next, rules) &&
+    !archivedBefore(line, next, ctx)
+  );
+}
+
+/**
+ * The line's day in the budget month, before any clamp to its end: in the
+ * calendar month the budget month starts in, or in the next one when the day
+ * comes before the start day; a day past that calendar month's end is its
+ * last day.
+ */
+function dayIn(
+  dueDay: number,
+  month: MonthKey,
+  rules: MonthStartRule[],
+): IsoDate {
+  const target =
+    dueDay < startDayFor(month, rules) ? addMonths(month, 1) : month;
+  const [y, m] = parseMonthKey(target);
+  return makeIsoDate(y, m, Math.min(dueDay, lastDayOfMonth(y, m)));
 }
 
 function isDated(line: Line): line is Line & { dueDay: number } {
@@ -247,7 +314,7 @@ export function dueDate(
 ): IsoDate | null {
   if (!isDated(line)) return null;
   const rules = lineRules(line, ctx);
-  const { date } = dayIn(line.dueDay, month, rules);
+  const date = dayIn(line.dueDay, month, rules);
   // Never before the start (the start day is the rule's day, clamped the same
   // way); past the end only when the budget month has no such day.
   const { end } = budgetMonthRange(month, rules);

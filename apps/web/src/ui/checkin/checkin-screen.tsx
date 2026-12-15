@@ -504,6 +504,7 @@ export function CheckInScreen({ data }: { data: Data }) {
           lines: data.lines,
           today,
           rules: data.rules,
+          accounts: data.accounts,
         }}
         mode="expense"
         planned={planned}

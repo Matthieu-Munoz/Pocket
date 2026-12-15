@@ -172,7 +172,9 @@ export function buildPlanView({
           }
           continue;
         }
-        if (line.endMonth !== null && line.endMonth < month) continue;
+        // A month planned past the stored end: a change of the account's day
+        // moved the last payment there (`lastMonthOf`).
+        if (!p && line.endMonth !== null && line.endMonth < month) continue;
         const startsLater =
           (line.frequency === "once"
             ? (line.anchorMonth ?? line.startMonth)

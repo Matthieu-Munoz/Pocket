@@ -5,6 +5,7 @@ import {
   type Account,
   budgetMonthOf,
   type Cents,
+  dayLeftOut,
   formatMoney,
   type Group,
   type Id,
@@ -16,14 +17,15 @@ import {
   type LineProgress,
   likelyLines,
   lineLeft,
+  lineMonthOf,
   type MonthKey,
   NBSP,
-  occursIn,
   type PendingTransfer,
   type PlanContext,
   type Pot,
   type PotWithBalance,
   planFor,
+  scheduledIn,
   searchKey,
   type Tag,
   type Transaction,
@@ -203,15 +205,23 @@ export function plannedByLine(data: AddData): Map<Id, Cents> {
   );
 }
 
-/** The picker sheet's groups: lines of the mode active this month, in plan order. */
+/**
+ * The picker sheet's groups: lines of the mode active this month (each line's
+ * own: its account may start its months on another day), in plan order. A line
+ * whose day a change of start day moved to next month stays in: it can be
+ * paid early.
+ */
 export type PickerGroup = { group: Group; lines: Line[] };
 
 export function pickerGroups(
-  data: Pick<AddData, "groups" | "lines" | "today" | "rules">,
+  data: Pick<AddData, "groups" | "lines" | "today" | "rules" | "accounts">,
   mode: LikelyMode,
   query: string,
 ): PickerGroup[] {
-  const month: MonthKey = budgetMonthOf(data.today, data.rules);
+  const active = (line: Line) => {
+    const month = lineMonthOf(line, data.today, data);
+    return scheduledIn(line, month, data) || dayLeftOut(line, month, data);
+  };
   const q = searchKey(query.trim());
   const groups = [...data.groups]
     .filter((g) => g.archivedAt === null)
@@ -225,7 +235,7 @@ export function pickerGroups(
             l.groupId === group.id &&
             l.archivedAt === null &&
             lineFits(l, mode) &&
-            occursIn(l, month) &&
+            active(l) &&
             (q === "" || searchKey(l.name).includes(q)),
         )
         .sort((a, b) => a.sortOrder - b.sortOrder),
