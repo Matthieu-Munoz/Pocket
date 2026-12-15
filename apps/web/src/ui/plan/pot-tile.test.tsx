@@ -1,9 +1,10 @@
 // Setup step 3's pots (setup.md § Step 3): shown the way Comptes does, the
 // savings account as the header, its pots nested, _Non attribué_ last.
-import type { AccountWithBalance } from "@pocket/shared";
+import type { AccountWithBalance, Cents } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { unassignedOf } from "@/ui/accounts/accounts-view";
 import { seedAccountsData } from "@/ui/accounts/seed-data";
 import { SavingsPots, setupPots } from "./pot-tile";
 
@@ -42,9 +43,23 @@ describe("setupPots", () => {
     expect(rows.pots[1]?.view.bar).toBeNull();
   });
 
-  it("pots over the balance: no Non attribué (the step's sentence says it)", () => {
-    const over = setupPots({ ...livret, balance: 500000 }, world);
-    expect(over.unassigned).toBeNull();
+  it("pots over the balance: the last row carries Comptes' sentence, no Non attribué figure (decided at the merge of 7b)", () => {
+    const account = { ...livret, balance: 500000 as Cents };
+    const over = setupPots(account, world);
+    const inside = world.pots.filter(
+      (p) => p.accountId === livret.id && p.archivedAt === null,
+    );
+    expect(over.unassigned).toEqual(unassignedOf(account, inside));
+    expect(over.unassigned?.amount).toBeLessThan(0);
+    const html = renderToStaticMarkup(
+      <SavingsPots account={account} world={world} onOpen={() => {}} />,
+    );
+    const flat = text(html);
+    expect(flat).toContain(plain(over.unassigned?.excess));
+    expect(flat).not.toContain("Non attribué");
+    expect(flat.lastIndexOf(plain(over.unassigned?.excess))).toBeGreaterThan(
+      flat.lastIndexOf("Provision assurance auto"),
+    );
   });
 });
 
