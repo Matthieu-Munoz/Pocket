@@ -2,7 +2,7 @@
 
 import { exportDataFrom, type IsoDate } from "@pocket/shared";
 import { useRef, useState } from "react";
-import { useStore } from "@/local";
+import { useStoreSelect } from "@/local";
 import { Button } from "@/ui/system/button";
 import { Icon } from "@/ui/system/icon";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -30,7 +30,7 @@ const painted = () =>
  */
 export function ExportButtons({ today }: { today: IsoDate }) {
   const snackbar = useSnackbar();
-  const { state } = useStore();
+  const state = useStoreSelect((s) => s.state);
   const [busy, setBusy] = useState<ExportKind | null>(null);
   const [slow, setSlow] = useState(false);
   // One export at a time, read live: the snackbar's _Réessayer_ holds the

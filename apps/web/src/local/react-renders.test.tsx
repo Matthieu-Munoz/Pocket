@@ -9,6 +9,11 @@
 // (as react.test.tsx): React's hooks are a small harness here.
 import type { Id, LocalState } from "@pocket/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PendingBadgeFeed } from "@/ui/bars/pending-badge-feed";
+import {
+  useMonthsBundle,
+  useRun as useMonthsRun,
+} from "@/ui/close/months-store";
 import {
   hasLoaded,
   useFirstPullDone,
@@ -113,7 +118,7 @@ afterEach(() => {
   harness.refs = [];
 });
 
-const state = { all: () => [] } as unknown as LocalState;
+const state = { all: () => [], records: () => [] } as unknown as LocalState;
 const status = (over: Partial<SyncStatus>): SyncStatus =>
   ({
     state: "idle",
@@ -197,12 +202,10 @@ describe("a sync status change doesn't re-render the screens (web)", () => {
   });
 });
 
-// The Plan screens', setup's and Comptes' hooks (`@/ui/plan/local-data`,
-// web-screens' file) read `useOptionalStore()`, the whole snapshot: every
-// Plan screen, the line editor included, renders again on _envoi…_, each
-// progress and the return to idle. The optional hooks below are what they
-// move to (filed to WA2); `it.fails` pins today's re-render until then:
-// once local-data reads them, these fail, and turn into `it`.
+// The Plan screens', setup's and Comptes' hooks (`@/ui/plan/local-data`)
+// read the optional hooks below, one value each, so no Plan screen, the line
+// editor included, renders again on _envoi…_, a progress or the return to
+// idle (Phase 7, Y3, web-screens WA2).
 describe("outside a provider too (the Plan's hooks)", () => {
   it("useOptionalStoreSelect: one value; null snapshot outside a provider", () => {
     const t = tab();
@@ -253,11 +256,40 @@ describe("outside a provider too (the Plan's hooks)", () => {
     ["useFirstPullDone", useFirstPullDone],
     ["useLoadedState", useLoadedState],
   ] as const) {
-    it.fails(`${name}: not on a status change (filed to WA2)`, () => {
+    it(`${name}: not on a status change`, () => {
       const t = tab();
       render(t, () => hook());
       syncMoves(t, { state: "syncing" });
       expect(wouldRender()).toBe(false);
     });
   }
+});
+
+// The months' screens (close, check-in, À venir, Réglages, reports) and the
+// Comptes badge read the store through `months-store`'s hooks and the
+// badge's feed: one value each, so a sync's status leaves them alone too
+// (Phase 7, Y3).
+describe("the months' hooks", () => {
+  const hooks: [string, () => unknown][] = [
+    ["useMonthsBundle", () => useMonthsBundle((s) => s.all("transaction"))],
+    ["useRun (months)", () => useMonthsRun()],
+    ["PendingBadgeFeed", () => PendingBadgeFeed()],
+  ];
+  for (const [name, hook] of hooks) {
+    it(`${name}: not on a status change`, () => {
+      const t = tab();
+      render(t, hook);
+      syncMoves(t, { state: "syncing" });
+      expect(wouldRender()).toBe(false);
+      syncMoves(t, { state: "syncing", progress: 0.4 });
+      expect(wouldRender()).toBe(false);
+    });
+  }
+
+  it("useRun (months): the same function across syncs", () => {
+    const t = tab();
+    const first = render(t, () => useMonthsRun());
+    syncMoves(t, { state: "syncing" });
+    expect(render(t, () => useMonthsRun())).toBe(first);
+  });
 });

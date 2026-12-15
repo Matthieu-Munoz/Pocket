@@ -15,12 +15,19 @@ import {
   createContext,
   type DependencyList,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useRef,
   useState,
 } from "react";
-import { firstPullDone, useBundle, useStore } from "@/local";
+import {
+  firstPullDone,
+  useBundle,
+  useStore,
+  useStoreActions,
+  useStoreSelect,
+} from "@/local";
 import { useToday as useStoreToday } from "@/local/react";
 import { useOnline } from "@/ui/pocket/use-online";
 import {
@@ -40,27 +47,28 @@ const TodayContext = createContext<IsoDate | null>(null);
  * after every sync that changed the records.
  */
 export function MonthsStore({ children }: { children: ReactNode }) {
-  const store = useStore();
+  // One value each: a sync's status (_envoi…_, a progress) renders the
+  // months' screens nothing again (Phase 7, Y3).
+  const { run } = useStoreActions();
   const today = useStoreToday();
-  const ready = store.phase === "ready";
-  const syncedAt = store.sync?.lastSyncedAt ?? null;
+  const ready = useStoreSelect((s) => s.phase === "ready");
+  const syncedAt = useStoreSelect((s) => s.sync?.lastSyncedAt ?? null);
+  const version = useStoreSelect((s) => s.version);
   // Every run asks for a sync, and a sync moves `syncedAt`: a pass runs only
   // when the records or the day changed since the last one, or the loop
   // would never stop (`materializeDue`).
-  const latest = useRef(store);
+  const latest = useRef(version);
   useEffect(() => {
-    latest.current = store;
+    latest.current = version;
   });
   const materialized = useRef<Materialized | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs as the store opens, after each sync and on a new day; `store.run` changes with every snapshot
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs as the store opens, after each sync and on a new day
   useEffect(() => {
     if (!ready) return;
-    if (!materializeDue(materialized.current, latest.current.version, today))
-      return;
-    latest.current
-      .run({ type: "automatic.materialize" })
+    if (!materializeDue(materialized.current, latest.current, today)) return;
+    run({ type: "automatic.materialize" })
       .then(() => {
-        materialized.current = { version: latest.current.version, today };
+        materialized.current = { version: latest.current, today };
       })
       .catch(() => undefined);
   }, [ready, syncedAt, today]);
@@ -83,17 +91,22 @@ export function useMonthsBundle<T>(
   bundle: (state: LocalState) => T,
   deps: DependencyList = [],
 ): T | null {
-  const { sync } = useStore();
+  const pulled = useStoreSelect((s) => firstPullDone(s.sync));
   const data = useBundle(bundle, deps);
-  return firstPullDone(sync) ? data : null;
+  return pulled ? data : null;
 }
 
 /** Runs a command; resolves with its result, rejects with `CommandRefused` or the store's error. */
 export function useRun(): <T extends CommandType>(
   command: Extract<CommandInput, { type: T }>,
 ) => Promise<ResultOf<T>> {
-  const { run } = useStore();
-  return async (command) => resultOf(await run(command));
+  const { run } = useStoreActions();
+  return useCallback(
+    async <T extends CommandType>(
+      command: Extract<CommandInput, { type: T }>,
+    ): Promise<ResultOf<T>> => resultOf(await run(command)),
+    [run],
+  );
 }
 
 /**

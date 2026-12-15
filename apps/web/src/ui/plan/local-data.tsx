@@ -28,7 +28,8 @@ import {
   type LocalStoreHandle,
   NoLeaderError,
   firstPullDone as syncPulled,
-  useOptionalStore,
+  useOptionalStoreActions,
+  useOptionalStoreSelect,
   usePinnedToday,
 } from "@/local";
 
@@ -84,7 +85,7 @@ export type Run = <T extends CommandType>(
 ) => Promise<ResultOf<T>>;
 
 export function useRun(): Run {
-  const run = useOptionalStore()?.run ?? null;
+  const run = useOptionalStoreActions()?.run ?? null;
   return useCallback(
     async <T extends CommandType>(
       command: Extract<CommandInput, { type: T }>,
@@ -105,7 +106,7 @@ export function useStoreWriter(): {
   state: () => LocalState;
 } {
   const run = useRun();
-  const state = useOptionalStore()?.state ?? null;
+  const state = useOptionalStoreSelect((s) => s?.state ?? null);
   const latest = useRef(state);
   latest.current = state;
   return useMemo(
@@ -122,14 +123,12 @@ export function useStoreWriter(): {
 
 /** Whether the tab's store has pulled once (`firstPullDone`); false without one. */
 export function useFirstPullDone(): boolean {
-  const store = useOptionalStore();
-  return store !== null && firstPullDone(store);
+  return useOptionalStoreSelect((s) => s !== null && firstPullDone(s));
 }
 
 /** The records once the store can be read (`hasLoaded`), else null. */
 export function useLoadedState(): LocalState | null {
-  const store = useOptionalStore();
-  return store && hasLoaded(store) ? store.state : null;
+  return useOptionalStoreSelect((s) => (s && hasLoaded(s) ? s.state : null));
 }
 
 /**
@@ -140,10 +139,9 @@ export function useLoadedBundle<T>(
   bundle: (state: LocalState) => T,
   deps: DependencyList = [],
 ): T | null {
-  const store = useOptionalStore();
-  const loaded = store !== null && hasLoaded(store);
-  const state = store?.state ?? null;
-  const version = store?.version ?? 0;
+  const loaded = useOptionalStoreSelect((s) => s !== null && hasLoaded(s));
+  const state = useOptionalStoreSelect((s) => s?.state ?? null);
+  const version = useOptionalStoreSelect((s) => s?.version ?? 0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: version and deps stand for bundle's inputs
   return useMemo(
     () => (loaded && state ? bundle(state) : null),
