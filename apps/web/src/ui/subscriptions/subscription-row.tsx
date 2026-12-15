@@ -27,35 +27,30 @@ function useFontsReady(): boolean {
 /**
  * One subscription (subscriptions.md § Web layout; pocket-components § Line
  * row, plan variant): a link to the line in Plan. Expanded: one 40px line,
- * the name, the schedule summary in pencil, then the usual amount and its
- * unit (_29,99 € par an (2,50 € par mois)_), two spaces' worth (8px) apart,
- * so the 720px page holds _Tous les ans, en mars, prélevé le 20_ whole.
+ * the name, the schedule in pencil, then the amount a month, the same unit
+ * on every row so the column compares (_2,50 € par mois_); a yearly one's
+ * schedule leads with what is paid (_29,99 € par an, en mars, prélevé le 20_).
  * Medium and compact, as Android: the name and the amount, then the summary
  * and the unit. The summary shows whole when it fits and drops whole
  * segments only when it doesn't (bounds, mode, day, months), never an
  * ellipsis. One focus stop named by the shared spoken sentence, which keeps
  * the full schedule.
  */
-export function SubscriptionRowLink({
-  item,
-  cents,
-}: {
-  item: SubscriptionItem;
-  /** The usual amount (the row's pencil figure). */
-  cents: number;
-}) {
+export function SubscriptionRowLink({ item }: { item: SubscriptionItem }) {
   const { row, group } = item;
   const metaRef = useRef<HTMLSpanElement>(null);
-  const droppable = row.segments.filter((s) => s.kind !== "frequency").length;
+  const droppable = row.columnSegments.filter(
+    (s) => s.kind !== "frequency",
+  ).length;
   // Fitted again once the web fonts are in: a fit measured in the fallback
   // font would otherwise keep its drops though the box never changed width.
   const fonts = useFontsReady();
   const drop = useFitDrop(
     metaRef,
     droppable,
-    `${row.summary}${fonts ? "" : " (fallback)"}`,
+    `${joinSegments(row.columnSegments)}${fonts ? "" : " (fallback)"}`,
   );
-  const summary = joinSegments(fitSegments(row.segments, drop));
+  const summary = joinSegments(fitSegments(row.columnSegments, drop));
 
   return (
     <li>
@@ -90,13 +85,13 @@ export function SubscriptionRowLink({
             {summary}
           </span>
           <span className="col-start-3 row-start-1 justify-self-end whitespace-nowrap expanded:col-start-4">
-            <MoneyText cents={cents} style="pencil" inRow />
+            <MoneyText cents={row.column.cents} style="pencil" inRow />
             <span className="hidden text-body-medium text-pencil expanded:inline">
-              {` ${row.unit}`}
+              {` ${row.column.unit}`}
             </span>
           </span>
           <span className="col-start-3 row-start-2 justify-self-end whitespace-nowrap text-body-medium text-pencil expanded:hidden">
-            {row.unit}
+            {row.column.unit}
           </span>
           {row.usual ? (
             <span className="col-span-2 col-start-2 row-start-3 text-body-medium text-on-surface-variant expanded:col-span-3 expanded:row-start-2">

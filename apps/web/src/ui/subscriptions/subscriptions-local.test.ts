@@ -1,31 +1,30 @@
 // Abonnements from the browser's store (plan, Task WT1): the shared
-// `subscriptionsBundle` as the screen's view and usual amounts.
+// `subscriptionsBundle` as the screen's view.
 import { type IsoDate, subscriptionsBundle } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
-import { subscriptionsDataFrom } from "./subscriptions-local";
+import { subscriptionsViewFrom } from "./subscriptions-local";
 
 const today = "2026-12-10" as IsoDate;
 
-describe("subscriptionsDataFrom", () => {
-  it("lists the example world's subscriptions with their usual amounts", () => {
+describe("subscriptionsViewFrom", () => {
+  it("lists the example world's subscriptions", () => {
     const state = stateFromWorld(exampleWorld);
-    const data = subscriptionsDataFrom(subscriptionsBundle(state, { today }));
-    expect(data.view.kind).not.toBe("none");
+    const view = subscriptionsViewFrom(subscriptionsBundle(state, { today }));
+    if (view.kind !== "list") throw new Error("no subscription");
     const subs = exampleWorld.lines.filter(
       (l) => l.kind === "bill" && l.subscription && l.archivedAt === null,
     );
-    expect(Object.keys(data.amounts).sort()).toEqual(
+    expect(view.items.map((i) => i.row.lineId).sort()).toEqual(
       subs.map((l) => l.id).sort(),
     );
-    for (const l of subs) expect(data.amounts[l.id]).toBe(l.amount);
   });
 
   it("before setup's start day: the none state", () => {
     const state = stateFromWorld({ ...exampleWorld, rules: [] });
     expect(
-      subscriptionsDataFrom(subscriptionsBundle(state, { today })),
-    ).toEqual({ view: { kind: "none" }, amounts: {} });
+      subscriptionsViewFrom(subscriptionsBundle(state, { today })),
+    ).toEqual({ kind: "none" });
   });
 });

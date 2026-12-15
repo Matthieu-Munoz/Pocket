@@ -4,7 +4,7 @@
 import { subscriptionsBundle } from "@pocket/shared";
 import { StoreGated } from "@/local/gate";
 import { useBundle, useToday } from "@/local/react";
-import { subscriptionsDataFrom } from "./subscriptions-local";
+import { subscriptionsViewFrom } from "./subscriptions-local";
 import { SubscriptionsScreen } from "./subscriptions-screen";
 import { SubscriptionsSkeleton } from "./subscriptions-skeleton";
 
@@ -18,10 +18,10 @@ export function SubscriptionsRoute() {
 
 function SubscriptionsOnStore() {
   const today = useToday();
-  const data = useBundle(
-    (state) => subscriptionsDataFrom(subscriptionsBundle(state, { today })),
+  const view = useBundle(
+    (state) => subscriptionsViewFrom(subscriptionsBundle(state, { today })),
     [today],
   );
-  if (!data) return <SubscriptionsSkeleton />;
-  return <SubscriptionsScreen view={data.view} amounts={data.amounts} />;
+  if (!view) return <SubscriptionsSkeleton />;
+  return <SubscriptionsScreen view={view} />;
 }
