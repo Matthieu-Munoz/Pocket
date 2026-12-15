@@ -4,8 +4,9 @@
 // line ending with the sync status (_· hors ligne_ offline, P14). Then the
 // month's receipt (P1), then the bands by kind with their subtotals (P2),
 // each group in its own container (P6) with its total and its rows, a yearly
-// line not due this month among them (S3). A group with one row is that row,
-// no header (P4); its long-press opens the editor's menu (`lineMenu`, with
+// line not due this month among them (S3). A band whose only group has its
+// name stands alone: no group header, the band row takes its chevron and ⋮
+// (audit question 8). A group with one row is that row, no header (P4); its long-press opens the editor's menu (`lineMenu`, with
 // the _Groupe_ section). A line opens its editor; each group ends with the quiet
 // _Ajouter une ligne_ and a group header has its own overflow (_Modifier le
 // groupe_, _Ajouter une ligne_, _Archiver le groupe_, _Supprimer_ when it
@@ -82,6 +83,7 @@ import {
 import { addLineIn, notStartedYet, PLAN_COPY } from "./copy";
 import { EmptyGroup, GroupHeader } from "./GroupHeader";
 import { instalmentViewOf } from "./instalments";
+import { groupLabel } from "./labels";
 import { groupInView, headerTop } from "./new-line-group";
 import { BAR_MENU_ANCHOR, type MenuItem, OverflowMenu } from "./OverflowMenu";
 import { ConfirmDialog, DeleteDialog } from "./PlanDialogs";
@@ -97,6 +99,7 @@ import {
 } from "./plan-actions";
 import { archiveGroupTitle } from "./plan-copy";
 import {
+  bandAlone,
   buildPlanContext,
   type GroupSection,
   type MonthBounds,
@@ -700,7 +703,7 @@ function PlanContent({
       />
     </Arrive>
   );
-  const sectionOf = (section: GroupSection) => {
+  const sectionOf = (section: GroupSection, alone = false) => {
     const [only] = section.rows;
     // One row: the group is that row, no header, no chevron (P4).
     if (only && section.rows.length === 1)
@@ -751,6 +754,31 @@ function PlanContent({
         </Animated.View>
       );
     const expanded = !collapsed.has(section.group.id);
+    // Alone in a band of its name (Q8): the band row is its header.
+    if (alone) {
+      if (!expanded) return null;
+      return (
+        <Animated.View
+          key={section.group.id}
+          layout={reduced ? undefined : GROUPS_MOVE}
+          onLayout={(e) =>
+            layout.header(month, section.group.id, e.nativeEvent.layout.y)
+          }
+          entering={opened === section.group.id ? ROWS_IN : undefined}
+          exiting={ROWS_OUT}
+          style={[
+            styles.container,
+            { backgroundColor: theme.colors.surfaceContainerLow },
+          ]}
+        >
+          {section.rows.length === 0 ? (
+            <EmptyGroup text={PLAN_COPY.emptyGroup} />
+          ) : null}
+          {section.rows.map((r, j) => rowOf(section, r, j))}
+          {addButton(section)}
+        </Animated.View>
+      );
+    }
     return (
       <Animated.View
         key={section.group.id}
@@ -857,14 +885,39 @@ function PlanContent({
                   currentMonth={bounds.current}
                 />
               </Arrive>
-              {view.bands.map((band) => (
-                <Fragment key={band.kind}>
-                  <Arrive index={order.get(band.kind) ?? 0}>
-                    <BandHeader kind={band.kind} subtotal={band.subtotal} />
-                  </Arrive>
-                  {band.sections.map(sectionOf)}
-                </Fragment>
-              ))}
+              {view.bands.map((band) => {
+                // A band whose only group has its name stands alone (Q8):
+                // it takes the group's chevron and ⋮.
+                const alone = bandAlone(band);
+                return (
+                  <Fragment key={band.kind}>
+                    <Arrive index={order.get(band.kind) ?? 0}>
+                      {alone ? (
+                        <BandHeader
+                          kind={band.kind}
+                          subtotal={band.subtotal}
+                          expanded={!collapsed.has(alone.group.id)}
+                          onToggle={() => toggle(alone.group.id)}
+                          spoken={groupLabel(alone)}
+                          trailing={
+                            alone.group.archivedAt === null ? (
+                              <GroupMenuButton
+                                group={alone.group}
+                                items={groupMenu(alone.group)}
+                              />
+                            ) : null
+                          }
+                        />
+                      ) : (
+                        <BandHeader kind={band.kind} subtotal={band.subtotal} />
+                      )}
+                    </Arrive>
+                    {band.sections.map((section) =>
+                      sectionOf(section, alone !== null),
+                    )}
+                  </Fragment>
+                );
+              })}
               {footer ? (
                 <View style={styles.footer}>
                   <Button

@@ -41,3 +41,25 @@ describe("editorLine (which row the editor shows)", () => {
     expect(editorLine("l1", [other], other)).toBeNull();
   });
 });
+
+// Ledger Y11: a sync while the line editor is open keeps the editor and
+// what is typed in it. The editor is keyed by the line's id, and its form
+// is seeded once (`useState`), so a copy of the row changed on another
+// device neither remounts it nor resets the fields.
+describe("a sync under the open line editor (Y11)", () => {
+  it("the row renamed and repriced elsewhere: same key, the newest row shown", () => {
+    const elsewhere = {
+      ...loyer,
+      name: "Loyer Paris",
+      amount: 82000,
+      updatedAt: "2026-12-10T08:00:00.000Z",
+    } as Line;
+    expect(lineEditorKey(editorLine("l1", [elsewhere], loyer))).toBe(
+      lineEditorKey(loyer),
+    );
+  });
+
+  it("the row deleted elsewhere: the editor keeps the last row seen", () => {
+    expect(editorLine("l1", [], loyer)).toBe(loyer);
+  });
+});

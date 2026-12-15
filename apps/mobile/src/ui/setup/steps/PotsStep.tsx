@@ -2,8 +2,10 @@
 // them (audit A1, S6), with Comptes' own rows: each savings account as the
 // header with its balance, its pots nested under it in the same balance
 // style, and _Non attribué_ as the last row, so the list itself is the check
-// this step asks for. Pots over the balance say so in a sentence instead (in
-// ink: no red near money). _Créer une poche_ opens the pot sheet; a pot's row
+// this step asks for. Pots over the balance close the list with the sentence
+// _Les poches dépassent le solde de 20 €._ instead (in ink: no red near
+// money; audit item 14), and _Continuer_ reads out the error naming the
+// account. _Créer une poche_ opens the pot sheet; a pot's row
 // opens it to edit. Optional (_Passer_); without a savings account there is
 // nothing to create yet.
 import {
@@ -33,7 +35,6 @@ import { IconGrid } from "../../plan/IconGrid";
 import { targetMonthOptions } from "../../plan/line-form";
 import { localApi as api } from "../../plan/pocket-store";
 import { writeErrorMessage } from "../../plan/useOnline";
-import { widenSeparators } from "../../pocket/MoneyText";
 import { AmountField } from "../../system/AmountField";
 import { Button } from "../../system/Button";
 import { SelectField } from "../../system/SelectField";
@@ -105,7 +106,6 @@ export function PotsStep() {
       }
     >
       {rows.map((item) => {
-        const check = checks[savings.findIndex((a) => a.id === item.id)];
         const unassigned = item.inAccount?.unassigned ?? null;
         return (
           <View key={item.id} style={styles.section}>
@@ -122,20 +122,11 @@ export function PotsStep() {
                       onPress={() => setSheet({ pot: pot.pot })}
                     />
                   ))}
-                  {unassigned && !check?.over ? (
-                    <UnassignedRowItem row={unassigned} />
-                  ) : null}
+                  {/* Over the balance: the sentence, as on Comptes (item 14). */}
+                  {unassigned ? <UnassignedRowItem row={unassigned} /> : null}
                 </View>
               ) : null}
             </View>
-            {check?.over ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                style={[textStyle("titleSmall"), { color: colors.onSurface }]}
-              >
-                {widenSeparators(check.text, textStyle("titleSmall"))}
-              </Text>
-            ) : null}
           </View>
         );
       })}

@@ -15,7 +15,7 @@ import {
   RNHostView,
 } from "@expo/ui/jetpack-compose";
 import { elevation, space } from "@pocket/tokens";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -37,6 +37,7 @@ import { PocketHost } from "../system/PocketHost";
 import { useSheetKeyboard } from "../system/Screen";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { pressOnce } from "./press-once";
 
 export function FormSheet({
   title,
@@ -146,7 +147,11 @@ export function FormSheet({
   );
 }
 
-/** The sheet's one full-width primary button (_Enregistrer_). */
+/**
+ * The sheet's one full-width primary button (_Enregistrer_). A double tap
+ * acts once (ledger R2, `pressOnce`): the second tap lands before the
+ * caller's `saving` is rendered, so the button holds until it renders again.
+ */
 export function SheetButton({
   label,
   onPress,
@@ -158,6 +163,10 @@ export function SheetButton({
   loading?: boolean;
   disabled?: boolean;
 }) {
+  const [guard] = useState(pressOnce);
+  // A render after the tap: the caller's state is on screen.
+  const [, rerender] = useState(0);
+  useEffect(() => guard.rendered());
   return (
     <Button
       variant="primary"
@@ -165,7 +174,15 @@ export function SheetButton({
       fullWidth
       loading={loading}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() =>
+        guard.press(
+          () => {
+            rerender((n) => n + 1);
+            onPress();
+          },
+          { loading },
+        )
+      }
     />
   );
 }

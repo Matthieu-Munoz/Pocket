@@ -40,6 +40,23 @@ export function newGroupLook(groups: readonly Group[]): GroupLook {
   return { name: "", icon: "cottage", color: nextGroupColor(used) };
 }
 
+/**
+ * The look the group sheet opened on, kept for as long as it is open
+ * (ledger Y11): a sync that adds a group (the next color moves) or renames
+ * this one elsewhere neither resets what is typed nor makes an untouched
+ * sheet look changed. `opened` is what the sheet started with, null at first.
+ */
+export function groupSheetStart(
+  opened: GroupLook | null,
+  group: Pick<Group, "name" | "icon" | "color"> | null,
+  groups: readonly Group[],
+): GroupLook {
+  if (opened) return opened;
+  return group
+    ? { name: group.name, icon: group.icon, color: group.color }
+    : newGroupLook(groups);
+}
+
 /** _Donne un nom à ce groupe_ when the name is blank. */
 export function groupNameError(name: string): string | null {
   return name.trim() === "" ? SCHEMA_MESSAGES.groupName : null;

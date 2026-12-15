@@ -5,7 +5,8 @@
 // weekly amount, and its label says so (_En plus ou en moins en janvier_,
 // placeholder _+0_). A result strip in pencil, pinned above _Enregistrer_,
 // says what the month becomes (P15): _Loyer : 820 € en janvier au lieu de
-// 780 €_, a weekly line's base read from the store's month rules. From
+// 780 €_, against what the month plans before the change, carry included
+// (audit question 9), a weekly line's base read from the store's month rules. From
 // outside Plan (Activity filtered by a line) it is _Changer pour ce mois
 // seulement_, with the month fixed (`fixed`).
 import {
@@ -28,6 +29,7 @@ import { FormSheet, SheetButton } from "./FormSheet";
 import { overrideSheetMonths, overrideStripSentence } from "./override-sheet";
 import { rulesOrDefault } from "./plan-data";
 import { usePocketData } from "./pocket-store";
+import { useLineMonthPlan } from "./use-month-plan";
 import { writeErrorMessage } from "./useOnline";
 
 export function OverrideSheet({
@@ -64,6 +66,8 @@ export function OverrideSheet({
   );
   const [m, setM] = useState<MonthKey>(start);
   const [amount, setAmount] = useState<Cents | null>(null);
+  // _Au lieu de_: the month's plan before the change, carry included (Q9).
+  const monthPlan = useLineMonthPlan(line.id, m);
   const [parseError, setParseError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -104,6 +108,7 @@ export function OverrideSheet({
               amount,
               rules,
               current,
+              monthPlan,
             })}
             kind="planned"
           />

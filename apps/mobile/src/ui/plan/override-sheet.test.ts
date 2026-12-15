@@ -144,4 +144,58 @@ describe("overrideStripSentence (P15)", () => {
       }),
     ).toBe(`Courses${NBSP}: 155${NBSP}€ en janvier`);
   });
+
+  // Audit question 9 (decided 15 December): _au lieu de_ compares with what
+  // the month plans before the change, carry included, not with the usual
+  // amount. Cadeaux plans 120 € a month; décembre 150 € with 30 € carried.
+  // The engine adds the carry on top of an override, so the strip says what
+  // the month becomes after the save: the typed amount plus the carry, as
+  // for a weekly line.
+  it("compares with the month's plan, carry included (audit question 9)", () => {
+    const cadeaux = { ...line("Loyer"), name: "Cadeaux", amount: 12000 };
+    const monthPlan = { planned: 12000, carried: 3000 };
+    const strip = (amount: number | null) =>
+      overrideStripSentence({
+        line: cadeaux,
+        month: m("2026-12"),
+        amount,
+        rules: W.rules,
+        monthPlan,
+      });
+    expect(strip(20000)).toBe(
+      `Cadeaux${NBSP}: 230${NBSP}€ en décembre au lieu de 150${NBSP}€`,
+    );
+    // Typing what the month already plans still changes it: 150 + 30.
+    expect(strip(15000)).toBe(
+      `Cadeaux${NBSP}: 180${NBSP}€ en décembre au lieu de 150${NBSP}€`,
+    );
+    for (const amount of [null, 12000]) {
+      expect(strip(amount)).toBe(`Cadeaux${NBSP}: 150${NBSP}€ en décembre`);
+    }
+  });
+
+  it("a month already changed compares with its changed amount", () => {
+    expect(
+      overrideStripSentence({
+        line: line("Loyer"),
+        month: m("2027-01"),
+        amount: 78000,
+        rules: W.rules,
+        monthPlan: { planned: 82000, carried: 0 },
+      }),
+    ).toBe(`Loyer${NBSP}: 780${NBSP}€ en janvier au lieu de 820${NBSP}€`);
+  });
+
+  it("a weekly line: its new extra on the base, the carry kept, against the month's plan", () => {
+    // Courses' janvier base is 155 €; 10 € carried, an earlier +5 € extra.
+    expect(
+      overrideStripSentence({
+        line: line("Courses"),
+        month: m("2027-01"),
+        amount: 2000,
+        rules: W.rules,
+        monthPlan: { planned: 16000, carried: 1000 },
+      }),
+    ).toBe(`Courses${NBSP}: 185${NBSP}€ en janvier au lieu de 170${NBSP}€`);
+  });
 });

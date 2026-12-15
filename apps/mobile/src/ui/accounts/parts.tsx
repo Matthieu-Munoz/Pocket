@@ -222,7 +222,13 @@ export function SectionTitle({
   );
 }
 
-/** A section's text button (_Ajouter un compte_, _Créer une poche_), at the start. */
+/**
+ * A section's text button (_Ajouter un compte_, _Créer une poche_), at the
+ * start. Its full-width wrapper stays a native view (`collapsable={false}`):
+ * Android orders a parent's children for TalkBack by their place on screen,
+ * and the button alone, inset and overlapping the next section's title by a
+ * rounded pixel, was read after that title (_Prêts_, then _Créer une poche_).
+ */
 export function SectionButton({
   label,
   icon,
@@ -235,7 +241,7 @@ export function SectionButton({
   disabled?: boolean;
 }) {
   return (
-    <View style={styles.sectionButton}>
+    <View collapsable={false} style={styles.sectionButton}>
       <Button
         variant="text"
         label={label}
@@ -433,7 +439,11 @@ export function InstalmentBar({
 
 // ---- rows ----
 
-/** An account in Comptes (72dp, two lines): name, meta, balance in ink. */
+/**
+ * An account in Comptes (72dp, two lines): name, meta, balance in ink,
+ * `amount.title`, heavier than its nested pots' `amount.body` (audit
+ * question 12).
+ */
 export function AccountRowItem({
   item,
   onPress,
@@ -473,19 +483,23 @@ export function AccountRowItem({
           <Money
             text={view.balance}
             style={[
-              amountTextStyle("body", "real"),
+              // The account outweighs its nested pots (audit question 12).
+              amountTextStyle("title", "real"),
               { color: muted ? main : theme.pocket.ink },
             ]}
           />
         </View>
-        <Text
-          style={[
-            textStyle("bodyMedium"),
-            { color: theme.colors.onSurfaceVariant },
-          ]}
-        >
-          {view.meta}
-        </Text>
+        {/* No meta line when it would only repeat the name (S8). */}
+        {view.meta ? (
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              { color: theme.colors.onSurfaceVariant },
+            ]}
+          >
+            {view.meta}
+          </Text>
+        ) : null}
       </View>
       {trailing}
     </>
@@ -645,6 +659,20 @@ export function UnassignedRowItem({
 }) {
   const theme = useTheme();
   const nameMin = useNameMin();
+  if (row.balance === null)
+    // Pots over the balance: a sentence, nothing on the amount column.
+    return (
+      <View
+        accessible
+        accessibilityLabel={row.spoken}
+        style={styles.unassigned}
+      >
+        <Money
+          text={row.label}
+          style={[textStyle("bodyMedium"), { color: theme.pocket.ink }]}
+        />
+      </View>
+    );
   return (
     <View accessible accessibilityLabel={row.spoken} style={styles.unassigned}>
       <View style={styles.split}>

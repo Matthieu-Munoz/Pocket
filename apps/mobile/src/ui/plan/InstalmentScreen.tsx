@@ -3,7 +3,9 @@
 // segmented _Nombre de mois_ / _Chaque paiement_, the count or one amount
 // per month, _Premier paiement_, _Prélevé le_, _Groupe_ (unset at first),
 // _Compte_; the preview in pencil is a result strip pinned just above
-// _Enregistrer_ (audit P12), so it stays in view as the fields change.
+// _Enregistrer_ (audit P12), so it stays in view as the fields change; from
+// 150 % font it scrolls with the fields as their last item, so the keyboard
+// leaves room for the field typed in (audit question 10).
 // Offline too: the save is a command on the local store (Task RMP1).
 // The state and its checks are `instalment-form`'s.
 import {
@@ -21,6 +23,7 @@ import {
   AccessibilityInfo,
   type ScrollViewInstance,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { deviceToday } from "@/data/today";
@@ -47,6 +50,7 @@ import {
   setPayment,
   validateInstalment,
 } from "./instalment-form";
+import { from150 } from "./large-font";
 import { monthOptionsKeeping } from "./line-form";
 import { PlanFormScreen, usePlanFormSave } from "./PlanFormScreen";
 import { rulesOrDefault } from "./plan-data";
@@ -119,6 +123,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
   );
   const months = monthOptionsKeeping(current, 12, 24, [form.firstMonth]);
   const preview = instalmentFormPreview(form);
+  const { fontScale } = useWindowDimensions();
 
   return (
     <PlanFormScreen
@@ -131,6 +136,7 @@ function InstalmentEditor({ data }: { data: LocalData }) {
       strip={
         preview ? <ResultStrip sentence={preview} kind="planned" /> : undefined
       }
+      stripScrolls={from150(fontScale)}
     >
       <FieldAnchors registry={anchors.registry}>
         <View style={styles.fields}>

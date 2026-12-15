@@ -14,6 +14,7 @@ import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 import { bootstrapFixture } from "@/data/test-fixtures";
 import {
+  bandAlone,
   buildPlanContext,
   monthBounds,
   type PlanSource,
@@ -433,6 +434,59 @@ describe("planView's bands (audit P2)", () => {
     expect(
       view.bands.flatMap((b) => b.sections.map((s) => s.group.id)).sort(),
     ).toEqual(view.sections.map((s) => s.group.id).sort());
+  });
+});
+
+// Audit question 8 (decided 15 December): a band whose only group has its
+// name shows the band alone, so _Revenus 2 580 €_ reads once.
+describe("bandAlone (audit question 8)", () => {
+  const view = planView(
+    m("2026-12"),
+    buildPlanContext(seeded, d("2026-12-10")),
+  );
+  const band = (kind: string) => {
+    const found = view.bands.find((b) => b.kind === kind);
+    if (!found) throw new Error(kind);
+    return found;
+  };
+
+  it("Revenus in Revenus and Épargne in Épargne: the band alone, with its group", () => {
+    expect(bandAlone(band("income"))?.group.name).toBe("Revenus");
+    expect(bandAlone(band("savings"))?.group.name).toBe("Épargne");
+  });
+
+  it("several groups, or one named otherwise: the group headers stay", () => {
+    expect(bandAlone(band("bill"))).toBeNull();
+    const savings = band("savings");
+    const [only] = savings.sections;
+    if (!only) throw new Error("no group");
+    const renamed = {
+      ...savings,
+      sections: [{ ...only, group: { ...only.group, name: "Mes économies" } }],
+    };
+    expect(bandAlone(renamed)).toBeNull();
+  });
+
+  it("the name compared without case or spaces around it", () => {
+    const savings = band("savings");
+    const [only] = savings.sections;
+    if (!only) throw new Error("no group");
+    const named = (name: string) => ({
+      ...savings,
+      sections: [{ ...only, group: { ...only.group, name } }],
+    });
+    expect(bandAlone(named(" épargne "))).not.toBeNull();
+  });
+
+  it("a group of one row has no header to leave out: null", () => {
+    const savings = band("savings");
+    const [only] = savings.sections;
+    if (!only) throw new Error("no group");
+    const one = {
+      ...savings,
+      sections: [{ ...only, rows: only.rows.slice(0, 1) }],
+    };
+    expect(bandAlone(one)).toBeNull();
   });
 });
 

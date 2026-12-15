@@ -18,6 +18,7 @@ import {
   type MonthStartRule,
   monthOf,
   notDueLines,
+  PLAN_BAND_TITLES,
   type PlanBand,
   type PlanBundle,
   type PlanContext,
@@ -167,6 +168,23 @@ export type GroupSection = {
 export type BandSection = Omit<PlanBand, "groupIds"> & {
   sections: GroupSection[];
 };
+
+/**
+ * The band's one group when it is named like the band (_Revenus_ in
+ * _Revenus_, _Épargne_ in _Épargne_; audit question 8, decided 15 December):
+ * its header isn't drawn, the band row takes its chevron and menu, and the
+ * band's subtotal is the group's total. Null with a second group, another
+ * name, or a group of one row (that row stands for the group, P4: there is
+ * no header to leave out).
+ */
+export function bandAlone(band: BandSection): GroupSection | null {
+  const [only, ...rest] = band.sections;
+  if (!only || rest.length > 0 || only.rows.length === 1) return null;
+  const same = (name: string) => name.trim().toLocaleLowerCase("fr-FR");
+  return same(only.group.name) === same(PLAN_BAND_TITLES[band.kind])
+    ? only
+    : null;
+}
 
 export type PlanView = {
   summary: PlanSummary;

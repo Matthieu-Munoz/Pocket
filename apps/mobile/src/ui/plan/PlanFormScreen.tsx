@@ -71,6 +71,7 @@ export function PlanFormScreen({
   onScrollY,
   onSave,
   strip,
+  stripScrolls = false,
   children,
 }: {
   title: string;
@@ -80,6 +81,11 @@ export function PlanFormScreen({
   onSave: () => void;
   /** The form's live result (`ResultStrip`), pinned above _Enregistrer_. */
   strip?: ReactNode;
+  /**
+   * The strip scrolls with the fields, as their last item, instead (the
+   * instalment form from 150 %, audit question 10); the button stays pinned.
+   */
+  stripScrolls?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -93,9 +99,10 @@ export function PlanFormScreen({
         >
           <FormError message={form.formError} onRetry={onSave} />
           {children}
+          {stripScrolls ? strip : null}
         </ScreenScrollView>
         <BottomBar>
-          {strip}
+          {stripScrolls ? null : strip}
           <Button
             variant="primary"
             label={C.save}

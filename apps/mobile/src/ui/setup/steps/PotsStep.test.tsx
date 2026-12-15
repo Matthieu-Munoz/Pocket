@@ -70,9 +70,11 @@ vi.mock("../../accounts/parts", async () => {
       item: { view: { name: string } };
       hint?: string;
     }) => <Text>{`pot:${item.view.name}:${hint}`}</Text>,
-    UnassignedRowItem: ({ row }: { row: { balance: string } }) => (
-      <Text>{`unassigned:${row.balance}`}</Text>
-    ),
+    UnassignedRowItem: ({
+      row,
+    }: {
+      row: { label: string; balance: string | null };
+    }) => <Text>{`unassigned:${row.balance ?? row.label}`}</Text>,
   };
 });
 
@@ -105,7 +107,9 @@ describe("setup step 3 (setup.md § Step 3)", () => {
     expect(all.some((t) => t.includes("non attribués"))).toBe(false);
   });
 
-  it("pots over the balance: the sentence, and no Non attribué row", () => {
+  // Audit item 14 (decided 15 December): the list closes with the sentence
+  // in place of a negative Non attribué, as Comptes does; it says it once.
+  it("pots over the balance: the list closes with the sentence, said once", () => {
     const all = texts((b) => {
       b.pots = b.pots.map((p) =>
         p.id === ids.pots.epargneGenerale
@@ -117,40 +121,14 @@ describe("setup step 3 (setup.md § Step 3)", () => {
           : p,
       );
     });
-    expect(all.some((t) => t.startsWith("unassigned:"))).toBe(false);
-    expect(all).toContain(
-      "Les poches dépassent le solde du Livret A de 296,68 €.",
-    );
-  });
-
-  it("widens the over sentence's thousands separator, the text keeping U+202F", async () => {
-    const { NNBSP, separatorSpacing } = await import("../../pocket/separator");
-    const { textStyle } = await import("../../fonts");
-    const b = bootstrapFixture();
-    b.pots = b.pots.map((p) =>
-      p.id === ids.pots.epargneGenerale
-        ? {
-            ...p,
-            startingBalance: p.startingBalance + 150000,
-            balance: p.balance + 150000,
-          }
-        : p,
-    );
-    setup.data = applyQueue(b, emptyQueue());
-    const tree = render(<PotsStep />);
-    const sep = tree.nodes.find((n) => n.type === "Text" && n.text === NNBSP);
-    if (!sep) throw new Error("no widened separator");
-    const sentence = tree.parentOf(sep);
-    expect(plain(sentence.text)).toBe(
-      "Les poches dépassent le solde du Livret A de 1296,68 €.",
-    );
-    const size = Number(textStyle("titleSmall").fontSize);
-    expect(sep.style.letterSpacing).toBeCloseTo(
-      separatorSpacing(
-        size,
-        Number(textStyle("titleSmall").letterSpacing ?? 0),
-      ),
-    );
+    expect(all.slice(0, 5)).toEqual([
+      "account:Livret A",
+      "pot:Voyage:Modifier la poche",
+      "pot:Épargne générale:Modifier la poche",
+      "pot:Provision assurance auto:Modifier la poche",
+      "unassigned:Les poches dépassent le solde de 296,68 €.",
+    ]);
+    expect(all.filter((t) => t.includes("dépassent"))).toHaveLength(1);
   });
 
   it("each savings account's row is the header of its pots", () => {
