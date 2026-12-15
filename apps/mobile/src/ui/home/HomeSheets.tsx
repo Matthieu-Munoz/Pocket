@@ -25,14 +25,18 @@ import {
   HOME_COPY,
   type Id,
   type IsoDate,
+  type LocalState,
   type MonthInput,
+  type MonthKey,
   mayHaveLanded,
+  monthInputFor,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
 import { elevation, size, space } from "@pocket/tokens";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useBundle } from "@/data/local-store";
 import { PotAvatar } from "../add/PotAvatar";
 import { type PotLookup, potLine, potTone } from "../add/pot-payment";
 import { amountTextStyle, textStyle } from "../fonts";
@@ -351,6 +355,33 @@ function PotNote({
 
 // ---- move money ----
 
+type MoveSheetProps = {
+  ctx: HomeContext;
+  target: MoveTarget;
+  onClose: () => void;
+  onMove: (from: Id, amount: Cents) => Promise<void>;
+  /** The move may have landed (no answer, server error): the sheet closed; reload and say so. */
+  onUncertain: (message: string) => void;
+};
+
+/**
+ * The open move sheet over the store: its month input is built once per
+ * change of the store, and only while the sheet is mounted (F2-8: built on
+ * every render of Home, it took 55 ms with 10 000 records). A sync gives a
+ * new input; the sheet, its typed amount and its picked line stay (Y11).
+ */
+export function MoveSheetHost({
+  month,
+  ...props
+}: MoveSheetProps & { month: MonthKey }) {
+  const build = useCallback(
+    (state: LocalState) => monthInputFor(state, month),
+    [month],
+  );
+  const input = useBundle(build);
+  return input ? <MoveSheet input={input} {...props} /> : null;
+}
+
 export function MoveSheet({
   input,
   ctx,
@@ -358,15 +389,7 @@ export function MoveSheet({
   onClose,
   onMove,
   onUncertain,
-}: {
-  input: MonthInput;
-  ctx: HomeContext;
-  target: MoveTarget;
-  onClose: () => void;
-  onMove: (from: Id, amount: Cents) => Promise<void>;
-  /** The move may have landed (no answer, server error): the sheet closed; reload and say so. */
-  onUncertain: (message: string) => void;
-}) {
+}: MoveSheetProps & { input: MonthInput }) {
   const [selected, setSelected] = useState<Id | null>(null);
   const [asked, setAsked] = useState<Cents | null>(target.amount);
   const [parseError, setParseError] = useState<string | null>(null);

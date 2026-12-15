@@ -26,7 +26,6 @@ import {
   type IsoDate,
   type LocalState,
   type MonthKey,
-  monthInputFor,
   movedMessage,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
@@ -81,7 +80,7 @@ import { withOpacity } from "../theme-map";
 import { HomeBannerRow } from "./HomeChrome";
 import { HomeHero } from "./HomeHero";
 import { LineRow, SectionTitle, UnplannedRow, UpcomingRow } from "./HomeRows";
-import { BreakdownSheet, MoveSheet, ValidateSheet } from "./HomeSheets";
+import { BreakdownSheet, MoveSheetHost, ValidateSheet } from "./HomeSheets";
 import {
   type BannersDismissed,
   dismissBanner,
@@ -197,15 +196,6 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   const [validating, setValidating] = useState<HomeUpcomingRow | null>(null);
   const [menu, setMenu] = useState<HomeUpcomingRow | null>(null);
   const [moving, setMoving] = useState<MoveTarget | null>(null);
-  // The move sheet's month input: built once per change of the store, and
-  // only while the sheet is open (F2-8: it was built on every render, 55 ms
-  // with 10 000 records).
-  const isMoving = moving !== null;
-  const buildMoveInput = useCallback(
-    (state: LocalState) => (isMoving ? monthInputFor(state, month) : null),
-    [isMoving, month],
-  );
-  const moveInput = useBundle(buildMoveInput);
   const [bannerDismissed, setBannerDismissed] =
     useState<BannersDismissed>(NONE_DISMISSED);
   const { pots } = useMemo(() => accountsFrom(data, true), [data]);
@@ -427,9 +417,9 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
           onValidate={(r) => validate(validating, r)}
         />
       ) : null}
-      {moving && moveInput ? (
-        <MoveSheet
-          input={moveInput}
+      {moving ? (
+        <MoveSheetHost
+          month={month}
           ctx={ctx}
           target={moving}
           onClose={() => setMoving(null)}
