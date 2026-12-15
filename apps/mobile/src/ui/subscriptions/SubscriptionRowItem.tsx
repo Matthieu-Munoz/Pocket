@@ -1,7 +1,8 @@
 // One subscription (subscriptions.md § Android layout; pocket-components
-// § Line row, plan variant): the group avatar, the name and the usual amount
-// in pencil, then the schedule summary and the unit (_par an (2,50 € par
-// mois)_), then _13,49 € d’habitude, 15,99 € en décembre_ when the month is
+// § Line row, plan variant): the group avatar, the name and the amount a
+// month in pencil, the same unit on every row so the column compares, then
+// the schedule summary, led by what is really paid when that isn't monthly
+// (_29,99 € par an_), and the unit (_par mois_), then _13,49 € d’habitude, 15,99 € en décembre_ when the month is
 // overridden. The summary stays on one line beside the unit: whole segments
 // drop (bounds, mode, day, months), never an ellipsis; the spoken label keeps
 // the full schedule. From 130 % text (`stacksAt`) the unit goes under the
@@ -21,7 +22,7 @@ import {
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { GroupAvatar } from "../plan/GroupAvatar";
-import { MoneyText } from "../pocket/MoneyText";
+import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import type { SubscriptionItem } from "./subscriptions-view";
@@ -35,13 +36,13 @@ export function SubscriptionRowItem({
 }) {
   const theme = useTheme();
   const { width, fontScale } = useWindowDimensions();
-  const { row, group, cents } = item;
-  const max = row.segments.filter((s) => s.kind !== "frequency").length;
+  const { row, group } = item;
+  const max = row.columnSegments.filter((s) => s.kind !== "frequency").length;
   // Start the fitting over whenever the text or the room changes.
-  const fitKey = `${row.summary}|${width}|${fontScale}`;
+  const fitKey = `${joinSegments(row.columnSegments)}|${width}|${fontScale}`;
   const [fit, setFit] = useState({ key: fitKey, drop: 0 });
   const drop = fit.key === fitKey ? fit.drop : 0;
-  const summary = joinSegments(fitSegments(row.segments, drop));
+  const summary = joinSegments(fitSegments(row.columnSegments, drop));
   const onMetaLayout = (e: TextLayoutEvent) => {
     if (e.nativeEvent.lines.length > 1 && drop < max)
       setFit({ key: fitKey, drop: drop + 1 });
@@ -72,19 +73,23 @@ export function SubscriptionRowItem({
           >
             {row.name}
           </Text>
-          <MoneyText cents={cents} kind="planned" amountStyle="body" />
+          <MoneyText
+            cents={row.column.cents}
+            kind="planned"
+            amountStyle="body"
+          />
         </View>
         <View style={stacked ? styles.stacked : styles.line}>
           <Text
             onTextLayout={onMetaLayout}
             style={[textStyle("bodyMedium"), styles.grow, { color: muted }]}
           >
-            {summary}
+            {widenSeparators(summary, textStyle("bodyMedium"))}
           </Text>
           <Text
             style={[textStyle("bodyMedium"), { color: theme.pocket.pencil }]}
           >
-            {row.unit}
+            {row.column.unit}
           </Text>
         </View>
         {row.usual ? (
