@@ -178,6 +178,14 @@ function worldWith(
   };
 }
 
+/** The same world, _Courses_ renamed. */
+const renamed = (world: ExampleWorld, name: string): ExampleWorld => ({
+  ...world,
+  lines: world.lines.map((l) =>
+    l.id === X.lines.courses ? { ...l, name } : l,
+  ),
+});
+
 const ZOOMED: Record<string, string> = {
   home: "/",
   "home-past": "/?month=2026-11",
@@ -259,6 +267,12 @@ test.describe("at 200 % zoom", () => {
     ["over plan", worldWith("expense", 203021), "1 244,56"],
     ["a lot left", worldWith("income", 1000000), "10 785,65"],
     ["a line far over", worldWith("expense", 123456, X.lines.courses), null],
+    ["far over plan", worldWith("expense", 1179545), "11 009,80"],
+    [
+      "a long word over",
+      renamed(worldWith("expense", 12345, X.lines.courses), "Remboursements"),
+      null,
+    ],
   ] as const) {
     test.describe(`long amounts, ${what}`, () => {
       test.use({ seed });
@@ -393,8 +407,11 @@ test.describe("at 200 % zoom", () => {
       await settled(page, "/add");
       await synced(page);
       const amount = page.getByRole("textbox", { name: /^Montant/ });
-      for (const typed of ["1234,56", "123456,78"]) {
+      for (const typed of ["1234,56", "99999,99"]) {
         await amount.fill(typed);
+        await expect(amount).toHaveValue(
+          typed === "1234,56" ? /^1\s234,56$/ : /^99\s999,99$/,
+        );
         await expectNothingCut(page, `add-${typed}`);
       }
       await amount.press("Enter");

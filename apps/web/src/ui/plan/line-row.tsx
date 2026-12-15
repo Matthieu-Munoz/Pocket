@@ -86,7 +86,10 @@ export function LineRow({
     instalment,
   );
   const metaRef = useRef<HTMLSpanElement>(null);
-  const drop = useFitDrop(metaRef, maxDrop(meta), meta.text);
+  const most = maxDrop(meta);
+  const drop = useFitDrop(metaRef, most, meta.text);
+  // Nothing left to drop: on a small phone what is still too long wraps.
+  const wraps = drop === most;
   const filled = selected || marked;
   const onFill = filled && "text-on-secondary-container!";
 
@@ -102,7 +105,7 @@ export function LineRow({
         <span className="flex min-w-0 flex-1 flex-col max-[18.75rem]:basis-[calc(100%-2.75rem)] medium:flex-row medium:items-center medium:gap-3">
           <span
             className={cx(
-              "max-medium:truncate max-[24.375rem]:whitespace-normal text-body-large medium:w-52 medium:shrink-0 large:w-40 medium:line-clamp-2",
+              "max-medium:truncate max-[24.375rem]:wrap-break-word max-[24.375rem]:whitespace-normal text-body-large medium:w-52 medium:shrink-0 large:w-40 medium:line-clamp-2",
               filled
                 ? "text-on-secondary-container"
                 : row.archived
@@ -116,6 +119,7 @@ export function LineRow({
             ref={metaRef}
             className={cx(
               "flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-body-medium max-[18.75rem]:block max-[18.75rem]:whitespace-normal medium:flex-1",
+              wraps && "max-[24.375rem]:wrap-break-word",
               filled ? "text-on-secondary-container" : "text-pencil",
             )}
           >
@@ -127,6 +131,8 @@ export function LineRow({
                   // Joined to the icon before it: no space before its comma (S11).
                   className={cx(
                     "shrink-0 whitespace-pre max-[18.75rem]:whitespace-normal",
+                    wraps &&
+                      "max-[24.375rem]:min-w-0 max-[24.375rem]:shrink max-[24.375rem]:whitespace-pre-wrap",
                     piece.joined && "-ms-1",
                   )}
                 >

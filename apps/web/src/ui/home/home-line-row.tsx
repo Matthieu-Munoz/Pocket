@@ -59,10 +59,11 @@ function Trailing({ view, scope }: { view: LineProgressView; scope: string }) {
  * one target (Activity filtered to the line) carrying the row's sentence,
  * and _Prendre sur une autre ligne_ as its own button when the line is
  * over. Inside a main column of 600px or more the bar sits inline between
- * the name and the amounts (04-layout § Home on expanded web). A phone at
- * 200 % (under 300px) has no room for two columns: the amounts go under the
- * name and its meta, both whole. Under 390px the overspend tag may go above
- * the plan, so a long one never squeezes the name out.
+ * the name and the amounts (04-layout § Home on expanded web). A row under
+ * 280px (a phone at 200 %, the line's own header at 320px) has no room for
+ * two columns: the amounts go under the name and its meta, both whole. Under
+ * 390px the overspend tag may go above the plan and a long word breaks, so
+ * neither squeezes the other out.
  */
 export function HomeLineRow({
   line,
@@ -130,74 +131,76 @@ export function HomeLineRow({
   ].filter(Boolean);
 
   return (
-    <li className="relative flex gap-4 rounded-small px-4 py-3">
-      {href ? (
-        <Link href={href} aria-label={view.spoken} className={ROW_TARGET} />
-      ) : (
-        <p className="sr-only">{view.spoken}</p>
-      )}
-      {group ? (
-        <GroupAvatar color={group.color} icon={group.icon} />
-      ) : (
-        <span aria-hidden className="size-avatar shrink-0" />
-      )}
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div
-          aria-hidden
-          className="grid grid-cols-[minmax(0,1fr)_auto] max-[24.375rem]:grid-cols-[minmax(min-content,1fr)_fit-content(60%)] max-[18.75rem]:grid-cols-[minmax(0,1fr)] items-start gap-x-4 gap-y-2 @min-[37.5rem]/main:grid-cols-[minmax(10rem,12.5rem)_minmax(7.5rem,1fr)_10rem] @min-[37.5rem]/main:items-center"
-        >
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate text-body-large text-on-surface max-[24.375rem]:whitespace-normal">
-              {line.name}
+    <li className="@container/row relative rounded-small px-4 py-3">
+      <div className="flex gap-4">
+        {href ? (
+          <Link href={href} aria-label={view.spoken} className={ROW_TARGET} />
+        ) : (
+          <p className="sr-only">{view.spoken}</p>
+        )}
+        {group ? (
+          <GroupAvatar color={group.color} icon={group.icon} />
+        ) : (
+          <span aria-hidden className="size-avatar shrink-0" />
+        )}
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div
+            aria-hidden
+            className="grid grid-cols-[minmax(0,1fr)_auto] max-[24.375rem]:grid-cols-[minmax(6rem,1fr)_fit-content(60%)] @max-[17.5rem]/row:grid-cols-[minmax(0,1fr)] items-start gap-x-4 gap-y-2 @min-[37.5rem]/main:grid-cols-[minmax(10rem,12.5rem)_minmax(7.5rem,1fr)_10rem] @min-[37.5rem]/main:items-center"
+          >
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-body-large text-on-surface max-[24.375rem]:whitespace-normal max-[24.375rem]:wrap-break-word">
+                {line.name}
+              </span>
+              {meta ? (
+                <span className="text-body-medium text-on-surface-variant @min-[37.5rem]/main:hidden">
+                  {meta}
+                </span>
+              ) : null}
+              {wideMeta ? (
+                <span className="hidden text-body-medium text-on-surface-variant @min-[37.5rem]/main:inline">
+                  {wideMeta}
+                </span>
+              ) : null}
             </span>
-            {meta ? (
-              <span className="text-body-medium text-on-surface-variant @min-[37.5rem]/main:hidden">
-                {meta}
-              </span>
+            {bar && group ? (
+              <LineBar
+                spent={bar.spent}
+                planned={bar.planned}
+                carried={bar.carried}
+                color={group.color}
+                className="col-span-2 row-start-2 @max-[17.5rem]/row:col-span-1 @max-[17.5rem]/row:row-start-3 @min-[37.5rem]/main:col-span-1 @min-[37.5rem]/main:col-start-2 @min-[37.5rem]/main:row-start-1"
+              />
             ) : null}
-            {wideMeta ? (
-              <span className="hidden text-body-medium text-on-surface-variant @min-[37.5rem]/main:inline">
-                {wideMeta}
-              </span>
-            ) : null}
-          </span>
-          {bar && group ? (
-            <LineBar
-              spent={bar.spent}
-              planned={bar.planned}
-              carried={bar.carried}
-              color={group.color}
-              className="col-span-2 row-start-2 max-[18.75rem]:col-span-1 max-[18.75rem]:row-start-3 @min-[37.5rem]/main:col-span-1 @min-[37.5rem]/main:col-start-2 @min-[37.5rem]/main:row-start-1"
-            />
+            <span className="col-start-2 row-start-1 @max-[17.5rem]/row:col-start-1 @max-[17.5rem]/row:row-start-2 @min-[37.5rem]/main:col-start-3">
+              <Trailing view={view} scope={month} />
+            </span>
+          </div>
+          {notes.length > 0 ? (
+            <div aria-hidden className="flex flex-col gap-0.5">
+              {notes}
+            </div>
           ) : null}
-          <span className="col-start-2 row-start-1 max-[18.75rem]:col-start-1 max-[18.75rem]:row-start-2 @min-[37.5rem]/main:col-start-3">
-            <Trailing view={view} scope={month} />
-          </span>
+          {onMove || actions ? (
+            <div className="relative z-10 flex flex-wrap gap-x-4">
+              {actions}
+              {onMove ? (
+                <Button
+                  variant="text"
+                  icon="swap_vert"
+                  aria-haspopup="dialog"
+                  className={cx(
+                    !actions && "-ms-3",
+                    "max-[18.75rem]:h-auto max-[18.75rem]:min-h-button max-[18.75rem]:shrink max-[18.75rem]:text-start max-[18.75rem]:whitespace-normal",
+                  )}
+                  onClick={onMove}
+                >
+                  {HOME_COPY.move}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
-        {notes.length > 0 ? (
-          <div aria-hidden className="flex flex-col gap-0.5">
-            {notes}
-          </div>
-        ) : null}
-        {onMove || actions ? (
-          <div className="relative z-10 flex flex-wrap gap-x-4">
-            {actions}
-            {onMove ? (
-              <Button
-                variant="text"
-                icon="swap_vert"
-                aria-haspopup="dialog"
-                className={cx(
-                  !actions && "-ms-3",
-                  "max-[18.75rem]:h-auto max-[18.75rem]:min-h-button max-[18.75rem]:shrink max-[18.75rem]:text-start max-[18.75rem]:whitespace-normal",
-                )}
-                onClick={onMove}
-              >
-                {HOME_COPY.move}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
       </div>
     </li>
   );

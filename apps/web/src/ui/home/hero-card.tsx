@@ -27,17 +27,34 @@ export function heroParts(text: string): { euros: string; cents: string } {
     : { euros: text.slice(0, comma), cents: text.slice(comma) };
 }
 
-/** Steps down with the card's width to the hero style's floor (shrink-to-fit), and under it in a card too narrow for that (a phone at 200 %). */
-const HERO_SIZE: CSSProperties = {
-  fontSize:
-    "clamp(min(var(--text-amount-hero--min-font-size), 20cqi), 18cqi, var(--text-amount-hero))",
-  lineHeight: 1.05,
-};
-const CENTS_SIZE: CSSProperties = {
-  fontSize:
-    "clamp(min(var(--text-amount-hero--min-font-size) / 2, 10cqi), 9cqi, var(--text-amount-hero-cents))",
-  lineHeight: 1.05,
-};
+/**
+ * Steps down with the card's width to the hero style's floor (shrink-to-fit),
+ * and under it in a card too narrow for that (a phone at 200 %). Past six
+ * characters of euros (_−11 009_) a phone steps down further, so the swipe
+ * stays on the card; a wide card keeps the full size.
+ */
+function heroSizes(euros: string): {
+  euros: CSSProperties;
+  cents: CSSProperties;
+} {
+  const fit = euros.length > 6 ? Math.round(550 / euros.length) / 100 : 1;
+  const size = (floor: string, cqi: number, top: string): CSSProperties => ({
+    fontSize: `clamp(min(${floor}, ${cqi + cqi / 9}cqi) * ${fit}, ${cqi}cqi * ${fit}, ${top})`,
+    lineHeight: 1.05,
+  });
+  return {
+    euros: size(
+      "var(--text-amount-hero--min-font-size)",
+      18,
+      "var(--text-amount-hero)",
+    ),
+    cents: size(
+      "var(--text-amount-hero--min-font-size) / 2",
+      9,
+      "var(--text-amount-hero-cents)",
+    ),
+  };
+}
 
 /** The swipe's shape: tilted −2°, hand-drawn corners, around the whole number. */
 const SWIPE_SHAPE =
@@ -69,6 +86,7 @@ function Digits({
   from?: string | null;
 }) {
   const { euros, cents } = heroParts(text);
+  const sizes = heroSizes(euros);
   const columns = from === null ? null : rollColumns(from, text);
   const last = columns ? lastToRest(columns) : -1;
   return (
@@ -79,7 +97,7 @@ function Digits({
           pencil &&
             "font-(--pencil-amount-hero-font-weight) [font-variation-settings:var(--pencil-amount-hero-font-variation-settings)]",
         )}
-        style={HERO_SIZE}
+        style={sizes.euros}
       >
         {columns ? (
           <RollingDigits columns={columns.slice(0, euros.length)} last={last} />
@@ -94,7 +112,7 @@ function Digits({
             pencil &&
               "font-(--pencil-amount-hero-cents-font-weight) [font-variation-settings:var(--pencil-amount-hero-cents-font-variation-settings)]",
           )}
-          style={CENTS_SIZE}
+          style={sizes.cents}
         >
           {columns ? (
             <RollingDigits columns={columns.slice(euros.length)} last={last} />

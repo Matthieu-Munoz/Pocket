@@ -627,10 +627,10 @@ function UnplannedRow({
           >
             <RowAvatarView avatar={view.avatar} size="row" />
             <span className="flex min-w-0 flex-1 flex-col max-[18.75rem]:basis-[calc(100%-3.5rem)]">
-              <span className="truncate text-body-large text-on-surface max-[24.375rem]:whitespace-normal">
+              <span className="truncate text-body-large text-on-surface max-[24.375rem]:wrap-break-word max-[24.375rem]:whitespace-normal">
                 {view.title}
               </span>
-              <span className="truncate text-body-medium text-on-surface-variant max-[24.375rem]:whitespace-normal">
+              <span className="truncate text-body-medium text-on-surface-variant max-[24.375rem]:wrap-break-word max-[24.375rem]:whitespace-normal">
                 {view.meta}
               </span>
             </span>
@@ -640,7 +640,7 @@ function UnplannedRow({
               className="text-amount-body max-[18.75rem]:ms-14"
             />
           </span>
-          <div className="relative z-10 flex min-h-touch-target w-full items-center ps-14 expanded:w-auto expanded:ps-0">
+          <div className="relative z-10 flex min-h-touch-target w-full items-center ps-14 max-[18.75rem]:ps-0 expanded:w-auto expanded:ps-0">
             {assigned ? (
               <span className="flex items-center gap-2">
                 <span className="text-body-medium text-on-surface">
@@ -716,7 +716,7 @@ function NextWeekRow({
         aria-hidden
         className="flex min-w-0 flex-1 flex-col pt-1 max-[18.75rem]:basis-[calc(100%-3.75rem)]"
       >
-        <span className="truncate text-body-large text-on-surface max-[24.375rem]:whitespace-normal">
+        <span className="truncate text-body-large text-on-surface max-[24.375rem]:wrap-break-word max-[24.375rem]:whitespace-normal">
           {line.name}
         </span>
         <span className="text-body-medium text-on-surface-variant">

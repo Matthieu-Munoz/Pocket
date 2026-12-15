@@ -200,7 +200,7 @@ describe("activityOnStore: the Hors plan link of a month", () => {
     expect(list.summary).toEqual({ count: 1, amount: 1200, form: "total" });
   });
 
-  it("a month chosen by hand (Compte pour), a refund and what a pot paid", () => {
+  it("a month chosen by hand (Compte pour) and a refund", () => {
     const state = stateOf([
       expense(1, { date: "2027-01-03" as IsoDate, amount: 1234 }),
       expense(2, {
