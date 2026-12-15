@@ -26,12 +26,20 @@ const sources = globSync("src/**/*.ts", { cwd: root })
     ),
   }));
 
-/** A statement that only declares; anything else runs as the module loads. */
-function declares(statement: ts.Statement): boolean {
+/** What would change zod or the globals from inside a constant's initializer. */
+const ACTS =
+  /\bz\.config\(|\bglobalRegistry\b|\.register\(|\bglobalThis\.\w+\s*=[^=]/;
+
+/**
+ * A statement that only declares; anything else runs as the module loads. A
+ * constant's initializer may build a schema or a table, not act (`ACTS`).
+ */
+function declares(statement: ts.Statement, source: ts.SourceFile): boolean {
   return (
     ts.isImportDeclaration(statement) ||
     ts.isExportDeclaration(statement) ||
-    ts.isVariableStatement(statement) ||
+    (ts.isVariableStatement(statement) &&
+      !ACTS.test(statement.getText(source))) ||
     ts.isFunctionDeclaration(statement) ||
     ts.isClassDeclaration(statement) ||
     ts.isTypeAliasDeclaration(statement) ||
@@ -46,7 +54,7 @@ function declares(statement: ts.Statement): boolean {
 describe("@pocket/shared's sideEffects", () => {
   it("names every module that does something as it loads, and only those", () => {
     const acting = sources
-      .filter(({ ast }) => !ast.statements.every(declares))
+      .filter(({ ast }) => !ast.statements.every((s) => declares(s, ast)))
       .map(({ file }) => `./${file}`);
     expect(acting).toEqual(["./src/domain/messages.ts"]);
     expect(declared).toEqual(acting);

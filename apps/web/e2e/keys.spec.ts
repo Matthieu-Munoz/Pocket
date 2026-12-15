@@ -7,7 +7,7 @@
 // a third browser then pairs again. Screenshots with E2E_SHOTS in
 // lf-keys-ux: compact and expanded, light and dark.
 import type { Browser, BrowserContext, Page } from "@playwright/test";
-import { createDb, schema, sql } from "@pocket/db";
+import { schema, sql } from "@pocket/db";
 import {
   answerPairing,
   base64urlToBytes,
@@ -18,6 +18,7 @@ import {
   rosterFrom,
   webCryptoProvider,
 } from "@pocket/shared";
+import { fileDb } from "./db";
 import {
   expect,
   expectAccessible,
@@ -105,32 +106,24 @@ async function typeWords(page: Page, words: string[]) {
 
 /** The account's Pocket id, from the file's database. */
 async function pocketOf(userId: string): Promise<string> {
-  const db = createDb(process.env.DATABASE_URL as string);
-  try {
-    const m = schema.pocketMembers;
-    const [row] = await db
-      .select({ pocketId: m.pocketId })
-      .from(m)
-      .where(sql`${m.userId} = ${userId}`);
-    if (!row) throw new Error("no Pocket");
-    return row.pocketId;
-  } finally {
-    await db.$client.end();
-  }
+  const db = await fileDb();
+  const m = schema.pocketMembers;
+  const [row] = await db
+    .select({ pocketId: m.pocketId })
+    .from(m)
+    .where(sql`${m.userId} = ${userId}`);
+  if (!row) throw new Error("no Pocket");
+  return row.pocketId;
 }
 
 async function epochsOf(pocketId: string): Promise<number[]> {
-  const db = createDb(process.env.DATABASE_URL as string);
-  try {
-    const r = schema.syncRecords;
-    const rows = await db
-      .selectDistinct({ epoch: r.epoch })
-      .from(r)
-      .where(sql`${r.pocketId} = ${pocketId}`);
-    return rows.map((row) => row.epoch).sort();
-  } finally {
-    await db.$client.end();
-  }
+  const db = await fileDb();
+  const r = schema.syncRecords;
+  const rows = await db
+    .selectDistinct({ epoch: r.epoch })
+    .from(r)
+    .where(sql`${r.pocketId} = ${pocketId}`);
+  return rows.map((row) => row.epoch).sort();
 }
 
 /** A phone of the account, played in Node: its own session, registered as a device. */
@@ -153,17 +146,13 @@ async function phone(baseURL: string, token: string) {
 
 /** The Pocket's devices, from the file's database. */
 async function devicesOf(pocketId: string): Promise<string[]> {
-  const db = createDb(process.env.DATABASE_URL as string);
-  try {
-    const d = schema.devices;
-    const rows = await db
-      .select({ label: d.label })
-      .from(d)
-      .where(sql`${d.pocketId} = ${pocketId}`);
-    return rows.map((row) => row.label);
-  } finally {
-    await db.$client.end();
-  }
+  const db = await fileDb();
+  const d = schema.devices;
+  const rows = await db
+    .select({ label: d.label })
+    .from(d)
+    .where(sql`${d.pocketId} = ${pocketId}`);
+  return rows.map((row) => row.label);
 }
 
 test.describe("a browser's first sign-in", () => {

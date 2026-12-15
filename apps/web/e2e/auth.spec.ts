@@ -12,7 +12,8 @@
 // sessions come from session.ts. Screenshots, with E2E_SHOTS set, in
 // lf-web-auth: compact and expanded, light and dark.
 import type { BrowserContext, Page, Route } from "@playwright/test";
-import { createDb, sql } from "@pocket/db";
+import { sql } from "@pocket/db";
+import { fileDb } from "./db";
 import {
   expect,
   expectAccessible,
@@ -446,17 +447,13 @@ test.describe("signed in", () => {
     await local.getByRole("button", { name: "Supprimer" }).click();
     await expect(page).toHaveURL(/\/connexion$/);
 
-    const db = createDb(process.env.DATABASE_URL ?? "");
-    try {
-      const rows = await db.execute<{ asked: boolean; sessions: number }>(
-        sql`select u.deletion_requested_at is not null as asked,
-                   (select count(*)::int from sessions s where s.user_id = u.id) as sessions
-              from users u where u.id = ${account.userId}`,
-      );
-      expect([...rows]).toEqual([{ asked: true, sessions: 0 }]);
-    } finally {
-      await db.$client.end();
-    }
+    const db = await fileDb();
+    const rows = await db.execute<{ asked: boolean; sessions: number }>(
+      sql`select u.deletion_requested_at is not null as asked,
+                 (select count(*)::int from sessions s where s.user_id = u.id) as sessions
+            from users u where u.id = ${account.userId}`,
+    );
+    expect([...rows]).toEqual([{ asked: true, sessions: 0 }]);
     await close();
   });
 });

@@ -16,7 +16,7 @@
 // and dark.
 import { readFile } from "node:fs/promises";
 import type { Browser, Page } from "@playwright/test";
-import { createDb, schema, sql } from "@pocket/db";
+import { schema, sql } from "@pocket/db";
 import {
   bytesToBase64url,
   createApiClient,
@@ -30,6 +30,7 @@ import {
   webCryptoProvider,
 } from "@pocket/shared";
 import { storeDatabaseName } from "../src/local/adapter";
+import { fileDb } from "./db";
 import {
   expect,
   expectAccessible,
@@ -182,28 +183,24 @@ async function browserAndPhone(browser: Browser, baseURL: string) {
 
 /** The Pocket's mode and how many records the relay keeps for it. */
 async function serverSide(pocketId: string) {
-  const db = createDb(process.env.DATABASE_URL as string);
-  try {
-    const [pocket] = await db
-      .select({ mode: schema.pockets.syncMode })
-      .from(schema.pockets)
-      .where(sql`${schema.pockets.id} = ${pocketId}`);
-    const records = await db
-      .select({ slot: schema.syncRecords.slot })
-      .from(schema.syncRecords)
-      .where(sql`${schema.syncRecords.pocketId} = ${pocketId}`);
-    const envelopes = await db
-      .select({ epoch: schema.keyEnvelopes.epoch })
-      .from(schema.keyEnvelopes)
-      .where(sql`${schema.keyEnvelopes.pocketId} = ${pocketId}`);
-    return {
-      mode: pocket?.mode,
-      records: records.length,
-      envelopes: envelopes.length,
-    };
-  } finally {
-    await db.$client.end();
-  }
+  const db = await fileDb();
+  const [pocket] = await db
+    .select({ mode: schema.pockets.syncMode })
+    .from(schema.pockets)
+    .where(sql`${schema.pockets.id} = ${pocketId}`);
+  const records = await db
+    .select({ slot: schema.syncRecords.slot })
+    .from(schema.syncRecords)
+    .where(sql`${schema.syncRecords.pocketId} = ${pocketId}`);
+  const envelopes = await db
+    .select({ epoch: schema.keyEnvelopes.epoch })
+    .from(schema.keyEnvelopes)
+    .where(sql`${schema.keyEnvelopes.pocketId} = ${pocketId}`);
+  return {
+    mode: pocket?.mode,
+    records: records.length,
+    envelopes: envelopes.length,
+  };
 }
 
 test("sync off with the phone as the home: a new browser shows the data-home screen, then pairs once sync is back on", async ({

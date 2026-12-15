@@ -11,7 +11,10 @@ import { createDb, type Db, sql } from "@pocket/db";
 const ANSWER_MS = 3_000;
 const TRIES = 5;
 
-/** A pool on `url` whose first connection has answered. */
+/**
+ * A pool on `url` whose first connection has answered. Queries one after the
+ * other all use that one; several at once open others, not probed.
+ */
 export async function openDb(url: string): Promise<Db> {
   for (let i = 0; i < TRIES; i++) {
     const db = createDb(url);

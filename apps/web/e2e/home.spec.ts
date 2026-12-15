@@ -8,12 +8,13 @@
 // "elsewhere" goes through the relay too (`runOnRelay`), then a reload pulls
 // it. Writes are local, so nothing here can lose a server's answer.
 import type { Locator, Page } from "@playwright/test";
-import { createDb, sql } from "@pocket/db";
+import { sql } from "@pocket/db";
 import type { IsoDate } from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
+import { openDb } from "./db";
 import {
   expect,
   expectAccessible,
@@ -158,7 +159,8 @@ test("the golden figures for décembre", async ({ page }) => {
  * the returned function lets go (twice is harmless).
  */
 async function holdTable(table: "settings" | "sync_records") {
-  const db = createDb(String(process.env.DATABASE_URL));
+  // Its own pool: the lock holds a connection until the test lets go.
+  const db = await openDb(String(process.env.DATABASE_URL));
   let release = () => {};
   const released = new Promise<void>((resolve) => {
     release = resolve;
@@ -173,9 +175,12 @@ async function holdTable(table: "settings" | "sync_records") {
     await released;
   });
   await isLocked;
+  let ended: Promise<void> | undefined;
   return async () => {
     release();
     await done;
+    ended ??= db.$client.end({ timeout: 1 });
+    await ended;
   };
 }
 
