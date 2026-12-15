@@ -79,8 +79,11 @@ export type SegmentOptions<V extends string> =
   | readonly [SegmentOption<V>, SegmentOption<V>, SegmentOption<V>];
 
 export type SegmentedButtonsProps<V extends string> = {
-  /** The group's name for TalkBack (_Type_). */
-  label: string;
+  /**
+   * The group's name for TalkBack (_Type_). None for a view switch under a
+   * title that already names it (Plan's _Lignes | À venir_).
+   */
+  label?: string;
   options: SegmentOptions<V>;
   value: V;
   onChange: (value: V) => void;
