@@ -51,6 +51,12 @@ describe("A detail row", () => {
     expect(both.style.flex).toBe(1);
   });
 
+  it("takes Pocket's focus ring, not Android's grey rectangle", () => {
+    const tree = render(<ReadRow row={row} onPress={() => {}} />);
+    const button = tree.nodes.find((n) => n.type === "Pressable");
+    expect(button?.props.android_ripple).toEqual({ color: "transparent" });
+  });
+
   it("says label and value as one stop", () => {
     const tree = render(<ReadRow row={row} />);
     const stop = tree.nodes.find((n) => n.props.accessible === true);

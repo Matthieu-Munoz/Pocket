@@ -2,17 +2,12 @@
 // icon, label, value; tapping it opens edit mode (when Add edits it). From
 // 130 % text (`stacksAt`) the label sits above its value: side by side, at
 // 200 % the label's column broke _Description_ mid-word (the 7c walk).
-import { size, space } from "@pocket/tokens";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { corner, size, space } from "@pocket/tokens";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { Icon } from "../system/Icon";
+import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { ACTIVITY_COPY as C } from "./copy";
 import type { DetailRow } from "./detail";
@@ -65,7 +60,8 @@ export function ReadRow({
       </View>
     );
   return (
-    <Pressable
+    <RingPressable
+      ring={{ radius: corner.small, inside: true }}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -73,7 +69,7 @@ export function ReadRow({
       style={styles.row}
     >
       {content}
-    </Pressable>
+    </RingPressable>
   );
 }
 
