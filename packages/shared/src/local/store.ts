@@ -48,8 +48,14 @@ export type StoreContext = {
   deviceId: Id;
   /** Wall-clock ms, corrected by `StoreMeta.clockOffsetMs` by the store. */
   wallMs: () => number;
-  /** Today in Europe/Paris. */
-  today: () => IsoDate;
+  /**
+   * Today in Europe/Paris at `correctedWallMs`: the wall clock plus the
+   * relay's offset (`StoreMeta.clockOffsetMs`), so a device clock set to 2030
+   * can't date a command in 2030 once the relay's `Date` is known (R4).
+   * With no offset known (Cloud Sync off, before the first pull) it is the
+   * device's own clock.
+   */
+  today: (correctedWallMs: number) => IsoDate;
   newId: () => Id;
 };
 
@@ -241,7 +247,7 @@ export class LocalStore {
       const wall = this.wallNow();
       const now = new Date(wall).toISOString() as IsoDateTime;
       const cmdCtx: CommandContext = {
-        today: this.ctx.today(),
+        today: this.ctx.today(wall),
         now,
         deviceId: this.ctx.deviceId,
         newId: this.ctx.newId,

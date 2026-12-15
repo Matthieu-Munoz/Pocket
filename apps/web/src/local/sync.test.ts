@@ -9,14 +9,16 @@ import {
   type Id,
   type IsoDate,
   LocalStore,
+  POCKET_TIME_ZONE,
   type SealedRow,
   SYNC_BATCH_MAX,
+  todayIn,
   webCryptoProvider,
 } from "@pocket/shared";
 import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { IndexedDbAdapter } from "./adapter";
 import { sealedWorld } from "./seed";
 import {
@@ -176,6 +178,40 @@ describe("SyncRunner", () => {
     expect(status.state).toBe("idle");
     expect(a.meta.clockOffsetMs).toBe(-60 * 60_000);
     expect(a.pending(100)).toEqual([]);
+  });
+
+  it("a browser set to 2030 with nothing to push: the relay's Date corrects the clock, and a recent tombstone keeps its data (R5)", async () => {
+    const { clock, relay, a } = await setup();
+    const id = nextId();
+    const at2030 = Date.parse("2030-06-15T10:00:00.000Z");
+    // Today in Paris at the clock it is given; the raw wall clock otherwise.
+    const today = (ms: number = clock.now) =>
+      todayIn(POCKET_TIME_ZONE, new Date(ms));
+    const serverAt = { ms: NOW, receivedAt: NOW };
+    const ra = new SyncRunner(a, {
+      client: relay,
+      wallMs: () => clock.now,
+      today,
+      timers: clock,
+      lastServerDate: () => ({
+        date: new Date(serverAt.ms).toUTCString(),
+        receivedAtMs: serverAt.receivedAt,
+      }),
+      monoNow: () => serverAt.receivedAt,
+    });
+    await ra.syncNow();
+    await a.run(expense(id, 4200));
+    await a.run({ type: "transaction.delete", id } as CommandInput);
+    await ra.syncNow();
+    expect(a.state.get("transaction", id)).toBeNull();
+
+    clock.now = at2030;
+    const wipe = vi.spyOn(a, "wipeTombstoneData");
+    const status = await ra.syncNow();
+    expect(status.state).toBe("idle");
+    expect(Math.abs(a.meta.clockOffsetMs - (NOW - at2030))).toBeLessThan(1_000);
+    expect(wipe.mock.calls.map((c) => c[0])).toEqual(["2026-12-13"]);
+    expect(a.state.record("transaction", id)?.data).not.toBeNull();
   });
 
   it("clock_skew then a failed pull: the first pull stays done (review nit: no skeletons, settings writes kept)", async () => {

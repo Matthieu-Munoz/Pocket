@@ -37,6 +37,7 @@ import {
   firstPullDone,
   type RelayClient,
   SyncRunner,
+  type SyncRunnerOptions,
   type SyncStatus,
   type Timers,
 } from "./sync";
@@ -131,6 +132,13 @@ export type TabStoreOptions = {
   triggers?: Triggers;
   timers?: Timers;
   wallMs?: () => number;
+  /**
+   * The relay's last `Date` (`relay-date.ts`): the leader's sync corrects the
+   * store's clock with it, so "today" is the relay's (R4, R5).
+   */
+  lastServerDate?: SyncRunnerOptions["lastServerDate"];
+  /** The clock `lastServerDate`'s `receivedAtMs` is on (`performance.now`). */
+  monoNow?: () => number;
   tabId?: string;
   /** The leader's sync holds its push while this says so (a new Pocket's first envelope). */
   holdPush?: () => boolean;
@@ -577,8 +585,11 @@ export class TabStore {
     this.keys = keys;
     this.publish({ phase: "opening" });
     const wallMs = this.o.wallMs ?? (() => Date.now());
-    const today = () =>
-      this.o.pinnedToday ?? todayIn(POCKET_TIME_ZONE, new Date(wallMs()));
+    // Today at the corrected clock the store and the runner hand in (the
+    // wall clock plus the relay's offset), never the browser's own date.
+    const today = (correctedWallMs: number) =>
+      this.o.pinnedToday ??
+      todayIn(POCKET_TIME_ZONE, new Date(correctedWallMs));
     try {
       this.adapter = new IndexedDbAdapter(this.o.pocketId, {
         indexedDB: this.o.indexedDB,
@@ -603,6 +614,8 @@ export class TabStore {
         client: this.o.client,
         wallMs,
         today,
+        lastServerDate: this.o.lastServerDate,
+        monoNow: this.o.monoNow,
         timers: this.o.timers,
         holdPush: this.o.holdPush,
         onStatus: (status) => {

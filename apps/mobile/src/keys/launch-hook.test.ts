@@ -19,6 +19,18 @@ const world = vi.hoisted(() => ({
   wordsResumed: 0,
 }));
 
+const appState = vi.hoisted(() => ({
+  listeners: new Set<(state: string) => void>(),
+}));
+vi.mock("react-native", () => ({
+  AppState: {
+    addEventListener: (_: "change", listener: (state: string) => void) => {
+      appState.listeners.add(listener);
+      return { remove: () => appState.listeners.delete(listener) };
+    },
+  },
+}));
+
 vi.mock("expo-router", () => ({
   router: { replace: (to: string) => world.replace.push(to) },
   usePathname: () => world.pathname,
@@ -50,6 +62,8 @@ const { keyWork } = await import("./key-work");
 const { useKeysRedirect } = await import("./launch-hook");
 
 beforeEach(() => {
+  // Earlier tests' hooks are never unmounted: their listeners go here.
+  appState.listeners.clear();
   Object.assign(world, {
     phase: "ready",
     pathname: "/devices",
@@ -217,5 +231,29 @@ describe("useKeysRedirect", () => {
     await hook.settle();
     expect(world.wordsResumed).toBeGreaterThan(0);
     expect(world.replace).toEqual(["/pair"]);
+  });
+
+  it("the app coming back checks the kept words again (changed on another device, Y5); not while key work runs", async () => {
+    const hook = renderHook(() => useKeysRedirect(true));
+    await hook.settle();
+    const before = world.wordsResumed;
+    for (const l of appState.listeners) l("active");
+    await hook.settle();
+    expect(world.wordsResumed).toBe(before + 1);
+    for (const l of appState.listeners) l("background");
+    expect(world.wordsResumed).toBe(before + 1);
+
+    let finish = () => {};
+    const run = keyWork.run(() => new Promise<void>((r) => (finish = r)));
+    await hook.settle();
+    for (const l of appState.listeners) l("active");
+    expect(world.wordsResumed).toBe(before + 1);
+    finish();
+    await run;
+    await hook.settle();
+    // Earlier tests' hooks subscribe again once the work ends: only this one's goes.
+    const live = appState.listeners.size;
+    hook.unmount();
+    expect(appState.listeners.size).toBe(live - 1);
   });
 });

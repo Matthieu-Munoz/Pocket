@@ -49,7 +49,8 @@ export type ControllerDeps = {
   provider: CryptoProvider;
   relay: RelayApi;
   wallMs: () => number;
-  today: () => IsoDate;
+  /** Today in Paris at the store's corrected clock (`StoreContext.today`, R4). */
+  today: (correctedWallMs: number) => IsoDate;
   newId: () => Id;
   perfNow?: () => number;
   /** `POCKET_COLD {ms}` and the like; never a key or a record. */
@@ -420,87 +421,32 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       return serial(async () => {
         adapter ??= await deps.adapter();
         await deps.keys.save(entry);
+        const closed = phase.phase === "ready";
         if (phase.phase === "ready") {
           runner?.stop();
+          runner = null;
           phase.store.close();
         }
-        const opened = await openWithKey(openDeps(adapter), entry);
-        await ready(opened, adapter);
-        return opened.store;
+        try {
+          const opened = await openWithKey(openDeps(adapter), entry);
+          await ready(opened, adapter);
+          return opened.store;
+        } catch (error) {
+          // Never `ready` on a closed store (R6): failed, as open() would
+          // end, so Home's retry opens the saved key's store.
+          // A first key (noKey, keyMissing) keeps its screen and its error.
+          if (closed) setPhase({ phase: "failed" });
+          throw error;
+        }
       });
     },
 
     setAside(entry) {
-      return serial(async () => {
-        const a = await getAdapter();
-        let unsent: LocalRecord[] = [];
-        runner?.stop();
-        runner = null;
-        if (phase.phase === "ready") {
-          const store = phase.store;
-          // The writes already queued land first, then nothing more.
-          await store.settled().catch(() => {});
-          // Its unsent changes, read while its key opens them: sealed
-          // again under the new key once aside, so they stay exportable.
-          unsent = await ownUnsent(store, a).catch(() => []);
-          store.close();
-          phase = { phase: "opening" };
-        }
-        // Aside before the new key: killed between the two, the old key
-        // opens an empty store (still stale: the phone pairs again).
-        if (await a.hasData()) {
-          const name = await a.moveAside("stopped");
-          if (unsent.length > 0) {
-            try {
-              const keys = await deriveKeys(
-                deps.provider,
-                entry.dataKey,
-                entry.epoch,
-              );
-              await a.replaceAsideOutbox(
-                name,
-                await Promise.all(
-                  unsent.map((r) => sealFor(keys, entry.pocketId, r)),
-                ),
-              );
-            } catch {
-              // Kept as they were: still counted, not exportable.
-              deps.log?.(`POCKET_STORE aside ${name} not sealed again`);
-            }
-          }
-        }
-        await a.writePref(syncModePref(entry.pocketId), "");
-        await a.writePref(firstEnvelopePref(entry.pocketId), "");
-        firstEnvelopes.delete(entry.pocketId);
-        mode = "cloud";
-        await deps.keys.save(entry);
-        const opened = await openWithKey(openDeps(a), entry);
-        await ready(opened, a);
-        return opened.store;
-      });
+      return serial(() => failedOnError(() => setAsideNow(entry)));
     },
 
     switchKey(entry) {
-      return serial(async () => {
-        const a = await getAdapter();
-        runner?.stop();
-        runner = null;
-        if (phase.phase === "ready") {
-          const store = phase.store;
-          // The writes already queued land first, then nothing more.
-          await store.settled().catch(() => {});
-          store.close();
-          phase = { phase: "opening" };
-        }
-        await resealAsides(a, entry);
-        await a.removeStore();
-        mode = "cloud";
-        firstEnvelopes.clear();
-        await deps.keys.save(entry);
-        const opened = await openWithKey(openDeps(a), entry);
-        await ready(opened, a);
-        return opened.store;
-      });
+      return serial(() => switchKeyNow(entry));
     },
 
     getPhase: () => phase,
@@ -636,15 +582,19 @@ export function createLocalController(deps: ControllerDeps): LocalController {
   };
 
   /**
-   * Every waiting aside's unsent rows the saved (old) key opens, sealed
-   * again under `entry`'s key (`switchKey`); the rest kept as they were.
+   * Every waiting stopped aside's unsent rows the saved (old) key opens,
+   * sealed again under `entry`'s key (`switchKey`); the rest kept as they
+   * were.
    */
   async function resealAsides(
     a: SqliteAdapter,
     entry: DataKeyEntry,
   ): Promise<void> {
+    // Stopped copies only: never resumed, their outbox is all that is read
+    // (the export). A `key_missing` copy waits whole for its own key's
+    // restore: its outbox under another key than its journal would open half.
     const waiting = (await a.asides()).filter(
-      (x) => x.restoredAt === null && x.outbox > 0,
+      (x) => x.reason === "stopped" && x.restoredAt === null && x.outbox > 0,
     );
     if (waiting.length === 0) return;
     const old = await deps.keys.read().catch(() => null);
@@ -681,6 +631,110 @@ export function createLocalController(deps: ControllerDeps): LocalController {
         deps.log?.(`POCKET_STORE aside ${aside.name} not sealed again`);
       }
     }
+  }
+
+  /**
+   * `work`, ending in `failed` (the listeners told) when it throws with no
+   * store open (R6): never a silent `opening`, never `ready` on a closed
+   * store. Home's failed state asks `open()` again.
+   */
+  async function failedOnError<T>(work: () => Promise<T>): Promise<T> {
+    try {
+      return await work();
+    } catch (error) {
+      if (phase.phase !== "ready") setPhase({ phase: "failed" });
+      throw error;
+    }
+  }
+
+  /** `setAside`'s work, in its turn (`serial`). */
+  async function setAsideNow(entry: DataKeyEntry): Promise<LocalStore> {
+    const a = await getAdapter();
+    let unsent: LocalRecord[] = [];
+    runner?.stop();
+    runner = null;
+    if (phase.phase === "ready") {
+      const store = phase.store;
+      // The writes already queued land first, then nothing more.
+      await store.settled().catch(() => {});
+      // Its unsent changes, read while its key opens them: sealed
+      // again under the new key once aside, so they stay exportable.
+      unsent = await ownUnsent(store, a).catch(() => []);
+      store.close();
+      phase = { phase: "opening" };
+    }
+    // Aside before the new key: killed between the two, the old key
+    // opens an empty store (still stale: the phone pairs again).
+    if (await a.hasData()) {
+      const name = await a.moveAside("stopped");
+      if (unsent.length > 0) {
+        try {
+          const keys = await deriveKeys(
+            deps.provider,
+            entry.dataKey,
+            entry.epoch,
+          );
+          await a.replaceAsideOutbox(
+            name,
+            await Promise.all(
+              unsent.map((r) => sealFor(keys, entry.pocketId, r)),
+            ),
+          );
+        } catch {
+          // Kept as they were: still counted, not exportable.
+          deps.log?.(`POCKET_STORE aside ${name} not sealed again`);
+        }
+      }
+    }
+    await a.writePref(syncModePref(entry.pocketId), "");
+    await a.writePref(firstEnvelopePref(entry.pocketId), "");
+    firstEnvelopes.delete(entry.pocketId);
+    mode = "cloud";
+    await deps.keys.save(entry);
+    const opened = await openWithKey(openDeps(a), entry);
+    await ready(opened, a);
+    return opened.store;
+  }
+
+  /**
+   * `switchKey`'s work, in its turn (`serial`). Failing once the old store
+   * closed, the store opens again as `wipe` does (`open()`, the listeners
+   * told): nothing removed, the old store as it was; removed, whatever key
+   * is saved by then opens its store, or `failed`.
+   */
+  async function switchKeyNow(entry: DataKeyEntry): Promise<LocalStore> {
+    const a = await getAdapter();
+    runner?.stop();
+    runner = null;
+    if (phase.phase === "ready") {
+      const store = phase.store;
+      // The writes already queued land first, then nothing more.
+      await store.settled().catch(() => {});
+      store.close();
+      phase = { phase: "opening" };
+    }
+    try {
+      await resealAsides(a, entry);
+      await a.removeStore();
+      mode = "cloud";
+      firstEnvelopes.clear();
+      await deps.keys.save(entry);
+      const opened = await openWithKey(openDeps(a), entry);
+      await ready(opened, a);
+      return opened.store;
+    } catch (error) {
+      // `ready()` sets the phase: read again, not narrowed.
+      if (getPhaseNow().phase !== "ready") {
+        setPhase({ phase: "opening" });
+        void controller.open();
+      }
+      throw error;
+    }
+  }
+
+  /** The phase now (`ready()` and the setters move it under an await). */
+  function getPhaseNow(): LocalPhase {
+    return phase;
   }
 
   /** `wipe`'s work, in its turn (`serial`). */

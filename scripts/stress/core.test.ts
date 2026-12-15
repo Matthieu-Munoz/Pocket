@@ -9,14 +9,18 @@ import {
   findNode,
   heroFigure,
   judge,
+  outboxSettled,
   parseUi,
   pick,
   rng,
   rowFigures,
   STRESS_BASE_CENTS,
+  savedSign,
   stressCents,
   stressIndex,
+  tappable,
   typedAmount,
+  type UiNode,
   WEIGHTS,
 } from "./core.ts";
 
@@ -241,5 +245,72 @@ describe("the figures the apps show, read to the cent", () => {
       heroFigure(["Reste du mois d’août : moins 3 euros 50. Clôturé."], "août"),
       -350,
     );
+  });
+});
+
+describe("the reviewers' nits (wave 7b, core C3)", () => {
+  const node = (text: string, desc = ""): UiNode => ({
+    text,
+    desc,
+    cls: "android.widget.TextView",
+    focused: false,
+    clickable: true,
+    bounds: [0, 0, 10, 10],
+  });
+
+  it("strangers are sorted as numbers, not as text", () => {
+    const v = judge(
+      [],
+      [stressCents(10), stressCents(9), stressCents(100), stressCents(2)],
+    );
+    assert.deepEqual(v.strangers, [2, 9, 10, 100]);
+  });
+
+  it("a write is saved only on a positive sign: Add's snackbar, never Add merely gone", () => {
+    assert.equal(savedSign([]), false);
+    assert.equal(savedSign([node("Accueil"), node("Décembre")]), false);
+    assert.equal(
+      savedSign([node("Courses : reste 13 €"), node("Annuler")]),
+      true,
+    );
+    assert.equal(
+      savedSign([
+        node("Enregistrée sur le téléphone. Envoi dès que possible."),
+      ]),
+      true,
+    );
+    assert.equal(savedSign([node("Sorties : 4 € de dépassement")]), true);
+    assert.equal(savedSign([node("Boulangerie enregistrée")]), true);
+    assert.equal(savedSign([node("Électricité validée : 71,20 €")]), true);
+  });
+
+  it("tapAround never taps a leaving, destructive or locking control", () => {
+    for (const label of [
+      "Synchroniser mes appareils",
+      "Verrouiller Pocket",
+      "Supprimer",
+      "Se déconnecter",
+      "Clôturer décembre",
+    ]) {
+      assert.equal(tappable(node(label)), false, label);
+      assert.equal(tappable(node("", label)), false, label);
+    }
+    assert.equal(tappable(node("Plan")), true);
+    assert.equal(tappable({ ...node("Plan"), clickable: false }), false);
+  });
+
+  it("settled: Home shown and nothing waits to go (no en attente, envoi… or non envoyée)", () => {
+    const home = [node("Accueil"), node("Comptes")];
+    assert.equal(outboxSettled([]), false);
+    assert.equal(outboxSettled([node("Nouvelle dépense")]), false);
+    assert.equal(outboxSettled(home), true);
+    for (const pending of [
+      "Décembre · hors ligne · 2 en attente",
+      "Décembre · envoi…",
+      "Décembre · 1 non envoyée",
+      "Décembre · 3 non envoyées",
+    ]) {
+      assert.equal(outboxSettled([...home, node(pending)]), false, pending);
+    }
   });
 });

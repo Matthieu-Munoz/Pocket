@@ -72,7 +72,7 @@ export function localController(): LocalController {
     provider: cryptoProvider(),
     relay: relayApiOf(api),
     wallMs: () => Date.now(),
-    today: () => deviceToday(),
+    today: (ms) => deviceToday(new Date(ms)),
     newId,
     perfNow: () => performance.now(),
     log: (line) => console.log(line),

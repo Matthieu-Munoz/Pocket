@@ -35,7 +35,8 @@ export type OpenDeps = {
   provider: CryptoProvider;
   /** The device's wall clock, in ms (the store corrects it by its offset). */
   wallMs: () => number;
-  today: () => IsoDate;
+  /** Today in Paris at the store's corrected clock (`StoreContext.today`, R4). */
+  today: (correctedWallMs: number) => IsoDate;
   newId: () => Id;
   /** A monotonic clock for the cold start's timing (`performance.now`). */
   perfNow?: () => number;

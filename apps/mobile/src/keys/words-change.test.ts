@@ -16,6 +16,7 @@ import { createPhraseVault } from "./phrase-vault";
 import {
   changeWords,
   createPendingWords,
+  forgetWordsChangedElsewhere,
   uploadPendingWords,
   WordsChangedElsewhereError,
 } from "./words-change";
@@ -197,5 +198,61 @@ describe("Changer mes mots de récupération (the phone)", () => {
       key.dataKey,
     );
     expect(await w.deps.pending.read(POCKET)).toBeNull();
+  });
+});
+
+describe("words changed on another device (Y5)", () => {
+  it("the kept words no longer open the Pocket's envelope: forgotten, so Réglages stops saying Vérifiés", async () => {
+    const w = await world();
+    await w.changeElsewhere();
+    expect(await forgetWordsChangedElsewhere(w.deps)).toBe(true);
+    expect(await w.deps.vault.read(POCKET)).toBeNull();
+  });
+
+  it("the kept words still open it: kept, noted as they were", async () => {
+    const w = await world();
+    expect(await forgetWordsChangedElsewhere(w.deps)).toBe(false);
+    expect(await w.deps.vault.read(POCKET)).toEqual({
+      words: w.old,
+      noted: true,
+    });
+  });
+
+  it("this phone's own change pending: no check, the new words kept", async () => {
+    const w = await world();
+    const realPut = w.deps.api.keysEnvelopePut;
+    w.deps.api.keysEnvelopePut = async () => {
+      throw new ApiError(0, "network", "down");
+    };
+    await expect(changeWords(w.deps)).rejects.toMatchObject({
+      code: "network",
+    });
+    w.deps.api.keysEnvelopePut = realPut;
+    const mine = await w.deps.vault.read(POCKET);
+    let reads = 0;
+    const realGet = w.deps.api.keysEnvelopeGet;
+    w.deps.api.keysEnvelopeGet = async () => {
+      reads++;
+      return realGet();
+    };
+    expect(await forgetWordsChangedElsewhere(w.deps)).toBe(false);
+    expect(reads).toBe(0);
+    expect(await w.deps.vault.read(POCKET)).toEqual(mine);
+  });
+
+  it("offline: nothing forgotten, the error goes up", async () => {
+    const w = await world();
+    await w.changeElsewhere();
+    w.setOffline(true);
+    await expect(forgetWordsChangedElsewhere(w.deps)).rejects.toMatchObject({
+      code: "network",
+    });
+    expect((await w.deps.vault.read(POCKET))?.words).toEqual(w.old);
+  });
+
+  it("no words kept: nothing to check", async () => {
+    const w = await world();
+    await w.deps.vault.forget();
+    expect(await forgetWordsChangedElsewhere(w.deps)).toBe(false);
   });
 });

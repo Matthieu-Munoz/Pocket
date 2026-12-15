@@ -130,6 +130,49 @@ export function findNode(
   return nodes.find((n) => hit(n.text) || hit(n.desc)) ?? null;
 }
 
+/**
+ * Add's save seen on screen: its snackbar (where the money went, the due
+ * line validated, the name saved, the first offline save) or its undo.
+ * Add merely gone is no sign (a crash, a back, another screen): the write
+ * stays `unknown`, allowed to land at most once.
+ */
+const SAVED_SIGNS = [
+  /^Annuler$/,
+  /\u00a0: reste /,
+  / de dépassement$/,
+  / validée\u00a0: /,
+  / enregistrée?$/,
+  /^Enregistrée sur le téléphone\./,
+];
+export function savedSign(nodes: readonly UiNode[]): boolean {
+  return SAVED_SIGNS.some((sign) => findNode(nodes, sign) !== null);
+}
+
+/**
+ * What `tapAround` never taps: a destructive or leaving control, a close
+ * or reopen, and the two that end the run's own session of the phone
+ * (_Synchroniser mes appareils_ opens pairing, _Verrouiller Pocket_ locks).
+ */
+const NEVER_TAP =
+  /Supprimer|Déconnecter|Se déconnecter|Effacer|Désactiver|Réinitialiser|SUPPRIMER|Révoquer|Retirer|Clôturer|Rouvrir|Synchroniser mes appareils|Verrouiller Pocket/;
+export function tappable(node: UiNode): boolean {
+  return node.clickable && !NEVER_TAP.test(`${node.text} ${node.desc}`);
+}
+
+/** The tab bar's labels: Home or another tab is on screen. */
+const TABS = ["Accueil", "Activité", "Plan", "Comptes"];
+/** The range line's words while changes wait (`rangeSyncText`). */
+const PENDING = /en attente|envoi…|non envoyées?/;
+
+/**
+ * The outbox sent, as the screen says it: a tab shown (not Add, not a
+ * blank read) and no range line saying a change waits.
+ */
+export function outboxSettled(nodes: readonly UiNode[]): boolean {
+  const tabs = TABS.some((t) => findNode(nodes, t) !== null);
+  return tabs && findNode(nodes, PENDING) === null;
+}
+
 export function center(node: UiNode): [number, number] {
   const [x1, y1, x2, y2] = node.bounds;
   return [Math.round((x1 + x2) / 2), Math.round((y1 + y2) / 2)];
@@ -211,7 +254,9 @@ export function judge(
       else unknownLanded++;
     }
   }
-  const strangers = [...counts.keys()].filter((n) => !written.has(n)).sort();
+  const strangers = [...counts.keys()]
+    .filter((n) => !written.has(n))
+    .sort((a, b) => a - b);
   return {
     ok:
       lost.length === 0 &&
