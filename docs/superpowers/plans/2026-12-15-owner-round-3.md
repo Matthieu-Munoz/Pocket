@@ -40,14 +40,16 @@ Both run after 7g is merged, before the gate, on `phase-7`.
 
 **In parallel, from 15 December (the owner: _Let's parallelize work to gain time_).** The lanes start before 7g's reviews end, from the branch `owner-round`: `phase-7` plus the committed work of 7g's five lanes, whose fix rounds are merged into both. A lane starts as soon as what it needs is committed, not when its wave is complete:
 
-| Starts                               | Lanes                                                                                                                                                     |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| now                                  | months-engine (M1), words (W1), expenses (E1, E2), drawers-android (D1 and D2 on the phone), drawers-web (D1 and D2 on the web), move-once (Phase 7's R2) |
-| M1 committed                         | months-screens-data (M2, then M4) and months-change (M3), together                                                                                        |
-| M3 committed, expenses merged        | months-ui (U1, U2)                                                                                                                                        |
-| everything merged into `owner-round` | drawers-android's shots taken again on the final labels and the account's new field, `pnpm verify`, then `owner-round` into `phase-7` and the gate        |
+| Starts                               | Lanes                                                                                                                                                               |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| now                                  | months-engine (M1), words (W1), expenses (E1, E2), drawers-android (D1 and D2 on the phone), drawers-web (D1 and D2 on the web), move-once (Phase 7's R2), web-nits |
+| M1 committed                         | months-screens-data (M2, then M4) and months-change (M3), together                                                                                                  |
+| M3 committed, expenses merged        | months-ui (U1, U2)                                                                                                                                                  |
+| everything merged into `owner-round` | drawers-android's shots taken again on the final labels and the account's new field, `pnpm verify`, then `owner-round` into `phase-7` and the gate                  |
 
 A second emulator runs on its own adb server, with its own lock, so two Android lanes work at once.
+
+**Lane web-nits (web-visual's review, Phase 7).** Each with a test: Home's hero always ends its motion, with no digit rolling and when Home is hidden and shown again (`hero-motion.tsx`); the single-transfer banner takes two lines at most at 390 px, its actions beside its title, and the E2E test checks what its name says; the emoji picker ignores a late `close` event like the other dialogs; the two file headers back at the top of `plan/local-data.tsx` and `close/months-store.tsx`. Then the rest of P21 as [06-motion](../../design/06-motion-haptics.md) has it: rows added or removed by a sync fade, amounts changed by a sync cross-fade on Plan and Activité, an amount changed by the person moves and is highlighted for the length of the motion; nothing moves under reduced motion. **Owns:** `apps/web/src/ui/{home,add/emoji-picker.tsx}`, the shared motion CSS and the web's money text.
 
 **Lane move-once (R2).** `planMoveRequestSchema` now takes the client's `id`. `LocalStore.run` answers a repeated `plan.move` id with its first outcome and writes nothing; the ids of the last moves are kept in the device-only meta, committed with the move's rows, so a web tab that takes over knows them too. Each opened move sheet makes one id and sends it: the web's move dialog, Home and the line's activity on Android. **Owns:** `packages/shared/src/local/{store,types}.ts` for this only, `commands/hostile.test.ts`'s R2 case, the three call sites.
 
