@@ -49,18 +49,16 @@ const box = async (page: Page, selector: string) =>
 
 /** Scrolls the window (as far as it goes) and lets the header's toggled state follow. */
 async function scrollTo(page: Page, y: number) {
-  await page.evaluate((top) => window.scrollTo(0, top), y);
-  await page.waitForFunction(
-    (top) =>
-      Math.abs(
-        window.scrollY -
-          Math.min(
-            top,
-            document.documentElement.scrollHeight - window.innerHeight,
-          ),
-      ) < 2,
-    y,
-  );
+  // Again while the page still moves (its height, or a restored position).
+  await page.waitForFunction((top) => {
+    const there = Math.min(
+      top,
+      document.documentElement.scrollHeight - window.innerHeight,
+    );
+    if (Math.abs(window.scrollY - there) < 2) return true;
+    window.scrollTo(0, top);
+    return false;
+  }, y);
   await page.waitForTimeout(150);
 }
 

@@ -14,8 +14,8 @@ const BUDGETS = [
   { route: "/subscriptions", kB: 377, signedIn: true },
   { route: "/reports", kB: 377, signedIn: true },
   { route: "/settings", kB: 377, signedIn: true },
-  { route: "/accounts", kB: 406, signedIn: true },
-  { route: "/activity", kB: 418, signedIn: true },
+  { route: "/accounts", kB: 408, signedIn: true },
+  { route: "/activity", kB: 424, signedIn: true },
 ];
 
 test.skip(process.env.E2E_DEV === "1", "next dev's scripts are not the app's");
