@@ -570,7 +570,8 @@ export type LeftoverView = {
 };
 
 /** An amount as `formatMoney` writes it, its minus included: _126,40 €_, _−20 €_. */
-const SHOWN_AMOUNT = /[\u2212-]?\d{1,3}(?:[\u202F\u00A0 ]\d{3})*(?:,\d{2})?\u00A0€/g;
+const SHOWN_AMOUNT =
+  /[\u2212-]?\d{1,3}(?:[\u202F\u00A0 ]\d{3})*(?:,\d{2})?\u00A0€/g;
 
 /**
  * A sentence with its € figures in words, for TalkBack (10-accessibility §
