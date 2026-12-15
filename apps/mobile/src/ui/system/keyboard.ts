@@ -70,6 +70,13 @@ export function sheetChrome(p: {
  */
 export const SHEET_BOTTOM = space[4];
 
+/**
+ * The gap a full sheet keeps under the status bar. Compose pads a sheet for
+ * the part of it under the status bar: one with no gap could stop anywhere
+ * behind it, its corners over the status icons, at a new height each time.
+ */
+export const SHEET_TOP = space[2];
+
 /** Material 3's widest modal sheet (`BottomSheetDefaults.SheetMaxWidth`). */
 const SHEET_MAX_WIDTH = 640;
 
@@ -82,29 +89,109 @@ export function sheetWidth(window: number): number {
   return Math.min(window, SHEET_MAX_WIDTH);
 }
 
-type Span = { y: number; height: number };
+/**
+ * The label over a field (FieldFrame): one labelLarge line, `space.2` under
+ * it, and the `space.1` the box keeps over its input.
+ */
+export function labelRoom(fontScale: number): number {
+  return type.labelLarge.lineHeight * fontScale + space[2] + space[1];
+}
+
+/** Closer than this is the same place (both ends round to pixels). */
+const SAME = 0.5;
 
 /**
  * The scroll offset that shows a sheet's focused field whole, `space.4`
- * clear of the scroll area's edges (both measured in the window), or null
- * when it shows so already.
+ * clear of the scroll area's edges and its label (`labelRoom`) in view, or
+ * null when it shows so already. `field.y` is its place in the content, which
+ * scrolling doesn't change; `view` the scroll area's height. With less room
+ * than that, the field stays whole; one taller than the area starts at its
+ * top.
  */
 export function revealOffset(p: {
-  field: Span;
-  view: Span;
+  field: { y: number; height: number };
+  view: number;
   offset: number;
+  label: number;
 }): number | null {
-  const below =
-    p.field.y + p.field.height + space[4] - (p.view.y + p.view.height);
-  if (below > 0) return p.offset + below;
-  const above = p.view.y - (p.field.y - space[4]);
-  if (above > 0) return Math.max(0, p.offset - above);
-  return null;
+  const { y, height } = p.field;
+  const least = y + height + space[4] - p.view;
+  const most = Math.max(0, y - Math.max(space[4], p.label));
+  if (least <= most) {
+    if (p.offset < least - SAME) return least;
+    if (p.offset > most + SAME) return most;
+    return null;
+  }
+  const target = Math.max(
+    0,
+    Math.min(y, Math.max(y + height - p.view, (least + most) / 2)),
+  );
+  return Math.abs(p.offset - target) <= SAME ? null : target;
+}
+
+type Measured = (x: number, y: number, width: number, height: number) => void;
+
+/**
+ * Scrolls `field` into view in its scroll view (`revealOffset`). Every figure
+ * comes from React Native's layout, the offset too (how far the field sits
+ * from its place in the content): the last scroll event's can be behind it,
+ * and a target worked out from both left the field under the edge.
+ */
+export function revealField<Content>(p: {
+  view: {
+    getInnerViewRef: () => Content | null;
+    measureInWindow: (done: Measured) => void;
+    scrollTo: (to: { y: number; animated: boolean }) => void;
+  } | null;
+  field: {
+    measureLayout: (within: Content, done: Measured) => void;
+    measureInWindow: (done: Measured) => void;
+  } | null;
+  label: number;
+}): void {
+  const { view, field } = p;
+  const content = view?.getInnerViewRef();
+  if (!view || !field || !content) return;
+  field.measureLayout(content, (_x, y, _w, height) =>
+    view.measureInWindow((_vx, top, _vw, room) =>
+      field.measureInWindow((_fx, at) => {
+        const to = revealOffset({
+          field: { y, height },
+          view: room,
+          offset: y - (at - top),
+          label: p.label,
+        });
+        if (to !== null) view.scrollTo({ y: to, animated: true });
+      }),
+    ),
+  );
+}
+
+/** Longer than Android's own scroll to a focused field (250 ms), and ours. */
+const REVEAL_EVERY = 300;
+const REVEAL_CHECKS = 3;
+
+/**
+ * Calls `reveal` now, then again until the sheet has settled (just under a
+ * second). As its area shrinks for the keyboard, Android's ScrollView scrolls
+ * the focused field in by itself, to the very edge; over our scroll, whichever
+ * ended last won, so the field was whole one time and cut the next. Returns
+ * the cancel: a finger on the list, the keyboard going, the sheet closing.
+ */
+export function keepRevealed(reveal: () => void): () => void {
+  let left = REVEAL_CHECKS;
+  const id = setInterval(() => {
+    left -= 1;
+    if (left <= 0) clearInterval(id);
+    reveal();
+  }, REVEAL_EVERY);
+  reveal();
+  return () => clearInterval(id);
 }
 
 /**
- * The most a sheet's scroll area may take: the window, less the status bar,
- * the sheet's own chrome (handle, title, button) and whichever is taller at
+ * The most a sheet's scroll area may take: the window, less the status bar
+ * and the gap under it, the sheet's own chrome (handle, title, button) and whichever is taller at
  * the bottom, the navigation bar or the keyboard.
  */
 export function sheetMaxHeight(p: {
@@ -116,15 +203,16 @@ export function sheetMaxHeight(p: {
 }): number {
   return Math.max(
     0,
-    p.window - p.top - p.chrome - Math.max(p.keyboard, p.bottom),
+    p.window - p.top - SHEET_TOP - p.chrome - Math.max(p.keyboard, p.bottom),
   );
 }
 
 /**
- * The most the content of a sheet that isn't a form may take (`InfoSheet`):
- * the space under the status bar less the handle, the title (with what is
- * pinned under it), the footer and the bottom padding. `footer`: null when
- * the sheet has none, 0 until it is measured.
+ * The most the content of a sheet that isn't a form may take (`InfoSheet`,
+ * `AddSheet`): the space under the status bar, above the keyboard when it is
+ * up, less the handle, the title (with what is pinned under it), the footer
+ * and the bottom padding. `footer`: null when the sheet has none, 0 until it
+ * is measured.
  */
 export function infoSheetCap(p: {
   window: number;
@@ -132,13 +220,14 @@ export function infoSheetCap(p: {
   bottom: number;
   title: number;
   footer: number | null;
+  keyboard?: number;
 }): number {
   const measured = p.title > 0 && p.footer !== 0;
   return sheetMaxHeight({
     window: p.window,
     top: p.top,
     bottom: p.bottom,
-    keyboard: 0,
+    keyboard: p.keyboard ?? 0,
     chrome: measured
       ? SHEET_HANDLE + p.title + (p.footer ?? 0) + SHEET_BOTTOM
       : SHEET_CHROME,

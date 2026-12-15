@@ -3,15 +3,27 @@
 // out of the scroll area, the rest scrolls, and no title is clamped.
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
 import { device, render } from "@/test/native-host";
+import { SHEET_BOTTOM, SHEET_HANDLE, SHEET_TOP } from "./keyboard";
 
+/** The views that measure themselves and the scroll area, as last drawn. */
+const drawn = vi.hoisted(() => ({
+  measured: [] as ((e: unknown) => void)[],
+  cap: 0,
+}));
 vi.mock("react-native", async () => {
-  const { reactNative, View } = await import("@/test/native-host");
+  const { flatten, reactNative, View } = await import("@/test/native-host");
   return {
     ...reactNative,
-    ScrollView: (props: Record<string, unknown>) => (
-      <View testID="scroll" {...props} />
-    ),
+    View: (props: Record<string, unknown>) => {
+      if (props.onLayout) drawn.measured.push(props.onLayout as () => void);
+      return <View {...props} />;
+    },
+    ScrollView: (props: Record<string, unknown>) => {
+      drawn.cap = Number(flatten(props.style).maxHeight);
+      return <View testID="scroll" {...props} />;
+    },
   };
 });
 vi.mock("@expo/ui/jetpack-compose", async () => {
@@ -81,5 +93,43 @@ describe("an info sheet", () => {
     const title = tree.text(TITLE);
     expect(title.props.numberOfLines).toBeUndefined();
     expect(title.props.accessibilityRole).toBe("header");
+  });
+});
+
+// The title, what is under it and the footer grow with the text size: their
+// own heights, not an estimate, decide what is left to the content.
+describe("an info sheet's scroll area", () => {
+  async function cap(footer: ReactNode, heights: number[]) {
+    device.height = 892;
+    drawn.measured = [];
+    const root = await mount(
+      <InfoSheet
+        title={TITLE}
+        header={() => <Text>Revenir</Text>}
+        footer={footer}
+        onClose={() => {}}
+      >
+        {() => <Text>Une ligne</Text>}
+      </InfoSheet>,
+    );
+    const boxes = drawn.measured.slice(0, 2);
+    expect(boxes.length).toBe(heights.length);
+    await live(() =>
+      boxes.forEach((lay, i) => {
+        lay({ nativeEvent: { layout: { height: heights[i] } } });
+      }),
+    );
+    await root.unmount();
+    return drawn.cap;
+  }
+  const rest = 892 - 24 - SHEET_TOP - 48 - SHEET_HANDLE - SHEET_BOTTOM;
+
+  it("is what the measured title, header and footer leave", async () => {
+    expect(await cap(<Text>Activer</Text>, [200, 88])).toBe(rest - 200 - 88);
+    expect(await cap(<Text>Activer</Text>, [120, 72])).toBe(rest - 120 - 72);
+  });
+
+  it("without a footer, what the title and the header leave", async () => {
+    expect(await cap(undefined, [200])).toBe(rest - 200);
   });
 });

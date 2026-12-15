@@ -133,8 +133,7 @@ export function FormSheet({
                   ref={sheetKeyboard.ref}
                   nestedScrollEnabled
                   keyboardShouldPersistTaps="handled"
-                  onScroll={sheetKeyboard.onScroll}
-                  scrollEventThrottle={16}
+                  onScrollBeginDrag={sheetKeyboard.onScrollBeginDrag}
                   style={{
                     maxHeight: sheetMaxHeight({
                       window: height,

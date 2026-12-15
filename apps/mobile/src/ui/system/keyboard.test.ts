@@ -3,15 +3,19 @@
 // height (edge to edge, it covers the navigation bar) replaces the bottom
 // inset rather than adding to it.
 import { space } from "@pocket/tokens";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   fieldClearance,
   infoSheetCap,
+  keepRevealed,
   keyboardExtraSpace,
+  labelRoom,
+  revealField,
   revealOffset,
   SHEET_BOTTOM,
   SHEET_CHROME,
   SHEET_HANDLE,
+  SHEET_TOP,
   sheetChrome,
   sheetExpandsFor,
   sheetMaxHeight,
@@ -70,41 +74,161 @@ describe("keyboardExtraSpace", () => {
 });
 
 // A sheet's focused field, once its scroll area has shrunk above the
-// keyboard: scrolled just enough to show it whole, space.4 clear of the
-// area's edge; left alone when it shows already.
+// keyboard: scrolled just enough to show it whole, its label over it, clear
+// of the area's edges; left alone when it shows already. The field's place is
+// the one in the content, which no scrolling changes.
 describe("revealOffset", () => {
-  const view = { y: 200, height: 300 };
+  const at = (
+    y: number,
+    offset: number,
+    over: { height?: number; view?: number; label?: number } = {},
+  ) =>
+    revealOffset({
+      field: { y, height: over.height ?? 56 },
+      view: over.view ?? 300,
+      offset,
+      label: over.label ?? 0,
+    });
 
   it("leaves a field that shows whole alone", () => {
-    expect(
-      revealOffset({ field: { y: 250, height: 56 }, view, offset: 0 }),
-    ).toBeNull();
+    expect(at(50, 0)).toBeNull();
   });
 
   it("scrolls a field below the area up to end space.4 above its bottom", () => {
-    // Field ends at 560, the area at 500: 60 + 16 more.
-    expect(
-      revealOffset({ field: { y: 504, height: 56 }, view, offset: 40 }),
-    ).toBe(40 + 60 + space[4]);
+    expect(at(344, 40)).toBe(344 + 56 + space[4] - 300);
   });
 
   it("scrolls a field that touches the area's bottom edge clear of it", () => {
-    // Field ends at 498, 2 short of the edge: 14 more.
-    expect(
-      revealOffset({ field: { y: 442, height: 56 }, view, offset: 0 }),
-    ).toBe(14);
+    // Where Android's own scroll leaves it: whole, its border on the edge.
+    expect(at(244, 0)).toBe(space[4]);
   });
 
   it("scrolls a field above the area down to start space.4 below its top", () => {
-    expect(
-      revealOffset({ field: { y: 150, height: 56 }, view, offset: 120 }),
-    ).toBe(120 - 50 - space[4]);
+    expect(at(150, 200)).toBe(150 - space[4]);
+  });
+
+  it("keeps the label over the field in view", () => {
+    expect(at(150, 130, { label: 32 })).toBe(150 - 32);
   });
 
   it("never scrolls above the top", () => {
-    expect(
-      revealOffset({ field: { y: 190, height: 56 }, view, offset: 5 }),
-    ).toBe(0);
+    expect(at(8, 20)).toBe(0);
+    expect(at(8, 0)).toBeNull();
+  });
+
+  it("takes less than half a dp for the same place", () => {
+    expect(at(244, space[4] - 0.4)).toBeNull();
+  });
+
+  it("with no room for the gaps, shows the field whole between them", () => {
+    // 56 in 64: 4 over it, 4 under it.
+    expect(at(200, 0, { view: 64 })).toBe(196);
+    expect(at(200, 196, { view: 64 })).toBeNull();
+  });
+
+  it("starts a field taller than the area at its top", () => {
+    expect(at(200, 0, { height: 240, view: 200 })).toBe(200);
+  });
+});
+
+describe("labelRoom", () => {
+  it("is a labelLarge line, space.2 under it and the box's own space.1", () => {
+    expect(labelRoom(1)).toBe(20 + space[2] + space[1]);
+    expect(labelRoom(2)).toBe(40 + space[2] + space[1]);
+  });
+});
+
+/**
+ * A scroll view and its field as React Native measures them: the field's
+ * place in the window follows `layout` (the shadow tree's offset), which can
+ * be ahead of the last scroll event (`event`).
+ */
+function fakeScroll(p: { fieldY: number; view: number; content: number }) {
+  const s = {
+    layout: 0,
+    calls: [] as number[],
+    view: {
+      getInnerViewRef: () => "content",
+      measureInWindow: (done: Measured) => done(0, 48, 412, p.view),
+      scrollTo: ({ y }: { y: number }) => {
+        s.calls.push(y);
+        s.layout = Math.max(0, Math.min(y, p.content - p.view));
+      },
+    },
+    field: {
+      measureLayout: (_to: string, done: Measured) =>
+        done(16, p.fieldY, 380, 48),
+      measureInWindow: (done: Measured) =>
+        done(16, 48 + p.fieldY - s.layout, 380, 48),
+    },
+    /** What shows under the field, its place on screen. */
+    under: () => p.view - (p.fieldY + 48 - s.layout),
+  };
+  return s;
+}
+type Measured = (x: number, y: number, w: number, h: number) => void;
+
+// The owner's phone: _Plus d’options_ opened on _Étiquettes_, its field cut
+// above _Terminé_ (owner round 3). The figures are the emulator's.
+describe("revealField", () => {
+  const phone = { fieldY: 194.3, view: 211, content: 648 };
+
+  it("scrolls the field clear of the edge", () => {
+    const s = fakeScroll(phone);
+    revealField({ view: s.view, field: s.field, label: 32 });
+    expect(s.under()).toBeCloseTo(space[4]);
+  });
+
+  it("is right when the scroll view moved and said nothing yet", () => {
+    // It had moved by 27.4 with no scroll event: the target, worked out from
+    // the event's 0, left the field 11 under the edge.
+    const s = fakeScroll(phone);
+    s.layout = 27.4;
+    revealField({ view: s.view, field: s.field, label: 32 });
+    expect(s.under()).toBeCloseTo(space[4]);
+  });
+
+  it("does nothing with no field, or a field that shows whole", () => {
+    const s = fakeScroll({ ...phone, view: 535 });
+    revealField({ view: s.view, field: s.field, label: 32 });
+    revealField({ view: s.view, field: null, label: 32 });
+    revealField({ view: null, field: s.field, label: 32 });
+    expect(s.calls).toEqual([]);
+  });
+});
+
+// As its scroll area shrinks, Android scrolls the focused field in by itself
+// for 250 ms, to the very edge: over our scroll, whichever ends last wins.
+describe("keepRevealed", () => {
+  it("checks again until Android's own scroll is over", () => {
+    vi.useFakeTimers();
+    const s = fakeScroll({ fieldY: 194.3, view: 211, content: 648 });
+    keepRevealed(() =>
+      revealField({ view: s.view, field: s.field, label: 32 }),
+    );
+    vi.advanceTimersByTime(200);
+    s.layout = 31.2; // Android's last frame.
+    expect(s.under()).toBeLessThan(1);
+    vi.advanceTimersByTime(2000);
+    expect(s.under()).toBeCloseTo(space[4]);
+    vi.useRealTimers();
+  });
+
+  it("starts at once, ends within a second, and a cancel stops it", () => {
+    vi.useFakeTimers();
+    const reveal = vi.fn();
+    keepRevealed(reveal);
+    expect(reveal).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1000);
+    const calls = reveal.mock.calls.length;
+    expect(calls).toBeGreaterThan(2);
+    vi.advanceTimersByTime(5000);
+    expect(reveal).toHaveBeenCalledTimes(calls);
+    const dragged = vi.fn();
+    keepRevealed(dragged)();
+    vi.advanceTimersByTime(5000);
+    expect(dragged).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 });
 
@@ -133,13 +257,18 @@ describe("sheetWidth", () => {
 describe("sheetMaxHeight", () => {
   const base = { window: 780, top: 24, bottom: 48, chrome: 320 };
 
-  it("with no keyboard, is the window less both insets and the chrome", () => {
-    expect(sheetMaxHeight({ ...base, keyboard: 0 })).toBe(780 - 24 - 48 - 320);
+  // With no gap the sheet stopped behind the status bar, higher one time
+  // than the next (seen on the emulator: 21 to 38 px, for a bar of 63).
+  it("with no keyboard, is the window less both insets, the gap and the chrome", () => {
+    expect(SHEET_TOP).toBe(space[2]);
+    expect(sheetMaxHeight({ ...base, keyboard: 0 })).toBe(
+      780 - 24 - SHEET_TOP - 48 - 320,
+    );
   });
 
   it("with the keyboard up, the keyboard replaces the bottom inset", () => {
     expect(sheetMaxHeight({ ...base, keyboard: 300 })).toBe(
-      780 - 24 - 320 - 300,
+      780 - 24 - SHEET_TOP - 320 - 300,
     );
   });
 
@@ -204,6 +333,19 @@ describe("infoSheetCap", () => {
     const without = infoSheetCap({ ...phone, title: 80, footer: null });
     const footed = infoSheetCap({ ...phone, title: 80, footer: 64 });
     expect(without - footed).toBe(64);
+  });
+
+  // Add's pickers: their search field is up with the keyboard.
+  it("ends above the keyboard when it is up", () => {
+    const content = infoSheetCap({
+      ...phone,
+      title: 140,
+      footer: null,
+      keyboard: 336,
+    });
+    expect(content).toBe(
+      892 - 24 - SHEET_TOP - 336 - SHEET_HANDLE - 140 - space[4],
+    );
   });
 
   it("uses the estimate until the title and the footer are measured", () => {

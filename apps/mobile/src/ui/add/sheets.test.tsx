@@ -6,13 +6,33 @@
 import type { Cents, Id, MonthKey } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
 import { device, render } from "@/test/native-host";
+import { SHEET_BOTTOM, SHEET_HANDLE, SHEET_TOP } from "../system/keyboard";
 
-vi.mock("react-native", () =>
-  import("@/test/native-host").then((m) => m.reactNative),
-);
+/** The views that measure themselves and the scroll areas, as last drawn. */
+const drawn = vi.hoisted(() => ({
+  measured: [] as ((e: unknown) => void)[],
+  caps: [] as number[],
+  keyboard: 0,
+}));
+vi.mock("react-native", async () => {
+  const { flatten, reactNative, View } = await import("@/test/native-host");
+  return {
+    ...reactNative,
+    TextInput: { State: { currentlyFocusedInput: () => null } },
+    View: (props: Record<string, unknown>) => {
+      if (props.onLayout) drawn.measured.push(props.onLayout as () => void);
+      return <View {...props} />;
+    },
+    ScrollView: (props: Record<string, unknown>) => {
+      drawn.caps.push(Number(flatten(props.style).maxHeight));
+      return <View {...props} />;
+    },
+  };
+});
 vi.mock("react-native-safe-area-context", () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  useSafeAreaInsets: () => ({ top: 24, bottom: 48, left: 0, right: 0 }),
 }));
 vi.mock("@expo/ui/jetpack-compose", async () => {
   const { View } = await import("@/test/native-host");
@@ -45,12 +65,13 @@ vi.mock("../system/PocketHost", async () => {
     ),
   };
 });
-// The keyboard is down.
+// The keyboard is down, unless a test says otherwise.
 vi.mock("../system/Screen", () => ({
   useSheetKeyboard: () => ({
-    keyboard: 0,
+    keyboard: drawn.keyboard,
+    up: { current: drawn.keyboard > 0 },
     ref: { current: null },
-    onScroll: () => {},
+    onScrollBeginDrag: () => {},
   }),
 }));
 const nothing = () => null;
@@ -106,8 +127,14 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { AddSheet, AccountSheet, OptionsSheet, raiseUntilUp, refocusInPlace } =
-  await import("./sheets");
+const {
+  AddSheet,
+  AccountSheet,
+  LinePickerSheet,
+  OptionsSheet,
+  raiseUntilUp,
+  refocusInPlace,
+} = await import("./sheets");
 
 // _Description_ and _Étiquettes_ open _Plus d’options_ with their field
 // focused (`autoFocus`), but the field focused before the sheet's window had
@@ -230,6 +257,73 @@ describe("Plus d’options", () => {
       expect(at.id).not.toBe(scroll.id);
       at = tree.parentOf(at);
     }
+  });
+});
+
+// The scroll area took 60 % of the window, or what an estimate of the title
+// and the button left over the keyboard: at 200 % in a short window the
+// button was pushed out. Measured, as the other two containers do.
+describe.each([
+  ["keyboard down", 0],
+  ["keyboard up", 300],
+])("what Add's sheets leave their content, %s", (_name, keyboard) => {
+  const bottom = Math.max(keyboard, 48);
+  async function cap(sheet: ReactNode, heights: number[]) {
+    device.height = 640;
+    device.fontScale = 2;
+    drawn.keyboard = keyboard;
+    drawn.measured = [];
+    const root = await mount(sheet);
+    const boxes = drawn.measured.slice(0, heights.length);
+    expect(boxes.length).toBe(heights.length);
+    await live(() =>
+      boxes.forEach((lay, i) => {
+        lay({ nativeEvent: { layout: { height: heights[i] } } });
+      }),
+    );
+    const last = drawn.caps.at(-1);
+    await root.unmount();
+    drawn.keyboard = 0;
+    return last;
+  }
+
+  it("is the window less the title and Terminé, measured", async () => {
+    const options = (
+      <OptionsSheet
+        description=""
+        onDescription={() => {}}
+        tags={[]}
+        onTags={() => {}}
+        recentTags={[]}
+        refund={false}
+        onRefund={() => {}}
+        pot={null}
+        countsFor={"2026-12" as MonthKey}
+        countsForChoices={["2026-12" as MonthKey]}
+        onCountsFor={() => {}}
+        focus={null}
+        onClose={() => {}}
+      />
+    );
+    expect(await cap(options, [96, 88])).toBe(
+      640 - 24 - SHEET_TOP - SHEET_HANDLE - 96 - 88 - SHEET_BOTTOM - bottom,
+    );
+  });
+
+  it("counts the line search with the title", async () => {
+    const lines = (
+      <LinePickerSheet
+        sections={[]}
+        query=""
+        onQuery={() => {}}
+        selectedId={null}
+        onPick={() => {}}
+        onClose={() => {}}
+      />
+    );
+    expect(await cap(lines, [160])).toBe(
+      640 - 24 - SHEET_TOP - SHEET_HANDLE - 160 - SHEET_BOTTOM - bottom,
+    );
   });
 });
 

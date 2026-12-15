@@ -44,10 +44,9 @@ import { DateField } from "../system/DateField";
 import { Icon } from "../system/Icon";
 import { InfoSheet } from "../system/InfoSheet";
 import {
+  infoSheetCap,
   SHEET_BOTTOM,
-  SHEET_CHROME,
   sheetExpandsFor,
-  sheetMaxHeight,
   sheetWidth,
 } from "../system/keyboard";
 import { NotesField } from "../system/NotesField";
@@ -67,6 +66,10 @@ import type { PotChoice } from "./pot-payment";
 
 type SheetProps = {
   title: string;
+  /** Pinned under the title: the search field. */
+  header?: ReactNode;
+  /** Pinned under the content, in view above the keyboard too: _Terminé_. */
+  footer?: (close: () => void) => ReactNode;
   onClose: () => void;
   /** Long lists open at half height; short pickers and forms skip it. */
   long?: boolean;
@@ -80,28 +83,19 @@ type SheetProps = {
    * comes up once the sheet is open.
    */
   autoFocused?: boolean;
-  /** Its second argument: the keyboard's height, the scroll view's ref and handler. */
-  children: (close: () => void, sheet: SheetKeyboard) => ReactNode;
+  /** The scroll area: `sheet` is what its scroll view takes. */
+  children: (close: () => void, sheet: SheetScroll) => ReactNode;
 };
 
-type SheetKeyboard = ReturnType<typeof useSheetKeyboard>;
-
-/**
- * A sheet's scroll area with the keyboard up (patterns § Keyboard and IME):
- * its share of the window as before, and never more than is left above the
- * keyboard once Compose has lifted the sheet onto it.
- */
-function scrollCap(p: {
-  window: number;
-  share: number;
-  top: number;
-  bottom: number;
-  keyboard: number;
-}): number {
-  const usual = p.window * p.share;
-  if (p.keyboard === 0) return usual;
-  return Math.min(usual, sheetMaxHeight({ ...p, chrome: SHEET_CHROME }));
-}
+/** What a sheet's scroll view takes; the handlers when a field is in it. */
+export type SheetScroll = Pick<
+  ReturnType<typeof useSheetKeyboard>,
+  "ref" | "onScrollBeginDrag"
+> & {
+  /** What the measured title and footer leave it, above the keyboard. */
+  maxHeight: number;
+  onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+};
 
 /**
  * Brings the keyboard up for the field that has focus, if one has: it
@@ -141,9 +135,15 @@ export function raiseUntilUp(p: {
   return () => clearInterval(id);
 }
 
-/** A modal bottom sheet titled by its trigger, with Pocket content. */
+/**
+ * A modal bottom sheet titled by its trigger, with Pocket content. The title,
+ * what is under it and the footer stay in view; they are measured (they grow
+ * with the text size) and the content scrolls in what they leave.
+ */
 export function AddSheet({
   title,
+  header,
+  footer,
   onClose,
   long = false,
   reveal = true,
@@ -151,18 +151,18 @@ export function AddSheet({
   children,
 }: SheetProps) {
   const theme = useTheme();
-  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const { height, width } = useWindowDimensions();
   const ref = useRef<ModalBottomSheetRef>(null);
   const sheet = useSheetKeyboard({ reveal });
+  const [titleHeight, setTitleHeight] = useState(0);
+  const [footerHeight, setFooterHeight] = useState(0);
   // A field focused as the sheet mounts is focused before the sheet's own
   // window has focus, and Android drops its keyboard request: the field
-  // asks again until the keyboard is up (about a second at most).
-  const keyboardUp = useRef(false);
-  useEffect(() => {
-    keyboardUp.current = sheet.keyboard > 0;
-  }, [sheet.keyboard]);
+  // asks again until the keyboard is up (a couple of seconds at most: a busy
+  // phone took five asks to open the sheet's window).
   const offset = useRef(0);
-  const scroller = sheet.ref;
+  const { ref: scroller, up } = sheet;
   useEffect(() => {
     if (!autoFocused) return;
     return raiseUntilUp({
@@ -172,17 +172,25 @@ export function AddSheet({
           offset: offset.current,
           scrollTo: (y) => scroller.current?.scrollTo({ y, animated: false }),
         }),
-      up: () => keyboardUp.current,
+      up: () => up.current,
       every: 150,
-      tries: 8,
+      tries: 16,
     });
-  }, [autoFocused, scroller]);
-  const fields = {
-    ...sheet,
-    onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+  }, [autoFocused, scroller, up]);
+  const scroll: SheetScroll = {
+    ref: scroller,
+    onScrollBeginDrag: sheet.onScrollBeginDrag,
+    onScroll: (e) => {
       offset.current = e.nativeEvent.contentOffset.y;
-      sheet.onScroll(e);
     },
+    maxHeight: infoSheetCap({
+      window: height,
+      top: insets.top,
+      bottom: insets.bottom,
+      title: titleHeight,
+      footer: footer ? footerHeight : null,
+      keyboard: sheet.keyboard,
+    }),
   };
   // A long sheet resting half open expands for the keyboard.
   const expand = sheetExpandsFor({ partial: long, keyboard: sheet.keyboard });
@@ -207,17 +215,28 @@ export function AddSheet({
             matching both axes sized the content to its widest child. */}
         <RNHostView matchContents={{ vertical: true }}>
           <View style={[styles.sheet, { width: sheetWidth(width) }]}>
-            <Text
-              accessibilityRole="header"
-              style={[
-                textStyle("headlineSmall"),
-                styles.title,
-                { color: theme.colors.onSurface },
-              ]}
-            >
-              {title}
-            </Text>
-            {children(close, fields)}
+            <View onLayout={(e) => setTitleHeight(e.nativeEvent.layout.height)}>
+              <Text
+                accessibilityRole="header"
+                style={[
+                  textStyle("headlineSmall"),
+                  styles.title,
+                  { color: theme.colors.onSurface },
+                ]}
+              >
+                {title}
+              </Text>
+              {header}
+            </View>
+            {children(close, scroll)}
+            {footer ? (
+              <View
+                onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
+                style={styles.footer}
+              >
+                {footer(close)}
+              </View>
+            ) : null}
           </View>
         </RNHostView>
       </ModalBottomSheet>
@@ -524,13 +543,15 @@ export function LinePickerSheet({
   onClose: () => void;
 }) {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
   const count = sections.reduce((n, s) => n + s.rows.length, 0);
   return (
-    <AddSheet title={ADD_COPY.allLines} onClose={onClose} long reveal={false}>
-      {(close, sheet) => (
-        <View>
+    <AddSheet
+      title={ADD_COPY.allLines}
+      onClose={onClose}
+      long
+      reveal={false}
+      header={
+        <>
           <View style={styles.field}>
             <SearchField
               label={ADD_COPY.searchLine}
@@ -542,85 +563,78 @@ export function LinePickerSheet({
           <Text accessibilityLiveRegion="polite" style={styles.hidden}>
             {query ? ADD_COPY.lineCount(count) : ""}
           </Text>
-          {/* With the keyboard up the list ends above it, so every line
-              can be reached. */}
-          <ScrollView
-            nestedScrollEnabled
-            keyboardShouldPersistTaps="handled"
-            style={{
-              maxHeight: scrollCap({
-                window: height,
-                share: 0.6,
-                top: insets.top,
-                bottom: insets.bottom,
-                keyboard: sheet.keyboard,
-              }),
-            }}
-          >
-            {query === "" ? (
-              <PickRow
-                label={ADD_COPY.unplanned}
-                selected={selectedId === null}
-                leading={
-                  <Icon
-                    name="block"
-                    size={size.iconInline}
-                    color={theme.colors.onSurfaceVariant}
-                  />
-                }
-                onPress={() => {
-                  onPick(null);
-                  close();
-                }}
-              />
-            ) : null}
-            {sections.length === 0 ? (
-              <Text
-                style={[
-                  textStyle("bodyMedium"),
-                  styles.empty,
-                  { color: theme.colors.onSurfaceVariant },
-                ]}
-              >
-                {ADD_COPY.noLineFor(query)}
-              </Text>
-            ) : null}
-            {sections.map((section) => (
-              <View key={section.group.id}>
-                <View style={styles.groupHeader} accessibilityRole="header">
-                  <GroupAvatar group={section.group} size="chip" />
-                  <Text
-                    style={[
-                      textStyle("titleSmall"),
-                      styles.rowLabel,
-                      { color: theme.colors.onSurface },
-                    ]}
-                  >
-                    {section.group.name}
-                  </Text>
-                </View>
-                {section.rows.map((row) => (
-                  <PickRow
-                    key={row.line.id}
-                    label={row.line.name}
-                    selected={row.line.id === selectedId}
-                    trailing={
-                      <MoneyText
-                        cents={row.planned}
-                        kind="planned"
-                        amountStyle="small"
-                      />
-                    }
-                    onPress={() => {
-                      onPick(row);
-                      close();
-                    }}
-                  />
-                ))}
+        </>
+      }
+    >
+      {(close, { maxHeight }) => (
+        <ScrollView
+          nestedScrollEnabled
+          keyboardShouldPersistTaps="handled"
+          style={{ maxHeight }}
+        >
+          {query === "" ? (
+            <PickRow
+              label={ADD_COPY.unplanned}
+              selected={selectedId === null}
+              leading={
+                <Icon
+                  name="block"
+                  size={size.iconInline}
+                  color={theme.colors.onSurfaceVariant}
+                />
+              }
+              onPress={() => {
+                onPick(null);
+                close();
+              }}
+            />
+          ) : null}
+          {sections.length === 0 ? (
+            <Text
+              style={[
+                textStyle("bodyMedium"),
+                styles.empty,
+                { color: theme.colors.onSurfaceVariant },
+              ]}
+            >
+              {ADD_COPY.noLineFor(query)}
+            </Text>
+          ) : null}
+          {sections.map((section) => (
+            <View key={section.group.id}>
+              <View style={styles.groupHeader} accessibilityRole="header">
+                <GroupAvatar group={section.group} size="chip" />
+                <Text
+                  style={[
+                    textStyle("titleSmall"),
+                    styles.rowLabel,
+                    { color: theme.colors.onSurface },
+                  ]}
+                >
+                  {section.group.name}
+                </Text>
               </View>
-            ))}
-          </ScrollView>
-        </View>
+              {section.rows.map((row) => (
+                <PickRow
+                  key={row.line.id}
+                  label={row.line.name}
+                  selected={row.line.id === selectedId}
+                  trailing={
+                    <MoneyText
+                      cents={row.planned}
+                      kind="planned"
+                      amountStyle="small"
+                    />
+                  }
+                  onPress={() => {
+                    onPick(row);
+                    close();
+                  }}
+                />
+              ))}
+            </View>
+          ))}
+        </ScrollView>
       )}
     </AddSheet>
   );
@@ -668,8 +682,6 @@ export function OptionsSheet({
   onClose: () => void;
 }) {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
   const [draftTag, setDraftTag] = useState("");
   // The switch on with no pot picked yet shows the pots to pick from.
   const [potOpen, setPotOpen] = useState(pot?.selectedId != null);
@@ -696,133 +708,122 @@ export function OptionsSheet({
       title={ADD_COPY.moreOptions}
       onClose={finish}
       autoFocused={focus !== null}
+      footer={(close) => (
+        <Button
+          variant="primary"
+          fullWidth
+          label={ADD_COPY.done}
+          // Closing adds a tag typed but not submitted (`finish`).
+          onPress={close}
+        />
+      )}
     >
-      {(close, sheet) => (
-        <View>
-          {/* At large font sizes the fields outgrow the screen: they scroll,
-              _Terminé_ stays under them, above the keyboard too. */}
-          <ScrollView
-            ref={sheet.ref}
-            testID="options-fields"
-            nestedScrollEnabled
-            keyboardShouldPersistTaps="handled"
-            onScroll={sheet.onScroll}
-            scrollEventThrottle={16}
-            style={{
-              maxHeight: scrollCap({
-                window: height,
-                share: 0.6,
-                top: insets.top,
-                bottom: insets.bottom,
-                keyboard: sheet.keyboard,
-              }),
-            }}
-            contentContainerStyle={styles.form}
-          >
-            {/* The notes field (pocket-controls § Text field family): the
+      {(_close, sheet) => (
+        <ScrollView
+          ref={sheet.ref}
+          testID="options-fields"
+          nestedScrollEnabled
+          keyboardShouldPersistTaps="handled"
+          onScroll={sheet.onScroll}
+          onScrollBeginDrag={sheet.onScrollBeginDrag}
+          scrollEventThrottle={16}
+          style={{ maxHeight: sheet.maxHeight }}
+          contentContainerStyle={styles.form}
+        >
+          {/* The notes field (pocket-controls § Text field family): the
                 placeholder and the text wrap at any font size. */}
-            <NotesField
-              label={ADD_COPY.description}
-              value={description}
-              onChange={onDescription}
-              placeholder={ADD_COPY.descriptionPlaceholder}
-              autoFocus={focus === "description"}
-              maxLength={200}
-            />
+          <NotesField
+            label={ADD_COPY.description}
+            value={description}
+            onChange={onDescription}
+            placeholder={ADD_COPY.descriptionPlaceholder}
+            autoFocus={focus === "description"}
+            maxLength={200}
+          />
+          <View style={styles.tags}>
+            {tags.map((t) => (
+              <Chip
+                key={t}
+                label={t}
+                wrap
+                onRemove={() => onTags((all) => all.filter((x) => x !== t))}
+              />
+            ))}
+          </View>
+          <TextField
+            label={ADD_COPY.tags}
+            value={draftTag}
+            onChangeText={setDraftTag}
+            onSubmit={addTag}
+            placeholder={ADD_COPY.tagPlaceholder}
+            autoFocus={focus === "tags"}
+            maxLength={60}
+          />
+          {suggestions.length > 0 ? (
             <View style={styles.tags}>
-              {tags.map((t) => (
+              {suggestions.map((t) => (
                 <Chip
                   key={t}
                   label={t}
                   wrap
-                  onRemove={() => onTags((all) => all.filter((x) => x !== t))}
+                  leading={
+                    <Icon
+                      name="sell"
+                      size={size.iconInline}
+                      color={theme.colors.onSurfaceVariant}
+                    />
+                  }
+                  onPress={() => addTag(t)}
                 />
               ))}
             </View>
-            <TextField
-              label={ADD_COPY.tags}
-              value={draftTag}
-              onChangeText={setDraftTag}
-              onSubmit={addTag}
-              placeholder={ADD_COPY.tagPlaceholder}
-              autoFocus={focus === "tags"}
-              maxLength={60}
-            />
-            {suggestions.length > 0 ? (
-              <View style={styles.tags}>
-                {suggestions.map((t) => (
-                  <Chip
-                    key={t}
-                    label={t}
-                    wrap
-                    leading={
-                      <Icon
-                        name="sell"
-                        size={size.iconInline}
-                        color={theme.colors.onSurfaceVariant}
-                      />
-                    }
-                    onPress={() => addTag(t)}
-                  />
-                ))}
-              </View>
-            ) : null}
-            {pot && !refund ? (
-              <>
-                <Switch
-                  label={ADD_COPY.payWithPot}
-                  checked={potOpen || pot.selectedId !== null}
-                  disabled={pot.locked}
-                  onChange={(on) => {
-                    setPotOpen(on);
-                    if (!on) pot.onPick(null);
-                  }}
-                />
-                {potOpen || pot.selectedId !== null ? (
-                  <View style={styles.potRows}>
-                    <PotRows
-                      pots={
-                        pot.locked
-                          ? pot.pots.filter((p) => p.id === pot.selectedId)
-                          : pot.pots
-                      }
-                      selectedId={pot.selectedId}
-                      onPick={(id) => {
-                        if (!pot.locked) pot.onPick(id);
-                      }}
-                    />
-                  </View>
-                ) : null}
-              </>
-            ) : null}
-            {refund !== null ? (
+          ) : null}
+          {pot && !refund ? (
+            <>
               <Switch
-                label={ADD_COPY.refund}
-                checked={refund}
-                disabled={pot?.locked === true && pot.selectedId !== null}
-                onChange={onRefund}
+                label={ADD_COPY.payWithPot}
+                checked={potOpen || pot.selectedId !== null}
+                disabled={pot.locked}
+                onChange={(on) => {
+                  setPotOpen(on);
+                  if (!on) pot.onPick(null);
+                }}
               />
-            ) : null}
-            <SelectField
-              label={ADD_COPY.countsForLabel}
-              value={countsFor}
-              options={countsForChoices.map((m) => ({
-                value: m,
-                label: ADD_COPY.countsFor(m),
-              }))}
-              onChange={(m) => onCountsFor(m as MonthKey)}
+              {potOpen || pot.selectedId !== null ? (
+                <View style={styles.potRows}>
+                  <PotRows
+                    pots={
+                      pot.locked
+                        ? pot.pots.filter((p) => p.id === pot.selectedId)
+                        : pot.pots
+                    }
+                    selectedId={pot.selectedId}
+                    onPick={(id) => {
+                      if (!pot.locked) pot.onPick(id);
+                    }}
+                  />
+                </View>
+              ) : null}
+            </>
+          ) : null}
+          {refund !== null ? (
+            <Switch
+              label={ADD_COPY.refund}
+              checked={refund}
+              disabled={pot?.locked === true && pot.selectedId !== null}
+              onChange={onRefund}
             />
-          </ScrollView>
-          <View style={styles.done}>
-            <Button
-              variant="primary"
-              fullWidth
-              label={ADD_COPY.done}
-              // Closing adds a tag typed but not submitted (`finish`).
-              onPress={close}
-            />
-          </View>
-        </View>
+          ) : null}
+          <SelectField
+            label={ADD_COPY.countsForLabel}
+            value={countsFor}
+            options={countsForChoices.map((m) => ({
+              value: m,
+              label: ADD_COPY.countsFor(m),
+            }))}
+            onChange={(m) => onCountsFor(m as MonthKey)}
+          />
+        </ScrollView>
       )}
     </AddSheet>
   );
@@ -898,6 +899,6 @@ const styles = StyleSheet.create({
   empty: { paddingHorizontal: space[6], paddingVertical: space[4] },
   hidden: { position: "absolute", width: 1, height: 1, opacity: 0 },
   form: { paddingHorizontal: space[4], gap: space[4] },
-  done: { paddingHorizontal: space[4], paddingTop: space[4] },
+  footer: { paddingHorizontal: space[4], paddingTop: space[4] },
   tags: { flexDirection: "row", flexWrap: "wrap", columnGap: space[2] },
 });
