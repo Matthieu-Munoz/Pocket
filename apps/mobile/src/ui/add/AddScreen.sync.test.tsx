@@ -17,6 +17,8 @@ const seen = vi.hoisted(() => ({
   props: {} as Record<string, Props>,
   pickers: 0,
   left: [] as string[],
+  haptics: [] as string[],
+  saved: [] as { amount: number; lineId: string | null; tags?: string[] }[],
 }));
 const record = (name: string) => (p: Props) => {
   seen.props[name] = p;
@@ -70,8 +72,19 @@ vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
 });
-vi.mock("../home/writes", () => ({ writes: {} }));
-vi.mock("../system/haptics", () => ({ haptic: () => {} }));
+vi.mock("../home/writes", () => ({
+  writes: {
+    saveTransaction: (_id: string, body: (typeof seen.saved)[number]) => {
+      seen.saved.push(body);
+      return Promise.resolve({ queuedOffline: false });
+    },
+  },
+}));
+vi.mock("../system/haptics", () => ({
+  haptic: (name: string) => {
+    seen.haptics.push(name);
+  },
+}));
 vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
 vi.mock("../system/useReducedMotion", () => ({ useReducedMotion: () => true }));
 vi.mock("../system/Screen", () => ({
@@ -93,7 +106,7 @@ vi.mock("./sheets", () => ({
   AccountSheet: nothing,
   DateSheet: nothing,
   DiscardDialog: nothing,
-  OptionsSheet: nothing,
+  OptionsSheet: record("options"),
   PotSheet: nothing,
   // One instance per opening: a remount would count a second one.
   LinePickerSheet: (p: Props) => {
@@ -140,6 +153,8 @@ beforeEach(async () => {
   seen.props = {};
   seen.pickers = 0;
   seen.left = [];
+  seen.haptics = [];
+  seen.saved = [];
 });
 
 describe("Add under a sync (Y11)", () => {
@@ -175,6 +190,115 @@ describe("Add under a sync (Y11)", () => {
     expect(props("picker").query).toBe("Cou");
     expect(props("what").amount).toBe(FORTY_TWO);
     expect(seen.left).toEqual([]);
+    await root.unmount();
+  });
+});
+
+// G-6: two presses handled before one render. The handlers are the ones the
+// last render gave, all called in the same batch, as the phone does when its
+// JS thread is late: `4321,20` was saved `421,20`.
+describe("Add under fast keys (G-6)", () => {
+  const press = (keys: string[]) => {
+    const onKey = props("keypad").onKey as (k: string) => void;
+    for (const k of keys) onKey(k);
+  };
+  type Row = { key: string; pick: { kind: string; lineId?: string } };
+
+  it("counts every key pressed before a render", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    await live(() => press(["4", "3", "2", "1", ",", "2", "0"]));
+    expect(props("amount").text).toBe("4321,20");
+    await live(() => press(["back", "back", "5"]));
+    expect(props("amount").text).toBe("4321,5");
+    expect(seen.haptics).toEqual([]);
+    await root.unmount();
+  });
+
+  it("refuses a key by what was really typed before it", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    await live(() => press(["1", ",", "2", "3", "4"]));
+    expect(props("amount").text).toBe("1,23");
+    expect(seen.haptics).toEqual(["reject"]);
+    await live(() => press(["clear", "1", "2", "3", "4", "5", "6"]));
+    expect(props("amount").text).toBe("12345");
+    expect(seen.haptics).toEqual(["reject", "longPress", "reject"]);
+    expect(props("amount").helper).toContain("99");
+    await root.unmount();
+  });
+
+  it("goes on and saves with the last key in", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    await live(() => {
+      press(["9", "0", "2", ",", "0", "2"]);
+      (props("keypad").onSave as () => void)();
+    });
+    expect(props("what").amount).toBe(
+      formatMoney(90202, { centsMode: "always" }),
+    );
+    const onRow = props("what").onRow as (r: Row) => void;
+    const rows = props("what").rows as Row[];
+    await live(() => {
+      for (const r of rows.slice(0, 2)) onRow(r);
+    });
+    // The first row tapped is the one saved, once.
+    expect(seen.saved.map((b) => b.amount)).toEqual([90202]);
+    expect(seen.saved[0]?.lineId).toBe(rows[0]?.pick.lineId ?? null);
+    await root.unmount();
+  });
+
+  it("saves from the keypad with the last key in, and nothing typed after", async () => {
+    const root = await mount(
+      <AddScreen params={{ line: ids.lines.courses }} />,
+    );
+    await live(() => {
+      press(["4", "2"]);
+      (props("keypad").onSave as () => void)();
+      press(["7"]);
+    });
+    expect(seen.saved.map((b) => b.amount)).toEqual([4200]);
+    expect(props("amount").text).toBe("42");
+    await root.unmount();
+  });
+
+  it("takes the keyboard's action key on what was just typed", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    await live(() => {
+      press(["5"]);
+      (props("keypad").onSave as () => void)();
+    });
+    await live(() => {
+      const { onQuery, onSubmitQuery } = props("what") as {
+        onQuery: (q: string) => void;
+        onSubmitQuery: () => void;
+      };
+      onQuery("Pressing");
+      onSubmitQuery();
+    });
+    expect(seen.saved).toEqual([
+      expect.objectContaining({ amount: 500, name: "Pressing" }),
+    ]);
+    await root.unmount();
+  });
+
+  it("keeps two tags added before a render", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    await live(() => {
+      press(["5"]);
+      (props("keypad").onSave as () => void)();
+    });
+    const chips = props("what").options as {
+      key: string;
+      onPress: () => void;
+    }[];
+    await live(() => chips.find((c) => c.key === "tags")?.onPress());
+    const onTags = props("options").onTags as (
+      change: (tags: string[]) => string[],
+    ) => void;
+    await live(() => {
+      onTags((t) => [...t, "vacances"]);
+      onTags((t) => [...t, "train"]);
+    });
+    expect(props("options").tags).toEqual(["vacances", "train"]);
     await root.unmount();
   });
 });

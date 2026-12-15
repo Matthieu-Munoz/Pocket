@@ -157,6 +157,7 @@ import {
   type PotRowItem,
   PotSheet,
 } from "./sheets";
+import { useLatestState } from "./useLatestState";
 import { WhatStep } from "./WhatStep";
 import {
   choiceKey,
@@ -307,7 +308,9 @@ export function AddScreen({ params }: { params: AddParams }) {
   );
 
   // The draft exists from the first frame; the data fills in its defaults.
-  const [draft, setDraft] = useState<Draft>(() =>
+  // Handlers read `latestDraft()`, never `draft`: a key and what is pressed
+  // right after it can come before the render (useLatestState).
+  const [draft, setDraft, latestDraft] = useLatestState<Draft>(() =>
     newDraft({
       today,
       ctx,
@@ -325,8 +328,10 @@ export function AddScreen({ params }: { params: AddParams }) {
   // custom one can leave content laid out but invisible on Android, as on
   // Plan); only a change of step slides.
   const slid = useRef(false);
+  const stepNow = useRef(step);
   const setStep = useCallback(
     (next: Step) => {
+      stepNow.current = next;
       axis.value = next === "what" ? 1 : -1;
       slid.current = true;
       setStepState(next);
@@ -348,7 +353,7 @@ export function AddScreen({ params }: { params: AddParams }) {
     if (isEdit) return;
     setDraft((d) => withSaveDay(d, before, now, c));
     setStart((d) => withSaveDay(d, before, now, c));
-  }, []);
+  }, [setDraft]);
   useFocusEffect(refreshToday);
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
@@ -417,6 +422,7 @@ export function AddScreen({ params }: { params: AddParams }) {
     params.from,
     params.line,
     params.pot,
+    setDraft,
   ]);
 
   const [amountErr, setAmountErr] = useState<string | null>(null);
@@ -428,10 +434,13 @@ export function AddScreen({ params }: { params: AddParams }) {
   const keyboard = useSheetKeyboard({ reveal: false });
   const keyboardUp = keyboard.keyboard > 0;
   const [query, setQuery] = useState("");
+  const [submits, setSubmits] = useState(0);
   const [lineQuery, setLineQuery] = useState("");
   /** Emojis picked by a long-press, by row: they show and save with the row. */
   const [emojis, setEmojis] = useState<Record<string, string | null>>({});
   const [saving, setSaving] = useState(false);
+  // The same, known at once: while a save runs, nothing changes its draft.
+  const savingNow = useRef(false);
   const [discard, setDiscard] = useState<null | (() => void)>(null);
   // Leaving caused by Add itself (save, a confirmed discard): set first, so
   // the leave guard is off when the navigation happens.
@@ -481,7 +490,7 @@ export function AddScreen({ params }: { params: AddParams }) {
     if (needsSetup) close();
   }, [needsSetup, close]);
   const leave = () => {
-    if (asks) setDiscard(() => back);
+    if (closeAsks(latestDraft(), start, editing)) setDiscard(() => back);
     else close();
   };
 
@@ -492,29 +501,30 @@ export function AddScreen({ params }: { params: AddParams }) {
   // System back: screen 2 → screen 1 (an edit: screen 1 → screen 2), the
   // amount kept; else leaving. Opened by the shortcut, back lands on Home,
   // whatever is under Add.
-  const backState = useRef({ step, editing, asks });
-  backState.current = { step, editing, asks };
+  const backState = useRef({ start, editing });
+  backState.current = { start, editing };
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       const s = backState.current;
-      if (!s.editing && s.step === "what") {
+      if (!s.editing && stepNow.current === "what") {
         setStep("amount");
         return true;
       }
-      if (s.editing && s.step === "amount") {
+      if (s.editing && stepNow.current === "amount") {
         setStep("what");
         return true;
       }
       if (router.canGoBack() && !shortcut) return false;
-      if (s.asks) setDiscard(() => back);
+      if (closeAsks(latestDraft(), s.start, s.editing)) setDiscard(() => back);
       else close();
       return true;
     });
     return () => sub.remove();
-  }, [close, back, shortcut, setStep]);
+  }, [close, back, shortcut, setStep, latestDraft]);
 
   const onKey = (key: KeypadKey) => {
-    const r = keyPress(draft, key);
+    if (savingNow.current) return;
+    const r = keyPress(latestDraft(), key);
     if (r.outcome === "ok") {
       if (key === "clear") haptic("longPress");
       setDraft(r.draft);
@@ -555,6 +565,7 @@ export function AddScreen({ params }: { params: AddParams }) {
       return false;
     }
     haptic("confirm");
+    savingNow.current = true;
     setSaving(true);
     const id = target.id ?? newId();
     const origin = addOrigin(navigation.getState() as NavState | undefined, {
@@ -619,6 +630,7 @@ export function AddScreen({ params }: { params: AddParams }) {
       }
       return true;
     } catch (e) {
+      savingNow.current = false;
       setSaving(false);
       const text = e instanceof Error ? e.message : String(e);
       if (from === "what") setWhatError(text);
@@ -635,20 +647,23 @@ export function AddScreen({ params }: { params: AddParams }) {
   ).current;
   const save = (d: Draft, from: Step) => void gate(d, from);
 
-  const key = tallKey({
-    editing,
-    line: params.line !== undefined && draft.lineId !== null,
-    pot:
-      params.pot !== undefined &&
-      draft.type === "expense" &&
-      draft.paidFromPotId !== null,
-  });
+  const tallKeyOf = (d: Draft) =>
+    tallKey({
+      editing,
+      line: params.line !== undefined && d.lineId !== null,
+      pot:
+        params.pot !== undefined &&
+        d.type === "expense" &&
+        d.paidFromPotId !== null,
+    });
+  const key = tallKeyOf(draft);
   const onTallKey = () => {
-    if (key === "save") {
-      save(draft, "amount");
+    const typed = latestDraft();
+    if (tallKeyOf(typed) === "save") {
+      save(typed, "amount");
       return;
     }
-    const err = amountError(draft);
+    const err = amountError(typed);
     if (err) {
       haptic("reject");
       setAmountErr(err);
@@ -661,15 +676,11 @@ export function AddScreen({ params }: { params: AddParams }) {
 
   /** A row's answer: a new operation saves; an edit selects. */
   const answer = (pick: WhatPick) => {
+    if (savingNow.current) return;
     setWhatError(null);
-    const next = applyWhat(draft, pick, ctx);
-    if (editing) {
-      setDraft(next);
-      return;
-    }
-    if (saving) return;
+    const next = applyWhat(latestDraft(), pick, ctx);
     setDraft(next);
-    save(next, "what");
+    if (!editing) save(next, "what");
   };
 
   // Paying from a pot: what each pot can still cover (with the queue), the
@@ -788,6 +799,17 @@ export function AddScreen({ params }: { params: AddParams }) {
     return k in emojis ? withEmoji(row, emojis[k] ?? null) : row;
   });
 
+  // The keyboard's action key picks the first row of what is typed: after
+  // the render its last letter asked for, not on the rows before it.
+  const answerFirst = useRef(() => {});
+  answerFirst.current = () => {
+    const first = rows[0];
+    if (first) answer(first.pick);
+  };
+  useEffect(() => {
+    if (submits > 0) answerFirst.current();
+  }, [submits]);
+
   const sectionsInput = {
     type: draft.type,
     refund: draft.refund,
@@ -819,7 +841,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           : d,
       );
     }
-  }, [transferChip, editing, ctx]);
+  }, [transferChip, editing, ctx, setDraft]);
 
   const recent = useMemo(
     () => recentEmojis(data?.transactions ?? []),
@@ -1002,10 +1024,7 @@ export function AddScreen({ params }: { params: AddParams }) {
         onAmount={() => setStep("amount")}
         query={query}
         onQuery={setQuery}
-        onSubmitQuery={() => {
-          const first = rows[0];
-          if (first) answer(first.pick);
-        }}
+        onSubmitQuery={() => setSubmits((n) => n + 1)}
         rows={rows}
         onRow={(row) => answer(row.pick)}
         onLongRow={(row) => setSheet({ kind: "emoji", row })}
@@ -1029,10 +1048,13 @@ export function AddScreen({ params }: { params: AddParams }) {
           editing
             ? {
                 label: ADD_COPY.saveEdit,
-                onPress: () => save(draft, "what"),
+                onPress: () => save(latestDraft(), "what"),
               }
             : draft.type === "transfer"
-              ? { label: ADD_COPY.save, onPress: () => save(draft, "what") }
+              ? {
+                  label: ADD_COPY.save,
+                  onPress: () => save(latestDraft(), "what"),
+                }
               : null
         }
         saving={saving}
@@ -1144,7 +1166,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           description={draft.description}
           onDescription={(t) => setDraft((d) => setDescription(d, t))}
           tags={draft.tags}
-          onTags={(t) => setDraft((d) => setTags(d, t))}
+          onTags={(change) => setDraft((d) => setTags(d, change(d.tags)))}
           recentTags={(data?.tags ?? []).map((t) => t.name)}
           refund={draft.type === "expense" ? draft.refund : null}
           onRefund={(on) => setDraft((d) => setRefund(d, on))}
