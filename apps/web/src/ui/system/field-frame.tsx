@@ -208,7 +208,6 @@ export function FieldFrame({
       >
         {dense ? (
           // The label above, drawn inline: the one above stays the field's name.
-          // biome-ignore lint/a11y/useKeyWithClickEvents: a pointer aid; the field takes the keyboard's focus itself
           <span
             aria-hidden="true"
             className="hidden cursor-text py-2 ps-4 pointer-fine:inline text-body-medium text-on-surface-variant"

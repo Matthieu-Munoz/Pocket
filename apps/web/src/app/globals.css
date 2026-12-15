@@ -143,7 +143,6 @@
    400, GRAD 0 light / −25 dark); the Icon component overrides fill, weight
    and optical size. */
 @utility icon {
-  /* biome-ignore lint/a11y/useGenericFontNames: an icon font has no generic fallback */
   font-family: var(--font-material-symbols);
   font-weight: normal;
   font-style: normal;

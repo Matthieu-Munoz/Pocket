@@ -371,7 +371,7 @@ test.describe("Add", () => {
     const courses = row(dialog, /^Courses, .*enregistrer$/);
     const before = await courses
       .getAttribute("aria-label")
-      .then(async (label) => label ?? (await courses.innerText()));
+      .then(async (label) => label ?? (await courses.textContent()));
     // 10 € on Courses, from another device; back online, this tab syncs.
     await runOnRelay(
       account.pocketId,
@@ -393,7 +393,7 @@ test.describe("Add", () => {
       .poll(async () =>
         courses
           .getAttribute("aria-label")
-          .then(async (label) => label ?? (await courses.innerText())),
+          .then(async (label) => label ?? (await courses.textContent())),
       )
       .not.toBe(before);
     await expect(dialog).toBeVisible();

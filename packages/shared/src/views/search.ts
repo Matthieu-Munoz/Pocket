@@ -203,7 +203,7 @@ function matchingRows(
   const key = query.q === undefined ? null : fold(query.q);
   const amount = query.q === undefined ? null : amountQuery(query.q);
   const has = (text: string | null | undefined) =>
-    key !== null && text != null && text.includes(key);
+    key !== null && (text?.includes(key) ?? false);
   const matches = (t: Transaction): boolean => {
     if (key === null) return true;
     if (has(fold(t.description ?? "")) || has(fold(t.name ?? ""))) return true;
@@ -232,7 +232,7 @@ function matchingRows(
       .flatMap((r) => (r.data ? [[r.id, r.data.tags] as const] : [])),
   );
   const inList = (list: readonly string[] | undefined, v: string | null) =>
-    v !== null && list !== undefined && list.includes(v);
+    v !== null && (list?.includes(v) ?? false);
 
   const rows = transactionsOf(state).filter((t) => {
     if (!query.deleted && t.deletedAt !== null) return false;

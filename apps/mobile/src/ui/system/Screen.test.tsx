@@ -5,7 +5,7 @@
 // (FieldAnchor's scroll to a field), keyboardShouldPersistTaps, and the
 // scroll handler that collapses the header and reports the offset.
 import { space } from "@pocket/tokens";
-import type { ReactNode } from "react";
+import type { EffectCallback, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
 import { supportingRoom } from "./keyboard";
@@ -13,13 +13,13 @@ import { supportingRoom } from "./keyboard";
 // A static render runs no effects: `effects.list` keeps them, so a test can
 // mount (run them) and unmount (run what they returned) a scroll view.
 const effects = vi.hoisted(() => ({
-  list: [] as Array<() => void | (() => void)>,
+  list: [] as EffectCallback[],
 }));
 vi.mock("react", async (importOriginal) => {
   const React = await importOriginal<typeof import("react")>();
   return {
     ...React,
-    useEffect: (effect: () => void | (() => void)) => {
+    useEffect: (effect: EffectCallback) => {
       effects.list.push(effect);
     },
   };
