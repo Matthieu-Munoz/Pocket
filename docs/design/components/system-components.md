@@ -613,7 +613,7 @@ Standard (non-modal) bottom sheets and side sheets are not used.
 Every sheet and dialog, at 100 % and 200 % text, with long names and long lists (owner round 3):
 
 - The title, what is pinned under it (_Revenir à ce mois-ci_) and the button stay in view; the content between them scrolls in what is left under the status bar and above the navigation bar or the keyboard. Their heights are measured, not estimated: they grow with the text size.
-- Titles, buttons and choices wrap, with no line limit and no ellipsis. From 130 % a row's amount goes under its name.
+- Titles, buttons and choices wrap, with no line limit and no ellipsis, chips included (`Chip`’s `wrap` on Android; on a screen a chip keeps its one line: [Chips](pocket-controls.md#chips)). From 130 % a row's amount goes under its name.
 - Android: three containers hold the rule, and no screen opens a `ModalBottomSheet` of its own: `FormSheet` (forms), `AddSheet` (Add's pickers with a search, _Plus d’options_), `InfoSheet` (everything else: lists, figures, choices). Each sets its content's width (the window's, 640dp at most: the native host bounds the height only, so a long name would push its amount off the screen) and `space.4` under the last row; Compose adds the navigation bar and the keyboard itself.
 
 ### States and behaviour

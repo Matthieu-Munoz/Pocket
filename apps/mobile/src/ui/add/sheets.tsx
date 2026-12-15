@@ -734,6 +734,7 @@ export function OptionsSheet({
                 <Chip
                   key={t}
                   label={t}
+                  wrap
                   onRemove={() => onTags((all) => all.filter((x) => x !== t))}
                 />
               ))}
@@ -753,6 +754,7 @@ export function OptionsSheet({
                   <Chip
                     key={t}
                     label={t}
+                    wrap
                     leading={
                       <Icon
                         name="sell"

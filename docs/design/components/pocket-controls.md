@@ -396,18 +396,18 @@ Layout: Add's line picker wraps (at most two rows, never scrolled: [Line picker]
 
 ### Tokens
 
-| Part              | Value                                                                                                                                                                                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Height            | 32dp (`size.chip`), 48dp touch target (padding extends the hit area, not the chip)                                                                                                                           |
-| Shape             | `corner.small` (8)                                                                                                                                                                                           |
-| Label             | `labelLarge`, one line, ellipsis after 24 characters                                                                                                                                                         |
-| Leading content   | 18dp icon, or a 24dp group avatar (`size.avatarChip`, 18dp icon inside) for line chips ([Avatars](pocket-components.md#avatars))                                                                             |
-| Padding           | Start `space.2` with leading content, `space.4` without; end `space.4`, or `space.2` with a trailing icon; `space.1` icon-to-label. Icon-only option chips (unset _Description_, _Étiquettes_) are 32 × 32dp |
-| Gap between chips | `space.2` horizontal, `space.2` vertical (wrap)                                                                                                                                                              |
-| Unselected        | `pocket.field` fill, 1.5dp `outlineVariant` border, label `onSurfaceVariant`, icon `primary` (option chips) or `onSurfaceVariant`                                                                            |
-| Selected          | `primaryContainer` fill, no border, label `onPrimaryContainer`, leading `check` (`FILL 1`) replaces the icon; on a line chip the avatar stays and its icon becomes `check`, so the group color stays visible |
-| Input chip        | Unselected look, trailing `close` 18dp. Targets on Android: the label part is at least 48dp wide; the `close` face is 38dp, centered in its own 48dp target                                                  |
-| Base, elevation   | None: chips select, they don't press down                                                                                                                                                                    |
+| Part              | Value                                                                                                                                                                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Height            | 32dp (`size.chip`), more when a label wraps in a drawer; 48dp touch target (padding extends the hit area, not the chip)                                                                                                                           |
+| Shape             | `corner.small` (8)                                                                                                                                                                                                                                |
+| Label             | `labelLarge`, one line, ellipsis after 24 characters; in a sheet or a dialog (Add’s tags and recent tags) the whole label, wrapped: the chip grows, its `close` with it ([No drawer cuts its text](system-components.md#no-drawer-cuts-its-text)) |
+| Leading content   | 18dp icon, or a 24dp group avatar (`size.avatarChip`, 18dp icon inside) for line chips ([Avatars](pocket-components.md#avatars))                                                                                                                  |
+| Padding           | Start `space.2` with leading content, `space.4` without; end `space.4`, or `space.2` with a trailing icon; `space.1` icon-to-label. Icon-only option chips (unset _Description_, _Étiquettes_) are 32 × 32dp                                      |
+| Gap between chips | `space.2` horizontal, `space.2` vertical (wrap)                                                                                                                                                                                                   |
+| Unselected        | `pocket.field` fill, 1.5dp `outlineVariant` border, label `onSurfaceVariant`, icon `primary` (option chips) or `onSurfaceVariant`                                                                                                                 |
+| Selected          | `primaryContainer` fill, no border, label `onPrimaryContainer`, leading `check` (`FILL 1`) replaces the icon; on a line chip the avatar stays and its icon becomes `check`, so the group color stays visible                                      |
+| Input chip        | Unselected look, trailing `close` 18dp. Targets on Android: the label part is at least 48dp wide; the `close` face is 38dp, centered in its own 48dp target                                                                                       |
+| Base, elevation   | None: chips select, they don't press down                                                                                                                                                                                                         |
 
 Group colors appear only inside the 24dp avatar, never as the chip's fill ([../02-color.md](../02-color.md#group-colors)). The highlighter never appears on a chip.
 
@@ -432,12 +432,12 @@ Activity filter chips open a picker and carry a trailing `expand_more` while uns
 
 ### Do / don't
 
-| Do                                                 | Don't                                             |
-| -------------------------------------------------- | ------------------------------------------------- |
-| Use the chip for the jobs above                    | Use filter chips as buttons that trigger actions  |
-| Show the group avatar inside a line chip           | Fill a chip with the group color                  |
-| Keep chips to one line                             | Let a chip label wrap                             |
-| Mark selection with `primaryContainer` and a check | Use _Encre_ fill (that reads as a primary button) |
+| Do                                                 | Don't                                               |
+| -------------------------------------------------- | --------------------------------------------------- |
+| Use the chip for the jobs above                    | Use filter chips as buttons that trigger actions    |
+| Show the group avatar inside a line chip           | Fill a chip with the group color                    |
+| Keep chips to one line on a screen                 | Cut a chip’s label in a sheet or a dialog: it wraps |
+| Mark selection with `primaryContainer` and a check | Use _Encre_ fill (that reads as a primary button)   |
 
 ## Segmented buttons
 
