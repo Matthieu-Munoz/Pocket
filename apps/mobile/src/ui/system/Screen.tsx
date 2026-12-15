@@ -67,6 +67,7 @@ import {
   supportingRoom,
 } from "./keyboard";
 import { PocketHost } from "./PocketHost";
+import { ScrollPress } from "./Pressable";
 import {
   BAR_SPRING,
   barColors,
@@ -470,24 +471,28 @@ export function ScreenScrollView({
   if (stickyHeaderIndices) {
     // Sticky rows must be the scroll view's direct children: no wrapper.
     return (
-      <KeyboardAwareScrollView
-        {...scroll}
-        contentContainerStyle={[contentContainerStyle, padding]}
-        stickyHeaderIndices={stickyHeaderIndices}
-      >
-        {children}
-      </KeyboardAwareScrollView>
+      <ScrollPress>
+        <KeyboardAwareScrollView
+          {...scroll}
+          contentContainerStyle={[contentContainerStyle, padding]}
+          stickyHeaderIndices={stickyHeaderIndices}
+        >
+          {children}
+        </KeyboardAwareScrollView>
+      </ScrollPress>
     );
   }
   return (
     // The content view grows to the viewport at least (the scroll view's
     // own container holds it and the keyboard's spacer), so the caller's
     // `flexGrow` or `justifyContent` works as on a plain ScrollView.
-    <KeyboardAwareScrollView {...scroll} contentContainerStyle={styles.grow}>
-      <View style={[styles.grow, contentContainerStyle, padding]}>
-        {children}
-      </View>
-    </KeyboardAwareScrollView>
+    <ScrollPress>
+      <KeyboardAwareScrollView {...scroll} contentContainerStyle={styles.grow}>
+        <View style={[styles.grow, contentContainerStyle, padding]}>
+          {children}
+        </View>
+      </KeyboardAwareScrollView>
+    </ScrollPress>
   );
 }
 

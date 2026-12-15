@@ -18,13 +18,14 @@ import {
 } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import { useState, useSyncExternalStore } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "@/ui/fonts";
 import { useStoreData } from "@/ui/home/store-data";
 import { writes } from "@/ui/home/writes";
 import { PLAN_COPY } from "@/ui/plan/copy";
 import { FormSheet, SheetButton } from "@/ui/plan/FormSheet";
 import { Button } from "@/ui/system/Button";
+import { Pressable } from "@/ui/system/Pressable";
 import { SelectField, type SelectOption } from "@/ui/system/SelectField";
 import { Switch } from "@/ui/system/Switch";
 import { useTheme } from "@/ui/theme";

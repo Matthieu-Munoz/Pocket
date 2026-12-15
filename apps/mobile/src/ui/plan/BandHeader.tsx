@@ -17,16 +17,11 @@ import {
   spokenBandLabel,
 } from "@pocket/shared";
 import { motion, size, space } from "@pocket/tokens";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { MoneyText } from "../pocket/MoneyText";
+import { Pressable } from "../system/Pressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { AMOUNT_END } from "./amount-column";

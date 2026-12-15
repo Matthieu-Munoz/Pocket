@@ -22,13 +22,7 @@
 import { allPendingTransfersOf, comptesBadge } from "@pocket/shared";
 import { corner, elevation, motion, size, space, type } from "@pocket/tokens";
 import { useEffect, useLayoutEffect, useState } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   type SharedValue,
   useAnimatedStyle,
@@ -37,6 +31,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useBundle } from "@/data/local-store";
 import { springFor } from "../motion";
+import { Pressable } from "../system/Pressable";
 import { usePlainTooltip } from "../system/Tooltip";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";

@@ -9,7 +9,6 @@ import { corner, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect, useState } from "react";
 import {
   type LayoutChangeEvent,
-  Pressable,
   type StyleProp,
   StyleSheet,
   Text,
@@ -36,6 +35,7 @@ import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { PocketShape } from "../system/PocketShape";
+import { Pressable } from "../system/Pressable";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";

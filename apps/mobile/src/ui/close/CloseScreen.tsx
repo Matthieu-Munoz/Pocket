@@ -29,7 +29,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   BackHandler,
-  Pressable,
   type ScrollViewInstance,
   StyleSheet,
   Text,
@@ -65,6 +64,7 @@ import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { PocketHost } from "../system/PocketHost";
+import { Pressable } from "../system/Pressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useReducedMotion } from "../system/useReducedMotion";

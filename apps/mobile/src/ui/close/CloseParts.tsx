@@ -6,13 +6,7 @@
 // never a color.
 import { CLOSE_COPY as C, type Id, NBSP } from "@pocket/shared";
 import { motion, size, space } from "@pocket/tokens";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type {
   EntryAnimationsValues,
   SharedValue,
@@ -26,6 +20,7 @@ import { GroupAvatar } from "../plan/GroupAvatar";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
+import { Pressable } from "../system/Pressable";
 import { RadioGroup } from "../system/RadioGroup";
 import { SelectField } from "../system/SelectField";
 import { useTheme } from "../theme";

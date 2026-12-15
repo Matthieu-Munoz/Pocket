@@ -22,7 +22,7 @@ import {
 } from "@expo/ui/jetpack-compose/modifiers";
 import { motion, size } from "@pocket/tokens";
 import { useEffect, useState } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
+import { Keyboard, StyleSheet, Text, View } from "react-native";
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -39,6 +39,7 @@ import { useFieldFocus } from "./field-focus";
 import { haptic } from "./haptics";
 import { Icon, useSymbolSource } from "./Icon";
 import { PocketHost } from "./PocketHost";
+import { Pressable } from "./Pressable";
 import { selectMenuColors, selectMenuWidth } from "./select-field";
 import { useReducedMotion } from "./useReducedMotion";
 

@@ -4,11 +4,12 @@
 // FieldFrame (ui/system has no time field yet).
 import { motion } from "@pocket/tokens";
 import { useState } from "react";
-import { Pressable, Text } from "react-native";
+import { Text } from "react-native";
 import { textStyle } from "@/ui/fonts";
 import { FieldFrame } from "@/ui/system/FieldFrame";
 import { useKeyboardFocus } from "@/ui/system/FocusRing";
 import { Icon } from "@/ui/system/Icon";
+import { Pressable } from "@/ui/system/Pressable";
 import { useTheme } from "@/ui/theme";
 import { withOpacity } from "@/ui/theme-map";
 import { TimeDialog } from "./TimeDialog";

@@ -8,10 +8,11 @@ import { LoadingIndicator } from "@expo/ui/jetpack-compose";
 import { size as sized } from "@expo/ui/jetpack-compose/modifiers";
 import { corner, motion, size, space } from "@pocket/tokens";
 import { Children, Fragment, isValidElement, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
 import { Icon, type SymbolName } from "../system/Icon";
 import { PocketHost } from "../system/PocketHost";
+import { Pressable } from "../system/Pressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 

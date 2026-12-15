@@ -12,7 +12,7 @@ import {
 import { motion, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { type ReactNode, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { deviceToday } from "@/data/today";
@@ -37,6 +37,7 @@ import { settle } from "../settle";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
+import { Pressable } from "../system/Pressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";

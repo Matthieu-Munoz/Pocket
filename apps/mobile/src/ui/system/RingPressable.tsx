@@ -1,8 +1,9 @@
 // A plain pressable (a row, a figure: no press-down, no ripple) with Pocket's
 // keyboard focus ring (FocusRing.tsx, 10-accessibility § Keyboard).
 import type { ReactNode } from "react";
-import { Pressable, type PressableProps } from "react-native";
+import type { PressableProps } from "react-native";
 import { FocusRing, useKeyboardFocus } from "./FocusRing";
+import { Pressable } from "./Pressable";
 
 export type RingPressableProps = Omit<
   PressableProps,

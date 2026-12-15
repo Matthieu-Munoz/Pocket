@@ -13,13 +13,7 @@ import {
 } from "@pocket/shared";
 import { corner, motion, size, space, type } from "@pocket/tokens";
 import type { ReactNode } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { ActivityAvatar } from "../activity/ActivityAvatar";
 import { stacksAt } from "../font-scale";
@@ -28,6 +22,7 @@ import { GroupAvatar } from "../plan/GroupAvatar";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
+import { Pressable } from "../system/Pressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import type { HomeLineRow, HomeUpcomingRow } from "./home-model";

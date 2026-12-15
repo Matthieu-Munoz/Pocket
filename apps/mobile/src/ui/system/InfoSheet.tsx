@@ -28,6 +28,7 @@ import { withOpacity } from "../theme-map";
 import { Icon, type SymbolName } from "./Icon";
 import { infoSheetCap, SHEET_BOTTOM, sheetWidth } from "./keyboard";
 import { PocketHost } from "./PocketHost";
+import { ScrollPress } from "./Pressable";
 
 /** Slides the sheet out, then `then` (or `onClose` without one). */
 export type CloseSheet = (then?: () => void) => void;
@@ -65,60 +66,66 @@ export function InfoSheet({
   const foot = typeof footer === "function" ? footer(close) : footer;
   const footed = foot !== undefined && foot !== null;
   return (
-    <PocketHost style={styles.host} pointerEvents="none">
-      <ModalBottomSheet
-        ref={ref}
-        onDismissRequest={onClose}
-        skipPartiallyExpanded
-        containerColor={colors.surfaceContainerLow}
-        scrimColor={withOpacity(colors.scrim, elevation.scrimOpacity)}
-      >
-        <RNHostView matchContents={{ vertical: true }}>
-          <View style={[styles.sheet, { width: sheetWidth(width) }]}>
-            <View onLayout={(e) => setTitleHeight(e.nativeEvent.layout.height)}>
-              <View style={styles.title}>
-                {icon ? (
-                  <Icon name={icon} color={colors.onSurfaceVariant} />
-                ) : null}
-                <Text
-                  accessibilityRole="header"
-                  style={[
-                    textStyle("headlineSmall"),
-                    { color: colors.onSurface },
-                  ]}
-                >
-                  {title}
-                </Text>
-              </View>
-              {header?.(close)}
-            </View>
-            <ScrollView
-              ref={scrollRef}
-              nestedScrollEnabled
-              style={{
-                maxHeight: infoSheetCap({
-                  window: height,
-                  top: insets.top,
-                  bottom: insets.bottom,
-                  title: titleHeight,
-                  footer: footed ? footerHeight : null,
-                }),
-              }}
-            >
-              {children(close)}
-            </ScrollView>
-            {footed ? (
+    <ScrollPress on={false}>
+      <PocketHost style={styles.host} pointerEvents="none">
+        <ModalBottomSheet
+          ref={ref}
+          onDismissRequest={onClose}
+          skipPartiallyExpanded
+          containerColor={colors.surfaceContainerLow}
+          scrimColor={withOpacity(colors.scrim, elevation.scrimOpacity)}
+        >
+          <RNHostView matchContents={{ vertical: true }}>
+            <View style={[styles.sheet, { width: sheetWidth(width) }]}>
               <View
-                onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
-                style={styles.footer}
+                onLayout={(e) => setTitleHeight(e.nativeEvent.layout.height)}
               >
-                {foot}
+                <View style={styles.title}>
+                  {icon ? (
+                    <Icon name={icon} color={colors.onSurfaceVariant} />
+                  ) : null}
+                  <Text
+                    accessibilityRole="header"
+                    style={[
+                      textStyle("headlineSmall"),
+                      { color: colors.onSurface },
+                    ]}
+                  >
+                    {title}
+                  </Text>
+                </View>
+                {header?.(close)}
               </View>
-            ) : null}
-          </View>
-        </RNHostView>
-      </ModalBottomSheet>
-    </PocketHost>
+              <ScrollPress>
+                <ScrollView
+                  ref={scrollRef}
+                  nestedScrollEnabled
+                  style={{
+                    maxHeight: infoSheetCap({
+                      window: height,
+                      top: insets.top,
+                      bottom: insets.bottom,
+                      title: titleHeight,
+                      footer: footed ? footerHeight : null,
+                    }),
+                  }}
+                >
+                  {children(close)}
+                </ScrollView>
+              </ScrollPress>
+              {footed ? (
+                <View
+                  onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
+                  style={styles.footer}
+                >
+                  {foot}
+                </View>
+              ) : null}
+            </View>
+          </RNHostView>
+        </ModalBottomSheet>
+      </PocketHost>
+    </ScrollPress>
   );
 }
 

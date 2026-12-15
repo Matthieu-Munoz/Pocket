@@ -15,7 +15,6 @@ import { corner, motion, size, space, type TypeRole } from "@pocket/tokens";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   PanResponder,
-  Pressable,
   type StyleProp,
   StyleSheet,
   Text,
@@ -35,6 +34,7 @@ import { springFor } from "../motion";
 import { type RangeSyncView, SYNC_COPY } from "../sync/sync-status";
 import { FocusRing, useKeyboardFocus } from "../system/FocusRing";
 import { Icon } from "../system/Icon";
+import { Pressable } from "../system/Pressable";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { Glyph } from "./Glyph";

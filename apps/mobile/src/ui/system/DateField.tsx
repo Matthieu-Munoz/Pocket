@@ -7,7 +7,7 @@ import { DatePickerDialog } from "@expo/ui/jetpack-compose";
 import type { IsoDate } from "@pocket/shared";
 import { motion } from "@pocket/tokens";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { COPY } from "../copy";
 import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
@@ -22,6 +22,7 @@ import { FieldFrame } from "./FieldFrame";
 import { useKeyboardFocus } from "./FocusRing";
 import { Icon } from "./Icon";
 import { PocketHost } from "./PocketHost";
+import { Pressable } from "./Pressable";
 
 export type DateFieldProps = {
   label: string;

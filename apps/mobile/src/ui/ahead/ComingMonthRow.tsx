@@ -12,13 +12,7 @@
 import type { MonthKey } from "@pocket/shared";
 import { corner, motion, space } from "@pocket/tokens";
 import { useLayoutEffect, useRef, useState } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -31,6 +25,7 @@ import { amountTextStyle, textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { Icon } from "../system/Icon";
+import { Pressable } from "../system/Pressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import {

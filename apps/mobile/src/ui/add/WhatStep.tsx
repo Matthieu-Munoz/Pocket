@@ -11,7 +11,6 @@ import { motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
 import {
   type LayoutChangeEvent,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -26,6 +25,7 @@ import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
+import { Pressable, ScrollPress } from "../system/Pressable";
 import { SearchField } from "../system/SearchField";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -119,34 +119,36 @@ export function WhatStep(p: WhatStepProps) {
           />
         </View>
       )}
-      <ScrollView
-        style={styles.list}
-        contentContainerStyle={{ paddingBottom: room }}
-        keyboardShouldPersistTaps="handled"
-      >
-        {p.transfer
-          ? null
-          : p.rows.map((row) => (
-              <Row
-                key={row.key}
-                row={row}
-                disabled={p.saving}
-                onPress={() => p.onRow(row)}
-                onLongPress={row.named ? () => p.onLongRow(row) : undefined}
-                onLine={row.key === "create" ? p.onCreateLine : undefined}
+      <ScrollPress>
+        <ScrollView
+          style={styles.list}
+          contentContainerStyle={{ paddingBottom: room }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {p.transfer
+            ? null
+            : p.rows.map((row) => (
+                <Row
+                  key={row.key}
+                  row={row}
+                  disabled={p.saving}
+                  onPress={() => p.onRow(row)}
+                  onLongPress={row.named ? () => p.onLongRow(row) : undefined}
+                  onLine={row.key === "create" ? p.onCreateLine : undefined}
+                />
+              ))}
+          {p.transfer || p.onAllLines === null ? null : (
+            <View style={styles.allLines}>
+              <Button
+                variant="text"
+                label={ADD_COPY.allLines}
+                onPress={p.onAllLines}
+                testID="what-all-lines"
               />
-            ))}
-        {p.transfer || p.onAllLines === null ? null : (
-          <View style={styles.allLines}>
-            <Button
-              variant="text"
-              label={ADD_COPY.allLines}
-              onPress={p.onAllLines}
-              testID="what-all-lines"
-            />
-          </View>
-        )}
-      </ScrollView>
+            </View>
+          )}
+        </ScrollView>
+      </ScrollPress>
       <View onLayout={p.onPanelLayout} testID="what-panel">
         <View
           style={[

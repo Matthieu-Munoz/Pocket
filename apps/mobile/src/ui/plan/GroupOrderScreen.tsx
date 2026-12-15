@@ -15,7 +15,7 @@ import {
 import { corner, elevation, motion, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { useCallback, useLayoutEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import {
   GestureDetector,
   GestureHandlerRootView,
@@ -33,6 +33,7 @@ import { springFor } from "../motion";
 import { settle } from "../settle";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
+import { Pressable } from "../system/Pressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";

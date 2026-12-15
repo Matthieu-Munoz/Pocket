@@ -76,6 +76,7 @@ import { Chip } from "../system/Chip";
 import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
+import { ScrollPress } from "../system/Pressable";
 import { useSheetKeyboard } from "../system/Screen";
 import {
   SegmentedButtons,
@@ -1006,32 +1007,34 @@ export function AddScreen({ params }: { params: AddParams }) {
         </View>
         {/* At large text sizes (stacked types) the middle outgrows the
             space above the keypad: it scrolls, still centered when it fits. */}
-        <ScrollView
-          style={styles.middle}
-          contentContainerStyle={styles.middleContent}
-        >
-          <AmountEntry
-            text={draft.amount}
-            prefill={draft.prefill}
-            error={amountErr}
-            helper={helper}
-            onPaste={(pasted) => {
-              if (pasted === null || pasted > 9_999_999) {
-                haptic("reject");
-                return;
-              }
-              const euros = Math.floor(pasted / 100);
-              const rest = pasted % 100;
-              const text =
-                rest === 0
-                  ? String(euros)
-                  : `${euros},${String(rest).padStart(2, "0")}`;
-              setDraft((d) => ({ ...d, amount: text, prefill: null }));
-              setAmountErr(null);
-            }}
-          />
-          {key === "save" ? potInfo : null}
-        </ScrollView>
+        <ScrollPress>
+          <ScrollView
+            style={styles.middle}
+            contentContainerStyle={styles.middleContent}
+          >
+            <AmountEntry
+              text={draft.amount}
+              prefill={draft.prefill}
+              error={amountErr}
+              helper={helper}
+              onPaste={(pasted) => {
+                if (pasted === null || pasted > 9_999_999) {
+                  haptic("reject");
+                  return;
+                }
+                const euros = Math.floor(pasted / 100);
+                const rest = pasted % 100;
+                const text =
+                  rest === 0
+                    ? String(euros)
+                    : `${euros},${String(rest).padStart(2, "0")}`;
+                setDraft((d) => ({ ...d, amount: text, prefill: null }));
+                setAmountErr(null);
+              }}
+            />
+            {key === "save" ? potInfo : null}
+          </ScrollView>
+        </ScrollPress>
         <Keypad
           onKey={onKey}
           onSave={onTallKey}

@@ -3,10 +3,11 @@
 // @pocket/shared, the selected one on `secondaryContainer`. Groups and pots.
 import { GROUP_ICON_THEMES, groupIconLabel } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
 import { FocusRing, useKeyboardFocus } from "../system/FocusRing";
 import { Icon, type SymbolName } from "../system/Icon";
+import { Pressable } from "../system/Pressable";
 import { useTheme } from "../theme";
 
 const SELECTED = "sélectionnée";
