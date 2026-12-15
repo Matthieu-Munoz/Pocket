@@ -19,6 +19,20 @@ CREATE INDEX audit_at ON admin.audit(at DESC);
 CREATE TABLE admin.daily(day date PRIMARY KEY, accounts integer NOT NULL, active7 integer NOT NULL, active30 integer NOT NULL, devices integer NOT NULL, cloud integer NOT NULL, bytes bigint NOT NULL, sampled_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE admin.counters(day date NOT NULL, kind text NOT NULL, attempts bigint NOT NULL DEFAULT 0, failures bigint NOT NULL DEFAULT 0, duration_ms bigint NOT NULL DEFAULT 0, PRIMARY KEY(day,kind));
 CREATE TABLE admin.jobs(name text PRIMARY KEY, completed_at timestamptz NOT NULL, ok boolean NOT NULL, value bigint);
+-- Preserve a bounded run history. The jobs table is the latest state of each check.
+CREATE TABLE admin.job_history(
+ id uuid PRIMARY KEY DEFAULT uuidv7(), name text NOT NULL, completed_at timestamptz NOT NULL,
+ ok boolean NOT NULL, value bigint
+);
+CREATE FUNCTION admin.record_job() RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog AS $$
+BEGIN
+ IF TG_OP='INSERT' OR OLD IS DISTINCT FROM NEW THEN
+   INSERT INTO admin.job_history(name,completed_at,ok,value) VALUES(NEW.name,NEW.completed_at,NEW.ok,NEW.value);
+ END IF;
+ RETURN NEW;
+END $$;
+CREATE TRIGGER record_job AFTER INSERT OR UPDATE ON admin.jobs FOR EACH ROW EXECUTE FUNCTION admin.record_job();
+CREATE INDEX audit_target ON admin.audit(target,id DESC) WHERE target IS NOT NULL;
 CREATE VIEW admin.people AS
  SELECT u.id,u.name,u.email,u.created_at,u.last_sign_in_at,u.deletion_requested_at,s.since AS suspended_at,
  (SELECT max(last_seen_at) FROM public.devices d WHERE d.user_id=u.id AND revoked_at IS NULL) AS seen_at
@@ -80,6 +94,8 @@ BEGIN
  SELECT (now() AT TIME ZONE 'Europe/Paris')::date,accounts,active7,active30,devices,cloud,bytes FROM admin.summary
  ON CONFLICT(day) DO UPDATE SET accounts=excluded.accounts,active7=excluded.active7,active30=excluded.active30,
  devices=excluded.devices,cloud=excluded.cloud,bytes=excluded.bytes,sampled_at=now();
+ DELETE FROM admin.job_history WHERE completed_at<now()-interval '90 days';
+ DELETE FROM admin.enrollment WHERE expires_at<now();
  DELETE FROM admin.challenges WHERE expires_at<now();
  DELETE FROM admin.sessions WHERE seen_at<now()-interval '30 minutes' OR created_at<now()-interval '8 hours';
  DELETE FROM admin.audit WHERE at<now()-interval '6 months';

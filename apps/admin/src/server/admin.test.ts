@@ -40,7 +40,7 @@ beforeAll(async () => {
     await sql`insert into users(name,email) values ('Camille','camille@example.org') returning id`;
   user = p.id;
   await sql`insert into admin.policy(mode,capacity) values('invite',50)`;
-});
+}, 30000);
 afterAll(async () => {
   await db?.end();
   if (t) {
@@ -95,6 +95,10 @@ it("exposes only the designated metadata and reports missing measurements", asyn
   expect(info.user.picture_url).toBeUndefined();
   const report = await overview(db, { from: "2026-01-01", to: "2026-01-07" });
   expect(report.summary.accounts).toBe(1);
+  await t.db.$client`select admin.snapshot()`;
+  expect(
+    await db`select name from admin.job_history where name='snapshot'`,
+  ).toHaveLength(2);
   expect(report.days).toHaveLength(7);
   expect(report.days[0].attempts).toBeNull();
 });

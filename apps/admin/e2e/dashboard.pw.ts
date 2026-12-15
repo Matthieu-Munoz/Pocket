@@ -55,7 +55,13 @@ test("enrollment, sign-in, navigation, step-up, account management and mobile la
         path = u.pathname.slice("/api/admin/".length);
       if (path === "system")
         return route.fulfill({
-          json: { release: null, health: null, size: 1000, latency: 12 },
+          json: {
+            history: [],
+            release: null,
+            health: null,
+            size: 1000,
+            latency: 12,
+          },
         });
       const response = await dispatch(
         new Request(r.url(), {

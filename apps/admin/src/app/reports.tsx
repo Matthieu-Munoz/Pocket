@@ -30,6 +30,7 @@ const labels = {
   attempts: "Synchronisations",
   failures: "Échecs",
   bytes: "Stockage",
+  purges: "Suppressions effectuées",
 };
 type Field = keyof typeof labels;
 function Chart({ days, initial }: { days: Day[]; initial: Field }) {
@@ -184,28 +185,24 @@ export function Report({
       value: s.accounts,
       desc: "Total actuel",
       icon: Users,
-      link: 1,
     },
     {
       title: "Actifs sur 7 jours",
       value: s.active7,
       desc: "Vus par le serveur",
       icon: ChartNoAxesCombined,
-      link: 3,
     },
     {
       title: "Inscriptions",
       value: registered ? total : "—",
       desc: incomplete ? "Période incomplète" : "Sur la période",
       icon: UserPlus,
-      link: 2,
     },
     {
       title: "Stockage",
       value: size(s.bytes),
       desc: "Données chiffrées",
       icon: Database,
-      link: 4,
     },
   ];
   const stats =
@@ -483,6 +480,18 @@ export function Services({
           </div>
         ))}
         <p>Une tâche quotidienne est en retard après 36 heures.</p>
+        <details>
+          <summary>Historique des 28 derniers contrôles</summary>
+          {s.history.map((job) => (
+            <div key={job.id} className="spread item">
+              <span>
+                {jobNames[job.name as keyof typeof jobNames] ?? job.name}
+                <small>{date(job.completed_at)}</small>
+              </span>
+              <b>{job.ok ? "Réussi" : "Échec"}</b>
+            </div>
+          ))}
+        </details>
       </section>
     </>
   );

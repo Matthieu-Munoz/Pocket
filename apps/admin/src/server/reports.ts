@@ -86,7 +86,7 @@ async function probe<T>(path: string, schema: z.ZodType<T>) {
 }
 export async function system(db: DB) {
   const start = performance.now();
-  const [h, release, [size]] = await Promise.all([
+  const [h, release, [size], history] = await Promise.all([
     probe(
       "health",
       z.object({ version: z.string(), status: z.string(), db: z.string() }),
@@ -104,6 +104,7 @@ export async function system(db: DB) {
       }),
     ),
     db`select pg_database_size(current_database())::float8 as bytes`,
+    db`select id,name,completed_at,ok from admin.job_history order by id desc limit 28`,
   ]);
-  return { ...h, release, size: size.bytes };
+  return { ...h, release, size: size.bytes, history };
 }

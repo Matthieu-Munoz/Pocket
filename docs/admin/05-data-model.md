@@ -9,7 +9,7 @@ The Drizzle custom migration 0012 creates a private PostgreSQL schema. The separ
 | people, devices, connections, storage, purges, summary | Metadata projections and aggregate counts                                                        |
 | account_command                                        | Validate the selected account and session, lock the user, change state and end affected sessions |
 | credentials, challenges, enrollment, sessions          | Public keys, short-lived proofs, activation digest and server session digests                    |
-| daily, counters, jobs                                  | Snapshots, bounded operational measurements and last job evidence                                |
+| daily, counters, jobs, job_history                     | Snapshots, bounded operational measurements and last job evidence                                |
 | audit                                                  | Actor digest, server time, operation, reason code, outcome and nullable user reference           |
 
 The signup transaction and registration edits share an advisory lock. Registration changes also check the loaded revision. A stale editor receives HTTP 409. Verified commands and successful audit entries commit together. Successful purges clear audit target references.

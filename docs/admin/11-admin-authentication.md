@@ -1,6 +1,6 @@
 # Owner authentication
 
-The edge verifies the approved mailbox with [Cloudflare One-time PIN](https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/one-time-pin/). Pocket Admin independently requests a WebAuthn credential. Select [Dashlane](https://support.dashlane.com/hc/en-us/articles/32830330815762-Create-and-save-a-passkey-using-Dashlane) when the browser asks where to store it. The WebAuthn protocol verifies the credential, not the password manager brand.
+The edge verifies the approved mailbox with [Cloudflare One-time PIN](https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/one-time-pin/). Pocket Admin independently requests a WebAuthn credential. Select [Dashlane](https://support.dashlane.com/hc/en-us/articles/32830330815762-Create-and-save-a-passkey-using-Dashlane) when the browser asks where to store it. WebAuthn verifies the credential. The choice of password manager belongs to the operator.
 
 ## Enroll
 

@@ -18,7 +18,7 @@ fi
 if [[ "${1:-}" = --purge ]]; then
  mkdir -p "$state/journal"
  # Reuse the migrator's DB settings without persisting another credentials file.
- if web exec -T web node -e 'console.log("DATABASE_URL="+process.env.DATABASE_URL)' | docker run --rm --network "${POCKET_NETWORK:-pocket_default}" --env-file /dev/stdin \
+ if web run --rm --no-deps -T --entrypoint node migrate -e 'console.log("DATABASE_URL="+process.env.DATABASE_URL)' | docker run --rm --network "${POCKET_NETWORK:-pocket_default}" --env-file /dev/stdin \
   --user "$(id -u):$(id -g)" -v "$state/journal:/journal" -e POCKET_DELETION_JOURNAL=/journal/deletions \
   pocket-admin-jobs:current; then
     mark purge true NULL
