@@ -12,7 +12,8 @@ const net = vi.hoisted(() => ({
 }));
 vi.mock("@/ui/pocket/use-online", () => ({ useOnline: () => net.online }));
 vi.mock("@/local/react", () => ({
-  useOptionalStore: () => (net.sync ? { sync: net.sync } : null),
+  useOptionalStoreSelect: <T,>(select: (s: unknown) => T): T =>
+    select(net.sync ? { sync: net.sync } : null),
 }));
 
 beforeEach(() => {
