@@ -12,11 +12,9 @@ import {
   type IsoDate,
   type LocalState,
   type MonthKey,
-  monthInputFor,
   monthSwitcherText,
   movedMessage,
   plannedIn,
-  settingsResponseOf,
   type Transaction,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
@@ -51,6 +49,7 @@ import { ACTIVITY_COPY as C } from "./copy";
 import { groupByDay } from "./days";
 import { searchContext } from "./filters";
 import { type LineSheet, lineActivityActions } from "./line-actions";
+import { lineActivityInput } from "./line-activity-input";
 import {
   type HeaderProgress,
   lineHeaderModel,
@@ -115,11 +114,9 @@ function LineActivity({
   );
   const remove = useDelete();
   // The month's engine input from the store, any month (the header, the move).
+  // Its reads in one read scope (F2-8).
   const buildInput = useCallback(
-    (state: LocalState) =>
-      settingsResponseOf(state).rules.length > 0
-        ? monthInputFor(state, month)
-        : null,
+    (state: LocalState) => lineActivityInput(state, month),
     [month],
   );
   const input = useTodayBundle(buildInput);

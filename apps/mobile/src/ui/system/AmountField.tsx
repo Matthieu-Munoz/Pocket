@@ -99,10 +99,12 @@ export function AmountField({
       disabled={disabled}
       testID={testID}
       inputStyle={[style, styles.amount]}
-      trailing={
+      suffix={
+        // The input says the amount; the € is no TalkBack stop (MP-P3).
         <Text
-          importantForAccessibility="no"
-          style={[style, { color: theme.pocket.pencil }]}
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+          style={[style, styles.euro, { color: theme.pocket.pencil }]}
         >
           €
         </Text>
@@ -113,4 +115,5 @@ export function AmountField({
 
 const styles = StyleSheet.create({
   amount: { textAlign: "right" },
+  euro: { flexShrink: 0 },
 });

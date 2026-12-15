@@ -11,7 +11,7 @@ import { corner, size, space } from "@pocket/tokens";
 import { CameraView } from "expo-camera";
 import { router, useFocusEffect } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { AppState, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
 import { BackupRows } from "@/safety";
 import { SyncSwitchRow } from "@/sync-mode/SyncSwitchRow";
@@ -22,59 +22,17 @@ import { Icon } from "@/ui/system/Icon";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useTheme } from "@/ui/theme";
 import { ChangeWordsDialog } from "./dialogs";
+import { useKeptPhrase } from "./kept-phrase";
 import { phraseBannerShows } from "./phrase-banner";
 import {
   changePhoneWords,
-  currentKey,
   keysApi,
-  phraseVault,
   resumePhoneWords,
   takeWordsNotice,
 } from "./services";
 import { WordsChangedElsewhereError } from "./words-change";
 
 export { useKeysRedirect } from "./launch-hook";
-
-/**
- * The 12 words kept on this phone and whether they were checked; null when
- * none, undefined while read. Read again each time the screen comes back,
- * when Pocket comes back in front and after each sync (ledger Y5: words
- * changed on another device are forgotten here, and the old ones must stop
- * showing _Vérifiés_ without leaving the screen).
- */
-function useKeptPhrase(): { noted: boolean } | null | undefined {
-  const [kept, setKept] = useState<{ noted: boolean } | null | undefined>(
-    undefined,
-  );
-  const { lastSyncedAt } = useRelaySync();
-  const [front, setFront] = useState(0);
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") setFront((n) => n + 1);
-    });
-    return () => sub.remove();
-  }, []);
-  useFocusEffect(
-    useCallback(() => {
-      let live = true;
-      // Read again on these: the effect's inputs, not used otherwise.
-      void front;
-      void lastSyncedAt;
-      currentKey()
-        .then((key) => (key ? phraseVault.read(key.pocketId) : null))
-        .then(
-          (phrase) => {
-            if (live) setKept(phrase ? { noted: phrase.noted } : null);
-          },
-          () => {},
-        );
-      return () => {
-        live = false;
-      };
-    }, [front, lastSyncedAt]),
-  );
-  return kept;
-}
 
 /** Whether Home shows the 12 words' banner, first, instead of any other. */
 export function usePhraseBanner(): boolean {
@@ -96,7 +54,11 @@ export function PhraseBanner(): ReactNode {
       accessibilityLabel={`${C.bannerTitle}. ${C.bannerBody}`}
       style={[styles.banner, { backgroundColor: colors.surfaceContainerLow }]}
     >
-      <View style={styles.bannerTop}>
+      {/* Said once by the summary's label (MT-A1); _Les noter_ stays a stop. */}
+      <View
+        importantForAccessibility="no-hide-descendants"
+        style={styles.bannerTop}
+      >
         <View style={styles.bannerIcon}>
           <Icon name="key" color={colors.onSurfaceVariant} />
         </View>

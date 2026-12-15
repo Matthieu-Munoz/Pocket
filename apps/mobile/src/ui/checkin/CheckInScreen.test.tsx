@@ -411,7 +411,7 @@ describe("the example week", () => {
     expect(
       plain(String(byId(tree, "checkin-month")[0]?.props.accessibilityLabel)),
     ).toBe(
-      "Reste à dépenser en décembre, 765 euros 75. 33,29 € par jour jusqu’au 4 janvier.",
+      "Reste à dépenser en décembre, 765 euros 75. 33 euros 29 par jour jusqu’au 4 janvier.",
     );
   });
 

@@ -170,3 +170,25 @@ describe("RadioGroup focusOnMount", () => {
     expect(a11y.focused).toEqual([]);
   });
 });
+
+// The trailing figure (_1 250 € disponibles_) keeps 03-typography's wider
+// thousands separator (ledger MP-P3): its U+202F in a letter-spaced span,
+// as MoneyText does.
+describe("RadioGroup's trailing figure", () => {
+  it("widens its U+202F", () => {
+    const tree = render(
+      <RadioGroup
+        legend="Poche"
+        value="a"
+        onChange={() => {}}
+        options={[
+          { value: "a", label: "Voyage", trailing: "1 250 € disponibles" },
+        ]}
+      />,
+    );
+    const separator = tree.nodes.find(
+      (n) => n.type === "Text" && n.text === " ",
+    );
+    expect(separator?.style.letterSpacing).toBeGreaterThan(0);
+  });
+});

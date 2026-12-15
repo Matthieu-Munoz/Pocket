@@ -54,11 +54,11 @@ import { ACTIVITY_COPY as C } from "./copy";
 import { rowContext } from "./days";
 import {
   canEditDetail,
-  type DetailRow,
   detailShown,
   findDetail,
   transactionDetail,
 } from "./detail";
+import { ReadRow } from "./ReadRow";
 import { openEdit, openPendingTransfers } from "./routes";
 import { useDelete } from "./useDelete";
 import { fetchedTransaction } from "./useOlderMonth";
@@ -202,54 +202,6 @@ function Detail({
         {detail.footer}
       </Text>
     </ScreenScrollView>
-  );
-}
-
-/** A read-only row: icon, label, value; tapping it opens edit mode (when Add edits it). */
-function ReadRow({ row, onPress }: { row: DetailRow; onPress?: () => void }) {
-  const { colors } = useTheme();
-  const content = (
-    <>
-      <Icon name={row.icon} color={colors.onSurfaceVariant} />
-      <Text
-        style={[
-          textStyle("bodyLarge"),
-          styles.label,
-          { color: colors.onSurfaceVariant },
-        ]}
-      >
-        {row.label}
-      </Text>
-      <Text
-        style={[
-          textStyle("bodyLarge"),
-          styles.value,
-          { color: colors.onSurface },
-        ]}
-      >
-        {row.value}
-      </Text>
-    </>
-  );
-  const label = `${row.label}, ${row.value}`;
-  // Not editable: a plain view, not a disabled Pressable (TalkBack would say
-  // _désactivé_).
-  if (!onPress)
-    return (
-      <View accessible accessibilityLabel={label} style={styles.row}>
-        {content}
-      </View>
-    );
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={C.edit}
-      style={styles.row}
-    >
-      {content}
-    </Pressable>
   );
 }
 
@@ -455,7 +407,6 @@ const styles = StyleSheet.create({
     minHeight: size.listOneLine,
     paddingHorizontal: space[4],
   },
-  label: { flex: 2 },
   pending: { gap: 0 },
   pendingAction: { alignItems: "flex-end" },
   value: { flex: 3 },

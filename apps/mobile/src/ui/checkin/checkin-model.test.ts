@@ -325,6 +325,8 @@ describe("checkInView (the example week, Sunday 13 December 19:05)", () => {
       title: "Reste à dépenser en décembre",
       leftToSpend: 76575,
       perDay: "33,29 € par jour jusqu’au 4 janvier",
+      // TalkBack hears the figure in words (10-accessibility § Money).
+      perDaySpoken: "33 euros 29 par jour jusqu’au 4 janvier",
     });
   });
 

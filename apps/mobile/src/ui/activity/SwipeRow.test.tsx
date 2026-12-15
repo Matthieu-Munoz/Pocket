@@ -110,6 +110,22 @@ describe("SwipeAction's panel", () => {
   });
 });
 
+describe("SwipeAction's panel and TalkBack (MP-P3)", () => {
+  it("is hidden from TalkBack: the row's own custom action says it once", () => {
+    const tree = render(
+      <SwipeAction
+        onAction={() => {}}
+        panel={{ tone: "neutral", icon: "do_not_disturb_on", label: "Ignorer" }}
+      >
+        {() => <Text>row</Text>}
+      </SwipeAction>,
+    );
+    const panel = panelOf(tree);
+    expect(panel.props.importantForAccessibility).toBe("no-hide-descendants");
+    expect(panel.props.accessibilityElementsHidden).toBe(true);
+  });
+});
+
 describe("SwipeAction's gesture", () => {
   it("gives the row `remove`, which runs the action (at once under reduced motion)", () => {
     const onAction = vi.fn();

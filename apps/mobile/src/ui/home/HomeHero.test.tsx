@@ -203,6 +203,14 @@ describe("the hero, negative", () => {
     });
   });
 
+  it("the plain sentence is no TalkBack stop of its own: the figure's label says it (MT-A1)", () => {
+    const tree = draw(negative);
+    expect(
+      tree.text("48 € de plus que le plan ce mois-ci.").props
+        .importantForAccessibility,
+    ).toBe("no");
+  });
+
   it("a past month not closed, negative, gets the same swipe", () => {
     const tree = draw({
       ...negative,

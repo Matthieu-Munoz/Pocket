@@ -10,9 +10,10 @@ import {
   wordLabel,
   wordsEntryNote,
 } from "@pocket/shared";
-import { router } from "expo-router";
+import { router, usePreventRemove } from "expo-router";
 import { useEffect, useState } from "react";
 import { type RelaySyncStatus, useRelaySync } from "@/data/local-store";
+import { DiscardDialog } from "@/ui/add/sheets";
 import { Button } from "@/ui/system/Button";
 import { TextField } from "@/ui/system/TextField";
 import { firstSyncShows } from "../first-sync";
@@ -43,6 +44,16 @@ export function WordsEntryScreen() {
   useEffect(() => {
     if (stage === "home") router.replace("/");
   }, [stage]);
+  // Back with words typed asks before dropping them (MK-P1), as every form.
+  const [left, setLeft] = useState(false);
+  const [discard, setDiscard] = useState<(() => void) | null>(null);
+  const typedAny = typed.some((t) => t.trim() !== "");
+  usePreventRemove(typedAny && !opened && !left, ({ repeat }) => {
+    setDiscard(() => () => {
+      setLeft(true);
+      repeat();
+    });
+  });
 
   const open = () => {
     if (busy) return;
@@ -99,6 +110,16 @@ export function WordsEntryScreen() {
         />
       ))}
       {note ? <Para live>{note}</Para> : null}
+      {discard ? (
+        <DiscardDialog
+          onDiscard={() => {
+            const go = discard;
+            setDiscard(null);
+            go();
+          }}
+          onKeep={() => setDiscard(null)}
+        />
+      ) : null}
     </Page>
   );
 }

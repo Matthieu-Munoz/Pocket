@@ -109,10 +109,16 @@ export function WordGrid({ words }: { words: readonly string[] }) {
         </View>
       );
     });
+  // Each column stays a view (`collapsable={false}`): flattened, Android
+  // orders the cells by position and TalkBack read 1, 7, 2, 8…
   return (
     <View style={styles.grid}>
-      <View style={styles.column}>{column(0)}</View>
-      <View style={styles.column}>{column(half)}</View>
+      <View collapsable={false} style={styles.column}>
+        {column(0)}
+      </View>
+      <View collapsable={false} style={styles.column}>
+        {column(half)}
+      </View>
     </View>
   );
 }

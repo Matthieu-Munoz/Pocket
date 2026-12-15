@@ -145,6 +145,28 @@ describe("overrideStripSentence (P15)", () => {
     ).toBe(`Courses${NBSP}: 155${NBSP}€ en janvier`);
   });
 
+  // MP-P4: a weekly line's extra below minus its base clamps at 0, as the
+  // engine does (`schedule.ts`: max(0, base + extra)), the carry on top.
+  it("a weekly line's extra below minus its base: the month is 0 €, as the engine says", () => {
+    expect(
+      overrideStripSentence({
+        line: line("Courses"),
+        month: m("2027-01"),
+        amount: -50000,
+        rules: W.rules,
+      }),
+    ).toBe(`Courses${NBSP}: 0${NBSP}€ en janvier au lieu de 155${NBSP}€`);
+    expect(
+      overrideStripSentence({
+        line: line("Courses"),
+        month: m("2027-01"),
+        amount: -50000,
+        rules: W.rules,
+        monthPlan: { planned: 15500, carried: 1000 },
+      }),
+    ).toBe(`Courses${NBSP}: 10${NBSP}€ en janvier au lieu de 165${NBSP}€`);
+  });
+
   // Audit question 9 (decided 15 December): _au lieu de_ compares with what
   // the month plans before the change, carry included, not with the usual
   // amount. Cadeaux plans 120 € a month; décembre 150 € with 30 € carried.

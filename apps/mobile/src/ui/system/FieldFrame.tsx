@@ -127,8 +127,11 @@ export function FieldFrame({
   return (
     <View style={styles.root}>
       {hideLabel ? null : (
+        // The control says the label: no stop of its own. `no` alone left
+        // the Text focusable, a TalkBack stop (MP-P3).
         <Animated.Text
-          importantForAccessibility="no"
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
           style={[labelStyle, styles.label, labelAnimated]}
         >
           {label}
@@ -177,6 +180,9 @@ export function FieldFrame({
       {below ? (
         <View
           accessibilityLiveRegion={errorText ? errorLiveRegion : "none"}
+          // The supporting line is the control's hint already: no stop of
+          // its own. An error stays reachable (MP-P3).
+          importantForAccessibility={errorText ? "auto" : "no-hide-descendants"}
           style={styles.below}
         >
           {errorText ? (

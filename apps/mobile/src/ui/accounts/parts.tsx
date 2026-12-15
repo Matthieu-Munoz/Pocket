@@ -69,7 +69,11 @@ const NAME_MIN = 88;
  * false` for a part that isn't an amount (a pending row's age beside _C’est
  * fait_): the word's width at every size.
  */
-function useNameMin({ amount = true }: { amount?: boolean } = {}): ViewStyle {
+export function useNameMin({
+  amount = true,
+}: {
+  amount?: boolean;
+} = {}): ViewStyle {
   const { fontScale } = useWindowDimensions();
   if (amount && stacksAt(fontScale)) return { minWidth: "100%" };
   return { minWidth: NAME_MIN * fontScale };
@@ -85,7 +89,13 @@ function useRipple() {
 }
 
 /** Text holding an amount, its thousands separators widened (03-typography § Money). */
-function Money({ text, style }: { text: string; style: StyleProp<TextStyle> }) {
+export function Money({
+  text,
+  style,
+}: {
+  text: string;
+  style: StyleProp<TextStyle>;
+}) {
   return <Text style={style}>{widenSeparators(text, style)}</Text>;
 }
 
@@ -654,8 +664,11 @@ export function PotRowItem({
  */
 export function UnassignedRowItem({
   row,
+  live = false,
 }: {
   row: Pick<UnassignedRow, "label" | "balance" | "spoken">;
+  /** The over sentence is a polite live region (setup step 3, MP-P4). */
+  live?: boolean;
 }) {
   const theme = useTheme();
   const nameMin = useNameMin();
@@ -665,6 +678,7 @@ export function UnassignedRowItem({
       <View
         accessible
         accessibilityLabel={row.spoken}
+        accessibilityLiveRegion={live ? "polite" : "none"}
         style={styles.unassigned}
       >
         <Money
@@ -1185,3 +1199,6 @@ const styles = StyleSheet.create({
   },
   factLabel: { width: 112 },
 });
+
+/** A name beside its amount, the amount wrapping under it (`useNameMin`). */
+export const splitStyles = { split: styles.split, name: styles.splitName };

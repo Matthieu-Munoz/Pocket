@@ -585,12 +585,14 @@ export function DueStepContent({
             <Button
               variant="text"
               label={C.skip}
+              accessibilityLabel={`${C.skip}, ${row.view.name}`}
               onPress={() => onSkip(row)}
               testID="close-due-skip"
             />
             <Button
               variant="text"
               label={C.validate}
+              accessibilityLabel={row.view.validateSpoken}
               onPress={() => onValidate(row)}
               testID="close-due-validate"
             />

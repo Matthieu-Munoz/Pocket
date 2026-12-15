@@ -9,7 +9,7 @@ import { amountTextStyle, textStyle } from "../fonts";
 import { useTheme } from "../theme";
 import { archivedPotView } from "./archived-model";
 import type { AvatarLook } from "./comptes-model";
-import { PotAvatar } from "./parts";
+import { Money, PotAvatar, splitStyles, useNameMin } from "./parts";
 
 export function ArchivedPotRow({
   pot,
@@ -24,20 +24,29 @@ export function ArchivedPotRow({
   const { colors } = useTheme();
   const view = archivedPotView(pot);
   const muted = colors.onSurfaceVariant;
+  // The name beside its balance as on the other rows: a word's width at
+  // least, the balance under it when both don't fit (from 130 % always).
+  const nameMin = useNameMin();
   return (
     <View testID="archived-pot" style={styles.row}>
       <View accessible accessibilityLabel={view.spoken} style={styles.main}>
         <PotAvatar look={look} />
         <View style={styles.text}>
-          <View style={styles.split}>
+          <View style={splitStyles.split}>
             <Text
-              style={[textStyle("bodyLarge"), styles.name, { color: muted }]}
+              style={[
+                textStyle("bodyLarge"),
+                splitStyles.name,
+                nameMin,
+                { color: muted },
+              ]}
             >
               {view.name}
             </Text>
-            <Text style={[amountTextStyle("body", "real"), { color: muted }]}>
-              {view.balance}
-            </Text>
+            <Money
+              text={view.balance}
+              style={[amountTextStyle("body", "real"), { color: muted }]}
+            />
           </View>
           <Text style={[textStyle("bodyMedium"), { color: muted }]}>
             {view.meta}
@@ -70,11 +79,4 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   text: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
-  split: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    columnGap: space[2],
-  },
-  name: { flexShrink: 1 },
 });

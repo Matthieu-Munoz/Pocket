@@ -125,6 +125,34 @@ describe("font-scale config plugin: the root views measure again (Phase 7, MK2)"
     );
   });
 
+  it("nudges only when the font scale or the density changed (MK-P11), not on a theme or rotation change", () => {
+    const out = addRelayout(MAIN_ACTIVITY);
+    // The last scale and density seen, from the activity's start.
+    expect(out).toContain(
+      "override fun onPostCreate(savedInstanceState: android.os.Bundle?)",
+    );
+    expect(out).toContain(
+      "pocketFontScale = resources.configuration.fontScale",
+    );
+    expect(out).toContain(
+      "pocketDensityDpi = resources.configuration.densityDpi",
+    );
+    // The nudge sits behind the comparison.
+    const check = out.indexOf(
+      "if (newConfig.fontScale == pocketFontScale && newConfig.densityDpi == pocketDensityDpi) return",
+    );
+    expect(check).toBeGreaterThan(-1);
+    expect(out.indexOf("window.decorView.post")).toBeGreaterThan(check);
+  });
+
+  it("fails loudly when the activity already overrides onPostCreate", () => {
+    const own = MAIN_ACTIVITY.replace(
+      "override fun getMainComponentName",
+      "override fun onPostCreate(savedInstanceState: Bundle?) {}\n  override fun getMainComponentName",
+    );
+    expect(() => addRelayout(own)).toThrow(/onPostCreate/);
+  });
+
   it("adds it once", () => {
     const once = addRelayout(MAIN_ACTIVITY);
     expect(addRelayout(once)).toBe(once);

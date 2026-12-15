@@ -61,6 +61,8 @@ function Progress({ step }: { step: number }) {
       current={step}
       total={3}
       skipped={[]}
+      // The bar's title doesn't carry the step: the progress says it.
+      spoken
     />
   );
 }

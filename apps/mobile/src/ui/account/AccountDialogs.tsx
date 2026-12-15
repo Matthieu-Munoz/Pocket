@@ -13,7 +13,7 @@ import {
   TextButton,
 } from "@expo/ui/jetpack-compose";
 import { space } from "@pocket/tokens";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { isConfirmWord } from "@/data/auth";
 import { textStyle } from "../fonts";
@@ -59,16 +59,22 @@ export function TypedConfirmSheet({
   onClose: () => void;
 }) {
   const { colors } = useTheme();
+  // The button closes the sheet (its slide down), then confirms: a caller
+  // that drops the sheet in `onConfirm` doesn't rip it off the screen.
+  const confirmed = useRef(false);
   return (
     <FormSheet
       title={title}
       dirty={false}
-      onClose={onClose}
-      action={() => (
+      onClose={() => (confirmed.current ? onConfirm() : onClose())}
+      action={(close) => (
         <SheetButton
           label={confirm}
           disabled={!matches(typed)}
-          onPress={onConfirm}
+          onPress={() => {
+            confirmed.current = true;
+            close();
+          }}
         />
       )}
     >

@@ -28,8 +28,8 @@ import {
   upsertBody,
 } from "@/data/test-fixtures";
 import { applyQueue, type LocalData } from "@/data/view";
+import { live, mount } from "@/test/live-render";
 import { homeContext } from "./home-model";
-import { live, mount } from "./live-render";
 import { localDataOf } from "./local-data";
 import { type WorldStore, worldStore } from "./test-store";
 

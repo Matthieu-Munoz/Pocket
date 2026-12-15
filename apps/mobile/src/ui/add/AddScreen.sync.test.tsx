@@ -8,7 +8,7 @@ import { formatMoney, type Id, type IsoDate } from "@pocket/shared";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ids, upsertBody } from "@/data/test-fixtures";
-import { live, mount } from "../home/live-render";
+import { live, mount } from "@/test/live-render";
 import { type WorldStore, worldStore } from "../home/test-store";
 
 type Props = Record<string, unknown>;

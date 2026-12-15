@@ -115,10 +115,14 @@ export function HomeBannerRow({
     );
   }
 
+  // The headline and its line are one stop (the 7c walk: the banner's label
+  // then its headline said the headline twice); ✕ and the action follow.
+  const spoken = [pending?.spoken ?? banner.headline, banner.supporting]
+    .filter(Boolean)
+    .join(". ");
   return (
     <View
       accessibilityRole="summary"
-      accessibilityLabel={pending?.spoken ?? banner.headline}
       onLayout={pending ? onLayout : undefined}
       style={[styles.banner, look]}
     >
@@ -129,7 +133,7 @@ export function HomeBannerRow({
         <View style={styles.bannerIcon}>
           <Icon name={banner.icon as SymbolName} color={muted} />
         </View>
-        <View style={styles.bannerText}>
+        <View accessible accessibilityLabel={spoken} style={styles.bannerText}>
           <Text
             style={[textStyle("bodyLarge"), { color: theme.colors.onSurface }]}
           >

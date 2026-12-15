@@ -100,16 +100,19 @@ export function MonthLine({
   title,
   leftToSpend,
   perDay,
+  perDaySpoken,
 }: {
   title: string;
   leftToSpend: Cents;
   perDay: string;
+  /** `perDay` with the figure in words, for TalkBack. */
+  perDaySpoken: string;
 }) {
   const { colors } = useTheme();
   return (
     <View
       accessible
-      accessibilityLabel={`${title}, ${spokenMoney(leftToSpend)}. ${perDay}.`}
+      accessibilityLabel={`${title}, ${spokenMoney(leftToSpend)}. ${perDaySpoken}.`}
       style={styles.monthLine}
       testID="checkin-month"
     >

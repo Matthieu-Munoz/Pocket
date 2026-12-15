@@ -44,6 +44,7 @@ vi.mock("@expo/ui/jetpack-compose/modifiers", () => ({
   fillMaxSize: () => ({}),
   fillMaxWidth: () => ({}),
   width: () => ({}),
+  selectable: () => ({}),
 }));
 vi.mock("./PocketHost", async () => {
   const { View } = await import("@/test/native-host");
@@ -131,5 +132,40 @@ describe("Opening the select field", () => {
     if (!trigger) throw new Error("no trigger");
     (trigger.props.onPress as () => void)();
     expect(keyboard.dismiss).toHaveBeenCalledOnce();
+  });
+});
+
+// The line under a field (_du mois_) is the field's TalkBack hint already
+// (the emulator walk, MP-P3): not a stop of its own. An error stays
+// reachable, a live region that says itself when it appears.
+describe("The field's supporting line", () => {
+  const draw = (p: { supportingText?: string; errorText?: string }) =>
+    render(
+      <SelectField
+        label="Prélevé le"
+        value="5"
+        options={[{ value: "5", label: "5" }]}
+        onChange={() => {}}
+        {...p}
+      />,
+    );
+  const below = (tree: Tree, text: string) => tree.parentOf(tree.text(text));
+
+  it("is hidden from TalkBack: the hint says it", () => {
+    device.fontScale = 1;
+    const tree = draw({ supportingText: "du mois" });
+    expect(below(tree, "du mois").props.importantForAccessibility).toBe(
+      "no-hide-descendants",
+    );
+  });
+
+  it("an error stays a live region TalkBack reaches", () => {
+    device.fontScale = 1;
+    const tree = draw({ errorText: "Choisis un jour entre 1 et 31" });
+    const line = below(tree, "Choisis un jour entre 1 et 31");
+    expect(line.props.importantForAccessibility).not.toBe(
+      "no-hide-descendants",
+    );
+    expect(line.props.accessibilityLiveRegion).not.toBe("none");
   });
 });

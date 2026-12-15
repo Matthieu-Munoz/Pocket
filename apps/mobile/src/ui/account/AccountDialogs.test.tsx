@@ -18,6 +18,8 @@ vi.mock("../theme", async () => {
 vi.mock("@/data/auth", () => ({
   isConfirmWord: (s: string) => s.trim().toUpperCase() === "SUPPRIMER",
 }));
+/** The sheet's own close (its slide down, then `onClose`). */
+const sheetClosed = vi.hoisted(() => ({ count: 0 }));
 vi.mock("../plan/FormSheet", async () => {
   const { View, Text, Pressable } = await import("@/test/native-host");
   return {
@@ -25,12 +27,17 @@ vi.mock("../plan/FormSheet", async () => {
       title: string;
       dirty: boolean;
       children: ReactNode;
+      onClose: () => void;
       action: (close: () => void) => ReactNode;
     }) => (
-      <View testID="sheet" dirty={p.dirty}>
+      <View testID="sheet" dirty={p.dirty} onClose={p.onClose}>
         <Text>{p.title}</Text>
         <View testID="fields">{p.children}</View>
-        <View testID="action">{p.action(() => {})}</View>
+        <View testID="action">
+          {p.action(() => {
+            sheetClosed.count++;
+          })}
+        </View>
       </View>
     ),
     SheetButton: (p: {
@@ -192,6 +199,57 @@ describe("TypedConfirmSheet", () => {
     expect(byTestId(sheet("SUPPRIMER"), "sheet-button")?.props.disabled).toBe(
       false,
     );
+  });
+});
+
+describe("TypedConfirmSheet's action", () => {
+  it("closes the sheet first (its slide down), then confirms: not the sheet ripped away", () => {
+    const confirmed = vi.fn();
+    const closed = vi.fn();
+    sheetClosed.count = 0;
+    const tree = render(
+      <TypedConfirmSheet
+        title="Supprimer ton compte ?"
+        body={["Ton compte sera supprimé dans 30 jours."]}
+        confirm="Supprimer"
+        typed="SUPPRIMER"
+        onTyped={noop}
+        onConfirm={confirmed}
+        onClose={closed}
+      />,
+    );
+    const button = byTestId(tree, "sheet-button");
+    if (!button) throw new Error("no button");
+    (button.props.onPress as () => void)();
+    expect(sheetClosed.count).toBe(1);
+    expect(confirmed).not.toHaveBeenCalled();
+    // The sheet is down: its onClose confirms, once, and isn't a dismissal.
+    const sheet = byTestId(tree, "sheet");
+    if (!sheet) throw new Error("no sheet");
+    (sheet.props.onClose as () => void)();
+    expect(confirmed).toHaveBeenCalledOnce();
+    expect(closed).not.toHaveBeenCalled();
+  });
+
+  it("dismissed (drag, back, scrim): onClose, nothing confirmed", () => {
+    const confirmed = vi.fn();
+    const closed = vi.fn();
+    const tree = render(
+      <TypedConfirmSheet
+        title="Supprimer ton compte ?"
+        body={[]}
+        confirm="Supprimer"
+        typed=""
+        onTyped={noop}
+        onConfirm={confirmed}
+        onClose={closed}
+      />,
+    );
+    const sheet = byTestId(tree, "sheet");
+    if (!sheet) throw new Error("no sheet");
+    (sheet.props.onClose as () => void)();
+    expect(closed).toHaveBeenCalledOnce();
+    expect(confirmed).not.toHaveBeenCalled();
   });
 });
 

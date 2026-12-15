@@ -2,11 +2,14 @@
 // upload from the data home, resumable (the watcher brings a killed one
 // back here at the next launch). `?keep=1`: the old phone's _Garder les
 // données de cet appareil_ (it becomes the home first). New words go to
-// the 12 words' first showing; else back to Réglages.
+// the 12 words' first showing; else back to Réglages. Nothing to tap while
+// it runs: back, the key or the gesture, does nothing until it is done or
+// has failed (the 7c walk: back left mid-upload, then its end pulled the
+// person onto the new words from wherever they had gone).
 import { space } from "@pocket/tokens";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { BackHandler, StyleSheet, Text, View } from "react-native";
 import { Page, Para } from "@/keys/parts";
 import { textStyle } from "@/ui/fonts";
 import { Button } from "@/ui/system/Button";
@@ -24,7 +27,26 @@ export function UploadScreen() {
   const snackbar = useSnackbar();
   const [progress, setProgress] = useState(0);
   const [failed, setFailed] = useState(false);
+  // Where the screen goes once done; it leaves after the hold lifts (a held
+  // screen can't be replaced).
+  const [exit, setExit] = useState<
+    | { to: "done"; newWords: boolean; keep: boolean }
+    | { to: "elsewhere" }
+    | null
+  >(null);
   const running = useRef(false);
+  const holding = !failed && exit === null;
+  usePreventRemove(holding, () => {});
+  useEffect(() => {
+    if (!holding) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
+    return () => sub.remove();
+  }, [holding]);
+  useEffect(() => {
+    if (exit === null) return;
+    if (exit.to === "elsewhere") toElsewhere(appNav);
+    else leaveUpload(appNav, exit);
+  }, [exit]);
 
   const run = () => {
     if (running.current) return;
@@ -35,7 +57,8 @@ export function UploadScreen() {
       ({ newWords }) => {
         running.current = false;
         snackbar.show({ message: C.turnedOn });
-        leaveUpload(appNav, {
+        setExit({
+          to: "done",
           newWords: newWords !== null,
           keep: keep === "1",
         });
@@ -44,7 +67,7 @@ export function UploadScreen() {
         running.current = false;
         // Another phone turned sync on with its budget: this one is no
         // longer the home (its upload mark is gone), its screen says so.
-        if (error instanceof AnotherEnvelopeError) toElsewhere(appNav);
+        if (error instanceof AnotherEnvelopeError) setExit({ to: "elsewhere" });
         else setFailed(true);
       },
     );
