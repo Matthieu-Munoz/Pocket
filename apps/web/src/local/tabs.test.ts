@@ -9,6 +9,8 @@ import {
   hexToBytes,
   type Id,
   type IsoDate,
+  MOVE_DONE_MESSAGE,
+  type MonthKey,
   webCryptoProvider,
 } from "@pocket/shared";
 import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
@@ -601,6 +603,44 @@ describe("TabStore", () => {
     // It may or may not have been applied: the follower is told so.
     expect(await pending).toBeInstanceOf(LeaderLostError);
     expect(b.snapshot.state?.get("transaction", id)).toBeNull();
+  });
+
+  it("the leader moves money and goes before it answers: the follower that takes over knows the move, and the same id moves nothing more (R2)", async () => {
+    const { tab } = await browser();
+    // A reads the command, then nothing it says gets out.
+    const channel = cuttable(() => channel.cut());
+    const a = tab({ channel: channel.factory });
+    await until(() => ready(a) && txCount(a) > 0, "a synced");
+    const b = tab();
+    await until(() => ready(b), "b ready");
+    const planned = (t: TabStore, lineId: Id) =>
+      t.snapshot.state
+        ?.all("lineOverride")
+        .find((o) => o.lineId === lineId && o.month === "2026-12")?.amount;
+    const move = {
+      type: "plan.move",
+      body: {
+        id: "0193a5b2-7c00-7000-8000-00000000e006" as Id,
+        month: "2026-12" as MonthKey,
+        fromLineId: X.lines.coiffeur,
+        toLineId: X.lines.sorties,
+        amount: 1000,
+      },
+    } as const;
+
+    const pending = settles(b.run(move)).catch((e: unknown) => e);
+    await until(() => planned(a, X.lines.sorties) === 7000, "a moved");
+    crash(a, channel);
+    await until(() => b.snapshot.role === "leader" && ready(b), "b leads");
+    // The follower can't tell whether it landed: it may send it again.
+    expect(await pending).toBeInstanceOf(LeaderLostError);
+
+    expect(await b.run(move)).toEqual({
+      error: "conflict",
+      message: MOVE_DONE_MESSAGE,
+    });
+    expect(planned(b, X.lines.coiffeur)).toBe(1500);
+    expect(planned(b, X.lines.sorties)).toBe(7000);
   });
 
   it("the leader closing mid-command still answers: the follower gets the outcome, not a refusal", async () => {

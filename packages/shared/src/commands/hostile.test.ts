@@ -57,6 +57,28 @@ function twice(command: CommandInput) {
   return { first, second };
 }
 
+/** A device's store with the ledger's records pulled, its wall clock at `wallMs`. */
+async function storeOf(wallMs: number): Promise<LocalStore> {
+  const p = testProvider();
+  const keys = await deriveKeys(p, bytes(V.dataKey), V.epoch);
+  let n = 0;
+  const store = await LocalStore.open(new MemoryAdapter(), p, keys, {
+    pocketId: TEST_POCKET_ID,
+    deviceId: ledger.deviceId,
+    wallMs: () => wallMs,
+    today: (ms) => todayIn(POCKET_TIME_ZONE, new Date(ms)),
+    newId: () =>
+      `0193a5b2-7c00-7000-8000-0000${(++n).toString(16).padStart(8, "0")}` as Id,
+  });
+  const rows = await Promise.all(
+    [...ledger.records.values()].map((r) =>
+      sealedRow({ slotOf, sealRecord }, p, keys, r),
+    ),
+  );
+  await store.applyPulled(rows, 1, { complete: true });
+  return store;
+}
+
 const expense = (id: Id) =>
   ({
     type: "transaction.upsert",
@@ -263,8 +285,7 @@ describe("a double submit of a create (R2)", () => {
   // Every create body takes the client's id (`id`; a set-aside's `billId`,
   // `savingsLineId` and its new pot's `id`): a retry with that id answers
   // the stored record and writes nothing. The gap is the call sites that
-  // send no id (filed to the screen lanes), and `plan.move`, which has no
-  // key at all.
+  // send no id (filed to the screen lanes). `plan.move` is the store's (below).
   const creates: [string, () => CommandInput][] = [
     [
       "account.create",
@@ -379,14 +400,13 @@ describe("a double submit of a create (R2)", () => {
     },
   );
 
-  // Still open (R2, wave 7g): `planMoveRequestSchema` has no `id`, so the one
-  // sent here is ignored and the money moves twice (10 € from Coiffeur to
-  // Sorties in décembre: Coiffeur 25 € → 15 € → 5 €, Sorties 60 € → 70 € →
-  // 80 €). Until the body carries the client's id (a contract change), the
-  // screens' busy guard is the only defence. This flips when a repeated id
-  // writes nothing.
-  it.fails("plan.move run twice with the client's id moves once", () => {
-    const { first, second } = twice({
+  // A move is relative (10 € from Coiffeur to Sorties in décembre: Coiffeur
+  // 25 € → 15 €, Sorties 60 € → 70 €): its rule can't tell a repeat, so the
+  // store does, by the ids it keeps (`StoreMeta.movesDone`; the store opened
+  // again in local/move-once.test.ts).
+  it("plan.move run twice with the client's id moves once", async () => {
+    const store = await storeOf(Date.parse("2026-12-10T18:00:00.000Z"));
+    const command = {
       type: "plan.move",
       body: {
         id: ledger.newId(),
@@ -395,9 +415,17 @@ describe("a double submit of a create (R2)", () => {
         toLineId: L.sorties,
         amount: 1000,
       },
-    } as CommandInput);
-    expect("result" in first).toBe(true);
-    expect(second).toMatchObject({ writes: [] });
+    } as const;
+    const first = await store.run(command);
+    const after = store.state.records("lineOverride");
+    const second = await store.run(command);
+    if ("error" in first || "error" in second) throw new Error("refused");
+    expect(first.result.overrides.map((o) => o.amount).sort()).toEqual([
+      1500, 7000,
+    ]);
+    expect(second).toEqual({ result: first.result, writes: [], notes: [] });
+    expect(store.state.records("lineOverride")).toEqual(after);
+    store.close();
   });
 });
 
@@ -512,23 +540,7 @@ describe("the clock", () => {
 
   /** A phone whose clock says 2030, the world pulled; the relay's date known or not. */
   async function phoneIn2030(relayDateKnown: boolean): Promise<LocalStore> {
-    const p = testProvider();
-    const keys = await deriveKeys(p, bytes(V.dataKey), V.epoch);
-    let n = 0;
-    const store = await LocalStore.open(new MemoryAdapter(), p, keys, {
-      pocketId: TEST_POCKET_ID,
-      deviceId: ledger.deviceId,
-      wallMs: () => IN_2030,
-      today: (ms) => todayIn(POCKET_TIME_ZONE, new Date(ms)),
-      newId: () =>
-        `0193a5b2-7c00-7000-8000-0000${(++n).toString(16).padStart(8, "0")}` as Id,
-    });
-    const rows = await Promise.all(
-      [...ledger.records.values()].map((r) =>
-        sealedRow({ slotOf, sealRecord }, p, keys, r),
-      ),
-    );
-    await store.applyPulled(rows, 1, { complete: true });
+    const store = await storeOf(IN_2030);
     if (relayDateKnown) await store.setClockOffset(REAL - IN_2030);
     return store;
   }
