@@ -521,17 +521,19 @@ test("reopen and close again: the undone transfer goes, only the difference is c
   await expectAccessible(page, "Close, compact step 2");
   await tabTo(page, next);
   await page.keyboard.press("Enter");
-  await expect(
-    page.getByRole("heading", {
-      level: 2,
-      name: "Étape 3 sur 3 : Reste du mois",
-    }),
-  ).toBeFocused();
+  const leftover = page.getByRole("heading", {
+    level: 2,
+    name: "Étape 3 sur 3 : Reste du mois",
+  });
+  await expect(leftover).toBeFocused();
   await tabTo(page, page.getByRole("button", { name: "Retour" }));
   await page.keyboard.press("Enter");
-  await expect(lines).toBeVisible();
+  // Each step's heading takes the focus a frame after the step shows: a key
+  // pressed before that would land on the heading.
+  await expect(lines).toBeFocused();
   await tabTo(page, next);
   await page.keyboard.press("Enter");
+  await expect(leftover).toBeFocused();
 
   const choice = page.getByRole("radiogroup", {
     name: "Que faire des 2 250,40 € ?",

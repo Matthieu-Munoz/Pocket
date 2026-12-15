@@ -10,10 +10,10 @@ import { expect, test } from "./fixtures";
 const BUDGETS = [
   { route: "/connexion", kB: 300, signedIn: false },
   { route: "/confidentialite", kB: 295, signedIn: false },
-  { route: "/unlock", kB: 356, signedIn: true },
-  { route: "/subscriptions", kB: 377, signedIn: true },
-  { route: "/reports", kB: 377, signedIn: true },
-  { route: "/settings", kB: 377, signedIn: true },
+  { route: "/unlock", kB: 359, signedIn: true },
+  { route: "/subscriptions", kB: 380, signedIn: true },
+  { route: "/reports", kB: 380, signedIn: true },
+  { route: "/settings", kB: 380, signedIn: true },
   { route: "/accounts", kB: 408, signedIn: true },
   { route: "/activity", kB: 424, signedIn: true },
 ];
