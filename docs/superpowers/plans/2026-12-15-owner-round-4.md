@@ -365,12 +365,20 @@ The same three tasks, each lane on its app. No figure, date or sentence is worke
 
 ## Gate
 
-- [ ] `pnpm verify --docker` green in a clean worktree on the exact commit.
-- [ ] The gesture script on a release build: nothing changes.
-- [ ] A code opened outside the app pairs a browser, cold and warm, on the emulator.
-- [ ] §7's cases (the 5th, the 15th, 4 January, 31 December to 4 January) on both apps, equal to the cent.
-- [ ] Screenshots shown to the owner.
-- [ ] **On the owner's phone, after the release:** the code read with Lens; the fingerprint asked by the switch; scrolling on their data; their own restart, if they want it.
+Passed on 15 December, on `7a9e9a0d`.
+
+- [x] **`pnpm verify --docker`** in a clean worktree, forced builds: all checks passed, 390 browser tests, 1 skipped. The run before it on the same commit failed once: a test server never answered, so its 9 tests didn't run; nothing else failed. Earlier runs found the page weights (below), and an arrival test that counted a slow page twice (the title over its skeleton, then with its content: by design), corrected.
+- [x] **Gestures**, a debuggable release of `5a53ab7c`: 40 of 40 changed nothing. Setup's step was skipped (the phone's setup was finished). A real sideways swipe still deletes, with its _Annuler_, and a tap still opens.
+- [x] **Pairing link**, emulator, `pocket://` form: cold and warm, the dialog over Home, the browser paired; a second delivery shows one dialog; a used code says so. Locked: the lock screen's sentence, no dialog before the PIN. The `https://pocket-app.fr/appareil` filter is declared; Android's verification of it needs the release's certificate, so it is the owner's phone that proves it.
+- [x] **§7's cases** on both apps: unit tests on Android's screens, `first-month.spec.ts` on the web, to the cent.
+- [x] **The restart**, emulator: 1 348,30 €, then 970,30 €, then _Annuler_: 1 348,30 €.
+- [x] **Screenshots:** `/private/tmp/pocket-shots/owner-four-{android,web,gate}/`.
+- [ ] **The owner confirms** the decision of wave 4b: an entry dated before the start that pays a bill still to come raises left to spend.
+- [ ] **On the owner's phone, after the release:** the code read with Lens; the fingerprint asked by the switch; scrolling on their data; their own restart, if they want it. The phone updates before it pairs a browser: the old app can't read the new code.
+
+Changed after the emulator pass, covered by tests and not seen again on a device: _Déverrouiller_ centered on the lock screen, _avant Pocket_ lines without _à valider_.
+
+**Follow-ups:** `early-click.spec.ts` on `/unlock` lost its connection once under a heavier load than the gate's. A code arriving while Pocket is locked but still running wasn't played on the emulator.
 
 ## Outcome
 
