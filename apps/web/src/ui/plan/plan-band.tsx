@@ -28,7 +28,7 @@ export function soleBandGroup(band: PlanBandView): PlanGroupView | null {
  * A band's heading (plan.md § Android layout notes, P2): its name in
  * `titleMedium` and its subtotal in pencil `amount.title` on the receipt's
  * amount column, so the bands add up to the summary. An h2, the screen's
- * sections; one spoken sentence (_Charges, 1188 euros 48 prévus._). Standing
+ * sections; one spoken sentence (_Dépenses à date fixe, 1188 euros 48 prévus._). Standing
  * for its sole group, it collapses as a group header does, its chevron and
  * menu before the subtotal (audit X2).
  */
@@ -67,9 +67,11 @@ export function BandHeading({
     );
   }
   return (
-    <h2 id={id} className="flex items-baseline gap-4 px-4">
+    // Where the title and its subtotal don't fit one line (200 %), the
+    // subtotal goes under it, still on the amount column.
+    <h2 id={id} className="flex flex-wrap items-baseline gap-x-4 px-4">
       <span aria-hidden="true" className="contents">
-        <span className="min-w-0 flex-1 text-title-medium text-on-surface">
+        <span className="min-w-0 flex-auto text-title-medium text-on-surface">
           {title}
         </span>
         <MoneyText
@@ -77,7 +79,7 @@ export function BandHeading({
           style="pencil"
           size="title"
           inRow
-          className="whitespace-nowrap"
+          className="ms-auto whitespace-nowrap"
         />
       </span>
       <span className="sr-only">{spokenBandLabel(band)}</span>

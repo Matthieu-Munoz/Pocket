@@ -5,7 +5,17 @@
 // has started. Every
 // string comes from docs/design/09-content.md; section headings name the
 // components (a developer page, never shipped).
-import { type Cents, formatMoney, type IsoDate, NBSP } from "@pocket/shared";
+import {
+  type Cents,
+  EXPENSE_TIMINGS,
+  type ExpenseTiming,
+  formatMoney,
+  type IsoDate,
+  LINE_GENRES,
+  type LineGenre,
+  NBSP,
+  TIMING_LEGEND,
+} from "@pocket/shared";
 import { corner, size, space, type } from "@pocket/tokens";
 import { Redirect } from "expo-router";
 import { type ReactNode, useState } from "react";
@@ -34,6 +44,12 @@ import { SelectField } from "@/ui/system/SelectField";
 import { Switch } from "@/ui/system/Switch";
 import { TextField } from "@/ui/system/TextField";
 import { useTheme } from "@/ui/theme";
+
+const GENRE_ICONS = {
+  income: "south_west",
+  expense: "receipt",
+  savings: "savings",
+} as const;
 
 export default function Kit() {
   // Dev builds only.
@@ -104,9 +120,8 @@ function Gallery() {
   const [mode, setMode] = useState<"expense" | "income" | "transfer">(
     "expense",
   );
-  const [kind, setKind] = useState<"income" | "bill" | "spending" | "savings">(
-    "spending",
-  );
+  const [genre, setGenre] = useState<LineGenre>("expense");
+  const [timing, setTiming] = useState<ExpenseTiming>("flowing");
   const [automatic, setAutomatic] = useState(true);
   const [subscription, setSubscription] = useState(false);
   const [housing, setHousing] = useState(true);
@@ -379,24 +394,22 @@ function Gallery() {
       <Section title="RadioGroup">
         <RadioGroup
           legend="Genre"
-          value={kind}
-          onChange={setKind}
-          options={[
-            { value: "income", label: "Revenu", icon: "south_west" },
-            { value: "bill", label: "Charge", icon: "receipt" },
-            {
-              value: "spending",
-              label: "Dépense courante",
-              icon: "shopping_basket",
-            },
-            {
-              value: "savings",
-              label: "Épargne",
-              icon: "savings",
-              disabled: true,
-            },
-          ]}
+          value={genre}
+          onChange={setGenre}
+          options={LINE_GENRES.map((g) => ({
+            ...g,
+            icon: GENRE_ICONS[g.value],
+            disabled: g.value === "savings",
+          }))}
         />
+        {genre === "expense" ? (
+          <RadioGroup
+            legend={TIMING_LEGEND}
+            value={timing}
+            onChange={setTiming}
+            options={EXPENSE_TIMINGS}
+          />
+        ) : null}
       </Section>
 
       <Section title="Switch, Checkbox">

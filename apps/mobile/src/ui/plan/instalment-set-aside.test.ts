@@ -227,7 +227,7 @@ describe("the set-aside form (plan.md § Set-aside (provision))", () => {
     expect(summaryOf(assurance, b.pots)).toEqual({
       title: `Pocket crée${NBSP}:`,
       lines: [
-        `la charge Assurance auto, 350${NBSP}€ en juillet, payée par la poche ;`,
+        `la dépense Assurance auto, 350${NBSP}€ en juillet, payée par la poche ;`,
         `la ligne d’épargne Provision assurance auto, 29,17${NBSP}€ par mois ;`,
         "la poche Provision assurance auto.",
       ],

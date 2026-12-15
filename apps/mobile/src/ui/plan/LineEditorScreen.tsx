@@ -27,6 +27,7 @@ import {
   monthClosedMessage,
   monthWords,
   newId,
+  startingKind,
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { router, usePreventRemove } from "expo-router";
@@ -78,7 +79,6 @@ import {
 import { FieldAnchors, useFieldAnchors } from "./FieldAnchor";
 import { FormError } from "./FormError";
 import { invalidAnnouncement, invalidFields } from "./form-errors";
-import { kindForGroup } from "./group-style";
 import { InstalmentProgress } from "./InstalmentProgress";
 import { instalmentViewOf } from "./instalments";
 import { LineFields } from "./LineFields";
@@ -172,7 +172,7 @@ function initialForm(
   const group = newLineGroup(data.groups, groupId);
   return emptyLineForm({
     groupId: group?.id ?? "",
-    kind: group ? kindForGroup(group) : "spending",
+    ...startingKind(group ?? { name: "" }),
     startMonth: current,
     defaultAccountId: data.settings.defaultAccountId,
   });

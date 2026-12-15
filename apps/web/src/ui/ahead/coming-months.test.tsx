@@ -33,9 +33,9 @@ describe("the coming months' table: Marge prévue first, the totals its detail",
       rows: [
         row("Marge prévue", true),
         row("Revenus"),
-        row("Charges"),
+        row("Dépenses à date fixe"),
         row("Épargne"),
-        row("Dépenses courantes"),
+        row("Dépenses au fil du mois"),
       ],
     },
     { title: "Poches", rows: [row("Voyage")] },
@@ -45,7 +45,12 @@ describe("the coming months' table: Marge prévue first, the totals its detail",
   );
 
   it("indents the totals under Marge prévue", () => {
-    for (const label of ["Revenus", "Charges", "Épargne", "Dépenses courantes"])
+    for (const label of [
+      "Revenus",
+      "Dépenses à date fixe",
+      "Épargne",
+      "Dépenses au fil du mois",
+    ])
       expect(headers.get(label)).toMatch(/\bps-4\b/);
   });
 

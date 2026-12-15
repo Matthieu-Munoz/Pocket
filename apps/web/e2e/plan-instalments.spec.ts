@@ -148,7 +148,7 @@ test("Assurance auto set aside from août: three objects, 29,17 € par mois", a
 }) => {
   const dialog = await openFromMenu(page, "Provision");
   await dialog
-    .getByRole("textbox", { name: "Pour quelle charge ?" })
+    .getByRole("textbox", { name: "Pour quelle dépense ?" })
     .fill("Assurance auto");
   await dialog.getByRole("textbox", { name: /^Montant/ }).fill("350");
   await expect(dialog.getByRole("combobox", { name: "Fréquence" })).toHaveValue(
@@ -174,7 +174,7 @@ test("Assurance auto set aside from août: three objects, 29,17 € par mois", a
   );
   await expect(dialog).toContainText("Pocket crée :");
   await expect(dialog).toContainText(
-    "la charge Assurance auto, 350 € en juillet, payée par la poche ;",
+    "la dépense Assurance auto, 350 € en juillet, payée par la poche ;",
   );
   await expect(dialog).toContainText(
     "la ligne d’épargne Provision assurance auto, 29,17 € par mois ;",
@@ -215,7 +215,7 @@ test("a yearly bill's editor: Mettre de côté chaque mois", async ({ page }) =>
     .click();
   await page.getByRole("menuitem", { name: "Nouvelle ligne" }).click();
   const editor = page.getByRole("region", { name: "Détail" });
-  await editor.getByRole("radio", { name: "Charge" }).click();
+  await editor.getByRole("radio", { name: /^À date fixe/ }).click();
   await editor
     .getByRole("textbox", { name: "Nom", exact: true })
     .fill("Taxe foncière");
@@ -233,7 +233,7 @@ test("a yearly bill's editor: Mettre de côté chaque mois", async ({ page }) =>
     .click();
   const dialog = page.getByRole("dialog", { name: "Provision" });
   await expect(
-    dialog.getByRole("textbox", { name: "Pour quelle charge ?" }),
+    dialog.getByRole("textbox", { name: "Pour quelle dépense ?" }),
   ).toHaveValue("Taxe foncière");
   await expect(dialog.getByRole("combobox", { name: "Mois" })).toHaveValue(
     "2027-10",

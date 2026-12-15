@@ -105,9 +105,9 @@ Wide page (max 1440px).
 │            │                                                                                           │
 │            │              janv.   févr.   mars    avr.    mai     juin    juil.   ...   déc.          │ sticky header
 │            │ Revenus      2 580   2 580   2 580   2 580   2 580   2 580   2 580   ...   2 580         │ table, euros,
-│            │ Charges      1 188   1 188   1 218   1 188   1 188   1 188   1 188   ...   1 188         │ pencil
+│            │ À date fixe  1 188   1 188   1 218   1 188   1 188   1 188   1 188   ...   1 188         │ pencil; in full: Dépenses à date fixe
 │            │ Épargne        329     329     329     329     329     329     129   ...     129         │
-│            │ Dép. cour.     480     465     480     475     480     475     480   ...     480         │
+│            │ Au fil du m.   480     465     480     475     480     475     480   ...     480         │
 │            │ Marge prévue   582     597     552     587     582     587     782   ...     782         │ titleSmall
 │            │                                                                                           │
 │            │ Poches                                                                                    │

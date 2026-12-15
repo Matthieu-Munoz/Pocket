@@ -28,7 +28,7 @@ import type {
  * Below 600 px (month-close.md: compact uses the Android steps; audit C4)
  * each row stacks as the Android close line row: the name and its real
  * amount, then _prévu 150 €_ with the words beside it when they fit, else
- * under it; a kind reads _Charges 1 191,68 € sur 1 188,48 €_. The column
+ * under it; a kind reads _Dépenses à date fixe 1 191,68 € sur 1 188,48 €_. The column
  * headers go; the words they said come before each planned figure.
  */
 const DIFF = "max-medium:hidden";

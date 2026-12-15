@@ -595,8 +595,8 @@ describe("closeEquation (month-close.md § Step 2, § Data)", () => {
     const eq = closeEquation(novembre.snapshot, M("2026-11"));
     expect(eq.terms).toEqual([
       { label: "Revenus", amount: 258000, sign: "+" },
-      { label: "Charges", amount: 119168, sign: "−" },
-      { label: "Dépenses courantes", amount: 39070, sign: "−" },
+      { label: "Dépenses à date fixe", amount: 119168, sign: "−" },
+      { label: "Dépenses au fil du mois", amount: 39070, sign: "−" },
       { label: "Épargne", amount: 32917, sign: "−" },
       { label: "Hors plan", amount: 51205, sign: "−" },
       { label: "Reporté sur décembre", amount: 3000, sign: "−" },
@@ -608,7 +608,7 @@ describe("closeEquation (month-close.md § Step 2, § Data)", () => {
 
   it("is read as a list, the operator spoken", () => {
     expect(closeEquation(novembre.snapshot, M("2026-11")).spoken).toBe(
-      "Revenus 2580 euros, moins charges 1191 euros 68, moins dépenses courantes 390 euros 70, moins épargne 329 euros 17, moins hors plan 512 euros 05, moins reporté sur décembre 30 euros, reste du mois 126 euros 40.",
+      "Revenus 2580 euros, moins dépenses à date fixe 1191 euros 68, moins dépenses au fil du mois 390 euros 70, moins épargne 329 euros 17, moins hors plan 512 euros 05, moins reporté sur décembre 30 euros, reste du mois 126 euros 40.",
     );
   });
 
@@ -619,8 +619,8 @@ describe("closeEquation (month-close.md § Step 2, § Data)", () => {
     expect(eq.terms).toEqual([
       { label: "Revenus", amount: 258000, sign: "+" },
       { label: "Reporté de novembre", amount: 1800, sign: "+" },
-      { label: "Charges", amount: 112048, sign: "−" },
-      { label: "Dépenses courantes", amount: 25220, sign: "−" },
+      { label: "Dépenses à date fixe", amount: 112048, sign: "−" },
+      { label: "Dépenses au fil du mois", amount: 25220, sign: "−" },
       { label: "Épargne", amount: 30000, sign: "−" },
       { label: "Hors plan", amount: 4250, sign: "−" },
       { label: "Reporté sur janvier", amount: 10500, sign: "−" },
@@ -665,12 +665,12 @@ describe("closeEquation (month-close.md § Step 2, § Data)", () => {
     const eq = closeEquation(snapshot, M("2026-11"));
     expect(eq.terms.map((t) => t.label)).toEqual([
       "Revenus",
-      "Dépenses courantes",
+      "Dépenses au fil du mois",
       "Épargne",
     ]);
     expect(sum(eq.terms)).toBe(eq.result);
     expect(eq.spoken).toBe(
-      "Revenus 2580 euros, moins dépenses courantes 390 euros 70, moins épargne 329 euros 17, reste du mois 1860 euros 13.",
+      "Revenus 2580 euros, moins dépenses au fil du mois 390 euros 70, moins épargne 329 euros 17, reste du mois 1860 euros 13.",
     );
   });
 

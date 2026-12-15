@@ -121,7 +121,7 @@ export function AlreadyStep(props: StepData) {
             id={`${uid}-dated`}
             className="mb-2 text-title-medium text-on-surface"
           >
-            Revenus et charges
+            Revenus et dépenses à date fixe
           </h2>
           <ul className="-mx-4 flex flex-col">
             {rows.map((row) => {

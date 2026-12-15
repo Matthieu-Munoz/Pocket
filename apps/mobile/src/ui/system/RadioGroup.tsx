@@ -434,7 +434,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   dot: { width: DOT, height: DOT, borderRadius: corner.full },
-  text: { flex: 1, paddingVertical: space[2] },
+  // As the switch's text: a bare `flex: 1` keeps a long description on one
+  // line inside a sheet (setup's quick line), cut at the screen's edge.
+  text: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    paddingVertical: space[2],
+  },
   // A long name and its figure share the row: the figure wraps, right-aligned.
   trailing: { flexShrink: 1, maxWidth: "45%", textAlign: "right" },
   error: {

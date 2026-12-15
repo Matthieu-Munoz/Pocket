@@ -23,8 +23,8 @@ import {
 export const SUBSCRIPTIONS_COPY = {
   title: "Abonnements",
   emptyTitle: "Aucun abonnement",
-  emptyBody: `Coche «${NARROW_NBSP}Abonnement${NARROW_NBSP}» sur une charge pour la voir ici.`,
-  footer: `Une charge devient un abonnement avec le réglage «${NARROW_NBSP}Abonnement${NARROW_NBSP}».`,
+  emptyBody: `Coche «${NARROW_NBSP}Abonnement${NARROW_NBSP}» sur une dépense à date fixe pour la voir ici.`,
+  footer: `Une dépense à date fixe devient un abonnement avec le réglage «${NARROW_NBSP}Abonnement${NARROW_NBSP}».`,
 } as const;
 
 export type SubscriptionsContext = {

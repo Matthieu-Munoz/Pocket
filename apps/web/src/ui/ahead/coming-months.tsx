@@ -282,7 +282,7 @@ export function AheadTable({
                   <th
                     scope="row"
                     className={cx(
-                      "sticky start-0 z-10 max-w-48 truncate bg-surface py-2 pe-4 text-start font-normal",
+                      "sticky start-0 z-10 min-w-48 max-w-48 bg-surface py-2 pe-4 text-start font-normal",
                       row.emphasis
                         ? "text-title-small font-medium text-on-surface"
                         : "text-on-surface-variant",

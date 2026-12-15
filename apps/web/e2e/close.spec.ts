@@ -241,14 +241,14 @@ test("novembre's summary, as the seed closed it", async ({ page }) => {
     page,
     [
       ["Revenus", "2 580,00 €"],
-      ["Charges", "− 1 191,68 €"],
-      ["Dépenses courantes", "− 390,70 €"],
+      ["Dépenses à date fixe", "− 1 191,68 €"],
+      ["Dépenses au fil du mois", "− 390,70 €"],
       ["Épargne", "− 329,17 €"],
       ["Hors plan", "− 512,05 €"],
       ["Reporté sur décembre", "− 30,00 €"],
       ["Reste du mois", "126,40 €"],
     ],
-    "Revenus 2580 euros, moins charges 1191 euros 68, moins dépenses courantes 390 euros 70, moins épargne 329 euros 17, moins hors plan 512 euros 05, moins reporté sur décembre 30 euros, reste du mois 126 euros 40.",
+    "Revenus 2580 euros, moins dépenses à date fixe 1191 euros 68, moins dépenses au fil du mois 390 euros 70, moins épargne 329 euros 17, moins hors plan 512 euros 05, moins reporté sur décembre 30 euros, reste du mois 126 euros 40.",
   );
   await expectStackedRows(page, "Électricité", "3,20 € de plus que prévu");
   await expectAccessible(page, "Close, novembre's summary");

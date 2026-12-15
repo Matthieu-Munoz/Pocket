@@ -396,7 +396,7 @@ describe("the route's states", () => {
     expect(hasText(tree, "rien de prévu")).toBe(true);
     const equation = byId(tree, "close-equation");
     expect(plain(String(equation?.props.accessibilityLabel))).toMatch(
-      /^Revenus 2580 euros, moins charges .*, reste du mois 126 euros 40\.$/,
+      /^Revenus 2580 euros, moins dépenses à date fixe .*, reste du mois 126 euros 40\.$/,
     );
     expect(equation && leftover && leftover.id < equation.id).toBe(true);
     expect(hasText(tree, "30 € reportés sur décembre")).toBe(true);

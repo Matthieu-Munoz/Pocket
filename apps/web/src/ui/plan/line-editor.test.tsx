@@ -133,17 +133,19 @@ describe("the field order (plan.md § Line editor, audit P11)", () => {
     expect(at(">Montant<")).toBeLessThan(at(">Fréquence<"));
     expect(at(">Fréquence<")).toBeLessThan(at(">Prélevé le<"));
     expect(at(">Prélevé le<")).toBeLessThan(at(">Nom<"));
-    expect(at(">Nom<")).toBeLessThan(at("Genre : Charge"));
-    expect(at("Genre : Charge")).toBeLessThan(at(">Groupe<"));
+    expect(at(">Nom<")).toBeLessThan(at("Genre : Dépense à date fixe"));
+    expect(at("Genre : Dépense à date fixe")).toBeLessThan(at(">Groupe<"));
   });
 
-  it("_Genre_ is one row: the kind's name and _Changer_, spoken _Genre : Charge_ and _Changer le genre_", () => {
+  it("_Genre_ is one row: the kind's name and _Changer_, spoken _Genre : Dépense à date fixe_ and _Changer le genre_", () => {
     const html = render(lineFormFromLine(loyer), {
       lineId: loyer.id,
       amountFirst: true,
     });
     expect(html).not.toContain('role="radiogroup"');
-    expect(html).toContain(`<span class="sr-only">Genre${NBSP}: Charge</span>`);
+    expect(html).toContain(
+      `<span class="sr-only">Genre${NBSP}: Dépense à date fixe</span>`,
+    );
     expect(html).toMatch(/aria-label="Changer le genre"[^>]*>[\s\S]*?Changer</);
   });
 
@@ -152,6 +154,73 @@ describe("the field order (plan.md § Line editor, audit P11)", () => {
     expect(html).toContain('role="radiogroup"');
     expect(html.indexOf(">Nom<")).toBeLessThan(html.indexOf(">Groupe<"));
     expect(html.indexOf(">Groupe<")).toBeLessThan(html.indexOf(">Montant<"));
+  });
+});
+
+describe("one _Dépense_, then _Quand ?_ (owner round 3)", () => {
+  const radios = (html: string) =>
+    [
+      ...html.matchAll(/<input[^>]*type="radio"[^>]*value="([^"]*)"[^>]*>/g),
+    ].map((m) => [m[1], / checked=""/.test(m[0])]);
+  const as = (kind: LineForm["kind"]) =>
+    plain(
+      render(
+        { ...lineFormFromLine(byName("Loyer")), kind },
+        { lineId: undefined },
+      ),
+    );
+
+  it("_Genre_ has three radios; _Dépense_ shows _Quand ?_ right under it", () => {
+    const html = as("bill");
+    expect(radios(html)).toEqual([
+      ["income", false],
+      ["expense", true],
+      ["savings", false],
+      ["fixed", true],
+      ["flowing", false],
+    ]);
+    const order = [
+      ">Genre<",
+      ">Revenu<",
+      ">Dépense<",
+      ">Épargne<",
+      ">Quand ?<",
+      ">À date fixe<",
+      ">Loyer, abonnements : retiré du reste à dépenser dès le début du mois.<",
+      ">Au fil du mois<",
+      ">Courses, essence : retiré quand tu dépenses.<",
+      ">Groupe<",
+    ].map((text) => html.indexOf(text));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("_Revenu_ and _Épargne_ ask nothing more", () => {
+    for (const kind of ["income", "savings"] as const) {
+      const html = as(kind);
+      expect(radios(html).map((r) => r[0])).toEqual([
+        "income",
+        "expense",
+        "savings",
+      ]);
+      expect(html).not.toContain(">Quand ?<");
+    }
+  });
+
+  it("_À date fixe_ has its day, _Abonnement_, _Payé avec une poche_, and no week", () => {
+    const html = as("bill");
+    for (const label of ["Prélevé le", "Abonnement", "Payé avec une poche"])
+      expect(html).toContain(`>${label}<`);
+    expect(html).not.toContain(">Chaque semaine<");
+    expect(html).not.toContain("Reporter le reste");
+  });
+
+  it("_Au fil du mois_ offers _Chaque semaine_ and _Report_, and no day", () => {
+    const html = as("spending");
+    expect(html).toContain(">Chaque semaine<");
+    expect(html).toContain(">Reporter le reste au mois suivant<");
+    for (const label of ["Prélevé le", "Abonnement", "Payé avec une poche"])
+      expect(html).not.toContain(`>${label}<`);
   });
 });
 

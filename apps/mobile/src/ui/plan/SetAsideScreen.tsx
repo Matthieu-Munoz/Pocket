@@ -1,7 +1,7 @@
 // _Provision_ on Android (plan.md § Set-aside (provision)): a full screen
 // from Plan's _Ajouter_ menu, or from a non-monthly bill's editor (_Mettre de
 // côté chaque mois_, `?bill=<id>`: the form starts from the bill). _Pour
-// quelle charge ?_, _Montant_, _Fréquence_, _Mois_, _Prélevé le_, _Groupe_,
+// quelle dépense ?_, _Montant_, _Fréquence_, _Mois_, _Prélevé le_, _Groupe_,
 // _Poche_ (both unset at first), _À mettre de côté_ (proposed, editable;
 // the catch-up figure when the bill comes sooner), _depuis_, then _Pocket
 // crée :_; _À mettre de côté_ again as a result strip pinned just above

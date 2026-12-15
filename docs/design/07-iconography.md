@@ -48,12 +48,12 @@ One meaning per icon. If a concept below already has an icon, reuse it; don't pi
 
 ### Line kinds
 
-| Kind                        | Icon (used only where a line has no group icon, e.g. kind pickers) |
-| --------------------------- | ------------------------------------------------------------------ |
-| Revenu (income)             | `south_west`                                                       |
-| Charge (bill)               | `receipt`                                                          |
-| Dépense courante (spending) | `shopping_basket`                                                  |
-| Épargne (savings)           | `savings`                                                          |
+| Kind                              | Icon (used only where a line has no group icon, e.g. kind pickers) |
+| --------------------------------- | ------------------------------------------------------------------ |
+| Revenu (income)                   | `south_west`                                                       |
+| Dépense à date fixe (bill)        | `receipt`                                                          |
+| Dépense au fil du mois (spending) | `shopping_basket`                                                  |
+| Épargne (savings)                 | `savings`                                                          |
 
 ### Accounts
 

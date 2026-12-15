@@ -4,7 +4,7 @@
 // the current month the accessory above the dock (_Revenir à décembre_)
 // brings it back, as does a second tap on Accueil from the top. Then the
 // banner (the 12 words first, sync failed, the month to close, the
-// check-in, then the pending transfers), the hero, _Dépenses courantes_ closed
+// check-in, then the pending transfers), the hero, _Dépenses au fil du mois_ closed
 // by _Hors plan_, _À venir ce mois-ci_, pull to refresh. Add is the dock's.
 //
 // Figures (local-first, Task RMT1): every month comes from the engine over

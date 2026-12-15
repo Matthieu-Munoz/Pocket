@@ -97,7 +97,12 @@ const actions = (tree: Tree, name: string) =>
 describe("Réorganiser les groupes", () => {
   it("lists the groups under their band's name", () => {
     const tree = render(<GroupOrderList bands={bands} onOrder={() => {}} />);
-    for (const words of ["Revenus", "Charges", "Logement", "Abonnements"])
+    for (const words of [
+      "Revenus",
+      "Dépenses à date fixe",
+      "Logement",
+      "Abonnements",
+    ])
       expect(
         tree.nodes.some((n) => n.text === words),
         words,

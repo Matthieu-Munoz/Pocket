@@ -920,7 +920,7 @@ export function setAsideSummary(
   const newPot = "newPot" in request.pot;
   const end = (last: boolean) => (last ? "." : `${NARROW_NBSP};`);
   const lines = [
-    `la charge ${request.billName}, ${formatMoney(request.billAmount)} en ${month}, payée par la poche${end(false)}`,
+    `la dépense ${request.billName}, ${formatMoney(request.billAmount)} en ${month}, payée par la poche${end(false)}`,
     `la ligne d’épargne ${potName}, ${perMonth(request.monthlyAmount)}${end(!newPot)}`,
   ];
   if (newPot) lines.push(`la poche ${potName}${end(true)}`);
