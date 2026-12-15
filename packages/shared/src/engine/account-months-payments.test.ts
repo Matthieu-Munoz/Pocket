@@ -281,6 +281,72 @@ describe("899,99 € in 4 at 225 €", () => {
   });
 });
 
+// `account.monthStart` moves the stored amounts with their payments
+// (`placeAgain`); the engine reads each in the month it is stored for.
+describe("an amount set for a month is read in that month", () => {
+  const uneven = bill({
+    amount: 5000,
+    startMonth: DEC,
+    endMonth: m("2027-03"),
+    instalmentTotal: 60000,
+    instalmentCount: 4,
+  });
+  const set = (ctx: MonthInput, amounts: [MonthKey, Cents][]): MonthInput => ({
+    ...ctx,
+    overrides: amounts.map(([month, amount], i) => ({
+      id: `01939b00-0000-7000-8000-${String(i).padStart(12, "0")}` as Id,
+      createdAt: "2026-12-15T10:00:00.000Z",
+      updatedAt: "2026-12-15T10:00:00.000Z",
+      lineId: uneven.id,
+      month,
+      amount,
+    })),
+  });
+  const payments = (line: Line, ctx: MonthInput) =>
+    instalmentMonths(line, ctx).map((month) => [
+      dueDate(line, month, ctx),
+      plannedAmount(line, month, ctx),
+    ]);
+
+  it("Chaque paiement, 300, 200, 50 and 50 €: the same dates and amounts once moved", () => {
+    const was = payments(
+      uneven,
+      set(steady, [
+        [DEC, 30000],
+        [JAN, 20000],
+      ]),
+    );
+    expect(was).toEqual([
+      ["2027-01-03", 30000],
+      ["2027-02-03", 20000],
+      ["2027-03-03", 5000],
+      ["2027-04-03", 5000],
+    ]);
+    const moved = set(cut, [
+      [JAN, 30000],
+      [FEB, 20000],
+    ]);
+    expect(payments(uneven, moved)).toEqual(was);
+  });
+
+  it("an amount set after the change is that month's, not the next payment's", () => {
+    const skipped = set(cut, [
+      [JAN, 30000],
+      [FEB, 0],
+    ]);
+    expect(payments(uneven, skipped)).toEqual([
+      ["2027-01-03", 30000],
+      ["2027-02-03", 0],
+      ["2027-03-03", 5000],
+      ["2027-04-03", 25000],
+    ]);
+    const rent = bill();
+    const noJanuary = set(cut, [[JAN, 0]]);
+    expect(plannedAmount(rent, JAN, noJanuary)).toBe(0);
+    expect(plannedAmount(rent, FEB, noJanuary)).toBe(120000);
+  });
+});
+
 describe("what counts payments reads the same months", () => {
   it("a loan: its payments made and in all, its end moved", () => {
     const loan = W.accounts.find((a) => a.id === X.accounts.pretAuto);

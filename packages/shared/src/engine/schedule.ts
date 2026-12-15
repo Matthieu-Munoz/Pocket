@@ -143,7 +143,14 @@ function instalmentRemainder(line: Line, ctx: PlanContext): Cents {
   return Math.max(0, (line.instalmentTotal ?? 0) - planned);
 }
 
-/** The month's override amount for the line, or null. */
+/**
+ * The month's override amount for the line, or null: always the one stored
+ * for that very month, the month a screen shows and _Pas ce mois-ci_ writes.
+ * When a change of an account's day moves payments to another month, the
+ * command that makes the change moves their stored overrides with them
+ * (`placeAgain`). Never map months here too: they would move twice, and a
+ * payment skipped after the change would skip another one.
+ */
 function overrideFor(
   line: Line,
   month: MonthKey,
