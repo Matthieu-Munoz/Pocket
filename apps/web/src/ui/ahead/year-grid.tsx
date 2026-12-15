@@ -105,12 +105,12 @@ export function YearGrid({ view }: { view: YearGridView }) {
         aria-colindex={1}
         className={cx(
           STICKY,
-          "w-year-grid-label-column max-w-year-grid-label-column border-e border-outline-variant px-2 text-start font-normal",
+          "w-year-grid-label-column max-w-year-grid-label-column border-e border-outline-variant px-2 text-start",
           row.kind === "total"
             ? cx("z-20 text-title-medium text-on-surface", RESULT)
             : row.kind === "group"
               ? TOTAL_LABEL
-              : "text-body-medium text-on-surface",
+              : "text-body-medium font-normal text-on-surface",
         )}
       >
         <span
