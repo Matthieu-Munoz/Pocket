@@ -149,13 +149,15 @@ describe("a screen opening over the tabs", () => {
     return { root, dock };
   }
 
+  // The tap is the new screen's: the snackbar is over Add's 7, 8 and 9 until
+  // Add says its height, and a layer that took the tap lost the digit.
   it("stays above the dock, _Annuler_ out of reach, until the screen is in", async () => {
     const { root, dock } = await open("/transaction/1", [
       "transaction",
       "[id]",
     ]);
     expect(drawn()).toBe(dock);
-    expect(layer.pointerEvents).toBe("box-only");
+    expect(layer.pointerEvents).toBe("none");
     await live(() => screenTransitions.ended("transaction/[id]"));
     expect(drawn()).toBe(24 + space[2]);
     expect(layer.pointerEvents).toBe("box-none");
@@ -169,7 +171,7 @@ describe("a screen opening over the tabs", () => {
       off = snackbarPanels.add({ height: 368, rides: true, behind: 0 });
     });
     expect(drawn()).toBe(368 + space[2]);
-    expect(layer.pointerEvents).toBe("box-only");
+    expect(layer.pointerEvents).toBe("none");
     await live(() => screenTransitions.ended("add"));
     expect(layer.pointerEvents).toBe("box-none");
     await root.unmount();

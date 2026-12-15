@@ -323,9 +323,10 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
       <SnackbarHeight value={height}>{children}</SnackbarHeight>
       {Platform.OS === "android" ? (
         <Animated.View
-          // Coming in: the layer takes the tap itself, _Annuler_ gets none.
-          // A busy phone applies that a little late, hence `strayTap`.
-          pointerEvents={comingIn ? "box-only" : "box-none"}
+          // Coming in: a tap is the new screen's (Add's 7, 8 and 9 are under
+          // the snackbar), never _Annuler_'s. A busy phone applies that a
+          // little late, hence `strayTap`.
+          pointerEvents={comingIn ? "none" : "box-none"}
           onTouchStart={() => {
             strayTap.current = comingIn;
           }}
