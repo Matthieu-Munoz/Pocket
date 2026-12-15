@@ -4,12 +4,13 @@
 // opened again. It keeps the ids of the last moves in its meta, of this
 // device alone, written with the move's rows.
 import { afterEach, describe, expect, it } from "vitest";
+import { CONFLICT_MESSAGES } from "../api/errors";
 import { DEC, Ledger } from "../commands/ledger.testkit";
 import { deriveKeys, sealRecord, slotOf } from "../crypto/envelope";
 import { CRYPTO_VECTORS as V } from "../crypto/vectors";
 import { type Id, POCKET_TIME_ZONE, todayIn } from "../domain/primitives";
 import { exampleIds as X } from "../fixtures/example-world";
-import { LocalStore, MOVE_DONE_MESSAGE, MOVES_KEPT } from "./store";
+import { LocalStore, MOVES_KEPT } from "./store";
 import {
   bytes,
   MemoryAdapter,
@@ -126,7 +127,7 @@ describe("plan.move runs once per id (R2)", () => {
     const commits = adapter.commits.length;
     expect(await again.run(move(idOf(1)))).toEqual({
       error: "conflict",
-      message: MOVE_DONE_MESSAGE,
+      message: CONFLICT_MESSAGES.moveDone,
     });
     expect(planned(again)).toEqual(ONCE);
     expect(adapter.commits).toHaveLength(commits);

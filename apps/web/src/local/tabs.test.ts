@@ -4,12 +4,12 @@
 import {
   ApiError,
   bytesToBase64url,
+  CONFLICT_MESSAGES,
   type CommandInput,
   deriveKeys,
   hexToBytes,
   type Id,
   type IsoDate,
-  MOVE_DONE_MESSAGE,
   type MonthKey,
   webCryptoProvider,
 } from "@pocket/shared";
@@ -637,7 +637,7 @@ describe("TabStore", () => {
 
     expect(await b.run(move)).toEqual({
       error: "conflict",
-      message: MOVE_DONE_MESSAGE,
+      message: CONFLICT_MESSAGES.moveDone,
     });
     expect(planned(b, X.lines.coiffeur)).toBe(1500);
     expect(planned(b, X.lines.sorties)).toBe(7000);

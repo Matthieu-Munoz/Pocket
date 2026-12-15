@@ -172,7 +172,7 @@ export type DueSkipResponse = z.infer<typeof dueSkipResponseSchema>;
 
 /** _Prendre sur une autre ligne_ (engine `moveMoney`). */
 export const planMoveRequestSchema = z.object({
-  /** The client's id for this move: the same id again moves nothing more (R2). */
+  /** The client's id for this move: the local store moves once per id (R2; the legacy route ignores it). */
   id: idSchema.optional(),
   month: monthKeySchema,
   fromLineId: idSchema,

@@ -8,7 +8,7 @@
 // serial queue and lands in one adapter commit before memory changes, so a
 // failed commit leaves both as they were. The adapter only ever sees sealed
 // rows.
-import { ERROR_MESSAGES } from "../api/errors";
+import { CONFLICT_MESSAGES, ERROR_MESSAGES } from "../api/errors";
 import { runCommand } from "../commands/run";
 import type {
   CommandContext,
@@ -110,12 +110,6 @@ export const PUSHED_KEPT_MS = 30 * 86_400_000;
  * A repeat comes from the sheet that sent the move, moments later.
  */
 export const MOVES_KEPT = 20;
-/**
- * `conflict` for a move whose id ran before this store was opened (the app
- * restarted, another tab took over): what undo needs is not kept on disk
- * (09-content § Errors, proposed).
- */
-export const MOVE_DONE_MESSAGE = "Ce montant est déjà déplacé";
 
 // The shared package has no DOM or Node types: the timers it uses, read at
 // call time (a test's fake timers replace them).
@@ -289,7 +283,7 @@ export class LocalStore {
    *
    * A `plan.move` whose id already ran writes nothing (R2): it answers the
    * first run's result, which undo needs, or, once the store has been opened
-   * again, `conflict` with `MOVE_DONE_MESSAGE`.
+   * again, `conflict` with `CONFLICT_MESSAGES.moveDone`.
    */
   run<T extends CommandType>(
     command: Extract<CommandInput, { type: T }>,
@@ -379,7 +373,7 @@ export class LocalStore {
     if (!this.storeMeta.movesDone?.includes(id)) return null;
     const result = this.moves.get(id);
     if (result) return { writes: [], result, notes: [] };
-    return { error: "conflict", message: MOVE_DONE_MESSAGE };
+    return { error: "conflict", message: CONFLICT_MESSAGES.moveDone };
   }
 
   /** Up to `limit` outbox rows to push, one per record (its newest version). */

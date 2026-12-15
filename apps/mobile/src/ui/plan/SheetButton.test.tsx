@@ -1,6 +1,6 @@
-// A form sheet's primary button under a double tap (ledger R2): a move has
-// no idempotency key, so two taps landing before the caller's `saving`
-// state renders moved twice. The sheet's button acts once; once the screen
+// A form sheet's primary button under a double tap (ledger R2): two
+// taps landing before the caller's `saving` state renders saved twice (the
+// store now also refuses a move's id sent twice). The sheet's button acts once; once the screen
 // rendered again a tap refused by validation may come again.
 import { createElement, useState } from "react";
 import { describe, expect, it, vi } from "vitest";

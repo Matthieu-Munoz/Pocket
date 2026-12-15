@@ -1,5 +1,5 @@
-// A sheet's primary button acts once per tap that lands (ledger R2: a move
-// has no idempotency key, so a double tap must move once). React sets the
+// A sheet's primary button acts once per tap that lands (ledger R2; the
+// store also refuses a move's id sent twice). React sets the
 // caller's `saving` only on its next render: two taps before it both saw
 // `saving` false and both saved. The guard holds from the first tap until
 // the screen has rendered again (by then `loading` is up, or the tap was

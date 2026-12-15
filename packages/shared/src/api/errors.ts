@@ -179,6 +179,11 @@ export const CONFLICT_MESSAGES = {
   /** `PUT keys/envelope` over another device's envelope, or one changed since it was read. */
   envelopeChanged:
     "Tes mots de récupération viennent de changer sur un autre appareil.",
+  /**
+   * A plan move whose id already ran before the store was opened (the app
+   * restarted, another tab took over): what undo needs is not kept on disk.
+   */
+  moveDone: "Ce montant est déjà déplacé",
 } as const;
 
 /**
@@ -218,8 +223,9 @@ export class ApiError extends Error {
 /**
  * Whether a failed write may still have reached the database: no answer
  * (`status` 0, or not an `ApiError` at all) or a server error. A write that
- * isn't idempotent (moving money) must not offer a blind _Réessayer_ then:
- * the screen reloads its figures instead. A refusal (4xx) wrote nothing.
+ * isn't idempotent must not offer a blind _Réessayer_ then: the screen
+ * reloads its figures instead. Moving money does the same, though the local
+ * store refuses a repeated id (R2): its outcome is shown, not guessed. A refusal (4xx) wrote nothing.
  */
 export function mayHaveLanded(error: unknown): boolean {
   if (!(error instanceof ApiError)) return true;
