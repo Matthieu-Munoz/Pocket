@@ -5,6 +5,7 @@ import type { Id, IsoDate } from "../domain/primitives";
 import type { Settings } from "../domain/settings";
 import type { MonthStartRule } from "../engine/calendar";
 import type { LocalState } from "../local/types";
+import { restartOffer } from "../ui/first-month";
 import { inReadScope } from "./read-scope";
 import { listAccountsOf, settingsResponseOf } from "./services";
 
@@ -16,6 +17,8 @@ export type SettingsBundle = {
   defaultAccountId: Id | null;
   /** Active accounts, loans included. */
   accounts: AccountWithBalance[];
+  /** The row _Repartir de tes soldes d’aujourd’hui_, until that day; null when it can't be done. */
+  restart: { until: IsoDate } | null;
 };
 
 export function settingsBundle(
@@ -38,5 +41,6 @@ function settingsBundleOnce(
     setupDone: settings.setupDoneAt !== null,
     defaultAccountId: settings.defaultAccountId,
     accounts: listAccountsOf(state),
+    restart: restartOffer(state, today, true).settings,
   };
 }

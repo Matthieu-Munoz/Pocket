@@ -33,10 +33,11 @@ import {
 } from "../domain/primitives";
 import type { PendingTransfer } from "../domain/transfers";
 import { type CalendarContext, monthOverAfter } from "../engine/account-months";
-import { addMonths } from "../engine/calendar";
+import { addMonths, type MonthStartRule } from "../engine/calendar";
 import { capitalize, formatDayMonth, monthName } from "../format/dates";
 import { formatMoney, NARROW_NBSP, NBSP, spokenMoney } from "../format/money";
 import { accountPhrase } from "./accounts";
+import { openingLabelOf } from "./first-month";
 import { overTag } from "./overspend";
 import { usualMeta, withDe } from "./schedule";
 
@@ -281,11 +282,13 @@ export type CloseEquation = {
  * is 0 gets no row and isn't spoken (audit question 2, month-close.md § Step
  * 2: an empty month never reads _− 0,00 €_); the result always shows. A negative carry in, or an
  * overspent carry out, turns its operator around rather than signing its
- * amount. `month` is the month closed.
+ * amount. The first month starts with _Sur tes comptes au [jour]_, its
+ * opening; `rules` (the budget's) name the day. `month` is the month closed.
  */
 export function closeEquation(
   snapshot: MonthSnapshot,
   month: MonthKey,
+  rules?: MonthStartRule[],
 ): CloseEquation {
   const K = CLOSE_COPY.kinds;
   const add = (label: string, cents: number): EquationTerm => ({
@@ -299,6 +302,9 @@ export function closeEquation(
     sign: cents < 0 ? "+" : "−",
   });
   const terms: EquationTerm[] = [
+    ...(snapshot.opening === undefined
+      ? []
+      : [add(openingLabelOf(rules), snapshot.opening)]),
     add(K.income, snapshot.income),
     add(
       `Reporté ${withDe(monthOnly(addMonths(month, -1)))}`,

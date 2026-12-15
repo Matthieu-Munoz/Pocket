@@ -27,6 +27,7 @@ import {
   type MonthStartRule,
 } from "../engine/calendar";
 import { closePreview } from "../engine/close";
+import { openingOf } from "../engine/first-month";
 import {
   dueItems,
   dueToday,
@@ -417,7 +418,8 @@ export function monthSummaryOf(
     current: month === budgetMonthOf(today, rules),
     today,
     figures: leftToSpend(input, today),
-    plannedMargin: planSummary(planFor(month, input)).margin,
+    plannedMargin: planSummary(planFor(month, input), openingOf(month, rules))
+      .margin,
     ...monthRowsOf(input, today),
     unplanned: unplannedOf(input),
     close,

@@ -38,10 +38,11 @@ import {
   parseMonthKey,
 } from "../domain/primitives";
 import type { PendingTransfer } from "../domain/transfers";
-import { addMonths } from "../engine/calendar";
+import { addMonths, type MonthStartRule } from "../engine/calendar";
 import type { MoveSources } from "../engine/types";
 import { capitalize, monthName } from "../format/dates";
 import { formatMoney, NBSP, spokenMoney } from "../format/money";
+import { openingLabelOf } from "./first-month";
 import { overTag } from "./overspend";
 import { withDe } from "./schedule";
 
@@ -422,6 +423,7 @@ function summaryFigures(f: LeftToSpend): SummaryFiguresView {
 // ---- the breakdown ----
 
 export type BreakdownRowKey =
+  | "opening"
   | "income"
   | "carried"
   | "committed"
@@ -451,13 +453,15 @@ export type BreakdownView = {
 
 /**
  * _D’où vient ce chiffre_ for the current month or a past month not closed:
- * Revenus attendus, Reporté de [mois précédent] (when not 0), Dépenses à date fixe et
+ * Sur tes comptes au [jour] (the first month started from its balances: then
+ * Revenus attendus only when not 0), Revenus attendus, Reporté de [mois précédent] (when not 0), Dépenses à date fixe et
  * épargne, Déjà dépensé, Dont avant Pocket (when not 0), Reste à dépenser.
+ * `rules` (the budget's) name the opening's day.
  */
 export function breakdownRows(
   figures: LeftToSpend,
   month: MonthKey,
-  opts: { kind: HomeMonthKind },
+  opts: { kind: HomeMonthKind; rules?: MonthStartRule[] },
 ): BreakdownView {
   const row = (
     key: BreakdownRowKey,
@@ -474,15 +478,29 @@ export function breakdownRows(
     target,
   });
 
-  const rows: BreakdownRow[] = [
-    row(
-      "income",
-      "Revenus attendus",
-      figures.expectedIncome,
-      "negativeOnly",
-      "plan",
-    ),
-  ];
+  const rows: BreakdownRow[] = [];
+  if (figures.opening !== undefined) {
+    rows.push(
+      row(
+        "opening",
+        openingLabelOf(opts.rules),
+        figures.opening,
+        "negativeOnly",
+        "plan",
+      ),
+    );
+  }
+  if (figures.opening === undefined || figures.expectedIncome !== 0) {
+    rows.push(
+      row(
+        "income",
+        "Revenus attendus",
+        figures.expectedIncome,
+        "negativeOnly",
+        "plan",
+      ),
+    );
+  }
   if (figures.carriedIn !== 0) {
     const previous = monthOnly(addMonths(month, -1));
     rows.push(

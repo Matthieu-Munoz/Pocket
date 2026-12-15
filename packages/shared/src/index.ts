@@ -24,6 +24,8 @@ export * from "./ui/accounts";
 export * from "./ui/checkin";
 // Lane close-shared (phase 5): the wording of a month close and of the months ahead.
 export * from "./ui/close";
+// Owner round 4: the first month started from today's balances.
+export * from "./ui/first-month";
 // A transfer's two lines in an account's or pot's history (web and Android).
 export * from "./ui/history";
 // Lane home-shared (phase 3): the wording Home and Abonnements share.

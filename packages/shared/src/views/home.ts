@@ -4,6 +4,7 @@
 import type { AccountWithBalance } from "../api/accounts";
 import type { MonthInfo } from "../api/months";
 import type { PotWithBalance } from "../api/pots";
+import { canRestart } from "../commands/first-month";
 import { ledgerCalendar } from "../commands/late-changes";
 import type { Group } from "../domain/groups";
 import type { Line } from "../domain/lines";
@@ -75,6 +76,8 @@ export type HomeBundle =
       moves: Record<string, MoveOffer>;
       /** Each pot's name and what it can give, for the hero and the move sheet. */
       potNames: { id: Id; name: string; available: Cents }[];
+      /** _Repartir de tes soldes d’aujourd’hui ?_ can be offered (`restartOffer`), unless dismissed here. */
+      restart: boolean;
     };
 
 export function homeBundle(
@@ -170,5 +173,6 @@ function homeBundleOnce(
       name: p.name,
       available: potAvailable(p),
     })),
+    restart: canRestart(state, today),
   };
 }

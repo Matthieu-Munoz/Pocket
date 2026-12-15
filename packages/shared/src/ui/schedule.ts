@@ -19,13 +19,14 @@ import {
   type MonthKey,
   parseMonthKey,
 } from "../domain/primitives";
-import { type CalendarContext, ownRange } from "../engine/account-months";
+import type { CalendarContext } from "../engine/account-months";
 import {
   addMonths,
   budgetMonthOf,
   type MonthStartRule,
   occurrencesOfWeekday,
 } from "../engine/calendar";
+import { countedRange } from "../engine/first-month";
 import { weeklyBase } from "../engine/schedule";
 import {
   capitalize,
@@ -52,7 +53,7 @@ export type ScheduleLine = Pick<
   | "instalmentCount"
 >;
 
-/** A schedule whose month has dates: its account's own (`ownRange`). */
+/** A schedule whose month has dates: its account's own, from the start day on in the first month (`countedRange`). */
 export type DatedScheduleLine = ScheduleLine & Pick<Line, "defaultAccountId">;
 
 export type ScheduleContext = {
@@ -308,7 +309,7 @@ export function editorSummary(
     line.frequency === "weekly"
       ? weeklyBase(
           { amount: line.amount, weekDay: weeklyDay(line) },
-          ownRange(line, month, ctx),
+          countedRange(line, month, ctx),
         )
       : line.amount;
   if ((carried === 0 && override === null) || total === usual) {
@@ -351,7 +352,7 @@ function usualSentence(
   const frequency = frequencyLabel(line).toLowerCase();
   if (line.frequency === "weekly") {
     const weekDay = weeklyDay(line);
-    const range = ownRange(line, ctx.month, ctx);
+    const range = countedRange(line, ctx.month, ctx);
     const monthly = weeklyBase({ amount: line.amount, weekDay }, range);
     const sentence = `${amount} ${frequency}, soit ${formatMoney(monthly)} en ${monthWords(ctx.month, ctx.current)}`;
     if (weekDay === null) return sentence;

@@ -23,6 +23,7 @@ import {
   checkInWeek,
   weekReview,
 } from "../engine/checkin";
+import { firstMonthOf } from "../engine/first-month";
 import { inputOfMonth } from "../engine/month";
 import type { MonthInput } from "../engine/types";
 import type { LocalState } from "../local/types";
@@ -144,7 +145,10 @@ export function checkInBannerOf(
   const rules = rulesOf(state);
   if (!settings || settings.setupDoneAt === null || rules.length === 0)
     return null;
-  const setupDay = todayIn(POCKET_TIME_ZONE, new Date(settings.setupDoneAt));
+  // The day the balances were given, as the week's review has it.
+  const setupDay =
+    firstMonthOf(rules)?.start.day ??
+    todayIn(POCKET_TIME_ZONE, new Date(settings.setupDoneAt));
   const done = recentCheckIns(state, today);
   const clock = clockOn(today, now);
   const week = checkInWeek(today, clock, done);
