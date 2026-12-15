@@ -13,6 +13,7 @@ vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../pocket/MoneyText", async () => {
   const { Text } = await import("@/test/native-host");
   return {
+    widenSeparators: (text: string) => text,
     MoneyText: ({ cents, style }: { cents: number; style?: unknown }) => (
       <Text style={style}>{`money:${cents}`}</Text>
     ),

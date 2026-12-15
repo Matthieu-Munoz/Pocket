@@ -38,6 +38,7 @@ import { OverflowMenu } from "../plan/OverflowMenu";
 import { OverrideSheet } from "../plan/OverrideSheet";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
+import { widenSeparators } from "../pocket/MoneyText";
 import { settle } from "../settle";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
@@ -347,11 +348,15 @@ function Progress({ p, accent }: { p: HeaderProgress; accent: string }) {
           {p.label}
         </Text>
         <Text style={amountTextStyle("body", "real")}>
-          <Text style={{ color: theme.pocket.ink }}>{p.spent}</Text>
+          <Text style={{ color: theme.pocket.ink }}>
+            {widenSeparators(p.spent, amountTextStyle("body", "real"))}
+          </Text>
           <Text style={{ color: theme.colors.onSurfaceVariant }}>
             {" sur "}
           </Text>
-          <Text style={{ color: theme.pocket.pencil }}>{p.planned}</Text>
+          <Text style={{ color: theme.pocket.pencil }}>
+            {widenSeparators(p.planned, amountTextStyle("body", "real"))}
+          </Text>
         </Text>
       </View>
       <LineBar values={p.bar} accent={accent} />

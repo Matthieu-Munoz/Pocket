@@ -65,6 +65,7 @@ import { useStoreData } from "../home/store-data";
 import { writes } from "../home/writes";
 import { springFor } from "../motion";
 import { GroupAvatar } from "../plan/GroupAvatar";
+import { widenSeparators } from "../pocket/MoneyText";
 import { settle } from "../settle";
 import { Chip } from "../system/Chip";
 import { haptic } from "../system/haptics";
@@ -898,7 +899,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           },
         ]}
       >
-        {potPayment.text}
+        {widenSeparators(potPayment.text, textStyle("bodyMedium"))}
       </Text>
     </View>
   ) : null;

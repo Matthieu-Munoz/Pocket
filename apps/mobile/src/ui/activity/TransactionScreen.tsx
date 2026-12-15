@@ -39,7 +39,7 @@ import { useStoreData } from "../home/store-data";
 import { writes } from "../home/writes";
 import { rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
-import { MoneyText } from "../pocket/MoneyText";
+import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { settle } from "../settle";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
@@ -256,7 +256,7 @@ function PendingNote({
             { color: pocket.pencil },
           ]}
         >
-          {pending.text}
+          {widenSeparators(pending.text, textStyle("bodyLarge"))}
         </Text>
       </Pressable>
       <View style={styles.pendingAction}>

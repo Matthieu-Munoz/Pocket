@@ -20,7 +20,7 @@ import { TransactionRow } from "../activity/TransactionRow";
 import { textStyle } from "../fonts";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { LabelAmountRow } from "../pocket/LabelAmountRow";
-import { MoneyText } from "../pocket/MoneyText";
+import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { AmountField } from "../system/AmountField";
 import { Button } from "../system/Button";
 import { Chip } from "../system/Chip";
@@ -121,7 +121,7 @@ export function MonthLine({
       <Text
         style={[textStyle("bodySmall"), { color: colors.onSurfaceVariant }]}
       >
-        {perDay}
+        {widenSeparators(perDay, textStyle("bodySmall"))}
       </Text>
     </View>
   );
@@ -141,10 +141,11 @@ export function Note({
   testID?: string;
 }) {
   const theme = useTheme();
+  const role = tone === "pencil" ? "bodySmall" : "bodyMedium";
   return (
     <Text
       style={[
-        textStyle(tone === "pencil" ? "bodySmall" : "bodyMedium"),
+        textStyle(role),
         inset ? styles.note : styles.noteBare,
         {
           color:
@@ -155,7 +156,9 @@ export function Note({
       ]}
       testID={testID}
     >
-      {children}
+      {typeof children === "string"
+        ? widenSeparators(children, textStyle(role))
+        : children}
     </Text>
   );
 }

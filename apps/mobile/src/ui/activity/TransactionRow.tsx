@@ -21,7 +21,7 @@ import {
 } from "react-native";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
-import { MoneyText } from "../pocket/MoneyText";
+import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { Icon } from "../system/Icon";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -216,7 +216,7 @@ function Marked({
   if (!ranges || ranges.length === 0)
     return (
       <Text numberOfLines={lines} style={style}>
-        {text}
+        {widenSeparators(text, style)}
       </Text>
     );
   const pieces: React.ReactNode[] = [];

@@ -299,8 +299,7 @@ const styles = StyleSheet.create({
   measure: {
     position: "absolute",
     opacity: 0,
-    left: -9999,
-    width: 4000,
+    width: "500%",
     flexDirection: "row",
   },
 });

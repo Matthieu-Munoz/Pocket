@@ -30,7 +30,7 @@ import {
 } from "../../plan/line-form";
 import { localApi as api } from "../../plan/pocket-store";
 import { writeErrorMessage } from "../../plan/useOnline";
-import { MoneyText } from "../../pocket/MoneyText";
+import { MoneyText, widenSeparators } from "../../pocket/MoneyText";
 import { AmountField } from "../../system/AmountField";
 import { Chip } from "../../system/Chip";
 import { Icon, type SymbolName } from "../../system/Icon";
@@ -180,7 +180,7 @@ function AccountRow({
                 { color: colors.onSurfaceVariant },
               ]}
             >
-              {meta}
+              {widenSeparators(meta, textStyle("bodyMedium"))}
             </Text>
           ) : null}
         </View>
