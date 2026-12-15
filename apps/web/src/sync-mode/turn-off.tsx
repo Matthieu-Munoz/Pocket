@@ -7,7 +7,8 @@
 // 1. _Quel appareil garde ton budget ?_: the Pocket's Android phones (a
 //    browser can't be the only copy; a phone whose copy froze when sync
 //    last went off is left out), nothing preselected; a phone that hasn't
-//    pulled the newest change is listed disabled (_Pas à jour…_).
+//    pulled the newest change is listed disabled (_Pas à jour…_); this
+//    browser sends its own changes first (G-30).
 //    _Continuer_ checks the chosen phone was seen within the server's
 //    hour, or says _Pixel 6 doit être en ligne et à jour…_ and stays.
 // 2. _Sauvegarde chiffrée_: the backup checked by default; _Continuer_
@@ -30,7 +31,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
 import { KeyStore } from "@/local";
-import { useToday } from "@/local/react";
+import { useLocalUnsent, useToday } from "@/local/react";
 import { SetupProgress } from "@/ui/plan/setup-progress";
 import { useOnline } from "@/ui/pocket/use-online";
 import { saveFile } from "@/ui/settings/export-run";
@@ -47,10 +48,10 @@ import {
   backupFileName,
   backupHelp,
   SYNC_MODE_COPY as C,
-  homePhones,
   mustBeOnline,
   phoneBehind,
   phoneReady,
+  phonesAfterPush,
   turnOffFromBrowser,
   turnOffNote,
   writeTurnedOffHere,
@@ -84,6 +85,7 @@ function TurnOffDialog({ onClose }: { onClose: () => void }) {
   const mode = useSyncMode();
   // The store as it is when a step runs; a sync renders no dialog (Y3).
   const latest = useLatestStore();
+  const sendUnsent = useLocalUnsent();
   const snackbar = useSnackbar();
   const today = useToday();
   const [phones, setPhones] = useState<Device[] | null>(null);
@@ -96,11 +98,14 @@ function TurnOffDialog({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     let live = true;
-    api.me().then(
-      (me) => {
+    phonesAfterPush({
+      push: () => sendUnsent({ push: true }),
+      me: () => api.me(),
+    }).then(
+      (read) => {
         if (!live) return;
-        setPhones(homePhones(me));
-        setPocketId(me.pocket.id);
+        setPhones(read.phones);
+        setPocketId(read.pocketId);
       },
       (error: unknown) => {
         if (live) setNote(apiErrorMessage(error));
@@ -109,7 +114,7 @@ function TurnOffDialog({ onClose }: { onClose: () => void }) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [sendUnsent]);
 
   // The one confirmation takes the focus on _Annuler_ (sync.md, step 3):
   // the dialog is already open, so autoFocus alone wouldn't move it.

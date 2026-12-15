@@ -459,9 +459,15 @@ test("the web turns sync off: a phone behind is listed disabled, and the server'
   await seedEncrypted(account.pocketId);
   await unlockStore(page, account.pocketId);
 
-  // An expense, sent: the relay has it, the phone hasn't pulled it.
+  // An expense still on its way when step 1 opens (the relay slow): step 1
+  // sends it first, so the phone that lacks it is behind there (G-30).
+  await page.route("**/api/sync/changes", async (route) => {
+    if (route.request().method() === "POST") {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    }
+    await route.continue().catch(() => {});
+  });
   await addExpense(page, "5,55");
-  await waitForPush(page, account.pocketId);
 
   const openStep1 = async () => {
     await page.goto("/settings");
@@ -483,6 +489,8 @@ test("the web turns sync off: a phone behind is listed disabled, and the server'
 
   // The phone opens Pocket and pulls. Then a second expense, which the
   // relay never takes (no push gets through).
+  await page.unroute("**/api/sync/changes");
+  await waitForPush(page, account.pocketId);
   await phone.catchUp();
   await page.route("**/api/sync/changes", (route) =>
     route.request().method() === "POST"
