@@ -2,6 +2,7 @@ import { fieldLook, type IsoDate } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DateField, readDate, stepDate } from "./date-field";
+import { DialogSelect } from "./dialog-select";
 import { fieldClasses, splitOptional } from "./field-frame";
 import { MoneyField } from "./money-field";
 import { NotesField } from "./notes-field";
@@ -362,5 +363,29 @@ describe("the dense field", () => {
       />,
     );
     expect(plain).not.toContain("pointer-fine:");
+  });
+});
+
+// A select-like trigger that opens a dialog (settings.md § Web layout: the
+// start day's `[ Le 5 ▾ ]`; Phase 6 web-settings nit: it was a button).
+describe("DialogSelect", () => {
+  const html = renderToStaticMarkup(
+    <DialogSelect
+      id="start"
+      label="Début du mois"
+      aria-label="Début du mois, le 5."
+      value="Le 5"
+      onOpen={() => {}}
+    />,
+  );
+
+  it("is a button in the field anatomy that says it opens a dialog", () => {
+    expect(html).toMatch(/<label[^>]*for="start"/);
+    expect(html).toMatch(
+      /<button type="button" id="start" aria-haspopup="dialog" aria-label="Début du mois, le 5\."/,
+    );
+    expect(html).toContain("min-h-text-field");
+    expect(html).toContain(">Le 5<");
+    expect(html).toContain("expand_more");
   });
 });

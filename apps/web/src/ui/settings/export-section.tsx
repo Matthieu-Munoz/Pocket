@@ -6,12 +6,7 @@ import { useStoreSelect } from "@/local";
 import { Button } from "@/ui/system/button";
 import { Icon } from "@/ui/system/icon";
 import { useSnackbar } from "@/ui/system/snackbar";
-import {
-  type ExportKind,
-  exportFile,
-  SLOW_AFTER_MS,
-  saveFile,
-} from "./export-run";
+import { type ExportKind, exportFile, runExport, saveFile } from "./export-run";
 import { SETTINGS_COPY as C } from "./settings-copy";
 
 /** The next frame: the button shows its saving state before the build. */
@@ -41,27 +36,24 @@ export function ExportButtons({ today }: { today: IsoDate }) {
     if (running.current) return;
     running.current = true;
     setBusy(kind);
-    setSlow(false);
-    const slowTimer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
     try {
-      if (!state) throw new Error("export: the store isn't open");
-      await painted();
-      const data = exportDataFrom(state, {
-        exportedAt: new Date().toISOString(),
-      });
-      const { blob, filename } = exportFile(kind, data, today);
-      saveFile(blob, filename);
-      snackbar.show(C.ready);
-    } catch {
-      snackbar.show(C.failed, {
-        label: C.retry,
-        onAction: () => void run(kind),
+      await runExport({
+        build: async () => {
+          if (!state) throw new Error("export: the store isn't open");
+          await painted();
+          const data = exportDataFrom(state, {
+            exportedAt: new Date().toISOString(),
+          });
+          const { blob, filename } = exportFile(kind, data, today);
+          saveFile(blob, filename);
+        },
+        setSlow,
+        show: (text, action) => snackbar.show(text, action),
+        retry: () => void run(kind),
       });
     } finally {
-      clearTimeout(slowTimer);
       running.current = false;
       setBusy(null);
-      setSlow(false);
     }
   };
 
