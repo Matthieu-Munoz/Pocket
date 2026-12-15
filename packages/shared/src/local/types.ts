@@ -182,6 +182,15 @@ export type StoreMeta = {
    * written before it.
    */
   pushed?: Record<string, [seq: number, ackedAtMs: number]>;
+  /**
+   * The client ids of the last plan moves this device ran, the newest last
+   * (`MOVES_KEPT` at most): `LocalStore.run` moves nothing for one of them
+   * (Phase 7, ledger R2). Written with the move's rows, so whoever opens the
+   * store next knows them. The ids alone, the meta not being sealed: no line,
+   * no amount. Of this device alone: never sealed, sent or exported. Absent
+   * before the first move and in a store written before it.
+   */
+  movesDone?: Id[];
 };
 
 /** What `PersistenceAdapter.open` returns. */

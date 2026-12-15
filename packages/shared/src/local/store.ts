@@ -105,6 +105,17 @@ const ANCHOR_KEPT_MS = 60_000;
  * pull's answer may not have reached it.
  */
 export const PUSHED_KEPT_MS = 30 * 86_400_000;
+/**
+ * How many plan moves the store remembers by their id (`StoreMeta.movesDone`).
+ * A repeat comes from the sheet that sent the move, moments later.
+ */
+export const MOVES_KEPT = 20;
+/**
+ * `conflict` for a move whose id ran before this store was opened (the app
+ * restarted, another tab took over): what undo needs is not kept on disk
+ * (09-content § Errors, proposed).
+ */
+export const MOVE_DONE_MESSAGE = "Ce montant est déjà déplacé";
 
 // The shared package has no DOM or Node types: the timers it uses, read at
 // call time (a test's fake timers replace them).
@@ -121,6 +132,12 @@ const byId = (a: LocalRecord, b: LocalRecord) =>
   a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 const isLive = (r: LocalRecord) => r.deletedAt === null && r.data !== null;
 const millisOf = (hlc: Hlc) => Number(hlc.slice(0, 13));
+
+/** A plan move's client id, when it has one. Read before the command is checked. */
+const moveIdOf = (command: CommandInput): Id | undefined =>
+  command.type === "plan.move"
+    ? (command.body?.id as Id | undefined)
+    : undefined;
 
 type Opened =
   | { ok: true; record: LocalRecord }
@@ -148,6 +165,8 @@ export class LocalStore {
   /** Slots the relay said lost to a newer version: a conflict note when it arrives. */
   private readonly superseded = new Map<string, Hlc>();
   private readonly slots = new Map<string, Uint8Array>();
+  /** The first answer of each move run since the open, by its id (`movesDone`'s, at most). */
+  private readonly moves = new Map<Id, ResultOf<"plan.move">>();
   private readonly listeners = new Set<StoreListener>();
   private queue: Promise<unknown> = Promise.resolve();
   private storeMeta: StoreMeta;
@@ -267,12 +286,19 @@ export class LocalStore {
    * this command's change (never when it is refused or changes nothing): a
    * caller counting its own writes counts them as the screens see them,
    * not before a change queued ahead of it.
+   *
+   * A `plan.move` whose id already ran writes nothing (R2): it answers the
+   * first run's result, which undo needs, or, once the store has been opened
+   * again, `conflict` with `MOVE_DONE_MESSAGE`.
    */
   run<T extends CommandType>(
     command: Extract<CommandInput, { type: T }>,
     options: { beforeEmit?: () => void } = {},
   ): Promise<CommandOutcome<ResultOf<T>>> {
     return this.enqueue(async () => {
+      const moveId = moveIdOf(command);
+      const repeated = moveId && this.moveDone(moveId);
+      if (repeated) return repeated as CommandOutcome<ResultOf<T>>;
       const wall = this.wallNow();
       const now = new Date(wall).toISOString() as IsoDateTime;
       const cmdCtx: CommandContext = {
@@ -311,13 +337,25 @@ export class LocalStore {
 
       const rows = await Promise.all(records.map((r) => this.seal(r)));
       if (rows.length > 0) {
-        await this.adapter.commit({
-          put: rows,
-          outboxPut: rows,
-          meta: { lastHlc: hlc },
-        });
+        const meta: Partial<StoreMeta> = {
+          lastHlc: hlc,
+          ...(moveId
+            ? {
+                movesDone: [...(this.storeMeta.movesDone ?? []), moveId].slice(
+                  -MOVES_KEPT,
+                ),
+              }
+            : {}),
+        };
+        await this.adapter.commit({ put: rows, outboxPut: rows, meta });
         this.journalSeq += rows.length;
-        this.storeMeta = { ...this.storeMeta, lastHlc: hlc };
+        this.storeMeta = { ...this.storeMeta, ...meta };
+        if (moveId) {
+          this.moves.set(moveId, outcome.result as ResultOf<"plan.move">);
+          for (const id of this.moves.keys()) {
+            if (!meta.movesDone?.includes(id)) this.moves.delete(id);
+          }
+        }
         rows.forEach((row, i) => {
           this.setRecord(records[i] as LocalRecord);
           this.outbox.set(hex(row.slot), row);
@@ -334,6 +372,14 @@ export class LocalStore {
       }
       return outcome;
     });
+  }
+
+  /** What a move's id that already ran answers; null for a new one. */
+  private moveDone(id: Id): CommandOutcome<ResultOf<"plan.move">> | null {
+    if (!this.storeMeta.movesDone?.includes(id)) return null;
+    const result = this.moves.get(id);
+    if (result) return { writes: [], result, notes: [] };
+    return { error: "conflict", message: MOVE_DONE_MESSAGE };
   }
 
   /** Up to `limit` outbox rows to push, one per record (its newest version). */
