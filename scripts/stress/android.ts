@@ -230,7 +230,13 @@ async function addOnce(double: boolean): Promise<void> {
   const cents = stressCents(n);
   if (findNode(screen(), /^Nouvelle dépense$/)) await leaveAdd();
   link("pocket://ajouter");
-  if (!(await waitFor("Suivant", 6_000))) {
+  let keypad = await waitFor("Suivant", 6_000);
+  if (!keypad) {
+    // A link that comes while the app still starts can be dropped: once more.
+    link("pocket://ajouter");
+    keypad = await waitFor("Suivant", 6_000);
+  }
+  if (!keypad) {
     log("add: no keypad", { n });
     return;
   }
