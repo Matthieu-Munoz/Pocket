@@ -4,6 +4,8 @@
 // is announced when it appears. The caret is always primary; the placeholder
 // shows only while the field is empty and focused (the search pill excepted);
 // multi-line notes grow to 4 lines, then scroll.
+
+import { space } from "@pocket/tokens";
 import { type Ref, useImperativeHandle, useRef, useState } from "react";
 import {
   type KeyboardTypeOptions,
@@ -15,6 +17,7 @@ import {
   type TextInputProps,
   type TextStyle,
   useWindowDimensions,
+  View,
 } from "react-native";
 import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
@@ -63,6 +66,8 @@ export type TextFieldProps = {
   leading?: React.ReactNode;
   /** @internal */
   trailing?: React.ReactNode;
+  /** @internal After the value, on its baseline (the amount's €). */
+  suffix?: React.ReactNode;
   /** @internal */
   shape?: "field" | "pill";
   /** @internal */
@@ -99,6 +104,7 @@ export function TextField({
   inputStyle,
   leading,
   trailing,
+  suffix,
   shape,
   hideLabel,
   multiline = false,
@@ -138,54 +144,66 @@ export function TextField({
       disabled={disabled}
       trailing={trailing}
     >
-      {(c) => (
-        <TextInput
-          ref={(el) => {
-            input.current = el;
-            focusTarget?.(el);
-          }}
-          {...inputProps}
-          value={value}
-          defaultValue={defaultValue}
-          onChangeText={(next) => {
-            setTyped(next);
-            onChangeText?.(next);
-          }}
-          onFocus={() => setFocused(true)}
-          onBlur={() => {
-            setFocused(false);
-            onBlur?.();
-          }}
-          onSubmitEditing={(e) => onSubmit?.(e.nativeEvent.text)}
-          submitBehavior={multiline ? "newline" : "blurAndSubmit"}
-          keyboardType={keyboardType}
-          returnKeyType={multiline ? undefined : returnKeyType}
-          editable={!readOnly && !disabled}
-          autoFocus={autoFocus}
-          placeholder={hint}
-          placeholderTextColor={theme.colors.onSurfaceVariant}
-          maxLength={maxLength}
-          multiline={multiline}
-          cursorColor={theme.colors.primary}
-          selectionColor={selectionColor(theme)}
-          selectionHandleColor={theme.colors.primary}
-          underlineColorAndroid="transparent"
-          accessibilityLabel={label}
-          accessibilityHint={errorText ?? supportingText ?? undefined}
-          accessibilityState={{ disabled }}
-          testID={testID}
-          style={[
-            body,
-            styles.input,
-            multiline && [
-              styles.multiline,
-              { maxHeight: notesMaxHeight(fontScale) },
-            ],
-            { color: c.text },
-            inputStyle,
-          ]}
-        />
-      )}
+      {(c) => {
+        const field = (
+          <TextInput
+            ref={(el) => {
+              input.current = el;
+              focusTarget?.(el);
+            }}
+            {...inputProps}
+            value={value}
+            defaultValue={defaultValue}
+            onChangeText={(next) => {
+              setTyped(next);
+              onChangeText?.(next);
+            }}
+            onFocus={() => setFocused(true)}
+            onBlur={() => {
+              setFocused(false);
+              onBlur?.();
+            }}
+            onSubmitEditing={(e) => onSubmit?.(e.nativeEvent.text)}
+            submitBehavior={multiline ? "newline" : "blurAndSubmit"}
+            keyboardType={keyboardType}
+            returnKeyType={multiline ? undefined : returnKeyType}
+            editable={!readOnly && !disabled}
+            autoFocus={autoFocus}
+            placeholder={hint}
+            placeholderTextColor={theme.colors.onSurfaceVariant}
+            maxLength={maxLength}
+            multiline={multiline}
+            cursorColor={theme.colors.primary}
+            selectionColor={selectionColor(theme)}
+            selectionHandleColor={theme.colors.primary}
+            underlineColorAndroid="transparent"
+            accessibilityLabel={label}
+            accessibilityHint={errorText ?? supportingText ?? undefined}
+            accessibilityState={{ disabled }}
+            testID={testID}
+            style={[
+              body,
+              styles.input,
+              multiline && [
+                styles.multiline,
+                { maxHeight: notesMaxHeight(fontScale) },
+              ],
+              { color: c.text },
+              inputStyle,
+              suffix ? styles.beforeSuffix : null,
+            ]}
+          />
+        );
+        if (!suffix) return field;
+        // The suffix shares the input's row and baseline: centred beside it
+        // in the box, the € sat below the amount's baseline (MP-P3).
+        return (
+          <View style={styles.suffixRow}>
+            {field}
+            {suffix}
+          </View>
+        );
+      }}
     </FieldFrame>
   );
 }
@@ -197,4 +215,10 @@ const styles = StyleSheet.create({
     margin: 0,
   },
   multiline: { textAlignVertical: "top" },
+  suffixRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: space[2],
+  },
+  beforeSuffix: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
 });

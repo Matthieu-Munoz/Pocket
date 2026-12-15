@@ -127,8 +127,11 @@ export function FieldFrame({
   return (
     <View style={styles.root}>
       {hideLabel ? null : (
+        // The control says the label: no stop of its own. `no` alone left
+        // the Text focusable, a TalkBack stop (MP-P3).
         <Animated.Text
-          importantForAccessibility="no"
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
           style={[labelStyle, styles.label, labelAnimated]}
         >
           {label}
