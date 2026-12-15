@@ -31,7 +31,10 @@ import type { DueItem, MonthInput, WeekReview } from "./types";
  * the week or next week reaches it (Phase 6 plan, K1: a week straddling two
  * budget months), or the week's own budget month when it starts before
  * `input`'s (a Monday opening a budget month reviews the last one's end;
- * Phase 7, F1): the months the week meets give its weekly lines.
+ * Phase 7, F1). `earlier` is that week's own month when `next` is the
+ * following one: a budget month shorter than two weeks can have the week
+ * start before it and reach past it. The months the week meets give its
+ * weekly lines.
  *
  * - Rows: `input`'s and `next`'s transactions, by id once. They must hold the
  *   reviewed week's rows (`loadMonthInput` holds the week nearest today; a
@@ -64,8 +67,12 @@ export function weekReview(
   week: DateRange,
   today: IsoDate,
   next?: MonthInput,
+  earlier?: MonthInput,
 ): WeekReview {
-  const months = next && next.month !== input.month ? [input, next] : [input];
+  const months = [input];
+  for (const m of [earlier, next]) {
+    if (m && !months.some((x) => x.month === m.month)) months.push(m);
+  }
   const rows = uniqueById(months.flatMap((m) => m.transactions));
   const pending = uniqueById(months.flatMap((m) => m.pendingTransfers));
   const lines = new Map<string, Line>();

@@ -160,3 +160,37 @@ describe("the setup day", () => {
     expect(r.unplanned.map((t) => t.date)).toEqual([setup]);
   });
 });
+
+describe("a short budget month: the week starts in the month before and reaches the month after", () => {
+  // What `changeStartDay(..., 1)` writes in Nov 2027: décembre is 28 → 31.
+  const rules = [
+    { fromMonth: "2027-07" as MonthKey, startDay: 28 },
+    { fromMonth: "2028-01" as MonthKey, startDay: 1 },
+  ];
+  const today = "2027-12-29" as IsoDate;
+
+  it("reviews 27 décembre → 2 janvier with novembre, décembre and janvier", () => {
+    const s = new TestStore({ ...W, rules }, today);
+    s.put("transaction", expense("2028-01-01", 700, L.courses));
+    const r = review(s, today);
+    expect(r.week).toEqual({ start: "2027-12-27", end: "2028-01-02" });
+    expect(r.straddle?.map((p) => p.month)).toEqual([
+      "2027-11",
+      "2027-12",
+      "2028-01",
+    ]);
+    expect(r.monthReminder.month).toBe("2027-12");
+    // janvier's weekly lines and its Loyer on the 5th (next week: 3 → 9 janvier).
+    expect(r.weeklyLines).toEqual([
+      { lineId: L.courses, planned: 3500, spent: 700 },
+    ]);
+    expect(
+      r.dueNextWeek.some(
+        (d) =>
+          d.lineId === L.loyer &&
+          d.month === "2028-01" &&
+          d.dueDate === "2028-01-05",
+      ),
+    ).toBe(true);
+  });
+});
