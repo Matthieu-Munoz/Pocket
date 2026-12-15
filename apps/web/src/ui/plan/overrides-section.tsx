@@ -131,20 +131,23 @@ function usualAmount(
 
 /**
  * The override sheet's two figures (plan.md § Month overrides): what the
- * month becomes and what it plans before the change (`before`: its
- * overrides and carry included; Phase 7, audit question 9). A weekly line's
- * typed amount is an extra on its month `base`, never below 0.
+ * month becomes and what it plans before the change, carry included on
+ * both sides (`before`: its override and carry; Phase 7, audit question 9).
+ * The plan adds the carried amount on top of an override, so the month
+ * becomes the typed amount plus `carried`. A weekly line's typed amount is
+ * an extra on its month `base`, never below 0.
  */
 export function overrideAmounts(
   line: Line,
   typed: Cents | null,
   before: Cents,
   base: Cents,
+  carried: Cents = 0 as Cents,
 ): { amount: Cents; before: Cents } {
   if (typed === null) return { amount: before, before };
-  const amount =
+  const planned =
     line.frequency === "weekly" ? Math.max(0, base + typed) : typed;
-  return { amount: amount as Cents, before };
+  return { amount: (planned + carried) as Cents, before };
 }
 
 /**
@@ -184,10 +187,18 @@ export function OverridesSection({
   const mine = overrides
     .filter((o) => o.lineId === line.id)
     .sort((a, b) => (a.month < b.month ? -1 : 1));
+  // What is carried into a month for the line: the plan adds it on top of
+  // the planned amount, an override's too.
+  const carriedIn = state
+    ? (m: MonthKey): Cents =>
+        listCarriedIntoOf(state, m)
+          .filter((c) => c.lineId === line.id)
+          .reduce((sum, c) => sum + c.amount, 0) as Cents
+    : undefined;
   // What a month plans for the line now, its override and carry included,
   // which the sheet's _au lieu de_ compares with (audit question 9).
   const plannedIn =
-    state && rules
+    carriedIn && rules
       ? (m: MonthKey): Cents =>
           (plannedAmount(
             line,
@@ -198,10 +209,7 @@ export function OverridesSection({
               lines: [line],
               overrides: mine,
             }),
-          ) +
-            listCarriedIntoOf(state, m)
-              .filter((c) => c.lineId === line.id)
-              .reduce((sum, c) => sum + c.amount, 0)) as Cents
+          ) + carriedIn(m)) as Cents
       : undefined;
   // The months the sheet offers (P16), those the line is planned in; none,
   // and _Changer pour un mois_ isn't offered (it would change nothing).
@@ -294,6 +302,7 @@ export function OverridesSection({
             current={current}
             rules={rules}
             plannedIn={plannedIn}
+            carriedIn={plannedIn ? carriedIn : undefined}
             months={today && rules ? sheet.months : undefined}
             onClose={() => setOpen(false)}
             onSave={async (m, amount) => {
@@ -316,6 +325,8 @@ type OverrideDialogProps = {
   rules?: MonthStartRule[];
   /** What a month plans for the line before the change, carry included (audit question 9); else its usual amount. */
   plannedIn?: (month: MonthKey) => Cents;
+  /** What is carried into a month for the line, on top of any override (the month becomes the typed amount plus it); else none. */
+  carriedIn?: (month: MonthKey) => Cents;
   /** The months offered (P16); by default two years back and three ahead. */
   months?: readonly MonthKey[];
   /** _Changer pour ce mois seulement_: the month shown, not a choice. */
@@ -352,6 +363,7 @@ function OverrideSheet({
   months,
   fixed = false,
   plannedIn,
+  carriedIn,
   onClose,
   onSave,
 }: OverrideDialogProps) {
@@ -393,9 +405,15 @@ function OverrideSheet({
   );
 
   // What the month becomes against what it plans before the change (P15;
-  // carry included, audit question 9).
+  // carry included on both sides, audit question 9).
   const base = usualAmount(line, m, rules);
-  const figures = overrideAmounts(line, amount, plannedIn?.(m) ?? base, base);
+  const figures = overrideAmounts(
+    line,
+    amount,
+    plannedIn?.(m) ?? base,
+    base,
+    carriedIn?.(m),
+  );
   const result = overrideResult({
     name: line.name,
     month: m,

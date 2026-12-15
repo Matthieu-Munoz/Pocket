@@ -178,27 +178,70 @@ describe("the sheet's months: only those the line falls in", () => {
 
 // plan.md § Month overrides (Phase 7, audit question 9): _au lieu de_
 // compares with what the month plans before the change, carry included,
-// not with the usual amount.
+// and what the month becomes keeps its carry too: the plan adds the carried
+// amount on top of an override (plan-bands, planned + carried).
 describe("overrideAmounts", () => {
   const cadeaux = { ...sorties, frequency: "monthly", amount: 12000 } as Line;
 
-  it("Cadeaux plans 150 € in décembre (120 € + 30 € carried): 200 € reads au lieu de 150 €", () => {
+  it("Cadeaux plans 150 € in décembre (120 € + 30 € carried): 200 € typed, the month becomes 230 €", () => {
     expect(
-      overrideAmounts(cadeaux, 20000 as Cents, 15000 as Cents, 0 as Cents),
-    ).toEqual({
-      amount: 20000,
-      before: 15000,
-    });
+      overrideAmounts(
+        cadeaux,
+        20000 as Cents,
+        15000 as Cents,
+        0 as Cents,
+        3000 as Cents,
+      ),
+    ).toEqual({ amount: 23000, before: 15000 });
+  });
+
+  it("Cadeaux: 150 € typed is a change, the month becomes 180 €", () => {
+    expect(
+      overrideAmounts(
+        cadeaux,
+        15000 as Cents,
+        15000 as Cents,
+        0 as Cents,
+        3000 as Cents,
+      ),
+    ).toEqual({ amount: 18000, before: 15000 });
+  });
+
+  it("Cadeaux: 120 € typed changes nothing", () => {
+    expect(
+      overrideAmounts(
+        cadeaux,
+        12000 as Cents,
+        15000 as Cents,
+        0 as Cents,
+        3000 as Cents,
+      ),
+    ).toEqual({ amount: 15000, before: 15000 });
   });
 
   it("nothing typed: the month's plan alone", () => {
-    expect(overrideAmounts(cadeaux, null, 15000 as Cents, 0 as Cents)).toEqual({
-      amount: 15000,
-      before: 15000,
-    });
+    expect(
+      overrideAmounts(cadeaux, null, 15000 as Cents, 0 as Cents, 3000 as Cents),
+    ).toEqual({ amount: 15000, before: 15000 });
   });
 
-  it("a weekly line: the typed extra on its month base, against the month's plan", () => {
+  it("no carry: the typed amount against the month's plan", () => {
+    expect(
+      overrideAmounts(cadeaux, 20000 as Cents, 12000 as Cents, 0 as Cents),
+    ).toEqual({ amount: 20000, before: 12000 });
+  });
+
+  it("a weekly line: the typed extra on its month base, plus its carry, against the month's plan", () => {
+    // Base 155 €, 30 € carried: the month plans 185 €; +20 € makes 205 €.
+    expect(
+      overrideAmounts(
+        courses,
+        2000 as Cents,
+        18500 as Cents,
+        15500 as Cents,
+        3000 as Cents,
+      ),
+    ).toEqual({ amount: 20500, before: 18500 });
     // Base 155 €, an extra of +10 € already planned: the month plans 165 €.
     expect(
       overrideAmounts(courses, 2000 as Cents, 16500 as Cents, 15500 as Cents),
