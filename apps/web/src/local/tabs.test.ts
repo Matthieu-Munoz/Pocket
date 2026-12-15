@@ -320,6 +320,17 @@ describe("TabStore", () => {
         id: "0193a5b2-7c00-7000-8000-00000000e0aa",
         body: { startDay: 2 },
       },
+      // Another account for a line: its open rows are placed again too.
+      {
+        type: "line.patch",
+        id: "0193a5b2-7c00-7000-8000-00000000e0ab",
+        body: { defaultAccountId: "0193a5b2-7c00-7000-8000-00000000e0aa" },
+      },
+      {
+        type: "line.patch",
+        id: "0193a5b2-7c00-7000-8000-00000000e0ab",
+        body: { name: "Loyer", defaultAccountId: null },
+      },
     ];
     for (const t of [a, b]) {
       for (const command of writes) {
@@ -329,6 +340,16 @@ describe("TabStore", () => {
       }
     }
     expect(relay.pushes).toEqual([]);
+    // Any other edit of a line goes to the store, which answers.
+    for (const t of [a, b]) {
+      await expect(
+        t.run({
+          type: "line.patch",
+          id: "0193a5b2-7c00-7000-8000-00000000e0ab" as Id,
+          body: { name: "Loyer" },
+        }),
+      ).resolves.toMatchObject({ error: "not_found" });
+    }
 
     a.syncNow();
     await until(() => a.snapshot.sync?.lastPulledAt != null, "a pulled");
@@ -338,6 +359,39 @@ describe("TabStore", () => {
       body: { reminders: { closeEnabled: false } },
     });
     expect("error" in outcome).toBe(false);
+  });
+
+  it("before its first complete pull, a line changes account only later; its editor's save with the same account goes through", async () => {
+    const { tab, relay } = await browser();
+    relay.pageSize = 60;
+    relay.failPull = [null, new ApiError(0, "network", "Serveur injoignable")];
+    const a = tab();
+    await until(
+      () => ready(a) && a.snapshot.sync?.state === "offline",
+      "a ready, its first pull cut",
+    );
+    const b = tab();
+    await until(() => ready(b), "b ready");
+    const line = a.snapshot.state
+      ?.all("line")
+      .find((l) => l.defaultAccountId !== null);
+    if (!line) throw new Error("no line in the first page");
+    const save = (t: TabStore, defaultAccountId: Id | null) =>
+      t.run({
+        type: "line.patch",
+        id: line.id,
+        body: { name: "Autre nom", defaultAccountId },
+      });
+    for (const t of [a, b]) {
+      await expect(save(t, null)).rejects.toBeInstanceOf(NotPulledError);
+      await expect(save(t, line.defaultAccountId)).resolves.toHaveProperty(
+        "writes",
+      );
+    }
+
+    a.syncNow();
+    await until(() => a.snapshot.sync?.lastPulledAt != null, "a pulled");
+    expect("error" in (await save(a, null))).toBe(false);
   });
 
   it("a follower's command runs in the leader, which pushes it; both tabs see it", async () => {
