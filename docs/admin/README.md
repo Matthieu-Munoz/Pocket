@@ -4,11 +4,9 @@ A private, French-language console for the operator of [Pocket](https://pocket-a
 
 ## Delivery status · 15 December 2026
 
-The nine dashboard sections, WebAuthn and Access checks, registration controls, lifecycle commands, daily reporting, deployment and recovery tools are implemented locally. The hostname is pending publication. No live Access policy, audience, DNS, tunnel route, database rollout, cron entry or owner passkey was created during local verification.
+Pocket Web is running release `2d005036` on the VPS. Migration 0012 and scheduled maintenance are live. The independent Admin image passed loopback checks on the VPS. The owner policy exists. Publication requires the Access application audience, restricted runtime provisioning, the protected route and owner enrollment. See the [deployment record](10-domain-cloudflare.md) and [release evidence](08-roadmap.md).
 
-The development branch `codex/pocket-admin` starts at `43451b0e` and includes Android version reporting. The server release branch `codex/pocket-admin-release` starts at the observed VPS revision `d3e4c186` and keeps the existing Android build. Recheck the deployed revision and migration numbering before releasing. These branches carry the same migration. Apply it only once. Bring the Android change into a future mobile build through the development branch.
-
-See [release evidence](08-roadmap.md) before publishing.
+The development branch `codex/pocket-admin` starts at `43451b0e` and includes Android version reporting. The server release branch `codex/pocket-admin-release` starts at the prior VPS revision `d3e4c186` and keeps the existing Android build. Both branches carry the same migration. Keep the 0012 migration and the server changes in subsequent consumer releases. Coordinate migration numbers before merging other development. Android version reporting will ship with a future mobile build.
 
 ## Start here
 
