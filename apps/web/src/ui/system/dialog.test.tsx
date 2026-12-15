@@ -1,8 +1,25 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { Dialog, keyboardInset } from "./dialog";
+import { describe, expect, it, vi } from "vitest";
+import { closedBy, Dialog, keyboardInset } from "./dialog";
 
 const noop = () => {};
+
+describe("closedBy: a late close event (G-29)", () => {
+  const event = (open: boolean) =>
+    ({ currentTarget: { open } }) as Parameters<ReturnType<typeof closedBy>>[0];
+
+  it("says the dialog closed", () => {
+    const onClose = vi.fn();
+    closedBy(onClose)(event(false));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("leaves a dialog opened again before the event arrived open", () => {
+    const onClose = vi.fn();
+    closedBy(onClose)(event(true));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
 
 describe("Dialog without a footer (every dialog before the audit round)", () => {
   it("keeps the title, body and end-aligned buttons, the buttons under the part that scrolls", () => {

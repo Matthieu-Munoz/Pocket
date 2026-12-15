@@ -1,9 +1,12 @@
 "use client";
 
 import {
+  ACCOUNTS_COPY,
   type AccountKind,
   type AccountWithBalance,
+  accountRowView,
   type Cents,
+  type Id,
   type MonthKey,
   newId,
   SCHEMA_MESSAGES,
@@ -81,6 +84,77 @@ type Sheet =
   | { mode: "edit"; account: AccountWithBalance };
 
 /**
+ * The accounts added so far, then the loans under a small _Prêts_ heading: a
+ * debt isn't read as money you have (audit S7). A meta never repeats the
+ * name: _Compte courant_ reads _par défaut_ alone (S8), as in Comptes.
+ */
+export function AccountList({
+  accounts,
+  defaultAccountId,
+  onEdit,
+}: {
+  accounts: readonly AccountWithBalance[];
+  defaultAccountId: Id | null;
+  onEdit: (account: AccountWithBalance) => void;
+}) {
+  const id = useId();
+  const sorted = [...accounts].sort((a, b) => a.sortOrder - b.sortOrder);
+  const own = sorted.filter((a) => a.kind !== "loan");
+  const loans = sorted.filter((a) => a.kind === "loan");
+  const row = (account: AccountWithBalance) => {
+    const meta =
+      account.kind === "loan"
+        ? "Reste à payer"
+        : accountRowView(account, {
+            isDefault: account.id === defaultAccountId,
+            potCount: 0,
+          }).meta;
+    return (
+      <li
+        key={account.id}
+        className="flex min-h-list-two-line items-center gap-3 ps-4 pe-1"
+      >
+        {/* The Account avatar (pocket-components § Avatars). */}
+        <span className="grid size-avatar shrink-0 place-items-center rounded-full bg-secondary-container text-on-secondary-container">
+          <Icon name={ACCOUNT_KIND_LOOK[account.kind].icon} />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-body-large text-on-surface">
+            {account.name}
+          </span>
+          {meta ? (
+            <span className="text-body-medium text-on-surface-variant">
+              {meta}
+            </span>
+          ) : null}
+        </span>
+        <MoneyText cents={account.balance} />
+        <IconButton
+          icon="edit"
+          label={`Modifier le solde de ${account.name}`}
+          onClick={() => onEdit(account)}
+        />
+      </li>
+    );
+  };
+  return (
+    <>
+      {own.length > 0 ? (
+        <ul className="flex flex-col">{own.map(row)}</ul>
+      ) : null}
+      {loans.length > 0 ? (
+        <section aria-labelledby={id} className="mt-4 flex flex-col">
+          <h2 id={id} className="px-4 text-title-small text-on-surface">
+            {ACCOUNTS_COPY.sections.loans}
+          </h2>
+          <ul className="flex flex-col">{loans.map(row)}</ul>
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+/**
  * Step 2, _Comptes_: the accounts with today's balance, the default account,
  * the loans (with their bill line in _Prêts_). At least one account to go on.
  */
@@ -88,53 +162,14 @@ export function AccountsStep(props: StepData) {
   const { accounts, defaultAccountId } = props;
   const { busy, advance, errorBox } = useSetupNav("accounts");
   const [sheet, setSheet] = useState<Sheet | null>(null);
-  const ordered = [...accounts].sort(
-    (a, b) =>
-      Number(a.kind === "loan") - Number(b.kind === "loan") ||
-      a.sortOrder - b.sortOrder,
-  );
-
   return (
     <>
       {errorBox}
-      {ordered.length > 0 ? (
-        <ul className="flex flex-col">
-          {ordered.map((account) => {
-            const look = ACCOUNT_KIND_LOOK[account.kind];
-            const meta =
-              account.kind === "loan"
-                ? "Reste à payer"
-                : account.id === defaultAccountId
-                  ? `${look.label}, par défaut`
-                  : look.label;
-            return (
-              <li
-                key={account.id}
-                className="flex min-h-list-two-line items-center gap-3 ps-4 pe-1"
-              >
-                {/* The Account avatar (pocket-components § Avatars). */}
-                <span className="grid size-avatar shrink-0 place-items-center rounded-full bg-secondary-container text-on-secondary-container">
-                  <Icon name={look.icon} />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-body-large text-on-surface">
-                    {account.name}
-                  </span>
-                  <span className="text-body-medium text-on-surface-variant">
-                    {meta}
-                  </span>
-                </span>
-                <MoneyText cents={account.balance} />
-                <IconButton
-                  icon="edit"
-                  label={`Modifier le solde de ${account.name}`}
-                  onClick={() => setSheet({ mode: "edit", account })}
-                />
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
+      <AccountList
+        accounts={accounts}
+        defaultAccountId={defaultAccountId}
+        onEdit={(account) => setSheet({ mode: "edit", account })}
+      />
 
       {/* Assist chips, one per account type (setup.md § Step 2). */}
       <div className="mt-4 flex flex-wrap gap-2">

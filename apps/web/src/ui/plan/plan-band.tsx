@@ -6,9 +6,8 @@ import {
   spokenBandLabel,
 } from "@pocket/shared";
 import { MoneyText } from "@/ui/pocket/money-text";
+import { CollapsingTotalRow } from "@/ui/pocket/total-row";
 import { Button } from "@/ui/system/button";
-import { cx } from "@/ui/system/cx";
-import { Icon } from "@/ui/system/icon";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import type { PlanBandView, PlanGroupView } from "./plan-view";
 
@@ -29,7 +28,9 @@ export function soleBandGroup(band: PlanBandView): PlanGroupView | null {
  * A band's heading (plan.md § Android layout notes, P2): its name in
  * `titleMedium` and its subtotal in pencil `amount.title` on the receipt's
  * amount column, so the bands add up to the summary. An h2, the screen's
- * sections; one spoken sentence (_Charges, 1188 euros 48 prévus._).
+ * sections; one spoken sentence (_Charges, 1188 euros 48 prévus._). Standing
+ * for its sole group, it collapses as a group header does, its chevron and
+ * menu before the subtotal (audit X2).
  */
 export function BandHeading({
   id,
@@ -41,14 +42,35 @@ export function BandHeading({
   band: Pick<PlanBand, "kind" | "subtotal">;
   /** Its sole group's collapse (`soleBandGroup`): the band row is its button. */
   toggle?: { expanded: boolean; onToggle: () => void };
-  /** Its sole group's actions, after the heading. */
+  /** Its sole group's actions, before the subtotal. */
   menu?: MenuItem[];
 }) {
-  const parts = (
-    <>
+  const title = PLAN_BAND_TITLES[band.kind];
+  if (toggle) {
+    return (
+      <CollapsingTotalRow
+        id={id}
+        heading="h2"
+        label={title}
+        spoken={spokenBandLabel(band)}
+        amount={band.subtotal}
+        size="title"
+        expanded={toggle.expanded}
+        onToggle={toggle.onToggle}
+        menu={
+          menu ? (
+            <Menu items={menu} label={`Plus d’actions pour ${title}`} />
+          ) : undefined
+        }
+        className="relative"
+      />
+    );
+  }
+  return (
+    <h2 id={id} className="flex items-baseline gap-4 px-4">
       <span aria-hidden="true" className="contents">
         <span className="min-w-0 flex-1 text-title-medium text-on-surface">
-          {PLAN_BAND_TITLES[band.kind]}
+          {title}
         </span>
         <MoneyText
           cents={band.subtotal}
@@ -57,45 +79,9 @@ export function BandHeading({
           inRow
           className="whitespace-nowrap"
         />
-        {toggle ? (
-          <Icon
-            name="expand_more"
-            className={cx(
-              "self-center text-on-surface-variant motion-safe:transition-transform motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-spatial-fast",
-              toggle.expanded && "rotate-180",
-            )}
-          />
-        ) : null}
       </span>
       <span className="sr-only">{spokenBandLabel(band)}</span>
-    </>
-  );
-  if (!toggle) {
-    return (
-      <h2 id={id} className="flex items-baseline gap-4 px-4">
-        {parts}
-      </h2>
-    );
-  }
-  return (
-    <div className="flex items-center gap-1">
-      <h2 id={id} className="min-w-0 flex-1">
-        <button
-          type="button"
-          aria-expanded={toggle.expanded}
-          onClick={toggle.onToggle}
-          className="state-layer flex min-h-12 w-full items-baseline gap-4 rounded-small px-4 text-start"
-        >
-          {parts}
-        </button>
-      </h2>
-      {menu ? (
-        <Menu
-          items={menu}
-          label={`Plus d’actions pour ${PLAN_BAND_TITLES[band.kind]}`}
-        />
-      ) : null}
-    </div>
+    </h2>
   );
 }
 

@@ -5,6 +5,7 @@ import {
   type SignMode,
   spokenMoney,
 } from "@pocket/shared";
+import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 
 export type AmountStyle = "display" | "title" | "body" | "small" | "caption";
@@ -46,8 +47,12 @@ export type MoneyTextProps = {
    * year grid and charts only.
    */
   centsMode?: CentsMode;
+  /** A total row's amount (`TotalRow`, audit X1): weight 600, pencil or ink. */
+  strong?: boolean;
   /** Inside a row whose own label already speaks the amount: no separate spoken text. */
   inRow?: boolean;
+  /** A figure that cross-fades in place when it changes (06-motion § Other changes); with the month it belongs to, if any. */
+  settles?: boolean | string;
   className?: string;
 };
 
@@ -62,7 +67,9 @@ export function MoneyText({
   size = "body",
   sign = "negativeOnly",
   centsMode,
+  strong = false,
   inRow = false,
+  settles = false,
   className,
 }: MoneyTextProps) {
   const pencil = style === "pencil";
@@ -73,15 +80,21 @@ export function MoneyText({
   });
   const classes = cx(
     SIZE[size],
+    strong && "font-semibold",
     pencil
-      ? cx("num-pencil text-pencil", PENCIL_WEIGHT[size])
+      ? cx("num-pencil text-pencil", !strong && PENCIL_WEIGHT[size])
       : "num-ink text-ink",
     className,
   );
-  if (inRow) return <span className={classes}>{text}</span>;
+  const drawn = settles ? (
+    <CrossFade text={text} scope={settles === true ? "" : settles} />
+  ) : (
+    text
+  );
+  if (inRow) return <span className={classes}>{drawn}</span>;
   return (
     <span className={classes}>
-      <span aria-hidden>{text}</span>
+      <span aria-hidden>{drawn}</span>
       <span className="sr-only">
         {spokenMoney(cents, { planned: pencil, sign, centsMode: mode })}
       </span>
@@ -135,8 +148,8 @@ function widened(text: string, at: number) {
  * Text with amounts in it (a meta line, a result sentence), from strings
  * `formatMoney` built. Google Sans Flex draws U+202F 0,12 em wide in running
  * text's proportional figures, so _1 800,00 €_ reads _1800,00 €_; each
- * separator is widened to about 0,2 em on screen and stays U+202F in the
- * text (03-typography § Money). `pencil`: the amounts are slanted
+ * separator is widened on screen, 0,3 em of blank at least (audit R3), and
+ * stays U+202F in the text (03-typography § Money). `pencil`: the amounts are slanted
  * (`num-pencil`, whose tabular figures already draw it 0,16 em wide), the
  * words stay upright; the colour comes from the parent.
  */

@@ -17,6 +17,7 @@ import {
   pendingKeep,
   phoneBehind,
   phoneReady,
+  phonesAfterPush,
   readTurnedOffHere,
   stepLabel,
   stillOff,
@@ -129,6 +130,41 @@ describe("homePhones", () => {
     expect(C.notCaughtUpMeta).toBe(
       "Pas à jour : ouvre Pocket sur ce téléphone.",
     );
+  });
+});
+
+describe("phonesAfterPush (G-30)", () => {
+  const me = meWith({}, [
+    device(PIXEL8, "android", "Pixel 8", "2026-12-13T09:00:00.000Z", null, {
+      caughtUp: false,
+    }),
+  ]);
+
+  it("reads the phones only once this browser's own changes are sent", async () => {
+    const order: string[] = [];
+    const read = await phonesAfterPush({
+      push: async () => {
+        order.push("push");
+        await Promise.resolve();
+        order.push("sent");
+        return 0;
+      },
+      me: async () => {
+        order.push("me");
+        return me;
+      },
+    });
+    expect(order).toEqual(["push", "sent", "me"]);
+    expect(read.phones.map(phoneBehind)).toEqual([true]);
+    expect(read.pocketId).toBe(me.pocket.id);
+  });
+
+  it("lists them all the same when the push fails: the server still checks at step 3", async () => {
+    const read = await phonesAfterPush({
+      push: () => Promise.reject(new Error("offline")),
+      me: async () => me,
+    });
+    expect(read.phones).toHaveLength(1);
   });
 });
 

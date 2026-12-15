@@ -173,7 +173,8 @@ Large and up (1200px): [list-detail](../04-layout.md#list-detail-on-web).
 └────────────┴──────────────────────────────────────┴──────────────────────────────────┘
 ```
 
-- List pane 480px, rows 48px with the line, description or account, and amount on one line (dense web rows). At compact width a transfer's row stacks them: its name, whole, on two lines if it must (_Virement vers Épargne générale_), then its accounts, so two transfers never both read _Virement vers…_ (Phase 7, G-14).
+- List pane 480px, rows 48px with the line, description or account, and amount on one line (dense web rows). What doesn't fit beside the name goes under it, whole, on two lines if it must, and the row grows: a meta is never cut while there is room under it (audit V4), and two transfers never both read _Virement vers…_ (Phase 7, G-14).
+- The filter chips' row shows that it scrolls (Phase 7, G-2): while chips are past an edge, the row fades into the page there under a `chevron_right` (or `chevron_left`) that scrolls it. The chevrons are out of the tab order and of the accessibility tree: every chip is reached in the row.
 - The detail pane shows the same read-only rows as Android. _Modifier_ (text button in the pane's header) opens the Add dialog in edit mode; `more_vert` holds _Supprimer_. Inline editing in the pane is not in v1.
 - Selected row: `secondaryContainer` fill; URL becomes `/activity?tx=<id>`.
 - Below large (expanded, medium, compact): list full width (compact uses the Android header, the dock and the Add button beside it); selecting opens the detail as a page with `arrow_back`, and _Modifier_ opens the Add dialog in edit mode.

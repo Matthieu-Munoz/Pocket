@@ -88,6 +88,9 @@ const UNKNOWN = "\u0000";
  * _C’est fait_ as Comptes), named by the row's spoken label; several read
  * _2 virements à faire · 306,40 €_ (the total in pencil), _Voir_ → Comptes'
  * _Virements à faire_.
+ *
+ * At compact its words take two lines at most (audit M4): the action sits
+ * beside the close button, and the second line waits for 600px.
  */
 export function HomeBanner({
   pending,
@@ -179,7 +182,7 @@ export function HomeBanner({
         <div className="pb-6">
           <div
             className={cx(
-              "mt-2 flex min-h-18 gap-4 rounded-large py-3 ps-4 pe-2 medium:mt-0",
+              "mt-2 flex min-h-18 gap-2 rounded-large py-3 ps-4 pe-2 medium:mt-0 medium:gap-4",
               look ? "items-start" : "items-center",
               banner.pending
                 ? cx(
@@ -199,13 +202,16 @@ export function HomeBanner({
                 </span>
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 pt-2">
                   <div className="flex min-w-[min(100%,16rem)] flex-1 flex-col">
-                    <h2 id={id} className="text-body-large text-on-surface">
+                    <h2
+                      id={id}
+                      className="line-clamp-2 text-body-large text-on-surface medium:line-clamp-none"
+                    >
                       <span aria-hidden>{banner.headline}</span>
                       <span className="sr-only">{look.view.spoken}</span>
                     </h2>
                     <p
                       aria-hidden
-                      className="text-body-small text-on-surface-variant"
+                      className="text-body-small text-on-surface-variant max-medium:hidden"
                     >
                       {look.view.why}
                     </p>
@@ -241,7 +247,10 @@ export function HomeBanner({
                   className="shrink-0 text-on-surface-variant"
                 />
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <h2 id={id} className="text-body-large text-on-surface">
+                  <h2
+                    id={id}
+                    className="line-clamp-2 text-body-large text-on-surface medium:line-clamp-none"
+                  >
                     {total && banner.pending ? (
                       <>
                         <span aria-hidden>
@@ -255,13 +264,14 @@ export function HomeBanner({
                     )}
                   </h2>
                   {banner.supporting ? (
-                    <p className="text-body-medium text-on-surface-variant">
+                    <p className="text-body-medium text-on-surface-variant max-medium:sr-only">
                       {banner.supporting}
                     </p>
                   ) : null}
                 </div>
                 <Button
                   variant="text"
+                  className="max-medium:px-2!"
                   href={target.href}
                   aria-label={
                     banner.actionLabel === banner.action

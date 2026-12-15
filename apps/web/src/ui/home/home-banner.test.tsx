@@ -135,6 +135,15 @@ describe("the check-in banner (Phase 6, Task WC2; home.md § Banners, priority 3
     expect(text(html)).not.toContain("à reprendre de la poche Voyage");
   });
 
+  it("at compact: two lines at most, its action beside the close button (M4)", () => {
+    const html = render({ checkIn });
+    expect(html).toMatch(/line-clamp-2[^>]*>Le point de la semaine</);
+    // The supporting line shows from 600px; below it is only read.
+    expect(html).toMatch(/max-medium:sr-only[^>]*>189.€ dépensés/);
+    const pending = render();
+    expect(pending).toMatch(/max-medium:hidden[^>]*>Pour Billets de train/);
+  });
+
   it("the month to close comes first", () => {
     const html = render({ checkIn, monthToClose: "2026-11" as MonthKey });
     expect(html).toContain("Novembre est terminé");

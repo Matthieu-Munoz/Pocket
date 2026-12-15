@@ -241,7 +241,7 @@ export function AccountDetailPane({
           {ACCOUNTS_COPY.correct.title}
         </Button>
         <Button
-          variant="secondary"
+          variant="text"
           icon="swap_horiz"
           href={`/add?type=transfer&from=${account.id}`}
         >
@@ -302,13 +302,10 @@ export function AccountDetailPane({
 export function PotDetailPane({
   detail,
   ctx,
-  pending,
   onEdit,
 }: {
   detail: PotDetail;
   ctx: DetailContext;
-  /** The pot's pending rows, drawn by the screen (it owns _C’est fait_). */
-  pending: ReactNode;
   onEdit: () => void;
 }) {
   const { pot } = detail.item;
@@ -331,6 +328,13 @@ export function PotDetailPane({
         <PotAvatar icon={pot.icon} color={detail.item.color} />
         <div className="flex flex-col">
           <MoneyText cents={pot.balance} size="display" />
+          {/* Its transfer's card stays in the list, where it is settled
+              (audit A2): here, what the balance still owes back. */}
+          {v.owedNote ? (
+            <span className="text-body-medium text-pencil">
+              <MoneyInText text={v.owedNote} />
+            </span>
+          ) : null}
           {v.targetDetail ? (
             <span className="text-body-medium text-pencil">
               <MoneyInText text={v.targetDetail} />
@@ -374,7 +378,6 @@ export function PotDetailPane({
           </Button>
         ) : null}
       </div>
-      {pending}
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <Button
           variant="tonal"
@@ -386,7 +389,7 @@ export function PotDetailPane({
           {ACCOUNTS_COPY.payWithPot}
         </Button>
         <Button
-          variant="secondary"
+          variant="text"
           icon="swap_horiz"
           href={`/add?type=transfer&from=${pot.accountId}`}
         >

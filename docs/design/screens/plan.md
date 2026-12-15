@@ -46,7 +46,7 @@ Routes:
 │  ──────────────────────────────────────  │ rule, outlineVariant
 │  Marge prévue                 552,35 €   │ the screen's figure: amount.display, pencil
 │                                          │
-│  Revenus                      2 580 €  ⌃ │ band: titleMedium, subtotal amount.title
+│⌃ Revenus                      2 580 €    │ band: titleMedium, subtotal amount.title
 │ ╭──────────────────────────────────────╮ │ group container, surfaceContainerLow; its one
 │ │   (€) Salaire              2 400 €   │ │ group is Revenus too: no group header, the band
 │ │       Tous les mois, reçu le 5       │ │ takes its chevron and menu (Phase 7)
@@ -57,7 +57,7 @@ Routes:
 │                                          │
 │  Charges                   1 188,48 €    │ Logement 848 + Abonnements 29,48 + Prêts 311
 │ ╭──────────────────────────────────────╮ │
-│ │ ⌂ Logement                 848 €   ⌃ │ │
+│ │ ⌃ ⌂ Logement                 848 €   │ │
 │ │   (⌂) Loyer                  780 €   │ │
 │ │       Tous les mois, prélevé le 5 ↯  │ │
 │ │   (⌂) Électricité             68 €   │ │
@@ -65,13 +65,13 @@ Routes:
 │ │      + Ajouter une ligne             │ │
 │ ╰──────────────────────────────────────╯ │
 │ ╭──────────────────────────────────────╮ │
-│ │ ↻ Abonnements             29,48 €  ⌄ │ │ collapsed group (chevron turned back)
+│ │ ⌄ ↻ Abonnements            29,48 €   │ │ collapsed group (chevron turned back)
 │ ╰──────────────────────────────────────╯ │
 │ ╭──────────────────────────────────────╮ │
-│ │ ▤ Prêts                     311 €  ⌄ │ │ Prêt auto 216, Prêt étudiant 95
+│ │ ⌄ ▤ Prêts                    311 €   │ │ Prêt auto 216, Prêt étudiant 95
 │ ╰──────────────────────────────────────╯ │
 │                                          │
-│  Épargne                     329,17 €  ⌄ │ one group, Épargne too: the band alone,
+│⌄ Épargne                     329,17 €    │ one group, Épargne too: the band alone,
 │                                          │ collapsed (Voyage 200, Épargne générale 100,
 │                                          │ Provision assurance auto 29,17)
 │                                          │
@@ -106,8 +106,9 @@ Notes:
 
 - **The summary is a receipt** (owner's decision, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), P1): _Revenus prévus_ and _Dépenses prévues_ as two rows, labels `bodyLarge` and figures `amount.title`, right-aligned on the amount column; then a 1dp `outlineVariant` rule; then _Marge prévue_, label `titleMedium` and figure `amount.display`, so the margin reads as the result of the two rows above it: 2 580 − 2 027,65 = 552,35 €. All three are pencil. The minus before _Dépenses prévues_ is the equation's operator, not a sign on an amount; a negative margin keeps its own sign (§ States). On the web the receipt is sized to its content, not stretched across the list pane.
 - **From 150 % font on Android the receipt leads with its result** (_Phase 7, decided 15 December on the owner's delegation_, audit question 10): when the rows stack (label above figure), _Marge prévue_ and its figure come first, then _Revenus prévus_ and _Dépenses prévues_ under it, so the margin keeps its lead at 200 %. Below 150 % the receipt stays in its equation order.
-- **Groups are banded by kind** (P2): _Revenus_, _Charges_, _Épargne_, _Dépenses courantes_, in that order, the order of the summary's terms. Each band starts with its name (`titleMedium`, `onSurface`) and its subtotal (`amount.title`, pencil) on the same amount column as the receipt, so the bands add up to the summary: _Revenus_ is _Revenus prévus_, and _Charges_ + _Épargne_ + _Dépenses courantes_ is _Dépenses prévues_ (1 188,48 + 329,17 + 510 = 2 027,65 €). A group sits in the band of its first line's kind (line order, so it stays in the same band every month), so a group whose lines are of different kinds goes with its first line; a bill paid from a pot doesn't choose the band, since it never counts in _Charges_ (Transport, led by the pot-paid Assurance auto, sits with Carburant in _Dépenses courantes_); a group with no line yet sits in _Dépenses courantes_, the default kind of a new line, until its first line decides. A line always counts in its own kind's subtotal, even inside a group placed in another band, so the subtotals add up to the summary whatever the groups hold. Inside a band the groups keep the owner's order. A band with no group and nothing planned is not shown; a band with no group of its own still shows when another band's group holds lines of its kind, so the subtotals keep adding up.
+- **Groups are banded by kind** (P2): _Revenus_, _Charges_, _Épargne_, _Dépenses courantes_, in that order, the order of the summary's terms. Each band starts with its name (`titleMedium`, `onSurface`) and its subtotal (`amount.title`, pencil) on the same amount column as the receipt, so the bands add up to the summary: _Revenus_ is _Revenus prévus_, and _Charges_ + _Épargne_ + _Dépenses courantes_ is _Dépenses prévues_ (1 188,48 + 329,17 + 510 = 2 027,65 €). A group sits in the band of its first line's kind (line order, so it stays in the same band every month; an archived group, shown in the months it still planned, keeps the band its archived lines gave it), so a group whose lines are of different kinds goes with its first line; a bill paid from a pot doesn't choose the band, since it never counts in _Charges_ (Transport, led by the pot-paid Assurance auto, sits with Carburant in _Dépenses courantes_); a group with no line yet sits in _Dépenses courantes_, the default kind of a new line, until its first line decides. A line always counts in its own kind's subtotal, even inside a group placed in another band, so the subtotals add up to the summary whatever the groups hold. Inside a band the groups keep the owner's order. A band with no group and nothing planned is not shown; a band with no group of its own still shows when another band's group holds lines of its kind, so the subtotals keep adding up.
 - **A band whose only group has its name shows the band alone** (_Phase 7, decided 15 December on the owner's delegation_, audit question 8): when a band holds one group and that group is named like the band (_Revenus_ in _Revenus_, _Épargne_ in _Épargne_), the group header isn't drawn, so _Revenus 2 580 €_ reads once. The group's container and its rows stay; the band row takes the header's chevron (collapse) and its `more_vert` menu, and its subtotal is the group's total. Any other name, or a second group, and the header comes back.
+- **A total is on its lines' column and heavier than them** (_Phase 7, wave 7g_, audit P3, X1, X2): the group header is a [Total row](../components/pocket-components.md#total-row), `expand_more` first, then the avatar, the name and the planned total, `amount.body` at weight 600, last. Nothing comes after an amount: the group's `more_vert` sits before the total on the web (with a mouse it shows on hover and focus) and opens on a long press on Android. A band standing for its sole group follows the same order.
 - **A group with one line is one row** (P4): the group's avatar and name, the line's schedule as meta, the amount once. When the line's name differs from the group's, the meta starts with it (_Coiffeur, tous les mois_ under _Santé_). The row opens the line editor, like a line row. It has no chevron (there is nothing to collapse) and is still followed by the group's _Ajouter une ligne_. At two lines the group becomes a header and line rows.
 - **Yearly lines not due this month stay in their group** (owner's decision, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), S3), so a line you've saved never disappears and never reads as free: Stockage en ligne stays under Abonnements in décembre, its amount slot reading _29,99 € · en mars_ in pencil (the yearly amount, then the month it falls in), its meta its schedule as usual. It counts neither in the group's total nor in the month's figures: Abonnements stays 29,48 €. In the line count, a group with one due line and one such line has two lines, so it has a header.
 - **Each group sits in its own container** (P6): `surfaceContainerLow`, `corner.large`, like grouped settings blocks, `space.3` between containers and `space.6` above a band's name. The containers separate the groups; the add button no longer does that job.
@@ -118,8 +119,8 @@ Notes:
 - Group header total = Σ planned amounts of its lines this month; income lines count positive, everything else positive too (the header shows what the group plans, not a margin).
 - Groups expand and collapse; the state is remembered per device. All expanded by default the first time.
 - The [Add button](../components/pocket-controls.md#add-button) beside the dock adds an expense here too, as on every tab: it never changes meaning (D38, [bars spec](../../superpowers/specs/2026-12-09-bars-design.md), B3). Plan's own adds are text buttons and menus: every expanded group ends with a text button _Ajouter une ligne_ (leading `add` 18, [Text button](../components/pocket-controls.md#buttons)) in the quiet style, icon and label in `onSurfaceVariant` rather than `primary`, so eleven of them don't outshout the figures (P6): it opens the line editor with that group pre-selected and _Genre_ pre-set from the group (_Revenus_ → Revenu, _Épargne_ → Épargne, otherwise Dépense courante), as in setup. The button sits after the group's last line with its icon on the line names' edge (72; the button starts at 60, M3's 12 padding before an icon), 40 tall in a 48 target, inside the group's container. A collapsed group hides it with its lines. The overflow `⋮` keeps the adds that don't belong to one group: its first section is _Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_; a group header's own overflow also has _Ajouter une ligne_ ([Decisions](README.md#decisions)).
-- Overflow `⋮`, after a divider: _Lignes archivées_, _Réorganiser les groupes_; on compact web also _Rapports_ (the only way to reach Reports at that width, since the dock has four items).
-- The title row's `autorenew` icon opens [Subscriptions](subscriptions.md) (content description _Abonnements_).
+- Overflow `⋮`, after a divider: _Lignes archivées_, _Réorganiser les groupes_; on compact web also _Rapports_ (the only way to reach Reports at that width, since the dock has four items; from 600px the rail leads there and the menu leaves it out).
+- The title row's `autorenew` icon opens [Subscriptions](subscriptions.md) (content description _Abonnements_); on the web below 600px only, where the dock has no place for it (Phase 7, G-28).
 - The month strip stays when the title row collapses on scroll ([Top app bars](../components/system-components.md#top-app-bars)). Away from the current month, the back-to-now accessory _Revenir à décembre_ rises above the dock. On the _À venir_ segment, which shows many months, there is no month strip ([ahead.md](ahead.md)).
 
 ## Line editor
@@ -370,7 +371,7 @@ Large and up (1200px): list-detail ([List-detail on web](../04-layout.md#list-de
 └────────────┴────────────────────────────────────────────┴────────────────────────────────────┘
 ```
 
-- List pane up to 480px: from large it widens with the window, so at 1 440px it is 480px and names aren't cut (_Phase 7, decided 15 December on the owner's delegation_, audit question 7, P9); each line is one 56px row, the [Line row](../components/pocket-components.md#line-row) _Plan, web_ dense variant: 32px avatar, name, schedule summary inline, amount, a 48px target. Group headers are sticky.
+- List pane up to 480px: from large it widens with the window, so at 1 440px it is 480px and names aren't cut (_Phase 7, decided 15 December on the owner's delegation_, audit question 7, P9); each line is one 56px row, the [Line row](../components/pocket-components.md#line-row) _Plan, web_ dense variant: 32px avatar, name, schedule summary, amount, a 48px target. From 600px they are three columns (_wave 7g_, audit P9): the names share one width (208px, 160px in the list pane; a longer name takes two lines), so the schedules start on one edge and never push the amounts; below 600px the schedule goes under the name. Group headers are sticky.
 - The summary is the same receipt as on Android, at the top of the list pane and sized to its content, its figures on the list's amount column. The list is banded by kind, groups sit in containers, and a one-line group is one row, as on Android.
 - The editor is one column with labels above the fields at every width, as on Android ([Alignment](../04-layout.md#alignment)).
 - The page title _Plan_ (`headlineLarge`, no swipe) comes first and the month row (name `titleLarge`, range, capsule) under it; away from the current month the row ends with the text button _Revenir à décembre_ ([bars spec](../../superpowers/specs/2026-12-09-bars-design.md#web)).

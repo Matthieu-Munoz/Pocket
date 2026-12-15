@@ -7,6 +7,7 @@ import {
   useId,
   useRef,
 } from "react";
+import { closedBy } from "@/ui/system/dialog";
 import { IconButton } from "@/ui/system/icon-button";
 
 export type FilterPickerProps = {
@@ -56,7 +57,7 @@ export function FilterPicker({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={onClose}
+      onClose={closedBy(onClose)}
       onClick={(e) => {
         if (e.target === e.currentTarget) ref.current?.close();
       }}

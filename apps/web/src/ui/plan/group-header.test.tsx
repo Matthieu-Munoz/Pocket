@@ -25,6 +25,29 @@ describe("GroupHeader", () => {
     expect(html).toMatch(/<span aria-hidden="true" class="contents">/);
   });
 
+  // The shared total row (audit X1, X2, P3): the amount last and heavier,
+  // the chevron before the icon, the menu before the amount.
+  it("ends on its total, amount.body at weight 600, no control after it", () => {
+    const menu = renderToStaticMarkup(
+      <GroupHeader
+        id="g"
+        group={group}
+        lines={2}
+        total={84800 as Cents}
+        expanded
+        onToggle={() => {}}
+        menu={[{ label: "Modifier le groupe" }]}
+      />,
+    );
+    expect(menu).toMatch(
+      /text-amount-body font-semibold[^"]*num-pencil[^>]*>848.€</,
+    );
+    const at = (s: string) => menu.indexOf(s);
+    expect(at("expand_more")).toBeLessThan(at(group.icon));
+    expect(at("more_vert")).toBeGreaterThan(at("expand_more"));
+    expect(at("more_vert")).toBeLessThan(at("text-amount-body"));
+  });
+
   it("is a sticky h3 under its band (h2), on its container's surface", () => {
     expect(html).toContain('<h3 id="g"');
     expect(html).toContain("sticky");

@@ -4,7 +4,7 @@ import type { Cents, Id } from "@pocket/shared";
 import { useId, useMemo, useState } from "react";
 import { useRun } from "@/ui/plan/local-data";
 import { planContext } from "@/ui/plan/plan-view";
-import { MoneyText } from "@/ui/pocket/money-text";
+import { MoneyInText, MoneyText } from "@/ui/pocket/money-text";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
@@ -15,8 +15,10 @@ import {
   alreadyRows,
   beforePocketBody,
   dayToDayLines,
+  plannedHint,
   preChecked,
   rowLabel,
+  splitSentence,
 } from "../already";
 import { alreadyPreview } from "../preview";
 import { StepButtons, type StepData, useSetupNav } from "./step-frame";
@@ -25,7 +27,7 @@ import { StepButtons, type StepData, useSetupNav } from "./step-frame";
  * Step 6, _Avant Pocket_ (setup.md § Step 6): the dated lines due so far
  * this month, those due before today checked, each amount editable (ink once
  * checked, pencil otherwise); the day-to-day total, detailed per line on
- * demand (the rest counts hors plan); _Reste à dépenser aujourd’hui_ as Home
+ * demand, what is left to share out counting down (the rest counts hors plan); _Reste à dépenser aujourd’hui_ as Home
  * will show it. _Commencer_ records them as before-Pocket entries and
  * finishes setup on Home; _Passer_ finishes without.
  */
@@ -72,6 +74,7 @@ export function AlreadyStep(props: StepData) {
     { ...ctx, pots: props.pots, accounts: props.accounts },
     today,
   );
+  const split = splitSentence(total, byLine);
   const fieldId = (lineId: Id) => `${uid}-amount-${lineId}`;
 
   const toggle = <T,>(set: ReadonlySet<T>, value: T, on: boolean) => {
@@ -215,10 +218,17 @@ export function AlreadyStep(props: StepData) {
               id={`${uid}-detail`}
               className={detail ? "flex flex-col gap-4" : "hidden"}
             >
-              {spending.map(({ line }) => (
+              {split ? (
+                <p className="text-body-medium text-on-surface-variant">
+                  <MoneyInText text={split} />
+                </p>
+              ) : null}
+              {spending.map(({ line, planned }) => (
                 <MoneyField
                   key={line.id}
                   label={line.name}
+                  hint={planned > 0 ? plannedHint(planned) : undefined}
+                  hintAtRest
                   value={byLine.get(line.id) ?? null}
                   allowZero
                   readOnly={saving}

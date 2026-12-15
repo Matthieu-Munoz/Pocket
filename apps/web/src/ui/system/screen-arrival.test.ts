@@ -187,11 +187,26 @@ describe("replayArrival", () => {
   it("is stale once the page swapped its rows (a skeleton for the content)", () => {
     const { el } = tree(["a", "b"]);
     const page = el.children[0] as Fake & { isConnected?: boolean };
-    for (const row of page.children) Object.assign(row, { isConnected: true });
+    for (const row of page.children)
+      Object.assign(row, { isConnected: true, closest: () => ({}) });
     replayArrival(el);
     expect(arrivalStale(el)).toBe(false);
     Object.assign(page.children[0] as Fake, { isConnected: false });
     expect(arrivalStale(el)).toBe(true);
+  });
+
+  it("isn't stale when a sync replaces or removes a row of the content (WS-P2)", () => {
+    const { el } = tree(["a", "b"]);
+    const page = el.children[0] as Fake;
+    for (const row of page.children)
+      Object.assign(row, {
+        isConnected: true,
+        closest: () => null,
+        querySelector: () => null,
+      });
+    replayArrival(el);
+    Object.assign(page.children[0] as Fake, { isConnected: false });
+    expect(arrivalStale(el)).toBe(false);
   });
 
   it("a screen of one block arrives whole", () => {

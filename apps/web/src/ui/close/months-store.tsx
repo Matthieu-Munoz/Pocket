@@ -1,9 +1,4 @@
 "use client";
-// The months' pages on the browser's store (local-first plan, Task WM1):
-// today for the bundles, writes as commands, and the automatic entries
-// logged as the store opens and after every sync (design §5.3: the store
-// runs `automatic.materialize` at launch and after each pull, as the server
-// logged them before each read).
 import type {
   CommandInput,
   CommandType,
@@ -29,6 +24,12 @@ import {
   useStoreSelect,
 } from "@/local";
 import { useToday as useStoreToday } from "@/local/react";
+// The months' pages on the browser's store (local-first plan, Task WM1):
+// today for the bundles, writes as commands, and the automatic entries
+// logged as the store opens and after every sync (design §5.3: the store
+// runs `automatic.materialize` at launch and after each pull, as the server
+// logged them before each read).
+import { ownChange } from "@/ui/pocket/own-change";
 import { useOnline } from "@/ui/pocket/use-online";
 import {
   catchUp,
@@ -104,7 +105,8 @@ export function useRun(): <T extends CommandType>(
   return useCallback(
     async <T extends CommandType>(
       command: Extract<CommandInput, { type: T }>,
-    ): Promise<ResultOf<T>> => resultOf(await run(command)),
+    ): Promise<ResultOf<T>> =>
+      ownChange(async () => resultOf(await run(command))),
     [run],
   );
 }

@@ -63,11 +63,12 @@ export type TransactionRowProps = {
  * One operation in Activity's listbox, the dense web row (activity.md § Web
  * layout): 48px, one line: the avatar, the line name, the description or
  * account with its meta words and icons, the amount (spending sign mode;
- * transfers neutral). Below medium a transfer's name takes the line alone,
- * on two lines if it must, over its accounts: _Virement vers Livret A_ and
- * _Virement vers Voyage_ never both read _Virement vers…_ (G-14). One focus
- * stop that says one sentence; selected or
- * marked: `secondaryContainer`, every part `onSecondaryContainer`.
+ * transfers neutral). What doesn't fit beside the name goes under it, whole,
+ * on two lines if it must, and the row grows: _Compte courant_ is never
+ * _Compte cou…_ (audit V4), _Virement vers Livret A_ and _Virement vers
+ * Voyage_ never both read _Virement vers…_ (G-14). One focus stop that says
+ * one sentence; selected or marked: `secondaryContainer`, every part
+ * `onSecondaryContainer`.
  */
 export function TransactionRow({
   view,
@@ -91,7 +92,6 @@ export function TransactionRow({
     : lit
       ? "text-on-highlight"
       : "text-on-surface-variant";
-  const transfer = view.avatar.kind === "transfer";
   const amountHit = query !== "" && amountMatches(view.amount.cents, query);
   return (
     <div
@@ -108,9 +108,7 @@ export function TransactionRow({
       style={style}
       className={cx(
         "state-layer flex w-full cursor-pointer items-center gap-3 rounded-small ps-4 pe-12 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2",
-        transfer
-          ? "min-h-touch-target max-medium:py-1 medium:h-touch-target"
-          : "h-touch-target",
+        "min-h-touch-target py-1",
         "transition-[background-color] duration-(--duration-effects-slow) ease-effects-slow",
         filled
           ? "bg-secondary-container focus-visible:outline-on-secondary-container"
@@ -123,19 +121,10 @@ export function TransactionRow({
           and the row's sentence is read instead. */}
       <span aria-hidden="true" className="contents">
         <RowAvatarView avatar={view.avatar} />
-        <span
-          className={
-            transfer
-              ? "flex min-w-0 flex-1 flex-col medium:contents"
-              : "contents"
-          }
-        >
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
           <span
             className={cx(
-              "text-body-large",
-              transfer
-                ? "wrap-break-word max-medium:line-clamp-2 medium:max-w-2/5 medium:shrink-0 medium:truncate"
-                : "max-w-2/5 shrink-0 truncate",
+              "line-clamp-2 min-w-0 wrap-break-word text-body-large",
               filled
                 ? "text-on-secondary-container"
                 : lit
@@ -145,38 +134,44 @@ export function TransactionRow({
           >
             <Highlighted text={view.primary} query={query} />
           </span>
-          <span
-            className={cx(
-              "flex min-w-0 items-center overflow-hidden whitespace-nowrap text-body-medium",
-              transfer ? "medium:flex-1" : "flex-1",
-              quiet,
-            )}
-          >
-            {view.secondary.map((segment, i) => (
-              <span
-                // biome-ignore lint/suspicious/noArrayIndexKey: segments keep their order
-                key={i}
-                className={cx(
-                  "inline-flex min-w-0 items-center gap-1",
-                  i === view.secondary.length - 1 ? "truncate" : "shrink-0",
-                )}
-              >
-                {segment.icon && segment.iconBefore ? (
-                  <Icon name={segment.icon} size={18} className="shrink-0" />
-                ) : null}
-                <span className="truncate whitespace-pre">
-                  <Highlighted text={segment.text} query={query} />
-                  {i < view.secondary.length - 1 && !segment.icon ? ", " : ""}
-                </span>
-                {segment.icon && !segment.iconBefore ? (
-                  <Icon name={segment.icon} size={18} className="shrink-0" />
-                ) : null}
-                {i < view.secondary.length - 1 && segment.icon ? (
-                  <span className="whitespace-pre">, </span>
-                ) : null}
-              </span>
-            ))}
-          </span>
+          {view.secondary.length > 0 ? (
+            <span
+              className={cx(
+                "line-clamp-2 min-w-0 wrap-break-word text-body-medium",
+                quiet,
+              )}
+              data-meta=""
+            >
+              {view.secondary.map((segment, i) => {
+                const icon = segment.icon ? (
+                  <Icon
+                    name={segment.icon}
+                    size={18}
+                    className="inline-block align-text-bottom"
+                  />
+                ) : null;
+                return (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: segments keep their order
+                  <span key={i}>
+                    {segment.iconBefore && icon ? (
+                      <>
+                        {icon}
+                        {"\u00a0"}
+                      </>
+                    ) : null}
+                    <Highlighted text={segment.text} query={query} />
+                    {!segment.iconBefore && icon ? (
+                      <>
+                        {"\u00a0"}
+                        {icon}
+                      </>
+                    ) : null}
+                    {i < view.secondary.length - 1 ? ", " : null}
+                  </span>
+                );
+              })}
+            </span>
+          ) : null}
         </span>
         <MoneyText
           cents={view.amount.cents}

@@ -65,13 +65,17 @@ Every step shares a frame: the top app bar (`arrow_back` to the previous step, f
 │  maintenant. Pas besoin d’historique.    │
 │                                          │
 │  (⊟) Compte courant        1 482,35 €  ✎ │ added rows (Account row, setup variant)
-│      Compte courant, par défaut          │
+│      par défaut                          │ a meta never repeats the name
 │  (⊟) Livret A              6 200,00 €  ✎ │
 │      Compte épargne                      │
 │  (⊟) Carte titres-restaurant 143,50 €  ✎ │
 │  (⊟) Espèces                  40,00 €  ✎ │
-│  (▤) Prêt auto  reste à payer 3 240 €  ✎ │ loans: Prêt auto, Prêt étudiant
-│  (▤) Prêt étudiant            1 235 €  ✎ │
+│                                          │
+│  Prêts                                   │ titleSmall: a debt, not money you have
+│  (▤) Prêt auto             3 240,00 €  ✎ │
+│      Reste à payer                       │
+│  (▤) Prêt étudiant         1 235,00 €  ✎ │
+│      Reste à payer                       │
 │                                          │
 │  [+ Compte courant] [+ Compte épargne]   │ add chips by type
 │  [+ Titres-restaurant] [+ Espèces]       │
@@ -81,7 +85,8 @@ Every step shares a frame: the top app bar (`arrow_back` to the previous step, f
 ```
 
 - Tapping an add chip opens a short sheet: _Nom_ (pre-filled with the type name), _Solde aujourd’hui_ (decimal field), and for a loan _Reste à payer_, _Mensualité_, _Prélevé le_, _Jusqu’à_ (the loan's bill line is created with it, in a _Prêts_ group).
-- The first account added becomes the default, shown in its meta (_Compte courant, par défaut_; no badge); long-press or `✎` to change.
+- The first account added becomes the default, shown in its meta (_par défaut_, after the type when the name is another: _Compte courant, par défaut_; no badge; audit S8); long-press or `✎` to change.
+- Loans sit after the accounts under a small _Prêts_ heading (audit S7).
 - A loan's sheet in the example: Prêt auto, _Reste à payer_ 3 240 €, _Mensualité_ 216 €, _Prélevé le_ 10, _Jusqu’à_ mars 2028; Prêt étudiant, 1 235 €, 95 €, le 15, décembre 2027. Both lines go into the _Prêts_ group.
 
 ### Step 3: pots
@@ -202,7 +207,7 @@ Every step shares a frame: the top app bar (`arrow_back` to the previous step, f
 ```
 
 - Lines whose due day is before today are listed pre-checked; lines due today are listed unchecked (the owner checks them if the bank already shows them); lines due later aren't listed (they'll happen normally). Each checked line becomes a before-Pocket entry at the planned amount, editable ([First month after setup](../../spec/02-concepts.md#first-month-after-setup)). A checked savings line is recorded on its line and settles it for the month, so it isn't proposed again as a transfer to make.
-- The day-to-day total is one field; _Détailler par ligne_ reveals one field per spending line so line progress is right too. Without detail, the total counts as hors plan for the month (_Avant Pocket_).
+- The day-to-day total is one field; _Détailler par ligne_ reveals one field per spending line so line progress is right too. Without detail, the total counts as hors plan for the month (_Avant Pocket_). Open, it says what is left of the total above the fields, _276,70 € à répartir_, counting down to _0 € à répartir_, then _20 € de trop_ past it (nothing while the total is empty), and each empty field shows its line's plan, _sur 155 €_ (audit S9).
 - The preview shows _Reste à dépenser_ as it will be on Home, so the owner can sanity-check it against the bank before finishing. It is pinned above the buttons on both platforms, and its figure is `amount.display` in ink: it's real money, and it's the figure the Home hero will show, so it's bigger than the _276,70 €_ typed above it (owner's decision, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), S1).
 - Skipped automatically when setup happens on the first day of the budget month.
 - Before-Pocket entries have no account for the person: their rows show _Avant Pocket_ where other rows show an account. They are stored on the default account, flagged `beforePocket`, which never changes a balance. Afterwards only their amount and line can be edited, in Add's [edit mode](add.md#edit-mode).

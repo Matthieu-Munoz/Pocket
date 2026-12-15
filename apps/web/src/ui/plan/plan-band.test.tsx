@@ -90,4 +90,19 @@ describe("BandHeading with its sole group's controls", () => {
     expect(html).toContain("expand_more");
     expect(html).toContain("Revenus, 2580 euros prévus.");
   });
+
+  it("keeps its subtotal last: the chevron and the menu come before it (X2)", () => {
+    const out = renderToStaticMarkup(
+      <BandHeading
+        id="bande-income"
+        band={{ kind: "income", subtotal: 258000 as Cents }}
+        toggle={{ expanded: true, onToggle: () => {} }}
+        menu={[{ label: "Modifier le groupe" }]}
+      />,
+    );
+    expect(out.indexOf("expand_more")).toBeLessThan(out.indexOf(">Revenus<"));
+    expect(out.indexOf("more_vert")).toBeLessThan(
+      out.indexOf("text-amount-title"),
+    );
+  });
 });

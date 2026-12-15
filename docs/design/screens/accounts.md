@@ -65,8 +65,8 @@ Routes:
 │        Non attribué            203,32 €  │ ink, no avatar: the parts add up to 6 200
 │  (⊟) Carte titres-restaurant   143,50 €  │ name = type: no meta line (S8)
 │  (⊟) Espèces                    40,00 €  │
-│  Ajouter un compte                       │ text button
-│  Créer une poche                         │ text button
+│  Ajouter un compte                       │ quiet text button (onSurfaceVariant)
+│  Créer une poche                         │ quiet text button
 │                                          │
 │  Prêts                                   │
 │  (⊟) Prêt auto            Reste à payer  │ Loan row
@@ -107,7 +107,7 @@ Routes:
 │      6 200,00 €                          │ amount.display, ink
 │      Compte épargne                      │
 │                                          │
-│  [ Corriger le solde ] [ Virement ]      │ tonal + secondary buttons
+│  [ Corriger le solde ]  Virement         │ tonal + text buttons
 │                                          │
 │  Dans ce compte                          │ savings accounts only
 │  ⌓ Voyage                    1 800,00 €  │
@@ -146,6 +146,7 @@ A pending transfer is not in the history until it's confirmed with _C’est fait
 │                                          │
 │   ⌓                                      │ pocket-shaped avatar, 40dp
 │      1 800,00 €                          │ amount.display
+│      dont 180 € à reprendre              │ pencil; its card is in the list only
 │      sur 3 000 € (objectif juin)         │ pencil
 │   ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▒▒░░░░░░░░░░░░░      │ Line progress geometry; ▒ owed back
 │                                          │
@@ -154,15 +155,7 @@ A pending transfer is not in the history until it's confirmed with _C’est fait
 │   Pour juin, il faudrait 230 € par mois  │ fact, no judgement
 │   Changer l’épargne                      │ text button
 │                                          │
-│  ┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐  │ Pending transfer row
-│  ┊ (⌓) → (⊟)                    180 € ┊  │
-│  ┊ Poche Voyage vers Compte courant   ┊  │
-│  ┊ Pour Billets de train, payé avec   ┊  │
-│  ┊ la poche · depuis le 1er déc.      ┊  │
-│  ┊        Ignorer  [ ✓ C’est fait ]   ┊  │
-│  └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘  │
-│                                          │
-│  [ Payer avec cette poche ]              │ tonal button → Add
+│  [ Payer avec cette poche ]  Virement    │ tonal + text buttons → Add
 │                                          │
 │  Alimentée par                           │
 │  (◎) Épargne Voyage   200 € par mois     │ savings line, pencil; tap → editor
@@ -250,9 +243,9 @@ Large and up (1200px): list-detail. The list pane shows the same sections as And
 ┌────────────┬────────────────────────────────────┬─────────────────────────────────────────┐
 │ Sidebar    │ Comptes             [+ Ajouter ▾]  │  Voyage                          ⋮      │
 │            │ Virements à faire               1  │  1 800,00 €                             │
-│            │ ┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐  │  sur 3 000 € (objectif juin)            │
-│            │ ┊ (⌓) → (⊟)               180 € ┊  │  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▒▒░░░░░░░░░░░░       │
-│            │ ┊ Poche Voyage vers Compte      ┊  │                                         │
+│            │ ┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐  │  dont 180 € à reprendre                 │
+│            │ ┊ (⌓) → (⊟)               180 € ┊  │  sur 3 000 € (objectif juin)            │
+│            │ ┊ Poche Voyage vers Compte      ┊  │  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▒▒░░░░░░░░░░░░       │
 │            │ ┊ courant                       ┊  │  200 € par mois, à ce rythme            │
 │            │ ┊ Pour Billets de train, payé   ┊  │  2 820 € en juin                        │
 │            │ ┊ avec la poche · depuis le     ┊  │                                         │
@@ -261,7 +254,7 @@ Large and up (1200px): list-detail. The list pane shows the same sections as And
 │            │ └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘  │  Pour juin, il faudrait 230 € par mois  │
 │            │ Comptes                            │  Changer l’épargne                      │
 │            │ Compte courant         1 482,35 €  │                                         │
-│            │ Livret A               6 200,00 €  │  [Payer avec cette poche] [Virement]    │
+│            │ Livret A               6 200,00 €  │  [Payer avec cette poche]  Virement     │
 │            │▌  Voyage               1 800,00 € ◀│                                         │
 │            │▌  ▓▓▓▓▓▓▓▓▓▒░░░░░░░░░             │  Alimentée par                          │
 │            │   Épargne générale     4 080,00 €  │  Épargne Voyage   200 € par mois        │
@@ -277,6 +270,9 @@ Large and up (1200px): list-detail. The list pane shows the same sections as And
 ```
 
 - _+ Ajouter_ menu: _Compte_, _Poche_, _Prêt_.
+- **One tonal button per detail** (_Corriger le solde_, _Payer avec cette poche_, _Corriger le reste à payer_); _Virement_, _Voir la projection_ and _Changer l’épargne_ are text buttons (audit A5). The lists' own adds (_Ajouter un compte_, _Créer une poche_, _Ajouter un prêt_) are quiet, in `onSurfaceVariant`, as Plan's _Ajouter une ligne_ (X5).
+- **A pending transfer's card shows once**, in the list, where it is settled. The pot's detail only says what it still owes back, _dont 180 € à reprendre_ in pencil under the balance (A2).
+- An account row ends with its balance. Its `more_vert` comes before it, on hover or focus with a mouse, always on touch; under 600px, where the balance is under the name, it ends the row (X2).
 - Below large (expanded, medium, compact): list full width, detail as a page.
 - **Compact width (375px)** (_Phase 7, decided 15 December on the owner's delegation_, audit question 7): one column. Each row's balance goes under its name, on its own line, instead of on a trailing amount column, so neither the name nor the figure is squeezed; nested pots keep their indent, their bar and lines below the balance.
 

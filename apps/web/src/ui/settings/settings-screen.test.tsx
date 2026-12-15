@@ -80,6 +80,16 @@ const buttons = (html: string) =>
     }),
   );
 
+describe("Confidentialité (G-28)", () => {
+  it("is one tap away once signed in, after the account", () => {
+    const html = render();
+    expect(html).toMatch(/<a [^>]*href="\/confidentialite"/);
+    expect(html.indexOf("/confidentialite")).toBeGreaterThan(
+      html.indexOf("Supprimer mon compte"),
+    );
+  });
+});
+
 describe("settingsAccounts", () => {
   it("lists active accounts a payment can come from: no loan, no archived one", () => {
     const withArchived = [

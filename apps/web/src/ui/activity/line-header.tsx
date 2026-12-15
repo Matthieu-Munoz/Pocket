@@ -10,12 +10,12 @@ import {
   type MonthKey,
 } from "@pocket/shared";
 import { useId, useState } from "react";
-import { useLocalApi } from "@/local/run";
 import type { MoveOffer } from "@/ui/home/home-data";
 import { HomeLineRow } from "@/ui/home/home-line-row";
 import { planLineHref } from "@/ui/home/home-view";
 import { type MoveLine, useMoveMoney } from "@/ui/home/move-dialog";
 import { OverrideDialog } from "@/ui/plan/overrides-section";
+import { useOwnApi } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { Menu, type MenuItem } from "@/ui/system/menu";
 import { TOOLTIPS_END } from "@/ui/system/tooltip";
@@ -48,7 +48,7 @@ export type LineHeaderData = {
  */
 export function LineHeader({ data }: { data: LineHeaderData }) {
   const titleId = useId();
-  const api = useLocalApi();
+  const api = useOwnApi();
   const [overriding, setOverriding] = useState(false);
   const view = lineProgressView(data.progress, data.line, {
     kind: data.kind,

@@ -75,6 +75,7 @@ export function GroupsStep(props: StepData) {
       </ul>
       <Button
         variant="text"
+        tone="muted"
         icon="add"
         className="mt-2 self-start"
         onClick={() =>

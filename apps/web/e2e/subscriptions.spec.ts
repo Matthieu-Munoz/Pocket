@@ -57,7 +57,7 @@ test("the totals, the rows by monthly equivalent, the footer, axe", async ({
   await expect(page.getByText(`383,75${NB}€ par an`)).toBeVisible();
   await expect(page.getByText("3 abonnements", { exact: true })).toBeVisible();
 
-  // Largest monthly equivalent first; the yearly one with its own unit.
+  // Largest monthly equivalent first, every amount a month.
   const rows = page.getByRole("main").getByRole("listitem").getByRole("link");
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toHaveAccessibleName(/^Téléphone, 15 euros 99/);
@@ -65,6 +65,7 @@ test("the totals, the rows by monthly equivalent, the footer, axe", async ({
   await expect(rows.nth(2)).toHaveAccessibleName(
     "Stockage en ligne, 29 euros 99 prévus, tous les ans, en mars, prélevé le 20, automatique, soit 2 euros 50 par mois.",
   );
+  await expect(rows.nth(2)).toContainText(`2,50${NB}€ par mois`);
   await expect(
     page.getByText(
       "Une charge devient un abonnement avec le réglage « Abonnement ».",
@@ -81,8 +82,8 @@ test("the totals, the rows by monthly equivalent, the footer, axe", async ({
 test("a row shows its whole schedule when it fits, and drops segments only when it doesn't", async ({
   app: page,
 }) => {
-  // subscriptions.md § Web layout: at 1440 only the mode drops from
-  // Stockage en ligne's schedule; nothing is ever cut mid-segment.
+  // subscriptions.md § Web layout: at 1440 at most the mode drops
+  // from Stockage en ligne's schedule; nothing is ever cut mid-segment.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/subscriptions");
   await page.evaluate(() => document.fonts.ready);
@@ -95,7 +96,7 @@ test("a row shows its whole schedule when it fits, and drops segments only when 
     "Tous les mois, prélevé le 12, automatique",
   );
   await expect(schedule("Stockage en ligne")).toHaveText(
-    "Tous les ans, en mars, prélevé le 20",
+    /^29,99\s€ par an, en mars, prélevé le 20/,
   );
 
   for (const width of [390, 1440]) {

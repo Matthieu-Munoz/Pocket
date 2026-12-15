@@ -68,6 +68,20 @@ export const SERIES_LOOK: Record<Series, string> = {
 };
 
 /**
+ * _Épargné_'s pattern (08-data-viz § Series colors): _Dépenses_ and
+ * _Épargné_ are too close in greyscale (1.5:1 in light, 1.3:1 in dark), so _Épargné_ is
+ * banded across its bar, 4px of accent and 2px of the page; `up` for a
+ * vertical bar and the legend, `along` for a horizontal one. Straight
+ * across: 135 degrees is the plan's hatch and the overspend's.
+ */
+const bands = (direction: "top" | "right") => ({
+  backgroundImage: `repeating-linear-gradient(to ${direction}, transparent 0 4px, var(--color-surface) 4px 6px)`,
+});
+export const SERIES_STRIPES: Partial<
+  Record<Series, Record<"up" | "along", { backgroundImage: string }>>
+> = { saved: { up: bands("top"), along: bands("right") } };
+
+/**
  * Report 1's figures in the table and the compact rows (reports.md
  * § Content hierarchy, audit R1): the answer first, _Épargné_ and _Reste du
  * mois_, heavier (`strong`: `amount.body` at weight 600), then _Entrées_

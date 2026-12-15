@@ -26,6 +26,7 @@ import {
   test,
 } from "./fixtures";
 import { createE2eAccount, sessionState } from "./session";
+import { unlockStore } from "./store";
 import { synced } from "./store-world";
 import { seedEncrypted } from "./world";
 
@@ -189,6 +190,28 @@ test.describe("a browser's first sign-in", () => {
 });
 
 test.describe("the 12 words", () => {
+  // G-1: no row leads there without words; typed by hand it has nothing to
+  // show. This browser has its key (the seeded budget), not the words.
+  test("without words on this browser, /phrase and its pages go to Réglages", async ({
+    browser,
+    baseURL,
+  }) => {
+    const { account, contexts, pages } = await browsers(
+      browser,
+      baseURL as string,
+      1,
+    );
+    const page = pages[0] as Page;
+    const pocketId = await pocketOf(account.userId);
+    await seedEncrypted(pocketId);
+    await unlockStore(page, pocketId);
+    for (const url of ["/phrase", "/phrase/verify", "/phrase/kit"]) {
+      await page.goto(url);
+      await expect(page).toHaveURL("/settings");
+    }
+    for (const c of contexts) await c.close();
+  });
+
   test("a new Pocket on the web makes its words: hidden first, then three typed back", async ({
     page,
   }) => {

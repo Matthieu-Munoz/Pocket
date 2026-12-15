@@ -43,6 +43,16 @@ export type SubscriptionRow = {
   unit: string;
   /** The monthly equivalent; null for a once line. */
   monthly: Cents | null;
+  /**
+   * The amount column, the same unit on every row (wave 7g): the monthly
+   * equivalent, _2,50 €_ _par mois_; a once line its amount, _une fois_.
+   */
+  column: { cents: Cents; unit: string };
+  /**
+   * The schedule's segments beside that column: what is really paid leads
+   * when it isn't monthly, _29,99 € par an_, _15 € tous les 3 mois_.
+   */
+  columnSegments: ScheduleSegment[];
   /** The schedule summary's segments (they drop to fit, never ellipsized). */
   segments: ScheduleSegment[];
   /** The full schedule summary. */
@@ -83,25 +93,27 @@ function monthlyEquivalent(line: Line): Cents | null {
   return every ? Math.round(line.amount / every) : null;
 }
 
+/** How often the line is paid: _par an_. */
+const PAID: Record<Frequency, string> = {
+  monthly: "par mois",
+  yearly: "par an",
+  every2: "tous les 2 mois",
+  every3: "tous les 3 mois",
+  every6: "tous les 6 mois",
+  once: "une fois",
+  // Only spending lines are weekly; kept total for the type.
+  weekly: "par semaine",
+};
+
+/** True when the line is paid for several months at once. */
+const spread = (line: Line, monthly: Cents | null): monthly is Cents =>
+  monthly !== null && line.frequency !== "monthly";
+
 function unitText(line: Line, monthly: Cents | null): string {
-  const perMonth = `(${formatMoney(monthly ?? 0)} par mois)`;
-  switch (line.frequency) {
-    case "monthly":
-      return "par mois";
-    case "yearly":
-      return `par an ${perMonth}`;
-    case "every2":
-      return `tous les 2 mois ${perMonth}`;
-    case "every3":
-      return `tous les 3 mois ${perMonth}`;
-    case "every6":
-      return `tous les 6 mois ${perMonth}`;
-    case "once":
-      return "une fois";
-    case "weekly":
-      // Only spending lines are weekly; kept total for the type.
-      return "par semaine";
-  }
+  const paid = PAID[line.frequency];
+  return spread(line, monthly)
+    ? `${paid} (${formatMoney(monthly)} par mois)`
+    : paid;
 }
 
 /**
@@ -147,6 +159,18 @@ export function subscriptionRows(
         amount: formatMoney(line.amount),
         unit: unitText(line, monthly),
         monthly,
+        column: {
+          cents: monthly ?? line.amount,
+          unit: monthly === null ? PAID[line.frequency] : PAID.monthly,
+        },
+        columnSegments: segments.map((s) =>
+          s.kind === "frequency" && spread(line, monthly)
+            ? {
+                ...s,
+                text: `${formatMoney(line.amount)} ${PAID[line.frequency]}`,
+              }
+            : s,
+        ),
         segments,
         summary: joinSegments(segments),
         usual: overridden

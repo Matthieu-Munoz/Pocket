@@ -52,6 +52,21 @@ export function homePhones(me: MeResponse): Device[] {
     .sort((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt));
 }
 
+/**
+ * Step 1's phones, read once this browser's own changes are sent (G-30):
+ * opening Réglages can log automatic entries, and a phone that lacks them
+ * is said behind here rather than refused at step 3. A push that fails
+ * lists them all the same: the server checks again when sync goes off.
+ */
+export async function phonesAfterPush(deps: {
+  push: () => Promise<unknown>;
+  me: () => Promise<MeResponse>;
+}): Promise<{ phones: Device[]; pocketId: Id }> {
+  await deps.push().catch(() => undefined);
+  const me = await deps.me();
+  return { phones: homePhones(me), pocketId: me.pocket.id };
+}
+
 /** A phone that hasn't pulled the relay's newest change: listed, disabled (_Pas à jour…_). */
 export function phoneBehind(phone: Pick<Device, "caughtUp">): boolean {
   return phone.caughtUp === false;

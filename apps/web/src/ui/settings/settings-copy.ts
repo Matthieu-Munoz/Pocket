@@ -28,6 +28,7 @@ export const SETTINGS_COPY = {
   otherDay: "Un autre jour",
   defaultAccount: "Compte par défaut",
   remindersWeb: "Les rappels se règlent dans l’appli Android.",
+  privacy: "Confidentialité",
   exportAll: "Exporter toutes tes données",
   exportCsv: "Exporter en CSV",
   exportJson: "Exporter en JSON",
