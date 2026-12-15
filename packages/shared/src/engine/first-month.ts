@@ -5,7 +5,7 @@
 // Pure.
 import type { Line } from "../domain/lines";
 import type { FirstMonthStart, PaidOccurrence } from "../domain/months";
-import type { Cents, MonthKey } from "../domain/primitives";
+import type { Cents, Id, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import { idFor } from "../local/ids";
 import {
@@ -217,7 +217,7 @@ export function countedRows(
 }
 
 /** What decides whether a row counts (`countsFrom`). */
-type CountedRow = Pick<
+export type CountedRow = Pick<
   Transaction,
   | "accountId"
   | "countsFor"
@@ -241,6 +241,25 @@ export function isCounted(tx: CountedRow, ctx: RowContext): boolean {
     tx,
     new Map(ctx.lines.map((l) => [l.id, l])),
     ctx,
+  );
+}
+
+/**
+ * The lines with a live row the month counts: a payment made since the start,
+ * not one the opening holds. `ctx.transactions` are the month's or every row.
+ */
+export function linesPaidIn(
+  month: MonthKey,
+  ctx: RowContext & { transactions: Transaction[] },
+): Set<Id> {
+  return new Set(
+    countedRows(ctx.transactions, ctx).flatMap((tx) =>
+      tx.lineId !== null &&
+      tx.deletedAt === null &&
+      countedMonthOf(tx, ctx) === month
+        ? [tx.lineId]
+        : [],
+    ),
   );
 }
 

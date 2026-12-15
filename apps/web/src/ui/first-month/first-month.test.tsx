@@ -3,6 +3,7 @@
 // Rapports, the check-in, the year grid, Add and Activité. The worked
 // example: 1 200 € on the accounts, Téléphone 16 € and Épargne 100 € to come.
 import {
+  addBundle,
   type Cents,
   closePreviewOf,
   closeSnapshot,
@@ -31,7 +32,10 @@ import { planScreenData } from "@/app/(app)/plan/plan-data";
 import { activityOnStore, listPage } from "@/ui/activity/activity-local";
 import { EMPTY_QUERY } from "@/ui/activity/query";
 import { rowView, segmentsText } from "@/ui/activity/rows";
-import { beforeNote, editLimits } from "@/ui/add/draft";
+import { spentByGroup } from "@/ui/activity/spent";
+import { addDataFrom } from "@/ui/add/add-local";
+import { addContext } from "@/ui/add/add-view";
+import { beforeNote, editLimits, newDraft } from "@/ui/add/draft";
 import { yearGridView } from "@/ui/ahead/year-grid-view";
 import { checkInDataOf, checkInFigureTitle } from "@/ui/checkin/checkin-view";
 import { closeTable } from "@/ui/close/close-view";
@@ -145,6 +149,85 @@ describe("Plan's first month", () => {
   });
 });
 
+describe("Plan's lines from before the start", () => {
+  const rent = tx({
+    date: TODAY,
+    amount: 78000,
+    lineId: L.loyer as Id,
+    createdAt: SINCE,
+  });
+  const rowsOf = (s: LocalState, today: string) =>
+    Object.fromEntries(
+      planScreenData(s, {
+        today: today as IsoDate,
+        params: { month: DEC },
+      }).view.groups.flatMap((g) =>
+        g.rows.map((r) => [r.line.name, [r.amount, r.ignored ?? null]]),
+      ),
+    );
+  const world = (transactions: Transaction[]) =>
+    firstMonthWorld({
+      setupDoneAt: "2026-12-15T17:00:00.000Z",
+      start: START,
+      transactions,
+    });
+  const stateOf = (transactions: Transaction[]) =>
+    stateFromWorld(world(transactions));
+  /** The same, décembre closed on 5 January. */
+  const closedOf = (transactions: Transaction[]) => {
+    const [close] = exampleWorld.closes;
+    const preview = closePreviewOf(
+      stateOf(transactions),
+      DEC,
+      "2027-01-05" as IsoDate,
+    );
+    if (!close || !preview || "error" in preview) throw new Error("no close");
+    return stateFromWorld({
+      ...world(transactions),
+      closes: [
+        {
+          ...close,
+          month: DEC,
+          closedAt: "2027-01-05T10:00:00.000Z" as IsoDateTime,
+          reopenedAt: null,
+          lateChangesIn: {},
+          snapshot: closeSnapshot(preview),
+        },
+      ],
+    });
+  };
+
+  it("one with a counted payment stays listed, an ordinary one at 0", () => {
+    expect(rowsOf(stateOf([rent]), TODAY)).toMatchObject({
+      Salaire: [0, 240000],
+      Loyer: [0, null],
+      Téléphone: [1600, null],
+    });
+  });
+
+  it("stay once the month is closed, in no total", () => {
+    const s = closedOf([now]);
+    const { view, closedMonths } = planScreenData(s, {
+      today: "2027-01-06" as IsoDate,
+      params: { month: DEC },
+    });
+    expect(closedMonths).toContain(DEC);
+    expect(rowsOf(s, "2027-01-06")).toMatchObject({
+      Salaire: [0, 240000],
+      Loyer: [0, 78000],
+      // Never paid: skipped at the close.
+      Téléphone: [0, null],
+    });
+    expect(view.summary.expenses).toBe(20300);
+    expect(view.groups.reduce((sum, g) => sum + g.total, 0)).toBe(20300);
+    expect(view.bands.reduce((sum, b) => sum + b.subtotal, 0)).toBe(20300);
+    expect(rowsOf(closedOf([rent]), "2027-01-06")).toMatchObject({
+      Salaire: [0, 240000],
+      Loyer: [0, null],
+    });
+  });
+});
+
 describe("the close, Rapports, the check-in, the year grid", () => {
   it("the close's equation starts with the opening", () => {
     const preview = closePreviewOf(state, DEC, "2027-01-05" as IsoDate);
@@ -210,12 +293,28 @@ describe("the close, Rapports, the check-in, the year grid", () => {
 
 describe("Add, a date before the start", () => {
   const note = `Avant le 15 décembre, c’est déjà dans tes soldes${NBSP}: ni ton reste à dépenser ni tes comptes ne changent.`;
+  const data = addDataFrom(addBundle(state, { today: TODAY }));
+  const ctx = addContext(data);
+  const draft = (date: string, line: string) => ({
+    ...newDraft(ctx, { lineId: line as Id }),
+    date: date as IsoDate,
+  });
+  const said = (date: string, stored: Transaction | null, line = L.courses) =>
+    beforeNote(draft(date, line), stored, ctx, data.transactions);
   it("says the balances already hold it, for a new row and one typed since", () => {
-    expect(beforeNote("2026-12-12" as IsoDate, null, input)).toBe(note);
-    expect(beforeNote(TODAY, null, input)).toBeNull();
-    expect(beforeNote("2026-12-12" as IsoDate, now, input)).toBe(note);
+    expect(said("2026-12-12", null)).toBe(note);
+    expect(said(TODAY, null)).toBeNull();
+    expect(said("2026-12-12", now)).toBe(note);
     // Typed before the start: its date changes nothing of what the balances hold.
-    expect(beforeNote("2026-12-12" as IsoDate, old, input)).toBeNull();
+    expect(said("2026-12-12", old)).toBeNull();
+  });
+
+  it("on a line still to come, says the line no longer is", () => {
+    const phone = `Avant le 15 décembre, c’est déjà dans tes soldes${NBSP}: tes comptes ne changent pas, et Téléphone n’est plus à payer en décembre.`;
+    expect(said("2026-12-12", null, L.telephone)).toBe(phone);
+    expect(said("2026-12-12", now, L.telephone)).toBe(phone);
+    // Loyer was due before the start: nothing to come.
+    expect(said("2026-12-12", null, L.loyer)).toBe(note);
   });
 
   it("a row typed late is edited in full: its date is how it counts again", () => {
@@ -235,6 +334,13 @@ describe("Activité", () => {
     expect(meta(late).match(/Avant Pocket/g)).toHaveLength(1);
     expect(meta(now)).not.toContain("Avant Pocket");
     expect(rowView(old, world).label).toContain("avant Pocket");
+  });
+
+  it("isn't in the month's spending by group", () => {
+    expect(spentByGroup(world.transactions, world)).toMatchObject({
+      total: now.amount,
+      groups: [{ amount: now.amount }],
+    });
   });
 
   it("isn't in its line's list, whose rows are its total's", () => {

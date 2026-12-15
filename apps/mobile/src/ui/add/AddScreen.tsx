@@ -63,7 +63,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { accountsFrom } from "@/data/accounts-data";
 import { useRelaySync } from "@/data/local-store";
-import { deviceToday } from "@/data/today";
+import { correctedNow, deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { textStyle } from "../fonts";
 import { useStoreData } from "../home/store-data";
@@ -277,7 +277,7 @@ function sharedAxis(axis: SharedValue<number>, reduced: boolean) {
 
 /** The saved body as a row of the figures (for the snackbar's _reste_). */
 function asSaved(id: Id, body: TransactionUpsert): Transaction {
-  const now = new Date().toISOString();
+  const now = correctedNow().toISOString();
   return {
     ...body,
     id,
@@ -888,42 +888,56 @@ export function AddScreen({ params }: { params: AddParams }) {
   );
 
   const cents = draftCents(draft) ?? 0;
-  const potInfo = potPayment ? (
-    <View
-      accessible
-      accessibilityLabel={potPayment.spoken}
-      accessibilityLiveRegion="polite"
-      style={styles.potLine}
-    >
-      {chosenPot ? (
-        <PotAvatar
-          tone={potTone(chosenPot.id, data?.lines ?? [], data?.groups ?? [])}
-          size="chip"
-        />
-      ) : null}
-      {potPayment.tone === "info" ? (
-        <Icon
-          name="info"
-          size={size.iconInline}
-          color={theme.colors.onSurfaceVariant}
-        />
-      ) : null}
-      <Text
-        style={[
-          textStyle("bodyMedium"),
-          styles.potLineText,
-          {
-            color:
-              potPayment.tone === "pencil"
-                ? theme.pocket.pencil
-                : theme.colors.onSurfaceVariant,
-          },
-        ]}
+  // A date before the first month's start: said on the date's change too.
+  const beforeStart = data
+    ? startNote(
+        {
+          date: draft.date,
+          lineId: draft.lineId,
+          countsFor,
+        },
+        original,
+        data,
+      )
+    : null;
+  // Such a row gets no repay: nothing to take back from the pot.
+  const potInfo =
+    potPayment && !beforeStart ? (
+      <View
+        accessible
+        accessibilityLabel={potPayment.spoken}
+        accessibilityLiveRegion="polite"
+        style={styles.potLine}
       >
-        {widenSeparators(potPayment.text, textStyle("bodyMedium"))}
-      </Text>
-    </View>
-  ) : null;
+        {chosenPot ? (
+          <PotAvatar
+            tone={potTone(chosenPot.id, data?.lines ?? [], data?.groups ?? [])}
+            size="chip"
+          />
+        ) : null}
+        {potPayment.tone === "info" ? (
+          <Icon
+            name="info"
+            size={size.iconInline}
+            color={theme.colors.onSurfaceVariant}
+          />
+        ) : null}
+        <Text
+          style={[
+            textStyle("bodyMedium"),
+            styles.potLineText,
+            {
+              color:
+                potPayment.tone === "pencil"
+                  ? theme.pocket.pencil
+                  : theme.colors.onSurfaceVariant,
+            },
+          ]}
+        >
+          {widenSeparators(potPayment.text, textStyle("bodyMedium"))}
+        </Text>
+      </View>
+    ) : null;
 
   const transferEndsView =
     draft.type === "transfer" && !beforePocket ? (
@@ -971,8 +985,6 @@ export function AddScreen({ params }: { params: AddParams }) {
       </>
     ) : null;
 
-  // A date before the first month's start: said on the date's change too.
-  const beforeStart = data ? startNote(draft.date, original, data) : null;
   const whatInfo = (
     <>
       {potInfo}

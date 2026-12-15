@@ -10,7 +10,6 @@ import {
   type Cents,
   type Group,
   type IsoDate,
-  ignoredIn,
   ignoredLines,
   type Line,
   type LineOverride,
@@ -30,7 +29,6 @@ import {
   planBands,
   planFor,
   planSummary,
-  scheduledIn,
   snapshotPlanned,
 } from "@pocket/shared";
 
@@ -316,25 +314,13 @@ export function planView(
     uncounted.set(line.groupId, list);
     listed.add(line.id);
   };
-  for (const { lineId, amount } of ignoredLines(ctx.lines, month, ctx)) {
+  for (const { lineId, amount, paid } of ignoredLines(ctx.lines, month, ctx)) {
     const line = ctx.lines.find((l) => l.id === lineId);
     if (!line || listed.has(line.id)) continue;
     addUncounted(line, {
       planned: { ...notPlanned(line, month), planned: amount },
       notDue: null,
-      ignored: true,
-    });
-  }
-  // One of them with a payment that counts as well: an ordinary line, whose
-  // month plans nothing more. At 0, as the month's close keeps it.
-  for (const line of ctx.lines) {
-    if (line.archivedAt !== null || listed.has(line.id)) continue;
-    if (!scheduledIn(line, month, ctx) || !ignoredIn(line, month, ctx))
-      continue;
-    addUncounted(line, {
-      planned: notPlanned(line, month),
-      notDue: null,
-      ignored: false,
+      ignored: !paid,
     });
   }
   for (const n of notDueLines(ctx.lines, month, ctx)) {

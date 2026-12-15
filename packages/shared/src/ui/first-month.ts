@@ -4,18 +4,24 @@
 // from docs/design/09-content.md § Starting from today's balances. Pure.
 import { canRestart } from "../commands/first-month";
 import { ledgerRules } from "../commands/late-changes";
+import { isLate } from "../commands/transactions";
+import type { Line } from "../domain/lines";
 import {
+  type Id,
   type IsoDate,
   type MonthKey,
   parseIsoDate,
   parseMonthKey,
 } from "../domain/primitives";
+import type { Transaction } from "../domain/transactions";
+import type { RowContext } from "../engine/account-months";
 import {
   budgetMonthOf,
   budgetMonthRange,
   type MonthStartRule,
 } from "../engine/calendar";
-import { firstMonthOf } from "../engine/first-month";
+import { firstMonthOf, linesPaidIn, withPaid } from "../engine/first-month";
+import { plannedIn } from "../engine/schedule";
 import { monthName } from "../format/dates";
 import { NARROW_NBSP, NBSP } from "../format/money";
 import type { LocalState } from "../local/types";
@@ -98,14 +104,69 @@ export function sinceMonth(
   return first?.month === month ? sinceLabel(first.start.day) : null;
 }
 
-/** What Add and the edit form say of a date before the start; null from the start on. */
+/** A dated line whose payment of the month is settled, by its kind. */
+const NO_LONGER: Record<Line["kind"], string> = {
+  bill: "n’est plus à payer",
+  income: "n’est plus à recevoir",
+  savings: "n’est plus à verser",
+  // Never settled by one row (`withPaid`).
+  spending: "n’est plus à payer",
+};
+
+/** The row Add would save, as the note reads it; `countsFor` is resolved. */
+export type NotedRow = Pick<Transaction, "date" | "lineId"> & {
+  countsFor: MonthKey;
+};
+
+/**
+ * What Add and the edit form say of a date before the start: the balances
+ * hold it already. On a dated line still to come it settles that payment
+ * (`withPaid`), whatever its amount, so left to spend moves and the note says
+ * the line is no longer expected. Null from the start on, and for a `stored`
+ * row whose date no longer decides (`isLate`). `ctx.transactions` are every
+ * row, the stored one included.
+ */
 export function beforeStartNote(
-  date: IsoDate,
-  rules: MonthStartRule[],
+  row: NotedRow,
+  stored: Transaction | null,
+  ctx: RowContext & { transactions: Transaction[] },
 ): string | null {
-  const day = firstMonthOf(rules)?.start.day;
-  if (day === undefined || date >= day) return null;
-  return `Avant le ${dayWords(day)}, c’est déjà dans tes soldes${NBSP}: ni ton reste à dépenser ni tes comptes ne changent.`;
+  const first = firstMonthOf(ctx.rules);
+  if (!first || isLate(row.date, stored, ctx) !== true) return null;
+  const line = settledBy(row, stored, ctx);
+  const what = line
+    ? `tes comptes ne changent pas, et ${line.name} ${NO_LONGER[line.kind]} en ${monthWords(row.countsFor)}`
+    : "ni ton reste à dépenser ni tes comptes ne changent";
+  return `Avant le ${dayWords(first.start.day)}, c’est déjà dans tes soldes${NBSP}: ${what}.`;
+}
+
+/** The line whose payment is to come without the row dated before the start, and no longer with it. */
+function settledBy(
+  row: NotedRow,
+  stored: Transaction | null,
+  ctx: RowContext & { transactions: Transaction[] },
+): Line | null {
+  const line = ctx.lines.find((l) => l.id === row.lineId);
+  if (!line) return null;
+  const month = row.countsFor;
+  const others = ctx.transactions.filter((tx) => tx.id !== stored?.id);
+  // Paid since the start: nothing was to come.
+  if (linesPaidIn(month, { ...ctx, transactions: others }).has(line.id)) {
+    return null;
+  }
+  const toCome = (rows: Parameters<typeof withPaid>[0]) =>
+    plannedIn(line, month, { ...ctx, rules: withPaid(rows, ctx) });
+  const saved = {
+    id: stored?.id ?? ("" as Id),
+    createdAt: stored?.createdAt ?? "",
+    source: stored?.source ?? ("manual" as const),
+    occurrenceMonth: stored?.occurrenceMonth ?? null,
+    // Its month is given: the account plays no part.
+    accountId: stored?.accountId ?? ("" as Id),
+    deletedAt: null,
+    ...row,
+  };
+  return toCome(others) && !toCome([...others, saved]) ? line : null;
 }
 
 /**

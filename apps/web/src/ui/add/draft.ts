@@ -746,10 +746,6 @@ export function bodyOf(tx: Transaction): TransactionUpsert {
   };
 }
 
-/** The stored row as the shared rules read it: its tags are names here, ids there, and no rule below reads them. */
-const asRow = (tx: Transaction) =>
-  tx as NonNullable<Parameters<typeof isLate>[1]>;
-
 /** What edit mode allows (add.md § Edit mode); null: not edited in Add. */
 export type EditLimits = {
   /** The segments offered: plain operations switch between expense and income. */
@@ -767,7 +763,7 @@ export function editLimits(
   ctx: Pick<AddContext, "rules" | "lines" | "accounts">,
 ): EditLimits | null {
   if (tx.type === "adjustment") return null;
-  if (tx.beforePocket && isLate(tx.date, asRow(tx), ctx) !== true) {
+  if (tx.beforePocket && isLate(tx.date, tx, ctx) !== true) {
     return {
       types: [tx.type === "income" ? "income" : "expense"],
       fields: "amountAndLine",
@@ -779,17 +775,24 @@ export function editLimits(
 
 /**
  * Under the date, for one before the first month's start: the balances given
- * then hold it already, nothing moves (`beforeStartNote`). Null when the date
- * doesn't decide that (`isLate`): from the start on, or a row typed before it.
+ * then hold it already (`beforeStartNote`). Null when the date doesn't decide
+ * that: from the start on, or a row typed before it.
  */
 export function beforeNote(
-  date: IsoDate,
+  draft: AddDraft,
   stored: Transaction | null,
-  ctx: Pick<AddContext, "rules" | "lines" | "accounts">,
+  ctx: AddContext,
+  transactions: Transaction[],
 ): string | null {
-  return isLate(date, stored && asRow(stored), ctx)
-    ? beforeStartNote(date, ctx.rules)
-    : null;
+  return beforeStartNote(
+    {
+      date: draft.date,
+      lineId: draft.lineId,
+      countsFor: countsForOf(draft, ctx),
+    },
+    stored,
+    { ...ctx, transactions },
+  );
 }
 
 /** Edit mode's starting draft, from the stored transaction. */

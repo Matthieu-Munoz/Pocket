@@ -627,10 +627,11 @@ function AddForm({
         onChange={(potId) => update(setPaidFromPot(draft, potId))}
       />
     ) : null;
-  const pencilLine = potLine(draft, ctx, {
-    original: edit ?? undefined,
-    prefill,
-  });
+  const startNote = beforeNote(draft, edit, ctx, data.transactions);
+  // A row from before the start gets no repay: nothing to take back.
+  const pencilLine = startNote
+    ? null
+    : potLine(draft, ctx, { original: edit ?? undefined, prefill });
   const anyLine = data.lines.some(
     (l) => l.archivedAt === null && lineFits(l, mode),
   );
@@ -876,7 +877,7 @@ function AddForm({
         aria-live="polite"
         className="-mt-5 mb-2 px-4 text-body-small text-on-surface-variant empty:hidden"
       >
-        {beforeNote(draft.date, edit, ctx)}
+        {startNote}
       </p>
       {countsForShown(draft, ctx) ? countsForSelect : null}
       {potInline ? potSelect : null}

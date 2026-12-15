@@ -1,13 +1,14 @@
 // The detail pane with nothing selected (patterns § List-detail on web, No
 // selection): what the listed operations spent, by group. Same rule as a day
 // total: expenses − refunds on any line, bills included, not the part a pot
-// paid. Pure.
+// paid, nor a row the first month's opening holds. Pure.
 import {
   type Cents,
   type Group,
-  type Line,
+  isCounted,
   type PendingTransfer,
   potCovered,
+  type RowContext,
   type Transaction,
 } from "@pocket/shared";
 
@@ -39,12 +40,13 @@ export type GroupSpent = {
 
 export function spentByGroup(
   txs: readonly Transaction[],
-  world: { lines: readonly Line[]; groups: readonly Group[] },
+  world: RowContext & { groups: readonly Group[] },
 ): { total: Cents; groups: GroupSpent[] } {
   const byGroup = new Map<string | null, Cents>();
   let total = 0;
   for (const tx of txs) {
     if (tx.deletedAt !== null || tx.paidFromPotId !== null) continue;
+    if (!isCounted(tx, world)) continue;
     const sign = tx.type === "expense" ? 1 : tx.type === "refund" ? -1 : 0;
     if (sign === 0) continue;
     const line = world.lines.find((l) => l.id === tx.lineId);

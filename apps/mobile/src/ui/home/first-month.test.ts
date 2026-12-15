@@ -72,6 +72,12 @@ const addRow = (
       ...fields,
     }),
   });
+/** What Add holds of the row as it is typed. */
+const noted = (date: string, lineId: Id) => ({
+  date: d(date),
+  lineId,
+  countsFor: DEC,
+});
 const ROW = "01939a00-0000-7000-8000-00000000f001";
 const LATE = "01939a00-0000-7000-8000-00000000f002";
 
@@ -247,6 +253,33 @@ describe("Plan", () => {
     expect(rows(d("2027-01-06"))).toEqual([[0, false]]);
   });
 
+  it("the ignored lines stay once the month is closed", async () => {
+    const s = await begun("2026-12-15");
+    s.setToday(d("2027-01-06"));
+    const out = await s.store.run({
+      type: "month.close",
+      month: DEC,
+      body: { leftoverChoice: { kind: "carry" } },
+    });
+    expect(out).not.toHaveProperty("error");
+    const view = plan(s, d("2027-01-06"));
+    expect(
+      view.sections[0]?.rows.map((r) => [
+        r.planned.line.name,
+        r.planned.planned,
+        r.ignored,
+      ]),
+    ).toEqual([
+      ["Salaire", 240000, true],
+      ["Loyer", 78000, true],
+      // Never paid: skipped at the close.
+      ["Téléphone", 0, false],
+      ["Épargne", 0, false],
+      ["Courses", 20300, false],
+    ]);
+    expect(view.sections[0]?.total).toBe(20300);
+  });
+
   it("no start, no ignored line", async () => {
     const s = await firstMonthStore(d("2026-12-15"), { old: true });
     const view = plan(s, d("2026-12-15"));
@@ -385,8 +418,21 @@ describe("a row from before the start", () => {
     const data = dataOf(s, today);
     const note =
       "Avant le 15 décembre, c’est déjà dans tes soldes : ni ton reste à dépenser ni tes comptes ne changent.";
-    expect(plain(startNote(d("2026-12-14"), undefined, data) ?? "")).toBe(note);
-    expect(startNote(today, undefined, data)).toBeNull();
+    const said = (date: string, lineId: Id) =>
+      plain(startNote(noted(date, lineId), undefined, data) ?? "");
+    expect(said("2026-12-14", s.ids.courses)).toBe(note);
+    expect(said("2026-12-14", s.ids.loyer)).toBe(note);
+    // Still to come: it no longer is, and left to spend says so too.
+    expect(said("2026-12-12", s.ids.telephone)).toBe(
+      "Avant le 15 décembre, c’est déjà dans tes soldes : tes comptes ne changent pas, et Téléphone n’est plus à payer en décembre.",
+    );
+    await addRow(s, LATE, {
+      amount: 1000,
+      lineId: s.ids.telephone,
+      date: d("2026-12-12"),
+    });
+    expect(s.left(today)).toBe(110000);
+    expect(startNote(noted(today, s.ids.courses), undefined, data)).toBeNull();
   });
 
   it("the snackbar after it gives no figure: the line's hasn't moved", async () => {
@@ -432,8 +478,12 @@ describe("a row from before the start", () => {
     const data = dataOf(s, d("2026-12-16"));
     const row = (id: string) => data.transactions.find((t) => t.id === id);
     // Its effect on the balances stays: the sentence would be false.
-    expect(startNote(d("2026-12-12"), row(ROW), data)).toBeNull();
-    expect(startNote(d("2026-12-12"), row(LATE), data)).not.toBeNull();
+    expect(
+      startNote(noted("2026-12-12", s.ids.courses), row(ROW), data),
+    ).toBeNull();
+    expect(
+      startNote(noted("2026-12-12", s.ids.courses), row(LATE), data),
+    ).not.toBeNull();
     // A late row is edited like any other: its date corrected, it counts.
     expect(row(LATE)?.beforePocket).toBe(true);
     expect(editedRow(row(LATE), data)?.beforePocket).toBe(false);
@@ -446,6 +496,6 @@ describe("a row from before the start", () => {
     const data = dataOf(s, d("2026-12-31"));
     const row = data.transactions.find((t) => t.lineId === s.ids.salaire);
     expect(editedRow(row, data)?.beforePocket).toBe(true);
-    expect(startNote(d("2026-12-31"), row, data)).toBeNull();
+    expect(startNote(noted("2026-12-31", s.ids.salaire), row, data)).toBeNull();
   });
 });

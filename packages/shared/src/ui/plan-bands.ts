@@ -22,9 +22,8 @@ import type { Group } from "../domain/groups";
 import type { Line, LineKind } from "../domain/lines";
 import type { Cents, Id, MonthKey } from "../domain/primitives";
 import { parseMonthKey } from "../domain/primitives";
-import { countedMonthOf } from "../engine/account-months";
 import { addMonths, type MonthStartRule } from "../engine/calendar";
-import { countedRows, ignoredIn } from "../engine/first-month";
+import { ignoredIn, linesPaidIn } from "../engine/first-month";
 import {
   lastMonthOf,
   plannedAmount,
@@ -138,34 +137,46 @@ export function planReceiptLabel(
   return `${income} prévus ${spokenMoney(summary.income)}, dépenses prévues ${spokenMoney(summary.expenses)}, marge prévue ${spokenMoney(summary.margin)}.`;
 }
 
+/** A line of `ignoredLines`. */
+export type IgnoredLine = {
+  lineId: Id;
+  /** What it would have planned, in pencil; 0 when `paid`. */
+  amount: Cents;
+  /**
+   * With a payment the month counts as well (typed since the start): not
+   * _avant Pocket_ but an ordinary line at 0, the month planning nothing more.
+   */
+  paid: boolean;
+};
+
 /**
  * The lines whose payment of the month the first month's opening already
- * holds (_avant Pocket_, in pencil): planned by their schedule, in no total,
- * with the amount the month would have had. In the order given; none without a
- * start or in another month. Not one with a payment the month counts too.
+ * holds: planned by their schedule, in no total, yet listed in their group
+ * (_avant Pocket_, in pencil, or at 0 when `paid`), the month open or closed.
+ * In the order given; none without a start or in another month.
+ * `ctx.transactions` are the month's rows or every one.
  */
 export function ignoredLines(
   lines: readonly Line[],
   month: MonthKey,
   ctx: PlanContext,
-): { lineId: Id; amount: Cents }[] {
-  // A payment typed since the start counts: its line isn't in no total.
-  const counted = new Set(
-    countedRows(ctx.transactions, ctx)
-      .filter(
-        (tx) => tx.deletedAt === null && countedMonthOf(tx, ctx) === month,
-      )
-      .map((tx) => tx.lineId),
-  );
+): IgnoredLine[] {
+  const counted = linesPaidIn(month, ctx);
   return lines
     .filter(
       (l) =>
         l.archivedAt === null &&
-        !counted.has(l.id) &&
         scheduledIn(l, month, ctx) &&
         ignoredIn(l, month, ctx),
     )
-    .map((l) => ({ lineId: l.id, amount: usualAmount(l, month, ctx) }));
+    .map((l) => {
+      const paid = counted.has(l.id);
+      return {
+        lineId: l.id,
+        amount: paid ? 0 : usualAmount(l, month, ctx),
+        paid,
+      };
+    });
 }
 
 export type NotDueLine = {

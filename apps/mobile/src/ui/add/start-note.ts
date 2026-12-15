@@ -4,8 +4,8 @@
 // packages/shared's. Pure.
 import {
   beforeStartNote,
-  type IsoDate,
   isLate,
+  type NotedRow,
   type Transaction,
 } from "@pocket/shared";
 import type { LocalData } from "@/data/view";
@@ -18,22 +18,24 @@ const calendarOf = ({ rules, lines, accounts }: Calendar) => ({
   accounts,
 });
 
-/** As the store reads it: a row's tags are ids there, and play no part here. */
-const stored = (tx: Transaction) => ({ ...tx, tags: [] });
-
 /**
- * _Avant le 15 décembre, c’est déjà dans tes soldes…_ for the date chosen;
- * null from the start on, and for a row the start already settled (typed
- * before it, or its own): its date no longer decides.
+ * _Avant le 15 décembre, c’est déjà dans tes soldes…_ for the row as typed
+ * (`beforeStartNote`); null from the start on, and for a row the start
+ * already settled (typed before it, or its own): its date no longer decides.
  */
 export function startNote(
-  date: IsoDate,
+  row: NotedRow,
   original: Transaction | undefined,
-  data: Calendar,
+  data: Calendar & Pick<LocalData, "transactions">,
 ): string | null {
-  return isLate(date, original ? stored(original) : null, calendarOf(data))
-    ? beforeStartNote(date, data.rules)
+  // As stored: `editedRow` clears the flag `isLate` reads.
+  const stored = original
+    ? (data.transactions.find((t) => t.id === original.id) ?? original)
     : null;
+  return beforeStartNote(row, stored, {
+    ...calendarOf(data),
+    transactions: data.transactions,
+  });
 }
 
 /**
@@ -46,7 +48,7 @@ export function editedRow(
   data: Calendar,
 ): Transaction | undefined {
   if (!original?.beforePocket) return original;
-  return isLate(original.date, stored(original), calendarOf(data)) === null
+  return isLate(original.date, original, calendarOf(data)) === null
     ? original
     : { ...original, beforePocket: false };
 }

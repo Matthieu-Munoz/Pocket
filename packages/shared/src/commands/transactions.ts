@@ -41,7 +41,11 @@ import type { PendingTransfer } from "../domain/transfers";
 import { countedMonthOf, type RowContext } from "../engine/account-months";
 import { potBalance } from "../engine/balances";
 import type { MonthStartRule } from "../engine/calendar";
-import { firstMonthOf, isCounted } from "../engine/first-month";
+import {
+  type CountedRow,
+  firstMonthOf,
+  isCounted,
+} from "../engine/first-month";
 import { potAvailable, spendFromPot } from "../engine/pots";
 import { idFor } from "../local/ids";
 import { type DataOf, RECORD_VERSION } from "../local/records";
@@ -669,7 +673,7 @@ function closedNotes(
  */
 export function isLate(
   date: IsoDate,
-  stored: TxRow | null,
+  stored: (CountedRow & Pick<TxRow, "beforePocket">) | null,
   ctx: RowContext,
 ): boolean | null {
   const first = firstMonthOf(ctx.rules);

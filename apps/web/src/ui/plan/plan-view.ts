@@ -9,6 +9,7 @@ import {
   type Cents,
   type Group,
   type Id,
+  type IgnoredLine,
   ignoredLines,
   type Line,
   type LineKind,
@@ -69,7 +70,8 @@ export type PlanRow = {
   /**
    * The month's payment is in the first month's opening already
    * (`ignoredLines`): what it would have planned, shown _avant Pocket_. Its
-   * `amount` is 0: it counts nowhere.
+   * `amount` is 0: it counts nowhere. Null with a payment that counts as well:
+   * an ordinary line at 0.
    */
   ignored?: Cents | null;
 };
@@ -141,22 +143,24 @@ export function buildPlanView({
    * totals-only snapshot keeps today's plan for the lines.
    */
   close?: MonthClose | null;
-  /** The month's: a payment made since the start takes its line out of the ignored ones. */
+  /** The month's: with a payment made since the start, a line before it is an ordinary one at 0. */
   transactions?: PlanContext["transactions"];
 }): PlanView {
   const snapshot = close ? closedPlanAmounts(close) : null;
-  if (close && snapshot) return closedPlanView(close, snapshot, ctx, month);
+  const ignored = new Map(
+    ignoredLines(ctx.lines, month, { ...ctx, transactions }).map((i) => [
+      i.lineId,
+      i,
+    ]),
+  );
+  if (close && snapshot) {
+    return closedPlanView(close, snapshot, ctx, month, ignored);
+  }
   const planned = planFor(month, ctx);
   const byLine = new Map(planned.map((p) => [p.line.id, p]));
   const summary = planSummary(planned, openingOf(month, ctx.rules));
   const notDue = new Map(
     notDueLines(ctx.lines, month, ctx).map((n) => [n.lineId, n]),
-  );
-  const ignored = new Map(
-    ignoredLines(ctx.lines, month, { ...ctx, transactions }).map((i) => [
-      i.lineId,
-      i.amount,
-    ]),
   );
 
   let notStartedCount = 0;
@@ -211,9 +215,11 @@ export function buildPlanView({
         const off = p ? null : (notDue.get(line.id) ?? null);
         // The first month's opening holds its payment: it stays listed.
         const held = p ? null : (ignored.get(line.id) ?? null);
-        if (!p && !off && held === null && !startsLater && !showOffMonth) {
+        if (held) {
+          rows.push(heldRow(line, held));
           continue;
         }
+        if (!p && !off && !startsLater && !showOffMonth) continue;
         rows.push({
           line,
           amount: p ? p.planned + p.carried : 0,
@@ -222,7 +228,7 @@ export function buildPlanView({
           occurs: Boolean(p),
           archived: false,
           notDue: off,
-          ignored: held,
+          ignored: null,
         });
       }
       const total = rows.reduce((sum, r) => sum + r.amount, 0);
@@ -255,17 +261,33 @@ export function buildPlanView({
   };
 }
 
+/** A line whose payment the first month's opening holds: in no total. */
+function heldRow(line: Line, { amount, paid }: IgnoredLine): PlanRow {
+  return {
+    line,
+    amount: 0,
+    override: null,
+    carried: 0,
+    occurs: paid,
+    archived: false,
+    notDue: null,
+    ignored: paid ? null : amount,
+  };
+}
+
 /**
  * A closed month from its snapshot: each line it has, at its planned amount
  * (carry in included), in its group's order; the summary and the band
  * subtotals from the snapshot's planned totals. Nothing starts later in a
- * closed month, and only the snapshot's lines show (no line not due).
+ * closed month, and only the snapshot's lines show (no line not due), with
+ * the ones from before the first month's start (`ignored`), in no total.
  */
 function closedPlanView(
   close: MonthClose,
   amounts: Map<Id, Cents>,
   ctx: PlanContext,
   month: MonthKey,
+  ignored: ReadonlyMap<Id, IgnoredLine>,
 ): PlanView {
   const carriedIn = new Map<string, Cents>();
   for (const c of ctx.carried) {
@@ -277,17 +299,24 @@ function closedPlanView(
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((group): PlanGroupView => {
       const rows: PlanRow[] = ctx.lines
-        .filter((l) => l.groupId === group.id && amounts.has(l.id as Id))
+        .filter((l) => l.groupId === group.id)
         .sort((a, b) => a.sortOrder - b.sortOrder)
-        .map((line) => ({
-          line,
-          amount: amounts.get(line.id as Id) ?? 0,
-          override: null,
-          carried: carriedIn.get(line.id) ?? 0,
-          occurs: true,
-          archived: line.archivedAt !== null,
-          notDue: null,
-        }));
+        .flatMap((line): PlanRow[] => {
+          const amount = amounts.get(line.id);
+          const held = ignored.get(line.id);
+          if (amount === undefined) return held ? [heldRow(line, held)] : [];
+          return [
+            {
+              line,
+              amount,
+              override: null,
+              carried: carriedIn.get(line.id) ?? 0,
+              occurs: true,
+              archived: line.archivedAt !== null,
+              notDue: null,
+            },
+          ];
+        });
       const total = rows.reduce((sum, r) => sum + r.amount, 0);
       return { group, total, rows };
     })

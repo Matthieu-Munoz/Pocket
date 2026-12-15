@@ -1,7 +1,8 @@
 // What both apps say of a first month started from today's balances (owner
 // round 4, Task E3), on the spec's worked example.
 import { describe, expect, it } from "vitest";
-import { addDays } from "../domain/primitives";
+import { addDays, type Id, type MonthKey } from "../domain/primitives";
+import type { Transaction } from "../domain/transactions";
 import { closePreview, closeSnapshot } from "../engine/close";
 import { openingOf } from "../engine/first-month";
 import {
@@ -107,15 +108,99 @@ describe("the strings", () => {
     ]);
     expect(C.offerTitle).toContain(" ?");
   });
+});
 
-  it("the note on a date before the start, and only there", () => {
-    const note = beforeStartNote(d("2026-12-14"), started.rules);
+describe("the note on a date before the start", () => {
+  const SINCE = "2026-12-15T18:00:00.000Z";
+  /** What Add says of a row on `lineId`, over `rows` (the edited one `stored`). */
+  const said = (
+    lineId: Id | null,
+    over: { date?: string; month?: MonthKey; stored?: Transaction } = {},
+    rows: Transaction[] = [],
+    input = started,
+  ) =>
+    beforeStartNote(
+      {
+        date: d(over.date ?? "2026-12-12"),
+        lineId,
+        countsFor: over.month ?? DEC,
+      },
+      over.stored ?? null,
+      { ...input, transactions: rows },
+    );
+  const NOTHING =
+    "Avant le 15 décembre, c’est déjà dans tes soldes : ni ton reste à dépenser ni tes comptes ne changent.";
+  const settled = (end: string) =>
+    `Avant le 15 décembre, c’est déjà dans tes soldes : tes comptes ne changent pas, et ${end}.`;
+  const PHONE = settled("Téléphone n’est plus à payer en décembre");
+
+  it("nothing changes, and it is said only before the start", () => {
+    const note = said(ID.courses);
     expect(plain(note ?? "")).toBe(
       "Avant le 15 décembre, c’est déjà dans tes soldes : ni ton reste à dépenser ni tes comptes ne changent.",
     );
     expect(note).toContain(" :");
-    expect(beforeStartNote(TODAY, started.rules)).toBeNull();
-    expect(beforeStartNote(d("2026-12-14"), usual.rules)).toBeNull();
+    expect(plain(said(null) ?? "")).toBe(NOTHING);
+    expect(said(ID.courses, { date: TODAY })).toBeNull();
+    expect(said(ID.telephone, { date: TODAY })).toBeNull();
+    expect(said(ID.courses, {}, [], usual)).toBeNull();
+  });
+
+  it("a dated line still to come: it no longer is, as left to spend shows", () => {
+    expect(plain(said(ID.telephone) ?? "")).toBe(PHONE);
+    expect(plain(said(ID.epargne) ?? "")).toBe(
+      settled("Épargne n’est plus à verser en décembre"),
+    );
+    // Whatever was paid, the whole line is settled: 1 084 + 16 €.
+    for (const amount of [1600, 1000, 2500]) {
+      const late = row({
+        date: d("2026-12-12"),
+        lineId: ID.telephone,
+        amount,
+        createdAt: SINCE,
+        beforePocket: true,
+      });
+      const after = exampleInput(DEC, undefined, { transactions: [late] });
+      expect(leftToSpend(started, TODAY).leftToSpend).toBe(108400);
+      expect(leftToSpend(after, TODAY).leftToSpend).toBe(110000);
+      // Its own edit says it again, though its line is settled by now.
+      expect(
+        plain(said(ID.telephone, { stored: late }, [late], after) ?? ""),
+      ).toBe(PHONE);
+      // A second one changes nothing more.
+      expect(plain(said(ID.telephone, {}, [late], after) ?? "")).toBe(NOTHING);
+    }
+  });
+
+  it("the month it counts for is the one named", () => {
+    expect(plain(said(ID.salaire, { month: JAN }) ?? "")).toBe(
+      settled("Salaire n’est plus à recevoir en janvier"),
+    );
+  });
+
+  it("a line with nothing left to come: nothing changes", () => {
+    // Due before the start, unticked at the start, or paid since.
+    expect(plain(said(ID.loyer) ?? "")).toBe(NOTHING);
+    const unticked = exampleInput(
+      DEC,
+      startOn("2026-12-15", { passed: [ID.telephone] }),
+    );
+    expect(plain(said(ID.telephone, {}, [], unticked) ?? "")).toBe(NOTHING);
+    const paid = row({
+      date: TODAY,
+      lineId: ID.telephone,
+      amount: 1600,
+      createdAt: SINCE,
+    });
+    expect(plain(said(ID.telephone, {}, [paid]) ?? "")).toBe(NOTHING);
+    expect(
+      plain(said(ID.telephone, {}, [{ ...paid, deletedAt: SINCE }]) ?? ""),
+    ).toBe(PHONE);
+  });
+
+  it("not for a row typed before the start: its date no longer decides", () => {
+    const old = row({ date: d("2026-12-10"), lineId: ID.courses });
+    expect(said(ID.courses, { stored: old }, [old])).toBeNull();
   });
 });
 
@@ -222,14 +307,14 @@ describe("Plan", () => {
 
   it("ignoredLines: Salaire and Loyer at their usual amounts, in that month only", () => {
     expect(ignoredLines(LINES, DEC, started)).toEqual([
-      { lineId: ID.salaire, amount: 240000 },
-      { lineId: ID.loyer, amount: 78000 },
+      { lineId: ID.salaire, amount: 240000, paid: false },
+      { lineId: ID.loyer, amount: 78000, paid: false },
     ]);
     expect(ignoredLines(LINES, JAN, exampleInput(JAN))).toEqual([]);
     expect(ignoredLines(LINES, DEC, usual)).toEqual([]);
   });
 
-  it("ignoredLines: not one that has a counted payment in the month", () => {
+  it("ignoredLines: one with a counted payment in the month is paid, at 0", () => {
     const rent = (over: object) =>
       row({ date: d("2026-12-15"), lineId: ID.loyer, amount: 78000, ...over });
     const listed = (over: object) =>
@@ -237,11 +322,15 @@ describe("Plan", () => {
         LINES,
         DEC,
         exampleInput(DEC, undefined, { transactions: [rent(over)] }),
-      ).map((l) => l.lineId);
+      );
     const after = { createdAt: "2026-12-15T18:00:00.000Z" };
-    expect(listed(after)).toEqual([ID.salaire]);
+    const salary = { lineId: ID.salaire, amount: 240000, paid: false };
+    expect(listed(after)).toEqual([
+      salary,
+      { lineId: ID.loyer, amount: 0, paid: true },
+    ]);
     // Deleted, counted elsewhere, or held by the opening: in no total.
-    const both = [ID.salaire, ID.loyer];
+    const both = [salary, { lineId: ID.loyer, amount: 78000, paid: false }];
     expect(listed({ ...after, deletedAt: after.createdAt })).toEqual(both);
     expect(listed({ ...after, countsFor: JAN })).toEqual(both);
     expect(listed({})).toEqual(both);

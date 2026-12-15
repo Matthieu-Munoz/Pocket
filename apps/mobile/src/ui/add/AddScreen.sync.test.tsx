@@ -4,7 +4,7 @@
 // its screen and doesn't leave; on screen 2 the open line picker stays open
 // through the next pull. The store and `useStoreData` are the app's own; the
 // controls are recorders (their last props).
-import { formatMoney, type Id, type IsoDate } from "@pocket/shared";
+import { formatMoney, type Id, type IsoDate, newId } from "@pocket/shared";
 import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ids, upsertBody } from "@/data/test-fixtures";
@@ -19,6 +19,7 @@ const seen = vi.hoisted(() => ({
   pickers: 0,
   left: [] as string[],
   haptics: [] as string[],
+  messages: [] as string[],
   saved: [] as {
     type?: string;
     amount: number;
@@ -41,7 +42,10 @@ vi.mock("@/data/local-store/device", () => ({
   },
   setLocalSession: () => {},
 }));
-vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
+vi.mock("@/data/today", () => ({
+  deviceToday: () => "2026-12-10",
+  correctedNow: () => new Date("2026-12-10T18:00:00.000Z"),
+}));
 vi.mock("react-native", async () => {
   const { reactNative } = await import("@/test/native-host");
   const none = { addEventListener: () => ({ remove() {} }) };
@@ -106,7 +110,11 @@ vi.mock("../system/haptics", () => ({
   },
 }));
 vi.mock("../system/snackbar", () => ({
-  useSnackbar: () => ({ show() {} }),
+  useSnackbar: () => ({
+    show: (s: { message: string }) => {
+      seen.messages.push(s.message);
+    },
+  }),
   useSnackbarHeight: () => 0,
 }));
 vi.mock("../system/useReducedMotion", () => ({ useReducedMotion: () => true }));
@@ -180,6 +188,7 @@ beforeEach(async () => {
   seen.pickers = 0;
   seen.left = [];
   seen.haptics = [];
+  seen.messages = [];
   seen.saved = [];
   seen.backs = [];
   seen.canGoBack = true;
@@ -495,5 +504,70 @@ describe("Add on a date before the month's start", () => {
     await call("date", "onPick", TODAY);
     expect(await info()).toEqual([]);
     await root.unmount();
+  });
+
+  it("drops the pot's sentence: such a row gets no repay", async () => {
+    const world = await firstMonthStore(TODAY);
+    await world.api.monthBegin({ body: world.untouched(TODAY) });
+    seen.world = world;
+    const pot = newId();
+    await world.api.potsCreate({
+      body: {
+        id: pot,
+        accountId: world.ids.livret,
+        name: "Voyage",
+        icon: "savings",
+        startingBalance: 50000,
+      } as never,
+    });
+    const id = newId();
+    world.wait();
+    await world.store.run({
+      type: "transaction.upsert",
+      id,
+      body: upsertBody({
+        date: TODAY,
+        accountId: world.ids.courant,
+        lineId: null,
+        paidFromPotId: pot,
+      }),
+    });
+    const root = await mount(<AddScreen params={{ edit: id }} />);
+    expect((await info()).join()).toContain("Voyage");
+    const chips = props("what").options as {
+      key: string;
+      onPress: () => void;
+    }[];
+    await live(() => chips.find((c) => c.key === "date")?.onPress());
+    await call("date", "onPick", "2026-12-09");
+    const said = await info();
+    expect(said).toHaveLength(1);
+    expect(said[0]).toMatch(/^Avant le 10 décembre/);
+    await root.unmount();
+  });
+
+  it("names the line's rest by the store's clock, on a phone whose own is late", async () => {
+    const world = await firstMonthStore(TODAY);
+    await world.api.monthBegin({ body: world.untouched(TODAY) });
+    seen.world = world;
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-12-09T18:00:00.000Z"),
+    });
+    try {
+      const root = await mount(<AddScreen params={{}} />);
+      await call("keypad", "onKey", "5");
+      await call("keypad", "onSave");
+      const rows = props("what").rows as {
+        key: string;
+        pick: { lineId?: string };
+      }[];
+      const courses = rows.find((r) => r.pick?.lineId === world.ids.courses);
+      await call("what", "onRow", courses);
+      expect(seen.messages[0]).toMatch(/^Courses\s: reste 247,00/);
+      await root.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

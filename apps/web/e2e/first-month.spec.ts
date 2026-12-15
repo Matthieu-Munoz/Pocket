@@ -188,7 +188,6 @@ test.describe("setup's last step", () => {
     await date.selectOption({ label: "Hier" });
     await expect(note).toBeVisible();
     await expectAccessible(page, "Add, a date before the start");
-    await shoot(page, "add-before-start");
     await date.selectOption({ label: "Aujourd’hui" });
     await expect(note).toHaveCount(0);
     await date.selectOption({ label: "Hier" });
@@ -203,6 +202,67 @@ test.describe("setup's last step", () => {
     await page.goto(`/activity?month=${DEC}&period=counted&line=${L.courses}`);
     await expect(main(page)).toContainText("Courses");
     await expect(main(page)).not.toContainText("42,00 €");
+  });
+
+  test("Add on a phone, then the edit form: the sentence under the date @2026-12-15", async ({
+    page,
+  }) => {
+    await openStep(page);
+    await begin(page, "1 084,00 €");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/add");
+    const note = page.getByText(
+      "Avant le 15 décembre, c’est déjà dans tes soldes",
+    );
+    const date = page.getByLabel("Date", { exact: true });
+    // The keypad first; the options are on the next screen.
+    await page.getByLabel("Montant").first().fill("42");
+    await page.getByRole("button", { name: "Suivant" }).click();
+    await date.selectOption({ label: "Hier" });
+    await note.scrollIntoViewIfNeeded();
+    await expect(note).toBeInViewport({ ratio: 1 });
+    await expectAccessible(page, "Add on a phone, a date before the start");
+    await shoot(page, "add-before-start");
+
+    // On a bill still to come: it no longer is, whatever was paid.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`/add?line=${L.telephone}`);
+    await date.selectOption({ label: "Hier" });
+    const settled = page.getByText(
+      "tes comptes ne changent pas, et Téléphone n’est plus à payer en décembre.",
+    );
+    await expect(settled).toBeVisible();
+    await page.getByLabel("Montant").first().fill("10");
+    await page.getByRole("button", { name: "Enregistrer" }).first().click();
+    await expect(page).not.toHaveURL(/\/add/);
+    await page.goto("/");
+    await expect(hero(page)).toContainText("1 100,00 €");
+    await waitForPush(page);
+    const [row] = (await relayState(pocketOf(page)))
+      .all("transaction")
+      .filter((t) => t.lineId === L.telephone);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/add?edit=${row?.id}`);
+    await settled.scrollIntoViewIfNeeded();
+    await expect(settled).toBeInViewport({ ratio: 1 });
+    await expectNoSidewaysScroll(page, "the edit form, a bill settled", 390);
+    await shoot(page, "edit-before-start");
+  });
+
+  test("Add, paid from a pot: nothing to take back before the start @2026-12-15", async ({
+    page,
+  }) => {
+    await openStep(page);
+    await begin(page, "1 084,00 €");
+    await page.goto(`/add?pot=${exampleIds.pots.epargneGenerale}`);
+    await page.getByLabel("Montant").first().fill("42");
+    const repay = page.getByText(/à reprendre de la poche/);
+    await expect(repay).toBeVisible();
+    const date = page.getByLabel("Date", { exact: true });
+    await date.selectOption({ label: "Hier" });
+    await expect(repay).toHaveCount(0);
+    await date.selectOption({ label: "Aujourd’hui" });
+    await expect(repay).toBeVisible();
   });
 
   test("the 5th, the month's first day: six steps, due today unticked @2026-12-05", async ({
@@ -331,6 +391,13 @@ test.describe("the restart of a first month under way", () => {
     await expect(page.getByText("Ton mois part d’aujourd’hui")).toBeVisible();
     await expect(offer(page)).toHaveCount(0);
     await shoot(page, "restart-done");
+    // The 42 € of the 10th are in the opening: in no group's spending.
+    await page.getByRole("link", { name: "Activité" }).first().click();
+    const spent = page.getByRole("heading", { name: /^Déjà dépensé/ });
+    await expect(spent).toContainText("0,00 €");
+    await expect(spent).not.toContainText("42,00 €");
+    await shoot(page, "restart-activity");
+    await page.goBack();
     await page.getByRole("button", { name: "Annuler" }).click();
     await expect(hero(page)).toContainText("1 462,00 €");
     await expect(offer(page)).toBeVisible();
