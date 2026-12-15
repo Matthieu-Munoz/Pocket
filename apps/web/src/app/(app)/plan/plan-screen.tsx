@@ -17,6 +17,7 @@ import {
   type PotWithBalance,
   type SetAsideResponse,
   type SetupStep,
+  startingKind,
   type Transaction,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
@@ -40,11 +41,7 @@ import {
   bandNeighbour as bandNeighbourOf,
   groupMovePatches,
 } from "@/ui/plan/group-moves";
-import {
-  type GroupLook,
-  kindForGroup,
-  nextGroupColor,
-} from "@/ui/plan/group-style";
+import { type GroupLook, nextGroupColor } from "@/ui/plan/group-style";
 import { InstalmentDialog } from "@/ui/plan/instalment-dialog";
 import { instalmentViews } from "@/ui/plan/instalment-meta";
 import { InstalmentProgress } from "@/ui/plan/instalment-progress";
@@ -1058,7 +1055,7 @@ export function PlanScreen(props: PlanScreenProps) {
           {...editorCommon}
           initial={emptyLineForm({
             groupId: group.id,
-            kind: kindForGroup(group),
+            ...startingKind(group),
             startMonth: [month, current].sort()[1] ?? current,
             defaultAccountId: props.defaultAccountId,
           })}

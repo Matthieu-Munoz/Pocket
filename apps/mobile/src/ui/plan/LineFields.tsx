@@ -1,7 +1,7 @@
 // The line editor's fields on Android (plan.md § Line editor, § Fields by
 // kind), shared by the full-screen editor and setup's quick line sheet. Two
-// orders (audit P11, `order`): a new line has _Nom_, _Genre_ (radio group),
-// _Groupe_, then _Montant_, _Fréquence_ and its month or, for a weekly line,
+// orders (audit P11, `order`): a new line has _Nom_, _Genre_ (radio group)
+// and for a _Dépense_ its _Quand ?_ (owner round 3), _Groupe_, then _Montant_, _Fréquence_ and its month or, for a weekly line,
 // its _Jour_, and the day for dated kinds; an existing line starts with
 // _Montant_, _Fréquence_ and what hangs off it, then _Nom_, _Genre_ collapsed
 // to one row (the kind's name and _Changer_, which opens the radio group in
@@ -13,16 +13,27 @@ import {
   addMonths,
   capitalize,
   DATED_LINE_KINDS,
+  EXPENSE_TIMINGS,
+  type ExpenseTiming,
   FREQUENCIES,
   FREQUENCY_LABELS,
   type Frequency,
+  formWithKind,
   type Group,
+  genreOfKind,
+  kindOfGenre,
+  kindOfTiming,
+  LINE_GENRES,
+  LINE_KIND_LABELS,
+  type LineGenre,
   type LineKind,
   type MonthKey,
   monthName,
   monthsBetween,
   NBSP,
   type PotWithBalance,
+  TIMING_LEGEND,
+  timingOfKind,
   WEEK_DAY_OPTIONS,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
@@ -39,19 +50,11 @@ import { useTheme } from "../theme";
 import { PLAN_COPY as C } from "./copy";
 import { FieldAnchor } from "./FieldAnchor";
 import {
-  defaultAutomatic,
   type LineErrors,
   type LineFieldOrder,
   type LineForm,
   monthOptions,
 } from "./line-form";
-
-const KIND_OPTIONS: { value: LineKind; label: string }[] = [
-  { value: "income", label: C.kindIncome },
-  { value: "bill", label: C.kindBill },
-  { value: "spending", label: C.kindSpending },
-  { value: "savings", label: C.kindSavings },
-];
 
 const DAY_LABELS: Partial<Record<LineKind, string>> = {
   income: C.receivedOn,
@@ -166,33 +169,31 @@ export function LineFields({
       />
     </FieldAnchor>
   );
+  const setKind = (kind: LineKind) =>
+    set(formWithKind(form, kind, usablePots[0]?.id ?? null));
+  const timing = timingOfKind(form.kind);
   const kindRadio = (
-    <RadioGroup<LineKind>
-      legend={C.kind}
-      // An existing line's group replaces _Changer_, which had TalkBack's
-      // focus: it lands on the chosen kind (plan.md § Line editor).
-      focusOnMount={order === "existing"}
-      disabled={readOnly}
-      options={KIND_OPTIONS}
-      value={form.kind}
-      onChange={(kind) =>
-        set({
-          kind,
-          // Compatible values stay: between dated kinds, _Automatique_ too.
-          automatic:
-            DATED_LINE_KINDS.includes(kind) && dated
-              ? form.automatic
-              : defaultAutomatic(kind),
-          ...(kind !== "spending" && form.frequency === "weekly"
-            ? { frequency: "monthly", weekDay: null }
-            : {}),
-          potId:
-            kind === "savings"
-              ? (form.potId ?? usablePots[0]?.id ?? null)
-              : form.potId,
-        })
-      }
-    />
+    <>
+      <RadioGroup<LineGenre>
+        legend={C.kind}
+        // An existing line's group replaces _Changer_, which had TalkBack's
+        // focus: it lands on the chosen genre (plan.md § Line editor).
+        focusOnMount={order === "existing"}
+        disabled={readOnly}
+        options={LINE_GENRES}
+        value={genreOfKind(form.kind)}
+        onChange={(genre) => setKind(kindOfGenre(genre, form))}
+      />
+      {timing ? (
+        <RadioGroup<ExpenseTiming>
+          legend={TIMING_LEGEND}
+          disabled={readOnly}
+          options={EXPENSE_TIMINGS}
+          value={timing}
+          onChange={(when) => setKind(kindOfTiming(when))}
+        />
+      ) : null}
+    </>
   );
   const kindField = kindOpen ? (
     kindRadio
@@ -455,14 +456,10 @@ export function LineFields({
   );
 }
 
-const KIND_LABELS = Object.fromEntries(
-  KIND_OPTIONS.map((o) => [o.value, o.label]),
-) as Record<LineKind, string>;
-
 /**
  * An existing line's _Genre_, one row (plan.md § Line editor): the label
  * above, the kind's name (`bodyLarge`), and the text button _Changer_, which
- * opens the radio group in place. TalkBack: _Genre : Charge_, then _Changer
+ * opens the radio groups in place. TalkBack: _Genre : Dépense à date fixe_, then _Changer
  * le genre_.
  */
 function KindRow({
@@ -485,14 +482,14 @@ function KindRow({
       </Text>
       <View style={styles.kindRow}>
         <Text
-          accessibilityLabel={`${C.kind}${NBSP}: ${KIND_LABELS[kind]}`}
+          accessibilityLabel={`${C.kind}${NBSP}: ${LINE_KIND_LABELS[kind]}`}
           style={[
             textStyle("bodyLarge"),
             styles.kindName,
             { color: colors.onSurface },
           ]}
         >
-          {KIND_LABELS[kind]}
+          {LINE_KIND_LABELS[kind]}
         </Text>
         <Button
           variant="text"

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { ICON_NAMES } from "@/ui/system/icon-names";
 import {
   GROUP_COLOR_LABELS,
-  kindForGroup,
   LOANS_GROUP,
   nextGroupColor,
   STARTER_GROUPS,
@@ -59,15 +58,5 @@ describe("nextGroupColor", () => {
     const all = STARTER_GROUPS.map((g) => g.color);
     expect(nextGroupColor(all)).toBe("ardoise");
     expect(nextGroupColor([...all, "ardoise"])).toBe("bleuet");
-  });
-});
-
-describe("kindForGroup (plan.md: Genre pre-set from the group)", () => {
-  it("Revenus → income, Épargne → savings, otherwise spending", () => {
-    expect(kindForGroup({ name: "Revenus", icon: "payments" })).toBe("income");
-    expect(kindForGroup({ name: "Épargne", icon: "savings" })).toBe("savings");
-    expect(kindForGroup({ name: "Logement", icon: "cottage" })).toBe(
-      "spending",
-    );
   });
 });

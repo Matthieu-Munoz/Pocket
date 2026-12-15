@@ -1,4 +1,10 @@
-import type { Id, Line, MonthKey } from "@pocket/shared";
+import {
+  formWithKind,
+  type Id,
+  type Line,
+  type MonthKey,
+  startingKind,
+} from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld,
@@ -56,6 +62,17 @@ describe("emptyLineForm", () => {
       emptyLineForm({ groupId: G.revenus, kind: "income", startMonth: DEC })
         .automatic,
     ).toBe(false);
+    expect(bill.subscription).toBe(false);
+  });
+
+  it("a new line in Abonnements starts à date fixe, _Abonnement_ on", () => {
+    expect(
+      emptyLineForm({
+        groupId: G.abonnements,
+        ...startingKind({ name: "Abonnements" }),
+        startMonth: DEC,
+      }),
+    ).toMatchObject({ kind: "bill", subscription: true, automatic: true });
   });
 });
 
@@ -174,6 +191,51 @@ describe("lineFormFromLine", () => {
     }
     const yearly = lineFormFromLine(byName("Assurance auto"));
     expect(yearly.yearMonth).toBe(7);
+  });
+
+  // One _Dépense_ converts no line (owner round 3): opening and saving any
+  // line of the example world changes nothing the line stores.
+  it("round-trips every line of the example world, field by field", () => {
+    for (const line of exampleWorld.lines) {
+      const body = lineBody(lineFormFromLine(line));
+      // A monthly or weekly line has no anchor of its own: the fixture's is
+      // its start month, which no calculation reads.
+      const anchored = !["monthly", "weekly"].includes(line.frequency);
+      const stored: Record<string, unknown> = {
+        ...line,
+        anchorMonth: anchored ? line.anchorMonth : null,
+      };
+      expect(body, line.name).toEqual(
+        Object.fromEntries(Object.keys(body).map((k) => [k, stored[k]])),
+      );
+    }
+  });
+
+  it("à date fixe and back keeps the amount, the name and the day typed", () => {
+    const loyer = lineFormFromLine(byName("Loyer"));
+    const typed = {
+      ...loyer,
+      name: "Loyer et box",
+      amount: 81000,
+      dueDay: "7",
+    };
+    const flowing = formWithKind(typed, "spending", null);
+    expect(lineBody(flowing)).toMatchObject({
+      kind: "spending",
+      name: "Loyer et box",
+      amount: 81000,
+      dueDay: null,
+    });
+    expect(lineBody(formWithKind(flowing, "bill", null))).toEqual(
+      lineBody(typed),
+    );
+    const courses = lineFormFromLine({ ...byName("Courses"), weekDay: 3 });
+    const back = formWithKind(
+      formWithKind(courses, "bill", null),
+      "spending",
+      null,
+    );
+    expect(formChanged(courses, back)).toBe(false);
   });
 
   it("formChanged ignores a value typed back to the original", () => {

@@ -215,7 +215,7 @@ test("a yearly bill's editor: Mettre de côté chaque mois", async ({ page }) =>
     .click();
   await page.getByRole("menuitem", { name: "Nouvelle ligne" }).click();
   const editor = page.getByRole("region", { name: "Détail" });
-  await editor.getByRole("radio", { name: "Charge" }).click();
+  await editor.getByRole("radio", { name: /^À date fixe/ }).click();
   await editor
     .getByRole("textbox", { name: "Nom", exact: true })
     .fill("Taxe foncière");

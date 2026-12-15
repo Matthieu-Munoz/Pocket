@@ -2,10 +2,15 @@
 
 import {
   type Cents,
+  EXPENSE_TIMINGS,
+  type ExpenseTiming,
   type IsoDate,
+  LINE_GENRES,
+  type LineGenre,
   type MonthKey,
   type MonthStartRule,
   NARROW_NBSP,
+  TIMING_LEGEND,
 } from "@pocket/shared";
 import type { GroupColor } from "@pocket/tokens";
 import Link from "next/link";
@@ -43,6 +48,12 @@ import { SnackbarProvider, useSnackbar } from "@/ui/system/snackbar";
 import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";
 import { TopAppBar } from "@/ui/system/top-app-bar";
+
+const GENRE_ICONS = {
+  income: "south_west",
+  expense: "receipt",
+  savings: "savings",
+} as const;
 
 // Every string below comes from docs/design/09-content.md; section headings
 // and the state captions name components and states (a developer page,
@@ -177,9 +188,8 @@ function Sections() {
   const [month, setMonth] = useState("2026-12" as MonthKey);
   const [name, setName] = useState("Courses");
   const [amount, setAmount] = useState<Cents | null>(15500);
-  const [kind, setKind] = useState<"income" | "bill" | "spending" | "savings">(
-    "spending",
-  );
+  const [genre, setGenre] = useState<LineGenre>("expense");
+  const [timing, setTiming] = useState<ExpenseTiming>("flowing");
   const [frequency, setFrequency] = useState("weekly");
   const [automatic, setAutomatic] = useState(true);
   const [subscription, setSubscription] = useState(false);
@@ -537,7 +547,8 @@ function Sections() {
             { value: "yearly", label: "Tous les ans" },
           ]}
           errorText={
-            frequency === "weekly" && kind !== "spending"
+            frequency === "weekly" &&
+            !(genre === "expense" && timing === "flowing")
               ? "Seule une dépense courante peut se prévoir par semaine"
               : null
           }
@@ -556,19 +567,21 @@ function Sections() {
       <Section title="RadioGroup">
         <RadioGroup
           legend="Genre"
-          value={kind}
-          onChange={setKind}
-          options={[
-            { value: "income", label: "Revenu", icon: "south_west" },
-            { value: "bill", label: "Charge", icon: "receipt" },
-            {
-              value: "spending",
-              label: "Dépense courante",
-              icon: "shopping_basket",
-            },
-            { value: "savings", label: "Épargne", icon: "savings" },
-          ]}
+          value={genre}
+          onChange={setGenre}
+          options={LINE_GENRES.map((g) => ({
+            ...g,
+            icon: GENRE_ICONS[g.value],
+          }))}
         />
+        {genre === "expense" ? (
+          <RadioGroup
+            legend={TIMING_LEGEND}
+            value={timing}
+            onChange={setTiming}
+            options={EXPENSE_TIMINGS}
+          />
+        ) : null}
       </Section>
 
       <Section title="Switch, Checkbox">

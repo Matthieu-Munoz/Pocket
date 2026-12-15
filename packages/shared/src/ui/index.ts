@@ -14,6 +14,22 @@ export {
   isGroupIcon,
 } from "./group-icons";
 export {
+  defaultAutomatic,
+  EXPENSE_TIMINGS,
+  type ExpenseTiming,
+  formWithKind,
+  genreOfKind,
+  type KeptByKind,
+  kindOfGenre,
+  kindOfTiming,
+  LINE_GENRES,
+  LINE_KIND_LABELS,
+  type LineGenre,
+  startingKind,
+  TIMING_LEGEND,
+  timingOfKind,
+} from "./line-kind";
+export {
   backToNowLabel,
   balancesAsOf,
   type MonthSwitcherOptions,
