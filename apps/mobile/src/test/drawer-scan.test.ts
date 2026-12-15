@@ -104,6 +104,25 @@ export function OnScreen() { return <Chip label="on a screen" />; }`,
     expect(found.clamps).toEqual([]);
   });
 
+  it("follows a helper's result kept in a value, and an alias", () => {
+    const found = scan(
+      "ui/add/RowsSheet.tsx",
+      `import { memo } from "react";
+import { FormSheet } from "../plan/FormSheet";
+function rows() { return <Text numberOfLines={1}>a</Text>; }
+function Body() { return <Text numberOfLines={2}>b</Text>; }
+const Fast = memo(Body);
+export function RowsSheet() {
+  const r = rows();
+  return <FormSheet title="T">{r}<Fast /></FormSheet>;
+}`,
+    );
+    expect(found.clamps).toEqual([
+      "ui/add/RowsSheet.tsx Body: numberOfLines={2}",
+      "ui/add/RowsSheet.tsx rows: numberOfLines={1}",
+    ]);
+  });
+
   it("takes a limit that is never one for none", () => {
     const found = scan(
       "ui/add/NameSheet.tsx",

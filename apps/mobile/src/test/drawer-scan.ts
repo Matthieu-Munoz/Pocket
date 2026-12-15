@@ -90,8 +90,6 @@ function some(node: ts.Node, test: (n: ts.Node) => boolean): boolean {
     ts.forEachChild(node, (c) => some(c, test) || undefined) === true
   );
 }
-const draws = (node: ts.Node) =>
-  some(node, (n) => isJsx(n) || ts.isJsxFragment(n));
 
 /** A name's own meaning is elsewhere: `a.name`, `<X name=`, `{ name: … }`. */
 function isReference(id: ts.Identifier): boolean {
@@ -228,11 +226,11 @@ export function scanDrawers(sources: Source[]): Drawers {
     if (ts.isIdentifier(node) && isReference(node)) {
       const inner = local(node);
       if (inner) {
-        if (draws(inner)) visit(file, inner);
+        visit(file, inner);
       } else {
         const d = declared(file, node.text);
         if (d !== null && typeof d !== "string" && key(d) !== CHIP)
-          if (draws(d.node)) visit(d.file, d.node);
+          visit(d.file, d.node);
       }
     }
     ts.forEachChild(node, (c) => visit(file, c));
