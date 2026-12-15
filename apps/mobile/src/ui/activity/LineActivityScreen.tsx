@@ -6,11 +6,11 @@
 // _Changer pour ce mois seulement_ opens the month override sheet with the
 // month fixed (`lineMenu`).
 import {
-  budgetMonthOf,
   HOME_COPY,
   type Id,
   type IsoDate,
   type LocalState,
+  lineRules,
   type MonthKey,
   monthSwitcherText,
   movedMessage,
@@ -54,6 +54,7 @@ import { lineActivityInput } from "./line-activity-input";
 import {
   type HeaderProgress,
   lineHeaderModel,
+  lineHeaderMonth,
   unplannedTransactions,
 } from "./line-header-model";
 import { lineMenu } from "./line-menu";
@@ -108,7 +109,14 @@ function LineActivity({
     () => monthBounds(data.rules, today),
     [data.rules, today],
   );
-  const month = asked ?? budgetMonthOf(today, rules);
+  const line =
+    lineId === "unplanned" ? null : data.lines.find((l) => l.id === lineId);
+  // The line's calendar: its account may start its months on its own day.
+  const calendar = useMemo(
+    () => ({ rules, accounts: data.accounts }),
+    [rules, data.accounts],
+  );
+  const month = asked ?? lineHeaderMonth(line ?? null, today, calendar);
   const ctx = useMemo(
     () => searchContext({ ...data, rules }, today),
     [data, rules, today],
@@ -125,8 +133,6 @@ function LineActivity({
     lineId !== "unplanned" && input
       ? lineHeaderModel(input, lineId, today)
       : null;
-  const line =
-    lineId === "unplanned" ? null : data.lines.find((l) => l.id === lineId);
   const group = line ? data.groups.find((g) => g.id === line.groupId) : null;
   const rows = useMemo(() => {
     const all = monthRows({
@@ -152,9 +158,12 @@ function LineActivity({
 
   const title =
     lineId === "unplanned" ? HOME_COPY.sections.unplanned : (line?.name ?? "");
-  const monthTitle = monthSwitcherText(month, today, rules, {
-    menu: false,
-  }).title;
+  const monthTitle = monthSwitcherText(
+    month,
+    today,
+    line ? lineRules(line, calendar) : rules,
+    { menu: false },
+  ).title;
   const edit = () =>
     line &&
     router.push({ pathname: "/plan/line/[id]", params: { id: line.id } });

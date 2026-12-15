@@ -5,7 +5,12 @@
 // TalkBack custom action. Real figures are ink, planned ones pencil; no
 // colour change when over: the hatch, the plan mark, the `+20 €` tag and
 // the sentence say it (round 2, item 7).
-import { type Group, HOME_COPY, type UnplannedView } from "@pocket/shared";
+import {
+  type Group,
+  HOME_COPY,
+  lineRowMeta,
+  type UnplannedView,
+} from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import {
@@ -100,6 +105,7 @@ export function LineRow({
 }) {
   const theme = useTheme();
   const { view } = row;
+  const meta = lineRowMeta(view);
   const press = useRowPress();
   const rowTop = useRowTop();
   const accent = row.group
@@ -159,9 +165,9 @@ export function LineRow({
             >
               {view.name}
             </Text>
-            {view.weekLabel ? (
+            {meta ? (
               <Text style={[textStyle("bodyMedium"), { color: muted }]}>
-                {view.weekLabel}
+                {meta}
               </Text>
             ) : null}
           </View>

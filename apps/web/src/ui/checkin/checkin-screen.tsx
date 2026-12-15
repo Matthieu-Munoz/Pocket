@@ -20,6 +20,8 @@ import {
   type Group,
   type Id,
   type Line,
+  lineMonthOf,
+  ownRange,
   type Transaction,
   type UpcomingView,
   upcomingView,
@@ -374,6 +376,8 @@ export function CheckInScreen({ data }: { data: Data }) {
             {review.weeklyLines.map((row) => {
               const line = lineOf(row.lineId);
               if (!line) return null;
+              // The month the line is in: its account's own.
+              const lineMonth = lineMonthOf(line, data.today, data);
               return (
                 <HomeLineRow
                   key={row.lineId}
@@ -387,8 +391,8 @@ export function CheckInScreen({ data }: { data: Data }) {
                   )}
                   href={lineActivityHref(
                     line.id as Id,
-                    monthReminder.month,
-                    data.monthRange,
+                    lineMonth,
+                    ownRange(line, lineMonth, data),
                   )}
                   onMove={null}
                 />

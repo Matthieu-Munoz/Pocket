@@ -28,6 +28,7 @@ import {
   heroView,
   homeMonthKind,
   lineProgressView,
+  lineRowMeta,
   moveButtonLabel,
   movedMessage,
   moveSheetView,
@@ -724,6 +725,61 @@ describe("lineProgressView (Line row, Line progress)", () => {
       move: null,
     });
     expect(v.spoken).toBe("Courses, 155 euros prévus.");
+  });
+});
+
+describe("a line in another month than the one shown (owner round 3, design §4)", () => {
+  const own = (shown?: MonthKey, over: Partial<LineProgress> = {}) =>
+    lineProgressView(
+      { ...progressOf(L.courses), month: JAN, ...over },
+      line(L.courses),
+      { kind: "current", month: JAN, shown },
+    );
+
+  it("the meta and the sentence say janvier", () => {
+    const v = own(DEC);
+    expect(v.monthLabel).toBe("janvier");
+    expect(lineRowMeta(v)).toBe("Cette semaine · janvier");
+    expect(lineRowMeta(v, { week: false })).toBe("Janvier");
+    expect(v.spoken).toBe(
+      "Courses, janvier, cette semaine 22 euros dépensés sur 35 prévus, reste 13 euros. Ce mois-ci 64 euros 30 sur 155 prévus.",
+    );
+    const monthly = own(DEC, { week: null });
+    expect(lineRowMeta(monthly)).toBe("Janvier");
+    expect(monthly.spoken).toMatch(/^Courses, janvier, 64 euros 30 dépensés/);
+    const none = own(DEC, { week: null, spent: 0, planned: 0, carried: 0 });
+    expect(none.spoken).toBe("Courses, janvier, rien de prévu ce mois-ci.");
+  });
+
+  it("the month shown, or none given: word for word as before", () => {
+    const before = own();
+    expect(own(JAN)).toEqual(before);
+    expect(before.monthLabel).toBeNull();
+    expect(lineRowMeta(before)).toBe("Cette semaine");
+    expect(lineRowMeta(before, { week: false })).toBeNull();
+    expect(before.spoken).toMatch(/^Courses, cette semaine/);
+  });
+
+  it("a due item ends with its month, and is spoken with it", () => {
+    const third = d("2027-01-03");
+    const item = {
+      ...dueOf(L.electricite),
+      month: JAN,
+      dueDate: d("2027-01-02"),
+    };
+    const v = upcomingView(item, line(L.electricite), third, DEC);
+    expect(v.meta).toBe("Prévu le 2, à valider · janvier");
+    expect(v.metaStart).toBe("Prévu le 2, à valider");
+    expect(v.spoken).toBe(
+      "Électricité, janvier, 68 euros prévus, prévu le 2 janvier, à valider.",
+    );
+    const today = { ...item, dueDate: third };
+    expect(upcomingView(today, line(L.electricite), third, DEC).metaEnd).toBe(
+      ", aujourd’hui · janvier",
+    );
+    expect(upcomingView(item, line(L.electricite), third, JAN)).toEqual(
+      upcomingView(item, line(L.electricite), third),
+    );
   });
 });
 

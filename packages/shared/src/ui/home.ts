@@ -533,7 +533,24 @@ export function breakdownRows(
 
 // ---- line rows ----
 
-export type LineProgressContext = { kind: HomeMonthKind; month: MonthKey };
+export type LineProgressContext = {
+  kind: HomeMonthKind;
+  month: MonthKey;
+  /**
+   * The budget month the screen shows. A line whose account is in another one
+   * says so (owner round 3, design §4): _janvier_ in its meta and its
+   * sentence. Left out where the month is said elsewhere.
+   */
+  shown?: MonthKey;
+};
+
+/** _janvier_ when `month` isn't the one the screen shows; null otherwise. */
+function otherMonth(
+  month: MonthKey,
+  shown: MonthKey | undefined,
+): string | null {
+  return shown === undefined || month === shown ? null : monthOnly(month);
+}
 
 export type LineProgressView = {
   name: string;
@@ -550,6 +567,8 @@ export type LineProgressView = {
   rollover: boolean;
   /** _Cette semaine_ on a weekly line in the current month only. */
   weekLabel: string | null;
+  /** _janvier_: the figures' month, when it isn't the one the screen shows. */
+  monthLabel: string | null;
   /** A weekly line's month in the current month: _64,30 € sur 155 € ce mois-ci_ (64,30 € ink, 155 € pencil). */
   monthLine: { spent: string; planned: string; text: string } | null;
   /** _dont 30 € reportés de novembre_, _30 € en moins, reportés de novembre_. */
@@ -576,9 +595,12 @@ export function lineProgressView(
   ctx: LineProgressContext,
 ): LineProgressView {
   const { name } = line;
+  const monthLabel = otherMonth(ctx.month, ctx.shown);
+  const said = monthLabel === null ? name : `${name}, ${monthLabel}`;
   const none = {
     rollover: false,
     weekLabel: null,
+    monthLabel,
     monthLine: null,
     carriedNote: null,
     sentence: null,
@@ -596,7 +618,7 @@ export function lineProgressView(
         kind: "planned",
       },
       plan: null,
-      spoken: `${name}, ${spokenMoney(progress.planned, { planned: true })}.`,
+      spoken: `${said}, ${spokenMoney(progress.planned, { planned: true })}.`,
     };
   }
 
@@ -668,12 +690,12 @@ export function lineProgressView(
   if (week) {
     const weekPart = `${spentPart(week.spent, week.planned, true)}${tail(week.spent, week.planned, "de plus cette semaine")}`;
     const monthPart = spentPart(progress.spent, progress.planned, false);
-    spoken = `${name}, cette semaine ${weekPart}. Ce mois-ci ${monthPart}.`;
+    spoken = `${said}, cette semaine ${weekPart}. Ce mois-ci ${monthPart}.`;
   } else if (progress.planned === 0 && progress.spent === 0) {
-    spoken = `${name}, rien de prévu ce mois-ci.`;
+    spoken = `${said}, rien de prévu ce mois-ci.`;
   } else {
     const head = spentPart(progress.spent, progress.planned, true);
-    spoken = `${name}, ${head}${spokenCarried}${tail(progress.spent, progress.planned, "de plus que prévu")}.`;
+    spoken = `${said}, ${head}${spokenCarried}${tail(progress.spent, progress.planned, "de plus que prévu")}.`;
   }
 
   return {
@@ -682,6 +704,7 @@ export function lineProgressView(
     plan: `sur ${formatMoney(lead.planned)}`,
     rollover: !week && carried > 0,
     weekLabel: week ? HOME_COPY.weekLabel : null,
+    monthLabel,
     monthLine: week
       ? {
           spent: formatMoney(progress.spent, MONEY_ALWAYS),
@@ -702,6 +725,20 @@ export function lineProgressView(
     move: overAmount > 0 && ctx.kind !== "closed" ? overAmount : null,
     spoken,
   };
+}
+
+/**
+ * The line under a Line row's name: _Cette semaine_, _Cette semaine ·
+ * janvier_, or _Janvier_ alone where the week isn't said (a monthly line, the
+ * wide web row: `week` false). Null when there is nothing to say.
+ */
+export function lineRowMeta(
+  view: Pick<LineProgressView, "weekLabel" | "monthLabel">,
+  opts: { week?: boolean } = {},
+): string | null {
+  const parts = [opts.week === false ? null : view.weekLabel, view.monthLabel];
+  const text = parts.filter((p) => p !== null).join(" · ");
+  return text === "" ? null : capitalize(text);
 }
 
 // ---- upcoming rows ----
@@ -731,13 +768,17 @@ export type UpcomingView = {
  * A due or upcoming item in _À venir ce mois-ci_. The relative date is
  * _Aujourd’hui_, _Demain_, then _Le 12_; an item waiting for _Valider_ says
  * _À valider, aujourd’hui_ on its day and _Prévu le 10, à valider_ after it.
+ * An item of another month than the one `shown` ends with it: _Prévu le 2, à
+ * valider · janvier_.
  */
 export function upcomingView(
   item: DueItem,
   line: Pick<Line, "name">,
   today: IsoDate,
+  shown?: MonthKey,
 ): UpcomingView {
   const { name } = line;
+  const month = otherMonth(item.month, shown);
   const [, , day] = parseIsoDate(item.dueDate);
   const dayText = day === 1 ? "1er" : String(day);
   const relative =
@@ -775,6 +816,7 @@ export function upcomingView(
     metaStart = `${relative}, à valider`;
     spokenMeta = `${spokenDate}, à valider`;
   }
+  if (month !== null) metaEnd += ` · ${month}`;
 
   return {
     name,
@@ -787,7 +829,7 @@ export function upcomingView(
     validate: !item.automatic,
     validateLabel: HOME_COPY.validate,
     validateSpoken: `${HOME_COPY.validate} ${name}`,
-    spoken: `${name}, ${amount}, ${spokenMeta}.`,
+    spoken: `${month === null ? name : `${name}, ${month}`}, ${amount}, ${spokenMeta}.`,
   };
 }
 

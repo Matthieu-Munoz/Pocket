@@ -391,7 +391,7 @@ export function setDate(
 ): AddDraft {
   const next = { ...draft, date };
   const offered = draft.countsFor
-    ? offeredMonths(date, ctx).includes(draft.countsFor)
+    ? offeredMonths(next, ctx).includes(draft.countsFor)
     : true;
   return offered ? next : { ...next, countsFor: null };
 }
@@ -518,21 +518,29 @@ export function countsForShown(draft: AddDraft, ctx: AddContext): boolean {
   return countsForOf(draft, ctx) !== budgetMonthOf(draft.date, ctx.rules);
 }
 
-/** The date's month, the next, and an edit's stored month, oldest first. */
-function offeredMonths(date: IsoDate, ctx: AddContext): MonthKey[] {
-  const own = budgetMonthOf(date, ctx.rules);
-  const months = new Set([own, addMonths(own, 1)]);
+/**
+ * The date's month, the next, the one the rule suggests (the month before,
+ * for an account that starts its months later than the budget) and an edit's
+ * stored month, oldest first.
+ */
+function offeredMonths(draft: AddDraft, ctx: AddContext): MonthKey[] {
+  const own = budgetMonthOf(draft.date, ctx.rules);
+  const months = new Set([
+    own,
+    addMonths(own, 1),
+    suggestedCountsFor(draft, ctx),
+  ]);
   if (ctx.storedCountsFor) months.add(ctx.storedCountsFor);
   return [...months].sort();
 }
 
 /**
- * The months Add offers for _Compte pour_: the date's and the next (the
- * rule only ever suggests one of them), plus, in edit mode, the month the
- * transaction counts for now. The draft's month is always one of them.
+ * The months Add offers for _Compte pour_: the date's, the next and the
+ * suggested one, plus, in edit mode, the month the transaction counts for
+ * now. The draft's month is always one of them.
  */
 export function countsForChoices(draft: AddDraft, ctx: AddContext): MonthKey[] {
-  const months = offeredMonths(draft.date, ctx);
+  const months = offeredMonths(draft, ctx);
   const current = countsForOf(draft, ctx);
   return months.includes(current) ? months : [...months, current].sort();
 }

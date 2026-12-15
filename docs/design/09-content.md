@@ -859,6 +859,9 @@ Strings used inside [components/pocket-components.md](components/pocket-componen
 | ----------------------------------------------------------------------------------------------- | ------------------------------------ |
 | _sur {montant}_                                                                                 | second amount in a pair (_sur 60 €_) |
 | _Cette semaine_                                                                                 | weekly line label                    |
+| _Cette semaine · janvier_, _Janvier_                                                            | line in its account's month          |
+| _Prévu le 2, à valider · janvier_                                                               | due in its account's month           |
+| _Courses, janvier, …_                                                                           | the same, spoken                     |
 | _{réel} sur {prévu} ce mois-ci_                                                                 | weekly line, month line              |
 | _{n} dépenses_                                                                                  | Hors plan row                        |
 | _{montant} chaque {jour}_ (_35 € chaque mercredi_; no day: _35 € par semaine_)                  | weekly line meta in Plan, with a day |

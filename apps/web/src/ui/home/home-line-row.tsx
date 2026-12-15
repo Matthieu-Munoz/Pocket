@@ -5,6 +5,7 @@ import {
   HOME_COPY,
   type Line,
   type LineProgressView,
+  lineRowMeta,
 } from "@pocket/shared";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -28,7 +29,7 @@ export const ROW_TARGET =
 function Trailing({ view, scope }: { view: LineProgressView; scope: string }) {
   const { trailing } = view;
   return (
-    <span className="flex flex-col items-end text-end">
+    <span className="flex flex-col items-end text-end max-[18.75rem]:items-start max-[18.75rem]:text-start">
       <span
         className={cx(
           "whitespace-nowrap",
@@ -58,7 +59,9 @@ function Trailing({ view, scope }: { view: LineProgressView; scope: string }) {
  * one target (Activity filtered to the line) carrying the row's sentence,
  * and _Prendre sur une autre ligne_ as its own button when the line is
  * over. Inside a main column of 600px or more the bar sits inline between
- * the name and the amounts (04-layout § Home on expanded web).
+ * the name and the amounts (04-layout § Home on expanded web). A phone at
+ * 200 % (under 300px) has no room for two columns: the amounts go under the
+ * name and its meta, both whole.
  */
 export function HomeLineRow({
   line,
@@ -81,6 +84,9 @@ export function HomeLineRow({
   actions?: ReactNode;
 }) {
   const bar = view.bar;
+  const meta = lineRowMeta(view);
+  // Wide, the bar's row has no room for the week's words: the month alone.
+  const wideMeta = lineRowMeta(view, { week: false });
   const notes = [
     view.monthLine ? (
       <span key="month" className="text-body-small text-on-surface-variant">
@@ -137,15 +143,20 @@ export function HomeLineRow({
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div
           aria-hidden
-          className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2 @min-[37.5rem]/main:grid-cols-[minmax(10rem,12.5rem)_minmax(7.5rem,1fr)_10rem] @min-[37.5rem]/main:items-center"
+          className="grid grid-cols-[minmax(0,1fr)_auto] max-[18.75rem]:grid-cols-[minmax(0,1fr)] items-start gap-x-4 gap-y-2 @min-[37.5rem]/main:grid-cols-[minmax(10rem,12.5rem)_minmax(7.5rem,1fr)_10rem] @min-[37.5rem]/main:items-center"
         >
           <span className="flex min-w-0 flex-col">
-            <span className="truncate text-body-large text-on-surface">
+            <span className="truncate text-body-large text-on-surface max-[18.75rem]:whitespace-normal">
               {line.name}
             </span>
-            {view.weekLabel ? (
+            {meta ? (
               <span className="text-body-medium text-on-surface-variant @min-[37.5rem]/main:hidden">
-                {view.weekLabel}
+                {meta}
+              </span>
+            ) : null}
+            {wideMeta ? (
+              <span className="hidden text-body-medium text-on-surface-variant @min-[37.5rem]/main:inline">
+                {wideMeta}
               </span>
             ) : null}
           </span>
@@ -155,10 +166,10 @@ export function HomeLineRow({
               planned={bar.planned}
               carried={bar.carried}
               color={group.color}
-              className="col-span-2 row-start-2 @min-[37.5rem]/main:col-span-1 @min-[37.5rem]/main:col-start-2 @min-[37.5rem]/main:row-start-1"
+              className="col-span-2 row-start-2 max-[18.75rem]:col-span-1 max-[18.75rem]:row-start-3 @min-[37.5rem]/main:col-span-1 @min-[37.5rem]/main:col-start-2 @min-[37.5rem]/main:row-start-1"
             />
           ) : null}
-          <span className="col-start-2 row-start-1 @min-[37.5rem]/main:col-start-3">
+          <span className="col-start-2 row-start-1 max-[18.75rem]:col-start-1 max-[18.75rem]:row-start-2 @min-[37.5rem]/main:col-start-3">
             <Trailing view={view} scope={month} />
           </span>
         </div>
@@ -175,7 +186,10 @@ export function HomeLineRow({
                 variant="text"
                 icon="swap_vert"
                 aria-haspopup="dialog"
-                className={cx(!actions && "-ms-3")}
+                className={cx(
+                  !actions && "-ms-3",
+                  "max-[18.75rem]:h-auto max-[18.75rem]:min-h-button max-[18.75rem]:shrink max-[18.75rem]:text-start max-[18.75rem]:whitespace-normal",
+                )}
                 onClick={onMove}
               >
                 {HOME_COPY.move}

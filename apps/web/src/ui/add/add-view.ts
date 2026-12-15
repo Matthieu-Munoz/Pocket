@@ -55,7 +55,7 @@ export type AddData = {
    * included.
    */
   transactions: Transaction[];
-  /** The current budget month's spending lines, as Home shows them (what's left). */
+  /** The spending lines as Home shows them today, each in its own month (what's left). */
   progress: LineProgress[];
   /** Edit mode: the transaction (null: it no longer exists). */
   edit?: Transaction | null;
@@ -145,8 +145,8 @@ export function savedMessage(
  * What's left on a line once a save lands, in the period its row showed
  * (`lineLeft`: this week for a weekly line, else the month): an expense
  * takes away what its pot doesn't cover, a refund gives back; a save dated
- * outside the week shown leaves it; one counting for another month has none
- * (null).
+ * outside the week shown leaves it; one counting for another month than the
+ * line's (`progress.month`) has none (null).
  */
 export function leftAfterSave(
   progress: LineProgress,
@@ -156,11 +156,10 @@ export function leftAfterSave(
     date: IsoDate;
     countsFor: MonthKey | null;
   },
-  month: MonthKey,
   fromPot: Cents = 0,
 ): Cents | null {
   // Another month's figure isn't the one shown: say what was saved instead.
-  if (saved.countsFor !== month) return null;
+  if (saved.countsFor !== progress.month) return null;
   const left = lineLeft(progress);
   const week = progress.week;
   if (week && (saved.date < week.start || saved.date > week.end)) return left;
@@ -197,11 +196,19 @@ export function savingsLineFor(data: AddData, potId: Id): LikelyLine | null {
   );
 }
 
-/** Planned amounts this month, by line (the pencil prefill, the picker). */
+/**
+ * Planned amounts by line (the pencil prefill, the picker), each in the month
+ * the line is in today: its account's own, else the budget's.
+ */
 export function plannedByLine(data: AddData): Map<Id, Cents> {
-  const month = budgetMonthOf(data.today, data.rules);
+  const ctx = planContextOf(data);
+  const monthOf = (line: Line) => lineMonthOf(line, data.today, ctx);
   return new Map(
-    planFor(month, planContextOf(data)).map((p) => [p.line.id, p.planned]),
+    [...new Set(data.lines.map(monthOf))].flatMap((month) =>
+      planFor(month, ctx)
+        .filter((p) => monthOf(p.line) === month)
+        .map((p) => [p.line.id, p.planned] as const),
+    ),
   );
 }
 

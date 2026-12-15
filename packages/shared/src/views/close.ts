@@ -116,6 +116,8 @@ export type CloseBundle =
       lateChange: Cents | null;
       transfers: PendingTransfer[];
       accounts: { id: Id; name: string }[];
+      /** The months' dates: the budget's, and each account's own (`ownRange`). */
+      calendar: CalendarContext;
       latestClosed: MonthKey;
     }
   | {
@@ -128,6 +130,8 @@ export type CloseBundle =
       preview: ClosePreview;
       firstMonth: boolean;
       rules: MonthStartRule[];
+      /** The months' dates: the budget's, and each account's own (`ownRange`). */
+      calendar: CalendarContext;
       groups: Group[];
       accounts: { id: Id; name: string }[];
       defaultAccountId: Id | null;
@@ -192,6 +196,7 @@ function closeBundleOnce(
         ...listAccountsOf(state),
         ...listAccountsOf(state, { archived: true }),
       ].map((a) => ({ id: a.id, name: a.name })),
+      calendar,
       latestClosed: closed.sort().at(-1) ?? month,
     };
   }
@@ -222,6 +227,7 @@ function closeBundleOnce(
     preview,
     firstMonth: month === first,
     rules,
+    calendar,
     groups: [
       ...listGroupsOf(state),
       ...listGroupsOf(state, { archived: true }),

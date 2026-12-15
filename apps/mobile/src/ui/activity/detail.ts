@@ -25,6 +25,7 @@ import {
   NBSP,
   POCKET_TIME_ZONE,
   potPaymentLine,
+  rowRules,
   type Transaction,
 } from "@pocket/shared";
 import { canEditInAdd } from "../add/draft";
@@ -205,7 +206,8 @@ export function transactionDetail(
     add("description", "notes", C.description, tx.description);
   if (tx.tags.length > 0) add("tags", "sell", C.tags, tx.tags.join(", "));
   const counted = countedMonthOf(tx, ctx.counted);
-  const current = budgetMonthOf(ctx.today, ctx.rules);
+  // The year only when it isn't the one the row's own calendar is in.
+  const current = budgetMonthOf(ctx.today, rowRules(tx, ctx.counted));
   if (counted !== budgetMonthOf(tx.date, ctx.rules))
     add(
       "countsFor",

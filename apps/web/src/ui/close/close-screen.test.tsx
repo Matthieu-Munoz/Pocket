@@ -77,6 +77,7 @@ function openData(
     preview,
     firstMonth: false,
     rules: exampleWorld.rules,
+    calendar: exampleWorld,
     groups: exampleWorld.groups,
     accounts: [],
     defaultAccountId: null,
@@ -255,6 +256,7 @@ describe("a closed month's summary (month-close.md § Closed month summary)", ()
     lateChange: -1200,
     transfers: [],
     accounts: [],
+    calendar: exampleWorld,
     latestClosed,
   });
 

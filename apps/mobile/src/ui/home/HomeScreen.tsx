@@ -224,10 +224,10 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   const pendingIgnore = usePendingIgnore();
   const bannerRow = shown?.row ?? null;
 
-  const openLine = (lineId: Id | "unplanned") =>
+  const openLine = (lineId: Id | "unplanned", lineMonth: MonthKey = month) =>
     router.push({
       pathname: "/line/[id]",
-      params: { id: lineId, month },
+      params: { id: lineId, month: lineMonth },
     });
   const openClose = (closeMonth: MonthKey) =>
     router.push({ pathname: "/close/[month]", params: { month: closeMonth } });
@@ -401,7 +401,7 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
                   })
                 }
                 onHeroAction={onHeroAction}
-                onLine={(id) => openLine(id)}
+                onLine={openLine}
                 onMoveLine={(id, over, lineMonth) =>
                   setMoving({ lineId: id, amount: over, month: lineMonth })
                 }
@@ -511,7 +511,9 @@ function MonthContent({
         onAction={() => heroButton && onHeroAction(heroButton.target)}
         // M1: the same Activity as the line's or Hors plan's row.
         onContributor={(target) =>
-          target === "unplanned" ? rows.onUnplanned() : rows.onLine(target)
+          target === "unplanned"
+            ? rows.onUnplanned()
+            : rows.onLine(target, model.month)
         }
         splashTarget={model.kind === "current"}
       />

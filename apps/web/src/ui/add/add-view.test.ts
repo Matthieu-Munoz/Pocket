@@ -151,33 +151,27 @@ describe("leftAfterSave (the snackbar's figure)", () => {
   };
 
   it("4,20 € on Courses today: this week's 13 € become 8,80 €", () => {
-    expect(leftAfterSave(courses, saved, DEC)).toBe(880);
+    expect(leftAfterSave(courses, saved)).toBe(880);
   });
 
   it("a refund gives back; what a pot covers doesn't count", () => {
-    expect(leftAfterSave(courses, { ...saved, type: "refund" }, DEC)).toBe(
-      1720,
-    );
-    expect(leftAfterSave(courses, saved, DEC, 400)).toBe(1280);
+    expect(leftAfterSave(courses, { ...saved, type: "refund" })).toBe(1720);
+    expect(leftAfterSave(courses, saved, 400)).toBe(1280);
   });
 
   it("a monthly line counts the month: Sorties, 2,40 € more over", () => {
-    expect(leftAfterSave(sorties, { ...saved, amount: 240 }, DEC)).toBe(-2240);
+    expect(leftAfterSave(sorties, { ...saved, amount: 240 })).toBe(-2240);
   });
 
   it("outside the week shown, the figure doesn't move", () => {
     expect(
-      leftAfterSave(courses, { ...saved, date: "2026-12-01" as IsoDate }, DEC),
+      leftAfterSave(courses, { ...saved, date: "2026-12-01" as IsoDate }),
     ).toBe(1300);
   });
 
   it("counting for another month: no figure, the snackbar says what was saved", () => {
     expect(
-      leftAfterSave(
-        courses,
-        { ...saved, countsFor: "2027-01" as MonthKey },
-        DEC,
-      ),
+      leftAfterSave(courses, { ...saved, countsFor: "2027-01" as MonthKey }),
     ).toBeNull();
   });
 });

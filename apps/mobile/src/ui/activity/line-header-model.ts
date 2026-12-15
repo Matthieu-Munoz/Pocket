@@ -5,15 +5,18 @@
 // the phone's month input, words from `@pocket/shared`. Pure.
 import {
   budgetMonthOf,
+  type CalendarContext,
   type Cents,
   formatMoney,
   type Id,
   type IsoDate,
   type Line,
   lineMeta,
+  lineMonthOf,
   lineProgress,
   lineProgressView,
   type MonthInput,
+  type MonthKey,
   planFor,
   type Transaction,
 } from "@pocket/shared";
@@ -64,6 +67,15 @@ function progressOf(
   };
 }
 
+/** The month a line's page opens on with none asked for: the one the line is in (its account's own), else the budget's (_Hors plan_). */
+export function lineHeaderMonth(
+  line: Pick<Line, "defaultAccountId"> | null,
+  today: IsoDate,
+  ctx: CalendarContext,
+): MonthKey {
+  return line ? lineMonthOf(line, today, ctx) : budgetMonthOf(today, ctx.rules);
+}
+
 /** The header for a spending line in `input`'s month; null for any other line. */
 export function lineHeaderModel(
   input: MonthInput,
@@ -73,7 +85,8 @@ export function lineHeaderModel(
   const progress = lineProgress(input, today).find((p) => p.lineId === lineId);
   const line = input.lines.find((l) => l.id === lineId);
   if (!progress || !line) return null;
-  const current = budgetMonthOf(today, input.rules);
+  // The month the line is in: on 3 January, janvier for an account on the 2nd.
+  const current = lineMonthOf(line, today, input);
   const week =
     progress.week && input.month === current
       ? progressOf(

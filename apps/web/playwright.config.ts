@@ -32,6 +32,7 @@ const SEEDED = [
   "early-click.spec.ts",
   "first-load.spec.ts",
   "home.spec.ts",
+  "own-month.spec.ts",
   "plan-instalments.spec.ts",
   "plan-rollover.spec.ts",
   "pot-flows.spec.ts",

@@ -53,6 +53,7 @@ export function homeDataFrom(bundle: HomeBundle): HomeData {
     kind: "month",
     today: bundle.today,
     rules: bundle.rules,
+    calendar: { rules: bundle.rules, accounts: bundle.allAccounts },
     current: bundle.current,
     months: bundle.months,
     info: bundle.info,

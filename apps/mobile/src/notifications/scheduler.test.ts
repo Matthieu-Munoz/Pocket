@@ -32,6 +32,7 @@ function state(over: Partial<SchedulerState> = {}): SchedulerState {
     setupDone: true,
     loggedToday: false,
     rules: RULES,
+    accounts: [],
     closes: CLOSED_NOVEMBER,
     weekly: (day) => ({
       title: "Le point de la semaine",

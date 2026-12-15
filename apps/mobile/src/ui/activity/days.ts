@@ -39,6 +39,7 @@ import {
   potCovered,
   type RowName,
   rowName,
+  rowRules,
   type SignMode,
   spokenMoney,
   type Transaction,
@@ -411,7 +412,8 @@ function metaOf(
   if (pot) meta.push(part(`${C.paidWithPot} ${pot}`, "savings"));
   const counted = countedMonthOf(tx, ctx.counted);
   if (counted !== budgetMonthOf(tx.date, ctx.rules)) {
-    const current = budgetMonthOf(ctx.today, ctx.rules);
+    // The year only when it isn't the one the row's own calendar is in.
+    const current = budgetMonthOf(ctx.today, rowRules(tx, ctx.counted));
     meta.push(
       part(`${C.countsFor} ${monthWords(counted, current)}`, "event_repeat"),
     );

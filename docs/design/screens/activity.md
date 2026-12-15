@@ -105,6 +105,8 @@ When the line is over its plan (or a weekly line over its week), its bar carries
 
 The overflow menu has _Modifier la ligne_, _Changer pour ce mois seulement_ and, when over plan, _Prendre sur une autre ligne_. Back returns to Home.
 
+The month is the line’s: opened with none, the header is the month its account is in (on 3 January, janvier for an account on the 2nd), with its week, and the list covers that month’s own dates. On the web, where no switcher shows then, the header names that month (_Cette semaine · janvier_).
+
 ## Search and filters
 
 Search follows [Search and filter](../patterns.md#search-and-filter).
@@ -192,6 +194,7 @@ Day headers carry the structure; within a day, the amounts' right edge is the vi
 ## Data
 
 - A transaction belongs to the budget month containing its date, or its _compte pour_ month ([Transaction](../../spec/02-concepts.md#transaction)). The list for _Décembre_ shows the operations that count for décembre, so a salary dated 4 December that counts for décembre appears here with the `event_repeat` meta, not in novembre.
+- On an account with its own _Début du mois_, a row counts for its line’s month (its account’s without a line). The meta and the detail say _Compte pour janvier_ whenever that isn’t the budget month of its date, chosen by hand or not. A month still to come for the budget that already lists such rows drops _Mois à venir : seulement le plan._
 - Day total = Σ expenses − refunds that day on any line (bills included, since they really left that day), excluding pot-paid expenses, transfers and income. This differs on purpose from _spent_ in [Left to spend](../../spec/02-concepts.md#left-to-spend-this-month-one-pool), which leaves bills to _committed_: a day header answers "what left my accounts that day?".
 - Filter summary = same rule over the filtered set; when only income or only transfers are filtered, the sum of those instead, in the same form: _2 opérations, +2 580,00 € au total_ (December's income).
 - Pending transfers are not operations until confirmed; they're listed in Comptes, and shown in the detail of the expense that created them.

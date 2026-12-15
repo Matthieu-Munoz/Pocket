@@ -11,7 +11,8 @@ import { LineRow, SectionTitle, UnplannedRow, UpcomingRow } from "./HomeRows";
 import type { HomeModel, HomeUpcomingRow } from "./home-model";
 
 export type MonthRowsActions = {
-  onLine: (id: Id) => void;
+  /** `month`: the one the line's figures are for. */
+  onLine: (id: Id, month: MonthKey) => void;
   /** `month`: the one the line's figures are for, where the money moves. */
   onMoveLine: (id: Id, over: number, month: MonthKey) => void;
   onUpcoming: (row: HomeUpcomingRow) => void;
@@ -59,7 +60,7 @@ export function MonthRows({
       <LineRow
         key={row.line.id}
         row={row}
-        onPress={() => onLine(row.line.id)}
+        onPress={() => onLine(row.line.id, row.month)}
         onMove={() =>
           row.view.move !== null &&
           onMoveLine(row.line.id, row.view.move, row.month)

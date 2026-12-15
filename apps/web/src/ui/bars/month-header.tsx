@@ -35,6 +35,7 @@ function MonthNote({ nav }: { nav: MonthNav }) {
   const { text } = useMonthWords(nav);
   if (!text.note) return null;
   if (text.isFuture) {
+    if (nav.started) return null;
     return (
       <p className="flex items-center gap-1 pb-2 text-label-small text-on-surface-variant medium:-mt-4 medium:pb-4">
         {text.note}

@@ -8,7 +8,6 @@ import {
   addBundle,
   addMonths,
   budgetMonthOf,
-  budgetMonthRange,
   type CalendarContext,
   checkInReviewOf,
   checkInUnplannedMeta,
@@ -25,7 +24,6 @@ import {
   type LocalState,
   ledgerCalendar,
   likelyLines,
-  lineProgress,
   lineProgressView,
   listMonthsOf,
   type MonthInfo,
@@ -35,6 +33,7 @@ import {
   type PlanContext,
   POCKET_TIME_ZONE,
   type Pot,
+  progressToday,
   recentCheckIns,
   settingsResponseOf,
   type Transaction,
@@ -57,8 +56,6 @@ export type CheckInData =
       kind: "review";
       today: IsoDate;
       review: WeekReview;
-      /** The reminder's budget month and its dates (a weekly line's Activity link). */
-      monthRange: DateRange;
       /** Today's budget month (the line editor's link). */
       current: MonthKey;
       rules: MonthStartRule[];
@@ -96,7 +93,7 @@ function addDataOf(add: AddBundle): AddData {
       seen.add(tx.id);
       return true;
     }),
-    progress: lineProgress(add.monthInput, add.today),
+    progress: progressToday(add.monthInput, add.today),
   };
 }
 
@@ -141,7 +138,6 @@ export function checkInDataOf(
     kind: "review",
     today,
     review,
-    monthRange: budgetMonthRange(month, rules),
     current: months.find((m) => m.current)?.month ?? month,
     rules,
     groups: add.groups,

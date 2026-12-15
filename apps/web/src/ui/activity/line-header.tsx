@@ -23,6 +23,8 @@ import { addHref, LINE_HEADER_COPY, lineHeaderMenu } from "./line-header-view";
 
 export type LineHeaderData = {
   month: MonthKey;
+  /** The header names `month` when it isn't this one: today's budget month for a line in its account's own. */
+  shown: MonthKey;
   current: MonthKey;
   kind: HomeMonthKind;
   progress: LineProgress;
@@ -53,6 +55,7 @@ export function LineHeader({ data }: { data: LineHeaderData }) {
   const view = lineProgressView(data.progress, data.line, {
     kind: data.kind,
     month: data.month,
+    shown: data.shown,
   });
   const move = useMoveMoney({
     month: data.month,

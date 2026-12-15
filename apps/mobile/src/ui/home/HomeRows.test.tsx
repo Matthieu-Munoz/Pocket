@@ -168,6 +168,67 @@ describe("the month's rows (audit M3)", () => {
   });
 });
 
+describe("a line in another month than the one shown (owner round 3, §4)", () => {
+  const row = {
+    line: { id: "courses", name: "Courses" },
+    group: null,
+    month: "2027-01",
+    view: {
+      name: "Courses",
+      trailing: { text: "20,00 €", kind: "real" },
+      plan: "sur 35 €",
+      rollover: false,
+      weekLabel: "Cette semaine",
+      monthLabel: "janvier",
+      monthLine: null,
+      carriedNote: null,
+      sentence: null,
+      overTag: null,
+      bar: null,
+      move: null,
+      spoken: "Courses, janvier, cette semaine…",
+    },
+  };
+  const opened: unknown[][] = [];
+  const noop = () => {};
+  const tree = () =>
+    render(
+      (
+        <MonthRows
+          model={
+            {
+              noLines: false,
+              lines: [row],
+              showUpcoming: false,
+              nothingDue: false,
+              upcoming: [],
+              unplanned: { visible: false },
+            } as unknown as Parameters<typeof MonthRows>[0]["model"]
+          }
+          onLine={(...args) => opened.push(args)}
+          onMoveLine={noop}
+          onUpcoming={noop}
+          onUpcomingMenu={noop}
+          onValidate={noop}
+          onUnplanned={noop}
+        />
+      ) as ReactNode,
+    );
+
+  it("the meta says janvier, uncut at 200 %; the tap opens janvier", () => {
+    device.fontScale = 2;
+    const shown = tree();
+    const meta = shown.text("Cette semaine · janvier");
+    expect(meta.props.numberOfLines).toBeUndefined();
+    const pressable = shown.nodes.find(
+      (n) => n.props.accessibilityLabel === row.view.spoken,
+    );
+    if (!pressable) throw new Error("no row");
+    (pressable.props.onPress as () => void)();
+    expect(opened).toEqual([["courses", "2027-01"]]);
+  });
+});
+
 describe("UnplannedRow", () => {
   it("draws Activity's dashed avatar, the label, the total and the count", () => {
     const tree = render(

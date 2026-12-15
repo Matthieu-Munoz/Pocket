@@ -6,11 +6,13 @@ import {
   type Account,
   budgetMonthOf,
   type Cents,
+  countedMonthOf,
   type Group,
   type GroupColor,
   type Id,
   type IsoDate,
   type Line,
+  type MonthKey,
   type MonthStartRule,
   monthName,
   type Pot,
@@ -102,14 +104,17 @@ export function primaryText(tx: Transaction, world: ActivityWorld): string {
   return rowNameOf(tx, world)?.primary ?? "Hors plan";
 }
 
-/** The month name when the row counts for another month than its date's: _novembre_. */
+/**
+ * The month a row counts for when it isn't its date's budget month: the one
+ * chosen, or its line's account's own (owner round 3, design §4). Null
+ * otherwise.
+ */
 export function countsForOther(
   tx: Transaction,
-  rules: MonthStartRule[],
-): string | null {
-  if (tx.countsFor === null) return null;
-  if (tx.countsFor === budgetMonthOf(tx.date, rules)) return null;
-  return monthName(parseMonthKey(tx.countsFor)[1], "long");
+  world: Pick<ActivityWorld, "rules" | "lines" | "accounts">,
+): MonthKey | null {
+  const month = countedMonthOf(tx, world);
+  return month === budgetMonthOf(tx.date, world.rules) ? null : month;
 }
 
 export function rowAvatar(tx: Transaction, world: ActivityWorld): RowAvatar {
@@ -196,8 +201,9 @@ export function rowView(tx: Transaction, world: ActivityWorld): RowView {
     meta.push({ text: `Payée avec la poche ${pot}`, icon: "savings" });
     spokenMeta.push(`payée avec la poche ${pot}`);
   }
-  const countsFor = countsForOther(tx, world.rules);
-  if (countsFor) {
+  const otherMonth = countsForOther(tx, world);
+  if (otherMonth) {
+    const countsFor = monthName(parseMonthKey(otherMonth)[1], "long");
     meta.push({ text: `Compte pour ${countsFor}`, icon: "event_repeat" });
     spokenMeta.push(`compte pour ${countsFor}`);
   }
