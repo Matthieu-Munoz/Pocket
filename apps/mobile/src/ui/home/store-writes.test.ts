@@ -180,6 +180,29 @@ describe("today's writes on the local store", () => {
     expect(plan()).toEqual(before);
   });
 
+  it("a move sent twice with its sheet's id moves once, and the second answer still undoes it (R2)", async () => {
+    const plan = () =>
+      store.state
+        .all("lineOverride")
+        .filter((o) => o.month === DEC)
+        .map((o) => [o.lineId, o.amount])
+        .sort();
+    const before = plan();
+    const body = {
+      id: "01939a00-0000-7000-8000-0000000cd001" as Id,
+      month: DEC,
+      fromLineId: X.lines.courses,
+      toLineId: X.lines.cadeaux,
+      amount: 1000,
+    };
+    await writes.moveMoney(body);
+    const moved = plan();
+    const again = await writes.moveMoney(body);
+    expect(plan()).toEqual(moved);
+    await writes.undoMove(again.previous);
+    expect(plan()).toEqual(before);
+  });
+
   it("a refusal is an ApiError with the command's message", async () => {
     await expect(
       writes.deleteTransaction("01939a00-0000-7000-8000-0000000cffff" as Id),

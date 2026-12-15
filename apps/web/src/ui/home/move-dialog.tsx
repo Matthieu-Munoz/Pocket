@@ -11,6 +11,7 @@ import {
   mayHaveLanded,
   movedMessage,
   moveSheetView,
+  newId,
   type PlanMoveResponse,
 } from "@pocket/shared";
 import { useId, useRef, useState } from "react";
@@ -200,8 +201,9 @@ function MoveForm({
   const [amountError, setAmountError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Id | null>(null);
   const [saving, setSaving] = useState(false);
-  // Read live: two submits in one task both see `saving` false (R2: a move
-  // has no key, the second would move the money again).
+  // One id per opened dialog: sent again, the store moves nothing more (R2).
+  const [moveId] = useState(newId);
+  // Read live: two submits in one task both see `saving` false.
   const busy = useRef(false);
   const [formError, setFormError] = useState<string | null>(null);
   const view = moveSheetView({
@@ -232,6 +234,7 @@ function MoveForm({
     try {
       const response = await api.planMove({
         body: {
+          id: moveId,
           month,
           fromLineId: view.selected,
           toLineId: request.target?.id ?? null,
@@ -240,7 +243,7 @@ function MoveForm({
       });
       onMoved(response, view.amount, from);
     } catch (error) {
-      // A move isn't idempotent: sending it again could take the money twice.
+      // It may be done: the figures say so, rather than a second try.
       if (mayHaveLanded(error)) onUncertain(apiErrorMessage(error));
       else {
         onRefused();

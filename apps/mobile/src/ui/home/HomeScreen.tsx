@@ -79,7 +79,12 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { HomeBannerRow } from "./HomeChrome";
 import { HomeHero } from "./HomeHero";
-import { BreakdownSheet, MoveSheetHost, ValidateSheet } from "./HomeSheets";
+import {
+  BreakdownSheet,
+  MoveSheetHost,
+  type SheetMove,
+  ValidateSheet,
+} from "./HomeSheets";
 import {
   type BannersDismissed,
   dismissBanner,
@@ -275,17 +280,20 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
       failed: (e) => snackbar.show({ message: errorMessage(e) }),
     });
   };
-  const move = async (target: MoveTarget, from: Id, amount: number) => {
+  const move = async (target: MoveTarget, sent: SheetMove) => {
     const answer = await writes.moveMoney({
+      ...sent,
       month,
-      fromLineId: from,
       toLineId: target.lineId,
-      amount,
     });
     const name = (id: Id | null) =>
       id === null ? null : (data.lines.find((l) => l.id === id)?.name ?? "");
     snackbar.show({
-      message: movedMessage(amount, name(from) ?? "", name(target.lineId)),
+      message: movedMessage(
+        sent.amount,
+        name(sent.fromLineId) ?? "",
+        name(target.lineId),
+      ),
       action: {
         label: HOME_COPY.undo,
         onPress: () =>
@@ -423,7 +431,7 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
           ctx={ctx}
           target={moving}
           onClose={() => setMoving(null)}
-          onMove={(from, amount) => move(moving, from, amount)}
+          onMove={(sent) => move(moving, sent)}
           onUncertain={(message) => {
             refreshLocal().catch(() => {});
             snackbar.show({ message });

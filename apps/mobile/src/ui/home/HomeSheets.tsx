@@ -30,6 +30,7 @@ import {
   type MonthKey,
   mayHaveLanded,
   monthInputFor,
+  newId,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
 import { elevation, size, space } from "@pocket/tokens";
@@ -359,11 +360,17 @@ function PotNote({
 
 // ---- move money ----
 
+/**
+ * What the sheet sends: the source, the amount and the id of this opening,
+ * the same for every try, so the store moves the money once (R2).
+ */
+export type SheetMove = { id: Id; fromLineId: Id; amount: Cents };
+
 type MoveSheetProps = {
   ctx: HomeContext;
   target: MoveTarget;
   onClose: () => void;
-  onMove: (from: Id, amount: Cents) => Promise<void>;
+  onMove: (move: SheetMove) => Promise<void>;
   /** The move may have landed (no answer, server error): the sheet closed; reload and say so. */
   onUncertain: (message: string) => void;
 };
@@ -394,6 +401,7 @@ export function MoveSheet({
   onMove,
   onUncertain,
 }: MoveSheetProps & { input: MonthInput }) {
+  const [moveId] = useState(newId);
   const [selected, setSelected] = useState<Id | null>(null);
   const [asked, setAsked] = useState<Cents | null>(target.amount);
   const [parseError, setParseError] = useState<string | null>(null);
@@ -428,10 +436,14 @@ export function MoveSheet({
     if (view.selected === null) return;
     setSaving(true);
     try {
-      await onMove(view.selected, view.amount);
+      await onMove({
+        id: moveId,
+        fromLineId: view.selected,
+        amount: view.amount,
+      });
       close();
     } catch (e) {
-      // A move isn't idempotent: sending it again could take the money twice.
+      // It may be done: the figures say so, rather than a second try.
       if (mayHaveLanded(e)) {
         close();
         onUncertain(writeErrorMessage(e));

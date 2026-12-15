@@ -4,13 +4,15 @@
 // object on every change). The sheet stays open, the typed amount and the
 // picked line stay, and the figures change in place. Two levels: the sheet
 // given a new input, and its host on a real store whose version a pulled row
-// bumps (`useBundle` as Home has it).
-import type {
-  BootstrapResponse,
-  Id,
-  IsoDate,
-  LocalState,
-  MonthInput,
+// bumps (`useBundle` as Home has it). And a move runs once (R2): every try of
+// one opening sends the same id, the next opening another.
+import {
+  ApiError,
+  type BootstrapResponse,
+  type Id,
+  type IsoDate,
+  type LocalState,
+  type MonthInput,
 } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -29,6 +31,7 @@ import {
 } from "@/data/test-fixtures";
 import { applyQueue, type LocalData } from "@/data/view";
 import { live, mount } from "@/test/live-render";
+import type { SheetMove } from "./HomeSheets";
 import { homeContext } from "./home-model";
 import { localDataOf } from "./local-data";
 import { type WorldStore, worldStore } from "./test-store";
@@ -37,6 +40,7 @@ type Props = Record<string, unknown>;
 const seen = vi.hoisted(() => ({
   amount: null as Props | null,
   radios: [] as Props[],
+  button: null as Props | null,
   sheets: 0,
   closed: 0,
   world: null as WorldStore | null,
@@ -69,14 +73,23 @@ vi.mock("@expo/ui/jetpack-compose", () => {
 });
 // The sheet: one instance per opening (a remount would be a new one).
 vi.mock("../plan/FormSheet", () => ({
-  FormSheet: ({ children }: { children: ReactNode }) => {
+  FormSheet: ({
+    children,
+    action,
+  }: {
+    children: ReactNode;
+    action?: (close: () => void) => ReactNode;
+  }) => {
     useState(() => {
       seen.sheets += 1;
       return null;
     });
-    return children;
+    return [children, action?.(() => {})];
   },
-  SheetButton: () => null,
+  SheetButton: (p: Props) => {
+    seen.button = p;
+    return null;
+  },
 }));
 vi.mock("../system/AmountField", () => ({
   AmountField: (p: Props) => {
@@ -137,7 +150,13 @@ function stores(): { before: LocalData; after: LocalData } {
   };
 }
 
-function Sheet({ data }: { data: LocalData }) {
+function Sheet({
+  data,
+  onMove = async () => {},
+}: {
+  data: LocalData;
+  onMove?: (move: SheetMove) => Promise<void>;
+}) {
   return (
     <MoveSheet
       input={monthInputFor(data, DEC, TODAY) as MonthInput}
@@ -146,7 +165,7 @@ function Sheet({ data }: { data: LocalData }) {
       onClose={() => {
         seen.closed += 1;
       }}
-      onMove={async () => {}}
+      onMove={onMove}
       onUncertain={() => {}}
     />
   );
@@ -178,6 +197,7 @@ const rowOf = (lineId: string) =>
 beforeEach(() => {
   seen.amount = null;
   seen.radios = [];
+  seen.button = null;
   seen.sheets = 0;
   seen.closed = 0;
 });
@@ -266,5 +286,43 @@ describe("Home's move sheet host under a pull (Y11, F2-8)", () => {
     expect(seen.amount?.value).toBe(1500);
     expect(spending().value).toBe(ids.lines.cadeaux);
     await root.unmount();
+  });
+});
+
+describe("a move runs once per opened sheet (R2)", () => {
+  it("every try of one opening sends the same id, the next opening another", async () => {
+    const { before } = stores();
+    const sent: SheetMove[] = [];
+    let refuse = true;
+    const onMove = async (move: SheetMove) => {
+      sent.push(move);
+      if (refuse) throw new ApiError(400, "invalid", "");
+    };
+    const press = () => {
+      const onPress = seen.button?.onPress as (() => void) | undefined;
+      if (!onPress) throw new Error("no button");
+      return live(onPress);
+    };
+
+    const first = await mount(<Sheet data={before} onMove={onMove} />);
+    await live(() =>
+      (spending().onChange as (id: string) => void)(ids.lines.cadeaux),
+    );
+    await press();
+    refuse = false;
+    await press();
+    await first.unmount();
+    const second = await mount(<Sheet data={before} onMove={onMove} />);
+    await press();
+    await second.unmount();
+
+    expect(sent).toHaveLength(3);
+    expect(sent[0]).toEqual({
+      id: expect.any(String),
+      fromLineId: ids.lines.cadeaux,
+      amount: 2000,
+    });
+    expect(sent[1]).toEqual(sent[0]);
+    expect(sent[2]?.id).not.toBe(sent[0]?.id);
   });
 });

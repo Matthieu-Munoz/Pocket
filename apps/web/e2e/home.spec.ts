@@ -21,7 +21,7 @@ import {
   skipShots,
   test,
 } from "./fixtures";
-import { relayState, runOnRelay } from "./store";
+import { movesDone, relayState, runOnRelay } from "./store";
 
 // The example world, in the browser's store.
 test.use({ seed: exampleWorld });
@@ -704,10 +704,9 @@ test("move 20 € from Cadeaux to Sorties, then Annuler", async ({ page }) => {
   );
 });
 
-// A move has no key (ledger R2, decided at the merge of 7a): the same move
-// twice would move twice, so the dialog's busy guard is what keeps a double
-// submit to one move.
-test("a double submit moves once (R2)", async ({ page }) => {
+// A move is relative: the dialog's busy guard keeps a double submit to one
+// move, and the id it sends lets the store refuse a repeat (ledger R2).
+test("a double submit moves once (R2)", async ({ page, account }) => {
   await page.goto("/");
   const sorties = row(page, "Dépenses courantes", "Sorties");
   await sorties
@@ -725,6 +724,7 @@ test("a double submit moves once (R2)", async ({ page }) => {
   await expect(row(page, "Dépenses courantes", "Cadeaux")).toContainText(
     "sur 130 €",
   );
+  expect(await movesDone(page, account.pocketId)).toHaveLength(1);
   await snackbar(page).getByRole("button", { name: "Annuler" }).click();
   await expect(row(page, "Dépenses courantes", "Cadeaux")).toContainText(
     "sur 150 €",

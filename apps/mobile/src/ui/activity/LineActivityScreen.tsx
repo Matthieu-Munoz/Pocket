@@ -26,7 +26,7 @@ import { refreshLocal } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { amountTextStyle, textStyle } from "../fonts";
-import { MoveSheet } from "../home/HomeSheets";
+import { MoveSheet, type SheetMove } from "../home/HomeSheets";
 import { homeContext } from "../home/home-model";
 import { LineBar } from "../home/LineBar";
 import { OverSentence } from "../home/Overspend";
@@ -229,17 +229,17 @@ function LineActivity({
     });
   }
 
-  const move = async (from: Id, amount: number) => {
+  const move = async (sent: SheetMove) => {
     if (!line) return;
     const answer = await writes.moveMoney({
+      ...sent,
       month,
-      fromLineId: from,
       toLineId: line.id,
-      amount,
     });
-    const fromName = data.lines.find((l) => l.id === from)?.name ?? "";
+    const fromName =
+      data.lines.find((l) => l.id === sent.fromLineId)?.name ?? "";
     snackbar.show({
-      message: movedMessage(amount, fromName, line.name),
+      message: movedMessage(sent.amount, fromName, line.name),
       action: {
         label: HOME_COPY.undo,
         onPress: () => settle(writes.undoMove(answer.previous)),

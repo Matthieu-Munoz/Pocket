@@ -113,6 +113,38 @@ export function unsent(page: Page, pocketId: string): Promise<number> {
 }
 
 /**
+ * The ids of the plan moves the page's store ran (`StoreMeta.movesDone`, R2):
+ * what keeps a move sent again from moving twice, here or in another tab.
+ */
+export function movesDone(page: Page, pocketId: string): Promise<string[]> {
+  return page.evaluate(
+    async (name) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const open = indexedDB.open(name);
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+      });
+      try {
+        const meta = await new Promise<{ movesDone?: string[] } | undefined>(
+          (resolve, reject) => {
+            const get = db
+              .transaction(["state"], "readonly")
+              .objectStore("state")
+              .get("meta");
+            get.onsuccess = () => resolve(get.result);
+            get.onerror = () => reject(get.error);
+          },
+        );
+        return meta?.movesDone ?? [];
+      } finally {
+        db.close();
+      }
+    },
+    storeDatabaseName(pocketId as Id),
+  );
+}
+
+/**
  * Holds this page's IndexedDB writes (the store's commits) until the
  * returned function lets them go: a save to the browser's store then stays
  * on its way, as a slow disk would keep it (patterns § Saving states).
