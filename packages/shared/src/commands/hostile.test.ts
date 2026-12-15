@@ -5,10 +5,20 @@
 // week, the close). The time zone of the device never matters: every "today"
 // is read in Pocket's zone (`todayIn(POCKET_TIME_ZONE, …)`).
 import { beforeEach, describe, expect, it } from "vitest";
+import { deriveKeys, sealRecord, slotOf } from "../crypto/envelope";
+import { CRYPTO_VECTORS as V } from "../crypto/vectors";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import { POCKET_TIME_ZONE, todayIn } from "../domain/primitives";
 import { budgetMonthOf, weekOf } from "../engine/calendar";
 import { exampleIds as X } from "../fixtures/example-world";
+import { LocalStore } from "../local/store";
+import {
+  bytes,
+  MemoryAdapter,
+  sealedRow,
+  TEST_POCKET_ID,
+  testProvider,
+} from "../local/test-support";
 import { ledgerRules } from "./late-changes";
 import { DEC, JAN, Ledger, NOV } from "./ledger.testkit";
 import type { CommandInput } from "./types";
@@ -389,33 +399,69 @@ describe("the clock", () => {
     );
   });
 
-  // R4 (owner): commands read the device's own date. A phone set to 2030
-  // logs every automatic entry up to June 2030 (deterministic ids and zero
-  // clock, so they merge, but they stay once the clock is back). The fix
-  // needs a trusted "today" (the store's corrected clock, sync's files):
-  // this test flips to passing when it lands.
-  it.fails("the clock set to 2030: no automatic entry is logged past the real month (R4)", () => {
-    ledger.today = "2030-06-15" as IsoDate;
-    ledger.materialize();
-    const future = ledger
-      .transactions()
+  // R4: the store's "today" is its corrected clock (the wall clock plus the
+  // offset the relay's `Date` gave), never the device's own date. A phone set
+  // to 2030 whose relay says 10 December 2026 logs no automatic entry past
+  // décembre and refuses an expense, a validated bill or a done transfer
+  // dated in 2030. Before any relay date is known (Cloud Sync off, before the
+  // first pull) the device clock stands, as the Ledger's tests above.
+  const REAL = Date.parse("2026-12-10T18:00:00.000Z");
+  const IN_2030 = Date.parse("2030-06-15T10:00:00.000Z");
+
+  /** A phone whose clock says 2030, the world pulled; the relay's date known or not. */
+  async function phoneIn2030(relayDateKnown: boolean): Promise<LocalStore> {
+    const p = testProvider();
+    const keys = await deriveKeys(p, bytes(V.dataKey), V.epoch);
+    let n = 0;
+    const store = await LocalStore.open(new MemoryAdapter(), p, keys, {
+      pocketId: TEST_POCKET_ID,
+      deviceId: ledger.deviceId,
+      wallMs: () => IN_2030,
+      today: (ms) => todayIn(POCKET_TIME_ZONE, new Date(ms)),
+      newId: () =>
+        `0193a5b2-7c00-7000-8000-0000${(++n).toString(16).padStart(8, "0")}` as Id,
+    });
+    const rows = await Promise.all(
+      [...ledger.records.values()].map((r) =>
+        sealedRow({ slotOf, sealRecord }, p, keys, r),
+      ),
+    );
+    await store.applyPulled(rows, 1, { complete: true });
+    if (relayDateKnown) await store.setClockOffset(REAL - IN_2030);
+    return store;
+  }
+  const real = "2026-12-10";
+  const futureOf = (store: LocalStore) =>
+    store.state
+      .all("transaction")
+      .filter((t) => t.deletedAt === null && t.date > real)
+      .map((t) => t.date);
+
+  it("the clock set to 2030, the relay's date known: no automatic entry is logged past the real month (R4)", async () => {
+    const store = await phoneIn2030(true);
+    await store.run({ type: "automatic.materialize" } as never);
+    const future = store.state
+      .all("transaction")
       .filter(
         (t) =>
           t.source === "automatic" &&
           (t.occurrenceMonth ?? "") > ("2027-01" as MonthKey),
       );
     expect(future).toEqual([]);
+    expect(futureOf(store)).toEqual([]);
+    store.close();
   });
 
-  // R4, the dated commands: the future-date guard reads the same device
-  // date (`body.date > ctx.today`). A phone set to 2030 accepts an expense,
-  // a validated bill and a done transfer dated in 2030 (Add defaults its
-  // date to today); once the clock is back they are live transactions dated
-  // in the future (Global Constraints: none). Flips with R4's trusted today.
-  const inTheFuture = () =>
-    ledger
-      .transactions()
-      .filter((t) => t.deletedAt === null && t.date > ledger.today);
+  it("the clock set to 2030, no relay date known yet: the device clock stands", async () => {
+    const store = await phoneIn2030(false);
+    await store.run({ type: "automatic.materialize" } as never);
+    expect(futureOf(store).length).toBeGreaterThan(0);
+    store.close();
+  });
+
+  // The dated commands: the future-date guard (`body.date > ctx.today`)
+  // reads the corrected today, so a date the device's clock offers (Add
+  // defaults its date to today) is refused once the relay's date is known.
   const dated: [string, () => CommandInput][] = [
     ["transaction.upsert (Add)", () => expense2030(ledger.newId())],
     [
@@ -443,22 +489,23 @@ describe("the clock", () => {
         }) as CommandInput,
     ],
   ];
-  it.fails.each(dated)(
-    "the clock set to 2030 and back: %s leaves no transaction dated in the future (R4)",
-    (_, make) => {
-      ledger.today = "2030-06-15" as IsoDate;
-      ledger.run(make() as never);
-      ledger.today = "2026-12-10" as IsoDate;
-      expect(inTheFuture()).toEqual([]);
+  it.each(dated)(
+    "the clock set to 2030, the relay's date known: %s refuses a date after the corrected today (R4)",
+    async (_, make) => {
+      const store = await phoneIn2030(true);
+      const outcome = await store.run(make() as never);
+      expect("error" in outcome).toBe(true);
+      expect(futureOf(store)).toEqual([]);
+      store.close();
     },
   );
   it.each(dated)(
-    "the clock set to 2030: %s is accepted, dated 2030-06-15 (what R4 removes)",
-    (_, make) => {
-      ledger.today = "2030-06-15" as IsoDate;
-      expect("result" in ledger.run(make() as never)).toBe(true);
-      ledger.today = "2026-12-10" as IsoDate;
-      expect(inTheFuture().map((t) => t.date)).toEqual(["2030-06-15"]);
+    "the clock set to 2030, no relay date known yet: %s is accepted, dated 2030-06-15 (the device clock stands)",
+    async (_, make) => {
+      const store = await phoneIn2030(false);
+      expect("result" in (await store.run(make() as never))).toBe(true);
+      expect(futureOf(store)).toEqual(["2030-06-15"]);
+      store.close();
     },
   );
 });

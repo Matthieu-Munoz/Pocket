@@ -214,7 +214,7 @@ async function relayController(log: Log) {
       },
     },
     wallMs: () => Date.now(),
-    today: () => deviceToday(),
+    today: (ms) => deviceToday(new Date(ms)),
     newId,
     perfNow: () => performance.now(),
     log,

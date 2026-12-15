@@ -1,8 +1,11 @@
 "use client";
 import {
+  type ApiClient,
   type CommandInput,
   type CommandOutcome,
   type CommandType,
+  createApiClient,
+  type FetchLike,
   type Id,
   type IsoDate,
   type LocalRecord,
@@ -21,7 +24,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { api } from "@/lib/api";
+import { signInOnExpiry, trackedFetch } from "@/lib/api";
 // The browser's local store for the screens (plan, Task WS1, Step 2). The
 // provider starts this tab's `TabStore` after mount (IndexedDB, Web Locks and
 // BroadcastChannel exist only in the browser), so the server render and the
@@ -33,6 +36,7 @@ import { api } from "@/lib/api";
 import { browserPushHeld } from "./first-envelope";
 import type { DataKey } from "./key";
 import { unsentAfterPush } from "./leave";
+import { type DatedFetch, datedFetch } from "./relay-date";
 import { NoLeaderError, type TabSnapshot, TabStore } from "./tabs";
 import { unsentInBrowser, wipeBrowserStore } from "./wipe";
 
@@ -94,6 +98,29 @@ export type LocalStoreProviderProps = {
   children: ReactNode;
 };
 
+let relayClient: { client: ApiClient; dated: DatedFetch } | null = null;
+
+/**
+ * The leader's relay client: `@/lib/api`'s client (offline tracking, the
+ * sign-in on a 401) that also keeps the relay's last `Date`, for the sync
+ * runner's clock check (R5). Made on first use, in the browser.
+ */
+function relay(): { client: ApiClient; dated: DatedFetch } {
+  if (relayClient) return relayClient;
+  const dated = datedFetch(
+    signInOnExpiry(
+      trackedFetch((url, init) =>
+        (globalThis as unknown as { fetch: FetchLike }).fetch(url, init),
+      ),
+    ),
+  );
+  relayClient = {
+    client: createApiClient({ baseUrl: "", fetch: dated.fetch }),
+    dated,
+  };
+  return relayClient;
+}
+
 export function LocalStoreProvider({
   pocketId,
   deviceId,
@@ -109,7 +136,9 @@ export function LocalStoreProvider({
       deviceId,
       devKey,
       pinnedToday,
-      client: api,
+      client: relay().client,
+      lastServerDate: relay().dated.last,
+      monoNow: () => performance.now(),
       // A new Pocket's first envelope not on the relay (or refused): no push.
       holdPush: () => browserPushHeld(pocketId),
     });

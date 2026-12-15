@@ -248,6 +248,36 @@ describe("TabStore", () => {
     expect(b.snapshot.sync?.state).toBe("idle");
   });
 
+  it("a browser set to 2030: once the relay's Date is known, the store's today is the relay's and an expense dated 2030 is refused (R4, R5)", async () => {
+    const { tab } = await browser();
+    const at2030 = Date.parse("2030-06-15T10:00:00.000Z");
+    const a = tab({
+      pinnedToday: null,
+      wallMs: () => at2030,
+      lastServerDate: () => ({
+        date: "Thu, 10 Dec 2026 18:00:00 GMT",
+        receivedAtMs: 0,
+      }),
+      monoNow: () => 0,
+    });
+    await until(
+      () => ready(a) && txCount(a) > 0 && a.snapshot.sync?.state === "idle",
+      "a ready and synced",
+    );
+    const dated = expense("0193a5b2-7c00-7000-8000-00000000e030" as Id, 990);
+    const outcome = await a.run({
+      ...dated,
+      body: { ...dated.body, date: "2030-06-15" as IsoDate },
+    });
+    expect("error" in outcome).toBe(true);
+    expect(
+      "result" in
+        (await a.run(
+          expense("0193a5b2-7c00-7000-8000-00000000e031" as Id, 990),
+        )),
+    ).toBe(true);
+  });
+
   it("before its first complete pull, a tab refuses every write to the settings record (it would replace the Pocket's from defaults)", async () => {
     const { tab, relay } = await browser();
     relay.pageSize = 5;

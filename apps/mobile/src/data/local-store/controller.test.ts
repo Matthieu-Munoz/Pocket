@@ -691,4 +691,85 @@ describe("the local controller", () => {
     };
     expect(n).toBe(0);
   });
+  describe("a key's store that fails to open after the old one closed (R6)", () => {
+    /** An adapter whose `readMeta` (the new key's open) or `removeStore` throws while `fail` says so. */
+    function failing() {
+      const fail = { readMeta: false, removeStore: false };
+      const wrap = (a: SqliteAdapter): SqliteAdapter => ({
+        ...a,
+        readMeta: async () => {
+          if (fail.readMeta) throw new Error("disk");
+          return a.readMeta();
+        },
+        removeStore: async () => {
+          if (fail.removeStore) throw new Error("disk");
+          return a.removeStore();
+        },
+      });
+      return { fail, wrap };
+    }
+    const phases = (c: LocalController) => {
+      const seen: string[] = [];
+      c.subscribe(() => seen.push(c.getPhase().phase));
+      return seen;
+    };
+
+    it("startWithKey: failed, the listeners told; open() brings the store back", async () => {
+      const raw = new DatabaseSync(":memory:");
+      const { fail, wrap } = failing();
+      const c = controller(raw, secure(), new FakeRelay(), [], wrap);
+      await c.startWithKey(entry);
+      const seen = phases(c);
+      fail.readMeta = true;
+      await expect(c.startWithKey(entry)).rejects.toThrow("disk");
+      expect(c.getPhase()).toEqual({ phase: "failed" });
+      expect(seen.at(-1)).toBe("failed");
+      fail.readMeta = false;
+      expect((await c.open()).phase).toBe("ready");
+    });
+
+    it("setAside: failed (not a silent opening), the listeners told; open() opens the new key's store", async () => {
+      const raw = new DatabaseSync(":memory:");
+      const { fail, wrap } = failing();
+      const c = controller(raw, secure(), new FakeRelay(), [], wrap);
+      const store = await c.startWithKey(entry);
+      c.setOnline(false);
+      await store.run(account);
+      const seen = phases(c);
+      fail.readMeta = true;
+      await expect(
+        c.setAside({ ...entry, pocketId: OTHER_POCKET_ID }),
+      ).rejects.toThrow("disk");
+      expect(c.getPhase()).toEqual({ phase: "failed" });
+      expect(seen.at(-1)).toBe("failed");
+      fail.readMeta = false;
+      const opened = await c.open();
+      expect(opened.phase).toBe("ready");
+      expect(opened.phase === "ready" ? opened.store.meta.pocketId : null).toBe(
+        OTHER_POCKET_ID,
+      );
+    });
+
+    it("switchKey: the store can't be removed, so it opens again as it was (as wipe does), and the error is told", async () => {
+      const raw = new DatabaseSync(":memory:");
+      const s = secure();
+      const { fail, wrap } = failing();
+      const c = controller(raw, s, new FakeRelay(), [], wrap);
+      const store = await c.startWithKey(entry);
+      c.setOnline(false);
+      await store.run(account);
+      fail.removeStore = true;
+      const seen = phases(c);
+      await expect(c.switchKey({ ...entry, epoch: 2 })).rejects.toThrow("disk");
+      fail.removeStore = false;
+      // Opened again by the controller itself, no screen asking.
+      await vi.waitFor(() => expect(c.getPhase().phase).toBe("ready"));
+      const back = c.getPhase();
+      expect(
+        back.phase === "ready" ? back.store.state.all("account") : [],
+      ).toHaveLength(1);
+      expect(seen).toContain("opening");
+      expect(s.items.size).toBeGreaterThan(0);
+    });
+  });
 });

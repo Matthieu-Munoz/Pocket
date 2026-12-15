@@ -5,6 +5,15 @@
 // follow-up sync right after. The phone's rules carry over: triggers coalesce, failures
 // retry after 5 s, 30 s, then every 2 min, and nothing in the outbox is ever
 // dropped: a refused push leaves it for the next sync.
+//
+// "Today" for the tombstone wipe is read on the corrected clock (the wall
+// clock plus the store's offset), never on the browser's own (R5): a browser
+// set to 2030 would wipe the data of every tombstone at once, and a purged
+// row beats every later version. As on the phone, the relay's last `Date`
+// (`lastServerDate`) corrects the offset when the corrected clock is more
+// than `MAX_CLOCK_AHEAD_MS` off: before each pulled page lands (so the
+// store's commands and the complete pull use the relay's time) and before
+// the wipe. With nothing to push no `clock_skew` comes to do it.
 import {
   type ApiClient,
   ApiError,
@@ -12,6 +21,7 @@ import {
   bytesToBase64url,
   type IsoDate,
   type LocalStore,
+  MAX_CLOCK_AHEAD_MS,
   type SealedRecordWire,
   type SealedRow,
   SYNC_BATCH_MAX,
@@ -76,6 +86,9 @@ export type SyncStatus = {
 
 export type RelayClient = Pick<ApiClient, "syncPull" | "syncPush">;
 
+/** The relay's `Date` header and when it came, on a monotonic clock. */
+export type ServerDate = { date: string; receivedAtMs: number };
+
 /**
  * Whether this copy can be read as the Pocket: it has pulled to the end
  * once (kept by the store, so a reload offline still counts), or Cloud
@@ -113,8 +126,16 @@ export type SyncRunnerOptions = {
   client: RelayClient;
   /** The device's wall clock (uncorrected: the store adds its offset). */
   wallMs: () => number;
-  /** Today in Europe/Paris. */
-  today: () => IsoDate;
+  /** Today in Europe/Paris at a corrected wall-clock time, ms. */
+  today: (correctedWallMs: number) => IsoDate;
+  /**
+   * The `Date` header of the relay's last answer and when it came, on
+   * `monoNow`'s clock (`relay-date.ts`): the clock's check before a pulled
+   * page lands and before the wipe, and a `clock_skew` without a time.
+   */
+  lastServerDate?: () => ServerDate | null;
+  /** A monotonic clock, ms (`performance.now`); defaults to `wallMs`. */
+  monoNow?: () => number;
   timers?: Timers;
   onStatus?: (status: SyncStatus) => void;
   /**
@@ -254,7 +275,12 @@ export class SyncRunner {
       const held = this.options.holdPush?.() === true;
       const drained = held ? false : await this.push();
       await this.pull();
-      await this.store.wipeTombstoneData(this.options.today());
+      await this.checkClock();
+      await this.store.wipeTombstoneData(
+        this.options.today(
+          this.options.wallMs() + this.store.meta.clockOffsetMs,
+        ),
+      );
       this.failures = 0;
       if (!drained) {
         // Rows are left after MAX_PUSHES: not a sync that pushed everything
@@ -306,17 +332,17 @@ export class SyncRunner {
           body: { records: rows.map(toWire) },
         });
       } catch (error) {
-        if (
+        const server =
           error instanceof ApiError &&
           error.code === "clock_skew" &&
-          error.serverTime &&
           !skewRetried
-        ) {
+            ? this.serverMsOf(error)
+            : null;
+        if (server !== null) {
           // The relay's clock against this device's: new clocks (and the
           // outbox rows stamped too far ahead) use the corrected one.
           skewRetried = true;
-          const offset = Date.parse(error.serverTime) - this.options.wallMs();
-          await this.store.setClockOffset(offset);
+          await this.store.setClockOffset(server - this.options.wallMs());
           continue;
         }
         throw stopFor(error);
@@ -333,6 +359,39 @@ export class SyncRunner {
     return this.store.pending(1).length === 0;
   }
 
+  /** The server's time from a `clock_skew`: its body, else the last `Date`. */
+  private serverMsOf(error: ApiError): number | null {
+    if (error.serverTime) {
+      const ms = Date.parse(error.serverTime);
+      if (Number.isFinite(ms)) return ms;
+    }
+    return this.serverNow();
+  }
+
+  /** The server's time now, from its last `Date` and how long ago it came; or null. */
+  private serverNow(): number | null {
+    const last = this.options.lastServerDate?.() ?? null;
+    if (last === null) return null;
+    const ms = Date.parse(last.date);
+    if (!Number.isFinite(ms)) return null;
+    const monoNow = this.options.monoNow ?? this.options.wallMs;
+    return ms + Math.max(0, monoNow() - last.receivedAtMs);
+  }
+
+  /** The offset from the relay's last `Date`, when the corrected clock is far off. */
+  private async checkClock(): Promise<void> {
+    const server = this.serverNow();
+    if (server === null) return;
+    const wall = this.options.wallMs();
+    if (
+      Math.abs(wall + this.store.meta.clockOffsetMs - server) <=
+      MAX_CLOCK_AHEAD_MS
+    ) {
+      return;
+    }
+    await this.store.setClockOffset(server - wall);
+  }
+
   private async pull(): Promise<void> {
     const start = this.store.cursor;
     for (let i = 0; i < MAX_PAGES; i++) {
@@ -343,6 +402,9 @@ export class SyncRunner {
       } catch (error) {
         throw stopFor(error);
       }
+      // The page's `Date` corrects the clock before its rows land: the
+      // complete page is the store's "caught up", read on that clock.
+      await this.checkClock();
       // A page that doesn't move the cursor ends the pull here (complete
       // only when the relay says so), so a lying relay can't spin us.
       const stuck = page.more && page.seq <= after;

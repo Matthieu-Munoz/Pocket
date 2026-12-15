@@ -23,7 +23,9 @@
 //   ago. Before the wipe, the relay's last `Date` (from any answer, with when
 //   it came) corrects the offset when the corrected clock is more than
 //   `MAX_CLOCK_AHEAD_MS` off: with nothing to push no `clock_skew` comes,
-//   and in `local` nothing is pushed at all. A changed offset forgets the
+//   and in `local` nothing is pushed at all. Each pulled page's `Date` is
+//   checked the same way before its rows land, so the store's "today" (its
+//   commands, the automatic entries after a pull) is the relay's (R4). A changed offset forgets the
 //   last pull (the store), so that wipe waits for the next complete pull.
 
 import type { LocalStore } from "@pocket/shared";
@@ -368,6 +370,11 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
     try {
       for (;;) {
         const page = await relay.pull(after);
+        // The page's own `Date` corrects the clock before its rows land: the
+        // complete page tells the screens a pull is done (automatic entries
+        // run then, on the store's corrected today), and a correction after
+        // it would forget that pull (R4).
+        await checkClock();
         // A page that says more without moving the cursor would loop forever.
         const stuck = page.more && page.seq <= after;
         // A page below the cursor (a lying or restored relay) never moves the

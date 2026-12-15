@@ -445,6 +445,31 @@ describe("the sync runner", () => {
       expect(a.store.meta.tombstonesWipedOn).toBe(DAY);
     });
 
+    it("with nothing to push: the pull's Date corrects the clock before its complete page lands (the store's today, R4)", async () => {
+      const relay = new FakeRelay();
+      const b = await device(OTHER_DEVICE_ID);
+      await b.store.run(account("Livret A"));
+      await started(runner(b, relayApi(relay).api)).syncNow();
+      const a = await device(TEST_DEVICE_ID, undefined, { ms: year2030 });
+      const atComplete: number[] = [];
+      a.store.subscribe(() => {
+        if (a.store.meta.lastPulledAt !== null) {
+          atComplete.push(a.store.meta.clockOffsetMs);
+        }
+      });
+      const r = started(
+        runner(a, relayApi(relay).api, { lastServerDate: fresh(a) }),
+      );
+      await r.syncNow();
+      expect(atComplete.length).toBeGreaterThan(0);
+      for (const offset of atComplete) {
+        expect(Math.abs(offset - (SERVER_MS - year2030))).toBeLessThan(1_000);
+      }
+      // The first complete pull counts: caught up on the corrected clock.
+      expect(a.store.meta.lastPulledAt).not.toBeNull();
+      expect(a.store.meta.tombstonesWipedOn).toBe(DAY);
+    });
+
     it("in local: the last known server Date corrects the clock before the wipe", async () => {
       const a = await device(TEST_DEVICE_ID, undefined, { ms: year2030 });
       const wipe = vi.spyOn(a.store, "wipeTombstoneData");
