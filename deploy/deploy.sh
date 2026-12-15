@@ -100,8 +100,8 @@ docker image prune -f >/dev/null
 compose ps
 REMOTE
 
-echo "Checking https://pocket.matthieu-mnz.fr/api/health"
-health="$(curl -fsS https://pocket.matthieu-mnz.fr/api/health)"
+echo "Checking https://pocket-app.fr/api/health"
+health="$(curl -fsS https://pocket-app.fr/api/health)"
 echo "$health"
 # A deploy that stopped early on the VPS still exits 0 over ssh if its last
 # command did: only the version production reports proves the swap happened.
@@ -109,9 +109,9 @@ if [[ "$health" != *"\"version\":\"$VERSION\""* ]]; then
   echo "Production does not report $VERSION: the deploy did not complete." >&2
   exit 1
 fi
-hashes="$(curl -fsS https://pocket.matthieu-mnz.fr/api/build-hash.txt | head -1)"
+hashes="$(curl -fsS https://pocket-app.fr/api/build-hash.txt | head -1)"
 if [[ "$hashes" != "# Pocket $VERSION:"* ]]; then
   echo "/api/build-hash.txt doesn't list $VERSION: the build hash wasn't published." >&2
   exit 1
 fi
-echo "Build hash published: https://pocket.matthieu-mnz.fr/api/build-hash.txt"
+echo "Build hash published: https://pocket-app.fr/api/build-hash.txt"

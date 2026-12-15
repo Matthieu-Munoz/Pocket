@@ -111,8 +111,7 @@ export const KEYS_COPY = {
   // Synchronisation
   syncTitle: "Synchronisation",
   syncSwitch: "Synchroniser mes appareils",
-  nextStep:
-    "Ajoute ton ordinateur : ouvre pocket.matthieu-mnz.fr et scanne le code.",
+  nextStep: "Ajoute ton ordinateur : ouvre pocket-app.fr et scanne le code.",
   // First run (Android)
   firstRunTitle: "Où garder ton budget ?",
   syncedChoice: "Sur tes appareils, synchronisé",

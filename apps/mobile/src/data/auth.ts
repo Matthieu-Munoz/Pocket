@@ -541,7 +541,7 @@ const secureVault: SessionVault = {
 function apiUrl(): string {
   // Set EXPO_PUBLIC_API_URL in apps/mobile/.env; the emulator reaches the
   // host at 10.0.2.2. The same fallback as `data/api.ts`.
-  return process.env.EXPO_PUBLIC_API_URL ?? "https://pocket.matthieu-mnz.fr";
+  return process.env.EXPO_PUBLIC_API_URL ?? "https://pocket-app.fr";
 }
 
 /**
