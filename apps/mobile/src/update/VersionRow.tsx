@@ -5,9 +5,21 @@
 // réglages_). Offline, an action that needs the server is disabled with
 // _Disponible en ligne_. The row's block and divider are the settings
 // screen's; this is the row's content.
-import { appVersionLabel, ERROR_MESSAGES, UPDATE_COPY } from "@pocket/shared";
+import {
+  appVersionLabel,
+  downloadProgressLabel,
+  ERROR_MESSAGES,
+  UPDATE_COPY,
+} from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useEffect } from "react";
+import {
+  AccessibilityInfo,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { stacksAt } from "@/ui/font-scale";
 import { textStyle } from "@/ui/fonts";
 import { useOnline } from "@/ui/plan/useOnline";
@@ -17,6 +29,11 @@ import { useTheme } from "@/ui/theme";
 import { INSTALLED, updater } from "./device";
 import { type UpdateStatus, versionRowView } from "./model";
 import { useUpdateModel } from "./useUpdateModel";
+
+/** The download's percent as TalkBack reads it: once per 10 % (Phase 7, MT1). */
+export function spokenDecade(percent: number): number {
+  return Math.floor(percent / 10) * 10;
+}
 
 export function VersionRowContent({
   label,
@@ -34,6 +51,14 @@ export function VersionRowContent({
   // From 130 % the action goes under the state (10-accessibility § Text size).
   const stacked = stacksAt(fontScale);
   const view = versionRowView(status, online);
+  // The percent moves every step: a live region would read each one. It is
+  // announced once per 10 % instead, and focus reads the same decade.
+  const decade =
+    status.kind === "downloading" ? spokenDecade(status.percent) : null;
+  useEffect(() => {
+    if (decade !== null)
+      AccessibilityInfo.announceForAccessibility(downloadProgressLabel(decade));
+  }, [decade]);
   return (
     <View style={styles.row}>
       <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
@@ -42,7 +67,10 @@ export function VersionRowContent({
       <View style={stacked ? styles.stacked : styles.line}>
         {view.status ? (
           <Text
-            accessibilityLiveRegion="polite"
+            accessibilityLiveRegion={decade === null ? "polite" : undefined}
+            accessibilityLabel={
+              decade === null ? undefined : downloadProgressLabel(decade)
+            }
             style={[
               textStyle("bodyMedium"),
               stacked ? null : styles.status,
