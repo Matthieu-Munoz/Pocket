@@ -4,7 +4,7 @@
 //
 // Edge to edge, the keyboard's height covers the navigation bar: with the
 // keyboard up, it takes the place of the bottom inset, never both.
-import { space, type } from "@pocket/tokens";
+import { size, space, type } from "@pocket/tokens";
 
 /** A pinned bar's height and the bottom inset it pads for. */
 type Bar = { bar: number; bottom: number };
@@ -47,8 +47,8 @@ export function keyboardExtraSpace({ bar, bottom }: Bar): number {
  */
 export const SHEET_CHROME = space[20] * 4;
 
-/** Material 3's drag handle: 4 high, 22 above and below. */
-export const SHEET_HANDLE = 48;
+/** Material 3's drag handle row: 4 high, 22 above and below, a 48dp target. */
+export const SHEET_HANDLE = size.touchTarget;
 
 /**
  * A sheet's chrome once its title and action (the button and anything with
