@@ -652,6 +652,46 @@ describe("closeEquation (month-close.md § Step 2, § Data)", () => {
     });
     expect(sum(eq.terms)).toBe(eq.result);
   });
+
+  it("leaves a zero term out, rows and spoken; the result always shows (audit question 2)", () => {
+    const snapshot = {
+      ...novembre.snapshot,
+      bills: 0,
+      unplanned: 0,
+      rolloverCarried: 0,
+      leftToSpend: 258000 - 39070 - 32917,
+      leftover: 258000 - 39070 - 32917,
+    };
+    const eq = closeEquation(snapshot, M("2026-11"));
+    expect(eq.terms.map((t) => t.label)).toEqual([
+      "Revenus",
+      "Dépenses courantes",
+      "Épargne",
+    ]);
+    expect(sum(eq.terms)).toBe(eq.result);
+    expect(eq.spoken).toBe(
+      "Revenus 2580 euros, moins dépenses courantes 390 euros 70, moins épargne 329 euros 17, reste du mois 1860 euros 13.",
+    );
+  });
+
+  it("an empty month: no term at all, the result alone", () => {
+    const snapshot = {
+      ...novembre.snapshot,
+      income: 0,
+      bills: 0,
+      spending: 0,
+      savings: 0,
+      unplanned: 0,
+      carriedIn: 0,
+      rolloverCarried: 0,
+      leftToSpend: 0,
+      leftover: 0,
+    };
+    const eq = closeEquation(snapshot, M("2026-11"));
+    expect(eq.terms).toEqual([]);
+    expect(eq.result).toBe(0);
+    expect(eq.spoken).toBe("Reste du mois 0 euro.");
+  });
 });
 
 describe("skippedRows (month-close.md § Step 2: _Pas ce mois-ci_, _68 € d’habitude_)", () => {

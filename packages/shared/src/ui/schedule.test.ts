@@ -269,9 +269,22 @@ describe("editorSummary (plan.md § Fields by kind)", () => {
     );
   });
 
-  it("monthly restates amount, day, mode and start", () => {
+  it("monthly restates amount, day and mode; a past start is left out (Q13)", () => {
     expect(plain(editorSummary(byId(X.lines.loyer), editor))).toBe(
-      "780 € tous les mois, prélevé le 5, automatique, à partir de janvier",
+      "780 € tous les mois, prélevé le 5, automatique",
+    );
+  });
+
+  it("a start month still to come is named", () => {
+    expect(
+      plain(
+        editorSummary(
+          { ...byId(X.lines.loyer), startMonth: m("2027-02") },
+          editor,
+        ),
+      ),
+    ).toBe(
+      "780 € tous les mois, prélevé le 5, automatique, à partir de février 2027",
     );
   });
 
@@ -283,14 +296,14 @@ describe("editorSummary (plan.md § Fields by kind)", () => {
 
   it("income", () => {
     expect(plain(editorSummary(byId(X.lines.salaire), editor))).toBe(
-      "2 400 € tous les mois, reçu le 5, à valider, à partir de juillet",
+      "2 400 € tous les mois, reçu le 5, à valider",
     );
   });
 
   it("a draft dated line without its day still says its mode", () => {
     expect(
       plain(editorSummary({ ...byId(X.lines.loyer), dueDay: null }, editor)),
-    ).toBe("780 € tous les mois, automatique, à partir de janvier");
+    ).toBe("780 € tous les mois, automatique");
   });
 });
 

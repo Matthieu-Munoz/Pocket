@@ -66,7 +66,9 @@ describe("comptesView (accounts.md § Android layout, § Web layout)", () => {
       "Carte titres-restaurant",
       "Espèces",
     ]);
-    expect(view.accounts[0]?.view.meta).toBe("Compte courant, par défaut");
+    // The type isn't said again when it's the name (S8).
+    expect(view.accounts[0]?.view.meta).toBe("par défaut");
+    expect(view.accounts[2]?.view.meta).toBeNull();
     expect(view.accounts[1]?.view.meta).toBe("Compte épargne, 3 poches");
     expect(plain(view.accounts[1]?.view.balance)).toBe("6 200,00 €");
   });
@@ -140,7 +142,7 @@ describe("comptesView (accounts.md § Android layout, § Web layout)", () => {
     expect(plain(epargne?.view.balance)).toBe("4 080,00 €");
     expect(epargne?.view.bar).toBeNull();
     expect(plain(provision?.view.target)).toBe(
-      "116,68 € sur 350 € (prélevé en juillet)",
+      "116,68 € sur 350 € (objectif juillet)",
     );
     expect(plain(provision?.view.projection?.text)).toBe("29,17 € par mois");
     expect(voyage?.href).toBe(`/accounts/pots/${X.pots.voyage}`);
@@ -150,13 +152,13 @@ describe("comptesView (accounts.md § Android layout, § Web layout)", () => {
     expect(view.hasLoans).toBe(true);
     const [auto, etudiant] = view.loans;
     expect(plain(auto?.view.remaining)).toBe("3 240,00 €");
-    expect(plain(auto?.view.meta)).toBe("216 € par mois, fin en mars 2028");
-    expect(auto?.view.count).toBe("33 paiements sur 48");
+    expect(plain(auto?.view.meta)).toBe("216 € par mois");
+    expect(auto?.view.count).toBe("Encore 15 paiements, jusqu’en mars 2028");
     expect(plain(etudiant?.view.remaining)).toBe("1 235,00 €");
-    expect(plain(etudiant?.view.meta)).toBe(
-      "95 € par mois, fin en décembre 2027",
+    expect(plain(etudiant?.view.meta)).toBe("95 € par mois");
+    expect(etudiant?.view.count).toBe(
+      "Encore 13 paiements, jusqu’en décembre 2027",
     );
-    expect(etudiant?.view.count).toBe("23 paiements sur 36");
     const [ordinateur] = view.instalments;
     expect(plain(ordinateur?.view.title)).toBe(
       "Ordinateur : 2 paiements sur 4",

@@ -14,7 +14,7 @@
 // Rules the book leaves implicit, settled here:
 // - A month in running text drops its year when it is less than 12 months
 //   from the reference month (_objectif juin_ in décembre 2026 for juin 2027,
-//   _juin 2028_ beyond). Loan end months always say the year (_fin en mars
+//   _juin 2028_ beyond). Loan end months always say the year (_jusqu’en mars
 //   2028_, _Mars 2028_, _finirait en mai 2028_: 09-content's _{mois année}_).
 // - Pot figures compare the available amount (balance − owed back) with the
 //   target: the bar's fill, _Objectif atteint_, _dépassé de_ / _Il manquait_.
@@ -119,6 +119,15 @@ export const ACCOUNTS_COPY = {
   notInBudget: "Ne compte pas dans le budget.",
   /** _Soldes au 10 déc._: Comptes' subtitle (bars spec § Header, Comptes). */
   balancesAsOf: (today: IsoDate) => `Soldes au ${formatDayMonth(today)}`,
+  /**
+   * _Les poches dépassent le solde de 20 €._: in place of a negative _Non
+   * attribué_, the excess unsigned (accounts.md, audit item 14).
+   */
+  potsOver: (excess: Cents) =>
+    `Les poches dépassent le solde de ${formatMoney(excess, { sign: "none" })}.`,
+  /** The same, spoken in words: _Les poches dépassent le solde de 20 euros._ */
+  potsOverSpoken: (excess: Cents) =>
+    `Les poches dépassent le solde de ${spokenMoney(excess, { sign: "none" })}.`,
 } as const;
 
 const MONEY_ALWAYS = { centsMode: "always" } as const;
@@ -200,7 +209,7 @@ export type PotTileView = {
   empty: boolean;
   /** The target bar: solid fill to the available part, dashed owed part after it, track = the target. Null without a target. */
   bar: { fill: Cents; owed: Cents; track: Cents } | null;
-  /** _1 800,00 € sur 3 000 € (objectif juin)_, _116,68 € sur 350 € (prélevé en juillet)_. */
+  /** _1 800,00 € sur 3 000 € (objectif juin)_, _116,68 € sur 350 € (objectif juillet)_. */
   target: string | null;
   /** The detail, under the big balance: _sur 3 000 € (objectif juin)_ (pencil). */
   targetDetail: string | null;
@@ -238,6 +247,8 @@ export function potTileView(
   const owed = Math.max(0, pot.owedBack);
   const balance = formatMoney(pot.balance, MONEY_ALWAYS);
   const target = pace.targetAmount;
+  // A set-aside pot reads as any pot: _objectif juillet_ (Q6; _prélevé_ is
+  // for bills). It still has no projection toward its month.
   const setAside = pace.fromBill !== null;
   const reached = target !== null && available >= target;
 
@@ -258,19 +269,12 @@ export function potTileView(
   if (target !== null) {
     const month =
       pace.targetMonth === null ? null : monthText(pace.targetMonth, ref);
-    const suffix =
-      month === null
-        ? ""
-        : setAside
-          ? ` (prélevé en ${month})`
-          : ` (objectif ${month})`;
+    const suffix = month === null ? "" : ` (objectif ${month})`;
     targetDetail = `sur ${formatMoney(target)}${suffix}`;
     spokenTarget =
       month === null
         ? `, objectif ${spokenMoney(target)}`
-        : setAside
-          ? `, objectif ${spokenMoney(target)}, prélevé en ${month}`
-          : `, objectif ${spokenMoney(target)} en ${month}`;
+        : `, objectif ${spokenMoney(target)} en ${month}`;
   }
 
   let projection: PotTileView["projection"] = null;
@@ -346,8 +350,12 @@ export function potTileView(
 
 export type AccountRowView = {
   name: string;
-  /** _Compte courant, par défaut_, _Compte épargne, 3 poches_; _Archivé_. */
-  meta: string;
+  /**
+   * _Compte courant, par défaut_, _Compte épargne, 3 poches_; _Archivé_. The
+   * type is left out when it is the name (S8): _par défaut_, or null (no
+   * meta line) for _Espèces_ alone.
+   */
+  meta: string | null;
   /** Ink, cents always, − only below zero: _1 482,35 €_, _−32,10 €_. */
   balance: string;
   /** _Compte courant, compte par défaut, solde 1482 euros 35._ */
@@ -366,14 +374,14 @@ export function accountRowView(
       : null;
   const archived = account.archivedAt !== null;
 
-  const metaParts = [type];
+  const sameAsName =
+    type.toLocaleLowerCase("fr-FR") ===
+    account.name.trim().toLocaleLowerCase("fr-FR");
+  const metaParts = sameAsName ? [] : [type];
   if (ctx.isDefault) metaParts.push("par défaut");
   if (pots) metaParts.push(pots);
 
   const spokenParts = [account.name];
-  const sameAsName =
-    type.toLocaleLowerCase("fr-FR") ===
-    account.name.trim().toLocaleLowerCase("fr-FR");
   if (ctx.isDefault) spokenParts.push("compte par défaut");
   else if (!sameAsName) spokenParts.push(type.toLocaleLowerCase("fr-FR"));
   if (pots) spokenParts.push(pots);
@@ -382,7 +390,11 @@ export function accountRowView(
 
   return {
     name: account.name,
-    meta: archived ? ACCOUNTS_COPY.archived : metaParts.join(", "),
+    meta: archived
+      ? ACCOUNTS_COPY.archived
+      : metaParts.length > 0
+        ? metaParts.join(", ")
+        : null,
     balance: formatMoney(account.balance, MONEY_ALWAYS),
     spoken: `${spokenParts.join(", ")}.`,
   };
@@ -397,7 +409,7 @@ export function checkedNote(checkedOn: IsoDate | null): string | null {
 
 export type LoanRowView = {
   name: string;
-  /** _216 € par mois, fin en mars 2028_; _… dernier paiement en mars_; null without a line. */
+  /** _216 € par mois_; null without a line. The end month is on the count line (A4). */
   meta: string | null;
   /** _Reste à payer_, above the amount. */
   remainingLabel: string;
@@ -405,52 +417,47 @@ export type LoanRowView = {
   remaining: string;
   /** Payments made ÷ total; full when paid off; null when the start is unknown. */
   bar: { made: number; total: number } | null;
-  /** _33 paiements sur 48_, _15 paiements restants_, _Remboursé_. */
+  /** _Encore 15 paiements, jusqu’en mars 2028_, _Encore 1 paiement, …_; _Remboursé_. */
   count: string | null;
   /** The detail: _Mensualité_ _216 € le 10_, _Fin_ _Mars 2028_, _Restants_ _15 paiements_. */
   rows: { label: string; value: string }[];
   /** _Au rythme actuel, le prêt finirait en mai 2028._ when it ends more than a month off. */
   mismatch: string | null;
-  /** _Prêt auto, reste à payer 3240 euros, 216 euros par mois, fin en mars 2028, 33 paiements sur 48._ */
+  /** _Prêt auto, reste à payer 3240 euros, 216 euros par mois, encore 15 paiements, jusqu’en mars 2028._ */
   spoken: string;
 };
 
 /**
  * A loan in Comptes and its detail (`progress` from `loanProgress`).
- * `current` is the current budget month (`budgetMonthOf(today, rules)`), not
- * the calendar one: the loan's end month is a budget month.
+ * `_current`, the current budget month, is no longer read: since A4 the end
+ * month always says its year (_jusqu’en mars 2028_) and the meta no longer
+ * says _dernier paiement en mars_. Kept so both apps' calls stay as they are.
  */
 export function loanRowView(
   loan: AccountWithBalance,
   progress: LoanProgress,
-  current: MonthKey,
+  _current: MonthKey,
 ): LoanRowView {
   const { payment, endMonth, made, total, remainingPayments, paidOff } =
     progress;
 
-  let meta: string | null = null;
-  let spokenMeta: string | null = null;
-  if (payment !== null) {
-    meta = perMonth(payment);
-    spokenMeta = `${spokenMoney(payment)} par mois`;
-    if (endMonth !== null) {
-      const end =
-        endMonth === current
-          ? `dernier paiement en ${monthName(parseMonthKey(endMonth)[1], "long")}`
-          : `fin en ${formatMonth(endMonth, "long")}`;
-      meta += `, ${end}`;
-      spokenMeta += `, ${end}`;
-    }
-  }
+  // The meta is the payment alone: the count line carries the end month
+  // (A4), so _fin en mars 2028_ would read twice.
+  const meta = payment === null ? null : perMonth(payment);
+  const spokenMeta =
+    payment === null ? null : `${spokenMoney(payment)} par mois`;
 
+  // What's left, as _Reste à payer_ and the detail's _Restants_ (A4), with
+  // or without a known start: _Encore 15 paiements, jusqu’en mars 2028_.
   let count: string | null = null;
   if (paidOff) count = ACCOUNTS_COPY.paidOff;
-  else if (made !== null && total !== null) count = paymentsOf(made, total);
-  else if (remainingPayments !== null)
+  else if (remainingPayments !== null) {
+    const left = `Encore ${remainingPayments} ${remainingPayments < 2 ? "paiement" : "paiements"}`;
     count =
-      remainingPayments === 1
-        ? "1 paiement restant"
-        : `${remainingPayments} paiements restants`;
+      endMonth === null
+        ? left
+        : `${left}, jusqu’en ${formatMonth(endMonth, "long")}`;
+  }
 
   const bar = paidOff
     ? { made: total ?? 1, total: total ?? 1 }
@@ -492,7 +499,10 @@ export function loanRowView(
   const remainingSpoken = `${ACCOUNTS_COPY.remaining.toLocaleLowerCase("fr-FR")} ${spokenMoney(loan.balance, { sign: "none" })}`;
   const spokenParts = [loan.name, remainingSpoken];
   if (spokenMeta) spokenParts.push(spokenMeta);
-  if (count) spokenParts.push(paidOff ? "remboursé" : count);
+  if (count)
+    spokenParts.push(
+      paidOff ? "remboursé" : count.charAt(0).toLowerCase() + count.slice(1),
+    );
 
   return {
     name: loan.name,

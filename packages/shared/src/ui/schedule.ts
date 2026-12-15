@@ -187,15 +187,17 @@ function monthsSegment(line: ScheduleLine, current: MonthKey): string | null {
   return `en ${joinAnd(months)}`;
 }
 
-/** Segment 5: the bounds. */
+/**
+ * Segment 5: the bounds. _À partir de_ only for a start month still to come
+ * in the month shown; a past one is left out, in the editor too (Q13).
+ */
 function boundsSegment(
   line: ScheduleLine,
   ctx: ScheduleContext,
-  alwaysStart: boolean,
 ): string | null {
   if (line.frequency === "once") return null; // its month replaces the bounds
   const showStart =
-    alwaysStart || line.startMonth > ctx.month || line.instalmentCount !== null;
+    line.startMonth > ctx.month || line.instalmentCount !== null;
   const end = line.endMonth;
   if (showStart && end) {
     const [startYear] = parseMonthKey(line.startMonth);
@@ -215,13 +217,11 @@ function boundsSegment(
 
 /**
  * The summary's segments, in order; the first one is the frequency, as in
- * the glossary (capitalised). `alwaysStart`: the editor names the start month
- * even when it has passed.
+ * the glossary (capitalised).
  */
 export function scheduleSegments(
   line: ScheduleLine,
   ctx: ScheduleContext,
-  opts: { alwaysStart?: boolean } = {},
 ): ScheduleSegment[] {
   const segments: ScheduleSegment[] = [
     { kind: "frequency", text: frequencyLabel(line) },
@@ -237,7 +237,7 @@ export function scheduleSegments(
       text: line.automatic ? "automatique" : "à valider",
     });
   }
-  const bounds = boundsSegment(line, ctx, opts.alwaysStart ?? false);
+  const bounds = boundsSegment(line, ctx);
   if (bounds) segments.push({ kind: "bounds", text: bounds });
   return segments;
 }
@@ -276,7 +276,7 @@ export function scheduleSummary(
 
 /**
  * The editor's live sentence: _780 € tous les mois, prélevé le 5,
- * automatique, à partir de janvier_; weekly lines convert to the month shown
+ * automatique_ (_, à partir de février_ only for a start still to come, Q13); weekly lines convert to the month shown
  * through `weeklyBase`, as the plan does (_35 € chaque semaine, soit 155 € en
  * décembre_), and count their day when they have one (_35 € chaque mercredi,
  * soit 140 € en décembre (4 mercredis)_); a set-aside bill says
@@ -361,7 +361,7 @@ function usualSentence(
     const months = monthsSegment(line, ctx.current);
     return `${amount} ${frequency}${months ? ` ${months}` : ""}, payé par la provision`;
   }
-  const rest = scheduleSegments(line, ctx, { alwaysStart: true })
+  const rest = scheduleSegments(line, ctx)
     .slice(1)
     .filter((s) => !short || (s.kind !== "mode" && s.kind !== "bounds"))
     .map((s) => s.text);

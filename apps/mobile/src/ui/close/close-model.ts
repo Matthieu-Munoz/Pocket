@@ -388,27 +388,18 @@ export function stepLinesView(
 
 /** The equation's view from the shared `closeEquation` (C3). */
 function equationView(snapshot: MonthSnapshot): CloseEquationView {
+  // A zero term has no row and isn't spoken (audit question 2): shared's.
   const eq = closeEquation(snapshot, snapshot.month);
-  // A zero term gets no row (audit question 2, month-close.md § Step 2):
-  // an empty month never reads _− 0,00 €_; the result always shows.
-  const terms = eq.terms.filter((t) => t.amount !== 0);
-  const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-  const spokenTerms = terms.map((t, i) =>
-    i === 0
-      ? `${t.label} ${spokenMoney((t.sign === "−" ? -t.amount : t.amount) as Cents)}`
-      : `${t.sign === "+" ? "plus" : "moins"} ${lower(t.label)} ${spokenMoney(t.amount)}`,
-  );
-  const result = `${C.steps.leftover} ${spokenMoney(eq.result)}`;
   return {
-    terms: terms.map((t, i) => ({
+    terms: eq.terms.map((t, i) => ({
       label: t.label,
       sign: i === 0 && t.sign === "+" ? null : t.sign,
       amount: formatMoney(t.amount, ALWAYS),
     })),
     label: C.steps.leftover,
     result: formatMoney(eq.result, ALWAYS),
-    spoken: `${[...spokenTerms, terms.length > 0 ? lower(result) : result].join(", ")}.`,
-    resultSpoken: `${result}.`,
+    spoken: eq.spoken,
+    resultSpoken: `${C.steps.leftover} ${spokenMoney(eq.result)}.`,
   };
 }
 

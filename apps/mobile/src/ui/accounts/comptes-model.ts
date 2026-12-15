@@ -89,10 +89,8 @@ export type UnassignedRow = {
   spoken: string;
 };
 
-/** _Les poches dépassent le solde de 20 €._ (09-content, audit item 14). */
-export function potsOverText(excess: Cents): string {
-  return `Les poches dépassent le solde de ${formatMoney(excess)}.`;
-}
+/** _Les poches dépassent le solde de 20 €._: `@pocket/shared`'s (audit item 14). */
+export const potsOverText = ACCOUNTS_COPY.potsOver;
 
 export type PotItem = {
   id: Id;
@@ -277,8 +275,13 @@ export function inAccount<P extends { accountId: Id; balance: Cents }>(
 function unassignedRow(cents: Cents): UnassignedRow | null {
   if (cents === 0) return null;
   if (cents < 0) {
-    const text = potsOverText(-cents as Cents);
-    return { cents, label: text, balance: null, spoken: text };
+    const excess = -cents as Cents;
+    return {
+      cents,
+      label: ACCOUNTS_COPY.potsOver(excess),
+      balance: null,
+      spoken: ACCOUNTS_COPY.potsOverSpoken(excess),
+    };
   }
   const label = ACCOUNTS_COPY.unassigned;
   return {

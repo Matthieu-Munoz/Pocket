@@ -167,7 +167,7 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
     );
   });
 
-  it("the provision: the bill is the target (prélevé en juillet), planned cents kept", () => {
+  it("the provision: the bill is the target, read as any pot's (objectif juillet, Q6), planned cents kept", () => {
     const view = potTileView(
       pot(P.provision, 11668, 0),
       PROVISION_PACE,
@@ -176,15 +176,15 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
     );
     expect(view.balance).toBe(`116,68${NB}€`);
     expect(view.bar).toEqual({ fill: 11668, owed: 0, track: 35000 });
-    expect(view.target).toBe(`116,68${NB}€ sur 350${NB}€ (prélevé en juillet)`);
-    expect(view.targetDetail).toBe(`sur 350${NB}€ (prélevé en juillet)`);
+    expect(view.target).toBe(`116,68${NB}€ sur 350${NB}€ (objectif juillet)`);
+    expect(view.targetDetail).toBe(`sur 350${NB}€ (objectif juillet)`);
     expect(view.projection).toEqual({
       text: `29,17${NB}€ par mois`,
       tone: "pencil",
     });
     expect(view.fact).toBeNull();
     expect(view.spoken).toBe(
-      "Poche Provision assurance auto, 116 euros 68, objectif 350 euros, prélevé en juillet, 29 euros 17 par mois prévus.",
+      "Poche Provision assurance auto, 116 euros 68, objectif 350 euros en juillet, 29 euros 17 par mois prévus.",
     );
   });
 
@@ -365,7 +365,7 @@ describe("potTileView (pocket-components § Pot tile, accounts.md § Pot detail)
 });
 
 describe("accountRowView (pocket-components § Account row)", () => {
-  it("the default account: _Compte courant, par défaut_", () => {
+  it("the default account named as its type: meta _par défaut_ alone (S8)", () => {
     expect(
       accountRowView(account(A.compteCourant, 148235), {
         isDefault: true,
@@ -373,7 +373,7 @@ describe("accountRowView (pocket-components § Account row)", () => {
       }),
     ).toEqual({
       name: "Compte courant",
-      meta: "Compte courant, par défaut",
+      meta: "par défaut",
       balance: `1${NN}482,35${NB}€`,
       spoken: "Compte courant, compte par défaut, solde 1482 euros 35.",
     });
@@ -408,8 +408,25 @@ describe("accountRowView (pocket-components § Account row)", () => {
       isDefault: false,
       potCount: 0,
     });
-    expect(view.meta).toBe("Carte titres-restaurant");
+    expect(view.meta).toBeNull();
     expect(view.spoken).toBe("Carte titres-restaurant, solde 143 euros 50.");
+    const cash = accountRowView(account(A.especes, 4000), {
+      isDefault: false,
+      potCount: 0,
+    });
+    expect(cash.meta).toBeNull();
+    expect(cash.spoken).toBe("Espèces, solde 40 euros.");
+  });
+
+  it("an account with its own name keeps its type in the meta", () => {
+    const view = accountRowView(
+      { ...account(A.compteCourant, 148235), name: "Boursorama" },
+      { isDefault: true, potCount: 0 },
+    );
+    expect(view.meta).toBe("Compte courant, par défaut");
+    expect(view.spoken).toBe(
+      "Boursorama, compte par défaut, solde 1482 euros 35.",
+    );
   });
 
   it("a negative balance is ink with U+2212", () => {
@@ -469,11 +486,11 @@ describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail
       loanRowView(account(A.pretAuto, 324000), PRET_AUTO, CURRENT),
     ).toEqual({
       name: "Prêt auto",
-      meta: `216${NB}€ par mois, fin en mars 2028`,
+      meta: `216${NB}€ par mois`,
       remainingLabel: "Reste à payer",
       remaining: `3${NN}240,00${NB}€`,
       bar: { made: 33, total: 48 },
-      count: "33 paiements sur 48",
+      count: "Encore 15 paiements, jusqu’en mars 2028",
       rows: [
         { label: "Mensualité", value: `216${NB}€ le 10` },
         { label: "Fin", value: "Mars 2028" },
@@ -481,7 +498,7 @@ describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail
       ],
       mismatch: null,
       spoken:
-        "Prêt auto, reste à payer 3240 euros, 216 euros par mois, fin en mars 2028, 33 paiements sur 48.",
+        "Prêt auto, reste à payer 3240 euros, 216 euros par mois, encore 15 paiements, jusqu’en mars 2028.",
     });
   });
 
@@ -501,22 +518,22 @@ describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail
       },
       CURRENT,
     );
-    expect(view.meta).toBe(`95${NB}€ par mois, fin en décembre 2027`);
+    expect(view.meta).toBe(`95${NB}€ par mois`);
     expect(view.remaining).toBe(`1${NN}235,00${NB}€`);
-    expect(view.count).toBe("23 paiements sur 36");
+    expect(view.count).toBe("Encore 13 paiements, jusqu’en décembre 2027");
     expect(view.rows[2]).toEqual({ label: "Restants", value: "13 paiements" });
   });
 
-  it("start month unknown: no bar, _15 paiements restants_", () => {
+  it("start month unknown: no bar, the same count line", () => {
     const view = loanRowView(
       account(A.pretAuto, 324000),
       { ...PRET_AUTO, made: null, total: null },
       CURRENT,
     );
     expect(view.bar).toBeNull();
-    expect(view.count).toBe("15 paiements restants");
+    expect(view.count).toBe("Encore 15 paiements, jusqu’en mars 2028");
     expect(view.spoken).toBe(
-      "Prêt auto, reste à payer 3240 euros, 216 euros par mois, fin en mars 2028, 15 paiements restants.",
+      "Prêt auto, reste à payer 3240 euros, 216 euros par mois, encore 15 paiements, jusqu’en mars 2028.",
     );
     expect(
       loanRowView(
@@ -529,10 +546,10 @@ describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail
         },
         CURRENT,
       ).count,
-    ).toBe("1 paiement restant");
+    ).toBe("Encore 1 paiement, jusqu’en mars 2028");
   });
 
-  it("its last payment month: _dernier paiement en décembre_", () => {
+  it("its last payment month: _Encore 1 paiement, jusqu’en décembre 2026_", () => {
     const view = loanRowView(
       account(A.pretAuto, 21600),
       {
@@ -544,7 +561,8 @@ describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail
       },
       CURRENT,
     );
-    expect(view.meta).toBe(`216${NB}€ par mois, dernier paiement en décembre`);
+    expect(view.meta).toBe(`216${NB}€ par mois`);
+    expect(view.count).toBe("Encore 1 paiement, jusqu’en décembre 2026");
     expect(view.rows[2]).toEqual({ label: "Restants", value: "1 paiement" });
   });
 
@@ -564,7 +582,7 @@ describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail
     expect(view.bar).toEqual({ made: 48, total: 48 });
     expect(view.rows.map((r) => r.label)).toEqual(["Mensualité", "Fin"]);
     expect(view.spoken).toBe(
-      "Prêt auto, reste à payer 0 euro, 216 euros par mois, fin en mars 2028, remboursé.",
+      "Prêt auto, reste à payer 0 euro, 216 euros par mois, remboursé.",
     );
   });
 
@@ -621,8 +639,9 @@ describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail
       },
       budgetMonthOf(d("2027-03-02"), W.rules),
     );
-    expect(lastInFebruary.meta).toBe(
-      `216${NB}€ par mois, dernier paiement en février`,
+    expect(lastInFebruary.meta).toBe(`216${NB}€ par mois`);
+    expect(lastInFebruary.count).toBe(
+      "Encore 1 paiement, jusqu’en février 2027",
     );
     const endsInMarch = loanRowView(
       account(A.pretAuto, 43200),
@@ -635,18 +654,19 @@ describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail
       },
       budgetMonthOf(d("2027-03-02"), W.rules),
     );
-    expect(endsInMarch.meta).toBe(`216${NB}€ par mois, fin en mars 2027`);
+    expect(endsInMarch.count).toBe("Encore 2 paiements, jusqu’en mars 2027");
   });
 
-  it("one payment made: _1 paiement sur 48_", () => {
+  it("one payment made: what's left is counted", () => {
     const view = loanRowView(
       account(A.pretAuto, 1015200),
       { ...PRET_AUTO, made: 1, remainingPayments: 47 },
       CURRENT,
     );
-    expect(view.count).toBe("1 paiement sur 48");
+    expect(view.count).toBe("Encore 47 paiements, jusqu’en mars 2028");
+    expect(view.bar).toEqual({ made: 1, total: 48 });
     expect(view.spoken).toBe(
-      "Prêt auto, reste à payer 10152 euros, 216 euros par mois, fin en mars 2028, 1 paiement sur 48.",
+      "Prêt auto, reste à payer 10152 euros, 216 euros par mois, encore 47 paiements, jusqu’en mars 2028.",
     );
     expect(
       loanRowView(
@@ -654,7 +674,7 @@ describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail
         { ...PRET_AUTO, made: 0, remainingPayments: 48 },
         CURRENT,
       ).count,
-    ).toBe("0 paiement sur 48");
+    ).toBe("Encore 48 paiements, jusqu’en mars 2028");
   });
 
   it("a due day of 1: _le 1er_", () => {
@@ -1271,6 +1291,20 @@ describe("set-aside (plan.md § Set-aside)", () => {
     expect(
       setAsideCatchUpText({ ...proposal, catchUp: null }, m("2027-07")),
     ).toBeNull();
+  });
+});
+
+describe("pots holding more than the account (accounts.md, audit item 14)", () => {
+  it("a sentence, the excess unsigned; spoken in words", () => {
+    expect(ACCOUNTS_COPY.potsOver(2000)).toBe(
+      `Les poches dépassent le solde de 20${NB}€.`,
+    );
+    expect(ACCOUNTS_COPY.potsOverSpoken(2000)).toBe(
+      "Les poches dépassent le solde de 20 euros.",
+    );
+    expect(ACCOUNTS_COPY.potsOverSpoken(12050)).toBe(
+      "Les poches dépassent le solde de 120 euros 50.",
+    );
   });
 });
 

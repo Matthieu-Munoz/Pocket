@@ -587,7 +587,7 @@ describe("a loan added after setup (pocket-components § Loan row)", () => {
     );
   const left = 10_000_000 as Cents;
 
-  it("100 000 € left at 800 € a month until décembre 2040 → made and total null: no bar, 125 paiements restants", () => {
+  it("100 000 € left at 800 € a month until décembre 2040 → made and total null: no bar, what's left counted", () => {
     const progress = loanProgress(loan, inputWith(line), left);
     expect(progress).toMatchObject({
       made: null,
@@ -596,7 +596,7 @@ describe("a loan added after setup (pocket-components § Loan row)", () => {
     });
     const row = loanRowView({ ...loan, balance: left }, progress, DEC);
     expect(row.bar).toBeNull();
-    expect(row.count).toBe("125 paiements restants");
+    expect(row.count).toBe("Encore 125 paiements, jusqu’en décembre 2040");
   });
 
   it("the seed's loans (lines from 2024-04 and 2025-01, met 2026-12) keep known starts: 33 sur 48, 23 sur 36", () => {

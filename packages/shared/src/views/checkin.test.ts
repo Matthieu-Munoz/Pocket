@@ -298,6 +298,23 @@ describe("Home's banner (checkin.test)", () => {
     });
   });
 
+  it("a week that ended before setup's day: none (F1-2, `setupDay`)", () => {
+    const settings = s.all("settings")[0];
+    if (!settings) throw new Error("no settings");
+    // Setup done on Monday 14: last week (7–13) is before Pocket.
+    s.put("settings", {
+      ...settings,
+      setupDoneAt: "2026-12-14T08:00:00.000Z",
+    });
+    expect(at("2026-12-14", "2026-12-14T10:00:00.000Z")).toBeNull();
+    // Done on Sunday 13 instead: the week counts.
+    s.put("settings", {
+      ...settings,
+      setupDoneAt: "2026-12-13T08:00:00.000Z",
+    });
+    expect(at("2026-12-14", "2026-12-14T10:00:00.000Z")).not.toBeNull();
+  });
+
   it("before setup is done: none", () => {
     const settings = s.all("settings")[0];
     if (!settings) throw new Error("no settings");

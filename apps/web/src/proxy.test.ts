@@ -327,6 +327,21 @@ describe("proxy: the Content Security Policy", () => {
     vi.unstubAllEnvs();
   });
 
+  it("names no Google Fonts host: the icon font is the site's own (ledger S6)", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    for (const path of ["/", "/plan", "/connexion", "/settings"]) {
+      const d = directives(contentSecurityPolicy("bg==", path));
+      expect(d.get("font-src"), path).toEqual(["'self'"]);
+      expect(d.get("style-src"), path).not.toContain(
+        "https://fonts.googleapis.com",
+      );
+      const policy = contentSecurityPolicy("bg==", path);
+      expect(policy, path).not.toContain("fonts.googleapis.com");
+      expect(policy, path).not.toContain("fonts.gstatic.com");
+    }
+    vi.unstubAllEnvs();
+  });
+
   it("allows eval in development only (React's dev tools)", () => {
     vi.stubEnv("NODE_ENV", "development");
     expect(contentSecurityPolicy("bg==", "/")).toContain("'unsafe-eval'");
