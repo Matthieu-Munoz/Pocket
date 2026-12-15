@@ -7,6 +7,7 @@
 import * as IntentLauncher from "expo-intent-launcher";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
+import { elapsedNow } from "../../modules/pocket-clock";
 import { setSecureWindow } from "../../modules/pocket-secure";
 import { SAFETY_COPY as C } from "./copy";
 import { promptAnswer } from "./lock-auth";
@@ -48,7 +49,8 @@ export const appLock = createAppLock({
     on
       ? SecureStore.setItemAsync(LOCK_ITEM, "on", OPTIONS)
       : SecureStore.deleteItemAsync(LOCK_ITEM, OPTIONS),
-  now: () => Date.now(),
+  // The since-boot clock: setting the phone's clock back hides no time away (R7).
+  now: elapsedNow,
   authenticate: async () => {
     if (!(await phoneHasScreenLock())) return "unavailable";
     const result = await LocalAuthentication.authenticateAsync({
