@@ -3,7 +3,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { afterCloseHref } from "@/ui/activity/query";
-import { useOnline } from "@/ui/pocket/use-online";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { TOOLTIPS_END } from "@/ui/system/tooltip";
@@ -14,6 +13,7 @@ import {
   type MonthNav,
   monthSteps,
   useMonthWords,
+  useRangeSync,
 } from "./month-heading";
 import { ScrollFlags } from "./scroll-flags";
 
@@ -184,7 +184,8 @@ export function PageMonthHeader({
 /**
  * A title with a line under it and no month (bars spec § Header, Comptes):
  * one 66px row, the title in headlineSmall (headlineLarge from 600px) with
- * _Soldes au 10 déc._ under it, and _· hors ligne_ while offline.
+ * _Soldes au 10 déc._ under it, then the range line's sync segment
+ * (_· hors ligne_, _· envoi…_; `useRangeSync`).
  */
 export function TitleHeader({
   title,
@@ -195,7 +196,7 @@ export function TitleHeader({
   subtitle: string;
   actions?: ReactNode;
 }) {
-  const online = useOnline();
+  const status = useRangeSync();
   return (
     <header
       className={cx(
@@ -208,7 +209,7 @@ export function TitleHeader({
           {title}
         </h1>
         <p className="truncate text-body-small text-on-surface-variant medium:text-body-medium">
-          {online ? subtitle : `${subtitle} · hors ligne`}
+          {status ? `${subtitle} · ${status}` : subtitle}
         </p>
       </div>
       {actions ? (

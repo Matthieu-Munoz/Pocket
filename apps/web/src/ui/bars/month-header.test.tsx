@@ -13,7 +13,10 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/",
 }));
 const online = vi.hoisted(() => ({ value: true }));
-vi.mock("@/ui/pocket/use-online", () => ({ useOnline: () => online.value }));
+vi.mock("@/ui/pocket/use-online", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/ui/pocket/use-online")>()),
+  useOnline: () => online.value,
+}));
 
 const m = (s: string) => s as MonthKey;
 const FIFTH: MonthStartRule[] = [{ fromMonth: m("2026-07"), startDay: 5 }];

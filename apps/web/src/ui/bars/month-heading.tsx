@@ -10,13 +10,19 @@ import {
   rangeSyncText,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
-import { type CSSProperties, useId, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+import { useOptionalStoreSelect } from "@/local/react";
 import { useConfirmLeave } from "@/ui/pocket/leave-guard";
 import { MonthList } from "@/ui/pocket/month-list";
 import { monthListRows } from "@/ui/pocket/month-list-logic";
 import { useOnline } from "@/ui/pocket/use-online";
 import { cx } from "@/ui/system/cx";
-import { monthMark, swipeStep } from "./bars-logic";
+import {
+  monthMark,
+  rangeSyncOf,
+  SENDING_AFTER_MS,
+  swipeStep,
+} from "./bars-logic";
 import { MonthName } from "./month-name";
 
 /** Which month a page shows and where the others are (bars spec § Header). */
@@ -54,10 +60,36 @@ export function monthSteps(nav: MonthNav): {
   };
 }
 
-/** The shown month's words, with the range line's sync segment while offline. */
-export function useMonthWords(nav: MonthNav) {
+/**
+ * The range line's sync segment from the tab's store and the browser's
+ * connection (`rangeSyncOf`): one value each, so the heading renders again
+ * only when the words change.
+ */
+export function useRangeSync(): string | null {
   const online = useOnline();
-  const status = online ? null : rangeSyncText({ state: "offline", queued: 0 });
+  const state = useOptionalStoreSelect((s) => s?.sync?.state ?? null);
+  const unsent = useOptionalStoreSelect((s) => s?.sync?.unsent ?? 0);
+  // _envoi…_ only for a sync that lasts: a save's quick push says nothing.
+  const [sendingLong, setSendingLong] = useState(false);
+  useEffect(() => {
+    if (state !== "syncing") {
+      setSendingLong(false);
+      return;
+    }
+    const timer = setTimeout(() => setSendingLong(true), SENDING_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [state]);
+  const segment = rangeSyncOf(
+    online,
+    state === null ? null : { state, unsent },
+    sendingLong,
+  );
+  return segment ? rangeSyncText(segment) : null;
+}
+
+/** The shown month's words, with the range line's sync segment (`useRangeSync`). */
+export function useMonthWords(nav: MonthNav) {
+  const status = useRangeSync();
   const text = monthSwitcherText(nav.month, nav.today, nav.rules, {
     closed: nav.closed ?? false,
     lateChange: nav.lateChange ?? null,

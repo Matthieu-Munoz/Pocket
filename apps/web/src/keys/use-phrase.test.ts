@@ -32,7 +32,7 @@ describe("phraseChanged", () => {
 describe("onReturn", () => {
   function page(state: "visible" | "hidden") {
     const target = new EventTarget() as EventTarget & {
-      visibilityState: string;
+      visibilityState: DocumentVisibilityState;
     };
     target.visibilityState = state;
     return target;
