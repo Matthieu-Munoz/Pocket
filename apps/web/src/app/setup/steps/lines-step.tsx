@@ -5,7 +5,6 @@ import {
   formatMoney,
   type Group,
   type Line,
-  monthWords,
   NBSP,
   spokenMoney,
   startingKind,
@@ -28,13 +27,16 @@ type Editing =
 /**
  * The step's pinned margin (setup.md § Step 5, Result strip): the figure in
  * pencil; below zero in words, _311 € de plus que les revenus prévus_, never
- * a minus on money (audit S4), spoken with the amount's _prévus_.
+ * a minus on money (audit S4), spoken with the amount's _prévus_. For a whole
+ * month: the first one plans only its share (owner round 4, design §1.3).
  */
-export function marginStrip(
-  margin: Cents,
-  monthText: string,
-): { label: string; amount?: Cents; sentence?: string; spoken?: string } {
-  const label = `Marge prévue en ${monthText}`;
+export function marginStrip(margin: Cents): {
+  label: string;
+  amount?: Cents;
+  sentence?: string;
+  spoken?: string;
+} {
+  const label = "Marge prévue pour un mois complet";
   if (margin >= 0) return { label, amount: margin };
   const over = -margin;
   return {
@@ -198,13 +200,7 @@ export function LinesStep(props: StepData) {
         onContinue={() => void advance("continue")}
         before={
           <>
-            <ResultStrip
-              {...marginStrip(
-                view.summary.margin,
-                monthWords(current, current),
-              )}
-              kind="planned"
-            />
+            <ResultStrip {...marginStrip(view.summary.margin)} kind="planned" />
             {hasIncome ? null : (
               <p className="pb-1 text-body-medium text-on-surface-variant">
                 Sans revenu prévu, le reste à dépenser sera négatif.

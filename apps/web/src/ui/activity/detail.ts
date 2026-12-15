@@ -16,7 +16,12 @@ import {
 } from "@pocket/shared";
 import type { IconName } from "@/ui/system/icon-names";
 import { BEFORE_POCKET, monthTitle, relativeDay } from "./days";
-import { type ActivityWorld, countsForOther, rowNameOf } from "./rows";
+import {
+  type ActivityWorld,
+  countsForOther,
+  isBeforePocket,
+  rowNameOf,
+} from "./rows";
 
 export const TYPE_WORDS: Record<TransactionType, string> = {
   expense: "Dépense",
@@ -120,6 +125,10 @@ export function detailRows(tx: Transaction, world: ActivityWorld): DetailRow[] {
       label: "Compte",
       value: place(tx.accountId, tx.type === "adjustment" ? tx.potId : null),
     });
+  }
+  if (!tx.beforePocket && isBeforePocket(tx, world)) {
+    // On its account, and counted nowhere: the first month's balances hold it.
+    rows.push({ icon: "history", label: null, value: BEFORE_POCKET });
   }
   if (tx.description) {
     rows.push({ icon: "notes", label: "Description", value: tx.description });

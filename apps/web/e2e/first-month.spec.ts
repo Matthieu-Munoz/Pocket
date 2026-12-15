@@ -1,0 +1,391 @@
+// The first month starts from the balances (owner round 4, design §1, §7):
+// setup's last step, then Home with the same figure, on the 5th, the 15th,
+// 31 December and 4 January; the first month's words on the other screens;
+// the restart of a first month already under way. The worked example: month
+// from the 5th, 1 200 € on the current account, Salaire 2 400 € and Loyer
+// 780 € the 5th, Téléphone 16 € the 20th, Épargne 100 € the 28th, Courses
+// 300 € a month. Each test's day is its tag (playwright.config.ts).
+// Screenshots with E2E_SHOTS set: 390 and 1280 px, light and dark.
+import type { Locator, Page } from "@playwright/test";
+import type { Id, IsoDate, MonthKey } from "@pocket/shared";
+import { exampleIds } from "@pocket/shared/fixtures/example-world";
+import { firstMonthWorld } from "../src/ui/first-month/first-month.testing";
+import {
+  expect,
+  expectAccessible,
+  expectNoSidewaysScroll,
+  shotsDir,
+  skipShots,
+  test,
+} from "./fixtures";
+import {
+  pocketOf,
+  relayState,
+  runOnRelay,
+  waitForPush,
+  worldTransaction,
+} from "./store";
+
+const { accounts: A, lines: L } = exampleIds;
+const DEC = "2026-12" as MonthKey;
+const SET_UP = "2026-12-06T10:00:00.000Z";
+
+const main = (page: Page) => page.getByRole("main");
+/** The step's pinned _Reste à dépenser aujourd’hui_ (a step left stays in the DOM, hidden). */
+const pinned = (page: Page) =>
+  page
+    .locator("[data-pinned]")
+    .filter({ hasText: "Reste à dépenser aujourd’hui" });
+const line = (page: Page, name: string) =>
+  page.getByRole("checkbox", { name: new RegExp(`^${name}, `) });
+const hero = (page: Page): Locator =>
+  page
+    .getByRole("heading", { name: "Reste à dépenser", exact: true })
+    .locator("xpath=..");
+const snackbar = (page: Page) =>
+  page.getByRole("status").filter({ hasText: "Ton mois part d’aujourd’hui" });
+
+async function openStep(page: Page) {
+  await page.goto("/setup/already");
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: /Ce qui reste à venir ce mois-ci$/,
+    }),
+  ).toBeVisible();
+}
+
+/** _Commencer_, then Home: the step's figure, to the cent. */
+async function begin(page: Page, figure: string) {
+  await expect(pinned(page)).toContainText(figure);
+  await page.getByRole("button", { name: "Commencer" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(hero(page)).toContainText(figure);
+}
+
+async function shoot(page: Page, name: string) {
+  const dir = shotsDir("owner-four-web");
+  if (!dir) return skipShots(page, { width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [width, height] of [
+    [390, 844],
+    [1280, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.waitForTimeout(250);
+      await page.screenshot({
+        path: `${dir}/web-${name}-${width}-${colorScheme}.png`,
+      });
+    }
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
+test.describe("setup's last step", () => {
+  test.use({ seed: firstMonthWorld({ current: 115000, cash: 5000 }) });
+
+  test("the 15th: 1 084 €, followed by every change, then on every screen @2026-12-15", async ({
+    page,
+  }) => {
+    await openStep(page);
+    await expect(
+      page.getByRole("heading", { level: 1, name: /^Étape 6 sur 6, / }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Passer" })).toHaveCount(0);
+    await expect(main(page)).toContainText("Sur tes comptes aujourd’hui");
+    await expect(main(page)).toContainText("1 200,00 €");
+    await expect(pinned(page)).toContainText("1 084,00 €");
+    // What was due before today is in the balances: not listed.
+    await expect(page.getByRole("checkbox")).toHaveCount(2);
+    await expect(line(page, "Téléphone")).toBeChecked();
+    await expect(line(page, "Épargne")).toBeChecked();
+    await expectAccessible(page, "setup step 6");
+    await expectNoSidewaysScroll(page, "setup step 6", 390);
+    await expectNoSidewaysScroll(page, "setup step 6 at 200 %", 195);
+    await shoot(page, "setup-step-6");
+
+    // A tick.
+    await line(page, "Téléphone").uncheck();
+    await expect(pinned(page)).toContainText("1 100,00 €");
+    await line(page, "Téléphone").check();
+    // An amount, for this month only.
+    await page
+      .getByRole("button", { name: "Modifier le montant de Téléphone" })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "Téléphone, ce mois-ci" });
+    await expectAccessible(page, "a line's amount this month");
+    await shoot(page, "setup-step-6-amount");
+    await dialog.getByLabel("Montant").fill("20");
+    await dialog.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(pinned(page)).toContainText("1 080,00 €");
+    // A balance, in place; emptied, it is asked for.
+    await page
+      .getByRole("button", { name: "Modifier le solde de Espèces" })
+      .click();
+    const cash = page.getByLabel("Espèces", { exact: true });
+    await cash.fill("");
+    await page.getByRole("button", { name: "Commencer" }).click();
+    await expect(page.getByText("Indique un montant")).toBeVisible();
+    await expect(cash).toBeFocused();
+    await cash.fill("54");
+    await expect(main(page)).toContainText("1 204,00 €");
+    await shoot(page, "setup-step-6-balance");
+    await begin(page, "1 084,00 €");
+
+    // Home: the opening leads the breakdown.
+    await page.getByRole("button", { name: /^Reste à dépenser/ }).click();
+    const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
+    await expect(detail).toContainText("Sur tes comptes au 15 décembre");
+    await expect(detail).not.toContainText("Revenus attendus");
+    await expectAccessible(page, "Home, the first month's breakdown");
+    await shoot(page, "home-breakdown");
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 1280, height: 900 });
+
+    // Plan: the opening row, the ignored lines in no total.
+    await page.goto("/plan");
+    const figures = page.getByRole("region", { name: /^Plan de décembre/ });
+    await expect(figures).toContainText("Sur tes comptes au 15 décembre");
+    await expect(figures).toContainText("1 204,00 €");
+    // Téléphone 20, Épargne 100, Courses 203 (21 of 31 days).
+    await expect(figures).toContainText("Dépenses prévues− 323 €");
+    await expect(figures).toContainText("Marge prévue881 €");
+    await expect(
+      page.getByRole("option", { name: /Loyer, 780 euros.*avant Pocket\.$/ }),
+    ).toBeVisible();
+    await expectAccessible(page, "Plan, the first month");
+    await expectNoSidewaysScroll(page, "Plan, the first month", 390);
+    await shoot(page, "plan");
+
+    // Rapports and the year grid name the month as partial.
+    await page.goto("/reports");
+    await expect(page.getByText("depuis le 15 décembre").first()).toBeVisible();
+    await expectNoSidewaysScroll(page, "Rapports, the first month", 390);
+    await shoot(page, "reports");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/ahead/year");
+    await expect(
+      page.getByRole("columnheader", {
+        name: "Décembre, mois en cours, depuis le 15 décembre",
+      }),
+    ).toBeVisible();
+    await shoot(page, "year-grid");
+  });
+
+  test("Add, a date before the start: said, and nothing moves @2026-12-15", async ({
+    page,
+  }) => {
+    await openStep(page);
+    await begin(page, "1 084,00 €");
+    await page.goto(`/add?line=${L.courses}`);
+    const note = page.getByText(
+      "Avant le 15 décembre, c’est déjà dans tes soldes",
+    );
+    await expect(note).toHaveCount(0);
+    const date = page.getByLabel("Date", { exact: true });
+    await date.selectOption({ label: "Hier" });
+    await expect(note).toBeVisible();
+    await expectAccessible(page, "Add, a date before the start");
+    await shoot(page, "add-before-start");
+    await date.selectOption({ label: "Aujourd’hui" });
+    await expect(note).toHaveCount(0);
+    await date.selectOption({ label: "Hier" });
+    await page.getByLabel("Montant").first().fill("42");
+    await page.getByRole("button", { name: "Enregistrer" }).first().click();
+    await expect(page).not.toHaveURL(/\/add/);
+    await page.goto("/");
+    await expect(hero(page)).toContainText("1 084,00 €");
+    // Listed, as from before Pocket; not in its line's list.
+    await page.goto("/activity");
+    await expect(main(page)).toContainText("Avant Pocket");
+    await page.goto(`/activity?month=${DEC}&period=counted&line=${L.courses}`);
+    await expect(main(page)).toContainText("Courses");
+    await expect(main(page)).not.toContainText("42,00 €");
+  });
+
+  test("the 5th, the month's first day: six steps, due today unticked @2026-12-05", async ({
+    page,
+  }) => {
+    await openStep(page);
+    await expect(
+      page.getByRole("heading", { level: 1, name: /^Étape 6 sur 6, / }),
+    ).toBeVisible();
+    await expect(line(page, "Salaire")).not.toBeChecked();
+    await expect(line(page, "Loyer")).not.toBeChecked();
+    await expect(
+      page.getByText("Coche-le s’il n’est pas encore passé."),
+    ).toHaveCount(2);
+    await expect(pinned(page)).toContainText("1 084,00 €");
+    await shoot(page, "setup-step-6-first-day");
+    // Both still to come: + 2 400 − 780.
+    await line(page, "Salaire").check();
+    await line(page, "Loyer").check();
+    await begin(page, "2 704,00 €");
+  });
+
+  test("31 December: janvier's salary already in leaves the opening @2026-12-31", async ({
+    page,
+  }) => {
+    await openStep(page);
+    await expect(
+      page.getByText("Rien d’autre n’est prévu ce mois-ci."),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Déjà reçu pour janvier ?" }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Modifier le solde de Compte courant" })
+      .click();
+    // 1 150 € and the 2 400 € received this morning.
+    await page.getByLabel("Compte courant", { exact: true }).fill("3550");
+    await expect(pinned(page)).toContainText("3 600,00 €");
+    await line(page, "Salaire").check();
+    await expectAccessible(page, "setup step 6, the last days");
+    await shoot(page, "setup-step-6-last-days");
+    await begin(page, "1 200,00 €");
+  });
+
+  test("4 January, the month's last day: nothing left to come @2027-01-04", async ({
+    page,
+  }) => {
+    await openStep(page);
+    await expect(
+      page.getByRole("button", { name: /^Modifier le montant/ }),
+    ).toHaveCount(0);
+    await shoot(page, "setup-step-6-last-day");
+    await begin(page, "1 200,00 €");
+  });
+
+  test("begun on 31 December with the salary in, read on 4 January @2027-01-04", async ({
+    page,
+  }) => {
+    // Another device, four days earlier.
+    await runOnRelay(
+      pocketOf(page),
+      {
+        type: "month.begin",
+        body: {
+          balances: [
+            { accountId: A.compteCourant as Id, balance: 355000 },
+            { accountId: A.especes as Id, balance: 5000 },
+          ],
+          kept: [],
+          amounts: [],
+          early: [{ lineId: L.salaire as Id, amount: 240000 }],
+        },
+      },
+      "2026-12-31" as IsoDate,
+    );
+    await page.goto("/");
+    await expect(hero(page)).toContainText("1 200,00 €");
+  });
+});
+
+test.describe("the restart of a first month under way", () => {
+  // Set up before the start existed: Salaire and Loyer are waiting to be
+  // confirmed, 42 € of Courses typed on the 10th. 2 400 − 896 − 42 = 1 462 €.
+  test.use({
+    seed: firstMonthWorld({
+      setupDoneAt: SET_UP,
+      current: 124200,
+      transactions: [
+        worldTransaction({
+          id: "0193a5b2-7c00-7000-8000-0000000f0001",
+          amount: 4200,
+          lineId: L.courses,
+          date: "2026-12-10",
+          createdAt: "2026-12-10T12:00:00.000Z",
+          updatedAt: "2026-12-10T12:00:00.000Z",
+        }),
+      ],
+    }),
+  });
+  const OFFER = "Repartir de tes soldes d’aujourd’hui ?";
+  const offer = (page: Page) => page.getByRole("region", { name: OFFER });
+
+  test("Repartir, then Annuler gives the old figure back @2026-12-15", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(offer(page)).toBeVisible();
+    await expect(hero(page)).toContainText("1 462,00 €");
+    await expectAccessible(page, "Home, the restart's offer");
+    await expectNoSidewaysScroll(page, "Home, the restart's offer", 195);
+    await shoot(page, "restart-offer");
+    await offer(page).getByRole("link", { name: "Repartir" }).click();
+    await expect(page).toHaveURL("/setup/already");
+    const title = page.getByRole("heading", { level: 1 });
+    await expect(title).toHaveText("Ce qui reste à venir ce mois-ci");
+    await expect(
+      page.getByRole("button", { name: "Terminer plus tard" }),
+    ).toHaveCount(0);
+    await expect(main(page)).toContainText("1 200,00 €");
+    await expect(pinned(page)).toContainText("1 084,00 €");
+    await expectAccessible(page, "the restart's step");
+    await shoot(page, "restart-step");
+    await page.getByRole("button", { name: "Repartir d’aujourd’hui" }).click();
+    await expect(page).toHaveURL("/");
+    await expect(hero(page)).toContainText("1 084,00 €");
+    await expect(page.getByText("Ton mois part d’aujourd’hui")).toBeVisible();
+    await expect(offer(page)).toHaveCount(0);
+    await shoot(page, "restart-done");
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(hero(page)).toContainText("1 462,00 €");
+    await expect(offer(page)).toBeVisible();
+    await waitForPush(page);
+    const state = await relayState(pocketOf(page));
+    expect(state.all("transaction")).toHaveLength(1);
+  });
+
+  test("Plus tard closes it on this device; Réglages keeps the row @2026-12-15", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await offer(page).getByRole("button", { name: "Plus tard" }).click();
+    await expect(offer(page)).toHaveCount(0);
+    await page.reload();
+    await expect(hero(page)).toContainText("1 462,00 €");
+    await expect(offer(page)).toHaveCount(0);
+    await page.goto("/settings");
+    await expect(page.getByText("Possible jusqu’au 4 janvier")).toBeVisible();
+    await expectAccessible(page, "Réglages, the restart's row");
+    await expectNoSidewaysScroll(page, "Réglages, the restart's row", 390);
+    await shoot(page, "settings");
+    await page.getByRole("link", { name: "Repartir", exact: true }).click();
+    await expect(page).toHaveURL("/setup/already");
+    await page.getByRole("link", { name: "Retour" }).click();
+    await expect(page).toHaveURL("/");
+  });
+
+  test("a restart from elsewhere closes the open step, on the new figure @2026-12-15", async ({
+    page,
+  }) => {
+    await openStep(page);
+    await runOnRelay(
+      pocketOf(page),
+      {
+        type: "month.begin",
+        body: {
+          balances: [{ accountId: A.compteCourant as Id, balance: 90000 }],
+          kept: [L.telephone as Id, L.epargneGenerale as Id],
+          amounts: [],
+          early: [],
+        },
+      },
+      "2026-12-15" as IsoDate,
+    );
+    // Its next pull.
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await expect(page).toHaveURL("/", { timeout: 90_000 });
+    await expect(hero(page)).toContainText("784,00 €");
+    await expect(offer(page)).toHaveCount(0);
+    await expect(snackbar(page)).toHaveCount(0);
+    await page.goto("/settings");
+    await expect(page.getByText("Compte par défaut").first()).toBeVisible();
+    await expect(page.getByText("Possible jusqu’au 4 janvier")).toHaveCount(0);
+  });
+});

@@ -1,4 +1,4 @@
-import type { Group, IsoDate, MonthKey } from "@pocket/shared";
+import type { Group, IsoDate } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   finishLaterPatch,
@@ -8,8 +8,8 @@ import {
   potsCheck,
   previousStep,
   SETUP_PHASE_STEPS,
+  STEP_HELP,
   STEP_TITLES,
-  setupSteps,
   skippedAnnouncement,
   skippedSteps,
   startDayPreview,
@@ -18,10 +18,8 @@ import {
 
 const plain = (s: string) => s.replace(/[  ]/g, " ");
 
-describe("setup steps (six; five on the budget month's first day)", () => {
-  const rules = [{ fromMonth: "2026-01" as MonthKey, startDay: 5 }];
-
-  it("orders the six steps and labels the progress", () => {
+describe("setup steps: always six (design §1.3)", () => {
+  it("orders them and labels the progress", () => {
     expect(SETUP_PHASE_STEPS).toEqual([
       "start-day",
       "accounts",
@@ -30,26 +28,26 @@ describe("setup steps (six; five on the budget month's first day)", () => {
       "lines",
       "already",
     ]);
-    const steps = setupSteps("2026-12-10" as IsoDate, rules);
-    expect(steps).toEqual(SETUP_PHASE_STEPS);
-    expect(nextStep("start-day", steps)).toBe("accounts");
-    expect(nextStep("lines", steps)).toBe("already");
-    expect(nextStep("already", steps)).toBeNull();
-    expect(previousStep("start-day", steps)).toBeNull();
-    expect(previousStep("pots", steps)).toBe("accounts");
-    expect(previousStep("already", steps)).toBe("lines");
-    expect(stepLabel("groups", steps)).toBe("Étape 4 sur 6");
+    expect(nextStep("start-day")).toBe("accounts");
+    expect(nextStep("lines")).toBe("already");
+    expect(nextStep("already")).toBeNull();
+    expect(previousStep("start-day")).toBeNull();
+    expect(previousStep("pots")).toBe("accounts");
+    expect(previousStep("already")).toBe("lines");
+    expect(stepLabel("groups")).toBe("Étape 4 sur 6");
   });
 
-  it("on the first day of the budget month, step 6 is skipped", () => {
-    const steps = setupSteps("2026-12-05" as IsoDate, rules);
-    expect(steps).not.toContain("already");
-    expect(nextStep("lines", steps)).toBeNull();
-    expect(stepLabel("lines", steps)).toBe("Étape 5 sur 5");
+  it("the last one is _Ce qui reste à venir ce mois-ci_", () => {
+    expect(STEP_TITLES.already).toBe("Ce qui reste à venir ce mois-ci");
   });
 
-  it("the day before is still the previous month's last day: six steps", () => {
-    expect(setupSteps("2026-12-04" as IsoDate, rules)).toHaveLength(6);
+  it("the accounts and the lines say nothing before today is needed", () => {
+    expect(STEP_HELP.accounts).toBe(
+      "Le solde affiché par ta banque maintenant. Rien à noter de ce qui s’est passé avant.",
+    );
+    expect(STEP_HELP.lines).toBe(
+      "Ce que tu prévois pour un mois complet\u00a0: paie, loyer, courses… Rien à noter de ce qui s’est passé avant aujourd’hui.",
+    );
   });
 });
 

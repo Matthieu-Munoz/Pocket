@@ -920,6 +920,7 @@ export function PlanScreen(props: PlanScreenProps) {
             summary={view.summary}
             month={month}
             current={current}
+            rules={props.rules}
             className="ms-auto"
           />
           {/* Banded by kind (P2): each band's subtotal on the same column,

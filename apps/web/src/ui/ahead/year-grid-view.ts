@@ -17,9 +17,11 @@ import {
   liveClose,
   type MonthClose,
   type MonthKey,
+  type MonthStartRule,
   monthName,
   NBSP,
   parseMonthKey,
+  sinceMonth,
   spokenMoney,
   type YearGridColumn,
   type YearGridRow,
@@ -46,6 +48,8 @@ export type GridColumn = {
   label: string;
   /** _Modifié après clôture : −12 €_ (the header's `edit_calendar` tooltip); null when unchanged. */
   lateChange: string | null;
+  /** _depuis le 15 décembre_: the first month, started from its balances; null otherwise. */
+  since: string | null;
   /** _Novembre, clôturé, modifié après clôture : moins 12 euros_; _Décembre, mois en cours_. */
   spoken: string;
 };
@@ -191,6 +195,8 @@ export type GridNames = {
   groups: Group[];
   lines: Line[];
   closes: MonthClose[];
+  /** The budget's: which month is partial, and since when. */
+  rules?: MonthStartRule[];
 };
 
 /** The grid: years row, month headers, rows in plan order, Hors plan, Fin du mois. */
@@ -221,6 +227,8 @@ export function yearGridView(
         : state
           ? `${named}, ${state}`
           : named;
+    const since = sinceMonth(c.month, names.rules ?? []);
+    if (since) spoken += `, ${since}`;
     if (c.lateChange !== null) {
       spoken += `, modifié après clôture${NBSP}: ${spokenMoney(c.lateChange, { sign: "ledger" })}`;
     }
@@ -229,6 +237,7 @@ export function yearGridView(
       status: c.status,
       label: monthName(m, "short"),
       lateChange: lateChangeNote(c.lateChange),
+      since,
       spoken,
     };
   });

@@ -567,20 +567,23 @@ describe("edit mode (add.md § Edit mode)", () => {
   });
 
   it("type limits: plain, transfer, before-Pocket", () => {
-    expect(editLimits(tx({}))).toEqual({
+    expect(editLimits(tx({}), ctx)).toEqual({
       types: ["expense", "income"],
       fields: "all",
     });
     expect(
       editLimits(
         tx({ type: "transfer", toAccountId: A.livretA, lineId: null }),
+        ctx,
       ),
     ).toEqual({ types: ["transfer"], fields: "all" });
-    expect(editLimits(tx({ beforePocket: true }))).toEqual({
+    expect(editLimits(tx({ beforePocket: true }), ctx)).toEqual({
       types: ["expense"],
       fields: "amountAndLine",
     });
-    expect(editLimits(tx({ type: "adjustment", lineId: null }))).toBeNull();
+    expect(
+      editLimits(tx({ type: "adjustment", lineId: null }), ctx),
+    ).toBeNull();
   });
 
   it("a stored counts-for set back to the date's month stays there (manual)", () => {

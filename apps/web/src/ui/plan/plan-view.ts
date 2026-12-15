@@ -9,6 +9,7 @@ import {
   type Cents,
   type Group,
   type Id,
+  ignoredLines,
   type Line,
   type LineKind,
   type LineOverride,
@@ -17,6 +18,7 @@ import {
   type MonthStartRule,
   type NotDueLine,
   notDueLines,
+  openingOf,
   PLAN_BAND_ORDER,
   type PlanContext,
   type PlanSummary,
@@ -64,6 +66,12 @@ export type PlanRow = {
    * the month it next falls in. Its `amount` is 0: it counts nowhere.
    */
   notDue: NotDueLine | null;
+  /**
+   * The month's payment is in the first month's opening already
+   * (`ignoredLines`): what it would have planned, shown _avant Pocket_. Its
+   * `amount` is 0: it counts nowhere.
+   */
+  ignored?: Cents | null;
 };
 
 export type PlanGroupView = { group: Group; total: Cents; rows: PlanRow[] };
@@ -119,6 +127,7 @@ export function buildPlanView({
   showNotStarted = false,
   showOffMonth = false,
   close = null,
+  transactions = [],
 }: {
   month: MonthKey;
   current: MonthKey;
@@ -132,14 +141,22 @@ export function buildPlanView({
    * totals-only snapshot keeps today's plan for the lines.
    */
   close?: MonthClose | null;
+  /** The month's: a payment made since the start takes its line out of the ignored ones. */
+  transactions?: PlanContext["transactions"];
 }): PlanView {
   const snapshot = close ? closedPlanAmounts(close) : null;
   if (close && snapshot) return closedPlanView(close, snapshot, ctx, month);
   const planned = planFor(month, ctx);
   const byLine = new Map(planned.map((p) => [p.line.id, p]));
-  const summary = planSummary(planned);
+  const summary = planSummary(planned, openingOf(month, ctx.rules));
   const notDue = new Map(
     notDueLines(ctx.lines, month, ctx).map((n) => [n.lineId, n]),
+  );
+  const ignored = new Map(
+    ignoredLines(ctx.lines, month, { ...ctx, transactions }).map((i) => [
+      i.lineId,
+      i.amount,
+    ]),
   );
 
   let notStartedCount = 0;
@@ -192,7 +209,11 @@ export function buildPlanView({
         // falls in (S3); another line that doesn't fall in this month (every
         // N months, a one-off) isn't listed, but in setup's step 5.
         const off = p ? null : (notDue.get(line.id) ?? null);
-        if (!p && !off && !startsLater && !showOffMonth) continue;
+        // The first month's opening holds its payment: it stays listed.
+        const held = p ? null : (ignored.get(line.id) ?? null);
+        if (!p && !off && held === null && !startsLater && !showOffMonth) {
+          continue;
+        }
         rows.push({
           line,
           amount: p ? p.planned + p.carried : 0,
@@ -201,6 +222,7 @@ export function buildPlanView({
           occurs: Boolean(p),
           archived: false,
           notDue: off,
+          ignored: held,
         });
       }
       const total = rows.reduce((sum, r) => sum + r.amount, 0);
@@ -270,7 +292,7 @@ function closedPlanView(
       return { group, total, rows };
     })
     .filter((g) => g.rows.length > 0);
-  const p = close.snapshot.planned;
+  const { planned: p, opening } = close.snapshot;
   const expenses = p.bills + p.savings + p.spending;
   // The groups' bands from the lines (the same every month), the subtotals
   // from the snapshot, so they add up to its summary.
@@ -286,7 +308,12 @@ function closedPlanView(
     spending: p.spending,
   });
   return {
-    summary: { income: p.income, expenses, margin: p.income - expenses },
+    summary: {
+      income: p.income,
+      expenses,
+      margin: (opening ?? 0) + p.income - expenses,
+      ...(opening === undefined ? {} : { opening }),
+    },
     bands,
     groups: bands.flatMap((b) => b.groups),
     notStarted: null,

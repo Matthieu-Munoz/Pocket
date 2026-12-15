@@ -1,6 +1,11 @@
 "use client";
 
-import { type Id, KEYS_COPY, settingsBundle } from "@pocket/shared";
+import {
+  FIRST_MONTH_COPY,
+  type Id,
+  KEYS_COPY,
+  settingsBundle,
+} from "@pocket/shared";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { DevicesSection, SyncSection } from "@/keys";
 import { apiErrorMessage } from "@/lib/api";
@@ -109,6 +114,16 @@ export function SettingsScreen({
             </Row>
           ) : null}
           <DefaultAccountRow data={data} />
+          {data.restartUntil ? (
+            <Row
+              title={FIRST_MONTH_COPY.settingsTitle}
+              description={FIRST_MONTH_COPY.settingsUntil(data.restartUntil)}
+            >
+              <Button variant="secondary" href="/setup/already">
+                {FIRST_MONTH_COPY.offerAccept}
+              </Button>
+            </Row>
+          ) : null}
         </>
       }
       exports={

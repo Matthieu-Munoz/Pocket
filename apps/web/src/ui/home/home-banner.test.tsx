@@ -80,6 +80,17 @@ describe("HomeBanner on the server", () => {
     expect(html).not.toContain("border-dashed");
   });
 
+  it("the restart offer comes before the month's own banners, one at a time", () => {
+    const html = render({ restart: "2026-12" as MonthKey });
+    const seen = text(html);
+    expect(seen).toContain("Repartir de tes soldes d’aujourd’hui ?");
+    expect(seen).toContain("Plus tard Repartir");
+    expect(seen).not.toContain("à reprendre de la poche Voyage");
+    expect(html).toContain('href="/setup/already"');
+    // As the others: its room kept, unseen, until the browser says.
+    expect(html).toMatch(/^<div class="[^"]*\binvisible\b/);
+  });
+
   it("no banner: nothing", () => {
     expect(render({ pending: [], one: null })).not.toContain("<section");
   });
