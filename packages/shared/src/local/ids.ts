@@ -14,7 +14,9 @@ import type { RecordKind } from "./types";
  * `transaction` [lineId, occurrenceMonth] (or [lineId, occurrenceMonth,
  * dueDate] when a change of its account's day gave that month a second
  * payment); `tag` [name]; `monthClose`
- * [month]; a close's `carriedEntry` [month, lineId | "leftover"]; `checkIn`
+ * [month]; `firstMonth` [], and what a start writes besides it, a
+ * `transaction` ["firstMonth", "balance" | "early", accountId | lineId]; a
+ * close's `carriedEntry` [month, lineId | "leftover"]; `checkIn`
  * [week].
  */
 export function idFor(kind: RecordKind, key: readonly string[]): Id {

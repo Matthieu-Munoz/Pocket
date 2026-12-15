@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { deriveKeys, openRecord, sealRecord, slotOf } from "../crypto/envelope";
 import { CryptoError, type CryptoProvider } from "../crypto/types";
 import { CRYPTO_VECTORS as V } from "../crypto/vectors";
@@ -6,10 +6,6 @@ import type { Id } from "../domain/primitives";
 import { openSnapshot, sealSnapshot, snapshotAad } from "./snapshot";
 import { bytes, testProvider, toHex } from "./test-support";
 import type { LocalRecord } from "./types";
-
-vi.mock("../crypto/envelope", async (importOriginal) =>
-  (await import("./test-support")).withFallback(await importOriginal()),
-);
 
 const pocketId = V.pocketId as Id;
 

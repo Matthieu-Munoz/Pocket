@@ -14,6 +14,7 @@ import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
 import { type CalendarContext, rowRules } from "./account-months";
 import { addMonths, budgetMonthOf } from "./calendar";
+import { withoutStart } from "./first-month";
 import { dueDate, plannedIn } from "./schedule";
 
 /** Transactions that move money: live and not before-Pocket. */
@@ -157,18 +158,22 @@ export function countsForMonth(
   ctx: CalendarContext,
 ): MonthKey {
   if (tx.countsFor !== null) return tx.countsFor;
-  const { rules, accounts } = ctx;
+  // The calendar alone: a payment the first month's opening already holds is
+  // still its month's.
+  const { accounts } = ctx;
+  const rules = withoutStart(ctx.rules);
+  const calendar = { rules, accounts };
   const own = budgetMonthOf(tx.date, rowRules(tx, { rules, accounts, lines }));
   const line =
     tx.lineId === null ? undefined : lines.find((l) => l.id === tx.lineId);
   if (!line) return own;
   const next = addMonths(own, 1);
-  if (!plannedIn(line, next, ctx)) return own;
-  if (plannedIn(line, own, ctx)) {
-    const ownDue = dueDate(line, own, ctx);
+  if (!plannedIn(line, next, calendar)) return own;
+  if (plannedIn(line, own, calendar)) {
+    const ownDue = dueDate(line, own, calendar);
     if (ownDue !== null && ownDue >= tx.date) return own;
   }
-  const due = dueDate(line, next, ctx);
+  const due = dueDate(line, next, calendar);
   if (due === null) return own;
   const daysBefore = diffDays(tx.date, due);
   return daysBefore >= 1 && daysBefore <= COUNTS_FOR_WINDOW_DAYS ? next : own;

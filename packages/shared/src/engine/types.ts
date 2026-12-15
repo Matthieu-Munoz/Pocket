@@ -58,6 +58,12 @@ export type PlanContext = {
   lines: Line[];
   overrides: LineOverride[];
   transactions: Transaction[];
+  /**
+   * Every row, for the balances, set only when the first month has a start:
+   * `transactions` then leaves out the rows its opening already holds
+   * (`countedRows`).
+   */
+  history?: Transaction[];
   carried: CarriedEntry[];
   pendingTransfers: PendingTransfer[];
   /**
@@ -174,8 +180,10 @@ export type PlanSummary = {
   income: Cents;
   /** _Dépenses prévues_: Σ bills not paid from a pot + savings + spending (planned + carried). */
   expenses: Cents;
-  /** _Marge prévue_: income − expenses (may be negative). */
+  /** _Marge prévue_: income − expenses (may be negative), the opening added. */
   margin: Cents;
+  /** The first month only: the balances it starts from. */
+  opening?: Cents;
 };
 
 /**

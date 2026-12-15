@@ -20,6 +20,7 @@ import {
   daysLeft,
   weekOf,
 } from "./calendar";
+import { countedRange, withOpening } from "./first-month";
 import { parisDayOf } from "./paris-day";
 import { potAvailable, potCovered } from "./pots";
 import {
@@ -177,7 +178,8 @@ function daysLeftInWeek(range: DateRange, today: IsoDate): number {
 
 /**
  * Left to spend = expected income + carried in − committed − spent
- * (docs/spec/02-concepts.md#left-to-spend-this-month-one-pool):
+ * (docs/spec/02-concepts.md#left-to-spend-this-month-one-pool), plus the
+ * first month's `opening`, the balances it started from:
  *
  * - expected income: income lines at their actual when settled, else planned,
  *   plus income with no line;
@@ -255,7 +257,9 @@ export function leftToSpend(input: MonthInput, today: IsoDate): LeftToSpend {
     .filter((c) => c.intoMonth === input.month)
     .reduce((sum, c) => sum + c.amount, 0);
 
-  const left = expectedIncome + carriedIn - committed - spent;
+  const first = withOpening(input.month, input.rules);
+  const left =
+    (first.opening ?? 0) + expectedIncome + carriedIn - committed - spent;
   const days = daysLeft(input.range, today);
   const weekDays = daysLeftInWeek(input.range, today);
   const positive = left > 0 && days > 0;
@@ -265,6 +269,7 @@ export function leftToSpend(input: MonthInput, today: IsoDate): LeftToSpend {
     committed,
     spent,
     beforePocketSpent,
+    ...first,
     leftToSpend: left,
     perDay: positive ? Math.floor(left / days) : 0,
     leftThisWeek: positive ? Math.floor((left * weekDays) / days) : 0,
@@ -578,10 +583,14 @@ function unsettledStatus(
   return dueDate <= today ? "due" : "upcoming";
 }
 
-/** Lines with any row for the month, live or deleted. */
+/**
+ * Lines with any row for the month, live or deleted, those the first month's
+ * opening holds included: deleted, such a payment is to come again, by hand.
+ */
 function touchedLines(input: MonthInput): Set<string> {
   const ids = new Set<string>();
-  for (const tx of rowsOfMonth(input)) {
+  const { history: transactions = input.transactions } = input;
+  for (const tx of rowsOfMonth({ ...input, transactions })) {
     if (tx.lineId !== null) ids.add(tx.lineId);
   }
   return ids;
@@ -693,7 +702,7 @@ function shifted(
   if (line.frequency === "weekly") {
     amount = (existing ?? 0) + delta;
     const base = plannedIn(line, month, input)
-      ? weeklyBase(line, ownRange(line, month, input))
+      ? weeklyBase(line, countedRange(line, month, input))
       : 0;
     plannedAfter = base + amount;
   } else {

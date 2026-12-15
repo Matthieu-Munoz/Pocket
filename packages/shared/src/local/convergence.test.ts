@@ -9,7 +9,6 @@ import { CRYPTO_VECTORS as V } from "../crypto/vectors";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import { leftToSpend } from "../engine/month";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
-import { buildMonthInput } from "../fixtures/month-input";
 import { recordsFromWorld } from "../fixtures/state-from-world";
 import { monthInputFor } from "../views/month-input";
 import { idFor } from "./ids";
@@ -26,9 +25,6 @@ import {
 } from "./test-support";
 import { type LocalState, RECORD_KINDS, type SealedRow } from "./types";
 
-vi.mock("../crypto/envelope", async (importOriginal) =>
-  (await import("./test-support")).withFallback(await importOriginal()),
-);
 vi.mock("../commands/run", async (importOriginal) =>
   (await import("./test-support")).withTestRules(await importOriginal()),
 );
@@ -202,40 +198,9 @@ class World {
 const recordsOf = (store: LocalStore) =>
   JSON.stringify(RECORD_KINDS.flatMap((k) => store.state.records(k)));
 
-/** The state back as a world (tag ids as names), for the engine's fixture adapter. */
-function worldOf(state: LocalState) {
-  const tagNames = new Map(state.all("tag").map((t) => [t.id, t.name]));
-  return {
-    ...W,
-    settings: state.all("settings")[0] ?? W.settings,
-    rules: state
-      .all("monthStartRule")
-      .map(({ fromMonth, startDay }) => ({ fromMonth, startDay })),
-    accounts: state.all("account"),
-    pots: state.all("pot"),
-    groups: state.all("group"),
-    lines: state.all("line"),
-    overrides: state.all("lineOverride"),
-    tags: state.all("tag"),
-    transactions: state
-      .all("transaction")
-      .map((t) => ({ ...t, tags: t.tags.map((id) => tagNames.get(id) ?? "") })),
-    pendingTransfers: state.all("pendingTransfer"),
-    carried: state.all("carriedEntry"),
-    closes: state.all("monthClose"),
-    baselineExcludes: [],
-  };
-}
-
-/** The month's engine input and left to spend: the shared view once Task P3 lands, the fixture adapter until then. */
+/** The month's engine input and left to spend, as the views read them. */
 function figuresOf(state: LocalState, month: MonthKey) {
-  let input: ReturnType<typeof monthInputFor>;
-  try {
-    input = monthInputFor(state, month);
-  } catch (e) {
-    if (!(e instanceof Error && e.message === "not implemented")) throw e;
-    input = buildMonthInput(worldOf(state), month);
-  }
+  const input = monthInputFor(state, month);
   return { input, left: leftToSpend(input, W.today).leftToSpend };
 }
 

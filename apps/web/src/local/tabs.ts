@@ -112,8 +112,9 @@ export class NotPulledError extends Error {
  * The commands that wait for the first complete pull (`NotPulledError`):
  * those that may write the settings singleton (`ensureSettings`: the
  * reminders and the default account, setup's step, the start day, and a
- * first account, which becomes the default one), and an account's month,
- * which reads every close and places every open row again.
+ * first account, which becomes the default one), an account's month, which
+ * reads every close and places every open row again, and the first month's
+ * start, which reads every balance.
  */
 const WHOLE_COPY_WRITES: ReadonlySet<CommandType> = new Set<CommandType>([
   "settings.patch",
@@ -121,6 +122,8 @@ const WHOLE_COPY_WRITES: ReadonlySet<CommandType> = new Set<CommandType>([
   "settings.startDay",
   "account.create",
   "account.monthStart",
+  "month.begin",
+  "month.undoRestart",
 ]);
 
 /**

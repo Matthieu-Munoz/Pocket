@@ -1,14 +1,9 @@
-// Test support for the store's tests (store-core lane): a crypto provider and
-// record sealing that follow `crypto/vectors.ts` byte for byte, an in-memory
-// `PersistenceAdapter`, a relay that keeps the newest version per slot, and a
-// few command rules. Never imported by app code (the index doesn't export it).
-//
-// The crypto lane (Tasks C1–C3) and the command lanes run beside this one:
-// `testProvider` and `withFallback` use their real functions once they are
-// implemented and fall back to the ones here while they still throw
-// `not implemented`; `local/test-support.test.ts` checks both against the
-// vectors. This module must not import `crypto/envelope` or `commands/run`:
-// the tests mock those two with the helpers below.
+// Test support for the store's tests (store-core lane): the real crypto
+// provider with fixed nonces, records sealed as a relay hands them over, an
+// in-memory `PersistenceAdapter`, a relay that keeps the newest version per
+// slot, and a few command rules. Never imported by app code (the index doesn't
+// export it). This module must not import `commands/run`: the tests mock it
+// with the helper below.
 import { ERROR_MESSAGES } from "../api/errors";
 import {
   type Command,
@@ -18,14 +13,9 @@ import {
   commandSchema,
   type RecordWrite,
 } from "../commands/types";
+import type { sealRecord, slotOf } from "../crypto/envelope";
 import { webCryptoProvider } from "../crypto/provider";
-import {
-  CryptoError,
-  type CryptoProvider,
-  type KeyHandle,
-  type PocketKeys,
-  type SealContext,
-} from "../crypto/types";
+import type { CryptoProvider, PocketKeys } from "../crypto/types";
 import { CRYPTO_VECTORS } from "../crypto/vectors";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import { exampleIds as X } from "../fixtures/example-world";
@@ -37,7 +27,6 @@ import type {
   LocalState,
   PersistenceAdapter,
   QuarantinedRow,
-  RecordKind,
   SealedRow,
   SealedSnapshot,
   StoreCommit,
@@ -51,243 +40,23 @@ export const bytes = (hex: string): Uint8Array =>
   Uint8Array.from(hex.match(/../g) ?? [], (h) => Number.parseInt(h, 16));
 export const toHex = (b: Uint8Array): string =>
   Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
-const utf8 = (s: string) => new TextEncoder().encode(s);
-
-const isNotImplemented = (e: unknown) =>
-  e instanceof Error && e.message === "not implemented";
 
 // --- crypto -----------------------------------------------------------------
 
-/** WebCrypto (Node's global) behind `CryptoProvider`, as Task C1 specifies it, without X25519. */
-export function fallbackProvider(
-  random?: (n: number) => Uint8Array,
-): CryptoProvider {
-  const subtle = globalThis.crypto.subtle;
-  const handle = (k: CryptoKey) => k as unknown as KeyHandle;
-  const key = (h: KeyHandle) => h as unknown as CryptoKey;
-  const unused = (): never => {
-    throw new Error("x25519: not in the store's tests");
-  };
-  return {
-    randomBytes: (n) =>
-      random ? random(n) : globalThis.crypto.getRandomValues(new Uint8Array(n)),
-    async importKey(raw, use) {
-      if (use === "aes-gcm") {
-        return handle(
-          await subtle.importKey("raw", raw, { name: "AES-GCM" }, false, [
-            "encrypt",
-            "decrypt",
-          ]),
-        );
-      }
-      if (use === "hmac") {
-        return handle(
-          await subtle.importKey(
-            "raw",
-            raw,
-            { name: "HMAC", hash: "SHA-256" },
-            false,
-            ["sign"],
-          ),
-        );
-      }
-      return handle(
-        await subtle.importKey("raw", raw, { name: "HKDF" }, false, [
-          "deriveBits",
-        ]),
-      );
-    },
-    async aesGcmSeal(k, nonce, aad, plain) {
-      return new Uint8Array(
-        await subtle.encrypt(
-          { name: "AES-GCM", iv: nonce, additionalData: aad },
-          key(k),
-          plain,
-        ),
-      );
-    },
-    async aesGcmOpen(k, nonce, aad, sealed) {
-      try {
-        return new Uint8Array(
-          await subtle.decrypt(
-            { name: "AES-GCM", iv: nonce, additionalData: aad },
-            key(k),
-            sealed,
-          ),
-        );
-      } catch {
-        throw new CryptoError("tampered");
-      }
-    },
-    async hmacSha256(k, data) {
-      return new Uint8Array(await subtle.sign("HMAC", key(k), data));
-    },
-    async hkdfSha256(ikm, info, length) {
-      const base = await subtle.importKey("raw", ikm, "HKDF", false, [
-        "deriveBits",
-      ]);
-      return new Uint8Array(
-        await subtle.deriveBits(
-          {
-            name: "HKDF",
-            hash: "SHA-256",
-            salt: new Uint8Array(32),
-            info: utf8(info),
-          },
-          base,
-          length * 8,
-        ),
-      );
-    },
-    x25519: {
-      generate: unused,
-      importPrivateKey: unused,
-      shared: unused,
-    },
-  };
-}
-
-/** The crypto lane's `webCryptoProvider` once it exists, else `fallbackProvider`; `random` fixes the nonces. */
+/** The real provider on Node's WebCrypto; `random` fixes the nonces. */
 export function testProvider(
   random?: (n: number) => Uint8Array,
 ): CryptoProvider {
-  let real: CryptoProvider;
-  try {
-    real = webCryptoProvider(globalThis.crypto);
-  } catch (e) {
-    if (isNotImplemented(e)) return fallbackProvider(random);
-    throw e;
-  }
+  const real = webCryptoProvider(globalThis.crypto);
   if (!random) return real;
   const fixed: CryptoProvider = Object.create(real);
   fixed.randomBytes = random;
   return fixed;
 }
 
-const NONCE = 12;
-
-function padded(json: string): Uint8Array {
-  const body = utf8(json);
-  const out = new Uint8Array(Math.ceil((4 + body.length) / 64) * 64);
-  new DataView(out.buffer).setUint32(0, body.length);
-  out.set(body, 4);
-  return out;
-}
-
-function unpadded(plain: Uint8Array): string {
-  if (plain.length < 4 || plain.length % 64 !== 0) {
-    throw new CryptoError("format");
-  }
-  const length = new DataView(
-    plain.buffer,
-    plain.byteOffset,
-    plain.byteLength,
-  ).getUint32(0);
-  if (4 + length > plain.length) throw new CryptoError("format");
-  if (plain.subarray(4 + length).some((b) => b !== 0)) {
-    throw new CryptoError("format");
-  }
-  return new TextDecoder("utf-8", { fatal: true }).decode(
-    plain.subarray(4, 4 + length),
-  );
-}
-
-const recordAad = (pocketId: Id, keys: PocketKeys, ctx: SealContext) =>
-  utf8(`pocket/v1|${pocketId}|${toHex(ctx.slot)}|${keys.epoch}|${ctx.hlc}`);
-
-/** `crypto/envelope.ts` as Task C1 specifies it (vectors.ts's layout). */
-export const fallbackEnvelope = {
-  async deriveKeys(
-    p: CryptoProvider,
-    dataKey: Uint8Array,
-    epoch: number,
-  ): Promise<PocketKeys> {
-    return {
-      epoch,
-      record: await p.importKey(
-        await p.hkdfSha256(dataKey, "pocket/record/v1", 32),
-        "aes-gcm",
-      ),
-      slot: await p.importKey(
-        await p.hkdfSha256(dataKey, "pocket/slot/v1", 32),
-        "hmac",
-      ),
-    };
-  },
-  async slotOf(
-    p: CryptoProvider,
-    keys: PocketKeys,
-    kind: RecordKind,
-    id: Id,
-  ): Promise<Uint8Array> {
-    return (await p.hmacSha256(keys.slot, utf8(`${kind}:${id}`))).slice(0, 16);
-  },
-  async sealRecord(
-    p: CryptoProvider,
-    keys: PocketKeys,
-    ctx: SealContext,
-    record: LocalRecord,
-  ): Promise<Uint8Array> {
-    const nonce = p.randomBytes(NONCE);
-    const sealed = await p.aesGcmSeal(
-      keys.record,
-      nonce,
-      recordAad(ctx.pocketId, keys, ctx),
-      padded(JSON.stringify(record)),
-    );
-    const blob = new Uint8Array(NONCE + sealed.length);
-    blob.set(nonce, 0);
-    blob.set(sealed, NONCE);
-    return blob;
-  },
-  async openRecord(
-    p: CryptoProvider,
-    keys: PocketKeys,
-    ctx: SealContext,
-    blob: Uint8Array,
-  ): Promise<unknown> {
-    if (blob.length < NONCE + 16) throw new CryptoError("format");
-    const plain = await p.aesGcmOpen(
-      keys.record,
-      blob.slice(0, NONCE),
-      recordAad(ctx.pocketId, keys, ctx),
-      blob.slice(NONCE),
-    );
-    try {
-      return JSON.parse(unpadded(plain));
-    } catch (e) {
-      if (e instanceof CryptoError) throw e;
-      throw new CryptoError("format");
-    }
-  },
-};
-
-type Envelope = typeof fallbackEnvelope;
-
-/** For `vi.mock("../crypto/envelope")`: each real function, or the fallback while it throws `not implemented`. */
-export function withFallback<M extends Envelope>(real: M): M {
-  const wrap =
-    <F extends (...args: never[]) => Promise<unknown>>(r: F, f: F) =>
-    async (...args: Parameters<F>) => {
-      try {
-        return await r(...args);
-      } catch (e) {
-        if (isNotImplemented(e)) return f(...args);
-        throw e;
-      }
-    };
-  return {
-    ...real,
-    deriveKeys: wrap(real.deriveKeys, fallbackEnvelope.deriveKeys),
-    slotOf: wrap(real.slotOf, fallbackEnvelope.slotOf),
-    sealRecord: wrap(real.sealRecord, fallbackEnvelope.sealRecord),
-    openRecord: wrap(real.openRecord, fallbackEnvelope.openRecord),
-  };
-}
-
 /** A record sealed as a relay would hand it over. */
 export async function sealedRow(
-  env: Pick<Envelope, "slotOf" | "sealRecord">,
+  env: { slotOf: typeof slotOf; sealRecord: typeof sealRecord },
   p: CryptoProvider,
   keys: PocketKeys,
   record: LocalRecord,

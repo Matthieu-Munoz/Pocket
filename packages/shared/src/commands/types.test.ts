@@ -189,6 +189,16 @@ const EXAMPLES: CommandInput[] = [
   { type: "month.reopen", month: DEC },
   { type: "checkIn.done", body: { week: "2026-12-10" } },
   { type: "account.monthStart", id, body: { startDay: 2 } },
+  {
+    type: "month.begin",
+    body: {
+      balances: [{ accountId: id, balance: -1200 }],
+      kept: [id],
+      amounts: [{ lineId: id, amount: 2000 }],
+      early: [{ lineId: id, amount: 240000 }],
+    },
+  },
+  { type: "month.undoRestart" },
   { type: "automatic.materialize" },
   {
     type: "legacy.import",
@@ -218,6 +228,8 @@ describe("Command", () => {
     expect(COMMAND_TYPES).toEqual([
       ...Object.values(ROUTE_COMMANDS),
       "account.monthStart",
+      "month.begin",
+      "month.undoRestart",
       "automatic.materialize",
       "legacy.import",
     ]);

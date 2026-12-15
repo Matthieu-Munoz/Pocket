@@ -19,6 +19,7 @@ import {
   listGroupsOf,
   listLinesOf,
   listPotsOf,
+  type MonthBegin,
   type ResultOf,
 } from "@pocket/shared";
 
@@ -72,6 +73,12 @@ export function createLocalApi(source: () => CommandRunner | null) {
       run<"setup.patch">({ type: "setup.patch", body: a.body }),
     setupBeforePocket: (a: Args<"setupBeforePocket">) =>
       run<"beforePocket.set">({ type: "beforePocket.set", body: a.body }),
+    /** _Commencer_ and _Repartir d’aujourd’hui_. No route had it. */
+    monthBegin: (a: { body: MonthBegin }) =>
+      run<"month.begin">({ type: "month.begin", body: a.body }),
+    /** _Annuler_ after a restart. */
+    monthUndoRestart: () =>
+      run<"month.undoRestart">({ type: "month.undoRestart" }),
 
     // accounts
     accountsList: async () => ({ accounts: listAccountsOf(state()) }),

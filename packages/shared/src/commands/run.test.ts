@@ -49,6 +49,4 @@ describe("runCommand", () => {
       result: { close: { month: "2026-11", reopenedAt: ctx.now } },
     });
   });
-
-  it.todo("L1–L3, P1–P5: each command's own tests, in its file");
 });

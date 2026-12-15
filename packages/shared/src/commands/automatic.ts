@@ -57,6 +57,7 @@ import {
   budgetMonthRange,
   type MonthStartRule,
 } from "../engine/calendar";
+import { withoutStart } from "../engine/first-month";
 import { automaticToLog } from "../engine/month";
 import { dueDate, plannedIn } from "../engine/schedule";
 import type { AutomaticEntry } from "../engine/types";
@@ -165,7 +166,7 @@ export function materializeAutomatic(
   const reach = [first, lastClose ? addMonths(lastClose, 1) : first]
     .sort()
     .at(-1) as MonthKey;
-  const calendar = ledgerCalendar(state, rules);
+  const calendar = ledgerCalendar(state, withoutStart(rules));
   const { accounts } = calendar;
   const current = [
     rules,
@@ -365,7 +366,7 @@ export function settleEntries(
 ): RecordWrite[] {
   const first = rules[0]?.fromMonth;
   if (first === undefined) return [];
-  const calendar = ledgerCalendar(state, rules);
+  const calendar = ledgerCalendar(state, withoutStart(rules));
   const closed = new Set(closedMonthsOf(state));
   const writes = new LedgerWrites();
   let now = state;

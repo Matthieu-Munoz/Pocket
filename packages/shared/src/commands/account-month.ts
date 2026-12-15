@@ -31,6 +31,7 @@ import {
 } from "../engine/account-months";
 import { countsForMonth } from "../engine/balances";
 import { addMonths, startDayFor } from "../engine/calendar";
+import { withoutStart } from "../engine/first-month";
 import { occursIn, plannedIn } from "../engine/schedule";
 import { idFor } from "../local/ids";
 import type { DataOf } from "../local/records";
@@ -262,6 +263,16 @@ export function placeAgain(
 ): RecordWrite[] {
   // Before setup's start day there is no month.
   if (before.rules.length === 0) return [];
+  // A payment the first month's opening holds keeps its month like any other.
+  const rules = withoutStart(before.rules);
+  if (rules !== before.rules) {
+    return placeAgain(
+      state,
+      { ...before, rules },
+      { ...after, rules: withoutStart(after.rules) },
+      ctx,
+    );
+  }
   const first = firstRuleMonth(before.rules);
   const closed = new Set(closedMonthsOf(state));
   const isOpen = (month: MonthKey) => month >= first && !closed.has(month);

@@ -2,7 +2,8 @@
 // `loadMonthInput` and the phone's `data/month-input.ts`, moved). The whole
 // plan (archived rows included), every transaction (soft-deleted ones
 // included: a deleted automatic entry is never logged again; the engine
-// decides each row's month), the pots with their balances over the whole
+// decides each row's month; those the first month's opening holds left to
+// `history`), the pots with their balances over the whole
 // history, and the carries: the stored rollovers and leftovers plus the
 // late changes, which are derived (design §5.3), not stored: what each close
 // froze, into its month, and what is still moving, into the first open one.
@@ -14,6 +15,7 @@ import {
   budgetMonthRange,
   type MonthStartRule,
 } from "../engine/calendar";
+import { countedInput } from "../engine/first-month";
 import type { MonthInput } from "../engine/types";
 import type { LocalState } from "../local/types";
 import { scoped } from "./read-scope";
@@ -97,12 +99,14 @@ export function monthInputWithRules(
 ): MonthInput {
   const transactions = transactionsOf(state);
   const pots = inListOrder(state.all("pot"));
+  const lines = inListOrder(state.all("line"));
+  const accounts = inListOrder(state.all("account"));
   return {
     month,
     range: budgetMonthRange(month, rules),
     rules,
     groups: inListOrder(state.all("group")),
-    lines: inListOrder(state.all("line")),
+    lines,
     overrides: [...state.all("lineOverride")].sort((a, b) =>
       a.lineId !== b.lineId
         ? a.lineId < b.lineId
@@ -114,11 +118,11 @@ export function monthInputWithRules(
             ? 1
             : 0,
     ),
-    transactions,
+    ...countedInput(transactions, { rules, lines, accounts }),
     carried: carriedOf(state, rules),
     pendingTransfers: pendingTransfersOf(state),
     pots: withPotBalances(pots, balanceInputs(state, transactions)),
-    accounts: inListOrder(state.all("account")),
+    accounts,
     closes: closesOf(state),
   };
 }

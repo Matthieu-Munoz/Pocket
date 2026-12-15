@@ -3,6 +3,7 @@
 // `listRules`) moved onto a `LocalState`, and the command outcomes. Pure.
 import type { z } from "zod";
 import { ERROR_MESSAGES } from "../api/errors";
+import { withStart } from "../commands/late-changes";
 import type {
   CommandContext,
   CommandErrorCode,
@@ -148,12 +149,15 @@ export function ruleRows(state: LocalState): DataOf<"monthStartRule">[] {
   );
 }
 
-/** `listRules`: every month start rule, oldest first. */
+/** `listRules`: every month start rule, oldest first, the first one with the first month's start (`withStart`). */
 export function rulesOf(state: LocalState): MonthStartRule[] {
-  return ruleRows(state).map((r) => ({
-    fromMonth: r.fromMonth,
-    startDay: r.startDay,
-  }));
+  return withStart(
+    state,
+    ruleRows(state).map((r) => ({
+      fromMonth: r.fromMonth,
+      startDay: r.startDay,
+    })),
+  );
 }
 
 /**

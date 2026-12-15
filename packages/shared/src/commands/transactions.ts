@@ -38,9 +38,10 @@ import type { TransactionNote, TransactionResponse } from "../api/transactions";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction, TransactionUpsert } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
-import { countedMonthOf } from "../engine/account-months";
+import { countedMonthOf, type RowContext } from "../engine/account-months";
 import { potBalance } from "../engine/balances";
 import type { MonthStartRule } from "../engine/calendar";
+import { firstMonthOf, isCounted } from "../engine/first-month";
 import { potAvailable, spendFromPot } from "../engine/pots";
 import { idFor } from "../local/ids";
 import { type DataOf, RECORD_VERSION } from "../local/records";
@@ -345,6 +346,7 @@ function planPotPayment(
   stored: TxRow | null,
   sourceMonth: MonthKey,
   ctx: CommandContext,
+  late = false,
 ): PotPayment {
   const wanted = body.paidFromPotId;
   // Only an expense is paid from a pot.
@@ -370,6 +372,8 @@ function planPotPayment(
   if (pot.archivedAt !== null && stored?.paidFromPotId !== wanted) {
     throw refuse.invalid();
   }
+  // Paid before the month started: the balances hold it, nothing to repay.
+  if (late) return { paidFromPotId: pot.id, writes: dropCurrent };
   const own = current && current.fromPotId === wanted ? [current.id] : [];
   const covered = spendFromPot(
     potAvailableIn(state, pot, own),
@@ -454,6 +458,8 @@ export function planBillFromPot(
     paidFromPotId: Id | null;
     month: MonthKey;
     repayId?: Id;
+    /** Dated before the first month's start (`isLate`): nothing to repay. */
+    late?: boolean;
   },
   ctx: CommandContext,
 ): PotPayment {
@@ -476,6 +482,7 @@ export function planBillFromPot(
     null,
     bill.month,
     ctx,
+    bill.late,
   );
 }
 
@@ -653,6 +660,32 @@ function closedNotes(
   };
 }
 
+/**
+ * Whether a row typed since the first month's start is dated before it: the
+ * balances given then already hold it, so it is stored before-Pocket and moves
+ * none (its date corrected, it counts again). Null when that isn't the date's
+ * to say, the row keeping its flag: no start, a row typed before it, or the
+ * start's own rows (income received early).
+ */
+export function isLate(
+  date: IsoDate,
+  stored: TxRow | null,
+  ctx: RowContext,
+): boolean | null {
+  const first = firstMonthOf(ctx.rules);
+  if (!first) return null;
+  const { at, day, later } = first.start;
+  // It left the opening: it moves its balance whatever its date.
+  if (stored && later.includes(stored.id)) return null;
+  // An automatic entry's `createdAt` is its due date, not when it was logged.
+  const since =
+    stored === null ||
+    (stored.source === "automatic"
+      ? stored.beforePocket || isCounted(stored, ctx)
+      : Date.parse(stored.createdAt) > Date.parse(at));
+  return since ? date < day : null;
+}
+
 /** What a transaction write answers: the writes, the route's response and the notes. */
 export type TransactionWrite = {
   writes: LedgerWrites;
@@ -664,7 +697,8 @@ export type TransactionWrite = {
 
 /**
  * PUT transactions/:id as a rule. New rows are `source: "manual"`, not
- * before-Pocket, with no occurrence month; edits keep those three. `today`
+ * before-Pocket, with no occurrence month; edits keep those three, save that
+ * a row dated before the first month's start is before-Pocket (`isLate`). `today`
  * bounds the date (a correction passes its adjustment's own date).
  */
 export function upsertTransactionIn(
@@ -694,6 +728,7 @@ export function upsertTransactionIn(
   }
 
   const calendar = ledgerCalendar(state, rules);
+  const late = isLate(body.date, stored, calendar);
   const values = {
     type: body.type,
     amount: body.amount,
@@ -716,10 +751,19 @@ export function upsertTransactionIn(
     name: body.name,
     emoji: body.emoji,
     paidFromPotId: body.paidFromPotId,
+    beforePocket: late ?? stored?.beforePocket ?? false,
     clientOpId: body.clientOpId ?? null,
   } satisfies Partial<TxRow>;
   const into = values.countsFor;
-  const payment = planPotPayment(state, id, body, stored, into, ctx);
+  const payment = planPotPayment(
+    state,
+    id,
+    body,
+    stored,
+    into,
+    ctx,
+    late === true,
+  );
   values.paidFromPotId = payment.paidFromPotId;
 
   // The accounts it names exist (the legacy foreign keys: 404).
@@ -740,7 +784,6 @@ export function upsertTransactionIn(
       ...values,
       tags: tags.ids,
       source: "manual",
-      beforePocket: false,
       occurrenceMonth: null,
       deletedAt: null,
     };
@@ -774,8 +817,12 @@ export function upsertTransactionIn(
   }
   writes.put(...closedMonthEditWrites(state, stored, row, ctx));
 
-  const months = [into, ...(stored ? [countedMonthOf(stored, calendar)] : [])];
-  const closed = closedNotes(state, months);
+  const closed = closedNotes(
+    state,
+    [row, stored].flatMap((r) =>
+      r && isCounted(r, calendar) ? [countedMonthOf(r, calendar)] : [],
+    ),
+  );
   notes.push(...closed.notes);
   outcome.push(...closed.outcome);
 
@@ -823,9 +870,11 @@ export function setTransactionDeletedIn(
     }
   }
   writes.put(...closedMonthEditWrites(state, stored, row, ctx));
-  const closed = closedNotes(state, [
-    countedMonthOf(row, ledgerCalendar(state, rules)),
-  ]);
+  const calendar = ledgerCalendar(state, rules);
+  const closed = closedNotes(
+    state,
+    isCounted(row, calendar) ? [countedMonthOf(row, calendar)] : [],
+  );
   const after = ledgerWithWrites(state, writes.list(), ctx);
   return {
     writes,

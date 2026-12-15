@@ -12,6 +12,7 @@ import { checkInCommands } from "./checkin";
 import { closeCommands } from "./close";
 import { correctCommands } from "./correct";
 import { dueCommands } from "./due";
+import { firstMonthCommands } from "./first-month";
 import { groupCommands } from "./groups";
 import { importCommands } from "./import";
 import { instalmentCommands } from "./instalment";
@@ -43,6 +44,7 @@ export const COMMAND_HANDLERS: CommandHandlers<CommandType> = {
   ...startDayCommands,
   ...setupCommands,
   ...beforePocketCommands,
+  ...firstMonthCommands,
   ...accountCommands,
   ...accountMonthCommands,
   ...correctCommands,

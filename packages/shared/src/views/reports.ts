@@ -11,6 +11,7 @@ import type { MonthClose } from "../domain/months";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import { addMonths, budgetMonthOf } from "../engine/calendar";
 import { closePreview, liveClose } from "../engine/close";
+import { firstMonthOf } from "../engine/first-month";
 import {
   lateChangeRows,
   monthlyTotals,
@@ -20,6 +21,7 @@ import {
 import type { MonthInput } from "../engine/types";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
+import { sinceLabel } from "../ui/first-month";
 import {
   derivedLateChanges,
   firstOpenMonth,
@@ -187,6 +189,8 @@ export function closedGroups(
 export type ReportsBundle = {
   monthly: ReportsMonthlyResponse | Refusal;
   groups: ReportsGroupsResponse | Refusal;
+  /** The first month, when it started from its balances: _depuis le 15 décembre_. */
+  partial: { month: MonthKey; since: string } | null;
 } | null;
 
 /** Both reports for the reports page; null before setup's start day. */
@@ -210,5 +214,13 @@ function reportsBundleOnce(
   const monthly = monthlyReportOf(state, { from, to }, today);
   const groups = groupsReportOf(state, { month }, today);
   if (monthly === null || groups === null) return null;
-  return { monthly, groups };
+  const first = firstMonthOf(rulesOf(state));
+  return {
+    monthly,
+    groups,
+    partial: first && {
+      month: first.month,
+      since: sinceLabel(first.start.day),
+    },
+  };
 }

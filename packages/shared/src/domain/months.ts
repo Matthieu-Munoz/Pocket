@@ -41,6 +41,63 @@ export const budgetMonthRangeSchema = z.object({
   days: z.int().min(1),
 });
 
+/**
+ * What the first month starts from (owner round 4, design §1): the balances
+ * the person gave on the day Pocket started, or started again. Stored once,
+ * never worked out again from balances that move.
+ */
+export const firstMonthStartSchema = z.object({
+  /** The moment: rows typed before it are already in the opening. */
+  at: timestampSchema,
+  /** Its Europe/Paris day. */
+  day: isoDateSchema,
+  /** The balances of the current, cash and meal-voucher accounts. Signed. */
+  opening: centsSchema,
+  /** The dated lines already in the balances, whatever their day. */
+  passed: z.array(idSchema),
+  /**
+   * The rows typed before it that the opening doesn't hold: those that already
+   * counted for a later month, which left it, and those deleted then, if ever
+   * restored. They alone of the earlier rows count, in whichever month they
+   * are now.
+   */
+  later: z.array(idSchema),
+  /**
+   * The automatic entries already logged that the opening holds: their
+   * `createdAt` is their due date, not the moment they were logged.
+   */
+  held: z.array(idSchema),
+});
+export type FirstMonthStart = z.infer<typeof firstMonthStartSchema>;
+
+/** A dated line's payment of a month. */
+export const paidOccurrenceSchema = z.object({
+  lineId: idSchema,
+  month: monthKeySchema,
+});
+export type PaidOccurrence = z.infer<typeof paidOccurrenceSchema>;
+
+/**
+ * The start as stored, `idFor("firstMonth", [])`: one a Pocket, the later
+ * write winning, so two restarts leave one. A kind of its own, which an older
+ * app keeps sealed and leaves alone.
+ */
+export const firstMonthSchema = firstMonthStartSchema.extend({
+  ...rowFields,
+  /** The budget month it starts in, the first one. */
+  month: monthKeySchema,
+  /** What the start wrote besides itself, for a restart's _Annuler_. */
+  made: z.object({
+    /** The corrections of balances and the income received early. */
+    transactionIds: z.array(idSchema),
+    /** The amounts changed for this month, as they were (null: none). */
+    overrides: z.array(
+      z.object({ lineId: idSchema, previous: centsSchema.nullable() }),
+    ),
+  }),
+});
+export type FirstMonth = z.infer<typeof firstMonthSchema>;
+
 /** One line's planned vs actual in a closed month. */
 export const snapshotLineSchema = z.object({
   lineId: idSchema,
@@ -58,7 +115,7 @@ export type SnapshotLine = z.infer<typeof snapshotLineSchema>;
  * The figures of a month frozen at close (`month_closes.snapshot`). Real totals
  * per kind, then left to spend on the last day, the rollover carries and the
  * leftover: leftToSpend = income + carriedIn − bills − savings − spending − unplanned,
- * leftover = leftToSpend − rolloverCarried.
+ * leftover = leftToSpend − rolloverCarried. The first month adds its opening.
  */
 export const monthSnapshotSchema = z.object({
   month: monthKeySchema,
@@ -73,6 +130,8 @@ export const monthSnapshotSchema = z.object({
   /** Hors plan (refunds deducted). */
   unplanned: centsSchema,
   unplannedCount: z.int().min(0),
+  /** The first month only: what it started from; part of `leftToSpend`. */
+  opening: centsSchema.optional(),
   leftToSpend: centsSchema,
   rolloverCarried: centsSchema,
   leftover: centsSchema,

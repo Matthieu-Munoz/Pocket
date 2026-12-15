@@ -73,6 +73,15 @@ Branches: the integration branch is `owner4-round`. The swarm scripts refuse a d
 
 - **Ignored** means: a dated line's occurrence due before the start day, in any month, or one listed in the start's `passed` for the first month. An account's own month that ended before the start day plans nothing either.
 - **Rows that stop counting** are dropped from the month's input, not from the store: dated before the start day, or created before the start moment, when they count for the first month or earlier. An automatic entry carries its due date as `createdAt`, so it is judged by its date and `passed`.
+- **Which earlier rows count is stored, not worked out again** (`later`, `held` in `FirstMonthStart`), since a row's month and date can change after the start, by hand or with its account's month:
+  - `later`: the rows typed before the start that the opening doesn't hold, so the only ones of them that still count, in whichever month they are now. They are the rows that already counted for a later month (they left the opening) and those deleted at the start (the balances didn't have them: restored, they count; not a before-Pocket one, nor one dated before its account's first day, which never moved a balance).
+  - `held`: the automatic entries already logged that the opening holds. `createdAt` is an entry's due date, so nothing else tells one logged before the start on its very day from one logged after it.
+- **A payment the opening holds settles its line in the month it counts for now.** Moved to janvier, it counts in no figure there, and janvier neither plans, asks for nor logs that payment; moved back, janvier plans it again; deleted, it is to come again but never logs itself. Each reader gets this from the rows (`withPaid`, as `paid` beside `start` on the first rule), so two devices agree once their rows do. The same rule settles a due item validated with a date before the start.
+- **`passed` holds the lines left unticked, for the first month's payment only.** If the line's account later takes an earlier month start, it follows that payment, not the next month's. An automatic entry is dropped only when it was logged for that very payment (its line, month and due day): a later one moved into the first month counts there.
+- **A line paid by a row before the start isn't in `passed`**: the row settles it, and only the month the row is in. Moved to janvier, or off its line, décembre's payment is to come again, as with no restart. Deleted, it is to come again too, by hand only, the same as a payment deleted after a move.
+- **The undo gives the late rows back:** typed since the restart and dated before it, they move their balances again, with the transfer of one paid from a pot. Rows before-Pocket for another reason keep their flag.
+- **Known limit:** what the opening holds was settled at the start. A row from before it whose amount is changed, that is deleted, or whose date moves across its account's first day, changes the balance but not the first month's left to spend.
+- **The step lists the first month's lines only:** an account already in its next month plans its lines there, and they aren't in the figure.
 - **A row typed after the start, dated before it,** is stored with `beforePocket: true`: balances, pots and loans already skip it, and an older app reads it. It makes no pending repay. Changing its date past the start clears the flag. It can be edited like any row; only paid-early rows keep the old limit (amount and line).
 - **Restart corrections** are one adjustment per opening account under a deterministic id, written as deleted when there is nothing to correct, so two restarts merge into one.
 - **Rows already counted for a later month** at a restart leave the opening, shown as _Déjà compté en janvier_.
@@ -197,8 +206,12 @@ export const firstMonthStartSchema = z.object({
   at: timestampSchema, // the moment
   day: isoDateSchema, // its Paris day
   opening: centsSchema, // signed
-  passed: z.array(idSchema), // dated lines already in the balance
+  passed: z.array(idSchema), // dated lines of the first month already in the balance
+  later: z.array(idSchema), // earlier rows the opening doesn't hold: they count
+  held: z.array(idSchema), // automatic entries it holds: they don't
 });
+// and beside `start`, derived at each read, never stored nor exported:
+// `paid?: { lineId: Id; month: MonthKey }[]`
 
 // engine/first-month.ts
 export function firstMonthOf(
@@ -209,6 +222,12 @@ export function ignoredIn(
   month: MonthKey,
   ctx: CalendarContext,
 ): boolean; // read by plannedIn
+/** The rules with `paid`: the payments the opening holds, by the month they count for now. */
+export function withPaid(
+  rows: readonly PaidRow[],
+  ctx: RowContext,
+): MonthStartRule[];
+export function paidMonths(line: Line, rules: MonthStartRule[]): MonthKey[];
 /** The line's own month from the start day on; the whole month without a start. */
 export function countedRange(
   line: Line,
@@ -276,7 +295,7 @@ export function canRestart(state: LocalState, today: IsoDate): boolean;
   - 3 January, 3 600 € with the 5 January salary received: ticked, left 120000 and janvier's salary settled at 240000; unticked, left 360000; no balance moves; on 30 December `early` is empty;
   - an amount changed to 20 € for Téléphone: an override for décembre only;
   - Téléphone automatic, due today, ticked, then `automatic.materialize`: the left is unchanged and the item is settled; unticked: nothing is ever logged;
-  - a restart on 15 December over an old setup (before-Pocket rows, a 40 € expense, a rent logged): every row kept, balances equal to those typed, left 108400; a line already settled isn't listed and never planned again;
+  - a restart on 15 December over an old setup (before-Pocket rows, a 40 € expense, a rent logged): every row kept, balances equal to those typed, left 108400; a line already settled isn't listed, nor planned while its row stays;
   - Review Focus 1, 2 and 4; a late row paid from a pot makes no pending transfer; a late transfer or loan payment moves nothing;
   - the undo gives back the exact figures, balances and overrides from before;
   - refused: a second restart, janvier, a closed décembre, a missing or a loan account;
@@ -355,4 +374,28 @@ The same three tasks, each lane on its app. No figure, date or sentence is worke
 
 ## Outcome
 
-(written at each merge)
+### Outcome of wave 4a (15 December)
+
+Six lanes (`wf_0238f6d1-a9e`), one review and up to two fix rounds each, then two more rounds on first-month. Merged in the order scroll, ledger, pairing, lock, lists, first-month. Scroll and ledger met in 11 mobile files' imports: `RingPressable` is built on scroll's `Pressable`, so every ringed control also waits for a scroll.
+
+**Built:**
+
+- **scroll (§2):** `ui/system/Pressable` and `ScrollPress`: in a scroll container a press starts after 100 ms and lets go past 8 dp; a swipe action needs a sideways drag. Every pressable and scroll container of the app uses them, and a test refuses a new one that doesn't. `scripts/gestures/run.ts` plays gestures that must change nothing.
+- **pairing (§3):** the code is `<origin>/appareil#v1:…`; the old forms still parse. It waits for the splash and the lock; the lock screen says why. A launch link older than 15 minutes is Android's replay and asks nothing.
+- **lock (§4):** the switch asks first, in both directions, and moves only on a success.
+- **lists (§5):** a line's list holds the rows its total counts.
+- **ledger (§5.4):** [every open row checked against the code](2026-12-15-owner-round-4-ledger.md).
+- **first-month (§1):** the start record, the counting, the restart and its undo, the sentences. The screens are wave 4b.
+
+**Decided:**
+
+- The start stores `passed` (lines left unticked only), `later` and `held`; what a held row settles is worked out from the rows (`paid`), never stored, so two devices agree once their rows do. Reviews found five ways a moved, deleted or restored row counted twice or nowhere; a seeded test now checks that the months add up to the opening accounts.
+- A held payment deleted after the start is to come again, and never logs itself.
+
+**For wave 4b:** `ignoredLines` reads `ctx.transactions` (pass the whole month input), can name a line in a later month (its payment moved there), and leaves out a line with a counted row.
+
+**Known limits:** editing the amount of a row the opening holds, or deleting it, moves the balance and not the opening. Two devices offline: one pays a line by hand while the other restarts without seeing it, then left to spend is higher than the accounts by that payment.
+
+**Follow-ups:** the switch's haptic plays before the system prompt answers (`ui/system/Switch.tsx`). `keys.spec.ts`'s axe check once measured a button mid-fade (1 run in 4; `expectAccessible` waits for animations already started). `late-changes.test.ts`'s set-up timed out once under a full run and passes alone.
+
+**Cost:** weighted 11.78M for the wave's 24 agents, without first-month's later rounds.

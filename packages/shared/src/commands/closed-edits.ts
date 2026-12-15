@@ -17,9 +17,17 @@ import {
   closedMonthEditsFor,
   type LoggedTransaction,
 } from "../engine/closed-month-edits";
+import { isCounted } from "../engine/first-month";
+import type { DataOf } from "../local/records";
 import type { LocalState } from "../local/types";
 import { closedMonthsOf, ledgerCalendar } from "./late-changes";
 import type { CommandContext, RecordWrite } from "./types";
+
+type EditedRow = LoggedTransaction &
+  Pick<
+    DataOf<"transaction">,
+    "createdAt" | "id" | "occurrenceMonth" | "source"
+  >;
 
 /**
  * The log's records for one write of a transaction, given its row `before`
@@ -28,15 +36,20 @@ import type { CommandContext, RecordWrite } from "./types";
  */
 export function closedMonthEditWrites(
   state: LocalState,
-  before: LoggedTransaction | null,
-  after: LoggedTransaction | null,
+  before: EditedRow | null,
+  after: EditedRow | null,
   ctx: CommandContext,
 ): RecordWrite<"closedMonthEdit">[] {
+  const calendar = ledgerCalendar(state);
+  // A row the first month's opening holds is in no month's figures: there is
+  // nothing to log of it.
+  const counted = (row: EditedRow | null) =>
+    row && isCounted(row, calendar) ? row : null;
   const entries = closedMonthEditsFor(
-    before,
-    after,
+    counted(before),
+    counted(after),
     closedMonthsOf(state),
-    ledgerCalendar(state),
+    calendar,
   );
   return entries.map((e) => {
     const id = ctx.newId();

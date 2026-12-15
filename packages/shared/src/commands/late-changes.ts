@@ -48,7 +48,7 @@
 //   (deleted ones), `deletedAt` set from the record when the row lacks it.
 import type { Group } from "../domain/groups";
 import type { ClosedMonthEdit } from "../domain/habits";
-import type { CarriedEntry, MonthClose } from "../domain/months";
+import type { CarriedEntry, FirstMonth, MonthClose } from "../domain/months";
 import type { Cents, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
@@ -60,19 +60,58 @@ import {
   type MonthStartRule,
 } from "../engine/calendar";
 import { closePreview } from "../engine/close";
+import { countedInput, withPaid } from "../engine/first-month";
 import type { MonthInput, PlanContext } from "../engine/types";
 import { idFor } from "../local/ids";
 import type { DataOf } from "../local/records";
 import type { LocalRecord, LocalState } from "../local/types";
+import { scoped } from "../views/read-scope";
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+/** The first month's start as stored (`month.begin`), or null. */
+export function firstMonthRecord(state: LocalState): FirstMonth | null {
+  return state.get("firstMonth", idFor("firstMonth", []));
+}
+
+/**
+ * The rules, oldest first, with the first month's start on the first one, and
+ * the payments its opening holds by the month they count for now (`withPaid`):
+ * every reader of the rules gets them, so no month is computed without them.
+ * Derived once per read scope.
+ */
+export function withStart(
+  state: LocalState,
+  rules: MonthStartRule[],
+): MonthStartRule[] {
+  const record = firstMonthRecord(state);
+  const [first, ...others] = rules;
+  if (!record || !first) return rules;
+  const { at, day, opening, passed, later, held } = record;
+  const start = { at, day, opening, passed, later, held };
+  const calendar = JSON.stringify(
+    rules.map(({ fromMonth, startDay }) => [fromMonth, startDay]),
+  );
+  return scoped(state, `withStart:${calendar}`, () =>
+    withPaid(
+      state
+        .records("transaction")
+        .map(transactionRowOf)
+        .filter((row) => row !== null),
+      ledgerCalendar(state, [{ ...first, start }, ...others]),
+    ),
+  );
+}
+
 /** The month start rules, oldest first (empty before setup's start day). */
 export function ledgerRules(state: LocalState): MonthStartRule[] {
-  return state
-    .all("monthStartRule")
-    .map(({ fromMonth, startDay }) => ({ fromMonth, startDay }))
-    .sort((a, b) => cmp(a.fromMonth, b.fromMonth));
+  return withStart(
+    state,
+    state
+      .all("monthStartRule")
+      .map(({ fromMonth, startDay }) => ({ fromMonth, startDay }))
+      .sort((a, b) => cmp(a.fromMonth, b.fromMonth)),
+  );
 }
 
 /**
@@ -367,17 +406,20 @@ function contextOf(state: LocalState): Context {
         starts.get(pot.accountId) ?? ("0000-01-01" as IsoDate),
       ),
     }));
+  const rules = ledgerRules(state);
+  const lines = state.all("line").sort(byListOrder);
+  const accounts = state.all("account").sort(byListOrder);
   return {
-    rules: ledgerRules(state),
+    rules,
     groups: state.all("group").sort(byListOrder) as Group[],
-    lines: state.all("line").sort(byListOrder),
+    lines,
     overrides: state
       .all("lineOverride")
       .sort((a, b) => cmp(a.lineId, b.lineId) || cmp(a.month, b.month)),
-    transactions,
+    ...countedInput(transactions, { rules, lines, accounts }),
     pendingTransfers,
     pots,
-    accounts: state.all("account").sort(byListOrder),
+    accounts,
     closes: closesOf(state),
     log: logOf(state),
     stored: state

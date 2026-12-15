@@ -22,11 +22,19 @@ import type { Group } from "../domain/groups";
 import type { Line, LineKind } from "../domain/lines";
 import type { Cents, Id, MonthKey } from "../domain/primitives";
 import { parseMonthKey } from "../domain/primitives";
-import { addMonths } from "../engine/calendar";
-import { lastMonthOf, plannedAmount, scheduledIn } from "../engine/schedule";
+import { countedMonthOf } from "../engine/account-months";
+import { addMonths, type MonthStartRule } from "../engine/calendar";
+import { countedRows, ignoredIn } from "../engine/first-month";
+import {
+  lastMonthOf,
+  plannedAmount,
+  scheduledIn,
+  usualAmount,
+} from "../engine/schedule";
 import type { PlanContext, PlannedLine, PlanSummary } from "../engine/types";
 import { monthName } from "../format/dates";
 import { formatMoney, spokenMoney } from "../format/money";
+import { openingLabelOf } from "./first-month";
 
 /** The bands in the order of the receipt's terms. */
 export const PLAN_BAND_ORDER: readonly LineKind[] = [
@@ -115,10 +123,49 @@ export function spokenBandLabel(
 /**
  * The receipt read as one stop, in its order (plan.md § Accessibility):
  * _Revenus prévus 2580 euros, dépenses prévues 2027 euros 65, marge prévue
- * 552 euros 35._ A negative margin says _moins_.
+ * 552 euros 35._ A negative margin says _moins_. The first month starts with
+ * its opening, _Sur tes comptes au 15 décembre 1200 euros_ (`rules` name the
+ * day).
  */
-export function planReceiptLabel(summary: PlanSummary): string {
-  return `Revenus prévus ${spokenMoney(summary.income)}, dépenses prévues ${spokenMoney(summary.expenses)}, marge prévue ${spokenMoney(summary.margin)}.`;
+export function planReceiptLabel(
+  summary: PlanSummary,
+  rules?: MonthStartRule[],
+): string {
+  const income =
+    summary.opening === undefined
+      ? "Revenus"
+      : `${openingLabelOf(rules)} ${spokenMoney(summary.opening)}, revenus`;
+  return `${income} prévus ${spokenMoney(summary.income)}, dépenses prévues ${spokenMoney(summary.expenses)}, marge prévue ${spokenMoney(summary.margin)}.`;
+}
+
+/**
+ * The lines whose payment of the month the first month's opening already
+ * holds (_avant Pocket_, in pencil): planned by their schedule, in no total,
+ * with the amount the month would have had. In the order given; none without a
+ * start or in another month. Not one with a payment the month counts too.
+ */
+export function ignoredLines(
+  lines: readonly Line[],
+  month: MonthKey,
+  ctx: PlanContext,
+): { lineId: Id; amount: Cents }[] {
+  // A payment typed since the start counts: its line isn't in no total.
+  const counted = new Set(
+    countedRows(ctx.transactions, ctx)
+      .filter(
+        (tx) => tx.deletedAt === null && countedMonthOf(tx, ctx) === month,
+      )
+      .map((tx) => tx.lineId),
+  );
+  return lines
+    .filter(
+      (l) =>
+        l.archivedAt === null &&
+        !counted.has(l.id) &&
+        scheduledIn(l, month, ctx) &&
+        ignoredIn(l, month, ctx),
+    )
+    .map((l) => ({ lineId: l.id, amount: usualAmount(l, month, ctx) }));
 }
 
 export type NotDueLine = {

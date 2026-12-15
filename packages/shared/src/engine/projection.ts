@@ -16,6 +16,7 @@ import type { Transaction } from "../domain/transactions";
 import { countedMonthOf, lineRules, ownRange } from "./account-months";
 import { loanRemaining } from "./balances";
 import { addMonths, budgetMonthOf, budgetMonthRange } from "./calendar";
+import { openingOf, withOpening } from "./first-month";
 import { isSettled } from "./logging";
 import { leftToSpend } from "./month";
 import { earlierOccurrences, potAvailable, potCovered } from "./pots";
@@ -34,7 +35,7 @@ import type {
  *
  * - margin = income − bills (except those a pot pays) − savings − spending,
  *   each at its planned amount (`plannedAmount`: overrides and weekly days
- *   included, no carried entries);
+ *   included, no carried entries), plus the first month's `opening`;
  * - pots start from their available amount today (`balance − owedBack`) plus
  *   the undone pending transfers into them (counted from the month they were
  *   created, so from now), then walk month by month: + planned savings into
@@ -219,7 +220,10 @@ export function yearGridColumns(
         status === "current"
           ? leftToSpend(inputFor(ctx, month), today).leftToSpend
           : null,
-      endOfMonthPlanned: planSummary(planFor(month, ctx)).margin,
+      endOfMonthPlanned: planSummary(
+        planFor(month, ctx),
+        openingOf(month, ctx.rules),
+      ).margin,
     };
   });
 }
@@ -290,7 +294,11 @@ function walk(
   const loans = new Map<Id, Cents>();
   for (const account of ctx.accounts) {
     if (!isOpenLoan(account)) continue;
-    const remaining = loanRemaining(account, ctx.transactions, ctx.lines);
+    const remaining = loanRemaining(
+      account,
+      ctx.history ?? ctx.transactions,
+      ctx.lines,
+    );
     if (remaining > 0) loans.set(account.id, remaining);
   }
 
@@ -383,7 +391,8 @@ function walk(
     }
 
     if (!reported) continue;
-    const margin = income - bills - savings - spending;
+    const first = withOpening(month, ctx.rules);
+    const margin = (first.opening ?? 0) + income - bills - savings - spending;
     months.push({
       month,
       range,
@@ -391,6 +400,7 @@ function walk(
       bills,
       savings,
       spending,
+      ...first,
       margin,
       pots: livePots.map((pot) => ({
         potId: pot.id,
@@ -506,7 +516,11 @@ function liveClose(ctx: PlanContext, month: MonthKey): MonthClose | undefined {
 
 function plannedMargin(s: MonthSnapshot): Cents {
   return (
-    s.planned.income - s.planned.bills - s.planned.savings - s.planned.spending
+    (s.opening ?? 0) +
+    s.planned.income -
+    s.planned.bills -
+    s.planned.savings -
+    s.planned.spending
   );
 }
 

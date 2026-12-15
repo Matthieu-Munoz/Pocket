@@ -52,7 +52,8 @@ export function exportDataFrom(
     version: 1,
     exportedAt: opts.exportedAt ?? settings.updatedAt,
     settings,
-    rules: rulesOf(state),
+    // What the opening paid is worked out from the rows again.
+    rules: rulesOf(state).map(({ paid: _derived, ...rule }) => rule),
     accounts: inListOrder(state.all("account")),
     pots: inListOrder(state.all("pot")),
     groups: inListOrder(state.all("group")),
