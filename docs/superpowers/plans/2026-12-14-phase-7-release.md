@@ -823,3 +823,13 @@ Accepted: an old open tab reports the server's version, and an Android version s
 Merged after that: web-last's fix round (`4e17aee6`) and the cut its reviewer found, also in Plan and the check-in (`aa34026d`); android-stall so far (`a1f13a72`); android-today's fix round (`fa76628e`).
 
 **After v1:** a line's link from Home and the close lists its rows by date, so a row moved by hand with _Compte pour_ counts in the line's figure but isn't in its list. _Hors plan_'s links already use the counted month.
+
+### Shipped (15 December): 1.0.0, `e0ce556e`
+
+On the owner's word, before the last lane (android-stall) was done; what it adds goes out in a next deploy.
+
+- **Server:** deployed at 17:14, no migration, its own backup and a standalone one before it. Health, the public pages, 401 on every domain route, the security headers, the redirects and the build hash checked on `pocket-app.fr`; rows unchanged; the admin console kept running. `deploy.sh` exited 23 after the swap, on its own last check (`curl | head`), fixed since.
+- **Nightly purge:** `pocket-admin-jobs:current` rebuilt from this commit and run once: ok.
+- **Android:** version code 1884, its SHA-256 the one in the release record. On an emulator, 1461 offers the update, and the published file installs over it and opens.
+- **The stress run** (release build of `930198cd`): 115 writes in two runs, none lost, doubled, or with a wrong amount or day; phone and web figures equal to the cent. The 30-minute run's script says FAIL for one record: its random taps pressed _C'est fait_ on a real transfer. `NEVER_TAP` needs that label.
+- **Not run on this exact commit before the deploy:** the whole `pnpm verify --docker` (it passed on `5cf60c94`; later commits passed lint, types and unit tests, and targeted browser tests).
