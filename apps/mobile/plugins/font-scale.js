@@ -50,8 +50,22 @@ const MARKER = "// pocket-font-scale-relayout";
 
 const RELAYOUT = `
   ${MARKER}: a font size change re-lays the text out in place.
+  // Only a font or display size change (MK-P11): a theme, rotation or
+  // keyboard change lays itself out already.
+  private var pocketFontScale = 0f
+  private var pocketDensityDpi = 0
+
+  override fun onPostCreate(savedInstanceState: android.os.Bundle?) {
+    super.onPostCreate(savedInstanceState)
+    pocketFontScale = resources.configuration.fontScale
+    pocketDensityDpi = resources.configuration.densityDpi
+  }
+
   override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
     super.onConfigurationChanged(newConfig)
+    if (newConfig.fontScale == pocketFontScale && newConfig.densityDpi == pocketDensityDpi) return
+    pocketFontScale = newConfig.fontScale
+    pocketDensityDpi = newConfig.densityDpi
     window.decorView.post { relayoutReactRoots(window.decorView) }
   }
 
@@ -78,10 +92,10 @@ const RELAYOUT = `
 /** Adds the relayout to MainActivity.kt's class, before its closing brace (once). */
 function addRelayout(source) {
   if (source.includes(MARKER)) return source;
-  if (/fun onConfigurationChanged\(/.test(source)) {
-    throw new Error(
-      "font-scale: MainActivity already overrides onConfigurationChanged",
-    );
+  for (const fn of ["onConfigurationChanged", "onPostCreate"]) {
+    if (source.includes(`fun ${fn}(`)) {
+      throw new Error(`font-scale: MainActivity already overrides ${fn}`);
+    }
   }
   const end = source.lastIndexOf("}");
   if (end < 0) throw new Error("font-scale: no class in MainActivity");
