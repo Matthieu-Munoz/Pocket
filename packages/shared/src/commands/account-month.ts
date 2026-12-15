@@ -185,8 +185,8 @@ const nearerTo =
     Math.abs(diffDays(dayIn(line, b), date));
 
 /**
- * The month, under `to`, of a row of `month` that settles `payment`: the one
- * that plans it now, or the same payment would come due again there. A month
+ * The month, under `to`, of a row of `month` that settles the given payment: the
+ * one that plans it now, or the same payment would come due again there. A month
  * the new day stretches over two of the line's days keeps both rows (it plans
  * the first).
  *
