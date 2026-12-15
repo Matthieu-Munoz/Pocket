@@ -1,7 +1,7 @@
 // The back-to-now accessory (bars spec § Back-to-now accessory), above the
 // dock while the focused month tab is away from the current month.
 import { corner, elevation, motion, size, space } from "@pocket/tokens";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import Animated, {
   type EntryAnimationsValues,
   type ExitAnimationsValues,
@@ -10,6 +10,7 @@ import Animated, {
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { Icon } from "../system/Icon";
+import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -67,7 +68,12 @@ export function BackToNowAccessory({
       pointerEvents="box-none"
       style={[styles.accessoryRow, { bottom }]}
     >
-      <Pressable
+      <RingPressable
+        ring={{
+          radius: corner.full,
+          inside: true,
+          color: colors.onPrimaryContainer,
+        }}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -97,7 +103,7 @@ export function BackToNowAccessory({
         >
           {label}
         </Text>
-      </Pressable>
+      </RingPressable>
     </Animated.View>
   );
 }

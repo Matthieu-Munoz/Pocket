@@ -8,16 +8,11 @@
 import type { IsoDate, MonthKey, MonthStartRule } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { useRef } from "react";
-import {
-  Pressable,
-  type ScrollViewInstance,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { type ScrollViewInstance, StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
 import { Button } from "../system/Button";
 import { type CloseSheet, InfoSheet } from "../system/InfoSheet";
+import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import {
@@ -106,7 +101,12 @@ function Row({
   const pencil = row.mark === "pencil";
   const current = row.mark === "highlight";
   return (
-    <Pressable
+    <RingPressable
+      ring={{
+        radius: corner.small,
+        inside: true,
+        color: row.selected ? colors.onSecondaryContainer : undefined,
+      }}
       onPress={onPress}
       onLayout={
         onSelectedLayout
@@ -158,7 +158,7 @@ function Row({
           {row.word}
         </Text>
       ) : null}
-    </Pressable>
+    </RingPressable>
   );
 }
 

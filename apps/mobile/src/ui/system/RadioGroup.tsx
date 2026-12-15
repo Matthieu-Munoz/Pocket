@@ -11,7 +11,6 @@ import { type ReactNode, useCallback, useEffect, useRef } from "react";
 import {
   AccessibilityInfo,
   type HostInstance,
-  Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -33,6 +32,7 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { haptic } from "./haptics";
 import { Icon, type SymbolName } from "./Icon";
+import { RingPressable } from "./RingPressable";
 import { checkLook, choiceCardLook } from "./selection-look";
 import { useReducedMotion } from "./useReducedMotion";
 
@@ -218,7 +218,8 @@ function Radio<V extends string>({
     </Text>
   ) : null;
   return (
-    <Pressable
+    <RingPressable
+      ring={{ radius: corner.small, inside: true }}
       ref={focusRef}
       onPress={onSelect}
       disabled={disabled}
@@ -253,7 +254,7 @@ function Radio<V extends string>({
         {stacked ? trailing : null}
       </View>
       {stacked ? null : trailing}
-    </Pressable>
+    </RingPressable>
   );
 }
 
@@ -346,7 +347,13 @@ function RadioCard<V extends string>({
       layout={reducedMotion ? undefined : cardExpand()}
       style={[styles.card, card]}
     >
-      <Pressable
+      <RingPressable
+        ring={{
+          radius: corner.large,
+          inside: true,
+          // On the chosen fill, its content's colour (10-accessibility).
+          color: selected ? look.content : undefined,
+        }}
         ref={focusRef}
         onPress={onSelect}
         disabled={disabled}
@@ -376,7 +383,7 @@ function RadioCard<V extends string>({
             </Text>
           ) : null}
         </View>
-      </Pressable>
+      </RingPressable>
       {selected && option.content ? (
         <View style={styles.cardContent}>{option.content}</View>
       ) : null}

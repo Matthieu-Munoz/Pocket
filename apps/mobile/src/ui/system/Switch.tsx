@@ -6,7 +6,7 @@
 // TOGGLE_ON / TOGGLE_OFF haptics. The whole row toggles.
 import { corner, motion, size, space } from "@pocket/tokens";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -19,6 +19,7 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { haptic } from "./haptics";
 import { Icon } from "./Icon";
+import { RingPressable } from "./RingPressable";
 import {
   SWITCH_TRACK_HEIGHT,
   switchHaptic,
@@ -88,7 +89,8 @@ export function Switch({
     : theme.colors.onSurface;
 
   return (
-    <Pressable
+    <RingPressable
+      ring={{ radius: corner.small, inside: true }}
       onPress={() => {
         haptic(switchHaptic(!checked));
         onChange(!checked);
@@ -136,7 +138,7 @@ export function Switch({
           </Animated.View>
         </Animated.View>
       </View>
-    </Pressable>
+    </RingPressable>
   );
 }
 

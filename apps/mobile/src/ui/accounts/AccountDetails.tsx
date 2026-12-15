@@ -9,10 +9,10 @@ import {
   ERROR_MESSAGES,
   type Id,
 } from "@pocket/shared";
-import { motion, size, space } from "@pocket/tokens";
+import { corner, motion, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { type ReactNode, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { deviceToday } from "@/data/today";
@@ -37,6 +37,7 @@ import { settle } from "../settle";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
+import { RingPressable } from "../system/RingPressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
@@ -376,7 +377,8 @@ function ListRow({
       </View>
     );
   return (
-    <Pressable
+    <RingPressable
+      ring={{ radius: corner.small, inside: true }}
       accessibilityRole="button"
       accessibilityLabel={spoken}
       onPress={onPress}
@@ -386,7 +388,7 @@ function ListRow({
       style={styles.row}
     >
       {body}
-    </Pressable>
+    </RingPressable>
   );
 }
 
