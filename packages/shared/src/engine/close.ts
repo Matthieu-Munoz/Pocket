@@ -5,6 +5,7 @@ import type { MonthClose, SnapshotLine } from "../domain/months";
 import type { Cents, Id, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
+import { withOpening } from "./first-month";
 import { dueItems, planOrder, rowsOfMonth } from "./month";
 import { potAvailable, potCovered } from "./pots";
 import { planFor } from "./schedule";
@@ -48,7 +49,8 @@ export function liveClose(
  *   carried entry into the month. `planned.bills` leaves out bills paid from
  *   a pot (as `planSummary`).
  * - leftToSpend = income + carriedIn − bills − savings − spending − unplanned
- *   (`leftToSpend` on the last day once every due item is resolved);
+ *   (`leftToSpend` on the last day once every due item is resolved), plus
+ *   the first month's `opening`;
  *   rollover carry = planned − actual per rollover line planned in the month;
  *   leftover = leftToSpend − Σ carries.
  * - `closeFirst` is null (the server knows the first month). `alreadySent`:
@@ -165,8 +167,15 @@ export function closePreview(
   const carriedIn = input.carried
     .filter((c) => c.intoMonth === input.month)
     .reduce((a, c) => a + c.amount, 0);
+  const first = withOpening(input.month, input.rules);
   const leftToSpend =
-    income + carriedIn - bills - savings - spending - unplanned;
+    (first.opening ?? 0) +
+    income +
+    carriedIn -
+    bills -
+    savings -
+    spending -
+    unplanned;
   const rolloverCarried = sum((r) => r.rolloverCarry);
 
   const snapshot: MonthSnapshot = {
@@ -179,6 +188,7 @@ export function closePreview(
     spending,
     unplanned,
     unplannedCount,
+    ...first,
     leftToSpend,
     rolloverCarried,
     leftover: leftToSpend - rolloverCarried,

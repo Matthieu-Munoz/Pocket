@@ -4,6 +4,7 @@
 import type { MonthKey } from "../domain/primitives";
 import { potBalance } from "../engine/balances";
 import { budgetMonthRange } from "../engine/calendar";
+import { countedInput } from "../engine/first-month";
 import type { MonthInput } from "../engine/types";
 import type { ExampleWorld } from "./example-world";
 
@@ -36,14 +37,19 @@ export function buildMonthInput(
     };
   });
 
+  const lines = world.lines.filter((l) => !excluded.has(l.id));
   return {
     month,
     range: budgetMonthRange(month, world.rules),
     rules: world.rules,
     groups: world.groups,
-    lines: world.lines.filter((l) => !excluded.has(l.id)),
+    lines,
     overrides: world.overrides.filter(kept),
-    transactions,
+    ...countedInput(transactions, {
+      rules: world.rules,
+      lines,
+      accounts: world.accounts,
+    }),
     carried: world.carried.filter(kept),
     pendingTransfers,
     pots,

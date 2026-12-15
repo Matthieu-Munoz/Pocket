@@ -27,6 +27,7 @@ import {
 } from "./account-months";
 import { accountBalance } from "./balances";
 import { addMonths, budgetMonthOf, type DateRange, weekOf } from "./calendar";
+import { firstMonthOf } from "./first-month";
 import { dueItems, leftToSpend, planOrder } from "./month";
 import { parisDayOf } from "./paris-day";
 import { potCovered } from "./pots";
@@ -56,7 +57,8 @@ import type { DueItem, MonthInput, WeekReview } from "./types";
  * - `dueNextWeek`: dated lines due Monday to Sunday after the week, not
  *   settled nor skipped, from every month given; by due date, plan order.
  * - `balanceCheck`: the first open current account (`sortOrder`), its balance
- *   over the rows given (`accountBalance`). The engine has no settings: a
+ *   over the rows given (`accountBalance`; `history` with a first month's
+ *   start, whose months leave rows out). The engine has no settings: a
  *   caller whose rows aren't the account's whole history, or whose default
  *   account isn't that one, replaces it.
  * - `monthReminder`: `leftToSpend(input, today)`, the month's last day.
@@ -112,7 +114,12 @@ export function weekReview(
     .filter((tx) => tx.type === "expense" && tx.lineId === null)
     .sort(byDateThenCreation);
 
-  const balanceCheck = balanceOf(input, rows);
+  const balanceCheck = balanceOf(
+    input,
+    input.history
+      ? uniqueById(months.flatMap((m) => m.history ?? m.transactions))
+      : rows,
+  );
   const figures = leftToSpend(input, today);
 
   return {
@@ -186,8 +193,13 @@ function byDateThenCreation(a: Transaction, b: Transaction): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-/** The earliest account `startingDate`: the day setup took today's balances. */
+/**
+ * The day the balances were given: the first month's start, else the earliest
+ * account `startingDate`.
+ */
 function setupDayOf(input: MonthInput): IsoDate | null {
+  const first = firstMonthOf(input.rules);
+  if (first) return first.start.day;
   let day: IsoDate | null = null;
   for (const a of input.accounts) {
     if (day === null || a.startingDate < day) day = a.startingDate;

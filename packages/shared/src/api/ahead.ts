@@ -23,6 +23,8 @@ export const comingMonthSchema = z.object({
   bills: centsSchema,
   savings: centsSchema,
   spending: centsSchema,
+  /** The first month only: the balances it starts from, part of `margin`. */
+  opening: centsSchema.optional(),
   /** income − bills − savings − spending. */
   margin: centsSchema,
   /** Pot balances at the end of the month. */

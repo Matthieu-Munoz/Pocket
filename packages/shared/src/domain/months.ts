@@ -41,6 +41,23 @@ export const budgetMonthRangeSchema = z.object({
   days: z.int().min(1),
 });
 
+/**
+ * What the first month starts from (owner round 4, design §1): the balances
+ * the person gave on the day Pocket started, or started again. Stored once,
+ * never worked out again from balances that move.
+ */
+export const firstMonthStartSchema = z.object({
+  /** The moment: rows typed before it are already in the opening. */
+  at: timestampSchema,
+  /** Its Europe/Paris day. */
+  day: isoDateSchema,
+  /** The balances of the current, cash and meal-voucher accounts. Signed. */
+  opening: centsSchema,
+  /** The dated lines already in the balances, whatever their day. */
+  passed: z.array(idSchema),
+});
+export type FirstMonthStart = z.infer<typeof firstMonthStartSchema>;
+
 /** One line's planned vs actual in a closed month. */
 export const snapshotLineSchema = z.object({
   lineId: idSchema,
@@ -58,7 +75,7 @@ export type SnapshotLine = z.infer<typeof snapshotLineSchema>;
  * The figures of a month frozen at close (`month_closes.snapshot`). Real totals
  * per kind, then left to spend on the last day, the rollover carries and the
  * leftover: leftToSpend = income + carriedIn − bills − savings − spending − unplanned,
- * leftover = leftToSpend − rolloverCarried.
+ * leftover = leftToSpend − rolloverCarried. The first month adds its opening.
  */
 export const monthSnapshotSchema = z.object({
   month: monthKeySchema,
@@ -73,6 +90,8 @@ export const monthSnapshotSchema = z.object({
   /** Hors plan (refunds deducted). */
   unplanned: centsSchema,
   unplannedCount: z.int().min(0),
+  /** The first month only: what it started from; part of `leftToSpend`. */
+  opening: centsSchema.optional(),
   leftToSpend: centsSchema,
   rolloverCarried: centsSchema,
   leftover: centsSchema,

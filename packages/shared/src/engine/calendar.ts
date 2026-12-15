@@ -1,5 +1,6 @@
 // The budget-month calendar (docs/spec/02-concepts.md, "Budget month" and "Week").
 // Pure: no Date, no Intl, no I/O.
+import type { FirstMonthStart } from "../domain/months";
 import {
   addDays,
   diffDays,
@@ -14,7 +15,12 @@ import {
 } from "../domain/primitives";
 
 /** From `fromMonth` on, budget months start on `startDay` (1–31). */
-export type MonthStartRule = { fromMonth: MonthKey; startDay: number };
+export type MonthStartRule = {
+  fromMonth: MonthKey;
+  startDay: number;
+  /** What the budget's first month starts from (`firstMonthOf`), on its first rule. */
+  start?: FirstMonthStart;
+};
 
 export type DateRange = { start: IsoDate; end: IsoDate };
 export type BudgetMonthRange = DateRange & { days: number };

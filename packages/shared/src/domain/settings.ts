@@ -3,6 +3,7 @@
 import { z } from "zod";
 import type { MonthStartRule } from "../engine/calendar";
 import { rowFields, timeOfDaySchema, timestampSchema } from "./common";
+import { firstMonthStartSchema } from "./months";
 import { idSchema, isoWeekdaySchema, monthKeySchema } from "./primitives";
 
 /**
@@ -12,6 +13,12 @@ import { idSchema, isoWeekdaySchema, monthKeySchema } from "./primitives";
 export const monthStartRuleSchema = z.object({
   fromMonth: monthKeySchema,
   startDay: z.int().min(1).max(31),
+  /**
+   * What the budget's first month starts from, on its first rule only. Its
+   * own record (`firstMonth`), attached when the rules are read: never on a
+   * stored rule.
+   */
+  start: firstMonthStartSchema.optional(),
 });
 // The schema and the calendar's type must stay the same shape.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
@@ -22,7 +29,9 @@ const _ruleShape: Same<
 void _ruleShape;
 
 /** A stored rule row (`month_start_rules`). */
-export const monthStartRuleRowSchema = monthStartRuleSchema.extend(rowFields);
+export const monthStartRuleRowSchema = monthStartRuleSchema
+  .omit({ start: true })
+  .extend(rowFields);
 export type MonthStartRuleRow = z.infer<typeof monthStartRuleRowSchema>;
 
 export const remindersSchema = z.object({

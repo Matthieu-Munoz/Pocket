@@ -13,6 +13,7 @@
 import {
   budgetMonthOf,
   budgetMonthRange,
+  countedInput,
   type IsoDate,
   type MonthInput,
   type MonthKey,
@@ -31,6 +32,7 @@ export function monthInputFor(
   // No cached month yet (setup under way): only the plan, from this month on.
   const first = data.months[0] ?? budgetMonthOf(today, rules);
   if (month < first) return null;
+  const accounts = data.accounts.map(({ balance: _b, ...account }) => account);
   return {
     month,
     range: budgetMonthRange(month, rules),
@@ -38,12 +40,12 @@ export function monthInputFor(
     groups: data.groups,
     lines: data.lines,
     overrides: data.overrides,
-    transactions: data.transactions,
+    ...countedInput(data.transactions, { rules, lines: data.lines, accounts }),
     carried: data.carried,
     pendingTransfers: data.pendingTransfers,
     // With their balances: the server's, moved by the queue (view.ts).
     pots: data.pots,
-    accounts: data.accounts.map(({ balance: _b, ...account }) => account),
+    accounts,
     closes: data.closes,
   };
 }

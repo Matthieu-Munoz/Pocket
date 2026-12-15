@@ -43,6 +43,8 @@ export const leftToSpendSchema = z.object({
    * Pocket_ row, shown only when it isn't 0.
    */
   beforePocketSpent: centsSchema,
+  /** The first month only: the balances it started from, part of `leftToSpend`. */
+  opening: centsSchema.optional(),
   leftToSpend: centsSchema,
   /** floor(leftToSpend ÷ daysLeft); 0 when leftToSpend ≤ 0. */
   perDay: centsSchema,

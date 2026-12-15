@@ -14,6 +14,7 @@ import {
   ownMonthAccounts,
 } from "./account-months";
 import { addMonths, budgetMonthOf, monthsBetween } from "./calendar";
+import { ignoredIn } from "./first-month";
 import {
   dayLeftOut,
   instalmentMonths,
@@ -23,6 +24,7 @@ import {
   plannedAmount,
   plannedIn,
   scheduledIn,
+  usualAmount,
 } from "./schedule";
 import type {
   InstalmentProgress,
@@ -203,7 +205,11 @@ export function potTargetPace(
   const isMade = (line: Line, month: MonthKey) =>
     alreadyMade(line, month, made.get(line.id), current, input);
   const allMade = (month: MonthKey) => {
-    const planned = savings.filter((l) => plannedIn(l, month, input));
+    const planned = savings.filter(
+      (l) =>
+        plannedIn(l, month, input) ||
+        (scheduledIn(l, month, input) && ignoredIn(l, month, input)),
+    );
     return planned.length > 0 && planned.every((l) => isMade(l, month));
   };
 
@@ -247,7 +253,7 @@ export function potTargetPace(
 
 /**
  * Whether the line's occurrence of the month is settled, so in today's
- * balance: read in the current month, and in any month for a line whose
+ * balance: ignored in the first month (`ignoredIn`), or with rows, read in the current month, and in any month for a line whose
  * account has its own (`comingMonths` skips the same ones).
  */
 function alreadyMade(
@@ -257,6 +263,7 @@ function alreadyMade(
   current: MonthKey,
   input: MonthInput,
 ): boolean {
+  if (ignoredIn(line, month, input)) return true;
   if (month !== current && lineRules(line, input) === input.rules) return false;
   return actuals?.has(month) ?? false;
 }
@@ -419,7 +426,8 @@ export function loanProgress(
   const endMonth = lastMonthOf(line, input);
   if (startKnown && endMonth !== null) {
     total = occurrences(line, line.startMonth, endMonth, input);
-    const madeFromNow = [...actuals.keys()].filter(
+    // The current month may be made with no row: ignored in the first month.
+    const madeFromNow = [...new Set([current, ...actuals.keys()])].filter(
       (m) => m >= current && isMade(m) && scheduledIn(line, m, input),
     );
     made =
@@ -490,7 +498,8 @@ function occurrences(
  * (pencil, _Reste à payer_). A row that still counts for a month its
  * account's change of day left out (paid early, or placed by hand) is the
  * next month's payment, the one with the line's day: paid + to pay stays the
- * total.
+ * total. A payment the first month's opening already holds (`ignoredIn`) is
+ * made too, at its usual amount when no row says another.
  *
  * Input: every live row on the line, from every month of the line (not only
  * `input.month`'s: the month's input from `loadMonthInput` holds only those,
@@ -503,7 +512,7 @@ export function instalmentProgress(
   line: Line,
   input: MonthInput,
 ): InstalmentProgress {
-  const actuals = lineActuals(line, input);
+  const actuals = lineActuals(line, everyRow(input));
   for (const [month, amount] of [...actuals]) {
     if (!dayLeftOut(line, month, input)) continue;
     const next = addMonths(month, 1);
@@ -511,7 +520,11 @@ export function instalmentProgress(
   }
   const months = instalmentMonths(line, input);
   const payments = months.map((month) => {
-    const actual = actuals.get(month);
+    const actual =
+      actuals.get(month) ??
+      (ignoredIn(line, month, input)
+        ? usualAmount(line, month, input)
+        : undefined);
     return actual === undefined
       ? { month, amount: plannedAmount(line, month, input), settled: false }
       : { month, amount: actual, settled: true };
@@ -535,6 +548,16 @@ export function instalmentProgress(
     lastMonth: months.at(-1) ?? lastMonthOf(line, input) ?? line.startMonth,
     payments,
   };
+}
+
+/**
+ * The input with the rows the opening already holds back in (`history`),
+ * less those that never moved a balance, typed late.
+ */
+function everyRow(input: MonthInput): MonthInput {
+  if (!input.history) return input;
+  const transactions = input.history.filter((tx) => !tx.beforePocket);
+  return { ...input, transactions };
 }
 
 /**

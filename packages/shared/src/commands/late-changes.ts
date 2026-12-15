@@ -60,6 +60,7 @@ import {
   type MonthStartRule,
 } from "../engine/calendar";
 import { closePreview } from "../engine/close";
+import { countedInput } from "../engine/first-month";
 import type { MonthInput, PlanContext } from "../engine/types";
 import { idFor } from "../local/ids";
 import type { DataOf } from "../local/records";
@@ -367,17 +368,20 @@ function contextOf(state: LocalState): Context {
         starts.get(pot.accountId) ?? ("0000-01-01" as IsoDate),
       ),
     }));
+  const rules = ledgerRules(state);
+  const lines = state.all("line").sort(byListOrder);
+  const accounts = state.all("account").sort(byListOrder);
   return {
-    rules: ledgerRules(state),
+    rules,
     groups: state.all("group").sort(byListOrder) as Group[],
-    lines: state.all("line").sort(byListOrder),
+    lines,
     overrides: state
       .all("lineOverride")
       .sort((a, b) => cmp(a.lineId, b.lineId) || cmp(a.month, b.month)),
-    transactions,
+    ...countedInput(transactions, { rules, lines, accounts }),
     pendingTransfers,
     pots,
-    accounts: state.all("account").sort(byListOrder),
+    accounts,
     closes: closesOf(state),
     log: logOf(state),
     stored: state

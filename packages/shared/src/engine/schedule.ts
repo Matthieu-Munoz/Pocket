@@ -9,7 +9,12 @@ import {
   makeIsoDate,
   parseMonthKey,
 } from "../domain/primitives";
-import { type CalendarContext, lineMonthOf, lineRules } from "./account-months";
+import {
+  type CalendarContext,
+  lineMonthOf,
+  lineRules,
+  ownRange,
+} from "./account-months";
 import {
   addMonths,
   type BudgetMonthRange,
@@ -19,6 +24,7 @@ import {
   occurrencesOfWeekday,
   startDayFor,
 } from "./calendar";
+import { countedRange, ignoredIn } from "./first-month";
 import { parisDayOf } from "./paris-day";
 import type { PlanContext, PlannedLine, PlanSummary } from "./types";
 
@@ -69,7 +75,9 @@ export function weeklyBase(
  * there is one; weekly lines their month base (`weeklyBase`) plus the
  * override as an extra, over the line's own month. Rollover carry not
  * included. An instalment line's last payment, with no override, is the
- * remainder (`instalmentRemainder`).
+ * remainder (`instalmentRemainder`). In the month the first month's start is
+ * in, an everyday line plans the days left only (`countedRange`): its share
+ * to the euro, a weekly one its days from then on.
  */
 export function plannedAmount(
   line: Line,
@@ -77,13 +85,37 @@ export function plannedAmount(
   ctx: PlanContext,
 ): Cents {
   if (!plannedIn(line, month, ctx)) return 0;
+  return amountIn(line, month, ctx, countedRange(line, month, ctx));
+}
+
+/**
+ * What the month would plan for the line had it been there from its first
+ * day: what an ignored payment is worth (`ignoredIn`), in pencil. Read only
+ * in a month its schedule plans (`scheduledIn`).
+ */
+export function usualAmount(
+  line: Line,
+  month: MonthKey,
+  ctx: PlanContext,
+): Cents {
+  return amountIn(line, month, ctx, ownRange(line, month, ctx));
+}
+
+function amountIn(
+  line: Line,
+  month: MonthKey,
+  ctx: PlanContext,
+  range: BudgetMonthRange,
+): Cents {
   const override = overrideFor(line, month, ctx);
   if (line.frequency === "weekly") {
-    const base = weeklyBase(
-      line,
-      budgetMonthRange(month, lineRules(line, ctx)),
-    );
-    return Math.max(0, base + (override ?? 0));
+    return Math.max(0, weeklyBase(line, range) + (override ?? 0));
+  }
+  if (override === null && line.kind === "spending") {
+    const { days } = ownRange(line, month, ctx);
+    if (range.days < days) {
+      return Math.round((line.amount * range.days) / days / 100) * 100;
+    }
   }
   if (override === null && isLastInstalment(line, month, ctx)) {
     return instalmentRemainder(line, ctx);
@@ -180,15 +212,20 @@ function archivedBefore(
 
 /**
  * Whether the line is planned in the month: its schedule plans it there
- * (`scheduledIn`) and it wasn't archived in an earlier budget month (as for
- * `planFor`).
+ * (`scheduledIn`), it wasn't archived in an earlier budget month (as for
+ * `planFor`), and the first month's opening doesn't already hold it
+ * (`ignoredIn`).
  */
 export function plannedIn(
   line: Line,
   month: MonthKey,
   ctx: CalendarContext,
 ): boolean {
-  return scheduledIn(line, month, ctx) && !archivedBefore(line, month, ctx);
+  return (
+    scheduledIn(line, month, ctx) &&
+    !archivedBefore(line, month, ctx) &&
+    !ignoredIn(line, month, ctx)
+  );
 }
 
 /**
@@ -349,8 +386,12 @@ export function dueDate(
 /**
  * Plan's summary figures from `planFor`'s result: _Revenus prévus_,
  * _Dépenses prévues_ (bills paid from a pot left out), _Marge prévue_.
+ * `opening`: what the first month starts from (`openingOf`), in its margin.
  */
-export function planSummary(planned: PlannedLine[]): PlanSummary {
+export function planSummary(
+  planned: PlannedLine[],
+  opening?: Cents,
+): PlanSummary {
   let income = 0;
   let expenses = 0;
   for (const { line, planned: amount, carried } of planned) {
@@ -359,7 +400,13 @@ export function planSummary(planned: PlannedLine[]): PlanSummary {
       expenses += amount + carried;
     }
   }
-  return { income, expenses, margin: income - expenses };
+  const margin = (opening ?? 0) + income - expenses;
+  return {
+    income,
+    expenses,
+    margin,
+    ...(opening === undefined ? {} : { opening }),
+  };
 }
 
 /** `ceil(total ÷ count)` each, the last payment takes the remainder. */

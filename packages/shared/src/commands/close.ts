@@ -163,7 +163,7 @@ function endedBy(input: MonthInput): { lineIds: Id[]; accountIds: Id[] } {
       (l) => l.loanAccountId !== null && loanIds.has(l.loanAccountId),
     );
     const loanLineIds = new Set<Id>(loanLines.map((l) => l.id));
-    const txs = input.transactions.filter(
+    const txs = (input.history ?? input.transactions).filter(
       (t) =>
         t.deletedAt === null &&
         t.date <= budgetMonthRange(input.month, rowRules(t, input)).end &&
