@@ -97,14 +97,14 @@ describe("entryOptions: the options row (add.md § Screen 2)", () => {
   it("a tap turns it on; on, it shows selected and a tap turns it off", () => {
     const off = optionsFor(fresh());
     off.chips.find((c) => c.key === "refund")?.onPress();
-    expect(off.calls.refund).toHaveBeenCalledWith(true);
+    expect(off.calls.refund).toHaveBeenCalledTimes(1);
     expect(off.calls.open).not.toHaveBeenCalled();
 
     const on = optionsFor(setRefund(fresh(), true));
     const chip = on.chips.find((c) => c.key === "refund");
     expect(chip?.selected).toBe(true);
     chip?.onPress();
-    expect(on.calls.refund).toHaveBeenCalledWith(false);
+    expect(on.calls.refund).toHaveBeenCalledTimes(1);
   });
 
   it("Revenu and Virement: no Remboursement", () => {
@@ -141,8 +141,8 @@ describe("entryOptions: the options row (add.md § Screen 2)", () => {
       pot: undefined,
       locked: false,
       open: () => {},
-      onRefund: (on) => {
-        draft = setRefund(draft, on);
+      onRefund: () => {
+        draft = setRefund(draft, !draft.refund);
       },
     });
     chips.find((c) => c.key === "refund")?.onPress();

@@ -22,6 +22,7 @@ import { ActivityAvatar } from "../activity/ActivityAvatar";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { OverTag } from "../home/Overspend";
+import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
@@ -99,7 +100,7 @@ export function WhatStep(p: WhatStepProps) {
             numberOfLines={1}
             style={[textStyle("titleLarge"), { color: colors.onSurface }]}
           >
-            {p.amount}
+            {widenSeparators(p.amount, textStyle("titleLarge"))}
           </Text>
         </Pressable>
       </View>
@@ -208,7 +209,7 @@ function Row({
         { color: pencil ? pocket.pencil : colors.onSurfaceVariant },
       ]}
     >
-      {row.trailing.text}
+      {widenSeparators(row.trailing.text, textStyle("bodyMedium"))}
     </Text>
   ) : null;
   return (

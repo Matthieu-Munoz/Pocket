@@ -219,6 +219,7 @@ vi.mock("../pocket/MoneyText", async () => {
   const { Text } = await import("@/test/native-host");
   const { formatMoney } = await import("@pocket/shared");
   return {
+    widenSeparators: (text: string) => text,
     MoneyText: (p: { cents: number }) => (
       <Text testID="money">
         {formatMoney(p.cents, { centsMode: "always" })}

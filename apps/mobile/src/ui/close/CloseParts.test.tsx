@@ -1,11 +1,9 @@
-// The close's kind headers at large font sizes (10-accessibility § Text size
-// and zoom: rows reflow from 130 %, nothing truncated). At 200 % on a 360dp
-// screen the title had `flex: 1` (a zero basis) in a wrapping row, so the
-// figures never wrapped: the title shrank beside _390,70 € sur 475 €_ until
-// Android broke the word (_Dép/ense/s co/uran/tes_, _Revenus_ one letter a
-// line; gaps after round 2). From 130 % (`stacksAt`, as Plan's summary) the
-// figures go under the title, which has the row's width; below, the title
-// takes its own width and the figures wrap under it when they don't fit.
+// The close's kind totals (pocket-components § Total row; audit C2): label
+// `titleSmall`, the real total at weight 600 as the last thing of its row, on
+// the lines' amount column, _prévu 2 580 €_ under the name. At large font
+// sizes (10-accessibility § Text size and zoom: rows reflow from 130 %,
+// nothing truncated) the total goes under the name, which has the row's
+// width: on a 360dp screen at 200 % Android once broke _Dép/ense/s_.
 
 import type { Id, LineKind } from "@pocket/shared";
 import { type } from "@pocket/tokens";
@@ -106,44 +104,54 @@ const show = () =>
     />,
   );
 
-describe.each([1, Math.fround(1.15)])("a kind header at %s", (scale) => {
+describe.each([1, Math.fround(1.15)])("a kind's total at %s", (scale) => {
   beforeEach(() => {
     device.fontScale = scale;
   });
 
-  it("puts the title and its figures on one row; the title keeps its own width, so the figures wrap rather than squeeze it", () => {
+  it("ends its row on the lines' amount column, outweighing them, its plan under its name", () => {
     const tree = show();
-    for (const title of ["Revenus", "Dépenses courantes"]) {
+    const line = tree.text("141,30 €");
+    expect(line.style.fontFamily).toBe("PocketNum-Medium");
+    for (const [title, real, planned] of [
+      ["Revenus", "2 580,00 €", "2 580 €"],
+      ["Dépenses courantes", "390,70 €", "475 €"],
+      ["Hors plan", "512,05 €", null],
+    ] as const) {
       const label = tree.text(title);
-      const header = tree.parentOf(label);
-      expect(header.style.flexDirection).toBe("row");
-      expect(header.style.flexWrap).toBe("wrap");
-      // `flex: 1` is a zero basis: the row never wraps, the word breaks.
-      expect(label.style.flexBasis).not.toBe(0);
-      expect(label.style.flex).toBeUndefined();
+      const total = tree.text(real);
+      expect(label.style.fontSize).toBe(type.titleSmall.fontSize);
+      expect(total.style.fontFamily).toBe("PocketNum-SemiBold");
+      expect(total.style.fontSize).toBe(line.style.fontSize);
+      const top = tree.parentOf(total);
+      expect(top.style.flexDirection).toBe("row");
+      expect(top.id).toBe(tree.parentOf(label).id);
+      expect(label.style.flex).toBe(1);
+      // Nothing after it on the row: the plan sits under the name.
+      if (planned === null) continue;
+      const words = tree.parentOf(tree.text(planned));
+      expect(words.text).toBe("prévu ");
+      expect(words.parent).toBe(tree.parentOf(top).id);
     }
   });
 });
 
-describe.each([Math.fround(1.3), 2])("a kind header at %s", (scale) => {
+describe.each([Math.fround(1.3), 2])("a kind's total at %s", (scale) => {
   beforeEach(() => {
     device.fontScale = scale;
   });
 
-  it("puts the figures under the title, the title the row's width", () => {
+  it("goes under its name, which has the row's width", () => {
     const tree = show();
     for (const [title, real] of [
       ["Revenus", "2 580,00 €"],
       ["Dépenses courantes", "390,70 €"],
     ] as const) {
       const label = tree.text(title);
-      const header = tree.parentOf(label);
-      expect(header.style.flexDirection).toBe("column");
-      expect(header.style.alignItems).toBe("flex-start");
-      expect(label.style.flex).toBeUndefined();
+      const top = tree.parentOf(label);
+      expect(top.style.flexDirection).toBe("column");
       expect(label.props.numberOfLines).toBeUndefined();
-      const figures = tree.parentOf(tree.text(real));
-      expect(tree.parentOf(figures).id).toBe(header.id);
+      expect(tree.parentOf(tree.text(real)).id).toBe(top.id);
     }
   });
 

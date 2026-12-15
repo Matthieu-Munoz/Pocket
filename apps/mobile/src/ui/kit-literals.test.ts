@@ -69,7 +69,7 @@ const ALLOWED: Record<string, string> = {
   // Counts, ratios, scales and times: not style values.
   "system/add-button.ts: const COLLAPSE_AFTER_DP = 8": "a scroll distance",
   "system/selection-look.ts: const CHIP_LABEL_MAX = 24": "characters",
-  "pocket/separator.ts: const SEPARATOR_WIDEN_EM = 0.09": "em, not dp",
+  "pocket/separator.ts: const SEPARATOR_WIDEN_EM = 0.12": "em, not dp",
   "bars/dock-geometry.ts: const DOCK_LABEL_SCALE_CAP = 1.15": "a font scale",
   "bars/dock-geometry.ts: const PILL_MIDDLE = 100": "the scaled middle's base",
   "bars/header.ts: const HEADER_LARGE_TEXT = 1.15": "a font scale",

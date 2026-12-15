@@ -44,6 +44,7 @@ import { FormError } from "../plan/FormError";
 import { FormSheet, SheetButton } from "../plan/FormSheet";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { writeErrorMessage } from "../plan/useOnline";
+import { widenSeparators } from "../pocket/MoneyText";
 import { closeAfter } from "../settle";
 import { AmountField } from "../system/AmountField";
 import { DateField } from "../system/DateField";
@@ -122,7 +123,10 @@ export function BreakdownSheet({
                       { color: theme.pocket.ink },
                     ]}
                   >
-                    {row.text}
+                    {widenSeparators(
+                      row.text,
+                      amountTextStyle(total ? "title" : "body", "real"),
+                    )}
                   </Text>
                 </>
               );
@@ -345,7 +349,7 @@ function PotNote({
               },
             ]}
           >
-            {line.text}
+            {widenSeparators(line.text, textStyle("bodyMedium"))}
           </Text>
         </View>
       ) : null}
@@ -492,7 +496,7 @@ function Subtitle({ text }: { text: string }) {
   const { colors } = useTheme();
   return (
     <Text style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}>
-      {text}
+      {widenSeparators(text, textStyle("bodyMedium"))}
     </Text>
   );
 }

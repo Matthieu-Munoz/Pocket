@@ -4,8 +4,8 @@
 // the current month the accessory above the dock (_Revenir à décembre_)
 // brings it back, as does a second tap on Accueil from the top. Then the
 // banner (the 12 words first, sync failed, the month to close, the
-// check-in, then the pending transfers), the hero, _Dépenses courantes_, _À
-// venir ce mois-ci_ and _Hors plan_, pull to refresh. Add is the dock's.
+// check-in, then the pending transfers), the hero, _Dépenses courantes_ closed
+// by _Hors plan_, _À venir ce mois-ci_, pull to refresh. Add is the dock's.
 //
 // Figures (local-first, Task RMT1): every month comes from the engine over
 // the phone's local store (`homeBundle`), online or not, so a saved expense,
@@ -79,7 +79,6 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { HomeBannerRow } from "./HomeChrome";
 import { HomeHero } from "./HomeHero";
-import { LineRow, SectionTitle, UnplannedRow, UpcomingRow } from "./HomeRows";
 import { BreakdownSheet, MoveSheetHost, ValidateSheet } from "./HomeSheets";
 import {
   type BannersDismissed,
@@ -96,6 +95,7 @@ import {
   setupPrompt,
 } from "./home-model";
 import { homeReady } from "./home-ready";
+import { MonthRows, type MonthRowsActions } from "./MonthRows";
 import { relayFailed } from "./relay-status";
 import { useStoreData, useTodayBundle } from "./store-data";
 import { writes } from "./writes";
@@ -473,101 +473,14 @@ function MonthContent({
   onDetails,
   onMoveHero,
   onHeroAction,
-  onLine,
-  onMoveLine,
-  onUpcoming,
-  onUpcomingMenu,
-  onValidate,
-  onUnplanned,
+  ...rows
 }: {
   model: HomeModel;
   writeKey: string;
   onDetails: () => void;
   onMoveHero: () => void;
   onHeroAction: (target: HeroAction["target"]) => void;
-  onLine: (id: Id) => void;
-  onMoveLine: (id: Id, over: number) => void;
-  onUpcoming: (row: HomeUpcomingRow) => void;
-  onUpcomingMenu: (row: HomeUpcomingRow) => void;
-  onValidate: (row: HomeUpcomingRow) => void;
-  onUnplanned: () => void;
-}) {
-  const items: ReactElement[] = [];
-  items.push(
-    <SectionTitle key="lines-title">{HOME_COPY.sections.lines}</SectionTitle>,
-  );
-  if (model.noLines) {
-    items.push(
-      <EmptyState
-        key="no-lines"
-        variant="section"
-        title={HOME_COPY.noLines}
-        action={
-          <Button
-            variant="text"
-            label={HOME_COPY.addLine}
-            onPress={() =>
-              router.push({
-                pathname: "/plan/line/[id]",
-                params: { id: "new" },
-              })
-            }
-          />
-        }
-      />,
-    );
-  }
-  for (const row of model.lines) {
-    items.push(
-      <LineRow
-        key={row.line.id}
-        row={row}
-        onPress={() => onLine(row.line.id)}
-        onMove={() =>
-          row.view.move !== null && onMoveLine(row.line.id, row.view.move)
-        }
-      />,
-    );
-  }
-  if (model.showUpcoming) {
-    items.push(
-      <SectionTitle key="upcoming-title">
-        {HOME_COPY.sections.upcoming}
-      </SectionTitle>,
-    );
-    if (model.nothingDue)
-      items.push(
-        <EmptyState
-          key="nothing"
-          variant="section"
-          title={HOME_COPY.nothingDue}
-        />,
-      );
-    for (const row of model.upcoming) {
-      items.push(
-        <UpcomingRow
-          key={`${row.item.lineId}-${row.item.month}`}
-          row={row}
-          onPress={() => onUpcoming(row)}
-          onLongPress={() => {
-            haptic("longPress");
-            onUpcomingMenu(row);
-          }}
-          onValidate={() => onValidate(row)}
-        />,
-      );
-    }
-  }
-  if (model.unplanned.visible) {
-    items.push(<View key="unplanned-gap" style={styles.gap} />);
-    items.push(
-      <UnplannedRow
-        key="unplanned"
-        view={model.unplanned}
-        onPress={onUnplanned}
-      />,
-    );
-  }
+} & MonthRowsActions) {
   const heroButton = heroAction(model.kind, model.month);
   return (
     <Animated.View entering={FADE}>
@@ -582,11 +495,11 @@ function MonthContent({
         onAction={() => heroButton && onHeroAction(heroButton.target)}
         // M1: the same Activity as the line's or Hors plan's row.
         onContributor={(target) =>
-          target === "unplanned" ? onUnplanned() : onLine(target)
+          target === "unplanned" ? rows.onUnplanned() : rows.onLine(target)
         }
         splashTarget={model.kind === "current"}
       />
-      {items}
+      <MonthRows model={model} {...rows} />
     </Animated.View>
   );
 }
@@ -702,7 +615,6 @@ function HeroSkeleton() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   heroGap: { height: space[2] },
-  gap: { height: space[4] },
   menuAnchor: { top: "40%", right: space[4], width: size.touchTarget },
   skeletonCard: { marginHorizontal: space[4] },
   skeletonContent: {

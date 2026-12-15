@@ -97,32 +97,32 @@ Shown once, after the first sign-in of a new Pocket, before _Premiers pas_. Andr
 
 ## Adding a device [Flow copy › Keys]
 
-| Where                                   | French                                                                                                        |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| New device title (web, or a new phone)  | _Ajoute cet appareil à ton Pocket_                                                                            |
-| Steps (numbered)                        | _Ouvre Pocket sur ton téléphone._ · _Va dans Réglages › Appareils › Ajouter un appareil._ · _Scanne ce code._ |
-| QR expiry                               | _Valable 5 minutes_                                                                                           |
-| QR expired                              | _Ce code a expiré._ / _Nouveau code_                                                                          |
-| Remember (web only, checked)            | _Se souvenir de ce navigateur_                                                                                |
-| Remember help                           | _Décoche-le sur un ordinateur partagé : il faudra ajouter ce navigateur à chaque visite._                     |
-| Fallback link                           | _Je n’ai pas mon téléphone_ (design) → _J’ai mes 12 mots_ screen                                              |
-| Waiting after the scan                  | _Confirme sur ton téléphone…_                                                                                 |
-| First sync                              | _Récupération de tes données…_ (design) and the percent _42 %_                                                |
-| Approving: entry (Appareils)            | _Ajouter un appareil_                                                                                         |
-| Camera permission                       | _Pocket a besoin de l’appareil photo pour scanner le code._ / _Autoriser_                                     |
-| Camera denied                           | _L’appareil photo est désactivé pour Pocket._ / _Ouvrir les réglages_ (existing pattern)                      |
-| Scanner title                           | _Scanne le code de l’autre appareil_                                                                          |
-| Not a Pocket code                       | _Ce code n’est pas un code Pocket._                                                                           |
-| Confirm dialog title                    | _Ajouter « Firefox sur Mac » à ton Pocket ?_ (design: _Ajouter « [appareil] » à ton Pocket ?_)                |
-| Confirm dialog body                     | _Il pourra lire et modifier ton budget. Tu pourras le retirer dans Appareils._                                |
-| Confirm buttons                         | _Ajouter_, _Annuler_                                                                                          |
-| Added snackbar                          | _Firefox sur Mac ajouté_ (_[appareil] ajouté_)                                                                |
-| Pairing failed (expired, wrong account) | _L’ajout n’a pas abouti. Affiche un nouveau code et réessaie._                                                |
-| Phrase entry title                      | _J’ai mes 12 mots_                                                                                            |
-| Phrase entry hint                       | _Avec ou sans accents. Les 4 premières lettres suffisent._                                                    |
-| Unknown word                            | _« abeil » n’est pas dans la liste._                                                                          |
-| Wrong phrase                            | _Ces mots n’ouvrent pas ce Pocket. Vérifie leur ordre._                                                       |
-| Phrase entry button                     | _Ouvrir mon budget_                                                                                           |
+| Where                                   | French                                                                                                                                                               |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New device title (web, or a new phone)  | _Ajoute cet appareil à ton Pocket_                                                                                                                                   |
+| Steps (numbered)                        | _Ouvre Pocket sur ton téléphone._ (a new phone: _Ouvre Pocket sur ton autre téléphone._) · _Va dans Réglages › Appareils › Ajouter un appareil._ · _Scanne ce code._ |
+| QR expiry                               | _Valable 5 minutes_                                                                                                                                                  |
+| QR expired                              | _Ce code a expiré._ / _Nouveau code_                                                                                                                                 |
+| Remember (web only, checked)            | _Se souvenir de ce navigateur_                                                                                                                                       |
+| Remember help                           | _Décoche-le sur un ordinateur partagé : il faudra ajouter ce navigateur à chaque visite._                                                                            |
+| Fallback link                           | _Je n’ai pas mon téléphone_ (design) → _J’ai mes 12 mots_ screen                                                                                                     |
+| Waiting after the scan                  | _Confirme sur ton téléphone…_                                                                                                                                        |
+| First sync                              | _Récupération de tes données…_ (design) and the percent _42 %_                                                                                                       |
+| Approving: entry (Appareils)            | _Ajouter un appareil_                                                                                                                                                |
+| Camera permission                       | _Pocket a besoin de l’appareil photo pour scanner le code._ / _Autoriser_                                                                                            |
+| Camera denied                           | _L’appareil photo est désactivé pour Pocket._ / _Ouvrir les réglages_ (existing pattern)                                                                             |
+| Scanner title                           | _Scanne le code de l’autre appareil_                                                                                                                                 |
+| Not a Pocket code                       | _Ce code n’est pas un code Pocket._                                                                                                                                  |
+| Confirm dialog title                    | _Ajouter « Firefox sur Mac » à ton Pocket ?_ (design: _Ajouter « [appareil] » à ton Pocket ?_)                                                                       |
+| Confirm dialog body                     | _Il pourra lire et modifier ton budget. Tu pourras le retirer dans Appareils._                                                                                       |
+| Confirm buttons                         | _Ajouter_, _Annuler_                                                                                                                                                 |
+| Added snackbar                          | _Firefox sur Mac ajouté_ (_[appareil] ajouté_)                                                                                                                       |
+| Pairing failed (expired, wrong account) | _L’ajout n’a pas abouti. Affiche un nouveau code et réessaie._                                                                                                       |
+| Phrase entry title                      | _J’ai mes 12 mots_                                                                                                                                                   |
+| Phrase entry hint                       | _Avec ou sans accents. Les 4 premières lettres suffisent._                                                                                                           |
+| Unknown word                            | _« abeil » n’est pas dans la liste._                                                                                                                                 |
+| Wrong phrase                            | _Ces mots n’ouvrent pas ce Pocket. Vérifie leur ordre._                                                                                                              |
+| Phrase entry button                     | _Ouvrir mon budget_                                                                                                                                                  |
 
 ## Web unlock [Flow copy › Keys]
 

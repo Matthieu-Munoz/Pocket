@@ -24,13 +24,13 @@ The example data used in every wireframe in this folder is listed in [README.md]
 ```
 ┌──────────────────────────────────────────┐
 │  Décembre                ( ‹ │ › )  ✻    │ header 66dp (56dp scrolled): month heading
-│  5 déc. → 4 janv.                        │ (current month: highlighter swipe behind the
-│                                          │ name), range line, month capsule, settings
+│  5 déc. → 4 janv.                        │ (no highlighter: the hero has it), range
+│                                          │ line, month capsule, settings
 ├──────────────────────────────────────────┤
 │ ┌──────────────────────────────────────┐ │
-│ │ ◌  180 € à reprendre de la poche  ✕  │ │ Home banner (one at a time): pending
-│ │    Voyage                            │ │ transfers, priority 4; close on the first
-│ │                              Voir    │ │ line, the text button under the text
+│ │ ◌  180 € à reprendre de    Voir   ✕  │ │ Home banner (one at a time): pending
+│ │    la poche Voyage                   │ │ transfers, priority 4; two lines at most,
+│ │                                      │ │ the text button beside close
 │ └──────────────────────────────────────┘ │
 │                                          │
 │ ╭──────────────────────────────────────╮ │ hero card: Encre pocket
@@ -67,12 +67,13 @@ The example data used in every wireframe in this folder is listed in [README.md]
 │                              sur 40 €    │
 │  (◎) Coiffeur          Rien dépensé      │
 │                              sur 25 €    │
+│  ┊…┊ Hors plan               42,50 €     │ unplanned line row, ink, no chevron: the
+│      3 dépenses                          │ section's last row
 │                                          │
 │  À venir ce mois-ci                      │ titleMedium
 │                                          │
 │  ┊◎┊ Électricité              68 €       │ dashed ring on the avatar, pencil amount
-│      À valider ◷, aujourd’hui            │ trailing text button under the amount
-│                             Valider      │
+│      À valider ◷, aujourd’hui  Valider   │ text button at the end of the meta line
 │  (◎) Téléphone             15,99 €       │
 │      Le 12, automatique ↯                │ bolt after its word
 │  (◎) Netflix               13,49 €       │
@@ -80,11 +81,7 @@ The example data used in every wireframe in this folder is listed in [README.md]
 │  (◎) Prêt étudiant            95 €       │
 │      Le 15, automatique ↯                │
 │  ┊◎┊ Provision assurance auto 29,17 €    │ à valider, not yet due
-│      Le 28, à valider                    │
-│                             Valider      │
-│                                          │
-│  ┊…┊ Hors plan               42,50 €     │ unplanned line row, ink, no chevron
-│      3 dépenses                          │
+│      Le 28, à valider          Valider   │
 │                                          │
 │                                          │ scroll-edge fade behind the dock and Add
 │ ╭─────────────────────────────╮ ▔▔▔▔▔▔   │ navigation dock 64dp: the selected tab is
@@ -99,9 +96,9 @@ Notes:
 - Weekly lines lead with this week's spending against the weekly amount; the month figure sits underneath in `bodySmall`. Monthly lines show the month only.
 - Spending lines appear in plan order (group order, then line order in the group), never re-sorted by how full they are. A stable order lets the eye find _Courses_ in the same place every time.
 - Group headers are not shown on Home: there are rarely more than ten spending lines, and each row's avatar already carries the group color and icon.
-- The [Add button](../components/pocket-controls.md#add-button) is the 56dp brand pocket beside the dock, never extended, and doesn't fold on scroll ([Add beside the dock](../components/system-components.md#add-beside-the-dock)). The list ends with the dock's bottom padding, so the _Hors plan_ row clears the dock by 24dp ([04-layout.md](../04-layout.md#android-compact-window)).
+- The [Add button](../components/pocket-controls.md#add-button) is the 56dp brand pocket beside the dock, never extended, and doesn't fold on scroll ([Add beside the dock](../components/system-components.md#add-beside-the-dock)). The list ends with the dock's bottom padding, so the last row clears the dock by 24dp ([04-layout.md](../04-layout.md#android-compact-window)).
 - The month is the page heading, in the top-level header ([Top app bars](../components/system-components.md#top-app-bars)): tap opens the month list, a horizontal swipe on the heading steps the month, the capsule's chevrons step it too. On scroll the header eases from 66dp to 56dp, the name to `titleLarge` and the range hides ([bars spec](../../superpowers/specs/2026-12-09-bars-design.md#header-accueil)).
-- The sync status is a segment at the end of the range line (_5 déc. → 4 janv. · hors ligne_), only when there is something to say (see [Sync status](../components/pocket-components.md#sync-status)). It never takes an action slot.
+- The sync status is a segment at the end of the range line (_5 déc. → 4 janv. · hors ligne_), only when there is something to say (see [Sync status](../components/pocket-components.md#sync-status)). When the two don’t fit side by side (_hors ligne · 3 en attente_ beside the capsule), and always from 130 % text, the segment takes its own line under the range, without the `·`, both whole. It never takes an action slot.
 - On another month, the [back-to-now accessory](../components/system-components.md#back-to-now-accessory) _Revenir à décembre_ rises 12dp above the dock; the header keeps only `settings`. A closed month shows a filled `task_alt` after its name, a future one its name in pencil ([Back to today](../patterns.md#back-to-today)).
 - Tapping _Accueil_ in the dock scrolls to the top; a second tap at the top returns to the current month.
 
@@ -169,11 +166,11 @@ Expanded web, drawn at 1440px (large), following [Home on expanded web](../04-la
 ## Content hierarchy
 
 1. **Banner** (only when one applies): above the hero because it's time-bound and short, but visually quiet (no highlighter, no color fill beyond `surfaceContainerLow`) so the hero card stays the biggest and brightest thing.
-2. **Hero, _Reste à dépenser_.** The only `amount.hero` in the app, on the screen's one brand surface. Its swipe is the screen's one highlight (the dock's indicator is a state, not a highlight; on the web the month's name in the header has no swipe). Below zero, its sentence says how much over the plan and names the biggest contributor, with a link to it.
+2. **Hero, _Reste à dépenser_.** The only `amount.hero` in the app, on the screen's one brand surface. Its swipe is the screen's one highlight (the dock's indicator is a state, not a highlight; the month's name in the header has no swipe). Below zero, its sentence says how much over the plan and names the biggest contributor, with a link to it.
 3. **Per day and this week**, two steps smaller (`amount.title`), side by side. They answer "can I afford this today / this week?".
 4. **Dépenses courantes**: where the variable money goes. These lines are what the owner can still influence this month, so they come before the fixed items.
 5. **À venir ce mois-ci**: bills, income and savings still due. Fixed, mostly automatic, so they come after the lines the owner controls.
-6. **Hors plan**: one row with the total. Small, but it still counts in the hero; on the web it closes _Dépenses courantes_, so it reads as spending.
+6. **Hors plan**: one row with the total. Small, but it still counts in the hero; it closes _Dépenses courantes_, so it reads as spending (audit M3).
 
 Planned figures (_sur 35 €_, upcoming amounts) are pencil; real figures (_22,00 €_) are ink. Real comes first in every pair.
 
@@ -322,8 +319,8 @@ Haptics: `CONFIRM` on _Valider_, `SEGMENT_TICK` on month switch.
 
 ## Accessibility
 
-- Heading structure: page title is the month (h1 on web, _Décembre_ announced as heading on Android), then h2 for _Reste à dépenser_ block (visually it's a label), _Dépenses courantes_, _À venir ce mois-ci_ and, on Android, _Hors plan_ (on the web it is a row of _Dépenses courantes_). Banner is a `region` with its own label, announced before the hero.
-- Reading order: the month heading (with the sync segment when there is one), banner, hero, per day, this week, lines, upcoming, hors plan (on the web, hors plan closes the lines), the back-to-now accessory when shown, the dock, then the Add button.
+- Heading structure: page title is the month (h1 on web, _Décembre_ announced as heading on Android), then h2 for _Reste à dépenser_ block (visually it's a label), _Dépenses courantes_ (_Hors plan_ is its last row) and _À venir ce mois-ci_. Banner is a `region` with its own label, announced before the hero.
+- Reading order: the month heading (with the sync segment when there is one), banner, hero, per day, this week, lines, hors plan, upcoming, the back-to-now accessory when shown, the dock, then the Add button.
 - Hero TalkBack label: _Reste à dépenser : 785 euros 65, jusqu’au 4 janvier._ Negative: _Reste à dépenser : moins 48 euros. 48 euros de plus que le plan ce mois-ci._ With its biggest contributor named: _… 114 euros 35 de plus que le plan ce mois-ci, dont 942 euros 50 hors plan._, the named part its own focus stop (a link). Future: _Marge prévue pour janvier : 582 euros 35, prévu._
 - Hero is a button (_Voir le détail_) for the breakdown.
 - Line row labels, as in [Line row](../components/pocket-components.md#line-row): _Courses, cette semaine 22 euros dépensés sur 35 prévus, reste 13 euros. Ce mois-ci 64 euros 30 sur 155 prévus._ Overspent: _Sorties, 80 euros dépensés sur 60 prévus, 20 euros de plus que prévu._ Rollover: _Cadeaux, 45 euros dépensés sur 150 prévus, dont 30 reportés de novembre, reste 105 euros._

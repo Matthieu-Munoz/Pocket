@@ -145,6 +145,7 @@ Every step shares a frame: the top app bar (`arrow_back` to the previous step, f
 ```
 
 - Starter groups and colors from [Group colors](../02-color.md#group-colors). Only groups: lines are always created by hand (spec). The example keeps all ten starter groups plus Prêts, the eleventh, which shares Ardoise with Logement (its `request_quote` icon tells it apart).
+- On a return to this step, a group that already holds lines can't be unchecked: its box is disabled and _Utilisé par 2 lignes_ under its name says why (audit S10). Every other box is enabled.
 - Tapping a group's name (not the checkbox) opens the group editor to rename it or change icon and color.
 
 ### Step 5: lines

@@ -110,15 +110,13 @@ const draw = (text: string) => (
 const sizeOf = (p: Props) => Number(flatten(p.style).fontSize);
 const measureText = () =>
   (drawn.texts as Props[]).filter((p) => p.onTextLayout).at(-1);
-/** The figure as drawn: the last hero-face text that isn't the measure. */
-const figure = () =>
-  (drawn.texts as Props[])
-    .filter(
-      (p) =>
-        !p.onTextLayout &&
-        flatten(p.style).fontFamily === "PocketHero-SemiBold",
-    )
-    .at(-1);
+/** The figure at each render: the hero-face texts that aren't the measure. */
+const figures = () =>
+  (drawn.texts as Props[]).filter(
+    (p) =>
+      !p.onTextLayout && flatten(p.style).fontFamily === "PocketHero-SemiBold",
+  );
+const figure = () => figures().at(-1);
 
 /** The card's content in a 360dp window: 360 − 2 × 16 wide. */
 const CARD = 328;
@@ -129,11 +127,16 @@ const ROOM = CARD - 32 - 24;
 async function settle(text: string, widthAt: (size: number) => number) {
   drawn.texts = [];
   drawn.views = [];
-  await mount(draw(text));
+  const root = await mount(draw(text));
   const content = (drawn.views as Props[]).find((p) => p.onLayout);
   await live(() =>
     content?.onLayout?.({ nativeEvent: { layout: { width: CARD } } }),
   );
+  return { root, size: await measured(widthAt) };
+}
+
+/** Answers the pending measures, then the figure's settled size. */
+async function measured(widthAt: (size: number) => number) {
   for (let i = 0; i < 12; i++) {
     const before = measureText();
     if (!before) throw new Error("nothing measures the figure");
@@ -156,7 +159,7 @@ describe("the hero figure at large text", () => {
 
   it("goes under 44sp when 44sp doesn't fit, the cents still on its line", async () => {
     // 9dp wide for each sp: 396 at 44sp for 272 of room, 270 at 30sp.
-    expect(await settle("−458 627,92 €", (s) => s * 9)).toBe(30);
+    expect((await settle("−458 627,92 €", (s) => s * 9)).size).toBe(30);
     const { children } = figure() as { children: ReactNode[] };
     // The euros, then the cents' nested text: one line, not two texts.
     expect(children.at(-1)).not.toBe("");
@@ -165,14 +168,14 @@ describe("the hero figure at large text", () => {
   it("measures each step: a smaller size can scale more than the one before", async () => {
     // As Android's curve: 5dp a sp at 64, growing as the size drops.
     const widthAt = (s: number) => s * (5 + (64 - s) * 0.04);
-    const size = await settle("−3 190,95 €", widthAt);
+    const { size } = await settle("−3 190,95 €", widthAt);
     expect(widthAt(size)).toBeLessThanOrEqual(ROOM);
     expect(widthAt(size + 2)).toBeGreaterThan(ROOM);
   });
 
   it("keeps the full size when the figure fits", async () => {
     device.fontScale = 1;
-    expect(await settle("785,65 €", (s) => s * 4)).toBe(64);
+    expect((await settle("785,65 €", (s) => s * 4)).size).toBe(64);
   });
 
   it("measures on one line: room for any figure, not the card's width", async () => {
@@ -181,6 +184,34 @@ describe("the hero figure at large text", () => {
       (p) => Number(flatten(p.style).width) >= 2000,
     );
     expect(wide).toBe(true);
+  });
+});
+
+// G-33: each change of figure drew it at full size again, then shrank it, the
+// page under it moving twice.
+describe("a figure that changes", () => {
+  it("keeps the fitted size until the new one is known, then takes it at once", async () => {
+    const { root, size } = await settle("−3 190,95 €", (s) => s * 8);
+    expect(size).toBe(34);
+    drawn.texts = [];
+    await root.rerender(draw("−3 200,95 €"));
+    await measured((s) => s * 8);
+    expect(new Set(figures().map(sizeOf))).toEqual(new Set([34]));
+    // Shorter, it grows: in one step, never through the full size.
+    drawn.texts = [];
+    await root.rerender(draw("−31,95 €"));
+    await measured((s) => s * 5);
+    expect([...new Set(figures().map(sizeOf))]).toEqual([34, 54]);
+    await root.unmount();
+  });
+
+  it("measures the new figure from the full size", async () => {
+    const { root } = await settle("−3 190,95 €", (s) => s * 8);
+    drawn.texts = [];
+    await root.rerender(draw("785,65 €"));
+    const first = (drawn.texts as Props[]).find((p) => p.onTextLayout);
+    expect(first && sizeOf(first)).toBe(64);
+    await root.unmount();
   });
 });
 

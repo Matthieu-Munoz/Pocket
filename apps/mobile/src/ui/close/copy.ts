@@ -5,7 +5,7 @@
 export const CLOSE_ANDROID_COPY = {
   close: "Clôture",
   online: "Disponible en ligne",
-  offline: "Pas de connexion. La clôture se fera en ligne.",
+  offline: "Pas de connexion. Tu pourras clôturer une fois en ligne.",
   /**
    * The _Modifié après clôture_ button's TalkBack hint: it opens Activity on
    * _Ajoutée après clôture_ (09-content's _Voir les opérations_ with that

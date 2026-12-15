@@ -2,8 +2,9 @@
 // the same dashed avatar Activity draws for an operation with no line, with
 // `more_horiz` (the row totals many operations, so no one's emoji), one
 // focus stop speaking its sentence.
-import { describe, expect, it, vi } from "vitest";
-import { render } from "@/test/native-host";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { device, render } from "@/test/native-host";
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -21,7 +22,22 @@ vi.mock("../activity/ActivityAvatar", async () => {
   };
 });
 vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: () => null }));
-vi.mock("../system/Button", () => ({ Button: () => null }));
+vi.mock("../system/Button", async () => {
+  const { Pressable, Text } = await import("@/test/native-host");
+  return {
+    Button: ({ label, ...props }: { label: string }) => (
+      <Pressable {...props}>
+        <Text>{label}</Text>
+      </Pressable>
+    ),
+  };
+});
+vi.mock("../pocket/EmptyState", async () => {
+  const { Text } = await import("@/test/native-host");
+  return { EmptyState: ({ title }: { title: string }) => <Text>{title}</Text> };
+});
+vi.mock("expo-router", () => ({ router: {} }));
+vi.mock("../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("./LineBar", () => ({ LineBar: () => null }));
 vi.mock("../theme", async () => {
@@ -29,7 +45,128 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { UnplannedRow } = await import("./HomeRows");
+const { UnplannedRow, UpcomingRow } = await import("./HomeRows");
+const { MonthRows } = await import("./MonthRows");
+
+const upcoming = {
+  line: { id: "l", name: "Électricité" },
+  group: null,
+  potNote: null,
+  spoken: "Électricité, 68 euros prévus, à valider aujourd’hui.",
+  item: { lineId: "l", month: "2026-12" },
+  view: {
+    name: "Électricité",
+    ring: "dashed",
+    metaStart: "À valider",
+    metaEnd: ", aujourd’hui",
+    icon: "schedule",
+    amount: "68 €",
+    validate: true,
+    validateLabel: "Valider",
+    validateSpoken: "Valider Électricité",
+  },
+} as unknown as Parameters<typeof UpcomingRow>[0]["row"];
+
+afterEach(() => {
+  device.fontScale = 1;
+});
+
+describe("UpcomingRow's _Valider_ (audit M2)", () => {
+  const row = () =>
+    render(
+      (
+        <UpcomingRow
+          row={upcoming}
+          onPress={() => {}}
+          onLongPress={() => {}}
+          onValidate={() => {}}
+        />
+      ) as ReactNode,
+    );
+  const slot = (tree: ReturnType<typeof render>) => {
+    const node = tree.nodes.find((n) => n.props.testID === "upcoming-validate");
+    if (!node) throw new Error("no _Valider_");
+    return node;
+  };
+
+  it("ends the meta line: the row keeps the others' height", () => {
+    const tree = row();
+    const pressable = tree.nodes.find(
+      (n) => n.props.accessibilityLabel === upcoming.spoken,
+    );
+    expect(pressable?.style.minHeight).toBe(72);
+    const line = tree.parentOf(slot(tree));
+    expect(line.style.flexDirection).toBe("row");
+    expect(
+      tree.commonParent(tree.text("À valider"), tree.text("Valider")).id,
+    ).toBe(line.id);
+    // 48dp less what reaches over the lines around: the 20dp meta line's.
+    const { marginTop, marginBottom } = slot(tree).style as {
+      marginTop: number;
+      marginBottom: number;
+    };
+    expect(48 + marginTop + marginBottom).toBeLessThanOrEqual(22);
+    // Inside the row (its 12dp padding): Android loses a touch outside it.
+    expect(-marginBottom).toBeLessThanOrEqual(12);
+  });
+
+  it("from 130 % text it takes its own line", () => {
+    device.fontScale = 2;
+    const tree = row();
+    expect(slot(tree).style.marginTop).toBeUndefined();
+    expect(tree.parentOf(slot(tree)).style.flexDirection).toBeUndefined();
+  });
+});
+
+describe("the month's rows (audit M3)", () => {
+  const model = {
+    noLines: true,
+    lines: [],
+    showUpcoming: true,
+    nothingDue: false,
+    upcoming: [upcoming],
+    unplanned: {
+      label: "Hors plan",
+      amount: "42,50 €",
+      meta: "3 dépenses",
+      spoken: "Hors plan, 42 euros 50, 3 dépenses.",
+      visible: true,
+    },
+  } as unknown as Parameters<typeof MonthRows>[0]["model"];
+
+  it("_Hors plan_ closes _Dépenses courantes_, before _À venir ce mois-ci_", () => {
+    const noop = () => {};
+    const tree = render(
+      (
+        <MonthRows
+          model={model}
+          onLine={noop}
+          onMoveLine={noop}
+          onUpcoming={noop}
+          onUpcomingMenu={noop}
+          onValidate={noop}
+          onUnplanned={noop}
+        />
+      ) as ReactNode,
+    );
+    const order = tree.nodes
+      .map((n) => n.text)
+      .filter((t) =>
+        [
+          "Dépenses courantes",
+          "Hors plan",
+          "À venir ce mois-ci",
+          "Électricité",
+        ].includes(t),
+      );
+    expect(order).toEqual([
+      "Dépenses courantes",
+      "Hors plan",
+      "À venir ce mois-ci",
+      "Électricité",
+    ]);
+  });
+});
 
 describe("UnplannedRow", () => {
   it("draws Activity's dashed avatar, the label, the total and the count", () => {
