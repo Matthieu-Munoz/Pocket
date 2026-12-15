@@ -63,3 +63,34 @@ describe("YearGrid: a cell over its plan", () => {
     ).toBeDefined();
   });
 });
+
+// Phase 7, WA1 (10-accessibility, the year grid as an ARIA grid): every row
+// says where it is, headers included, and the grid its size, so a screen
+// reader names the row and the column it moves to.
+describe("the grid's positions (aria-rowindex, aria-colindex)", () => {
+  const rows = [...html.matchAll(/<tr[^>]*>/g)].map((m) => m[0]);
+  it("counts its rows and columns", () => {
+    expect(html).toMatch(
+      new RegExp(
+        `<table role="grid" aria-rowcount="${view.rows.length + 2}" aria-colcount="${view.columns.length + 1}"`,
+      ),
+    );
+  });
+
+  it("numbers every row from 1, the two header rows first", () => {
+    expect(rows).toHaveLength(view.rows.length + 2);
+    rows.forEach((tr, i) => {
+      expect(tr).toContain(`aria-rowindex="${i + 1}"`);
+    });
+  });
+
+  it("numbers each cell's column, the line column first", () => {
+    const first = /<tr[^>]*aria-rowindex="3"[^>]*>([\s\S]*?)<\/tr>/.exec(
+      html,
+    )?.[1];
+    expect(first).toMatch(/<th[^>]*aria-colindex="1"/);
+    expect(first).toMatch(
+      /role="gridcell"[^>]*aria-colindex="2"|aria-colindex="2"[^>]*role="gridcell"/,
+    );
+  });
+});
