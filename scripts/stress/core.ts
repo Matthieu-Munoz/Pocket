@@ -191,7 +191,7 @@ export function savedSign(nodes: readonly UiNode[]): boolean {
  * (_Synchroniser mes appareils_ opens pairing, _Verrouiller Pocket_ locks).
  */
 const NEVER_TAP =
-  /Annuler|Supprimer|Déconnecter|Se déconnecter|Effacer|Désactiver|Réinitialiser|SUPPRIMER|Révoquer|Retirer|Clôturer|Rouvrir|Synchroniser mes appareils|Verrouiller Pocket|C’est fait/;
+  /Annuler|Supprimer|Déconnecter|Se déconnecter|Effacer|Désactiver|Réinitialiser|SUPPRIMER|Révoquer|Retirer|Clôturer|Rouvrir|Synchroniser mes appareils|Verrouiller Pocket|C[’']est fait/;
 export function tappable(node: UiNode): boolean {
   return node.clickable && !NEVER_TAP.test(`${node.text} ${node.desc}`);
 }
