@@ -60,14 +60,12 @@ export const potCommands: CommandHandlers<
     return done([potWrite(row)], row);
   },
 
+  /** Repeated, it keeps the first archive time and writes nothing. */
   "pot.archive": (state, { id }, ctx) => {
     const current = state.get("pot", id);
     if (!current) return notFound();
-    const row: Pot = {
-      ...current,
-      archivedAt: current.archivedAt ?? ctx.now,
-      updatedAt: ctx.now,
-    };
+    if (current.archivedAt !== null) return done([], current);
+    const row: Pot = { ...current, archivedAt: ctx.now, updatedAt: ctx.now };
     return done([potWrite(row)], row);
   },
 

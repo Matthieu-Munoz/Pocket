@@ -137,7 +137,8 @@ export const setAsideCommands: CommandHandlers<"setAside.create"> = {
     if (body.replacesLineId) {
       const old = draft.get("line", body.replacesLineId);
       if (!old) return notFound();
-      draft.put("line", archivedLine(old, ctx.now));
+      const archived = archivedLine(old, ctx.now);
+      if (archived !== old) draft.put("line", archived);
     }
     // Read back as a replay will (a savings line placed in the bill's group
     // may have moved it down).

@@ -34,8 +34,8 @@ beforeEach(() => {
 
 /**
  * What the records hold (data and tombstones), the clocks and `updatedAt`
- * aside: a second archive or skip may stamp the same record again (one more
- * outbox row for the same record, never a second record; R3).
+ * aside: a second skip may stamp the same record again (one more outbox row
+ * for the same record, never a second record).
  */
 const contents = () =>
   [...ledger.records.entries()]
@@ -161,6 +161,101 @@ describe("a double submit writes once", () => {
   it("account.archive and line.archive twice: the first archive time kept", () => {
     twice({ type: "account.archive", id: A.livretA } as CommandInput);
     twice({ type: "line.archive", id: L.netflix } as CommandInput);
+  });
+});
+
+describe("a repeat that changes nothing writes nothing (R3)", () => {
+  /** The repeats, each after the command that makes it one. */
+  const repeats: [string, () => CommandInput[]][] = [
+    ["account.archive", () => [{ type: "account.archive", id: A.livretA }]],
+    [
+      "account.unarchive",
+      () => [
+        { type: "account.archive", id: A.livretA },
+        { type: "account.unarchive", id: A.livretA },
+      ],
+    ],
+    ["pot.archive", () => [{ type: "pot.archive", id: X.pots.voyage }]],
+    [
+      "pot.unarchive",
+      () => [
+        { type: "pot.archive", id: X.pots.voyage },
+        { type: "pot.unarchive", id: X.pots.voyage },
+      ],
+    ],
+    ["group.archive", () => [{ type: "group.archive", id: X.groups.courses }]],
+    [
+      "group.unarchive",
+      () => [
+        { type: "group.archive", id: X.groups.courses },
+        { type: "group.unarchive", id: X.groups.courses },
+      ],
+    ],
+    ["line.archive", () => [{ type: "line.archive", id: L.netflix }]],
+    [
+      "line.unarchive",
+      () => [
+        { type: "line.archive", id: L.netflix },
+        { type: "line.unarchive", id: L.netflix },
+      ],
+    ],
+    [
+      "transaction.delete",
+      () => {
+        const id = ledger.newId();
+        return [expense(id), { type: "transaction.delete", id }];
+      },
+    ],
+    [
+      "transaction.restore",
+      () => {
+        const id = ledger.newId();
+        return [
+          expense(id),
+          { type: "transaction.delete", id },
+          { type: "transaction.restore", id },
+        ];
+      },
+    ],
+    [
+      "transfer.delete",
+      () => [{ type: "transfer.delete", id: PT.voyageBilletsDeTrain }],
+    ],
+    [
+      "transfer.restore",
+      () => [
+        { type: "transfer.delete", id: PT.voyageBilletsDeTrain },
+        { type: "transfer.restore", id: PT.voyageBilletsDeTrain },
+      ],
+    ],
+    ["month.reopen", () => [{ type: "month.reopen", month: NOV }]],
+  ];
+
+  it.each(repeats)("%s", (_, make) => {
+    const commands = make();
+    for (const command of commands) ledger.ok(command as never);
+    const last = commands.at(-1) as CommandInput;
+    const stored = [...ledger.records.values()];
+    expect(ledger.run(last as never)).toMatchObject({ writes: [] });
+    expect([...ledger.records.values()]).toEqual(stored);
+  });
+
+  it("group.archive again after one line came back: that line alone is written", () => {
+    const id = X.groups.courses;
+    ledger.ok({ type: "group.archive", id } as never);
+    const line = ledger.state.all("line").find((l) => l.groupId === id);
+    if (!line) throw new Error("no line in the group");
+    ledger.ok({ type: "line.unarchive", id: line.id } as never);
+    expect(ledger.run({ type: "group.archive", id } as never)).toMatchObject({
+      writes: [{ kind: "line", id: line.id }],
+    });
+  });
+
+  it("line.delete again: refused, nothing written", () => {
+    ledger.ok({ type: "line.delete", id: L.netflix } as never);
+    expect(
+      ledger.run({ type: "line.delete", id: L.netflix } as never),
+    ).toMatchObject({ error: "not_found" });
   });
 });
 
