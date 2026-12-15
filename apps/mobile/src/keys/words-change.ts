@@ -223,14 +223,32 @@ export async function forgetWordsChangedElsewhere(
   if (!key) return false;
   if ((await d.pending.read(key.pocketId)) !== null) return false;
   let forgot = false;
+  let tested: readonly string[] | null = null;
   await forgetWordsThatDontOpen({
     provider: d.provider,
     api: d.api,
-    words: async () => (await d.vault.read(key.pocketId))?.words ?? null,
+    words: async () => {
+      tested = (await d.vault.read(key.pocketId))?.words ?? null;
+      return tested;
+    },
     forgetWords: async () => {
+      // Only the words it tested (C-4): a change this phone started while
+      // the GET was out keeps its new words, and they aren't these.
+      if ((await d.pending.read(key.pocketId)) !== null) return;
+      const now = (await d.vault.read(key.pocketId))?.words ?? null;
+      if (!sameWords(now, tested)) return;
       await d.vault.forget();
       forgot = true;
     },
   });
   return forgot;
 }
+
+const sameWords = (
+  a: readonly string[] | null,
+  b: readonly string[] | null,
+): boolean =>
+  a !== null &&
+  b !== null &&
+  a.length === b.length &&
+  a.every((word, i) => word === b[i]);
