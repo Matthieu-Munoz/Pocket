@@ -403,6 +403,14 @@ export function ScreenScrollView({
   // The view last attached: a new one (a list replacing its loading state)
   // starts at the top, so the screen's offset starts over with it.
   const attached = useRef<ScrollViewInstance | null>(null);
+  // The offset is the Screen's: when this scroll view unmounts (the loading
+  // state's, replaced by the list's own instance), the next one starts at 0.
+  useEffect(
+    () => () => {
+      scrollY.value = 0;
+    },
+    [scrollY],
+  );
   const setRef = useCallback(
     (node: ScrollViewInstance | null) => {
       if (node && node !== attached.current) {

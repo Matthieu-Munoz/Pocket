@@ -10,6 +10,20 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
 import { supportingRoom } from "./keyboard";
 
+// A static render runs no effects: `effects.list` keeps them, so a test can
+// mount (run them) and unmount (run what they returned) a scroll view.
+const effects = vi.hoisted(() => ({
+  list: [] as Array<() => void | (() => void)>,
+}));
+vi.mock("react", async (importOriginal) => {
+  const React = await importOriginal<typeof import("react")>();
+  return {
+    ...React,
+    useEffect: (effect: () => void | (() => void)) => {
+      effects.list.push(effect);
+    },
+  };
+});
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
@@ -172,6 +186,28 @@ describe("ScreenScrollView", () => {
     expect(seen.y.value).toBe(320);
     // Another view: back to the top.
     setRef({ scrollTo: () => {} });
+    expect(seen.y.value).toBe(0);
+  });
+
+  // The Phase 2 leftover's own case: inside one Screen, the loading state's
+  // scroll view unmounts and the list's mounts in its place (two instances,
+  // not one instance given a new node).
+  it("starts the screen's offset over when its scroll view unmounts", () => {
+    const seen = probed;
+    effects.list = [];
+    render(
+      <Screen title="Activité">
+        <Probe />
+        <ScreenScrollView key="loading">
+          <Text>Chargement</Text>
+        </ScreenScrollView>
+      </Screen>,
+    );
+    if (!seen.y) throw new Error("no offset");
+    const cleanups = effects.list.map((run) => run());
+    seen.y.value = 320;
+    // `loading` flips: the first scroll view unmounts.
+    for (const cleanup of cleanups) cleanup?.();
     expect(seen.y.value).toBe(0);
   });
 
