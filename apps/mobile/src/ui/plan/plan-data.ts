@@ -10,6 +10,7 @@ import {
   type Cents,
   type Group,
   type IsoDate,
+  ignoredIn,
   ignoredLines,
   type Line,
   type LineOverride,
@@ -29,6 +30,7 @@ import {
   planBands,
   planFor,
   planSummary,
+  scheduledIn,
   snapshotPlanned,
 } from "@pocket/shared";
 
@@ -115,7 +117,7 @@ export function buildPlanContext(
  * The month as Plan reads it from the store (`planBundle`): the plan with the
  * entries carried into the month, and a closed month's live close, whose
  * snapshot `planView` then reads. `transactions` are the phone's: a first
- * month's line with a payment that counts isn't an ignored one.
+ * month's line with a payment that counts isn't an ignored one, but planned at 0.
  */
 export function planContextOf(
   bundle: PlanBundle,
@@ -304,8 +306,8 @@ export function planView(
     list.push(p);
     byGroup.set(p.line.groupId, list);
   }
-  // Counted nowhere but still listed: yearly lines not due this month (S3)
-  // and, in the first month, the lines from before its start.
+  // In no total but still listed: yearly lines not due this month (S3) and,
+  // in the first month, the lines from before its start.
   const listed = new Set(shown.map((p) => p.line.id));
   const uncounted = new Map<string, PlanRow[]>();
   const addUncounted = (line: Line, row: PlanRow) => {
@@ -321,6 +323,18 @@ export function planView(
       planned: { ...notPlanned(line, month), planned: amount },
       notDue: null,
       ignored: true,
+    });
+  }
+  // One of them with a payment that counts as well: an ordinary line, whose
+  // month plans nothing more. At 0, as the month's close keeps it.
+  for (const line of ctx.lines) {
+    if (line.archivedAt !== null || listed.has(line.id)) continue;
+    if (!scheduledIn(line, month, ctx) || !ignoredIn(line, month, ctx))
+      continue;
+    addUncounted(line, {
+      planned: notPlanned(line, month),
+      notDue: null,
+      ignored: false,
     });
   }
   for (const n of notDueLines(ctx.lines, month, ctx)) {

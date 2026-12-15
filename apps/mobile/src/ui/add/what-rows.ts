@@ -13,6 +13,7 @@ import {
   guessEmoji,
   type Id,
   type IsoDate,
+  isCounted,
   type Line,
   type LineProgress,
   lineLeft,
@@ -425,7 +426,8 @@ export function progressNow(
 /**
  * The snackbar's figure: `leftAfterSave` in the month the line is in today
  * (its account's own). Null when the row counts for another one: its figure
- * would go unnamed, so the snackbar says what was saved instead.
+ * would go unnamed, so the snackbar says what was saved instead. Null too for
+ * one dated before the first month's start: it moves no figure.
  */
 export function savedLineLeft(
   data: LocalData,
@@ -437,6 +439,7 @@ export function savedLineLeft(
   if (!line || data.rules.length === 0) return null;
   const month = lineMonthOf(line, today, data);
   if (countedMonthOf(saved, data) !== month) return null;
+  if (!isCounted(saved, data)) return null;
   const input = monthInputFor(data, month, today);
   return input ? leftAfterSave(input, saved, today, fromPot) : null;
 }

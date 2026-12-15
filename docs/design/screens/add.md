@@ -25,7 +25,7 @@ The full flow, including the order of decisions and the ranking, is in [Adding a
 | Line row in Activity (filtered by line) _Ajouter_  | Screen 1, the line set, the tall key _Enregistrer_ | Back to the filtered list                                                  |
 | Transaction detail _Modifier_                      | Screen 2 in edit mode ([Edit mode](#edit-mode))    | Back to the detail, no snackbar                                            |
 
-The snackbar after a save from screen 2 says where the money went: _Courses : reste 8,80 €_ (a line), _Courses : 2,40 € de dépassement_ (over its plan), _Boulangerie enregistrée_ (a name with no line), _Dépense enregistrée_ (neither). Every save from screen 2 shows it with _Annuler_, Home included, since a tap saves.
+The snackbar after a save from screen 2 says where the money went: _Courses : reste 8,80 €_ (a line), _Courses : 2,40 € de dépassement_ (over its plan), _Boulangerie enregistrée_ (a name with no line), _Dépense enregistrée_ (neither, or a date before the first month’s start, which changes no figure; with a name, _Boulangerie enregistrée_). Every save from screen 2 shows it with _Annuler_, Home included, since a tap saves.
 
 ## Android layout
 

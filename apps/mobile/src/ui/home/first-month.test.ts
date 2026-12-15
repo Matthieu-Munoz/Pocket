@@ -8,6 +8,7 @@ import {
   type MonthBegin,
   type MonthKey,
   planBundle,
+  type Transaction,
 } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import { localWeekReview } from "@/data/checkin";
@@ -15,6 +16,7 @@ import { upsertBody } from "@/data/test-fixtures";
 import { rowContext, rowText } from "../activity/days";
 import { lineTransactions } from "../activity/line-header-model";
 import { editedRow, startNote } from "../add/start-note";
+import { savedLineLeft, savedMessage } from "../add/what-rows";
 import { buildAhead } from "../ahead/ahead-model";
 import { checkInView } from "../checkin/checkin-model";
 import { buildCloseState } from "../close/close-bundle";
@@ -177,16 +179,72 @@ describe("Plan", () => {
     );
   });
 
-  it("a line whose payment counts after all isn't ignored", async () => {
+  it("a line whose payment counts after all stays listed, an ordinary one", async () => {
     const s = await begun("2026-12-15");
     await addRow(s, ROW, {
       amount: 78000,
       lineId: s.ids.loyer,
       date: d("2026-12-15"),
     });
-    const rows = plan(s, d("2026-12-15")).sections.flatMap((x) => x.rows);
-    const loyer = rows.filter((r) => r.planned.line.id === s.ids.loyer);
-    expect(loyer.some((r) => r.ignored)).toBe(false);
+    const view = plan(s, d("2026-12-15"));
+    const [section] = view.sections;
+    // The payment due the 5th stays in the opening: nothing more is planned.
+    expect(
+      section?.rows.map((r) => [
+        r.planned.line.name,
+        r.planned.planned,
+        r.ignored,
+      ]),
+    ).toEqual([
+      ["Salaire", 240000, true],
+      ["Loyer", 0, false],
+      ["Téléphone", 1600, false],
+      ["Épargne", 10000, false],
+      ["Courses", 20300, false],
+    ]);
+    expect(section?.total).toBe(31900);
+    expect(view.summary.expenses).toBe(31900);
+    expect(s.left(d("2026-12-15"))).toBe(108400 - 78000);
+  });
+
+  it("so does its group's only line, and as the month closed", async () => {
+    const s = await begun("2026-12-15");
+    const group = "01939a00-0000-7000-8000-00000000f010" as Id;
+    const line = "01939a00-0000-7000-8000-00000000f011" as Id;
+    await s.api.groupsCreate({
+      body: { id: group, name: "Box", icon: "cottage", color: "ardoise" },
+    } as never);
+    await s.api.linesCreate({
+      body: {
+        id: line,
+        groupId: group,
+        name: "Garage",
+        kind: "bill",
+        amount: 5000,
+        frequency: "monthly",
+        dueDay: 6,
+        startMonth: DEC,
+      } as never,
+    });
+    const rows = (today: IsoDate) =>
+      plan(s, today)
+        .sections.find((x) => x.group.id === group)
+        ?.rows.map((r) => [r.planned.planned, r.ignored]);
+    expect(rows(d("2026-12-15"))).toEqual([[5000, true]]);
+    await addRow(s, ROW, {
+      amount: 5000,
+      lineId: line,
+      date: d("2026-12-15"),
+    });
+    expect(rows(d("2026-12-15"))).toEqual([[0, false]]);
+    s.setToday(d("2027-01-06"));
+    const out = await s.store.run({
+      type: "month.close",
+      month: DEC,
+      body: { leftoverChoice: { kind: "carry" } },
+    });
+    expect(out).not.toHaveProperty("error");
+    expect(rows(d("2027-01-06"))).toEqual([[0, false]]);
   });
 
   it("no start, no ignored line", async () => {
@@ -329,6 +387,40 @@ describe("a row from before the start", () => {
       "Avant le 15 décembre, c’est déjà dans tes soldes : ni ton reste à dépenser ni tes comptes ne changent.";
     expect(plain(startNote(d("2026-12-14"), undefined, data) ?? "")).toBe(note);
     expect(startNote(today, undefined, data)).toBeNull();
+  });
+
+  it("the snackbar after it gives no figure: the line's hasn't moved", async () => {
+    const s = await begun("2026-12-15");
+    const data = dataOf(s, today);
+    const courses = () =>
+      home(s, today).lines.find((l) => l.line.id === s.ids.courses);
+    const before = courses();
+    /** The row as Add's message reads it, before the save. */
+    const typed = (date: string) =>
+      ({
+        ...upsertBody({
+          accountId: s.ids.courant,
+          lineId: s.ids.courses,
+          amount: 3000,
+          date: d(date),
+        }),
+        id: LATE as Id,
+        createdAt: `${today}T18:00:00.000Z`,
+        updatedAt: `${today}T18:00:00.000Z`,
+        deletedAt: null,
+        source: "manual",
+        occurrenceMonth: null,
+        beforePocket: false,
+      }) as unknown as Transaction;
+    const late = typed("2026-12-12");
+    const left = savedLineLeft(data, late, today);
+    expect(left).toBeNull();
+    expect(savedMessage({ tx: late, lineName: "Courses", left })).toBe(
+      "Dépense enregistrée",
+    );
+    expect(savedLineLeft(data, typed("2026-12-15"), today)).toBe(17300);
+    await addRow(s, LATE, { amount: 3000, date: d("2026-12-12") });
+    expect(courses()).toEqual(before);
   });
 
   it("the edit form: a row typed since, not one typed before a restart", async () => {
