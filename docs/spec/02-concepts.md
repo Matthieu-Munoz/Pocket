@@ -15,6 +15,19 @@ A budget month is named after the calendar month it starts in. It is **open** (c
 
 **Day 29–31 rule** (builder's call, confirm if it matters): if the start day is later than the last day of a month, that month starts on its last day.
 
+#### An account's own month
+
+An account (not a loan) can start its months on a day of its own: _Début du mois_, **Comme le budget** (default) or a day from 1 to 31. Months keep their names across accounts, so _December_ is still one plan, one close and one _Left to spend_; only the dates it covers differ.
+
+- **A line** follows its default account's month; with no default account, the budget's.
+- **A transaction** on a line follows the line, whichever account pays; with no line, the account that paid. A month chosen by hand (_Compte pour_) always wins.
+- **One occurrence a month.** A dated line has one occurrence in each month. If a change of day shortens a month so that the line's day isn't in it and the next month plans that same day, the shortened month leaves it out; if a change lengthens a month so that the day comes twice, the second one isn't planned.
+- **A change applies from the current month**; closed months never change. If the month before is closed, the current month keeps its first day and only its end moves. Transactions of open months that Pocket placed by itself are placed again; those moved by hand stay.
+- **Left to spend**, its days and the hero stay the budget month's. On Home, a line whose account is in another month shows that month's progress and due items, and keeps the earlier ones still to validate.
+- **A month can be closed** once it is over for the budget and for every active account.
+
+Example: the budget starts on the 5th, the meal-voucher card on the 2nd. The card's December runs from 2 December to 1 January and plans five Wednesdays (2, 9, 16, 23, 30) instead of four; its January runs from 2 January to 1 February and plans four, the 3 February one going to February. Groceries bought on 3 January count for January, while Home's hero is still December's until the 4th.
+
 ### Week
 
 Monday to Sunday (French convention). Weeks are used for weekly lines and the weekly check-in. A week can straddle two budget months; see [weekly lines](#weekly-lines).
@@ -172,7 +185,7 @@ Alongside it: pot balances and loan balances projected month by month from the s
 
 ### Month close
 
-When a budget month ends, Pocket shows each line's planned vs actual, the rollover lines' carry, and the month's **leftover** (_left to spend_ on its last day, minus rollover carries).
+When a budget month ends (for the budget and [every active account](#an-accounts-own-month)), Pocket shows each line's planned vs actual, the rollover lines' carry, and the month's **leftover** (_left to spend_ on its last day, minus rollover carries).
 
 - **Positive leftover:** send it to a pot (creates a pending transfer current account → savings, confirmed with a tap once done at the bank), or carry it into next month (a budget-only entry: it raises next month's _left to spend_ and changes no account balance). Default: Pocket asks each time.
 - **Negative leftover:** carry it into next month (lowers next month's _left to spend_) or cover it from a pot (pending transfer pot → current account).

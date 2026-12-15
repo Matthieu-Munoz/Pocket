@@ -2,6 +2,7 @@
 // getClosePreview, and the web's `load-close.ts`).
 import type { ClosePreview } from "../api/close";
 import type { PotWithBalance } from "../api/pots";
+import { ledgerCalendar } from "../commands/late-changes";
 import type { Group } from "../domain/groups";
 import type { Line } from "../domain/lines";
 import type { MonthClose } from "../domain/months";
@@ -13,12 +14,8 @@ import {
   parseMonthKey,
 } from "../domain/primitives";
 import type { PendingTransfer } from "../domain/transfers";
-import {
-  addMonths,
-  budgetMonthOf,
-  budgetMonthRange,
-  type MonthStartRule,
-} from "../engine/calendar";
+import { type CalendarContext, monthOverAfter } from "../engine/account-months";
+import { addMonths, type MonthStartRule } from "../engine/calendar";
 import { closePreview, liveClose } from "../engine/close";
 import { potAvailable } from "../engine/pots";
 import { monthName } from "../format/dates";
@@ -46,29 +43,29 @@ const capitalized = (text: string) =>
 /** _Décembre se termine le 4 janvier._ (09-content § Month close). */
 export function monthNotOverText(
   month: MonthKey,
-  rules: MonthStartRule[],
+  ctx: CalendarContext,
 ): string {
   const [, m] = parseMonthKey(month);
-  const [, endMonth, day] = parseIsoDate(budgetMonthRange(month, rules).end);
+  const [, endMonth, day] = parseIsoDate(monthOverAfter(month, ctx));
   const date = `${day === 1 ? "1er" : day} ${monthName(endMonth, "long")}`;
   return `${capitalized(monthName(m, "long"))} se termine le ${date}.`;
 }
 
 /**
  * The month to close before `month` (null: none). 404 before the first
- * month; 409 for today's month or a later one (_Décembre se termine le
- * 4 janvier._).
+ * month; 409 for a month not over yet, for the budget or an active account
+ * (_Décembre se termine le 4 janvier._).
  */
 export function closeFirstOf(
-  rules: MonthStartRule[],
+  ctx: CalendarContext,
   closes: MonthClose[],
   month: MonthKey,
   today: IsoDate,
 ): MonthKey | null | Refusal {
-  const first = firstBudgetMonth(rules);
+  const first = firstBudgetMonth(ctx.rules);
   if (month < first) return notFound();
-  if (month >= budgetMonthOf(today, rules)) {
-    return conflict(monthNotOverText(month, rules));
+  if (today <= monthOverAfter(month, ctx)) {
+    return conflict(monthNotOverText(month, ctx));
   }
   for (let m = first; m < month; m = addMonths(m, 1)) {
     if (!liveClose(closes, m)) return m;
@@ -85,7 +82,7 @@ export function closePreviewOf(
   const rules = requireRules(state);
   if (isRefusal(rules)) return rules;
   const input = monthInputWithRules(state, rules, month);
-  const closeFirst = closeFirstOf(rules, input.closes, month, today);
+  const closeFirst = closeFirstOf(input, input.closes, month, today);
   if (isRefusal(closeFirst)) return closeFirst;
   return { ...closePreview(input, []), closeFirst };
 }
@@ -162,12 +159,12 @@ function closeBundleOnce(
     return { kind: "notFound" };
   const months = listMonthsOf(state, today)?.months ?? [];
   const first = months[0]?.month;
-  const current = months.find((m) => m.current)?.month;
-  if (!first || !current || month < first) return { kind: "notFound" };
-  if (month >= current) {
-    return { kind: "notOver", month, text: monthNotOverText(month, rules) };
-  }
+  if (!first || month < first) return { kind: "notFound" };
   const info = months.find((m) => m.month === month);
+  const calendar = ledgerCalendar(state, rules);
+  if (info?.status !== "closed" && today <= monthOverAfter(month, calendar)) {
+    return { kind: "notOver", month, text: monthNotOverText(month, calendar) };
+  }
   const closed = months
     .filter((m) => m.status === "closed")
     .map((m) => m.month);

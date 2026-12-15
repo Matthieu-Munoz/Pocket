@@ -9,6 +9,7 @@ import { idFor } from "../local/ids";
 import { monthToClose } from "../ui/close";
 import { rulesOf } from "../views/support";
 import { TestStore } from "../views/testing";
+import { ledgerCalendar } from "./late-changes";
 
 const TODAY = "2026-12-10" as IsoDate;
 const JUL = "2026-07" as MonthKey;
@@ -149,10 +150,12 @@ describe("the seed's start day changed to 1 on 10 décembre (start-day-guards)",
         .all("monthClose")
         .filter((c) => c.month !== "2026-11")
         .map((c) => ({ month: c.month, reopenedAt: null }));
-    const before = monthToClose(open(), rulesOf(s.state), inJanuary);
+    const before = monthToClose(open(), ledgerCalendar(s.state), inJanuary);
     expect(before).toBe("2026-11");
     s.ok({ type: "settings.startDay", body: { startDay: 1 } });
-    expect(monthToClose(open(), rulesOf(s.state), inJanuary)).toBe(before);
+    expect(monthToClose(open(), ledgerCalendar(s.state), inJanuary)).toBe(
+      before,
+    );
   });
 
   it("a second change in the same month replaces the pending rule", () => {

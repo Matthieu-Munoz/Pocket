@@ -17,6 +17,7 @@
 //   month), its undone leftover transfer too, its skips and archives undone,
 //   its closed-month edits tombstoned, and `lateChangesIn` released.
 import type { CloseResponse } from "../api/close";
+import type { Line } from "../domain/lines";
 import type {
   CarriedEntry,
   CloseEffects,
@@ -26,10 +27,12 @@ import type {
 import { EMPTY_CLOSE_EFFECTS } from "../domain/months";
 import type { Id, MonthKey } from "../domain/primitives";
 import type { PendingTransfer } from "../domain/transfers";
+import { rowRules } from "../engine/account-months";
 import { loanRemaining } from "../engine/balances";
-import { addMonths } from "../engine/calendar";
+import { addMonths, budgetMonthRange } from "../engine/calendar";
 import { closePreview, closeSnapshot } from "../engine/close";
 import { potAvailable } from "../engine/pots";
+import { plannedIn } from "../engine/schedule";
 import type { MonthInput } from "../engine/types";
 import type { Cents } from "../format/money";
 import { idFor } from "../local/ids";
@@ -125,7 +128,18 @@ function defaultAccountId(state: LocalState): Id | Refusal {
   return current ? current.id : invalid();
 }
 
-/** The loan accounts paid off by the month's end and the instalment lines it ends, not archived yet. */
+/**
+ * Whether a payment is still planned in the year after the month, past the
+ * stored end: a change of its account's start day can move the last one later.
+ */
+function plannedLater(line: Line, input: MonthInput): boolean {
+  for (let i = 1; i <= 12; i += 1) {
+    if (plannedIn(line, addMonths(input.month, i), input)) return true;
+  }
+  return false;
+}
+
+/** The loan accounts paid off by the month's end (each payment's own) and the instalment lines it ends, not archived yet. */
 function endedBy(input: MonthInput): { lineIds: Id[]; accountIds: Id[] } {
   const loans = input.accounts.filter(
     (a) => a.kind === "loan" && a.archivedAt === null,
@@ -137,7 +151,8 @@ function endedBy(input: MonthInput): { lineIds: Id[]; accountIds: Id[] } {
           l.archivedAt === null &&
           l.instalmentCount !== null &&
           l.endMonth !== null &&
-          l.endMonth <= input.month,
+          l.endMonth <= input.month &&
+          !plannedLater(l, input),
       )
       .map((l) => l.id),
   );
@@ -151,7 +166,7 @@ function endedBy(input: MonthInput): { lineIds: Id[]; accountIds: Id[] } {
     const txs = input.transactions.filter(
       (t) =>
         t.deletedAt === null &&
-        t.date <= input.range.end &&
+        t.date <= budgetMonthRange(input.month, rowRules(t, input)).end &&
         ((t.lineId !== null && loanLineIds.has(t.lineId)) ||
           (t.type === "adjustment" && loanIds.has(t.accountId))),
     );
@@ -274,7 +289,7 @@ export const closeCommands: CommandHandlers<"month.close" | "month.reopen"> = {
       return done([], closeResponseOf(state, existing));
     }
     const data = monthInputWithRules(state, rules, month);
-    const first = closeFirstOf(rules, data.closes, month, ctx.today);
+    const first = closeFirstOf(data, data.closes, month, ctx.today);
     if (isRefusal(first)) return first;
     if (first !== null) return conflict(closeFirstText(first));
 

@@ -10,7 +10,6 @@
 // the engine's own pick only when there is none.
 import {
   budgetMonthOf,
-  budgetMonthRange,
   type Cents,
   CHECKIN_COPY,
   type CheckInBanner,
@@ -38,6 +37,7 @@ import {
   likelyLines,
   lineProgressView,
   type MonthKey,
+  monthOverAfter,
   POCKET_TIME_ZONE,
   spokenMoney,
   type Transaction,
@@ -242,6 +242,7 @@ function weeklyLineRow(
   return {
     line,
     group: data.groups.find((g) => g.id === line.groupId) ?? null,
+    month,
     view: {
       ...view,
       weekLabel: null,
@@ -255,12 +256,12 @@ function weeklyLineRow(
 /** A month to close whose last day falls in the week. */
 function monthEndedIn(
   week: WeekReview["week"],
-  data: Pick<LocalData, "closes" | "rules">,
+  data: Pick<LocalData, "closes" | "rules" | "accounts">,
   today: IsoDate,
 ): CheckInView["monthEnded"] {
   const month = monthToCloseFor(data, today);
   if (month === null) return null;
-  const { end } = budgetMonthRange(month, data.rules);
+  const end = monthOverAfter(month, data);
   if (end < week.start || end > week.end) return null;
   return { month, ...checkInMonthEnded(month) };
 }

@@ -82,6 +82,7 @@ export function LineHeader({ data }: { data: LineHeaderData }) {
         if (!offer) return;
         move.open({
           target: { id: offer.target ?? data.line.id, name: data.line.name },
+          month: offer.month,
           over: offer.over,
           sources: offer.sources,
         });

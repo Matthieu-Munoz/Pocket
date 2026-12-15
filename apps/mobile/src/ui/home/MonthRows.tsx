@@ -1,7 +1,7 @@
 // The month's rows under Home's hero (home.md § Android layout): _Dépenses
 // courantes_, closed by _Hors plan_ (it is spending too, and it counts in the
 // hero: audit M3), then _À venir ce mois-ci_.
-import { HOME_COPY, type Id } from "@pocket/shared";
+import { HOME_COPY, type Id, type MonthKey } from "@pocket/shared";
 import { router } from "expo-router";
 import type { ReactElement } from "react";
 import { EmptyState } from "../pocket/EmptyState";
@@ -12,7 +12,8 @@ import type { HomeModel, HomeUpcomingRow } from "./home-model";
 
 export type MonthRowsActions = {
   onLine: (id: Id) => void;
-  onMoveLine: (id: Id, over: number) => void;
+  /** `month`: the one the line's figures are for, where the money moves. */
+  onMoveLine: (id: Id, over: number, month: MonthKey) => void;
   onUpcoming: (row: HomeUpcomingRow) => void;
   onUpcomingMenu: (row: HomeUpcomingRow) => void;
   onValidate: (row: HomeUpcomingRow) => void;
@@ -60,7 +61,8 @@ export function MonthRows({
         row={row}
         onPress={() => onLine(row.line.id)}
         onMove={() =>
-          row.view.move !== null && onMoveLine(row.line.id, row.view.move)
+          row.view.move !== null &&
+          onMoveLine(row.line.id, row.view.move, row.month)
         }
       />,
     );

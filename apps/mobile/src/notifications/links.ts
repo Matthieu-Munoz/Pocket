@@ -4,8 +4,10 @@
 // earliest past month not closed (Home when there is none). Setup not
 // finished: setup instead. Pure; a link only opens a screen, it never writes.
 import {
+  type Account,
   type IsoDate,
   type MonthKey,
+  type MonthStartRule,
   monthToClose,
   type Settings,
 } from "@pocket/shared";
@@ -51,14 +53,15 @@ export function linkContext(
   data: {
     settings: Settings;
     closes: Parameters<typeof monthToClose>[0];
-    rules: Parameters<typeof monthToClose>[1];
+    rules: MonthStartRule[];
+    accounts: Account[];
   } | null,
   today: IsoDate,
 ): LinkContext {
   if (!data) return { settings: null, monthToClose: null };
   return {
     settings: data.settings,
-    monthToClose: monthToClose(data.closes, data.rules, today),
+    monthToClose: monthToClose(data.closes, data, today),
   };
 }
 

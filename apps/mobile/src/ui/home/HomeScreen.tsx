@@ -200,7 +200,9 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   const [breakdown, setBreakdown] = useState(false);
   const [validating, setValidating] = useState<HomeUpcomingRow | null>(null);
   const [menu, setMenu] = useState<HomeUpcomingRow | null>(null);
-  const [moving, setMoving] = useState<MoveTarget | null>(null);
+  const [moving, setMoving] = useState<
+    (MoveTarget & { month: MonthKey }) | null
+  >(null);
   const [bannerDismissed, setBannerDismissed] =
     useState<BannersDismissed>(NONE_DISMISSED);
   const { pots } = useMemo(() => accountsFrom(data, true), [data]);
@@ -239,8 +241,7 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   };
   const openEditor = (lineId: Id) =>
     router.push({ pathname: "/plan/line/[id]", params: { id: lineId } });
-  // Moving money works offline: it is a command on the phone's store.
-  const startMove = (target: MoveTarget) => setMoving(target);
+  // Moving money works offline too: it is a command on the phone's store.
 
   const validate = async (
     row: HomeUpcomingRow,
@@ -280,10 +281,13 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
       failed: (e) => snackbar.show({ message: errorMessage(e) }),
     });
   };
-  const move = async (target: MoveTarget, sent: SheetMove) => {
+  const move = async (
+    target: MoveTarget & { month: MonthKey },
+    sent: SheetMove,
+  ) => {
     const answer = await writes.moveMoney({
       ...sent,
-      month,
+      month: target.month,
       toLineId: target.lineId,
     });
     const name = (id: Id | null) =>
@@ -390,12 +394,16 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
                 writeKey={writeKey}
                 onDetails={() => model.breakdown && setBreakdown(true)}
                 onMoveHero={() =>
-                  startMove({ lineId: null, amount: model.hero.shortfall })
+                  setMoving({
+                    lineId: null,
+                    amount: model.hero.shortfall,
+                    month,
+                  })
                 }
                 onHeroAction={onHeroAction}
                 onLine={(id) => openLine(id)}
-                onMoveLine={(id, over) =>
-                  startMove({ lineId: id, amount: over })
+                onMoveLine={(id, over, lineMonth) =>
+                  setMoving({ lineId: id, amount: over, month: lineMonth })
                 }
                 onUpcoming={(row) => openEditor(row.line.id)}
                 onUpcomingMenu={setMenu}
@@ -427,7 +435,7 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
       ) : null}
       {moving ? (
         <MoveSheetHost
-          month={month}
+          month={moving.month}
           ctx={ctx}
           target={moving}
           onClose={() => setMoving(null)}

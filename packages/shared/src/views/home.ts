@@ -2,8 +2,9 @@
 // services, the same shapes, with the moves it offers. The app's view
 // builders run on it unchanged. Pure.
 import type { AccountWithBalance } from "../api/accounts";
-import type { MonthInfo, MonthSummary } from "../api/months";
+import type { MonthInfo } from "../api/months";
 import type { PotWithBalance } from "../api/pots";
+import { ledgerCalendar } from "../commands/late-changes";
 import type { Group } from "../domain/groups";
 import type { Line } from "../domain/lines";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
@@ -28,6 +29,7 @@ import {
   listPendingTransfersOf,
   listPotsOf,
   monthSummaryOf,
+  type ShownMonthSummary,
   settingsResponseOf,
 } from "./services";
 
@@ -46,7 +48,7 @@ export type HomeBundle =
       months: MonthInfo[];
       info: MonthInfo;
       monthKind: HomeMonthKind;
-      summary: MonthSummary;
+      summary: ShownMonthSummary;
       /** Active and archived (archived lines still count in their month). */
       lines: Line[];
       groups: Group[];
@@ -144,7 +146,11 @@ function homeBundleOnce(
     pendingTransfers: transfers,
     allAccounts: [...accounts, ...listAccountsOf(state, { archived: true })],
     pendingSource,
-    monthToClose: monthToClose(closesOf(state), rules, today),
+    monthToClose: monthToClose(
+      closesOf(state),
+      ledgerCalendar(state, rules),
+      today,
+    ),
     defaultAccountId: settings.defaultAccountId,
     provisions: lines
       .filter(

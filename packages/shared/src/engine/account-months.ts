@@ -189,3 +189,17 @@ export function ownRange(
 ): BudgetMonthRange {
   return budgetMonthRange(month, lineRules(line, ctx));
 }
+
+/**
+ * The month's last day, the budget's or an active account's own, whichever is
+ * later: the month can be closed from the next day.
+ */
+export function monthOverAfter(month: MonthKey, ctx: CalendarContext): IsoDate {
+  let last = budgetMonthRange(month, ctx.rules).end;
+  for (const account of ownMonthAccounts(ctx.accounts)?.values() ?? []) {
+    if (account.archivedAt !== null) continue;
+    const { end } = budgetMonthRange(month, accountRules(account, ctx.rules));
+    if (end > last) last = end;
+  }
+  return last;
+}
