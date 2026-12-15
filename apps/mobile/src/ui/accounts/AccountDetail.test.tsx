@@ -55,8 +55,8 @@ vi.mock("../pocket/MoneyText", async () => {
 vi.mock("../system/Button", async () => {
   const { Pressable, Text } = await import("@/test/native-host");
   return {
-    Button: ({ label }: { label: string }) => (
-      <Pressable>
+    Button: ({ label, variant }: { label: string; variant: string }) => (
+      <Pressable variant={variant}>
         <Text>{label}</Text>
       </Pressable>
     ),
@@ -80,10 +80,7 @@ vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
 });
-vi.mock("./AccountSheets", () => ({
-  CorrectSheet: () => null,
-  PendingSheet: () => null,
-}));
+vi.mock("./AccountSheets", () => ({ CorrectSheet: () => null }));
 vi.mock("./ArchivedPots", () => ({ ArchivedPotRow: () => null }));
 vi.mock("./parts", async () => {
   const { Text } = await import("@/test/native-host");
@@ -114,15 +111,6 @@ vi.mock("./routes", () => {
     openTransferFrom: go,
   };
 });
-vi.mock("./usePendingDone", () => ({
-  usePendingDone: () => ({ confirming: new Set(), done: () => {} }),
-}));
-vi.mock("./usePendingIgnore", () => ({
-  usePendingIgnore: () => ({
-    ignore: () => {},
-    generation: () => 0,
-  }),
-}));
 
 vi.mock("./detail-model", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./detail-model")>();
@@ -153,5 +141,15 @@ describe("an account whose pots exceed its balance (MP-P4)", () => {
     expect(row.props.accessibilityLabel).toBe(
       ACCOUNTS_COPY.potsOverSpoken(2000 as Cents),
     );
+  });
+});
+
+describe("an account's actions (audit A5)", () => {
+  it("one tonal button, _Corriger le solde_; _Virement_ is text", () => {
+    const tree = render(<AccountDetailScreen id={ids.accounts.livretA} />);
+    const variant = (label: string) =>
+      tree.parentOf(tree.text(label)).props.variant;
+    expect(variant("Corriger le solde")).toBe("tonal");
+    expect(variant("Virement")).toBe("text");
   });
 });

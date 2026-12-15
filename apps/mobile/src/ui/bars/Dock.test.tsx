@@ -11,20 +11,8 @@ vi.mock("react-native", () =>
 );
 vi.mock("react-native-reanimated", async () => {
   const { View, Text } = await import("@/test/native-host");
-  const chain: Record<string, () => unknown> = {};
-  for (const name of [
-    "springify",
-    "damping",
-    "stiffness",
-    "mass",
-    "reduceMotion",
-    "duration",
-  ])
-    chain[name] = () => chain;
   return {
     default: { View, Text },
-    FadeIn: chain,
-    ZoomIn: chain,
     ReduceMotion: { Never: "never" },
     useAnimatedStyle: () => ({}),
     useSharedValue: (value: unknown) => ({ value }),

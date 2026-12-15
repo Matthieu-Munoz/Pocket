@@ -32,6 +32,8 @@ export type MoneyTextProps = Omit<TextProps, "children"> & {
    * year grid and charts only.
    */
   centsMode?: CentsMode;
+  /** A total (`TotalRow`, audit X1): weight 600, the same size. */
+  strong?: boolean;
 };
 
 export function MoneyText({
@@ -40,13 +42,14 @@ export function MoneyText({
   amountStyle = "body",
   sign = "negativeOnly",
   centsMode,
+  strong = false,
   style,
   ...rest
 }: MoneyTextProps) {
   const theme = useTheme();
   const mode = centsMode ?? (kind === "planned" ? "hideZero" : "always");
   const own = [
-    amountTextStyle(amountStyle, kind),
+    amountTextStyle(amountStyle, kind, strong),
     { color: kind === "planned" ? theme.pocket.pencil : theme.pocket.ink },
     style,
   ];

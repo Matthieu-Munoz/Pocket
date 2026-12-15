@@ -151,10 +151,20 @@ describe("font-scale config plugin: the root views measure again (Phase 7, MK2)"
     // the text is drawn at 200 % in the 100 % layouts.
     const out = addRelayout(MAIN_ACTIVITY);
     const read = out.indexOf(
-      '(reactHost?.currentReactContext?.getNativeModule("DeviceInfo") as? com.facebook.react.bridge.LifecycleEventListener)?.onHostResume()',
+      "(deviceInfo as? com.facebook.react.bridge.LifecycleEventListener)?.onHostResume()",
     );
     expect(read).toBeGreaterThan(out.indexOf("densityDpi == pocketDensityDpi"));
     expect(out.indexOf("window.decorView.post")).toBeGreaterThan(read);
+  });
+
+  it("hands JS a new display size too (MK-P7): its resume only tells of a font scale", () => {
+    // React Native's DeviceInfo sends new dimensions on a resume only when
+    // the font scale changed: after a display size change JS kept the old
+    // scale and width, and an amount field its old text box.
+    const out = addRelayout(MAIN_ACTIVITY);
+    const told = out.indexOf('getMethod("emitUpdateDimensionsEvent")');
+    expect(told).toBeGreaterThan(out.indexOf("?.onHostResume()"));
+    expect(out.indexOf("window.decorView.post")).toBeGreaterThan(told);
   });
 
   it("fails loudly when the activity already overrides onPostCreate", () => {

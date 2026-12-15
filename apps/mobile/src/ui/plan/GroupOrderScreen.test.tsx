@@ -1,0 +1,130 @@
+// _Réorganiser les groupes_ (plan.md § Groups; 10-accessibility § Touch and
+// pointer: a drag always has _Monter_ and _Descendre_ too).
+import type { Group } from "@pocket/shared";
+import { describe, expect, it, vi } from "vitest";
+import { render, type Tree } from "@/test/native-host";
+
+vi.mock("react-native", () =>
+  import("@/test/native-host").then((m) => m.reactNative),
+);
+vi.mock("expo-router", () => ({ router: {} }));
+vi.mock("react-native-reanimated", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    default: { View },
+    useAnimatedStyle: () => ({}),
+    useSharedValue: (value: unknown) => ({ value }),
+    withSpring: (value: unknown) => value,
+  };
+});
+vi.mock("react-native-gesture-handler", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    GestureDetector: ({ children }: { children: unknown }) => children,
+    GestureHandlerRootView: View,
+    usePanGesture: () => ({}),
+  };
+});
+vi.mock("react-native-worklets", () => ({ scheduleOnRN: () => {} }));
+vi.mock("./pocket-store", () => ({
+  localApi: {},
+  usePlanBundle: () => null,
+  usePocketData: () => ({ data: null }),
+}));
+vi.mock("./usePlan", () => ({ usePlan: () => ({ state: {}, retry() {} }) }));
+vi.mock("./useOnline", () => ({ writeErrorMessage: () => "" }));
+vi.mock("../system/Screen", () => ({
+  Screen: () => null,
+  ScreenScrollView: () => null,
+}));
+vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
+vi.mock("../system/haptics", () => ({ haptic: () => {} }));
+vi.mock("../system/Icon", async () => {
+  const { View } = await import("@/test/native-host");
+  return { Icon: (p: { name: string }) => <View testID={`icon-${p.name}`} /> };
+});
+vi.mock("./GroupAvatar", () => ({ GroupAvatar: () => null }));
+vi.mock("./OverflowMenu", async () => {
+  const { View, Text } = await import("@/test/native-host");
+  return {
+    OverflowMenu: (p: { groups: { label: string }[][] }) => (
+      <View testID="menu">
+        {p.groups.flat().map((i) => (
+          <Text key={i.label}>{i.label}</Text>
+        ))}
+      </View>
+    ),
+  };
+});
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+
+const { GroupOrderList } = await import("./GroupOrderScreen");
+
+const group = (id: string, name: string, sortOrder: number) =>
+  ({
+    id,
+    name,
+    icon: "home",
+    color: "lilas",
+    sortOrder,
+    archivedAt: null,
+  }) as unknown as Group;
+const bands = [
+  { kind: "income" as const, groups: [group("r", "Revenus", 0)] },
+  {
+    kind: "bill" as const,
+    groups: [
+      group("l", "Logement", 1),
+      group("a", "Abonnements", 2),
+      group("s", "Santé", 3),
+    ],
+  },
+];
+const rowOf = (tree: Tree, name: string) => {
+  const found = tree.nodes.find((n) => n.props.accessibilityLabel === name);
+  if (!found) throw new Error(`no row ${name}`);
+  return found;
+};
+type Action = { name: string; label?: string };
+const actions = (tree: Tree, name: string) =>
+  ((rowOf(tree, name).props.accessibilityActions ?? []) as Action[]).map(
+    (a) => a.label,
+  );
+
+describe("Réorganiser les groupes", () => {
+  it("lists the groups under their band's name", () => {
+    const tree = render(<GroupOrderList bands={bands} onOrder={() => {}} />);
+    for (const words of ["Revenus", "Charges", "Logement", "Abonnements"])
+      expect(
+        tree.nodes.some((n) => n.text === words),
+        words,
+      ).toBe(true);
+  });
+
+  it("a handle only where there is an order to change", () => {
+    const tree = render(<GroupOrderList bands={bands} onOrder={() => {}} />);
+    expect(
+      tree.nodes.filter((n) => n.props.testID === "icon-drag_handle"),
+    ).toHaveLength(3);
+  });
+
+  it("TalkBack has Monter and Descendre, not past the band's edges", () => {
+    const tree = render(<GroupOrderList bands={bands} onOrder={() => {}} />);
+    expect(actions(tree, "Logement")).toEqual(["Descendre"]);
+    expect(actions(tree, "Abonnements")).toEqual(["Monter", "Descendre"]);
+    expect(actions(tree, "Santé")).toEqual(["Monter"]);
+  });
+
+  it("Monter sends the band's new order", () => {
+    const onOrder = vi.fn();
+    const tree = render(<GroupOrderList bands={bands} onOrder={onOrder} />);
+    const act = rowOf(tree, "Santé").props.onAccessibilityAction as (e: {
+      nativeEvent: { actionName: string };
+    }) => void;
+    act({ nativeEvent: { actionName: "up" } });
+    expect(onOrder).toHaveBeenCalledWith(["l", "s", "a"]);
+  });
+});

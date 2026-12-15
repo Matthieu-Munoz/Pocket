@@ -53,22 +53,22 @@ Projected end-of-month balances: _Voyage_ 1 820 € (janvier) then +200 € a mo
 │                                          │
 │  Janvier 2027     Marge prévue 582,35 €  │ Coming month row: month titleMedium, then Marge prévue end-aligned on the same line
 │  ┊/////////////////////////┊             │ pencil bar, scale shared by all rows
-│  Revenus 2 580 €                         │ bodySmall, pencil amounts
-│  Dépenses prévues 1 997,65 €             │ (wraps at 360dp)
+│  Revenus 2 580 €                         │ bodySmall, pencil amounts: on the first
+│  Dépenses prévues 1 997,65 €             │ row, then only where it changes
 │                                          │
 │  Février 2027     Marge prévue 597,35 €  │ year always shown; label bodyMedium, amount.title, pencil
-│  ┊//////////////////////////┊            │
-│  Revenus 2 580 €                         │
+│                                  +15 €   │ the difference from the month above,
+│  ┊//////////////////////////┊            │ amount.small, pencil
 │  Dépenses prévues 1 982,65 €             │
 │                                          │
 │  Mars 2027        Marge prévue 552,36 €  │
+│                               −44,99 €   │
 │  ┊////////////////////////┊              │
-│  Revenus 2 580 €                         │
 │  Dépenses prévues 2 027,64 €             │
 │  ...                                     │
 │  Juillet 2027     Marge prévue 782,35 €  │
+│                                 +195 €   │
 │  ┊//////////////////////////////////┊    │
-│  Revenus 2 580 €                         │
 │  Dépenses prévues 1 797,65 €             │
 │  ┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐  │ projection chip
 │  ┊ ⌓ Assurance auto payée par la      ┊  │
@@ -83,6 +83,7 @@ Projected end-of-month balances: _Voyage_ 1 820 € (janvier) then +200 € a mo
 
 - 12 rows, janvier 2027 to décembre 2027, each a [Coming month row](../components/pocket-components.md#coming-month-row). The current month is not listed: Home answers for it.
 - Each row shows the month with its year and, on the same line and end-aligned, _Marge prévue_ with the figure (when they don't fit, _Marge prévue_ and the figure wrap to a second line, still end-aligned), the pencil bar on a scale shared by all rows, and the _Revenus_ / _Dépenses prévues_ line. Projection chips appear only for notable events computed from the savings and bill lines: a pot reaching its target (_Voyage atteint 3 000 €_), a pot-paid bill (_Assurance auto payée par la provision_), a loan or instalment ending (_Prêt étudiant terminé_ in décembre 2027).
+- **A row shows what changes** (_Phase 7, wave 7g_, audit H2): the margin carries its difference from the month above it (_+195 €_, `amount.small` pencil, under the margin on its column; nothing when it's the same), and _Revenus_ shows only when it isn't the month above's. The first row has no month above it: it shows _Revenus_ once, and no difference. The spoken row keeps every figure.
 - Tapping a row opens that month's plan, line by line (Home's future-month view, [home.md](home.md#states)). Rows don't expand: projected pot and loan balances are in the web table; on Android their milestones are the chips, and each pot and loan detail carries its own projection line.
 - All amounts are pencil. Planned amounts drop zero cents (`2 580 €`).
 - The Add button beside the dock still adds an expense here, as on every tab (D38); _À venir_ itself has nothing to add.
@@ -218,7 +219,7 @@ _Lignes ↔ À venir_ and _Les mois à venir ↔ Vue année_: shared axis X. Com
 ## Accessibility
 
 - Headings: _À venir_ (h1), _Les mois à venir_ / _Vue année_ (h2). On Android each month row is one focus stop with button role.
-- Coming month row ([Coming month row](../components/pocket-components.md#coming-month-row)): _Janvier 2027, marge prévue 582 euros 35, revenus 2580 euros prévus, dépenses prévues 1997 euros 65._ With a chip: _Juillet 2027, marge prévue 782 euros 35, revenus 2580 euros prévus, dépenses prévues 1797 euros 65, assurance auto payée par la provision._ The parts are joined with commas, as in the component.
+- Coming month row ([Coming month row](../components/pocket-components.md#coming-month-row)): _Janvier 2027, marge prévue 582 euros 35, revenus 2580 euros prévus, dépenses prévues 1997 euros 65._ With a chip: _Juillet 2027, marge prévue 782 euros 35, 195 euros de plus qu’en juin, revenus 2580 euros prévus, dépenses prévues 1797 euros 65, assurance auto payée par la provision._ The parts are joined with commas, as in the component.
 - Every figure on these screens is planned except closed and current real figures; planned ones are announced with _prévu_.
 - Year grid: row headers are line names; column headers are month names with state (_Décembre, en cours_; _Novembre, clôturé_). Cell label: _Courses, novembre, réel 141 euros 30, prévu 150 euros._
 - The bar strip has `aria-hidden="true"`; the table carries the data.

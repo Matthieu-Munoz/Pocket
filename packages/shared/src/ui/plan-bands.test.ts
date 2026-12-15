@@ -185,6 +185,24 @@ describe("planBands, other worlds", () => {
     expect(bb.find((x) => x.kind === "savings")?.groupIds).toContain(mixte.id);
   });
 
+  it("an archived group keeps the band its lines gave it, in its archive month (P20)", () => {
+    const at = "2026-12-08T10:00:00.000Z";
+    const abonnements = { ...groupOf(G.abonnements), archivedAt: at };
+    const groups = input.groups.map((g) =>
+      g.id === abonnements.id ? abonnements : g,
+    );
+    const lines = input.lines.map((l) =>
+      l.groupId === abonnements.id ? { ...l, archivedAt: at } : l,
+    );
+    const bb = planBands({ groups, lines, planned });
+    expect(bb.find((x) => x.kind === "bill")?.groupIds).toContain(
+      abonnements.id,
+    );
+    expect(bb.find((x) => x.kind === "spending")?.groupIds).not.toContain(
+      abonnements.id,
+    );
+  });
+
   it("a bill paid from a pot stays out of Charges (juillet 2027, Assurance auto)", () => {
     const jul = m("2027-07");
     const julInput = buildMonthInput(W, jul);

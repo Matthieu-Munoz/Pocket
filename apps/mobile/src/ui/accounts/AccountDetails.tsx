@@ -41,7 +41,7 @@ import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
-import { CorrectSheet, PendingSheet } from "./AccountSheets";
+import { CorrectSheet } from "./AccountSheets";
 import { ArchivedPotRow } from "./ArchivedPots";
 import {
   type ArchivedAccountEntry,
@@ -49,13 +49,12 @@ import {
   archivedPotView,
   unarchivePotSteps,
 } from "./archived-model";
-import { ACCOUNT_ICONS, type PendingItem, potAvatar } from "./comptes-model";
+import { ACCOUNT_ICONS, potAvatar } from "./comptes-model";
 import { accountDetail, loanDetail, potDetail } from "./detail-model";
 import {
   AccountRowItem,
   FactRow,
   HistoryList,
-  PendingRow,
   PotAvatar,
   PotBar,
   SectionTitle,
@@ -69,8 +68,6 @@ import {
   openTransaction,
   openTransferFrom,
 } from "./routes";
-import { usePendingDone } from "./usePendingDone";
-import { usePendingIgnore } from "./usePendingIgnore";
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -239,7 +236,7 @@ export function AccountDetailScreen({ id }: { id: Id }) {
               onPress={() => setCorrecting(true)}
             />
             <Button
-              variant="secondary"
+              variant="text"
               label={ACCOUNTS_COPY.transfer}
               onPress={() => openTransferFrom(id)}
             />
@@ -366,7 +363,7 @@ function ListRow({
               },
             ]}
           >
-            {sub}
+            {widenSeparators(sub, textStyle("bodyMedium"))}
           </Text>
         ) : null}
       </View>
@@ -404,9 +401,6 @@ export function PotDetailScreen({ id }: { id: Id }) {
     () => (data ? potDetail(data, acc, id, today) : null),
     [data, acc, id, today],
   );
-  const { confirming, done } = usePendingDone();
-  const { ignore, generation } = usePendingIgnore();
-  const [openPending, setOpenPending] = useState<PendingItem | null>(null);
   if (!data) return <Screen onBack={goBack} />;
   if (!detail) return <NotFound />;
   const { pot, view } = detail;
@@ -422,144 +416,131 @@ export function PotDetailScreen({ id }: { id: Id }) {
     },
   ];
   return (
-    <>
-      <DetailFrame title={pot.name} menu={menu}>
-        <Hero
-          leading={<PotAvatar look={detail.avatar} />}
-          cents={pot.balance}
-          caption={null}
-        />
-        <View style={styles.potBody}>
-          {view.targetDetail ? (
-            <Text
-              style={[textStyle("bodyLarge"), { color: theme.pocket.pencil }]}
-            >
-              {widenSeparators(view.targetDetail, textStyle("bodyLarge"))}
-            </Text>
-          ) : null}
-          {/* What is owed back is the bar's dashed part and the transfer's
-              row below, shown once (accounts.md § Pot detail, audit A2). */}
-          {view.bar ? <PotBar bar={view.bar} accent={accent} /> : null}
-          {view.projection ? (
-            <Text
-              style={[
-                textStyle("bodyMedium"),
-                {
-                  color:
-                    view.projection.tone === "ink"
-                      ? theme.pocket.ink
-                      : theme.pocket.pencil,
-                },
-              ]}
-            >
-              {widenSeparators(view.projection.text, textStyle("bodyMedium"))}
-            </Text>
-          ) : null}
-          {view.fact ? (
-            <Text
-              style={[
-                textStyle("bodyMedium"),
-                { color: theme.colors.onSurface },
-              ]}
-            >
-              {widenSeparators(view.fact.text, textStyle("bodyMedium"))}
-            </Text>
-          ) : null}
-          {view.fact && feeding ? (
-            <View style={styles.textButton}>
-              <Button
-                variant="text"
-                label={ACCOUNTS_COPY.changeSavings}
-                onPress={() => openLineEditor(feeding.lineId)}
-              />
-            </View>
-          ) : null}
+    <DetailFrame title={pot.name} menu={menu}>
+      <Hero
+        leading={<PotAvatar look={detail.avatar} />}
+        cents={pot.balance}
+        caption={null}
+      />
+      <View style={styles.potBody}>
+        {/* Its transfer's card stays in Comptes, where it is settled
+              (accounts.md § Pot detail, audit A2). */}
+        {view.owedNote ? (
+          <Text
+            style={[textStyle("bodyLarge"), { color: theme.pocket.pencil }]}
+          >
+            {widenSeparators(view.owedNote, textStyle("bodyLarge"))}
+          </Text>
+        ) : null}
+        {view.targetDetail ? (
+          <Text
+            style={[textStyle("bodyLarge"), { color: theme.pocket.pencil }]}
+          >
+            {widenSeparators(view.targetDetail, textStyle("bodyLarge"))}
+          </Text>
+        ) : null}
+        {view.bar ? <PotBar bar={view.bar} accent={accent} /> : null}
+        {view.projection ? (
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              {
+                color:
+                  view.projection.tone === "ink"
+                    ? theme.pocket.ink
+                    : theme.pocket.pencil,
+              },
+            ]}
+          >
+            {widenSeparators(view.projection.text, textStyle("bodyMedium"))}
+          </Text>
+        ) : null}
+        {view.fact ? (
+          <Text
+            style={[textStyle("bodyMedium"), { color: theme.colors.onSurface }]}
+          >
+            {widenSeparators(view.fact.text, textStyle("bodyMedium"))}
+          </Text>
+        ) : null}
+        {view.fact && feeding ? (
           <View style={styles.textButton}>
             <Button
               variant="text"
-              label={AHEAD_COPY.seeProjection}
-              onPress={openProjection}
+              label={ACCOUNTS_COPY.changeSavings}
+              onPress={() => openLineEditor(feeding.lineId)}
             />
           </View>
-        </View>
-        {detail.pending.length > 0 ? (
-          <View style={styles.pendingList}>
-            {detail.pending.map((item) => (
-              <PendingRow
-                key={`${item.id}:${generation(item.id)}`}
-                item={item}
-                confirming={confirming.has(item.id)}
-                onDone={() => done(item.id)}
-                onIgnore={() => ignore(item)}
-                onOpen={() => setOpenPending(item)}
-              />
-            ))}
-          </View>
         ) : null}
-        <View style={styles.payButton}>
+        <View style={styles.textButton}>
           <Button
-            variant="tonal"
-            label={ACCOUNTS_COPY.payWithPot}
-            disabled={view.empty}
-            onPress={() => openPayWithPot(id)}
+            variant="text"
+            label={AHEAD_COPY.seeProjection}
+            onPress={openProjection}
           />
-          {view.empty ? (
-            <Text style={[textStyle("bodySmall"), { color: muted }]}>
-              {ACCOUNTS_COPY.potEmpty}
-            </Text>
-          ) : null}
         </View>
-        {detail.fedBy.length > 0 ? (
-          <>
-            <SectionTitle>{ACCOUNTS_COPY.sections.fedBy}</SectionTitle>
-            {detail.fedBy.map((line) => (
-              <ListRow
-                key={line.lineId}
-                leading={<LineIcon name="savings" />}
-                title={line.name}
-                trailing={
-                  <Text
-                    style={[
-                      amountTextStyle("body", "planned"),
-                      { color: theme.pocket.pencil },
-                    ]}
-                  >
-                    {line.amount}
-                  </Text>
-                }
-                sub={line.schedule}
-                spoken={`${line.name}, ${line.amount}, ${line.schedule}`}
-                onPress={() => openLineEditor(line.lineId)}
-              />
-            ))}
-          </>
-        ) : null}
-        {detail.pays.length > 0 ? (
-          <>
-            <SectionTitle>{ACCOUNTS_COPY.sections.pays}</SectionTitle>
-            {detail.pays.map((line) => (
-              <ListRow
-                key={line.lineId}
-                leading={<LineIcon name="receipt_long" />}
-                title={line.label}
-                spoken={line.label}
-                onPress={() => openLineEditor(line.lineId)}
-              />
-            ))}
-          </>
-        ) : null}
-        <History days={detail.history} />
-      </DetailFrame>
-      {openPending ? (
-        <PendingSheet
-          key={openPending.id}
-          item={
-            detail.pending.find((p) => p.id === openPending.id) ?? openPending
-          }
-          onClose={() => setOpenPending(null)}
+      </View>
+      <View style={styles.buttons}>
+        <Button
+          variant="tonal"
+          label={ACCOUNTS_COPY.payWithPot}
+          disabled={view.empty}
+          onPress={() => openPayWithPot(id)}
         />
+        <Button
+          variant="text"
+          label={ACCOUNTS_COPY.transfer}
+          onPress={() => openTransferFrom(pot.accountId)}
+        />
+      </View>
+      {view.empty ? (
+        <Text style={[textStyle("bodySmall"), styles.empty, { color: muted }]}>
+          {ACCOUNTS_COPY.potEmpty}
+        </Text>
       ) : null}
-    </>
+      {detail.fedBy.length > 0 ? (
+        <>
+          <SectionTitle>{ACCOUNTS_COPY.sections.fedBy}</SectionTitle>
+          {detail.fedBy.map((line) => (
+            <ListRow
+              key={line.lineId}
+              leading={<LineIcon name="savings" />}
+              title={line.name}
+              trailing={
+                <Text
+                  style={[
+                    amountTextStyle("body", "planned"),
+                    { color: theme.pocket.pencil },
+                  ]}
+                >
+                  {widenSeparators(
+                    line.amount,
+                    amountTextStyle("body", "planned"),
+                  )}
+                </Text>
+              }
+              sub={line.schedule}
+              spoken={`${line.name}, ${line.amount}, ${line.schedule}`}
+              onPress={() => openLineEditor(line.lineId)}
+            />
+          ))}
+        </>
+      ) : null}
+      {detail.pays.length > 0 ? (
+        <>
+          <SectionTitle>{ACCOUNTS_COPY.sections.pays}</SectionTitle>
+          {detail.pays.map((line) => (
+            <ListRow
+              key={line.lineId}
+              leading={<LineIcon name="receipt_long" />}
+              title={line.label}
+              spoken={line.label}
+              onPress={() => openLineEditor(line.lineId)}
+            />
+          ))}
+        </>
+      ) : null}
+      <History days={detail.history} />
+    </DetailFrame>
   );
 }
 
@@ -720,7 +701,7 @@ export function ArchivedScreen() {
                   icon: ACCOUNT_ICONS[a.kind],
                   view: accountRowView(a, { isDefault: false, potCount: 0 }),
                 }}
-                trailing={
+                action={
                   entry.archived ? (
                     <Button
                       variant="text"
@@ -737,7 +718,7 @@ export function ArchivedScreen() {
                   key={pot.id}
                   pot={pot}
                   look={potAvatar(pot, data?.lines ?? [], groups)}
-                  trailing={
+                  action={
                     <Button
                       variant="text"
                       label={ACCOUNTS_COPY.unarchive}
@@ -774,13 +755,7 @@ const styles = StyleSheet.create({
   },
   potBody: { paddingHorizontal: space[4], gap: space[2] },
   textButton: { alignItems: "flex-start", marginStart: -space[3] },
-  pendingList: { gap: space[2], paddingTop: space[4] },
-  payButton: {
-    alignItems: "flex-start",
-    paddingHorizontal: space[4],
-    paddingTop: space[4],
-    gap: space[1],
-  },
+  empty: { paddingHorizontal: space[4] },
   facts: { paddingHorizontal: space[4], gap: space[1] },
   row: {
     flexDirection: "row",

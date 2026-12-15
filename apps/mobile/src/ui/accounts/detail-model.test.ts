@@ -184,7 +184,7 @@ describe("accountDetail", () => {
 });
 
 describe("potDetail", () => {
-  it("Voyage: the fact, its pending transfer, _Alimentée par_", () => {
+  it("Voyage: the fact, what it owes back, _Alimentée par_", () => {
     const data = local();
     const d = potDetail(data, accounts(data), ids.pots.voyage, TODAY);
     if (!d) throw new Error("found");
@@ -192,9 +192,7 @@ describe("potDetail", () => {
       "Pour juin, il faudrait 230 € par mois",
     );
     expect(plain(d.view.targetDetail)).toBe("sur 3 000 € (objectif juin)");
-    expect(d.pending.map((p) => p.id)).toEqual([
-      ids.pendingTransfers.voyageBilletsDeTrain,
-    ]);
+    expect(plain(d.view.owedNote ?? "")).toBe("dont 180 € à reprendre");
     expect(d.fedBy.map((l) => [l.name, plain(l.amount), l.schedule])).toEqual([
       ["Voyage", "200 € par mois", "Tous les mois, versé le 5"],
     ]);

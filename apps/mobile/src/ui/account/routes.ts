@@ -26,6 +26,7 @@ export const SIGNED_IN_ROUTES = [
   "pots/[id]/index",
   "pots/[id]/edit",
   "plan/archived",
+  "plan/groups",
   "plan/group/[id]",
   "plan/line/[id]",
   "plan/instalment/new",

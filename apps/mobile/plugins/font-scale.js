@@ -21,7 +21,8 @@
 // Nor for the layouts that depend on the scale (Phase 7, G-9): React Native
 // 0.88's DeviceInfo keeps the font scale it read at the last resume, so
 // `useWindowDimensions().fontScale` kept the old one until the app was left
-// and reopened. The main activity has it read the scale again first.
+// and reopened. The main activity has it read the scale again first, and
+// tell JS of a new display size (MK-P7), which it only does on a rotation.
 const {
   withAndroidManifest,
   withMainActivity,
@@ -74,7 +75,14 @@ const RELAYOUT = `
     // React Native's DeviceInfo reads the font scale again only on resume:
     // read it now, so useWindowDimensions().fontScale follows in place and
     // the rows stack at 130 %+ while the app stays in front.
-    (reactHost?.currentReactContext?.getNativeModule("DeviceInfo") as? com.facebook.react.bridge.LifecycleEventListener)?.onHostResume()
+    val deviceInfo = reactHost?.currentReactContext?.getNativeModule("DeviceInfo")
+    (deviceInfo as? com.facebook.react.bridge.LifecycleEventListener)?.onHostResume()
+    // On a resume it tells JS of a new font scale only: a new display size
+    // (MK-P7) is told by hand, through the method React Native's root view
+    // calls on a rotation (its class is internal, hence the reflection).
+    runCatching {
+      deviceInfo?.javaClass?.getMethod("emitUpdateDimensionsEvent")?.invoke(deviceInfo)
+    }
     window.decorView.post { relayoutReactRoots(window.decorView) }
   }
 

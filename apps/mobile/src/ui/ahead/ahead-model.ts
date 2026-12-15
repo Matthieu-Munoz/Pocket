@@ -9,6 +9,10 @@
 // - The bar's scale is shared by all rows: the span from the most negative
 //   margin to the largest positive one is the full width; with a negative
 //   month the zero line moves right to make room.
+// - A row shows what changed (audit H2, wave 7g): the margin carries its
+//   difference from the month above, and _Revenus_ shows only when it isn't
+//   the same; the first row, with no month above it, shows it once. The
+//   spoken row keeps every figure: nothing above it can be looked back at.
 // - Chips: a pot reaching its target, a pot-paid bill, a loan or instalment
 //   ending, at most three (two then _+n_ when there are more). A plan over
 //   the income and a pot short of its bill are sentences under the bar.
@@ -31,6 +35,8 @@ import {
   milestones,
   milestoneText,
   monthInputFor,
+  monthName,
+  parseMonthKey,
   plannedAmount,
   settingsResponseOf,
   spokenMoney,
@@ -73,6 +79,13 @@ export type ComingMonthRowView = {
   /** Charges, épargne and dépenses courantes planned. */
   expenses: Cents;
   marginText: string;
+  /**
+   * The margin's difference from the month above it, _+195 €_, _−44,99 €_
+   * (audit H2); null on the first row and when the margin is the same.
+   */
+  changeText: string | null;
+  /** _Revenus_ shows: the first row, and where the income changes (H2). */
+  showIncome: boolean;
   bar: BarGeometry;
   chips: ProjectionChip[];
   /** Chips not shown (_+2_); 0 when all fit. */
@@ -242,7 +255,9 @@ export function comingMonthRows(
   const margins = ahead.months.map((m) => m.margin);
   const largest = Math.max(0, ...margins);
   const deepest = Math.min(0, ...margins);
-  return ahead.months.map((m) => {
+  return ahead.months.map((m, i) => {
+    const above = i > 0 ? ahead.months[i - 1] : undefined;
+    const change = above ? m.margin - above.margin : 0;
     const title = capitalize(formatMonth(m.month, "long"));
     const expenses = m.bills + m.savings + m.spending;
     const ofMonth = ahead.milestones.filter((x) => x.month === m.month);
@@ -260,6 +275,7 @@ export function comingMonthRows(
     const parts = [
       title,
       `marge prévue ${spokenMoney(m.margin)}`,
+      ...(above && change !== 0 ? [spokenChange(change, above.month)] : []),
       `revenus ${spokenMoney(m.income, { planned: true })}`,
       `dépenses prévues ${spokenMoney(expenses)}`,
       ...allChips.map((c) => lowerFirst(c.text)),
@@ -272,6 +288,11 @@ export function comingMonthRows(
       income: m.income,
       expenses,
       marginText: planned(m.margin),
+      changeText:
+        change === 0
+          ? null
+          : formatMoney(change, { sign: "ledger", centsMode: "hideZero" }),
+      showIncome: m.income !== above?.income,
       bar: barGeometry(m.margin, largest, deepest),
       chips,
       more: allChips.length - chips.length,
@@ -298,6 +319,12 @@ function withBill(
       l.id === m.lineId ? { ...l, planned: bill } : l,
     ),
   };
+}
+
+/** _195 euros de plus qu’en juin_. */
+function spokenChange(change: Cents, above: MonthKey): string {
+  const name = monthName(parseMonthKey(above)[1], "long");
+  return `${spokenMoney(Math.abs(change))} de ${change > 0 ? "plus" : "moins"} qu’en ${name}`;
 }
 
 function lowerFirst(text: string): string {

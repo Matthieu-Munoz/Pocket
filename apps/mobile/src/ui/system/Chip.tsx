@@ -28,6 +28,7 @@ import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { FocusRing, useKeyboardFocus } from "./FocusRing";
 import { haptic } from "./haptics";
 import { Icon } from "./Icon";
 import {
@@ -147,6 +148,8 @@ export function Chip({
       <Animated.View style={[styles.slot, fadeIn]}>{check}</Animated.View>
     ) : null;
 
+  const main = useKeyboardFocus();
+  const close = useKeyboardFocus();
   const pressedLayer = (pressed: boolean) =>
     pressed && !disabled ? (
       <View
@@ -157,6 +160,7 @@ export function Chip({
   return (
     <View style={styles.chip}>
       <Pressable
+        {...main.focusProps}
         onPress={() => {
           if (selected !== undefined) haptic("segmentTick");
           onPress?.();
@@ -172,35 +176,39 @@ export function Chip({
         style={[styles.target, styles.mainTarget]}
       >
         {({ pressed }) => (
-          <Animated.View
-            style={[
-              styles.face,
-              {
-                borderWidth: size.fieldBorder,
-                paddingLeft: start === "none" ? space[4] : space[2],
-                paddingRight: removable ? 0 : bare ? space[2] : space[4],
-              },
-              bare ? styles.faceSquare : null,
-              faceColors,
-              removable ? styles.faceStart : null,
-            ]}
-          >
-            {startContent}
-            {bare ? null : (
-              <Animated.Text
-                numberOfLines={1}
-                ellipsizeMode="tail"
-                style={[textStyle("labelLarge"), styles.label, labelColor]}
-              >
-                {chipLabel(label)}
-              </Animated.Text>
-            )}
-            {pressedLayer(pressed)}
-          </Animated.View>
+          <View style={styles.ringed}>
+            <Animated.View
+              style={[
+                styles.face,
+                {
+                  borderWidth: size.fieldBorder,
+                  paddingLeft: start === "none" ? space[4] : space[2],
+                  paddingRight: removable ? 0 : bare ? space[2] : space[4],
+                },
+                bare ? styles.faceSquare : null,
+                faceColors,
+                removable ? styles.faceStart : null,
+              ]}
+            >
+              {startContent}
+              {bare ? null : (
+                <Animated.Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  style={[textStyle("labelLarge"), styles.label, labelColor]}
+                >
+                  {chipLabel(label)}
+                </Animated.Text>
+              )}
+              {pressedLayer(pressed)}
+            </Animated.View>
+            {main.focused ? <FocusRing radius={corner.small} /> : null}
+          </View>
         )}
       </Pressable>
       {removable ? (
         <Pressable
+          {...close.focusProps}
           onPress={onRemove}
           disabled={disabled}
           accessibilityRole="button"
@@ -208,19 +216,26 @@ export function Chip({
           style={[styles.target, styles.closeTarget]}
         >
           {({ pressed }) => (
-            <View
-              style={[
-                styles.face,
-                styles.faceEnd,
-                {
-                  backgroundColor: look.fill ?? undefined,
-                  borderColor: look.border ?? undefined,
-                  borderWidth: look.border ? size.fieldBorder : 0,
-                },
-              ]}
-            >
-              <Icon name="close" size={size.iconInline} color={look.content} />
-              {pressedLayer(pressed)}
+            <View style={styles.ringed}>
+              <View
+                style={[
+                  styles.face,
+                  styles.faceEnd,
+                  {
+                    backgroundColor: look.fill ?? undefined,
+                    borderColor: look.border ?? undefined,
+                    borderWidth: look.border ? size.fieldBorder : 0,
+                  },
+                ]}
+              >
+                <Icon
+                  name="close"
+                  size={size.iconInline}
+                  color={look.content}
+                />
+                {pressedLayer(pressed)}
+              </View>
+              {close.focused ? <FocusRing radius={corner.small} /> : null}
             </View>
           )}
         </Pressable>
@@ -236,6 +251,8 @@ const styles = StyleSheet.create({
   mainTarget: { minWidth: CHIP_MIN_WIDTH, flexShrink: 1 },
   // 48dp wide; the face keeps its own width and the rest is invisible target.
   closeTarget: { width: CHIP_CLOSE_TARGET, alignItems: "flex-start" },
+  // The face and its keyboard focus ring, which the face would clip.
+  ringed: { flexGrow: 1 },
   face: {
     flexGrow: 1,
     flexDirection: "row",

@@ -1053,6 +1053,17 @@ export const size = {
   fieldBorder: 1.5,
   fieldBorderFocus: 2,
   focusHalo: 4,
+  checkbox: 18,
+  radio: 20,
+  radioDot: 10,
+  selectionOutline: 2,
+  hairline: 1,
+  switchIcon: 16,
+  switchThumbOff: 16,
+  switchThumbOn: 24,
+  switchThumbPressed: 28,
+  emptyStateMaxWidth: 320,
+  syncIcon: 14,
 } as const;
 
 /** Window size classes: the lower bound of each, in dp (04-layout). */
@@ -1062,6 +1073,11 @@ export const breakpoint = {
   expanded: 840,
   large: 1200,
   extraLarge: 1600,
+} as const;
+
+/** Opacities that aren't a state layer's (those are `motion.stateLayer`). */
+export const opacity = {
+  textSelection: 0.4,
 } as const;
 
 /** Elevation levels in dp, and the scrim opacity. */

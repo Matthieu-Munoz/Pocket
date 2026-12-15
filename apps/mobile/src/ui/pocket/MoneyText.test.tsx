@@ -41,6 +41,14 @@ describe("MoneyText", () => {
     );
   });
 
+  it("strong: a total's weight, the same size", () => {
+    const [node] = render(
+      <MoneyText cents={84800} kind="planned" strong />,
+    ).nodes;
+    expect(node?.style.fontFamily).toBe("PocketNum-PencilLarge");
+    expect(node?.style.fontSize).toBe(type.amount.body.fontSize);
+  });
+
   it("widens by the size a caller's style sets", () => {
     const tree = render(
       <MoneyText

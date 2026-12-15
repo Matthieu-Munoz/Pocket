@@ -8,6 +8,7 @@ import {
   groups,
   icon,
   motion,
+  opacity,
   pocket,
   SCHEMES,
   size,
@@ -217,6 +218,23 @@ describe("tokens added by the design-system repass", () => {
     expect(block("@theme static")).toContain("--breakpoint-*: initial;");
     expect(theme().get("--breakpoint-medium")).toBe("37.5rem");
     expect(theme().get("--breakpoint-extra-large")).toBe("100rem");
+  });
+
+  it("has the kit's last sizes and the selection's opacity (MK-P10)", () => {
+    expect(size).toMatchObject({
+      checkbox: 18,
+      radio: 20,
+      radioDot: 10,
+      selectionOutline: 2,
+      hairline: 1,
+      switchIcon: 16,
+      switchThumbOff: 16,
+      switchThumbOn: 24,
+      switchThumbPressed: 28,
+      emptyStateMaxWidth: 320,
+      syncIcon: 14,
+    });
+    expect(opacity.textSelection).toBe(0.4);
   });
 
   it("has the switch track height and the sidebar Add button size", () => {

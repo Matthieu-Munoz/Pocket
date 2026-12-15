@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   root: { alignItems: "center", paddingTop: space[12] },
   column: {
     alignItems: "center",
-    maxWidth: 320,
+    maxWidth: size.emptyStateMaxWidth,
     paddingHorizontal: space[4],
   },
   pocket: { width: size.pocketOutline, height: size.pocketOutline },

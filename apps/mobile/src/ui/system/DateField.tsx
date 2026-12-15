@@ -19,6 +19,7 @@ import {
   pickerBound,
 } from "./date-field";
 import { FieldFrame } from "./FieldFrame";
+import { useKeyboardFocus } from "./FocusRing";
 import { Icon } from "./Icon";
 import { PocketHost } from "./PocketHost";
 
@@ -46,12 +47,14 @@ export function DateField({
 }: DateFieldProps) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
+  const { focused, focusProps } = useKeyboardFocus();
   const text = dateFieldText(value);
   const body = textStyle("bodyLarge");
 
   return (
     <>
       <Pressable
+        {...focusProps}
         onPress={() => setOpen(true)}
         disabled={disabled}
         accessibilityRole="button"
@@ -65,7 +68,7 @@ export function DateField({
           label={label}
           errorText={errorText}
           supportingText={supportingText}
-          focused={open}
+          focused={open || focused}
           error={Boolean(errorText)}
           disabled={disabled}
           trailing={

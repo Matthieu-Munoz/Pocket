@@ -24,20 +24,20 @@ describe("subscriptionsView on the phone (subscriptions.md, from the cache)", ()
     expect(view.totals.count).toBe("3 abonnements");
   });
 
-  it("rows by monthly equivalent, each with its group and its usual cents", () => {
+  it("rows by monthly equivalent, each with its group and its amount a month", () => {
     const view = subscriptionsView(data, TODAY);
     if (view.kind !== "list") throw new Error("expected the list");
     expect(
-      view.items.map((i) => [i.row.name, i.row.unit, i.cents, i.group?.name]),
+      view.items.map((i) => [
+        i.row.name,
+        i.row.column.cents,
+        i.row.column.unit,
+        i.group?.name,
+      ]),
     ).toEqual([
-      ["Téléphone", "par mois", 1599, "Abonnements"],
-      ["Netflix", "par mois", 1349, "Abonnements"],
-      [
-        "Stockage en ligne",
-        `par an (2,50${NB}€ par mois)`,
-        2999,
-        "Abonnements",
-      ],
+      ["Téléphone", 1599, "par mois", "Abonnements"],
+      ["Netflix", 1349, "par mois", "Abonnements"],
+      ["Stockage en ligne", 250, "par mois", "Abonnements"],
     ]);
     expect(view.footer).toBe(
       "Une charge devient un abonnement avec le réglage « Abonnement ».",

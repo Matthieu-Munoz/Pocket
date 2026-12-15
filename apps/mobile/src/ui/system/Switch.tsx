@@ -20,7 +20,6 @@ import { withOpacity } from "../theme-map";
 import { haptic } from "./haptics";
 import { Icon } from "./Icon";
 import {
-  SWITCH_ICON,
   SWITCH_TRACK_HEIGHT,
   switchHaptic,
   switchIcon,
@@ -133,7 +132,7 @@ export function Switch({
           style={[styles.thumb, { backgroundColor: look.thumb }, thumbStyle]}
         >
           <Animated.View style={iconStyle}>
-            <Icon name="check" size={SWITCH_ICON} color={icon.tint} />
+            <Icon name="check" size={size.switchIcon} color={icon.tint} />
           </Animated.View>
         </Animated.View>
       </View>
@@ -158,13 +157,13 @@ const styles = StyleSheet.create({
     width: size.switchTrackWidth,
     height: SWITCH_TRACK_HEIGHT,
     borderRadius: corner.full,
-    borderWidth: 2,
+    borderWidth: size.selectionOutline,
   },
   // Positioned inside the 2dp border: offsets are from the track's outer edge.
   thumb: {
     position: "absolute",
-    marginLeft: -2,
-    marginTop: -2,
+    marginLeft: -size.selectionOutline,
+    marginTop: -size.selectionOutline,
     borderRadius: corner.full,
     alignItems: "center",
     justifyContent: "center",

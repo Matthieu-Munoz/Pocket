@@ -332,6 +332,16 @@ function readModel(root: Node) {
       );
   }
 
+  // Opacities with a name of their own (the rest are motion.stateLayer's).
+  const opacityNode = child(root, "opacity", "");
+  const opacity: Record<string, number> = {};
+  for (const k of keysOf(opacityNode))
+    opacity[k] = num(
+      tokenValue(child(opacityNode, k, "opacity"), `opacity.${k}`),
+      "",
+      `opacity.${k}`,
+    );
+
   // Elevation
   const elevationNode = child(root, "elevation", "");
   const elevation: Record<string, number> = {};
@@ -468,6 +478,7 @@ function readModel(root: Node) {
     corner,
     size,
     breakpoint,
+    opacity,
     elevation,
     webShadow,
     motion,
@@ -570,6 +581,9 @@ export const size = ${literal(m.size)} as const;
 
 /** Window size classes: the lower bound of each, in dp (04-layout). */
 export const breakpoint = ${literal(m.breakpoint)} as const;
+
+/** Opacities that aren't a state layer's (those are \`motion.stateLayer\`). */
+export const opacity = ${literal(m.opacity)} as const;
 
 /** Elevation levels in dp, and the scrim opacity. */
 export const elevation = ${literal(m.elevation)} as const;

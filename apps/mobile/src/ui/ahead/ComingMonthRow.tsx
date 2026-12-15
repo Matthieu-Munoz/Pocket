@@ -2,9 +2,10 @@
 // layout, § States, § Accessibility). The month `titleMedium` and, on the
 // same line and end-aligned, _Marge prévue_ `bodyMedium` with the margin
 // `amount.title` in pencil (the pair wraps to a second line together, still
-// end-aligned); the pencil bar on the list's shared scale, no track, hidden
-// from TalkBack; _Revenus_ and _Dépenses prévues_ `bodySmall` with pencil
-// amounts; the projection chips (labels: they do nothing on tap); the
+// end-aligned), under it its difference from the month above (_+195 €_,
+// `amount.small`; audit H2); the pencil bar on the list's shared scale, no track, hidden
+// from TalkBack; _Revenus_, only where it changes, and _Dépenses prévues_
+// `bodySmall` with pencil amounts; the projection chips (labels: they do nothing on tap); the
 // negative and short sentences under the bar. The row is one focus stop with
 // button role and the pressed state layer of the app's other tappable rows;
 // a tap opens the month on Home.
@@ -78,17 +79,29 @@ export function ComingMonthRow({
           {row.title}
         </Text>
         <View style={styles.margin}>
-          <Text style={[textStyle("bodyMedium"), { color: muted }]}>
-            {AHEAD_COPY.margin}
-          </Text>
-          <Text
-            style={[amountTextStyle("title", "planned"), { color: pencil }]}
-          >
-            {widenSeparators(
-              row.marginText,
-              amountTextStyle("title", "planned"),
-            )}
-          </Text>
+          <View style={styles.figure}>
+            <Text style={[textStyle("bodyMedium"), { color: muted }]}>
+              {AHEAD_COPY.margin}
+            </Text>
+            <Text
+              style={[amountTextStyle("title", "planned"), { color: pencil }]}
+            >
+              {widenSeparators(
+                row.marginText,
+                amountTextStyle("title", "planned"),
+              )}
+            </Text>
+          </View>
+          {row.changeText ? (
+            <Text
+              style={[amountTextStyle("small", "planned"), { color: pencil }]}
+            >
+              {widenSeparators(
+                row.changeText,
+                amountTextStyle("small", "planned"),
+              )}
+            </Text>
+          ) : null}
         </View>
       </View>
       <PencilBar bar={row.bar} month={row.month} index={index} />
@@ -98,12 +111,14 @@ export function ComingMonthRow({
         </Text>
       ))}
       <View style={styles.totals}>
-        <View style={styles.pair}>
-          <Text style={[textStyle("bodySmall"), { color: muted }]}>
-            {AHEAD_COPY.income}
-          </Text>
-          <MoneyText cents={row.income} kind="planned" amountStyle="small" />
-        </View>
+        {row.showIncome ? (
+          <View style={styles.pair}>
+            <Text style={[textStyle("bodySmall"), { color: muted }]}>
+              {AHEAD_COPY.income}
+            </Text>
+            <MoneyText cents={row.income} kind="planned" amountStyle="small" />
+          </View>
+        ) : null}
         <View style={styles.pair}>
           <Text style={[textStyle("bodySmall"), { color: muted }]}>
             {AHEAD_COPY.expenses}
@@ -309,8 +324,8 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
     columnGap: space[4],
   },
-  margin: {
-    marginStart: "auto",
+  margin: { marginStart: "auto", alignItems: "flex-end" },
+  figure: {
     flexDirection: "row",
     alignItems: "baseline",
     gap: space[2],

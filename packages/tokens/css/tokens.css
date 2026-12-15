@@ -234,6 +234,17 @@
   --spacing-field-border: 0.0938rem;
   --spacing-field-border-focus: 0.125rem;
   --spacing-focus-halo: 0.25rem;
+  --spacing-checkbox: 1.125rem;
+  --spacing-radio: 1.25rem;
+  --spacing-radio-dot: 0.625rem;
+  --spacing-selection-outline: 0.125rem;
+  --spacing-hairline: 0.0625rem;
+  --spacing-switch-icon: 1rem;
+  --spacing-switch-thumb-off: 1rem;
+  --spacing-switch-thumb-on: 1.5rem;
+  --spacing-switch-thumb-pressed: 1.75rem;
+  --spacing-empty-state-max-width: 20rem;
+  --spacing-sync-icon: 0.875rem;
   --text-display-large: 3.5625rem;
   --text-display-large--line-height: 4rem;
   --text-display-large--letter-spacing: -0.0088em;

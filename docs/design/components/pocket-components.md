@@ -1178,18 +1178,19 @@ Janvier 2027                              Marge prévue   582,35 €
 Revenus 2 580 €      Dépenses prévues 1 997,65 €
 
 Février 2027                              Marge prévue   597,35 €
+                                                            +15 €     its difference from the month above
 ▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨
-Revenus 2 580 €      Dépenses prévues 1 982,65 €
+Dépenses prévues 1 982,65 €
  …
 Décembre 2027                             Marge prévue   782,35 €
 ▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨▨
-Revenus 2 580 €      Dépenses prévues 1 797,65 €
+Dépenses prévues 1 797,65 €
 ┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐
 ┊ ▤ Prêt étudiant terminé ┊                                           projection chip, 24dp, request_quote icon
 └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
 ```
 
-**Parts.** Month name `titleMedium` (year always shown); label _Marge prévue_ `bodyMedium`, `onSurfaceVariant`, and the margin `amount.title`, **pencil**, end-aligned on the month's line (when they don't fit beside the month name, they wrap together to a second line, still end-aligned); bar; income and planned outgoings line (_Revenus_, _Dépenses prévues_: charges, épargne and dépenses courantes), `bodySmall`, with pencil amounts, the two pairs separated by `space.6`; projection chips.
+**Parts.** Month name `titleMedium` (year always shown); label _Marge prévue_ `bodyMedium`, `onSurfaceVariant`, and the margin `amount.title`, **pencil**, end-aligned on the month's line (when they don't fit beside the month name, they wrap together to a second line, still end-aligned), under it on Android its difference from the month above (_+195 €_, `amount.small`, pencil; audit H2); bar; income and planned outgoings line (_Revenus_, on Android only on the first row and where it changes, and _Dépenses prévues_: charges, épargne and dépenses courantes), `bodySmall`, with pencil amounts, the two pairs separated by `space.6`; projection chips.
 
 **The bar.** Follows [08-data-viz.md](../08-data-viz.md#coming-months-à-venir): length = the month's expected margin on a scale shared by all rows (the largest absolute margin is the full width). Drawn in pencil: 1.5dp `pocket.pencilLine` outline, `pocket.pencilHatch` 45° hatch, no fill, 6dp tall, `corner.full`, with no track behind it (an empty track would read as a target). Everything in this list is planned, so nothing is solid. The current month is not in the list (it lives on Home).
 

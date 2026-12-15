@@ -52,6 +52,7 @@ export const SYMBOL_POINTS: Readonly<Record<string, number>> = {
   done: 0xe876,
   download: 0xf090,
   downloading: 0xf001,
+  drag_handle: 0xe25d,
   edit: 0xe3c9,
   edit_calendar: 0xe742,
   edit_note: 0xe745,

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Pressable, Text } from "react-native";
 import { textStyle } from "@/ui/fonts";
 import { FieldFrame } from "@/ui/system/FieldFrame";
+import { useKeyboardFocus } from "@/ui/system/FocusRing";
 import { Icon } from "@/ui/system/Icon";
 import { useTheme } from "@/ui/theme";
 import { withOpacity } from "@/ui/theme-map";
@@ -28,9 +29,11 @@ export function TimeField({
 }) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
+  const { focused, focusProps } = useKeyboardFocus();
   return (
     <>
       <Pressable
+        {...focusProps}
         onPress={() => setOpen(true)}
         disabled={disabled}
         accessibilityRole="button"
@@ -41,7 +44,7 @@ export function TimeField({
       >
         <FieldFrame
           label={label}
-          focused={open}
+          focused={open || focused}
           error={false}
           disabled={disabled}
           trailing={

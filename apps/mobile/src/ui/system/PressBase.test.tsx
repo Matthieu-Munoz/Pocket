@@ -1,0 +1,136 @@
+// The keyboard focus on Android (MK-P8, 10-accessibility § Keyboard): with a
+// keyboard attached, a focused button draws Pocket's ring (2dp `primary`,
+// 2dp outside, following its corners), and Android's own grey rectangle over
+// its whole target never shows, not even after a touch. Android leaves its
+// rectangle out of a view whose background has a focused state, as a ripple
+// does: the button's is transparent.
+import { corner, size, space } from "@pocket/tokens";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
+import { render } from "@/test/native-host";
+
+type Props = Record<string, unknown>;
+const drawn = vi.hoisted(() => ({ views: [] as Record<string, unknown>[] }));
+const pressable = vi.hoisted(() => ({ last: {} as Record<string, unknown> }));
+
+vi.mock("react-native", async () => {
+  const m = await import("@/test/native-host");
+  return {
+    ...m.reactNative,
+    View: (props: Props) => {
+      drawn.views.push(props);
+      return m.View(props);
+    },
+    Pressable: (props: Props) => {
+      pressable.last = props;
+      return m.Pressable(props);
+    },
+  };
+});
+vi.mock("react-native-reanimated", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    default: { View },
+    useAnimatedStyle: () => ({}),
+    useSharedValue: (value: unknown) => ({ value }),
+    withSpring: (value: unknown) => value,
+  };
+});
+vi.mock("./Icon", () => ({ Icon: () => null }));
+vi.mock("../bars/Glyph", () => ({ Glyph: () => null }));
+vi.mock("./haptics", () => ({ haptic: () => {} }));
+vi.mock("./useReducedMotion", () => ({ useReducedMotion: () => false }));
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+
+const { PressBase } = await import("./PressBase");
+const { colors } = await import("@pocket/tokens");
+const { flatten } = await import("@/test/native-host");
+
+const button = (props: object = {}) => (
+  <PressBase variant="primary" onPress={() => {}} {...props}>
+    {null}
+  </PressBase>
+);
+const ring = () =>
+  drawn.views.map((v) => flatten(v.style)).find((s) => s.borderColor);
+
+describe("a focused button", () => {
+  beforeEach(() => {
+    drawn.views = [];
+  });
+
+  it("has no ring at rest, and keeps Android's grey rectangle off", () => {
+    const tree = render(button());
+    expect(ring()).toBeUndefined();
+    const [target] = tree.nodes.filter((n) => n.type === "Pressable");
+    expect(target?.props.android_ripple).toEqual({ color: "transparent" });
+  });
+
+  it("draws Pocket's ring outside its corners while it has the focus", async () => {
+    const root = await mount(button({ radius: corner.medium }));
+    drawn.views = [];
+    await live(pressable.last.onFocus as () => void);
+    const out = space.half + size.fieldBorderFocus;
+    expect(ring()).toMatchObject({
+      position: "absolute",
+      top: -out,
+      left: -out,
+      right: -out,
+      bottom: -out,
+      borderWidth: 2,
+      borderColor: colors.light.primary,
+      borderRadius: corner.medium + out,
+    });
+    drawn.views = [];
+    await live(pressable.last.onBlur as () => void);
+    expect(ring()).toBeUndefined();
+    await root.unmount();
+  });
+
+  it("leaves the ring to a control inside it that has the focus", async () => {
+    const root = await mount(button());
+    drawn.views = [];
+    const focus = pressable.last.onFocus as (e: object) => void;
+    await live(() => focus({ target: "inner", currentTarget: "outer" }));
+    expect(ring()).toBeUndefined();
+    await live(() => focus({ target: "outer", currentTarget: "outer" }));
+    expect(ring()).toBeDefined();
+    await root.unmount();
+  });
+
+  it("takes the surface's own colour on a brand surface", async () => {
+    const root = await mount(button({ focusColor: colors.light.surface }));
+    drawn.views = [];
+    await live(pressable.last.onFocus as () => void);
+    expect(ring()?.borderColor).toBe(colors.light.surface);
+    await root.unmount();
+  });
+});
+
+describe("the month heading", () => {
+  it("has Pocket's ring too, not Android's grey rectangle", async () => {
+    const { RangeLine } = await import("../bars/MonthHeading");
+    drawn.views = [];
+    const root = await mount(
+      <RangeLine
+        range="5 déc. → 4 janv."
+        sync={
+          {
+            icon: "cloud_off",
+            text: "hors ligne",
+            error: false,
+            opensSheet: true,
+          } as never
+        }
+        onSync={() => {}}
+      />,
+    );
+    expect(pressable.last.android_ripple).toEqual({ color: "transparent" });
+    await live(pressable.last.onFocus as () => void);
+    expect(ring()?.borderColor).toBe(colors.light.primary);
+    await root.unmount();
+  });
+});

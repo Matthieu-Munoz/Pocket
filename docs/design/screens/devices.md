@@ -68,7 +68,7 @@ With _Il a été perdu ou volé_ checked, _Retirer_ removes the device and chang
 
 ## Web layout
 
-The _Appareils_ section of the _Réglages_ page, after _Synchronisation_, in the page's two-column rows: each device with its avatar, label and meta (two devices of one name add the day each was added, _Vu aujourd’hui · ajouté le 12 déc._, this one included, so the one to remove can be told; Phase 7, G-18), and on the others an icon button `more_vert` (_Plus d’actions pour Pixel 8_) opening a menu with _Renommer_ and _Retirer cet appareil_ (this browser: _Renommer_ only). The same revoke dialog, centred. No _Ajouter un appareil_: a browser can't scan, so a new device is approved from a phone. The rotation's progress shows above the section's list.
+The _Appareils_ section of the _Réglages_ page, after _Synchronisation_, in the page's two-column rows: each device with its avatar, label and meta (two devices of one name add the day each was added, _Vu aujourd’hui · ajouté le 12 déc._, this one included, so the one to remove can be told; Phase 7, G-18; the same on Android), and on the others an icon button `more_vert` (_Plus d’actions pour Pixel 8_) opening a menu with _Renommer_ and _Retirer cet appareil_ (this browser: _Renommer_ only). The same revoke dialog, centred. No _Ajouter un appareil_: a browser can't scan, so a new device is approved from a phone. The rotation's progress shows above the section's list.
 
 ## States
 

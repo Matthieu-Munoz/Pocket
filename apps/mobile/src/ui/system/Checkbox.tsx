@@ -45,7 +45,7 @@ export type CheckboxProps = {
   testID?: string;
 };
 
-const BOX = 18;
+const BOX = size.checkbox;
 const CHECK = checkMark(BOX);
 /** Reduced motion is handled here (a fade instead of the draw), so the spring always runs. */
 const CHECK_SPRING = {
@@ -107,7 +107,7 @@ export function Checkbox({
                 d={CHECK.d}
                 fill="none"
                 stroke={look.onMark}
-                strokeWidth={2}
+                strokeWidth={size.selectionOutline}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 strokeDasharray={[CHECK.length, CHECK.length]}
@@ -155,10 +155,14 @@ const styles = StyleSheet.create({
     width: BOX,
     height: BOX,
     borderRadius: corner.extraSmall / 2,
-    borderWidth: 2,
+    borderWidth: size.selectionOutline,
   },
   // Over the whole box, border included (absolute children start inside the
   // border), so the path's coordinates are the box's.
-  mark: { position: "absolute", left: -2, top: -2 },
+  mark: {
+    position: "absolute",
+    left: -size.selectionOutline,
+    top: -size.selectionOutline,
+  },
   text: { flex: 1, paddingVertical: space[2] },
 });
