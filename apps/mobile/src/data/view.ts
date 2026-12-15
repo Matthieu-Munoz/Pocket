@@ -26,8 +26,8 @@ import {
   type Account,
   accountBalance,
   type BootstrapResponse,
-  budgetMonthOf,
   type Cents,
+  countedMonthOf,
   type DueValidateRequest,
   type Id,
   type IsoDate,
@@ -100,14 +100,18 @@ export const ENGINE: BalanceEngine = {
 };
 
 /**
- * The budget month a date counts for. Before setup has chosen a start day
+ * The month a row placed by its date counts for, on its line's or account's
+ * calendar (`countedMonthOf`). Before setup has chosen a start day
  * (no rules: the server refuses the write with _Choisis d’abord le jour de
  * début du mois_), its calendar month, so the queued row still shows.
  */
-function countsForOf(date: IsoDate, b: BootstrapResponse): MonthKey {
+function countsForOf(
+  row: { date: IsoDate; lineId: Id | null; accountId: Id },
+  b: BootstrapResponse,
+): MonthKey {
   return b.rules.length > 0
-    ? budgetMonthOf(date, b.rules)
-    : (date.slice(0, 7) as MonthKey);
+    ? countedMonthOf({ ...row, countsFor: null }, b)
+    : (row.date.slice(0, 7) as MonthKey);
 }
 
 /** The transaction as the server stores an upsert (decisions: counts-for stored resolved). */
@@ -124,7 +128,7 @@ function upserted(
     createdAt: existing?.createdAt ?? queued.queuedAt,
     updatedAt: queued.queuedAt,
     ...fields,
-    countsFor: fields.countsFor ?? countsForOf(fields.date, b),
+    countsFor: fields.countsFor ?? countsForOf(fields, b),
     // A body queued before the owner round has neither key (no zod parse here).
     name: fields.name ?? null,
     emoji: fields.emoji ?? null,
@@ -199,7 +203,10 @@ function doneTransfer(
     type: "transfer",
     amount: p.amount,
     date: body.date,
-    countsFor: countsForOf(body.date, b),
+    countsFor: countsForOf(
+      { date: body.date, lineId: null, accountId: p.fromAccountId },
+      b,
+    ),
     accountId: p.fromAccountId,
     potId: p.fromPotId,
     toAccountId: p.toAccountId,

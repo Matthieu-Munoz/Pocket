@@ -10,10 +10,11 @@ import { addMonths, type DateRange, daysLeft, weekOf } from "./calendar";
 import { parisDayOf } from "./paris-day";
 import { potAvailable, potCovered } from "./pots";
 import {
-  occursIn,
+  dayLeftOut,
   planFor,
   plannedAmount,
   plannedIn,
+  scheduledIn,
   weeklyBase,
 } from "./schedule";
 import type {
@@ -492,19 +493,24 @@ function byDateThenCreation(a: Transaction, b: Transaction): number {
  * _par an_ = Σ amount × occurrences in the 12 months from `month` (an ended
  * line counts none, one ending or starting within them only its own),
  * _par mois_ = round(par an ÷ 12). Overrides are ignored: the totals describe
- * the usual cost (subscriptions.md § Data).
+ * the usual cost (subscriptions.md § Data). So does a month that a change of
+ * the account's day left without the line's (`dayLeftOut`): the 12 months run
+ * one further, and a year is still 12 payments.
  */
 export function subscriptionTotals(
   lines: Line[],
   month: MonthKey,
-  _ctx: PlanContext,
+  ctx: PlanContext,
 ): { monthly: Cents; yearly: Cents } {
   let yearly = 0;
   for (const line of lines) {
     if (line.kind !== "bill" || !line.subscription) continue;
     if (line.archivedAt !== null) continue;
-    for (let i = 0; i < 12; i += 1) {
-      if (occursIn(line, addMonths(month, i))) yearly += line.amount;
+    let months = 12;
+    for (let i = 0; i < months; i += 1) {
+      const at = addMonths(month, i);
+      if (dayLeftOut(line, at, ctx)) months += 1;
+      else if (scheduledIn(line, at, ctx)) yearly += line.amount;
     }
   }
   return { monthly: Math.round(yearly / 12), yearly };

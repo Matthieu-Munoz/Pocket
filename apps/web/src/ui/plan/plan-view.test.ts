@@ -66,6 +66,39 @@ describe("buildPlanView", () => {
     ]);
   });
 
+  it("lists a last payment that a change of the account's day moved past the stored end", () => {
+    const JAN = "2027-01" as MonthKey;
+    const base = ctx();
+    const own = {
+      ...base,
+      // 5 until décembre, then 2: décembre has no 3rd, janvier pays it.
+      accounts: base.accounts.map((a) =>
+        a.id === exampleIds.accounts.compteCourant
+          ? { ...a, monthStart: [{ fromMonth: JAN, startDay: 2 }] }
+          : a,
+      ),
+      lines: base.lines.map((l) =>
+        l.id === exampleIds.lines.loyer
+          ? {
+              ...l,
+              defaultAccountId: exampleIds.accounts.compteCourant,
+              dueDay: 3,
+              endMonth: DEC,
+            }
+          : l,
+      ),
+    };
+    const rentIn = (month: MonthKey, on: PlanContext) =>
+      logementOf(buildPlanView({ month, current: DEC, ctx: on }))?.rows.find(
+        (r) => r.line.id === exampleIds.lines.loyer,
+      )?.amount;
+    expect(rentIn(DEC, own)).toBeUndefined();
+    expect(rentIn(JAN, own)).toBe(78000);
+    const steady = { ...own, accounts: base.accounts };
+    expect(rentIn(DEC, steady)).toBe(78000);
+    expect(rentIn(JAN, steady)).toBeUndefined();
+  });
+
   it("keeps a yearly line not due this month in its group, counted nowhere (S3)", () => {
     const view = buildPlanView({ month: DEC, current: DEC, ctx: ctx() });
     const abonnements = view.groups.find((g) => g.group.name === "Abonnements");

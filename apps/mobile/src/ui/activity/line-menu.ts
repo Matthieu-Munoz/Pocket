@@ -19,7 +19,7 @@ export type LineMenuAction =
 export function lineMenu(args: {
   month: MonthKey;
   closed: boolean;
-  /** `plannedIn(line, month, rules)`. */
+  /** `plannedIn(line, month, ctx)`. */
   planned: boolean;
   canMove: boolean;
 }): { label: string; action: LineMenuAction }[] {

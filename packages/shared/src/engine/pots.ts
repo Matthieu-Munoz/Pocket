@@ -10,10 +10,12 @@ import type { PendingTransfer } from "../domain/transfers";
 import { countedMonthOf } from "./account-months";
 import { addMonths, budgetMonthOf, monthsBetween } from "./calendar";
 import {
+  dayLeftOut,
   instalmentMonths,
-  occursIn,
+  lastMonthOf,
   plannedAmount,
   plannedIn,
+  scheduledIn,
 } from "./schedule";
 import type {
   InstalmentProgress,
@@ -115,10 +117,10 @@ export function potTargetPace(
     (l) => l.kind === "savings" && l.potId === pot.id,
   );
   const monthly = savings
-    .filter(
-      (l) =>
-        l.archivedAt === null && (l.endMonth === null || l.endMonth >= current),
-    )
+    .filter((l) => {
+      const last = lastMonthOf(l, input);
+      return l.archivedAt === null && (last === null || last >= current);
+    })
     .reduce((sum, l) => sum + l.amount, 0);
   const bill = setAsideTarget(pot, input, current);
   const targetAmount = bill ? bill.amount : pot.targetAmount;
@@ -188,10 +190,11 @@ function setAsideTarget(
     if (line.kind !== "bill" || line.paidFromPotId !== pot.id) continue;
     if (line.archivedAt !== null) continue;
     const settled = lineActuals(line, input);
+    const last = lastMonthOf(line, input);
     for (let i = 0; i < MAX_MONTHS_AHEAD; i += 1) {
       const month = addMonths(current, i);
       if (found !== null && month >= found.month) break;
-      if (line.endMonth !== null && month > line.endMonth) break;
+      if (last !== null && month > last) break;
       if (!plannedIn(line, month, input)) continue;
       if (i === 0 && settled.has(month)) continue;
       found = {
@@ -248,7 +251,9 @@ export function setAsideProposal(
  * `remaining` is `loanRemaining`, the current month `input.month`
  * (pocket-components § Loan row; Phase 4 plan, Loan progress):
  *
- * - `total`: the line's occurrences from its start month to its end month;
+ * - `endMonth`: the line's last month (`lastMonthOf`: its end month, later
+ *   when a change of its account's day left a month out);
+ * - `total`: the line's occurrences from its start month to that one;
  *   `made`: those before the current month, plus the current one if settled.
  *   Both null when the line has no end month or its start is unknown (the
  *   bar is hidden): the line starts in the first budget month (setup starts
@@ -301,11 +306,12 @@ export function loanProgress(
     line.startMonth !== budgetMonthOf(loan.startingDate, input.rules);
   let made: number | null = null;
   let total: number | null = null;
-  if (startKnown && line.endMonth !== null) {
-    total = occurrences(line, line.startMonth, line.endMonth);
+  const endMonth = lastMonthOf(line, input);
+  if (startKnown && endMonth !== null) {
+    total = occurrences(line, line.startMonth, endMonth, input);
     made =
-      occurrences(line, line.startMonth, addMonths(current, -1)) +
-      (settledNow && occursIn(line, current) ? 1 : 0);
+      occurrences(line, line.startMonth, addMonths(current, -1), input) +
+      (settledNow && scheduledIn(line, current, input) ? 1 : 0);
   }
 
   const payment = line.amount;
@@ -320,7 +326,7 @@ export function loanProgress(
     let count = 0;
     for (let i = settledNow ? 1 : 0; i < MAX_MONTHS_AHEAD; i += 1) {
       const month = addMonths(current, i);
-      if (!occursIn(open, month)) continue;
+      if (!scheduledIn(open, month, input)) continue;
       count += 1;
       if (count === remainingPayments) {
         projectedEnd = month;
@@ -333,7 +339,7 @@ export function loanProgress(
     lineId: line.id,
     payment,
     dueDay: line.dueDay,
-    endMonth: line.endMonth,
+    endMonth,
     made,
     total,
     remainingPayments,
@@ -352,10 +358,15 @@ function firstBudgetMonth(ctx: PlanContext): MonthKey | null {
 }
 
 /** The line's occurrences from `from` to `to`, both included (0 when `to` is before `from`). */
-function occurrences(line: Line, from: MonthKey, to: MonthKey): number {
+function occurrences(
+  line: Line,
+  from: MonthKey,
+  to: MonthKey,
+  ctx: PlanContext,
+): number {
   let count = 0;
   for (let month = from; month <= to; month = addMonths(month, 1)) {
-    if (occursIn(line, month)) count += 1;
+    if (scheduledIn(line, month, ctx)) count += 1;
   }
   return count;
 }
@@ -364,7 +375,10 @@ function occurrences(line: Line, from: MonthKey, to: MonthKey): number {
  * An instalment line's payments (`instalmentMonths`): a month with a live
  * row on the line counting for it is settled, at its rows' net (ink, _Déjà
  * payé_); the others at their planned amount, the last one the remainder
- * (pencil, _Reste à payer_).
+ * (pencil, _Reste à payer_). A row that still counts for a month its
+ * account's change of day left out (paid early, or placed by hand) is the
+ * next month's payment, the one with the line's day: paid + to pay stays the
+ * total.
  *
  * Input: every live row on the line, from every month of the line (not only
  * `input.month`'s: the month's input from `loadMonthInput` holds only those,
@@ -378,7 +392,12 @@ export function instalmentProgress(
   input: MonthInput,
 ): InstalmentProgress {
   const actuals = lineActuals(line, input);
-  const months = instalmentMonths(line);
+  for (const [month, amount] of [...actuals]) {
+    if (!dayLeftOut(line, month, input)) continue;
+    const next = addMonths(month, 1);
+    actuals.set(next, (actuals.get(next) ?? 0) + amount);
+  }
+  const months = instalmentMonths(line, input);
   const payments = months.map((month) => {
     const actual = actuals.get(month);
     return actual === undefined
@@ -401,7 +420,7 @@ export function instalmentProgress(
     made,
     paid,
     toPay,
-    lastMonth: months.at(-1) ?? line.endMonth ?? line.startMonth,
+    lastMonth: months.at(-1) ?? lastMonthOf(line, input) ?? line.startMonth,
     payments,
   };
 }

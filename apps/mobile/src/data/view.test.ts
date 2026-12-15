@@ -132,6 +132,31 @@ describe("applyQueue: transactions", () => {
     expect(data.transactions).toHaveLength(b.transactions.length + 1);
   });
 
+  it("a queued create with no month chosen follows its account's own month", () => {
+    const b = bootstrapFixture();
+    const own = {
+      ...b,
+      accounts: b.accounts.map((a) =>
+        a.id === CC
+          ? {
+              ...a,
+              monthStart: [{ fromMonth: month("2026-12"), startDay: 12 }],
+            }
+          : a,
+      ),
+    };
+    const body = upsertBody({ countsFor: null, lineId: null });
+    const counts = (on: BootstrapResponse) =>
+      byId(
+        view(on, enqueueUpsert(emptyQueue(), NEW, body, context(on)))
+          .transactions,
+        NEW,
+      ).countsFor;
+    expect(body.date).toBe("2026-12-10");
+    expect(counts(b)).toBe("2026-12");
+    expect(counts(own)).toBe("2026-11");
+  });
+
   it("a queued create carries its name and emoji (owner round, item 4)", () => {
     const b = bootstrapFixture();
     const body = upsertBody({

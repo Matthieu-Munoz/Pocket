@@ -230,6 +230,41 @@ describe("the picker (_Toutes les lignes_)", () => {
     ]);
     expect(pickerGroups(data, "income", "")).toHaveLength(1);
   });
+
+  it("reads each line's own month: its moved end, its day paid early", () => {
+    // The current account goes from the budget's day to the 2nd in janvier:
+    // the 3rd of January is janvier's payment, not décembre's.
+    const onAccount = (startDay: number | null) => ({
+      accounts: exampleWorld.accounts.map((a) =>
+        a.id === exampleIds.accounts.compteCourant
+          ? {
+              ...a,
+              monthStart: [{ fromMonth: "2027-01" as MonthKey, startDay }],
+            }
+          : a,
+      ),
+      lines: [
+        {
+          ...line(L.loyer),
+          defaultAccountId: exampleIds.accounts.compteCourant,
+          dueDay: 3,
+          endMonth: "2026-12" as MonthKey,
+        },
+      ],
+    });
+    const offered = (today: string, startDay: number | null) =>
+      pickerGroups(
+        { ...data, ...onAccount(startDay), today: today as IsoDate },
+        "expense",
+        "",
+      ).length;
+    expect(offered("2026-12-30", 2)).toBe(1);
+    expect(offered("2027-01-03", 2)).toBe(1);
+    expect(offered("2027-02-03", 2)).toBe(0);
+    // On the budget's month, it ends with décembre.
+    expect(offered("2027-01-03", null)).toBe(1);
+    expect(offered("2027-01-05", null)).toBe(0);
+  });
 });
 
 describe("leaveBy (add.md § Routes)", () => {

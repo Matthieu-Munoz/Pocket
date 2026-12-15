@@ -23,7 +23,7 @@ import type { Line, LineKind } from "../domain/lines";
 import type { Cents, Id, MonthKey } from "../domain/primitives";
 import { parseMonthKey } from "../domain/primitives";
 import { addMonths } from "../engine/calendar";
-import { occursIn, plannedAmount } from "../engine/schedule";
+import { lastMonthOf, plannedAmount, scheduledIn } from "../engine/schedule";
 import type { PlanContext, PlannedLine, PlanSummary } from "../engine/types";
 import { monthName } from "../format/dates";
 import { formatMoney, spokenMoney } from "../format/money";
@@ -144,11 +144,12 @@ export function notDueLines(
   for (const line of lines) {
     if (line.frequency !== "yearly" || line.archivedAt !== null) continue;
     if (line.startMonth > month) continue;
-    if (line.endMonth !== null && line.endMonth < month) continue;
-    if (occursIn(line, month)) continue;
+    const last = lastMonthOf(line, ctx);
+    if (last !== null && last < month) continue;
+    if (scheduledIn(line, month, ctx)) continue;
     for (let i = 1; i <= 12; i += 1) {
       const next = addMonths(month, i);
-      if (occursIn(line, next)) {
+      if (scheduledIn(line, next, ctx)) {
         result.push({
           lineId: line.id,
           amount: plannedAmount(line, next, ctx),
