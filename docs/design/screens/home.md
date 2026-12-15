@@ -24,13 +24,13 @@ The example data used in every wireframe in this folder is listed in [README.md]
 ```
 ┌──────────────────────────────────────────┐
 │  Décembre                ( ‹ │ › )  ✻    │ header 66dp (56dp scrolled): month heading
-│  5 déc. → 4 janv.                        │ (current month: highlighter swipe behind the
-│                                          │ name), range line, month capsule, settings
+│  5 déc. → 4 janv.                        │ (no highlighter: the hero has it), range
+│                                          │ line, month capsule, settings
 ├──────────────────────────────────────────┤
 │ ┌──────────────────────────────────────┐ │
-│ │ ◌  180 € à reprendre de la poche  ✕  │ │ Home banner (one at a time): pending
-│ │    Voyage                            │ │ transfers, priority 4; close on the first
-│ │                              Voir    │ │ line, the text button under the text
+│ │ ◌  180 € à reprendre de    Voir   ✕  │ │ Home banner (one at a time): pending
+│ │    la poche Voyage                   │ │ transfers, priority 4; two lines at most,
+│ │                                      │ │ the text button beside close
 │ └──────────────────────────────────────┘ │
 │                                          │
 │ ╭──────────────────────────────────────╮ │ hero card: Encre pocket
@@ -67,12 +67,13 @@ The example data used in every wireframe in this folder is listed in [README.md]
 │                              sur 40 €    │
 │  (◎) Coiffeur          Rien dépensé      │
 │                              sur 25 €    │
+│  ┊…┊ Hors plan               42,50 €     │ unplanned line row, ink, no chevron: the
+│      3 dépenses                          │ section's last row
 │                                          │
 │  À venir ce mois-ci                      │ titleMedium
 │                                          │
 │  ┊◎┊ Électricité              68 €       │ dashed ring on the avatar, pencil amount
-│      À valider ◷, aujourd’hui            │ trailing text button under the amount
-│                             Valider      │
+│      À valider ◷, aujourd’hui  Valider   │ text button at the end of the meta line
 │  (◎) Téléphone             15,99 €       │
 │      Le 12, automatique ↯                │ bolt after its word
 │  (◎) Netflix               13,49 €       │
@@ -80,11 +81,7 @@ The example data used in every wireframe in this folder is listed in [README.md]
 │  (◎) Prêt étudiant            95 €       │
 │      Le 15, automatique ↯                │
 │  ┊◎┊ Provision assurance auto 29,17 €    │ à valider, not yet due
-│      Le 28, à valider                    │
-│                             Valider      │
-│                                          │
-│  ┊…┊ Hors plan               42,50 €     │ unplanned line row, ink, no chevron
-│      3 dépenses                          │
+│      Le 28, à valider          Valider   │
 │                                          │
 │                                          │ scroll-edge fade behind the dock and Add
 │ ╭─────────────────────────────╮ ▔▔▔▔▔▔   │ navigation dock 64dp: the selected tab is
@@ -99,7 +96,7 @@ Notes:
 - Weekly lines lead with this week's spending against the weekly amount; the month figure sits underneath in `bodySmall`. Monthly lines show the month only.
 - Spending lines appear in plan order (group order, then line order in the group), never re-sorted by how full they are. A stable order lets the eye find _Courses_ in the same place every time.
 - Group headers are not shown on Home: there are rarely more than ten spending lines, and each row's avatar already carries the group color and icon.
-- The [Add button](../components/pocket-controls.md#add-button) is the 56dp brand pocket beside the dock, never extended, and doesn't fold on scroll ([Add beside the dock](../components/system-components.md#add-beside-the-dock)). The list ends with the dock's bottom padding, so the _Hors plan_ row clears the dock by 24dp ([04-layout.md](../04-layout.md#android-compact-window)).
+- The [Add button](../components/pocket-controls.md#add-button) is the 56dp brand pocket beside the dock, never extended, and doesn't fold on scroll ([Add beside the dock](../components/system-components.md#add-beside-the-dock)). The list ends with the dock's bottom padding, so the last row clears the dock by 24dp ([04-layout.md](../04-layout.md#android-compact-window)).
 - The month is the page heading, in the top-level header ([Top app bars](../components/system-components.md#top-app-bars)): tap opens the month list, a horizontal swipe on the heading steps the month, the capsule's chevrons step it too. On scroll the header eases from 66dp to 56dp, the name to `titleLarge` and the range hides ([bars spec](../../superpowers/specs/2026-12-09-bars-design.md#header-accueil)).
 - The sync status is a segment at the end of the range line (_5 déc. → 4 janv. · hors ligne_), only when there is something to say (see [Sync status](../components/pocket-components.md#sync-status)). When the two don’t fit side by side (_hors ligne · 3 en attente_ beside the capsule), and always from 130 % text, the segment takes its own line under the range, without the `·`, both whole. It never takes an action slot.
 - On another month, the [back-to-now accessory](../components/system-components.md#back-to-now-accessory) _Revenir à décembre_ rises 12dp above the dock; the header keeps only `settings`. A closed month shows a filled `task_alt` after its name, a future one its name in pencil ([Back to today](../patterns.md#back-to-today)).
@@ -132,7 +129,7 @@ Expanded web, drawn at 1440px (large), following [Home on expanded web](../04-la
 │ ▥ Rapports   │  │╭──────────────────────────────────────╮│   │ À venir ce mois-ci │ │
 │ ↻ Abonnements│  ││ Reste à dépenser       (hero card)   ││   │                    │ │
 │              │  ││ ▕▔▔ 785,65 € ▔▔▏        (hero 88px)  ││   │ Électricité   68 € │ │
-│              │  ││ 30,21 € par jour  120,86 € cette s.  ││   │ À valider [Valider]│ │
+│              │  ││ 30,21 € par jour  120,86 € cette s.  ││   │ À valider   Valider│ │
 │              │  │ ╲____________________________________╱ │   │ Téléphone  15,99 € │ │
 │              │  │                                        │   │ Le 12, automatique↯│ │
 │              │  │                                        │   │ Netflix    13,49 € │ │
@@ -140,23 +137,28 @@ Expanded web, drawn at 1440px (large), following [Home on expanded web](../04-la
 │              │  │ Courses  ▓▓▓▓▓▓▓░░░░  22,00 € sur 35 € │   │ Prêt étudiant 95 € │ │
 │              │  │          64,30 € sur 155 € ce mois-ci  │   │ Le 15, automatique↯│ │
 │              │  │ Sorties  ▓▓▓▓▓▓▓▓▓│// 80,00 € sur 60 € │   │ Provision  29,17 € │ │
-│              │  │          20 € de plus que prévu        │   │ Le 28    [Valider] │ │
-│              │  │          Prendre sur une autre ligne   │   │                    │ │
-│              │  │ Carburant ▓▓▓▓▓░░░░░  50,00 € sur 80 € │   │ Hors plan  42,50 € │ │
-│              │  │ Cadeaux  ▓▓░░░░░░░ 45,00 € sur 150 € ⟲ │   │ 3 dépenses         │ │
-│              │  │ Animaux  ▓▓▓░░░░░░░  12,90 € sur 40 €  │   └────────────────────┘ │
+│              │  │          20 € de plus que prévu        │   │ Le 28       Valider│ │
+│              │  │          Prendre sur une autre ligne   │   └────────────────────┘ │
+│              │  │ Carburant ▓▓▓▓▓░░░░░  50,00 € sur 80 € │                          │
+│              │  │ Cadeaux  ▓▓░░░░░░░ 45,00 € sur 150 € ⟲ │                          │
+│              │  │ Animaux  ▓▓▓░░░░░░░  12,90 € sur 40 €  │                          │
 │              │  │ Coiffeur ░░░░░░░░░░  Rien dépensé      │                          │
+│              │  │ Hors plan, 3 dépenses          42,50 € │                          │
 │              │  └────────────────────────────────────────┘                          │
 │ ✻ Réglages   │                                                                      │
 └──────────────┴──────────────────────────────────────────────────────────────────────┘
 ```
 
-- The hero card's content is left aligned on web, like a page title. Per day and this week sit on one line under the figure, inside the card.
+- The hero card's content starts at the left from 600px, like a page title; under 600px it is centered, as on Android. Per day and this week sit on one line under the figure, inside the card.
 - Line rows on web put the progress bar inline between the name and the amounts (one row per line, 48px), because the width allows it.
 - The pane boxes in the wireframe are layout regions, not cards: no border, no shadow, no fill.
 - **Side pane width:** 400px from 1200px (large, as drawn), 360px from 1100 to 1199px.
 - **Bar placement:** the inline bar needs a main column of 600px or more, so a window of about 1344px with the 400px side pane. At 1280px the main column is 536px (1280 − 248 sidebar − 2 × 32 padding − 32 gap − 400), so line rows put the bar under the name.
-- **Below 1100px:** the side pane moves under the main column (À venir, then Hors plan), matching the Android order.
+- **Below 1100px:** the side pane (_À venir ce mois-ci_) moves under the main column.
+- **_Hors plan_** is the last row of _Dépenses courantes_, at every width: it is spending and it counts in the hero, so it isn't in the side pane.
+- **The month's name** has no highlighter swipe on Home: the hero's is the screen's one swipe. Activité and Plan keep it on the month strip.
+- **_Valider_** sits under the amount on the meta line, at that line's height, so every _À venir_ row has the same rhythm. Its target stays 48px.
+- **Banner under 600px:** two lines at most. The action sits beside `close`; the supporting line (the transfer's _Pour …_, the check-in's figures) shows from 600px and is still read out, except the transfer's reason, which is in the region's label.
 - **Medium (600 to 839px):** navigation rail, one column max 640px, Android order. The rail's Add button opens Add as a dialog.
 - **Compact (< 600px):** identical to Android: the same header with the `settings` icon, the navigation dock, the 56dp Add button beside it and the back-to-now accessory; Add opens full screen.
 - **Medium and up:** the page header is the month heading in `headlineLarge` with the range under it in `bodyMedium` and the month capsule at the end of its row; away from the current month the row ends with the text button _Revenir à décembre_ ([bars spec](../../superpowers/specs/2026-12-09-bars-design.md#web)).
@@ -164,11 +166,11 @@ Expanded web, drawn at 1440px (large), following [Home on expanded web](../04-la
 ## Content hierarchy
 
 1. **Banner** (only when one applies): above the hero because it's time-bound and short, but visually quiet (no highlighter, no color fill beyond `surfaceContainerLow`) so the hero card stays the biggest and brightest thing.
-2. **Hero, _Reste à dépenser_.** The only `amount.hero` in the app, on the screen's one brand surface. Its swipe is the screen's one highlight (the dock's indicator and the current month's swipe in the header are states, not highlights). Below zero, its sentence says how much over the plan and names the biggest contributor, with a link to it.
+2. **Hero, _Reste à dépenser_.** The only `amount.hero` in the app, on the screen's one brand surface. Its swipe is the screen's one highlight (the dock's indicator is a state, not a highlight; the month's name in the header has no swipe). Below zero, its sentence says how much over the plan and names the biggest contributor, with a link to it.
 3. **Per day and this week**, two steps smaller (`amount.title`), side by side. They answer "can I afford this today / this week?".
 4. **Dépenses courantes**: where the variable money goes. These lines are what the owner can still influence this month, so they come before the fixed items.
 5. **À venir ce mois-ci**: bills, income and savings still due. Fixed, mostly automatic, so they come after the lines the owner controls.
-6. **Hors plan**: one row with the total. Last because it should be small; it still counts in the hero.
+6. **Hors plan**: one row with the total. Small, but it still counts in the hero; it closes _Dépenses courantes_, so it reads as spending (audit M3).
 
 Planned figures (_sur 35 €_, upcoming amounts) are pencil; real figures (_22,00 €_) are ink. Real comes first in every pair.
 
@@ -317,8 +319,8 @@ Haptics: `CONFIRM` on _Valider_, `SEGMENT_TICK` on month switch.
 
 ## Accessibility
 
-- Heading structure: page title is the month (h1 on web, _Décembre_ announced as heading on Android), then h2 for _Reste à dépenser_ block (visually it's a label), _Dépenses courantes_, _À venir ce mois-ci_, _Hors plan_. Banner is a `region` with its own label, announced before the hero.
-- Reading order: the month heading (with the sync segment when there is one), banner, hero, per day, this week, lines, upcoming, hors plan, the back-to-now accessory when shown, the dock, then the Add button.
+- Heading structure: page title is the month (h1 on web, _Décembre_ announced as heading on Android), then h2 for _Reste à dépenser_ block (visually it's a label), _Dépenses courantes_ (_Hors plan_ is its last row) and _À venir ce mois-ci_. Banner is a `region` with its own label, announced before the hero.
+- Reading order: the month heading (with the sync segment when there is one), banner, hero, per day, this week, lines, hors plan, upcoming, the back-to-now accessory when shown, the dock, then the Add button.
 - Hero TalkBack label: _Reste à dépenser : 785 euros 65, jusqu’au 4 janvier._ Negative: _Reste à dépenser : moins 48 euros. 48 euros de plus que le plan ce mois-ci._ With its biggest contributor named: _… 114 euros 35 de plus que le plan ce mois-ci, dont 942 euros 50 hors plan._, the named part its own focus stop (a link). Future: _Marge prévue pour janvier : 582 euros 35, prévu._
 - Hero is a button (_Voir le détail_) for the breakdown.
 - Line row labels, as in [Line row](../components/pocket-components.md#line-row): _Courses, cette semaine 22 euros dépensés sur 35 prévus, reste 13 euros. Ce mois-ci 64 euros 30 sur 155 prévus._ Overspent: _Sorties, 80 euros dépensés sur 60 prévus, 20 euros de plus que prévu._ Rollover: _Cadeaux, 45 euros dépensés sur 150 prévus, dont 30 reportés de novembre, reste 105 euros._

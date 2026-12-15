@@ -500,21 +500,21 @@ function SummaryFigure({
 }) {
   const { pocket } = useTheme();
   const amount = type.amount.title;
+  const figureStyle = {
+    fontFamily: "PocketNum-SemiBold",
+    fontSize: amount.fontSize,
+    lineHeight: amount.lineHeight,
+    letterSpacing: amount.letterSpacing,
+    fontVariant: ["tabular-nums" as const],
+  };
   return (
     <View style={styles.summaryColumn}>
       <Animated.Text
         key={`${figure}-${id}`}
         entering={FADE_IN}
-        style={{
-          fontFamily: "PocketNum-SemiBold",
-          fontSize: amount.fontSize,
-          lineHeight: amount.lineHeight,
-          letterSpacing: amount.letterSpacing,
-          fontVariant: ["tabular-nums"],
-          color: pocket.onBrand,
-        }}
+        style={[figureStyle, { color: pocket.onBrand }]}
       >
-        {figure}
+        {widenSeparators(figure, figureStyle)}
       </Animated.Text>
       <Text style={[textStyle("bodyMedium"), { color: pocket.brandPencil }]}>
         {label}

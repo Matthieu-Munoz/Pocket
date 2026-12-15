@@ -213,7 +213,7 @@ On a wrapped hero (see shrink-to-fit) the swipe covers both lines as one block.
 
 **Buttons on the card.** The card is a brand surface, so the only button it holds is a text button with its label, icon and state layer in `pocket.onBrand` (6.5:1 light, 7.2:1 dark), the web focus ring in `pocket.onBrand` too ([pocket-controls.md](pocket-controls.md#on-a-brand-surface)): _Prendre sur une autre ligne_, _Voir la clôture_, _Clôturer novembre_, _Voir les mois à venir_. Never a primary, secondary or tonal button: an _Encre_ pill on the _Encre_ card is 1:1 and invisible, and a pill on the brand surface is the "blue everywhere" the rebrand rules out (D24). At most one button on the card, under the figure or the state sentence, aligned like them (centered on Android, start on web).
 
-**Tokens.** Card `pocket.brand`. Label `labelLarge`, `pocket.onBrand`. Figure `amount.hero` (Android 64/68, web 88/92, wght 600, `wdth 110`, `ROND 100`, `opsz 144`, tracking −1.5%), cents `amount.heroCents` (50%, wght 500). Space: `space.10` above the card (measured from the [Home banner](#home-banner)'s bottom when one shows), `space.2` label to swipe, `space.5` swipe to summary figures or to the state sentence. The zero sentence and the closed-month status line: `bodyLarge`, `pocket.brandPencil`; the negative sentences (_48 € de plus que le plan ce mois-ci._, _… en novembre._): `bodyLarge` at weight 600 in `pocket.onBrand`. All centered on Android, left aligned on web. Android uses `PocketHero-SemiBold` and `PocketHero-Medium`.
+**Tokens.** Card `pocket.brand`. Label `labelLarge`, `pocket.onBrand`. Figure `amount.hero` (Android 64/68, web 88/92, wght 600, `wdth 110`, `ROND 100`, `opsz 144`, tracking −1.5%), cents `amount.heroCents` (50%, wght 500). Space: `space.10` above the card (measured from the [Home banner](#home-banner)'s bottom when one shows), `space.2` label to swipe, `space.5` swipe to summary figures or to the state sentence. The zero sentence and the closed-month status line: `bodyLarge`, `pocket.brandPencil`; the negative sentences (_48 € de plus que le plan ce mois-ci._, _… en novembre._): `bodyLarge` at weight 600 in `pocket.onBrand`. All centered on Android and on the web under 600px, left aligned on the web from 600px. Android uses `PocketHero-SemiBold` and `PocketHero-Medium`.
 
 **Shrink-to-fit.** Measure at full size. If the figure plus the swipe's overhang is wider than the card's content width, step the size down 2sp at a time to the floor (22sp Android, reached at large text only; 56px web). If it still doesn't fit, the `,cents €` part moves to a second line, right-aligned under the euros, keeping its half size. Never truncate, never ellipsize. Font scaling applies first (nonlinear, the hero is already large), then shrink-to-fit; the card grows taller rather than letting a digit leave the swipe. On Android a new figure keeps the size of the one before until its own is measured (out of sight), so it changes size once at most and nothing jumps under it.
 
@@ -253,13 +253,13 @@ On a wrapped hero (see shrink-to-fit) the swipe covers both lines as one block.
 **Anatomy.**
 
 ```
-Android (centered, two columns, space.6 between)     Web (left aligned, one line)
+Android (centered, two columns, space.6 between)     Web from 600px (left aligned, one line)
 
       30,21 €          120,86 €                      30,21 € par jour     120,86 € cette semaine
       par jour         cette semaine
 ```
 
-**Tokens.** Figures `amount.title` in `pocket.onBrand`, the ink of a brand surface (they're computed from real data, not planned). Labels `bodyMedium`, `pocket.brandPencil`. Android: two equal columns, figure above label, `space.1` between them, `space.6` between columns, no divider. Web: inline, label after figure with `space.1`, `space.6` between the two pairs.
+**Tokens.** Figures `amount.title` in `pocket.onBrand`, the ink of a brand surface (they're computed from real data, not planned). Labels `bodyMedium`, `pocket.brandPencil`. Android: two equal columns, figure above label, `space.1` between them, `space.6` between columns, no divider. Web under 600px: the same. Web from 600px: inline, label after figure with `space.1`, `space.6` between the two pairs.
 
 **Rules.**
 
@@ -620,13 +620,11 @@ Avant Pocket                                 [total]      ← first month only: 
 
 ```
 ┊◎┊  Électricité                       68 €     ← dashed ring: à valider; pencil amount
-     À valider ◷, aujourd’hui                   ← schedule icon after its words
-                                     Valider    ← text button under the amount (row at least 88dp)
+     À valider ◷, aujourd’hui        Valider    ← schedule icon after its words; text button
 (◎)  Téléphone                     15,99 €
      Le 12, automatique ϟ                       ← ϟ = bolt icon after its word (row 72dp)
 ┊◎┊  Provision assurance auto      29,17 €
-     Le 28, à valider
-                                     Valider
+     Le 28, à valider                Valider      under the amount, on the meta line (row 72dp)
 ```
 
 **Variants.**
@@ -640,7 +638,7 @@ Avant Pocket                                 [total]      ← first month only: 
 
 A passed due date isn't late in Pocket's voice: no warning icon, no color. The item keeps counting at its planned amount in _Reste à dépenser_ until confirmed (spec: [Lines on their day](../../spec/02-concepts.md#lines-on-their-day)). Rows are ordered: waiting items with a passed or current date first, then by due day.
 
-**Tokens.** Name `bodyLarge`; meta `bodyMedium`, `onSurfaceVariant`; amount `amount.body` pencil (`hideZero` cents). Dashed ring per [Avatars](#avatars). _Valider_ is an M3 text button (`primary`, 40dp tall, 48dp target), right-aligned under the amount, so a row with _Valider_ is at least 88dp (`size.listThreeLine`) and grows to fit at larger font scales; automatic rows are 72dp. Row padding as [Line row](#line-row).
+**Tokens.** Name `bodyLarge`; meta `bodyMedium`, `onSurfaceVariant`; amount `amount.body` pencil (`hideZero` cents). Dashed ring per [Avatars](#avatars). _Valider_ is an M3 text button (`primary`, 40dp tall, 48dp target), right-aligned under the amount, at the meta line's height (its 40dp pill and 48dp target reaching past it), so a row with it is as tall as the others, 72dp (audit M2). From 130 % text it takes its own line under them. Row padding as [Line row](#line-row).
 
 **Behavior.**
 
@@ -1146,7 +1144,7 @@ Android (360dp)                                       Web (content width)
 ╰──────────────────────────────────────╯
 ```
 
-**Parts.** Leading icon 24dp `onSurfaceVariant` (`sync_problem`, `event_available`, `checklist` or `pending`, [../07-iconography.md](../07-iconography.md#states-and-actions)); headline `bodyLarge` `onSurface`, no final period (like the notification title); supporting line `bodyMedium` `onSurfaceVariant` (optional); `close` icon button 40dp, `onSurfaceVariant`, trailing on the headline's first line; the action, a text button in `primary`. On Android the action sits under the text, end-aligned, as in an M3 banner: inline at 360dp it would leave the headline about 100dp and wrap it to four or five lines. On web, where the row spans the content width, it sits on the same line, before `close`.
+**Parts.** Leading icon 24dp `onSurfaceVariant` (`sync_problem`, `event_available`, `checklist` or `pending`, [../07-iconography.md](../07-iconography.md#states-and-actions)); headline `bodyLarge` `onSurface`, no final period (like the notification title); supporting line `bodyMedium` `onSurfaceVariant` (optional); `close` icon button 40dp, `onSurfaceVariant`, trailing on the headline's first line; the action, a text button in `primary`. The action sits on the same line, before `close`; on Android and under 600px on the web the headline takes two lines at most and the supporting line is left to screen readers (audit M4). On Android from 130 % text, the headline and the supporting line show whole and the action goes under them, end-aligned, as in an M3 banner.
 
 **Tokens.** Container `surfaceContainerLow`, `corner.large`, padding `space.4` start, `space.2` end, `space.3` top and bottom; margin `space.4` from the screen edges and `space.2` below the header; the hero's `space.10` top spacing is measured from the banner's bottom ([Hero amount](#hero-amount)). Minimum height 72dp (two lines). No highlighter, no group color, no error red: even a sync failure keeps the neutral container and the icon carries the meaning ([../02-color.md](../02-color.md#rules-of-thumb)).
 
@@ -1704,7 +1702,7 @@ Resolved while reconciling the docs:
 - Coming months: the bar follows 08 (length = margin); the label is _Dépenses prévues_ in both files.
 - ~~Hero digits stay `pocket.ink`; the exception is written into 02-color.~~ Superseded by the rebrand: the digits are `pocket.onHeroSwipe` on the full swipe inside the brand card.
 - Loan start months: the month picker allows a past _À partir de_ on bill lines with an end month ([../patterns.md](../patterns.md#pickers)).
-- Home banner: specified above ([Home banner](#home-banner)); headline without a final period, `space.2` below the header, the hero's `space.10` measured from the banner's bottom. On Android the action sits under the text, end-aligned; on web it stays inline.
+- Home banner: specified above ([Home banner](#home-banner)); headline without a final period, `space.2` below the header, the hero's `space.10` measured from the banner's bottom. The action stays inline, before `close`; on Android from 130 % text it goes under the text, end-aligned.
 - Month picking: one month list everywhere (bottom sheet on Android and web compact, popover listbox on web medium+), not an M3 menu or a 3×4 grid: it carries each month's dates, its pencil or highlighter, and _Clôturé_, _À venir_ or _En cours_ (no status dot since D38), which a menu item can't hold. Used by the month heading and every month field.
 - Month switcher (Android): _Modifié après clôture_ is the first line of the content under the header, not a third line inside it.
 - Account picking: from Add's account chip and transaction edit, a bottom sheet (Android, web compact) or popover listbox (medium+) of [Account row](#account-row) picker rows; in forms (line editor, transfer _De_ / _Vers_), the Pocket select trigger opening a menu with the same rows. The selected picker row is marked by `check` in the avatar, not a filled row (a `secondaryContainer` row would swallow the `secondaryContainer` avatar).

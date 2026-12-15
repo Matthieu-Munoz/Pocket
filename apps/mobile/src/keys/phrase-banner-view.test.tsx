@@ -55,8 +55,16 @@ function hidden(tree: Tree, id: number | null): boolean {
 describe("PhraseBanner (MT-A1)", () => {
   it("says title and body once, in its summary", () => {
     const tree = render(<PhraseBanner />);
-    for (const text of [C.bannerTitle, C.bannerBody])
-      expect(hidden(tree, tree.text(text).id)).toBe(true);
+    expect(hidden(tree, tree.text(C.bannerTitle).id)).toBe(true);
+    const summary = tree.nodes.find(
+      (n) => n.props.accessibilityRole === "summary",
+    );
+    expect(summary?.props.accessibilityLabel).toBe(
+      `${C.bannerTitle}. ${C.bannerBody}`,
+    );
+    // One line of words, two at most, and the action beside them (M4).
+    expect(tree.text(C.bannerTitle).props.numberOfLines).toBe(2);
+    expect(tree.nodes.some((n) => n.text === C.bannerBody)).toBe(false);
     const action = tree.nodes.find(
       (n) => n.props.accessibilityLabel === C.bannerAction,
     );
