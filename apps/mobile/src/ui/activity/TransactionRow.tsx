@@ -6,7 +6,8 @@
 // action _Supprimer_ deletes without the swipe (R30). Search matches get the
 // highlighter behind the matched characters, the whole amount when the
 // amount matched. In a detail's history (`wrap`) the lines wrap instead of
-// being ellipsized; the amount stays whole beside the title either way.
+// being ellipsized, and the meta lines do from 130 % text everywhere; the
+// amount stays whole beside the title either way.
 import { motion, size, space } from "@pocket/tokens";
 import { Fragment } from "react";
 import {
@@ -14,8 +15,10 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
+import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { MoneyText } from "../pocket/MoneyText";
 import { Icon } from "../system/Icon";
@@ -54,6 +57,9 @@ export function TransactionRow({
   const theme = useTheme();
   const { colors, pocket } = theme;
   const tall = text.lines.length > 1;
+  const { fontScale } = useWindowDimensions();
+  // From 130 % the meta words wrap rather than being cut (MF-1).
+  const metaWraps = wrap || stacksAt(fontScale);
   const content = (
     <>
       <ActivityAvatar avatar={text.avatar} />
@@ -97,7 +103,7 @@ export function TransactionRow({
             key={i}
             parts={parts}
             highlight={highlight}
-            wrap={wrap}
+            wrap={metaWraps}
           />
         ))}
       </View>

@@ -95,6 +95,9 @@ export const editBalanceOf = (account: string) =>
 /** _Marge prévue en décembre_. */
 export const marginIn = (month: string) => `Marge prévue en ${month}`;
 
-/** _Étape 5 sur 6, Ton plan._ (setup.md § Accessibility). */
+/**
+ * _Étape 5 sur 6, Ton plan._ (setup.md § Accessibility); a title that ends
+ * with its own mark (_Quand commence ton mois ?_) gets no period (MF-1).
+ */
 export const titleLabel = (progress: string, title: string) =>
-  `${progress}, ${title}.`;
+  /[.?!]$/.test(title) ? `${progress}, ${title}` : `${progress}, ${title}.`;
