@@ -4,8 +4,8 @@
 //    § Web: the signed-out state). A page without a live session goes to
 //    /connexion?next=<path>; a cookie whose session is gone (expired, signed
 //    out elsewhere, account deleted) adds `expired=1` and is cleared. The
-//    public pages (/connexion, /confidentialite, /compte/supprimer) stay
-//    open, and a signed-in visitor of /connexion goes on to `next`. The API
+//    public pages (/connexion, /confidentialite, /compte/supprimer,
+//    /appareil) stay open, and a signed-in visitor of /connexion goes on to `next`. The API
 //    checks its own sessions (withViewer).
 // 2. Before /add?edit= renders: an edit that isn't an id is an HTTP 404
 //    (add.md § Routes). Pages stream their shell with a 200 under Cache

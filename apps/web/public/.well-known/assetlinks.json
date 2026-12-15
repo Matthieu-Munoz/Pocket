@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "fr.matthieumnz.pocket",
+      "sha256_cert_fingerprints": [
+        "75:9D:D0:BB:F7:BD:11:72:C3:AC:EB:7F:33:A8:19:E3:3B:FE:09:53:B1:B0:87:13:8B:74:B8:77:2D:7C:95:C2"
+      ]
+    }
+  }
+]
