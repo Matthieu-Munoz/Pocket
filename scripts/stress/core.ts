@@ -186,11 +186,12 @@ export function savedSign(nodes: readonly UiNode[]): boolean {
 /**
  * What `tapAround` never taps: a destructive or leaving control (the
  * snackbar's _Annuler_ takes back a write the run counts), a close
- * or reopen, and the two that end the run's own session of the phone
+ * or reopen, a transfer's _C’est fait_ (it writes the transfer, a record the
+ * run would count as a stranger), and the two that end the run's own session of the phone
  * (_Synchroniser mes appareils_ opens pairing, _Verrouiller Pocket_ locks).
  */
 const NEVER_TAP =
-  /Annuler|Supprimer|Déconnecter|Se déconnecter|Effacer|Désactiver|Réinitialiser|SUPPRIMER|Révoquer|Retirer|Clôturer|Rouvrir|Synchroniser mes appareils|Verrouiller Pocket/;
+  /Annuler|Supprimer|Déconnecter|Se déconnecter|Effacer|Désactiver|Réinitialiser|SUPPRIMER|Révoquer|Retirer|Clôturer|Rouvrir|Synchroniser mes appareils|Verrouiller Pocket|C’est fait/;
 export function tappable(node: UiNode): boolean {
   return node.clickable && !NEVER_TAP.test(`${node.text} ${node.desc}`);
 }

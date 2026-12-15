@@ -325,6 +325,23 @@ describe("a tap on _Annuler_ as a screen comes in", () => {
     await root.unmount();
   });
 
+  // JS blocked between the touch and its press: the touch counted as too old.
+  it("undoes nothing however late the press is handled", async () => {
+    const { root, undo, open, answer } = await saved();
+    await open();
+    layer.touch();
+    await live(() => screenTransitions.ended("add"));
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now + 60_000);
+    await answer();
+    expect(undo).not.toHaveBeenCalled();
+    // A press without a touch, as TalkBack's, goes through the next time.
+    await answer();
+    expect(undo).toHaveBeenCalledTimes(1);
+    clock.mockRestore();
+    await root.unmount();
+  });
+
   it("undoes when it began before the screen did", async () => {
     const { root, undo, open, answer } = await saved();
     layer.touch();

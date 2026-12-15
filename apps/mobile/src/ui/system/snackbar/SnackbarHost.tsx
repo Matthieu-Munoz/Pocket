@@ -5,7 +5,9 @@
 // tabs; bars spec § Back-to-now accessory). On a screen with a fixed bottom
 // panel it sits above the panel (panel.ts), and above the keyboard with it,
 // so it never covers a key or a button (G-7). While a screen comes in over
-// the tabs it stays where it was, and takes no tap (G-34, transition.ts).
+// the tabs it stays where it was, or goes at once above that screen's panel
+// when its height is known (Add's keypad); it takes no tap, and an _Annuler_
+// pressed then undoes nothing and is offered again (G-34, transition.ts).
 //
 // Compose's host queues snackbars and has no dismiss, so Pocket drives it:
 // every snackbar is shown with `duration: 'indefinite'` on a freshly mounted
@@ -102,8 +104,6 @@ export function useSnackbarHeight(): number {
 const MARGIN = space[2];
 /** _Annuler_'s press can reach JS a little before the touch it came from. */
 export const TOUCH_LAG_MS = 100;
-/** An older touch isn't the press's: TalkBack presses without one. */
-const TOUCH_MS = 1500;
 const wait = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 /** Exit: 150 ms (system-components § Snackbars, States). */
@@ -156,8 +156,11 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
   const [measured, setMeasured] = useState(0);
   const hostRef = useRef<SnackbarHostRef>(null);
   const shownAt = useRef(0);
-  /** The last touch on the snackbar, and whether a screen was coming in then. */
-  const touch = useRef({ at: 0, comingIn: false });
+  /**
+   * Whether a screen was coming in at the last touch on the snackbar. Not
+   * timed: a busy JS thread can handle the press long after its touch.
+   */
+  const strayTouch = useRef(false);
   const opacity = useSharedValue(1);
   const { current } = state;
 
@@ -200,10 +203,11 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
             if (!live || result !== "actionPerformed") return;
             settle(wait(TOUCH_LAG_MS), {
               done: () => {
-                const { at, comingIn } = touch.current;
                 // Meant for the screen coming in: Compose has taken the
-                // snackbar away, so it is offered again.
-                if (comingIn && Date.now() - at < TOUCH_MS) {
+                // snackbar away, so it is offered again. Held back once: a
+                // press without a touch (TalkBack) goes through next.
+                if (strayTouch.current) {
+                  strayTouch.current = false;
                   if (live) offer();
                   return;
                 }
@@ -333,10 +337,10 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
       {Platform.OS === "android" ? (
         <Animated.View
           // Coming in: the layer takes the tap itself, _Annuler_ gets none.
-          // A busy phone applies that a little late, hence `touch`.
+          // A busy phone applies that a little late, hence `strayTouch`.
           pointerEvents={comingIn ? "box-only" : "box-none"}
           onTouchStart={() => {
-            touch.current = { at: Date.now(), comingIn };
+            strayTouch.current = comingIn;
           }}
           style={[styles.layer, { bottom: bottom + MARGIN }, moving]}
           testID="snackbar-layer"

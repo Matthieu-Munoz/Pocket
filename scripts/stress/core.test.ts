@@ -460,6 +460,7 @@ describe("the reviewers' nits (wave 7b, core C3)", () => {
       "Supprimer",
       "Se déconnecter",
       "Clôturer décembre",
+      "C’est fait",
     ]) {
       assert.equal(tappable(node(label)), false, label);
       assert.equal(tappable(node("", label)), false, label);
