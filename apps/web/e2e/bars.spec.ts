@@ -448,9 +448,13 @@ test("a screen arrives once per navigation, never on back or a sync", async ({
     document.addEventListener(
       "animationstart",
       (e) => {
-        // The screen's first row (its rows rise --i apart, 06-motion).
+        // The screen's first row (its rows rise --i apart, 06-motion). A slow
+        // page arrives as its skeleton first, its content in that one's place
+        // (screen-arrival.tsx): one arrival, counted on the content.
         const el = e.target as HTMLElement;
         if (
+          !el.closest("[data-skeleton]") &&
+          !el.querySelector("[data-skeleton]") &&
           el.closest("[data-arrival]") &&
           el.style.getPropertyValue("--i") === "0" &&
           e.animationName === "pocket-fade-in"
