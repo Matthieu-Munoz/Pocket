@@ -35,11 +35,7 @@ import { exportOutcomeView, runExport } from "./export-flow";
 import { prepareLocalExport } from "./local-export";
 import { openExportFile } from "./open-export";
 import { SettingsBlock, SettingsRow, SettingsSection } from "./SettingsBlock";
-import {
-  pickedDay,
-  StartDayDialog,
-  StartDaySheet,
-} from "./StartDaySheet";
+import { pickedDay, StartDayDialog, StartDaySheet } from "./StartDaySheet";
 import {
   defaultAccountChoices,
   defaultAccountName,
