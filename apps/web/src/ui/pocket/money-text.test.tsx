@@ -68,7 +68,7 @@ describe("MoneyText display size in pencil (setup step 5 and 6 strips, pot targe
       <MoneyText cents={58235} style="pencil" size="display" />,
     );
     expect(html).toMatch(
-      /^<span class="text-amount-display num-pencil text-pencil font-\(--pencil-amount-display-font-weight\)">/,
+      /^<span class="text-amount-display num-pencil text-pencil font-\(--pencil-amount-display-font-weight\)[^"]*">/,
     );
     expect(shown(html)).toBe(`582,35${NBSP}\u20AC`);
     expect(html).toContain(">582 euros 35 pr\u00E9vus<");

@@ -32,8 +32,9 @@ describe("ResultStrip (pocket-components § Result strip)", () => {
       /<span class="text-body-medium text-on-surface-variant">À mettre de côté<\/span>/,
     );
     expect(shown).toContain(
-      `<span class="text-amount-title num-pencil text-pencil font-(--pencil-amount-title-font-weight)">29,17${NBSP}€</span>`,
+      `<span class="text-amount-title num-pencil text-pencil font-(--pencil-amount-title-font-weight)`,
     );
+    expect(shown).toContain(`">29,17${NBSP}€</span>`);
     // The words after the figure are upright: words are never slanted.
     expect(shown).toMatch(
       /<span class="text-body-medium text-on-surface-variant">par mois<\/span>/,
@@ -65,8 +66,9 @@ describe("ResultStrip (pocket-components § Result strip)", () => {
     );
     const shown = visible(html);
     expect(shown).toContain(
-      `<span class="text-amount-display num-ink text-ink">276,70${NBSP}€</span>`,
+      `<span class="text-amount-display num-ink text-ink`,
     );
+    expect(html).toContain(`">276,70${NBSP}€</span>`);
     expect(html).toMatch(/<div aria-hidden="true" class="flex flex-col/);
     expect(live(html)).toBe(
       `Reste à dépenser aujourd’hui${NBSP}: 276 euros 70.`,

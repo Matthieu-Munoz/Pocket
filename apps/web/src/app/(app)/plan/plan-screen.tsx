@@ -794,7 +794,11 @@ export function PlanScreen(props: PlanScreenProps) {
         // The icon on the text above: the line names (16 + 32 + 12) or, with
         // no lines, the group name (16 + 24 + 8 + 24 + 8); the button's 12px
         // padding comes before its icon.
-        className={cx("self-start", hasRows ? "ms-12" : "ms-17")}
+        className={cx(
+          "self-start",
+          hasRows ? "ms-12" : "ms-17",
+          "max-[18.75rem]:ms-0",
+        )}
         onClick={() => navigate(href({ line: "new", group: group.id }))}
       >
         Ajouter une ligne
@@ -1287,7 +1291,7 @@ function ArchivedLines({
                   />
                 ) : null}
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-body-large text-on-surface-variant">
+                  <span className="truncate text-body-large text-on-surface-variant max-[24.375rem]:whitespace-normal">
                     {line.name}
                   </span>
                   <span className="text-body-medium text-on-surface-variant">

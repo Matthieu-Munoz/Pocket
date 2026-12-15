@@ -99,13 +99,15 @@ export function UpcomingRow({
           // On touch the menu always shows: the words stop before it.
           className="flex min-w-0 flex-1 flex-col pt-1 pointer-coarse:pe-8 max-[18.75rem]:pe-0"
         >
-          <span className="truncate text-body-large text-on-surface max-[18.75rem]:whitespace-normal">
+          <span className="truncate text-body-large text-on-surface max-[24.375rem]:whitespace-normal">
             {line.name}
           </span>
           {pot ? (
             <span className="flex items-center gap-1 text-body-medium text-on-surface-variant">
               <Icon name="savings" size={18} className="shrink-0" />
-              <span className="min-w-0 truncate">{pot.text}</span>
+              <span className="min-w-0 truncate max-[24.375rem]:whitespace-normal">
+                {pot.text}
+              </span>
             </span>
           ) : null}
           <span className="text-body-medium text-on-surface-variant">
@@ -120,7 +122,7 @@ export function UpcomingRow({
             {view.metaEnd}
           </span>
         </span>
-        <span className="relative flex shrink-0 flex-col items-end pt-1 max-[18.75rem]:w-full max-[18.75rem]:flex-row max-[18.75rem]:flex-wrap max-[18.75rem]:items-center max-[18.75rem]:justify-between max-[18.75rem]:ps-15 max-[18.75rem]:pt-0">
+        <span className="relative flex shrink-0 flex-col items-end pt-1 max-[18.75rem]:w-full max-[18.75rem]:flex-row max-[18.75rem]:flex-wrap max-[18.75rem]:items-center max-[18.75rem]:gap-x-4 max-[18.75rem]:justify-between max-[18.75rem]:ps-15 max-[18.75rem]:pt-0">
           {/* The `more_vert` menu sits just before the amount, out of the
               row's flow, so the amount ends on the section's edge like every
               Home amount (04-layout § Alignment). With a mouse it shows on
@@ -157,7 +159,7 @@ export function UpcomingRow({
               aria-haspopup="dialog"
               // Its 40px pill and 48px target centered on the 20px meta line,
               // its label on the amounts' edge.
-              className="relative z-10 -my-2.5 -me-4 max-[18.75rem]:-ms-4"
+              className="relative z-10 -my-2.5 -me-4 max-[18.75rem]:-mx-3"
               onClick={onValidate}
             >
               {HOME_COPY.validate}

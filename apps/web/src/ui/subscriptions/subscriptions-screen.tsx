@@ -40,9 +40,23 @@ export function SubscriptionsScreen({ view }: { view: SubscriptionsView }) {
 }
 
 const PENCIL_DISPLAY =
-  "num-pencil text-amount-display font-(--pencil-amount-display-font-weight) text-pencil";
+  "num-pencil text-amount-display max-[18.75rem]:text-[length:min(var(--text-amount-display),13vw)] font-(--pencil-amount-display-font-weight) text-pencil";
 const PENCIL_TITLE =
   "num-pencil text-amount-title font-(--pencil-amount-title-font-weight) text-pencil";
+
+/**
+ * _31,98 € par mois_, one unbreakable line; on a phone at 200 % (under
+ * 300px) its unit may go under the amount.
+ */
+function Total({ text }: { text: string }) {
+  const end = text.indexOf("€") + 2;
+  return (
+    <>
+      <span className="max-[18.75rem]:block">{text.slice(0, end)}</span>
+      <span className="max-[18.75rem]:block">{text.slice(end)}</span>
+    </>
+  );
+}
 
 /**
  * pocket-components § Subscription totals: _31,98 € par mois_
@@ -59,8 +73,12 @@ function SubscriptionTotals({
   return (
     <h2 className="flex flex-col items-start">
       <span aria-hidden="true" className="contents">
-        <span className={PENCIL_DISPLAY}>{totals.monthly}</span>
-        <span className={cx(PENCIL_TITLE, "mt-1")}>{totals.yearly}</span>
+        <span className={PENCIL_DISPLAY}>
+          <Total text={totals.monthly} />
+        </span>
+        <span className={cx(PENCIL_TITLE, "mt-1")}>
+          <Total text={totals.yearly} />
+        </span>
         {note ? (
           <>
             {/* At phone width the bounds drop from the rows: the note keeps each end. */}

@@ -298,7 +298,11 @@ export function FilterBar({
                 ) : (
                   <span className="inline-flex items-center gap-1">
                     {label}
-                    <Icon name="expand_more" size={18} className="-me-2" />
+                    <Icon
+                      name="expand_more"
+                      size={18}
+                      className="-me-2 max-[24.375rem]:me-0"
+                    />
                   </span>
                 )}
               </Chip>
