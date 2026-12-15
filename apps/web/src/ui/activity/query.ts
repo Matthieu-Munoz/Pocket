@@ -23,9 +23,12 @@ import {
   type TransactionTypeFilter,
 } from "@pocket/shared";
 
-/** _Période_'s quick choices (09-content § Search), or two dates. */
+/**
+ * _Période_'s quick choices (09-content § Search), or two dates; or, from a
+ * figure's link (`unplannedActivityHref`), the rows counted for `month`.
+ */
 export const PERIODS = ["month", "lastMonth", "year", "all"] as const;
-export type PeriodChoice = (typeof PERIODS)[number] | "custom";
+export type PeriodChoice = (typeof PERIODS)[number] | "counted" | "custom";
 
 export const PERIOD_LABELS: Record<(typeof PERIODS)[number], string> = {
   month: "Ce mois-ci",
@@ -128,8 +131,11 @@ export function parseActivityQuery(params: Params): ActivityQuery {
   const tx = idSchema.safeParse(first(params.tx));
   const from = isoDate(first(params.from));
   const to = isoDate(first(params.to));
+  const asked = first(params.period);
   const period: PeriodChoice | null =
-    oneOf(PERIODS, first(params.period)) ?? (from || to ? "custom" : null);
+    asked === "counted" && month.success
+      ? "counted"
+      : (oneOf(PERIODS, asked) ?? (from || to ? "custom" : null));
   return {
     month: month.success ? month.data : null,
     q: (first(params.q) ?? "").trim(),
@@ -252,6 +258,16 @@ export function periodRange(
     default:
       return null;
   }
+}
+
+/**
+ * The month a figure's link lists, by the month its rows count for
+ * (`countedMonthOf`), not by their dates; null for any other period.
+ */
+export function countedIn(
+  q: Pick<ActivityQuery, "period" | "month">,
+): MonthKey | null {
+  return q.period === "counted" ? q.month : null;
 }
 
 /** GET transactions' query for the view: the month alone, or the search over every month. */

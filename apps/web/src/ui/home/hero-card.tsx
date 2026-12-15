@@ -374,7 +374,7 @@ export function HeroCard({
           {trigger(
             <span
               aria-hidden
-              className="grid grid-cols-2 gap-x-4 medium:flex medium:flex-wrap medium:items-baseline medium:gap-x-6 medium:gap-y-1"
+              className="grid grid-cols-2 gap-x-4 max-[18.75rem]:grid-cols-1 max-[18.75rem]:gap-y-2 medium:flex medium:flex-wrap medium:items-baseline medium:gap-x-6 medium:gap-y-1"
             >
               <SummaryFigure
                 figure={view.summary.perDay}

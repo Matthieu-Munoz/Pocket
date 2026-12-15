@@ -64,11 +64,12 @@ export type TransactionRowProps = {
  * layout): 48px, one line: the avatar, the line name, the description or
  * account with its meta words and icons, the amount (spending sign mode;
  * transfers neutral). What doesn't fit beside the name goes under it, whole,
- * on two lines if it must, and the row grows: _Compte courant_ is never
+ * on two lines if it must (more under 390px), and the row grows: _Compte courant_ is never
  * _Compte cou…_ (audit V4), _Virement vers Livret A_ and _Virement vers
  * Voyage_ never both read _Virement vers…_ (G-14). One focus stop that says
  * one sentence; selected or marked: `secondaryContainer`, every part
- * `onSecondaryContainer`.
+ * `onSecondaryContainer`. A phone at 200 % (under 300px): the amount under
+ * the words, on their edge.
  */
 export function TransactionRow({
   view,
@@ -107,7 +108,7 @@ export function TransactionRow({
       onBlur={onBlur}
       style={style}
       className={cx(
-        "state-layer flex w-full cursor-pointer items-center gap-3 rounded-small ps-4 pe-12 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2",
+        "state-layer flex w-full cursor-pointer items-center gap-3 rounded-small ps-4 pe-12 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-x-2 max-[18.75rem]:gap-y-0 max-[18.75rem]:ps-0 max-[18.75rem]:pe-9 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2",
         "min-h-touch-target py-1",
         "transition-[background-color] duration-(--duration-effects-slow) ease-effects-slow",
         filled
@@ -121,10 +122,10 @@ export function TransactionRow({
           and the row's sentence is read instead. */}
       <span aria-hidden="true" className="contents">
         <RowAvatarView avatar={view.avatar} />
-        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 max-[18.75rem]:basis-[calc(100%-2.5rem)]">
           <span
             className={cx(
-              "line-clamp-2 min-w-0 wrap-break-word text-body-large",
+              "line-clamp-2 max-[24.375rem]:line-clamp-none min-w-0 wrap-break-word text-body-large",
               filled
                 ? "text-on-secondary-container"
                 : lit
@@ -137,7 +138,7 @@ export function TransactionRow({
           {view.secondary.length > 0 ? (
             <span
               className={cx(
-                "line-clamp-2 min-w-0 wrap-break-word text-body-medium",
+                "line-clamp-2 max-[24.375rem]:line-clamp-none min-w-0 wrap-break-word text-body-medium",
                 quiet,
               )}
               data-meta=""
@@ -178,7 +179,7 @@ export function TransactionRow({
           sign={view.amount.sign}
           inRow
           className={cx(
-            "shrink-0",
+            "shrink-0 max-[18.75rem]:ms-10",
             amountHit && MARK,
             filled
               ? "text-on-secondary-container!"

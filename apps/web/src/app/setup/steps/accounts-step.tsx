@@ -112,14 +112,15 @@ export function AccountList({
     return (
       <li
         key={account.id}
-        className="flex min-h-list-two-line items-center gap-3 ps-4 pe-1"
+        className="flex min-h-list-two-line items-center gap-3 ps-4 pe-1 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0 max-[18.75rem]:ps-0"
       >
         {/* The Account avatar (pocket-components § Avatars). */}
         <span className="grid size-avatar shrink-0 place-items-center rounded-full bg-secondary-container text-on-secondary-container">
           <Icon name={ACCOUNT_KIND_LOOK[account.kind].icon} />
         </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-body-large text-on-surface">
+        {/* A phone at 200 %: the amount and its pencil under the name. */}
+        <span className="flex min-w-0 flex-1 flex-col max-[18.75rem]:basis-[calc(100%-3.25rem)]">
+          <span className="truncate text-body-large text-on-surface max-[24.375rem]:whitespace-normal">
             {account.name}
           </span>
           {meta ? (
@@ -128,7 +129,10 @@ export function AccountList({
             </span>
           ) : null}
         </span>
-        <MoneyText cents={account.balance} />
+        <MoneyText
+          cents={account.balance}
+          className="max-[18.75rem]:me-auto max-[18.75rem]:ms-13"
+        />
         <IconButton
           icon="edit"
           label={`Modifier le solde de ${account.name}`}

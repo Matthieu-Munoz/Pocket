@@ -623,18 +623,22 @@ function UnplannedRow({
           />
           <span
             aria-hidden
-            className="flex min-w-0 flex-1 basis-56 items-center gap-4"
+            className="flex min-w-0 flex-1 basis-56 items-center gap-4 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0"
           >
             <RowAvatarView avatar={view.avatar} size="row" />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-body-large text-on-surface">
+            <span className="flex min-w-0 flex-1 flex-col max-[18.75rem]:basis-[calc(100%-3.5rem)]">
+              <span className="truncate text-body-large text-on-surface max-[24.375rem]:whitespace-normal">
                 {view.title}
               </span>
-              <span className="truncate text-body-medium text-on-surface-variant">
+              <span className="truncate text-body-medium text-on-surface-variant max-[24.375rem]:whitespace-normal">
                 {view.meta}
               </span>
             </span>
-            <MoneyText cents={view.amount} inRow className="text-amount-body" />
+            <MoneyText
+              cents={view.amount}
+              inRow
+              className="text-amount-body max-[18.75rem]:ms-14"
+            />
           </span>
           <div className="relative z-10 flex min-h-touch-target w-full items-center ps-14 expanded:w-auto expanded:ps-0">
             {assigned ? (
@@ -696,7 +700,7 @@ function NextWeekRow({
   const g = group;
   const dashed = view.ring === "dashed";
   return (
-    <li className="relative flex items-start gap-4 rounded-small px-4 py-3">
+    <li className="relative flex items-start gap-4 rounded-small px-4 py-3 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0">
       <Link href={href} aria-label={view.spoken} className={ROW_TARGET} />
       <span className="relative shrink-0 p-0.5" aria-hidden>
         {g ? (
@@ -708,8 +712,11 @@ function NextWeekRow({
           <span className="absolute -inset-0.5 rounded-full border-(length:--spacing-field-border) border-dashed border-pencil-line" />
         ) : null}
       </span>
-      <span aria-hidden className="flex min-w-0 flex-1 flex-col pt-1">
-        <span className="truncate text-body-large text-on-surface">
+      <span
+        aria-hidden
+        className="flex min-w-0 flex-1 flex-col pt-1 max-[18.75rem]:basis-[calc(100%-3.75rem)]"
+      >
+        <span className="truncate text-body-large text-on-surface max-[24.375rem]:whitespace-normal">
           {line.name}
         </span>
         <span className="text-body-medium text-on-surface-variant">
@@ -726,7 +733,7 @@ function NextWeekRow({
       </span>
       <span
         aria-hidden
-        className="pt-1 text-amount-body num-pencil text-pencil font-(--pencil-amount-body-font-weight)"
+        className="pt-1 max-[18.75rem]:ms-15 text-amount-body num-pencil text-pencil font-(--pencil-amount-body-font-weight)"
       >
         {view.amount}
       </span>
@@ -797,7 +804,7 @@ function BalanceSection({
         </p>
       ) : (
         <>
-          <p className="flex items-baseline justify-between gap-4 text-body-large text-on-surface expanded:justify-start">
+          <p className="flex items-baseline justify-between gap-4 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0 text-body-large text-on-surface expanded:justify-start">
             {CHECKIN_COPY.balanceInPocket}
             <MoneyText cents={balance} />
           </p>

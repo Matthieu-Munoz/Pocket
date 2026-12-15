@@ -171,7 +171,7 @@ function CorrectForm({
     >
       <FormError message={formError} onRetry={() => void save()} />
       <p className="-mt-2 text-body-large text-on-surface">{account.name}</p>
-      <p className="flex items-baseline justify-between gap-4 text-body-large text-on-surface">
+      <p className="flex items-baseline justify-between gap-4 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0 text-body-large text-on-surface">
         {ACCOUNTS_COPY.correct.pocketBalance}
         <MoneyText cents={account.balance} sign="none" />
       </p>

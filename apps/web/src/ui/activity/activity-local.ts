@@ -31,6 +31,7 @@ import { lineHeaderSchedule } from "./line-header-view";
 import {
   type ActivityQuery,
   addedAfterClose,
+  countedIn,
   isSearching,
   listQuery,
 } from "./query";
@@ -60,9 +61,11 @@ export function activityOnStore(
     current,
   });
   const searching = isSearching(query);
+  const counted = countedIn(query);
   const bundle = activityBundle(state, {
     today,
     query: request,
+    counted,
     month: query.month ?? undefined,
     afterClose: query.afterClose,
     tx: query.tx ?? undefined,
@@ -122,6 +125,8 @@ export function activityOnStore(
     pendingTransfers: bundle.pendingTransfers,
     searching,
     request,
+    /** The month the search is kept to, by the month its rows count for. */
+    counted,
     transactions,
     nextCursor: query.afterClose ? null : bundle.nextCursor,
     summary,
@@ -133,8 +138,9 @@ export function activityOnStore(
 export function listPage(
   state: LocalState,
   request: TransactionsListQuery,
+  counted: MonthKey | null,
 ): { transactions: Transaction[]; nextCursor: string | null } {
-  const page = searchTransactions(state, request);
+  const page = searchTransactions(state, request, counted);
   if ("error" in page) {
     throw new ApiError(ERROR_STATUS[page.error], page.error, page.message);
   }

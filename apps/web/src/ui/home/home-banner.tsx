@@ -216,7 +216,7 @@ export function HomeBanner({
                     />
                     <h2
                       id={id}
-                      className="line-clamp-2 w-0 min-w-full text-body-medium text-on-surface medium:line-clamp-none medium:w-auto medium:min-w-0 medium:text-body-large"
+                      className="max-[18.75rem]:line-clamp-none line-clamp-2 w-0 min-w-full text-body-medium text-on-surface medium:line-clamp-none medium:w-auto medium:min-w-0 medium:text-body-large"
                     >
                       <span aria-hidden>{banner.headline}</span>
                       <span className="sr-only">{look.view.spoken}</span>
@@ -263,7 +263,7 @@ export function HomeBanner({
                 <div className="flex min-w-0 flex-1 flex-col">
                   <h2
                     id={id}
-                    className="line-clamp-2 text-body-large text-on-surface medium:line-clamp-none"
+                    className="max-[18.75rem]:line-clamp-none line-clamp-2 text-body-large text-on-surface medium:line-clamp-none"
                   >
                     {total && banner.pending ? (
                       <>

@@ -238,7 +238,7 @@ function MonthlyRows({ view }: { view: MonthlyReportView }) {
             key={r.monthKey}
             className="flex flex-col gap-2 border-b border-outline-variant/60 py-3"
           >
-            <span className="flex items-center justify-between gap-4">
+            <span className="flex items-center justify-between gap-4 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-1">
               <span className="text-body-large text-on-surface">
                 {r.month}
                 {r.current ? (
@@ -249,7 +249,7 @@ function MonthlyRows({ view }: { view: MonthlyReportView }) {
               </span>
               <InlineBars bars={bars.get(r.monthKey) ?? []} />
             </span>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 max-[18.75rem]:grid-cols-1">
               {figures.map((f) =>
                 f.value === null ? null : (
                   <div key={f.key} className="flex flex-col">
@@ -405,13 +405,16 @@ function GroupBarRow({ bar }: { bar: GroupBar }) {
           aria-label would leave the visible figures out (WCAG 2.5.3). */}
       <Link
         href={bar.href}
-        className="state-layer grid grid-cols-[8rem_1fr] items-center gap-x-4 gap-y-1 rounded-small px-2 py-2 expanded:grid-cols-[10rem_1fr_14rem]"
+        className="state-layer grid grid-cols-[8rem_1fr] max-[18.75rem]:grid-cols-1 items-center gap-x-4 gap-y-1 rounded-small px-2 py-2 expanded:grid-cols-[10rem_1fr_14rem]"
       >
         {/* Expanded: the figures' column has one width on every row, so
             the bars share one track (and the scale) whatever the text;
             below, the figures go under the bar. */}
         <span className="sr-only">{bar.spoken}</span>
-        <span aria-hidden className="truncate text-body-medium text-on-surface">
+        <span
+          aria-hidden
+          className="truncate text-body-medium text-on-surface max-[24.375rem]:whitespace-normal"
+        >
           {bar.name}
         </span>
         <span aria-hidden className="relative block h-3">
@@ -451,7 +454,7 @@ function GroupBarRow({ bar }: { bar: GroupBar }) {
         </span>
         <span
           aria-hidden
-          className="col-start-2 inline-flex flex-wrap items-center gap-x-2 text-body-medium expanded:col-start-3"
+          className="col-start-2 max-[18.75rem]:col-start-1 inline-flex flex-wrap items-center gap-x-2 text-body-medium expanded:col-start-3"
         >
           <span className="text-amount-small num-ink text-ink">{bar.real}</span>
           {bar.planned !== null ? (
@@ -507,7 +510,7 @@ export function GroupsReport({
             href={month.prev ?? undefined}
             disabled={month.prev === null}
           />
-          <span className="min-w-28 text-center text-title-small text-on-surface">
+          <span className="min-w-28 max-[18.75rem]:min-w-0 text-center text-title-small text-on-surface">
             {month.label}
           </span>
           <IconButton

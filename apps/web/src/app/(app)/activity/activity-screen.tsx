@@ -86,6 +86,7 @@ const rowAnchor = (id: string) => `--operation-${id}`;
 function pagesSignature(data: ActivityData): string {
   return JSON.stringify([
     data.request,
+    data.counted,
     data.nextCursor,
     data.transactions.map((tx) => [tx.id, tx.updatedAt]),
     data.summary,
@@ -142,7 +143,7 @@ export function ActivityScreen({
   const pending = data.pendingTransfers;
 
   // ---- pages after the first (search results, 50 at a time) ----
-  const requestKey = JSON.stringify(data.request);
+  const requestKey = JSON.stringify([data.request, data.counted]);
   const [more, setMore] = useState<{
     key: string;
     rows: Transaction[];
@@ -422,7 +423,7 @@ export function ActivityScreen({
     try {
       const state = storeState;
       if (!state) return;
-      const page = listPage(state, { ...data.request, cursor });
+      const page = listPage(state, { ...data.request, cursor }, data.counted);
       setMore((prev) =>
         // A refresh landed meanwhile: its own reload replaces these pages.
         prev && prev.key === requestKey && prev.after !== signature
@@ -446,6 +447,7 @@ export function ActivityScreen({
     cursor,
     loadingMore,
     data.request,
+    data.counted,
     signature,
     requestKey,
     snackbar,
@@ -473,7 +475,11 @@ export function ActivityScreen({
       while (next && rows.length < wanted) {
         const state = storeState;
         if (!state) return;
-        const page = listPage(state, { ...data.request, cursor: next });
+        const page = listPage(
+          state,
+          { ...data.request, cursor: next },
+          data.counted,
+        );
         if (cancelled) return;
         rows.push(...page.transactions);
         next = page.nextCursor;
@@ -703,7 +709,8 @@ export function ActivityScreen({
   }, [selectedId, marked]);
 
   const detailBar = selected ? (
-    <div className="flex items-center gap-1">
+    // A phone at 200 % has room for _Modifier_ without its icon.
+    <div className="flex items-center gap-1 max-[18.75rem]:-mx-3 max-[18.75rem]:gap-0">
       <span className="large:hidden">
         <IconButton icon="arrow_back" label="Retour" onClick={backToList} />
       </span>
@@ -713,6 +720,7 @@ export function ActivityScreen({
         icon="edit"
         href={`/add?edit=${selected.id}`}
         disabled={!online}
+        className="max-[18.75rem]:[&_.icon]:hidden"
       >
         Modifier
       </Button>

@@ -7,7 +7,10 @@
 // and expanded, light and dark, at 100 % and 200 % text.
 import type { Page } from "@playwright/test";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
-import { ownMonthWorld } from "@pocket/shared/fixtures/own-month";
+import {
+  ownMonthExpense,
+  ownMonthWorld,
+} from "@pocket/shared/fixtures/own-month";
 import {
   expect,
   expectAccessible,
@@ -32,7 +35,7 @@ const SIZES = [
 ] as const;
 
 async function shoot(page: Page, name: string) {
-  const dir = shotsDir("p7-months-ui");
+  const dir = shotsDir("p7-web-last");
   if (!dir) return skipShots(page, { width: 1280, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const [label, width, height] of SIZES) {
@@ -137,4 +140,53 @@ test("an expense on Courses: Compte pour janvier, then janvier's figures everywh
   await expect(page.getByText(/^Mois à venir/)).toHaveCount(0);
   await expectAccessible(page, "Activity, janvier");
   await shoot(page, "activity");
+});
+
+// Home's Hors plan and the list its row opens: the same rows, the same total.
+// Dates can't tell: 3 January is in the budget's décembre but janvier on the
+// voucher card, and 2 December was chosen by hand to count for décembre.
+test.describe("Hors plan, counted by the account's month or by hand", () => {
+  const world = ownMonthWorld(2);
+  const horsPlan = (n: number, fields: Parameters<typeof ownMonthExpense>[0]) =>
+    ownMonthExpense({
+      id: `0193a5b2-7c00-7000-8000-f0000000010${n}` as typeof X.lines.courses,
+      lineId: null,
+      ...fields,
+    });
+  const day = (date: string) =>
+    date as Parameters<typeof ownMonthExpense>[0]["date"];
+  test.use({
+    seed: {
+      ...world,
+      transactions: [
+        ...world.transactions,
+        horsPlan(1, { date: day("2027-01-03"), amount: 1200 }),
+        horsPlan(2, {
+          date: day("2026-12-02"),
+          amount: 2345,
+          accountId: X.accounts.compteCourant,
+          countsFor: "2026-12" as never,
+        }),
+      ],
+    },
+  });
+
+  test("its row opens the rows it counts, to the cent", async ({ page }) => {
+    await page.goto("/");
+    // The seed's 42,50 € and the 23,45 € of 2 December, not the card's 12 €.
+    await section(page, "Dépenses au fil du mois")
+      .getByRole("link", { name: /^Hors plan, 65 euros 95, 4 dépenses/ })
+      .click();
+    await expect(page).toHaveURL(
+      "/activity?month=2026-12&period=counted&unplanned=1",
+    );
+    await expect(
+      main(page).getByText(/^4 opérations, 65,95\s€ au total$/),
+    ).toBeVisible();
+    await expect(
+      main(page).getByRole("button", { name: /^Période\s: décembre 2026$/ }),
+    ).toBeVisible();
+    await expectAccessible(page, "Activity, décembre's hors plan");
+    await shoot(page, "hors-plan");
+  });
 });

@@ -145,7 +145,7 @@ export function AlreadyStep(props: StepData) {
                       </>
                     }
                     trailing={
-                      <span className="flex items-center gap-1 pe-1">
+                      <span className="flex items-center gap-1 pe-1 max-[18.75rem]:ms-auto">
                         {amount !== null ? (
                           <MoneyText
                             cents={amount}

@@ -109,10 +109,14 @@ export type FieldFrameProps = {
   /**
    * The dense field (pocket-controls § Text field family): with a fine
    * pointer, 40px tall with its label inline before the value (`bodyMedium`,
-   * `onSurfaceVariant`); on touch the standard field.
+   * `onSurfaceVariant`); on touch, or under 300px (a phone at 200 %), the
+   * standard field.
    */
   dense?: boolean;
-  /** Visually hidden label (search, whose placeholder names it). */
+  /**
+   * Visually hidden label (search, whose placeholder names it); shown on a
+   * phone at 200 % (under 300px), where no placeholder fits whole.
+   */
   hideLabel?: boolean;
   /** Box shape: `medium` corners, or a pill (search). */
   shape?: "medium" | "pill";
@@ -172,8 +176,8 @@ export function FieldFrame({
         className={cx(
           "mb-2 text-label-large font-medium transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
           look.label,
-          hideLabel && "sr-only",
-          dense && "pointer-fine:sr-only",
+          hideLabel && "sr-only max-[18.75rem]:not-sr-only max-[18.75rem]:mb-2",
+          dense && "min-[18.75rem]:pointer-fine:sr-only",
         )}
       >
         {name}
@@ -210,7 +214,7 @@ export function FieldFrame({
           // The label above, drawn inline: the one above stays the field's name.
           <span
             aria-hidden="true"
-            className="hidden cursor-text py-2 ps-4 pointer-fine:inline text-body-medium text-on-surface-variant"
+            className="hidden cursor-text py-2 ps-4 min-[18.75rem]:pointer-fine:inline text-body-medium text-on-surface-variant"
             onClick={() => document.getElementById(id)?.focus()}
           >
             {name}

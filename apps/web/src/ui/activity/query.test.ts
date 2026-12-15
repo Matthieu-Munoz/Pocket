@@ -8,6 +8,7 @@ import {
   activityHref,
   addedAfterClose,
   chipLabel,
+  countedIn,
   EMPTY_QUERY,
   filterCount,
   isSearching,
@@ -204,6 +205,39 @@ describe("listQuery", () => {
     });
     expect(period("year")).toEqual({ from: "2026-01-01", to: "2026-12-31" });
     expect(period("all")).toEqual({});
+  });
+});
+
+// Home's, the close's and the reports' _Hors plan_: the rows counted for one
+// month, not the rows dated in it (an account's own month, _Compte pour_).
+describe("the period a figure's link asks for: the month the rows count for", () => {
+  it("reads period=counted with its month, and only with it", () => {
+    const q = parseActivityQuery({
+      month: "2027-01",
+      period: "counted",
+      unplanned: "1",
+    });
+    expect(q.period).toBe("counted");
+    expect(activityHref(q)).toBe(
+      "/activity?month=2027-01&period=counted&unplanned=1",
+    );
+    expect(isSearching(q)).toBe(true);
+    expect(filterCount(q)).toBe(2);
+    expect(
+      parseActivityQuery({ period: "counted", unplanned: "1" }).period,
+    ).toBe(null);
+  });
+
+  it("asks for no dates: the month is countedIn's", () => {
+    const current = "2027-02" as MonthKey;
+    const q = parseActivityQuery({
+      month: "2027-01",
+      period: "counted",
+      unplanned: "1",
+    });
+    expect(listQuery(q, { ...ctx, current })).toEqual({ unplanned: "true" });
+    expect(countedIn(q)).toBe("2027-01");
+    expect(countedIn({ ...q, period: null })).toBeNull();
   });
 });
 

@@ -201,7 +201,7 @@ describe("yearGridView: rows and cells", () => {
       `/plan?month=2027-01&line=${X.lines.courses}`,
     );
     expect(rowOf("unplanned")?.cells[NOV]?.href).toBe(
-      "/activity?month=2026-11&unplanned=1",
+      "/activity?month=2026-11&period=counted&unplanned=1",
     );
   });
 });

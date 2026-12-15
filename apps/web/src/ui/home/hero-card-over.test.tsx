@@ -75,8 +75,7 @@ describe("HeroCard, negative", () => {
 // biggest contributor, and that part is a link to Activity on it. The seed
 // with a 900 € expense outside the plan on 10 December (home.md § States).
 describe("HeroCard, negative, its biggest contributor named (M1)", () => {
-  const href =
-    "/activity?month=2026-12&from=2026-12-05&to=2027-01-04&unplanned=1";
+  const href = "/activity?month=2026-12&period=counted&unplanned=1";
   const named: HeroView = {
     ...negative,
     amount: -11435,
@@ -105,7 +104,7 @@ describe("HeroCard, negative, its biggest contributor named (M1)", () => {
 
   it("the sentence leads, then the named part as a link in onBrand, underlined", () => {
     expect(card).toMatch(
-      /<p class="mt-5 text-body-large font-semibold text-on-brand">114,35 € de plus que le plan ce mois-ci, <a class="[^"]*text-on-brand[^"]*underline[^"]*" href="\/activity\?month=2026-12&amp;from=2026-12-05&amp;to=2027-01-04&amp;unplanned=1">/,
+      /<p class="mt-5 text-body-large font-semibold text-on-brand">114,35 € de plus que le plan ce mois-ci, <a class="[^"]*text-on-brand[^"]*underline[^"]*" href="\/activity\?month=2026-12&amp;period=counted&amp;unplanned=1">/,
     );
     expect(card).toMatch(/<\/a>\.<\/p>/);
   });

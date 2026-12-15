@@ -94,12 +94,16 @@ export function LineHeader({ data }: { data: LineHeaderData }) {
   });
 
   return (
-    <section aria-labelledby={titleId} className="relative mt-2 mb-2">
+    <section
+      aria-labelledby={titleId}
+      className="relative mt-2 mb-2 max-[18.75rem]:-mx-4"
+    >
       <h2 id={titleId} className="sr-only">
         {data.line.name}
       </h2>
-      {/* The rows' 48px end slot, where their `more_vert` shows. */}
-      <ul className="me-8">
+      {/* The rows' 48px end slot, where their `more_vert` shows. A phone at
+          200 % has no room for it: the menu goes under the row. */}
+      <ul className="me-8 max-[18.75rem]:me-0">
         <HomeLineRow
           line={data.line}
           group={data.group}
@@ -126,7 +130,9 @@ export function LineHeader({ data }: { data: LineHeaderData }) {
           }
         />
       </ul>
-      <div className={`absolute end-1 top-1 ${TOOLTIPS_END}`}>
+      <div
+        className={`absolute end-1 top-1 max-[18.75rem]:static max-[18.75rem]:me-1 max-[18.75rem]:ms-auto max-[18.75rem]:w-fit ${TOOLTIPS_END}`}
+      >
         <Menu items={menu} label={`Plus d’actions pour ${data.line.name}`} />
       </div>
       {move.dialog}

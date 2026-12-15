@@ -57,7 +57,7 @@ export function SubscriptionRowLink({ item }: { item: SubscriptionItem }) {
       <Link
         href={`/plan?line=${row.lineId}`}
         className={cx(
-          "state-layer grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 rounded-small px-4 py-3 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+          "state-layer grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] max-[18.75rem]:grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-0.5 rounded-small px-4 py-3 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
           "expanded:min-h-10 expanded:grid-cols-[auto_auto_minmax(0,1fr)_auto] expanded:gap-x-2 expanded:py-1",
         )}
       >
@@ -80,21 +80,21 @@ export function SubscriptionRowLink({ item }: { item: SubscriptionItem }) {
           <span
             ref={metaRef}
             data-schedule
-            className="col-start-2 row-start-2 min-w-0 overflow-hidden whitespace-nowrap text-body-medium text-pencil expanded:col-start-3 expanded:row-start-1"
+            className="col-start-2 row-start-2 min-w-0 overflow-hidden whitespace-nowrap max-[18.75rem]:whitespace-normal text-body-medium text-pencil expanded:col-start-3 expanded:row-start-1"
           >
             {summary}
           </span>
-          <span className="col-start-3 row-start-1 justify-self-end whitespace-nowrap expanded:col-start-4">
+          <span className="col-start-3 row-start-1 justify-self-end max-[18.75rem]:col-start-2 max-[18.75rem]:row-start-3 max-[18.75rem]:justify-self-start whitespace-nowrap expanded:col-start-4">
             <MoneyText cents={row.column.cents} style="pencil" inRow />
             <span className="hidden text-body-medium text-pencil expanded:inline">
               {` ${row.column.unit}`}
             </span>
           </span>
-          <span className="col-start-3 row-start-2 justify-self-end whitespace-nowrap text-body-medium text-pencil expanded:hidden">
+          <span className="col-start-3 row-start-2 justify-self-end max-[18.75rem]:col-start-2 max-[18.75rem]:row-start-4 max-[18.75rem]:justify-self-start whitespace-nowrap text-body-medium text-pencil expanded:hidden">
             {row.column.unit}
           </span>
           {row.usual ? (
-            <span className="col-span-2 col-start-2 row-start-3 text-body-medium text-on-surface-variant expanded:col-span-3 expanded:row-start-2">
+            <span className="col-span-2 col-start-2 row-start-3 max-[18.75rem]:col-span-1 max-[18.75rem]:row-start-5 text-body-medium text-on-surface-variant expanded:col-span-3 expanded:row-start-2">
               {row.usual}
             </span>
           ) : null}

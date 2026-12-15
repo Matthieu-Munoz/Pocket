@@ -23,7 +23,7 @@ export function DayHeader({
     <h3
       id={id}
       className={cx(
-        "sticky top-top-app-bar-small z-10 mt-6 mb-1 flex min-h-day-header flex-wrap items-center justify-end gap-x-3 bg-surface ps-4 pe-12 medium:top-0",
+        "sticky top-top-app-bar-small z-10 mt-6 mb-1 flex min-h-day-header flex-wrap items-center justify-end gap-x-3 bg-surface ps-4 pe-12 max-[18.75rem]:ps-0 max-[18.75rem]:pe-0 medium:top-0",
         className,
       )}
     >

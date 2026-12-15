@@ -28,7 +28,9 @@ export function ReadingPage({
       </header>
       <main className="mx-auto flex w-full max-w-180 flex-col gap-8 px-4 pt-6 pb-16 medium:px-6">
         <div className="flex flex-col gap-3">
-          <h1 className="text-headline-large">{title}</h1>
+          <h1 className="text-headline-large max-[18.75rem]:text-title-large">
+            {title}
+          </h1>
           <div className="text-body-large text-on-surface-variant">{intro}</div>
         </div>
         {children}

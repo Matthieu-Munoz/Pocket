@@ -17,10 +17,13 @@ export const metadata: Metadata = { title: C.title };
 export default function SignInPage() {
   return (
     <main className="grid min-h-dvh place-items-center bg-brand px-4 py-12">
-      <div className="flex w-full max-w-100 flex-col items-center rounded-extra-large bg-object px-8 pt-12 pb-6 text-center">
+      <div className="flex w-full max-w-100 flex-col items-center rounded-extra-large bg-object px-8 max-[18.75rem]:px-2 pt-12 pb-6 text-center">
         <h1 className="flex items-center gap-2.5">
-          <PocketGlyph tone="primary" className="h-9 w-auto" />
-          <Wordmark tone="primary" className="h-10" />
+          <PocketGlyph
+            tone="primary"
+            className="h-9 w-auto max-[18.75rem]:h-7"
+          />
+          <Wordmark tone="primary" className="h-10 max-[18.75rem]:h-7" />
         </h1>
         <p className="mt-3 text-body-large text-pencil">{C.tagline}</p>
         {/* The door reads ?next and ?expired, and the server's settings, per request. */}

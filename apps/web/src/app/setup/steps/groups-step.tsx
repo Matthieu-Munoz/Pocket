@@ -48,7 +48,7 @@ export function GroupsStep(props: StepData) {
               checked={item.checked}
               disabled={item.locked}
               onChange={(value) => update(item.key, { checked: value })}
-              className="[&>label]:flex-none"
+              className="max-[18.75rem]:gap-1 max-[18.75rem]:[&>label]:gap-2 max-[18.75rem]:[&>label]:px-0 [&>label]:flex-none"
               label={
                 <span className="flex items-center">
                   <GroupAvatar
@@ -63,10 +63,12 @@ export function GroupsStep(props: StepData) {
                 <button
                   type="button"
                   aria-haspopup="dialog"
-                  className="state-layer -ms-4 flex min-h-12 min-w-0 flex-1 items-center rounded-medium px-4 text-start text-body-large text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-primary"
+                  className="state-layer -ms-4 flex min-h-12 min-w-0 flex-1 items-center rounded-medium px-4 max-[18.75rem]:ms-0 max-[18.75rem]:px-0 max-[18.75rem]:text-body-medium text-start text-body-large text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-primary"
                   onClick={() => setEditing({ key: item.key, look: item.look })}
                 >
-                  <span className="truncate">{item.look.name}</span>
+                  <span className="truncate max-[24.375rem]:wrap-break-word max-[24.375rem]:whitespace-normal">
+                    {item.look.name}
+                  </span>
                 </button>
               }
             />

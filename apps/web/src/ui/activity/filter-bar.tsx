@@ -3,6 +3,7 @@
 import {
   type Account,
   CLOSE_COPY,
+  formatMonth,
   formatRange,
   type Group,
   type Id,
@@ -90,7 +91,11 @@ export function FilterBar({
                   end: (query.to ?? query.from) as IsoDate,
                 }),
           ]
-        : [PERIOD_LABELS[query.period]];
+        : query.period === "counted"
+          ? query.month
+            ? [formatMonth(query.month, "long")]
+            : []
+          : [PERIOD_LABELS[query.period]];
 
   const chips: {
     filter: Filter;
@@ -170,7 +175,11 @@ export function FilterBar({
               value: p,
               label: PERIOD_LABELS[p],
             }))}
-            value={query.period === "custom" ? null : query.period}
+            value={
+              query.period === "custom" || query.period === "counted"
+                ? null
+                : query.period
+            }
             onChange={(period) => {
               setOpen(null);
               set({ period, from: null, to: null });
@@ -289,7 +298,11 @@ export function FilterBar({
                 ) : (
                   <span className="inline-flex items-center gap-1">
                     {label}
-                    <Icon name="expand_more" size={18} className="-me-2" />
+                    <Icon
+                      name="expand_more"
+                      size={18}
+                      className="-me-2 max-[24.375rem]:me-0"
+                    />
                   </span>
                 )}
               </Chip>

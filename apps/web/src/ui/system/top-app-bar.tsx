@@ -31,16 +31,21 @@ export function TopAppBar({
 }: TopAppBarProps) {
   return (
     <header className={cx("contents", className)}>
-      <div className="app-bar-scrolled sticky top-0 z-30 flex h-top-app-bar-small items-center gap-1 bg-surface px-1 medium:hidden">
+      <div className="app-bar-scrolled sticky top-0 z-30 flex h-top-app-bar-small max-[24.375rem]:h-auto max-[24.375rem]:min-h-top-app-bar-small items-center gap-1 bg-surface px-1 medium:hidden">
         <AppBarFlag />
         {/* Navigation in onSurface (actions stay onSurfaceVariant); the
             title starts at 56px after it. */}
         {navigation ? (
           <div className="shrink-0 me-2 *:text-on-surface">{navigation}</div>
         ) : null}
-        <div className={cx("min-w-0 flex-1", !navigation && "ps-3")}>
+        <div
+          className={cx(
+            "min-w-0 flex-1",
+            !navigation && "ps-3 max-[18.75rem]:ps-0",
+          )}
+        >
           {titleSlot ?? (
-            <h1 className="truncate text-title-large text-on-surface">
+            <h1 className="truncate text-title-large text-on-surface max-[24.375rem]:whitespace-normal">
               {title}
             </h1>
           )}

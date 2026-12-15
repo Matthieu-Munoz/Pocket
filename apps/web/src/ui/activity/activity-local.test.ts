@@ -3,11 +3,15 @@
 // load-activity.test.ts), and the line header. Today is pinned to
 // 10 December 2026; novembre (5 nov. → 4 déc.) closed on 7 December.
 import {
+  budgetMonthRange,
+  closePreviewOf,
+  groupsReportOf,
   type Id,
   type IsoDate,
   type LocalRecord,
   type LocalState,
   type MonthKey,
+  monthSummaryOf,
   runCommand,
   type Transaction,
   type TransactionUpsert,
@@ -18,13 +22,18 @@ import {
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
 import {
+  ownMonthExpense,
+  ownMonthWorld,
+} from "@pocket/shared/fixtures/own-month";
+import {
   fixtureRecord,
   recordsFromWorld,
   stateFromRecords,
 } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
-import { activityOnStore, lineHeaderOnStore } from "./activity-local";
-import { type ActivityQuery, EMPTY_QUERY } from "./query";
+import { activityOnStore, lineHeaderOnStore, listPage } from "./activity-local";
+import { unplannedActivityHref } from "./links";
+import { type ActivityQuery, EMPTY_QUERY, parseActivityQuery } from "./query";
 
 const today = "2026-12-10" as IsoDate;
 const NOV = "2026-11" as MonthKey;
@@ -134,6 +143,150 @@ describe("activityOnStore", () => {
       today,
     );
     expect(data.selected?.id).toBe(douze);
+  });
+});
+
+// Home's _Hors plan_ row and the list its link opens (owner round 3, the
+// findings of lane months-ui): the same rows, the same total, to the cent.
+describe("activityOnStore: the Hors plan link of a month", () => {
+  const JAN = "2027-01" as MonthKey;
+  const DEC = "2026-12" as MonthKey;
+  const on = "2027-01-10" as IsoDate;
+  const at = (n: number) =>
+    `0193a5b2-7c00-7000-8000-f00000000${100 + n}` as Transaction["id"];
+  const expense = (
+    n: number,
+    fields: Parameters<typeof ownMonthExpense>[0],
+  ): Transaction =>
+    ownMonthExpense({ id: at(n), lineId: null, ...fields }) as Transaction;
+
+  /** The list Home's link opens, and Home's figure. */
+  const both = (state: LocalState, month: MonthKey, today = on) => {
+    const params = new URLSearchParams(
+      unplannedActivityHref(month).split("?")[1],
+    );
+    const list = activityOnStore(
+      state,
+      parseActivityQuery(Object.fromEntries(params)),
+      today,
+    );
+    return { list, home: monthSummaryOf(state, month, today)?.unplanned };
+  };
+  const stateOf = (rows: Transaction[], startDay: number | null = 2) => {
+    const world = ownMonthWorld(startDay);
+    return stateFromRecords(
+      recordsFromWorld({
+        ...world,
+        transactions: [...world.transactions, ...rows],
+      }),
+    );
+  };
+
+  it("a 12 € expense the voucher card counts in janvier, dated the 3rd", () => {
+    const { list, home } = both(
+      stateOf([
+        expense(1, { date: "2027-01-03" as IsoDate, amount: 1200 }),
+        // The current account's 3 January is still décembre.
+        expense(2, {
+          date: "2027-01-03" as IsoDate,
+          amount: 700,
+          accountId: A.compteCourant,
+        }),
+      ]),
+      JAN,
+    );
+    expect(home).toEqual({ amount: 1200, count: 1 });
+    expect(list.transactions.map((t) => t.id)).toEqual([at(1)]);
+    expect(list.summary).toEqual({ count: 1, amount: 1200, form: "total" });
+  });
+
+  it("a month chosen by hand (Compte pour), a refund and what a pot paid", () => {
+    const state = stateOf([
+      expense(1, { date: "2027-01-03" as IsoDate, amount: 1234 }),
+      expense(2, {
+        date: "2026-12-20" as IsoDate,
+        amount: 5001,
+        accountId: A.compteCourant,
+        countsFor: JAN,
+      }),
+      expense(3, {
+        date: "2027-01-08" as IsoDate,
+        amount: 999,
+        accountId: A.compteCourant,
+        countsFor: DEC,
+      }),
+      {
+        ...expense(4, {
+          date: "2027-01-07" as IsoDate,
+          amount: 310,
+          accountId: A.compteCourant,
+        }),
+        type: "refund",
+      },
+    ]);
+    const jan = both(state, JAN);
+    expect(jan.home?.amount).toBe(1234 + 5001 - 310);
+    expect(jan.list.summary?.amount).toBe(jan.home?.amount);
+    expect(new Set(jan.list.transactions.map((t) => t.id))).toEqual(
+      new Set([at(1), at(2), at(4)]),
+    );
+    const dec = both(state, DEC);
+    expect(dec.list.summary?.amount).toBe(dec.home?.amount);
+    expect(listed(dec.list.transactions, at(3))).toBe(1);
+
+    // The close's table and Rapports, on the same link, say the same.
+    const close = closePreviewOf(state, DEC, on);
+    const report = groupsReportOf(state, { month: DEC }, on);
+    if ("error" in close || !report || "error" in report) {
+      throw new Error("refused");
+    }
+    expect(close.unplanned).toBe(dec.home?.amount);
+    expect(report.unplanned).toBe(dec.home?.amount);
+  });
+
+  it("its next pages hold the same month", () => {
+    const rows = Array.from({ length: 150 }, (_, i) =>
+      expense(i, {
+        date: (i % 2 ? "2027-01-03" : "2026-12-28") as IsoDate,
+        amount: 100 + i,
+      }),
+    );
+    const state = stateOf(rows);
+    const { list, home } = both(state, JAN);
+    expect(list.summary?.amount).toBe(home?.amount);
+    const all = [...list.transactions];
+    for (let cursor = list.nextCursor; cursor; ) {
+      const page = listPage(state, { ...list.request, cursor }, list.counted);
+      all.push(...page.transactions);
+      cursor = page.nextCursor;
+    }
+    expect(all.length).toBe(75);
+    expect(all.reduce((s, t) => s + t.amount, 0)).toBe(home?.amount);
+  });
+
+  it("no account setting, no month chosen by hand: the rows its dates held", () => {
+    const state = stateFromRecords(base);
+    for (const month of [NOV, DEC]) {
+      const { list } = both(state, month, today);
+      const range = budgetMonthRange(month, list.rules);
+      const dated = activityOnStore(
+        state,
+        {
+          ...EMPTY_QUERY,
+          month,
+          unplanned: true,
+          period: "custom",
+          from: range.start,
+          to: range.end,
+        },
+        today,
+      );
+      expect(dated.transactions.length).toBeGreaterThan(0);
+      expect(list.transactions).toEqual(dated.transactions);
+      expect(list.summary).toEqual(dated.summary);
+    }
+    const { list, home } = both(state, DEC, today);
+    expect(list.summary?.amount).toBe(home?.amount);
   });
 });
 

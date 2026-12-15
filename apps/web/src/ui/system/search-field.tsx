@@ -98,7 +98,7 @@ export function SearchField({
             if (value) onClear();
             else event.currentTarget.blur();
           }}
-          className="min-w-0 flex-1 self-stretch bg-transparent px-3 text-body-large text-on-surface caret-primary outline-none placeholder:text-on-surface-variant [&::-webkit-search-cancel-button]:hidden"
+          className="min-w-0 flex-1 self-stretch bg-transparent px-3 text-body-large text-on-surface caret-primary outline-none placeholder:text-on-surface-variant max-[18.75rem]:placeholder:text-transparent [&::-webkit-search-cancel-button]:hidden"
         />
       </FieldFrame>
     </search>
