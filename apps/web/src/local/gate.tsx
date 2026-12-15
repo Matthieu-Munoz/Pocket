@@ -10,7 +10,7 @@
 import type { ReactNode } from "react";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { Button } from "@/ui/system/button";
-import { useStore } from "./react";
+import { useStoreActions, useStoreSelect } from "./react";
 import { firstPullDone, type SyncStatus } from "./sync";
 import type { TabPhase } from "./tabs";
 
@@ -67,10 +67,12 @@ export function StoreGated({
   fallback: ReactNode;
   children: () => ReactNode;
 }) {
-  const store = useStore();
-  const gate = storeGate(store.phase, store.sync);
-  if (gate === "failed") return <StoreFailed onRetry={store.retry} />;
-  if (gate === "unreachable") return <StoreFailed onRetry={store.syncNow} />;
+  // The gate alone: a sync status change that leaves it renders nothing
+  // again, so the screen under it doesn't either (sync-pass).
+  const gate = useStoreSelect((s) => storeGate(s.phase, s.sync));
+  const { retry, syncNow } = useStoreActions();
+  if (gate === "failed") return <StoreFailed onRetry={retry} />;
+  if (gate === "unreachable") return <StoreFailed onRetry={syncNow} />;
   if (gate === "loading") return fallback;
   return children();
 }

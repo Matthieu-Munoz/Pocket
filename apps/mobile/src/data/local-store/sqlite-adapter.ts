@@ -99,6 +99,12 @@ export type SqliteAdapter = PersistenceAdapter & {
   /** An aside's unsent rows, in their order (sealed: listed, or exported once opened). */
   readAsideOutbox(name: string): Promise<SealedRow[]>;
   /**
+   * Puts these rows in place of an aside's unsent ones, in this order, in
+   * one transaction: a stopped copy's changes sealed again under the key
+   * the phone moves to, so the plain export can still open them.
+   */
+  replaceAsideOutbox(name: string, rows: readonly SealedRow[]): Promise<void>;
+  /**
    * Makes an aside the store again (its rows, outbox, cursor and meta), in
    * one transaction. Refused when the store has data or the aside is gone.
    */
@@ -112,6 +118,13 @@ export type SqliteAdapter = PersistenceAdapter & {
    * `wipe`).
    */
   removeEverything(): Promise<void>;
+  /**
+   * The store alone (rows, outbox, quarantine, snapshot, cursor, meta) and
+   * the prefs, in one transaction; every aside and its tables stay. A key
+   * move (`switchKey`): the store's own changes are on the relay, a stopped
+   * aside's never are and wait for the export.
+   */
+  removeStore(): Promise<void>;
 };
 
 // One string, so the icon scanner doesn't read a table name as a symbol.
@@ -595,6 +608,24 @@ export function createSqliteAdapter(
       });
     },
 
+    replaceAsideOutbox(name, rows) {
+      return inTransaction(async () => {
+        await asideRow(name);
+        await db.runAsync(`DELETE FROM ${name}_outbox`);
+        let position = 0;
+        for (const r of rows) {
+          await db.runAsync(
+            `INSERT INTO ${name}_outbox (slot, position, epoch, hlc, blob) VALUES ${marks(1, 5)}`,
+            r.slot,
+            ++position,
+            r.epoch,
+            r.hlc,
+            r.blob,
+          );
+        }
+      });
+    },
+
     restoreAside(name) {
       return inTransaction(async () => {
         const found = await asideRow(name);
@@ -634,6 +665,13 @@ export function createSqliteAdapter(
           }
         }
         await db.runAsync("DELETE FROM asides");
+        await db.runAsync("DELETE FROM prefs");
+        for (const table of TABLES) await db.runAsync(`DELETE FROM ${table}`);
+      });
+    },
+
+    removeStore() {
+      return inTransaction(async () => {
         await db.runAsync("DELETE FROM prefs");
         for (const table of TABLES) await db.runAsync(`DELETE FROM ${table}`);
       });

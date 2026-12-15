@@ -243,18 +243,13 @@ export function useOptionalStore(): LocalStoreHandle | null {
 
 const NO_STORE: ContextValue = { tab: null };
 
-function useHandle(context: ContextValue): LocalStoreHandle {
+/** The store's actions, without its snapshot: stable while the tab is. */
+type StoreActions = Omit<LocalStoreHandle, keyof TabSnapshot>;
+
+function useActions(context: ContextValue): StoreActions {
   const { tab, pocketId } = context;
-  const idle =
-    context.pocketId != null && context.deviceId === null ? LOCKED : OPENING;
-  const snapshot = useSyncExternalStore(
-    tab ? (listener) => tab.subscribe(listener) : noSubscription,
-    () => tab?.snapshot ?? idle,
-    () => idle,
-  );
   return useMemo(
     () => ({
-      ...snapshot,
       run: <T extends CommandType>(
         command: Extract<CommandInput, { type: T }>,
       ): Promise<CommandOutcome<ResultOf<T>>> =>
@@ -271,7 +266,84 @@ function useHandle(context: ContextValue): LocalStoreHandle {
       retry: () => tab?.retry(),
       wipe: () => wipeTab(tab, pocketId),
     }),
-    [snapshot, tab, pocketId],
+    [tab, pocketId],
+  );
+}
+
+/** The snapshot a context reads before its tab answers. */
+const idleOf = (context: ContextValue): TabSnapshot =>
+  context.pocketId != null && context.deviceId === null ? LOCKED : OPENING;
+
+function useHandle(context: ContextValue): LocalStoreHandle {
+  const { tab } = context;
+  const idle = idleOf(context);
+  const snapshot = useSyncExternalStore(
+    tab ? (listener) => tab.subscribe(listener) : noSubscription,
+    () => tab?.snapshot ?? idle,
+    () => idle,
+  );
+  const actions = useActions(context);
+  return useMemo(() => ({ ...snapshot, ...actions }), [snapshot, actions]);
+}
+
+/**
+ * The store's actions alone (`run`, `syncNow`, `retry`…), stable across
+ * syncs: a screen that only writes isn't rendered again when the sync
+ * status moves (Phase 7, sync-pass). Throws outside a `LocalStoreProvider`.
+ */
+export function useStoreActions(): StoreActions {
+  const context = useContext(Context);
+  if (!context) {
+    throw new Error("useStoreActions: render inside a LocalStoreProvider");
+  }
+  return useActions(context);
+}
+
+/**
+ * One value read from the tab's snapshot, the component rendered again only
+ * when it changes (`Object.is`): `select` returns a primitive or an object
+ * the snapshot keeps (its `state`), never a new one.
+ */
+export function useStoreSelect<T>(select: (snapshot: TabSnapshot) => T): T {
+  const context = useContext(Context);
+  if (!context) {
+    throw new Error("useStoreSelect: render inside a LocalStoreProvider");
+  }
+  const { tab } = context;
+  const idle = idleOf(context);
+  return useSyncExternalStore(
+    tab ? (listener) => tab.subscribe(listener) : noSubscription,
+    () => select(tab?.snapshot ?? idle),
+    () => select(idle),
+  );
+}
+
+/**
+ * `useStoreActions` outside a provider too: null there (a component test
+ * rendering one screen), as `useOptionalStore`. Reads no snapshot, so a
+ * screen that only writes isn't rendered again by a sync.
+ */
+export function useOptionalStoreActions(): StoreActions | null {
+  const context = useContext(Context);
+  const actions = useActions(context ?? NO_STORE);
+  return context ? actions : null;
+}
+
+/**
+ * `useStoreSelect` outside a provider too: `select` gets null there, as
+ * `useOptionalStore` answers. The same rule: a primitive, or an object the
+ * snapshot keeps (its `state`, read with its `version`).
+ */
+export function useOptionalStoreSelect<T>(
+  select: (snapshot: TabSnapshot | null) => T,
+): T {
+  const context = useContext(Context);
+  const tab = context?.tab ?? null;
+  const idle = context ? idleOf(context) : null;
+  return useSyncExternalStore(
+    tab ? (listener) => tab.subscribe(listener) : noSubscription,
+    () => select(tab?.snapshot ?? idle),
+    () => select(idle),
   );
 }
 
@@ -305,7 +377,10 @@ export function useBundle<T>(
   bundle: (state: LocalState) => T,
   deps: DependencyList = [],
 ): T | null {
-  const { state, version } = useStore();
+  // The records and their change count only: a sync status change
+  // (_envoi…_, a pull's progress) renders nothing again (sync-pass).
+  const state = useStoreSelect((s) => s.state);
+  const version = useStoreSelect((s) => s.version);
   // `bundle` is a new closure each render: `deps` names what it reads.
   // biome-ignore lint/correctness/useExhaustiveDependencies: version and deps stand for bundle's inputs
   return useMemo(

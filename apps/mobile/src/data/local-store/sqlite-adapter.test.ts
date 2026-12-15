@@ -310,6 +310,24 @@ describe("the expo-sqlite adapter", () => {
     await expect(adapter.readAsideOutbox("aside_9")).rejects.toThrow();
   });
 
+  it("replaces an aside's unsent rows (sealed again under the phone's new key), in their order; never the live outbox", async () => {
+    const adapter = createSqliteAdapter(testDb(), () => new Date(MOVED_AT));
+    await adapter.commit({ put: [row(1)], outboxPut: [row(2), row(3)], meta });
+    const name = await adapter.moveAside("stopped");
+    await adapter.commit({ outboxPut: [row(4)] });
+    const again = [
+      { ...row(3), epoch: 2 },
+      { ...row(2), epoch: 2 },
+    ];
+    await adapter.replaceAsideOutbox(name, again);
+    same(await adapter.readAsideOutbox(name), again);
+    expect((await adapter.asides())[0]?.outbox).toBe(2);
+    same((await adapter.open()).outbox, [row(4)]);
+    await expect(
+      adapter.replaceAsideOutbox("outbox; --", []),
+    ).rejects.toThrow();
+  });
+
   it("restores an aside into an empty store, keeping its rows, outbox, cursor and meta", async () => {
     const adapter = createSqliteAdapter(testDb(), () => new Date(MOVED_AT));
     await adapter.commit({
@@ -419,6 +437,23 @@ describe("the expo-sqlite adapter", () => {
       (raw.prepare("PRAGMA user_version").get() as { user_version: number })
         .user_version,
     ).toBe(1);
+  });
+
+  it("removes the store and the prefs, keeping every aside and its unsent rows (a key move)", async () => {
+    const db = testDb();
+    const adapter = createSqliteAdapter(db);
+    await adapter.commit({ put: [row(1)], outboxPut: [row(1)], meta });
+    const name = await adapter.moveAside("stopped");
+    await adapter.commit({ put: [row(2)], outboxPut: [row(2)], meta });
+    await adapter.writePref("syncMode", "local");
+    await adapter.removeStore();
+    expect(await adapter.hasData()).toBe(false);
+    expect(await adapter.outboxCount()).toBe(0);
+    expect(await adapter.readPref("syncMode")).toBeNull();
+    const [aside] = await adapter.asides();
+    expect(aside?.name).toBe(name);
+    expect(aside?.outbox).toBe(1);
+    expect(await adapter.readAsideOutbox(name)).toHaveLength(1);
   });
 
   it("removes everything: the store, its asides and their tables, and the prefs", async () => {

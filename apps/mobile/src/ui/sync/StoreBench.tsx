@@ -16,11 +16,22 @@
 // - `relay-write`: the example world imported, then one write of each kind,
 //   offline or not; `relay-bulk&n=…` adds n expenses; `relay-sync` syncs
 //   and reports the outbox and the cursor; each push logs `POCKET_PUSH`.
+// - `relay-setup&key=vectors`: the vectors' test key instead of a new one,
+//   so another device (`y3-peer.test.ts`) writes to the same Pocket.
+// - `relay-loop&n=…&every=ms` (Phase 7, Y3): n writes, one every `every`
+//   ms (an expense, its edit, a delete, a month override in turn), each
+//   synced at once; `POCKET_Y3 write` logs how long each took to reach the
+//   relay, `POCKET_Y3 figures` what both devices must agree on.
 import {
   bytesToBase64url,
   createApiClient,
   hexToBytes,
   type Id,
+  type IsoDate,
+  type LocalState,
+  leftToSpend,
+  type MonthKey,
+  monthInputFor,
   newId,
 } from "@pocket/shared";
 import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
@@ -156,7 +167,7 @@ function benchApi() {
   });
 }
 
-async function relaySetup(email: string, log: Log) {
+async function relaySetup(email: string, fixedKey: boolean, log: Log) {
   const api = benchApi();
   const signedIn = await api.authDev({ body: { email, client: "mobile" } });
   if (!signedIn.token) throw new Error("no token");
@@ -174,7 +185,9 @@ async function relaySetup(email: string, log: Log) {
     pocketId: me.pocket.id,
     deviceId: device.id,
     epoch: me.pocket.keyEpoch,
-    dataKey: cryptoProvider().randomBytes(32),
+    dataKey: fixedKey
+      ? hexToBytes(CRYPTO_VECTORS.dataKey)
+      : cryptoProvider().randomBytes(32),
   });
   const db = await openDatabaseAsync("pocket-bench-relay.db");
   await createSqliteAdapter(db).wipe();
@@ -263,6 +276,74 @@ async function relaySync(log: Log) {
   log(
     `POCKET_BENCH accounts=${store.state.all("account").length} transactions=${store.state.all("transaction").length}`,
   );
+  log(`POCKET_Y3 figures ${y3Figures(store.state)}`);
+}
+
+/** What two devices of one Pocket must agree on (y3-peer.test.ts logs the same). */
+export function y3Figures(state: LocalState): string {
+  const live = state.all("transaction");
+  const sum = live.reduce((total, t) => total + t.amount, 0);
+  const left = leftToSpend(
+    monthInputFor(state, "2026-12" as MonthKey),
+    "2026-12-15" as IsoDate,
+  ).leftToSpend;
+  return `transactions=${live.length} sum=${sum} left=${left}`;
+}
+
+async function relayLoop(n: number, every: number, log: Log) {
+  const { c, store } = await relayController(log);
+  if (store.state.all("account").length === 0) {
+    await store.run(worldImport() as never);
+    await c.sync()?.settled();
+  }
+  const writes = benchWrites(() => newId() as Id);
+  const expense = writes[0] as unknown as { body: object };
+  const override = writes[8] as unknown as { lineId: Id; month: string };
+  const kept: Id[] = [];
+  const started = performance.now();
+  for (let i = 0; i < n; i++) {
+    const at = performance.now();
+    let command: unknown;
+    if (i % 4 === 0 || kept.length === 0) {
+      const id = newId() as Id;
+      kept.push(id);
+      command = {
+        type: "transaction.upsert",
+        id,
+        body: { ...expense.body, amount: 1_000 + i, description: `Y3 ${i}` },
+      };
+    } else if (i % 4 === 1) {
+      command = {
+        type: "transaction.upsert",
+        id: kept.at(-1),
+        body: { ...expense.body, amount: 2_000 + i, description: `Y3 ${i}` },
+      };
+    } else if (i % 4 === 2) {
+      command = { type: "transaction.delete", id: kept.shift() };
+    } else {
+      command = {
+        type: "lineOverride.put",
+        lineId: override.lineId,
+        month: override.month,
+        body: { amount: 40_000 + i * 100 },
+      };
+    }
+    const outcome = await store.run(command as never);
+    const savedMs = Math.round(performance.now() - at);
+    await c.sync()?.syncNow();
+    const s = c.getSyncStatus();
+    log(
+      `POCKET_Y3 write ${i} ${"error" in outcome ? outcome.error : "ok"} saved=${savedMs}ms synced=${Math.round(performance.now() - at)}ms state=${s.state} outbox=${s.outbox}`,
+    );
+    const wait = every - (performance.now() - at);
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  }
+  await c.sync()?.syncNow();
+  await c.sync()?.settled();
+  log(
+    `POCKET_Y3 loop ${n} in ${Math.round(performance.now() - started)}ms ${statusLine(c, store.cursor)}`,
+  );
+  log(`POCKET_Y3 figures ${y3Figures(store.state)}`);
 }
 
 export function StoreBench() {
@@ -275,6 +356,8 @@ export function StoreBench() {
     open?: string;
     reads?: string;
     delay?: string;
+    key?: string;
+    every?: string;
   }>();
   const [lines, setLines] = useState<string[]>([]);
 
@@ -302,7 +385,13 @@ export function StoreBench() {
             log,
           );
         case "relay-setup":
-          return relaySetup(params.email ?? "bench@example.fr", log);
+          return relaySetup(
+            params.email ?? "bench@example.fr",
+            params.key === "vectors",
+            log,
+          );
+        case "relay-loop":
+          return relayLoop(n, Number(params.every ?? "2000"), log);
         case "relay-write":
           return relayWrite(log);
         case "relay-bulk":
@@ -328,6 +417,8 @@ export function StoreBench() {
     params.open,
     params.reads,
     params.delay,
+    params.key,
+    params.every,
   ]);
 
   return (
