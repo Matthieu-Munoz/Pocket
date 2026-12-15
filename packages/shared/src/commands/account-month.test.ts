@@ -28,6 +28,7 @@ import {
 import { RECORD_KINDS } from "../local/types";
 import { recomputedLateChange } from "../views/services";
 import { txRow } from "../views/testing";
+import { materializeAutomatic } from "./automatic";
 import { DEC, DEVICE_A, DEVICE_B, JAN, Ledger, NOV } from "./ledger.testkit";
 
 const CARD = X.accounts.carteTitresRestaurant;
@@ -397,6 +398,80 @@ describe("a payment already made is neither logged twice nor due again", () => {
     expect(rentRows()).toEqual([["2026-12-09", DEC]]);
   });
 
+  describe("a rent typed by hand, its month chosen each time", () => {
+    const typed = (date: string, countsFor: MonthKey) => {
+      ledger.today = d(date);
+      return add(date, { lineId: L.loyer, countsFor });
+    };
+
+    it.each([
+      ["no end", {}],
+      ["an end", { endMonth: "2027-06" as MonthKey }],
+    ])("%s: the rows stay, and 3 January comes due", (_, changes) => {
+      rent({ automatic: false, ...changes });
+      const ids = [typed("2026-11-07", NOV), typed("2026-12-03", DEC)];
+      ledger.today = d("2026-12-15");
+      setDay(2);
+      expect(ids.map(monthOf)).toEqual([NOV, DEC]);
+      expect(statusOf(DEC)).toBe("settled");
+      expect(statusOf(JAN)).toBe("upcoming");
+      ledger.today = d("2027-01-10");
+      expect(statusOf(JAN)).toBe("due");
+    });
+
+    it("an automatic line: 3 January is logged, once", () => {
+      rent({ automatic: true });
+      typed("2026-11-07", NOV);
+      typed("2026-12-03", DEC);
+      ledger.today = d("2026-12-15");
+      setDay(2);
+      ledger.today = d("2027-01-10");
+      ledger.materialize();
+      ledger.materialize();
+      expect(rentRows()).toEqual([
+        ["2026-11-07", NOV],
+        ["2026-12-03", DEC],
+        ["2027-01-03", JAN],
+      ]);
+    });
+
+    it("changed on 15 January: janvier keeps its rent, 3 February comes due", () => {
+      rent({ automatic: false });
+      const ids = [
+        typed("2026-11-07", NOV),
+        typed("2026-12-03", DEC),
+        typed("2027-01-03", JAN),
+      ];
+      ledger.today = d("2027-01-15");
+      setDay(2);
+      expect(ids.map(monthOf)).toEqual([NOV, DEC, JAN]);
+      expect(statusOf(JAN)).toBe("settled");
+      expect(statusOf(FEB)).toBe("upcoming");
+    });
+
+    it("typed late each month, no month chosen: each rent pays the day it is near", () => {
+      rent({ automatic: false });
+      const ids = ["2026-11-07", "2026-12-07", "2027-01-07"].map((date) => {
+        ledger.today = d(date);
+        return add(date, { lineId: L.loyer });
+      });
+      ledger.today = d("2027-01-15");
+      setDay(2);
+      expect(ids.map(monthOf)).toEqual([NOV, DEC, JAN]);
+      expect(statusOf(FEB)).toBe("upcoming");
+    });
+
+    it("two rents typed, the second one early: each keeps its own", () => {
+      rent({ automatic: false });
+      const ids = ["2026-12-03", "2026-12-14"].map((date) =>
+        add(date, { lineId: L.loyer }),
+      );
+      expect(ids.map(monthOf)).toEqual([NOV, DEC]);
+      setDay(2);
+      expect(ids.map(monthOf)).toEqual([DEC, JAN]);
+    });
+  });
+
   it("an automatic rent paid by hand early: not logged on its day", () => {
     rent({ automatic: true });
     ledger.today = d("2026-12-01");
@@ -616,6 +691,37 @@ describe("any day to any other (property)", () => {
       { numRuns: 60 },
     );
   }, 60_000);
+
+  it("the entries of a device that hadn't seen the change, arriving late: still one a month", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 31 }),
+        fc.integer({ min: 1, max: 31 }),
+        fc.boolean(),
+        (startDay, dueDay, first) => {
+          open();
+          rent({ automatic: true, dueDay });
+          const run = (day: string) => {
+            ledger.today = d(day);
+            ledger.ok({ type: "automatic.materialize" });
+          };
+          run("2026-12-15");
+          const stale = materializeAutomatic(ledger.state, d("2027-02-28"));
+          setDay(startDay);
+          if (first) run("2027-02-28");
+          ledger.apply(stale, "2027-02-28T09:00:00.000Z");
+          run("2027-02-28");
+          run("2027-02-28");
+          const months = rentRows().map(([date]) => date?.slice(0, 7));
+          expect(new Set(months).size).toBe(months.length);
+          expect(months).toEqual(
+            expect.arrayContaining(["2027-01", "2027-02"]),
+          );
+        },
+      ),
+      { numRuns: 60 },
+    );
+  }, 60_000);
 });
 
 describe("automatic.materialize", () => {
@@ -697,51 +803,220 @@ describe("line.patch", () => {
   });
 });
 
+describe("an entry from a device that hadn't seen the change", () => {
+  const run = (day: string) => {
+    ledger.today = d(day);
+    return ledger.ok({ type: "automatic.materialize" });
+  };
+  /** What a device would log on 6 January with what is known now. */
+  const staleEntries = () =>
+    materializeAutomatic(ledger.state, d("2027-01-06")).filter(
+      (w) =>
+        (w.kind === "transaction" && w.data?.date === "2027-01-03") ||
+        w.kind === "pendingTransfer",
+    );
+  const arrive = (writes: ReturnType<typeof staleEntries>) =>
+    ledger.apply(writes, "2027-01-06T09:00:00.000Z");
+
+  it("arrives once décembre is closed: décembre's late change is 0 again", () => {
+    rent({ automatic: true });
+    run("2026-12-03");
+    const stale = staleEntries().filter(
+      (w) => w.kind === "transaction" && w.data?.lineId === L.loyer,
+    );
+    expect(stale).toHaveLength(1);
+    ledger.today = d("2026-12-15");
+    setDay(2);
+    run("2027-01-06");
+    for (const month of [NOV, DEC]) {
+      ledger.ok({
+        type: "month.close",
+        month,
+        body: { leftoverChoice: { kind: "carry" } },
+      });
+    }
+    expect(recomputedLateChange(ledger.state, DEC)).toBe(0);
+    arrive(stale);
+    expect(recomputedLateChange(ledger.state, DEC)).not.toBe(0);
+    run("2027-01-06");
+    expect(recomputedLateChange(ledger.state, DEC)).toBe(0);
+    expect(rentRows()).toEqual([
+      ["2026-12-03", DEC],
+      ["2027-01-03", JAN],
+    ]);
+  });
+
+  it.each([true, false])(
+    "a bill paid from a pot: one repay, in janvier (logged here first: %s)",
+    (first) => {
+      rent({ automatic: true, paidFromPotId: X.pots.voyage, amount: 1000 });
+      run("2026-12-03");
+      const stale = staleEntries();
+      ledger.today = d("2026-12-15");
+      setDay(2);
+      if (first) run("2027-01-06");
+      arrive(stale);
+      run("2027-01-06");
+      expect(rentRows()).toEqual([
+        ["2026-12-03", DEC],
+        ["2027-01-03", JAN],
+      ]);
+      const entries = ledger
+        .transactions()
+        .filter((t) => t.lineId === L.loyer && t.date === "2027-01-03");
+      const repays = ledger.state
+        .all("pendingTransfer")
+        .filter((p) => p.kind === "potRepay" && p.sourceMonth === JAN);
+      expect(entries.map((t) => t.paidFromPotId)).toEqual([X.pots.voyage]);
+      expect(repays.map((p) => p.sourceTransactionId)).toEqual([
+        entries[0]?.id,
+      ]);
+    },
+  );
+
+  it("logged on the 2nd's month once the account is back on the budget's", () => {
+    rent({ automatic: true });
+    run("2026-12-03");
+    ledger.today = d("2026-12-15");
+    setDay(2);
+    const stale = staleEntries().filter(
+      (w) => w.kind === "transaction" && w.data?.lineId === L.loyer,
+    );
+    setDay(null);
+    arrive(stale);
+    expect(rentRows()).toContainEqual(["2027-01-03", JAN]);
+    run("2027-01-06");
+    expect(rentRows()).toEqual([
+      ["2026-12-03", NOV],
+      ["2027-01-03", DEC],
+    ]);
+  });
+
+  it("a month chosen by hand for an entry stays", () => {
+    rent({ automatic: true });
+    ledger.today = d("2026-12-15");
+    setDay(2);
+    run("2027-01-03");
+    const entry = ledger
+      .transactions()
+      .find((t) => t.lineId === L.loyer && t.date === "2027-01-03");
+    ledger.ok({
+      type: "transaction.upsert",
+      id: entry?.id as Id,
+      body: {
+        type: "expense",
+        amount: 78000,
+        date: d("2027-01-03"),
+        accountId: CARD,
+        lineId: L.loyer,
+        countsFor: FEB,
+      },
+    });
+    run("2027-01-06");
+    expect(monthOf(entry?.id as Id)).toBe(FEB);
+  });
+
+  it("two entries the server logged on one day are two payments", () => {
+    rent({ automatic: true });
+    ledger.today = d("2026-12-15");
+    const ids = [NOV, DEC].map((month) => {
+      const id = ledger.newId();
+      ledger.put(
+        fixtureRecord("transaction", {
+          ...txRow({
+            id,
+            accountId: CARD,
+            lineId: L.loyer,
+            date: d(month === NOV ? "2026-11-03" : "2026-12-03"),
+            countsFor: month,
+            createdAt: "2026-12-04T07:12:31.482Z",
+          }),
+          source: "automatic",
+          occurrenceMonth: month,
+        }),
+      );
+      return id;
+    });
+    run("2026-12-15");
+    for (const id of ids) {
+      expect(ledger.state.get("transaction", id)).not.toBeNull();
+    }
+  });
+});
+
+/** Two stores on one relay, the ledger's records in both, at `at`. */
+async function twoStores(at: string) {
+  const p = testProvider();
+  const keys = await deriveKeys(p, bytes(V.dataKey), V.epoch);
+  const relay = new TestRelay();
+  relay.push(
+    await Promise.all(
+      [...ledger.records.values()].map((r) =>
+        sealedRow({ slotOf, sealRecord }, p, keys, r),
+      ),
+    ),
+  );
+  let wall = Date.parse(at);
+  const stores: LocalStore[] = [];
+  for (const deviceId of [DEVICE_A, DEVICE_B]) {
+    let n = 0;
+    stores.push(
+      await LocalStore.open(new MemoryAdapter(), p, keys, {
+        pocketId: TEST_POCKET_ID,
+        deviceId,
+        wallMs: () => wall,
+        today: () => new Date(wall).toISOString().slice(0, 10) as IsoDate,
+        newId: () =>
+          `0193a5b2-7c00-7000-8000-${deviceId.slice(-4)}${(++n).toString(16).padStart(8, "0")}` as Id,
+      }),
+    );
+  }
+  const [a, b] = stores as [LocalStore, LocalStore];
+  const pull = async (s: LocalStore) => {
+    const page = relay.pull(s.cursor, 10_000);
+    await s.applyPulled(page.rows, page.cursor, { complete: true });
+  };
+  const push = async (s: LocalStore) => {
+    const rows = s.pending(1000);
+    const superseded = relay.push(rows);
+    const lost = new Set(superseded.map((x) => x.slot));
+    await s.acknowledge(
+      rows.filter((r) => !lost.has(r.slot)).map((r) => r.slot),
+      superseded,
+      relay.seq,
+    );
+  };
+  await pull(a);
+  await pull(b);
+  const sync = async (rounds = 3) => {
+    for (let round = 0; round < rounds; round++) {
+      for (const s of stores) await push(s);
+      for (const s of stores) await pull(s);
+      for (const s of stores) await s.run({ type: "automatic.materialize" });
+    }
+  };
+  return {
+    a,
+    b,
+    stores,
+    push,
+    pull,
+    sync,
+    at: (instant: string) => {
+      wall = Date.parse(instant);
+    },
+    close: () => {
+      for (const s of stores) s.close();
+    },
+  };
+}
+
 describe("two stores (Review Focus 1)", () => {
   it("one sets the 2nd while the other, offline, logs on 3 December: the same rows and figures", async () => {
     rent({ automatic: true });
-    const p = testProvider();
-    const keys = await deriveKeys(p, bytes(V.dataKey), V.epoch);
-    const relay = new TestRelay();
-    relay.push(
-      await Promise.all(
-        [...ledger.records.values()].map((r) =>
-          sealedRow({ slotOf, sealRecord }, p, keys, r),
-        ),
-      ),
+    const { a, b, sync, at, close } = await twoStores(
+      "2026-12-03T09:00:00.000Z",
     );
-    let wall = Date.parse("2026-12-03T09:00:00.000Z");
-    const stores: LocalStore[] = [];
-    for (const deviceId of [DEVICE_A, DEVICE_B]) {
-      let n = 0;
-      stores.push(
-        await LocalStore.open(new MemoryAdapter(), p, keys, {
-          pocketId: TEST_POCKET_ID,
-          deviceId,
-          wallMs: () => wall,
-          today: () => new Date(wall).toISOString().slice(0, 10) as IsoDate,
-          newId: () =>
-            `0193a5b2-7c00-7000-8000-${deviceId.slice(-4)}${(++n).toString(16).padStart(8, "0")}` as Id,
-        }),
-      );
-    }
-    const [a, b] = stores as [LocalStore, LocalStore];
-    const pull = async (s: LocalStore) => {
-      const page = relay.pull(s.cursor, 10_000);
-      await s.applyPulled(page.rows, page.cursor, { complete: true });
-    };
-    const push = async (s: LocalStore) => {
-      const rows = s.pending(1000);
-      const superseded = relay.push(rows);
-      const lost = new Set(superseded.map((x) => x.slot));
-      await s.acknowledge(
-        rows.filter((r) => !lost.has(r.slot)).map((r) => r.slot),
-        superseded,
-        relay.seq,
-      );
-    };
-    await pull(a);
-    await pull(b);
 
     const log = (s: LocalStore, id: Id) =>
       s.run({
@@ -758,20 +1033,16 @@ describe("two stores (Review Focus 1)", () => {
     const [mine, theirs] = [ledger.newId(), ledger.newId()];
     await a.run({ type: "automatic.materialize" });
     await log(a, mine);
-    wall += 60_000;
+    at("2026-12-03T09:01:00.000Z");
     await b.run({ type: "automatic.materialize" });
     await log(b, theirs);
-    wall = Date.parse("2026-12-15T09:00:00.000Z");
+    at("2026-12-15T09:00:00.000Z");
     await a.run({
       type: "account.monthStart",
       id: CARD,
       body: { startDay: 2 },
     });
-    for (let round = 0; round < 3; round++) {
-      for (const s of stores) await push(s);
-      for (const s of stores) await pull(s);
-      for (const s of stores) await s.run({ type: "automatic.materialize" });
-    }
+    await sync();
     const records = (s: LocalStore) =>
       RECORD_KINDS.flatMap((k) => s.state.records(k));
     expect(records(b)).toEqual(records(a));
@@ -790,6 +1061,137 @@ describe("two stores (Review Focus 1)", () => {
     ]);
     expect(b.state.get("transaction", mine)?.countsFor).toBe(DEC);
     expect(b.state.get("transaction", theirs)).not.toBeNull();
-    for (const s of stores) s.close();
+    close();
+  });
+
+  const setDayOn = (s: LocalStore) =>
+    s.run({ type: "account.monthStart", id: CARD, body: { startDay: 2 } });
+  const materialize = (s: LocalStore) =>
+    s.run({ type: "automatic.materialize" });
+  const rentsOf = (s: LocalStore) =>
+    s.state
+      .all("transaction")
+      .filter((t) => t.lineId === L.loyer)
+      .map((t) => [t.date, t.countsFor, t.amount])
+      .sort();
+  const DECEMBER = ["2026-12-03", DEC, 78000];
+  const JANUARY = ["2027-01-03", JAN, 78000];
+  const januaryDue = async (s: LocalStore) => {
+    const { ledgerMonthInput } = await import("./late-changes");
+    const input = ledgerMonthInput(s.state, JAN);
+    return dueItems(input, d("2027-01-04")).find((i) => i.lineId === L.loyer)
+      ?.status;
+  };
+
+  /**
+   * The day changed on one store on 15 December; the other opens on
+   * 4 January and logs before its first pull. `first`: the changer logs on
+   * 3 January before that. `meanwhile`: what each does before they sync.
+   */
+  async function staleOpening(o: {
+    changer: 0 | 1;
+    first: boolean;
+    onChanger?: (s: LocalStore) => Promise<unknown>;
+    onStale?: (s: LocalStore) => Promise<unknown>;
+  }) {
+    rent({ automatic: true });
+    const t = await twoStores("2026-12-03T09:00:00.000Z");
+    const changer = t.stores[o.changer] as LocalStore;
+    const stale = t.stores[1 - o.changer] as LocalStore;
+    for (const s of t.stores) await materialize(s);
+    await t.sync(1);
+    t.at("2026-12-15T09:00:00.000Z");
+    await setDayOn(changer);
+    await t.push(changer);
+    if (o.first) {
+      t.at("2027-01-03T09:00:00.000Z");
+      await materialize(changer);
+      await o.onChanger?.(changer);
+      await t.push(changer);
+    }
+    t.at("2027-01-04T09:00:00.000Z");
+    await materialize(stale);
+    await o.onStale?.(stale);
+    // As the phone's sync: what it logged leaves before the pull.
+    await t.push(stale);
+    await t.pull(stale);
+    t.at("2027-01-04T09:01:00.000Z");
+    await t.sync();
+    const records = (s: LocalStore) =>
+      RECORD_KINDS.flatMap((k) => s.state.records(k));
+    expect(records(t.b)).toEqual(records(t.a));
+    return t;
+  }
+  /** January's live rent on a store. */
+  const january = (s: LocalStore) =>
+    s.state
+      .all("transaction")
+      .find((t) => t.lineId === L.loyer && t.date === "2027-01-03") as {
+      id: Id;
+    };
+  const correct = (s: LocalStore) =>
+    s.run({
+      type: "transaction.upsert",
+      id: january(s).id,
+      body: {
+        type: "expense",
+        amount: 80000,
+        date: d("2027-01-03"),
+        accountId: CARD,
+        lineId: L.loyer,
+        countsFor: null,
+      },
+    });
+  const remove = (s: LocalStore) =>
+    s.run({ type: "transaction.delete", id: january(s).id });
+
+  describe.each([0, 1] as const)("store %s changes the day", (changer) => {
+    it("the other opens after the next due date: one rent, in janvier", async () => {
+      const t = await staleOpening({ changer, first: true });
+      for (const s of t.stores) {
+        expect(rentsOf(s)).toEqual([DECEMBER, JANUARY]);
+        expect(await januaryDue(s)).toBe("settled");
+      }
+      // Settled: another pass writes nothing.
+      expect(await materialize(t.a)).toMatchObject({ writes: [] });
+      // And back on the budget's month, the rent is still there, once.
+      await t.a.run({
+        type: "account.monthStart",
+        id: CARD,
+        body: { startDay: null },
+      });
+      await t.sync();
+      for (const s of t.stores) expect(rentsOf(s)).toHaveLength(2);
+      t.close();
+    });
+
+    it("only the other logged it: it counts for janvier, not due again", async () => {
+      const t = await staleOpening({ changer, first: false });
+      for (const s of t.stores) {
+        expect(rentsOf(s)).toEqual([DECEMBER, JANUARY]);
+        expect(await januaryDue(s)).toBe("settled");
+      }
+      t.close();
+    });
+
+    it.each(["onChanger", "onStale"] as const)(
+      "an amount corrected (%s) is kept",
+      async (who) => {
+        const t = await staleOpening({ changer, first: true, [who]: correct });
+        for (const s of t.stores) {
+          expect(rentsOf(s)).toEqual([DECEMBER, ["2027-01-03", JAN, 80000]]);
+        }
+        t.close();
+      },
+    );
+
+    it.each(["onChanger", "onStale"] as const)(
+      "a deleted one (%s) isn't logged again",
+      async (who) => {
+        const t = await staleOpening({ changer, first: true, [who]: remove });
+        for (const s of t.stores) expect(rentsOf(s)).toEqual([DECEMBER]);
+        t.close();
+      },
+    );
   });
 });

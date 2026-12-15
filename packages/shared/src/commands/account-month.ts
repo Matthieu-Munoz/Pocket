@@ -7,8 +7,9 @@
 // in. The same day it gives every row and amount its month again, save when
 // the budget's first month had started earlier (its days would belong to no
 // month, so the change waits for the next one), and a month chosen by hand
-// that happens to be the one the new day gives reads as Pocket's own. A
-// screen offers no _Annuler_ after it.
+// that happens to be the one the new day gives reads as Pocket's own. A bill
+// typed by hand some days late also goes to the month that plans the day it
+// paid. A screen offers no _Annuler_ after it.
 import type { Account } from "../domain/accounts";
 import { DATED_LINE_KINDS, type Line } from "../domain/lines";
 import {
@@ -18,6 +19,7 @@ import {
   lastDayOfMonth,
   type MonthKey,
   makeIsoDate,
+  monthOf,
   parseMonthKey,
 } from "../domain/primitives";
 import {
@@ -116,36 +118,100 @@ function sameRank(
 }
 
 /**
- * The month that plans, under `to`, the payment a row of `month` made. A row
- * on a monthly line settles that month's payment, whatever its own date (paid
- * early, validated late) and however its month was chosen, so it follows the
- * payment: in its old month, the same payment would come due again in the
- * next one. A month the new day stretches over two of the line's days keeps
- * both rows (it plans the first).
+ * The day an automatic entry was due: the midnight it is stamped with
+ * (`materializeAutomatic`), whatever its date was changed to. Null for any
+ * other row, and for one the server logged before the local store: it is
+ * stamped with the moment it was logged.
+ */
+export function entryDueOf(
+  row: Pick<TxRow, "source" | "createdAt">,
+): IsoDate | null {
+  return row.source === "automatic" && row.createdAt.endsWith("T00:00:00.000Z")
+    ? (row.createdAt.slice(0, 10) as IsoDate)
+    : null;
+}
+
+/** A row on a monthly line, as `settledBy` reads it. */
+type PaidRow = {
+  month: MonthKey;
+  date: IsoDate;
+  /** Typed by the person: not an automatic entry, nor a validated due item. */
+  typed: boolean;
+  /** Its month isn't the one its date gives: the person chose it. */
+  chosen: boolean;
+};
+
+/**
+ * The payment (the calendar month of the line's day) a row settles.
+ *
+ * - An automatic entry or a validated item: the one its month planned,
+ *   whatever its own date (paid early, validated late).
+ * - A row typed by hand: the one its date is nearest to. When that isn't its
+ *   month's and Pocket placed it, the nearest may be paid already by a row of
+ *   an earlier month (`paidBefore`): it is then its month's, paid early. A month
+ *   chosen by hand says what it says.
+ */
+function settledBy(
+  row: PaidRow,
+  line: MonthlyLine,
+  from: RowContext,
+  paidBefore: (payment: MonthKey) => boolean,
+): MonthKey {
+  const { month, date } = row;
+  const nearer = nearerTo(line, date);
+  let planned = paymentOf(line, month, from);
+  // A stretched month holds the next payment's day too: the row's date tells.
+  const next = addMonths(month, 1);
+  if (
+    planned === month &&
+    monthHolding(line, next, from) === month &&
+    nearer(next, planned)
+  ) {
+    planned = next;
+  }
+  if (!row.typed) return planned;
+  let nearest = planned;
+  for (const k of [-1, 0, 1]) {
+    const payment = addMonths(monthOf(date), k);
+    if (nearer(payment, nearest)) nearest = payment;
+  }
+  return !row.chosen && paidBefore(nearest) ? planned : nearest;
+}
+
+/** Whether the line's day in `a` is nearer to the date than its day in `b`. */
+const nearerTo =
+  (line: MonthlyLine, date: IsoDate) => (a: MonthKey, b: MonthKey) =>
+    Math.abs(diffDays(dayIn(line, a), date)) <
+    Math.abs(diffDays(dayIn(line, b), date));
+
+/**
+ * The month, under `to`, of a row of `month` that settles `payment`: the one
+ * that plans it now, or the same payment would come due again there. A month
+ * the new day stretches over two of the line's days keeps both rows (it plans
+ * the first).
+ *
+ * A row typed by hand that settles another payment than its month planned
+ * stays: its month is the person's, or already the one its date gives.
  */
 function followPayment(
-  row: { month: MonthKey; date: IsoDate },
+  row: PaidRow,
+  payment: MonthKey,
   before: MonthlyLine,
   after: MonthlyLine,
   from: RowContext,
   to: RowContext,
-  paid: (month: MonthKey) => boolean,
+  paidBefore: (payment: MonthKey) => boolean,
 ): MonthKey {
-  const { month, date } = row;
-  if (after.endMonth !== null) return sameRank(before, after, month, from, to);
-  const nearer = (a: MonthKey, b: MonthKey) =>
-    Math.abs(diffDays(dayIn(before, a), date)) <
-    Math.abs(diffDays(dayIn(before, b), date));
-  let payment = paymentOf(before, month, from);
-  // A stretched month holds the next payment's day too: the row's date tells.
-  const next = addMonths(month, 1);
-  if (
-    payment === month &&
-    monthHolding(before, next, from) === month &&
-    nearer(next, payment)
-  ) {
-    payment = next;
+  const { month, date, typed } = row;
+  // A purchase in 4 counts its payments: the date doesn't say which.
+  const counted = after.instalmentCount !== null;
+  if (typed && !counted) {
+    const own =
+      payment === paymentOf(before, month, from) ||
+      monthHolding(before, payment, from) === month;
+    if (!own) return month;
   }
+  if (after.endMonth !== null) return sameRank(before, after, month, from, to);
   const target = monthHolding(after, payment, to);
   // Received near the day the month now plans, and nothing had paid that day:
   // the vouchers of 2 December, logged for the first month, due 2 January.
@@ -154,11 +220,8 @@ function followPayment(
     target > month &&
     planned < payment &&
     plans(after, month, to) &&
-    nearer(planned, payment) &&
-    !(
-      paymentOf(before, addMonths(month, -1), from) === planned &&
-      paid(addMonths(month, -1))
-    )
+    nearerTo(before, date)(planned, payment) &&
+    !paidBefore(planned)
   ) {
     return month;
   }
@@ -172,12 +235,13 @@ function followPayment(
  * (`before` → `after`: an account's day changed, or a line's account).
  *
  * - A row on a monthly dated line follows the payment it settles
- *   (`followPayment`), and so do the amounts set for one month (an override,
- *   _Pas ce mois-ci_ included). A one-off, a yearly line or one every few
- *   months keeps its month, which still plans it.
+ *   (`settledBy`, `followPayment`), and so do the amounts set for one month
+ *   (an override, _Pas ce mois-ci_ included). A one-off, a yearly line or one
+ *   every few months keeps its month, which still plans it.
  * - Any other row moves when its month is the one its date gave
- *   (`countsForMonth`); one chosen by hand stays. (On a monthly line, a month
- *   chosen by hand says which payment it is: it follows as above.)
+ *   (`countsForMonth`); one chosen by hand stays. On a monthly line it stays
+ *   too, unless it is dated near the very payment its month planned: that
+ *   payment would come due again without it.
  * - A before-Pocket row stays, unless its month no longer plans the payment
  *   it settles.
  * - Nothing goes into, out of or within a closed month, or a month before
@@ -206,16 +270,16 @@ export function placeAgain(
     const row = transactionRowOf(r);
     return row ? [row] : [];
   });
-  const paid = new Set(
-    rows
-      .filter((t) => t.deletedAt === null && t.lineId !== null)
-      .map((t) => `${t.lineId}:${countedMonthOf(t, before)}`),
-  );
+  // In month order: a row may depend on what the earlier months' rows paid.
+  const ordered = rows
+    .map((row) => ({ row, month: countedMonthOf(row, before) }))
+    .sort((a, b) => (a.month < b.month ? -1 : a.month > b.month ? 1 : 0));
+  // The first month whose live rows paid each payment, `lineId:payment`.
+  const paidIn = new Map<string, MonthKey>();
 
   const writes: RecordWrite[] = [];
-  for (const row of rows) {
+  for (const { row, month } of ordered) {
     if (rowRules(row, before) === rowRules(row, after)) continue;
-    const month = countedMonthOf(row, before);
     const byDate = (c: RowContext) =>
       countsForMonth({ ...row, countsFor: null, tags: [] }, c.lines, c);
     const lineBefore = linesBefore.get(row.lineId as Id);
@@ -227,23 +291,28 @@ export function placeAgain(
       isMonthly(lineAfter) &&
       plans(lineBefore, month, before)
     ) {
+      const paidBefore = (payment: MonthKey) =>
+        (paidIn.get(`${row.lineId}:${payment}`) ?? month) < month;
+      const paidRow: PaidRow = {
+        month,
+        date: entryDueOf(row) ?? row.date,
+        typed: row.source === "manual",
+        chosen: month !== byDate(before),
+      };
+      const payment = settledBy(paidRow, lineBefore, before, paidBefore);
+      const key = `${row.lineId}:${payment}`;
+      if (row.deletedAt === null && !paidIn.has(key)) paidIn.set(key, month);
       const stays =
         row.beforePocket && month === first && plans(lineAfter, month, after);
       if (!stays) {
         target = followPayment(
-          // An automatic entry is stamped with the day it was due.
-          {
-            month,
-            date:
-              row.source === "automatic"
-                ? (row.createdAt.slice(0, 10) as IsoDate)
-                : row.date,
-          },
+          paidRow,
+          payment,
           lineBefore,
           lineAfter,
           before,
           after,
-          (m) => paid.has(`${row.lineId}:${m}`),
+          paidBefore,
         );
         if (keepsArchived(lineAfter, month, target, after)) target = month;
       }
@@ -299,7 +368,7 @@ const keepsItsMonth = (line: Line, month: MonthKey) =>
   occursIn(line, month);
 
 /** The expense's undone repay, for its new month (as an upsert would write it). */
-function repayWrites(
+export function repayWrites(
   state: LocalState,
   row: TxRow,
   month: MonthKey,
