@@ -55,7 +55,7 @@ Approved by the owner on 15 December 2026, in the conversation that tested the d
 **When a change applies.** From the current month. Closed months never change. So:
 
 - if the month before is closed, the current month keeps its first day and only its end moves (the new day starts next month);
-- the same when the current month is the first one in Pocket and its start would move later, since the days before would belong to no month;
+- the same when the current month is the first one in Pocket and its start would move later, since the days before would belong to no month (save back to the budget's own day, which applies at once: those days were before Pocket's first month);
 - transactions of open months that Pocket had placed by itself are placed again; those moved by hand, _avant Pocket_ ones and any in or into a closed month stay.
 
 **One occurrence a month.** A dated line has one occurrence in each month, as today. If a change shortens a month so that the line's day isn't in it, the line isn't planned in that month (the budget's own start day keeps its rule). If a change lengthens a month so that the day comes twice, the second one isn't planned (_builder's call_; it can be logged by hand).

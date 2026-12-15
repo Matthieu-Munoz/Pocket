@@ -256,6 +256,12 @@ export class Ledger {
     b.receive(fromA);
   }
 
+  /** Another day: today, and the clock the writes are stamped with. */
+  at(day: IsoDate): void {
+    this.today = day;
+    this.ms = Math.max(this.ms, Date.parse(`${day}T09:00:00.000Z`));
+  }
+
   /** The automatic entries due by today, written (as the store does at launch). */
   materialize(): number {
     const writes = materializeAutomatic(this.state, this.today);

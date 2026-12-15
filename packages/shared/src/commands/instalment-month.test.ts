@@ -15,7 +15,6 @@ import { exampleWorld, exampleIds as X } from "../fixtures/example-world";
 import { ownMonthExpense } from "../fixtures/own-month";
 import { monthInputFor } from "../views/month-input";
 import { TestStore } from "../views/testing";
-import { COMMAND_HANDLERS } from "./run";
 
 const CARD = X.accounts.carteTitresRestaurant;
 const DEC = "2026-12" as MonthKey;
@@ -67,58 +66,53 @@ describe("_Chaque paiement_ 300, 200, 50 and 50 €, the account's day changed",
     expect(payments(s, id)).toEqual(was);
   });
 
-  // `account.monthStart` comes with lane months-change (Task M3): these run as
-  // soon as both are merged; the guard and the cast can go then.
-  describe.skipIf(!("account.monthStart" in COMMAND_HANDLERS))(
-    "by account.monthStart",
-    () => {
-      const setDay = (s: TestStore, startDay: number | null) =>
-        s.ok({
-          type: "account.monthStart",
-          id: CARD,
-          body: { startDay },
-        } as never);
-
-      it("every payment once, in order, on the same dates; and back", () => {
-        const { s, id } = uneven();
-        // Novembre is closed: the 2nd starts in janvier, décembre has no 3rd.
-        setDay(s, 2);
-        expect(payments(s, id)).toEqual([
-          [JAN, "2027-01-03", 30000],
-          [FEB, "2027-02-03", 20000],
-          ["2027-03", "2027-03-03", 5000],
-          ["2027-04", "2027-04-03", 5000],
-        ]);
-        setDay(s, null);
-        expect(payments(s, id)).toEqual(was);
+  describe("by account.monthStart", () => {
+    const setDay = (s: TestStore, startDay: number | null) =>
+      s.ok({
+        type: "account.monthStart",
+        id: CARD,
+        body: { startDay },
       });
 
-      it("with the first one paid: it stays paid, the three others follow", () => {
-        const { s, id } = uneven();
-        s.at(d("2027-01-03"));
-        s.put(
-          "transaction",
-          ownMonthExpense({
-            date: d("2027-01-03"),
-            lineId: id,
-            amount: 30000,
-            countsFor: DEC,
-          }),
-        );
-        setDay(s, 2);
-        const line = s.get("line", id);
-        if (!line) throw new Error("no line");
-        const progress = instalmentProgress(line, monthInputFor(s.state, JAN));
-        expect(progress.payments.map((p) => [p.amount, p.settled])).toEqual([
-          [30000, true],
-          [20000, false],
-          [5000, false],
-          [5000, false],
-        ]);
-        expect(progress).toMatchObject({ made: 1, paid: 30000, toPay: 30000 });
-      });
-    },
-  );
+    it("every payment once, in order, on the same dates; and back", () => {
+      const { s, id } = uneven();
+      // Novembre is closed: the 2nd starts in janvier, décembre has no 3rd.
+      setDay(s, 2);
+      expect(payments(s, id)).toEqual([
+        [JAN, "2027-01-03", 30000],
+        [FEB, "2027-02-03", 20000],
+        ["2027-03", "2027-03-03", 5000],
+        ["2027-04", "2027-04-03", 5000],
+      ]);
+      setDay(s, null);
+      expect(payments(s, id)).toEqual(was);
+    });
+
+    it("with the first one paid: it stays paid, the three others follow", () => {
+      const { s, id } = uneven();
+      s.at(d("2027-01-03"));
+      s.put(
+        "transaction",
+        ownMonthExpense({
+          date: d("2027-01-03"),
+          lineId: id,
+          amount: 30000,
+          countsFor: DEC,
+        }),
+      );
+      setDay(s, 2);
+      const line = s.get("line", id);
+      if (!line) throw new Error("no line");
+      const progress = instalmentProgress(line, monthInputFor(s.state, JAN));
+      expect(progress.payments.map((p) => [p.amount, p.settled])).toEqual([
+        [30000, true],
+        [20000, false],
+        [5000, false],
+        [5000, false],
+      ]);
+      expect(progress).toMatchObject({ made: 1, paid: 30000, toPay: 30000 });
+    });
+  });
 });
 
 describe("month.close archives an instalment with its last payment's month", () => {
