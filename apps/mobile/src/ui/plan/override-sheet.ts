@@ -59,12 +59,13 @@ export function overrideOffered(
  * The strip's sentence (P15): _Loyer : 820 € en janvier au lieu de 780 €_.
  * _Au lieu de_ is what the month plans before the change, carry included
  * (`monthPlan`, Plan's `planned` + `carried` for that month; audit question
- * 9, decided 15 December): Cadeaux in décembre, 120 € + 30 € carried, typed
- * 200 € reads _Cadeaux : 200 € en décembre au lieu de 150 €_. Without it
- * (a month Plan can't read) the usual amount stands in. A weekly line's
- * field is an extra on its month base (weekly amount × its day's count, or ×
- * days ÷ 7), so the month becomes base + extra, the carry kept; empty, or
- * equal to the month's plan, that amount alone.
+ * 9, decided 15 December). Without it (a month Plan can't read) the usual
+ * amount stands in. The engine adds the carry on top of an override, so the
+ * month becomes the typed amount plus the carry: Cadeaux in décembre, 120 € +
+ * 30 € carried, typed 200 € reads _Cadeaux : 230 € en décembre au lieu de
+ * 150 €_. A weekly line's field is an extra on its month base (weekly amount
+ * × its day's count, or × days ÷ 7), so the month becomes base + extra +
+ * carry. Empty, or when the result equals the month's plan, that amount alone.
  */
 export function overrideStripSentence({
   line,
@@ -93,12 +94,13 @@ export function overrideStripSentence({
       : line.amount;
   const carried = monthPlan?.carried ?? 0;
   const usual = monthPlan ? monthPlan.planned + monthPlan.carried : base;
+  // The engine adds the carry on top of an override, for both kinds of line:
+  // the month becomes the typed amount (a weekly line's extra on its base)
+  // plus the carry.
   const typed =
     amount === null
       ? usual
-      : line.frequency === "weekly"
-        ? base + amount + carried
-        : amount;
+      : (line.frequency === "weekly" ? base + amount : amount) + carried;
   return overrideResult({
     name: line.name,
     month,

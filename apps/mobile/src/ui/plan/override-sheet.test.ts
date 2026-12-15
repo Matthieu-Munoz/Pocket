@@ -148,28 +148,29 @@ describe("overrideStripSentence (P15)", () => {
   // Audit question 9 (decided 15 December): _au lieu de_ compares with what
   // the month plans before the change, carry included, not with the usual
   // amount. Cadeaux plans 120 € a month; décembre 150 € with 30 € carried.
+  // The engine adds the carry on top of an override, so the strip says what
+  // the month becomes after the save: the typed amount plus the carry, as
+  // for a weekly line.
   it("compares with the month's plan, carry included (audit question 9)", () => {
     const cadeaux = { ...line("Loyer"), name: "Cadeaux", amount: 12000 };
     const monthPlan = { planned: 12000, carried: 3000 };
-    expect(
+    const strip = (amount: number | null) =>
       overrideStripSentence({
         line: cadeaux,
         month: m("2026-12"),
-        amount: 20000,
+        amount,
         rules: W.rules,
         monthPlan,
-      }),
-    ).toBe(`Cadeaux${NBSP}: 200${NBSP}€ en décembre au lieu de 150${NBSP}€`);
-    for (const amount of [null, 15000]) {
-      expect(
-        overrideStripSentence({
-          line: cadeaux,
-          month: m("2026-12"),
-          amount,
-          rules: W.rules,
-          monthPlan,
-        }),
-      ).toBe(`Cadeaux${NBSP}: 150${NBSP}€ en décembre`);
+      });
+    expect(strip(20000)).toBe(
+      `Cadeaux${NBSP}: 230${NBSP}€ en décembre au lieu de 150${NBSP}€`,
+    );
+    // Typing what the month already plans still changes it: 150 + 30.
+    expect(strip(15000)).toBe(
+      `Cadeaux${NBSP}: 180${NBSP}€ en décembre au lieu de 150${NBSP}€`,
+    );
+    for (const amount of [null, 12000]) {
+      expect(strip(amount)).toBe(`Cadeaux${NBSP}: 150${NBSP}€ en décembre`);
     }
   });
 
