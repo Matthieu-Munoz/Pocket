@@ -319,7 +319,7 @@ Montant prévu                         label turns primary
  └────────────────────────────────┘
 ```
 
-The label never moves and never sits inside the field. Placeholder text is only a hint inside a labelled field while it is empty and focused (_Description_ field: _Ajouter une description_), never instead of a label; search is the one exception.
+The label never moves and never sits inside the field. Placeholder text is only a hint inside a labelled field while it is empty and focused (_Description_ field: _Ajouter une description_), never instead of a label; setup's per-line fields show their line's plan, _sur 155 €_, at rest too (audit S9); search is the one exception.
 
 ### Tokens
 

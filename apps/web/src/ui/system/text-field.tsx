@@ -20,6 +20,8 @@ export type TextFieldProps = Omit<
   errorText?: string | null;
   /** Text after the value, e.g. `€` on amounts (pencil colour, upright). */
   suffix?: string;
+  /** The hint shows in the empty field without focus too (a line's plan, _sur 155_ €). */
+  hintAtRest?: boolean;
   /** An icon button at the end (e.g. _Effacer_). */
   trailing?: ReactNode;
   /**
@@ -45,6 +47,7 @@ export function TextField({
   supportingText,
   errorText,
   suffix,
+  hintAtRest = false,
   trailing,
   amount = false,
   hint,
@@ -86,7 +89,9 @@ export function TextField({
         className={cx(
           "min-w-0 flex-1 self-stretch bg-transparent px-4 py-3 outline-none",
           dense && "pointer-fine:py-2",
-          "placeholder:text-transparent focus:placeholder:text-on-surface-variant",
+          hintAtRest
+            ? "placeholder:text-on-surface-variant"
+            : "placeholder:text-transparent focus:placeholder:text-on-surface-variant",
           amountClass ? cx("text-end num-ink", amountClass) : "text-body-large",
           suffix && "pe-1",
           disabled ? "text-on-surface/38" : "text-on-surface",
