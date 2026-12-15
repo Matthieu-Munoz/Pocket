@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ICON_NAMES, materialSymbolsHref } from "./icon-names";
+import subset from "./material-symbols/subset.json";
 
 describe("materialSymbolsHref", () => {
   it("lists every icon once, sorted, as Google Fonts requires", () => {
@@ -16,5 +18,25 @@ describe("materialSymbolsHref", () => {
 
   it("has no duplicate in the app's list", () => {
     expect(new Set(ICON_NAMES).size).toBe(ICON_NAMES.length);
+  });
+});
+
+// The font is this site's own file (ledger S6): no page reaches Google
+// Fonts. A glyph added to ICON_NAMES needs the subset fetched again
+// (`node src/ui/system/material-symbols/fetch.mjs`), or it renders as its
+// name: this pins the file to the list.
+describe("the self-hosted Material Symbols subset (S6)", () => {
+  it("was fetched for exactly the app's icons", () => {
+    expect(subset.href).toBe(materialSymbolsHref());
+  });
+
+  it("is a WOFF2 file", () => {
+    const file = readFileSync(
+      new URL(
+        "./material-symbols/material-symbols-rounded.woff2",
+        import.meta.url,
+      ),
+    );
+    expect(file.subarray(0, 4).toString("latin1")).toBe("wOF2");
   });
 });

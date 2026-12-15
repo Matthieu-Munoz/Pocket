@@ -13,12 +13,11 @@ import { SIGNED_OUT } from "./session";
 const REACT_SHELL_SCRIPT_HASH =
   "sha256-7mu4H06fwDCjmnxxr/xNHyuQC6pLTHr4M2E4jXw5WZs=";
 
-/** Origins a page may reach besides its own (proxy.ts's policy). */
-const THIRD_PARTY = new Set([
-  "https://fonts.googleapis.com",
-  "https://fonts.gstatic.com",
-  "https://lh3.googleusercontent.com",
-]);
+/**
+ * Origins a page may reach besides its own (proxy.ts's policy): Google's
+ * profile picture. The fonts are this site's own (ledger S6).
+ */
+const THIRD_PARTY = new Set(["https://lh3.googleusercontent.com"]);
 const GSI = "https://accounts.google.com";
 
 function expectBaseHeaders(headers: Record<string, string>, what: string) {

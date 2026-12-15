@@ -1,7 +1,9 @@
 // The Material Symbols Rounded glyphs the web app uses (07-iconography § Icon
-// vocabulary and § Group icons). The root layout loads only these through
-// Google Fonts' `icon_names`, so a glyph missing here renders as its name:
-// add new icons to this list (additive, any lane).
+// vocabulary and § Group icons). The root layout serves a subset of the font
+// with only these (`material-symbols/`, fetched from Google Fonts'
+// `icon_names` by its `fetch.mjs`; ledger S6), so a glyph missing here
+// renders as its name: add new icons to this list, then fetch the subset
+// again (icon-names.test.ts fails until then).
 export const ICON_NAMES = [
   // Navigation
   "home",
