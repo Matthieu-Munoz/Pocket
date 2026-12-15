@@ -17,6 +17,7 @@ import { BackupRows } from "@/safety";
 import { SyncSwitchRow } from "@/sync-mode/SyncSwitchRow";
 import { stacksAt } from "@/ui/font-scale";
 import { textStyle } from "@/ui/fonts";
+import { BANNER_LINES, useTallWords } from "@/ui/home/tall-words";
 import { SettingsRow, SettingsSection } from "@/ui/settings/SettingsBlock";
 import { Button } from "@/ui/system/Button";
 import { Icon } from "@/ui/system/Icon";
@@ -46,17 +47,26 @@ export function usePhraseBanner(): boolean {
  * Home's first banner (home.md § Banners): as the other banners, quiet on
  * `surfaceContainerLow`, with `key`, and no close: it stays until the words
  * are noted. One line of words and its action, as the others (audit M4);
- * from 130 % text, with its second line and the action under. Home shows it when `usePhraseBanner()` says so.
+ * words that need more than two lines take the action under; from 130 %
+ * text always, with the second line. Home shows it when `usePhraseBanner()` says so.
  */
 export function PhraseBanner(): ReactNode {
   const { colors } = useTheme();
   const large = stacksAt(useWindowDimensions().fontScale);
+  const {
+    tall,
+    action: actionBox,
+    copy,
+  } = useTallWords(C.bannerTitle, { off: large, trailing: 0 });
+  const stacked = large || tall;
   const action = (
-    <Button
-      variant="text"
-      label={C.bannerAction}
-      onPress={() => router.push("/phrase")}
-    />
+    <View testID="banner-action" {...actionBox} style={styles.bannerActionBox}>
+      <Button
+        variant="text"
+        label={C.bannerAction}
+        onPress={() => router.push("/phrase")}
+      />
+    </View>
   );
   return (
     <View
@@ -64,21 +74,21 @@ export function PhraseBanner(): ReactNode {
       accessibilityLabel={`${C.bannerTitle}. ${C.bannerBody}`}
       style={[
         styles.banner,
-        large ? null : styles.bannerLine,
+        stacked ? null : styles.bannerLine,
         { backgroundColor: colors.surfaceContainerLow },
       ]}
     >
       {/* Said once by the summary's label (MT-A1); _Les noter_ stays a stop. */}
       <View
         importantForAccessibility="no-hide-descendants"
-        style={large ? styles.bannerTop : styles.bannerWords}
+        style={stacked ? styles.bannerTop : styles.bannerWords}
       >
-        <View style={large ? styles.bannerIcon : null}>
+        <View style={stacked ? styles.bannerIcon : null}>
           <Icon name="key" color={colors.onSurfaceVariant} />
         </View>
-        <View style={large ? styles.bannerText : styles.grow}>
+        <View style={stacked ? styles.bannerText : styles.grow}>
           <Text
-            numberOfLines={large ? undefined : 2}
+            numberOfLines={stacked ? undefined : BANNER_LINES}
             style={[textStyle("bodyLarge"), { color: colors.onSurface }]}
           >
             {C.bannerTitle}
@@ -95,7 +105,8 @@ export function PhraseBanner(): ReactNode {
           ) : null}
         </View>
       </View>
-      {large ? <View style={styles.bannerAction}>{action}</View> : action}
+      {stacked ? <View style={styles.bannerAction}>{action}</View> : action}
+      {copy}
     </View>
   );
 }
@@ -246,6 +257,7 @@ const styles = StyleSheet.create({
   bannerIcon: { paddingTop: space[2] },
   bannerText: { flex: 1, paddingTop: space[2], gap: space[1] },
   bannerAction: { alignItems: "flex-end" },
+  bannerActionBox: { flexShrink: 0, maxWidth: "100%" },
   // Below 130 %: the icon, the title and the action on one line.
   bannerLine: {
     flexDirection: "row",

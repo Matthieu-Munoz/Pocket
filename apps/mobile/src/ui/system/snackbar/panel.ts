@@ -55,7 +55,9 @@ export function useSnackbarPanel({
 }: {
   rides?: boolean;
   behind?: number;
-} = {}): (e: LayoutChangeEvent) => void {
+} = {}): (
+  e: LayoutChangeEvent | { nativeEvent: { layout: { height: number } } },
+) => void {
   const focused = useIsFocused();
   const [height, setHeight] = useState(0);
   useEffect(() => {

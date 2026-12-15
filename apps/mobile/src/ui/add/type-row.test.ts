@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkFits, segmentsFit } from "../system/segment-fit";
+import { checkFits, contentFits, segmentsFit } from "../system/segment-fit";
 import { typeRowWidth } from "./type-row";
 
 /** _Dépense_, _Revenu_, _Virement_ at `labelLarge`, rounded up to a pixel. */
@@ -11,8 +11,9 @@ describe("Add's type row (G-25)", () => {
       expect(checkFits(typeRowWidth(w), 3, label)).toBe(true);
   });
 
-  it("at 360 dp the labels still fit one row, without the check", () => {
+  it("at 360 dp the check stays, the segments sized to their content", () => {
     expect(segmentsFit(typeRowWidth(360), LABELS)).toBe(true);
     expect(checkFits(typeRowWidth(360), 3, LABELS[2])).toBe(false);
+    expect(contentFits(typeRowWidth(360), LABELS)).toBe(true);
   });
 });

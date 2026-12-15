@@ -5,6 +5,13 @@ import { KEYS_COPY as C } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
 import { render, type Tree } from "@/test/native-host";
 
+/** Whether the title needs more than two lines beside the action. */
+const words = vi.hoisted(() => ({ tall: false }));
+vi.mock("@/ui/home/tall-words", () => ({
+  BANNER_LINES: 2,
+  useTallWords: () => ({ tall: words.tall, action: {}, copy: null }),
+}));
+
 vi.mock("react-native", async () => {
   const { reactNative } = await import("@/test/native-host");
   return {
@@ -70,5 +77,16 @@ describe("PhraseBanner (MT-A1)", () => {
     );
     expect(action).toBeTruthy();
     expect(hidden(tree, action?.id ?? null)).toBe(false);
+  });
+
+  it("a title too long beside its action is whole, the action under it", () => {
+    words.tall = true;
+    const tree = render(<PhraseBanner />);
+    words.tall = false;
+    expect(tree.text(C.bannerTitle).props.numberOfLines).toBeUndefined();
+    expect(tree.nodes.some((n) => n.text === C.bannerBody)).toBe(false);
+    expect(
+      tree.nodes.some((n) => n.props.accessibilityLabel === C.bannerAction),
+    ).toBe(true);
   });
 });

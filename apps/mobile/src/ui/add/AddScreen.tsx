@@ -46,7 +46,6 @@ import {
   AccessibilityInfo,
   AppState,
   BackHandler,
-  type LayoutChangeEvent,
   ScrollView,
   StyleSheet,
   Text,
@@ -360,7 +359,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           }),
         },
       },
-    } as LayoutChangeEvent);
+    });
   }, [onPanelLayout, windowHeight, insets.bottom]);
   const setStep = useCallback(
     (next: Step) => {

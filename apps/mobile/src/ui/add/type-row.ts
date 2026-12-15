@@ -3,8 +3,8 @@
 // label and the check fit a third of what is left (`checkFits`; ledger G-25:
 // at 411dp the row's margins took 4dp too many and no type had one, where
 // the web's always does). ✕'s 48dp target already holds the air around its
-// icon, so nothing else goes before or after it. Narrower phones (360dp)
-// still drop the check: the chosen fill and the checked state mark it.
+// icon, so nothing else goes before or after it. On a narrower phone (360dp)
+// the segments size to their content, and the check stays (`contentFits`).
 import { size, space } from "@pocket/tokens";
 
 /** The row's end margin, in dp. */

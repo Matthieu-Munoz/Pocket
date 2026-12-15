@@ -11,7 +11,7 @@ import {
   lineRowMeta,
   type UnplannedView,
 } from "@pocket/shared";
-import { corner, motion, size, space } from "@pocket/tokens";
+import { corner, motion, size, space, type } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import {
   Pressable,
@@ -474,7 +474,11 @@ const styles = StyleSheet.create({
   metaWords: { flex: 1 },
   // The 48dp target takes the meta line's height: it reaches over the name's
   // line and the row's padding, inside the row (a touch outside it is lost).
-  validate: { marginEnd: -space[4], marginTop: -14, marginBottom: -space[3] },
+  validate: {
+    marginEnd: -space[4],
+    marginTop: -(size.touchTarget - type.bodyMedium.lineHeight) / 2,
+    marginBottom: -space[3],
+  },
   validateStacked: { alignItems: "flex-end", marginEnd: -space[4] },
   section: {
     paddingHorizontal: space[4],

@@ -35,61 +35,10 @@ import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { useTheme } from "../theme";
+import { BANNER_LINES, useTallWords } from "./tall-words";
 
 /** ✕'s label, and its custom action on the one-transfer banner. */
 const CLOSE = "Fermer";
-/** A banner's words beside their action, at most. */
-const BANNER_LINES = 2;
-
-/**
- * Whether `words` need more than `BANNER_LINES` beside an action and ✕:
- * a copy of the line, unseen, has them wrap in the room they would get. The
- * answer comes before the first frame where the layout can be read then.
- * Give `action` to the action's box and draw `copy` in the banner.
- */
-function useTallWords(words: ReactNode, off: boolean) {
-  const { fontScale } = useWindowDimensions();
-  const actionRef = useRef<ViewInstance | null>(null);
-  const copyRef = useRef<ViewInstance | null>(null);
-  const [actionWidth, setActionWidth] = useState(0);
-  const [height, setHeight] = useState(0);
-  // No dependencies: the words, the room and the text size all change it,
-  // and a size already known changes nothing.
-  useLayoutEffect(() => {
-    const action = boxNow(actionRef.current).width;
-    if (action > 0) setActionWidth(action);
-    const copy = boxNow(copyRef.current).height;
-    if (copy > 0) setHeight(copy);
-  });
-  const limit = (BANNER_LINES + 0.5) * type.bodyLarge.lineHeight * fontScale;
-  return {
-    tall: !off && height > limit,
-    action: {
-      ref: actionRef,
-      onLayout: (e: LayoutChangeEvent) =>
-        setActionWidth(e.nativeEvent.layout.width),
-    },
-    copy:
-      off || actionWidth <= 0 ? null : (
-        <View
-          pointerEvents="none"
-          importantForAccessibility="no-hide-descendants"
-          style={styles.measure}
-        >
-          <Text
-            ref={copyRef}
-            testID="banner-measure"
-            onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
-            style={[textStyle("bodyLarge"), styles.measured]}
-          >
-            {words}
-          </Text>
-          <View style={{ width: actionWidth + size.touchTarget }} />
-        </View>
-      ),
-  };
-}
-
 export function HomeBannerRow({
   banner,
   row = null,
@@ -139,7 +88,10 @@ export function HomeBannerRow({
     tall,
     action: actionBox,
     copy,
-  } = useTallWords(words, large || row !== null);
+  } = useTallWords(words, {
+    off: large || row !== null,
+    trailing: size.touchTarget,
+  });
   const stacked = large || tall;
   const closeButton = (
     <IconButton icon="close" label={CLOSE} onPress={onClose} color={muted} />
@@ -288,17 +240,6 @@ const styles = StyleSheet.create({
   bannerOneRow: { paddingVertical: space[2], justifyContent: "center" },
   bannerLine: { flexDirection: "row", alignItems: "center" },
   bannerWords: { flex: 1, marginStart: space[3] },
-  // `bannerLine` between the banner's own paddings, words only.
-  measure: {
-    position: "absolute",
-    top: 0,
-    left: space[4],
-    right: space[2],
-    opacity: 0,
-    flexDirection: "row",
-    alignItems: "flex-start",
-  },
-  measured: { flex: 1, marginStart: size.icon + space[3] },
   // _Ignorer_ then _C’est fait_, at the end; they wrap at large sizes.
   bannerActions: {
     flexDirection: "row",
