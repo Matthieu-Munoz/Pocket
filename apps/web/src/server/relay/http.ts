@@ -19,6 +19,7 @@ import { withViewer } from "@/server/auth/request";
 import type { Viewer } from "@/server/auth/viewer";
 
 export type LocalFirstCode =
+  | "unauthorized"
   | "forbidden"
   | "sync_off"
   | "epoch_stale"

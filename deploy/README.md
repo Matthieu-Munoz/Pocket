@@ -58,7 +58,10 @@ keeps the budget on each device, end-to-end encrypted. `/opt/pocket/.env.product
 needs the lines of `.env.production.example`: the web and Android client ids,
 two random secrets (`openssl rand -base64 32`), the owner's Google address
 for the allowlist, the legacy owner and the privacy contact, and
-`POCKET_LEGACY_READ_ONLY=1`. `compose.prod.yml` refuses to start without the
+`POCKET_LEGACY_READ_ONLY=1`. Once the admin console holds a sign-up policy
+([docs/admin](../docs/admin/README.md)), it decides who may create an account:
+the allowlist and `POCKET_MAX_USERS` no longer do, so approve a new address
+there. `compose.prod.yml` refuses to start without the
 web client id and the two secrets. The web client's _Authorized JavaScript
 origins_ (Google Cloud, project `pocket-mnz`) must list the public URL.
 
@@ -164,7 +167,37 @@ docker compose -f compose.prod.yml --env-file .env.production start web
 ```
 
 `--single-transaction` makes the restore all or nothing. Stopping `web`
-first keeps writes out while it runs.
+first keeps writes out while it runs. Before `start web`, run
+`deploy/admin/jobs.sh --purge` from the admin release folder
+([operations](../docs/admin/07-operations.md#restore)): accounts purged since
+the dump are deleted again, as the privacy page says.
+
+**Two restores need one more step** since migration 0012 (the admin console,
+15 December 2026). Both were tried on a throwaway Postgres 18.
+
+- **On a new server, or an empty cluster:** the dump grants rights to the role
+  `pocket_admin`, which a dump doesn't hold, and stops on `role "pocket_admin"
+  does not exist`. Create it first, then give it back its password (the one in
+  `ADMIN_DATABASE_URL`, `~/.pocket-admin/.env.admin`) once the restore is done:
+
+  ```bash
+  docker compose -f compose.prod.yml --env-file .env.production exec -T db \
+    psql -U pocket -d pocket -v ON_ERROR_STOP=1 -c 'CREATE ROLE pocket_admin'
+  # after the restore, in an interactive psql: \password pocket_admin
+  # then: ALTER ROLE pocket_admin LOGIN NOINHERIT;
+  ```
+
+- **A dump from before 0012, over the live database:** it doesn't know the
+  `admin` schema, whose tables depend on `users`. Drop it in the same
+  transaction. The console's sign-up policy, suspensions and passkeys go with
+  it: provision the console again before opening sign-up.
+
+  ```bash
+  { echo 'DROP SCHEMA IF EXISTS admin CASCADE;'
+    gunzip -c /opt/pocket-backups/pocket-XXXX.sql.gz; } | \
+    docker compose -f compose.prod.yml --env-file .env.production exec -T db \
+    psql -U pocket -d pocket -v ON_ERROR_STOP=1 --single-transaction
+  ```
 
 **Dumps from before 9 December 2026** (such as
 `pocket-20261208-220107.sql.gz`) were taken without `--clean`: restored over

@@ -112,7 +112,7 @@ export function PrivacyContent({
           </li>
           <li>
             Tes connexions{N}: une empreinte de chaque session, jamais la
-            session elle-même.
+            session elle-même, avec ses dates et son type (web ou Android).
           </li>
           <li>
             Tes appareils{N}: leur type, le nom que tu leur donnes, leur clé
@@ -132,7 +132,14 @@ export function PrivacyContent({
             Les tentatives de connexion, avec une empreinte de l’adresse IP,
             pendant 24 heures, pour limiter les essais.
           </li>
-          <li>La date d’une demande de suppression de ton compte.</li>
+          <li>
+            La date d’une demande de suppression de ton compte, ou de sa
+            suspension.
+          </li>
+          <li>
+            Si tu as été invité{N}: l’adresse e-mail de l’invitation, même avant
+            ta première connexion.
+          </li>
         </ReadingList>
       </ReadingSection>
 
@@ -185,7 +192,9 @@ export function PrivacyContent({
         <p>
           Tant que ton compte existe. Après une demande de suppression, ton
           compte et la copie chiffrée de ton budget sont supprimés 30 jours plus
-          tard{N}; te reconnecter avant annule la demande.
+          tard{N}; te reconnecter avant annule la demande. Ton invitation est
+          supprimée avec ton compte. Si tu n’en as jamais créé, elle est gardée
+          jusqu’à ce que je la retire{N}: écris-moi pour l’effacer.
         </p>
         <p>
           Je conserve un journal des consultations de fiches et des actions

@@ -23,9 +23,11 @@ async function relayed(
 ): Promise<Response> {
   const start = performance.now();
   let failed = true;
+  let counted = false;
   try {
     const rate = takeRelayRequest(viewer.deviceId);
     if (!rate.ok) throw rateLimited(rate.retryAfterSeconds);
+    counted = true;
     const result = await run();
     failed = !result.ok;
     return result;
@@ -39,15 +41,28 @@ async function relayed(
     }
     throw error;
   } finally {
-    // Metrics never participate in a relay transaction or change its response.
-    try {
-      await getDb().execute(sql`insert into admin.counters(day,kind,attempts,failures,duration_ms)
-        values((now() at time zone 'Europe/Paris')::date,${event},1,${failed ? 1 : 0},${Math.round(performance.now() - start)})
+    if (counted) await count(event, failed, performance.now() - start);
+  }
+}
+
+/**
+ * The day's totals (docs/admin/03-metrics.md), never in a relay transaction
+ * and never a change to its answer. A refusal by the limit writes nothing,
+ * and a held lock costs a call 300 ms at most, not a connection for good.
+ */
+async function count(event: "push" | "pull", failed: boolean, ms: number) {
+  try {
+    await getDb().transaction(async (tx) => {
+      await tx.execute(
+        sql`select set_config('lock_timeout', '300ms', true), set_config('statement_timeout', '1s', true)`,
+      );
+      await tx.execute(sql`insert into admin.counters(day,kind,attempts,failures,duration_ms)
+        values((now() at time zone 'Europe/Paris')::date,${event},1,${failed ? 1 : 0},${Math.round(ms)})
         on conflict(day,kind) do update set attempts=admin.counters.attempts+1,
         failures=admin.counters.failures+excluded.failures,duration_ms=admin.counters.duration_ms+excluded.duration_ms`);
-    } catch {
-      console.warn("[relay] metrics unavailable");
-    }
+    });
+  } catch {
+    console.warn("[relay] metrics unavailable");
   }
 }
 

@@ -24,6 +24,7 @@ export function signInNote(
     case "server": {
       const { error } = result;
       if (error.code === "not_allowed") return ERROR_MESSAGES.not_allowed;
+      if (error.code === "account_closed") return ERROR_MESSAGES.account_closed;
       if (error.code === "full") return ERROR_MESSAGES.full;
       if (error.code === "rate_limited" && error.retryAfterSeconds)
         return rateLimitedMessage(error.retryAfterSeconds);

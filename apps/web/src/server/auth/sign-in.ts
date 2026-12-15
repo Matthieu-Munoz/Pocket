@@ -2,8 +2,9 @@
 // §5.4, §16.18). Google's ID token and the dev sign-in both end here: a
 // known identity signs in (and cancels a pending deletion); a new one makes
 // a user, their identity, their Pocket and the owner membership in one
-// transaction, only for an email in `POCKET_SIGNUP_ALLOWLIST` and under
-// `POCKET_MAX_USERS`. A refusal stores nothing (the route records the attempt).
+// transaction, only for an address the console approved and under its cap
+// (`admin.policy`, docs/admin); until that policy has its row, for an email
+// in `POCKET_SIGNUP_ALLOWLIST` and under `POCKET_MAX_USERS`. A refusal stores nothing (the route records the attempt).
 import { type Db, schema, sql } from "@pocket/db";
 import type { Id, IdentityProvider, SessionClient, User } from "@pocket/shared";
 import { createSession } from "./sessions";
@@ -26,7 +27,7 @@ export type SignInPolicy = {
   maxUsers: number;
 };
 
-export type SignInRefusal = "full" | "not_allowed";
+export type SignInRefusal = "full" | "not_allowed" | "account_closed";
 
 export type SignInResult =
   | {
@@ -80,7 +81,7 @@ export async function signIn(
         (before.deletionRequestedAt &&
           now.getTime() - before.deletionRequestedAt.getTime() > 30 * 86400000)
       )
-        return { ok: false as const, reason: "not_allowed" as const };
+        return { ok: false as const, reason: "account_closed" as const };
       const [user] = await tx
         .update(users)
         .set({

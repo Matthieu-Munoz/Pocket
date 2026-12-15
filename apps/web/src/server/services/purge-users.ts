@@ -33,6 +33,18 @@ async function deleteOrphanPockets(tx: Tx): Promise<number> {
 }
 
 /**
+ * A purged person's invitation goes too (`admin.approvals`, docs/admin): it
+ * holds their address and has no link to the user.
+ */
+async function deleteApprovals(tx: Tx, deleted: readonly { email: string }[]) {
+  for (const { email } of deleted) {
+    await tx.execute(
+      sql`delete from admin.approvals where email = ${email.trim().toLowerCase()}`,
+    );
+  }
+}
+
+/**
  * Deletes users who asked more than 30 days before `now`, journals them, then
  * their Pockets. Only the ids the delete returned are journaled: a sign-in
  * that clears the request while the purge runs keeps its row (the delete
@@ -47,8 +59,9 @@ export async function purgeDeletedUsers(
     const deleted = await tx
       .delete(users)
       .where(sql`${users.deletionRequestedAt} < ${at(cutoff)}`)
-      .returning({ id: users.id });
+      .returning({ id: users.id, email: users.email });
     if (deleted.length > 0) {
+      await deleteApprovals(tx, deleted);
       await tx
         .insert(deletionJournal)
         .values(deleted.map((u) => ({ userId: u.id, purgedAt: now })))
@@ -118,7 +131,8 @@ export async function applyDeletionJournal(db: Db): Promise<PurgeCounts> {
       .where(
         sql`${users.id} in (select ${deletionJournal.userId} from ${deletionJournal})`,
       )
-      .returning({ id: users.id });
+      .returning({ id: users.id, email: users.email });
+    await deleteApprovals(tx, deleted);
     return { users: deleted.length, pockets: await deleteOrphanPockets(tx) };
   });
 }

@@ -46,6 +46,9 @@ describe("The sign-in screen's note", () => {
     expect(server(new ApiError(403, "not_allowed", "x"))).toBe(
       "Pocket n’accepte pas encore de nouveaux comptes.",
     );
+    expect(server(new ApiError(403, "account_closed", "x"))).toBe(
+      "Ce compte est suspendu ou en cours de suppression.",
+    );
     expect(server(new ApiError(403, "full", "x"))).toBe(
       "Pocket est complet pour le moment. Réessaie plus tard.",
     );

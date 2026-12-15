@@ -43,6 +43,8 @@ export const ERROR_CODES = [
   "full",
   /** The Google account's email is not in `POCKET_SIGNUP_ALLOWLIST` (403). */
   "not_allowed",
+  /** A known account the owner suspended, or whose 30 days before the purge have passed (403). */
+  "account_closed",
   /**
    * `POST pocket/sync-mode {local}`: the chosen home hasn't pulled the
    * relay's newest row (409, design §8.3 step 1). The server copy stays.
@@ -86,6 +88,8 @@ export const ERROR_MESSAGES = {
   device_revoked: "Cet appareil a été retiré de ton Pocket.",
   /** _Sign-up closed (allowlist)_. */
   not_allowed: "Pocket n’accepte pas encore de nouveaux comptes.",
+  /** _Account suspended, or past its deletion_: never "no new accounts" to someone who has one. */
+  account_closed: "Ce compte est suspendu ou en cours de suppression.",
   /** The accounts plan's cap (`POCKET_MAX_USERS`), once sign-up opens. */
   full: "Pocket est complet pour le moment. Réessaie plus tard.",
   /** The glossary's off state: a push refused because Cloud Sync is off. */
@@ -117,6 +121,7 @@ export const ERROR_STATUS = {
   rate_limited: 429,
   full: 403,
   not_allowed: 403,
+  account_closed: 403,
   home_not_caught_up: 409,
   home_stopped: 409,
 } as const satisfies Partial<Record<ErrorCode, number>>;

@@ -6,6 +6,11 @@
 // (`2026-12-08T20:14:00.000Z`). The server-only tables (`sync_ops`, and the
 // local-first ones at the end) have no domain schema and use `Date` timestamps.
 //
+// The admin console's views (`admin.*`, migration 0012) read columns of
+// `users`, `devices`, `sessions`, `pockets`, `pocket_members`, `sync_records`
+// and `deletion_journal`: a migration that drops or retypes one of those
+// columns must drop the view first and create it again.
+//
 // Foreign keys are `on delete restrict` (accounts, groups, and lines that feed
 // or draw on a pot), except where history must outlive what it points at:
 // - `transaction_tags` and `line_overrides` cascade: they belong to their row;

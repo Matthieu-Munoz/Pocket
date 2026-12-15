@@ -6,6 +6,7 @@ import { type Db, schema, sql } from "@pocket/db";
 import {
   type Device,
   type deviceRegisterRequestSchema,
+  ERROR_MESSAGES,
   type Id,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
@@ -13,9 +14,14 @@ import type { z } from "zod";
 import { conflict, notFound } from "@/server/api";
 import { hashToken, revokeDeviceSessions } from "@/server/auth/sessions";
 import type { Viewer } from "@/server/auth/viewer";
-import { type DeviceViewer, refused, toBase64url } from "@/server/relay/http";
+import {
+  type DeviceViewer,
+  LocalFirstError,
+  refused,
+  toBase64url,
+} from "@/server/relay/http";
 
-const { devices, pairings, pockets, sessions, syncRecords } = schema;
+const { devices, pairings, pockets, sessions, syncRecords, users } = schema;
 
 type DeviceRow = typeof devices.$inferSelect;
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -89,7 +95,10 @@ async function pocketDevice(db: Db, pocketId: Id, id: Id): Promise<DeviceRow> {
  * (a retry), and a 409 for another key: a new device signs in again. Once
  * per session even when it asks several times at once (a browser's first
  * page and its server render, two tabs): the session's row is locked while
- * it is read, so the later asks see the device the first one made.
+ * it is read, so the later asks see the device the first one made. The
+ * user's row comes first, the order the console's commands lock in
+ * (`admin.account_command`), so a suspension never deadlocks with it; a
+ * session it ended meanwhile registers nothing.
  */
 export async function registerDevice(
   db: Db,
@@ -110,12 +119,20 @@ export async function registerDevice(
     return same(await pocketDevice(db, viewer.pocketId, viewer.deviceId));
   }
   return db.transaction(async (tx) => {
+    await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(sql`${users.id} = ${viewer.userId}`)
+      .for("update");
     const [session] = await tx
       .select({ deviceId: sessions.deviceId })
       .from(sessions)
       .where(sql`${sessions.tokenHash} = ${hashToken(token)}`)
       .for("update");
-    if (session?.deviceId) {
+    if (!session) {
+      throw new LocalFirstError("unauthorized", ERROR_MESSAGES.unauthorized);
+    }
+    if (session.deviceId) {
       const [kept] = await tx
         .select()
         .from(devices)

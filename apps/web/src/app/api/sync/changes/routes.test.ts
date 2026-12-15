@@ -427,3 +427,35 @@ describe("the relay's limits and logs", () => {
     expect(all).toContain("epoch_stale");
   });
 });
+
+describe("the day's totals (docs/admin/03-metrics.md)", () => {
+  const totals = async (kind: "push" | "pull") => {
+    const [row] = await t.db.execute<{ attempts: number; failures: number }>(
+      sql`select attempts::int,failures::int from admin.counters where kind=${kind}`,
+    );
+    return row ?? { attempts: 0, failures: 0 };
+  };
+
+  it("counts each call and each failure, and nothing for a refusal by the limit", async () => {
+    const { phone } = await world();
+    const before = await totals("pull");
+    ok("syncPull", await pull(phone, 0));
+    expect(await totals("pull")).toEqual({
+      ...before,
+      attempts: before.attempts + 1,
+    });
+    for (let i = 0; i < RELAY_RATE.max; i++) takeRelayRequest(phone.deviceId);
+    expect(failure(await pull(phone, 0))).toBe("429 rate_limited");
+    expect((await totals("pull")).attempts).toBe(before.attempts + 1);
+  });
+
+  it("a held counter delays a call by its limit, never blocks or fails it", async () => {
+    const { phone } = await world();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await t.db.transaction(async (tx) => {
+      await tx.execute(sql`lock table admin.counters in exclusive mode`);
+      expect(ok("syncPull", await pull(phone, 0)).records).toEqual([]);
+    });
+    expect(warn).toHaveBeenCalledWith("[relay] metrics unavailable");
+  });
+});

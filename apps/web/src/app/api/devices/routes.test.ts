@@ -196,6 +196,45 @@ describe("POST devices", () => {
     expect(me.devices).toHaveLength(1);
   });
 
+  it("a suspension at the same moment never deadlocks with it, and leaves no device", async () => {
+    const account = await createTestAccount(t.db, { client: "web" });
+    const lockWait = async () => {
+      for (let i = 0; i < 500; i++) {
+        const [row] = await t.db.execute<{ n: number }>(
+          sql`select count(*)::int as n from pg_stat_activity
+            where datname = current_database() and wait_event_type = 'Lock'`,
+        );
+        if ((row?.n ?? 0) > 0) return;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      throw new Error("the registration never waited on the user's row");
+    };
+    let registering: ReturnType<typeof call> | undefined;
+    await t.db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select 1 from users where id = ${account.userId} for update`,
+      );
+      registering = call("devicesRegister", {
+        headers: account.cookie,
+        body: {
+          platform: "web",
+          label: "Chrome sur Mac",
+          publicKey: randomB64(32),
+        },
+      });
+      await lockWait();
+      await tx.execute(
+        sql`select admin.account_command(${account.userId},'suspend',null)`,
+      );
+    });
+    expect(failure((await registering) as never)).toBe("401 unauthorized");
+    const rows = await t.db
+      .select()
+      .from(schema.devices)
+      .where(sql`${schema.devices.userId} = ${account.userId}`);
+    expect(rows).toEqual([]);
+  });
+
   it("refuses a malformed key and a missing session", async () => {
     const account = await createTestAccount(t.db);
     const bad = await call("devicesRegister", {

@@ -10,6 +10,7 @@ export const SIGN_IN_COPY = {
   cancelled: "Connexion annulée.",
   googleDown: "Google ne répond pas. Réessaie dans un instant.",
   closed: ERROR_MESSAGES.not_allowed,
+  accountClosed: ERROR_MESSAGES.account_closed,
   full: ERROR_MESSAGES.full,
   /** _Session expired, sync on_: the web always syncs. */
   expired: ERROR_MESSAGES.unauthorized,
@@ -24,6 +25,7 @@ const SIGN_IN_WINDOW_SECONDS = 15 * 60;
 export function signInNote(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === "not_allowed") return SIGN_IN_COPY.closed;
+    if (error.code === "account_closed") return SIGN_IN_COPY.accountClosed;
     if (error.code === "full") return SIGN_IN_COPY.full;
     if (error.status === 429) {
       return rateLimitedMessage(

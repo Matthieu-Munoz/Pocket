@@ -273,9 +273,10 @@ describe("managed accounts", () => {
       sql`select admin.account_command(${uid},'suspend',null)`,
     );
     expect(await readSession(t.db, known.token, NOW)).toBeNull();
-    expect((await signIn(t.db, person, "web", open(person), NOW)).ok).toBe(
-      false,
-    );
+    expect(await signIn(t.db, person, "web", open(person), NOW)).toEqual({
+      ok: false,
+      reason: "account_closed",
+    });
     await t.db.execute(
       sql`select admin.account_command(${uid},'restore',null)`,
     );
@@ -305,8 +306,25 @@ describe("managed accounts", () => {
     await t.db.execute(
       sql`update users set deletion_requested_at='2026-10-01' where id=${uid}`,
     );
-    expect((await signIn(t.db, person, "web", open(person), NOW)).ok).toBe(
-      false,
+    expect(await signIn(t.db, person, "web", open(person), NOW)).toEqual({
+      ok: false,
+      reason: "account_closed",
+    });
+  });
+
+  it("two first sign-ins at once under the managed cap make one account", async () => {
+    const [row] = await t.db.execute<{ n: number }>(
+      sql`select count(*)::int as n from users`,
     );
+    await t.db.execute(
+      sql`update admin.policy set mode='open',public_enabled=true,capacity=${(row?.n ?? 0) + 1}`,
+    );
+    const none = { allowlist: [], maxUsers: 0 };
+    const results = await Promise.all([
+      signIn(t.db, google(), "web", none, NOW),
+      signIn(t.db, google(), "web", none, NOW),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.find((r) => !r.ok)).toEqual({ ok: false, reason: "full" });
   });
 });

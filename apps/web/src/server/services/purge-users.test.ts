@@ -134,6 +134,46 @@ describe("purgeDeletedUsers", () => {
   });
 });
 
+describe("a purged person's invitation", () => {
+  it("goes with the account, at the purge and after a restore; nobody else's does", async () => {
+    const gone = await fullAccount();
+    const other = await fullAccount();
+    const email = async (a: TestAccount) => {
+      const [u] = await t.db
+        .select({ email: schema.users.email })
+        .from(schema.users)
+        .where(sql`${schema.users.id} = ${a.userId}`);
+      return (u?.email ?? "").toLowerCase();
+    };
+    const goneEmail = await email(gone);
+    const otherEmail = await email(other);
+    const approve = () =>
+      t.db.execute(
+        sql`insert into admin.approvals(email) values(${goneEmail}),(${otherEmail}) on conflict do nothing`,
+      );
+    const approved = async () =>
+      (
+        await t.db.execute<{ email: string }>(
+          sql`select email from admin.approvals order by email`,
+        )
+      ).map((r) => r.email);
+    await approve();
+    await requestDeletion(gone, daysAgo(31));
+    const [user] = await t.db
+      .select()
+      .from(schema.users)
+      .where(sql`${schema.users.id} = ${gone.userId}`);
+    if (!user) throw new Error("setup");
+    await purgeDeletedUsers(t.db, NOW);
+    expect(await approved()).toEqual([otherEmail]);
+
+    await t.db.insert(schema.users).values(user);
+    await approve();
+    await applyDeletionJournal(t.db);
+    expect(await approved()).toEqual([otherEmail]);
+  });
+});
+
 describe("purgeDeletedUsers against a sign-in at the same moment", () => {
   it("journals only the users it deleted: a sign-in that cancels between its read and its delete keeps the account", async () => {
     const back = await fullAccount();

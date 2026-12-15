@@ -26,6 +26,12 @@ describe("signInNote: the one note slot above the button", () => {
     );
   });
 
+  it("tells a suspended or deleted account so, not that sign-up is closed", () => {
+    expect(signInNote(new ApiError(403, "account_closed", "x"))).toBe(
+      "Ce compte est suspendu ou en cours de suppression.",
+    );
+  });
+
   it("says Pocket is full at the user cap", () => {
     expect(signInNote(new ApiError(403, "full", "x"))).toBe(
       "Pocket est complet pour le moment. Réessaie plus tard.",
