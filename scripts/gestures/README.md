@@ -30,3 +30,4 @@ Point `EXPO_PUBLIC_API_URL` (`apps/mobile/.env`) at a port nothing listens on: a
 
 - **The tabs and the sheet:** a budget with more than a screen of expenses in Activité, and better with a transfer to make on Comptes.
 - **Setup's step 5** (`Premiers pas`): the phone's setup left at step 5, which `pocket://cloture` then opens. On a phone whose setup is finished, `--skip "Premiers pas"`, or build with `stepGuard` (`ui/setup/route.ts`) letting a finished setup through and `reminderPath` (`notifications/links.ts`) sending `cloture` to `/setup/lines`, without committing either.
+- **An empty phone:** a dev build signed in on a local server takes the example world from `pocket://dev/seed-local`, which is enough. Installing the build above over it (`adb install -r`, same debug key) keeps the data. A release refuses plain HTTP, so it then stays offline, as the run wants.
