@@ -465,11 +465,13 @@ export function HeroCard({
               const href = rowHref(row.target, month);
               const last = row.key === "left";
               return (
+                // The label's words wrap beside the figure; where its longest
+                // word has no room left (200 %), the figure goes under it.
                 <li
                   key={row.key}
                   className={cx(
-                    "relative flex min-h-12 items-center justify-between gap-4 rounded-small px-2",
-                    last && "mt-1 border-t border-divider pt-1",
+                    "relative flex min-h-12 flex-wrap items-center gap-x-4 rounded-small px-2 py-1",
+                    last && "mt-1 border-t border-divider",
                     row.key === "beforePocket" &&
                       "ps-6 text-on-surface-variant",
                   )}
@@ -486,7 +488,7 @@ export function HeroCard({
                   <span
                     aria-hidden
                     className={cx(
-                      "min-w-0 text-start",
+                      "grow basis-[min-content] text-start",
                       last ? "text-title-small" : "text-body-medium",
                     )}
                   >
@@ -495,7 +497,7 @@ export function HeroCard({
                   <span
                     aria-hidden
                     className={cx(
-                      "num-ink text-ink whitespace-nowrap",
+                      "num-ink ms-auto text-ink whitespace-nowrap",
                       last ? "text-amount-body" : "text-amount-small",
                     )}
                   >

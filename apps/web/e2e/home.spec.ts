@@ -725,6 +725,59 @@ test("D’où vient ce chiffre", async ({ page }) => {
   await expect(detail).toBeHidden();
 });
 
+// 10-accessibility § Text size and zoom: a 390px phone at 200 % text lays out
+// 195 CSS px wide, a 375px one 188. The words of a label wrap beside the
+// figure, and the figure goes under them where the longest word has no room
+// left: neither is ever drawn over the other (owner round 3, E1).
+test("D’où vient ce chiffre: no figure over its label, down to 188px", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Reste à dépenser/ }).click();
+  const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
+  await expect(detail).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [390, 320, 195, 188]) {
+    await page.setViewportSize({ width, height: 844 });
+    // The words themselves, not their boxes: a box can be narrower.
+    const rows = await detail.getByRole("listitem").evaluateAll((items) => {
+      const words = (el: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect();
+      };
+      return items.map((item) => {
+        const [label, figure] = item.querySelectorAll(":scope > [aria-hidden]");
+        if (!label || !figure)
+          throw new Error("a row has a label and a figure");
+        const [l, f, r] = [
+          words(label),
+          words(figure),
+          item.getBoundingClientRect(),
+        ];
+        return {
+          label: label.textContent,
+          beside: l.right <= f.left,
+          under: l.bottom <= f.top + 0.5,
+          inRow:
+            Math.min(l.left, f.left) >= r.left &&
+            Math.max(l.right, f.right) <= r.right,
+        };
+      });
+    });
+    expect(rows.map((r) => r.label)).toContain(
+      "Dépenses à date fixe et épargne",
+    );
+    for (const r of rows) {
+      const at = `${r.label} at ${width}px`;
+      expect.soft(r.beside || r.under, `${at}: not overlapping`).toBe(true);
+      expect.soft(r.inRow, `${at}: inside its row`).toBe(true);
+      // With room for the words, the figure stays on the label's line.
+      if (width >= 320) expect.soft(r.beside, `${at}: one line`).toBe(true);
+    }
+  }
+});
+
 test("validate Électricité at 71,20 €, then Annuler", async ({ page }) => {
   await page.goto("/");
   await row(page, "À venir ce mois-ci", "Électricité")
