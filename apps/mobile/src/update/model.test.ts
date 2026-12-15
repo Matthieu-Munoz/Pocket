@@ -451,3 +451,116 @@ describe("versionRowView", () => {
     );
   });
 });
+
+// Phase 7, R2 (docs/design/states.md § The in-app update): every sequence
+// of up to five events from launch, the cut download and the wrong hash
+// among them. What must hold in all of them:
+// - `ready` (a file handed to the installer) only right after `verified`,
+//   or back from the permission or the installer with the file kept;
+// - a failed download or check never turns `ready` without a new download;
+// - the progress of one download never goes back.
+describe("updateReducer, every sequence (exhaustive, length ≤ 5)", () => {
+  const R2 = release(102);
+  const EVENTS: UpdateEvent[] = [
+    { type: "restored", release: R, installed: 100 },
+    { type: "check", manual: false },
+    { type: "checked", release: R, installed: 100, prompt: true },
+    { type: "checkFailed" },
+    { type: "later" },
+    { type: "install" },
+    { type: "latest", release: R2, installed: 100 },
+    { type: "latest", release: null, installed: 100 },
+    { type: "progress", percent: 40 },
+    { type: "progress", percent: 20 },
+    { type: "downloaded" },
+    { type: "downloadFailed" },
+    { type: "verified", file: FILE },
+    { type: "mismatch" },
+    { type: "permissionNeeded" },
+    { type: "permissionGranted" },
+    { type: "installerFailed" },
+  ];
+
+  function check(path: UpdateEvent[]) {
+    let model = INITIAL_UPDATE;
+    for (const event of path) {
+      const before = model.status;
+      model = updateReducer(model, event);
+      const after = model.status;
+      if (after.kind === "ready" && before.kind !== "ready") {
+        const fromVerify =
+          before.kind === "verifying" && event.type === "verified";
+        const fileKept =
+          event.type === "permissionGranted" &&
+          (before.kind === "permission" ||
+            (before.kind === "failed" && before.reason === "installer"));
+        if (!fromVerify && !fileKept)
+          throw new Error(`ready from ${before.kind} by ${event.type}`);
+      }
+      if (
+        before.kind === "failed" &&
+        before.reason !== "installer" &&
+        (after.kind === "ready" || after.kind === "permission")
+      )
+        throw new Error(`a failed ${before.reason} turned ${after.kind}`);
+      if (
+        before.kind === "downloading" &&
+        after.kind === "downloading" &&
+        after.release.versionCode === before.release.versionCode &&
+        after.percent < before.percent
+      )
+        throw new Error("the progress went back");
+    }
+  }
+
+  it("holds for all of them", () => {
+    let count = 0;
+    const walk = (path: UpdateEvent[]) => {
+      check(path);
+      count++;
+      if (path.length === 5) return;
+      for (const e of EVENTS) walk([...path, e]);
+    };
+    walk([]);
+    expect(count).toBe(
+      [0, 1, 2, 3, 4, 5].reduce((sum, n) => sum + EVENTS.length ** n, 0),
+    );
+  });
+
+  it("a cut download then a wrong hash: failed each time, Réessayer downloads again, never installs the bad file", () => {
+    const m = run(
+      [{ type: "checked", release: R, installed: 100, prompt: true }],
+      run([{ type: "check", manual: true }]),
+    );
+    const cut = run(
+      [
+        { type: "install" },
+        { type: "progress", percent: 50 },
+        { type: "downloadFailed" },
+      ],
+      m,
+    );
+    expect(cut.status).toMatchObject({ kind: "failed", reason: "download" });
+    // A late `verified` from the cut download changes nothing.
+    expect(run([{ type: "verified", file: FILE }], cut).status).toEqual(
+      cut.status,
+    );
+    const wrong = run(
+      [{ type: "install" }, { type: "downloaded" }, { type: "mismatch" }],
+      cut,
+    );
+    expect(wrong.status).toMatchObject({ kind: "failed", reason: "check" });
+    expect(run([{ type: "permissionGranted" }], wrong).status).toEqual(
+      wrong.status,
+    );
+    const good = run(
+      [
+        { type: "install" },
+        { type: "downloaded" },
+        { type: "verified", file: FILE },
+      ],
+      wrong,
+    );
+    expect(good.status).toEqual({ kind: "ready", release: R, file: FILE });
+  });
+});

@@ -304,3 +304,111 @@ describe("the app lock", () => {
     expect(told).toBeGreaterThan(0);
   });
 });
+
+// Phase 7, R2 (docs/design/states.md § The app lock): every sequence of
+// up to six of the gate's moves, the clock jumping to 2030 and back among
+// them. What must hold after each move, with the lock on:
+// - locked, the window is secured;
+// - in the background, the window is secured (the recents thumbnail);
+// - back in front after 5 minutes or more away by the wall clock (or a
+//   clock set back past the leaving), it is locked, whatever came before.
+//   The wall clock is the only one read: a clock set back by about the time
+//   away reads as a short absence (R7).
+describe("the app lock, every sequence (exhaustive, length ≤ 6)", () => {
+  type Move =
+    | "away"
+    | "front"
+    | "wait1s"
+    | "wait6min"
+    | "to2030"
+    | "back"
+    | "success"
+    | "cancel";
+  const MOVES: Move[] = [
+    "away",
+    "front",
+    "wait1s",
+    "wait6min",
+    "to2030",
+    "back",
+    "success",
+    "cancel",
+  ];
+  const YEARS = 4 * 365 * 24 * 3600_000;
+
+  /** Lets a prompt answered at once finish (its then and finally). */
+  const settle = async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  };
+
+  async function play(path: Move[]) {
+    const t = setup();
+    let inFront = false;
+    let awayFor = 0;
+    const secureNow = () => t.secure.at(-1) ?? false;
+    lockOnAppState(t.lock, "active");
+    inFront = true;
+    await settle();
+    for (const move of path) {
+      switch (move) {
+        case "away":
+          if (!inFront) continue;
+          lockOnAppState(t.lock, "background");
+          inFront = false;
+          awayFor = 0;
+          break;
+        case "front": {
+          if (inFront) continue;
+          const wasOpen = t.lock.getState() === "open";
+          lockOnAppState(t.lock, "active");
+          inFront = true;
+          if (wasOpen && (awayFor >= LOCK_AFTER_MS || awayFor < 0))
+            expect(t.lock.getState(), path.join(" ")).toBe("locked");
+          break;
+        }
+        case "wait1s":
+          t.later(1000);
+          awayFor += 1000;
+          break;
+        case "wait6min":
+          t.later(6 * 60_000);
+          awayFor += 6 * 60_000;
+          break;
+        case "to2030":
+          t.later(YEARS);
+          awayFor += YEARS;
+          break;
+        case "back":
+          t.later(-YEARS);
+          awayFor -= YEARS;
+          break;
+        case "success":
+        case "cancel":
+          t.answer(move);
+          if (inFront) await t.lock.unlock();
+          break;
+      }
+      await settle();
+      if (t.lock.getState() === "locked")
+        expect(secureNow(), `${path.join(" ")}: locked, not secured`).toBe(
+          true,
+        );
+      if (!inFront)
+        expect(secureNow(), `${path.join(" ")}: away, not secured`).toBe(true);
+    }
+  }
+
+  it("holds for all of them", async () => {
+    let count = 0;
+    const walk = async (path: Move[]) => {
+      await play(path);
+      count++;
+      if (path.length === 6) return;
+      for (const m of MOVES) await walk([...path, m]);
+    };
+    await walk([]);
+    expect(count).toBe(
+      [0, 1, 2, 3, 4, 5, 6].reduce((s, n) => s + MOVES.length ** n, 0),
+    );
+  }, 60_000);
+});

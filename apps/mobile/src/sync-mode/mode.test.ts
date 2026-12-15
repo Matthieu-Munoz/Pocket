@@ -400,3 +400,91 @@ describe("the watcher on the mode's own screens", () => {
     expect(elsewhereShows("home")).toBe(false);
   });
 });
+
+// Phase 7, R2 (docs/design/states.md § Sync mode and the data home): every
+// input the mode can see, and the hostile case of sync turned off on
+// another device while this phone holds unsent changes.
+describe("every state of the mode (exhaustive)", () => {
+  const pockets: [string, PocketInfo][] = [
+    ["cloud", cloud],
+    ["local, home here", localOn(ME)],
+    ["local, home elsewhere", localOn(OTHER)],
+    ["local, no home yet", { ...cloud, syncMode: "local", homeDevice: null }],
+  ];
+  const bools = [false, true];
+  const cases = pockets.flatMap(([name, pocket]) =>
+    bools.flatMap((hasStore) =>
+      (["cloud", "local"] as const).flatMap((keptMode) =>
+        bools.flatMap((uploading) =>
+          bools.map((stopped) => ({
+            name,
+            pocket,
+            deviceId: ME,
+            hasStore,
+            keptMode,
+            uploading,
+            stopped,
+          })),
+        ),
+      ),
+    ),
+  );
+
+  it.each(cases)(
+    "$name, store $hasStore, kept $keptMode, uploading $uploading, stopped $stopped: one screen, and a follow-up that never resumes a stopped copy",
+    (s) => {
+      const screen = phoneModeScreen(s);
+      const follow = modeFollowUp(screen, s.keptMode, s.uploading);
+      // The home always holds the budget.
+      if (s.pocket.syncMode === "local" && s.pocket.homeDevice?.id === ME)
+        expect(screen).toBe("home");
+      // A stopped copy (not the home) never reaches the app nor the relay.
+      if (s.hasStore && s.stopped && screen !== "home") {
+        expect(screen).toBe("stopped");
+        expect(follow.setMode).not.toBe("cloud");
+        expect(follow.route).toBe(ELSEWHERE_ROUTE);
+      }
+      // Sync off with the home elsewhere: never the app with a store here.
+      if (
+        s.pocket.syncMode === "local" &&
+        s.pocket.homeDevice?.id !== ME &&
+        s.hasStore
+      )
+        expect(["stopped", "notHome"]).toContain(screen);
+      // Only `stopped` marks the copy, and it is never set back to cloud.
+      expect(follow.stop).toBe(screen === "stopped");
+      if (follow.stop) expect(follow.setMode).not.toBe("cloud");
+    },
+  );
+
+  it("sync turned off on another device with unsent changes here: stopped, marked, kept local; sync back on: still stopped, never pushed", () => {
+    let keptMode: "cloud" | "local" = "cloud";
+    let stopped = false;
+    const step = (pocket: PocketInfo) => {
+      const screen = phoneModeScreen({
+        pocket,
+        deviceId: ME,
+        hasStore: true,
+        keptMode,
+        uploading: false,
+        stopped,
+      });
+      const follow = modeFollowUp(screen, keptMode, false);
+      if (follow.stop) stopped = true;
+      if (follow.setMode) keptMode = follow.setMode;
+      return screen;
+    };
+    expect(step(cloud)).toBe("normal");
+    // Pixel 8 turned sync off and kept the budget: this phone's unsent
+    // changes stay in its outbox (the controller counts them), nothing more
+    // is pushed (`local`).
+    expect(step(localOn(OTHER))).toBe("stopped");
+    expect(stopped).toBe(true);
+    expect(keptMode).toBe("local");
+    // Seen twice (the watcher runs again): the same.
+    expect(step(localOn(OTHER))).toBe("stopped");
+    // Sync back on elsewhere: the old copy never resumes.
+    expect(step(cloud)).toBe("stopped");
+    expect(keptMode).toBe("local");
+  });
+});

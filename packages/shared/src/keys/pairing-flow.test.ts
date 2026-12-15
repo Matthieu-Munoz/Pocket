@@ -107,6 +107,47 @@ describe("pairing a new device", () => {
     ).rejects.toMatchObject({ status: 404 });
   });
 
+  // Phase 7, R2: the pairing expiring while the approving phone scans.
+  it("expired between the scan and Ajouter: the answer is refused (404), nothing sealed reaches anyone", async () => {
+    const { api, pairings } = fakeRelay();
+    const started = await openPairing(node, api);
+    // Scanned and read: a Pocket code, then the pairing expires.
+    expect(isPocketCode(started.qr)).toBe(true);
+    pairings.delete(PAIRING_ID);
+    await expect(
+      answerPairing(node, api, started.qr, handover()),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(pairings.size).toBe(0);
+    expect(await pollPairing(node, api, started)).toEqual({ status: "gone" });
+  });
+
+  it("expired after Ajouter, before the new device read it: gone; a new code opens a new pairing the old answer can't open", async () => {
+    const { api, pairings } = fakeRelay();
+    const first = await openPairing(node, api);
+    await answerPairing(node, api, first.qr, handover());
+    const stale = pairings.get(PAIRING_ID)?.payload as string;
+    pairings.delete(PAIRING_ID);
+    expect(await pollPairing(node, api, first)).toEqual({ status: "gone" });
+    const second = await openPairing(node, api);
+    expect(second.qr).not.toBe(first.qr);
+    // The relay put back the stale answer: it doesn't open with the new secret.
+    pairings.set(PAIRING_ID, { payload: stale });
+    await expect(pollPairing(node, api, second)).rejects.toMatchObject({
+      reason: "tampered",
+    });
+  });
+
+  it("Ajouter tapped twice: the second is refused (409), the new device reads one answer", async () => {
+    const { api } = fakeRelay();
+    const started = await openPairing(node, api);
+    await answerPairing(node, api, started.qr, handover());
+    await expect(
+      answerPairing(node, api, started.qr, handover()),
+    ).rejects.toMatchObject({ status: 409 });
+    expect((await pollPairing(node, api, started)).status).toBe("approved");
+    expect(await pollPairing(node, api, started)).toEqual({ status: "gone" });
+  });
+
   it("the handover opens with finishPairing too", async () => {
     const { api, pairings } = fakeRelay();
     const started = await openPairing(node, api);

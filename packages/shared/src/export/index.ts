@@ -71,9 +71,23 @@ const text = (value: string | number | null | undefined): string =>
 const money = (cents: number | null): string =>
   cents === null ? "" : csvAmount(cents);
 
+/**
+ * A cell a spreadsheet would read as a formula (`=`, `+`, `-`, `@`, a tab or
+ * a carriage return first) gets a leading `'`, so a name like `=HYPERLINK(…)`
+ * shows as text and never runs (Phase 7, R2; OWASP CSV injection). An amount
+ * as `csvAmount` writes it (`-12,00`) is a number, not a formula: it keeps
+ * its minus. The JSON file is never touched.
+ */
+function neutralised(value: string): string {
+  if (!/^[=+\-@\t\r]/.test(value)) return value;
+  if (/^-\d+,\d{2}$/.test(value)) return value;
+  return `'${value}`;
+}
+
 /** A cell quoted when it holds `;`, `"` or a line break; quotes doubled. */
 export function csvCell(value: string): string {
-  return /[;"\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+  const safe = neutralised(value);
+  return /[;"\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
 /** A whole file: BOM, header row, rows, CRLF after each. */
