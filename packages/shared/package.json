@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "./src/domain/messages.ts"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./fixtures/example-world": "./src/fixtures/example-world.ts",
