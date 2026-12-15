@@ -1,5 +1,5 @@
 // The shared views timed on this phone's engine (Phase 7, Task F2), behind
-// `pocket://dev/views-bench?runs=5`: a developer page (never in a published
+// `pocket://dev/store-bench?mode=views&runs=5`: a developer page (never in a published
 // build, so its few words aren't in 09-content). It opens the store bench's
 // database (`pocket-bench.db`, the vectors' test key) as the bench does,
 // then builds each screen's bundle once to warm up and `runs` times more,

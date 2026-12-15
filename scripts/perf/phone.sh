@@ -11,7 +11,7 @@
 #    snapshot and without it (journal replay), `POCKET_COLD` from logcat,
 #    and `profile`: where an open's time goes (key, meta, derive, read,
 #    decrypt, utf8, json, store open); then the shared views timed on the
-#    phone's engine over those records (`pocket://dev/views-bench`).
+#    phone's engine over those records (`pocket://dev/store-bench?mode=views`).
 # 3. When the app opens on its dock (signed in, a budget): tab switches
 #    (Accueil → Activité → Plan → Comptes, 5 rounds) and a fling down
 #    Activity, `dumpsys gfxinfo` frames and janky frames over each
@@ -56,7 +56,7 @@ bench() {
   $adb shell am force-stop "$pkg"
   sleep 1
   # Quoted for the device's shell: the URI holds `&`.
-  $adb shell "am start -a android.intent.action.VIEW -d 'pocket://dev/${2:-store-bench}?$1' $pkg" >/dev/null
+  $adb shell "am start -a android.intent.action.VIEW -d 'pocket://dev/store-bench?$1' $pkg" >/dev/null
   for _ in $(seq 240); do
     if $adb logcat -d -s ReactNativeJS:I | grep -q "POCKET_BENCH \(done\|error\)"; then break; fi
     sleep 0.5
@@ -82,7 +82,7 @@ done
 bench "mode=cold&snapshot=1" >/dev/null
 bench "mode=profile" | grep profile | sed 's/^/F2 /' | tee -a "$out" >/dev/null
 # The shared views on the phone's engine, over the bench's 10 000 records.
-bench "runs=5" views-bench | grep "views" | sed 's/^/F2 /' | tee -a "$out" >/dev/null
+bench "mode=views&runs=5" | grep "views" | sed 's/^/F2 /' | tee -a "$out" >/dev/null
 fi
 
 # 3. Tab switches and Activity's scroll, on the app's own budget.

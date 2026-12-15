@@ -52,7 +52,7 @@ export function storeBenchPage(): ComponentType | null {
 }
 
 /**
- * `pocket://dev/views-bench`: the shared views timed on this phone's engine
+ * `pocket://dev/store-bench?mode=views`: the shared views timed on this phone's engine
  * over the store bench's records (Phase 7, F2); as the store bench, dev
  * builds and the emulator's bench release build only.
  */

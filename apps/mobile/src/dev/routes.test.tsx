@@ -9,12 +9,14 @@ import { render } from "@/test/native-host";
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
+const params: { mode?: string } = {};
 vi.mock("expo-router", async () => {
   const { View } = await import("@/test/native-host");
   return {
     Redirect: ({ href }: { href: string }) => (
       <View testID={`redirect:${href}`} />
     ),
+    useLocalSearchParams: () => params,
   };
 });
 // A dev build's pages stand in for the real ones (vitest can't run the
@@ -38,10 +40,10 @@ const routes = {
   pair: (await import("@/app/dev/pair")).default,
   seed: (await import("@/app/dev/seed-local")).default,
   bench: (await import("@/app/dev/store-bench")).default,
-  views: (await import("@/app/dev/views-bench")).default,
 };
 
 afterEach(() => {
+  delete params.mode;
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -54,6 +56,19 @@ describe("pocket://dev/…", () => {
       const tree = render(<Route />);
       expect(tree.nodes.map((n) => n.props.testID)).toEqual(["redirect:/"]);
     }
+  });
+
+  it("the store bench's route opens the views bench with mode=views, redirects home in a release build", () => {
+    params.mode = "views";
+    vi.stubGlobal("__DEV__", true);
+    expect(render(<routes.bench />).nodes.map((n) => n.props.testID)).toEqual([
+      "views",
+    ]);
+    vi.stubGlobal("__DEV__", false);
+    vi.stubEnv("EXPO_PUBLIC_POCKET_BENCH", "");
+    expect(render(<routes.bench />).nodes.map((n) => n.props.testID)).toEqual([
+      "redirect:/",
+    ]);
   });
 
   it("shows each page in a dev build", () => {
