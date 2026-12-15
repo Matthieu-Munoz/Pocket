@@ -5,7 +5,7 @@
 // shows only while the field is empty and focused (the search pill excepted);
 // multi-line notes grow to 4 lines, then scroll.
 
-import { space } from "@pocket/tokens";
+import { size, space } from "@pocket/tokens";
 import { type Ref, useImperativeHandle, useRef, useState } from "react";
 import {
   type KeyboardTypeOptions,
@@ -209,7 +209,10 @@ export function TextField({
 }
 
 const styles = StyleSheet.create({
+  // The input is the field's touch target: 48dp at least (Scanner; a
+  // single line measured 45dp).
   input: {
+    minHeight: size.touchTarget,
     paddingVertical: FIELD_INPUT_PADDING,
     paddingHorizontal: 0,
     margin: 0,
