@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Device } from "../api/devices";
 import type { Id, IsoDate } from "../domain/primitives";
-import { browserLabel, deviceRows, rosterFrom, seenMeta } from "./devices";
+import {
+  browserLabel,
+  deviceRows,
+  rosterFrom,
+  seenMeta,
+  tellApart,
+} from "./devices";
 
 const key = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 const device = (over: Partial<Device>): Device => ({
@@ -118,5 +124,58 @@ describe("browserLabel", () => {
       ),
     ).toBe("Edge sur Linux");
     expect(browserLabel("")).toBe("Navigateur");
+  });
+});
+
+describe("tellApart (G-18)", () => {
+  const A = "00000000-0000-7000-8000-00000000000a" as Id;
+  const B = "00000000-0000-7000-8000-00000000000b" as Id;
+  const C = "00000000-0000-7000-8000-00000000000c" as Id;
+  const sameName = (id: Id, over: Partial<Device>): Device => ({
+    id,
+    platform: "web",
+    label: "Chrome sur Windows",
+    publicKey: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    appVersion: null,
+    createdAt: "2026-12-12T10:00:00.000Z",
+    lastSeenAt: "2026-12-13T10:00:00.000Z",
+    revokedAt: null,
+    ...over,
+  });
+  const rowsOf = (devices: Device[]) =>
+    tellApart(deviceRows(devices, A, "2026-12-13" as IsoDate), devices);
+
+  it("adds the day each was added to devices of one name, this one included", () => {
+    const rows = rowsOf([
+      sameName(A, { createdAt: "2026-12-01T10:00:00.000Z" }),
+      // 23:30 UTC on the 11th is the 12th in Paris.
+      sameName(B, {
+        createdAt: "2026-12-11T23:30:00.000Z",
+        lastSeenAt: "2026-12-13T11:00:00.000Z",
+      }),
+      sameName(C, { label: "Pixel 8", platform: "android" }),
+    ]);
+    expect(rows.map((r) => [r.id, r.meta, r.spoken])).toEqual([
+      [
+        A,
+        "Cet appareil · ajouté le 1er déc.",
+        "Chrome sur Windows, cet appareil, ajouté le 1er décembre.",
+      ],
+      [
+        B,
+        "Vu aujourd’hui · ajouté le 12 déc.",
+        "Chrome sur Windows, vu aujourd’hui, ajouté le 12 décembre.",
+      ],
+      // A name held by one device keeps its meta.
+      [C, "Vu aujourd’hui", "Pixel 8, vu aujourd’hui."],
+    ]);
+  });
+
+  it("a removed device's name doesn't count", () => {
+    const rows = rowsOf([
+      sameName(A, {}),
+      sameName(B, { revokedAt: "2026-12-13T09:00:00.000Z" }),
+    ]);
+    expect(rows.map((r) => r.meta)).toEqual(["Cet appareil"]);
   });
 });

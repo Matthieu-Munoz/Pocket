@@ -14,6 +14,7 @@ import {
   todayIn,
 } from "../domain/primitives";
 import { formatDayMonth, monthName } from "../format/dates";
+import { addedMeta } from "./copy";
 
 // The design names the phone_android and laptop_mac symbols; both apps' icon
 // sets hold these two (the keys-ux report asks for the others).
@@ -77,6 +78,31 @@ export function deviceRows(
       meta: seen.text,
       spoken: `${d.label}, ${seen.spoken}.`,
       isThis,
+    };
+  });
+}
+
+/**
+ * Two devices of one name (_Chrome sur Windows_ twice): `rows` (`deviceRows`
+ * of `devices`), each row that shares its name with _ · ajouté le 12 déc._,
+ * so the one to remove can be told (devices.md; G-18).
+ */
+export function tellApart(
+  rows: readonly DeviceRow[],
+  devices: readonly Device[],
+): DeviceRow[] {
+  return rows.map((row) => {
+    const device = devices.find((d) => d.id === row.id);
+    if (!device || rows.filter((r) => r.label === row.label).length < 2) {
+      return row;
+    }
+    const added = addedMeta(
+      todayIn(POCKET_TIME_ZONE, new Date(device.createdAt)),
+    );
+    return {
+      ...row,
+      meta: `${row.meta} · ${added.text}`,
+      spoken: `${row.spoken.replace(/\.$/, "")}, ${added.spoken}.`,
     };
   });
 }
