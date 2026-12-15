@@ -174,7 +174,7 @@ function SettingsFrame({
 
         <div className="flex flex-col items-start gap-2">
           {/* The same words and button as on the sign-in card. */}
-          <Button variant="text" href="/confidentialite" className="-ms-3">
+          <Button variant="text" href="/confidentialite" className="-ms-4">
             {C.privacy}
           </Button>
           {footer ? (
