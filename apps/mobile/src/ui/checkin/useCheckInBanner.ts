@@ -5,20 +5,24 @@
 // done (the cache changes).
 import type { CheckInBanner } from "@pocket/shared";
 import { useEffect, useMemo, useState } from "react";
+import { correctedNow } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { homeCheckInAt } from "./checkin-model";
 
-/** The clock, as of the last whole minute; re-rendered on each new one. */
+/**
+ * The corrected clock (the relay's, R4), as of the last whole minute;
+ * re-rendered on each new one.
+ */
 export function useMinuteClock(): Date {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(correctedNow);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
-      const at = new Date();
+      const at = correctedNow();
       setNow(at);
       timer = setTimeout(tick, 60_000 - (at.getTime() % 60_000) + 50);
     };
-    timer = setTimeout(tick, 60_000 - (Date.now() % 60_000) + 50);
+    timer = setTimeout(tick, 60_000 - (correctedNow().getTime() % 60_000) + 50);
     return () => clearTimeout(timer);
   }, []);
   return now;
