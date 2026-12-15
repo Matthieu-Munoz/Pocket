@@ -9,9 +9,9 @@ import {
   type Cents,
   checkInAssigned,
   correctPreview,
-  formatMoney,
   type Group,
   type Line,
+  spokenMoney,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import type { ReactNode } from "react";
@@ -109,7 +109,7 @@ export function MonthLine({
   return (
     <View
       accessible
-      accessibilityLabel={`${title}, ${formatMoney(leftToSpend, { centsMode: "always" })}. ${perDay}.`}
+      accessibilityLabel={`${title}, ${spokenMoney(leftToSpend)}. ${perDay}.`}
       style={styles.monthLine}
       testID="checkin-month"
     >
@@ -301,7 +301,7 @@ export function BalanceSection({
     <View style={styles.balance} testID="checkin-balance">
       <View
         accessible
-        accessibilityLabel={`${C.balanceInPocket}, ${formatMoney(step.balance, { centsMode: "always" })}`}
+        accessibilityLabel={`${C.balanceInPocket}, ${spokenMoney(step.balance)}`}
         style={styles.monthTop}
       >
         <Text

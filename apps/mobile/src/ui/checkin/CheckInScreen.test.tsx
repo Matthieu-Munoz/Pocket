@@ -406,6 +406,13 @@ describe("the example week", () => {
     expect(hasText(tree, "Reste à dépenser en décembre")).toBe(true);
     expect(hasText(tree, "765,75 €")).toBe(true);
     expect(hasText(tree, "33,29 € par jour jusqu’au 4 janvier")).toBe(true);
+    // TalkBack reads the figure in words (10-accessibility § Money), as the
+    // other rows do, not the formatted amount.
+    expect(
+      plain(String(byId(tree, "checkin-month")[0]?.props.accessibilityLabel)),
+    ).toBe(
+      "Reste à dépenser en décembre, 765 euros 75. 33,29 € par jour jusqu’au 4 janvier.",
+    );
   });
 
   it("Hors plan à ranger: the hint, Pharmacie and Boulangerie, each with two chips and _Autre…_", () => {
@@ -431,6 +438,13 @@ describe("the example week", () => {
   it("the balance step: Solde dans Pocket 1 395,16 €, the field, _C’est le même solde_ and _Corriger_ (nothing typed: disabled)", () => {
     expect(hasText(tree, "Solde dans Pocket")).toBe(true);
     expect(hasText(tree, "1 395,16 €")).toBe(true);
+    expect(
+      tree.nodes.find(
+        (n) =>
+          typeof n.props.accessibilityLabel === "string" &&
+          n.props.accessibilityLabel.startsWith("Solde dans Pocket"),
+      )?.props.accessibilityLabel,
+    ).toBe("Solde dans Pocket, 1395 euros 16");
     expect(hasText(tree, "Solde affiché par ta banque")).toBe(true);
     expect(byId(tree, "checkin-same")[0]?.props.disabled).toBe(false);
     expect(byId(tree, "checkin-correct")[0]?.props.disabled).toBe(true);
