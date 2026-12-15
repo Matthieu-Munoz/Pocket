@@ -197,7 +197,7 @@ const ZOOMED: Record<string, string> = {
   pot: `/accounts/pots/${X.pots.voyage}`,
   loan: `/accounts/loans/${X.accounts.pretAuto}`,
   activity: "/activity",
-  "activity-line": `/activity?month=2026-12&from=2026-12-05&to=2027-01-04&line=${X.lines.courses}`,
+  "activity-line": `/activity?month=2026-12&period=counted&line=${X.lines.courses}`,
   "activity-hors-plan": "/activity?month=2026-12&period=counted&unplanned=1",
   "activity-operation": `/activity?tx=${X.transactions.horsPlanApresCloture}`,
   add: "/add",

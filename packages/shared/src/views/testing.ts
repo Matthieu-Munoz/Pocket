@@ -2,6 +2,7 @@
 // in-memory store that runs commands and applies their writes as the store
 // will (each write parsed by its kind's schema, a null write a tombstone that
 // keeps its data). Not a test file; only tests import it.
+import { materializeAutomatic } from "../commands/automatic";
 import { runCommand } from "../commands/run";
 import type {
   CommandContext,
@@ -12,8 +13,6 @@ import type {
   ResultOf,
 } from "../commands/types";
 import type { Id, IsoDate } from "../domain/primitives";
-import { addMonths, budgetMonthOf } from "../engine/calendar";
-import { automaticToLog } from "../engine/month";
 import {
   FIXTURE_DEVICE_ID,
   recordsFromWorld,
@@ -27,8 +26,6 @@ import type {
   LocalState,
   RecordKind,
 } from "../local/types";
-import { firstOpenMonth, monthInputFor } from "./month-input";
-import { rulesOf, settingsOrDefault } from "./support";
 
 /** A repeatable context: ids `0193a5b2-7c00-7000-8000-<counter>`. */
 export function testContext(
@@ -180,46 +177,9 @@ export class TestStore {
 }
 
 /**
- * What the store's `automatic.materialize` writes before a screen reads (the
- * service's `ensureAutomaticLogged`): the automatic entries due by `today`,
- * from the first open month to today's. TEST ONLY, and without a pot-paid
- * bill's repay: TODO(merge lf/commands-ledger, Task L2) use
- * `materializeAutomatic` once it lands.
+ * What the store's `automatic.materialize` writes before a screen reads: the
+ * automatic entries due by `today` (`materializeAutomatic`).
  */
 export function logAutomaticForTest(store: TestStore, today: IsoDate): void {
-  const rules = rulesOf(store.state);
-  if (rules.length === 0) return;
-  const fallback = settingsOrDefault(store.state).defaultAccountId;
-  const current = budgetMonthOf(today, rules);
-  let n = 0;
-  for (
-    let month = firstOpenMonth(store.state, rules);
-    month <= current;
-    month = addMonths(month, 1)
-  ) {
-    for (const e of automaticToLog(monthInputFor(store.state, month), today)) {
-      const accountId = e.accountId ?? fallback;
-      if (accountId === null) continue;
-      if (e.type === "transfer" && e.toAccountId === null) continue;
-      store.put(
-        "transaction",
-        txRow({
-          id: `0193a5b2-7c00-7000-8000-0000000a${(n++).toString(16).padStart(4, "0")}` as Id,
-          type: e.type,
-          amount: e.amount,
-          date: e.date,
-          countsFor: e.occurrenceMonth,
-          accountId,
-          toAccountId: e.toAccountId,
-          toPotId: e.toPotId,
-          lineId: e.lineId,
-          paidFromPotId: e.paidFromPotId,
-          source: "automatic",
-          occurrenceMonth: e.occurrenceMonth,
-          createdAt: store.ctx.now,
-          updatedAt: store.ctx.now,
-        }),
-      );
-    }
-  }
+  store.apply(materializeAutomatic(store.state, today));
 }

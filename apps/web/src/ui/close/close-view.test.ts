@@ -157,7 +157,7 @@ describe("the close table (month-close.md § Web layout, Close line row)", () =>
       .flatMap((k) => k.shown)
       .find((r) => r.name === "Courses");
     expect(courses?.href).toBe(
-      `/activity?month=2026-11&from=2026-11-05&to=2026-12-04&line=${L.courses}`,
+      `/activity?month=2026-11&period=counted&line=${L.courses}`,
     );
     expect(table.unplannedHref).toBe(
       "/activity?month=2026-11&period=counted&unplanned=1",
@@ -750,29 +750,23 @@ describe("closeDataOf (the close page on the local store)", () => {
     });
   });
 
-  it("a line's link covers its account's own dates for the month (owner round 3, §4)", () => {
+  it("a line's link names the month, not dates, whatever its account's own (owner round 4, T1)", () => {
     const tenth = "2027-01-10" as IsoDate;
     const dec = closeBundle(stateFromWorld(ownMonthWorld(10)), {
       today: tenth,
       month: DEC,
     });
     if (dec.kind !== "open") throw new Error(dec.kind);
-    const t = closeTable(
-      closeSnapshot(dec.preview),
-      dec.lines,
-      DEC,
-      undefined,
-      dec.calendar,
-    );
+    const t = closeTable(closeSnapshot(dec.preview), dec.lines, DEC);
     const hrefOf = (id: Id) =>
       t.kinds
         .flatMap((k) => [...k.shown, ...k.hidden])
         .find((r) => r.lineId === id)?.href;
     expect(hrefOf(L.courses as Id)).toBe(
-      `/activity?month=2026-12&from=2026-12-10&to=2027-01-09&line=${L.courses}`,
+      `/activity?month=2026-12&period=counted&line=${L.courses}`,
     );
     expect(hrefOf(L.sorties as Id)).toBe(
-      `/activity?month=2026-12&from=2026-12-05&to=2027-01-04&line=${L.sorties}`,
+      `/activity?month=2026-12&period=counted&line=${L.sorties}`,
     );
   });
 

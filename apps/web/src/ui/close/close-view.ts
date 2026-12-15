@@ -28,7 +28,6 @@ import {
   type MonthSnapshot,
   monthToClose,
   NBSP,
-  ownRange,
   type PendingTransfer,
   partialCoverText,
   potAfterMoveText,
@@ -39,9 +38,8 @@ import {
   snapshotPlanned,
 } from "@pocket/shared";
 import { PENDING_HREF } from "@/ui/activity/detail";
-import { unplannedActivityHref } from "@/ui/activity/links";
+import { lineActivityHref, unplannedActivityHref } from "@/ui/activity/links";
 import { afterCloseHref } from "@/ui/activity/query";
-import { lineActivityHref } from "@/ui/home/home-view";
 import { CLOSE_TEXT, closeAction, monthWord } from "./close-copy";
 
 const ALWAYS = { centsMode: "always" } as const;
@@ -298,12 +296,7 @@ export function closeTable(
   lines: readonly Line[],
   month: MonthKey,
   skipped: CloseSkipped = NONE_SKIPPED,
-  /** With it, a line's link covers its account's own dates for the month. */
-  calendar?: CalendarContext,
 ): CloseTableView {
-  const range = snapshot.range;
-  const rangeOf = (line: Line | undefined) =>
-    line && calendar ? ownRange(line, month, calendar) : range;
   const skips = new Map(
     skippedRows({
       lineIds: skipped.skippedLineIds,
@@ -326,7 +319,7 @@ export function closeTable(
       const line = lines.find((l) => l.id === row.lineId);
       const skip = skips.get(row.lineId as Id);
       if (skip) {
-        shown.push(skippedRow(skip, month, rangeOf(line)));
+        shown.push(skippedRow(skip, month));
         continue;
       }
       const diff = differenceText(row, month);
@@ -340,7 +333,7 @@ export function closeTable(
         difference: diff.text,
         over: row.actual > row.planned,
         icon: diff.icon,
-        href: lineActivityHref(row.lineId as Id, month, rangeOf(line)),
+        href: lineActivityHref(row.lineId as Id, month),
         skipped: false,
         usual: null,
       };
@@ -380,7 +373,6 @@ export function closeTable(
 function skippedRow(
   skip: ReturnType<typeof skippedRows>[number],
   month: MonthKey,
-  range: MonthSnapshot["range"],
 ): CloseRowView {
   return {
     lineId: skip.lineId,
@@ -391,7 +383,7 @@ function skippedRow(
     difference: CLOSE_TEXT.skip,
     over: false,
     icon: null,
-    href: lineActivityHref(skip.lineId, month, range),
+    href: lineActivityHref(skip.lineId, month),
     skipped: true,
     usual: skip.meta,
   };

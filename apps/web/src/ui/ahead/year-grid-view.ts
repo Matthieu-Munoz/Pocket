@@ -25,7 +25,7 @@ import {
   type YearGridRow,
   yearColumnLabel,
 } from "@pocket/shared";
-import { unplannedActivityHref } from "@/ui/activity/links";
+import { linesActivityHref, unplannedActivityHref } from "@/ui/activity/links";
 
 export const GRID_COPY = {
   caption: "Vue année",
@@ -324,12 +324,10 @@ export function yearGridView(
       }
       let href: string | null = null;
       if (!future) {
-        const search = new URLSearchParams({ month: cell.month });
-        for (const id of lineIds) search.append("line", id);
         href =
           row.kind === "unplanned"
             ? unplannedActivityHref(cell.month)
-            : `/activity?${search.toString()}`;
+            : linesActivityHref(lineIds, cell.month);
       } else if (row.kind === "line") {
         href = `/plan?month=${cell.month}&line=${row.lineId}`;
       }

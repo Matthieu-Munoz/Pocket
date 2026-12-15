@@ -22,7 +22,7 @@ import {
   type Transaction,
   type TransactionUpsert,
 } from "@pocket/shared";
-import { unplannedActivityHref } from "@/ui/activity/links";
+import { lineActivityHref, unplannedActivityHref } from "@/ui/activity/links";
 import { potOptionLabel } from "@/ui/add/draft";
 
 /** A pot as Home's pot-paid bills read it: its name and what it can still cover. */
@@ -49,22 +49,6 @@ export function homeMonth(
   return asked ?? months.find((m) => m.current) ?? null;
 }
 
-type Range = { start: IsoDate; end: IsoDate };
-
-/** Activity over the month's dates, keys in Activity's own order. */
-function activityOver(month: MonthKey, range: Range, extra: string): string {
-  return `/activity?month=${month}&from=${range.start}&to=${range.end}&${extra}`;
-}
-
-/** A line row: Activity filtered to the line for the month (with its header). */
-export function lineActivityHref(
-  lineId: Id,
-  month: MonthKey,
-  range: Range,
-): string {
-  return activityOver(month, range, `line=${lineId}`);
-}
-
 /**
  * The negative hero's named part (home.md § Interactions, audit M1):
  * Activity filtered on that line, or on hors plan, for the month, the same
@@ -73,11 +57,10 @@ export function lineActivityHref(
 export function heroContributorHref(
   target: Id | "unplanned",
   month: MonthKey,
-  range: Range,
 ): string {
   return target === "unplanned"
     ? unplannedActivityHref(month)
-    : lineActivityHref(target, month, range);
+    : lineActivityHref(target, month);
 }
 
 /** An upcoming row, _Modifier la ligne_: the line editor, on the month shown. */

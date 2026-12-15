@@ -15,7 +15,6 @@ import {
   monthSwitcherText,
   movedMessage,
   plannedIn,
-  type Transaction,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router } from "expo-router";
@@ -55,17 +54,12 @@ import {
   type HeaderProgress,
   lineHeaderModel,
   lineHeaderMonth,
-  unplannedTransactions,
+  lineTransactions,
 } from "./line-header-model";
 import { lineMenu } from "./line-menu";
 import { pushDays } from "./list-items";
-import { monthRows } from "./month-rows";
 import { openAdd } from "./routes";
 import { useDelete } from "./useDelete";
-import { NO_OLDER } from "./useOlderMonth";
-
-/** No fetched row is hidden: every month is in the store. */
-const NO_HIDDEN: ReadonlySet<Id> = new Set();
 
 export function LineActivityScreen({
   lineId,
@@ -134,22 +128,11 @@ function LineActivity({
       ? lineHeaderModel(input, lineId, today)
       : null;
   const group = line ? data.groups.find((g) => g.id === line.groupId) : null;
-  const rows = useMemo(() => {
-    const all = monthRows({
-      month,
-      current: bounds.current,
-      calendar: ctx.counted,
-      cachedMonths: data.months,
-      transactions: data.transactions,
-      older: NO_OLDER,
-      hidden: NO_HIDDEN,
-    });
-    if (all === null) return null;
-    return lineId === "unplanned"
-      ? unplannedTransactions(all, data.lines)
-      : all.filter((t: Transaction) => t.lineId === lineId);
-  }, [month, bounds, ctx, data, lineId]);
-  const days = useMemo(() => groupByDay(rows ?? [], today), [rows, today]);
+  const rows = useMemo(
+    () => lineTransactions(data, lineId, month, ctx.counted),
+    [data, lineId, month, ctx],
+  );
+  const days = useMemo(() => groupByDay(rows, today), [rows, today]);
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState<LineSheet | null>(null);
   const closed = data.closes.some(
@@ -224,9 +207,7 @@ function LineActivity({
     );
   }
   const sticky: number[] = [];
-  if (rows === null) {
-    items.push(<ActivitySkeleton key="older" />);
-  } else if (days.length === 0) {
+  if (days.length === 0) {
     items.push(
       <EmptyState key="empty" variant="section" title={C.noResultsFilters} />,
     );

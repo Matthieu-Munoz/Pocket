@@ -32,7 +32,7 @@ import {
   spokenMoney,
   type Transaction,
 } from "@pocket/shared";
-import { unplannedActivityHref } from "@/ui/activity/links";
+import { linesActivityHref, unplannedActivityHref } from "@/ui/activity/links";
 
 /** The page's fixed strings (09-content; reports.md § Copy). */
 export const REPORTS_COPY = {
@@ -328,8 +328,6 @@ export function groupsReport(
     const lineIds = names.lines
       .filter((l) => l.groupId === g.groupId)
       .map((l) => l.id);
-    const search = new URLSearchParams({ month: report.month });
-    for (const id of lineIds) search.append("line", id);
     return {
       key: g.groupId,
       kind: "group",
@@ -346,7 +344,7 @@ export function groupsReport(
       spoken: `${name}, ${spokenMoney(g.amount)} sur ${spokenMoney(g.planned, { planned: true })}${
         past > 0 ? `, ${spokenMoney(past)} de plus que prévu` : ""
       }.`,
-      href: `/activity?${search.toString()}`,
+      href: linesActivityHref(lineIds, report.month),
     };
   });
   const unplannedReal = real(report.unplanned);
