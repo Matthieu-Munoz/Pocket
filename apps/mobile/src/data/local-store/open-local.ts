@@ -20,6 +20,7 @@
 //   never resumed: the key's store opens empty, a new copy. Neither is a
 //   copy set aside as `stopped` when the phone paired anew (`setAside`).
 import {
+  type BootClock,
   type CryptoProvider,
   deriveKeys,
   type Id,
@@ -35,6 +36,8 @@ export type OpenDeps = {
   provider: CryptoProvider;
   /** The device's wall clock, in ms (the store corrects it by its offset). */
   wallMs: () => number;
+  /** The phone's since-boot clock (`StoreContext.bootClock`, G-5). */
+  bootClock?: () => BootClock | null;
   /** Today in Paris at the store's corrected clock (`StoreContext.today`, R4). */
   today: (correctedWallMs: number) => IsoDate;
   newId: () => Id;
@@ -140,6 +143,7 @@ export async function openWithKey(
     pocketId: entry.pocketId,
     deviceId: entry.deviceId,
     wallMs: deps.wallMs,
+    bootClock: deps.bootClock,
     today: deps.today,
     newId: deps.newId,
   });

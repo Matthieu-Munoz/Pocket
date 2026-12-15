@@ -27,6 +27,9 @@
 //   checked the same way before its rows land, so the store's "today" (its
 //   commands, the automatic entries after a pull) is the relay's (R4). A changed offset forgets the
 //   last pull (the store), so that wipe waits for the next complete pull.
+//   On a phone that has a since-boot clock, each check anchors the store's
+//   clock to it instead (`anchorClock`): the corrected clock then holds
+//   offline, whatever the wall clock says (G-5).
 
 import type { LocalStore } from "@pocket/shared";
 import {
@@ -65,6 +68,7 @@ export type SyncStore = Pick<
   | "acknowledge"
   | "applyPulled"
   | "setClockOffset"
+  | "anchorClock"
   | "wipeTombstoneData"
   | "cursor"
   | "quarantineCount"
@@ -140,8 +144,9 @@ export type SyncRunnerDeps = {
    */
   lastServerDate?: () => { date: string; receivedAtMs: number } | null;
   /**
-   * A monotonic clock, ms (`performance.now`): how long ago the `Date`
-   * header came, so a phone clock changed since can't hide the skew.
+   * A monotonic clock, ms, that counts through deep sleep (the phone's
+   * since-boot clock; `performance.now` stops there): how long ago the
+   * `Date` header came, so a phone clock changed since can't hide the skew.
    * Defaults to `now`.
    */
   monoNow?: () => number;
@@ -325,10 +330,14 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
     return ms + Math.max(0, monoNow() - last.receivedAtMs);
   }
 
-  /** The offset from the relay's last `Date`, when the corrected clock is far off. */
+  /**
+   * The store's clock on the relay's last `Date`: anchored where the phone
+   * has a since-boot clock, else the offset when the corrected clock is far off.
+   */
   async function checkClock(): Promise<void> {
     const server = serverNow();
     if (server === null) return;
+    if (await store.anchorClock(server)) return;
     const wall = deps.now();
     const corrected = wall + store.meta.clockOffsetMs;
     if (Math.abs(corrected - server) <= MAX_CLOCK_AHEAD_MS) return;
@@ -434,7 +443,9 @@ export function createSyncRunner(deps: SyncRunnerDeps): SyncRunner {
             err.code === "clock_skew" && !skewRetried ? serverMsOf(err) : null;
           if (server === null) throw err;
           skewRetried = true;
-          await store.setClockOffset(server - deps.now());
+          if (!(await store.anchorClock(server))) {
+            await store.setClockOffset(server - deps.now());
+          }
         }
       }
       unreachable = false;

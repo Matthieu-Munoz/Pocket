@@ -132,6 +132,13 @@ export type SealedSnapshot = {
   blob: Uint8Array;
 };
 
+/** The relay's time `serverMs` when boot `boot`'s clock read `elapsedMs` (`StoreContext.bootClock`). */
+export type ClockAnchor = {
+  serverMs: number;
+  elapsedMs: number;
+  boot: number;
+};
+
 /** What the store keeps besides rows, written in the same transaction as them. */
 export type StoreMeta = {
   pocketId: Id;
@@ -140,8 +147,21 @@ export type StoreMeta = {
   epoch: number;
   /** The highest clock this device has issued or received (`hlcNow`'s `last`). */
   lastHlc: Hlc;
-  /** Server time − device time in ms, from the relay's `Date` header (design §7.1). */
+  /**
+   * Server time − device time in ms, from the relay's `Date` header (design
+   * §7.1). On disk, as last measured; read from `LocalStore.meta`, as of now
+   * (the anchor below counted in): the device clock plus it is the corrected
+   * clock.
+   */
   clockOffsetMs: number;
+  /**
+   * The relay's time tied to the device's since-boot clock, where there is
+   * one (the phone): it holds the corrected clock offline whatever the wall
+   * clock says, until the device restarts (Phase 7, ledger G-5). Of this
+   * device alone: never sealed, sent or exported. Absent on the web, before
+   * the first relay date and in a store written before it.
+   */
+  clockAnchor?: ClockAnchor | null;
   /** The last complete pull: the close's "caught up" check (design §7.5). */
   lastPulledAt: IsoDateTime | null;
   /**

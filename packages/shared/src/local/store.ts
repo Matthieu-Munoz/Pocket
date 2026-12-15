@@ -27,6 +27,7 @@ import { compareVersions, mergeRecord } from "./merge";
 import { type DataOf, parseRecord, RECORD_VERSION } from "./records";
 import { openSnapshot, sealSnapshot } from "./snapshot";
 import {
+  type ClockAnchor,
   type Hlc,
   type IsoDateTime,
   type LocalRecord,
@@ -42,12 +43,21 @@ import {
   type StoreMeta,
 } from "./types";
 
+/**
+ * A clock that counts from the device's start, deep sleep included, that no
+ * setting moves, and which start it was (Android's `elapsedRealtime` and
+ * `BOOT_COUNT`).
+ */
+export type BootClock = { elapsedMs: number; boot: number };
+
 /** What the store reads from its platform: the wall clock, today and new ids. */
 export type StoreContext = {
   pocketId: Id;
   deviceId: Id;
   /** Wall-clock ms, corrected by `StoreMeta.clockOffsetMs` by the store. */
   wallMs: () => number;
+  /** The since-boot clock, where the platform has one (`anchorClock`); null when it can't be read. */
+  bootClock?: () => BootClock | null;
   /**
    * Today in Europe/Paris at `correctedWallMs`: the wall clock plus the
    * relay's offset (`StoreMeta.clockOffsetMs`), so a device clock set to 2030
@@ -77,6 +87,13 @@ export const TOMBSTONE_DATA_DAYS = 30;
 export const CAUGHT_UP_MS = 30_000;
 /** The relay refuses a clock more than this far ahead of its own (design §7.1). */
 export const MAX_CLOCK_AHEAD_MS = 5 * 60_000;
+/**
+ * What the relay's `Date` is worth: whole seconds, and the time its answer
+ * took. A corrected clock this close to it is right.
+ */
+const CLOCK_TOLERANCE_MS = 5_000;
+/** A right anchor is written again only after this long (one commit a minute at most). */
+const ANCHOR_KEPT_MS = 60_000;
 /**
  * How long the store remembers the `seq` each of its pushes got
  * (`StoreMeta.pushed`). A home that hasn't pulled for longer is refused as
@@ -207,8 +224,16 @@ export class LocalStore {
     return this.savedCursor;
   }
 
+  /**
+   * The meta, its `clockOffsetMs` as of now: whoever adds it to the device's
+   * clock (the screens' today, the runner) reads the store's corrected clock,
+   * the one that dates its commands and stamps its records.
+   */
   get meta(): Readonly<StoreMeta> {
-    return this.storeMeta;
+    if (!this.storeMeta.clockAnchor) return this.storeMeta;
+    const wall = this.ctx.wallMs();
+    const clockOffsetMs = this.correctedAt(wall, this.bootNow()) - wall;
+    return { ...this.storeMeta, clockOffsetMs };
   }
 
   /**
@@ -465,67 +490,128 @@ export class LocalStore {
    * count as caught up for years), so tombstone data waits for the next
    * complete pull. `pulledOnce` keeps that a pull happened: the copy is
    * still the whole Pocket.
+   *
+   * For a device with no since-boot clock; `anchorClock` otherwise. An
+   * anchor held (there is none on such a device) goes.
    */
   setClockOffset(ms: number): Promise<void> {
-    return this.enqueue(async () => {
-      const wall = this.ctx.wallMs() + ms;
-      const limit = wall + MAX_CLOCK_AHEAD_MS;
-      // The pull's time goes; that a pull happened stays (`firstPullDone`).
-      const offset: Partial<StoreMeta> = {
-        clockOffsetMs: ms,
-        ...(ms !== this.storeMeta.clockOffsetMs
-          ? { lastPulledAt: null, pulledOnce: this.firstPullDone }
-          : {}),
-      };
-      if (millisOf(this.storeMeta.lastHlc) <= limit) {
-        await this.adapter.commit({ meta: offset });
-        this.storeMeta = { ...this.storeMeta, ...offset };
-        return;
-      }
+    return this.enqueue(() =>
+      this.correctClock(
+        {
+          clockOffsetMs: ms,
+          ...(this.storeMeta.clockAnchor ? { clockAnchor: null } : {}),
+        },
+        this.ctx.wallMs() + ms,
+        ms !== this.storeMeta.clockOffsetMs,
+      ),
+    );
+  }
 
-      const ahead = new Map<string, LocalRecord>();
-      for (const row of this.outbox.values()) {
-        if (millisOf(row.hlc) <= limit) continue;
-        const opened = await this.openRow(row);
-        if (!opened.ok) continue;
-        const r = opened.record;
-        // Only the version the store holds (always the outbox's newest).
-        if (this.recordOf(r.kind, r.id)?.hlc !== r.hlc) continue;
-        ahead.set(keyOf(r.kind, r.id), r);
-      }
-      // The floor: every clock this device holds but won't stamp again,
-      // taken on this device's id.
-      let floor = hlcZero(this.ctx.deviceId);
-      for (const kind of RECORD_KINDS) {
-        for (const r of this.records.get(kind)?.values() ?? []) {
-          if (ahead.has(keyOf(r.kind, r.id))) continue;
-          if (compareHlc(r.hlc, floor) > 0) floor = r.hlc;
-        }
-      }
-      let last = hlcReceive(hlcZero(this.ctx.deviceId), floor, 0);
-      const restamped: LocalRecord[] = [];
-      for (const r of [...ahead.values()].sort((a, b) =>
-        compareHlc(a.hlc, b.hlc),
-      )) {
-        last = hlcNow(last, wall, this.ctx.deviceId);
-        restamped.push({ ...r, hlc: last } as LocalRecord);
-      }
-      const rows = await Promise.all(restamped.map((r) => this.seal(r)));
-      await this.adapter.commit({
-        ...(rows.length > 0 ? { put: rows, outboxPut: rows } : {}),
-        meta: { ...offset, lastHlc: last },
-      });
-      this.journalSeq += rows.length;
-      this.storeMeta = { ...this.storeMeta, ...offset, lastHlc: last };
-      rows.forEach((row, i) => {
-        this.setRecord(restamped[i] as LocalRecord);
-        this.outbox.set(hex(row.slot), row);
-      });
-      if (rows.length > 0) {
-        this.scheduleSnapshot();
-        this.emit([]);
-      }
+  /**
+   * The relay's time now, `serverMs`, tied to the since-boot clock: from
+   * here the corrected clock counts on that clock and no longer on the wall
+   * clock, so a clock set by hand offline moves nothing, the app killed and
+   * reopened included (G-5). After a restart the offset kept with it
+   * stands, never before the anchor's time. Otherwise as `setClockOffset`:
+   * unsent rows stamped ahead are stamped again, and a corrected clock that
+   * moved forgets the last pull's time.
+   *
+   * False, and nothing done, on a device with no since-boot clock. Cheap to
+   * call with every `Date`: right and fresh, it writes nothing.
+   */
+  async anchorClock(serverMs: number): Promise<boolean> {
+    // Read now: the queue may hold this a while, and `serverMs` is now's.
+    const at = this.bootNow();
+    if (!at) return false;
+    const wall = this.ctx.wallMs();
+    await this.enqueue(async () => {
+      const held = this.storeMeta.clockAnchor;
+      const clockOffsetMs = serverMs - wall;
+      const moved =
+        Math.abs(this.correctedAt(wall, at) - serverMs) > CLOCK_TOLERANCE_MS;
+      const fresh =
+        held?.boot === at.boot &&
+        at.elapsedMs >= held.elapsedMs &&
+        at.elapsedMs - held.elapsedMs < ANCHOR_KEPT_MS &&
+        Math.abs(clockOffsetMs - this.storeMeta.clockOffsetMs) <=
+          CLOCK_TOLERANCE_MS;
+      const ahead =
+        millisOf(this.storeMeta.lastHlc) > serverMs + MAX_CLOCK_AHEAD_MS;
+      if (fresh && !moved && !ahead) return;
+      await this.correctClock(
+        { clockOffsetMs, clockAnchor: { serverMs, ...at } },
+        serverMs,
+        moved,
+      );
     });
+    return true;
+  }
+
+  /**
+   * Writes a clock correction (in its turn on the queue): `wall`, the time
+   * now on the corrected clock; `moved`, whether that clock changed.
+   */
+  private async correctClock(
+    clock: Pick<StoreMeta, "clockOffsetMs"> & {
+      clockAnchor?: ClockAnchor | null;
+    },
+    wall: number,
+    moved: boolean,
+  ): Promise<void> {
+    const limit = wall + MAX_CLOCK_AHEAD_MS;
+    // The pull's time goes; that a pull happened stays (`firstPullDone`).
+    const offset: Partial<StoreMeta> = {
+      ...clock,
+      ...(moved ? { lastPulledAt: null, pulledOnce: this.firstPullDone } : {}),
+    };
+    if (millisOf(this.storeMeta.lastHlc) <= limit) {
+      await this.adapter.commit({ meta: offset });
+      this.storeMeta = { ...this.storeMeta, ...offset };
+      return;
+    }
+
+    const ahead = new Map<string, LocalRecord>();
+    for (const row of this.outbox.values()) {
+      if (millisOf(row.hlc) <= limit) continue;
+      const opened = await this.openRow(row);
+      if (!opened.ok) continue;
+      const r = opened.record;
+      // Only the version the store holds (always the outbox's newest).
+      if (this.recordOf(r.kind, r.id)?.hlc !== r.hlc) continue;
+      ahead.set(keyOf(r.kind, r.id), r);
+    }
+    // The floor: every clock this device holds but won't stamp again,
+    // taken on this device's id.
+    let floor = hlcZero(this.ctx.deviceId);
+    for (const kind of RECORD_KINDS) {
+      for (const r of this.records.get(kind)?.values() ?? []) {
+        if (ahead.has(keyOf(r.kind, r.id))) continue;
+        if (compareHlc(r.hlc, floor) > 0) floor = r.hlc;
+      }
+    }
+    let last = hlcReceive(hlcZero(this.ctx.deviceId), floor, 0);
+    const restamped: LocalRecord[] = [];
+    for (const r of [...ahead.values()].sort((a, b) =>
+      compareHlc(a.hlc, b.hlc),
+    )) {
+      last = hlcNow(last, wall, this.ctx.deviceId);
+      restamped.push({ ...r, hlc: last } as LocalRecord);
+    }
+    const rows = await Promise.all(restamped.map((r) => this.seal(r)));
+    await this.adapter.commit({
+      ...(rows.length > 0 ? { put: rows, outboxPut: rows } : {}),
+      meta: { ...offset, lastHlc: last },
+    });
+    this.journalSeq += rows.length;
+    this.storeMeta = { ...this.storeMeta, ...offset, lastHlc: last };
+    rows.forEach((row, i) => {
+      this.setRecord(restamped[i] as LocalRecord);
+      this.outbox.set(hex(row.slot), row);
+    });
+    if (rows.length > 0) {
+      this.scheduleSnapshot();
+      this.emit([]);
+    }
   }
 
   /** The app goes to the background: the snapshot is rewritten now if anything changed. */
@@ -1021,7 +1107,27 @@ export class LocalStore {
     return age >= 0 && age <= CAUGHT_UP_MS;
   }
 
+  /** Now on the corrected clock, ms. */
   private wallNow(): number {
-    return this.ctx.wallMs() + this.storeMeta.clockOffsetMs;
+    return this.correctedAt(this.ctx.wallMs(), this.bootNow());
+  }
+
+  private bootNow(): BootClock | null {
+    return this.ctx.bootClock?.() ?? null;
+  }
+
+  /**
+   * The corrected clock when the device's clocks read `wall` and `at`: in the
+   * anchor's boot, the relay's time plus what that clock counted since; after
+   * a restart, the wall clock plus the kept offset, never before the anchor;
+   * with no anchor, the wall clock plus the offset.
+   */
+  private correctedAt(wall: number, at: BootClock | null): number {
+    const { clockAnchor: anchor, clockOffsetMs } = this.storeMeta;
+    if (!anchor) return wall + clockOffsetMs;
+    const since =
+      at?.boot === anchor.boot ? at.elapsedMs - anchor.elapsedMs : -1;
+    if (since >= 0) return anchor.serverMs + since;
+    return Math.max(wall + clockOffsetMs, anchor.serverMs);
   }
 }
