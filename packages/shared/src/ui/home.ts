@@ -160,6 +160,8 @@ export type HeroInput = Pick<
    * caller can spread the summary in.
    */
   lines?: readonly Pick<LineProgress, "lineId" | "over">[];
+  /** The lines in the budget month itself, when `lines` shows one in its account's own month. */
+  monthLines?: readonly Pick<LineProgress, "lineId" | "over">[];
   unplanned?: Pick<UnplannedSummary, "amount">;
   /**
    * The lines' names. The contributor is named only when these are given:
@@ -240,7 +242,7 @@ function biggestContributor(
   const names = input.lineNames;
   if (names === undefined) return null;
   let top: { lineId: Id; over: Cents; name: string } | null = null;
-  for (const line of input.lines ?? []) {
+  for (const line of input.monthLines ?? input.lines ?? []) {
     const name = names.find((n) => n.id === line.lineId)?.name;
     if (name === undefined || line.over <= 0) continue;
     if (top === null || line.over > top.over) top = { ...line, name };

@@ -10,11 +10,12 @@ export function subscriptionsViewFrom(
   bundle: SubscriptionsBundle,
 ): SubscriptionsView {
   if (bundle.kind === "none") return { kind: "none" };
-  const { month, response, groups, overrides } = bundle;
+  const { month, response, groups, overrides, calendar } = bundle;
   return subscriptionsView(response, {
     month,
     current: month,
     groups,
     overrides,
+    calendar,
   });
 }

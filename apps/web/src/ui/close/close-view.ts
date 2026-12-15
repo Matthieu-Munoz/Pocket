@@ -6,6 +6,7 @@
 import {
   addMonths,
   alreadySentText,
+  type CalendarContext,
   type Cents,
   CLOSE_COPY,
   type CloseBundle,
@@ -25,7 +26,6 @@ import {
   type MonthInfo,
   type MonthKey,
   type MonthSnapshot,
-  type MonthStartRule,
   monthToClose,
   NBSP,
   type PendingTransfer,
@@ -625,14 +625,14 @@ export function heroBreakdownHref(month: MonthKey): string {
  */
 export function homeMonthToClose(
   months: readonly Pick<MonthInfo, "month" | "status">[],
-  rules: MonthStartRule[],
+  calendar: CalendarContext,
   today: IsoDate,
 ): MonthKey | null {
   return monthToClose(
     months
       .filter((m) => m.status === "closed")
       .map((m) => ({ month: m.month, reopenedAt: null })),
-    rules,
+    calendar,
     today,
   );
 }

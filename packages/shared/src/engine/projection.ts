@@ -13,7 +13,7 @@ import {
   makeMonthKey,
 } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
-import { countedMonthOf } from "./account-months";
+import { countedMonthOf, lineRules, ownRange } from "./account-months";
 import { loanRemaining } from "./balances";
 import { addMonths, budgetMonthOf, budgetMonthRange } from "./calendar";
 import { isSettled } from "./logging";
@@ -45,8 +45,9 @@ import type {
  *   listed until the month it reaches 0, not after.
  *
  * The walk starts at the current month, whose occurrences already settled
- * (`isSettled`) are in today's balances and so are skipped, and walks every
- * month up to `from` before reporting. `ctx` must be a `MonthInput` of today's
+ * (`isSettled`) are in today's balances and so are skipped (a line on an
+ * account with its own month may be ahead: skipped in any month), and walks
+ * every month up to `from` before reporting. `ctx` must be a `MonthInput` of today's
  * month (the server's `loadMonthInput`, the phone's input of today's month):
  * its `month` is the current month. A `ctx` without `month`, or a `from`
  * before it, throws a `RangeError` (callers reject such a `from` with a 400).
@@ -287,7 +288,8 @@ function walk(
     const range = budgetMonthRange(month, ctx.rules);
     const planned = planFor(month, ctx);
     const skip = (line: Line) =>
-      month === current && isSettled(line, month, ctx);
+      (month === current || lineRules(line, ctx) !== ctx.rules) &&
+      isSettled(line, month, ctx);
 
     let income = 0;
     let bills = 0;
@@ -305,7 +307,7 @@ function walk(
       const date = dueDate(line, month, ctx);
       if (line.kind === "savings" && line.potId !== null) {
         events.push({
-          date: date ?? range.start,
+          date: date ?? ownRange(line, month, ctx).start,
           order: 0,
           potId: line.potId,
           line,
@@ -313,7 +315,7 @@ function walk(
         });
       } else if (line.kind === "bill" && line.paidFromPotId !== null) {
         events.push({
-          date: date ?? range.end,
+          date: date ?? ownRange(line, month, ctx).end,
           order: 1,
           potId: line.paidFromPotId,
           line,

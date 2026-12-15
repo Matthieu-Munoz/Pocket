@@ -29,6 +29,8 @@ import { restoreOverrides } from "./undo";
 export type MoveRequest = {
   /** The over line; null from a negative hero. */
   target: { id: Id; name: string } | null;
+  /** The month the money moves in, when it isn't the screen's. */
+  month?: MonthKey;
   over: Cents;
   sources: MoveSources;
 };
@@ -81,7 +83,7 @@ export function useMoveMoney({
         request
           ? moveSheetView({
               kind,
-              month,
+              month: request.month ?? month,
               target: request.target,
               over: request.over,
               sources: request.sources,
@@ -97,7 +99,7 @@ export function useMoveMoney({
         <MoveForm
           key={`${request.target?.id ?? "hero"}-${request.over}`}
           request={request}
-          month={month}
+          month={request.month ?? month}
           kind={kind}
           lines={lines}
           onCancel={() => setRequest(null)}

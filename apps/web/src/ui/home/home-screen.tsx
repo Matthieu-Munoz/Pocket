@@ -154,6 +154,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     const target = offer.target ? lineOf(offer.target) : undefined;
     move.open({
       target: target ? { id: target.id as Id, name: target.name } : null,
+      month: offer.month,
       over: offer.over,
       sources: offer.sources,
     });
@@ -163,7 +164,6 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     kind === "current" || kind === "pastOpen"
       ? breakdownRows(summary.figures, month, { kind })
       : null;
-  const ctx = { kind, month };
   const upcoming = kind === "closed" ? [] : upcomingItems(summary.due);
   const unplanned = unplannedView(summary.unplanned);
 
@@ -336,7 +336,10 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                 {summary.lines.map((progress) => {
                   const line = lineOf(progress.lineId as Id);
                   if (!line) return null;
-                  const view = lineProgressView(progress, line, ctx);
+                  const view = lineProgressView(progress, line, {
+                    kind,
+                    month: progress.month,
+                  });
                   return (
                     <HomeLineRow
                       key={progress.lineId}

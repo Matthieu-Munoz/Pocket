@@ -3,6 +3,7 @@
 // is @pocket/shared's (`subscriptionRows`, `subscriptionTotalsView`,
 // `subscriptionsNote`, SUBSCRIPTIONS_COPY), so Android says the same. Pure.
 import {
+  type CalendarContext,
   type Group,
   type LineOverride,
   type MonthKey,
@@ -43,14 +44,14 @@ export function subscriptionsView(
     current: MonthKey;
     groups: readonly Group[];
     overrides: readonly LineOverride[];
+    /** What each line's own month is read from. */
+    calendar: CalendarContext;
   },
 ): SubscriptionsView {
   if (!response) return { kind: "none" };
   const { month, current } = args;
-  const rows = subscriptionRows(response.lines, month, {
-    current,
-    overrides: [...args.overrides],
-  });
+  const ctx = { ...args.calendar, current, overrides: [...args.overrides] };
+  const rows = subscriptionRows(response.lines, month, ctx);
   if (rows.length === 0) return { kind: "none" };
   const groupOf = new Map<string, string>(
     response.lines.map((l) => [l.id, l.groupId]),
@@ -63,7 +64,7 @@ export function subscriptionsView(
       row,
       group: groups.get(groupOf.get(row.lineId) ?? "") ?? null,
     })),
-    note: subscriptionsNote(response.lines, month, { current }),
+    note: subscriptionsNote(response.lines, month, ctx),
     footer: SUBSCRIPTIONS_COPY.footer,
   };
 }

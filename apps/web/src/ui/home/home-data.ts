@@ -9,9 +9,9 @@ import type {
   MonthInfo,
   MonthKey,
   MonthStartRule,
-  MonthSummary,
   MoveSources,
   PendingTransfer,
+  ShownMonthSummary,
 } from "@pocket/shared";
 import type { PendingLook } from "@/ui/accounts/accounts-view";
 import type { HomePot } from "./home-view";
@@ -22,6 +22,8 @@ export const HERO_MOVE = "hero";
 /** A move the page offers: its target, the amount to prefill, its sources. */
 export type MoveOffer = {
   target: Id | null;
+  /** The month the money moves in: the line's own, else the one shown. */
+  month: MonthKey;
   over: Cents;
   sources: MoveSources;
 };
@@ -34,7 +36,7 @@ export type HomeMonth = {
   months: MonthInfo[];
   info: MonthInfo;
   monthKind: HomeMonthKind;
-  summary: MonthSummary;
+  summary: ShownMonthSummary;
   /** Every line, archived ones too (an old month still names them). */
   lines: Line[];
   groups: Group[];

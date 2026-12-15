@@ -3,15 +3,14 @@
 //
 // The phone runs the engine's `weekReview` on its cache with the queue
 // applied, with the arguments the server's `GET check-in?week=` passes: the
-// budget month `today` falls in, the week holding `day`, and the following
-// budget month when the week or next week reaches it (a week straddling two
-// budget months). The engine leaves `doneAt` to the caller: the phone's
+// budget month `today` falls in, the week holding `day`, and the other months
+// the review reaches (a week straddling two budget months, an account with a
+// month of its own): the shared `checkInMonths`. The engine leaves `doneAt` to the caller: the phone's
 // check-ins (the bootstrap's, and the queued _Terminer_) give it.
 import {
-  addDays,
-  addMonths,
   budgetMonthOf,
   type CheckIn,
+  checkInMonths,
   type DateRange,
   type IsoDate,
   type MonthInput,
@@ -28,8 +27,8 @@ export type CheckInInput = {
   /** Monday to Sunday. */
   week: DateRange;
   today: IsoDate;
-  /** The following budget month, when the week or next week reaches it. */
-  next?: MonthInput;
+  /** The other months the review reaches (`checkInMonths`). */
+  others: MonthInput[];
 };
 
 /**
@@ -47,10 +46,10 @@ export function checkInInput(
   const input = monthInputFor(data, month, today);
   if (!input) return null;
   const week = weekOf(day);
-  const nextWeekEnd = addDays(week.end, 7);
-  if (nextWeekEnd <= input.range.end) return { input, week, today };
-  const next = monthInputFor(data, addMonths(month, 1), today);
-  return next ? { input, week, today, next } : { input, week, today };
+  const others = checkInMonths(week, today, input).flatMap(
+    (m) => monthInputFor(data, m, today) ?? [],
+  );
+  return { input, week, today, others };
 }
 
 /** When the week starting `monday` was marked done on the phone (the server's, or a queued _Terminer_), or null. */
@@ -74,6 +73,6 @@ export function localWeekReview(
 ): WeekReview | null {
   const args = checkInInput(data, today, day);
   if (!args) return null;
-  const review = engine(args.input, args.week, args.today, args.next);
+  const review = engine(args.input, args.week, args.today, ...args.others);
   return { ...review, doneAt: checkInDoneAt(data.checkIns, args.week.start) };
 }

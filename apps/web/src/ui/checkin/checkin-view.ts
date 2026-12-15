@@ -6,8 +6,10 @@ import {
   type Account,
   type AddBundle,
   addBundle,
+  addMonths,
   budgetMonthOf,
   budgetMonthRange,
+  type CalendarContext,
   checkInReviewOf,
   checkInUnplannedMeta,
   checkInUnplannedSpoken,
@@ -21,6 +23,7 @@ import {
   type Line,
   type LineProgressView,
   type LocalState,
+  ledgerCalendar,
   likelyLines,
   lineProgress,
   lineProgressView,
@@ -28,6 +31,7 @@ import {
   type MonthInfo,
   type MonthKey,
   type MonthStartRule,
+  monthOverAfter,
   type PlanContext,
   POCKET_TIME_ZONE,
   type Pot,
@@ -152,7 +156,12 @@ export function checkInDataOf(
       review.balanceCheck?.accountId ?? settings.defaultAccountId ?? null,
     chips: chipLines(planContextOf(add), today),
     planned: [...plannedByLine(add)],
-    monthEnded: monthEndedInWeek(months, rules, review.week, today),
+    monthEnded: monthEndedInWeek(
+      months,
+      ledgerCalendar(state, rules),
+      review.week,
+      today,
+    ),
   };
 }
 
@@ -262,6 +271,7 @@ export function weeklyLineView(
   const view = lineProgressView(
     {
       lineId: row.lineId,
+      month,
       planned: row.planned,
       carried: 0,
       spent: row.spent,
@@ -284,20 +294,25 @@ export function weeklyLineView(
 
 /**
  * _Décembre est terminé._ at the top (weekly-check-in.md § States, _Month to
- * close_): the budget month that ended during the reviewed week, when it
- * isn't closed. An older month still open doesn't hide it.
+ * close_): the budget month that ended during the reviewed week, for every
+ * active account too (`monthOverAfter`), when it isn't closed. An older month
+ * still open doesn't hide it.
  */
 export function monthEndedInWeek(
   months: readonly Pick<MonthInfo, "month" | "status">[],
-  rules: MonthStartRule[],
+  calendar: CalendarContext,
   week: DateRange,
   today: IsoDate,
 ): MonthKey | null {
-  const month = budgetMonthOf(week.start, rules);
-  const info = months.find((m) => m.month === month);
-  if (!info || info.status === "closed") return null;
-  const { end } = budgetMonthRange(month, rules);
-  return end >= week.start && end <= week.end && end < today ? month : null;
+  const month = budgetMonthOf(week.start, calendar.rules);
+  // The one before too: an account that starts later can end it this week.
+  for (const ended of [addMonths(month, -1), month]) {
+    const info = months.find((m) => m.month === ended);
+    if (!info || info.status === "closed") continue;
+    const end = monthOverAfter(ended, calendar);
+    if (end >= week.start && end <= week.end && end < today) return ended;
+  }
+  return null;
 }
 
 /**
