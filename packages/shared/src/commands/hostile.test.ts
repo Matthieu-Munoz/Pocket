@@ -379,21 +379,25 @@ describe("a double submit of a create (R2)", () => {
     },
   );
 
-  // `plan.move` takes no key: the same body twice moves the money twice
-  // (10 € from Coiffeur to Sorties in décembre: Coiffeur 25 € → 15 € → 5 €,
-  // Sorties 60 € → 70 € → 80 €; a third is refused, 10 € no longer fit in
-  // Coiffeur's room). Accepted for v1 (decided at the merge of 7a): the
-  // screens' busy guard moves once. This flips when the move carries a key.
-  it.fails("plan.move run twice with the same body moves once", () => {
-    twice({
+  // Still open (R2, wave 7g): `planMoveRequestSchema` has no `id`, so the one
+  // sent here is ignored and the money moves twice (10 € from Coiffeur to
+  // Sorties in décembre: Coiffeur 25 € → 15 € → 5 €, Sorties 60 € → 70 € →
+  // 80 €). Until the body carries the client's id (a contract change), the
+  // screens' busy guard is the only defence. This flips when a repeated id
+  // writes nothing.
+  it.fails("plan.move run twice with the client's id moves once", () => {
+    const { first, second } = twice({
       type: "plan.move",
       body: {
+        id: ledger.newId(),
         month: DEC,
         fromLineId: L.coiffeur,
         toLineId: L.sorties,
         amount: 1000,
       },
     } as CommandInput);
+    expect("result" in first).toBe(true);
+    expect(second).toMatchObject({ writes: [] });
   });
 });
 
