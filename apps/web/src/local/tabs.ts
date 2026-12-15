@@ -94,29 +94,52 @@ export class LeaderLostError extends Error {
 }
 
 /**
- * A write to the settings record refused before this copy's first complete
- * pull (`firstPullDone`): the record may only not have arrived yet, and a
- * command would make it from the defaults, with a newer clock than the
- * Pocket's own, which would then replace it on every device. Not applied.
+ * A write refused before this copy's first complete pull (`firstPullDone`).
+ * To the settings record: it may only not have arrived yet, and a command
+ * would make it from the defaults, with a newer clock than the Pocket's own,
+ * which would then replace it on every device. An account's month, or a line
+ * changing account: their closes and rows may not have arrived, so a closed
+ * month could move and open rows be missed. Not applied.
  */
 export class NotPulledError extends Error {
   constructor() {
-    super("local store: the settings wait for the first complete pull");
+    super("local store: this write waits for the first complete pull");
     this.name = "NotPulledError";
   }
 }
 
 /**
- * The commands that may write the settings singleton (`ensureSettings`):
- * the reminders and the default account, setup's step, the start day, and
- * a first account (it becomes the default one).
+ * The commands that wait for the first complete pull (`NotPulledError`):
+ * those that may write the settings singleton (`ensureSettings`: the
+ * reminders and the default account, setup's step, the start day, and a
+ * first account, which becomes the default one), and an account's month,
+ * which reads every close and places every open row again.
  */
-const SETTINGS_WRITES: ReadonlySet<CommandType> = new Set<CommandType>([
+const WHOLE_COPY_WRITES: ReadonlySet<CommandType> = new Set<CommandType>([
   "settings.patch",
   "setup.patch",
   "settings.startDay",
   "account.create",
+  "account.monthStart",
 ]);
+
+/**
+ * Whether a command waits for the first complete pull: `WHOLE_COPY_WRITES`,
+ * and a line given another default account, whose open rows are placed again
+ * on its month. The line's editor sends the account with every save: the one
+ * the line has already changes nothing, and is let through.
+ */
+function needsWholeCopy(
+  command: CommandInput,
+  state: LocalState | null,
+): boolean {
+  if (command.type !== "line.patch") return WHOLE_COPY_WRITES.has(command.type);
+  const { defaultAccountId } = command.body;
+  if (defaultAccountId === undefined) return false;
+  return (
+    state?.get("line", command.id as Id)?.defaultAccountId !== defaultAccountId
+  );
+}
 
 /** Sync triggers besides launch and a save: back online, the tab shown or hidden. */
 export type Triggers = (on: { sync(): void; background(): void }) => () => void;
@@ -336,8 +359,8 @@ export class TabStore {
     command: Extract<CommandInput, { type: T }>,
   ): Promise<CommandOutcome<ResultOf<T>>> {
     if (
-      SETTINGS_WRITES.has(command.type) &&
-      !firstPullDone(this.current.sync)
+      !firstPullDone(this.current.sync) &&
+      needsWholeCopy(command, this.current.state)
     ) {
       return Promise.reject(new NotPulledError());
     }
