@@ -41,7 +41,9 @@ export function setupPots(
   return {
     account: accountItem(account, world),
     pots: inside.map((p) => potItem(p, potWorld)),
-    unassigned: unassigned && unassigned.amount > 0 ? unassigned : null,
+    // Pots over the balance: Comptes' sentence as the last row (setup.md
+    // § Step 3, decided at the merge of 7b).
+    unassigned,
   };
 }
 

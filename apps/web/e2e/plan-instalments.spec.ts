@@ -52,6 +52,39 @@ async function openFromMenu(page: Page, item: string): Promise<Locator> {
   return dialog;
 }
 
+/**
+ * P19: an amount field's `€` sits on the amount's baseline. Same type
+ * style on both, so the suffix's box is centred where the input's text
+ * line is (its content box, inside the padding), to the pixel.
+ */
+async function expectSuffixOnBaseline(input: Locator) {
+  const { text, suffix, fonts } = await input.evaluate((el) => {
+    const euro = el.nextElementSibling as HTMLElement;
+    const box = el.getBoundingClientRect();
+    const css = getComputedStyle(el);
+    const top =
+      box.top + parseFloat(css.borderTopWidth) + parseFloat(css.paddingTop);
+    const bottom =
+      box.bottom -
+      parseFloat(css.borderBottomWidth) -
+      parseFloat(css.paddingBottom);
+    const e = euro.getBoundingClientRect();
+    const euroCss = getComputedStyle(euro);
+    return {
+      text: (top + bottom) / 2,
+      suffix: (e.top + e.bottom) / 2,
+      fonts: [
+        [css.fontSize, css.lineHeight],
+        [euroCss.fontSize, euroCss.lineHeight],
+        euro.textContent,
+      ],
+    };
+  });
+  expect(fonts[2]).toBe("€");
+  expect(fonts[1]).toEqual(fonts[0]);
+  expect(Math.abs(suffix - text)).toBeLessThanOrEqual(1);
+}
+
 /** A Plan row, by its line's name. */
 function planRow(page: Page, name: string): Locator {
   return page.getByRole("option", { name: new RegExp(`^${name},`) });
@@ -132,9 +165,9 @@ test("Assurance auto set aside from août: three objects, 29,17 € par mois", a
   await dialog
     .getByRole("combobox", { name: "depuis" })
     .selectOption("2026-08");
-  await expect(
-    dialog.getByRole("textbox", { name: /^À mettre de côté/ }),
-  ).toHaveValue("29,17");
+  const monthly = dialog.getByRole("textbox", { name: /^À mettre de côté/ });
+  await expect(monthly).toHaveValue("29,17");
+  await expectSuffixOnBaseline(monthly);
   // The amount the save will use, pinned above the buttons (P12).
   await expect(dialog.locator("[data-footer]")).toContainText(
     "À mettre de côté29,17 € par mois",

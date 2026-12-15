@@ -219,6 +219,23 @@ describe("useToday", () => {
   });
 });
 
+describe("useToday on a wrong clock (R4, C-3)", () => {
+  it("is today at the store's corrected clock: a browser set to 2030 still defaults to the relay's day", () => {
+    vi.useFakeTimers({ now: new Date("2030-06-15T10:00:00Z") });
+    try {
+      const offset =
+        Date.parse("2026-12-10T18:00:00Z") - Date.parse("2030-06-15T10:00:00Z");
+      const today = renderHook(
+        { snapshot: { clockOffsetMs: offset } } as Partial<TabStore>,
+        () => useToday(),
+      );
+      expect(today).toBe("2026-12-10");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("after the store opens (the browser's renders)", () => {
   const rows: unknown[] = [{ id: "t1" }];
   // The store keeps one state object and bumps `version` on every change.
@@ -231,6 +248,7 @@ describe("after the store opens (the browser's renders)", () => {
     sync: null,
     notes: [],
     error: null,
+    clockOffsetMs: 0,
   });
 
   it("useBundle recomputes after a change (a new version, the same state), and when a dep does, not otherwise", () => {

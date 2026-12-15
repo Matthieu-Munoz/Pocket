@@ -36,6 +36,7 @@ import {
   useState,
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
+import { useClockOffset } from "@/local/react";
 import { activityHref, EMPTY_QUERY } from "@/ui/activity/query";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import type { ActivityWorld } from "@/ui/activity/rows";
@@ -851,7 +852,9 @@ function BalanceSection({
  */
 export function CheckInRoute({ week }: { week?: string }) {
   const today = useToday();
-  const [now] = useState(() => new Date());
+  // The week at the page's opening, at the store's corrected clock (R4).
+  const offset = useClockOffset();
+  const now = useMemo(() => new Date(Date.now() + offset), [offset]);
   const data = useMonthsBundle(
     (s) => checkInDataOf(s, { today, now, week }),
     [today, now, week],

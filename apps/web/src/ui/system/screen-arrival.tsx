@@ -1,0 +1,42 @@
+"use client";
+// The app's screens arrive once per navigation (06-motion § Screen
+// arrival, WS-P2): the page rises `offset-arrive` and fades in
+// (`.pocket-arrive`; reduced motion, the fade alone) on a forward
+// navigation, a tab change and the first load once the store shows the
+// budget. Never on back, nor when a sync or a write renders the same
+// screen again: the element stays, only its class is played again. The
+// screen is the layout's page (its `children` segments), not the URL: Add
+// opened over a page (`@modal/(.)add`, Activité's Modifier too) makes the
+// URL `/add` while the page stays under its dialog, and opening a dialog is
+// not a navigation.
+import { useSelectedLayoutSegments } from "next/navigation";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { useOptionalStoreSelect } from "@/local";
+import { useFirstPullDone } from "@/ui/plan/local-data";
+import {
+  ArrivalTracker,
+  cameBack,
+  replayArrival,
+} from "./screen-arrival-logic";
+
+export function ScreenArrival({ children }: { children: ReactNode }) {
+  const page = `/${useSelectedLayoutSegments().join("/")}`;
+  const ready = useOptionalStoreSelect((s) => s?.phase === "ready");
+  const pulled = useFirstPullDone();
+  const ref = useRef<HTMLDivElement>(null);
+  const tracker = useRef<ArrivalTracker | null>(null);
+  tracker.current ??= new ArrivalTracker();
+
+  // Before the store shows the budget the page is its skeleton: no arrival.
+  const screen = ready && pulled ? page : null;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (tracker.current?.next(screen, cameBack()) && el) replayArrival(el);
+  }, [screen]);
+
+  return (
+    <div ref={ref} data-arrival="">
+      {children}
+    </div>
+  );
+}

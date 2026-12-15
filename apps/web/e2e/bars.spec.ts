@@ -2,11 +2,15 @@
 // world, the clock pinned to Thursday 10 December 2026 (the seeded
 // project): Home, Activité and Plan at 375 and 1280 px, the dock's
 // reselect, the back-to-now accessory, the spacing against the lab, axe.
-// Read-only.
+// Read-only, but for the screen arrival's sync: a row from another device.
 
 import type { Page } from "@playwright/test";
-import { exampleWorld } from "@pocket/shared/fixtures/example-world";
+import {
+  exampleIds,
+  exampleWorld,
+} from "@pocket/shared/fixtures/example-world";
 import { expect, expectAccessible, test } from "./fixtures";
+import { runOnRelay } from "./store";
 
 // The example world, in the browser's store.
 test.use({ seed: exampleWorld });
@@ -430,4 +434,128 @@ test.describe("large text (188 px)", () => {
       })
       .toBe(12);
   });
+});
+
+// Screen arrival (06-motion § Screen arrival, WS-P2): the page rises and
+// fades in once per navigation (first load, a tab), never on back, nor when
+// a sync brings a row into the screen already shown.
+test("a screen arrives once per navigation, never on back or a sync", async ({
+  page,
+  account,
+}) => {
+  await page.setViewportSize(WIDE);
+  await page.addInitScript(() => {
+    const w = window as unknown as { arrivals: number };
+    w.arrivals = 0;
+    document.addEventListener(
+      "animationstart",
+      (e) => {
+        const el = e.target as Element;
+        if (
+          el.matches("[data-arrival]") &&
+          e.animationName === "pocket-fade-in"
+        )
+          w.arrivals++;
+      },
+      true,
+    );
+  });
+  const arrivals = () =>
+    page.evaluate(() => (window as unknown as { arrivals: number }).arrivals);
+
+  await page.goto("/activity");
+  const rows = page.getByRole("region", { name: "Liste" }).getByRole("option");
+  await expect(rows.first()).toBeVisible();
+  await expect.poll(arrivals).toBe(1);
+
+  // A tab: Plan arrives.
+  await page
+    .getByRole("link", { name: "Plan", exact: true })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/plan/);
+  await expect.poll(arrivals).toBe(2);
+
+  // Back: Activité shows again without arriving.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/activity/);
+  await expect(rows.first()).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await arrivals()).toBe(2);
+  const count = await rows.count();
+
+  // A row from another device; back online, this tab syncs it in place.
+  await runOnRelay(
+    account.pocketId,
+    {
+      type: "transaction.upsert",
+      id: "0000e2e9-0000-4000-8000-0000000000a1" as never,
+      body: {
+        type: "expense",
+        amount: 990,
+        date: "2026-12-10",
+        accountId: exampleIds.accounts.compteCourant,
+        lineId: exampleIds.lines.courses,
+      },
+    } as never,
+    "2026-12-10" as never,
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(rows).toHaveCount(count + 1);
+  await page.waitForTimeout(500);
+  expect(await arrivals()).toBe(2);
+});
+
+// Opening Add, or a row's Modifier, over a screen is not a navigation: the
+// dialog opens over the page (`@modal/(.)add`), which stays still under it.
+test("opening Add or Modifier over a screen doesn't play its arrival again", async ({
+  page,
+}) => {
+  await page.setViewportSize(WIDE);
+  await page.addInitScript(() => {
+    const w = window as unknown as { arrivals: number };
+    w.arrivals = 0;
+    document.addEventListener(
+      "animationstart",
+      (e) => {
+        const el = e.target as Element;
+        if (
+          el.matches("[data-arrival]") &&
+          e.animationName === "pocket-fade-in"
+        )
+          w.arrivals++;
+      },
+      true,
+    );
+  });
+  const arrivals = () =>
+    page.evaluate(() => (window as unknown as { arrivals: number }).arrivals);
+
+  // Home, then Add over it.
+  await page.goto("/");
+  await expect.poll(arrivals).toBe(1);
+  await page
+    .getByRole("link", { name: "Ajouter une dépense" })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/add$/);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await arrivals()).toBe(1);
+
+  // Activité (a tab: it arrives), a row, then its Modifier over it.
+  await page.goto("/activity");
+  await expect.poll(arrivals).toBe(1);
+  const rows = page.getByRole("region", { name: "Liste" }).getByRole("option");
+  await rows.first().click();
+  await expect(page).toHaveURL(/[?&]tx=/);
+  await page.getByRole("link", { name: "Modifier" }).click();
+  await expect(page).toHaveURL(/\/add\?edit=/);
+  await expect(
+    page.getByRole("dialog", { name: /^Modifier/ }).first(),
+  ).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await arrivals()).toBe(1);
 });

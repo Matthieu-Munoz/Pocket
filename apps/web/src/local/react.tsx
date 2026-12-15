@@ -70,6 +70,7 @@ const OPENING: TabSnapshot = {
   sync: null,
   notes: [],
   error: null,
+  clockOffsetMs: 0,
 };
 
 /** A session that has no device yet: nothing to open until keys-ux registers one. */
@@ -392,10 +393,24 @@ export function usePinnedToday(): IsoDate | null {
 
 /**
  * Today for the screens and their bundles: the server's pinned today (E2E),
- * else today in Paris, as the store's commands read it.
+ * else today in Paris at the store's corrected clock (the wall clock plus
+ * the relay's offset), as the store's commands read it: a browser set to
+ * 2030 defaults Add's date, and every date a screen offers, to the relay's
+ * day, not to a date its commands refuse (R4, C-3).
  */
 export function useToday(): IsoDate {
-  return usePinnedToday() ?? todayIn(POCKET_TIME_ZONE, new Date(Date.now()));
+  const pinned = usePinnedToday();
+  const offset = useClockOffset();
+  return pinned ?? todayIn(POCKET_TIME_ZONE, new Date(Date.now() + offset));
+}
+
+/**
+ * The store's clock correction, ms (`TabSnapshot.clockOffsetMs`): a screen
+ * that keeps a moment (`now`) adds it to the wall clock. 0 outside a store
+ * and until a sync has read the relay's `Date`.
+ */
+export function useClockOffset(): number {
+  return useOptionalStoreSelect((s) => s?.clockOffsetMs ?? 0);
 }
 
 /**

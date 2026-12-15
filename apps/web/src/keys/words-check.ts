@@ -3,7 +3,7 @@
 // Réglages › Synchronisation opens and each time the page comes back
 // (`forgetWordsChangedElsewhere`, Y5): words changed on another device stop
 // showing _Vérifiés_. `usePhrase` readers read them again on its
-// `phraseChanged`. The screen mounts `useWordsCheck` (web-screens WA2).
+// `phraseChanged`. Réglages › Synchronisation mounts `useWordsCheck`.
 import type { Id } from "@pocket/shared";
 import { useEffect } from "react";
 import { forgetWordsChangedElsewhere } from "./envelope";

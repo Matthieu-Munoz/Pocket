@@ -12,7 +12,7 @@ import { useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
-import { focusField, invalidFields } from "@/ui/plan/form-errors";
+import { invalidFields } from "@/ui/plan/form-errors";
 import {
   FormError,
   useDialogGuard,
@@ -23,7 +23,6 @@ import { targetMonthOptions } from "@/ui/plan/line-form";
 import { useStoreWriter } from "@/ui/plan/local-data";
 import { SavingsPots } from "@/ui/plan/pot-tile";
 import { Button } from "@/ui/system/button";
-import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
 import type { IconName } from "@/ui/system/icon-names";
 import { MoneyField } from "@/ui/system/money-field";
@@ -38,7 +37,7 @@ type Sheet = { pot: PotWithBalance | null };
  * Step 3, _Poches_: pots with what they hold today and an optional target,
  * shown the way Comptes does (setup.md § Step 3, A1): each savings account
  * as the header with its balance, its pots nested under it, _Non attribué_
- * as the last row. Pots over a balance say so under them. Optional
+ * as the last row, or Comptes' sentence when the pots hold more. Optional
  * (_Passer_); without a savings account there is nothing to create yet.
  */
 export function PotsStep(props: StepData) {
@@ -46,6 +45,8 @@ export function PotsStep(props: StepData) {
   const { busy, advance, errorBox } = useSetupNav("pots");
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const overId = useId();
+  /** Continuer was pressed with pots over a balance: the alert says why. */
+  const [told, setTold] = useState(false);
   const savings = accounts.filter((a) => a.kind === "savings");
   const checks = savings.map((account) =>
     potsCheck(
@@ -88,18 +89,12 @@ export function PotsStep(props: StepData) {
               headingId={`${overId}-account-${i}`}
               onOpen={(pot) => setSheet({ pot })}
             />
-            {/* The list is the check; only pots over the balance need a
-                sentence. No red near money (02-color): it reads in ink. */}
-            <p
-              id={`${overId}-${i}`}
-              tabIndex={check?.over ? -1 : undefined}
-              aria-live="polite"
-              className={cx(
-                "text-body-medium font-medium text-on-surface outline-none",
-                check?.over && "px-4 pt-2",
-              )}
-            >
-              {check?.over ? check.text : null}
+            {/* The list is the check: pots over the balance end it with
+                Comptes' sentence (its last row), with no second visible
+                one; Continuer announces the account-named error here
+                (setup.md § Step 3, decided at the merge of 7b). */}
+            <p role="alert" className="sr-only">
+              {check?.over && told ? check.text : null}
             </p>
           </section>
         );
@@ -139,9 +134,13 @@ export function PotsStep(props: StepData) {
         // Continuer stays enabled (patterns § The save button): pots over a
         // balance keep the step, and focus goes to the sentence that says so.
         onContinue={() => {
-          const i = checks.findIndex((c) => c.over);
-          if (over) focusField(`${overId}-${i}`);
-          else void advance("continue");
+          if (!over) {
+            void advance("continue");
+            return;
+          }
+          // Emptied, then filled: a second press is announced again.
+          setTold(false);
+          window.setTimeout(() => setTold(true), 100);
         }}
       />
     </>
