@@ -2,7 +2,7 @@
 // when the screen comes back, when Pocket comes back in front (AppState
 // `active`), after each sync (`lastSyncedAt`) and when the launch's check
 // forgot words changed on another device (`subscribeKeptWords`), so the old
-// words stop showing _Vérifiés_ without leaving the screen.
+// words stop showing _Notés_ without leaving the screen.
 import { createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";

@@ -22,7 +22,7 @@ Sync on (Android)                              Sync off (Android, the data home)
 │  │──────────────────────────────────────││   │  │ téléphone.                           ││
 │  │ Appareils                          3 ││   │  │──────────────────────────────────────││
 │  │──────────────────────────────────────││   │  │ Sauvegarde chiffrée                  ││
-│  │ Mots de récupération      Vérifiés   ││   │  │ Dernière : le 1er déc.               ││
+│  │ Mots de récupération      Notés      ││   │  │ Dernière : le 1er déc.               ││
 │  │──────────────────────────────────────││   │  │──────────────────────────────────────││
 │  │ key  Changer mes mots de récupération││   │  │ save  Sauvegarder maintenant         ││
 │  └──────────────────────────────────────┘│   │  │──────────────────────────────────────││
@@ -44,7 +44,7 @@ Sync on (Android)                              Sync off (Android, the data home)
 Only on the data home, online ([design § 8.2](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md#82-turning-cloud-sync-on)).
 
 1. The switch opens a sheet: `sync_lock`, _Activer la synchronisation ?_, _Ton budget est chiffré sur ce téléphone, puis envoyé : le serveur ne peut pas le lire. Ensuite, tu pourras ajouter ton ordinateur ou un nouveau téléphone._, _Annuler_, _Activer_. On Android (wave LD fixes, approved 14 December) the sheet ends with _Activer_ as its one full-width primary and has no _Annuler_: drag, back and the scrim cancel (D31).
-2. No 12 words yet: the words' screen, then the verify step ([recovery-phrase.md](recovery-phrase.md)).
+2. No 12 words yet: the words' screen, _C’est noté_ ([recovery-phrase.md](recovery-phrase.md)).
 3. The encrypted upload, full screen with nothing to tap: `cloud_upload`, _Envoi chiffré de tes données… 42 %_, a determinate bar. It resumes if the app is closed.
 4. Back in _Réglages_: the snackbar _Synchronisation activée_, and at the top of the section a card, `laptop_mac` _Ajoute ton ordinateur : ouvre pocket.matthieu-mnz.fr et scanne le code._ with _Ajouter un appareil_. The card stays until a second device is added.
 

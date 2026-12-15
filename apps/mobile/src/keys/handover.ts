@@ -5,7 +5,7 @@
 // same moment), everything it holds goes up under the new key first
 // (`moveToNewKey`). Words this phone keeps that don't open the
 // Pocket's envelope are forgotten either way: another device's rotation made
-// new ones, and _Mots de récupération_ must never show these as checked.
+// new ones, and _Mots de récupération_ must never show these as noted.
 // A stopped copy (sync went off with another home: the store's mark or the
 // server's `stoppedAt`) never moves: as on the stopped screen, its old
 // budget never reaches the new one. It goes aside, its unsent changes kept

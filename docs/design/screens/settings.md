@@ -47,7 +47,7 @@ Routes: Android `/settings`, web `/settings`.
 │  │──────────────────────────────────────││
 │  │ Appareils                          3 ││ ► devices.md
 │  │──────────────────────────────────────││
-│  │ Mots de récupération      Vérifiés   ││ ► recovery-phrase.md
+│  │ Mots de récupération      Notés      ││ ► recovery-phrase.md
 │  │──────────────────────────────────────││
 │  │ ⚿ Changer mes mots de récupération   ││
 │  └──────────────────────────────────────┘│
@@ -170,7 +170,7 @@ Reading page, 720px. At expanded width, a two-column form is allowed ([Alignment
 │            │  Synchronisation                                           │
 │            │  Synchroniser mes appareils                          [●]   │
 │            │  Chiffrée de bout en bout · à jour                         │
-│            │  Mots de récupération                        Vérifiés  ›   │ opens the words
+│            │  Mots de récupération                           Notés  ›   │ opens the words
 │            │  [Changer mes mots de récupération]                        │ secondary button
 │            │                                                            │
 │            │  Appareils                                                 │ devices.md

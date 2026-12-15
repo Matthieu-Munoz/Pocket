@@ -122,7 +122,6 @@ From the local-first screens ([sign-in.md](screens/sign-in.md), [recovery-phrase
 | Sign out everywhere; _Appareils_                                               | `devices`                                                                           |
 | Delete the account                                                             | `person_remove`                                                                     |
 | The 12 words (Home's banner, _Mots de récupération_), a key change in progress | `key`                                                                               |
-| The 12 words hidden (_Personne ne regarde ?_)                                  | `visibility_off`                                                                    |
 | The care line and the warning of the 12 words                                  | `shield`                                                                            |
 | Print the recovery kit                                                         | `print`                                                                             |
 | Show the QR code (web, _Scanner avec mon téléphone_)                           | `qr_code_2`                                                                         |

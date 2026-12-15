@@ -1,7 +1,7 @@
 "use client";
 // The status part of _Réglages › Synchronisation_ (docs/design/screens/
 // sync.md § The section in Réglages): the switch with the sync's state
-// (local-only's `SyncSwitch`), _Mots de récupération_ with _Vérifiés_ or _Pas encore notés_, and
+// (local-only's `SyncSwitch`), _Mots de récupération_ with _Notés_ or _Pas encore notés_, and
 // _Changer mes mots de récupération_ (its dialog, then the new words). The
 // web lists _Appareils_ as its own section (DevicesSection).
 import { KEYS_COPY as C, quarantineLine, syncStatusMeta } from "@pocket/shared";
@@ -25,7 +25,7 @@ import { useWordsCheck } from "./words-check";
 export function SyncSection() {
   const device = useKeysDevice();
   const kept = usePhrase(device?.pocketId ?? null);
-  // Words changed on another device stop showing _Vérifiés_ (Y5): checked
+  // Words changed on another device stop showing _Notés_ (Y5): checked
   // against the Pocket's envelope now and each time the page comes back;
   // `usePhrase` reads them again when the check forgets them.
   useWordsCheck(device?.pocketId ?? null);
@@ -83,7 +83,7 @@ export function SyncSection() {
                 : "text-body-medium font-medium text-on-surface",
             )}
           >
-            {kept.noted ? C.wordsChecked : C.wordsNotNoted}
+            {kept.noted ? C.wordsNoted : C.wordsNotNoted}
           </span>
           <Icon name="chevron_right" className="text-on-surface-variant" />
         </Link>

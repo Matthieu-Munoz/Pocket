@@ -2,8 +2,8 @@
 // made new ones): kept so _Les noter_ and _Réglages › Mots de récupération_
 // show them again, sealed like the data key (local/key.ts): by a
 // non-extractable AES-GCM key this browser generated, in IndexedDB; or in
-// memory only when the browser isn't remembered. `noted` is set once three
-// words were typed back or the kit printed. Nothing here logs a word.
+// memory only when the browser isn't remembered. `noted` is set by
+// _C’est noté_ or once the kit is printed. Nothing here logs a word.
 import { type Id, utf8Decode, utf8Encode } from "@pocket/shared";
 import {
   defaultIndexedDb,
@@ -95,7 +95,7 @@ export class PhraseVault {
     }
   }
 
-  /** Three words typed back, or the kit printed: the banner goes. */
+  /** _C’est noté_, or the kit printed: the banner goes. */
   async markNoted(pocketId: Id): Promise<void> {
     const kept = await this.read(pocketId);
     if (!kept) return;

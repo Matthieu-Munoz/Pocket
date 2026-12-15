@@ -40,7 +40,7 @@ describe("firstRunHref", () => {
   });
 
   it("leaves the device's own pages alone (the 12 words, adding a device, Réglages with Appareils): they're this browser's, not the budget's", () => {
-    for (const path of ["/phrase", "/phrase/verify", "/pair", "/settings"]) {
+    for (const path of ["/phrase", "/phrase/kit", "/pair", "/settings"]) {
       expect(firstRunHref(withSettings(null), true, path), path).toBeNull();
     }
     expect(firstRunHref(withSettings(null), true, "/plan")).toBe(

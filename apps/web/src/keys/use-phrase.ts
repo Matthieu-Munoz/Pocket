@@ -96,8 +96,7 @@ export async function holdsNoWords({
 }
 
 /**
- * The words for the pages that show them (/phrase, its verify step, the
- * kit): without any on this browser there is nothing to show, so the page
+ * The words for the pages that show them (/phrase, the kit): without any on this browser there is nothing to show, so the page
  * gives way to Réglages (G-1; no row leads here then).
  */
 export function usePhraseOrLeave(

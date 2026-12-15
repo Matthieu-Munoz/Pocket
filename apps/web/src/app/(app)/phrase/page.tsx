@@ -4,7 +4,7 @@ import { PhraseScreen } from "@/keys";
 
 export const metadata: Metadata = { title: KEYS_COPY.phraseTitle };
 
-/** /phrase: the 12 words, hidden first (recovery-phrase.md). */
+/** /phrase: the 12 words, visible at once (recovery-phrase.md). */
 export default function PhrasePage() {
   return <PhraseScreen />;
 }

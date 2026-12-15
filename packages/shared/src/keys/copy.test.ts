@@ -9,7 +9,6 @@ import {
   kitCreated,
   migrationPassed,
   notInList,
-  notThatWord,
   percentText,
   quarantineLine,
   rotationProgress,
@@ -20,9 +19,22 @@ import {
 const nbsp = (s: string) => s.replace(/[  ]/g, " ");
 
 describe("the keys' strings", () => {
+  it("the 12 words' screen: one step, no check (owner round 3, § 1)", () => {
+    expect(KEYS_COPY.phraseIntro).toBe(
+      "Écris-les sur papier, dans l’ordre. Ils rouvrent ton budget si tu perds ton téléphone.",
+    );
+    expect(KEYS_COPY.noted).toBe("C’est noté");
+    expect(KEYS_COPY.wordsNoted).toBe("Notés");
+    expect(KEYS_COPY.wordsNotNoted).toBe("Pas encore notés");
+    expect(
+      Object.keys(KEYS_COPY).filter((k) =>
+        /^(verif|hiddenTitle|showWords|reviewWords|wordsChecked)/.test(k),
+      ),
+    ).toEqual([]);
+  });
+
   it("fills 09-content's patterns", () => {
     expect(wordLabel(3)).toBe("Mot n° 3");
-    expect(notThatWord(7)).toBe("Ce n’est pas le mot n° 7.");
     expect(notInList("abeil")).toBe("« abeil » n’est pas dans la liste.");
     expect(approveTitle("Firefox sur Mac")).toBe(
       "Ajouter « Firefox sur Mac » à ton Pocket ?",

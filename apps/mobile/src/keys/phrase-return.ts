@@ -1,8 +1,10 @@
-// Where the words' screens go once the three words check out
-// (recovery-phrase.md § Verify): Home, from Réglages or Home's banner. Sent
-// by _Sauvegarder maintenant_ (backup.md § Saving: "the words first, then the
-// save dialog"), they carry `after=backup` from the words to the check, and
-// once verified go back past both to where the save began, which goes on.
+// Where the words' screen goes after _C’est noté_ (recovery-phrase.md §
+// Interactions): Home, from the first run (Home opens _Premiers pas_),
+// Réglages or Home's banner. Sent by _Sauvegarder maintenant_ (backup.md §
+// Saving: "the words first, then the save dialog"), it carries
+// `after=backup`, and once noted goes back to where the save began, which
+// goes on. When this phone couldn't keep them as noted, the save would only
+// ask for them again: it goes back and stops there.
 
 export type PhraseAfter = "backup";
 
@@ -19,20 +21,15 @@ export function phraseHref(then: PhraseAfter | null) {
     : "/phrase";
 }
 
-export function verifyHref(then: PhraseAfter | null) {
-  return then
-    ? { pathname: "/phrase/verify" as const, params: { after: then } }
-    : "/phrase/verify";
-}
-
-export function afterVerified(
+export function afterNoted(
   then: PhraseAfter | null,
-  d: { home: () => void; back: (count: number) => void; save: () => void },
+  noted: boolean,
+  d: { home(): void; back(count: number): void; save(): void },
 ): void {
   if (then === "backup") {
-    // The words' screen and the check.
-    d.back(2);
-    d.save();
+    // The words' screen.
+    d.back(1);
+    if (noted) d.save();
     return;
   }
   d.home();

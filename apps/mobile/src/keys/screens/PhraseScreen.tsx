@@ -1,16 +1,21 @@
-// _Tes 12 mots de récupération_ (recovery-phrase.md): hidden first
-// (_Personne ne regarde ?_), then the grid, the warning, _Je les ai notés_.
-// From the first run (`?first=1`) there is no _Plus tard_ on the way to Home
-// but the banner stays until they are checked. _Imprimer le kit de
-// récupération_ (secondary; its print icon waits for the symbol table, a
-// kits request) sends the kit to Android's print
-// dialog, which prints it or saves it as a PDF; that counts as noting them.
-import { KEYS_COPY as C } from "@pocket/shared";
+// _Tes 12 mots de récupération_ (recovery-phrase.md): one screen, the words
+// visible at once, the warning, the kit, then _C’est noté_, which notes them
+// (Home's reminder leaves, _Réglages_ reads _Notés_) and goes on: Home, or
+// the backup that asked for them (`?after=backup`, phrase-return.ts). In the
+// first run (`?first=1`) _Plus tard_ is beside it and Home's reminder waits.
+// _Imprimer le kit de récupération_ sends the kit to Android's print dialog,
+// which prints it or saves it as a PDF; that counts as noting them.
+import { KEYS_COPY as C, type Id } from "@pocket/shared";
+import { space } from "@pocket/tokens";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { saveBackupNow } from "@/safety/BackupParts";
+import { stacksAt } from "@/ui/font-scale";
 import { Button } from "@/ui/system/Button";
+import { useSnackbar } from "@/ui/system/snackbar";
 import { Page, Para, WordGrid } from "../parts";
-import { phraseAfter, verifyHref } from "../phrase-return";
+import { afterNoted, phraseAfter } from "../phrase-return";
 import { currentKey, phraseVault, printRecoveryKit } from "../services";
 
 function goBack() {
@@ -23,9 +28,29 @@ export function PhraseScreen() {
     first?: string;
     after?: string;
   }>();
-  const [words, setWords] = useState<string[] | null>(null);
-  const [shown, setShown] = useState(false);
+  const snackbar = useSnackbar();
+  const stacked = stacksAt(useWindowDimensions().fontScale);
+  const [kept, setKept] = useState<{ pocketId: Id; words: string[] } | null>(
+    null,
+  );
   const [printing, setPrinting] = useState(false);
+  const noting = useRef(false);
+
+  useEffect(() => {
+    let live = true;
+    currentKey()
+      .then(async (key) => {
+        const phrase = key ? await phraseVault.read(key.pocketId) : null;
+        if (live && key && phrase) {
+          setKept({ pocketId: key.pocketId, words: phrase.words });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+
   const print = () => {
     if (printing) return;
     setPrinting(true);
@@ -34,64 +59,69 @@ export function PhraseScreen() {
       .finally(() => setPrinting(false));
   };
 
-  useEffect(() => {
-    let live = true;
-    currentKey()
-      .then((key) => (key ? phraseVault.read(key.pocketId) : null))
-      .then(
-        (kept) => {
-          if (live) setWords(kept?.words ?? null);
-        },
-        () => {},
-      );
-    return () => {
-      live = false;
-    };
-  }, []);
+  const note = () => {
+    if (!kept || noting.current) return;
+    // Never released: both ways out leave this screen for good.
+    noting.current = true;
+    const goOn = (noted: boolean) =>
+      afterNoted(phraseAfter(after), noted, {
+        // Back to the Home under Réglages, not a second one over it.
+        home: () => router.dismissTo("/"),
+        back: (count) => router.dismiss(count),
+        save: () => void saveBackupNow(snackbar),
+      });
+    // Not kept as noted: on all the same, Home's reminder asks again.
+    phraseVault.markNoted(kept.pocketId).then(
+      () => goOn(true),
+      () => goOn(false),
+    );
+  };
+
+  const noted = (
+    <Button
+      variant="primary"
+      label={C.noted}
+      onPress={note}
+      disabled={!kept}
+      fullWidth
+    />
+  );
+  const later = (
+    <Button
+      variant="text"
+      label={C.later}
+      onPress={() => router.replace("/")}
+      fullWidth={stacked}
+    />
+  );
 
   return (
     <Page
       title={first ? undefined : C.wordsRow}
       onBack={first ? undefined : goBack}
       heading={C.phraseTitle}
+      focusHeading
       footer={
-        shown ? (
+        !first ? (
+          noted
+        ) : stacked ? (
           <>
-            <Button
-              variant="primary"
-              label={C.noted}
-              onPress={() => router.push(verifyHref(phraseAfter(after)))}
-              fullWidth
-            />
-            {first ? (
-              <Button
-                variant="text"
-                label={C.later}
-                onPress={() => router.replace("/")}
-                fullWidth
-              />
-            ) : null}
+            {noted}
+            {later}
           </>
         ) : (
-          <Button
-            variant="primary"
-            label={C.showWords}
-            onPress={() => setShown(true)}
-            disabled={words === null}
-            fullWidth
-          />
+          <View style={styles.beside}>
+            {later}
+            <View style={styles.grow}>{noted}</View>
+          </View>
         )
       }
     >
       <Para>{C.phraseIntro}</Para>
-      {shown && words ? (
-        <WordGrid words={words} />
-      ) : (
-        <Para>{C.hiddenTitle}</Para>
-      )}
+      {kept ? <WordGrid words={kept.words} /> : null}
       <Para>{C.phraseWarning}</Para>
       <Para small>{C.phraseHint}</Para>
-      {words ? (
+      {kept ? (
         <Button
           variant="secondary"
           label={C.printKit}
@@ -104,3 +134,8 @@ export function PhraseScreen() {
     </Page>
   );
 }
+
+const styles = StyleSheet.create({
+  beside: { flexDirection: "row", alignItems: "center", gap: space[2] },
+  grow: { flex: 1 },
+});

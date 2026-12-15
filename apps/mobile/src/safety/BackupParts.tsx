@@ -71,7 +71,7 @@ export function useSaveBackup(): { busy: boolean; save: () => void } {
 
 /**
  * The save and its snackbar; the words first when they aren't noted, then,
- * once verified, back here and on with the save (`after=backup`,
+ * once noted, back here and on with the save (`after=backup`,
  * keys/phrase-return.ts).
  */
 export function saveBackupNow(snackbar: {

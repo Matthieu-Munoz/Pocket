@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 export { DevicesSection } from "./devices-section";
 export { KeyGate, useKeysDevice } from "./gate";
-export { KitPage, PhraseBanner, PhraseScreen, VerifyScreen } from "./phrase";
+export { KitPage, PhraseBanner, PhraseScreen } from "./phrase";
 export { SyncSection } from "./sync-section";
 
 /**

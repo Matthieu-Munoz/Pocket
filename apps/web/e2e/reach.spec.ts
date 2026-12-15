@@ -24,7 +24,6 @@ const NOT_LED_TO: Record<string, string> = {
   "/setup/lines": "Premiers pas",
   "/setup/already": "Premiers pas",
   "/phrase": "its row shows once this browser holds the words (keys.spec)",
-  "/phrase/verify": "from /phrase (keys.spec)",
   "/phrase/kit": "from /phrase (keys.spec)",
 };
 

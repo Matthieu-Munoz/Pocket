@@ -202,7 +202,7 @@ describe("Changer mes mots de récupération (the phone)", () => {
 });
 
 describe("words changed on another device (Y5)", () => {
-  it("the kept words no longer open the Pocket's envelope: forgotten, so Réglages stops saying Vérifiés", async () => {
+  it("the kept words no longer open the Pocket's envelope: forgotten, so Réglages stops saying Notés", async () => {
     const w = await world();
     await w.changeElsewhere();
     expect(await forgetWordsChangedElsewhere(w.deps)).toBe(true);

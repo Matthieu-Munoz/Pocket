@@ -1,0 +1,200 @@
+// _Tes 12 mots de récupération_ (recovery-phrase.md): one screen, the words
+// visible at once, _C’est noté_, no check. The words here are made up.
+import { createElement, type ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
+
+const WORDS = Array.from({ length: 12 }, (_, i) => `mot${i + 1}`);
+
+const seen = vi.hoisted(() => ({
+  params: {} as { first?: string; after?: string },
+  kept: null as { words: string[]; noted: boolean } | null,
+  fontScale: 1,
+  /** What the screen did, in order. */
+  done: [] as string[],
+  markFails: false,
+  /** The last render's pieces. */
+  grid: null as readonly string[] | null,
+  buttons: new Map<string, { onPress: () => void; disabled?: boolean }>(),
+  page: {} as Record<string, unknown>,
+}));
+
+vi.mock("react-native", () =>
+  import("@/test/native-host").then((m) => ({
+    ...m.reactNative,
+    useWindowDimensions: () => ({ fontScale: seen.fontScale }),
+  })),
+);
+vi.mock("expo-router", () => ({
+  router: {
+    replace: (href: string) => seen.done.push(`replace ${href}`),
+    dismissTo: (href: string) => seen.done.push(`dismissTo ${href}`),
+    push: (href: string) => seen.done.push(`push ${href}`),
+    dismiss: (count: number) => seen.done.push(`back ${count}`),
+    back: () => seen.done.push("back"),
+    canGoBack: () => true,
+  },
+  useLocalSearchParams: () => seen.params,
+}));
+vi.mock("@/safety/BackupParts", () => ({
+  saveBackupNow: async () => {
+    seen.done.push("save");
+  },
+}));
+vi.mock("@/ui/system/snackbar", () => ({
+  useSnackbar: () => ({ show: () => seen.done.push("snackbar") }),
+}));
+vi.mock("@/ui/system/Button", () => ({
+  Button: (props: { label: string; onPress: () => void }) => {
+    seen.buttons.set(props.label, props);
+    return null;
+  },
+}));
+vi.mock("../parts", () => ({
+  Page: ({
+    children,
+    footer,
+    ...props
+  }: {
+    children: ReactNode;
+    footer: ReactNode;
+  }) => {
+    seen.page = props;
+    return [children, footer];
+  },
+  Para: () => null,
+  WordGrid: ({ words }: { words: readonly string[] }) => {
+    seen.grid = words;
+    return null;
+  },
+}));
+vi.mock("../services", () => ({
+  currentKey: async () => ({ pocketId: "p" }),
+  phraseVault: {
+    read: async () => seen.kept,
+    markNoted: (pocketId: string) => {
+      seen.done.push(`noted ${pocketId}`);
+      return seen.markFails
+        ? Promise.reject(new Error("keystore"))
+        : Promise.resolve();
+    },
+  },
+  printRecoveryKit: async () => {
+    seen.done.push("print");
+  },
+}));
+
+const { PhraseScreen } = await import("./PhraseScreen");
+
+async function open(params: { first?: string; after?: string } = {}) {
+  seen.params = params;
+  return mount(createElement(PhraseScreen));
+}
+
+function press(label: string, times = 1) {
+  return live(() => {
+    const button = seen.buttons.get(label);
+    if (!button) throw new Error(`no button ${label}`);
+    if (button.disabled) return;
+    for (let i = 0; i < times; i++) button.onPress();
+  });
+}
+
+beforeEach(() => {
+  seen.kept = { words: WORDS, noted: false };
+  seen.fontScale = 1;
+  seen.done = [];
+  seen.markFails = false;
+  seen.grid = null;
+  seen.buttons.clear();
+});
+
+describe("the 12 words on one screen", () => {
+  it("shows them at once, with nothing to open first, the heading taking the focus", async () => {
+    const root = await open();
+    expect(seen.grid).toEqual(WORDS);
+    expect([...seen.buttons.keys()].sort()).toEqual([
+      "C’est noté",
+      "Imprimer le kit de récupération",
+    ]);
+    expect(seen.page.heading).toBe("Tes 12 mots de récupération");
+    expect(seen.page.focusHeading).toBe(true);
+    await root.unmount();
+  });
+
+  it("C’est noté: noted once on a double tap, then Home, with no snackbar", async () => {
+    const root = await open();
+    await press("C’est noté", 2);
+    expect(seen.done).toEqual(["noted p", "dismissTo /"]);
+    await root.unmount();
+  });
+
+  it("a tap landing after the words are noted, before the screen is gone, does nothing more", async () => {
+    const root = await open({ after: "backup" });
+    await press("C’est noté");
+    await press("C’est noté");
+    expect(seen.done).toEqual(["noted p", "back 1", "save"]);
+    await root.unmount();
+  });
+
+  it("from the backup, not kept as noted: back, with no save that would ask for them again", async () => {
+    seen.markFails = true;
+    const root = await open({ after: "backup" });
+    await press("C’est noté");
+    expect(seen.done).toEqual(["noted p", "back 1"]);
+    await root.unmount();
+  });
+
+  it("nothing to note until the words are read", async () => {
+    seen.kept = null;
+    const root = await open();
+    expect(seen.grid).toBeNull();
+    await press("C’est noté");
+    expect(seen.done).toEqual([]);
+    await root.unmount();
+  });
+
+  it("the words can't be marked noted: on to Home all the same, whose reminder asks again", async () => {
+    seen.markFails = true;
+    const root = await open();
+    await press("C’est noté");
+    expect(seen.done).toEqual(["noted p", "dismissTo /"]);
+    await root.unmount();
+  });
+
+  it("words already noted read again the same way", async () => {
+    seen.kept = { words: WORDS, noted: true };
+    const root = await open();
+    expect(seen.grid).toEqual(WORDS);
+    await root.unmount();
+  });
+});
+
+describe("the first run (first=1)", () => {
+  it.each([1, 2])(
+    "at %s× text, Plus tard goes Home without noting them",
+    async (fontScale) => {
+      seen.fontScale = fontScale;
+      const root = await open({ first: "1" });
+      expect(seen.grid).toEqual(WORDS);
+      await press("Plus tard");
+      expect(seen.done).toEqual(["replace /"]);
+      await root.unmount();
+    },
+  );
+
+  it("anywhere else there is no Plus tard: back is the way out", async () => {
+    const root = await open();
+    expect(seen.buttons.has("Plus tard")).toBe(false);
+    await root.unmount();
+  });
+});
+
+describe("sent by Sauvegarder maintenant (after=backup)", () => {
+  it("C’est noté goes back once, to where the save began, and the save starts", async () => {
+    const root = await open({ after: "backup" });
+    await press("C’est noté", 2);
+    expect(seen.done).toEqual(["noted p", "back 1", "save"]);
+    await root.unmount();
+  });
+});

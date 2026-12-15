@@ -1,6 +1,6 @@
 // The keys on the web (local-first plan, lane keys-ux, Tasks KX1–KX3;
 // screens/recovery-phrase.md, pairing.md, devices.md): a new Pocket made on
-// the web keeps its 12 words, shows them hidden first and asks three back;
+// the web keeps its 12 words and shows them at once, _C’est noté_ and on;
 // another browser opens the budget with the 12 words, or with its code read
 // by a phone (the phone is played here, in Node, with the shared crypto);
 // _Retirer cet appareil_ with _Il a été perdu ou volé_ changes the key, and
@@ -18,6 +18,7 @@ import {
   rosterFrom,
   webCryptoProvider,
 } from "@pocket/shared";
+import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
 import { fileDb } from "./db";
 import {
   expect,
@@ -59,6 +60,22 @@ async function shoot(page: Page, name: string) {
 }
 
 /**
+ * Before a shot of the words: the public test vector's words drawn over this
+ * account's (no saved image holds a Pocket's own words, throwaway or not).
+ */
+async function showTestWords(page: Page) {
+  await page.getByRole("list", { name: "Tes 12 mots" }).evaluate(
+    (list, words) => {
+      for (const [i, cell] of Array.from(list.children).entries()) {
+        const text = cell.lastElementChild?.firstChild;
+        if (text) text.nodeValue = (words[i] as string).normalize("NFC");
+      }
+    },
+    [...CRYPTO_VECTORS.recovery.words],
+  );
+}
+
+/**
  * One account with `n` web sessions, each in its own browser, and a spare
  * one (the phone's). No session is a device yet: each browser registers
  * itself as it opens, so the first to open makes the new Pocket's key.
@@ -82,7 +99,6 @@ async function browsers(browser: Browser, baseURL: string, n: number) {
 /** The first browser of a new Pocket: the gate makes its key and words. */
 async function firstDevice(page: Page): Promise<string[]> {
   await page.goto("/phrase");
-  await page.getByRole("button", { name: "Afficher les mots" }).click();
   const cells = page
     .getByRole("list", { name: "Tes 12 mots" })
     .getByRole("listitem");
@@ -166,13 +182,13 @@ test.describe("a browser's first sign-in", () => {
     await Promise.all(tabs.map((tab) => tab.goto("/phrase")));
     for (const tab of tabs) {
       await expect(
-        tab.getByRole("button", { name: "Afficher les mots" }),
+        tab.getByRole("list", { name: "Tes 12 mots" }),
       ).toBeVisible();
     }
     // Once more after a reload: the session's device, not a new one.
     await (tabs[0] as Page).reload();
     await expect(
-      (tabs[0] as Page).getByRole("button", { name: "Afficher les mots" }),
+      (tabs[0] as Page).getByRole("list", { name: "Tes 12 mots" }),
     ).toBeVisible();
     expect(await devicesOf(await pocketOf(account.userId))).toHaveLength(1);
   });
@@ -201,70 +217,97 @@ test.describe("the 12 words", () => {
     for (const c of contexts) await c.close();
   });
 
-  test("a new Pocket on the web makes its words: hidden first, then three typed back", async ({
+  test("a new Pocket on the web makes its words: visible at once, then Premiers pas in one click", async ({
     page,
   }) => {
     await page.goto("/phrase");
+    const title = page.getByRole("heading", {
+      name: "Tes 12 mots de récupération",
+    });
+    await expect(title).toBeVisible();
+    await expect(title).toBeFocused();
     await expect(
-      page.getByRole("heading", { name: "Tes 12 mots de récupération" }),
+      page.getByText(
+        "Écris-les sur papier, dans l’ordre. Ils rouvrent ton budget si tu perds ton téléphone.",
+      ),
     ).toBeVisible();
-    await expect(page.getByText("Personne ne regarde ?")).toBeVisible();
     await expect(
       page.getByText(
         "Sans ces mots, personne ne pourra récupérer tes données, même pas nous.",
       ),
     ).toBeVisible();
-    await expectAccessible(page, "the words, hidden");
-    await shoot(page, "phrase-hidden");
-    await page.getByRole("button", { name: "Afficher les mots" }).click();
-    const cells = page
-      .getByRole("list", { name: "Tes 12 mots" })
-      .getByRole("listitem");
-    await expect(cells).toHaveCount(12);
-    await expectAccessible(page, "the words, shown");
-    await shoot(page, "phrase-shown");
-    const words = (
-      await cells.evaluateAll((els) =>
-        els.map((e) => e.getAttribute("aria-label") ?? ""),
-      )
-    ).map((l) => l.replace(/^Mot n° \d+, /, ""));
+    await expect(
+      page.getByRole("list", { name: "Tes 12 mots" }).getByRole("listitem"),
+    ).toHaveCount(12);
+    await expectAccessible(page, "the words");
+    await showTestWords(page);
+    await shoot(page, "phrase");
 
-    await page.getByRole("link", { name: "Je les ai notés" }).click();
+    await page.getByRole("button", { name: "C’est noté" }).click();
+    await expect(page).toHaveURL("/setup/start-day");
+  });
+
+  test("the old check's address lands on the words; Réglages says whether they are noted and opens them again", async ({
+    page,
+  }) => {
+    const main = page.getByRole("main");
+    const row = main.getByRole("link", { name: /^Mots de récupération/ });
+    const words = page.getByRole("list", { name: "Tes 12 mots" });
+    await page.goto("/phrase/verify");
+    await expect(page).toHaveURL("/phrase");
+    await expect(words).toBeVisible();
+
+    // Leaving without _C’est noté_ notes nothing.
+    await page.goto("/settings");
+    await expect(row).toContainText("Pas encore notés");
+    await row.click();
+    await page.getByRole("button", { name: "C’est noté" }).click();
+    await expect(page).toHaveURL("/setup/start-day");
+
+    await page.goto("/settings");
+    await expect(row).toContainText("Notés");
+    await expect(row).not.toContainText("Pas encore");
+    await row.click();
+    await expect(page).toHaveURL("/phrase");
+    await expect(words.getByRole("listitem")).toHaveCount(12);
+    // The words read again: the same way out works again.
+    await page.getByRole("button", { name: "C’est noté" }).click();
+    await expect(page).toHaveURL("/setup/start-day");
+  });
+
+  test("printing the kit counts as noting them", async ({ page }) => {
+    await page.goto("/phrase");
+    await expect(page.getByRole("list", { name: "Tes 12 mots" })).toBeVisible();
+    await page
+      .getByRole("link", { name: "Imprimer le kit de récupération" })
+      .click();
+    await expect(page).toHaveURL("/phrase/kit");
     await expect(
-      page.getByRole("heading", { name: "Vérifions trois mots" }),
+      page.getByRole("heading", {
+        level: 1,
+        name: "Kit de récupération Pocket",
+      }),
     ).toBeVisible();
-    const fields = page.getByRole("textbox");
-    await expect(fields).toHaveCount(3);
-    const asked: number[] = [];
-    for (const label of await page.locator("label").allInnerTexts()) {
-      const n = /^Mot n° (\d+)/.exec(label.trim());
-      if (n) asked.push(Number(n[1]));
-    }
-    expect(asked).toHaveLength(3);
-    // A wrong word is named with its field.
-    await fields.nth(0).fill("zzzz");
-    for (let i = 1; i < 3; i++) {
-      await fields
-        .nth(i)
-        .fill(plain(words[(asked[i] as number) - 1] as string));
-    }
-    await page.getByRole("button", { name: "Vérifier" }).click();
-    await expect(
-      page.getByText(`Ce n’est pas le mot n° ${asked[0]}.`),
-    ).toBeVisible();
-    await expectAccessible(page, "verify, one wrong");
-    await shoot(page, "verify-wrong");
-    // Four letters, no accents, are enough.
-    await fields
-      .nth(0)
-      .fill(plain(words[(asked[0] as number) - 1] as string).slice(0, 4));
-    await page.getByRole("button", { name: "Vérifier" }).click();
-    await expect(page).toHaveURL(/\/(plan|setup\/start-day)?$/);
-    await expect(page.getByText("Mots de récupération vérifiés")).toBeVisible();
     // The printable kit (Phase 7, WA1: a screen no spec checked with axe).
-    await page.goto("/phrase/kit");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expectAccessible(page, "the recovery kit");
+    // Headless Chromium opens no print dialog: its end is played here.
+    const status = page
+      .getByRole("main")
+      .getByRole("link", { name: /^Mots de récupération/ });
+    await expect(async () => {
+      await page.goto("/phrase/kit");
+      await expect(
+        page.getByRole("heading", {
+          level: 1,
+          name: "Kit de récupération Pocket",
+        }),
+      ).toBeVisible();
+      await expect(page.getByText(/•••@/)).toBeVisible();
+      await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+      await page.goto("/settings");
+      await expect(status).toContainText("Notés", { timeout: 2_000 });
+      await expect(status).not.toContainText("Pas encore", { timeout: 1_000 });
+    }).toPass({ timeout: 30_000 });
   });
 });
 

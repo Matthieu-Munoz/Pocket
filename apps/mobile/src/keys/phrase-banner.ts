@@ -1,6 +1,6 @@
 // Home's first banner (home.md § Banners, priority 1; recovery-phrase.md §
 // When): _Note tes 12 mots de récupération_, while sync is on, until the
-// words are checked (three typed back, or the kit printed). Pure.
+// words are noted (_C’est noté_, or the kit printed). Pure.
 import type { RelaySyncState } from "@/data/local-store/sync-runner";
 
 export function phraseBannerShows(s: {

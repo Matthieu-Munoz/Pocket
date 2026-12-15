@@ -1,6 +1,6 @@
 // Réglages › Synchronisation checks this browser's words against the
 // Pocket's envelope while it shows (Y5): words changed on another device
-// stop showing _Vérifiés_. The section mounts the keys logic's check.
+// stop showing _Notés_. The section mounts the keys logic's check.
 import type { Id } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -39,7 +39,7 @@ describe("SyncSection (Y5)", () => {
 
 describe("the 12-words row (G-15)", () => {
   it.each([
-    [true, "Vérifiés"],
+    [true, "Notés"],
     [false, "Pas encore notés"],
   ])(
     "noted %s: opens /phrase and shows it, a chevron at its end",
