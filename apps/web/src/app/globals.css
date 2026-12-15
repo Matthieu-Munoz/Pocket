@@ -138,12 +138,13 @@
   white-space: nowrap;
 }
 
-/* Material Symbols Rounded, loaded in the root layout. Axes come from the
-   icon tokens (07-iconography: FILL 0, wght 400, GRAD 0 light / −25 dark);
-   the Icon component overrides fill, weight and optical size. */
+/* Material Symbols Rounded, self-hosted by the root layout (next/font/local,
+   ledger S6). Axes come from the icon tokens (07-iconography: FILL 0, wght
+   400, GRAD 0 light / −25 dark); the Icon component overrides fill, weight
+   and optical size. */
 @utility icon {
   /* biome-ignore lint/a11y/useGenericFontNames: an icon font has no generic fallback */
-  font-family: "Material Symbols Rounded";
+  font-family: var(--font-material-symbols);
   font-weight: normal;
   font-style: normal;
   font-size: var(--icon-size, 1.5rem);

@@ -8,6 +8,7 @@ import {
   exportZip,
   type IsoDate,
 } from "@pocket/shared";
+import { SETTINGS_COPY } from "./settings-copy";
 
 export type ExportKind = "csv" | "json";
 
@@ -46,4 +47,36 @@ export function saveFile(blob: Blob, filename: string): void {
   link.remove();
   // After the click has handed the URL over.
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * One export as the buttons run it (patterns § Export, web): `build` makes
+ * and saves the file; past `SLOW_AFTER_MS` `setSlow(true)` shows
+ * _Préparation de l’export…_ until it ends; then _Export prêt_, or _L’export
+ * n’a pas abouti._ with _Réessayer_ (`retry`).
+ */
+export async function runExport(deps: {
+  build: () => Promise<void>;
+  setSlow: (on: boolean) => void;
+  show: (
+    text: string,
+    action?: { label: string; onAction: () => void },
+  ) => void;
+  retry: () => void;
+}): Promise<void> {
+  deps.setSlow(false);
+  const slowTimer = setTimeout(() => deps.setSlow(true), SLOW_AFTER_MS);
+  try {
+    await deps.build();
+    clearTimeout(slowTimer);
+    deps.setSlow(false);
+    deps.show(SETTINGS_COPY.ready);
+  } catch {
+    clearTimeout(slowTimer);
+    deps.setSlow(false);
+    deps.show(SETTINGS_COPY.failed, {
+      label: SETTINGS_COPY.retry,
+      onAction: deps.retry,
+    });
+  }
 }

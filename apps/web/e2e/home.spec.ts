@@ -548,6 +548,33 @@ test("move 20 € from Cadeaux to Sorties, then Annuler", async ({ page }) => {
   );
 });
 
+// A move has no key (ledger R2, decided at the merge of 7a): the same move
+// twice would move twice, so the dialog's busy guard is what keeps a double
+// submit to one move.
+test("a double submit moves once (R2)", async ({ page }) => {
+  await page.goto("/");
+  const sorties = row(page, "Dépenses courantes", "Sorties");
+  await sorties
+    .getByRole("button", { name: "Prendre sur une autre ligne" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radio", { name: /^Cadeaux/ }).check();
+  // Two submits in the same task, before React renders `saving`.
+  await dialog.locator("form").evaluate((form: HTMLFormElement) => {
+    form.requestSubmit();
+    form.requestSubmit();
+  });
+  await expect(dialog).toBeHidden();
+  await expect(sorties).toContainText("sur 80 €");
+  await expect(row(page, "Dépenses courantes", "Cadeaux")).toContainText(
+    "sur 130 €",
+  );
+  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+  await expect(row(page, "Dépenses courantes", "Cadeaux")).toContainText(
+    "sur 150 €",
+  );
+});
+
 test("offline, a skip and a move still land, and reach the relay once back online", async ({
   page,
   account,

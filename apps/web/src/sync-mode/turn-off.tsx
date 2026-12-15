@@ -28,7 +28,8 @@ import {
 } from "@pocket/shared";
 import { useEffect, useRef, useState } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
-import { KeyStore, useStore } from "@/local";
+import { useLatestStore } from "@/lib/latest-store";
+import { KeyStore } from "@/local";
 import { useToday } from "@/local/react";
 import { SetupProgress } from "@/ui/plan/setup-progress";
 import { useOnline } from "@/ui/pocket/use-online";
@@ -81,9 +82,8 @@ type Step = 1 | 2 | 3;
 
 function TurnOffDialog({ onClose }: { onClose: () => void }) {
   const mode = useSyncMode();
-  const store = useStore();
-  const storeRef = useRef(store);
-  storeRef.current = store;
+  // The store as it is when a step runs; a sync renders no dialog (Y3).
+  const latest = useLatestStore();
   const snackbar = useSnackbar();
   const today = useToday();
   const [phones, setPhones] = useState<Device[] | null>(null);
@@ -155,7 +155,7 @@ function TurnOffDialog({ onClose }: { onClose: () => void }) {
 
   /** The `.pocket` file of this browser's store, downloaded; `noWords` before the 12 words exist. */
   const saveBackup = async (id: Id): Promise<"saved" | "noWords"> => {
-    const state = storeRef.current.state;
+    const state = latest().state;
     const [key, { envelope }] = await Promise.all([
       new KeyStore().recall(id),
       api.keysEnvelopeGet(),
@@ -189,7 +189,7 @@ function TurnOffDialog({ onClose }: { onClose: () => void }) {
         api,
         phone,
         keepOwnUnsent: (home) => {
-          const now = storeRef.current;
+          const now = latest();
           return now.phase === "ready"
             ? now.keepOwnUnsent(home)
             : Promise.reject(new Error("sync-mode: the store isn't open"));

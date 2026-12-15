@@ -104,8 +104,13 @@ describe("globals.css reads only variables that exist", () => {
   const declared = new Set(
     [...`${globals}\n${tokens}`.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]),
   );
-  /** Set at runtime: next/font's variable, and inline styles in kit components. */
-  const runtime = ["--font-google-sans-flex", "--i", "--icon-"];
+  /** Set at runtime: next/font's variables, and inline styles in kit components. */
+  const runtime = [
+    "--font-google-sans-flex",
+    "--font-material-symbols",
+    "--i",
+    "--icon-",
+  ];
 
   it("declares every var() it reads in globals.css or tokens.css", () => {
     const unknown = [...globals.matchAll(/var\(\s*(--[\w-]+)/g)]

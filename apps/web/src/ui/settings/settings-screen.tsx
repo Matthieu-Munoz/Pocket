@@ -3,10 +3,11 @@
 import { type Id, settingsBundle } from "@pocket/shared";
 import { type ReactNode, useId, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { useStore } from "@/local";
+import { useStoreSelect } from "@/local";
 import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
+import { DialogSelect } from "@/ui/system/dialog-select";
 import { Select } from "@/ui/system/select";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TopAppBar } from "@/ui/system/top-app-bar";
@@ -89,15 +90,13 @@ export function SettingsScreen({
               title={C.startDay}
               description={startDayRange(data.rules, data.today)}
             >
-              <Button
-                variant="secondary"
-                icon="edit_calendar"
-                aria-haspopup="dialog"
+              <DialogSelect
+                label={C.startDay}
+                className="expanded:w-72 expanded:[&>label]:sr-only"
                 aria-label={startDaySpoken(day)}
-                onClick={() => setStartDayOpen(true)}
-              >
-                {startDayLabel(day)}
-              </Button>
+                value={startDayLabel(day)}
+                onOpen={() => setStartDayOpen(true)}
+              />
             </Row>
           ) : null}
           <DefaultAccountRow data={data} />
@@ -270,8 +269,7 @@ function DefaultAccountRow({ data }: { data: SettingsData }) {
  */
 export function SettingsRoute({ version }: { version: string }) {
   const today = useToday();
-  const { sync } = useStore();
-  const syncedAt = sync?.lastSyncedAt ?? null;
+  const syncedAt = useStoreSelect((s) => s.sync?.lastSyncedAt ?? null);
   const data = useMonthsBundle(
     (s) => settingsDataOf(settingsBundle(s, { today }), { version, syncedAt }),
     [today, version, syncedAt],

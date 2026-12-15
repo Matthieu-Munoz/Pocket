@@ -13,7 +13,7 @@ import {
   moveSheetView,
   type PlanMoveResponse,
 } from "@pocket/shared";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useLocalApi } from "@/local/run";
 import { FormError, useInvalidSubmit } from "@/ui/plan/form-feedback";
@@ -200,6 +200,9 @@ function MoveForm({
   const [amountError, setAmountError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Id | null>(null);
   const [saving, setSaving] = useState(false);
+  // Read live: two submits in one task both see `saving` false (R2: a move
+  // has no key, the second would move the money again).
+  const busy = useRef(false);
   const [formError, setFormError] = useState<string | null>(null);
   const view = moveSheetView({
     kind,
@@ -213,7 +216,7 @@ function MoveForm({
   });
 
   const save = async () => {
-    if (saving) return;
+    if (busy.current) return;
     setFormError(null);
     if (view.amount === null) {
       setAmountError(parseError ?? HOME_COPY.amountRequired);
@@ -223,6 +226,7 @@ function MoveForm({
     if (view.selected === null) return;
     const from =
       lines.find((l) => l.id === view.selected)?.name ?? view.selected;
+    busy.current = true;
     setSaving(true);
     onSending();
     try {
@@ -243,6 +247,7 @@ function MoveForm({
         setFormError(apiErrorMessage(error));
       }
     } finally {
+      busy.current = false;
       setSaving(false);
     }
   };

@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useOptionalStore } from "@/local/react";
+import { useOptionalStoreSelect } from "@/local/react";
 import { Dock } from "@/ui/bars/dock";
 import {
   BadgeSuffix,
@@ -161,9 +161,12 @@ export function NavigationShell({
  * has lasted 300 ms; until then the state shown before it stays, so a
  * quick save doesn't flicker the item.
  */
-function useNavSync(): NavSyncView | null {
+export function useNavSync(): NavSyncView | null {
   const online = useOnline();
-  const sync = useOptionalStore()?.sync ?? null;
+  // Its state and count only: a pull's progress renders no shell (Y3).
+  const state = useOptionalStoreSelect((s) => s?.sync?.state ?? null);
+  const unsent = useOptionalStoreSelect((s) => s?.sync?.unsent ?? 0);
+  const sync = state === null ? null : { state, unsent };
   const syncing = online && sync?.state === "syncing";
   const [sending, setSending] = useState(false);
   useEffect(() => {

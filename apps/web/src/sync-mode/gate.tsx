@@ -25,11 +25,16 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
 import { api } from "@/lib/api";
-import { firstPullDone, useOptionalStore } from "@/local";
+import {
+  firstPullDone,
+  useOptionalStoreActions,
+  useOptionalStoreSelect,
+} from "@/local";
 import { DataHomeScreen } from "./data-home";
 import {
   browserScreen,
@@ -53,11 +58,15 @@ export function useSyncMode(): SyncModeValue | null {
 }
 
 export function SyncModeGate({ children }: { children: ReactNode }) {
-  const store = useOptionalStore();
+  // One value each: a sync's progress renders neither the gate nor the
+  // screens reading its context (Y3).
+  const actions = useOptionalStoreActions();
   // A push the relay refused as `sync_off`: the mode changed elsewhere (or
   // this browser is stopped).
-  const off = store?.sync?.state === "off";
-  const pulled = store?.phase === "ready" && firstPullDone(store.sync);
+  const off = useOptionalStoreSelect((s) => s?.sync?.state === "off");
+  const pulled = useOptionalStoreSelect(
+    (s) => s?.phase === "ready" && firstPullDone(s.sync),
+  );
   const pulledRef = useRef(pulled);
   pulledRef.current = pulled;
   // `GET me`, and whether this browser's store had pulled to the end when
@@ -99,11 +108,9 @@ export function SyncModeGate({ children }: { children: ReactNode }) {
   }, [read, pulled, selfStopped, recheck]);
 
   // A keep left undone by a turn-off from here: again, until it's done.
-  const ready = store?.phase === "ready";
-  const storeRef = useRef(store);
-  storeRef.current = store;
+  const ready = useOptionalStoreSelect((s) => s?.phase === "ready");
   useEffect(() => {
-    const keepOwnUnsent = storeRef.current?.keepOwnUnsent;
+    const keepOwnUnsent = actions?.keepOwnUnsent;
     if (!me || !ready || !keepOwnUnsent) return;
     const pocketId = me.pocket.id;
     const mark = readTurnedOffHere(localStorage, pocketId);
@@ -118,14 +125,15 @@ export function SyncModeGate({ children }: { children: ReactNode }) {
         }),
       () => {},
     );
-  }, [me, ready]);
+  }, [me, ready, actions]);
 
   const screen = read
     ? browserScreen(read.me, { pulled: read.pulled })
     : "normal";
   const away = screen !== "normal";
+  const mode = useMemo(() => ({ me, recheck }), [me, recheck]);
   return (
-    <SyncModeContext.Provider value={{ me, recheck }}>
+    <SyncModeContext.Provider value={mode}>
       {away && me ? (
         <DataHomeScreen
           me={me}

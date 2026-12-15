@@ -4,7 +4,7 @@ import { ApiError, type User } from "@pocket/shared";
 import { useEffect, useId, useState } from "react";
 import { SIGN_IN_PATH, signInHref } from "@/app/connexion/next-path";
 import { api, apiErrorMessage, holdSignInRedirect } from "@/lib/api";
-import { useOptionalStore } from "@/local";
+import { useOptionalStoreSelect } from "@/local";
 import {
   askAccountDeletion,
   signOutAndWipe,
@@ -204,9 +204,11 @@ export function SignOutDialog({
   // while the dialog is open brings the question back); `counted` is a
   // count read from this browser's store: at open when this tab has no
   // store, or the refusal's at confirm.
-  const store = useOptionalStore();
-  const live = store?.sync?.unsent ?? null;
-  const state = store?.phase === "ready" ? store.state : null;
+  // One value each: a sync's progress renders no dialog (Y3).
+  const live = useOptionalStoreSelect((s) => s?.sync?.unsent ?? null);
+  const state = useOptionalStoreSelect((s) =>
+    s?.phase === "ready" ? s.state : null,
+  );
   const today = useToday();
   const fieldId = useId();
   const [busy, setBusy] = useState(false);

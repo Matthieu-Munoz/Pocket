@@ -1,6 +1,7 @@
 // The bars' decisions that hold no markup (bars spec: month states, the
 // heading's swipe, the dock's reselect, where Add shows).
-import type { MonthKey } from "@pocket/shared";
+import type { MonthKey, RangeSyncState } from "@pocket/shared";
+import type { SyncStatus } from "@/local/sync";
 
 /**
  * How a month's name is marked (bars spec § Month states): the current one
@@ -74,4 +75,33 @@ export function reselectAction(at: {
 /** Add shows beside the dock everywhere but where Add is already open. */
 export function showsAdd(pathname: string): boolean {
   return pathname !== "/add";
+}
+
+/** How long a sync runs before the range line says _envoi…_ (bars spec). */
+export const SENDING_AFTER_MS = 300;
+
+/**
+ * The range line's sync segment (bars spec § Sync status in the range
+ * line), as Android shows it: _hors ligne_ (with the changes waiting),
+ * _envoi…_ once a sync has run `SENDING_AFTER_MS` (`sendingLong`), _3 non
+ * envoyées_; null online with nothing to say. `online`: the browser's own
+ * word, which shows even without a store. Sync off and a closed session
+ * say nothing here: their own screens and banners speak.
+ */
+export function rangeSyncOf(
+  online: boolean,
+  sync: Pick<SyncStatus, "state" | "unsent"> | null,
+  sendingLong: boolean,
+): RangeSyncState | null {
+  const state = sync?.state ?? null;
+  if (state === "off" || state === "signedOut") return null;
+  const unsent = sync?.unsent ?? 0;
+  if (!online || state === "offline") {
+    return { state: "offline", queued: unsent };
+  }
+  if (state === "syncing") return sendingLong ? { state: "sending" } : null;
+  if (state === "failed") {
+    return unsent > 0 ? { state: "failed", failed: unsent } : null;
+  }
+  return null;
 }

@@ -8,7 +8,12 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { test as base, expect, type Page } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import type { ExampleWorld } from "@pocket/shared/fixtures/example-world";
 import {
   createE2eAccount,
@@ -227,3 +232,16 @@ export async function skipShots(
 }
 
 export { expect };
+
+/**
+ * Keyboard only (10-accessibility, WA1): Tab until `target` has the focus,
+ * never a click; fails after `max` presses.
+ */
+export async function tabTo(page: Page, target: Locator, max = 80) {
+  await expect(target).toBeVisible();
+  for (let i = 0; i < max; i++) {
+    await page.keyboard.press("Tab");
+    if (await target.evaluate((el) => el === document.activeElement)) return;
+  }
+  throw new Error(`tabTo: ${target} never took the focus`);
+}

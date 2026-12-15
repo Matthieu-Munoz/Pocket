@@ -24,6 +24,7 @@ import {
   type UpcomingView,
   upcomingView,
 } from "@pocket/shared";
+import { motion } from "@pocket/tokens";
 import Link from "next/link";
 import { redirect, useRouter } from "next/navigation";
 import {
@@ -55,15 +56,20 @@ import { nextIndex } from "@/ui/system/segmented-logic";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { CheckInLoading } from "./checkin-loading";
 import {
+  type AssignedPhase,
   assignUpsert,
   type CheckInData,
   checkInDataOf,
   type UnplannedRowView,
+  unplannedRows,
   unplannedRowView,
   weeklyLineView,
 } from "./checkin-view";
 
 type Data = Extract<CheckInData, { kind: "review" }>;
+
+/** The row's collapse (`duration-standard-spatial-default`), then it leaves the list. */
+const COLLAPSE_MS = motion.webStandard.spatialDefault.duration;
 
 /** How long _Rangée dans Courses_ and its _Annuler_ stay before the row collapses. */
 const UNDO_MS = 2000;
@@ -96,7 +102,7 @@ function previousEntryUrl(): string | null {
 }
 
 /** A row's chip assignment: shown with _Annuler_ for 2 s, then collapsed. */
-type Assigned = { lineId: Id; lineName: string; gone: boolean };
+type Assigned = { lineId: Id; lineName: string; phase: AssignedPhase };
 
 /**
  * _Le point de la semaine_ on the web (weekly-check-in.md): one reading
@@ -169,19 +175,8 @@ export function CheckInScreen({ data }: { data: Data }) {
     [data.planned],
   );
 
-  // The server's rows, plus those assigned here still in their window.
-  const listed = new Set<string>(review.unplanned.map((tx) => tx.id));
-  const rows = [
-    ...review.unplanned,
-    ...Object.entries(assigned)
-      .filter(([id, a]) => !listed.has(id) && !a.gone)
-      .flatMap(([id]) => {
-        const tx = known.current.get(id);
-        return tx ? [tx] : [];
-      }),
-  ].sort((a, b) =>
-    a.date === b.date ? a.id.localeCompare(b.id) : a.date < b.date ? -1 : 1,
-  );
+  // The store's rows, plus those assigned here until they have collapsed.
+  const rows = unplannedRows(review.unplanned, assigned, known.current);
 
   // A row collapsing with the focus: the next row still listed takes it
   // (the one before, at the end), else the section's heading.
@@ -215,8 +210,15 @@ export function CheckInScreen({ data }: { data: Data }) {
         if (hadFocus) focusAfter(tx.id);
         setAssigned((s) => {
           const a = s[tx.id];
-          return a ? { ...s, [tx.id]: { ...a, gone: true } } : s;
+          return a ? { ...s, [tx.id]: { ...a, phase: "collapsing" } } : s;
         });
+        // Out of the list once closed up (inert meanwhile).
+        setTimeout(() => {
+          setAssigned((s) => {
+            const a = s[tx.id];
+            return a ? { ...s, [tx.id]: { ...a, phase: "gone" } } : s;
+          });
+        }, COLLAPSE_MS);
         // The window over, the region empties (the next assignment adds anew).
         setAnnouncement((a) => ({ text: "", n: a.n }));
       }, UNDO_MS),
@@ -230,7 +232,7 @@ export function CheckInScreen({ data }: { data: Data }) {
     refocus.current = tx.id;
     setAssigned((s) => ({
       ...s,
-      [tx.id]: { lineId: line.id, lineName: line.name, gone: false },
+      [tx.id]: { lineId: line.id, lineName: line.name, phase: "shown" },
     }));
     announce(text.announcement);
     const put = run({
@@ -594,7 +596,7 @@ function UnplannedRow({
     setActive(next);
     toolbar.current?.querySelectorAll("button")[next]?.focus();
   };
-  const gone = assigned?.gone ?? false;
+  const gone = assigned?.phase === "collapsing";
   return (
     <li
       data-checkin-row={tx.id}
@@ -604,65 +606,69 @@ function UnplannedRow({
       )}
       inert={gone}
     >
-      <div className="relative flex min-h-0 flex-wrap items-center gap-x-4 gap-y-2 overflow-hidden rounded-small px-4 py-3 expanded:flex-nowrap">
-        <Link
-          href={activityHref(EMPTY_QUERY, { tx: tx.id as Id })}
-          aria-label={view.spoken}
-          className={ROW_TARGET}
-        />
-        <span
-          aria-hidden
-          className="flex min-w-0 flex-1 basis-56 items-center gap-4"
-        >
-          <RowAvatarView avatar={view.avatar} size="row" />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-body-large text-on-surface">
-              {view.title}
-            </span>
-            <span className="truncate text-body-medium text-on-surface-variant">
-              {view.meta}
-            </span>
-          </span>
-          <MoneyText cents={view.amount} inRow className="text-amount-body" />
-        </span>
-        <div className="relative z-10 flex min-h-touch-target w-full items-center ps-14 expanded:w-auto expanded:ps-0">
-          {assigned ? (
-            <span className="flex items-center gap-2">
-              <span className="text-body-medium text-on-surface">
-                {checkInAssigned(assigned.lineName).text}
+      {/* The padding sits inside the collapsing box: on it, the 0fr track
+          would stop at 24px and the list jump when the row leaves. */}
+      <div className="min-h-0 overflow-hidden">
+        <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 rounded-small px-4 py-3 expanded:flex-nowrap">
+          <Link
+            href={activityHref(EMPTY_QUERY, { tx: tx.id as Id })}
+            aria-label={view.spoken}
+            className={ROW_TARGET}
+          />
+          <span
+            aria-hidden
+            className="flex min-w-0 flex-1 basis-56 items-center gap-4"
+          >
+            <RowAvatarView avatar={view.avatar} size="row" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-body-large text-on-surface">
+                {view.title}
               </span>
-              <Button variant="text" data-checkin-undo onClick={onUndo}>
-                {CHECKIN_COPY.undo}
-              </Button>
+              <span className="truncate text-body-medium text-on-surface-variant">
+                {view.meta}
+              </span>
             </span>
-          ) : (
-            <div
-              ref={toolbar}
-              role="toolbar"
-              aria-label={CHECKIN_COPY.tidyIn}
-              className="flex flex-wrap gap-2"
-              onKeyDown={onKeyDown}
-            >
-              {chips.map((chip, i) => (
-                <Chip
-                  key={chip.id}
-                  tabIndex={i === active ? 0 : -1}
-                  onFocus={() => setActive(i)}
-                  onClick={() => onAssign(chip)}
-                >
-                  {chip.name}
-                </Chip>
-              ))}
-              <Chip
-                tabIndex={active === chips.length ? 0 : -1}
-                aria-haspopup="dialog"
-                onFocus={() => setActive(chips.length)}
-                onClick={onOther}
+            <MoneyText cents={view.amount} inRow className="text-amount-body" />
+          </span>
+          <div className="relative z-10 flex min-h-touch-target w-full items-center ps-14 expanded:w-auto expanded:ps-0">
+            {assigned ? (
+              <span className="flex items-center gap-2">
+                <span className="text-body-medium text-on-surface">
+                  {checkInAssigned(assigned.lineName).text}
+                </span>
+                <Button variant="text" data-checkin-undo onClick={onUndo}>
+                  {CHECKIN_COPY.undo}
+                </Button>
+              </span>
+            ) : (
+              <div
+                ref={toolbar}
+                role="toolbar"
+                aria-label={CHECKIN_COPY.tidyIn}
+                className="flex flex-wrap gap-2"
+                onKeyDown={onKeyDown}
               >
-                {CHECKIN_COPY.other}
-              </Chip>
-            </div>
-          )}
+                {chips.map((chip, i) => (
+                  <Chip
+                    key={chip.id}
+                    tabIndex={i === active ? 0 : -1}
+                    onFocus={() => setActive(i)}
+                    onClick={() => onAssign(chip)}
+                  >
+                    {chip.name}
+                  </Chip>
+                ))}
+                <Chip
+                  tabIndex={active === chips.length ? 0 : -1}
+                  aria-haspopup="dialog"
+                  onFocus={() => setActive(chips.length)}
+                  onClick={onOther}
+                >
+                  {CHECKIN_COPY.other}
+                </Chip>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </li>
@@ -799,6 +805,8 @@ function BalanceSection({
           >
             <MoneyField
               label={CHECKIN_COPY.bankBalance}
+              // weekly-check-in.md § Web layout: dense on mouse-first web.
+              dense
               value={typed}
               allowZero
               allowNegative
@@ -816,7 +824,7 @@ function BalanceSection({
                 type="submit"
                 variant="secondary"
                 loading={saving === "correct"}
-                className="self-start expanded:mt-6"
+                className="self-start expanded:mt-6 pointer-fine:expanded:mt-0"
               >
                 {CHECKIN_COPY.correct}
               </Button>

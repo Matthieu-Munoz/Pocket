@@ -272,6 +272,13 @@ function CodePanel({
             {C.pairingFailed}
           </p>
         ) : null}
+        {/* The way that needs no camera comes first by keyboard, right
+            after the steps (10-accessibility; Phase 7, WA1). */}
+        <div>
+          <Button variant="text" onClick={onWords} className="-mx-3">
+            {C.noPhone}
+          </Button>
+        </div>
         <div>
           <Checkbox
             label={C.remember}
@@ -282,11 +289,6 @@ function CodePanel({
           <p className="text-body-small text-on-surface-variant">
             {C.rememberHelp}
           </p>
-        </div>
-        <div>
-          <Button variant="text" onClick={onWords} className="-mx-3">
-            {C.noPhone}
-          </Button>
         </div>
       </div>
       <div

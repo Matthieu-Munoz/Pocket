@@ -9,6 +9,14 @@
 // (as react.test.tsx): React's hooks are a small harness here.
 import type { Id, LocalState } from "@pocket/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useLatestStore } from "@/lib/latest-store";
+import { useUnsent } from "@/sync-mode/data-home";
+import { PendingBadgeFeed } from "@/ui/bars/pending-badge-feed";
+import {
+  useCaughtUp,
+  useMonthsBundle,
+  useRun as useMonthsRun,
+} from "@/ui/close/months-store";
 import {
   hasLoaded,
   useFirstPullDone,
@@ -17,6 +25,7 @@ import {
   useRun,
   useStoreWriter,
 } from "@/ui/plan/local-data";
+import { useNavSync } from "@/ui/system/navigation-shell";
 import { StoreGated } from "./gate";
 import {
   useBundle,
@@ -32,8 +41,10 @@ const harness = vi.hoisted(() => ({
   context: null as unknown,
   memos: [] as { deps: readonly unknown[]; value: unknown }[],
   refs: [] as { current: unknown }[],
+  states: [] as { value: unknown }[],
   cursor: 0,
   refCursor: 0,
+  stateCursor: 0,
   /** Every snapshot function the render read, with what it answered. */
   reads: [] as { get: () => unknown; value: unknown }[],
 }));
@@ -66,8 +77,23 @@ vi.mock("react", async (importOriginal) => {
     harness.refs[at] ??= { current: initial };
     return harness.refs[at] as { current: T };
   };
+  const state = <T,>(initial: T | (() => T)) => {
+    const at = harness.stateCursor++;
+    harness.states[at] ??= {
+      value: typeof initial === "function" ? (initial as () => T)() : initial,
+    };
+    const kept = harness.states[at];
+    return [
+      kept.value as T,
+      (next: T) => {
+        kept.value = next;
+      },
+    ] as const;
+  };
   return {
     ...real,
+    useState: <T,>(initial: T | (() => T)) =>
+      (harness.active ? state : real.useState)(initial as never),
     useContext: (context: never) =>
       (harness.active ? () => harness.context : real.useContext)(context),
     useSyncExternalStore: <T,>(
@@ -97,6 +123,7 @@ function render<T>(tab: Partial<TabStore> | null, hook: () => T): T {
   harness.context = tab && { tab, pocketId: "p" as Id, deviceId: "d" as Id };
   harness.cursor = 0;
   harness.refCursor = 0;
+  harness.stateCursor = 0;
   harness.reads = [];
   try {
     return hook();
@@ -105,16 +132,23 @@ function render<T>(tab: Partial<TabStore> | null, hook: () => T): T {
   }
 }
 
-/** Whether React would render the component again: a snapshot it read answers something else now. */
+/**
+ * Whether React would render the component again: a snapshot it read
+ * answers something else now. Every one is asked, as each hook's own
+ * subscription does.
+ */
 const wouldRender = () =>
-  harness.reads.some((r) => !Object.is(r.get(), r.value));
+  harness.reads
+    .map((r) => !Object.is(r.get(), r.value))
+    .some((changed) => changed);
 
 afterEach(() => {
   harness.memos = [];
   harness.refs = [];
+  harness.states = [];
 });
 
-const state = { all: () => [] } as unknown as LocalState;
+const state = { all: () => [], records: () => [] } as unknown as LocalState;
 const status = (over: Partial<SyncStatus>): SyncStatus =>
   ({
     state: "idle",
@@ -198,12 +232,10 @@ describe("a sync status change doesn't re-render the screens (web)", () => {
   });
 });
 
-// The Plan screens', setup's and Comptes' hooks (`@/ui/plan/local-data`,
-// web-screens' file) read `useOptionalStore()`, the whole snapshot: every
-// Plan screen, the line editor included, renders again on _envoi…_, each
-// progress and the return to idle. The optional hooks below are what they
-// move to (filed to WA2); `it.fails` pins today's re-render until then:
-// once local-data reads them, these fail, and turn into `it`.
+// The Plan screens', setup's and Comptes' hooks (`@/ui/plan/local-data`)
+// read the optional hooks below, one value each, so no Plan screen, the line
+// editor included, renders again on _envoi…_, a progress or the return to
+// idle (Phase 7, Y3, web-screens WA2).
 describe("outside a provider too (the Plan's hooks)", () => {
   it("useOptionalStoreSelect: one value; null snapshot outside a provider", () => {
     const t = tab();
@@ -258,11 +290,98 @@ describe("outside a provider too (the Plan's hooks)", () => {
       () => useLoadedBundle((s: LocalState) => s.all("account").length),
     ],
   ] as const) {
-    it.fails(`${name}: not on a status change (filed to WA2)`, () => {
+    it(`${name}: not on a status change`, () => {
       const t = tab();
       render(t, () => hook());
       syncMoves(t, { state: "syncing" });
       expect(wouldRender()).toBe(false);
     });
   }
+});
+
+// The months' screens (close, check-in, À venir, Réglages, reports) and the
+// Comptes badge read the store through `months-store`'s hooks and the
+// badge's feed: one value each, so a sync's status leaves them alone too
+// (Phase 7, Y3).
+describe("the months' hooks", () => {
+  const hooks: [string, () => unknown][] = [
+    ["useMonthsBundle", () => useMonthsBundle((s) => s.all("transaction"))],
+    ["useRun (months)", () => useMonthsRun()],
+    ["PendingBadgeFeed", () => PendingBadgeFeed()],
+  ];
+  for (const [name, hook] of hooks) {
+    it(`${name}: not on a status change`, () => {
+      const t = tab();
+      render(t, hook);
+      syncMoves(t, { state: "syncing" });
+      expect(wouldRender()).toBe(false);
+      syncMoves(t, { state: "syncing", progress: 0.4 });
+      expect(wouldRender()).toBe(false);
+    });
+  }
+
+  it("useRun (months): the same function across syncs", () => {
+    const t = tab();
+    const first = render(t, () => useMonthsRun());
+    syncMoves(t, { state: "syncing" });
+    expect(render(t, () => useMonthsRun())).toBe(first);
+  });
+});
+
+// The rest of the ledger's Y3 list (Phase 7, fix round): the close's
+// catch-up, the screens that read the store's latest copy when they act
+// (keys, devices, the turn-off), the sidebar's sync status and the
+// data-home's count read one value each, so a sync's progress renders none.
+describe("the close's catch-up and the store read when acting", () => {
+  it("useCaughtUp: not on a status change", () => {
+    const t = tab();
+    render(t, () => useCaughtUp());
+    syncMoves(t, { state: "syncing" });
+    expect(wouldRender()).toBe(false);
+    syncMoves(t, { state: "syncing", progress: 0.4 });
+    expect(wouldRender()).toBe(false);
+    syncMoves(t, { state: "off" });
+    expect(wouldRender()).toBe(true);
+  });
+
+  it("useCaughtUp: ensure reads the sync as it is when called", async () => {
+    const t = tab();
+    syncMoves(t, { state: "failed" });
+    const { ensure } = render(t, () => useCaughtUp());
+    syncMoves(t, { state: "off" });
+    // The store's notification: React asks each snapshot again (no render yet).
+    wouldRender();
+    await expect(ensure()).resolves.toBe(true);
+    expect(t.syncNow).not.toHaveBeenCalled();
+  });
+
+  it("useLatestStore: not on a status change; the getter reads the latest snapshot", () => {
+    const t = tab();
+    const read = render(t, () => useLatestStore());
+    syncMoves(t, { state: "syncing", progress: 0.4 });
+    expect(wouldRender()).toBe(false);
+    expect(read().sync?.progress).toBe(0.4);
+    expect(read().phase).toBe("ready");
+    read().syncNow();
+    expect(t.syncNow).toHaveBeenCalledTimes(1);
+  });
+
+  it("useNavSync: not on a progress tick, on a change of state", () => {
+    const t = tab();
+    syncMoves(t, { state: "syncing" });
+    render(t, () => useNavSync());
+    syncMoves(t, { state: "syncing", progress: 0.4 });
+    expect(wouldRender()).toBe(false);
+    syncMoves(t, { state: "idle" });
+    expect(wouldRender()).toBe(true);
+  });
+
+  it("the data-home's count: not on a status change", () => {
+    const t = tab();
+    render(t, () => useUnsent());
+    syncMoves(t, { state: "syncing", progress: 0.4 });
+    expect(wouldRender()).toBe(false);
+    syncMoves(t, { unsent: 2 });
+    expect(wouldRender()).toBe(true);
+  });
 });

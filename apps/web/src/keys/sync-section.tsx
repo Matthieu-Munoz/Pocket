@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { useStore } from "@/local";
+import { useStoreSelect } from "@/local";
 import { SyncSwitch } from "@/sync-mode";
 import { Button } from "@/ui/system/button";
 import { Dialog } from "@/ui/system/dialog";
@@ -22,16 +22,16 @@ import { usePhrase } from "./use-phrase";
 
 export function SyncSection() {
   const device = useKeysDevice();
-  const store = useStore();
   const kept = usePhrase(device?.pocketId ?? null);
   const router = useRouter();
   const snackbar = useSnackbar();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const state = store.sync?.state ?? null;
+  // One value each: a pull's progress renders no section (Y3).
+  const state = useStoreSelect((s) => s.sync?.state ?? null);
   // The store's outbox, counted by the leader at every write and sync.
-  const unsent = store.sync?.unsent ?? 0;
-  const quarantined = store.sync?.quarantine ?? 0;
+  const unsent = useStoreSelect((s) => s.sync?.unsent ?? 0);
+  const quarantined = useStoreSelect((s) => s.sync?.quarantine ?? 0);
 
   const change = async () => {
     if (!device) return;

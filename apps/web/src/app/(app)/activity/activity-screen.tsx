@@ -22,7 +22,7 @@ import {
   useTransition,
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { useStore } from "@/local/react";
+import { useStoreSelect } from "@/local/react";
 import { useLocalApi } from "@/local/run";
 import { type ActivityData, listPage } from "@/ui/activity/activity-local";
 import { DayHeader, MonthHeader } from "@/ui/activity/day-header";
@@ -112,7 +112,8 @@ export function ActivityScreen({
   lineHeader,
 }: ActivityScreenProps) {
   const router = useRouter();
-  const store = useStore();
+  // The records only: a sync status change renders nothing again (Y3).
+  const storeState = useStoreSelect((s) => s.state);
   const api = useLocalApi();
   const snackbar = useSnackbar();
   const online = useOnline();
@@ -418,7 +419,7 @@ export function ActivityScreen({
     if (!cursor || loadingMore) return;
     setLoadingMore(true);
     try {
-      const state = store.state;
+      const state = storeState;
       if (!state) return;
       const page = listPage(state, { ...data.request, cursor });
       setMore((prev) =>
@@ -447,7 +448,7 @@ export function ActivityScreen({
     signature,
     requestKey,
     snackbar,
-    store.state,
+    storeState,
   ]);
   // The store changed under the loaded pages (an add, an edit, a
   // delete): load as many rows again after the new first page, so the list
@@ -469,7 +470,7 @@ export function ActivityScreen({
       const rows: Transaction[] = [];
       let next = data.nextCursor;
       while (next && rows.length < wanted) {
-        const state = store.state;
+        const state = storeState;
         if (!state) return;
         const page = listPage(state, { ...data.request, cursor: next });
         if (cancelled) return;
@@ -486,7 +487,7 @@ export function ActivityScreen({
     return () => {
       cancelled = true;
     };
-  }, [more, data, signature, selectedStale, requestKey, store.state]);
+  }, [more, data, signature, selectedStale, requestKey, storeState]);
   useEffect(() => {
     const el = sentinel.current;
     if (!el || !cursor) return;

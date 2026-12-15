@@ -37,6 +37,7 @@ import {
   pendingRowView,
   potTileView,
   scheduleSummary,
+  spokenMoney,
   type Transaction,
   unassignedSpoken,
 } from "@pocket/shared";
@@ -302,7 +303,13 @@ export type PotItem = {
 /** What a savings account holds outside its pots (ink, no avatar). */
 export type Unassigned = {
   amount: Cents;
-  /** _Non attribué, 203 euros 32._ */
+  /**
+   * The pots hold more than the account (Phase 7, audit item 14): the row is
+   * the sentence _Les poches dépassent le solde de 20 €._, no figure on
+   * the amount column; null otherwise.
+   */
+  excess: string | null;
+  /** _Non attribué, 203 euros 32._, or the sentence. */
   spoken: string;
 };
 /**
@@ -394,8 +401,16 @@ export function unassignedOf(
   if (pots.length === 0) return null;
   const amount = account.balance - pots.reduce((sum, p) => sum + p.balance, 0);
   if (amount === 0) return null;
+  if (amount < 0) {
+    return {
+      amount,
+      excess: `Les poches dépassent le solde de ${formatMoney(-amount as Cents)}.`,
+      spoken: `Les poches dépassent le solde de ${spokenMoney(-amount as Cents)}.`,
+    };
+  }
   return {
     amount,
+    excess: null,
     spoken: unassignedSpoken(amount),
   };
 }

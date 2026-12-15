@@ -2,6 +2,7 @@ import { fieldLook, type IsoDate } from "@pocket/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DateField, readDate, stepDate } from "./date-field";
+import { DialogSelect } from "./dialog-select";
 import { fieldClasses, splitOptional } from "./field-frame";
 import { MoneyField } from "./money-field";
 import { NotesField } from "./notes-field";
@@ -322,5 +323,69 @@ describe("NotesField", () => {
     expect(html).toContain("<textarea");
     expect(html).toContain('maxLength="200"');
     expect(html).toContain("6 / 200");
+  });
+});
+
+// The dense field (pocket-controls § Text field family, Dense): 40px on
+// mouse-first web, its label inline before the value; on touch the
+// standard field. Today only the check-in's balance (Phase 6 nit).
+describe("the dense field", () => {
+  const html = renderToStaticMarkup(
+    <MoneyField
+      id="bank"
+      label="Solde affiché par ta banque"
+      value={null}
+      dense
+      onValueChange={() => {}}
+    />,
+  );
+
+  it("is 40px tall with a fine pointer, the standard height on touch", () => {
+    expect(html).toContain("pointer-fine:min-h-text-field-dense");
+    expect(html).toContain("min-h-text-field ");
+  });
+
+  it("moves its label inline, before the value, with a fine pointer", () => {
+    const above = /<label[^>]*for="bank"[^>]*class="([^"]*)"/.exec(html)?.[1];
+    expect(above).toContain("pointer-fine:sr-only");
+    expect(html).toMatch(
+      /<span aria-hidden="true" class="[^"]*hidden[^"]*pointer-fine:inline[^"]*text-body-medium[^"]*text-on-surface-variant[^"]*">Solde affiché par ta banque<\/span>/,
+    );
+  });
+
+  it("is the standard field without `dense`", () => {
+    const plain = renderToStaticMarkup(
+      <MoneyField
+        id="m"
+        label="Montant"
+        value={null}
+        onValueChange={() => {}}
+      />,
+    );
+    expect(plain).not.toContain("pointer-fine:");
+  });
+});
+
+// A select-like trigger that opens a dialog (settings.md § Web layout: the
+// start day's `[ Le 5 ▾ ]`; Phase 6 web-settings nit: it was a button).
+describe("DialogSelect", () => {
+  const html = renderToStaticMarkup(
+    <DialogSelect
+      id="start"
+      label="Début du mois"
+      aria-label="Début du mois, le 5."
+      value="Le 5"
+      onOpen={() => {}}
+    />,
+  );
+
+  it("is a button in the field anatomy that says it opens a dialog", () => {
+    expect(html).toMatch(/<label[^>]*for="start"/);
+    expect(html).toMatch(
+      /<button type="button" id="start" aria-haspopup="dialog" aria-label="Début du mois, le 5\."/,
+    );
+    expect(html).toContain("min-h-text-field");
+    expect(html).toContain(">Le 5<");
+    expect(html).toContain("expand_more");
   });
 });

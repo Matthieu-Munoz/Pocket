@@ -37,7 +37,14 @@ import {
   useState,
 } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
-import { firstPullDone, KeyStore, LocalStoreIdentity, useStore } from "@/local";
+import { useLatestStore } from "@/lib/latest-store";
+import {
+  firstPullDone,
+  KeyStore,
+  LocalStoreIdentity,
+  useStoreActions,
+  useStoreSelect,
+} from "@/local";
 import { SyncModeGate, useSyncMode } from "@/sync-mode";
 import { Button } from "@/ui/system/button";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -229,22 +236,23 @@ function Lock({
   legacyOwner: boolean;
   children: ReactNode;
 }) {
-  const store = useStore();
-  const storeRef = useRef(store);
-  storeRef.current = store;
+  // One value each, the store itself when a flow runs: a sync's status
+  // renders the lock only when what it shows moves (Y3).
+  const latest = useLatestStore();
+  const phase = useStoreSelect((s) => s.phase);
+  const { unlock, syncNow } = useStoreActions();
   const device = useKeysDevice() as KeysDevice;
   const snackbar = useSnackbar();
   // The mode read again: a stopped copy's screen shows.
   const recheckMode = useSyncMode()?.recheck;
   const [view, setView] = useState<LockView>({ kind: "none" });
   const [firstSync, setFirstSync] = useState(false);
-  const locked = store.phase === "locked";
-  const ready = store.phase === "ready";
-  const { unlock } = store;
+  const locked = phase === "locked";
+  const ready = phase === "ready";
   const { pocketId } = device;
   // A sync once the first envelope landed: its push waited for it.
-  const syncRef = useRef(store.syncNow);
-  syncRef.current = store.syncNow;
+  const syncRef = useRef(syncNow);
+  syncRef.current = syncNow;
 
   useEffect(() => {
     if (!locked) {
@@ -262,7 +270,7 @@ function Lock({
           pocketId,
           from: saved,
           read: () => null,
-          store: () => storeRef.current,
+          store: latest,
           doneNote: null,
           resume: true,
         });
@@ -308,12 +316,12 @@ function Lock({
     return () => {
       live = false;
     };
-  }, [locked, pocketId, unlock, legacyOwner]);
+  }, [locked, pocketId, unlock, legacyOwner, latest]);
 
   // Open: a rotation left halfway goes on (before the stale check, which
   // it would trip); then the new Pocket's envelope, then whether another
   // device rotated the key. Again when a push comes back `epoch_stale`.
-  const refused = store.sync?.error === "epoch_stale";
+  const refused = useStoreSelect((s) => s.sync?.error === "epoch_stale");
   // biome-ignore lint/correctness/useExhaustiveDependencies: a push refused as epoch_stale checks again
   useEffect(() => {
     if (!ready) return;
@@ -324,8 +332,8 @@ function Lock({
         await runWebRotation({
           pocketId,
           from: saved,
-          read: () => storeRef.current,
-          store: () => storeRef.current,
+          read: latest,
+          store: latest,
           doneNote: null,
           resume: true,
         }).catch((error: unknown) => {
@@ -357,15 +365,21 @@ function Lock({
   }, [ready, pocketId, refused, snackbar]);
 
   // The first sync after a pairing: until the first complete pull.
-  const syncing =
-    firstSync &&
-    store.phase === "ready" &&
-    !firstPullDone(store.sync) &&
-    store.sync?.state !== "offline" &&
-    store.sync?.state !== "failed";
+  const pulling = useStoreSelect(
+    (s) =>
+      s.phase === "ready" &&
+      !firstPullDone(s.sync) &&
+      s.sync?.state !== "offline" &&
+      s.sync?.state !== "failed",
+  );
+  const syncing = firstSync && pulling;
+  // The first sync's progress is read only while it shows.
+  const progress = useStoreSelect((s) =>
+    syncing ? (s.sync?.progress ?? null) : null,
+  );
   useEffect(() => {
-    if (firstSync && store.phase === "ready" && !syncing) setFirstSync(false);
-  }, [firstSync, store.phase, syncing]);
+    if (firstSync && ready && !syncing) setFirstSync(false);
+  }, [firstSync, ready, syncing]);
 
   const onUnlocked = useCallback(() => setFirstSync(true), []);
   const stale = view.kind === "stale" && ready;
@@ -386,7 +400,7 @@ function Lock({
           pocketId,
           key,
           remember,
-          read: () => storeRef.current,
+          read: latest,
         });
         // Switched in place: the store is open under the new key. A
         // refused first envelope's hold goes with the old key.
@@ -398,7 +412,7 @@ function Lock({
       }
       await unlockWebStore({ pocketId, key, remember, unlock });
     },
-    [stale, pocketId, unlock, recheckMode],
+    [stale, pocketId, unlock, recheckMode, latest],
   );
   // Sync off with the home elsewhere: the mode's gate shows the data-home
   // screen above (`SyncModeGate`), whether this browser holds a key or not.
@@ -413,7 +427,7 @@ function Lock({
           onKey={onKey}
         />
       ) : null}
-      {syncing ? <FirstSync progress={store.sync?.progress ?? null} /> : null}
+      {syncing ? <FirstSync progress={progress} /> : null}
       <div hidden={showLock || undefined} className="contents">
         {children}
       </div>

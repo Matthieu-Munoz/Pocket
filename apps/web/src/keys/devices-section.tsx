@@ -27,7 +27,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
-import { useStore } from "@/local";
+import { useLatestStore } from "@/lib/latest-store";
 import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
 import { Dialog } from "@/ui/system/dialog";
@@ -51,9 +51,8 @@ type Open =
 
 export function DevicesSection() {
   const device = useKeysDevice();
-  const store = useStore();
-  const storeRef = useRef(store);
-  storeRef.current = store;
+  // The store as it is when a removal runs; a sync renders nothing here (Y3).
+  const latest = useLatestStore();
   const snackbar = useSnackbar();
   const [me, setMe] = useState<MeResponse | null>(null);
   const [open, setOpen] = useState<Open>(null);
@@ -86,7 +85,7 @@ export function DevicesSection() {
     try {
       // The outbox empty first (the rotation's first condition).
       if (lost) {
-        const caught = await catchUp(() => storeRef.current).then(
+        const caught = await catchUp(latest).then(
           () => true,
           () => false,
         );
@@ -106,8 +105,8 @@ export function DevicesSection() {
       const switched = await runWebRotation({
         pocketId: device.pocketId,
         from: startRotation(provider, { epoch }),
-        read: () => storeRef.current,
-        store: () => storeRef.current,
+        read: latest,
+        store: latest,
         doneNote: deviceRevoked(row.label, true),
       });
       if (switched) snackbar.show(deviceRevoked(row.label, true));

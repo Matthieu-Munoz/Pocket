@@ -13,12 +13,11 @@ import { SIGNED_OUT } from "./session";
 const REACT_SHELL_SCRIPT_HASH =
   "sha256-7mu4H06fwDCjmnxxr/xNHyuQC6pLTHr4M2E4jXw5WZs=";
 
-/** Origins a page may reach besides its own (proxy.ts's policy). */
-const THIRD_PARTY = new Set([
-  "https://fonts.googleapis.com",
-  "https://fonts.gstatic.com",
-  "https://lh3.googleusercontent.com",
-]);
+/**
+ * Origins a page may reach besides its own (proxy.ts's policy): Google's
+ * profile picture. The fonts are this site's own (ledger S6).
+ */
+const THIRD_PARTY = new Set(["https://lh3.googleusercontent.com"]);
 const GSI = "https://accounts.google.com";
 
 function expectBaseHeaders(headers: Record<string, string>, what: string) {
@@ -107,8 +106,8 @@ async function checkPublicPage(
 test.describe("signed out", () => {
   test.use({ storageState: SIGNED_OUT });
 
-  // /compte/supprimer was fully static (ledger S5): it holds the root
-  // not-found's request-time hole now, as every page (S18).
+  // /compte/supprimer was fully static (ledger S5): it has its own
+  // request-time hole now (`RequestTimeHole`), as the not-found page (S18).
   for (const path of ["/connexion", "/confidentialite", "/compte/supprimer"]) {
     test(`${path}: headers, scripts, origins, no violation`, async ({
       page,

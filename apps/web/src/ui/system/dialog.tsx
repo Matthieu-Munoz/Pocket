@@ -105,8 +105,11 @@ export function Dialog({
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
+  // The title stays pinned and only what is under it scrolls
+  // (system-components § Dialogs; Phase 7, audit question 5). The scroller
+  // keeps 4px inside its edges so a field's focus halo isn't cut.
   const heading = (
-    <h1 id={titleId} className="mb-4 text-headline-small">
+    <h1 id={titleId} className="shrink-0 px-6 pt-6 pb-3 text-headline-small">
       {title}
     </h1>
   );
@@ -124,21 +127,21 @@ export function Dialog({
       aria-describedby={children ? bodyId : undefined}
       onClose={onClose}
       className={cx(
-        "pocket-dialog m-auto w-[calc(100%-2rem)] max-w-dialog-max-width min-w-dialog-min-width rounded-extra-large text-on-surface shadow-level3",
+        "pocket-dialog m-auto w-[calc(100%-2rem)] max-w-dialog-max-width min-w-dialog-min-width flex-col overflow-hidden rounded-extra-large p-0 text-on-surface shadow-level3 open:flex",
         pinned
-          ? "bottom-[var(--keyboard-inset,0px)] max-h-[calc(100dvh-var(--keyboard-inset,0px)-2rem)] flex-col overflow-hidden p-0 open:flex"
-          : "p-6",
+          ? "bottom-[var(--keyboard-inset,0px)] max-h-[calc(100dvh-var(--keyboard-inset,0px)-2rem)]"
+          : "max-h-[calc(100dvh-2rem)]",
         form ? "bg-object" : "bg-surface-container-high",
         className,
       )}
     >
+      {heading}
       {pinned ? (
         <>
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-6 pb-1">
-            {heading}
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-1 pb-1">
             {body}
           </div>
-          <div data-footer="" className="px-6 pb-6">
+          <div data-footer="" className="shrink-0 px-6 pb-6">
             {footer}
             {actions ? (
               <div className="mt-2 flex flex-wrap justify-end gap-2">
@@ -149,10 +152,16 @@ export function Dialog({
         </>
       ) : (
         <>
-          {heading}
-          {body}
+          <div
+            className={cx(
+              "min-h-0 flex-1 overflow-y-auto px-6 pt-1",
+              actions ? "pb-1" : "pb-6",
+            )}
+          >
+            {body}
+          </div>
           {actions ? (
-            <div className="mt-6 flex flex-wrap justify-end gap-2">
+            <div className="mt-5 flex shrink-0 flex-wrap justify-end gap-2 px-6 pb-6">
               {actions}
             </div>
           ) : null}

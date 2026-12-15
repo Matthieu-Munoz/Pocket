@@ -91,9 +91,11 @@ export function YearGrid({ view }: { view: YearGridView }) {
   const total = view.rows.find((r) => r.kind === "total");
 
   const renderRow = (row: GridRow, r: number) => (
-    <tr key={row.key} className="h-year-grid-row">
+    // Two header rows come first (aria-rowindex is 1-based).
+    <tr key={row.key} aria-rowindex={r + 3} className="h-year-grid-row">
       <th
         scope={row.kind === "group" ? "rowgroup" : "row"}
+        aria-colindex={1}
         className={cx(
           STICKY,
           "w-year-grid-label-column max-w-year-grid-label-column border-e border-outline-variant px-2 text-start font-normal",
@@ -133,6 +135,7 @@ export function YearGrid({ view }: { view: YearGridView }) {
             }}
             // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a gridcell of the ARIA grid table (pocket-components § Year grid)
             role="gridcell"
+            aria-colindex={c + 2}
             tabIndex={active ? 0 : -1}
             onClick={() => {
               setPos({ row: r, column: c });
@@ -178,17 +181,22 @@ export function YearGrid({ view }: { view: YearGridView }) {
         <table
           // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the year grid is a real table with ARIA grid keys (pocket-components § Year grid)
           role="grid"
+          aria-rowcount={view.rows.length + 2}
+          aria-colcount={view.columns.length + 1}
           className="border-separate border-spacing-0 text-body-medium"
         >
           <caption className="sr-only">{GRID_COPY.caption}</caption>
           <thead className="sticky top-0 z-30 bg-surface">
-            <tr>
-              <td className={cx(STICKY, "z-20")} />
-              {view.years.map((y) => (
+            <tr aria-rowindex={1}>
+              <td aria-colindex={1} className={cx(STICKY, "z-20")} />
+              {view.years.map((y, i) => (
                 <th
                   key={y.year}
                   scope="colgroup"
                   colSpan={y.span}
+                  aria-colindex={
+                    2 + view.years.slice(0, i).reduce((n, x) => n + x.span, 0)
+                  }
                   className="border-s border-outline-variant px-2 pt-2 text-start text-label-large font-medium text-on-surface-variant"
                 >
                   {/* Sticky within its year's span, just past the sticky
@@ -199,9 +207,10 @@ export function YearGrid({ view }: { view: YearGridView }) {
                 </th>
               ))}
             </tr>
-            <tr>
+            <tr aria-rowindex={2}>
               <th
                 scope="col"
+                aria-colindex={1}
                 data-label-column=""
                 className={cx(
                   STICKY,
@@ -214,6 +223,7 @@ export function YearGrid({ view }: { view: YearGridView }) {
                 <th
                   key={col.month}
                   scope="col"
+                  aria-colindex={i + 2}
                   data-month-index={i}
                   aria-label={col.spoken}
                   className="min-w-year-grid-column border-e border-b border-outline-variant px-2 py-2 text-end text-label-large font-medium text-on-surface"

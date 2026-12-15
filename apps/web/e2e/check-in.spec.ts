@@ -433,6 +433,52 @@ test("from the keyboard, focus follows the rows and every assignment is announce
   }
 });
 
+// Phase 6 web-checkin nits: no test of the offline state, none of the
+// refocus after _Autre…_. Keyboard only (Phase 7, WA1): the picker opens on
+// Enter, its line is chosen with the keyboard, focus comes back to the
+// row's _Annuler_; every write lands in the browser's store offline and
+// reaches the relay once back online.
+test("offline, from the keyboard: Autre… files Pharmacie, focus comes back to Annuler; it reaches the relay back online", async ({
+  page,
+  context,
+  store,
+}) => {
+  await page.goto("/check-in");
+  const pharmacie = unplannedRow(page, "Pharmacie");
+  await expect(pharmacie).toBeVisible();
+  await context.setOffline(true);
+  const other = pharmacie
+    .getByRole("toolbar", { name: "Ranger dans" })
+    .getByRole("button", { name: "Autre…" });
+  await other.focus();
+  await page.keyboard.press("Enter");
+  const picker = page.getByRole("dialog", { name: "Toutes les lignes" });
+  await expect(picker).toBeVisible();
+  await picker.getByLabel("Rechercher une ligne").focus();
+  await page.keyboard.type("Sorties");
+  await picker.getByRole("button", { name: /^Sorties/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(picker).toBeHidden();
+  await expect(pharmacie).toContainText("Rangée dans Sorties");
+  await expect(
+    pharmacie.getByRole("button", { name: "Annuler" }),
+  ).toBeFocused();
+  await expect(pharmacie).toHaveCount(0, { timeout: 6_000 });
+  // Nothing reached the relay while offline.
+  expect(await lineIdOf(store.pocketId, T.pharmacie)).toBeNull();
+  await context.setOffline(false);
+  await expect
+    .poll(() => lineIdOf(store.pocketId, T.pharmacie), { timeout: 15_000 })
+    .toBe(L.sorties);
+  await upsert(store.pocketId, T.pharmacie, {
+    type: "expense",
+    amount: 740,
+    date: "2026-12-09",
+    accountId: A.compteCourant,
+    description: "Pharmacie",
+  });
+});
+
 test("C’est le même solde records the check", async ({ page, store }) => {
   await page.goto("/check-in");
   const balance = section(page, "Solde du compte courant");

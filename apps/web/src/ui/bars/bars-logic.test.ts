@@ -2,6 +2,7 @@ import type { MonthKey } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   monthMark,
+  rangeSyncOf,
   reselectAction,
   SWIPE_MIN_PX,
   showsAdd,
@@ -93,5 +94,53 @@ describe("showsAdd", () => {
     expect(showsAdd("/add")).toBe(false);
     for (const path of ["/", "/activity", "/plan", "/accounts", "/settings"])
       expect(showsAdd(path), path).toBe(true);
+  });
+});
+
+// The range line's sync segment on the web (bars spec § Sync status in the
+// range line; local-first wave LD's follow-up: the web showed only _hors
+// ligne_): the words Android shows, from the tab's store.
+describe("rangeSyncOf", () => {
+  const sync = (state: string, unsent = 0) => ({ state, unsent }) as never;
+
+  it("online with nothing pending: no segment", () => {
+    expect(rangeSyncOf(true, sync("idle"), false)).toBeNull();
+    expect(rangeSyncOf(true, null, false)).toBeNull();
+  });
+
+  it("offline: hors ligne, with the changes waiting", () => {
+    expect(rangeSyncOf(false, sync("idle"), false)).toEqual({
+      state: "offline",
+      queued: 0,
+    });
+    expect(rangeSyncOf(false, sync("offline", 2), false)).toEqual({
+      state: "offline",
+      queued: 2,
+    });
+    // No store (a page outside it): what the browser says still shows.
+    expect(rangeSyncOf(false, null, false)).toEqual({
+      state: "offline",
+      queued: 0,
+    });
+  });
+
+  it("sending: only once it has lasted (over 300 ms)", () => {
+    expect(rangeSyncOf(true, sync("syncing", 1), false)).toBeNull();
+    expect(rangeSyncOf(true, sync("syncing", 1), true)).toEqual({
+      state: "sending",
+    });
+  });
+
+  it("failed: the changes not sent, or nothing when none are waiting", () => {
+    expect(rangeSyncOf(true, sync("failed", 3), false)).toEqual({
+      state: "failed",
+      failed: 3,
+    });
+    expect(rangeSyncOf(true, sync("failed", 0), false)).toBeNull();
+  });
+
+  it("sync off or signed out: nothing (their own screens speak)", () => {
+    expect(rangeSyncOf(true, sync("off", 2), false)).toBeNull();
+    expect(rangeSyncOf(true, sync("signedOut", 2), false)).toBeNull();
   });
 });
