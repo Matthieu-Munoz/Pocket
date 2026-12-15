@@ -184,7 +184,11 @@ export function ActionPanel({
   const neutral = panel.tone === "neutral";
   const content = neutral ? colors.onSurface : colors.onSurfaceVariant;
   return (
+    // Out of TalkBack (MP-P3): the row's custom action says _Ignorer_ or
+    // _Supprimer_ once; the uncovered panel would be a stray stop.
     <View
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
       style={[
         styles.panel,
         {

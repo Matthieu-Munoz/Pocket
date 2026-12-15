@@ -17,6 +17,7 @@ import {
 import {
   fillMaxSize,
   fillMaxWidth,
+  selectable,
   width,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { motion, size } from "@pocket/tokens";
@@ -140,40 +141,49 @@ export function SelectField<V extends string>({
               containerColor={theme.colors.surfaceContainer}
               modifiers={menuWidth === null ? undefined : [width(menuWidth)]}
             >
-              {options.map((option, index) => (
-                <SelectableDropdownMenuItem
-                  key={option.value}
-                  selected={option.value === value}
-                  shapes={{ index, count: options.length }}
-                  onClick={() => {
-                    setOpen(false);
-                    haptic("segmentTick");
-                    if (option.value !== value) onChange(option.value);
-                  }}
-                  colors={menu}
-                  modifiers={menuWidth === null ? undefined : [fillMaxWidth()]}
-                >
-                  <SelectableDropdownMenuItem.Text>
-                    <ComposeText
-                      style={{
-                        fontFamily: item.fontFamily,
-                        fontSize: item.fontSize,
-                      }}
-                    >
-                      {option.label}
-                    </ComposeText>
-                  </SelectableDropdownMenuItem.Text>
-                  {option.value === value && check ? (
-                    <SelectableDropdownMenuItem.TrailingContent>
-                      <ComposeIcon
-                        source={check}
-                        size={size.iconDense}
-                        tint={menu.selectedTrailingContentColor}
-                      />
-                    </SelectableDropdownMenuItem.TrailingContent>
-                  ) : null}
-                </SelectableDropdownMenuItem>
-              ))}
+              {options.map((option, index) => {
+                const selected = option.value === value;
+                const choose = () => {
+                  setOpen(false);
+                  haptic("segmentTick");
+                  if (option.value !== value) onChange(option.value);
+                };
+                return (
+                  <SelectableDropdownMenuItem
+                    key={option.value}
+                    selected={selected}
+                    shapes={{ index, count: options.length }}
+                    onClick={choose}
+                    colors={menu}
+                    // TalkBack says which option is chosen (MP-P3): the
+                    // item's fill and check alone are silent.
+                    modifiers={[
+                      ...(menuWidth === null ? [] : [fillMaxWidth()]),
+                      selectable(selected, choose),
+                    ]}
+                  >
+                    <SelectableDropdownMenuItem.Text>
+                      <ComposeText
+                        style={{
+                          fontFamily: item.fontFamily,
+                          fontSize: item.fontSize,
+                        }}
+                      >
+                        {option.label}
+                      </ComposeText>
+                    </SelectableDropdownMenuItem.Text>
+                    {selected && check ? (
+                      <SelectableDropdownMenuItem.TrailingContent>
+                        <ComposeIcon
+                          source={check}
+                          size={size.iconDense}
+                          tint={menu.selectedTrailingContentColor}
+                        />
+                      </SelectableDropdownMenuItem.TrailingContent>
+                    ) : null}
+                  </SelectableDropdownMenuItem>
+                );
+              })}
             </DropdownMenuGroup>
           </DropdownMenuPopup>
         </Box>
