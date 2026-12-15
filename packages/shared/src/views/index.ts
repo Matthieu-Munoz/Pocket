@@ -10,6 +10,7 @@ export * from "./line-header";
 export * from "./month-input";
 export * from "./months";
 export * from "./plan";
+export { inReadScope } from "./read-scope";
 export * from "./reports";
 export * from "./search";
 export * from "./services";
