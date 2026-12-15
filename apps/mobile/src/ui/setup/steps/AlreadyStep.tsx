@@ -1,7 +1,8 @@
 // Step 6, _Avant Pocket_ (setup.md § Step 6): the dated lines due so far
 // this month, those due before today checked, each amount editable (ink once
 // checked, pencil otherwise); the day-to-day total, detailed per line on
-// demand (the rest counts hors plan); the live _Reste à dépenser
+// demand, what is left to share out counting down (the rest counts hors
+// plan; audit S9); the live _Reste à dépenser
 // aujourd’hui_, the one large result strip (`amount.display`, ink, the
 // figure the Home hero will show; audit S1), pinned above the buttons.
 // _Commencer_ records them as before-Pocket entries and
@@ -19,7 +20,7 @@ import {
 import { stacksAt } from "../../font-scale";
 import { textStyle } from "../../fonts";
 import { localApi as api } from "../../plan/pocket-store";
-import { MoneyText } from "../../pocket/MoneyText";
+import { MoneyText, widenSeparators } from "../../pocket/MoneyText";
 import { ResultStrip } from "../../pocket/ResultStrip";
 import { AmountField } from "../../system/AmountField";
 import { Button } from "../../system/Button";
@@ -31,8 +32,10 @@ import {
   alreadyRows,
   beforePocketBody,
   dayToDayLines,
+  plannedHint,
   preChecked,
   rowLabel,
+  splitView,
 } from "../already";
 import { SETUP_COPY as C } from "../copy";
 import { StepButtons, StepLayout, useSetup, useSetupNav } from "../frame";
@@ -83,6 +86,7 @@ export function AlreadyStep() {
   const saving = busy !== null;
   const input = { checked, amounts, total, detail, byLine };
   const preview = alreadyPreview(rows, input, ctx, today);
+  const split = detail ? splitView(total, byLine) : null;
 
   const amountOf = (row: AlreadyRow): Cents | null =>
     amounts.has(row.line.id) ? (amounts.get(row.line.id) ?? null) : row.planned;
@@ -209,12 +213,24 @@ export function AlreadyStep() {
                 onPress={() => setDetail((d) => !d)}
               />
             </View>
+            {split ? (
+              <Text
+                accessibilityLabel={split.spoken}
+                style={[
+                  textStyle("bodyMedium"),
+                  { color: colors.onSurfaceVariant },
+                ]}
+              >
+                {widenSeparators(split.text, textStyle("bodyMedium"))}
+              </Text>
+            ) : null}
             {detail
-              ? spending.map(({ line }) => (
+              ? spending.map(({ line, planned }) => (
                   <AmountField
                     key={line.id}
                     label={line.name}
                     value={byLine.get(line.id) ?? null}
+                    placeholder={planned > 0 ? plannedHint(planned) : undefined}
                     allowZero
                     disabled={saving}
                     onChange={(cents) =>

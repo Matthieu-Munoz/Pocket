@@ -1,7 +1,8 @@
 // Step 4, _Groupes_ (setup.md § Step 4): check the groups that serve. The
 // checkbox toggles; the edit button opens the group editor sheet to rename
 // or recolour the group (kept in the list until _Continuer_ stores it).
-// _Nouveau groupe_ adds one, checked. A group with lines stays checked.
+// _Nouveau groupe_ adds one, checked. A group with lines stays checked and
+// says why: _Utilisé par 2 lignes_ (audit S10).
 import { space } from "@pocket/tokens";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -13,7 +14,7 @@ import { localApi as api } from "../../plan/pocket-store";
 import { Button } from "../../system/Button";
 import { Checkbox } from "../../system/Checkbox";
 import { IconButton } from "../../system/IconButton";
-import { SETUP_COPY as C } from "../copy";
+import { SETUP_COPY as C, usedByLines } from "../copy";
 import { StepButtons, StepLayout, useSetup, useSetupNav } from "../frame";
 import { type GroupItem, initialGroupItems } from "../steps";
 import { saveGroupItems, withGroupIds } from "../writes";
@@ -57,7 +58,10 @@ export function GroupsStep() {
             key={item.key}
             label={item.look.name}
             checked={item.checked}
-            disabled={item.locked || busy !== null}
+            disabled={item.usedBy > 0 || busy !== null}
+            supportingText={
+              item.usedBy > 0 ? usedByLines(item.usedBy) : undefined
+            }
             onChange={(value) => update(item.key, { checked: value })}
             trailing={
               <View style={styles.trailing}>
@@ -105,7 +109,7 @@ export function GroupsStep() {
                   existing: null,
                   look,
                   checked: true,
-                  locked: false,
+                  usedBy: 0,
                 },
               ]);
             }

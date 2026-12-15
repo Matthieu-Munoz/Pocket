@@ -1,12 +1,15 @@
 // Step 2, _Comptes_ (setup.md § Step 2): the accounts with today's balance
-// (the default one says so in its meta), the loans with what's left to pay,
+// (the default one says so in its meta, which never repeats the name: audit
+// S8), the loans under a small _Prêts_ heading with what's left to pay (S7),
 // one add chip per type. A chip or `✎` opens the account sheet: _Nom_,
 // _Solde aujourd’hui_ (_Reste à payer_ for a loan), and for a new loan
 // _Mensualité_, _Prélevé le_, _Jusqu’à_ (its bill line goes into _Prêts_).
 // At least one account to go on.
 import {
+  ACCOUNTS_COPY,
   type AccountKind,
   type AccountWithBalance,
+  accountRowView,
   type Cents,
   type MonthKey,
   newId,
@@ -15,7 +18,8 @@ import {
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { stacksAt } from "../../font-scale";
 import { textStyle } from "../../fonts";
 import { FormError } from "../../plan/FormError";
 import { FormSheet, SheetButton } from "../../plan/FormSheet";
@@ -39,7 +43,6 @@ import {
   ACCOUNT_KIND_LOOK,
   ACCOUNT_KIND_ORDER,
   SETUP_COPY as C,
-  defaultMeta,
   editBalanceOf,
 } from "../copy";
 import { StepButtons, StepLayout, useSetup, useSetupNav } from "../frame";
@@ -50,14 +53,21 @@ type Sheet =
   | { mode: "edit"; account: AccountWithBalance };
 
 export function AccountsStep() {
+  const { colors } = useTheme();
   const { data } = useSetup();
   const { busy, advance, errorBox } = useSetupNav();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const accounts = data.accounts.filter((a) => a.archivedAt === null);
-  const ordered = [...accounts].sort(
-    (a, b) =>
-      Number(a.kind === "loan") - Number(b.kind === "loan") ||
-      a.sortOrder - b.sortOrder,
+  const ordered = [...accounts].sort((a, b) => a.sortOrder - b.sortOrder);
+  const own = ordered.filter((a) => a.kind !== "loan");
+  const loans = ordered.filter((a) => a.kind === "loan");
+  const row = (account: AccountWithBalance) => (
+    <AccountRow
+      key={account.id}
+      account={account}
+      isDefault={account.id === data.settings.defaultAccountId}
+      onEdit={() => setSheet({ mode: "edit", account })}
+    />
   );
 
   return (
@@ -71,16 +81,21 @@ export function AccountsStep() {
         />
       }
     >
-      {ordered.length > 0 ? (
+      {own.length > 0 ? <View style={styles.list}>{own.map(row)}</View> : null}
+      {loans.length > 0 ? (
         <View style={styles.list}>
-          {ordered.map((account) => (
-            <AccountRow
-              key={account.id}
-              account={account}
-              isDefault={account.id === data.settings.defaultAccountId}
-              onEdit={() => setSheet({ mode: "edit", account })}
-            />
-          ))}
+          {/* A debt isn't read as money you have (audit S7). */}
+          <Text
+            accessibilityRole="header"
+            style={[
+              textStyle("titleSmall"),
+              styles.heading,
+              { color: colors.onSurface },
+            ]}
+          >
+            {ACCOUNTS_COPY.sections.loans}
+          </Text>
+          {loans.map(row)}
         </View>
       ) : null}
       <View style={styles.chips}>
@@ -125,15 +140,18 @@ function AccountRow({
   const meta =
     account.kind === "loan"
       ? C.leftToPay
-      : isDefault
-        ? defaultMeta(look.label)
-        : look.label;
+      : accountRowView(account, { isDefault, potCount: 0 }).meta;
+  // From 130 % the balance goes under the name, so neither is cut (G-32).
+  const stacked = stacksAt(useWindowDimensions().fontScale);
+  const balance = <MoneyText cents={account.balance} kind="real" />;
   return (
     <View style={styles.row}>
       {/* One TalkBack stop: name, meta, balance (MP-A3); then the button. */}
       <View
         accessible
-        accessibilityLabel={`${account.name}, ${meta}, ${spokenMoney(account.balance)}`}
+        accessibilityLabel={[account.name, meta, spokenMoney(account.balance)]
+          .filter(Boolean)
+          .join(", ")}
         style={styles.rowMain}
       >
         <View
@@ -147,23 +165,26 @@ function AccountRow({
             color={colors.onSecondaryContainer}
           />
         </View>
-        <View style={styles.rowText}>
+        <View style={[styles.rowText, stacked ? styles.rowTall : null]}>
           <Text
-            numberOfLines={1}
+            numberOfLines={stacked ? undefined : 1}
             style={[textStyle("bodyLarge"), { color: colors.onSurface }]}
           >
             {account.name}
           </Text>
-          <Text
-            style={[
-              textStyle("bodyMedium"),
-              { color: colors.onSurfaceVariant },
-            ]}
-          >
-            {meta}
-          </Text>
+          {stacked ? balance : null}
+          {meta ? (
+            <Text
+              style={[
+                textStyle("bodyMedium"),
+                { color: colors.onSurfaceVariant },
+              ]}
+            >
+              {meta}
+            </Text>
+          ) : null}
         </View>
-        <MoneyText cents={account.balance} kind="real" />
+        {stacked ? null : balance}
       </View>
       <IconButton
         icon="edit"
@@ -366,6 +387,7 @@ function AccountSheet({
 
 const styles = StyleSheet.create({
   list: { marginHorizontal: -space[4] },
+  heading: { paddingHorizontal: space[4] },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -389,5 +411,6 @@ const styles = StyleSheet.create({
     gap: space[3],
   },
   rowText: { flex: 1, minWidth: 0 },
+  rowTall: { paddingVertical: space[2] },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
 });

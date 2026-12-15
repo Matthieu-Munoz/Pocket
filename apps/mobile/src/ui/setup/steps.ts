@@ -228,8 +228,8 @@ export type GroupItem = {
   existing: Group | null;
   look: GroupLook;
   checked: boolean;
-  /** A stored group with lines can't be removed here. */
-  locked: boolean;
+  /** The lines a stored group holds: with any, it can't be removed here. */
+  usedBy: number;
 };
 
 const lookOf = (g: Group): GroupLook => ({
@@ -256,7 +256,9 @@ export function initialGroupItems(
     existing,
     look: existing ? lookOf(existing) : look,
     checked: existing ? true : checked,
-    locked: existing ? lines.some((l) => l.groupId === existing.id) : false,
+    usedBy: existing
+      ? lines.filter((l) => l.groupId === existing.id).length
+      : 0,
   });
   const items: GroupItem[] = STARTER_GROUPS.map((starter) => {
     const existing = sorted.find((g) => g.name === starter.name) ?? null;
