@@ -5,7 +5,8 @@ import { sharedMonth } from "../shared-month";
 
 /** Add (expense), from the Add button or the empty month's _Ajouter une dépense_. */
 export function openAdd(): void {
-  router.push("/add");
+  // Not `push`: a double tap would stack two of them.
+  router.navigate("/add");
 }
 
 /** Add in edit mode for a transaction (_Modifier_ on the transaction screen). */

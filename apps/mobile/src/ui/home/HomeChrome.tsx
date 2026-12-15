@@ -15,22 +15,14 @@
 // custom actions. Several: _2 virements à faire · 306,40 €_, the total in
 // pencil, and _Voir_.
 import type { HomeBanner as Banner } from "@pocket/shared";
-import { corner, size, space, type } from "@pocket/tokens";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import {
-  type LayoutChangeEvent,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { corner, size, space } from "@pocket/tokens";
+import type { ReactNode } from "react";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { PendingItem } from "../accounts/comptes-model";
 import { PendingOutline, SourceAvatar, useBox } from "../accounts/parts";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
-import { boxNow } from "../layout-now";
 import { widenSeparators } from "../pocket/MoneyText";
-import type { ViewInstance } from "../splash/target";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";

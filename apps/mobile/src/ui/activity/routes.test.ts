@@ -11,7 +11,7 @@ const nav = vi.hoisted(() => ({
 }));
 vi.mock("expo-router", () => ({ router: nav }));
 
-const { openAfterClose } = await import("./routes");
+const { openAdd, openAfterClose } = await import("./routes");
 const { afterCloseFiltersFor } = await import("./filters");
 
 const NOV = month("2026-11");
@@ -31,6 +31,15 @@ describe("openAfterClose", () => {
       params: { month: "2026-11" },
     });
     expect(nav.navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("openAdd", () => {
+  it("navigates, so a double tap doesn't stack two Add screens", () => {
+    nav.push.mockClear();
+    openAdd();
+    expect(nav.navigate).toHaveBeenCalledWith("/add");
+    expect(nav.push).not.toHaveBeenCalled();
   });
 });
 
