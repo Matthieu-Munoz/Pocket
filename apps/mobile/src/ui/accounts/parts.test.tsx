@@ -594,7 +594,9 @@ describe("an account row as a header", () => {
 // the tie falls back to the top edge: the button first.
 describe("a section's text button", () => {
   it("keeps a full-width wrapper Android doesn't flatten, so it reads before the next title", () => {
-    const tree = render(<SectionButton label="Créer une poche" onPress={() => {}} />);
+    const tree = render(
+      <SectionButton label="Créer une poche" onPress={() => {}} />,
+    );
     const [outer] = tree.nodes;
     expect(outer?.type).toBe("View");
     expect(outer?.props.collapsable).toBe(false);
