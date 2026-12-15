@@ -19,8 +19,48 @@ export function phraseChanged(): void {
   tabs.close();
 }
 
-/** `undefined` while reading, null when this browser holds no words. */
-export function usePhrase(pocketId: Id | null): KeptPhrase | null | undefined {
+/**
+ * Runs `run` each time the page comes back to the tab (another app, another
+ * tab, a locked screen); returns the way to stop.
+ */
+export function onReturn(
+  doc: Pick<
+    Document,
+    "visibilityState" | "addEventListener" | "removeEventListener"
+  >,
+  run: () => void,
+): () => void {
+  const listener = () => {
+    if (doc.visibilityState === "visible") run();
+  };
+  doc.addEventListener("visibilitychange", listener);
+  return () => doc.removeEventListener("visibilitychange", listener);
+}
+
+/**
+ * The words as the vault holds them once `check` ran (the keys logic's
+ * check against the Pocket's envelope, which forgets words another device's
+ * change made old; Y5). A check that fails (offline) leaves the words as
+ * they are: they are read anyway.
+ */
+export async function rereadWords(deps: {
+  check: () => Promise<void>;
+  read: () => Promise<KeptPhrase | null>;
+}): Promise<KeptPhrase | null> {
+  await deps.check().catch(() => {});
+  return deps.read();
+}
+
+/**
+ * `undefined` while reading, null when this browser holds no words. Read
+ * when the screen opens, when the words change and when the page comes
+ * back to the tab; `check` (optional) runs first on opening and on return,
+ * so words changed on another device stop showing (Y5).
+ */
+export function usePhrase(
+  pocketId: Id | null,
+  check?: (pocketId: Id) => Promise<void>,
+): KeptPhrase | null | undefined {
   const [kept, setKept] = useState<KeptPhrase | null | undefined>(undefined);
   const read = useCallback(() => {
     if (!pocketId) return;
@@ -28,8 +68,18 @@ export function usePhrase(pocketId: Id | null): KeptPhrase | null | undefined {
       .read(pocketId)
       .then(setKept, () => setKept(null));
   }, [pocketId]);
+  const recheck = useCallback(() => {
+    if (!pocketId) return;
+    rereadWords({
+      check: () => (check ? check(pocketId) : Promise.resolve()),
+      read: () => phraseVault().read(pocketId),
+    }).then(setKept, () => setKept(null));
+  }, [pocketId, check]);
   useEffect(() => {
-    read();
+    recheck();
+    return onReturn(document, recheck);
+  }, [recheck]);
+  useEffect(() => {
     window.addEventListener(CHANGED, read);
     const tabs =
       typeof BroadcastChannel === "undefined"
