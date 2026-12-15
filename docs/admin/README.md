@@ -4,14 +4,14 @@ A private, French-language console for the operator of [Pocket](https://pocket-a
 
 ## Start here
 
-| Question | Guide |
-| --- | --- |
-| What can I do? | [Product](01-product.md) · [Interface](02-design.md) |
-| What does a number mean? | [Metrics](03-metrics.md) |
-| How does it work? | [Architecture](04-architecture.md) · [Data model](05-data-model.md) |
-| What should stay private? | [Privacy and security](06-privacy-security.md) |
+| Question                       | Guide                                                                                                                 |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| What can I do?                 | [Product](01-product.md) · [Interface](02-design.md)                                                                  |
+| What does a number mean?       | [Metrics](03-metrics.md)                                                                                              |
+| How does it work?              | [Architecture](04-architecture.md) · [Data model](05-data-model.md)                                                   |
+| What should stay private?      | [Privacy and security](06-privacy-security.md)                                                                        |
 | How do I deploy or recover it? | [Operations](07-operations.md) · [Cloudflare](10-domain-cloudflare.md) · [Authentication](11-admin-authentication.md) |
-| What is left? | [Roadmap](08-roadmap.md) · [Research](09-research.md) |
+| What is left?                  | [Roadmap](08-roadmap.md) · [Research](09-research.md)                                                                 |
 
 ## Local verification
 

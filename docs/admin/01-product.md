@@ -2,16 +2,16 @@
 
 The sole owner starts on **Vue d’ensemble**. Read the current population and observed activity, compare the selected reporting period, check the most recent accounts, then investigate overdue jobs or service issues. Click a person to open their record.
 
-| Section | Workflow |
-| --- | --- |
-| Utilisateurs | Search by name, address or ID. Filter by state. Open a user to review devices, sessions, storage and account actions. |
-| Inscriptions | Change the capacity and mode, add an approved address or withdraw an approval. No invitation mail is sent. |
-| Utilisation | Inspect observed accounts and device counts over time. |
-| Synchronisation | Inspect encrypted storage, volume, failures and mean relay latency. |
-| Versions | Compare the published Android release and current web revision with versions last reported by devices. |
-| Système | Verify the consumer health response, storage, scheduled operations and capacity. |
-| Journal | Page through the administrative history and open surviving account references. |
-| Paramètres | Enroll a second passkey, review access settings or remove a key. |
+| Section         | Workflow                                                                                                              |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Utilisateurs    | Search by name, address or ID. Filter by state. Open a user to review devices, sessions, storage and account actions. |
+| Inscriptions    | Change the capacity and mode, add an approved address or withdraw an approval. No invitation mail is sent.            |
+| Utilisation     | Inspect observed accounts and device counts over time.                                                                |
+| Synchronisation | Inspect encrypted storage, volume, failures and mean relay latency.                                                   |
+| Versions        | Compare the published Android release and current web revision with versions last reported by devices.                |
+| Système         | Verify the consumer health response, storage, scheduled operations and capacity.                                      |
+| Journal         | Page through the administrative history and open surviving account references.                                        |
+| Paramètres      | Enroll a second passkey, review access settings or remove a key.                                                      |
 
 ## Support procedure
 
