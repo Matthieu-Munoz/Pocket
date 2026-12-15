@@ -558,6 +558,36 @@ test("the hero's digits roll after the user's own change, and only cross-fade af
   expect((await reduced()).kinds).toEqual(["fade"]);
 });
 
+test("a roll cut short by leaving Home is over when Home shows again", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expectHero(page, "785,65 €");
+  // Still rolling when the person leaves, whatever the machine's speed.
+  await page.addStyleTag({
+    content: ".m-hero-digit { animation-duration: 60s !important; }",
+  });
+  await row(page, "À venir ce mois-ci", "Électricité")
+    .getByRole("button", { name: /^Valider/ })
+    .click();
+  const dialog = page.getByRole("dialog", { name: /Valider/ });
+  await dialog.getByLabel("Montant réel").fill("71,20");
+  await dialog.getByRole("button", { name: "Valider" }).click();
+  await expect(page.locator("[data-motion=roll]")).toBeVisible();
+  const main = page.getByRole("navigation");
+  await main
+    .getByRole("link", { name: "Plan", exact: true })
+    .filter({ visible: true })
+    .click();
+  await expect(page).toHaveURL(/\/plan/);
+  await main
+    .getByRole("link", { name: "Accueil", exact: true })
+    .filter({ visible: true })
+    .click();
+  await expectHero(page, "782,45 €");
+  await expect(page.locator("[data-motion]")).toHaveCount(0);
+});
+
 /** At 390 the `settings` icon stays on the capsule's row (bars spec § Header). */
 async function expectSettingsOnSwitcherRow(page: Page) {
   const settings = page.locator("main").getByRole("link", { name: "Réglages" });
