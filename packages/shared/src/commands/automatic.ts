@@ -3,8 +3,9 @@
 // launch, on foreground and after each pull.
 //
 // - Months covered: from the later of the first budget month and the month
-//   after the latest month with a close, reopened or not, through today's: a
-//   month ever closed is never filled in.
+//   after the latest month with a close, reopened or not, through the latest
+//   month today is in, the budget's or an active account's own: a month ever
+//   closed is never filled in.
 // - Each `automaticToLog` entry is written `source: "automatic"`, dated on
 //   its due date, at the planned amount, counting for its occurrence month,
 //   on the line's default account or else the settings' one (none: not
@@ -20,15 +21,63 @@
 //   with any row on its line for the month, deleted ones included, and an
 //   entry whose record exists in any state (a tombstone wiped of its data
 //   too) is skipped.
-import type { IsoDate, MonthKey } from "../domain/primitives";
+// - On an account with its own month, a payment is known by its due date (the
+//   entry's `createdAt`), not only by its month: a change of day can give an
+//   entry's month another payment (`placeAgain`), logged then under
+//   `idFor("transaction", [lineId, month, dueDate])`; and one already logged,
+//   in whatever month it counts, is never logged again.
+import {
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  monthOf,
+} from "../domain/primitives";
+import { accountRules, lineRules } from "../engine/account-months";
 import { addMonths, budgetMonthOf } from "../engine/calendar";
 import { automaticToLog } from "../engine/month";
+import type { AutomaticEntry } from "../engine/types";
 import { idFor } from "../local/ids";
 import type { DataOf } from "../local/records";
 import type { LocalState } from "../local/types";
 import { ledgerMonthInput, ledgerRules } from "./late-changes";
 import { ledgerWithWrites, planBillFromPot, rowWrite } from "./transactions";
 import type { CommandContext, CommandHandlers, RecordWrite } from "./types";
+
+/**
+ * The id a due entry is written under; null when its payment is logged
+ * already, live or deleted. On the budget's own month the line and the month
+ * are the payment.
+ */
+function entryIdOf(
+  state: LocalState,
+  entry: AutomaticEntry,
+  ownMonth: boolean,
+): Id | null {
+  const key = [entry.lineId, entry.occurrenceMonth];
+  const id = idFor("transaction", key);
+  const stored = state.record("transaction", id);
+  if (!ownMonth) return stored === null ? id : null;
+  const logged = state
+    .records("transaction")
+    .some(
+      ({ data }) =>
+        data?.source === "automatic" &&
+        data.lineId === entry.lineId &&
+        dueOnOf(data) === entry.date,
+    );
+  if (logged) return null;
+  if (stored === null) return id;
+  // Wiped, or the same payment under a day changed since: not again.
+  if (!stored.data || sameMonth(dueOnOf(stored.data), entry.date)) return null;
+  const other = idFor("transaction", [...key, entry.date]);
+  return state.record("transaction", other) === null ? other : null;
+}
+
+/** The day an automatic entry was due: the day it is stamped with. */
+const dueOnOf = (row: { createdAt: string }) =>
+  row.createdAt.slice(0, 10) as IsoDate;
+
+const sameMonth = (a: IsoDate, b: IsoDate) => monthOf(a) === monthOf(b);
 
 /** The automatic entries due by `today` and not yet written, live or deleted: deterministic ids, zero clock. */
 export function materializeAutomatic(
@@ -48,7 +97,16 @@ export function materializeAutomatic(
   const reach = [first, lastClose ? addMonths(lastClose, 1) : first]
     .sort()
     .at(-1) as MonthKey;
-  const current = budgetMonthOf(today, rules);
+  const accounts = state.all("account");
+  const current = [
+    rules,
+    ...accounts
+      .filter((a) => a.archivedAt === null)
+      .map((a) => accountRules(a, rules)),
+  ]
+    .map((r) => budgetMonthOf(today, r))
+    .sort()
+    .at(-1) as MonthKey;
 
   const writes: RecordWrite[] = [];
   let now = state;
@@ -59,8 +117,11 @@ export function materializeAutomatic(
         continue;
       }
       if (entry.type === "transfer" && entry.toAccountId === null) continue;
-      const id = idFor("transaction", [entry.lineId, entry.occurrenceMonth]);
-      if (now.record("transaction", id) !== null) continue;
+      const line = now.get("line", entry.lineId);
+      const ownMonth =
+        line !== null && lineRules(line, { rules, accounts }) !== rules;
+      const id = entryIdOf(now, entry, ownMonth);
+      if (id === null) continue;
       const at = `${entry.date}T00:00:00.000Z`;
       // Timestamps and ids fixed by the entry: the same record on every device.
       const ctx: CommandContext = {

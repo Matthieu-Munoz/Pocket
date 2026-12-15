@@ -87,6 +87,16 @@ export function createLocalApi(source: () => CommandRunner | null) {
       run<"account.archive">({ type: "account.archive", id: a.params.id }),
     accountsUnarchive: (a: Args<"accountsUnarchive">) =>
       run<"account.unarchive">({ type: "account.unarchive", id: a.params.id }),
+    /** _Début du mois_: the account's own start day, null for _Comme le budget_. No route had it. */
+    accountsMonthStart: (a: {
+      params: { id: string };
+      body: { startDay: number | null };
+    }) =>
+      run<"account.monthStart">({
+        type: "account.monthStart",
+        id: a.params.id,
+        body: a.body,
+      }),
     accountsCorrect: (a: Args<"accountsCorrect">) =>
       run<"account.correct">({
         type: "account.correct",

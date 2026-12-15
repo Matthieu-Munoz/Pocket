@@ -188,6 +188,7 @@ const EXAMPLES: CommandInput[] = [
   },
   { type: "month.reopen", month: DEC },
   { type: "checkIn.done", body: { week: "2026-12-10" } },
+  { type: "account.monthStart", id, body: { startDay: 2 } },
   { type: "automatic.materialize" },
   {
     type: "legacy.import",
@@ -216,6 +217,7 @@ describe("Command", () => {
   it("is one variant per write, named area.verb", () => {
     expect(COMMAND_TYPES).toEqual([
       ...Object.values(ROUTE_COMMANDS),
+      "account.monthStart",
       "automatic.materialize",
       "legacy.import",
     ]);
@@ -271,6 +273,11 @@ describe("Command", () => {
       "euros instead of cents",
       { type: "transfer.update", id, body: { amount: 170.5 } },
     ],
+    [
+      "a start day past 31",
+      { type: "account.monthStart", id, body: { startDay: 32 } },
+    ],
+    ["a start day left out", { type: "account.monthStart", id, body: {} }],
     ["a bad month", { type: "month.reopen", month: "2026-13" }],
   ])("refuses %s", (_name, input) => {
     expect(commandSchema.safeParse(input).success).toBe(false);

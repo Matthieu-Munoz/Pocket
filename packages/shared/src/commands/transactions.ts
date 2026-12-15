@@ -4,7 +4,9 @@
 // - An upsert is idempotent by the client's id: the same body twice writes
 //   nothing the second time and answers the same row. An upsert on a
 //   soft-deleted row restores it with the edit.
-// - `countsFor` is stored resolved (`countsFor ?? budgetMonthOf(date)`).
+// - `countsFor` is stored resolved: the month given, else the one its date is
+//   in on the row's own calendar (`countedMonthOf`: its line's account, or
+//   the account that paid).
 // - A line that isn't a live record: saved hors plan with note `lineGone`.
 //   A write touching a closed month (before or after) answers `closedMonth`;
 //   its late change is derived (`late-changes.ts`), and the closed-month log
@@ -38,7 +40,7 @@ import type { Transaction, TransactionUpsert } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
 import { countedMonthOf } from "../engine/account-months";
 import { potBalance } from "../engine/balances";
-import { budgetMonthOf, type MonthStartRule } from "../engine/calendar";
+import type { MonthStartRule } from "../engine/calendar";
 import { potAvailable, spendFromPot } from "../engine/pots";
 import { idFor } from "../local/ids";
 import { type DataOf, RECORD_VERSION } from "../local/records";
@@ -611,7 +613,11 @@ function checkPots(
   }
 }
 
-/** One live automatic entry per line and occurrence (the legacy partial unique index). */
+/**
+ * One live automatic entry per line and occurrence (the legacy partial unique
+ * index). Two that count for different months are two payments: the first was
+ * placed again when its account changed its month (`placeAgain`).
+ */
 function checkAutomaticOccurrence(state: LocalState, row: TxRow): void {
   if (
     row.deletedAt !== null ||
@@ -621,6 +627,7 @@ function checkAutomaticOccurrence(state: LocalState, row: TxRow): void {
   ) {
     return;
   }
+  const calendar = ledgerCalendar(state);
   const other = state
     .all("transaction")
     .some(
@@ -628,7 +635,8 @@ function checkAutomaticOccurrence(state: LocalState, row: TxRow): void {
         t.id !== row.id &&
         t.source === "automatic" &&
         t.lineId === row.lineId &&
-        t.occurrenceMonth === row.occurrenceMonth,
+        t.occurrenceMonth === row.occurrenceMonth &&
+        countedMonthOf(t, calendar) === countedMonthOf(row, calendar),
     );
   if (other) throw refuse.conflict(CONFLICT_MESSAGES.automaticEntryExists);
 }
@@ -685,11 +693,20 @@ export function upsertTransactionIn(
     throw refuse.invalid(VALIDATION_MESSAGES.futureDate);
   }
 
+  const calendar = ledgerCalendar(state, rules);
   const values = {
     type: body.type,
     amount: body.amount,
     date: body.date,
-    countsFor: body.countsFor ?? budgetMonthOf(body.date, rules),
+    countsFor: countedMonthOf(
+      {
+        countsFor: body.countsFor ?? null,
+        date: body.date,
+        lineId,
+        accountId: body.accountId,
+      },
+      calendar,
+    ),
     accountId: body.accountId,
     potId: body.potId,
     toAccountId: body.toAccountId,
@@ -757,10 +774,7 @@ export function upsertTransactionIn(
   }
   writes.put(...closedMonthEditWrites(state, stored, row, ctx));
 
-  const months = [
-    into,
-    ...(stored ? [countedMonthOf(stored, ledgerCalendar(state, rules))] : []),
-  ];
+  const months = [into, ...(stored ? [countedMonthOf(stored, calendar)] : [])];
   const closed = closedNotes(state, months);
   notes.push(...closed.notes);
   outcome.push(...closed.outcome);

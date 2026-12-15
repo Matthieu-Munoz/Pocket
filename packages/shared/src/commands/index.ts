@@ -1,4 +1,5 @@
 // local-first commands (design §5.3): every write, pure, over a LocalState.
+export * from "./account-month";
 export * from "./accounts";
 export * from "./automatic";
 export * from "./before-pocket";

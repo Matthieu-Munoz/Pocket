@@ -4,6 +4,7 @@
 // lanes only fill their files.
 import { ERROR_MESSAGES } from "../api/errors";
 import type { LocalState } from "../local/types";
+import { accountMonthCommands } from "./account-month";
 import { accountCommands } from "./accounts";
 import { automaticCommands } from "./automatic";
 import { beforePocketCommands } from "./before-pocket";
@@ -43,6 +44,7 @@ export const COMMAND_HANDLERS: CommandHandlers<CommandType> = {
   ...setupCommands,
   ...beforePocketCommands,
   ...accountCommands,
+  ...accountMonthCommands,
   ...correctCommands,
   ...potCommands,
   ...groupCommands,
