@@ -13,8 +13,8 @@ import { MoneyText } from "./money-text";
 export const TOTAL_LABEL = "text-title-small text-on-surface";
 export const TOTAL_AMOUNT = "text-amount-body font-semibold";
 
-/** The menu's slot, before the amount: with a mouse it shows on hover, focus and while open; on touch always. */
-const MENU_SLOT =
+/** The menu's slot, before the amount of a `group/total` row: with a mouse it shows on hover, focus and while open; on touch always. */
+export const MENU_SLOT =
   "relative z-10 -my-2 shrink-0 transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/total:opacity-100 pointer-fine:focus-within:opacity-100 pointer-fine:has-[[aria-expanded=true]]:opacity-100";
 
 /**

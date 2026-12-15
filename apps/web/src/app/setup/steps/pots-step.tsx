@@ -108,6 +108,7 @@ export function PotsStep(props: StepData) {
 
       <Button
         variant="text"
+        tone="muted"
         icon="add"
         aria-haspopup="dialog"
         className="mt-2 -ms-3 self-start"

@@ -531,8 +531,6 @@ export type FeedingLine = {
 
 export type PotDetail = {
   item: PotItem;
-  /** Pending transfers in or out of this pot. */
-  pending: PendingItem[];
   /** _Alimentée par_: its savings lines. */
   fedBy: FeedingLine[];
   /** _Sert à payer_: the bills it pays (a set-aside pot). */
@@ -541,11 +539,7 @@ export type PotDetail = {
   savingsLineId: Id | null;
 };
 
-export function potDetail(
-  data: AccountsData,
-  id: Id,
-  pending: readonly PendingTransfer[] = data.pending,
-): PotDetail | null {
+export function potDetail(data: AccountsData, id: Id): PotDetail | null {
   const pot = data.pots.find((p) => p.id === id && active(p));
   if (!pot) return null;
   const item = potItem(pot, data);
@@ -576,9 +570,6 @@ export function potDetail(
     });
   return {
     item,
-    pending: pending
-      .filter((p) => p.fromPotId === id || p.toPotId === id)
-      .map((p) => pendingItem(p, data)),
     fedBy,
     pays,
     savingsLineId: fedBy[0]?.line.id ?? null,

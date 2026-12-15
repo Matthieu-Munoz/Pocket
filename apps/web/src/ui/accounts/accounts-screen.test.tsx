@@ -245,6 +245,20 @@ describe("Comptes (accounts.md § Web layout)", () => {
     expect(names).not.toContain("Plus d’actions pour Prêt auto");
   });
 
+  it("ends each account row with its balance, the menu before it (X2)", () => {
+    const row = html.slice(
+      html.indexOf('aria-label="Plus d’actions pour Livret A"'),
+    );
+    expect(text(row.slice(0, row.indexOf("</li>")))).toContain("6 200,00 €");
+  });
+
+  it("adds in the lists are quiet: brand blue stays the page's action (X5)", () => {
+    for (const name of ["Ajouter un compte", "Ajouter un prêt"]) {
+      const add = buttons(html).find((b) => b.name === name);
+      expect(add?.attrs, name).toContain("text-on-surface-variant");
+    }
+  });
+
   it("no two buttons on the page share a name (menu items are named in their menu)", () => {
     const names = buttons(html)
       .filter((b) => !b.attrs.includes('role="menuitem"'))
@@ -311,6 +325,30 @@ describe("the details", () => {
     expect(html).toContain(`href="/add?pot=${exampleIds.pots.voyage}"`);
   });
 
+  it("a pot's detail says what it owes back under its balance; the card stays in the list (A2)", () => {
+    const html = render({ kind: "pot", id: exampleIds.pots.voyage });
+    const pane = text(html.slice(html.indexOf("<article")));
+    expect(pane).toContain("1800 euros dont 180 € à reprendre");
+    expect(pane).not.toContain("C’est fait");
+    expect(text(html)).toContain("C’est fait");
+  });
+
+  it("one tonal button per detail, text buttons for the rest (A5)", () => {
+    for (const selection of [
+      { kind: "pot", id: exampleIds.pots.voyage },
+      { kind: "account", id: exampleIds.accounts.livretA },
+      { kind: "loan", id: exampleIds.accounts.pretAuto },
+    ] as const) {
+      const html = render(selection);
+      const pane = html.slice(html.indexOf("<article"));
+      expect(
+        pane.match(/bg-primary-container/g) ?? [],
+        selection.kind,
+      ).toHaveLength(1);
+      expect(pane).not.toContain("border-primary");
+    }
+  });
+
   it("a pot's target and projection lines widen the separator too (MoneyInText, X3)", () => {
     const html = render({ kind: "pot", id: exampleIds.pots.voyage });
     const pane = html.slice(html.indexOf("<article"));
@@ -322,15 +360,6 @@ describe("the details", () => {
     // _à ce rythme 2 820 €_: a pencil amount, slanted, whose tabular
     // figures already draw it wide.
     expect(pane).toMatch(/<span class="num-pencil">2\u202f820\u00a0€<\/span>/);
-  });
-
-  it("a pot with a transfer to make shows it once, as accounts.md draws it (A2)", () => {
-    const html = render({ kind: "pot", id: exampleIds.pots.voyage });
-    const pane = html.slice(html.indexOf("<article"));
-    expect(text(pane)).not.toContain("Voir le virement à faire");
-    expect(
-      text(pane).match(/Poche Voyage vers Compte courant/g) ?? [],
-    ).toHaveLength(1);
   });
 
   it("a loan: Mensualité, Fin, Corriger le reste à payer", () => {

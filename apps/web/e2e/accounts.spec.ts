@@ -97,15 +97,13 @@ test("the seed figures", async ({ page }) => {
   await expect(page).toHaveTitle(/Comptes/);
   await expect(main(page)).toContainText("Soldes au 10 déc.");
 
-  const livret = section(page, "Comptes").getByRole("link", {
-    name: /^Livret A,/,
-  });
-  await expect(livret).toContainText("6 200,00 €");
   // Its pots nested in its item, closed by Non attribué: the parts add up
   // to 6 200,00 € (accounts.md § Android layout).
   const livretItem = section(page, "Comptes")
     .getByRole("listitem")
     .filter({ has: page.getByRole("link", { name: /^Livret A,/ }) });
+  // The row's link is named by its sentence; its balance shows beside it.
+  await expect(livretItem).toContainText("6 200,00 €");
   const parts = livretItem.getByRole("list").getByRole("listitem");
   await expect(parts).toHaveCount(4);
   await expect(parts.nth(0)).toContainText("Voyage");
