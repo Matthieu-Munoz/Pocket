@@ -83,6 +83,7 @@ import {
 import { addLineIn, notStartedYet, PLAN_COPY } from "./copy";
 import { EmptyGroup, GroupHeader } from "./GroupHeader";
 import { instalmentViewOf } from "./instalments";
+import { groupLabel } from "./labels";
 import { groupInView, headerTop } from "./new-line-group";
 import { BAR_MENU_ANCHOR, type MenuItem, OverflowMenu } from "./OverflowMenu";
 import { ConfirmDialog, DeleteDialog } from "./PlanDialogs";
@@ -897,6 +898,7 @@ function PlanContent({
                           subtotal={band.subtotal}
                           expanded={!collapsed.has(alone.group.id)}
                           onToggle={() => toggle(alone.group.id)}
+                          spoken={groupLabel(alone)}
                           trailing={
                             alone.group.archivedAt === null ? (
                               <GroupMenuButton

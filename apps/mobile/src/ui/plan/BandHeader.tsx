@@ -47,6 +47,7 @@ export function BandHeader({
   expanded,
   onToggle,
   trailing,
+  spoken,
 }: {
   kind: LineKind;
   subtotal: Cents;
@@ -55,11 +56,13 @@ export function BandHeader({
   onToggle?: () => void;
   /** Alone: the group's `more_vert`, after the toggle. */
   trailing?: ReactNode;
+  /** Alone: the group's label (_Épargne, 3 lignes, 329 euros 17 prévus._). */
+  spoken?: string;
 }) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
   const stacked = stacksAt(fontScale);
-  const label = spokenBandLabel({ kind, subtotal });
+  const label = spoken ?? spokenBandLabel({ kind, subtotal });
   const name = (
     <Text
       style={[

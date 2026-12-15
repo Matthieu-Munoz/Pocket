@@ -49,6 +49,7 @@ describe("BandHeader", () => {
         subtotal={subtotal}
         expanded={false}
         onToggle={onToggle}
+        spoken="Épargne, 3 lignes, 329 euros 17 prévus."
         trailing={<View testID="menu" />}
       />,
     );
@@ -56,7 +57,7 @@ describe("BandHeader", () => {
     if (!stop) throw new Error("no toggle");
     expect(stop.props.accessibilityRole).toBe("header");
     expect(stop?.props.accessibilityLabel).toBe(
-      "Épargne, 329 euros 17 prévus.",
+      "Épargne, 3 lignes, 329 euros 17 prévus.",
     );
     expect(stop?.props.accessibilityState).toEqual({ expanded: false });
     (stop.props.onPress as () => void)();
