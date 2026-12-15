@@ -212,7 +212,14 @@ export async function requireViewer(request: Request): Promise<Viewer> {
   const db = getDb();
   const token = readToken(request);
   const session = token ? await readSession(db, token) : null;
-  const viewer = session ? await resolveViewer(db, session) : null;
+  const viewer = session
+    ? await resolveViewer(
+        db,
+        session,
+        new Date(),
+        request.headers.get("x-pocket-version") ?? undefined,
+      )
+    : null;
   if (!viewer) {
     throw token && (await revokedToken(db, token))
       ? deviceRevoked()

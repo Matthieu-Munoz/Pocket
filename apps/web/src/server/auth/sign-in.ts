@@ -56,7 +56,7 @@ export async function signIn(
   policy: SignInPolicy,
   now: Date = new Date(),
 ): Promise<SignInResult> {
-  const outcome = await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     await tx.execute(identityLock(identity));
     const [link] = await tx
       .select({ userId: identities.userId })
@@ -69,7 +69,18 @@ export async function signIn(
       const [before] = await tx
         .select({ deletionRequestedAt: users.deletionRequestedAt })
         .from(users)
-        .where(sql`${users.id} = ${link.userId}`);
+        .where(sql`${users.id} = ${link.userId}`)
+        .for("update");
+      const [blocked] = await tx.execute(
+        sql`SELECT 1 FROM admin.suspensions WHERE user_id=${link.userId}`,
+      );
+      if (
+        !before ||
+        blocked ||
+        (before.deletionRequestedAt &&
+          now.getTime() - before.deletionRequestedAt.getTime() > 30 * 86400000)
+      )
+        return { ok: false as const, reason: "not_allowed" as const };
       const [user] = await tx
         .update(users)
         .set({
@@ -84,22 +95,32 @@ export async function signIn(
       if (!user) throw new Error(`Identity without its user ${link.userId}`);
       return {
         ok: true as const,
-        user,
+        user: publicUser(user),
+        ...(await createSession(tx, user.id, client, now)),
         deletionCancelled: before?.deletionRequestedAt != null,
       };
     }
 
-    if (
-      identity.provider !== "dev" &&
-      !policy.allowlist.includes(identity.email.trim().toLowerCase())
-    ) {
-      return { ok: false as const, reason: "not_allowed" as const };
-    }
     await tx.execute(signUpLock);
+    const email = identity.email.trim().toLowerCase();
+    const [managed] = await tx.execute<{
+      mode: string;
+      capacity: number;
+      public_enabled: boolean;
+      approved: boolean;
+    }>(sql`
+      select mode,capacity,public_enabled,exists(select 1 from admin.approvals where email=${email}) approved
+      from admin.policy where singleton for share`);
+    const eligible = managed
+      ? (managed.mode === "invite" && managed.approved) ||
+        (managed.mode === "open" && managed.public_enabled)
+      : policy.allowlist.includes(email);
+    if (identity.provider !== "dev" && !eligible)
+      return { ok: false as const, reason: "not_allowed" as const };
     const [count] = await tx
       .select({ n: sql<number>`count(*)::int` })
       .from(users);
-    if ((count?.n ?? 0) >= policy.maxUsers) {
+    if ((count?.n ?? 0) >= (managed?.capacity ?? policy.maxUsers)) {
       return { ok: false as const, reason: "full" as const };
     }
 
@@ -126,19 +147,13 @@ export async function signIn(
     await tx
       .insert(pocketMembers)
       .values({ pocketId: pocket.id, userId: user.id, role: "owner" });
-    return { ok: true as const, user, deletionCancelled: false };
+    return {
+      ok: true as const,
+      user: publicUser(user),
+      ...(await createSession(tx, user.id, client, now)),
+      deletionCancelled: false,
+    };
   });
-
-  if (!outcome.ok) return outcome;
-  const { user } = outcome;
-  const { token, expiresAt } = await createSession(db, user.id, client, now);
-  return {
-    ok: true,
-    token,
-    expiresAt,
-    user: publicUser(user),
-    deletionCancelled: outcome.deletionCancelled,
-  };
 }
 
 /** The user as the API shows it (`userSchema`). */

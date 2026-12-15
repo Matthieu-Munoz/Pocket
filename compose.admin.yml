@@ -1,0 +1,21 @@
+name: pocket-admin
+services:
+  admin:
+    image: pocket-admin:${ADMIN_IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: deploy/admin/Dockerfile
+    env_file: ${ADMIN_ENV_FILE:-.env.admin}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${ADMIN_PORT:-3501}:3000"
+    networks: [pocket]
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+networks:
+  pocket:
+    external: true
+    name: ${POCKET_NETWORK:-pocket_default}

@@ -85,6 +85,13 @@
       "when": 1797270722459,
       "tag": "0011_revoked_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797340893006,
+      "tag": "0012_pocket_admin",
+      "breakpoints": true
     }
   ]
 }

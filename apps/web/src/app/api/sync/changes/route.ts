@@ -1,5 +1,6 @@
 // The encrypted relay (local-first design §7.2). Each call counts against
 // the device's relay limit; a refusal is logged with its code only.
+import { sql } from "@pocket/db";
 import { apiRoutes } from "@pocket/shared";
 import { json, parseJson, parseQuery } from "@/server/api";
 import { getDb } from "@/server/db";
@@ -20,10 +21,14 @@ async function relayed(
   viewer: DeviceViewer,
   run: () => Promise<Response>,
 ): Promise<Response> {
+  const start = performance.now();
+  let failed = true;
   try {
     const rate = takeRelayRequest(viewer.deviceId);
     if (!rate.ok) throw rateLimited(rate.retryAfterSeconds);
-    return await run();
+    const result = await run();
+    failed = !result.ok;
+    return result;
   } catch (error) {
     if (error instanceof LocalFirstError) {
       relayLog(`${event} refused`, {
@@ -33,6 +38,16 @@ async function relayed(
       });
     }
     throw error;
+  } finally {
+    // Metrics never participate in a relay transaction or change its response.
+    try {
+      await getDb().execute(sql`insert into admin.counters(day,kind,attempts,failures,duration_ms)
+        values((now() at time zone 'Europe/Paris')::date,${event},1,${failed ? 1 : 0},${Math.round(performance.now() - start)})
+        on conflict(day,kind) do update set attempts=admin.counters.attempts+1,
+        failures=admin.counters.failures+excluded.failures,duration_ms=admin.counters.duration_ms+excluded.duration_ms`);
+    } catch {
+      console.warn("[relay] metrics unavailable");
+    }
   }
 }
 

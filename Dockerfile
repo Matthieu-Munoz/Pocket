@@ -46,6 +46,13 @@ COPY --from=pruner /out/db/json/ .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --prod
 COPY --from=pruner /out/db/full/ .
 
+# Maintenance runs on the migration network, independently of dashboard access.
+FROM migrate-build AS admin-jobs
+WORKDIR /app/packages/db
+COPY apps/web/scripts/purge-accounts.ts scripts/purge-accounts.ts
+COPY apps/web/src/server/services/purge-users.ts src/server/services/purge-users.ts
+CMD ["node", "scripts/purge-accounts.ts"]
+
 FROM node:${NODE_VERSION}-alpine AS migrate
 WORKDIR /app
 ENV NODE_ENV=production
