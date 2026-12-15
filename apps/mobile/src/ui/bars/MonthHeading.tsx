@@ -47,6 +47,13 @@ const CLAIM_DP = space[2];
 /** The highlighter: 3dp past the word each side (the spec's numbers). */
 const OVERHANG = 3;
 const SWIPE_RADIUS = 3;
+/** The sync segment's reach under the month's keys: never over them. */
+const UNDER_KEYS = {
+  top: 0,
+  left: space[3],
+  right: space[3],
+  bottom: space[3],
+};
 
 export function MonthHeading({
   text,
@@ -247,7 +254,8 @@ export function RangeLine({
         <Pressable
           {...focusProps}
           onPress={onSync}
-          hitSlop={space[3]}
+          // Alone on its line, it has the month's keys above it.
+          hitSlop={range ? space[3] : UNDER_KEYS}
           style={styles.shrink}
         >
           {words}
