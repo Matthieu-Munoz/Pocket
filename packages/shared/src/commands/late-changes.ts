@@ -60,11 +60,12 @@ import {
   type MonthStartRule,
 } from "../engine/calendar";
 import { closePreview } from "../engine/close";
-import { countedInput } from "../engine/first-month";
+import { countedInput, withPaid } from "../engine/first-month";
 import type { MonthInput, PlanContext } from "../engine/types";
 import { idFor } from "../local/ids";
 import type { DataOf } from "../local/records";
 import type { LocalRecord, LocalState } from "../local/types";
+import { scoped } from "../views/read-scope";
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -74,8 +75,10 @@ export function firstMonthRecord(state: LocalState): FirstMonth | null {
 }
 
 /**
- * The rules, oldest first, with the first month's start on the first one:
- * every reader of the rules gets it, so no month is computed without it.
+ * The rules, oldest first, with the first month's start on the first one, and
+ * the payments its opening holds by the month they count for now (`withPaid`):
+ * every reader of the rules gets them, so no month is computed without them.
+ * Derived once per read scope.
  */
 export function withStart(
   state: LocalState,
@@ -86,7 +89,18 @@ export function withStart(
   if (!record || !first) return rules;
   const { at, day, opening, passed, later, held } = record;
   const start = { at, day, opening, passed, later, held };
-  return [{ ...first, start }, ...others];
+  const calendar = JSON.stringify(
+    rules.map(({ fromMonth, startDay }) => [fromMonth, startDay]),
+  );
+  return scoped(state, `withStart:${calendar}`, () =>
+    withPaid(
+      state
+        .records("transaction")
+        .map(transactionRowOf)
+        .filter((row) => row !== null),
+      ledgerCalendar(state, [{ ...first, start }, ...others]),
+    ),
+  );
 }
 
 /** The month start rules, oldest first (empty before setup's start day). */

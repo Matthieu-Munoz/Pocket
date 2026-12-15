@@ -1,6 +1,6 @@
 // The budget-month calendar (docs/spec/02-concepts.md, "Budget month" and "Week").
 // Pure: no Date, no Intl, no I/O.
-import type { FirstMonthStart } from "../domain/months";
+import type { FirstMonthStart, PaidOccurrence } from "../domain/months";
 import {
   addDays,
   diffDays,
@@ -20,6 +20,8 @@ export type MonthStartRule = {
   startDay: number;
   /** What the budget's first month starts from (`firstMonthOf`), on its first rule. */
   start?: FirstMonthStart;
+  /** The payments that opening holds, by the month they count for now (`withPaid`). */
+  paid?: PaidOccurrence[];
 };
 
 export type DateRange = { start: IsoDate; end: IsoDate };

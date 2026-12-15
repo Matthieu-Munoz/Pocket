@@ -73,6 +73,12 @@ Branches: the integration branch is `owner4-round`. The swarm scripts refuse a d
 
 - **Ignored** means: a dated line's occurrence due before the start day, in any month, or one listed in the start's `passed` for the first month. An account's own month that ended before the start day plans nothing either.
 - **Rows that stop counting** are dropped from the month's input, not from the store: dated before the start day, or created before the start moment, when they count for the first month or earlier. An automatic entry carries its due date as `createdAt`, so it is judged by its date and `passed`.
+- **Which earlier rows count is stored, not worked out again** (`later`, `held` in `FirstMonthStart`), since a row's month and date can change after the start, by hand or with its account's month:
+  - `later`: the rows typed before the start that the opening doesn't hold, so the only ones of them that still count, in whichever month they are now. They are the rows that already counted for a later month (they left the opening) and those deleted at the start (the balances didn't have them: restored, they count; a before-Pocket one never does, its money was in the balances anyway).
+  - `held`: the automatic entries already logged that the opening holds. `createdAt` is an entry's due date, so nothing else tells one logged before the start on its very day from one logged after it.
+- **A payment the opening holds settles its line in the month it counts for now.** Moved to janvier, it counts in no figure there, and janvier neither plans, asks for nor logs that payment; moved back, janvier plans it again; deleted, it is to come again but never logs itself. Each reader gets this from the rows (`withPaid`, as `paid` beside `start` on the first rule), so two devices agree once their rows do. The same rule settles a due item validated with a date before the start.
+- **`passed` names the first month's payment only.** If the line's account later takes an earlier month start, it follows that payment, not the next month's.
+- **The step lists the first month's lines only:** an account already in its next month plans its lines there, and they aren't in the figure.
 - **A row typed after the start, dated before it,** is stored with `beforePocket: true`: balances, pots and loans already skip it, and an older app reads it. It makes no pending repay. Changing its date past the start clears the flag. It can be edited like any row; only paid-early rows keep the old limit (amount and line).
 - **Restart corrections** are one adjustment per opening account under a deterministic id, written as deleted when there is nothing to correct, so two restarts merge into one.
 - **Rows already counted for a later month** at a restart leave the opening, shown as _Déjà compté en janvier_.
@@ -197,8 +203,12 @@ export const firstMonthStartSchema = z.object({
   at: timestampSchema, // the moment
   day: isoDateSchema, // its Paris day
   opening: centsSchema, // signed
-  passed: z.array(idSchema), // dated lines already in the balance
+  passed: z.array(idSchema), // dated lines of the first month already in the balance
+  later: z.array(idSchema), // earlier rows the opening doesn't hold: they count
+  held: z.array(idSchema), // automatic entries it holds: they don't
 });
+// and beside `start`, derived at each read, never stored nor exported:
+// `paid?: { lineId: Id; month: MonthKey }[]`
 
 // engine/first-month.ts
 export function firstMonthOf(
@@ -209,6 +219,12 @@ export function ignoredIn(
   month: MonthKey,
   ctx: CalendarContext,
 ): boolean; // read by plannedIn
+/** The rules with `paid`: the payments the opening holds, by the month they count for now. */
+export function withPaid(
+  rows: readonly PaidRow[],
+  ctx: RowContext,
+): MonthStartRule[];
+export function paidMonths(line: Line, rules: MonthStartRule[]): MonthKey[];
 /** The line's own month from the start day on; the whole month without a start. */
 export function countedRange(
   line: Line,

@@ -524,16 +524,17 @@ describe("a restart", () => {
     if (!entry) throw new Error("not logged");
     begin(s);
     const figure = left(s);
-    const jan = left(s, JAN);
+    const jan = left(s, JAN) as number;
     const balance = s.accountBalance(ID.courant);
-    for (const over of [
-      { lineId: ID.courses },
-      { lineId: ID.telephone, countsFor: JAN },
-      { lineId: null, countsFor: JAN },
-    ]) {
+    for (const [over, paid] of [
+      [{ lineId: ID.courses }, 0],
+      // Janvier's payment is made: no longer to come.
+      [{ lineId: ID.telephone, countsFor: JAN }, 1600],
+      [{ lineId: null, countsFor: JAN }, 0],
+    ] as const) {
       upsert(s, entry.id, "2026-12-20", { amount: 1600, ...over });
       expect(left(s)).toBe(figure);
-      expect(left(s, JAN)).toBe(jan);
+      expect(left(s, JAN)).toBe(jan + paid);
       expect(s.accountBalance(ID.courant)).toBe(balance);
     }
   });
@@ -824,6 +825,346 @@ describe("a row dated before the start, typed after it", () => {
     expect(s.accountBalance(ID.livret)).toBe(300000);
     expect(s.potBalance(ID.pot).balance).toBe(300000);
     expect(s.accountBalance(ID.pret)).toBe(owed);
+  });
+});
+
+describe("a payment the opening holds, moved to another month", () => {
+  const SALARY = { type: "income", amount: 240000, lineId: ID.salaire };
+  /** The same old setup twice: restarted once `prepare` ran, and not. */
+  const both = (prepare: (s: Ledger) => void, kept?: Id[]) => {
+    const s = oldSetup();
+    prepare(s);
+    const plain = s.fork(DEVICE_B);
+    begin(s, kept ? { kept } : {});
+    return { s, plain, each: [s, plain] };
+  };
+  const sameBalances = (s: Ledger, plain: Ledger) =>
+    expect([ID.courant, ID.especes].map((id) => s.accountBalance(id))).toEqual(
+      [ID.courant, ID.especes].map((id) => plain.accountBalance(id)),
+    );
+  const automatic = (s: Ledger, ...ids: Id[]) => {
+    for (const id of ids) s.edit("line", id, { automatic: true });
+  };
+
+  it("an automatic salary: janvier neither plans nor logs it, and moved back it does", () => {
+    for (const back of [false, true]) {
+      const { s, plain, each } = both((w) => {
+        automatic(w, ID.salaire);
+        w.at(d("2026-12-31"));
+        upsert(w, tx(3), "2026-12-31", { ...SALARY, countsFor: DEC });
+      });
+      const [dec, jan] = [left(s) as number, left(s, JAN) as number];
+      for (const w of each) {
+        upsert(w, tx(3), "2026-12-31", { ...SALARY, countsFor: JAN });
+      }
+      expect(item(s, ID.salaire, JAN)).toBeUndefined();
+      expect([left(s), left(s, JAN)]).toEqual([dec, jan - 240000]);
+      if (back) {
+        for (const w of each) {
+          upsert(w, tx(3), "2026-12-31", { ...SALARY, countsFor: DEC });
+        }
+        expect(item(s, ID.salaire, JAN)?.status).toBe("upcoming");
+        expect([left(s), left(s, JAN)]).toEqual([dec, jan]);
+      }
+      for (const w of each) {
+        w.at(d("2027-01-05"));
+        expect(w.materialize()).toBe(back ? 1 : 0);
+        // And never later.
+        w.at(d("2027-01-20"));
+        expect(w.materialize()).toBe(0);
+      }
+      sameBalances(s, plain);
+      // Février is as usual.
+      s.at(d("2027-02-05"));
+      expect(s.materialize()).toBe(1);
+    }
+  });
+
+  it("an automatic bill's own entry, whichever month it moves to", () => {
+    const FEB = "2027-02" as MonthKey;
+    for (const month of [JAN, FEB]) {
+      const { s, plain, each } = both((w) => {
+        automatic(w, ID.telephone);
+        w.at(d("2026-12-20"));
+        w.materialize();
+        w.at(d("2026-12-22"));
+      });
+      const entry = s.state
+        .all("transaction")
+        .find((t) => t.source === "automatic");
+      if (!entry) throw new Error("not logged");
+      const jan = left(s, JAN) as number;
+      for (const w of each) {
+        upsert(w, entry.id, "2026-12-20", {
+          amount: 1600,
+          lineId: ID.telephone,
+          countsFor: month,
+        });
+      }
+      expect(item(s, ID.telephone, month)).toBeUndefined();
+      expect(left(s, JAN)).toBe(month === JAN ? jan + 1600 : jan);
+      for (const w of each) {
+        w.at(d("2027-02-20"));
+        expect(w.materialize()).toBe(1);
+      }
+      sameBalances(s, plain);
+    }
+  });
+
+  it("a line to validate by hand isn't due, after its date is corrected too", () => {
+    const { s, plain, each } = both(() => {});
+    const jan = left(s, JAN) as number;
+    for (const w of each) {
+      w.at(d("2027-01-06"));
+      upsert(w, tx(2), "2027-01-05", { amount: 78000, lineId: ID.loyer });
+      expect(w.tx(tx(2))?.countsFor).toBe(JAN);
+      // Saved again, it stays there.
+      upsert(w, tx(2), "2027-01-05", { amount: 78000, lineId: ID.loyer });
+      expect(w.tx(tx(2))?.countsFor).toBe(JAN);
+    }
+    expect(item(s, ID.loyer, JAN)).toBeUndefined();
+    expect(left(s, JAN)).toBe(jan + 78000);
+    sameBalances(s, plain);
+  });
+
+  it("an account's new month start moves it, and gives it back", () => {
+    const { s, plain, each } = both((w) => {
+      w.put(
+        fixtureRecord(
+          "line",
+          line({
+            id: ID.extra,
+            name: "Cantine",
+            kind: "bill",
+            amount: 4000,
+            dueDay: 3,
+            automatic: true,
+            defaultAccountId: ID.especes,
+          }),
+        ),
+      );
+      w.at(d("2027-01-03"));
+      w.materialize();
+      expect(w.accountBalance(ID.especes)).toBe(1000);
+    });
+    const month = (w: Ledger, startDay: number | null) =>
+      w.ok({ type: "account.monthStart", id: ID.especes, body: { startDay } });
+    for (const w of each) month(w, 2);
+    const entry = s.state.all("transaction").find((t) => t.lineId === ID.extra);
+    expect(entry?.countsFor).toBe(JAN);
+    expect(item(s, ID.extra, JAN)).toBeUndefined();
+    for (const w of each) {
+      w.ok({ type: "automatic.materialize" });
+      month(w, null);
+      w.ok({ type: "automatic.materialize" });
+      w.at(d("2027-01-04"));
+      w.ok({ type: "automatic.materialize" });
+    }
+    sameBalances(s, plain);
+    for (const w of each) {
+      w.at(d("2027-02-03"));
+      w.ok({ type: "automatic.materialize" });
+    }
+    sameBalances(s, plain);
+    expect(s.accountBalance(ID.especes)).toBe(-3000);
+  });
+
+  it("a line paid in décembre is planned in janvier once its account starts earlier", () => {
+    const { s, plain, each } = both((w) => {
+      w.edit("line", ID.telephone, {
+        automatic: true,
+        defaultAccountId: ID.especes,
+      });
+      w.at(d("2027-01-03"));
+      w.materialize();
+    });
+    for (const w of each) {
+      w.ok({
+        type: "account.monthStart",
+        id: ID.especes,
+        body: { startDay: 2 },
+      });
+    }
+    expect(item(s, ID.telephone, JAN)?.planned).toBe(1600);
+    for (const w of each) {
+      w.at(d("2027-01-20"));
+      w.ok({ type: "automatic.materialize" });
+    }
+    sameBalances(s, plain);
+    expect(s.accountBalance(ID.especes)).toBe(5000 - 3200);
+  });
+
+  it("deleted there, the payment is to come again, never logged alone", () => {
+    const { s, plain, each } = both((w) => {
+      automatic(w, ID.salaire);
+      w.at(d("2026-12-31"));
+      upsert(w, tx(3), "2026-12-31", { ...SALARY, countsFor: DEC });
+    });
+    const jan = left(s, JAN);
+    for (const w of each) {
+      upsert(w, tx(3), "2026-12-31", { ...SALARY, countsFor: JAN });
+      w.ok({ type: "transaction.delete", id: tx(3) });
+      w.at(d("2027-01-05"));
+      expect(w.materialize()).toBe(0);
+      expect(item(w, ID.salaire, JAN)).toMatchObject({
+        status: "due",
+        automatic: false,
+      });
+    }
+    expect(left(s, JAN)).toBe(jan);
+    sameBalances(s, plain);
+  });
+
+  it("one deleted before the restart wasn't in the balances: restored, it counts", () => {
+    const { s } = both((w) => {
+      upsert(w, tx(3), "2026-12-15", { amount: 1600, lineId: ID.telephone });
+      w.ok({ type: "transaction.delete", id: tx(3) });
+    });
+    const figure = left(s) as number;
+    const balance = s.accountBalance(ID.courant);
+    s.ok({ type: "transaction.restore", id: tx(3) });
+    expect(s.accountBalance(ID.courant)).toBe(balance - 1600);
+    expect(item(s, ID.telephone)).toMatchObject({ status: "settled" });
+    // Planned before, paid now.
+    expect(left(s)).toBe(figure);
+  });
+
+  it("two devices agree, one moving the row, the other restarting", () => {
+    const a = oldSetup();
+    automatic(a, ID.salaire);
+    a.at(d("2026-12-31"));
+    upsert(a, tx(3), "2026-12-31", { ...SALARY, countsFor: DEC });
+    const b = a.fork(DEVICE_B);
+    b.ctx();
+    begin(a);
+    Ledger.sync(a, b);
+    upsert(b, tx(3), "2026-12-31", { ...SALARY, countsFor: JAN });
+    Ledger.sync(a, b);
+    const balance = a.accountBalance(ID.courant);
+    for (const s of [a, b]) {
+      s.at(d("2027-01-05"));
+      expect(s.materialize()).toBe(0);
+      expect(s.accountBalance(ID.courant)).toBe(balance);
+      expect(left(s, JAN)).toBe(-78000 - 1600 - 10000);
+    }
+  });
+
+  it("what settles a month is never exported nor stored", () => {
+    const { s } = both(() => {});
+    upsert(s, tx(2), "2026-12-15", {
+      amount: 78000,
+      lineId: ID.loyer,
+      countsFor: JAN,
+    });
+    expect(s.rules()[0]?.paid).toContainEqual({
+      lineId: ID.loyer,
+      month: JAN,
+    });
+    const json = exportDataFrom(s.state);
+    expect(json.rules[0]).not.toHaveProperty("paid");
+    const other = new Ledger([], { today: s.today });
+    other.apply(importLegacy(json, other.ctx()), STAMP);
+    expect(other.rules()).toEqual(s.rules());
+  });
+});
+
+describe("the lines of the step are the month's", () => {
+  it("one whose account is in janvier already isn't listed: ticked, it changed nothing", () => {
+    const s = inSetup("2027-01-03");
+    s.edit("account", ID.especes, {
+      monthStart: [{ fromMonth: DEC, startDay: 2 }],
+    });
+    s.put(
+      fixtureRecord(
+        "line",
+        line({
+          id: ID.extra,
+          name: "Cantine",
+          kind: "bill",
+          amount: 1600,
+          dueDay: 4,
+          defaultAccountId: ID.especes,
+        }),
+      ),
+    );
+    expect(beginPreview(s.state, s.today, "").lines).toEqual([]);
+    expect(begin(s).left).toBe(120000);
+    expect(item(s, ID.extra, JAN)?.planned).toBe(1600);
+  });
+
+  it("one whose account is later than the budget is listed, and the figure is their sum", () => {
+    // Espèces from the 10th: on 6 December it is still in novembre.
+    const s = inSetup("2026-12-06");
+    s.edit("account", ID.especes, {
+      monthStart: [{ fromMonth: DEC, startDay: 10 }],
+    });
+    for (const [n, dueDay] of [
+      [1, 7],
+      [2, 22],
+    ] as const) {
+      s.put(
+        fixtureRecord(
+          "line",
+          line({
+            id: tx(50 + n),
+            name: `Espèces ${dueDay}`,
+            kind: "bill",
+            amount: 1000 * n,
+            dueDay,
+            defaultAccountId: ID.especes,
+          }),
+        ),
+      );
+    }
+    const step = beginPreview(s.state, s.today, "");
+    expect(step.lines.map((l) => l.dueDate)).toEqual([
+      "2026-12-20",
+      "2026-12-22",
+      "2026-12-28",
+      "2027-01-07",
+    ]);
+    const all = step.lines.map((l) => l.lineId);
+    const total = step.lines.reduce((sum, l) => sum + l.amount, 0);
+    expect(begin(s.fork(DEVICE_A), { kept: all }).left).toBe(120000 - total);
+    expect(
+      begin(s.fork(DEVICE_A), {
+        kept: all,
+        amounts: [{ lineId: tx(52), amount: 2500 }],
+      }).left,
+    ).toBe(120000 - total - 500);
+    const none = s.fork(DEVICE_A);
+    expect(begin(none, { kept: [] }).left).toBe(120000);
+  });
+});
+
+describe("a due item validated with a date before the start", () => {
+  it("is settled, the balance unchanged; its row deleted, it is due again", () => {
+    for (const automatic of [false, true]) {
+      const s = inSetup();
+      begin(s);
+      s.at(d("2026-12-21"));
+      expect(item(s, ID.telephone)?.status).toBe("due");
+      s.edit("line", ID.telephone, { automatic });
+      s.ok({
+        type: "due.validate",
+        body: {
+          lineId: ID.telephone,
+          month: DEC,
+          amount: 1600,
+          accountId: ID.courant,
+          date: d("2026-12-14"),
+          transactionId: tx(1),
+        },
+      });
+      expect(item(s, ID.telephone)).toBeUndefined();
+      expect([left(s), s.accountBalance(ID.courant)]).toEqual([110000, 115000]);
+      expect(s.materialize()).toBe(0);
+      expect(item(s, ID.telephone, JAN)?.planned).toBe(1600);
+      s.ok({ type: "transaction.delete", id: tx(1) });
+      expect(item(s, ID.telephone)?.status).toBe("due");
+      expect(s.materialize()).toBe(0);
+      expect([left(s), s.accountBalance(ID.courant)]).toEqual([108400, 115000]);
+    }
   });
 });
 

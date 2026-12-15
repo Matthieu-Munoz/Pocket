@@ -14,7 +14,7 @@ import {
   ownMonthAccounts,
 } from "./account-months";
 import { addMonths, budgetMonthOf, monthsBetween } from "./calendar";
-import { ignoredIn } from "./first-month";
+import { ignoredIn, paidMonths } from "./first-month";
 import {
   dayLeftOut,
   instalmentMonths,
@@ -253,8 +253,8 @@ export function potTargetPace(
 
 /**
  * Whether the line's occurrence of the month is settled, so in today's
- * balance: ignored in the first month (`ignoredIn`), or with rows, read in the current month, and in any month for a line whose
- * account has its own (`comingMonths` skips the same ones).
+ * balance: in the first month's opening (`ignoredIn`), or with rows, read in
+ * the current month, and in any month for a line whose account has its own (`comingMonths` skips the same ones).
  */
 function alreadyMade(
   line: Line,
@@ -426,8 +426,13 @@ export function loanProgress(
   const endMonth = lastMonthOf(line, input);
   if (startKnown && endMonth !== null) {
     total = occurrences(line, line.startMonth, endMonth, input);
-    // The current month may be made with no row: ignored in the first month.
-    const madeFromNow = [...new Set([current, ...actuals.keys()])].filter(
+    // A month may be made with no row here: the first month's opening holds it.
+    const maybe = [
+      current,
+      ...actuals.keys(),
+      ...paidMonths(line, input.rules),
+    ];
+    const madeFromNow = [...new Set(maybe)].filter(
       (m) => m >= current && isMade(m) && scheduledIn(line, m, input),
     );
     made =

@@ -583,10 +583,14 @@ function unsettledStatus(
   return dueDate <= today ? "due" : "upcoming";
 }
 
-/** Lines with any row for the month, live or deleted. */
+/**
+ * Lines with any row for the month, live or deleted, those the first month's
+ * opening holds included: deleted, such a payment is to come again, by hand.
+ */
 function touchedLines(input: MonthInput): Set<string> {
   const ids = new Set<string>();
-  for (const tx of rowsOfMonth(input)) {
+  const { history: transactions = input.transactions } = input;
+  for (const tx of rowsOfMonth({ ...input, transactions })) {
     if (tx.lineId !== null) ids.add(tx.lineId);
   }
   return ids;

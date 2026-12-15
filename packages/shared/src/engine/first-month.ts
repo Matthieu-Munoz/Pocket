@@ -4,7 +4,7 @@
 // rule, which every formula reads; with none, everything here is a no-op.
 // Pure.
 import type { Line } from "../domain/lines";
-import type { FirstMonthStart } from "../domain/months";
+import type { FirstMonthStart, PaidOccurrence } from "../domain/months";
 import type { Cents, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import {
@@ -18,6 +18,7 @@ import {
 import {
   type BudgetMonthRange,
   budgetMonthOf,
+  budgetMonthRange,
   daysLeft,
   type MonthStartRule,
 } from "./calendar";
@@ -28,11 +29,13 @@ import { dueDate } from "./schedule";
  * The start and the budget month that holds it; null without one. `rules` are
  * the budget's (`ctx.rules`): an account's own (`accountRules`) don't carry it.
  */
-export function firstMonthOf(
-  rules: MonthStartRule[],
-): { month: MonthKey; start: FirstMonthStart } | null {
-  for (const { start } of rules) {
-    if (start) return { month: budgetMonthOf(start.day, rules), start };
+export function firstMonthOf(rules: MonthStartRule[]): {
+  month: MonthKey;
+  start: FirstMonthStart;
+  paid: readonly PaidOccurrence[];
+} | null {
+  for (const { start, paid = [] } of rules) {
+    if (start) return { month: budgetMonthOf(start.day, rules), start, paid };
   }
   return null;
 }
@@ -60,9 +63,10 @@ export function withOpening(
  * planned nowhere (`plannedIn`):
  *
  * - dated, due before the start day, in any month;
- * - dated, one of the start's `passed`, in the line's own month that holds the
- *   start day (the budget's first, but for an account already in its next
- *   month), whatever its day has become since;
+ * - dated, one of the start's `passed`, in the first month, whatever its day
+ *   has become since (`passedIn`);
+ * - dated, with a row the opening holds that counts for the month now (`paid`),
+ *   in any month: moved to janvier, a payment is janvier's, already made;
  * - everyday, when the line's own month ended before the start day.
  */
 export function ignoredIn(
@@ -72,11 +76,81 @@ export function ignoredIn(
 ): boolean {
   const first = firstMonthOf(ctx.rules);
   if (!first) return false;
-  const { day, passed } = first.start;
+  const { day } = first.start;
   const due = dueDate(line, month, ctx);
   if (due === null) return ownRange(line, month, ctx).end < day;
   if (due < day) return true;
-  return passed.includes(line.id) && month === lineMonthOf(line, day, ctx);
+  return (
+    passedIn(line, month, first, ctx) ||
+    first.paid.some((p) => p.lineId === line.id && p.month === month)
+  );
+}
+
+/**
+ * Whether the month's occurrence is the one `passed` means: the first month's,
+ * or the same payment when its account has since taken a month of its own that
+ * gives the day to the next one (4 January, in janvier from the 2nd). Not
+ * that next month's own payment, due after the budget's first month.
+ */
+function passedIn(
+  line: Line,
+  month: MonthKey,
+  first: { month: MonthKey; start: FirstMonthStart },
+  ctx: CalendarContext,
+): boolean {
+  const { day, passed } = first.start;
+  if (!passed.includes(line.id)) return false;
+  if (month === first.month) return true;
+  if (month !== lineMonthOf(line, day, ctx)) return false;
+  const due = dueDate(line, month, ctx);
+  return due !== null && due <= budgetMonthRange(first.month, ctx.rules).end;
+}
+
+/** The later months whose payment of the line the opening holds already (`paid`). */
+export function paidMonths(line: Line, rules: MonthStartRule[]): MonthKey[] {
+  const paid = firstMonthOf(rules)?.paid ?? [];
+  return paid.filter((p) => p.lineId === line.id).map((p) => p.month);
+}
+
+/**
+ * The rules with the payments the opening holds (`paid`), worked out from
+ * `rows`: each live row on a dated line that the months don't count
+ * (`countsFrom`) settles its line in the month it counts for now, whichever
+ * moved it there. The money is in the opening and on the account: the month
+ * neither plans the payment, nor logs it, nor counts it. Moved back, the month
+ * plans it again. The same array without a start, or with nothing to change.
+ */
+export function withPaid(
+  rows: readonly PaidRow[],
+  ctx: RowContext,
+): MonthStartRule[] {
+  const first = firstMonthOf(ctx.rules);
+  if (!first) return ctx.rules;
+  const lines = new Map(ctx.lines.map((l) => [l.id, l]));
+  const found = new Map<string, PaidOccurrence>();
+  for (const tx of rows) {
+    if (tx.lineId === null || tx.deletedAt !== null) continue;
+    const line = lines.get(tx.lineId);
+    if (!line || line.kind === "spending") continue;
+    const month = countedMonthOf(tx, ctx);
+    const key = `${month}:${line.id}`;
+    if (month < first.month || found.has(key)) continue;
+    if (countsFrom(first.start, tx, lines, ctx)) continue;
+    found.set(key, { lineId: line.id, month });
+  }
+  const paid = [...found]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([, p]) => p);
+  const same =
+    paid.length === first.paid.length &&
+    paid.every(
+      (p, i) =>
+        p.lineId === first.paid[i]?.lineId && p.month === first.paid[i]?.month,
+    );
+  if (same) return ctx.rules;
+  return ctx.rules.map(({ paid: _before, ...rule }) =>
+    rule.start && paid.length > 0 ? { ...rule, paid } : rule,
+  );
 }
 
 /**
@@ -150,6 +224,9 @@ type CountedRow = Pick<
   "accountId" | "countsFor" | "createdAt" | "date" | "id" | "lineId" | "source"
 >;
 
+/** What `withPaid` reads of a row. */
+type PaidRow = CountedRow & Pick<Transaction, "deletedAt">;
+
 /** Whether the months read this row: one of `countedRows`. Always, without a start. */
 export function isCounted(tx: CountedRow, ctx: RowContext): boolean {
   const first = firstMonthOf(ctx.rules);
@@ -165,9 +242,10 @@ export function isCounted(tx: CountedRow, ctx: RowContext): boolean {
 /**
  * Whether a row counts once the month started. What the opening holds is
  * settled at the start, so a row's later month or date never decides it alone
- * (moved to janvier, a row it holds would be deducted twice):
+ * (moved to janvier, a row it holds would be deducted twice; there it settles
+ * its line instead, `withPaid`):
  *
- * - typed before the start: only one of `later`, which left the opening;
+ * - typed before the start: only one of `later`, which it doesn't hold;
  * - typed after it: when dated from the start day on. The balances given
  *   already held an earlier one;
  * - an automatic entry's `createdAt` is its due date, so it is judged by that
@@ -189,22 +267,30 @@ function countsFrom(
   if (due < start.day || start.held.includes(tx.id)) return false;
   const line = tx.lineId === null ? undefined : lines.get(tx.lineId);
   if (!line || !start.passed.includes(line.id)) return true;
-  return (
-    due > start.day &&
-    countedMonthOf(tx, ctx) !== lineMonthOf(line, start.day, ctx)
-  );
+  if (due === start.day) return false;
+  const first = { month: budgetMonthOf(start.day, ctx.rules), start };
+  return !passedIn(line, countedMonthOf(tx, ctx), first, ctx);
 }
 
 /**
  * A month input's rows: `transactions` as the months count them and, with a
- * start only, `history`: every row, for the balances.
+ * start only, `history`: every row, for the balances, and the `rules` with the
+ * payments the opening holds among these very rows (`withPaid`). Spread after
+ * the input's own `rules`.
  */
 export function countedInput(
   rows: Transaction[],
   ctx: RowContext,
-): { transactions: Transaction[]; history?: Transaction[] } {
-  const transactions = countedRows(rows, ctx);
-  return firstMonthOf(ctx.rules)
-    ? { transactions, history: rows }
-    : { transactions };
+): {
+  transactions: Transaction[];
+  history?: Transaction[];
+  rules?: MonthStartRule[];
+} {
+  if (!firstMonthOf(ctx.rules)) return { transactions: rows };
+  const rules = withPaid(rows, ctx);
+  return {
+    transactions: countedRows(rows, { ...ctx, rules }),
+    history: rows,
+    rules,
+  };
 }

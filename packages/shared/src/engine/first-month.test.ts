@@ -6,7 +6,7 @@ import type { Line, LineOverride } from "../domain/lines";
 import type { MonthClose } from "../domain/months";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import { addDays } from "../domain/primitives";
-import { accountBalance } from "./balances";
+import { accountBalance, countsForMonth } from "./balances";
 import { weekOf } from "./calendar";
 import { weekReview } from "./checkin";
 import { closePreview, closeSnapshot } from "./close";
@@ -344,6 +344,29 @@ describe("rows from before the start", () => {
     expect(countedRows(before, input)).toBe(countedRows(before, input));
     expect(countedRows(before, input)).toBe(input.transactions);
   });
+
+  it("the input works out what the opening paid from its own rows", () => {
+    const held = row({
+      date: d("2026-12-10"),
+      lineId: ID.telephone,
+      countsFor: JAN,
+    });
+    const input = exampleInput(JAN, undefined, { transactions: [held] });
+    expect(input.rules[0]?.paid).toEqual([
+      { lineId: ID.telephone, month: JAN },
+    ]);
+    expect(plannedOf(input, ID.telephone)).toBeNull();
+    expect(plannedOf(inputOfMonth(input, m("2027-02")), ID.telephone)).toBe(
+      1600,
+    );
+    // The rules of an earlier read, the row deleted since.
+    const gone = [{ ...held, deletedAt: AT }];
+    const again = { ...input, ...countedInput(gone, input) };
+    expect(again.rules[0]).not.toHaveProperty("paid");
+    expect(plannedOf(again, ID.telephone)).toBe(1600);
+    // Unchanged, the same array.
+    expect(countedInput([held], input).rules).toBe(input.rules);
+  });
 });
 
 describe("an account on a month of its own", () => {
@@ -439,6 +462,54 @@ describe("what an ignored payment is to a purchase, a loan and a pot", () => {
       total: 5,
       projectedEnd: "2027-02",
     });
+  });
+
+  it("a loan's, its row moved to a later month", () => {
+    const loan = account({
+      id: ID.pret,
+      name: "Prêt",
+      kind: "loan",
+      startingBalance: 60000,
+      startingDate: d("2026-12-01"),
+    });
+    const payment = line({
+      id: ID.extra,
+      name: "Prêt",
+      kind: "bill",
+      amount: 20000,
+      dueDay: 10,
+      startMonth: m("2026-10"),
+      endMonth: m("2027-03"),
+      loanAccountId: ID.pret,
+    });
+    const held = row({
+      date: d("2026-12-12"),
+      amount: 20000,
+      lineId: ID.extra,
+      countsFor: JAN,
+    });
+    const input = exampleInput(DEC, undefined, {
+      accounts: [...ACCOUNTS, loan],
+      lines: [...LINES, payment],
+      transactions: [held],
+    });
+    // Octobre, novembre, décembre and janvier: février and mars are left.
+    expect(loanProgress(loan, input, 40000, TODAY)).toMatchObject({
+      made: 4,
+      total: 6,
+      projectedEnd: "2027-03",
+    });
+    expect(
+      countsForMonth({ ...held, countsFor: null }, input.lines, input),
+    ).toBe(DEC);
+    // Typed on 5 January: the month of its due date, paid already or not.
+    expect(
+      countsForMonth(
+        { ...held, date: d("2027-01-04"), countsFor: null },
+        input.lines,
+        input,
+      ),
+    ).toBe(JAN);
   });
 
   it("a pot's pace starts next month", () => {

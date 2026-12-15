@@ -6,7 +6,7 @@
 //   for the next month: the rows logged for it before a restart (_Déjà compté
 //   en janvier_) and the income ticked as received early. Stored once, with
 //   the lines the balances already hold (`passed`).
-// - Which earlier rows left the opening (`later`) is stored too: a row may
+// - Which earlier rows the opening doesn't hold (`later`) is stored too: a row may
 //   change month afterwards, by hand or with its account's month start.
 // - At the end of setup the balances are the accounts' starting ones. At a
 //   restart each is corrected by one adjustment under a natural-key id, written
@@ -27,7 +27,7 @@ import {
   type IsoDate,
   type MonthKey,
 } from "../domain/primitives";
-import { countedMonthOf, lineMonthOf } from "../engine/account-months";
+import { countedMonthOf } from "../engine/account-months";
 import { accountBalance } from "../engine/balances";
 import {
   addMonths,
@@ -83,7 +83,7 @@ const earlyId = (lineId: Id) =>
 export type BeginStep = {
   /** The accounts of the opening, with today's balances, in list order. */
   accounts: { id: Id; name: string; balance: Cents }[];
-  /** The dated lines due from today to the month's end, by due date. */
+  /** The first month's dated lines due from today on, by due date: what its figure counts. */
   lines: {
     lineId: Id;
     name: string;
@@ -137,8 +137,8 @@ type Step = BeginStep & {
   month: MonthKey;
   /** Lines of the first month settled already: their rows are in the balances. */
   settled: Id[];
-  /** The dated lines of the first month, each with its own month. */
-  planned: { lineId: Id; month: MonthKey }[];
+  /** The dated lines of the first month. */
+  planned: Id[];
   /** `FirstMonthStart`'s. */
   later: Id[];
   held: Id[];
@@ -167,27 +167,19 @@ function stepOf(state: LocalState, today: IsoDate): Step {
   if (rules.length === 0) return { accounts, month, nextMonth, ...empty };
 
   const input = ledgerMonthInput(state, month);
-  const { end } = input.range;
   const names = new Map(input.lines.map((l) => [l.id, l]));
   const lines: BeginStep["lines"] = [];
   const settled: Id[] = [];
-  // Each line in the month it is in today: an account may already be in its next one.
-  const monthOf = new Map(
-    input.lines.map((l) => [l.id, lineMonthOf(l, today, input)]),
-  );
-  const items = [...new Set([month, ...monthOf.values()])]
-    .sort()
-    .flatMap((m) =>
-      dueItems(inputOfMonth(input, m), today).filter(
-        (d) => monthOf.get(d.lineId) === m,
-      ),
-    );
+  // The month being started, and no other: what is listed is what the figure
+  // counts. An account already in its next month plans its lines there, and
+  // one later than the budget may have one due after the budget's last day.
+  const items = dueItems(input, today);
   for (const item of items) {
     if (item.status === "settled") {
-      if (item.month === month) settled.push(item.lineId);
+      settled.push(item.lineId);
       continue;
     }
-    if (!isToCome(item, today, end)) continue;
+    if (item.planned <= 0 || item.dueDate < today) continue;
     lines.push({
       lineId: item.lineId,
       name: names.get(item.lineId)?.name ?? "",
@@ -220,11 +212,15 @@ function stepOf(state: LocalState, today: IsoDate): Step {
             dueDate: d.dueDate,
             amount: d.planned,
           }));
-  // Deleted rows too: restored, one counts again where it did.
   const later = input.transactions.filter(
     (tx) => countedMonthOf(tx, input) > month,
   );
-  const left = new Set<Id>(later.map((tx) => tx.id));
+  // A deleted row isn't in the balances: restored, it counts where it is, but
+  // a before-Pocket one, whose money they hold whatever becomes of it.
+  const gone = input.transactions.filter(
+    (tx) => tx.deletedAt !== null && !tx.beforePocket,
+  );
+  const left = new Set<Id>([...later, ...gone].map((tx) => tx.id));
   return {
     accounts,
     lines,
@@ -232,7 +228,7 @@ function stepOf(state: LocalState, today: IsoDate): Step {
     month,
     nextMonth,
     settled,
-    planned: items.map(({ lineId, month: of }) => ({ lineId, month: of })),
+    planned: items.map(({ lineId }) => lineId),
     later: [...left].sort(),
     held: input.transactions
       .filter((tx) => tx.source === "automatic" && !left.has(tx.id))
@@ -345,7 +341,7 @@ function checkedBalances(
 }
 
 function begin(state: LocalState, body: MonthBegin, ctx: CommandContext) {
-  const rules = ledgerRequireRules(state);
+  ledgerRequireRules(state);
   const { settings } = ensureSettings(state, ctx);
   const restart = settings.setupDoneAt !== null;
   if (restart && !canRestart(state, ctx.today)) {
@@ -379,15 +375,11 @@ function begin(state: LocalState, body: MonthBegin, ctx: CommandContext) {
     if (!line) throw refuse.notFound();
     const item = listed.get(lineId);
     if (!item || !kept.has(lineId) || amount === item.amount) continue;
-    const of = lineMonthOf(line, ctx.today, {
-      rules,
-      accounts: state.all("account"),
-    });
     made.overrides.push({
       lineId,
-      previous: overrideOf(state, lineId, of)?.amount ?? null,
+      previous: overrideOf(state, lineId, month)?.amount ?? null,
     });
-    const row = overrideRow(state, { lineId, month: of, amount }, ctx.now);
+    const row = overrideRow(state, { lineId, month, amount }, ctx.now);
     writes.put({ kind: "lineOverride", id: row.id, data: row });
   }
   if (restart) writes.put(...sameAmounts(state, step, made, ctx));
@@ -531,12 +523,12 @@ function corrections(
  */
 function sameAmounts(
   state: LocalState,
-  { planned }: Step,
+  { month, planned }: Step,
   made: FirstMonth["made"],
   ctx: CommandContext,
 ): RecordWrite[] {
   const changed = new Set<Id>(made.overrides.map((o) => o.lineId));
-  return planned.flatMap(({ lineId, month }): RecordWrite[] => {
+  return planned.flatMap((lineId): RecordWrite[] => {
     if (changed.has(lineId)) return [];
     const stored = overrideOf(state, lineId, month);
     if (!stored) {
@@ -619,14 +611,9 @@ function undoRestart(state: LocalState, ctx: CommandContext) {
       rowWrite("transaction", { ...gone.row, lineId: null }),
     );
   }
-  const calendar = {
-    rules: ledgerRules(state),
-    accounts: state.all("account"),
-  };
   for (const { lineId, previous } of record.made.overrides) {
-    const line = state.get("line", lineId);
-    if (!line) continue;
-    const month = lineMonthOf(line, record.day, calendar);
+    if (!state.get("line", lineId)) continue;
+    const { month } = record;
     const stored = overrideOf(state, lineId, month);
     if (previous !== null) {
       const row = overrideRow(

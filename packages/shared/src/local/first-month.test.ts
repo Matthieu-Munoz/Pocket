@@ -40,9 +40,6 @@ vi.mock("./records", async (importOriginal) => {
         : real.parseRecord(input),
   };
 });
-vi.mock("../crypto/envelope", async (importOriginal) =>
-  (await import("./test-support")).withFallback(await importOriginal()),
-);
 
 const p = testProvider();
 const keys = await deriveKeys(p, bytes(V.dataKey), V.epoch);

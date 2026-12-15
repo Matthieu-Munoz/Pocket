@@ -56,9 +56,10 @@ export const firstMonthStartSchema = z.object({
   /** The dated lines already in the balances, whatever their day. */
   passed: z.array(idSchema),
   /**
-   * The rows typed before it that already counted for a later month: they left
-   * the opening, so they alone of the earlier rows count, in whichever month
-   * they are now.
+   * The rows typed before it that the opening doesn't hold: those that already
+   * counted for a later month, which left it, and those deleted then, if ever
+   * restored. They alone of the earlier rows count, in whichever month they
+   * are now.
    */
   later: z.array(idSchema),
   /**
@@ -68,6 +69,13 @@ export const firstMonthStartSchema = z.object({
   held: z.array(idSchema),
 });
 export type FirstMonthStart = z.infer<typeof firstMonthStartSchema>;
+
+/** A dated line's payment of a month. */
+export const paidOccurrenceSchema = z.object({
+  lineId: idSchema,
+  month: monthKeySchema,
+});
+export type PaidOccurrence = z.infer<typeof paidOccurrenceSchema>;
 
 /**
  * The start as stored, `idFor("firstMonth", [])`: one a Pocket, the later

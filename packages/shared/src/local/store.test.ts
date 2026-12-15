@@ -27,9 +27,6 @@ import {
 } from "./test-support";
 import { type LocalRecord, RECORD_KINDS, type SealedRow } from "./types";
 
-vi.mock("../crypto/envelope", async (importOriginal) =>
-  (await import("./test-support")).withFallback(await importOriginal()),
-);
 vi.mock("../commands/run", async (importOriginal) =>
   (await import("./test-support")).withTestRules(await importOriginal()),
 );

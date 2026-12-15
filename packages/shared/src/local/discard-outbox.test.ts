@@ -18,9 +18,6 @@ import {
   testProvider,
 } from "./test-support";
 
-vi.mock("../crypto/envelope", async (importOriginal) =>
-  (await import("./test-support")).withFallback(await importOriginal()),
-);
 vi.mock("../commands/run", async (importOriginal) =>
   (await import("./test-support")).withTestRules(await importOriginal()),
 );
