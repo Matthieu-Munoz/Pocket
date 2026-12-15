@@ -19,10 +19,15 @@ import { changeWords } from "./envelope";
 import { envelopeDeps, useKeysDevice } from "./gate";
 import { remembersKey } from "./remember";
 import { usePhrase } from "./use-phrase";
+import { useWordsCheck } from "./words-check";
 
 export function SyncSection() {
   const device = useKeysDevice();
   const kept = usePhrase(device?.pocketId ?? null);
+  // Words changed on another device stop showing _Vérifiés_ (Y5): checked
+  // against the Pocket's envelope now and each time the page comes back;
+  // `usePhrase` reads them again when the check forgets them.
+  useWordsCheck(device?.pocketId ?? null);
   const router = useRouter();
   const snackbar = useSnackbar();
   const [asking, setAsking] = useState(false);
