@@ -98,6 +98,7 @@ const {
   NEST_INDENT,
   PendingRow,
   PotRowItem,
+  SectionButton,
   SectionTitle,
   UnassignedRowItem,
 } = await import("./parts");
@@ -581,5 +582,22 @@ describe("an account row as a header", () => {
         (n) => n.props.accessibilityRole === "header",
       ),
     ).toBe(false);
+  });
+});
+
+// TalkBack on the emulator (wave 7b fix round): Comptes read _Prêts_ before
+// _Créer une poche_. Android orders a parent's children for accessibility
+// by their place on screen, and the button's 48dp target, rounded to pixels,
+// overlapped the next section's title by one pixel: overlapping, the one
+// further left came first, the full-width title before the inset button.
+// The button keeps a full-width box of its own, at the title's left edge, so
+// the tie falls back to the top edge: the button first.
+describe("a section's text button", () => {
+  it("keeps a full-width wrapper Android doesn't flatten, so it reads before the next title", () => {
+    const tree = render(<SectionButton label="Créer une poche" onPress={() => {}} />);
+    const [outer] = tree.nodes;
+    expect(outer?.type).toBe("View");
+    expect(outer?.props.collapsable).toBe(false);
+    expect(outer?.style.alignSelf ?? "stretch").toBe("stretch");
   });
 });
