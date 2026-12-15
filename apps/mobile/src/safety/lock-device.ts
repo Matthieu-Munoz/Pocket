@@ -9,7 +9,6 @@ import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import { elapsedNow } from "../../modules/pocket-clock";
 import { setSecureWindow } from "../../modules/pocket-secure";
-import { SAFETY_COPY as C } from "./copy";
 import { promptAnswer } from "./lock-auth";
 import { createAppLock } from "./lock-model";
 
@@ -51,10 +50,10 @@ export const appLock = createAppLock({
       : SecureStore.deleteItemAsync(LOCK_ITEM, OPTIONS),
   // The since-boot clock: setting the phone's clock back hides no time away (R7).
   now: elapsedNow,
-  authenticate: async () => {
+  authenticate: async (title) => {
     if (!(await phoneHasScreenLock())) return "unavailable";
     const result = await LocalAuthentication.authenticateAsync({
-      promptMessage: C.prompt,
+      promptMessage: title,
       // The fingerprint, or the phone's own PIN, pattern or password.
       disableDeviceFallback: false,
       biometricsSecurityLevel: "weak",

@@ -22,6 +22,13 @@
 // and the phone's PIN screen cancelled looks like a stay away, only shorter:
 // a cancel away counts as the system's only when Pocket stayed away
 // `PROMPT_AWAY_MS` after it.
+//
+// The switch asks before it changes, both ways, with a title of its own: only
+// a success changes it (off also goes through on a phone with no screen lock
+// any more). Its prompt's trips away lock nothing while it waits for an
+// answer. A success starts the 5 minutes again; a cancel after 5 minutes away
+// or more locks, since nobody proved who came back.
+import { SAFETY_COPY as C } from "./copy";
 
 /** 5 minutes away, and Pocket locks again. */
 export const LOCK_AFTER_MS = 5 * 60_000;
@@ -36,8 +43,10 @@ export type AppLockDeps = {
   saveEnabled: (on: boolean) => Promise<void>;
   /** Milliseconds on a clock the phone's settings don't move, deep sleep counted. */
   now: () => number;
-  /** The system prompt: `unavailable` when the phone has no screen lock. */
-  authenticate: () => Promise<"success" | "cancel" | "unavailable">;
+  /** The system prompt, under `title`: `unavailable` when the phone has no screen lock. */
+  authenticate: (
+    title: string,
+  ) => Promise<"success" | "cancel" | "unavailable">;
   setSecure: (on: boolean) => void;
 };
 
@@ -54,7 +63,8 @@ export type AppLock = {
   promptIfOwed(): Promise<void>;
   background(): void;
   foreground(): void;
-  setEnabled(on: boolean): Promise<void>;
+  /** The switch, after its own prompt: whether it changed. Never rejects. */
+  setEnabled(on: boolean): Promise<boolean>;
 };
 
 export function createAppLock(deps: AppLockDeps): AppLock {
@@ -62,6 +72,10 @@ export function createAppLock(deps: AppLockDeps): AppLock {
   let state: LockState = on ? "locked" : "open";
   let awaySince: number | null = null;
   let prompting: Promise<void> | null = null;
+  /** The switch's prompt is open, or its answer is being saved. */
+  let changing = false;
+  /** Back from 5 minutes away or more while `changing`: a cancel locks. */
+  let overdue = false;
   /** Pocket in front (`AppState` "active"); not yet at launch. */
   let inFront = false;
   /** The lock screen shows and its prompt hasn't opened yet. */
@@ -79,6 +93,35 @@ export function createAppLock(deps: AppLockDeps): AppLock {
     tell();
   };
   if (state === "locked") deps.setSecure(true);
+  /** Locks in front, window secured, its prompt owed. */
+  const lockNow = () => {
+    owed = true;
+    set("locked");
+  };
+  const ask = (title: string) =>
+    deps.authenticate(title).catch(() => "cancel" as const);
+  const save = (next: boolean) =>
+    deps.saveEnabled(next).then(
+      () => true,
+      () => false,
+    );
+  /** The switch's prompt, then the save: whether it changed. */
+  const change = async (next: boolean): Promise<boolean> => {
+    const answer = await ask(next ? C.promptOn : C.promptOff);
+    if (answer === "cancel") {
+      if (overdue) lockNow();
+      return false;
+    }
+    const saved = (answer === "success" || !next) && (await save(next));
+    if (saved) on = next;
+    // Still away (the PIN screen's answer comes first): the 5 minutes start
+    // here, and the window stays secured until Pocket is back.
+    awaySince = on && !inFront ? deps.now() : null;
+    if (saved && !next) set("open");
+    if (state === "open") deps.setSecure(awaySince !== null);
+    if (saved) tell();
+    return saved;
+  };
 
   const lock: AppLock = {
     getState: () => state,
@@ -90,13 +133,13 @@ export function createAppLock(deps: AppLockDeps): AppLock {
       };
     },
     unlock() {
-      if (state !== "locked") return Promise.resolve();
+      if (state !== "locked" || changing) return Promise.resolve();
       owed = false;
       const cancelled = () => {
         if (!inFront) cancelledAwayAt = deps.now();
       };
       prompting ??= deps
-        .authenticate()
+        .authenticate(C.prompt)
         .then((answer) => {
           if (answer !== "cancel") set("open");
           else cancelled();
@@ -129,20 +172,20 @@ export function createAppLock(deps: AppLockDeps): AppLock {
       const away = deps.now() - awaySince;
       awaySince = null;
       if (state === "locked") return;
-      if (away >= LOCK_AFTER_MS || away < 0) {
-        state = "locked";
-        owed = true;
-        tell();
-      } else {
-        deps.setSecure(false);
-      }
+      if (away < LOCK_AFTER_MS && away >= 0) deps.setSecure(false);
+      // The switch's prompt hasn't answered yet: its answer decides.
+      else if (changing) overdue = true;
+      else lockNow();
     },
     async setEnabled(next) {
-      await deps.saveEnabled(next);
-      on = next;
-      awaySince = null;
-      if (!next) set("open");
-      tell();
+      if (next === on || changing || prompting) return false;
+      changing = true;
+      overdue = false;
+      try {
+        return await change(next);
+      } finally {
+        changing = false;
+      }
     },
   };
   return lock;

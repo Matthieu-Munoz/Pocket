@@ -209,7 +209,7 @@ describe("Réglages › Sécurité", () => {
   });
 
   it("no screen lock on the phone: the row above, with _Ouvrir les réglages_, read first; the switch disabled", () => {
-    const tree = security({ enabled: true, screenLock: false });
+    const tree = security({ screenLock: false });
     const row = byId(tree, "lock-no-screen-lock") as HostNode;
     const s = byId(tree, "lock-switch") as HostNode;
     expect(row.id).toBeLessThan(s.id);
@@ -219,5 +219,14 @@ describe("Réglages › Sécurité", () => {
     );
     expect(byId(tree, "Ouvrir les réglages")).toBeDefined();
     expect(s.props).toMatchObject({ disabled: true, checked: false });
+  });
+
+  it("no screen lock any more, the lock still on: it shows on and can be turned off", () => {
+    const tree = security({ enabled: true, screenLock: false });
+    expect(byId(tree, "lock-no-screen-lock")).toBeDefined();
+    expect(byId(tree, "lock-switch")?.props).toMatchObject({
+      disabled: false,
+      checked: true,
+    });
   });
 });
