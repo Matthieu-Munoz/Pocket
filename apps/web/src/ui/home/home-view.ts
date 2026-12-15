@@ -22,6 +22,7 @@ import {
   type Transaction,
   type TransactionUpsert,
 } from "@pocket/shared";
+import { unplannedActivityHref } from "@/ui/activity/links";
 import { potOptionLabel } from "@/ui/add/draft";
 
 /** A pot as Home's pot-paid bills read it: its name and what it can still cover. */
@@ -64,11 +65,6 @@ export function lineActivityHref(
   return activityOver(month, range, `line=${lineId}`);
 }
 
-/** _Hors plan_: Activity filtered to hors plan for the month. */
-export function unplannedActivityHref(month: MonthKey, range: Range): string {
-  return activityOver(month, range, "unplanned=1");
-}
-
 /**
  * The negative hero's named part (home.md § Interactions, audit M1):
  * Activity filtered on that line, or on hors plan, for the month, the same
@@ -80,7 +76,7 @@ export function heroContributorHref(
   range: Range,
 ): string {
   return target === "unplanned"
-    ? unplannedActivityHref(month, range)
+    ? unplannedActivityHref(month)
     : lineActivityHref(target, month, range);
 }
 

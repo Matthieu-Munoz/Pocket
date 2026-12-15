@@ -160,7 +160,7 @@ describe("the close table (month-close.md § Web layout, Close line row)", () =>
       `/activity?month=2026-11&from=2026-11-05&to=2026-12-04&line=${L.courses}`,
     );
     expect(table.unplannedHref).toBe(
-      "/activity?month=2026-11&from=2026-11-05&to=2026-12-04&unplanned=1",
+      "/activity?month=2026-11&period=counted&unplanned=1",
     );
   });
 

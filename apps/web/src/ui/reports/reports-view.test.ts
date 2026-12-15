@@ -253,7 +253,7 @@ describe("groupsReport", () => {
       tick: null,
       text: `524,05${NBSP}€`,
       changed: true,
-      href: "/activity?month=2026-11&unplanned=1",
+      href: "/activity?month=2026-11&period=counted&unplanned=1",
     });
   });
 

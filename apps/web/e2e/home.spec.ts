@@ -1154,7 +1154,7 @@ test("negative: the hero names hors plan and links to it", async ({
   await shoot(page, "home-negative", "audit-web-months");
   await link.click();
   await expect(page).toHaveURL(
-    "/activity?month=2026-12&from=2026-12-05&to=2027-01-04&unplanned=1",
+    "/activity?month=2026-12&period=counted&unplanned=1",
   );
 });
 

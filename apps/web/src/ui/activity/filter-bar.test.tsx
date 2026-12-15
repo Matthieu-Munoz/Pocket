@@ -39,6 +39,17 @@ describe("FilterBar's Période (bars spec, B9 as amended)", () => {
       html.indexOf(">Ligne<"),
     );
   });
+
+  it("names the month a figure's link counts the rows for", () => {
+    const html = bar({
+      month: "2027-01" as never,
+      period: "counted",
+      unplanned: true,
+    });
+    expect(html).toContain("Période\u00a0: janvier 2027");
+    expect(html).toContain("Ligne\u00a0: Hors plan");
+    expect(html).toContain("Effacer les filtres");
+  });
 });
 
 // Wave 5d, decision 1: opened from _Modifié après clôture_.

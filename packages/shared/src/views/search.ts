@@ -12,7 +12,12 @@ import {
 } from "../api/transactions";
 import { ledgerCalendar } from "../commands/late-changes";
 import { SCHEMA_MESSAGES } from "../domain/messages";
-import { type Id, idSchema, isoDateSchema } from "../domain/primitives";
+import {
+  type Id,
+  idSchema,
+  isoDateSchema,
+  type MonthKey,
+} from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import { countedMonthOf } from "../engine/account-months";
 import { amountQuery, searchKey } from "../format/search";
@@ -126,12 +131,18 @@ function before(t: Transaction, c: Cursor): boolean {
   return t.id < c.id;
 }
 
-/** GET transactions, over the local state (`listTransactions`). */
+/**
+ * GET transactions, over the local state (`listTransactions`). `counted`
+ * keeps the rows counting for that budget month (`countedMonthOf`), as a
+ * month's figures do, whatever else the query filters on; `input.month`
+ * alone lists a month, and any filter searches every month.
+ */
 export function searchTransactions(
   state: LocalState,
   input: TransactionsListQuery,
+  counted: MonthKey | null = null,
 ): TransactionsListResponse | Refusal {
-  const found = matchingRows(state, input);
+  const found = matchingRows(state, input, counted);
   if (isRefusal(found)) return found;
   const { rows, asked } = found;
   const limit = Math.min(
@@ -155,15 +166,17 @@ export function searchTransactions(
 export function searchAllTransactions(
   state: LocalState,
   input: TransactionsListQuery,
+  counted: MonthKey | null = null,
 ): Transaction[] | Refusal {
   const { limit: _limit, cursor: _cursor, ...rest } = input;
-  const found = matchingRows(state, rest);
+  const found = matchingRows(state, rest, counted);
   return isRefusal(found) ? found : found.rows;
 }
 
 function matchingRows(
   state: LocalState,
   input: TransactionsListQuery,
+  counted: MonthKey | null,
 ): { rows: Transaction[]; asked: number | undefined } | Refusal {
   const query = check(
     transactionsListQuerySchema,
@@ -237,14 +250,10 @@ function matchingRows(
     v !== null && list?.includes(v) === true;
 
   const calendar = ledgerCalendar(state, rules);
+  const month = counted ?? (searching ? undefined : query.month);
   const rows = transactionsOf(state).filter((t) => {
     if (!query.deleted && t.deletedAt !== null) return false;
-    if (
-      !searching &&
-      query.month &&
-      countedMonthOf(t, calendar) !== query.month
-    )
-      return false;
+    if (month && countedMonthOf(t, calendar) !== month) return false;
     if (!matches(t)) return false;
     if (query.lineId !== undefined || query.unplanned) {
       const byLine = inList(query.lineId, t.lineId);

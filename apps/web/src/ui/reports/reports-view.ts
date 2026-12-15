@@ -32,6 +32,7 @@ import {
   spokenMoney,
   type Transaction,
 } from "@pocket/shared";
+import { unplannedActivityHref } from "@/ui/activity/links";
 
 /** The page's fixed strings (09-content; reports.md § Copy). */
 export const REPORTS_COPY = {
@@ -363,7 +364,7 @@ export function groupsReport(
     over: null,
     changed: names.changed?.unplanned ?? false,
     spoken: `${REPORTS_COPY.unplanned}, ${spokenMoney(report.unplanned)}.`,
-    href: `/activity?month=${report.month}&unplanned=1`,
+    href: unplannedActivityHref(report.month),
   });
   const realTotal =
     report.unplanned + report.groups.reduce((s, g) => s + g.amount, 0);

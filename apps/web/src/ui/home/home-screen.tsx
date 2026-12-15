@@ -19,6 +19,7 @@ import {
 import Link from "next/link";
 import { useEffect, useReducer, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
+import { unplannedActivityHref } from "@/ui/activity/links";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import { HomeHeader } from "@/ui/bars/month-header";
 import { closeHeroLink } from "@/ui/close/close-view";
@@ -40,7 +41,6 @@ import {
   homeHref,
   lineActivityHref,
   planLineHref,
-  unplannedActivityHref,
   upcomingItems,
   upcomingPot,
   validateCorrection,
@@ -367,7 +367,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                 {unplanned.visible ? (
                   <UnplannedRow
                     view={unplanned}
-                    href={unplannedActivityHref(month, info.range)}
+                    href={unplannedActivityHref(month)}
                   />
                 ) : null}
               </ul>
