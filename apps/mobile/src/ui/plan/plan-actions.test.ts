@@ -6,6 +6,7 @@ import {
   groupDeletable,
   groupLookChanged,
   groupNameError,
+  groupSheetStart,
   groupWriteBody,
   lineMenu,
   newGroupLook,
@@ -77,6 +78,28 @@ describe("group editor drafts (plan.md § Group editor)", () => {
     expect(
       newGroupLook([group("a", "ardoise"), group("b", "bleuet", true)]).color,
     ).toBe("bleuet");
+  });
+
+  // Ledger Y11: a sync while the sheet is open keeps it as it was. The
+  // look it compares with is the one it opened on: a group another device
+  // added (taking the next color) doesn't make an untouched sheet ask
+  // _Abandonner les modifications ?_, nor a rename elsewhere.
+  it("a sync keeps the look the sheet opened on (Y11)", () => {
+    const groups = [group("a", "ardoise"), group("b", "bleuet")];
+    const opened = groupSheetStart(null, null, groups);
+    expect(opened.color).toBe("lagon");
+    const synced = [...groups, group("c", "lagon")];
+    expect(groupSheetStart(opened, null, synced)).toBe(opened);
+    const logement = { ...group("a", "ardoise"), name: "Logement" };
+    const editing = groupSheetStart(null, logement, groups);
+    expect(editing).toEqual({
+      name: "Logement",
+      icon: "cottage",
+      color: "ardoise",
+    });
+    expect(
+      groupSheetStart(editing, { ...logement, name: "Maison" }, groups),
+    ).toBe(editing);
   });
 
   it("asks for a name", () => {
