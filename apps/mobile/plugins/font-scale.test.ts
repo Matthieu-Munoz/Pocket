@@ -145,6 +145,18 @@ describe("font-scale config plugin: the root views measure again (Phase 7, MK2)"
     expect(out.indexOf("window.decorView.post")).toBeGreaterThan(check);
   });
 
+  it("hands JS the new scale at once, before the nudge (Phase 7, G-9)", () => {
+    // React Native's DeviceInfo keeps the font scale it read at the last
+    // resume: without this, `useWindowDimensions().fontScale` stays at 1 and
+    // the text is drawn at 200 % in the 100 % layouts.
+    const out = addRelayout(MAIN_ACTIVITY);
+    const read = out.indexOf(
+      '(reactHost?.currentReactContext?.getNativeModule("DeviceInfo") as? com.facebook.react.bridge.LifecycleEventListener)?.onHostResume()',
+    );
+    expect(read).toBeGreaterThan(out.indexOf("densityDpi == pocketDensityDpi"));
+    expect(out.indexOf("window.decorView.post")).toBeGreaterThan(read);
+  });
+
   it("fails loudly when the activity already overrides onPostCreate", () => {
     const own = MAIN_ACTIVITY.replace(
       "override fun getMainComponentName",

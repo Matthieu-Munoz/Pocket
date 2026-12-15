@@ -17,6 +17,11 @@
 // frame (only new constraints re-run React Native's layout), which lays the
 // whole tree out at the new scale; the root layout's nudge
 // (`ui/font-scale-relayout.ts`) is a second commit after it.
+//
+// Nor for the layouts that depend on the scale (Phase 7, G-9): React Native
+// 0.88's DeviceInfo keeps the font scale it read at the last resume, so
+// `useWindowDimensions().fontScale` kept the old one until the app was left
+// and reopened. The main activity has it read the scale again first.
 const {
   withAndroidManifest,
   withMainActivity,
@@ -66,6 +71,10 @@ const RELAYOUT = `
     if (newConfig.fontScale == pocketFontScale && newConfig.densityDpi == pocketDensityDpi) return
     pocketFontScale = newConfig.fontScale
     pocketDensityDpi = newConfig.densityDpi
+    // React Native's DeviceInfo reads the font scale again only on resume:
+    // read it now, so useWindowDimensions().fontScale follows in place and
+    // the rows stack at 130 %+ while the app stays in front.
+    (reactHost?.currentReactContext?.getNativeModule("DeviceInfo") as? com.facebook.react.bridge.LifecycleEventListener)?.onHostResume()
     window.decorView.post { relayoutReactRoots(window.decorView) }
   }
 
