@@ -40,7 +40,7 @@ export const SETUP_COPY = {
   newLine: "Nouvelle ligne",
   noIncome: "Sans revenu prévu, le reste à dépenser sera négatif.",
   // Step 6
-  incomeAndBills: "Revenus et charges",
+  incomeAndBills: "Revenus et dépenses à date fixe",
   spentDayToDay: "Déjà dépensé au quotidien",
   detailByLine: "Détailler par ligne",
   leftToSpendToday: "Reste à dépenser aujourd’hui",

@@ -106,7 +106,7 @@ describe("validateLineForm", () => {
     expect(result.errors).toEqual({
       name: "Donne un nom à cette ligne",
       amount: "Indique un montant",
-      frequency: "Seule une dépense courante peut se prévoir par semaine",
+      frequency: "Seule une dépense au fil du mois peut se prévoir par semaine",
       dueDay: "Choisis un jour entre 1 et 31",
     });
   });

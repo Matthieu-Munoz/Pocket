@@ -39,7 +39,7 @@ const table: CloseTableView = {
   kinds: [
     {
       kind: "bill",
-      label: "Charges",
+      label: "Dépenses à date fixe",
       real: "1 191,68 €",
       planned: "1 188,48 €",
       shown: [electricite],
@@ -86,10 +86,10 @@ describe("the over-plan tag sits under the line's name (audit question 4)", () =
 describe("compact keeps one amount column, the real (audit question 3)", () => {
   it("a kind's planned figure moves under its name", () => {
     const kind =
-      /<tr[^>]*>(?:(?!<\/tr>)[\s\S])*Charges(?:(?!<\/tr>)[\s\S])*<\/tr>/.exec(
+      /<tr[^>]*>(?:(?!<\/tr>)[\s\S])*Dépenses à date fixe(?:(?!<\/tr>)[\s\S])*<\/tr>/.exec(
         html,
       )?.[0];
-    if (!kind) throw new Error("no Charges row");
+    if (!kind) throw new Error("no Dépenses à date fixe row");
     const planned = /<td class="([^"]*)">(?:(?!<\/td>)[\s\S])*1 188,48/.exec(
       kind,
     );

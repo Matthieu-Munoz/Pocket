@@ -274,7 +274,7 @@ describe("selection motion (06-motion § Touch reactions)", () => {
         onChange={() => {}}
         options={[
           { value: "income", label: "Revenu" },
-          { value: "fixed", label: "Charge" },
+          { value: "fixed", label: "Dépense à date fixe" },
         ]}
       />,
     );

@@ -108,7 +108,7 @@ describe("the summary (Pocket crée :)", () => {
     const view = setAsideFormView(assurance, ctx);
     expect(view.summary.title.replace(/ /g, " ")).toBe("Pocket crée :");
     expect(view.summary.lines.map(plain)).toEqual([
-      "la charge Assurance auto, 350 € en juillet, payée par la poche ;",
+      "la dépense Assurance auto, 350 € en juillet, payée par la poche ;",
       "la ligne d’épargne Provision assurance auto, 29,17 € par mois ;",
       "la poche Provision assurance auto.",
     ]);

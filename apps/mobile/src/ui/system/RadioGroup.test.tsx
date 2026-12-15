@@ -4,6 +4,7 @@
 // reduced motion: at once. And `focusOnMount` (plan.md § Line editor: _Changer_
 // expands the group "focused on the selected option"): TalkBack's focus lands
 // on the chosen option once it is on screen, once.
+import { EXPENSE_TIMINGS } from "@pocket/shared";
 import { motion } from "@pocket/tokens";
 import { describe, expect, it, vi } from "vitest";
 import { render, Text } from "@/test/native-host";
@@ -109,8 +110,8 @@ describe("RadioGroup card variant", () => {
 describe("RadioGroup focusOnMount", () => {
   const options = [
     { value: "income", label: "Revenu" },
-    { value: "bill", label: "Charge" },
-    { value: "spending", label: "Dépense courante" },
+    { value: "bill", label: "Dépense à date fixe" },
+    { value: "spending", label: "Dépense au fil du mois" },
   ];
   type Node = { props: Record<string, unknown> };
   const radios = (tree: ReturnType<typeof render>) =>
@@ -131,7 +132,7 @@ describe("RadioGroup focusOnMount", () => {
     );
     const [revenu, charge] = radios(tree);
     expect(revenu?.props.ref).toBeUndefined();
-    const host = { name: "Charge" };
+    const host = { name: "Dépense à date fixe" };
     attach(charge, host);
     expect(a11y.focused).toEqual([host]);
     // A later attach (the choice moving to another option) doesn't pull focus.
@@ -215,5 +216,30 @@ describe("RadioGroup's spoken description", () => {
     expect(radio?.props.accessibilityHint).toBe(
       "126 euros 40 de plus à dépenser en décembre.",
     );
+  });
+});
+
+// The line editor's _Quand ?_ in setup's quick line sheet: a bare `flex: 1`
+// there kept the helper on one line, cut at the screen's edge.
+describe("RadioGroup's long description", () => {
+  it("wraps: its text shrinks from no minimum width", () => {
+    const tree = render(
+      <RadioGroup
+        legend="Quand ?"
+        value="fixed"
+        onChange={() => {}}
+        options={EXPENSE_TIMINGS}
+      />,
+    );
+    const radio = tree.nodes.find((n) => n.props.accessibilityRole === "radio");
+    const text = tree.nodes.find((n) => n.style.flexBasis === 0);
+    expect(radio?.props.accessibilityHint).toBe(
+      EXPENSE_TIMINGS[0]?.description,
+    );
+    expect(text?.style).toMatchObject({
+      flexGrow: 1,
+      flexShrink: 1,
+      minWidth: 0,
+    });
   });
 });

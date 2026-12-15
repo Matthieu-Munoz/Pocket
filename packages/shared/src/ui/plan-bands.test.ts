@@ -1,8 +1,8 @@
 // Plan's bands and the lines not due (lane shared-views, audit round Task
 // SV1). Values from plan.md § Android layout notes, § Data, § Accessibility
 // and the audit round's seed figures (example world, Thursday 10 December
-// 2026): Revenus prévus 2 580 €, Dépenses prévues 2 027,65 € = Charges
-// 1 188,48 + Épargne 329,17 + Dépenses courantes 510.
+// 2026): Revenus prévus 2 580 €, Dépenses prévues 2 027,65 € = Dépenses à date fixe
+// 1 188,48 + Épargne 329,17 + Dépenses au fil du mois 510.
 import { describe, expect, it } from "vitest";
 import type { Group } from "../domain/groups";
 import type { Line } from "../domain/lines";
@@ -48,7 +48,7 @@ const subtotal = (kind: string) =>
   bands.find((b) => b.kind === kind)?.subtotal ?? 0;
 
 describe("planBands, décembre on the example world", () => {
-  it("four bands in the summary's order: Revenus, Charges, Épargne, Dépenses courantes", () => {
+  it("four bands in the summary's order: Revenus, Dépenses à date fixe, Épargne, Dépenses au fil du mois", () => {
     expect(bands.map((b) => b.kind)).toEqual([
       "income",
       "bill",
@@ -57,9 +57,9 @@ describe("planBands, décembre on the example world", () => {
     ]);
     expect(bands.map((b) => PLAN_BAND_TITLES[b.kind])).toEqual([
       "Revenus",
-      "Charges",
+      "Dépenses à date fixe",
       "Épargne",
-      "Dépenses courantes",
+      "Dépenses au fil du mois",
     ]);
   });
 
@@ -111,8 +111,10 @@ describe("planBands, décembre on the example world", () => {
 
   it("the band's spoken label and the receipt's", () => {
     const bill = bands.find((b) => b.kind === "bill");
-    if (!bill) throw new Error("no Charges band");
-    expect(spokenBandLabel(bill)).toBe("Charges, 1188 euros 48 prévus.");
+    if (!bill) throw new Error("no Dépenses à date fixe band");
+    expect(spokenBandLabel(bill)).toBe(
+      "Dépenses à date fixe, 1188 euros 48 prévus.",
+    );
     expect(planReceiptLabel(summary)).toBe(
       "Revenus prévus 2580 euros, dépenses prévues 2027 euros 65, marge prévue 552 euros 35.",
     );
@@ -173,7 +175,7 @@ describe("planBands, other worlds", () => {
     ).toBe(s.expenses);
   });
 
-  it("a group with no line yet sits in Dépenses courantes, last as the owner ordered it", () => {
+  it("a group with no line yet sits in Dépenses au fil du mois, last as the owner ordered it", () => {
     expect(band("spending")?.groupIds.at(-1)).toBe(vide.id);
   });
 
@@ -230,7 +232,7 @@ describe("planBands, other worlds", () => {
     expect(kindsOf(archived, [olderBill])).toEqual(["spending"]);
   });
 
-  it("a bill paid from a pot stays out of Charges (juillet 2027, Assurance auto)", () => {
+  it("a bill paid from a pot stays out of Dépenses à date fixe (juillet 2027, Assurance auto)", () => {
     const jul = m("2027-07");
     const julInput = buildMonthInput(W, jul);
     const pj = planFor(jul, julInput);
@@ -322,9 +324,9 @@ describe("notDueLines (S3)", () => {
 });
 
 // Between waves A and B (orchestrator): a bill paid from a pot never counts in
-// _Charges_ (planSummary), so it doesn't choose its group's band either.
+// _Dépenses à date fixe_ (planSummary), so it doesn't choose its group's band either.
 // Transport's first line is Assurance auto (pot-paid, yearly), so Transport is
-// banded by Carburant: _Dépenses courantes_, as plan.md draws it. Assurance
+// banded by Carburant: _Dépenses au fil du mois_, as plan.md draws it. Assurance
 // auto is not due in décembre and still a row, so Transport has two rows.
 describe("Transport in décembre on the seed", () => {
   const notDue = notDueLines(input.lines, DEC, input);
@@ -335,7 +337,7 @@ describe("Transport in décembre on the seed", () => {
       .map((n) => n.lineId),
   ];
 
-  it("sits in Dépenses courantes: a pot-paid bill doesn't choose the band", () => {
+  it("sits in Dépenses au fil du mois: a pot-paid bill doesn't choose the band", () => {
     expect(bands.find((b) => b.kind === "spending")?.groupIds).toContain(
       G.transport,
     );
@@ -348,11 +350,11 @@ describe("Transport in décembre on the seed", () => {
     expect(rowsOf(G.transport)).toEqual([L.carburant, L.assuranceAuto]);
   });
 
-  it("its 80 € counts in Dépenses courantes' subtotal, not in Charges'", () => {
+  it("its 80 € counts in Dépenses au fil du mois' subtotal, not in Dépenses à date fixe'", () => {
     const carburant = planned.find((p) => p.line.id === L.carburant);
     expect(carburant?.planned).toBe(8000);
     expect(carburant?.line.kind).toBe("spending");
-    // Charges = Logement 848 + Abonnements 29,48 + Prêts 311, no Transport.
+    // Dépenses à date fixe = Logement 848 + Abonnements 29,48 + Prêts 311, no Transport.
     expect(subtotal("bill")).toBe(84800 + 2948 + 31100);
   });
 

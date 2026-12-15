@@ -172,7 +172,7 @@ export type HomeModel = {
   /** _D’où vient ce chiffre_; null where the hero isn't a sum (future, closed). */
   breakdown: BreakdownView | null;
   lines: HomeLineRow[];
-  /** _Aucune dépense courante prévue._ */
+  /** _Aucune dépense au fil du mois prévue._ */
   noLines: boolean;
   upcoming: HomeUpcomingRow[];
   /** A closed month replaces À venir by nothing (all settled). */

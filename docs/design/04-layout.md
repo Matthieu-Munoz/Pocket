@@ -132,7 +132,7 @@ Page padding: 24px on medium, 32px on expanded and up. Page top margin: 40px (`s
 │        │  │ 785,65 €  (hero)                     │ │ Électricité  │ │
 │        │  │ 30,21 € par jour  120,86 € cette sem.│ │ 68 €  Valider│ │
 │        │  │                                      │ │ …            │ │
-│        │  │ Dépenses courantes                   │ │ Hors plan    │ │
+│        │  │ Dépenses au fil du mois              │ │ Hors plan    │ │
 │        │  │ Courses ▓▓▓▓▓▓░░░ 22,00 € sur 35 €   │ │ 3 dépenses   │ │
 │        │  │ …                                    │ │              │ │
 │        │  └──────────────────────────────────────┘ └──────────────┘ │

@@ -21,7 +21,7 @@ test("décembre: Cadeaux plans 150 €, novembre's 30 € included, and the figu
   await expect(
     page.getByRole("heading", {
       level: 2,
-      name: "Dépenses courantes, 510 euros prévus.",
+      name: "Dépenses au fil du mois, 510 euros prévus.",
     }),
   ).toBeVisible();
   const figures = page.getByRole("region", { name: /^Plan de décembre/ });
@@ -39,7 +39,9 @@ test("keyboard only: Cadeaux's override in décembre, the strip says what the pl
   await page.goto("/plan?month=2026-12");
   // The band before the override: 510 €, novembre's 30 € included (P2).
   const band = (name: string) => page.getByRole("heading", { level: 2, name });
-  await expect(band("Dépenses courantes, 510 euros prévus.")).toBeVisible();
+  await expect(
+    band("Dépenses au fil du mois, 510 euros prévus."),
+  ).toBeVisible();
   // Into the list (roving focus), then ↓ to Cadeaux and Enter: its editor.
   await openLine(page, "Cadeaux");
   await tabTo(page, page.getByRole("button", { name: "Changer pour un mois" }));
@@ -56,8 +58,12 @@ test("keyboard only: Cadeaux's override in décembre, the strip says what the pl
   );
   await page.keyboard.press("Enter");
   await expect(dialog).toBeHidden();
-  await expect(band("Dépenses courantes, 590 euros prévus.")).toBeVisible();
-  await expect(band("Dépenses courantes, 510 euros prévus.")).toHaveCount(0);
+  await expect(
+    band("Dépenses au fil du mois, 590 euros prévus."),
+  ).toBeVisible();
+  await expect(band("Dépenses au fil du mois, 510 euros prévus.")).toHaveCount(
+    0,
+  );
 });
 
 /** A Plan row, by its line's name. */

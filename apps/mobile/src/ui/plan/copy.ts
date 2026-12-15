@@ -95,7 +95,7 @@ export const PLAN_COPY = {
   paymentsMode: "Chaque paiement",
   firstPayment: "Premier paiement",
   account: "Compte",
-  forWhichBill: "Pour quelle charge ?",
+  forWhichBill: "Pour quelle dépense ?",
   toSetAside: "À mettre de côté",
   /** After the strip's monthly amount: _29,17 € par mois_ (09-content § Screen copy). */
   perMonth: "par mois",

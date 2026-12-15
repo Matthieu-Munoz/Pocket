@@ -8,11 +8,11 @@
 // - A group's band is the kind of its first active line in line order
 //   (`sortOrder`, the same every month), so a group never jumps between bands
 //   from one month to the next. A group with no active line sits in
-//   _Dépenses courantes_, the default kind of a new line. An archived group,
+//   _Dépenses au fil du mois_, the default kind of a new line. An archived group,
 //   shown in the months it still planned, is banded by the lines archived
 //   with it; a line archived before it counts no more than it did then.
 // - Each line counts in its own kind's subtotal with `planSummary`'s rule (a
-//   bill paid from a pot stays out of _Charges_), so the bands always add up
+//   bill paid from a pot stays out of _Dépenses à date fixe_), so the bands always add up
 //   to the receipt, even when a group's own total differs from its band's
 //   share.
 // - A band with no group is left out, unless a line of its kind sits in a
@@ -39,9 +39,9 @@ export const PLAN_BAND_ORDER: readonly LineKind[] = [
 /** 09-content § Glossary: the bands' titles (h2). */
 export const PLAN_BAND_TITLES: Record<LineKind, string> = {
   income: "Revenus",
-  bill: "Charges",
+  bill: "Dépenses à date fixe",
   savings: "Épargne",
-  spending: "Dépenses courantes",
+  spending: "Dépenses au fil du mois",
 };
 
 export type PlanBand = {
@@ -55,7 +55,7 @@ export type PlanBand = {
 /**
  * The kind a group is banded by: its first active line's (line order, the
  * same every month), skipping bills paid from a pot, which never count in
- * _Charges_ (`planSummary`); a group of only those keeps its first line's
+ * _Dépenses à date fixe_ (`planSummary`); a group of only those keeps its first line's
  * kind; an empty group is spending. The lines archived with a group still
  * say where it was (P20), the ones `group.unarchive` brings back; a line
  * archived before its group doesn't.
@@ -105,7 +105,7 @@ export function planBands({
   })).filter((band) => band.groupIds.length > 0 || band.subtotal !== 0);
 }
 
-/** A band's spoken label: _Charges, 1188 euros 48 prévus._ */
+/** A band's spoken label: _Dépenses à date fixe, 1188 euros 48 prévus._ */
 export function spokenBandLabel(
   band: Pick<PlanBand, "kind" | "subtotal">,
 ): string {

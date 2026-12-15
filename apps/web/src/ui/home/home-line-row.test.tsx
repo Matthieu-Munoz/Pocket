@@ -17,7 +17,7 @@ const NB = "\u00a0";
 const sorties = { id: "l-sorties", name: "Sorties" } as unknown as Line;
 const group = {
   id: "g-courantes",
-  name: "Dépenses courantes",
+  name: "Dépenses au fil du mois",
   color: "ardoise",
   icon: "cottage",
 } as unknown as Group;

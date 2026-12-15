@@ -75,7 +75,7 @@ export type PlanBandView = {
 
 export type PlanView = {
   summary: PlanSummary;
-  /** _Revenus_, _Charges_, _Épargne_, _Dépenses courantes_: they add up to the summary. */
+  /** _Revenus_, _Dépenses à date fixe_, _Épargne_, _Dépenses au fil du mois_: they add up to the summary. */
   bands: PlanBandView[];
   /** Every group shown, band by band: the list's reading order. */
   groups: PlanGroupView[];

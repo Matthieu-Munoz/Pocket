@@ -636,9 +636,9 @@ test.describe
         // alone, with the group's chevron (audit question 8); the heading is
         // then the row's button, its subtotal beside it.
         "Revenus, 2580 euros prévus.",
-        "Charges1 188,48 €Charges, 1188 euros 48 prévus.",
+        "Dépenses à date fixe1 188,48 €Dépenses à date fixe, 1188 euros 48 prévus.",
         "Épargne, 329 euros 17 prévus.",
-        "Dépenses courantes480 €Dépenses courantes, 480 euros prévus.",
+        "Dépenses au fil du mois480 €Dépenses au fil du mois, 480 euros prévus.",
       ]);
       await expect(
         page.getByText("329,17 €", { exact: true }).first(),

@@ -191,8 +191,8 @@ export type PlanView = {
   /** Every group shown, in the owner's order. */
   sections: GroupSection[];
   /**
-   * The same groups banded by kind (_Revenus_, _Charges_, _Épargne_,
-   * _Dépenses courantes_), each band's subtotal adding up to the receipt.
+   * The same groups banded by kind (_Revenus_, _Dépenses à date fixe_, _Épargne_,
+   * _Dépenses au fil du mois_), each band's subtotal adding up to the receipt.
    */
   bands: BandSection[];
   /** No groups and no lines at all: _Ton plan est vide_. */

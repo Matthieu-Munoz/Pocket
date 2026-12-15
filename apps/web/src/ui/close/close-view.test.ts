@@ -86,8 +86,8 @@ describe("the close table (month-close.md § Web layout, Close line row)", () =>
       ),
     ).toEqual([
       ["Revenus", "2 580,00 €", "2 580 €", 3],
-      ["Charges", "1 191,68 €", "1 188,48 €", 3],
-      ["Dépenses courantes", "390,70 €", "475 €", 3],
+      ["Dépenses à date fixe", "1 191,68 €", "1 188,48 €", 3],
+      ["Dépenses au fil du mois", "390,70 €", "475 €", 3],
       ["Épargne", "329,17 €", "329,17 €", 3],
     ]);
     // Hors plan reads like the kinds (C3): rien de prévu where a plan goes.
@@ -100,10 +100,12 @@ describe("the close table (month-close.md § Web layout, Close line row)", () =>
   });
 
   it("shows lines that differ, every spending line and rollover lines; the rest waits under Toutes les lignes", () => {
-    const charges = table.kinds.find((k) => k.label === "Charges");
+    const charges = table.kinds.find((k) => k.label === "Dépenses à date fixe");
     expect(charges?.shown.map((r) => r.name)).toEqual(["Électricité"]);
     expect(charges?.hidden.length).toBeGreaterThan(0);
-    const spending = table.kinds.find((k) => k.label === "Dépenses courantes");
+    const spending = table.kinds.find(
+      (k) => k.label === "Dépenses au fil du mois",
+    );
     expect(spending?.hidden).toEqual([]);
     expect(
       s(
@@ -554,15 +556,15 @@ describe("the close's equation (month-close.md § Step 2, § Web layout)", () =>
     const { equation } = closeTable(closeSnapshot(preview), lines, NOV);
     expect(s(equation.rows)).toEqual([
       { label: "Revenus", amount: "2 580,00 €", result: false },
-      { label: "Charges", amount: "− 1 191,68 €", result: false },
-      { label: "Dépenses courantes", amount: "− 390,70 €", result: false },
+      { label: "Dépenses à date fixe", amount: "− 1 191,68 €", result: false },
+      { label: "Dépenses au fil du mois", amount: "− 390,70 €", result: false },
       { label: "Épargne", amount: "− 329,17 €", result: false },
       { label: "Hors plan", amount: "− 512,05 €", result: false },
       { label: "Reporté sur décembre", amount: "− 30,00 €", result: false },
       { label: "Reste du mois", amount: "126,40 €", result: true },
     ]);
     expect(equation.spoken).toBe(
-      "Revenus 2580 euros, moins charges 1191 euros 68, moins dépenses courantes 390 euros 70, moins épargne 329 euros 17, moins hors plan 512 euros 05, moins reporté sur décembre 30 euros, reste du mois 126 euros 40.",
+      "Revenus 2580 euros, moins dépenses à date fixe 1191 euros 68, moins dépenses au fil du mois 390 euros 70, moins épargne 329 euros 17, moins hors plan 512 euros 05, moins reporté sur décembre 30 euros, reste du mois 126 euros 40.",
     );
   });
 
@@ -585,8 +587,8 @@ describe("the close's equation (month-close.md § Step 2, § Web layout)", () =>
     expect(s(t.equation.rows)).toEqual([
       { label: "Revenus", amount: "2 580,00 €", result: false },
       { label: "Reporté de novembre", amount: "+ 18,00 €", result: false },
-      { label: "Charges", amount: "− 1 120,48 €", result: false },
-      { label: "Dépenses courantes", amount: "− 252,20 €", result: false },
+      { label: "Dépenses à date fixe", amount: "− 1 120,48 €", result: false },
+      { label: "Dépenses au fil du mois", amount: "− 252,20 €", result: false },
       { label: "Épargne", amount: "− 300,00 €", result: false },
       { label: "Hors plan", amount: "− 42,50 €", result: false },
       { label: "Reporté sur janvier", amount: "− 105,00 €", result: false },
@@ -609,7 +611,7 @@ describe("the close's equation (month-close.md § Step 2, § Web layout)", () =>
     );
     expect(s(skipped)).toEqual([
       [
-        "Charges",
+        "Dépenses à date fixe",
         "Électricité",
         "0,00 €",
         "0 €",

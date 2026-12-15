@@ -34,11 +34,18 @@ import {
 } from "@pocket/shared";
 import { elevation, size, space } from "@pocket/tokens";
 import { useCallback, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBundle } from "@/data/local-store";
 import { PotAvatar } from "../add/PotAvatar";
 import { type PotLookup, potLine, potTone } from "../add/pot-payment";
+import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { FormError } from "../plan/FormError";
 import { FormSheet, SheetButton } from "../plan/FormSheet";
@@ -76,6 +83,8 @@ export function BreakdownSheet({
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  // Large text: the figure goes under its label (03-typography § Scaling).
+  const stacked = stacksAt(useWindowDimensions().fontScale);
   const ref = useRef<ModalBottomSheetRef>(null);
   const close = (then: () => void) =>
     closeAfter(
@@ -111,7 +120,7 @@ export function BreakdownSheet({
                   <Text
                     style={[
                       textStyle(total ? "titleMedium" : "bodyLarge"),
-                      styles.rowLabel,
+                      stacked ? null : styles.rowLabel,
                       { color: theme.colors.onSurface },
                     ]}
                   >
@@ -139,7 +148,7 @@ export function BreakdownSheet({
                   android_ripple={{
                     color: withOpacity(theme.colors.onSurface, 0.1),
                   }}
-                  style={styles.row}
+                  style={[styles.row, stacked && styles.rowStacked]}
                 >
                   {content}
                 </Pressable>
@@ -148,7 +157,11 @@ export function BreakdownSheet({
                   key={row.key}
                   accessible
                   accessibilityLabel={row.spoken}
-                  style={[styles.row, total && styles.total]}
+                  style={[
+                    styles.row,
+                    stacked && styles.rowStacked,
+                    total && styles.total,
+                  ]}
                 >
                   {content}
                 </View>
@@ -515,6 +528,16 @@ const styles = StyleSheet.create({
     gap: space[4],
   },
   total: { marginTop: space[2] },
-  rowLabel: { flex: 1 },
+  // Wraps beside its figure (_Dépenses à date fixe et épargne_ at 360 dp).
+  // A bare `flex: 1` keeps a long label on one line inside a sheet and pushes
+  // the figure off the screen.
+  rowLabel: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
+  rowStacked: {
+    flexDirection: "column",
+    alignItems: "stretch",
+    justifyContent: "center",
+    gap: 0,
+    paddingVertical: space[1],
+  },
   note: { paddingHorizontal: space[6], paddingTop: space[2] },
 });

@@ -15,13 +15,13 @@ describe("BandHeading (plan.md § Android layout notes, P2)", () => {
 
   it("is an h2: the band's name in titleMedium and its subtotal, pencil amount.title", () => {
     expect(out).toMatch(/^<h2 id="bande-bill"/);
-    expect(out).toMatch(/text-title-medium[^>]*>Charges</);
+    expect(out).toMatch(/text-title-medium[^>]*>Dépenses à date fixe</);
     expect(out).toMatch(/text-amount-title[^"]*num-pencil[^>]*>1 188,48 €</);
   });
 
-  it("speaks one sentence: _Charges, 1188 euros 48 prévus._", () => {
+  it("speaks one sentence: _Dépenses à date fixe, 1188 euros 48 prévus._", () => {
     expect(out).toContain(
-      '<span class="sr-only">Charges, 1188 euros 48 prévus.</span>',
+      '<span class="sr-only">Dépenses à date fixe, 1188 euros 48 prévus.</span>',
     );
     expect(out).toContain('aria-hidden="true"');
   });

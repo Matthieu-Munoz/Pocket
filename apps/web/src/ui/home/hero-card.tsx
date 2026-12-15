@@ -485,7 +485,10 @@ export function HeroCard({
                   )}
                   <span
                     aria-hidden
-                    className={last ? "text-title-small" : "text-body-medium"}
+                    className={cx(
+                      "min-w-0 text-start",
+                      last ? "text-title-small" : "text-body-medium",
+                    )}
                   >
                     {row.label}
                   </span>

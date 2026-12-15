@@ -54,7 +54,7 @@ const view: CloseLinesView = {
   range: "5 nov. → 4 déc.",
   sections: [
     section("income", "Revenus", "2 580,00 €", "2 580 €"),
-    section("spending", "Dépenses courantes", "390,70 €", "475 €", [
+    section("spending", "Dépenses au fil du mois", "390,70 €", "475 €", [
       {
         lineId: "01939a00-0000-7000-8000-000000000301" as Id,
         name: "Courses",
@@ -115,7 +115,7 @@ describe.each([1, Math.fround(1.15)])("a kind's total at %s", (scale) => {
     expect(line.style.fontFamily).toBe("PocketNum-Medium");
     for (const [title, real, planned] of [
       ["Revenus", "2 580,00 €", "2 580 €"],
-      ["Dépenses courantes", "390,70 €", "475 €"],
+      ["Dépenses au fil du mois", "390,70 €", "475 €"],
       ["Hors plan", "512,05 €", null],
     ] as const) {
       const label = tree.text(title);
@@ -145,7 +145,7 @@ describe.each([Math.fround(1.3), 2])("a kind's total at %s", (scale) => {
     const tree = show();
     for (const [title, real] of [
       ["Revenus", "2 580,00 €"],
-      ["Dépenses courantes", "390,70 €"],
+      ["Dépenses au fil du mois", "390,70 €"],
     ] as const) {
       const label = tree.text(title);
       const top = tree.parentOf(label);
@@ -197,7 +197,9 @@ describe("step 2's rows, Hors plan and the equation (C3)", () => {
     ...view,
     sections: [
       ...view.sections,
-      section("bill", "Charges", "1 120,48 €", "1 120,48 €", [skipped]),
+      section("bill", "Dépenses à date fixe", "1 120,48 €", "1 120,48 €", [
+        skipped,
+      ]),
     ],
   };
   const draw = (v: CloseLinesView) =>

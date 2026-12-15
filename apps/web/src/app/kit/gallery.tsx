@@ -549,7 +549,7 @@ function Sections() {
           errorText={
             frequency === "weekly" &&
             !(genre === "expense" && timing === "flowing")
-              ? "Seule une dépense courante peut se prévoir par semaine"
+              ? "Seule une dépense au fil du mois peut se prévoir par semaine"
               : null
           }
         />

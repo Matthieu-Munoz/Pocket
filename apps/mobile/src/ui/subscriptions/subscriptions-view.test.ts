@@ -40,7 +40,7 @@ describe("subscriptionsView on the phone (subscriptions.md, from the cache)", ()
       ["Stockage en ligne", 250, "par mois", "Abonnements"],
     ]);
     expect(view.footer).toBe(
-      "Une charge devient un abonnement avec le réglage « Abonnement ».",
+      "Une dépense à date fixe devient un abonnement avec le réglage « Abonnement ».",
     );
   });
 

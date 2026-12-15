@@ -474,7 +474,7 @@ describe("csvFiles", () => {
   it("writes lines with their glossary words and a weekly line's day", () => {
     expect(byId("lignes.csv", L.courses)).toMatchObject({
       Nom: "Courses",
-      Genre: "Dépense courante",
+      Genre: "Dépense au fil du mois",
       Montant: "35,00",
       Fréquence: "Chaque semaine",
       Jour: "Mercredi",
@@ -482,7 +482,7 @@ describe("csvFiles", () => {
       Automatique: "non",
     });
     expect(byId("lignes.csv", L.loyer)).toMatchObject({
-      Genre: "Charge",
+      Genre: "Dépense à date fixe",
       Fréquence: "Tous les mois",
       Jour: "",
       "Jour du mois": "5",

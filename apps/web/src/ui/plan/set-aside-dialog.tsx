@@ -183,7 +183,7 @@ function SetAsideDialogForm({
       {invalid.region}
       <TextField
         id={fieldId("billName")}
-        label={"Pour quelle charge\u202f?"}
+        label={"Pour quelle dépense\u202f?"}
         value={form.billName}
         autoComplete="off"
         readOnly={readOnly}

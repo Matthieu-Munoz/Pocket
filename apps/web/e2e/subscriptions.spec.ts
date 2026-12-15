@@ -68,7 +68,7 @@ test("the totals, the rows by monthly equivalent, the footer, axe", async ({
   await expect(rows.nth(2)).toContainText(`2,50${NB}€ par mois`);
   await expect(
     page.getByText(
-      "Une charge devient un abonnement avec le réglage « Abonnement ».",
+      "Une dépense à date fixe devient un abonnement avec le réglage « Abonnement ».",
     ),
   ).toBeVisible();
 

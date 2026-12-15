@@ -76,8 +76,8 @@ export const CLOSE_COPY = {
   },
   kinds: {
     income: "Revenus",
-    bill: "Charges",
-    spending: "Dépenses courantes",
+    bill: "Dépenses à date fixe",
+    spending: "Dépenses au fil du mois",
     savings: "Épargne",
     unplanned: "Hors plan",
   },
@@ -255,7 +255,7 @@ export function closeLineOverTag(
 }
 
 export type EquationTerm = {
-  /** _Revenus_, _Reporté de novembre_, _Charges_, …, _Reporté sur décembre_. */
+  /** _Revenus_, _Reporté de novembre_, _Dépenses à date fixe_, …, _Reporté sur décembre_. */
   label: string;
   /** Unsigned: the operator says which way it goes. */
   amount: Cents;
@@ -269,7 +269,7 @@ export type CloseEquation = {
   result: Cents;
   /**
    * The list read in its order, the operator spoken (month-close.md
-   * § Accessibility): _Revenus 2580 euros, moins charges 1191 euros 68, …,
+   * § Accessibility): _Revenus 2580 euros, moins dépenses à date fixe 1191 euros 68, …,
    * reste du mois 126 euros 40._
    */
   spoken: string;
@@ -279,7 +279,7 @@ export type CloseEquation = {
  * The equation that ends the close's table and the closed month's summary
  * (month-close.md § Step 2, § Data; audit C3), all real figures:
  * _Revenus_ (+ _Reporté de [mois]_, what the previous month carried in) −
- * _Charges_ − _Dépenses courantes_ − _Épargne_ − _Hors plan_ − _Reporté sur
+ * _Dépenses à date fixe_ − _Dépenses au fil du mois_ − _Épargne_ − _Hors plan_ − _Reporté sur
  * [mois]_ (the rollover carries out) = _Reste du mois_. A term whose figure
  * is 0 gets no row and isn't spoken (audit question 2, month-close.md § Step
  * 2: an empty month never reads _− 0,00 €_); the result always shows. A negative carry in, or an
