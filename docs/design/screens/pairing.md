@@ -6,7 +6,9 @@ The WhatsApp Web shape ([design § 6.4](../../superpowers/specs/2026-12-11-local
 
 Design pass boards: [Adding a device](local-first/canvas/Pairing.dc.html), and the web unlock pages on [Appareils](local-first/canvas/Devices.dc.html). Lane: keys-ux.
 
-Routes: web `/unlock` (a browser without the key: the code, the locked and revoked states; outside the app shell) and `/unlock/phrase`; Android, the new phone `/pair` and `/pair/phrase`, the approving phone `/pair/scan` (from _Appareils_). Development builds only: `pocket://dev/pair?payload=…` stands in for the camera in tests, never in a release build. The folders are keys-ux's; the paths below them are proposed here, and the lane updates this line if it names them otherwise.
+**The code is an address** (owner round 4): `https://<server>/appareil#v1:<id>:<key>:<secret>`, on the server that made it. What follows `#` never reaches a server. Any scanner can read it: with Pocket installed, Android opens the app (a verified App Link: `app.json`'s intent filter and `/.well-known/assetlinks.json`); otherwise a browser opens [the code's page](#the-codes-page). The first form, `pocket:pair:v1:…`, is still read, by the scanner and as a link.
+
+Routes: web `/appareil` (the code's page, public), `/unlock` (a browser without the key: the code, the locked and revoked states; outside the app shell) and `/unlock/phrase`; Android, the new phone `/pair` and `/pair/phrase`, the approving phone `/pair/scan` (from _Appareils_). Development builds only: `pocket://dev/pair?payload=…` stands in for the camera in tests, never in a release build. The folders are keys-ux's; the paths below them are proposed here, and the lane updates this line if it names them otherwise.
 
 ## Entry points
 
@@ -86,7 +88,22 @@ The same page on a phone, dark theme on the board: title, the numbered steps (th
 - _Ajouter un appareil_ opens the camera permission screen the first time (`close`, `photo_camera`, _Pocket a besoin de l’appareil photo pour scanner le code._, _Autoriser_), then the scanner.
 - A code read: the scanner closes and the dialog asks _Ajouter « Firefox sur Mac » à ton Pocket ?_ / _Il pourra lire et modifier ton budget. Tu pourras le retirer dans Appareils._ / _Annuler_, _Ajouter_ (focus on _Annuler_). The name is the new device's label.
 - _Ajouter_: back on _Appareils_, the new row and the snackbar _Firefox sur Mac ajouté_.
+- The dialog's first line, under the question: _N’accepte que si cet appareil est devant toi._
 - While a key rotation runs ([devices.md](devices.md#key-rotation)), _Ajouter un appareil_ waits for it to finish.
+
+### A code read by another scanner
+
+Lens, the camera app or the page's _Ouvrir dans Pocket_ open Pocket on Home, and the same dialog asks over it. A code can come from anyone, so:
+
+- **Nothing is sent before _Ajouter_**: only the account is read, to name the device. _Annuler_ and back send nothing.
+- With the app lock on, the fingerprint comes first; the dialog shows once Pocket is open, and goes if the lock comes back.
+- The code stays in memory, one at a time (the latest), 5 minutes at most. It never goes into a route or a log.
+- The same link delivered twice shows one dialog. Another code never changes a dialog already open: it is asked next.
+- When the phone can't add the device, a snackbar says why, one sentence per case ([States](#states)).
+
+## The code's page
+
+Web, public (`/appareil`), for a browser that opened the code: the wordmark, _Ajouter un appareil à Pocket_, what the code is for, and _Ouvrir dans Pocket_ (`smartphone`, primary), a `pocket://appareil#…` link. It sends nothing, isn't indexed, and drops the code from the address bar once read. With no code or a broken one, _Ce code est incomplet. Scanne-le à nouveau._ with `info` takes the button's place.
 
 ## J’ai mes 12 mots
 
@@ -125,12 +142,19 @@ The web also locks itself after a long idle time when it isn't remembered (web-s
 
 ## States
 
-| State                            | What shows                                                                                                     |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **Camera denied**                | _L’appareil photo est désactivé pour Pocket._ with _Ouvrir les réglages_ (the app's system settings).          |
-| **Not a Pocket code**            | Over the camera view, a note: _Ce code n’est pas un code Pocket._; the scanner keeps looking.                  |
-| **Expired or another account's** | On the phone, snackbar _L’ajout n’a pas abouti. Affiche un nouveau code et réessaie._                          |
-| **Offline** (either side)        | _Disponible en ligne_ under _Ajouter un appareil_; the new device's page can't fetch a code and says the same. |
+| State                                           | What shows                                                                                                     |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Camera denied**                               | _L’appareil photo est désactivé pour Pocket._ with _Ouvrir les réglages_ (the app's system settings).          |
+| **Not a Pocket code**                           | Over the camera view, a note: _Ce code n’est pas un code Pocket._; the scanner keeps looking.                  |
+| **Locked** (a code from a link)                 | The lock screen says _Déverrouille Pocket pour ajouter l’appareil._                                            |
+| **Expired, already used, or another account's** | On the phone, after _Ajouter_: _Ce code a expiré ou a déjà servi. Affiche un nouveau code._                    |
+| **Signed out**, or the session ended            | _Connecte-toi, puis scanne le code à nouveau._                                                                 |
+| **Setup not finished**                          | _Termine les premiers pas, puis scanne le code à nouveau._                                                     |
+| **No key on this phone**, or an old one         | _Ce téléphone n’a pas encore la clé de ton budget. Ajoute-le d’abord._                                         |
+| **This phone's own code**                       | _C’est le code de ce téléphone. Scanne-le avec un autre appareil._                                             |
+| **The approving phone is offline**              | _Pas de connexion. Réessaie une fois en ligne._                                                                |
+| **Any other failure**                           | _L’ajout n’a pas abouti. Affiche un nouveau code et réessaie._                                                 |
+| **Offline** (either side)                       | _Disponible en ligne_ under _Ajouter un appareil_; the new device's page can't fetch a code and says the same. |
 
 ## Interactions
 
