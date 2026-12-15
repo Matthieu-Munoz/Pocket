@@ -34,7 +34,7 @@ const lineRecord = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("record kinds", () => {
-  it("are the 14 domain tables' (transaction_tags folded, sync_ops gone), the roster and meta", () => {
+  it("are the 14 domain tables' (transaction_tags folded, sync_ops gone), the roster, meta and the first month's start", () => {
     expect(RECORD_KINDS).toEqual([
       "settings",
       "monthStartRule",
@@ -52,6 +52,7 @@ describe("record kinds", () => {
       "checkIn",
       "device",
       "meta",
+      "firstMonth",
     ]);
     expect(Object.keys(recordSchemas)).toEqual([...RECORD_KINDS]);
     expect(Object.keys(RECORD_VERSION)).toEqual([...RECORD_KINDS]);

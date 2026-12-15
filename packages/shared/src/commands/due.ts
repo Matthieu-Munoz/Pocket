@@ -9,7 +9,8 @@
 //   Idempotent by the client's `transactionId`: a second validate answers the
 //   stored row and writes nothing. Early is fine, but never after today
 //   (400 `futureDate`). Into a closed month it is taken (an op made offline
-//   before the close): its late change is derived, its log written.
+//   before the close): its late change is derived, its log written. Dated
+//   before the first month's start, it is a late row like any other (`isLate`).
 // - _Pas ce mois-ci_ sets the line's override for the month to 0 (created or
 //   replaced) and answers the amount it had before (null: none), for undo. A
 //   new override is `idFor("lineOverride", [lineId, month])`; an existing one
@@ -27,8 +28,9 @@ import { idFor } from "../local/ids";
 import type { DataOf } from "../local/records";
 import type { LocalState } from "../local/types";
 import { closedMonthEditWrites } from "./closed-edits";
-import { isMonthClosedIn } from "./late-changes";
+import { isMonthClosedIn, ledgerCalendar } from "./late-changes";
 import {
+  isLate,
   LedgerWrites,
   ledgerOutcome,
   ledgerRequireRules,
@@ -80,7 +82,7 @@ export function validateDueIn(
   body: DueValidateRequest,
   ctx: CommandContext,
 ) {
-  ledgerRequireRules(state);
+  const rules = ledgerRequireRules(state);
   const id = body.transactionId ?? ctx.newId();
   const stored = storedTransaction(state, id);
   if (stored) {
@@ -96,6 +98,7 @@ export function validateDueIn(
   }
   const to = destination(state, line, body.accountId);
   if (state.get("account", body.accountId) === null) throw refuse.notFound();
+  const late = isLate(body.date, null, ledgerCalendar(state, rules)) === true;
   const payment = planBillFromPot(
     state,
     id,
@@ -105,6 +108,7 @@ export function validateDueIn(
       paidFromPotId: line.kind === "bill" ? line.paidFromPotId : null,
       month: body.month,
       repayId: body.pendingTransferId,
+      late,
     },
     ctx,
   );
@@ -125,7 +129,7 @@ export function validateDueIn(
     emoji: null,
     paidFromPotId: payment.paidFromPotId,
     tags: [],
-    beforePocket: false,
+    beforePocket: late,
     source: "due",
     occurrenceMonth: body.month,
     deletedAt: null,

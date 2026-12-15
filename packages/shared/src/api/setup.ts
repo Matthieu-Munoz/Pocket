@@ -1,7 +1,12 @@
 // GET/PATCH setup, POST setup/before-pocket (roadmap §2.4;
 // docs/design/screens/setup.md, docs/spec/02-concepts.md#first-month-after-setup).
 import { z } from "zod";
-import { positiveCentsSchema, timestampSchema } from "../domain/common";
+import {
+  centsSchema,
+  positiveCentsSchema,
+  timestampSchema,
+} from "../domain/common";
+import { firstMonthStartSchema } from "../domain/months";
 import { idSchema } from "../domain/primitives";
 import { setupStepSchema } from "../domain/settings";
 import { transactionSchema } from "../domain/transactions";
@@ -32,6 +37,26 @@ export const beforePocketRequestSchema = z.object({
   ),
 });
 export type BeforePocketRequest = z.infer<typeof beforePocketRequestSchema>;
+
+/**
+ * The last step of setup, and the restart (`month.begin`, owner round 4): the
+ * balances, the lines still to come, the amounts changed for this month and
+ * the income already received for the next one.
+ */
+export const monthBeginSchema = z.object({
+  /** Every account in use of the kinds that count (current, cash, meal vouchers), once each. */
+  balances: z.array(z.object({ accountId: idSchema, balance: centsSchema })),
+  /** The lines ticked: still to come. */
+  kept: z.array(idSchema),
+  amounts: z.array(z.object({ lineId: idSchema, amount: centsSchema.min(0) })),
+  early: z.array(z.object({ lineId: idSchema, amount: positiveCentsSchema })),
+});
+export type MonthBegin = z.infer<typeof monthBeginSchema>;
+
+export const monthBeginResponseSchema = z.object({
+  start: firstMonthStartSchema,
+});
+export type MonthBeginResponse = z.infer<typeof monthBeginResponseSchema>;
 
 /** The before-Pocket entries created (`beforePocket: true`). */
 export const beforePocketResponseSchema = z.object({

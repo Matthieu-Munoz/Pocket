@@ -13,6 +13,7 @@
 import { legacyBaselines, withBaseline } from "../commands/late-changes";
 import type { CheckIn, ClosedMonthEdit } from "../domain/habits";
 import type { Id, MonthKey } from "../domain/primitives";
+import { firstMonthOf } from "../engine/first-month";
 import { idFor } from "../local/ids";
 import {
   type DataOf,
@@ -125,6 +126,22 @@ export function recordsFromWorld(world: WorldRows): LocalRecord[] {
   );
 }
 
+/** The first month's start, when the world's first rule has one. */
+function firstMonthRows(rules: WorldRows["rules"]): LocalRecord[] {
+  const first = firstMonthOf(rules);
+  if (!first) return [];
+  return [
+    fixtureRecord("firstMonth", {
+      id: idFor("firstMonth", []),
+      createdAt: first.start.at,
+      updatedAt: first.start.at,
+      ...first.start,
+      month: first.month,
+      made: { transactionIds: [], overrides: [] },
+    }),
+  ];
+}
+
 function rowsAsRecords(world: WorldRows): LocalRecord[] {
   const excludedLines = new Set<string>(world.baselineExcludes);
   const keepsLine = (lineId: Id | null) =>
@@ -156,6 +173,7 @@ function rowsAsRecords(world: WorldRows): LocalRecord[] {
         ...stamps,
       }),
     ),
+    ...firstMonthRows(world.rules),
     ...world.accounts.map((a) => fixtureRecord("account", a)),
     ...world.pots.map((p) => fixtureRecord("pot", p)),
     ...world.groups.map((g) => fixtureRecord("group", g)),

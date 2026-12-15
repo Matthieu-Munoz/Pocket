@@ -94,6 +94,24 @@ export function countedRange(
   return { start: day, end: range.end, days: daysLeft(range, day) };
 }
 
+/**
+ * The rules without the start, the same array without one: the calendar
+ * alone, to know which month a payment belongs to, already in the opening or
+ * not (`placeAgain`, the automatic entries). One array per rules, for the
+ * memos keyed by it.
+ */
+export function withoutStart(rules: MonthStartRule[]): MonthStartRule[] {
+  if (!rules.some((r) => r.start)) return rules;
+  let plain = plainRules.get(rules);
+  if (!plain) {
+    plain = rules.map(({ fromMonth, startDay }) => ({ fromMonth, startDay }));
+    plainRules.set(rules, plain);
+  }
+  return plain;
+}
+
+const plainRules = new WeakMap<readonly MonthStartRule[], MonthStartRule[]>();
+
 const counted = new WeakMap<
   readonly Transaction[],
   WeakMap<object, Transaction[]>
@@ -125,6 +143,19 @@ export function countedRows(
   return kept;
 }
 
+/** What decides whether a row counts (`countsFrom`). */
+type CountedRow = Pick<
+  Transaction,
+  "accountId" | "countsFor" | "createdAt" | "date" | "lineId" | "source"
+>;
+
+/** Whether the months read this row: one of `countedRows`. Always, without a start. */
+export function isCounted(tx: CountedRow, ctx: RowContext): boolean {
+  const first = firstMonthOf(ctx.rules);
+  if (!first) return true;
+  return countsFrom(first, tx, new Map(ctx.lines.map((l) => [l.id, l])), ctx);
+}
+
 /**
  * Whether a row counts once the month started:
  *
@@ -137,7 +168,7 @@ export function countedRows(
  */
 function countsFrom(
   { month, start }: { month: MonthKey; start: FirstMonthStart },
-  tx: Transaction,
+  tx: CountedRow,
   lines: ReadonlyMap<string, Line>,
   ctx: RowContext,
 ): boolean {

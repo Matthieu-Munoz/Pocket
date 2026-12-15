@@ -11,6 +11,7 @@ import {
 } from "../engine/calendar";
 import { idFor } from "../local/ids";
 import { created, done, ensureSettings, ruleRows } from "../views/support";
+import { withStart } from "./late-changes";
 import { settingsWrite } from "./settings";
 import type { CommandHandlers, RecordWrite } from "./types";
 
@@ -78,6 +79,6 @@ export const startDayCommands: CommandHandlers<"settings.startDay"> = {
             },
       });
     }
-    return done(writes, { rules });
+    return done(writes, { rules: withStart(state, rules) });
   },
 };

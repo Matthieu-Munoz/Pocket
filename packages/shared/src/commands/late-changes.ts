@@ -48,7 +48,7 @@
 //   (deleted ones), `deletedAt` set from the record when the row lacks it.
 import type { Group } from "../domain/groups";
 import type { ClosedMonthEdit } from "../domain/habits";
-import type { CarriedEntry, MonthClose } from "../domain/months";
+import type { CarriedEntry, FirstMonth, MonthClose } from "../domain/months";
 import type { Cents, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
@@ -68,12 +68,35 @@ import type { LocalRecord, LocalState } from "../local/types";
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+/** The first month's start as stored (`month.begin`), or null. */
+export function firstMonthRecord(state: LocalState): FirstMonth | null {
+  return state.get("firstMonth", idFor("firstMonth", []));
+}
+
+/**
+ * The rules, oldest first, with the first month's start on the first one:
+ * every reader of the rules gets it, so no month is computed without it.
+ */
+export function withStart(
+  state: LocalState,
+  rules: MonthStartRule[],
+): MonthStartRule[] {
+  const record = firstMonthRecord(state);
+  const [first, ...others] = rules;
+  if (!record || !first) return rules;
+  const { at, day, opening, passed } = record;
+  return [{ ...first, start: { at, day, opening, passed } }, ...others];
+}
+
 /** The month start rules, oldest first (empty before setup's start day). */
 export function ledgerRules(state: LocalState): MonthStartRule[] {
-  return state
-    .all("monthStartRule")
-    .map(({ fromMonth, startDay }) => ({ fromMonth, startDay }))
-    .sort((a, b) => cmp(a.fromMonth, b.fromMonth));
+  return withStart(
+    state,
+    state
+      .all("monthStartRule")
+      .map(({ fromMonth, startDay }) => ({ fromMonth, startDay }))
+      .sort((a, b) => cmp(a.fromMonth, b.fromMonth)),
+  );
 }
 
 /**

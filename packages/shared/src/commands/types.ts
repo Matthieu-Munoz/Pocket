@@ -3,7 +3,8 @@
 //
 // One variant per write the web services expose today (the write routes of
 // `apiRoutes` and the phone's sync kinds), named `${area}.${verb}`, plus
-// `account.monthStart` (newer than those services) and two the store runs
+// `account.monthStart`, `month.begin` and `month.undoRestart` (newer than
+// those services) and two the store runs
 // itself (`automatic.materialize`, `legacy.import`). Each
 // variant carries the route's path parameters and, as `body`, the route's
 // existing request schema. A command is pure: `run(state, command, ctx)`
@@ -40,7 +41,12 @@ import {
   planMoveRequestSchema,
 } from "../api/months";
 import { startDayRequestSchema } from "../api/settings";
-import { beforePocketRequestSchema, setupPatchSchema } from "../api/setup";
+import {
+  beforePocketRequestSchema,
+  type MonthBeginResponse,
+  monthBeginSchema,
+  setupPatchSchema,
+} from "../api/setup";
 import {
   type Account,
   accountCreateSchema,
@@ -155,6 +161,12 @@ export const commandSchema = z.discriminatedUnion("type", [
     body: accountMonthStartSchema.pick({ startDay: true }),
   }),
 
+  // newer than the web services too (first-month.ts)
+  /** _Commencer_, at the end of setup; _Repartir d’aujourd’hui_, in the first month. */
+  command("month.begin", { body: monthBeginSchema }),
+  /** _Annuler_ after a restart. */
+  command("month.undoRestart", {}),
+
   // run by the store, not a screen (automatic.ts, import.ts)
   /** `ensureAutomaticLogged`'s successor: at launch, on foreground, after each pull. */
   command("automatic.materialize", {}),
@@ -219,6 +231,8 @@ export type CommandResults = {
   "month.reopen": ReopenResponse;
   "checkIn.done": CheckIn;
   "account.monthStart": Account;
+  "month.begin": MonthBeginResponse;
+  "month.undoRestart": Record<string, never>;
   /** How many automatic entries it wrote (0: nothing due). */
   "automatic.materialize": { logged: number };
   /** How many records the import wrote. */

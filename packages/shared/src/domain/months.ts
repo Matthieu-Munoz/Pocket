@@ -58,6 +58,27 @@ export const firstMonthStartSchema = z.object({
 });
 export type FirstMonthStart = z.infer<typeof firstMonthStartSchema>;
 
+/**
+ * The start as stored, `idFor("firstMonth", [])`: one a Pocket, the later
+ * write winning, so two restarts leave one. A kind of its own, which an older
+ * app keeps sealed and leaves alone.
+ */
+export const firstMonthSchema = firstMonthStartSchema.extend({
+  ...rowFields,
+  /** The budget month it starts in, the first one. */
+  month: monthKeySchema,
+  /** What the start wrote besides itself, for a restart's _Annuler_. */
+  made: z.object({
+    /** The corrections of balances and the income received early. */
+    transactionIds: z.array(idSchema),
+    /** The amounts changed for this month, as they were (null: none). */
+    overrides: z.array(
+      z.object({ lineId: idSchema, previous: centsSchema.nullable() }),
+    ),
+  }),
+});
+export type FirstMonth = z.infer<typeof firstMonthSchema>;
+
 /** One line's planned vs actual in a closed month. */
 export const snapshotLineSchema = z.object({
   lineId: idSchema,

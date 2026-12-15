@@ -146,6 +146,7 @@ const RECORD_VERSIONS = [
   "checkIn",
   "device",
   "meta",
+  "firstMonth",
 ]
   .map((k) => `${k}:1`)
   .join(",");

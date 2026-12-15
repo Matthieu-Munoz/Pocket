@@ -15,7 +15,11 @@ import { hasNoNul, NO_NUL, rowFields, timestampSchema } from "../domain/common";
 import { groupSchema } from "../domain/groups";
 import { checkInSchema, closedMonthEditSchema } from "../domain/habits";
 import { lineOverrideSchema, lineSchema } from "../domain/lines";
-import { carriedEntrySchema, monthCloseSchema } from "../domain/months";
+import {
+  carriedEntrySchema,
+  firstMonthSchema,
+  monthCloseSchema,
+} from "../domain/months";
 import { potSchema } from "../domain/pots";
 import { idSchema } from "../domain/primitives";
 import { monthStartRuleRowSchema, settingsSchema } from "../domain/settings";
@@ -104,6 +108,8 @@ export const recordSchemas = {
   checkIn: checkInSchema,
   device: deviceRecordSchema,
   meta: metaRecordSchema,
+  /** The singleton, `idFor("firstMonth", [])`: what the first month starts from (owner round 4). */
+  firstMonth: firstMonthSchema,
 } as const satisfies Record<RecordKind, z.ZodType>;
 
 /** A record kind's data, as its schema outputs it (defaults applied). */
@@ -127,6 +133,7 @@ export const RECORD_VERSION = {
   checkIn: 1,
   device: 1,
   meta: 1,
+  firstMonth: 1,
 } as const satisfies Record<RecordKind, number>;
 
 /**

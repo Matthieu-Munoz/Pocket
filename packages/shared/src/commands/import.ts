@@ -11,6 +11,7 @@
 // deletion time. Pure.
 import type { ExportJson } from "../api/export";
 import type { Id, MonthKey } from "../domain/primitives";
+import { firstMonthOf } from "../engine/first-month";
 import { idFor } from "../local/ids";
 import type { DataOf } from "../local/records";
 import type { LocalState, RecordKind } from "../local/types";
@@ -81,6 +82,18 @@ export function importLegacy(
       startDay: r.startDay,
       createdAt: settings.createdAt,
       updatedAt: settings.createdAt,
+    });
+  }
+  // What the first month starts from, on the first rule (`withStart`).
+  const first = firstMonthOf(json.rules);
+  if (first) {
+    put("firstMonth", idFor("firstMonth", []), {
+      id: idFor("firstMonth", []),
+      createdAt: first.start.at,
+      updatedAt: first.start.at,
+      ...first.start,
+      month: first.month,
+      made: { transactionIds: [], overrides: [] },
     });
   }
   for (const a of json.accounts) put("account", a.id, a);
