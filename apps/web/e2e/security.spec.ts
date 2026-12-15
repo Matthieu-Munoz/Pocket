@@ -91,6 +91,8 @@ async function checkPublicPage(
   const policy = headers["content-security-policy"] ?? "";
   expect(policy, path).toContain("frame-ancestors 'none'");
   expect(policy.includes(GSI), path).toBe(path === "/connexion");
+  // The icon font is self-hosted: no Google Fonts host in the policy (S6).
+  expect(policy, path).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
   expectScriptsAllowed(await res.text(), policy, origin);
 
   const { violations, origins } = await visit(page, path, origin);

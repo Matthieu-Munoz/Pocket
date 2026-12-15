@@ -148,9 +148,9 @@ const GSI = {
 
 /**
  * The page's policy. Third-party origins at runtime: Google Identity
- * Services on /connexion; the Material Symbols font (fonts.googleapis.com
- * and fonts.gstatic.com, ledger S-row filed to web-screens); the Google
- * profile picture on Réglages (lh3.googleusercontent.com).
+ * Services on /connexion and the Google profile picture on Réglages
+ * (lh3.googleusercontent.com). The Material Symbols font is self-hosted
+ * (next/font/local, ledger S6): no Google Fonts host.
  */
 export function contentSecurityPolicy(nonce: string, pathname: string): string {
   const signIn = pathname === SIGN_IN_PATH;
@@ -160,8 +160,8 @@ export function contentSecurityPolicy(nonce: string, pathname: string): string {
   return [
     "default-src 'self'",
     `script-src ${list("'self'", `'nonce-${nonce}'`, REACT_SHELL_SCRIPT_HASH, signIn && GSI.script, dev && "'unsafe-eval'")}`,
-    `style-src ${list("'self'", "'unsafe-inline'", "https://fonts.googleapis.com", signIn && GSI.style)}`,
-    "font-src 'self' https://fonts.gstatic.com",
+    `style-src ${list("'self'", "'unsafe-inline'", signIn && GSI.style)}`,
+    "font-src 'self'",
     "img-src 'self' data: blob: https://lh3.googleusercontent.com",
     `connect-src ${list("'self'", signIn && GSI.connect)}`,
     `frame-src ${signIn ? GSI.frame : "'none'"}`,
