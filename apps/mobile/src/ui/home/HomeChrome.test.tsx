@@ -7,13 +7,40 @@
 // The other kinds keep the quiet `surfaceContainerLow` row.
 import type { HomeBanner } from "@pocket/shared";
 import { corner } from "@pocket/tokens";
-import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { device, render } from "@/test/native-host";
+import { type ReactNode, type Ref, useImperativeHandle } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
+import { device, flatten, render } from "@/test/native-host";
 
-vi.mock("react-native", () =>
-  import("@/test/native-host").then((m) => m.reactNative),
-);
+type Host = Record<string, unknown> & { ref?: Ref<unknown> };
+/** The views and texts drawn, and what reading one's layout answers. */
+const host = vi.hoisted(() => ({
+  views: [] as unknown[],
+  texts: [] as unknown[],
+  rectOf: null as
+    | null
+    | ((props: unknown) => { width: number; height: number }),
+}));
+vi.mock("react-native", async () => {
+  const { reactNative, Text, View } = await import("@/test/native-host");
+  const rect = (props: Host) => () => ({
+    getBoundingClientRect: () =>
+      host.rectOf?.(props) ?? { width: 0, height: 0 },
+  });
+  return {
+    ...reactNative,
+    View: (props: Host) => {
+      host.views.push(props);
+      useImperativeHandle(props.ref, rect(props));
+      return <View {...props} />;
+    },
+    Text: (props: Host) => {
+      host.texts.push(props);
+      useImperativeHandle(props.ref, rect(props));
+      return <Text {...props} />;
+    },
+  };
+});
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../system/IconButton", async () => {
   const { Pressable } = await import("@/test/native-host");
@@ -122,7 +149,8 @@ describe("a banner's words take two lines at most (audit M4)", () => {
     const headline = tree.text("Novembre est terminé");
     expect(headline.props.numberOfLines).toBe(2);
     expect(texts(tree)).toEqual(["Novembre est terminé", "Clôturer"]);
-    const action = tree.parentOf(tree.text("Clôturer"));
+    // Its own box, for its width, then the button.
+    const action = tree.parentOf(tree.parentOf(tree.text("Clôturer")));
     const closing = tree.nodes.find(
       (n) => n.props.accessibilityLabel === "Fermer",
     );
@@ -147,10 +175,90 @@ describe("a banner's words take two lines at most (audit M4)", () => {
   });
 });
 
+// Beside its action a headline had 120dp on a 360dp phone: _envoyée._ was
+// cut, with no other line saying it.
+describe("a headline that needs more than two lines beside its action", () => {
+  const failed = {
+    kind: "syncFailed",
+    icon: "sync_problem",
+    headline: "1 opération n’a pas pu être envoyée.",
+    supporting: "Une phrase en plus.",
+    action: "Réessayer",
+    actionLabel: "Réessayer",
+  } as unknown as HomeBanner;
+  const draw = (b: HomeBanner) => (
+    <HomeBannerRow banner={b} onAction={noop} onClose={noop} />
+  );
+  const last = (list: unknown[], id: string) =>
+    (list as Host[]).findLast((p) => p.testID === id);
+  const headline = () => last(host.texts, "banner-headline");
+  /** The action's own line, when it has one. */
+  const direction = () =>
+    flatten(last(host.views, "banner-line")?.style).alignItems;
+  /** Lays out the action, then the headline's unseen copy at `height`. */
+  const layOut = async (height: number) => {
+    for (const [list, id, box] of [
+      [host.views, "banner-action", { width: 96, height: 48 }],
+      [host.texts, "banner-measure", { width: 120, height }],
+    ] as const)
+      await live(() =>
+        (last(list, id)?.onLayout as undefined | ((e: unknown) => void))?.({
+          nativeEvent: { layout: box },
+        }),
+      );
+  };
+  beforeEach(() => {
+    host.views = [];
+    host.texts = [];
+  });
+  afterEach(() => {
+    host.rectOf = null;
+  });
+
+  it("takes its action under it, whole; its second line still only spoken", async () => {
+    const root = await mount(draw(failed));
+    await layOut(48);
+    expect(direction()).toBe("center");
+    await layOut(72);
+    expect(direction()).toBe("flex-start");
+    expect(headline()?.numberOfLines).toBeUndefined();
+    expect(
+      (host.texts as Host[]).some((t) => t.children === failed.supporting),
+    ).toBe(false);
+    // A shorter one comes back beside its action.
+    await root.rerender(draw(close));
+    await layOut(48);
+    expect(direction()).toBe("center");
+    await root.unmount();
+  });
+
+  it("at 115 % text counts its lines at their size", async () => {
+    device.fontScale = 1.15;
+    const root = await mount(draw(failed));
+    await layOut(2 * 24 * 1.15);
+    expect(direction()).toBe("center");
+    await layOut(3 * 24 * 1.15);
+    expect(direction()).toBe("flex-start");
+    await root.unmount();
+  });
+
+  it("is so from the first frame where the layout can be read", async () => {
+    host.rectOf = (p) =>
+      (p as Host).testID === "banner-measure"
+        ? { width: 120, height: 72 }
+        : { width: 96, height: 48 };
+    const root = await mount(draw(failed));
+    expect(direction()).toBe("flex-start");
+    await root.unmount();
+  });
+});
+
 describe("the pending transfers' banner, one transfer", () => {
   it("its source avatar, the sentence, then Ignorer and C’est fait", () => {
     drawn.avatar = null;
     const tree = banner({ row });
+    // Its buttons are under it already: a long pot's name is never cut.
+    expect(tree.text(one.headline).props.numberOfLines).toBeUndefined();
     expect(texts(tree)).toEqual([
       `180${NB}€ à reprendre de la poche Voyage`,
       "Ignorer",

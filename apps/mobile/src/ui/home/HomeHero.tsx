@@ -55,6 +55,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { textStyle } from "../fonts";
+import { boxNow } from "../layout-now";
 import { springFor, springLayout } from "../motion";
 import { swipeReveal } from "../pocket/highlight";
 import { widenSeparators } from "../pocket/MoneyText";
@@ -103,11 +104,6 @@ type Fit = {
  * each month, and a new one starts from it.
  */
 let lastFit: Fit = { key: "", size: HERO.fontSize, over: false };
-
-/** The laid out width, read in a layout effect; 0 when it can't be. */
-function widthNow(node: ViewInstance | null): number {
-  return node?.getBoundingClientRect?.().width ?? 0;
-}
 
 /**
  * The size to draw after the figure measured `width` at `size`, in `room`:
@@ -243,12 +239,12 @@ export function HomeHero({
     setFit(lastFit);
   };
   useLayoutEffect(() => {
-    const width = widthNow(card.current);
+    const { width } = boxNow(card.current);
     if (width > 0) setContent(width - 2 * space[4]);
   }, []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: one read for each size tried
   useLayoutEffect(() => {
-    fitTo(widthNow(probeRef.current));
+    fitTo(boxNow(probeRef.current).width);
   }, [fitKey, probeSize]);
   const wrap = fit.over;
   // Its own size known, a figure is never cut.
