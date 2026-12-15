@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { OverTag } from "@/ui/home/line-bar";
 import { MoneyInText } from "@/ui/pocket/money-text";
+import { TOTAL_AMOUNT, TOTAL_LABEL } from "@/ui/pocket/total-row";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { CLOSE_TEXT } from "./close-copy";
@@ -17,7 +18,7 @@ import type {
  * The close's table (month-close.md § Web layout; pocket-components § Close
  * line row, web): _Ligne_, _Réel_, _Prévu_, _Différence_, 40px rows. Each
  * kind is a row group whose header row names it (an h3, real in ink and
- * planned in pencil); lines follow in plan order, each a link to Activity
+ * planned in pencil, the shared total row's look: audit C2); lines follow in plan order, each a link to Activity
  * for that line and month; the items skipped at close stay as rows of their
  * kind (_Pas ce mois-ci_, _68 € d’habitude_); _Hors plan_ reads like a kind
  * (_rien de prévu_). Lines equal to their plan wait under _Toutes les
@@ -84,11 +85,14 @@ export function CloseTable({ table }: { table: CloseTableView }) {
                 scope="row"
                 className={cx("px-2 text-start font-normal", STACK_NAME)}
               >
-                <h3 className="text-title-small text-on-surface">
-                  {kind.label}
-                </h3>
+                <h3 className={TOTAL_LABEL}>{kind.label}</h3>
               </th>
-              <td className="px-2 text-end text-amount-body num-ink text-ink whitespace-nowrap">
+              <td
+                className={cx(
+                  "px-2 text-end num-ink text-ink whitespace-nowrap",
+                  TOTAL_AMOUNT,
+                )}
+              >
                 {kind.real}
               </td>
               {/* Compact: one amount column (the real); the plan goes
@@ -97,7 +101,7 @@ export function CloseTable({ table }: { table: CloseTableView }) {
                 className={cx("px-2 text-end whitespace-nowrap", STACK_SECOND)}
               >
                 <PlannedBefore kind="kind" />
-                <span className="text-amount-body num-pencil text-pencil font-(--pencil-amount-body-font-weight)">
+                <span className={cx("num-pencil text-pencil", TOTAL_AMOUNT)}>
                   {kind.planned}
                 </span>
               </td>
@@ -119,7 +123,7 @@ export function CloseTable({ table }: { table: CloseTableView }) {
               scope="row"
               className={cx("px-2 text-start font-normal", STACK_NAME)}
             >
-              <h3 className="text-title-small text-on-surface">
+              <h3 className={TOTAL_LABEL}>
                 <Link
                   href={table.unplannedHref}
                   className="state-layer rounded-small after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-primary"
@@ -128,7 +132,12 @@ export function CloseTable({ table }: { table: CloseTableView }) {
                 </Link>
               </h3>
             </th>
-            <td className="px-2 text-end text-amount-body num-ink text-ink whitespace-nowrap">
+            <td
+              className={cx(
+                "px-2 text-end num-ink text-ink whitespace-nowrap",
+                TOTAL_AMOUNT,
+              )}
+            >
               {table.unplanned.real}
             </td>
             {/* Like a kind (C3): rien de prévu where the plan goes, its
