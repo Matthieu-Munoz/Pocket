@@ -12,7 +12,7 @@
 // edge (`addButtonLabelClip`), the pocket redrawn from `pocketPath` at each
 // width (`addButtonPocket`). Reduced motion: the new form at once. Collapsed,
 // a long-press shows the name as a plain tooltip.
-import { motion, size } from "@pocket/tokens";
+import { corner, motion, size } from "@pocket/tokens";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -93,6 +93,14 @@ export function useScrollFold(): {
   return { collapsed, onScrollY, reset };
 }
 
+/** The keyboard focus ring around the pocket: small corners up, a half circle down. */
+const POCKET_CORNERS = {
+  borderTopLeftRadius: corner.medium,
+  borderTopRightRadius: corner.medium,
+  borderBottomLeftRadius: size.fab,
+  borderBottomRightRadius: size.fab,
+};
+
 function Fab({ label, onPress, testID }: AddButtonProps) {
   const theme = useTheme();
   const look = addButtonLook(theme);
@@ -104,6 +112,7 @@ function Fab({ label, onPress, testID }: AddButtonProps) {
       onLongPress={show}
       accessibilityLabel={label}
       radius={0}
+      focusCorners={POCKET_CORNERS}
       testID={testID}
       style={styles.root}
       renderBase={(color) => <Pocket fill={color} />}
@@ -172,6 +181,7 @@ function ExtendedAddButton({
         onLongPress={wide ? undefined : show}
         accessibilityLabel={label}
         radius={0}
+        focusCorners={POCKET_CORNERS}
         testID={testID}
         style={styles.fill}
         renderBase={(color) => (

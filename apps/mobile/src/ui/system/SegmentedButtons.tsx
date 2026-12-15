@@ -51,6 +51,7 @@ import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { type Theme, withOpacity } from "../theme-map";
+import { NO_FOCUS_HIGHLIGHT } from "./FocusRing";
 import { haptic } from "./haptics";
 import { Icon, type SymbolName } from "./Icon";
 import { checkFits, segmentsFit } from "./segment-fit";
@@ -243,6 +244,8 @@ function Segment<V extends string>({
         haptic("segmentTick");
         onSelect();
       }}
+      // Its focus is the layer below, no grey rectangle over it (MK-P8).
+      android_ripple={NO_FOCUS_HIGHLIGHT}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       disabled={disabled}
