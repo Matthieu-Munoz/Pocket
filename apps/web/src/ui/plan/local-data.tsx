@@ -19,9 +19,7 @@ import {
   type CommandType,
   type IsoDate,
   type LocalState,
-  POCKET_TIME_ZONE,
   type ResultOf,
-  todayIn,
 } from "@pocket/shared";
 import { type DependencyList, useCallback, useMemo, useRef } from "react";
 import {
@@ -32,6 +30,7 @@ import {
   useOptionalStoreSelect,
   usePinnedToday,
 } from "@/local";
+import { useToday } from "@/local/react";
 
 /**
  * Whether the screens can read the store: open, and past its first complete
@@ -153,12 +152,15 @@ export function useLoadedBundle<T>(
 const SERVER_TODAY = "1970-01-01" as IsoDate;
 
 /**
- * Today in Paris, or the server's pinned today (E2E). The server render
- * reads no store (the screens show their skeletons), so it takes no clock.
+ * Today in Paris at the store's corrected clock (`useToday`: a browser set
+ * to 2030 reads the relay's day, R4), or the server's pinned today (E2E).
+ * The server render reads no store (the screens show their skeletons), so
+ * it takes no clock.
  */
 export function useLocalToday(): IsoDate {
   const pinned = usePinnedToday();
+  const today = useToday();
   if (pinned) return pinned;
   if (typeof window === "undefined") return SERVER_TODAY;
-  return todayIn(POCKET_TIME_ZONE, new Date());
+  return today;
 }

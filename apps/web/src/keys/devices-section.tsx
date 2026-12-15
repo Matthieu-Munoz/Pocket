@@ -12,12 +12,10 @@ import {
   deviceRows,
   type MeResponse,
   moreActionsFor,
-  POCKET_TIME_ZONE,
   percentText,
   revokeTitle,
   rotationProgress,
   startRotation,
-  todayIn,
 } from "@pocket/shared";
 import {
   useCallback,
@@ -28,6 +26,7 @@ import {
 } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
+import { useToday } from "@/local/react";
 import { Button } from "@/ui/system/button";
 import { Checkbox } from "@/ui/system/checkbox";
 import { Dialog } from "@/ui/system/dialog";
@@ -54,6 +53,8 @@ export function DevicesSection() {
   // The store as it is when a removal runs; a sync renders nothing here (Y3).
   const latest = useLatestStore();
   const snackbar = useSnackbar();
+  // _Aujourd’hui_ on a device's row: the store's corrected clock (R4).
+  const today = useToday();
   const [me, setMe] = useState<MeResponse | null>(null);
   const [open, setOpen] = useState<Open>(null);
   // The rotation runs once per tab (the gate resumes a saved one).
@@ -116,11 +117,7 @@ export function DevicesSection() {
   };
 
   const rows = me
-    ? deviceRows(
-        me.devices,
-        device?.deviceId ?? null,
-        todayIn(POCKET_TIME_ZONE, new Date()),
-      )
+    ? deviceRows(me.devices, device?.deviceId ?? null, today)
     : null;
 
   return (

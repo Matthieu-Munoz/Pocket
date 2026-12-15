@@ -276,6 +276,16 @@ describe("TabStore", () => {
           expense("0193a5b2-7c00-7000-8000-00000000e031" as Id, 990),
         )),
     ).toBe(true);
+    // The screens date their defaults by the same corrected clock (R4, C-3):
+    // the leader's snapshot carries the relay's offset, and a follower's too.
+    const offset = a.snapshot.clockOffsetMs;
+    expect(
+      Math.abs(offset - (Date.parse("2026-12-10T18:00:00Z") - at2030)),
+    ).toBeLessThan(1_000);
+    const b = tab({ pinnedToday: null, wallMs: () => at2030 });
+    await until(() => ready(b), "b ready");
+    expect(b.snapshot.role).toBe("follower");
+    expect(b.snapshot.clockOffsetMs).toBe(offset);
   });
 
   it("before its first complete pull, a tab refuses every write to the settings record (it would replace the Pocket's from defaults)", async () => {

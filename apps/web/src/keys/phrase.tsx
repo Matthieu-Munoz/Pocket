@@ -11,9 +11,7 @@ import {
   kitCreated,
   maskEmail,
   notThatWord,
-  POCKET_TIME_ZONE,
   shownWord,
-  todayIn,
   type VerifyMark,
   verifyPositions,
   wordLabel,
@@ -21,6 +19,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { useToday } from "@/local/react";
 import { Button } from "@/ui/system/button";
 import { Icon } from "@/ui/system/icon";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -200,6 +199,8 @@ export function VerifyScreen() {
  * printout). Printing it counts as noting the words.
  */
 export function KitPage() {
+  // The day the kit is printed, at the store's corrected clock (R4).
+  const today = useToday();
   const device = useKeysDevice();
   const kept = usePhrase(device?.pocketId ?? null);
   const [email, setEmail] = useState<string | null>(null);
@@ -219,7 +220,7 @@ export function KitPage() {
     return () => window.removeEventListener("afterprint", done);
   }, [kept, device, email]);
   if (!kept) return null;
-  const created = dayMonthYear(todayIn(POCKET_TIME_ZONE, new Date()));
+  const created = dayMonthYear(today);
   return (
     <div className="pocket-kit mx-auto max-w-180 bg-object p-8 text-ink">
       <style>{`@media print { body * { visibility: hidden; } .pocket-kit, .pocket-kit * { visibility: visible; } .pocket-kit { position: absolute; inset: 0; } }`}</style>

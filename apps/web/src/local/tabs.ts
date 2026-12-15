@@ -65,6 +65,12 @@ export type TabSnapshot = {
   /** The notes of the last change (a conflict, a closed month). */
   notes: readonly Note[];
   error: string | null;
+  /**
+   * The store's clock correction, ms (`StoreMeta.clockOffsetMs`, set from
+   * the relay's `Date`): the screens' today is the wall clock plus this,
+   * as the store's commands read it (R4). 0 until a sync learns it.
+   */
+  clockOffsetMs: number;
 };
 
 /** A follower's command that found no leader to run it (it is not applied). */
@@ -153,6 +159,7 @@ type Msg =
       records: LocalRecord[];
       keys: PocketKeys;
       sync: SyncStatus | null;
+      clockOffsetMs: number;
     }
   | { t: "changed"; from: string; records: LocalRecord[]; notes: Note[] }
   | { t: "locked"; from: string; to: string }
@@ -166,7 +173,7 @@ type Msg =
       outcome?: CommandOutcome<unknown>;
       failed?: string;
     }
-  | { t: "sync"; from: string; status: SyncStatus }
+  | { t: "sync"; from: string; status: SyncStatus; clockOffsetMs: number }
   | { t: "syncNow" }
   | { t: "switch"; from: string; to: string; id: number; keys: PocketKeys }
   | { t: "switched"; to: string; id: number; failed?: string }
@@ -277,6 +284,7 @@ export class TabStore {
       sync: null,
       notes: [],
       error: null,
+      clockOffsetMs: 0,
     };
   }
 
@@ -619,8 +627,10 @@ export class TabStore {
         timers: this.o.timers,
         holdPush: this.o.holdPush,
         onStatus: (status) => {
-          this.publish({ sync: status });
-          this.post({ t: "sync", from: this.tabId, status });
+          // A sync's clock check may have moved the offset: it goes with it.
+          const clockOffsetMs = this.store?.meta.clockOffsetMs ?? 0;
+          this.publish({ sync: status, clockOffsetMs });
+          this.post({ t: "sync", from: this.tabId, status, clockOffsetMs });
         },
       });
       this.stopTriggers = (this.o.triggers ?? browserTriggers)({
@@ -635,6 +645,7 @@ export class TabStore {
         version: this.current.version + 1,
         sync: this.runner.status,
         error: null,
+        clockOffsetMs: store.meta.clockOffsetMs,
       });
       this.sendState(EVERYONE);
       this.runner.request();
@@ -711,6 +722,7 @@ export class TabStore {
       records,
       keys: this.keys,
       sync: this.runner?.status ?? null,
+      clockOffsetMs: this.store?.meta.clockOffsetMs ?? 0,
     });
   }
 
@@ -858,6 +870,7 @@ export class TabStore {
           version: this.current.version + 1,
           sync: msg.sync,
           error: null,
+          clockOffsetMs: msg.clockOffsetMs,
         });
         return;
       case "changed":
@@ -890,7 +903,10 @@ export class TabStore {
       }
       case "sync":
         if (!leading && msg.from === this.leaderId) {
-          this.publish({ sync: msg.status });
+          this.publish({
+            sync: msg.status,
+            clockOffsetMs: msg.clockOffsetMs,
+          });
         }
         return;
       case "leaving":
