@@ -272,15 +272,35 @@ test.describe("adding a browser", () => {
     await expectAccessible(second, "a new browser's code");
     await shoot(second, "unlock-code");
 
-    await second
-      .getByRole("button", { name: "Je n’ai pas mon téléphone" })
-      .click();
+    // Keyboard only (Phase 7, WA1): the way that needs no camera is the
+    // first stop after the steps, before the remember checkbox.
+    const noPhone = second.getByRole("button", {
+      name: "Je n’ai pas mon téléphone",
+    });
+    const checkbox = second.getByRole("checkbox", {
+      name: "Se souvenir de ce navigateur",
+    });
+    await noPhone.focus();
+    await second.keyboard.press("Tab");
+    await expect(checkbox).toBeFocused();
+    await second.keyboard.press("Shift+Tab");
+    await expect(noPhone).toBeFocused();
+    await second.keyboard.press("Enter");
     await expect(
       second.getByRole("heading", { name: "J’ai mes 12 mots" }),
     ).toBeVisible();
+    // The first word's field takes the focus, then each Tab the next one.
     const typed = [...words];
     typed[0] = "zzzzz";
-    await typeWords(second, typed);
+    await second.getByLabel("Mot n° 1", { exact: true }).focus();
+    for (const [i, word] of typed.entries()) {
+      await expect(
+        second.getByLabel(`Mot n° ${i + 1}`, { exact: true }),
+      ).toBeFocused();
+      await second.keyboard.type(plain(word));
+      await second.keyboard.press("Tab");
+    }
+    await second.keyboard.press("Enter");
     await expect(
       second.getByText("« ZZZZZ » n’est pas dans la liste."),
     ).toBeVisible();

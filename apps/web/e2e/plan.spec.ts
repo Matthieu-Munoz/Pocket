@@ -609,11 +609,23 @@ test.describe
       await expect(
         page.getByRole("heading", { level: 2 }).filter({ hasText: /€/ }),
       ).toHaveText([
-        "Revenus2 580 €Revenus, 2580 euros prévus.",
+        // Revenus and Épargne hold one group of their name: the band shows
+        // alone, with the group's chevron (audit question 8).
+        "Revenus2 580 €expand_moreRevenus, 2580 euros prévus.",
         "Charges1 188,48 €Charges, 1188 euros 48 prévus.",
-        "Épargne329,17 €Épargne, 329 euros 17 prévus.",
+        "Épargne329,17 €expand_moreÉpargne, 329 euros 17 prévus.",
         "Dépenses courantes480 €Dépenses courantes, 480 euros prévus.",
       ]);
+      await expect(
+        page.getByRole("heading", { level: 3, name: /^Revenus,/ }),
+      ).toHaveCount(0);
+      const revenus = page.getByRole("button", {
+        name: "Revenus, 2580 euros prévus.",
+      });
+      await expect(revenus).toHaveAttribute("aria-expanded", "true");
+      await expect(
+        page.getByRole("button", { name: "Plus d’actions pour Revenus" }),
+      ).toBeVisible();
       // A one-line group is one row, no header (P4); two rows, a header.
       await expect(
         page.getByRole("heading", { level: 3, name: /^Sorties,/ }),
