@@ -18,7 +18,7 @@ Approved by the owner on 15 December 2026, in the conversation that tested the d
 - _C’est noté_ marks them noted and goes on to where the check used to lead: _Premiers pas_ or Home, or the backup that asked for the words.
 - The three-word check is gone everywhere: first run, Réglages, _Changer mes mots_, the first backup, both apps. `/phrase/verify` redirects to `/phrase`.
 - Home's reminder leaves on _C’est noté_ or on printing the kit. Réglages reads _Notés_ instead of _Vérifiés_, and the words can be read again there.
-- **Accepted trade-off:** a copying mistake is no longer caught. The words stay readable in Réglages for as long as one device is signed in.
+- **Accepted trade-off:** a copying mistake is no longer caught. The words stay readable in Réglages on the phone or browser that keeps them.
 - Typing the 12 words to open a budget on a new device is unchanged.
 - Copy: _Écris-les sur papier, dans l’ordre. Ils rouvrent ton budget si tu perds ton téléphone._ The warning and the hint stay word for word.
 
@@ -27,7 +27,7 @@ Approved by the owner on 15 December 2026, in the conversation that tested the d
 ## 2. Drawers
 
 - Every sheet and dialog on both apps, checked at 100 % and 200 % text with long names and long lists: no text cut, nothing under the navigation bar, and what is too tall scrolls with its title and button in view.
-- The owner's cropping isn't reproduced yet. One cause is already visible in the code: the month list's height leaves no room for _Revenir à ce mois-ci_, so its end is about 44 dp too low when another month is on screen. Five other sheets have no scroll.
+- The owner's cropping isn't reproduced yet. One cause is already visible in the code: the month list's height leaves no room for _Revenir à ce mois-ci_, so its end is about 40 dp too low when another month is on screen. Five other sheets have no scroll.
 - One shared container for the sheets that aren't forms, so the rule lives in one place (_builder's call_).
 
 ## 3. One _Dépense_
