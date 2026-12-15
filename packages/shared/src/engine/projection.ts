@@ -13,18 +13,12 @@ import {
   makeMonthKey,
 } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
-import {
-  countedMonthOf,
-  lineMonthOf,
-  lineRules,
-  ownMonthAccounts,
-  ownRange,
-} from "./account-months";
+import { countedMonthOf, lineRules, ownRange } from "./account-months";
 import { loanRemaining } from "./balances";
 import { addMonths, budgetMonthOf, budgetMonthRange } from "./calendar";
 import { isSettled } from "./logging";
 import { leftToSpend } from "./month";
-import { potAvailable, potCovered } from "./pots";
+import { earlierOccurrences, potAvailable, potCovered } from "./pots";
 import { dueDate, planFor, planSummary } from "./schedule";
 import type {
   ComingMonth,
@@ -263,38 +257,6 @@ function currentOf(ctx: PlanContext, from: MonthKey): MonthKey {
     );
   }
   return current;
-}
-
-/**
- * The payments still to come of months before `current`: on an account later
- * than the budget (the 10th, the budget on the 5th), a line is still in
- * décembre on 7 January. From the line's own month on; not those settled, nor
- * those of a closed month (its close settled or skipped them).
- */
-function earlierOccurrences(
-  ctx: PlanContext,
-  current: MonthKey,
-  today: IsoDate,
-): PlannedLine[] {
-  if (!ownMonthAccounts(ctx.accounts)) return [];
-  const since = new Map<Id, MonthKey>();
-  let first = current;
-  for (const line of ctx.lines) {
-    const month = lineMonthOf(line, today, ctx);
-    if (month >= current) continue;
-    since.set(line.id, month);
-    if (month < first) first = month;
-  }
-  const found: PlannedLine[] = [];
-  for (let month = first; month < current; month = addMonths(month, 1)) {
-    if (liveClose(ctx, month)) continue;
-    for (const p of planFor(month, ctx)) {
-      const start = since.get(p.line.id);
-      if (start === undefined || month < start) continue;
-      if (!isSettled(p.line, month, ctx)) found.push(p);
-    }
-  }
-  return found;
 }
 
 function walk(

@@ -190,7 +190,11 @@ export type PotPace = {
   months: number;
   targetAmount: Cents | null;
   targetMonth: MonthKey | null;
-  /** balance − owed back + the counted occurrences; null with no target month or one passed. */
+  /**
+   * balance − owed back + the counted occurrences (and an earlier month's still
+   * to come, on an account later than the budget); null with no target month or
+   * one passed.
+   */
   projectedAtTarget: Cents | null;
   /**
    * _Pour juin, il faudrait 230 € par mois_: rounded up to the euro; null when

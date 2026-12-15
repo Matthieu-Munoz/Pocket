@@ -519,3 +519,134 @@ describe("potTargetPace, an account ahead of the budget", () => {
     ).toMatchObject({ targetMonth: FEB, fromBill: bill.id });
   });
 });
+
+// The card on the 10th: on 7 January it is still in décembre, whose saving is
+// due on 8 January.
+describe("potTargetPace, an account later than the budget", () => {
+  const card = X.accounts.carteTitresRestaurant;
+  const { voyage, netflix } = X.lines;
+  const JUNE = "2027-06" as MonthKey;
+  const own = ownMonthWorld(10);
+  const lines = own.lines.map((l) =>
+    l.id === voyage
+      ? { ...l, dueDay: 8, defaultAccountId: card, endMonth: null }
+      : l,
+  );
+  const potId = lines.find((l) => l.id === voyage)?.potId as Id;
+  const unpaid = own.transactions.filter(
+    (t) =>
+      !(
+        (t.lineId === voyage && t.date >= "2026-12-10") ||
+        (t.lineId === netflix && t.date >= "2026-12-05")
+      ),
+  );
+  const saved = ownMonthExpense({
+    id: "0193a5b2-7c00-7000-8000-f00000000a01" as Id,
+    date: d("2027-01-08"),
+    type: "transfer",
+    lineId: voyage,
+    amount: 20000,
+    toPotId: potId,
+  });
+  const inputAt = (patch: Partial<typeof own> = {}) =>
+    buildMonthInput({ ...own, lines, transactions: unpaid, ...patch }, JAN);
+  const pace = (
+    today: string,
+    patch: Partial<typeof own> = {},
+    target: { targetMonth: MonthKey; targetAmount: number } = {
+      targetMonth: JUNE,
+      targetAmount: 300000,
+    },
+  ) => {
+    const input = inputAt(patch);
+    const pot = input.pots.find((p) => p.id === potId);
+    if (!pot) throw new Error("no pot");
+    return potTargetPace({ ...pot, ...target }, input, d(today));
+  };
+  const paid = { transactions: [...unpaid, saved] };
+
+  it("the same figures before and after décembre's saving, as Les mois à venir", () => {
+    const before = pace("2027-01-07");
+    expect(before).toMatchObject({
+      months: 6,
+      projectedAtTarget: 302000,
+      neededMonthly: null,
+      reachedIn: JUNE,
+    });
+    expect(pace("2027-01-08", paid)).toEqual(before);
+    expect(
+      comingMonths(inputAt(), JUNE, 1, d("2027-01-07"))[0]?.pots.find(
+        (p) => p.potId === potId,
+      )?.balance,
+    ).toBe(302000);
+  });
+
+  it("what is still needed, and a target décembre's saving reaches, too", () => {
+    const more = { targetMonth: JUNE, targetAmount: 400000 };
+    const before = pace("2027-01-07", {}, more);
+    // (4 000 − 1 620 − 200) ÷ 6 = 363,33.
+    expect(before.neededMonthly).toBe(36400);
+    expect(pace("2027-01-08", paid, more)).toEqual(before);
+    const near = { targetMonth: JUNE, targetAmount: 182000 };
+    expect(pace("2027-01-07", {}, near).reachedIn).toBe(JAN);
+    expect(pace("2027-01-08", paid, near).reachedIn).toBe(JAN);
+  });
+
+  it("over for the card too, skipped, or décembre closed: nothing more to come", () => {
+    expect(pace("2027-01-10").projectedAtTarget).toBe(282000);
+    const skipped = {
+      ...extra(DEC, "2027-01-06T10:00:00.000Z"),
+      lineId: voyage,
+      amount: 0,
+    };
+    expect(pace("2027-01-07", { overrides: [skipped] }).projectedAtTarget).toBe(
+      282000,
+    );
+    const [close] = own.closes;
+    if (!close) throw new Error("no close");
+    expect(
+      pace("2027-01-07", {
+        closes: [...own.closes, { ...close, month: DEC, reopenedAt: null }],
+      }).projectedAtTarget,
+    ).toBe(282000);
+  });
+
+  it("a provision's décembre bill not paid yet is its target, then janvier's", () => {
+    const withBill = lines.map((l) =>
+      l.id === netflix
+        ? {
+            ...l,
+            amount: 170000,
+            dueDay: 9,
+            defaultAccountId: card,
+            paidFromPotId: potId,
+          }
+        : l,
+    );
+    // 1 620 today + 200 of décembre, against a bill of 1 700 on 9 January.
+    expect(pace("2027-01-07", { lines: withBill })).toMatchObject({
+      fromBill: netflix,
+      targetMonth: DEC,
+      targetAmount: 170000,
+      months: 0,
+      projectedAtTarget: 182000,
+      neededMonthly: null,
+      reachedIn: DEC,
+    });
+    const bill = ownMonthExpense({
+      id: "0193a5b2-7c00-7000-8000-f00000000a03" as Id,
+      date: d("2027-01-09"),
+      lineId: netflix,
+      amount: 170000,
+      paidFromPotId: potId,
+    });
+    expect(
+      pace("2027-01-09", {
+        lines: withBill,
+        transactions: [...unpaid, saved, bill],
+      }),
+    ).toMatchObject({ fromBill: netflix, targetMonth: JAN });
+    // Never paid, and décembre over for the card: janvier's is the next one.
+    expect(pace("2027-01-10", { lines: withBill }).targetMonth).toBe(JAN);
+  });
+});
