@@ -122,18 +122,21 @@ export function Keypad({
             }
             style={cell}
           >
-            <PressBase
-              variant="key"
-              radius={corner.large}
-              stateLayer={theme.colors.onSurfaceVariant}
-              onPress={() => onKey("back")}
-              onLongPress={() => onKey("clear")}
-              style={[styles.cell, cell]}
-              objectStyle={keyFace}
-              testID="key-back"
-            >
-              <Icon name="backspace" color={theme.colors.onSurfaceVariant} />
-            </PressBase>
+            {/* The pressable inside is no second, nameless node (the 7c walk). */}
+            <View importantForAccessibility="no-hide-descendants">
+              <PressBase
+                variant="key"
+                radius={corner.large}
+                stateLayer={theme.colors.onSurfaceVariant}
+                onPress={() => onKey("back")}
+                onLongPress={() => onKey("clear")}
+                style={[styles.cell, cell]}
+                objectStyle={keyFace}
+                testID="key-back"
+              >
+                <Icon name="backspace" color={theme.colors.onSurfaceVariant} />
+              </PressBase>
+            </View>
           </View>
           <PressBase
             variant="keySave"
