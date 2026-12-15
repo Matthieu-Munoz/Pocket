@@ -11,7 +11,7 @@ Routes: Android `/setup/[step]`, web `/setup/[step]`, with steps `start-day`, `a
 - On first launch, when no setup exists.
 - Home empty state _Commencer_ (before setup) or _Reprendre les premiers pas_ (setup left halfway).
 - Plan empty state _Reprendre les premiers pas_.
-- Never again once finished: everything it creates is edited from Plan, Comptes and Réglages afterwards.
+- Never again once finished: everything it creates is edited from Plan, Comptes and Réglages afterwards. Its last step alone opens again for a [restart](#step-6-what-is-still-to-come).
 
 ## Steps
 

@@ -84,6 +84,23 @@ describe("stepGuard", () => {
   });
 });
 
+describe("stepGuard for a restart (owner round 4)", () => {
+  const done = setupStateOf(settings(null, "2026-12-07T10:00:00.000Z"));
+  it("opens the last step again while the month can restart", () => {
+    expect(stepGuard("already", done, SETUP_PHASE_STEPS, true)).toEqual({
+      show: "already",
+    });
+  });
+  it("no other step, and none once it can't: a restart came from elsewhere", () => {
+    expect(stepGuard("lines", done, SETUP_PHASE_STEPS, true)).toEqual({
+      redirect: SETUP_DONE_TARGET,
+    });
+    expect(stepGuard("already", done, SETUP_PHASE_STEPS, false)).toEqual({
+      redirect: SETUP_DONE_TARGET,
+    });
+  });
+});
+
 describe("rulesForSetup", () => {
   it("keeps stored rules", () => {
     expect(rulesForSetup(rules, "2026-12-10" as IsoDate)).toBe(rules);

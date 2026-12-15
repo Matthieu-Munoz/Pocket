@@ -124,6 +124,7 @@ export async function firstMonthStore(
   });
   await line(ids.courses, { name: "Courses", kind: "spending", amount: 30000 });
   await api.setupPatch({ body: old ? { done: true } : { step: "already" } });
+  if (old) world.wait();
 
   return {
     ...world,

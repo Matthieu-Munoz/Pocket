@@ -48,6 +48,8 @@ export type SetupContextValue = {
   current: MonthKey;
   ctx: PlanContext;
   help: string;
+  /** The last step opened to start the month again: no progress, its own button. */
+  restart: boolean;
   /** 1-based steps passed with _Passer_. */
   skipped: number[];
 };
@@ -135,7 +137,7 @@ export function StepLayout({
   children: ReactNode;
 }) {
   const { colors } = useTheme();
-  const { step, steps, help, skipped } = useSetup();
+  const { step, steps, help, skipped, restart } = useSetup();
   const index = steps.indexOf(step) + 1;
   const progress = stepLabel(step, steps);
   return (
@@ -144,18 +146,24 @@ export function StepLayout({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
       >
-        <SetupProgress
-          label={progress}
-          current={index}
-          total={steps.length}
-          skipped={skipped}
-        />
+        {restart ? null : (
+          <SetupProgress
+            label={progress}
+            current={index}
+            total={steps.length}
+            skipped={skipped}
+          />
+        )}
         <Text
           accessibilityRole="header"
-          accessibilityLabel={titleLabel(progress, STEP_TITLES[step])}
+          accessibilityLabel={
+            restart
+              ? STEP_TITLES[step]
+              : titleLabel(progress, STEP_TITLES[step])
+          }
           style={[
             textStyle("headlineMedium"),
-            styles.title,
+            restart ? null : styles.title,
             { color: colors.onSurface },
           ]}
         >
@@ -182,11 +190,14 @@ export function StepButtons({
   onContinue,
   onSkip,
   continueDisabled = false,
+  label,
 }: {
   busy: Busy;
   onContinue: () => void;
   onSkip?: () => void;
   continueDisabled?: boolean;
+  /** In place of _Continuer_ / _Commencer_ (the restart). */
+  label?: string;
 }) {
   const { step, steps } = useSetup();
   const last = nextStep(step, steps) === null;
@@ -204,7 +215,7 @@ export function StepButtons({
       <View style={styles.spacer} />
       <Button
         variant="primary"
-        label={last ? C.start : C.continue}
+        label={label ?? (last ? C.start : C.continue)}
         loading={busy === "continue"}
         disabled={continueDisabled || busy === "skip"}
         onPress={onContinue}

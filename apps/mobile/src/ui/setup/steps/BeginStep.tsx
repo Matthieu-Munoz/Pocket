@@ -6,7 +6,8 @@
 // month's last days, the income already received for the next one. Pinned
 // above the button, _Reste à dépenser aujourd’hui_ is the very command run in
 // memory (`beginResult`), so it is Home's next figure. No _Passer_: untouched,
-// the step is right for most.
+// the step is right for most. A restart's button is _Repartir d’aujourd’hui_,
+// and its snackbar's _Annuler_ gives the old figure back.
 import {
   beginPreview,
   beginResult,
@@ -26,11 +27,14 @@ import { textStyle } from "../../fonts";
 import { PLAN_COPY } from "../../plan/copy";
 import { FormSheet, SheetButton } from "../../plan/FormSheet";
 import { localApi as api, useStoreView } from "../../plan/pocket-store";
+import { writeErrorMessage } from "../../plan/useOnline";
 import { MoneyText } from "../../pocket/MoneyText";
 import { ResultStrip } from "../../pocket/ResultStrip";
+import { settle } from "../../settle";
 import { AmountField } from "../../system/AmountField";
 import { Checkbox } from "../../system/Checkbox";
 import { IconButton } from "../../system/IconButton";
+import { useSnackbar } from "../../system/snackbar";
 import { useTheme } from "../../theme";
 import {
   amountOf,
@@ -63,7 +67,8 @@ type Editing = {
 
 export function BeginStep() {
   const { colors } = useTheme();
-  const { today } = useSetup();
+  const { today, restart } = useSetup();
+  const snackbar = useSnackbar();
   const { busy, advance, errorBox } = useSetupNav();
   const [draft, setDraft] = useState<BeginDraft>(emptyDraft);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -81,6 +86,16 @@ export function BeginStep() {
   const saving = busy !== null;
   if (!view) return null;
   const { step, body, left } = view;
+  const failed = (error: unknown) =>
+    snackbar.show({ message: writeErrorMessage(error) });
+  const sayRestarted = () =>
+    snackbar.show({
+      message: F.restarted,
+      action: {
+        label: F.undo,
+        onPress: () => settle(api.monthUndoRestart(), { failed }),
+      },
+    });
   const change = (patch: Partial<BeginDraft>) =>
     setDraft((now) => ({ ...now, ...patch }));
 
@@ -98,8 +113,12 @@ export function BeginStep() {
           />
           <StepButtons
             busy={busy}
+            label={restart ? F.restart : undefined}
             onContinue={() =>
-              void advance("continue", () => api.monthBegin({ body }))
+              void advance("continue", async () => {
+                await api.monthBegin({ body });
+                if (restart) sayRestarted();
+              })
             }
           />
         </>

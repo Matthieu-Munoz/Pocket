@@ -2,9 +2,10 @@
 // spec's screen on the 15th, the 5th, 31 December and 4 January; the pinned
 // figure follows every tick and every amount, and is Home's once _Commencer_
 // is pressed.
-import type { IsoDate, MonthKey } from "@pocket/shared";
+import type { Id, IsoDate, MonthKey } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { upsertBody } from "@/data/test-fixtures";
 import { live, mount } from "@/test/live-render";
 import { device } from "@/test/native-host";
 import {
@@ -26,15 +27,25 @@ const seen = vi.hoisted(() => ({
   save: null as Props | null,
   saved: null as Promise<void> | null,
   left: 0,
+  restart: false,
+  texts: [] as string[],
+  snackbars: [] as Props[],
 }));
 
 vi.mock("@/data/local-store/device", () => ({
   localController: () => seen.world?.controller,
   setLocalSession: () => {},
 }));
-vi.mock("react-native", () =>
-  import("@/test/native-host").then((m) => m.reactNative),
-);
+vi.mock("react-native", async () => {
+  const { reactNative, Text } = await import("@/test/native-host");
+  return {
+    ...reactNative,
+    Text: (p: Props) => {
+      if (typeof p.children === "string") seen.texts.push(p.children);
+      return <Text {...p} />;
+    },
+  };
+});
 vi.mock("../../theme", async () => {
   const { themeFor } = await import("../../theme-map");
   return { useTheme: () => themeFor("light") };
@@ -81,8 +92,14 @@ vi.mock("../../plan/FormSheet", () => ({
     return null;
   },
 }));
+vi.mock("../../system/snackbar", () => ({
+  useSnackbar: () => ({ show: (p: Props) => seen.snackbars.push(p) }),
+}));
+vi.mock("../../plan/useOnline", () => ({
+  writeErrorMessage: (e: Error) => e.message,
+}));
 vi.mock("../frame", () => ({
-  useSetup: () => ({ today: seen.today }),
+  useSetup: () => ({ today: seen.today, restart: seen.restart }),
   useSetupNav: () => ({
     busy: null,
     errorBox: null,
@@ -156,6 +173,8 @@ const commencer = () =>
 describe("the last step (§1.3)", () => {
   beforeEach(() => {
     seen.left = 0;
+    seen.restart = false;
+    seen.snackbars = [];
     seen.sheet = null;
     device.fontScale = 1;
   });
@@ -263,6 +282,74 @@ describe("the last step (§1.3)", () => {
       countsFor: "2027-01" as MonthKey,
       amount: 245000,
       beforePocket: true,
+    });
+  });
+
+  it("setup's own end shows no snackbar", async () => {
+    await open("2026-12-15");
+    await commencer();
+    expect(seen.snackbars).toEqual([]);
+  });
+
+  describe("a restart (§1.5)", () => {
+    const today = "2026-12-15" as IsoDate;
+    const restart = async () => {
+      seen.restart = true;
+      const world = await open("2026-12-15", { old: true });
+      return world;
+    };
+    const undo = () =>
+      live(async () => {
+        const action = seen.snackbars[0]?.action as Props;
+        call(action, "onPress");
+        await vi.waitFor(() =>
+          expect(seen.world?.store.state.all("firstMonth")).toEqual([]),
+        );
+      });
+
+    it("shows the snackbar; _Annuler_ gives the old figure back", async () => {
+      const world = await restart();
+      // The old way: the salary and every bill of the month count.
+      const before = world.left(today);
+      expect(before).toBe(240000 - 78000 - 1600 - 10000);
+      expect(seen.strip?.amount).toBe(108400);
+      await type("Modifier le solde de Compte courant", 110000);
+      await commencer();
+      expect(world.left(today)).toBe(103400);
+      expect(seen.snackbars[0]).toMatchObject({
+        message: "Ton mois part d’aujourd’hui",
+        action: { label: "Annuler" },
+      });
+      await undo();
+      expect(world.left(today)).toBe(before);
+    });
+
+    it("names the button _Repartir d’aujourd’hui_", async () => {
+      await restart();
+      expect(seen.buttons?.label).toBe("Repartir d’aujourd’hui");
+    });
+
+    it("what January already counts is shown apart and left out", async () => {
+      seen.restart = true;
+      const world = await firstMonthStore(today, { old: true });
+      await world.store.run({
+        type: "transaction.upsert",
+        id: "01939a00-0000-7000-8000-00000000f003" as Id,
+        body: upsertBody({
+          type: "income",
+          amount: 5000,
+          date: today,
+          countsFor: "2027-01" as MonthKey,
+          accountId: world.ids.courant,
+          lineId: null,
+        }),
+      });
+      world.wait();
+      seen.world = world;
+      seen.today = today;
+      unmount = (await mount(<BeginStep />)).unmount;
+      expect(seen.texts).toContain("Déjà compté en janvier");
+      expect(seen.strip?.amount).toBe(108400);
     });
   });
 });

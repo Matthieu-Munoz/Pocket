@@ -29,7 +29,7 @@ The example data used in every wireframe in this folder is listed in [README.md]
 ├──────────────────────────────────────────┤
 │ ┌──────────────────────────────────────┐ │
 │ │ ◌  180 € à reprendre de    Voir   ✕  │ │ Home banner (one at a time): pending
-│ │    la poche Voyage                   │ │ transfers, priority 4; two lines at most,
+│ │    la poche Voyage                   │ │ transfers, priority 7; two lines at most,
 │ │                                      │ │ the text button beside close
 │ └──────────────────────────────────────┘ │
 │                                          │
@@ -222,14 +222,15 @@ Rollover lines show their carried amount in the plan figure (_sur 150 €_ for C
 
 At most one banner at a time, above the hero. When several apply, the highest in this list wins; the others wait (and are reachable from their own screens).
 
-| Priority | Banner            | Shows when                                                                                                         | Copy                                                                                        | Action →                                                                         |
-| -------- | ----------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| 1        | The 12 words      | Sync on, until _C’est noté_ or the kit is printed ([recovery-phrase.md](recovery-phrase.md))                       | `key` _Note tes 12 mots de récupération_ / _Ils ouvrent ton budget sur un nouvel appareil._ | _Les noter_ → the 12 words                                                       |
-| 2        | Sync failed       | Operations still unsent after automatic retries (Android; both apps with local-first)                              | `sync_problem` _3 opérations n’ont pas pu être envoyées._                                   | _Réessayer_ (retries in place)                                                   |
-| 3        | Session expired   | Sync on, the session expired: the app keeps working, only sending waits                                            | `login` _Reconnecte-toi pour synchroniser_                                                  | _Se reconnecter_ → [sign-in.md](sign-in.md)                                      |
-| 4        | Month to close    | A past budget month is not closed                                                                                  | `event_available` _Novembre est terminé_ / _Clôture-le en 10 secondes._                     | _Clôturer_ → [month-close.md](month-close.md)                                    |
-| 5        | Check-in due      | From the check-in reminder time (default Sunday 19:00) until the end of Monday, if this week's check-in isn't done | `checklist` _Le point de la semaine_ / _189 € dépensés cette semaine._                      | _Faire le point_ → [weekly-check-in.md](weekly-check-in.md)                      |
-| 6        | Pending transfers | At least one _virement à faire_ exists                                                                             | `pending` _180 € à reprendre de la poche Voyage_ (one) or _2 virements à faire_ (several)   | _Voir_ → Comptes, pending section ([accounts.md](accounts.md#pending-transfers)) |
+| Priority | Banner            | Shows when                                                                                                         | Copy                                                                                        | Action →                                                                                       |
+| -------- | ----------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 1        | The 12 words      | Sync on, until _C’est noté_ or the kit is printed ([recovery-phrase.md](recovery-phrase.md))                       | `key` _Note tes 12 mots de récupération_ / _Ils ouvrent ton budget sur un nouvel appareil._ | _Les noter_ → the 12 words                                                                     |
+| 2        | Sync failed       | Operations still unsent after automatic retries (Android; both apps with local-first)                              | `sync_problem` _3 opérations n’ont pas pu être envoyées._                                   | _Réessayer_ (retries in place)                                                                 |
+| 3        | Session expired   | Sync on, the session expired: the app keeps working, only sending waits                                            | `login` _Reconnecte-toi pour synchroniser_                                                  | _Se reconnecter_ → [sign-in.md](sign-in.md)                                                    |
+| 4        | Restart offer     | First month only, while it can start again from today’s balances (below), until _Plus tard_ on this device         | `event_repeat` _Repartir de tes soldes d’aujourd’hui ?_                                     | _Repartir_ → [setup’s last step](setup.md#step-6-what-is-still-to-come); _Plus tard_ closes it |
+| 5        | Month to close    | A past budget month is not closed                                                                                  | `event_available` _Novembre est terminé_ / _Clôture-le en 10 secondes._                     | _Clôturer_ → [month-close.md](month-close.md)                                                  |
+| 6        | Check-in due      | From the check-in reminder time (default Sunday 19:00) until the end of Monday, if this week's check-in isn't done | `checklist` _Le point de la semaine_ / _189 € dépensés cette semaine._                      | _Faire le point_ → [weekly-check-in.md](weekly-check-in.md)                                    |
+| 7        | Pending transfers | At least one _virement à faire_ exists                                                                             | `pending` _180 € à reprendre de la poche Voyage_ (one) or _2 virements à faire_ (several)   | _Voir_ → Comptes, pending section ([accounts.md](accounts.md#pending-transfers))               |
 
 Why this order: the 12 words come first because without them a lost phone loses the budget for good, and saving them never blocks setup, so Home is where they're asked for ([design § 6.3](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md#63-the-first-device)). A sync failure means the numbers on other devices may be wrong, and an expired session stops sending altogether, so they come next. An unclosed month blocks the leftover from reaching its pot and skews nothing else, but it's the habit the app depends on. The check-in is time-limited, so it beats pending transfers, which persist and are also listed in Comptes.
 
@@ -260,6 +261,26 @@ One transfer                                   Two or more
 - **Two or more:** `pending`, _2 virements à faire · 306,40 €_ (the total in pencil), and _Voir_, which opens Comptes on the _Virements à faire_ section.
 - Spoken: a region read before the hero. With one transfer it is labelled as its row is (_Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, pour Billets de train, depuis le 1er décembre._); on the web _Ignorer_ and _C’est fait_ are its own buttons, on Android the banner is one stop with the custom actions _C’est fait_, _Ignorer_ and _Fermer_. With several: _2 virements à faire, 306 euros 40 prévus_.
 - Offline, _Ignorer_ and _C’est fait_ work as on the row, on both apps: saved on the device and sent later (local-first).
+
+### Starting again from today's balances
+
+Owner round 4, [design § 1.5](../../superpowers/specs/2026-12-15-owner-round-4-design.md). A budget set up before setup ended on [what is still to come](setup.md#step-6-what-is-still-to-come) can start its first month again, once, until that month's last day or its close.
+
+```
+╭──────────────────────────────────────╮
+│ ↻  Repartir de tes soldes            │ bodyLarge
+│    d’aujourd’hui ?                   │
+│    Ton mois part de ce que tu as sur │ bodyMedium, onSurfaceVariant
+│    tes comptes. Ton plan et tes      │
+│    opérations restent.               │
+│                Plus tard   Repartir  │ text buttons, the way out first
+╰──────────────────────────────────────╯
+```
+
+- The neutral banner container (`surfaceContainerLow`, `corner.large`), its sentence always in view (it says what is kept), and no `close`: _Plus tard_ is the way out.
+- _Repartir_ opens setup's last step on the current balances, with _Repartir d’aujourd’hui_ for its button. Confirmed, Home shows the step's figure and the snackbar _Ton mois part d’aujourd’hui_ with _Annuler_, which gives the old figure back.
+- _Plus tard_ closes the offer on this device only, for good; its row in [Réglages](settings.md#starting-again-from-todays-balances) stays until the month's last day.
+- A restart synced from another device removes the offer and the row, and an open step goes back to Home with the new figure.
 
 ## States
 
