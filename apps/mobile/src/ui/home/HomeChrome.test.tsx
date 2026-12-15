@@ -189,13 +189,14 @@ describe("the pending transfers' banner, several", () => {
     expect(tree.parentOf(total).text).toBe("2 virements à faire · ");
     expect(texts(tree)).toContain("Voir");
     expect(drawn.outline).toMatchObject({ radius: corner.large });
-    expect(
-      tree.nodes.some(
-        (n) =>
-          n.props.accessibilityLabel ===
-          "2 virements à faire, 306 euros 40 prévus",
-      ),
-    ).toBe(true);
+    const spoken = tree.nodes.filter(
+      (n) =>
+        n.props.accessibilityLabel ===
+        "2 virements à faire, 306 euros 40 prévus",
+    );
+    expect(spoken).toHaveLength(1);
+    // A stop of its own, the visible words under it not a second one.
+    expect(spoken[0]?.props.accessible).toBe(true);
   });
 });
 
@@ -205,9 +206,23 @@ describe("the other banners keep their quiet row", () => {
     const tree = banner({ banner: close });
     const { colors } = themeFor("light");
     const container = tree.nodes.find(
-      (n) => n.props.accessibilityLabel === "Novembre est terminé",
+      (n) => n.style.backgroundColor === colors.surfaceContainerLow,
     );
-    expect(container?.style.backgroundColor).toBe(colors.surfaceContainerLow);
+    expect(container).toBeDefined();
     expect(drawn.outline).toBeNull();
+  });
+
+  // The 7c walk under TalkBack: _Novembre est terminé_ twice, the banner's
+  // label then its headline, then the line on its own. One stop says them.
+  it("says its headline once, with its line, in one stop", () => {
+    const tree = banner({ banner: close });
+    const said = tree.nodes.filter((n) =>
+      String(n.props.accessibilityLabel ?? "").includes("Novembre est terminé"),
+    );
+    expect(said).toHaveLength(1);
+    expect(said[0]?.props.accessible).toBe(true);
+    expect(said[0]?.props.accessibilityLabel).toBe(
+      "Novembre est terminé. Clôture-le en 10 secondes.",
+    );
   });
 });
