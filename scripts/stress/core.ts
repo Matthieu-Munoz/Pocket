@@ -160,7 +160,22 @@ export type Verdict = {
   unknownMissing: number;
   /** Stress amounts found that the run never wrote (a write from another run, or a bug). */
   strangers: number[];
+  /** Live transactions dated after today (the clock jump's writes once it is back: R4). */
+  future: LiveDated[];
 };
+
+/** A live transaction's amount and date. */
+export type LiveDated = { amount: number; date: string };
+
+/** The live transactions dated after `today` (none may be: Global Constraints). */
+export function datedAfter(
+  live: readonly LiveDated[],
+  today: string,
+): LiveDated[] {
+  return live
+    .filter((t) => t.date > today)
+    .map(({ amount, date }) => ({ amount, date }));
+}
 
 /**
  * Every write against the live transactions of the Pocket's records (the
@@ -170,6 +185,7 @@ export type Verdict = {
 export function judge(
   writes: readonly WriteLog[],
   liveAmounts: readonly number[],
+  future: readonly LiveDated[] = [],
 ): Verdict {
   const counts = new Map<number, number>();
   for (const cents of liveAmounts) {
@@ -201,7 +217,8 @@ export function judge(
       lost.length === 0 &&
       doubled.length === 0 &&
       ghosts.length === 0 &&
-      strangers.length === 0,
+      strangers.length === 0 &&
+      future.length === 0,
     lost,
     doubled,
     ghosts,
@@ -209,6 +226,7 @@ export function judge(
     unknownLanded,
     unknownMissing,
     strangers,
+    future: [...future],
   };
 }
 
@@ -238,4 +256,99 @@ export function centsFromText(text: string): number | null {
   const units = Number((m[2] ?? "").replace(/[\s  ]/g, ""));
   const cents = units * 100 + Number(m[3]);
   return m[1] ? -cents : cents;
+}
+
+// ---- the figures as the apps say them ----
+
+/** Every run of spaces (no-break and narrow included) as one space. */
+const flat = (s: string) => s.replace(/[\s\u00a0\u202f]+/g, " ").trim();
+
+/**
+ * The first amount of a spoken text, as `spokenMoney` says it
+ * (`1234 euros 56`, `moins 48 euros`, `50 centimes`), in cents: exact, no
+ * rounding; null if none.
+ */
+export function centsFromSpoken(text: string): number | null {
+  const m =
+    /(moins |plus )?(?:(\d+) euros?(?: (\d{2})(?!\d))?|(\d+) centimes?)/.exec(
+      flat(text),
+    );
+  if (!m) return null;
+  const cents =
+    m[4] !== undefined ? Number(m[4]) : Number(m[2]) * 100 + Number(m[3] ?? 0);
+  return m[1] === "moins " ? -cents : cents;
+}
+
+/** A row of Comptes to read: an account (_solde_), a loan (_reste à payer_) or a pot. */
+export type Row = {
+  key: string;
+  kind: "account" | "loan" | "pot";
+  name: string;
+};
+
+/** One figure from every reading of a row: NaN when two readings disagree. */
+function one(values: readonly number[]): number | undefined {
+  const distinct = [...new Set(values)];
+  if (distinct.length === 0) return undefined;
+  return distinct.length === 1 ? distinct[0] : Number.NaN;
+}
+
+/**
+ * Each row's figure, read from that row's own spoken label (the accounts'
+ * `view.spoken`: _Livret A, épargne, solde 1234 euros 10._; _Poche Voyage,
+ * 850 euros…_; _Prêt auto, reste à payer 3240 euros…_), never from a figure
+ * elsewhere on the screen. A row not found is absent (a difference); two
+ * labels of one row that disagree give NaN (a difference).
+ */
+export function rowFigures(
+  labels: readonly string[],
+  rows: readonly Row[],
+): Figures {
+  const texts = labels.map(flat);
+  const out: Figures = {};
+  for (const row of rows) {
+    const values: number[] = [];
+    for (const text of texts) {
+      let rest: string | null = null;
+      if (row.kind === "pot") {
+        const head = `Poche ${row.name}, `;
+        if (text.startsWith(head)) rest = text.slice(head.length);
+      } else if (text.startsWith(`${row.name}, `)) {
+        const marker = row.kind === "loan" ? ", reste à payer " : ", solde ";
+        const at = text.indexOf(marker);
+        if (at >= 0) rest = text.slice(at + marker.length);
+      }
+      const cents = rest === null ? null : centsFromSpoken(rest);
+      if (cents !== null) values.push(cents);
+    }
+    const value = one(values);
+    if (value !== undefined) out[row.key] = value;
+  }
+  return out;
+}
+
+/**
+ * Home's hero figure from its spoken label, for the month shown: the
+ * current month's _Reste à dépenser : 785 euros 65, …_ (`month` null), a
+ * past month's _Reste à dépenser en octobre : …_ or a closed one's _Reste du
+ * mois de novembre : …_. Exact to the cent; null when the screen shows no
+ * hero for that month; NaN when two disagree.
+ */
+export function heroFigure(
+  labels: readonly string[],
+  month: string | null,
+): number | null {
+  const values: number[] = [];
+  for (const label of labels) {
+    const m =
+      /^Reste (?:à dépenser(?: en (\S+))?|du mois (?:de |d’)(\S+)) ?: (.*)$/.exec(
+        flat(label),
+      );
+    if (!m) continue;
+    const named = m[1] ?? m[2] ?? null;
+    if (named !== month) continue;
+    const cents = centsFromSpoken(m[3] ?? "");
+    if (cents !== null) values.push(cents);
+  }
+  return one(values) ?? null;
 }

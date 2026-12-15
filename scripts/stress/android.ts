@@ -7,8 +7,10 @@
 // browser of the same Pocket (Playwright) pulling it: every write the run
 // saw saved is there exactly once, an unknown one (killed or offline before
 // the run could tell) at most once, none twice; and each figure the relay's
-// records give (every month's _Reste à dépenser_, every balance) is the one
-// the web and the phone show.
+// records give (every month's _Reste à dépenser_ on Home, every account,
+// loan and pot on Comptes) is the one the web and the phone show, read from
+// each figure's own spoken label and equal to the cent; and no live
+// transaction is dated after today (the clock jump's writes: R4).
 //
 //   node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env \
 //     scripts/stress/android.ts [--minutes 5] [--seed 1] [--serial emulator-5554] \
@@ -63,17 +65,22 @@ registerHooks({
 const core = await import("./core.ts");
 const {
   center,
+  datedAfter,
+  differences,
   findNode,
+  heroFigure,
   judge,
   parseUi,
   pick,
   rng,
+  rowFigures,
   stressCents,
   typedAmount,
 } = core;
 type UiNode = import("./core.ts").UiNode;
 type WriteLog = import("./core.ts").WriteLog;
 type Action = import("./core.ts").Action;
+type Row = import("./core.ts").Row;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.join(here, "..", "..");
@@ -482,109 +489,195 @@ async function compare(): Promise<boolean> {
       else unreadable++;
     }
     const state = stateFromRecords(records);
-    const live = state
+    const liveTx = state
       .all("transaction")
       .filter((t: { deletedAt: string | null }) => t.deletedAt === null)
-      .map((t: { amount: number }) => t.amount);
-    const verdict = judge(writes, live);
+      .map((t: { amount: number; date: string }) => ({
+        amount: t.amount,
+        date: t.date,
+      }));
     const today = shared.todayIn(shared.POCKET_TIME_ZONE, new Date());
-    const truth: Figures = {};
-    const months = shared.listMonthsOf(state, today)?.months ?? [];
-    for (const m of months) {
-      const s = shared.monthSummaryOf(state, m.month, today);
-      if (s) truth[`leftToSpend ${m.month}`] = s.figures.leftToSpend;
-    }
-    for (const a of shared.listAccountsOf(state, { archived: true }))
-      truth[`account ${a.name}`] = a.balance;
-    for (const p of shared.listPotsOf(state, { archived: true }))
-      truth[`pot ${p.name}`] = p.balance;
-    const rules = state
-      .all("monthStartRule")
-      .map((r: { fromMonth: string; startDay: number }) => ({
-        fromMonth: r.fromMonth,
-        startDay: r.startDay,
-      }))
-      .sort((a: { fromMonth: string }, b: { fromMonth: string }) =>
-        a.fromMonth < b.fromMonth ? -1 : 1,
-      );
-    const current =
-      rules.length > 0 ? shared.budgetMonthOf(today, rules as never) : "";
+    const verdict = judge(
+      writes,
+      liveTx.map((t: { amount: number }) => t.amount),
+      datedAfter(liveTx, today),
+    );
+    const { truth, months, rows: shownRows } = truthOf(shared, state, today);
     const shown = await webAndPhoneShow(
       who,
       dataKey,
       pocket.epoch,
       truth,
-      `leftToSpend ${current}`,
+      months,
+      shownRows,
       db,
       schema,
     );
+    const ok = verdict.ok && shown.every((s) => s.differences.length === 0);
     const result = { verdict, unreadable, truth, shown };
     writeFileSync(
       path.join(runDir, "verdict.json"),
       JSON.stringify(result, null, 2),
     );
     log("verdict", {
-      ok: verdict.ok && shown.every((s) => s.ok),
+      ok,
       lost: verdict.lost,
       doubled: verdict.doubled,
       strangers: verdict.strangers,
+      future: verdict.future,
       landed: verdict.landed,
       unknownLanded: verdict.unknownLanded,
       unknownMissing: verdict.unknownMissing,
       unreadable,
-      shown: shown.filter((s) => !s.ok).map((s) => s.name),
+      differences: shown.flatMap((s) =>
+        s.differences.map((d) => ({ where: s.where, ...d })),
+      ),
     });
     dataKey.fill(0);
-    return verdict.ok && shown.every((s) => s.ok);
+    return ok;
   } finally {
     await db.$client.end();
   }
 }
 
-/** The figures in a text as the apps print them (cents shown or not, any space). */
-function shows(
-  text: string,
-  cents: number,
-  format: (c: number, o?: object) => string,
-): boolean {
-  const flat = (s: string) => s.replace(/[\s  ]+/g, " ");
-  const page = flat(text);
-  return (
-    page.includes(flat(format(cents))) ||
-    page.includes(flat(format(cents, { centsMode: "euro" })))
-  );
+/** The month capsule's back arrow (mobile `PLAN_COPY.previousMonth`). */
+const PREVIOUS_MONTH = "Mois précédent";
+
+/** A month to read on Home: its key, its name in the hero (null: the current month). */
+type MonthToRead = { month: string; key: string; name: string | null };
+
+/**
+ * What the relay's records say each app must show, to the cent: Home's
+ * hero for every budget month from the first to the current one (a closed
+ * month's _Reste du mois_ is its close's leftover, an open one's _Reste à
+ * dépenser_), and on Comptes every live account's balance, every live
+ * loan's _reste à payer_ (unsigned, as shown) and every live pot's balance.
+ */
+function truthOf(
+  // biome-ignore lint/suspicious/noExplicitAny: the shared package of the dynamic import
+  shared: any,
+  // biome-ignore lint/suspicious/noExplicitAny: the state of the dynamic import
+  state: any,
+  today: string,
+): { truth: Figures; months: MonthToRead[]; rows: Row[] } {
+  const truth: Figures = {};
+  const months: MonthToRead[] = [];
+  const listed = shared.listMonthsOf(state, today)?.months ?? [];
+  const current = listed.find((x: { current: boolean }) => x.current)?.month;
+  for (const m of listed) {
+    // Coming months show _Marge prévue_, not a _Reste à dépenser_.
+    if (current === undefined || m.month > current) continue;
+    const s = shared.monthSummaryOf(state, m.month, today);
+    if (!s) continue;
+    const key = `month ${m.month}`;
+    truth[key] =
+      m.status === "closed" && s.close
+        ? s.close.snapshot.leftover
+        : s.figures.leftToSpend;
+    months.push({
+      month: m.month,
+      key,
+      name: m.current
+        ? null
+        : shared.monthName(Number(m.month.slice(5, 7)), "long"),
+    });
+  }
+  const rows: Row[] = [];
+  for (const a of shared.listAccountsOf(state)) {
+    const kind = a.kind === "loan" ? "loan" : "account";
+    const key = `${kind} ${a.name}`;
+    truth[key] = kind === "loan" ? Math.abs(a.balance) : a.balance;
+    rows.push({ key, kind, name: a.name });
+  }
+  for (const p of shared.listPotsOf(state)) {
+    const key = `pot ${p.name}`;
+    truth[key] = p.balance;
+    rows.push({ key, kind: "pot", name: p.name });
+  }
+  return { truth, months, rows };
 }
 
+/** Every spoken label on the phone's screen, scrolled to the end (`steps` swipes). */
+async function phoneLabels(steps: number): Promise<string[]> {
+  const labels = new Set<string>();
+  for (let i = 0; i <= steps; i++) {
+    for (const n of screen()) {
+      if (n.desc) labels.add(n.desc);
+      if (n.text) labels.add(n.text);
+    }
+    if (i < steps) {
+      shell("input", "swipe", "540", "1700", "540", "700", "400");
+      await sleep(800);
+    }
+  }
+  return [...labels];
+}
+
+/**
+ * The phone and the web each read every figure of the truth from the
+ * screens (`heroFigure` on Home month by month, `rowFigures` on Comptes),
+ * then compared to the cent: a figure missing, misplaced or off by a cent
+ * is a difference.
+ */
 async function webAndPhoneShow(
   who: { userId: string; pocketId: string },
   dataKey: Uint8Array,
   epoch: number,
   truth: Figures,
-  heroName: string,
+  months: readonly MonthToRead[],
+  rows: readonly Row[],
   // biome-ignore lint/suspicious/noExplicitAny: the db and schema of the dynamic import
   db: any,
   // biome-ignore lint/suspicious/noExplicitAny: the db and schema of the dynamic import
   schema: any,
-): Promise<{ name: string; where: string; ok: boolean }[]> {
-  const { formatMoney } = await import("../../packages/shared/src/index.ts");
-  const out: { name: string; where: string; ok: boolean }[] = [];
-  const hero = truth[heroName];
+): Promise<
+  {
+    where: "phone" | "web";
+    seen: Figures;
+    differences: ReturnType<typeof differences>;
+  }[]
+> {
+  const out: {
+    where: "phone" | "web";
+    seen: Figures;
+    differences: ReturnType<typeof differences>;
+  }[] = [];
+  const put = (seen: Figures, month: MonthToRead, cents: number | null) => {
+    if (cents !== null) seen[month.key] = cents;
+  };
 
-  // The phone: Home's hero, once it has pulled.
+  // The phone: Home's hero from the current month back to the first, then Comptes.
+  const phone: Figures = {};
   launch();
   await sleep(4_000);
-  const phoneText = screen()
-    .map((n) => `${n.text} ${n.desc}`)
-    .join(" ");
-  if (hero !== undefined)
-    out.push({
-      name: heroName,
-      where: "phone",
-      ok: shows(phoneText, hero, formatMoney),
-    });
+  const back = [...months].reverse();
+  for (const [i, m] of back.entries()) {
+    if (i > 0) {
+      const previous = findNode(screen(), PREVIOUS_MONTH);
+      if (!previous) {
+        log("phone: no Mois précédent", { month: m.month });
+        break;
+      }
+      tap(previous);
+      await sleep(1_500);
+    }
+    put(phone, m, heroFigure(await phoneLabels(0), m.name));
+  }
+  const tab = findNode(screen(), "Comptes");
+  if (tab) {
+    tap(tab);
+    await sleep(2_000);
+    Object.assign(phone, rowFigures(await phoneLabels(6), rows));
+  } else log("phone: no Comptes tab");
+  out.push({
+    where: "phone",
+    seen: phone,
+    differences: differences(truth, phone),
+  });
 
   // The web: a browser of the same person, registered as a device, the key
-  // where pairing leaves it, then Home and Comptes after its first pull.
+  // where pairing leaves it, then Home month by month and Comptes after its
+  // first pull.
   const [device] = await db
     .insert(schema.devices)
     .values({
@@ -609,6 +702,7 @@ async function webAndPhoneShow(
     require("@playwright/test") as typeof import("@playwright/test");
   const { rememberKeyIn } = await import("../../apps/web/src/local/key.ts");
   const browser = await chromium.launch();
+  const web: Figures = {};
   try {
     const base = opt.web as string;
     const context = await browser.newContext({ baseURL: base });
@@ -624,6 +718,13 @@ async function webAndPhoneShow(
       },
     ]);
     const page = await context.newPage();
+    // The spoken labels: the screen reader's text of every figure (`.sr-only`, `aria-label`).
+    const labels = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll(".sr-only, [aria-label]")].map(
+          (e) => e.getAttribute("aria-label") ?? e.textContent ?? "",
+        ),
+      );
     await page.goto("/confidentialite");
     await page.evaluate(rememberKeyIn, {
       pocketId: who.pocketId,
@@ -633,26 +734,19 @@ async function webAndPhoneShow(
     await page.goto("/");
     await page.waitForTimeout(15_000);
     await page.screenshot({ path: path.join(runDir, "web-home.png") });
-    // biome-ignore lint/performance/useDomNodeTextContent: the text as shown, not hidden nodes
-    const home = await page.innerText("body");
-    if (hero !== undefined)
-      out.push({
-        name: heroName,
-        where: "web",
-        ok: shows(home, hero, formatMoney),
-      });
-    await page.goto("/comptes");
+    for (const m of months) {
+      await page.goto(m.name === null ? "/" : `/?month=${m.month}`);
+      await page.waitForTimeout(2_500);
+      put(web, m, heroFigure(await labels(), m.name));
+    }
+    await page.goto("/accounts");
     await page.waitForTimeout(5_000);
     await page.screenshot({ path: path.join(runDir, "web-comptes.png") });
-    // biome-ignore lint/performance/useDomNodeTextContent: the text as shown, not hidden nodes
-    const comptes = await page.innerText("body");
-    for (const [name, cents] of Object.entries(truth)) {
-      if (!name.startsWith("account ") && !name.startsWith("pot ")) continue;
-      out.push({ name, where: "web", ok: shows(comptes, cents, formatMoney) });
-    }
+    Object.assign(web, rowFigures(await labels(), rows));
   } finally {
     await browser.close();
   }
+  out.push({ where: "web", seen: web, differences: differences(truth, web) });
   return out;
 }
 

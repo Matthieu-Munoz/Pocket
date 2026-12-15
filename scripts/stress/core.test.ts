@@ -2,13 +2,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  centsFromSpoken,
   centsFromText,
+  datedAfter,
   differences,
   findNode,
+  heroFigure,
   judge,
   parseUi,
   pick,
   rng,
+  rowFigures,
   STRESS_BASE_CENTS,
   stressCents,
   stressIndex,
@@ -123,6 +127,119 @@ describe("the verdict", () => {
         { name: "account b", truth: null, seen: 5 },
         { name: "leftToSpend 2026-12", truth: 78_565, seen: 78_564 },
       ],
+    );
+  });
+});
+
+describe("a transaction dated after today", () => {
+  it("fails the verdict: the clock jump's writes once the clock is back (R4)", () => {
+    const live = [
+      { amount: stressCents(0), date: "2026-12-10" },
+      { amount: stressCents(1), date: "2030-06-15" },
+    ];
+    const future = datedAfter(live, "2026-12-10");
+    assert.deepEqual(future, [{ amount: stressCents(1), date: "2030-06-15" }]);
+    const v = judge(
+      [
+        { n: 0, cents: stressCents(0), seen: "saved" },
+        { n: 1, cents: stressCents(1), seen: "saved" },
+      ],
+      live.map((t) => t.amount),
+      future,
+    );
+    assert.equal(v.ok, false);
+    assert.deepEqual(v.future, future);
+  });
+});
+
+describe("the figures the apps show, read to the cent", () => {
+  it("reads a spoken amount, sign and centimes included", () => {
+    assert.equal(centsFromSpoken("solde 1234 euros 56."), 123_456);
+    assert.equal(centsFromSpoken("solde 1234 euros."), 123_400);
+    assert.equal(centsFromSpoken("solde moins 48 euros 05"), -4_805);
+    assert.equal(centsFromSpoken("50 centimes"), 50);
+    assert.equal(centsFromSpoken("1 euro"), 100);
+    assert.equal(centsFromSpoken("0 euro"), 0);
+    assert.equal(centsFromSpoken("rien"), null);
+  });
+
+  const rows = [
+    { key: "account Compte courant", kind: "account", name: "Compte courant" },
+    { key: "account Livret A", kind: "account", name: "Livret A" },
+    { key: "pot Voyage", kind: "pot", name: "Voyage" },
+    { key: "loan Prêt auto", kind: "loan", name: "Prêt auto" },
+  ] as const;
+  const labels = [
+    "Compte courant, compte par défaut, solde 1234 euros 56.",
+    "Livret A, épargne, 2 poches, solde 1234 euros 10.",
+    "Poche Voyage, 850 euros, objectif 1200 euros en juin.",
+    "Prêt auto, reste à payer 3240 euros, 216 euros par mois, fin en mars 2028.",
+    "Reste à dépenser : 785 euros 65, jusqu’au 4 janvier.",
+  ];
+
+  it("reads each balance from its own row, never from another row's figure", () => {
+    const seen = rowFigures(labels, rows);
+    assert.deepEqual(seen, {
+      "account Compte courant": 123_456,
+      "account Livret A": 123_410,
+      "pot Voyage": 85_000,
+      "loan Prêt auto": 324_000,
+    });
+    // The relay says Livret A = 1 234,56 €: Compte courant's figure doesn't pass for it.
+    assert.deepEqual(
+      differences(
+        { "account Livret A": 123_456 },
+        {
+          "account Livret A": seen["account Livret A"] as number,
+        },
+      ),
+      [{ name: "account Livret A", truth: 123_456, seen: 123_410 }],
+    );
+  });
+
+  it("a row missing, or two rows of one name that disagree, is a difference", () => {
+    const seen = rowFigures(
+      [...labels, "Livret A, épargne, solde 12 euros."],
+      rows,
+    );
+    assert.ok(Number.isNaN(seen["account Livret A"]));
+    assert.equal(
+      "account Absent" in
+        rowFigures(labels, [
+          { key: "account Absent", kind: "account", name: "Absent" },
+        ]),
+      false,
+    );
+  });
+
+  it("reads the hero of the month shown to the cent, and only that month's", () => {
+    assert.equal(heroFigure(labels, null), 78_565);
+    const october = [
+      "Reste à dépenser en octobre : 412 euros 37.",
+      "Mois précédent",
+    ];
+    assert.equal(heroFigure(october, "octobre"), 41_237);
+    assert.equal(heroFigure(october, "novembre"), null);
+    // 49 cents off is off: no rounding to the euro.
+    assert.deepEqual(
+      differences(
+        { "month 2026-10": 41_286 },
+        { "month 2026-10": heroFigure(october, "octobre") as number },
+      ),
+      [{ name: "month 2026-10", truth: 41_286, seen: 41_237 }],
+    );
+    assert.equal(
+      heroFigure(
+        [
+          "Reste du mois de novembre : 120 euros 04. Clôturé, envoyé à la poche Voyage.",
+        ],
+        "novembre",
+      ),
+      12_004,
+    );
+    assert.equal(
+      heroFigure(["Reste du mois d’août : moins 3 euros 50. Clôturé."], "août"),
+      -350,
     );
   });
 });
