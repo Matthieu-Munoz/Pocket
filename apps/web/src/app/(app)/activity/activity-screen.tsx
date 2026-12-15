@@ -23,7 +23,6 @@ import {
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useStoreSelect } from "@/local/react";
-import { useLocalApi } from "@/local/run";
 import { type ActivityData, listPage } from "@/ui/activity/activity-local";
 import { DayHeader, MonthHeader } from "@/ui/activity/day-header";
 import { type DayGroup, groupDays, groupMonths } from "@/ui/activity/days";
@@ -47,6 +46,7 @@ import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { neighbourAfterRemoval, nextRowId } from "@/ui/plan/list-nav";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { MoneyText } from "@/ui/pocket/money-text";
+import { useOwnApi } from "@/ui/pocket/own-change";
 import { useOnline } from "@/ui/pocket/use-online";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -114,7 +114,7 @@ export function ActivityScreen({
   const router = useRouter();
   // The records only: a sync status change renders nothing again (Y3).
   const storeState = useStoreSelect((s) => s.state);
-  const api = useLocalApi();
+  const api = useOwnApi();
   const snackbar = useSnackbar();
   const online = useOnline();
   const [, startTransition] = useTransition();

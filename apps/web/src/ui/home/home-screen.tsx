@@ -16,11 +16,11 @@ import {
 import Link from "next/link";
 import { useEffect, useReducer, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { useLocalApi } from "@/local/run";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import { HomeHeader } from "@/ui/bars/month-header";
 import { closeHeroLink } from "@/ui/close/close-view";
 import { EmptyState } from "@/ui/pocket/empty-state";
+import { useOwnApi } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { IconButton } from "@/ui/system/icon-button";
 import type { MenuItem } from "@/ui/system/menu";
@@ -98,7 +98,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const { summary, monthKind: kind, info, current, today } = data;
   const month = info.month;
   // Writes go to the browser's store; the bundle above re-reads it.
-  const api = useLocalApi();
+  const api = useOwnApi();
   const snackbar = useSnackbar();
   const [validating, setValidating] = useState<ValidateTarget | null>(null);
   // Validated rows, by line and month: Next keeps this state across `?month=`,
@@ -313,6 +313,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
             breakdown={breakdown}
             month={month}
             announcement={voice.said}
+            answer={summary}
             onMove={() => openMove(HERO_MOVE)}
             link={closeHeroLink(kind, month)}
             aheadLink={kind === "future"}
@@ -341,6 +342,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                       line={line}
                       group={groupOf(line.groupId as Id)}
                       view={view}
+                      month={month}
                       href={lineActivityHref(line.id as Id, month, info.range)}
                       onMove={
                         view.move !== null && data.moves[progress.lineId]

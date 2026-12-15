@@ -5,6 +5,7 @@ import {
   type SignMode,
   spokenMoney,
 } from "@pocket/shared";
+import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 
 export type AmountStyle = "display" | "title" | "body" | "small" | "caption";
@@ -50,6 +51,8 @@ export type MoneyTextProps = {
   strong?: boolean;
   /** Inside a row whose own label already speaks the amount: no separate spoken text. */
   inRow?: boolean;
+  /** A figure that cross-fades in place when it changes (06-motion § Other changes); with the month it belongs to, if any. */
+  settles?: boolean | string;
   className?: string;
 };
 
@@ -66,6 +69,7 @@ export function MoneyText({
   centsMode,
   strong = false,
   inRow = false,
+  settles = false,
   className,
 }: MoneyTextProps) {
   const pencil = style === "pencil";
@@ -82,10 +86,15 @@ export function MoneyText({
       : "num-ink text-ink",
     className,
   );
-  if (inRow) return <span className={classes}>{text}</span>;
+  const drawn = settles ? (
+    <CrossFade text={text} scope={settles === true ? "" : settles} />
+  ) : (
+    text
+  );
+  if (inRow) return <span className={classes}>{drawn}</span>;
   return (
     <span className={classes}>
-      <span aria-hidden>{text}</span>
+      <span aria-hidden>{drawn}</span>
       <span className="sr-only">
         {spokenMoney(cents, { planned: pencil, sign, centsMode: mode })}
       </span>

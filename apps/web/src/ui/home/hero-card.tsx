@@ -8,13 +8,16 @@ import {
   OVER_HERO_HATCH,
 } from "@pocket/shared";
 import Link from "next/link";
-import { type CSSProperties, type ReactNode, useId } from "react";
+import { type CSSProperties, type ReactNode, useId, useRef } from "react";
 import { afterCloseHref } from "@/ui/activity/query";
 import { heroBreakdownHref } from "@/ui/close/close-view";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
+import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { PocketShape } from "@/ui/system/pocket-shape";
+import { RollingDigits, useHeroMotion } from "./hero-motion";
+import { rollColumns } from "./hero-motion-logic";
 
 /** `785` and `,65 €`: the cents take the half-size hero style. */
 export function heroParts(text: string): { euros: string; cents: string } {
@@ -54,17 +57,98 @@ const OVER_SWIPE: CSSProperties = {
   border: `${OVER_HERO_HATCH.outline}px solid ${onBrand(OVER_HERO_HATCH.outlineAlpha)}`,
 };
 
-/** The hero's figure: on its swipe (current month, positive), on the hatched swipe (negative), on the card, or in pencil. */
-function Figure({ view }: { view: HeroView }) {
-  const { euros, cents } = heroParts(view.text);
+/** The figure's digits: euros in the hero style, cents at half its size. */
+function Digits({
+  text,
+  pencil,
+  from = null,
+}: {
+  text: string;
+  pencil: boolean;
+  /** Rolling from this figure (06-motion § The signature moment). */
+  from?: string | null;
+}) {
+  const { euros, cents } = heroParts(text);
+  const columns = from === null ? null : rollColumns(from, text);
+  return (
+    <>
+      <span
+        className={cx(
+          "text-amount-hero",
+          pencil &&
+            "font-(--pencil-amount-hero-font-weight) [font-variation-settings:var(--pencil-amount-hero-font-variation-settings)]",
+        )}
+        style={HERO_SIZE}
+      >
+        {columns ? (
+          <RollingDigits columns={columns.slice(0, euros.length)} />
+        ) : (
+          euros
+        )}
+      </span>
+      {cents ? (
+        <span
+          className={cx(
+            "text-amount-hero-cents",
+            pencil &&
+              "font-(--pencil-amount-hero-cents-font-weight) [font-variation-settings:var(--pencil-amount-hero-cents-font-variation-settings)]",
+          )}
+          style={CENTS_SIZE}
+        >
+          {columns ? (
+            <RollingDigits columns={columns.slice(euros.length)} />
+          ) : (
+            cents
+          )}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The hero's figure: on its swipe (current month, positive), on the hatched
+ * swipe (negative), on the card, or in pencil. After the person's own change
+ * its digits roll to the new number and the swipe follows its width; a sync
+ * (or reduced motion) cross-fades it (06-motion § The signature moment).
+ */
+function Figure({
+  view,
+  month,
+  answer,
+}: {
+  view: HeroView;
+  month: MonthKey;
+  answer: unknown;
+}) {
   const pencil = view.look === "pencil";
+  const box = useRef<HTMLSpanElement>(null);
+  const { motion, waits, end } = useHeroMotion(box, {
+    month,
+    text: view.text,
+    rolls: !pencil,
+    answer,
+  });
+  const swipe = motion?.kind === "roll" ? motion.swipe : null;
   return (
     <span
+      ref={box}
       aria-hidden
+      data-motion={motion?.kind}
+      style={
+        // Saved from a dialog over Home: the roll starts once it has left.
+        motion && waits
+          ? ({ "--roll-delay": "var(--duration-exit)" } as CSSProperties)
+          : undefined
+      }
       className={cx(
         "relative isolate inline-block whitespace-nowrap",
         (view.look === "swipe" || view.look === "over") && "mx-3 my-2",
       )}
+      onAnimationEnd={(event) => {
+        const { dataset } = event.target as HTMLElement;
+        if (dataset.last !== undefined) end();
+      }}
     >
       {view.look === "swipe" ? (
         // The highlighter, drawn in from its start edge on arrival (a clip,
@@ -73,7 +157,16 @@ function Figure({ view }: { view: HeroView }) {
           className={cx(
             SWIPE_SHAPE,
             "bg-hero-swipe [clip-path:inset(0)] motion-safe:transition-[clip-path] motion-safe:duration-(--duration-spatial-slow) motion-safe:ease-spatial-slow motion-safe:starting:[clip-path:inset(0_100%_0_0)]",
+            swipe && "m-swipe-follow",
           )}
+          style={
+            swipe
+              ? ({
+                  "--swipe-start": `${swipe.start}px`,
+                  "--swipe-end": `${swipe.end}px`,
+                } as CSSProperties)
+              : undefined
+          }
         />
       ) : null}
       {view.look === "over" ? (
@@ -94,38 +187,46 @@ function Figure({ view }: { view: HeroView }) {
           pencil && "text-brand-pencil",
         )}
       >
-        <span
-          className={cx(
-            "text-amount-hero",
-            pencil &&
-              "font-(--pencil-amount-hero-font-weight) [font-variation-settings:var(--pencil-amount-hero-font-variation-settings)]",
-          )}
-          style={HERO_SIZE}
-        >
-          {euros}
-        </span>
-        {cents ? (
-          <span
-            className={cx(
-              "text-amount-hero-cents",
-              pencil &&
-                "font-(--pencil-amount-hero-cents-font-weight) [font-variation-settings:var(--pencil-amount-hero-cents-font-variation-settings)]",
-            )}
-            style={CENTS_SIZE}
-          >
-            {cents}
-          </span>
-        ) : null}
+        {motion?.kind === "fade" ? (
+          <>
+            <span
+              data-last=""
+              className="m-crossfade-out absolute inset-y-0 start-0"
+            >
+              <Digits text={motion.from} pencil={pencil} />
+            </span>
+            <span className="m-crossfade">
+              <Digits text={view.text} pencil={pencil} />
+            </span>
+          </>
+        ) : (
+          <Digits
+            key={motion?.from}
+            text={view.text}
+            pencil={pencil}
+            from={motion?.from}
+          />
+        )}
       </span>
     </span>
   );
 }
 
 /** _30,21 €_ over _par jour_ at compact, side by side from 600px (§ Summary figures). */
-function SummaryFigure({ figure, label }: { figure: string; label: string }) {
+function SummaryFigure({
+  figure,
+  label,
+  month,
+}: {
+  figure: string;
+  label: string;
+  month: MonthKey;
+}) {
   return (
     <span className="flex min-w-0 flex-col items-center medium:flex-row medium:items-baseline medium:gap-1">
-      <span className="text-amount-title num-ink text-on-brand">{figure}</span>
+      <span className="text-amount-title num-ink text-on-brand">
+        <CrossFade text={figure} scope={month} align="center" />
+      </span>
       <span className="text-body-medium text-brand-pencil">{label}</span>
     </span>
   );
@@ -161,7 +262,10 @@ export function HeroCard({
   link = null,
   aheadLink = false,
   contributorHref = null,
+  answer = null,
 }: {
+  /** The month's reading the view comes from: a new one ends the wait for an own change. */
+  answer?: unknown;
   view: HeroView;
   /**
    * A negative current month's biggest contributor (`view.contributor`,
@@ -188,7 +292,7 @@ export function HeroCard({
   const titleId = `${id}-detail-title`;
   const anchor = `--hero${id.replace(/[^a-zA-Z0-9]/g, "")}`;
 
-  const figure = <Figure view={view} />;
+  const figure = <Figure view={view} month={month} answer={answer} />;
   const trigger = (content: ReactNode, label: string, className?: string) =>
     breakdown ? (
       // Named by its spoken text (the drawn figure is hidden from it), so the
@@ -274,11 +378,13 @@ export function HeroCard({
               <SummaryFigure
                 figure={view.summary.perDay}
                 label={HOME_COPY.perDay}
+                month={month}
               />
               {view.summary.week ? (
                 <SummaryFigure
                   figure={view.summary.week}
                   label={HOME_COPY.thisWeek}
+                  month={month}
                 />
               ) : null}
             </span>,

@@ -10,6 +10,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { Button } from "@/ui/system/button";
+import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { splitFigures } from "./home-view";
@@ -24,7 +25,7 @@ export const ROW_TARGET =
  * pencil under it, led by the overspend tag (`+20 €`) when over (round 2,
  * item 7): `amount.small` weight 600 `pocket.over` on `surfaceContainerHigh`.
  */
-function Trailing({ view }: { view: LineProgressView }) {
+function Trailing({ view, scope }: { view: LineProgressView; scope: string }) {
   const { trailing } = view;
   return (
     <span className="flex flex-col items-end text-end">
@@ -37,12 +38,12 @@ function Trailing({ view }: { view: LineProgressView }) {
             "text-amount-body num-pencil text-pencil font-(--pencil-amount-body-font-weight)",
         )}
       >
-        {trailing.text}
+        <CrossFade text={trailing.text} scope={scope} />
       </span>
       {view.plan ? (
         <span className="flex items-center gap-1 whitespace-nowrap text-amount-small num-pencil text-pencil font-(--pencil-amount-small-font-weight)">
           {view.overTag ? <OverTag>{view.overTag}</OverTag> : null}
-          {view.plan}
+          <CrossFade text={view.plan} scope={scope} />
           {view.rollover ? (
             <Icon name="redo" size={18} className="text-pencil" />
           ) : null}
@@ -66,7 +67,10 @@ export function HomeLineRow({
   href,
   onMove,
   actions,
+  month = "",
 }: {
+  /** The month the figures are of: another one is another figure, not a change (`CrossFade`). */
+  month?: string;
   line: Line;
   group: Group | undefined;
   view: LineProgressView;
@@ -155,7 +159,7 @@ export function HomeLineRow({
             />
           ) : null}
           <span className="col-start-2 row-start-1 @min-[37.5rem]/main:col-start-3">
-            <Trailing view={view} />
+            <Trailing view={view} scope={month} />
           </span>
         </div>
         {notes.length > 0 ? (

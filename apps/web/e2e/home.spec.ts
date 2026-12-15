@@ -458,6 +458,90 @@ test("the hero speaks after the user's change, never on a month switch", async (
   }
 });
 
+/** The hero's motions from now on, by what it played (`data-motion`), and the digits that rolled. */
+async function watchHero(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      hero: { kinds: string[]; rolled: number };
+    };
+    w.hero = { kinds: [], rolled: 0 };
+    const played = new WeakSet<Element>();
+    new MutationObserver(() => {
+      for (const el of document.querySelectorAll("[data-motion]")) {
+        if (played.has(el)) continue;
+        played.add(el);
+        w.hero.kinds.push(el.getAttribute("data-motion") ?? "");
+      }
+    }).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["data-motion"],
+    });
+    document.addEventListener("animationstart", (e) => {
+      if (e.animationName === "pocket-digit-roll") w.hero.rolled++;
+    });
+  });
+  return () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { hero: { kinds: string[]; rolled: number } })
+          .hero,
+    );
+}
+
+// 06-motion § The signature moment (P21): movement answers the person.
+test("the hero's digits roll after the user's own change, and only cross-fade after a sync", async ({
+  page,
+  account,
+}) => {
+  await page.goto("/");
+  await expectHero(page, "785,65 €");
+  const own = await watchHero(page);
+  await row(page, "À venir ce mois-ci", "Électricité")
+    .getByRole("button", { name: /^Valider/ })
+    .click();
+  const dialog = page.getByRole("dialog", { name: /Valider/ });
+  await dialog.getByLabel("Montant réel").fill("71,20");
+  await dialog.getByRole("button", { name: "Valider" }).click();
+  // 785,65 → 782,45: the euros' last digit and the cents' first.
+  await expect.poll(async () => (await own()).rolled).toBe(2);
+  expect((await own()).kinds).toEqual(["roll"]);
+  // At rest the figure is plain text again, at its exact value.
+  await expect(page.locator("[data-motion]")).toHaveCount(0);
+  await expectHero(page, "782,45 €");
+
+  // Another device's expense, pulled by this tab's next sync.
+  const sync = await watchHero(page);
+  await spendElsewhere(
+    account.pocketId,
+    "0000e2e9-0000-4000-8000-0000000000b1",
+    1000,
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expectHero(page, "772,45 €");
+  expect((await sync()).kinds).toEqual(["fade"]);
+  expect((await sync()).rolled).toBe(0);
+  await expect(page.locator("[data-motion]")).toHaveCount(0);
+
+  // Reduced motion: the person's own change cross-fades too.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const reduced = await watchHero(page);
+  await page
+    .getByRole("link", { name: "Ajouter une dépense" })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await expect(page.getByRole("textbox", { name: /^Montant/ })).toBeFocused();
+  await page.keyboard.type("10");
+  await page
+    .getByRole("listbox", { name: "C’était quoi ?" })
+    .getByRole("option", { name: /^Sans nom, hors plan/ })
+    .click();
+  await expectHero(page, "762,45 €");
+  expect((await reduced()).kinds).toEqual(["fade"]);
+});
+
 /** At 390 the `settings` icon stays on the capsule's row (bars spec § Header). */
 async function expectSettingsOnSwitcherRow(page: Page) {
   const settings = page.locator("main").getByRole("link", { name: "Réglages" });

@@ -799,6 +799,58 @@ dialog::backdrop {
   }
 }
 
+/* The quiet cross-fade (06-motion § Other changes): a value changes in place,
+   the old one fading out over the new one (ui/system/cross-fade). Kept under
+   reduced motion: nothing moves. */
+.m-crossfade {
+  animation: pocket-fade-in var(--duration-effects-default)
+    var(--easing-effects-default) both;
+}
+
+.m-crossfade-out {
+  pointer-events: none;
+  animation: pocket-fade-out var(--duration-effects-default)
+    var(--easing-effects-default) both;
+}
+
+/* The number settles (06-motion § The signature moment): a hero digit's 0-9
+   strip rolls from its old digit (--from) to the new one (--to), rightmost
+   first (--i), the swipe following a number that gets narrower. Only drawn
+   when motion is allowed (ui/home/hero-motion). */
+.m-hero-digit {
+  translate: 0 calc(var(--to) * -10%);
+  animation: pocket-digit-roll var(--duration-spatial-default)
+    var(--easing-spatial-default) both;
+  animation-delay: calc(
+    var(--roll-delay, 0ms) +
+    var(--i) *
+    var(--stagger-digit)
+  );
+}
+
+.m-swipe-follow {
+  animation: pocket-swipe-follow var(--duration-standard-spatial-fast)
+    var(--easing-standard-spatial-fast) var(--roll-delay, 0ms) backwards;
+}
+
+@keyframes pocket-digit-roll {
+  from {
+    translate: 0 calc(var(--from) * -10%);
+  }
+}
+
+@keyframes pocket-swipe-follow {
+  from {
+    margin-inline: var(--swipe-start) var(--swipe-end);
+  }
+}
+
+@keyframes pocket-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes pocket-step-in {
   from {
     translate: var(--pocket-step-from, var(--offset-shared-axis)) 0;

@@ -296,6 +296,7 @@ export function AccountRow({
             cents={item.account.balance}
             size="title"
             inRow
+            settles
             className="medium:hidden"
           />
         </span>
@@ -315,6 +316,7 @@ export function AccountRow({
           cents={item.account.balance}
           size="title"
           inRow
+          settles
           className="pointer-events-none shrink-0 max-medium:hidden"
         />
       </span>
@@ -397,6 +399,7 @@ export function NestedPotRow({
           <MoneyText
             cents={item.pot.balance}
             inRow
+            settles
             className="shrink-0 whitespace-nowrap"
           />
         </span>
