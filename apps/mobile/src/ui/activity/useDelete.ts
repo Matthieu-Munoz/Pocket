@@ -14,14 +14,12 @@ import { ACTIVITY_COPY as C } from "./copy";
 import { deletedMessage } from "./detail";
 
 export function useDelete(): (tx: Transaction) => void {
-  // `show` alone never changes; the rest does each time a snackbar comes or
-  // goes, which would draw every row again.
-  const { show } = useSnackbar();
+  const snackbar = useSnackbar();
   return useCallback(
     (tx: Transaction) => {
       settle(writes.deleteTransaction(tx.id), {
         done: () =>
-          show({
+          snackbar.show({
             message: deletedMessage(tx),
             action: {
               label: C.undo,
@@ -30,6 +28,6 @@ export function useDelete(): (tx: Transaction) => void {
           }),
       });
     },
-    [show],
+    [snackbar],
   );
 }
