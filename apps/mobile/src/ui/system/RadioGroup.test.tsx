@@ -6,7 +6,7 @@
 // on the chosen option once it is on screen, once.
 import { motion } from "@pocket/tokens";
 import { describe, expect, it, vi } from "vitest";
-import { render, Text } from "@/test/native-host";
+import { device, render, Text } from "@/test/native-host";
 import { springFor } from "../motion";
 
 const a11y = vi.hoisted(() => ({ focused: [] as unknown[] }));
@@ -215,5 +215,31 @@ describe("RadioGroup's spoken description", () => {
     expect(radio?.props.accessibilityHint).toBe(
       "126 euros 40 de plus à dépenser en décembre.",
     );
+  });
+});
+
+// _Prendre sur une autre ligne_ at 200 %: the figure beside the name left it
+// 80dp, which cut _Cadeaux_ in two (owner round 3, item 2).
+describe.each([1, Math.fround(1.3), 2])("a trailing figure at %s", (scale) => {
+  it("goes under the name from 130 %, beside it below", () => {
+    device.fontScale = scale;
+    const tree = render(
+      <RadioGroup
+        legend="Dépenses courantes"
+        options={[
+          { value: "a", label: "Cadeaux", trailing: "105 disponibles" },
+        ]}
+        value="a"
+        onChange={() => {}}
+      />,
+    );
+    device.fontScale = 1;
+    const row = tree.nodes.find((n) => n.type === "Pressable");
+    const holder = tree.commonParent(
+      tree.text("Cadeaux"),
+      tree.text("105 disponibles"),
+    );
+    if (Math.round(scale * 100) >= 130) expect(holder.id).not.toBe(row?.id);
+    else expect(holder.id).toBe(row?.id);
   });
 });
