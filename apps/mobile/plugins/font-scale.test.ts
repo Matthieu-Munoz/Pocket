@@ -54,8 +54,9 @@ describe("font-scale config plugin (Phase 4, Task MA4)", () => {
     expect(out).toContain("fontScale");
     // What Expo already handles stays.
     for (const kept of SDK58.split("|")) expect(out).toContain(kept);
-    // Density is added only if the emulator shows it's needed (it isn't).
-    expect(out).not.toContain("density");
+    // And a display size change (Phase 7, MK2): the emulator showed it
+    // relaunched the activity, the open screen and a typed amount lost.
+    expect(out).toContain("density");
   });
 
   it("adds it once", () => {
@@ -64,10 +65,14 @@ describe("font-scale config plugin (Phase 4, Task MA4)", () => {
     expect(configChanges(twice).filter((c) => c === "fontScale")).toHaveLength(
       1,
     );
+    expect(configChanges(twice).filter((c) => c === "density")).toHaveLength(1);
   });
 
   it("works when the activity declares no configChanges", () => {
-    expect(configChanges(addFontScale(manifest()))).toEqual(["fontScale"]);
+    expect(configChanges(addFontScale(manifest()))).toEqual([
+      "fontScale",
+      "density",
+    ]);
   });
 
   it("fails loudly without a launcher activity", () => {
@@ -75,5 +80,61 @@ describe("font-scale config plugin (Phase 4, Task MA4)", () => {
     const activity = m.manifest.application[0]?.activity[0];
     if (activity) activity["intent-filter"] = [];
     expect(() => addFontScale(m)).toThrow(/launcher activity/);
+  });
+});
+
+// Phase 7, MK2: rows restack in place after a font size change. With
+// `fontScale` handled, the activity stays, but React Native re-lays its text
+// out only once its root view measures again (the emulator: labels kept
+// their 100 % size at 200 % until the keyboard resized the window). The
+// main activity asks its React root views to measure again.
+const { addRelayout } = plugin;
+
+const MAIN_ACTIVITY = `package fr.matthieumnz.pocket
+import expo.modules.splashscreen.SplashScreenManager
+
+import android.os.Build
+import android.os.Bundle
+
+import com.facebook.react.ReactActivity
+
+class MainActivity : ReactActivity() {
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(null)
+  }
+
+  override fun getMainComponentName(): String = "main"
+}
+`;
+
+describe("font-scale config plugin: the root views measure again (Phase 7, MK2)", () => {
+  it("overrides onConfigurationChanged to request a layout of every React root view", () => {
+    const out = addRelayout(MAIN_ACTIVITY);
+    expect(out).toContain(
+      "override fun onConfigurationChanged(newConfig: android.content.res.Configuration)",
+    );
+    expect(out).toContain("super.onConfigurationChanged(newConfig)");
+    expect(out).toContain("is com.facebook.react.ReactRootView");
+    // A new size for a frame: the parent's padding, one pixel, then back.
+    expect(out).toContain("bottom + 1");
+    expect(out).toContain("parent.post");
+    // Inside the class, before its closing brace.
+    expect(out.trimEnd().endsWith("}")).toBe(true);
+    expect(out.indexOf("onConfigurationChanged")).toBeGreaterThan(
+      out.indexOf("class MainActivity"),
+    );
+  });
+
+  it("adds it once", () => {
+    const once = addRelayout(MAIN_ACTIVITY);
+    expect(addRelayout(once)).toBe(once);
+  });
+
+  it("fails loudly when the activity already overrides onConfigurationChanged", () => {
+    const own = MAIN_ACTIVITY.replace(
+      "override fun getMainComponentName",
+      "override fun onConfigurationChanged(newConfig: Configuration) {}\n  override fun getMainComponentName",
+    );
+    expect(() => addRelayout(own)).toThrow(/onConfigurationChanged/);
   });
 });

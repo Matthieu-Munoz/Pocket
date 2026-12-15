@@ -6,10 +6,24 @@
 // activity's `android:configChanges`, the activity stays and React Native
 // gets the new scale through its configuration callback: text and
 // `useWindowDimensions().fontScale` follow in place. `density` (display
-// size) is not added: the emulator showed it isn't needed.
-const { withAndroidManifest } = require("expo/config-plugins");
+// size) too since Phase 7 (MK2): the emulator showed a display size change
+// relaunching the activity, the open screen and a typed amount lost.
+//
+// The activity staying isn't enough for the text (Phase 7, MK2): React
+// Native lays its text out at a new scale only once its root view measures
+// again, and a font size change leaves the window's size alone, so labels
+// kept their old size until something resized the window (the keyboard).
+// The main activity has every React root view measure at a new size for a
+// frame (only new constraints re-run React Native's layout), which lays the
+// whole tree out at the new scale; the root layout's nudge
+// (`ui/font-scale-relayout.ts`) is a second commit after it.
+const {
+  withAndroidManifest,
+  withMainActivity,
+} = require("expo/config-plugins");
 
-const FONT_SCALE = "fontScale";
+/** What the main activity handles itself, beside Expo's own list. */
+const HANDLED = ["fontScale", "density"];
 
 function isLauncher(activity) {
   return (activity["intent-filter"] ?? []).some((f) =>
@@ -19,23 +33,73 @@ function isLauncher(activity) {
   );
 }
 
-/** Adds `fontScale` to the launcher activity's `android:configChanges` (once). */
+/** Adds `fontScale` and `density` to the launcher activity's `android:configChanges` (once). */
 function addFontScale(manifest) {
   const app = manifest.manifest.application?.[0];
   const activity = (app?.activity ?? []).find(isLauncher);
   if (!activity) throw new Error("font-scale: no launcher activity");
   const current = activity.$["android:configChanges"] ?? "";
   const changes = current.split("|").filter((c) => c !== "");
-  if (!changes.includes(FONT_SCALE)) changes.push(FONT_SCALE);
+  for (const change of HANDLED)
+    if (!changes.includes(change)) changes.push(change);
   activity.$["android:configChanges"] = changes.join("|");
   return manifest;
 }
 
+const MARKER = "// pocket-font-scale-relayout";
+
+const RELAYOUT = `
+  ${MARKER}: a font size change re-lays the text out in place.
+  override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+    super.onConfigurationChanged(newConfig)
+    window.decorView.post { relayoutReactRoots(window.decorView) }
+  }
+
+  // A measure with the same size leaves React Native's layout alone (only
+  // new constraints dirty its root), so the root view's parent gives it one
+  // pixel less for a frame: two measures, two layouts, the second at the
+  // full size, each at the new font scale.
+  private fun relayoutReactRoots(view: android.view.View) {
+    if (view is com.facebook.react.ReactRootView) {
+      val parent = view.parent as? android.view.ViewGroup ?: return
+      val bottom = parent.paddingBottom
+      parent.setPadding(parent.paddingLeft, parent.paddingTop, parent.paddingRight, bottom + 1)
+      parent.post {
+        parent.setPadding(parent.paddingLeft, parent.paddingTop, parent.paddingRight, bottom)
+      }
+      return
+    }
+    if (view is android.view.ViewGroup) {
+      for (i in 0 until view.childCount) relayoutReactRoots(view.getChildAt(i))
+    }
+  }
+`;
+
+/** Adds the relayout to MainActivity.kt's class, before its closing brace (once). */
+function addRelayout(source) {
+  if (source.includes(MARKER)) return source;
+  if (/fun onConfigurationChanged\(/.test(source)) {
+    throw new Error(
+      "font-scale: MainActivity already overrides onConfigurationChanged",
+    );
+  }
+  const end = source.lastIndexOf("}");
+  if (end < 0) throw new Error("font-scale: no class in MainActivity");
+  return `${source.slice(0, end).trimEnd()}\n${RELAYOUT}}\n`;
+}
+
 function withFontScale(config) {
-  return withAndroidManifest(config, (cfg) => {
+  const withManifest = withAndroidManifest(config, (cfg) => {
     cfg.modResults = addFontScale(cfg.modResults);
+    return cfg;
+  });
+  return withMainActivity(withManifest, (cfg) => {
+    if (cfg.modResults.language !== "kt") {
+      throw new Error("font-scale: MainActivity is not Kotlin");
+    }
+    cfg.modResults.contents = addRelayout(cfg.modResults.contents);
     return cfg;
   });
 }
 
-module.exports = Object.assign(withFontScale, { addFontScale });
+module.exports = Object.assign(withFontScale, { addFontScale, addRelayout });

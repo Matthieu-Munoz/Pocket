@@ -16,7 +16,7 @@ import { type Href, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { setBackgroundColorAsync } from "expo-system-ui";
 import { type ComponentProps, useEffect, useState } from "react";
-import { AppState, Platform } from "react-native";
+import { AppState, Platform, StyleSheet, View } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useReducedMotion } from "react-native-reanimated";
 import { hasSession, routeFor, useSession } from "@/data/auth";
@@ -27,6 +27,7 @@ import { LockGate } from "@/safety";
 import { useSyncModeWatch } from "@/sync-mode/watch";
 import { OPEN_ROUTES, SIGNED_IN_ROUTES } from "@/ui/account/routes";
 import { useRevokedRedirect } from "@/ui/account/useRevokedRedirect";
+import { useFontScaleRelayout } from "@/ui/font-scale-relayout";
 import {
   HOME_READY_CAP_MS,
   homeReady,
@@ -157,6 +158,7 @@ function RootNavigator() {
   }, [splashDone, surface]);
   return (
     <>
+      <FontScaleRelayout />
       <StatusBar style={theme.dark ? "light" : "dark"} />
       {/* One snackbar host for every screen (system-components § Snackbars). */}
       <SnackbarHost>
@@ -199,3 +201,17 @@ function RootNavigator() {
     </>
   );
 }
+
+/**
+ * A view of nothing, remounted a moment after each font size change: the
+ * commit that lays every text out again at the new scale, so rows restack
+ * in place (Phase 7, MK2; plugins/font-scale.js, ui/font-scale.ts).
+ */
+function FontScaleRelayout() {
+  const nudge = useFontScaleRelayout();
+  return <View key={nudge} pointerEvents="none" style={styles.nothing} />;
+}
+
+const styles = StyleSheet.create({
+  nothing: { position: "absolute", width: 0, height: 0 },
+});

@@ -81,6 +81,13 @@ const { Screen, ScreenScrollView, useScreenScrollY } = await import("./Screen");
 const { BottomBar } = await import("./BottomBar");
 const { Text } = await import("@/test/native-host");
 
+/** What `Probe` last read: the screen's scroll offset. */
+const probed: { y: { value: number } | null } = { y: null };
+function Probe() {
+  probed.y = useScreenScrollY() as unknown as { value: number };
+  return null;
+}
+
 describe("ScreenScrollView", () => {
   it("is the keyboard-aware scroll view, with the caller's props and the screen's scroll handler", () => {
     const tree = render(
@@ -144,11 +151,7 @@ describe("ScreenScrollView", () => {
   // state) starts at the top, so the bar's colour and the tabs' headers
   // don't keep the old one's offset.
   it("starts the screen's offset over when a new scroll view mounts", () => {
-    const seen: { y: { value: number } | null } = { y: null };
-    function Probe() {
-      seen.y = useScreenScrollY() as unknown as { value: number };
-      return null;
-    }
+    const seen = probed;
     const tree = render(
       <Screen title="Activité">
         <Probe />

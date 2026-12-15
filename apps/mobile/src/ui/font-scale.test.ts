@@ -2,7 +2,11 @@
 // Android's font scale is a float, so 130 % reads 1.2999999523162842 in
 // JavaScript, under 1.3; it must still count as 130 %.
 import { describe, expect, it } from "vitest";
-import { stacksAt } from "./font-scale";
+import {
+  FONT_SCALE_RELAYOUT_MS,
+  fontScaleChanged,
+  stacksAt,
+} from "./font-scale";
 
 describe("stacksAt", () => {
   it("counts the device's 130 % (a float under 1.3)", () => {
@@ -16,5 +20,26 @@ describe("stacksAt", () => {
     expect(stacksAt(Math.fround(1.15))).toBe(false);
     expect(stacksAt(1)).toBe(false);
     expect(stacksAt(Math.fround(0.85))).toBe(false);
+  });
+});
+
+// Phase 7, MK2: rows restack in place after a font size change. The main
+// activity has React Native's root view measure again (plugins/font-scale.js);
+// a commit after it lays the tree out at the new scale. The root layout
+// makes that commit (a nudge) a moment after the scale changes.
+describe("the relayout after a font size change", () => {
+  it("counts a change to the hundredth, not a float's noise", () => {
+    expect(fontScaleChanged(1, 2)).toBe(true);
+    expect(fontScaleChanged(2, 1)).toBe(true);
+    expect(fontScaleChanged(1.3, Math.fround(1.3))).toBe(false);
+    expect(fontScaleChanged(1, 1)).toBe(false);
+  });
+
+  it("nudges twice: after the root view's next frame, and once more later", () => {
+    expect(FONT_SCALE_RELAYOUT_MS).toHaveLength(2);
+    const [first, second] = FONT_SCALE_RELAYOUT_MS;
+    expect(first).toBeGreaterThanOrEqual(50);
+    expect(second).toBeGreaterThan(first ?? 0);
+    expect(second).toBeLessThanOrEqual(1000);
   });
 });

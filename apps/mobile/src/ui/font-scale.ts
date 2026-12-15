@@ -13,3 +13,20 @@ export const STACK_AT_FONT_SCALE = 1.3;
 export function stacksAt(fontScale: number): boolean {
   return Math.round(fontScale * 100) >= Math.round(STACK_AT_FONT_SCALE * 100);
 }
+
+/**
+ * A font size change (Phase 7, MK2), to the hundredth: Android's floats
+ * (1.2999999523… for 130 %) aren't a change.
+ */
+export function fontScaleChanged(before: number, now: number): boolean {
+  return Math.round(before * 100) !== Math.round(now * 100);
+}
+
+/**
+ * When the root layout nudges React Native after a font size change: the
+ * main activity has the root view measure again on its next frame
+ * (plugins/font-scale.js), which hands the new scale to the layout, but the
+ * text is laid out again only at the next commit. Twice, in case the first
+ * lands before the measure.
+ */
+export const FONT_SCALE_RELAYOUT_MS = [100, 500] as const;
