@@ -2,13 +2,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  CLOCK_PLAN,
   centsFromSpoken,
   centsFromText,
   datedAfter,
   differences,
   findNode,
+  findTab,
   heroFigure,
   judge,
+  type LiveTx,
   outboxSettled,
   parseUi,
   pick,
@@ -22,6 +25,7 @@ import {
   typedAmount,
   type UiNode,
   WEIGHTS,
+  type WriteLog,
 } from "./core.ts";
 
 describe("the plan", () => {
@@ -34,6 +38,36 @@ describe("the plan", () => {
       Array.from({ length: 500 }, () => pick(b)),
     );
     assert.deepEqual([...new Set(first)].sort(), Object.keys(WEIGHTS).sort());
+  });
+});
+
+describe("the clock's plan", () => {
+  it("writes offline under each wrong clock, before and after a kill, and ends online on the right one", () => {
+    let offline = false;
+    let wrong: string | null = null;
+    let killed = false;
+    const written = new Set<string>();
+    for (const action of CLOCK_PLAN) {
+      if (action === "airplaneOn") offline = true;
+      if (action === "airplaneOff") offline = false;
+      if (action === "clockJump" || action === "clockPast") {
+        wrong = action;
+        killed = false;
+      }
+      if (action === "clockBack") wrong = null;
+      if (action === "forceStop") killed = true;
+      if (action === "add" && offline && wrong) {
+        written.add(`${wrong} ${killed ? "killed" : "open"}`);
+      }
+    }
+    assert.deepEqual([...written].sort(), [
+      "clockJump killed",
+      "clockJump open",
+      "clockPast killed",
+      "clockPast open",
+    ]);
+    assert.equal(offline, false);
+    assert.equal(wrong, null);
   });
 });
 
@@ -77,15 +111,30 @@ describe("the screen", () => {
   });
 });
 
+/** Write `n` of a run, saved 15 s after the one before it, on 10 December. */
+const START = Date.parse("2026-12-10T18:00:00.000Z");
+const DAY = "2026-12-10";
+const write = (
+  n: number,
+  seen: WriteLog["seen"] = "saved",
+  cents = stressCents(n),
+): WriteLog => ({ n, cents, seen, at: START + n * 15_000, days: [DAY] });
+/** The transaction write `n` made, as the relay has it. */
+const landed = (n: number, patch: Partial<LiveTx> = {}): LiveTx => ({
+  id: `t${n}`,
+  amount: stressCents(n),
+  date: DAY,
+  createdAt: new Date(START + n * 15_000 + 300).toISOString(),
+  source: "manual",
+  ...patch,
+});
+
 describe("the verdict", () => {
   it("passes when every saved write landed once and unknown ones at most once", () => {
     const v = judge(
-      [
-        { n: 0, cents: stressCents(0), seen: "saved" },
-        { n: 1, cents: stressCents(1), seen: "unknown" },
-        { n: 2, cents: stressCents(2), seen: "unknown" },
-      ],
-      [stressCents(0), stressCents(1), 1_200],
+      [write(0), write(1, "unknown"), write(2, "unknown")],
+      [landed(0), landed(1), landed(3, { id: "due", source: "automatic" })],
+      DAY,
     );
     assert.equal(v.ok, true);
     assert.equal(v.landed, 2);
@@ -95,29 +144,101 @@ describe("the verdict", () => {
 
   it("fails on a lost write, a doubled one, or one the run never made", () => {
     const v = judge(
-      [
-        { n: 0, cents: stressCents(0), seen: "saved" },
-        { n: 1, cents: stressCents(1), seen: "unknown" },
-      ],
-      [stressCents(1), stressCents(1), stressCents(9)],
+      [write(0), write(1, "unknown")],
+      [landed(1), landed(1, { id: "twice" }), landed(9, { id: "other" })],
+      DAY,
     );
     assert.equal(v.ok, false);
     assert.deepEqual(v.lost, [0]);
     assert.deepEqual(v.doubled, [1]);
-    assert.deepEqual(v.strangers, [9]);
+    assert.deepEqual(v.strangers, [{ amount: stressCents(9), date: DAY }]);
   });
 
   it("fails on a write the app refused that landed all the same", () => {
-    const v = judge(
-      [{ n: 0, cents: stressCents(0), seen: "refused" }],
-      [stressCents(0)],
-    );
+    const v = judge([write(0, "refused")], [landed(0)], DAY);
     assert.equal(v.ok, false);
     assert.deepEqual(v.ghosts, [0]);
-    assert.equal(
-      judge([{ n: 0, cents: stressCents(0), seen: "refused" }], []).ok,
-      true,
+    assert.equal(judge([write(0, "refused")], [], DAY).ok, true);
+  });
+
+  it("what the Pocket held before the run is not the run's", () => {
+    const old = landed(0, { id: "old", createdAt: "2026-12-09T10:00:00.000Z" });
+    const v = judge([write(0)], [old, landed(0)], DAY, new Set(["old"]));
+    assert.equal(v.ok, true);
+    assert.deepEqual(judge([], [old], DAY, new Set(["old"])).strangers, []);
+  });
+
+  it("a key lost: the write is wrong, with what was typed and saved, neither lost nor doubled (G-6)", () => {
+    const v = judge(
+      [write(6), write(20), write(60), write(62)],
+      [
+        landed(6),
+        landed(20, { amount: 42_120 }), // 4321,20 saved as 421,20
+        landed(60),
+        landed(62, { amount: 432_160 }), // 4321,62 saved as 4321,6
+      ],
+      DAY,
     );
+    assert.equal(v.ok, false);
+    assert.deepEqual(v.wrongAmount, [
+      { n: 20, typed: 432_120, saved: 42_120 },
+      { n: 62, typed: 432_162, saved: 432_160 },
+    ]);
+    assert.deepEqual(v.lost, []);
+    assert.deepEqual(v.doubled, []);
+    assert.deepEqual(v.strangers, []);
+    assert.equal(v.landed, 4);
+  });
+
+  it("an amount no lost key explains is wrong too, found by when it was saved", () => {
+    const v = judge(
+      [write(0), write(1)],
+      [landed(0), landed(1, { amount: 7 })],
+      DAY,
+    );
+    assert.deepEqual(v.wrongAmount, [{ n: 1, typed: 432_101, saved: 7 }]);
+    assert.deepEqual(v.lost, []);
+  });
+
+  it("a write saved twice is doubled even when one lost a key", () => {
+    const v = judge(
+      [write(0), write(1)],
+      [landed(0), landed(1), landed(1, { id: "b", amount: 43_201 })],
+      DAY,
+    );
+    assert.deepEqual(v.doubled, [1]);
+    assert.equal(v.ok, false);
+  });
+
+  it("a date that isn't the real day fails, past or future, its creation time wrong as well (G-5)", () => {
+    const v = judge(
+      [write(0), write(1), write(2)],
+      [
+        landed(0),
+        landed(1, {
+          date: "2023-06-16",
+          createdAt: "2023-06-16T10:00:00.000Z",
+        }),
+        landed(2, {
+          date: "2030-06-15",
+          createdAt: "2030-06-15T10:00:00.000Z",
+        }),
+      ],
+      DAY,
+    );
+    assert.equal(v.ok, false);
+    assert.deepEqual(v.wrongDate, [
+      { n: 1, days: [DAY], saved: "2023-06-16" },
+      { n: 2, days: [DAY], saved: "2030-06-15" },
+    ]);
+    assert.deepEqual(v.lost, []);
+    assert.deepEqual(v.strangers, []);
+  });
+
+  it("a save around midnight may carry either day", () => {
+    const w = { ...write(0), days: [DAY, "2026-12-11"] };
+    const tx = landed(0, { date: "2026-12-11" });
+    assert.equal(judge([w], [tx], "2026-12-11").ok, true);
   });
 
   it("lists the figures that differ, to the cent", () => {
@@ -136,23 +257,48 @@ describe("the verdict", () => {
 });
 
 describe("a transaction dated after today", () => {
-  it("fails the verdict: the clock jump's writes once the clock is back (R4)", () => {
-    const live = [
-      { amount: stressCents(0), date: "2026-12-10" },
-      { amount: stressCents(1), date: "2030-06-15" },
-    ];
-    const future = datedAfter(live, "2026-12-10");
-    assert.deepEqual(future, [{ amount: stressCents(1), date: "2030-06-15" }]);
-    const v = judge(
-      [
-        { n: 0, cents: stressCents(0), seen: "saved" },
-        { n: 1, cents: stressCents(1), seen: "saved" },
-      ],
-      live.map((t) => t.amount),
-      future,
-    );
+  it("fails the verdict, the automatic entries too: the clock jump's writes once the clock is back (R4)", () => {
+    const entry = landed(5, {
+      id: "auto",
+      amount: 78_000,
+      date: "2029-07-05",
+      source: "automatic",
+    });
+    assert.deepEqual(datedAfter([landed(0), entry], DAY), [
+      { amount: 78_000, date: "2029-07-05" },
+    ]);
+    const v = judge([write(0)], [landed(0), entry], DAY);
     assert.equal(v.ok, false);
-    assert.deepEqual(v.future, future);
+    assert.deepEqual(v.future, [{ amount: 78_000, date: "2029-07-05" }]);
+    assert.deepEqual(v.strangers, []);
+  });
+});
+
+describe("the tabs", () => {
+  const at = (desc: string, y: number, text = ""): UiNode => ({
+    text,
+    desc,
+    cls: "android.view.ViewGroup",
+    focused: false,
+    clickable: true,
+    bounds: [0, y, 100, y + 50],
+  });
+  it("finds a tab with a badge, never a row of that name (G-8)", () => {
+    const nodes = [
+      at("Comptes", 100),
+      at("Comptes, 2 virements à faire", 2200),
+      at("Accueil", 2200),
+    ];
+    assert.equal(
+      findTab(nodes, "Comptes")?.desc,
+      "Comptes, 2 virements à faire",
+    );
+    assert.equal(findTab(nodes, "Accueil")?.desc, "Accueil");
+    assert.equal(
+      findTab([at("Compte courant, solde 1 euro", 900)], "Comptes"),
+      null,
+    );
+    assert.equal(outboxSettled([nodes[1] as UiNode]), true);
   });
 });
 
@@ -259,11 +405,11 @@ describe("the reviewers' nits (wave 7b, core C3)", () => {
   });
 
   it("strangers are sorted as numbers, not as text", () => {
-    const v = judge(
-      [],
-      [stressCents(10), stressCents(9), stressCents(100), stressCents(2)],
+    const v = judge([], [landed(10), landed(9), landed(100), landed(2)], DAY);
+    assert.deepEqual(
+      v.strangers.map((t) => stressIndex(t.amount)),
+      [2, 9, 10, 100],
     );
-    assert.deepEqual(v.strangers, [2, 9, 10, 100]);
   });
 
   it("a write is saved only on a positive sign: Add's snackbar, never Add merely gone", () => {
@@ -286,6 +432,7 @@ describe("the reviewers' nits (wave 7b, core C3)", () => {
 
   it("tapAround never taps a leaving, destructive or locking control", () => {
     for (const label of [
+      "Annuler",
       "Synchroniser mes appareils",
       "Verrouiller Pocket",
       "Supprimer",
