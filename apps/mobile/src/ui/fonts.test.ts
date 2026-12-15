@@ -71,6 +71,17 @@ describe("amountTextStyle", () => {
     );
   });
 
+  it("a total is weight 600, pencil's −50 as ever: the large cuts at the body size (X1)", () => {
+    expect(amountTextStyle("body", "real", true)).toMatchObject({
+      fontFamily: "PocketNum-SemiBold",
+      fontSize: amountTextStyle("body", "real").fontSize,
+    });
+    expect(amountTextStyle("body", "planned", true)).toMatchObject({
+      fontFamily: "PocketNum-PencilLarge",
+      fontSize: amountTextStyle("body", "planned").fontSize,
+    });
+  });
+
   it("keeps the style's size and line height", () => {
     const style = amountTextStyle("title", "real");
     expect(style.fontSize).toBe(22);

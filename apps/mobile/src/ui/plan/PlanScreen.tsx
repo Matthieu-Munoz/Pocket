@@ -5,10 +5,10 @@
 // month's receipt (P1), then the bands by kind with their subtotals (P2),
 // each group in its own container (P6) with its total and its rows, a yearly
 // line not due this month among them (S3). A band whose only group has its
-// name stands alone: no group header, the band row takes its chevron and ⋮
+// name stands alone: no group header, the band row takes its chevron and menu
 // (audit question 8). A group with one row is that row, no header (P4); its long-press opens the editor's menu (`lineMenu`, with
 // the _Groupe_ section). A line opens its editor; each group ends with the quiet
-// _Ajouter une ligne_ and a group header has its own overflow (_Modifier le
+// _Ajouter une ligne_ and a group header has its own menu, on a long press (_Modifier le
 // groupe_, _Ajouter une ligne_, _Archiver le groupe_, _Supprimer_ when it
 // holds no line); the bar's overflow has _Nouvelle ligne_ and _Nouveau
 // groupe_, then _Lignes archivées_ (`/plan/archived`). Every month and every
@@ -73,6 +73,7 @@ import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { ArrivalScope, Arrive } from "./Arrival";
+import { CONTAINER_MARGIN } from "./amount-column";
 import { ARCHIVED_LINES_COPY } from "./archived-lines";
 import { BandHeader } from "./BandHeader";
 import {
@@ -452,7 +453,7 @@ function PlanContent({
     group: Group;
     lines: number;
   } | null>(null);
-  /** The one-line group whose row's menu is open (long-press, P4). */
+  /** The group whose menu is open, from a long press on its row or header. */
   const [rowMenu, setRowMenu] = useState<string | null>(null);
   const [deleteAsk, setDeleteAsk] = useState<{
     line: Line;
@@ -669,9 +670,7 @@ function PlanContent({
     router.push({ pathname: "/plan/line/[id]", params: { id } });
   const addButton = (section: GroupSection) =>
     section.group.archivedAt === null ? (
-      <View
-        style={section.rows.length > 0 ? styles.addLine : styles.addLineEmpty}
-      >
+      <View style={styles.addLine}>
         <Button
           variant="text"
           tone="muted"
@@ -703,6 +702,16 @@ function PlanContent({
       />
     </Arrive>
   );
+  /** A header's menu, anchored under the row's end, opened by its long press. */
+  const menuOf = (section: GroupSection, alone = false) =>
+    section.group.archivedAt === null ? (
+      <OverflowMenu
+        open={rowMenu === section.group.id}
+        onClose={() => setRowMenu(null)}
+        anchor={alone ? styles.bandMenu : styles.rowMenu}
+        groups={groupMenu(section.group)}
+      />
+    ) : null;
   const sectionOf = (section: GroupSection, alone = false) => {
     const [only] = section.rows;
     // One row: the group is that row, no header, no chevron (P4).
@@ -796,16 +805,14 @@ function PlanContent({
             section={section}
             expanded={expanded}
             onToggle={() => toggle(section.group.id)}
-            trailing={
-              section.group.archivedAt === null ? (
-                <GroupMenuButton
-                  group={section.group}
-                  items={groupMenu(section.group)}
-                />
-              ) : null
+            onMenu={
+              section.group.archivedAt === null
+                ? () => setRowMenu(section.group.id)
+                : undefined
             }
           />
         </Arrive>
+        {menuOf(section)}
         {expanded ? (
           <Animated.View
             entering={opened === section.group.id ? ROWS_IN : undefined}
@@ -887,7 +894,7 @@ function PlanContent({
               </Arrive>
               {view.bands.map((band) => {
                 // A band whose only group has its name stands alone (Q8):
-                // it takes the group's chevron and ⋮.
+                // it takes the group's chevron and menu.
                 const alone = bandAlone(band);
                 return (
                   <Fragment key={band.kind}>
@@ -899,18 +906,16 @@ function PlanContent({
                           expanded={!collapsed.has(alone.group.id)}
                           onToggle={() => toggle(alone.group.id)}
                           spoken={groupLabel(alone)}
-                          trailing={
-                            alone.group.archivedAt === null ? (
-                              <GroupMenuButton
-                                group={alone.group}
-                                items={groupMenu(alone.group)}
-                              />
-                            ) : null
+                          onMenu={
+                            alone.group.archivedAt === null
+                              ? () => setRowMenu(alone.group.id)
+                              : undefined
                           }
                         />
                       ) : (
                         <BandHeader kind={band.kind} subtotal={band.subtotal} />
                       )}
+                      {alone ? menuOf(alone, true) : null}
                     </Arrive>
                     {band.sections.map((section) =>
                       sectionOf(section, alone !== null),
@@ -935,32 +940,6 @@ function PlanContent({
   );
 }
 
-/** A group header's `more_vert`, its menu anchored under it. */
-function GroupMenuButton({
-  group,
-  items,
-}: {
-  group: Group;
-  items: MenuItem[][];
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <View>
-      <IconButton
-        icon="more_vert"
-        label={`${PLAN_COPY.moreActions}, ${group.name}`}
-        onPress={() => setOpen(true)}
-      />
-      <OverflowMenu
-        open={open}
-        onClose={() => setOpen(false)}
-        anchor={styles.groupMenu}
-        groups={items}
-      />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
   resume: {
@@ -968,26 +947,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[1],
     marginTop: space[2],
   },
-  groupMenu: { top: size.touchTarget, right: 0, width: size.touchTarget },
-  // A one-line group's row menu: under the row's top end, as a header's.
+  // A long press's menu: under the row's top end, a header's or a one-line
+  // group's; a band's starts under the space above its name.
   rowMenu: { top: size.touchTarget, right: 0, width: size.touchTarget },
+  bandMenu: {
+    top: space[6] + size.touchTarget,
+    right: CONTAINER_MARGIN,
+    width: size.touchTarget,
+  },
   // Each group in its own container (P6): `surfaceContainerLow`,
   // `corner.large`, `space.3` between containers (and under a band's name).
   container: {
-    marginHorizontal: space[2],
+    marginHorizontal: CONTAINER_MARGIN,
     marginTop: space[3],
     borderRadius: corner.large,
     overflow: "hidden",
   },
-  // The icon on the line names (16 + 40 + 16), or on the group name
-  // (16 + 24 + 8) with no lines; the button's 16dp padding before it.
+  // The icon on the names' edge, lines or none (16 + 40 + 16), less the
+  // button's 16dp padding before it.
   addLine: {
     alignItems: "flex-start",
     paddingStart: space[4] + size.avatar + space[4] - space[4],
-  },
-  addLineEmpty: {
-    alignItems: "flex-start",
-    paddingStart: space[4] + size.avatarChip + space[2] - space[4],
   },
   footer: {
     alignItems: "flex-start",

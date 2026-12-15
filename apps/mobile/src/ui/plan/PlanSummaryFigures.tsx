@@ -33,6 +33,7 @@ import {
 } from "../fonts";
 import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
+import { AMOUNT_END } from "./amount-column";
 import { PLAN_COPY } from "./copy";
 import { negativeMargin, summaryRegionLabel } from "./labels";
 import { from150 } from "./large-font";
@@ -163,6 +164,8 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
     justifyContent: "space-between",
     gap: space[4],
+    // On the lines' amount column; the rule keeps the page's margins.
+    paddingEnd: AMOUNT_END - space[4],
     paddingVertical: space[1],
   },
   figureStacked: {
