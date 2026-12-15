@@ -66,6 +66,16 @@ describe("changeAccountStart", () => {
     ]);
   });
 
+  it("the first month, back to the budget's day: at once, it begins where the budget's does", () => {
+    const monthStart = [{ fromMonth: DEC, startDay: 2 }];
+    expect(change({ startDay: null, first: DEC, monthStart })).toEqual([]);
+    // Any other later day would leave 2 December in no month.
+    expect(change({ startDay: 3, first: DEC, monthStart })).toEqual([
+      ...monthStart,
+      { fromMonth: JAN, startDay: 3 },
+    ]);
+  });
+
   it("the month before closed: from the next one; open: from this one", () => {
     expect(change({ startDay: 2, closed: [NOV] })).toEqual([
       { fromMonth: JAN, startDay: 2 },
@@ -722,6 +732,450 @@ describe("any day to any other (property)", () => {
       { numRuns: 60 },
     );
   }, 60_000);
+});
+
+describe("a line edited after its payments were logged: none is lost", () => {
+  const run = (day: string) => {
+    ledger.today = d(day);
+    ledger.ok({ type: "automatic.materialize" });
+  };
+  const patch = (body: Partial<Line>) =>
+    ledger.ok({ type: "line.patch", id: L.loyer, body: body as never });
+  const close = (...months: MonthKey[]) => {
+    for (const month of months) {
+      ledger.ok({
+        type: "month.close",
+        month,
+        body: { leftoverChoice: { kind: "carry" } },
+      });
+    }
+  };
+  /** What must never change: each live entry's day and amount. */
+  const logged = () =>
+    new Map(
+      ledger
+        .transactions()
+        .filter((t) => t.source === "automatic" && t.deletedAt === null)
+        .map((t) => [t.id, [t.date, t.amount, t.lineId]]),
+    );
+  const expectKept = (before: ReturnType<typeof logged>, label = "") => {
+    const now = logged();
+    for (const [id, entry] of before) expect(now.get(id), label).toEqual(entry);
+  };
+  /** The rents of 3 December (novembre) and 3 January (décembre), day 10. */
+  const twoRents = () => {
+    rent({ automatic: true });
+    run("2026-12-15");
+    setDay(10);
+    run("2027-01-11");
+    expect(rentRows()).toEqual([
+      ["2026-12-03", NOV],
+      ["2027-01-03", DEC],
+    ]);
+  };
+
+  it("both months closed, due on the 12th from now on: 3 January stays, décembre's late change is 0", () => {
+    twoRents();
+    close(NOV, DEC);
+    expect(recomputedLateChange(ledger.state, DEC)).toBe(0);
+    patch({ dueDay: 12 });
+    for (let pass = 0; pass < 3; pass++) run("2027-01-12");
+    expect(rentRows()).toEqual([
+      ["2026-12-03", NOV],
+      ["2027-01-03", DEC],
+      ["2027-01-12", JAN],
+    ]);
+    expect(recomputedLateChange(ledger.state, DEC)).toBe(0);
+  });
+
+  it("both months open: both stay, the corrected amount too, and no 12 December is made up", () => {
+    twoRents();
+    const entry = ledger
+      .transactions()
+      .find((t) => t.lineId === L.loyer && t.date === "2027-01-03");
+    ledger.ok({
+      type: "transaction.upsert",
+      id: entry?.id as Id,
+      body: {
+        type: "expense",
+        amount: 80000,
+        date: d("2027-01-03"),
+        accountId: CARD,
+        lineId: L.loyer,
+        countsFor: DEC,
+      },
+    });
+    patch({ dueDay: 12 });
+    for (let pass = 0; pass < 3; pass++) run("2027-01-12");
+    expect(rentRows()).toEqual([
+      ["2026-12-03", NOV],
+      ["2027-01-03", DEC],
+      ["2027-01-12", JAN],
+    ]);
+    expect(ledger.tx(entry?.id as Id)?.amount).toBe(80000);
+  });
+
+  it("the 3 December rent placed in décembre, then due on the 12th: no 12 November is made up", () => {
+    rent({ automatic: true });
+    run("2026-12-15");
+    setDay(2);
+    patch({ dueDay: 12 });
+    run("2026-12-15");
+    run("2026-12-15");
+    expect(rentRows()).toEqual([["2026-12-03", DEC]]);
+  });
+
+  it("the same, the line going back to the budget's month in the same edit", () => {
+    rent({ automatic: true });
+    ledger.today = d("2026-12-15");
+    setDay(2);
+    run("2026-12-15");
+    patch({ dueDay: 12, defaultAccountId: CURRENT });
+    run("2026-12-15");
+    expect(rentRows()).toEqual([["2026-12-03", DEC]]);
+  });
+
+  it("27 and 28 February, the due day moved between them: two payments", () => {
+    rent({ automatic: true, dueDay: 27 });
+    run("2026-12-15");
+    setDay(28);
+    run("2027-02-27");
+    patch({ dueDay: 28 });
+    run("2027-02-28");
+    const before = logged();
+    expect(rentRows().map(([date]) => date)).toContain("2027-02-27");
+    patch({ name: "Loyer" });
+    run("2027-02-28");
+    expectKept(before);
+  });
+
+  it("another line's entry, put on this line by hand, isn't this one's payment", () => {
+    rent({ automatic: true });
+    ledger.edit("line", L.telephone, {
+      defaultAccountId: CARD,
+      automatic: true,
+      dueDay: 3,
+      startMonth: NOV,
+    });
+    ledger.today = d("2026-12-15");
+    setDay(2);
+    run("2027-01-03");
+    const phone = ledger
+      .transactions()
+      .find((t) => t.lineId === L.telephone && t.date === "2027-01-03");
+    const id = phone?.id as Id;
+    ledger.ok({
+      type: "transaction.upsert",
+      id,
+      body: {
+        type: "expense",
+        amount: 1599,
+        date: d("2027-01-03"),
+        accountId: CARD,
+        lineId: L.loyer,
+        countsFor: FEB,
+      },
+    });
+    const before = logged();
+    run("2027-01-04");
+    expectKept(before);
+  });
+
+  it("any start day, any due day to any other, months open or closed (property)", () => {
+    const day = fc.integer({ min: 1, max: 31 });
+    fc.assert(
+      fc.property(
+        day,
+        day,
+        day,
+        fc.boolean(),
+        fc.constantFrom("2027-01-11", "2027-02-27", "2027-02-28", "2027-03-31"),
+        (startDay, from, to, closed, editedOn) => {
+          open();
+          rent({ automatic: true, dueDay: from });
+          run("2026-12-15");
+          setDay(startDay);
+          run(editedOn);
+          if (closed) {
+            ledger.today = d("2027-02-05");
+            close(NOV, DEC);
+            ledger.today = d(editedOn);
+          }
+          const late = () =>
+            [NOV, DEC].map((m) => recomputedLateChange(ledger.state, m));
+          const lateBefore = late();
+          const before = logged();
+          const last = rentRows().at(-1)?.[0] ?? "";
+          patch({ dueDay: to });
+          for (const on of [editedOn, editedOn, "2027-04-30", "2027-04-30"]) {
+            run(on);
+            expectKept(before);
+            if (closed) expect(late()).toEqual(lateBefore);
+          }
+          // Nothing made up: what is logged after the edit is due after it.
+          const ids = [...before.values()].filter((e) => e[2] === L.loyer);
+          const added = rentRows().filter(
+            ([date]) => !ids.some((e) => e[0] === date),
+          );
+          for (const [date] of added) {
+            expect((date as string) > last).toBe(true);
+          }
+        },
+      ),
+      { numRuns: 150 },
+    );
+  }, 120_000);
+
+  it("any edits of the line and its account, in any order (property)", () => {
+    const day = fc.integer({ min: 1, max: 31 });
+    const month = fc.constantFrom(NOV, DEC, JAN, FEB);
+    const edit = fc.oneof(
+      day.map((dueDay) => () => patch({ dueDay })),
+      fc
+        .tuple(fc.constantFrom("monthly", "every2", "yearly", "once"), month)
+        .map(([frequency, anchorMonth]) => () => {
+          patch({ frequency, anchorMonth } as Partial<Line>);
+        }),
+      month.map((startMonth) => () => patch({ startMonth })),
+      fc
+        .constantFrom(null, FEB, MAR)
+        .map((endMonth) => () => patch({ endMonth })),
+      fc
+        .constantFrom(70000, 81000)
+        .map((amount) => () => patch({ amount } as Partial<Line>)),
+      fc
+        .constantFrom(CARD, CURRENT)
+        .map((defaultAccountId) => () => patch({ defaultAccountId })),
+      fc.constant(() => {
+        ledger.ok({ type: "line.archive", id: L.loyer });
+      }),
+      fc.constant(() => {
+        ledger.ok({ type: "line.unarchive", id: L.loyer });
+      }),
+      fc.option(day).map((startDay) => () => {
+        setDay(startDay);
+      }),
+    );
+    fc.assert(
+      fc.property(
+        day,
+        day,
+        fc.array(fc.tuple(edit, fc.integer({ min: 0, max: 20 })), {
+          minLength: 1,
+          maxLength: 6,
+        }),
+        fc.boolean(),
+        fc.constantFrom(NOV, DEC),
+        (startDay, dueDay, edits, closed, first) => {
+          const months = [NOV, DEC].filter((m) => m >= first);
+          open(first);
+          rent({ automatic: true, dueDay });
+          run("2026-12-15");
+          setDay(startDay);
+          let at = Date.parse("2027-01-05");
+          const today = () => new Date(at).toISOString().slice(0, 10);
+          run(today());
+          if (closed) {
+            at = Date.parse("2027-02-05");
+            run(today());
+            close(...months);
+          }
+          for (const [apply, days] of edits) {
+            const before = logged();
+            apply();
+            const late = () =>
+              closed
+                ? months.map((m) => recomputedLateChange(ledger.state, m))
+                : [];
+            const lateBefore = late();
+            run(today());
+            at += days * 86_400_000;
+            run(today());
+            run(today());
+            expectKept(before);
+            expect(late()).toEqual(lateBefore);
+          }
+        },
+      ),
+      { numRuns: 150 },
+    );
+  }, 120_000);
+});
+
+describe("the days before the budget's first month", () => {
+  const VOUCHERS = L.titresRestaurant;
+  /** Décembre the first month, the vouchers due on the 2nd, nothing received. */
+  const world = () => {
+    open(DEC);
+    ledger.edit("line", VOUCHERS, {
+      dueDay: 2,
+      startMonth: DEC,
+      defaultAccountId: CARD,
+      automatic: false,
+    });
+    for (const t of ledger.state.all("transaction")) {
+      if (t.lineId === VOUCHERS) ledger.drop("transaction", t.id);
+    }
+  };
+  const early = (
+    date: string,
+    fields: Record<string, unknown> = {},
+    lineId: Id | null = null,
+  ) => {
+    const id = ledger.newId();
+    ledger.put(
+      fixtureRecord("transaction", {
+        ...txRow({
+          id,
+          accountId: CARD,
+          lineId,
+          date: d(date),
+          countsFor: NOV,
+        }),
+        ...fields,
+      }),
+    );
+    return id;
+  };
+  const balances = () => [CARD, CURRENT].map((id) => ledger.accountBalance(id));
+
+  it.each([true, false])(
+    "go into décembre when it begins on the 2nd, and back (the income validated: %s)",
+    (validated) => {
+      world();
+      const income = validated ? pay(DEC, "2026-12-02", VOUCHERS) : null;
+      const loose = ["2026-12-02", "2026-12-04"].map((day) =>
+        add(day, { lineId: null }),
+      );
+      const courses = add("2026-12-03");
+      const deleted = add("2026-12-03", { lineId: null });
+      ledger.ok({ type: "transaction.delete", id: deleted });
+      const moved = [...loose, courses, deleted];
+      const stay = [
+        add("2026-12-01", { lineId: null }),
+        add("2026-12-03", { lineId: null, accountId: CURRENT }),
+      ];
+      expect([...moved, ...stay].map(monthOf)).toEqual(
+        [...moved, ...stay].map(() => NOV),
+      );
+      const before = balances();
+      const spent = () => leftToSpend(ledger.input(DEC), ledger.today);
+      const figures = spent();
+
+      setDay(2);
+      expect(moved.map(monthOf)).toEqual(moved.map(() => DEC));
+      expect(stay.map(monthOf)).toEqual([NOV, NOV]);
+      expect(statusOf(DEC, VOUCHERS)).toBe(validated ? "settled" : "due");
+      if (income) expect(monthOf(income)).toBe(DEC);
+      expect(balances()).toEqual(before);
+
+      expect(setDay(null).monthStart).toEqual([]);
+      expect([...moved, ...stay].map(monthOf)).toEqual(
+        [...moved, ...stay].map(() => NOV),
+      );
+      expect(statusOf(DEC, VOUCHERS)).toBe(validated ? "settled" : "upcoming");
+      if (income) expect(monthOf(income)).toBe(DEC);
+      expect(balances()).toEqual(before);
+      expect(spent()).toEqual(figures);
+    },
+  );
+
+  it("an income typed by hand on the 2nd: settles décembre, and back", () => {
+    world();
+    const id = early("2026-12-02", { type: "income" }, VOUCHERS);
+    setDay(2);
+    expect(monthOf(id)).toBe(DEC);
+    expect(statusOf(DEC, VOUCHERS)).toBe("settled");
+    setDay(null);
+    expect(monthOf(id)).toBe(NOV);
+    expect(statusOf(DEC, VOUCHERS)).toBe("upcoming");
+  });
+
+  it("a bill of the 25th paid on 3 December, its line older than Pocket: as its date says, and back", () => {
+    world();
+    rent({ automatic: false, dueDay: 25, startMonth: "2026-06" as MonthKey });
+    const id = add("2026-12-03", { lineId: L.loyer });
+    expect(monthOf(id)).toBe(NOV);
+    setDay(2);
+    expect(monthOf(id)).toBe(DEC);
+    setDay(null);
+    expect(monthOf(id)).toBe(NOV);
+  });
+
+  it("stay: a before-Pocket row, a month chosen by hand, a closed month", () => {
+    world();
+    const pocket = early("2026-12-03", { beforePocket: true });
+    const onLine = early("2026-12-02", { beforePocket: true }, VOUCHERS);
+    const chosen = early("2026-12-03", { countsFor: "2026-10" });
+    const january = early("2026-12-03", { countsFor: JAN });
+    setDay(2);
+    expect([pocket, onLine, chosen, january].map(monthOf)).toEqual([
+      NOV,
+      NOV,
+      "2026-10",
+      JAN,
+    ]);
+
+    world();
+    const row = add("2026-12-03", { lineId: L.courses });
+    ledger.today = d("2027-01-06");
+    ledger.ok({
+      type: "month.close",
+      month: DEC,
+      body: { leftoverChoice: { kind: "carry" } },
+    });
+    setDay(2);
+    expect(monthOf(row)).toBe(NOV);
+    // Even when the line itself goes to an account whose décembre is longer.
+    ledger.edit("account", CURRENT, {
+      monthStart: [{ fromMonth: DEC, startDay: 2 }],
+    });
+    const late = recomputedLateChange(ledger.state, DEC);
+    ledger.ok({
+      type: "line.patch",
+      id: L.courses,
+      body: { defaultAccountId: CURRENT },
+    });
+    expect(monthOf(row)).toBe(NOV);
+    expect(recomputedLateChange(ledger.state, DEC)).toBe(late);
+  });
+
+  it("an automatic rent of 3 December leaves with its day: 3 January is logged for décembre", () => {
+    world();
+    rent({ automatic: true });
+    setDay(2);
+    ledger.materialize();
+    expect(rentRows()).toEqual([["2026-12-03", DEC]]);
+    setDay(null);
+    expect(rentRows()).toEqual([["2026-12-03", NOV]]);
+    ledger.today = d("2027-01-04");
+    for (let pass = 0; pass < 2; pass++) {
+      ledger.ok({ type: "automatic.materialize" });
+    }
+    expect(rentRows()).toEqual([
+      ["2026-12-03", NOV],
+      ["2027-01-03", DEC],
+    ]);
+  });
+
+  it("the same when the line changes account", () => {
+    world();
+    const row = add("2026-12-03");
+    ledger.edit("account", CURRENT, {
+      monthStart: [{ fromMonth: DEC, startDay: 2 }],
+    });
+    for (const [account, month] of [
+      [CURRENT, DEC],
+      [CARD, NOV],
+    ] as const) {
+      ledger.ok({
+        type: "line.patch",
+        id: L.courses,
+        body: { defaultAccountId: account },
+      });
+      expect(monthOf(row)).toBe(month);
+    }
+  });
 });
 
 describe("automatic.materialize", () => {

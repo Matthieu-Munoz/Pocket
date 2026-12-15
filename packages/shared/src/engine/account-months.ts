@@ -189,7 +189,9 @@ function keyed<V>(map: WeakMap<object, V>, key: object, make: () => V): V {
  * - when the month before is closed (`closed`: the months with a live close),
  *   since this month's first day is the closed one's end;
  * - when this month is the budget's first and would start later: the days
- *   before would belong to no month.
+ *   before would belong to no month. Back where the budget's own starts, it
+ *   changes at once: those days were before Pocket's first month, and their
+ *   rows return there (`placeAgain`).
  *
  * Entries from that month on are replaced, and one that repeats the day
  * before it is dropped. The day already set: the same array, nothing to write.
@@ -224,7 +226,12 @@ export function changeAccountStart(input: {
   const next = startsFrom(from);
   const firstDay = (own: AccountMonthStart[]) =>
     budgetMonthRange(first, accountRules({ monthStart: own }, base)).start;
-  if (from === first && firstDay(next) > firstDay(monthStart)) {
+  const start = firstDay(next);
+  if (
+    from === first &&
+    start > firstDay(monthStart) &&
+    start !== budgetMonthRange(first, base).start
+  ) {
     return startsFrom(addMonths(from, 1));
   }
   return next;

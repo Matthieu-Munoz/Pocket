@@ -4,10 +4,9 @@
 // in one transaction of the store.
 //
 // No undo: going back is a change like any other, from the month it is made
-// in. The same day it gives every row and amount its month again, save when
-// the budget's first month had started earlier (its days would belong to no
-// month, so the change waits for the next one), and a month chosen by hand
-// that happens to be the one the new day gives reads as Pocket's own. A bill
+// in. The same day it gives every row and amount its month again, save that a
+// month chosen by hand that happens to be the one the new day gives reads as
+// Pocket's own. A bill
 // typed by hand some days late also goes to the month that plans the day it
 // paid. A screen offers no _Annuler_ after it.
 import type { Account } from "../domain/accounts";
@@ -247,6 +246,9 @@ function followPayment(
  * - Nothing goes into, out of or within a closed month, or a month before
  *   the budget's first: a row there whose month was never stored gets it
  *   written, so the new calendar can't move it.
+ * - Save the days the account's first month gains or gives back
+ *   (`acrossFirstMonth`): décembre from the 2nd takes the rows of 2 to
+ *   4 December in, and from the 5th again lets them go.
  *
  * Soft-deleted rows follow too (a deleted automatic entry stays deleted in
  * the month its payment moves to). Ids and `occurrenceMonth` don't change;
@@ -323,7 +325,10 @@ export function placeAgain(
     ) {
       target = byDate(after);
     }
-    if (!isOpen(month) || !isOpen(target)) target = month;
+    const across = acrossFirstMonth(row, month, first, before, after);
+    if (across !== null && !closed.has(month) && !closed.has(across)) {
+      target = across;
+    } else if (!isOpen(month) || !isOpen(target)) target = month;
     // A stored month that stays, or one never stored that still reads right.
     if (target === countedMonthOf(row, after)) continue;
     writes.push(
@@ -344,6 +349,39 @@ export function placeAgain(
     );
   }
   return writes;
+}
+
+/**
+ * The month of a row dated in the days the budget's first month gains on an
+ * account that starts it earlier (2 to 4 December), or gives back when it
+ * starts later again; null for any other row. Its date decides, whatever its
+ * line, unless it is a before-Pocket row, or its month isn't the one its date
+ * gave: the person chose it.
+ *
+ * Out of the first month, an automatic entry goes by the day it was due, and
+ * an item validated for a month of Pocket stays: it settles that month,
+ * however early it was paid (the vouchers of 2 December, due 2 January).
+ */
+function acrossFirstMonth(
+  row: TxRow,
+  month: MonthKey,
+  first: MonthKey,
+  before: RowContext,
+  after: RowContext,
+): MonthKey | null {
+  if (row.beforePocket) return null;
+  const due = entryDueOf(row);
+  const dated = { ...row, date: due ?? row.date, countsFor: null, tags: [] };
+  if (month !== countedMonthOf(dated, before)) return null;
+  if (month < first) {
+    const target = countedMonthOf(dated, after);
+    return target >= first ? target : null;
+  }
+  const settles = due === null && (row.occurrenceMonth ?? "") >= first;
+  if (month !== first || settles) return null;
+  // As the form gives it: a few days before the line's day, it stays.
+  const target = countsForMonth(dated, after.lines, after);
+  return target < first ? target : null;
 }
 
 /**

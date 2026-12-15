@@ -21,7 +21,7 @@
 //   with any row on its line for the month, deleted ones included, and an
 //   entry whose record exists in any state (a tombstone wiped of its data
 //   too) is skipped.
-// - On an account with its own month, a payment is known by its due date (the
+// - Once an account has its own month, a payment is known by its due date (the
 //   entry's `createdAt`), not only by its month: a change of day can give an
 //   entry's month another payment (`placeAgain`), logged then under
 //   `idFor("transaction", [lineId, month, dueDate])`; and one already logged,
@@ -30,22 +30,31 @@
 //   before it has pulled the other's change of day. The ids don't merge, so
 //   the command settles them first (`settleEntries`), with real clocks: the
 //   relay never replaces a record by one of the same clock.
+// - Losing a payment the person made is worse than leaving it twice. A line
+//   edited since (its due day above all) no longer says what its older
+//   entries paid: those stay exactly as they are (`paymentOfEntry`), and no
+//   earlier day is logged beside them (`entryIdOf`).
 import type { Line } from "../domain/lines";
 import {
   type Id,
   type IsoDate,
+  lastDayOfMonth,
   type MonthKey,
+  makeIsoDate,
   monthOf,
+  parseMonthKey,
 } from "../domain/primitives";
 import {
   accountRules,
   countedMonthOf,
   lineRules,
+  ownMonthAccounts,
   type RowContext,
 } from "../engine/account-months";
 import {
   addMonths,
   budgetMonthOf,
+  budgetMonthRange,
   type MonthStartRule,
 } from "../engine/calendar";
 import { automaticToLog } from "../engine/month";
@@ -78,32 +87,59 @@ type TxRow = DataOf<"transaction">;
 
 /**
  * The id a due entry is written under; null when its payment is logged
- * already, live or deleted. On the budget's own month the line and the month
- * are the payment.
+ * already, live or deleted. With no account on its own month, the line and
+ * the month are the payment.
+ *
+ * Once an account has its own month, a line edited after its payments were
+ * logged can leave a month they paid without a row: from the 3rd to the 12th,
+ * novembre whose rent of 3 December is décembre's now. The 12 November is
+ * never logged: an older day than one already logged on another due day, or
+ * the same occurrence in the same calendar month.
  */
 function entryIdOf(
   state: LocalState,
   entry: AutomaticEntry,
-  ownMonth: boolean,
+  line: Line,
+  first: MonthKey,
+  ctx: RowContext,
 ): Id | null {
   const key = [entry.lineId, entry.occurrenceMonth];
   const id = idFor("transaction", key);
   const stored = state.record("transaction", id);
-  if (!ownMonth) return stored === null ? id : null;
+  const other = idFor("transaction", [...key, entry.date]);
+  const otherId = () =>
+    state.record("transaction", other) === null ? other : null;
+  if (!ownMonthAccounts(ctx.accounts)) {
+    if (stored === null) return id;
+    // Back on the budget's month: the entry logged for this one on the
+    // account's earlier day went with it (`placeAgain`).
+    const moved =
+      stored.data?.source === "automatic" &&
+      stored.data.lineId === line.id &&
+      dueOnOf(stored.data) <
+        budgetMonthRange(entry.occurrenceMonth, ctx.rules).start &&
+      !sameMonth(dueOnOf(stored.data), entry.date);
+    return moved ? otherId() : null;
+  }
+
   const logged = state
     .records("transaction")
-    .some(
-      ({ data }) =>
-        data?.source === "automatic" &&
-        data.lineId === entry.lineId &&
-        dueOnOf(data) === entry.date,
+    .flatMap(({ data }) =>
+      data?.source === "automatic" && data.lineId === entry.lineId
+        ? [data]
+        : [],
     );
-  if (logged) return null;
+  const madeUp = logged.some(
+    (row) =>
+      dueOnOf(row) > entry.date &&
+      paymentOfEntry(line, dueOnOf(row), first, ctx) === null,
+  );
+  if (madeUp) return null;
+  if (logged.some((row) => dueOnOf(row) === entry.date)) return null;
   if (stored === null) return id;
   // Wiped, or the same payment under a day changed since: not again.
   if (!stored.data || sameMonth(dueOnOf(stored.data), entry.date)) return null;
-  const other = idFor("transaction", [...key, entry.date]);
-  return state.record("transaction", other) === null ? other : null;
+  return otherId();
 }
 
 /** The day an automatic entry was due; its date for one logged by the server. */
@@ -129,7 +165,8 @@ export function materializeAutomatic(
   const reach = [first, lastClose ? addMonths(lastClose, 1) : first]
     .sort()
     .at(-1) as MonthKey;
-  const accounts = state.all("account");
+  const calendar = ledgerCalendar(state, rules);
+  const { accounts } = calendar;
   const current = [
     rules,
     ...accounts
@@ -150,9 +187,8 @@ export function materializeAutomatic(
       }
       if (entry.type === "transfer" && entry.toAccountId === null) continue;
       const line = now.get("line", entry.lineId);
-      const ownMonth =
-        line !== null && lineRules(line, { rules, accounts }) !== rules;
-      const id = entryIdOf(now, entry, ownMonth);
+      if (line === null) continue;
+      const id = entryIdOf(now, entry, line, first, calendar);
       if (id === null) continue;
       const at = `${entry.date}T00:00:00.000Z`;
       // Timestamps and ids fixed by the entry: the same record on every device.
@@ -226,37 +262,77 @@ function monthPlanning(
   );
 }
 
+/**
+ * What an entry due on `date` paid, by the line as it is now: entries with the
+ * same answer are one payment. Null when the line's current due day doesn't
+ * explain the date (it was edited since): nobody can tell what it paid.
+ *
+ * It is the date itself, save on a monthly line of its own month that a start
+ * day of 29 to 31 cuts short: the rent of 28 February is planned on the 27th
+ * there, so both are the 28th's. Only while the line hasn't been edited since:
+ * moved from the 27th to the 28th, it paid twice.
+ */
+function paymentOfEntry(
+  line: Line,
+  date: IsoDate,
+  first: MonthKey,
+  ctx: RowContext,
+): IsoDate | null {
+  if (line.dueDay === null) return null;
+  const [y, m] = parseMonthKey(monthOf(date));
+  const last = lastDayOfMonth(y, m);
+  const nominal = makeIsoDate(y, m, Math.min(line.dueDay, last));
+  if (date === nominal) return date;
+  if (monthPlanning(line, date, first, ctx) === null) return null;
+  const cutShort =
+    line.frequency === "monthly" &&
+    lineRules(line, ctx) !== ctx.rules &&
+    line.dueDay >= last &&
+    date === makeIsoDate(y, m, last - 1) &&
+    line.updatedAt.slice(0, 10) < date;
+  return cutShort ? nominal : date;
+}
+
+/** Whether the entry was logged for the line, not put on it by hand since. */
+function loggedFor(line: Line, row: TxRow): boolean {
+  if (row.occurrenceMonth === null) return false;
+  const key = [line.id, row.occurrenceMonth];
+  return (
+    row.id === idFor("transaction", key) ||
+    row.id === idFor("transaction", [...key, dueOnOf(row)])
+  );
+}
+
 /** A payment's entries, and the month that plans it (null: none does). */
 type Payment = { rows: TxRow[]; month: MonthKey | null };
 
 /**
- * The automatic entries by payment: a line and the day it was due. On a line
- * with its own month, a monthly one is due once a calendar month: a start day
- * of 29 to 31 can plan the rent of 28 February on the 27th, the same rent.
- * Two there that their own months both plan are two payments (the budget's
- * own change keeps both).
+ * The automatic entries by payment (`paymentOfEntry`), those the line's
+ * current due day explains. Two that their own months both plan are two
+ * payments (the budget's own change keeps both).
  */
 function paymentsOf(
   state: LocalState,
   first: MonthKey,
   ctx: RowContext,
 ): Payment[] {
-  const groups = new Map<string, { line: Line; rows: TxRow[]; own: boolean }>();
+  const groups = new Map<string, { line: Line; rows: TxRow[] }>();
   for (const record of state.records("transaction")) {
     const row = transactionRowOf(record);
     const due = row && entryDueOf(row);
     const line = row?.lineId ? state.get("line", row.lineId) : null;
     if (!row || !due || !line) continue;
-    const own = lineRules(line, ctx) !== ctx.rules;
-    const byMonth = own && line.frequency === "monthly";
-    const key = `${line.id}:${byMonth ? monthOf(due) : due}`;
+    const payment = paymentOfEntry(line, due, first, ctx);
+    if (payment === null) continue;
+    const key = `${line.id}:${payment}`;
     const group = groups.get(key);
     if (group) group.rows.push(row);
-    else groups.set(key, { line, rows: [row], own });
+    else groups.set(key, { line, rows: [row] });
   }
-  return [...groups.values()].flatMap(({ line, rows, own }) => {
+  return [...groups.values()].flatMap(({ line, rows }) => {
     if (rows.every((r) => r.deletedAt !== null)) return [];
-    if (rows.length === 1 && !own) return [];
+    if (rows.length === 1 && !ownMonthAccounts(ctx.accounts)) return [];
+    if (rows.length > 1 && !rows.every((r) => loggedFor(line, r))) return [];
     const planned = rows.map((r) =>
       monthPlanning(line, dueOnOf(r), first, ctx),
     );
@@ -399,8 +475,9 @@ export const automaticCommands: CommandHandlers<"automatic.materialize"> = {
     const settled = settleEntries(state, rules, ctx);
     let now = ledgerWithWrites(state, settled, ctx);
     const logged = materializeAutomatic(now, ctx.today);
-    // On the budget's month an entry is known by its month alone: one another
-    // device logged on the account's old month shows once this one is logged.
+    // With every account on the budget's month an entry is known by its month
+    // alone: one another device logged on an account's old month shows once
+    // this one is logged.
     now = ledgerWithWrites(now, logged, ctx);
     const again = logged.length > 0 ? settleEntries(now, rules, ctx) : [];
     return {
