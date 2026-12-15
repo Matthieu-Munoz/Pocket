@@ -8,10 +8,10 @@ import {
   monthWords,
   NBSP,
   spokenMoney,
+  startingKind,
 } from "@pocket/shared";
 import { useMemo, useState } from "react";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
-import { kindForGroup } from "@/ui/plan/group-style";
 import { LineEditor } from "@/ui/plan/line-editor";
 import { emptyLineForm, lineFormFromLine } from "@/ui/plan/line-form";
 import { LineRow } from "@/ui/plan/line-row";
@@ -92,7 +92,7 @@ export function LinesStep(props: StepData) {
         key={`new-${editing.group.id}-${editing.round}`}
         initial={emptyLineForm({
           groupId: editing.group.id,
-          kind: kindForGroup(editing.group),
+          ...startingKind(editing.group),
           startMonth: current,
           defaultAccountId: props.defaultAccountId,
         })}

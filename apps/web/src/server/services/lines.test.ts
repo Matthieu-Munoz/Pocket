@@ -28,7 +28,8 @@ import {
 } from "./lines";
 import { createPot } from "./pots";
 
-const WEEKLY_MESSAGE = "Seule une dépense courante peut se prévoir par semaine";
+const WEEKLY_MESSAGE =
+  "Seule une dépense au fil du mois peut se prévoir par semaine";
 const JAN = "2027-01" as MonthKey;
 
 let t: TestDb;

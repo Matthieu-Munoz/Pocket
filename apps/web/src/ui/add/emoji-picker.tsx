@@ -372,6 +372,8 @@ export function EmojiPickerDialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
+      // As wide as it needs, over or under its trigger (globals.css).
+      data-wide=""
       aria-hidden={open ? undefined : true}
       inert={!open}
       onCancel={stop}

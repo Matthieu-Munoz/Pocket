@@ -297,9 +297,14 @@ async function shoot(page: Page, name: string) {
 async function check(
   page: Page,
   dialog: Locator,
-  { name, noRoom = [] }: Pick<Opening, "name" | "noRoom">,
+  { name, noRoom = [], follows }: Opening,
 ) {
   await expect(dialog).toBeVisible();
+  if (follows)
+    await dialog.evaluate((el) => {
+      const { top } = el.getBoundingClientRect();
+      window.scrollBy({ top: top - 16, behavior: "instant" });
+    });
   await still(page);
   // A picker whose trigger has scrolled away is hidden (position-visibility).
   // Its backdrop answers for the dialog itself: look for what is inside.
@@ -326,8 +331,8 @@ async function check(
 type Opening = {
   name: string;
   url: string;
-  /** Only where it opens, and why not in the resized windows. */
-  opensOnly?: string;
+  /** Not a modal: it follows its trigger as the page scrolls. */
+  follows?: boolean;
   /**
    * The widths where the title and the buttons alone fill the window (less
    * than a field is left): there the whole dialog scrolls.
@@ -343,7 +348,7 @@ type Opening = {
 async function sweep(page: Page, openings: readonly Opening[]) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const opening of openings) {
-    const { name, url, open, opensOnly, onSide } = opening;
+    const { name, url, open, onSide, follows } = opening;
     const side = onSide ? [{ size: PHONE_SIDE, resized: [] }] : [];
     for (const { size, resized } of [...WINDOWS, ...side]) {
       await test.step(`${name} from ${size.width}px`, async () => {
@@ -352,9 +357,10 @@ async function sweep(page: Page, openings: readonly Opening[]) {
         await expect(page.getByText("Chargement…")).toHaveCount(0);
         const dialog = await open(page);
         await check(page, dialog, opening);
-        if (opensOnly) return;
         for (const other of resized) {
-          await page.setViewportSize(other);
+          // What scrolls with the page is checked across only.
+          const height = follows ? Math.max(other.height, 800) : other.height;
+          await page.setViewportSize({ ...other, height });
           await check(page, dialog, opening);
         }
       });
@@ -408,8 +414,7 @@ const HOME: Opening[] = [
   {
     name: "hero-detail",
     url: "/",
-    opensOnly:
-      "not a modal: the card's popover (ui/home/hero-card.tsx) follows the card as the page scrolls; at 195px its amounts run 9 to 19px past its edge, for that file to fix",
+    follows: true,
     open: async (page) => {
       await button(page, /^Reste à dépenser/).click();
       return page.getByRole("dialog", { name: "D’où vient ce chiffre" });

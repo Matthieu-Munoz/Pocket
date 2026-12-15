@@ -437,7 +437,7 @@ describe("breakdownRows (D’où vient ce chiffre)", () => {
     expect(b.rows.map((r) => [r.label, r.text])).toEqual([
       ["Revenus attendus", `2${NN}580${NB}€`],
       ["Reporté de novembre", `+18${NB}€`],
-      ["Charges et épargne", `${MINUS}1${NN}517,65${NB}€`],
+      ["Dépenses à date fixe et épargne", `${MINUS}1${NN}517,65${NB}€`],
       ["Déjà dépensé", `${MINUS}294,70${NB}€`],
       ["Reste à dépenser", `785,65${NB}€`],
     ]);
@@ -448,7 +448,9 @@ describe("breakdownRows (D’où vient ce chiffre)", () => {
       "activity",
       null,
     ]);
-    expect(b.rows[2]?.spoken).toBe("Charges et épargne, moins 1517 euros 65.");
+    expect(b.rows[2]?.spoken).toBe(
+      "Dépenses à date fixe et épargne, moins 1517 euros 65.",
+    );
     expect(b.perDay).toBe(`785,65${NB}€ pour 26 jours`);
     expect(b.week).toBe("4 jours restants cette semaine");
   });
@@ -1016,7 +1018,7 @@ describe("moveSheetView (Move money sheet)", () => {
     });
     expect(v.title).toBe("Prendre sur une autre ligne");
     expect(v.subtitle).toBe(`Sorties${NB}: 20${NB}€ de plus que prévu.`);
-    expect(v.spending?.title).toBe("Dépenses courantes");
+    expect(v.spending?.title).toBe("Dépenses au fil du mois");
     expect(v.spending?.helper).toBe("Ne change pas le reste à dépenser.");
     expect(v.spending?.rows.map((r) => [r.name, r.text])).toEqual([
       ["Cadeaux", `105${NB}€ disponibles`],
@@ -1154,13 +1156,13 @@ describe("HOME_COPY", () => {
   it("holds the section titles and actions in French typography", () => {
     expect(HOME_COPY).toMatchObject({
       sections: {
-        lines: "Dépenses courantes",
+        lines: "Dépenses au fil du mois",
         upcoming: "À venir ce mois-ci",
         unplanned: "Hors plan",
       },
       perDay: "par jour",
       thisWeek: "cette semaine",
-      noLines: "Aucune dépense courante prévue.",
+      noLines: "Aucune dépense au fil du mois prévue.",
       addLine: "Ajouter une ligne",
       nothingDue: "Tout est passé ce mois-ci",
       emptyTitle: "Prépare ton premier mois",

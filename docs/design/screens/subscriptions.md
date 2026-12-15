@@ -40,8 +40,8 @@ All three are automatic bills in the Abonnements group ([Example data](../compon
 │  (◎) Stockage en ligne                 2,50 €  │ every row in euros a month, so they compare
 │      29,99 € par an, en mars         par mois  │ what is really paid leads the summary; mode and
 │                                                │ day dropped, never ellipsized (full text spoken)
-│  Une charge devient un abonnement avec le      │ bodySmall, pencil
-│  réglage « Abonnement ».                       │
+│  Une dépense à date fixe devient un            │ bodySmall, pencil
+│  abonnement avec le réglage « Abonnement ».    │
 └────────────────────────────────────────────────┘
 ```
 
@@ -67,7 +67,7 @@ Reading page, 720px.
 │            │  Netflix            Tous les mois, prélevé le 15, automatique  13,49 € par mois                │ equivalent
 │            │  Stockage en ligne  29,99 € par an, en mars, prélevé le 20, automatique 2,50 € par mois    │ the amount a month; what is paid leads the meta
 │            │                                                                                                │
-│            │  Une charge devient un abonnement avec le réglage « Abonnement ».                              │
+│            │  Une dépense à date fixe devient un abonnement avec le réglage « Abonnement ».             │
 └────────────┴────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -94,11 +94,11 @@ Overrides are ignored for the totals (they describe the usual cost); a line with
 
 ## States
 
-| State       | What shows                                                                                                                                              |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Loading** | Two blocks for the totals, three skeleton rows.                                                                                                         |
-| **None**    | [Empty state](../components/pocket-components.md#empty-state): `autorenew`, _Aucun abonnement_, _Coche « Abonnement » sur une charge pour la voir ici._ |
-| **Offline** | Readable from the device's store (Android and the web alike).                                                                                           |
+| State       | What shows                                                                                                                                                           |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loading** | Two blocks for the totals, three skeleton rows.                                                                                                                      |
+| **None**    | [Empty state](../components/pocket-components.md#empty-state): `autorenew`, _Aucun abonnement_, _Coche « Abonnement » sur une dépense à date fixe pour la voir ici._ |
+| **Offline** | Readable from the device's store (Android and the web alike).                                                                                                        |
 
 ## Interactions
 
@@ -122,6 +122,6 @@ None specific. Standard push from Plan on Android.
 
 ## Copy
 
-From [09-content.md](../09-content.md): _Abonnements_, _Abonnement_, _Aucun abonnement_, _Coche « Abonnement » sur une charge pour la voir ici._
+From [09-content.md](../09-content.md): _Abonnements_, _Abonnement_, _Aucun abonnement_, _Coche « Abonnement » sur une dépense à date fixe pour la voir ici._
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _31,98 € par mois_, _383,75 € par an_, _3 abonnements_, _29,99 € par an_, _Calculé sur les 12 prochains mois_, _Une charge devient un abonnement avec le réglage « Abonnement »._, _jusqu’à mars 2027_, _à partir de février_, _13,49 € d’habitude, 15,99 € en décembre_, _Voir tous les abonnements_; schedule summaries per [Schedule summary](../components/pocket-components.md#schedule-summary).
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _31,98 € par mois_, _383,75 € par an_, _3 abonnements_, _29,99 € par an_, _Calculé sur les 12 prochains mois_, _Une dépense à date fixe devient un abonnement avec le réglage « Abonnement »._, _jusqu’à mars 2027_, _à partir de février_, _13,49 € d’habitude, 15,99 € en décembre_, _Voir tous les abonnements_; schedule summaries per [Schedule summary](../components/pocket-components.md#schedule-summary).

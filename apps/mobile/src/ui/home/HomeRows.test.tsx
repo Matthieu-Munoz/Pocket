@@ -134,7 +134,7 @@ describe("the month's rows (audit M3)", () => {
     },
   } as unknown as Parameters<typeof MonthRows>[0]["model"];
 
-  it("_Hors plan_ closes _Dépenses courantes_, before _À venir ce mois-ci_", () => {
+  it("_Hors plan_ closes _Dépenses au fil du mois_, before _À venir ce mois-ci_", () => {
     const noop = () => {};
     const tree = render(
       (
@@ -153,14 +153,14 @@ describe("the month's rows (audit M3)", () => {
       .map((n) => n.text)
       .filter((t) =>
         [
-          "Dépenses courantes",
+          "Dépenses au fil du mois",
           "Hors plan",
           "À venir ce mois-ci",
           "Électricité",
         ].includes(t),
       );
     expect(order).toEqual([
-      "Dépenses courantes",
+      "Dépenses au fil du mois",
       "Hors plan",
       "À venir ce mois-ci",
       "Électricité",

@@ -76,7 +76,7 @@ export type ComingMonthRowView = {
   title: string;
   margin: Cents;
   income: Cents;
-  /** Charges, épargne and dépenses courantes planned. */
+  /** Dépenses à date fixe, épargne and dépenses au fil du mois planned. */
   expenses: Cents;
   marginText: string;
   /**

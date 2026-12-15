@@ -29,9 +29,9 @@ export const AHEAD_COPY = {
   computed: "Calculés à partir du plan.",
   margin: "Marge prévue",
   income: "Revenus",
-  bills: "Charges",
+  bills: "Dépenses à date fixe",
   savings: "Épargne",
-  spending: "Dépenses courantes",
+  spending: "Dépenses au fil du mois",
   outgoings: "Dépenses prévues",
   pots: "Poches",
   loans: "Prêts",
@@ -76,7 +76,7 @@ export type ComingRow = {
   title: string;
   margin: Cents;
   income: Cents;
-  /** Charges, épargne and dépenses courantes. */
+  /** Dépenses à date fixe, épargne and dépenses au fil du mois. */
   outgoings: Cents;
   bar: ComingBar;
   chips: ComingChip[];

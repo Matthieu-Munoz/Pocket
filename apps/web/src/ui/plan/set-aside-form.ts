@@ -20,8 +20,8 @@ import {
   setAsideProposal,
   setAsideRequestSchema,
   setAsideSummary,
+  startingKind,
 } from "@pocket/shared";
-import { kindForGroup } from "./group-style";
 import { monthOptionsKeeping } from "./line-form";
 
 export type SetAsideFrequency = SetAsideRequest["frequency"];
@@ -117,7 +117,7 @@ const liveSavingsAccounts = (accounts: readonly Account[]) =>
 
 function savingsGroup(groups: readonly Group[]): Group | undefined {
   const live = groups.filter((g) => g.archivedAt === null);
-  return live.find((g) => kindForGroup(g) === "savings");
+  return live.find((g) => startingKind(g).kind === "savings");
 }
 
 export function emptySetAsideForm(ctx: SetAsideContext): SetAsideForm {

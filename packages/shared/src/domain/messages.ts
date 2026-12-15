@@ -20,7 +20,8 @@ export const SCHEMA_MESSAGES = {
   groupName: "Donne un nom à ce groupe",
   accountName: "Donne un nom à ce compte",
   potName: "Donne un nom à cette poche",
-  weeklyNotSpending: "Seule une dépense courante peut se prévoir par semaine",
+  weeklyNotSpending:
+    "Seule une dépense au fil du mois peut se prévoir par semaine",
   weekDayNotWeekly: "Seule une ligne prévue par semaine peut avoir un jour",
   onceWithoutMonth: "Choisis le mois",
   endBeforeStart: "La fin doit être après le début",

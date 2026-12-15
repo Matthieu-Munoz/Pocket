@@ -1251,7 +1251,7 @@ describe("set-aside (plan.md § Set-aside)", () => {
     expect(setAsideSummary(request, "Provision assurance auto")).toEqual({
       title: `Pocket crée${NB}:`,
       lines: [
-        `la charge Assurance auto, 350${NB}€ en juillet, payée par la poche${NN};`,
+        `la dépense Assurance auto, 350${NB}€ en juillet, payée par la poche${NN};`,
         `la ligne d’épargne Provision assurance auto, 29,17${NB}€ par mois${NN};`,
         "la poche Provision assurance auto.",
       ],
@@ -1263,7 +1263,7 @@ describe("set-aside (plan.md § Set-aside)", () => {
       setAsideSummary({ ...request, pot: { potId: P.provision } }, "Voyage")
         .lines,
     ).toEqual([
-      `la charge Assurance auto, 350${NB}€ en juillet, payée par la poche${NN};`,
+      `la dépense Assurance auto, 350${NB}€ en juillet, payée par la poche${NN};`,
       `la ligne d’épargne Voyage, 29,17${NB}€ par mois.`,
     ]);
   });
@@ -1275,7 +1275,7 @@ describe("set-aside (plan.md § Set-aside)", () => {
         "Provision assurance auto",
       ).lines[0],
     ).toBe(
-      `la charge Assurance auto, 350${NB}€ en septembre 2027, payée par la poche${NN};`,
+      `la dépense Assurance auto, 350${NB}€ en septembre 2027, payée par la poche${NN};`,
     );
   });
 

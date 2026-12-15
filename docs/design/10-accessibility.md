@@ -89,7 +89,7 @@ The visual slant of planned figures is invisible to a screen reader, so the word
 
 ### Structure
 
-- Each screen has one level-1 heading; sections (_Dépenses courantes_, _À venir ce mois-ci_) are level-2 headings so TalkBack users can jump between them.
+- Each screen has one level-1 heading; sections (_Dépenses au fil du mois_, _À venir ce mois-ci_) are level-2 headings so TalkBack users can jump between them.
 - Rows are single focusable items with one combined description, not a stop for each text fragment. Actions inside a row (e.g. _Valider_ on a due bill) are exposed as TalkBack custom actions and as separate tab stops on web.
 - Reading order follows visual order. The bottom chrome (Android, web compact) comes after the main content in focus order: the back-to-now accessory when shown, then the dock's tabs, then the Add button; it is reachable directly (TalkBack's tab list, a landmark on web). The dock is a tab list: _Activité, onglet, 2 sur 4_ ([Navigation dock](components/system-components.md#navigation-dock)). The web sidebar's and rail's Add button is first in the navigation landmark, before the destinations, as drawn; the skip link _Aller au contenu_ jumps past it.
 - Decorative icons (next to a labelled text) are hidden from screen readers. Icon-only buttons have labels (_Mois précédent_, _Réglages_, _Supprimer_).

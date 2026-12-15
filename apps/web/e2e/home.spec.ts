@@ -130,12 +130,12 @@ test("the golden figures for décembre", async ({ page }) => {
   await expect(hero(page)).toContainText("30,21 €");
   await expect(hero(page)).toContainText("120,86 €");
   await expect(
-    page.getByRole("heading", { name: "Dépenses courantes" }),
+    page.getByRole("heading", { name: "Dépenses au fil du mois" }),
   ).toBeVisible();
-  await expect(row(page, "Dépenses courantes", "Sorties")).toContainText(
+  await expect(row(page, "Dépenses au fil du mois", "Sorties")).toContainText(
     "20 € de plus que prévu",
   );
-  await expect(row(page, "Dépenses courantes", "Cadeaux")).toContainText(
+  await expect(row(page, "Dépenses au fil du mois", "Cadeaux")).toContainText(
     "dont 30 € reportés de novembre",
   );
   await expect(row(page, "À venir ce mois-ci", "Électricité")).toContainText(
@@ -144,11 +144,11 @@ test("the golden figures for décembre", async ({ page }) => {
   // Hors plan closes the spending it counts in (audit M3).
   await expect(
     page
-      .getByRole("region", { name: "Dépenses courantes" })
+      .getByRole("region", { name: "Dépenses au fil du mois" })
       .getByRole("listitem")
       .last(),
   ).toContainText("Hors plan");
-  await expect(row(page, "Dépenses courantes", "Hors plan")).toContainText(
+  await expect(row(page, "Dépenses au fil du mois", "Hors plan")).toContainText(
     "42,50 €",
   );
   await expectAccessible(page, "Home, décembre");
@@ -250,11 +250,11 @@ function sectionAmounts(page: Page) {
     amount: row(page, section, name).getByText(text, { exact: true }),
   });
   return [
-    amount("Dépenses courantes", "Courses", "22,00 €"),
-    amount("Dépenses courantes", "Coiffeur", "Rien dépensé"),
+    amount("Dépenses au fil du mois", "Courses", "22,00 €"),
+    amount("Dépenses au fil du mois", "Coiffeur", "Rien dépensé"),
     amount("À venir ce mois-ci", "Électricité", "68 €"),
     amount("À venir ce mois-ci", "Téléphone", "15,99 €"),
-    amount("Dépenses courantes", "Hors plan", "42,50 €"),
+    amount("Dépenses au fil du mois", "Hors plan", "42,50 €"),
   ];
 }
 
@@ -725,6 +725,59 @@ test("D’où vient ce chiffre", async ({ page }) => {
   await expect(detail).toBeHidden();
 });
 
+// 10-accessibility § Text size and zoom: a 390px phone at 200 % text lays out
+// 195 CSS px wide, a 375px one 188. The words of a label wrap beside the
+// figure, and the figure goes under them where the longest word has no room
+// left: neither is ever drawn over the other (owner round 3, E1).
+test("D’où vient ce chiffre: no figure over its label, down to 188px", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Reste à dépenser/ }).click();
+  const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
+  await expect(detail).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [390, 320, 195, 188]) {
+    await page.setViewportSize({ width, height: 844 });
+    // The words themselves, not their boxes: a box can be narrower.
+    const rows = await detail.getByRole("listitem").evaluateAll((items) => {
+      const words = (el: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect();
+      };
+      return items.map((item) => {
+        const [label, figure] = item.querySelectorAll(":scope > [aria-hidden]");
+        if (!label || !figure)
+          throw new Error("a row has a label and a figure");
+        const [l, f, r] = [
+          words(label),
+          words(figure),
+          item.getBoundingClientRect(),
+        ];
+        return {
+          label: label.textContent,
+          beside: l.right <= f.left,
+          under: l.bottom <= f.top + 0.5,
+          inRow:
+            Math.min(l.left, f.left) >= r.left &&
+            Math.max(l.right, f.right) <= r.right,
+        };
+      });
+    });
+    expect(rows.map((r) => r.label)).toContain(
+      "Dépenses à date fixe et épargne",
+    );
+    for (const r of rows) {
+      const at = `${r.label} at ${width}px`;
+      expect.soft(r.beside || r.under, `${at}: not overlapping`).toBe(true);
+      expect.soft(r.inRow, `${at}: inside its row`).toBe(true);
+      // With room for the words, the figure stays on the label's line.
+      if (width >= 320) expect.soft(r.beside, `${at}: one line`).toBe(true);
+    }
+  }
+});
+
 test("validate Électricité at 71,20 €, then Annuler", async ({ page }) => {
   await page.goto("/");
   await row(page, "À venir ce mois-ci", "Électricité")
@@ -817,7 +870,7 @@ test("skip Provision assurance auto, then Annuler", async ({ page }) => {
 
 test("move 20 € from Cadeaux to Sorties, then Annuler", async ({ page }) => {
   await page.goto("/");
-  const sorties = row(page, "Dépenses courantes", "Sorties");
+  const sorties = row(page, "Dépenses au fil du mois", "Sorties");
   await sorties
     .getByRole("button", { name: "Prendre sur une autre ligne" })
     .click();
@@ -832,7 +885,7 @@ test("move 20 € from Cadeaux to Sorties, then Annuler", async ({ page }) => {
   );
   await expect(sorties).toContainText("sur 80 €");
   await expect(sorties).not.toContainText("de plus que prévu");
-  await expect(row(page, "Dépenses courantes", "Cadeaux")).toContainText(
+  await expect(row(page, "Dépenses au fil du mois", "Cadeaux")).toContainText(
     "sur 130 €",
   );
   await expectHero(page, "785,65 €");
@@ -840,7 +893,7 @@ test("move 20 € from Cadeaux to Sorties, then Annuler", async ({ page }) => {
 
   await snackbar(page).getByRole("button", { name: "Annuler" }).click();
   await expect(sorties).toContainText("sur 60 €");
-  await expect(row(page, "Dépenses courantes", "Cadeaux")).toContainText(
+  await expect(row(page, "Dépenses au fil du mois", "Cadeaux")).toContainText(
     "sur 150 €",
   );
 });
@@ -849,7 +902,7 @@ test("move 20 € from Cadeaux to Sorties, then Annuler", async ({ page }) => {
 // move, and the id it sends lets the store refuse a repeat (ledger R2).
 test("a double submit moves once (R2)", async ({ page, account }) => {
   await page.goto("/");
-  const sorties = row(page, "Dépenses courantes", "Sorties");
+  const sorties = row(page, "Dépenses au fil du mois", "Sorties");
   await sorties
     .getByRole("button", { name: "Prendre sur une autre ligne" })
     .click();
@@ -862,12 +915,12 @@ test("a double submit moves once (R2)", async ({ page, account }) => {
   });
   await expect(dialog).toBeHidden();
   await expect(sorties).toContainText("sur 80 €");
-  await expect(row(page, "Dépenses courantes", "Cadeaux")).toContainText(
+  await expect(row(page, "Dépenses au fil du mois", "Cadeaux")).toContainText(
     "sur 130 €",
   );
   expect(await movesDone(page, account.pocketId)).toHaveLength(1);
   await snackbar(page).getByRole("button", { name: "Annuler" }).click();
-  await expect(row(page, "Dépenses courantes", "Cadeaux")).toContainText(
+  await expect(row(page, "Dépenses au fil du mois", "Cadeaux")).toContainText(
     "sur 150 €",
   );
 });
@@ -886,7 +939,7 @@ test("offline, a skip and a move still land, and reach the relay once back onlin
   await expect(provision).toHaveCount(0);
   await expectHero(page, "814,82 €");
 
-  const sorties = row(page, "Dépenses courantes", "Sorties");
+  const sorties = row(page, "Dépenses au fil du mois", "Sorties");
   await sorties
     .getByRole("button", { name: "Prendre sur une autre ligne" })
     .click();

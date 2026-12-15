@@ -27,15 +27,15 @@ export function heroParts(text: string): { euros: string; cents: string } {
     : { euros: text.slice(0, comma), cents: text.slice(comma) };
 }
 
-/** Steps down with the card's width to the hero style's floor (shrink-to-fit). */
+/** Steps down with the card's width to the hero style's floor (shrink-to-fit), and under it in a card too narrow for that (a phone at 200 %). */
 const HERO_SIZE: CSSProperties = {
   fontSize:
-    "clamp(var(--text-amount-hero--min-font-size), 18cqi, var(--text-amount-hero))",
+    "clamp(min(var(--text-amount-hero--min-font-size), 20cqi), 18cqi, var(--text-amount-hero))",
   lineHeight: 1.05,
 };
 const CENTS_SIZE: CSSProperties = {
   fontSize:
-    "clamp(calc(var(--text-amount-hero--min-font-size) / 2), 9cqi, var(--text-amount-hero-cents))",
+    "clamp(min(var(--text-amount-hero--min-font-size) / 2, 10cqi), 9cqi, var(--text-amount-hero-cents))",
   lineHeight: 1.05,
 };
 
@@ -465,11 +465,13 @@ export function HeroCard({
               const href = rowHref(row.target, month);
               const last = row.key === "left";
               return (
+                // The label's words wrap beside the figure; where its longest
+                // word has no room left (200 %), the figure goes under it.
                 <li
                   key={row.key}
                   className={cx(
-                    "relative flex min-h-12 items-center justify-between gap-4 rounded-small px-2",
-                    last && "mt-1 border-t border-divider pt-1",
+                    "relative flex min-h-12 flex-wrap items-center gap-x-4 rounded-small px-2 py-1",
+                    last && "mt-1 border-t border-divider",
                     row.key === "beforePocket" &&
                       "ps-6 text-on-surface-variant",
                   )}
@@ -485,14 +487,17 @@ export function HeroCard({
                   )}
                   <span
                     aria-hidden
-                    className={last ? "text-title-small" : "text-body-medium"}
+                    className={cx(
+                      "grow basis-[min-content] text-start",
+                      last ? "text-title-small" : "text-body-medium",
+                    )}
                   >
                     {row.label}
                   </span>
                   <span
                     aria-hidden
                     className={cx(
-                      "num-ink text-ink whitespace-nowrap",
+                      "num-ink ms-auto text-ink whitespace-nowrap",
                       last ? "text-amount-body" : "text-amount-small",
                     )}
                   >

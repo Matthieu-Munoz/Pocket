@@ -13,6 +13,7 @@ import {
   type Line,
   monthWords,
   newId,
+  startingKind,
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { useMemo, useRef, useState } from "react";
@@ -25,7 +26,6 @@ import { FormSheet, SheetButton } from "../../plan/FormSheet";
 import { invalidAnnouncement, invalidFields } from "../../plan/form-errors";
 import { GroupAvatar } from "../../plan/GroupAvatar";
 import { EmptyGroup } from "../../plan/GroupHeader";
-import { kindForGroup } from "../../plan/group-style";
 import { LineFields } from "../../plan/LineFields";
 import {
   emptyLineForm,
@@ -190,7 +190,7 @@ function QuickLineSheet({
       ? lineFormFromLine(editing.line)
       : emptyLineForm({
           groupId: editing.group.id,
-          kind: kindForGroup(editing.group),
+          ...startingKind(editing.group),
           startMonth: current,
           defaultAccountId: data.settings.defaultAccountId,
         }),

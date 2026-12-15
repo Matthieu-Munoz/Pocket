@@ -17,9 +17,9 @@ describe("marginFirst (ahead.md § Content hierarchy, audit H1)", () => {
         title: null,
         rows: [
           row("Revenus"),
-          row("Charges"),
+          row("Dépenses à date fixe"),
           row("Épargne"),
-          row("Dépenses courantes"),
+          row("Dépenses au fil du mois"),
           row("Marge prévue", true),
         ],
       },
@@ -30,7 +30,13 @@ describe("marginFirst (ahead.md § Content hierarchy, audit H1)", () => {
     ).toEqual([
       [
         null,
-        ["Marge prévue", "Revenus", "Charges", "Épargne", "Dépenses courantes"],
+        [
+          "Marge prévue",
+          "Revenus",
+          "Dépenses à date fixe",
+          "Épargne",
+          "Dépenses au fil du mois",
+        ],
       ],
       ["Poches", ["Voyage"]],
     ]);

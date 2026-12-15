@@ -7,9 +7,11 @@ import {
   capitalize,
   checkLineRules,
   DATED_LINE_KINDS,
+  defaultAutomatic,
   type Frequency,
   formatMonth,
   type Id,
+  type KeptByKind,
   type Line,
   type LineKind,
   lineCreateSchema,
@@ -52,6 +54,8 @@ export type LineForm = {
   loanAccountId: string | null;
   instalmentTotal: Cents | null;
   instalmentCount: number | null;
+  /** What the chosen kind can't hold, for coming back to it (`formWithKind`). */
+  kept?: KeptByKind;
 };
 
 export type LineField =
@@ -69,17 +73,17 @@ export type LineErrors = Partial<Record<LineField, string>>;
 
 export type LineBody = z.input<typeof lineCreateSchema>;
 
-/** Automatic defaults on for bills only (plan.md § Fields by kind). */
-export const defaultAutomatic = (kind: LineKind) => kind === "bill";
-
 export function emptyLineForm({
   groupId,
   kind,
+  subscription = false,
   startMonth,
   defaultAccountId = null,
 }: {
   groupId: string;
   kind: LineKind;
+  /** _Abonnement_ on from the start (`startingKind`). */
+  subscription?: boolean;
   startMonth: MonthKey;
   defaultAccountId?: string | null;
 }): LineForm {
@@ -99,7 +103,7 @@ export function emptyLineForm({
     startMonth,
     endMonth: null,
     automatic: defaultAutomatic(kind),
-    subscription: false,
+    subscription,
     rollover: false,
     defaultAccountId,
     potId: null,

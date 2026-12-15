@@ -45,7 +45,8 @@ function sticksOut(width: number, holder: HTMLElement): boolean {
  * selected one `primaryContainer` (in dark `secondaryContainer`, P13) with a
  * check. Radio-group semantics: one tab stop, arrow keys move the
  * selection. No base. Segments are as wide as their content (96px minimum);
- * where they don't fit side by side (a dialog in a 320px window), they stack;
+ * where they don't fit side by side (a dialog in a 320px window), they close
+ * up to their words, then stack;
  * the fill fades with effects-fast and the check enters by widening its
  * segment (spatial-fast); reduced motion: the check cross-fades, no width
  * change (06-motion § Selected segment).
@@ -62,9 +63,11 @@ export function SegmentedButtons<V extends string>({
   const tabStop = selected === -1 ? 0 : selected;
 
   const group = useRef<HTMLDivElement>(null);
-  // The row's width where it didn't fit: stacked until there is room for it.
-  const [tooWide, setTooWide] = useState<number | null>(null);
-  const stacked = tooWide !== null;
+  // The widths of the rows that didn't fit, the full one then the close one:
+  // the next layout stands until there is room for an earlier one.
+  const [tooWide, setTooWide] = useState<readonly number[]>([]);
+  const close = tooWide.length === 1;
+  const stacked = tooWide.length === 2;
   useLayoutEffect(() => {
     const row = group.current;
     const holder = row?.parentElement;
@@ -72,14 +75,16 @@ export function SegmentedButtons<V extends string>({
     const place = () => {
       // Nothing to measure in a closed dialog.
       if (row.offsetWidth === 0) return;
-      const width = tooWide ?? row.offsetWidth;
-      setTooWide(sticksOut(width, holder) ? width : null);
+      const widths = stacked ? tooWide : [...tooWide, row.offsetWidth];
+      const fits = widths.findIndex((width) => !sticksOut(width, holder));
+      const next = fits === -1 ? widths : widths.slice(0, fits);
+      if (next.length !== tooWide.length) setTooWide(next);
     };
     place();
     const observer = new ResizeObserver(place);
     observer.observe(holder);
     return () => observer.disconnect();
-  }, [tooWide]);
+  }, [tooWide, stacked]);
 
   return (
     <div
@@ -117,8 +122,9 @@ export function SegmentedButtons<V extends string>({
               buttons.current[next]?.focus();
             }}
             className={cx(
-              "state-layer touch-target focus-inset inline-flex min-w-24 items-center justify-center px-4 text-label-large font-medium whitespace-nowrap",
+              "state-layer touch-target focus-inset inline-flex items-center justify-center text-label-large font-medium whitespace-nowrap",
               "transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
+              close ? "min-w-touch-target px-2" : "min-w-24 px-4",
               stacked && "min-h-touch-target",
               i === 0 && (stacked ? "rounded-t-large" : "rounded-s-full"),
               i === options.length - 1 &&

@@ -1201,7 +1201,7 @@ Dépenses prévues 1 797,65 €
 └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
 ```
 
-**Parts.** Month name `titleMedium` (year always shown); label _Marge prévue_ `bodyMedium`, `onSurfaceVariant`, and the margin `amount.title`, **pencil**, end-aligned on the month's line (when they don't fit beside the month name, they wrap together to a second line, still end-aligned), under it on Android its difference from the month above (_+195 €_, `amount.small`, pencil; audit H2); bar; income and planned outgoings line (_Revenus_, on Android only on the first row and where it changes, and _Dépenses prévues_: charges, épargne and dépenses courantes), `bodySmall`, with pencil amounts, the two pairs separated by `space.6`; projection chips.
+**Parts.** Month name `titleMedium` (year always shown); label _Marge prévue_ `bodyMedium`, `onSurfaceVariant`, and the margin `amount.title`, **pencil**, end-aligned on the month's line (when they don't fit beside the month name, they wrap together to a second line, still end-aligned), under it on Android its difference from the month above (_+195 €_, `amount.small`, pencil; audit H2); bar; income and planned outgoings line (_Revenus_, on Android only on the first row and where it changes, and _Dépenses prévues_: dépenses à date fixe, épargne and dépenses au fil du mois), `bodySmall`, with pencil amounts, the two pairs separated by `space.6`; projection chips.
 
 **The bar.** Follows [08-data-viz.md](../08-data-viz.md#coming-months-à-venir): length = the month's expected margin on a scale shared by all rows (the largest absolute margin is the full width). Drawn in pencil: 1.5dp `pocket.pencilLine` outline, `pocket.pencilHatch` 45° hatch, no fill, 6dp tall, `corner.full`, with no track behind it (an empty track would read as a target). Everything in this list is planned, so nothing is solid. The current month is not in the list (it lives on Home).
 
@@ -1415,7 +1415,7 @@ Sorties : 20 € de plus que prévu.                   bodyMedium (from a negati
 
 Montant          [ 20 €                    ]        text field, amount variant, decimal keyboard
 
-Dépenses courantes                                   titleSmall
+Dépenses au fil du mois                              titleSmall
 Ne change pas le reste à dépenser.                  bodySmall, onSurfaceVariant
  ◉ (◎) Cadeaux                    105 € disponibles
  ○ (◎) Courses                  90,70 € disponibles
@@ -1433,7 +1433,7 @@ Augmente le reste à dépenser d’autant.              bodySmall
 **Content rules.**
 
 - Opened from an over line, the amount is prefilled with the overspend (20 €) and the subtitle names it (_Sorties : 20 € de plus que prévu._). Opened from a negative hero, it's prefilled with the shortfall (48 €) and the subtitle is the hero's sentence (_48 € de plus que le plan ce mois-ci._).
-- **Dépenses courantes**: spending lines with room this month (planned − spent > 0), sorted by room, largest first. Room is shown in pencil (it's what's left of a plan). Weekly lines are offered: their room is this month's plan (the month base, weekly × the times its day falls in the month, or × days ÷ 7 with no day, plus any extra) minus spent, and a move writes an extra amount for this month, shown on the current week's bar.
+- **Dépenses au fil du mois**: spending lines with room this month (planned − spent > 0), sorted by room, largest first. Room is shown in pencil (it's what's left of a plan). Weekly lines are offered: their room is this month's plan (the month base, weekly × the times its day falls in the month, or × days ÷ 7 with no day, plus any extra) minus spent, and a move writes an extra amount for this month, shown on the current week's bar.
 - **Épargne pas encore versée**: savings lines due this month and not yet settled. Taking from them lowers this month's savings, which raises _Reste à dépenser_.
 - From a negative hero, only the savings section is shown (moving between spending lines doesn't change the one pool). If there's no unsettled savings line: _Aucune épargne à décaler ce mois-ci. Tu choisiras quoi faire du reste à la clôture._
 - If the chosen source has less room than the amount, the amount field shows the capped amount, its helper says why (_25 € au maximum sur Coiffeur_) and the button names it (30 € asked, Coiffeur chosen: _Prendre 25 € sur Coiffeur_).
@@ -1671,12 +1671,12 @@ The composition is not a brand surface (it's an illustration-sized mark, not a s
 
 **Variants.**
 
-| Variant           | Look                                                                                           | Used for                                                                                                                |
-| ----------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Screen            | top padding `space.12`, centered, max width 320dp; the pocket composition                      | an empty screen or list                                                                                                 |
-| Home before setup | the composition in `pocket.brand` with `add`; primary button                                   | _Prépare ton premier mois_, _Commencer_ (or _Reprendre les premiers pas_)                                               |
-| Section (inline)  | sentence only, `bodyMedium`, `onSurfaceVariant`, left aligned, no pocket; optional text button | _Tout est passé ce mois-ci_, _Aucune dépense courante prévue._, _Aucune ligne dans ce groupe_, _Aucune ligne archivée._ |
-| Error             | the composition in `pocket.brand` with `cloud_off`, error sentence, _Réessayer_                | _Le serveur ne répond pas. Réessaie dans un moment._                                                                    |
+| Variant           | Look                                                                                           | Used for                                                                                                                      |
+| ----------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Screen            | top padding `space.12`, centered, max width 320dp; the pocket composition                      | an empty screen or list                                                                                                       |
+| Home before setup | the composition in `pocket.brand` with `add`; primary button                                   | _Prépare ton premier mois_, _Commencer_ (or _Reprendre les premiers pas_)                                                     |
+| Section (inline)  | sentence only, `bodyMedium`, `onSurfaceVariant`, left aligned, no pocket; optional text button | _Tout est passé ce mois-ci_, _Aucune dépense au fil du mois prévue._, _Aucune ligne dans ce groupe_, _Aucune ligne archivée._ |
+| Error             | the composition in `pocket.brand` with `cloud_off`, error sentence, _Réessayer_                | _Le serveur ne répond pas. Réessaie dans un moment._                                                                          |
 
 **Content** (all from [09-content.md](../09-content.md#empty-states)):
 
@@ -1685,7 +1685,7 @@ The composition is not a brand surface (it's an illustration-sized mark, not a s
 | Activity, nothing this month                                                                   | `pocket.brand`, `receipt_long`                    | _Rien ce mois-ci pour l’instant_                           | _Ajouter une dépense_                                                                                                                                                                     |
 | Activity, search                                                                               | `pocket.brand`, `search`                          | _Aucune opération pour « vétérinaire »_                    | text button _Effacer la recherche_                                                                                                                                                        |
 | Comptes, no pots                                                                               | Épargne `fill`, `savings`                         | _Pas encore de poche_                                      | _Une poche met de l’argent de côté pour un projet._ + _Créer une poche_                                                                                                                   |
-| Abonnements                                                                                    | `pocket.brand`, `autorenew`                       | _Aucun abonnement_                                         | _Coche « Abonnement » sur une charge pour la voir ici._                                                                                                                                   |
+| Abonnements                                                                                    | `pocket.brand`, `autorenew`                       | _Aucun abonnement_                                         | _Coche « Abonnement » sur une dépense à date fixe pour la voir ici._                                                                                                                      |
 | Rapports, first month                                                                          | `pocket.brand`, `bar_chart`                       | _Les rapports apparaissent après ton premier mois clôturé_ | none                                                                                                                                                                                      |
 | Plan, no lines yet                                                                             | `pocket.brand`, `edit_note`                       | _Ton plan est vide_                                        | one button: _Reprendre les premiers pas_ while setup is unfinished, else _Ajouter une ligne_; none on Android while Plan is read-only ([plan.md](../screens/plan.md#states))              |
 | A destination not built yet (placeholder: Android Activité, Comptes; web sidebar destinations) | `pocket.brand`, the destination's navigation icon | _Cet écran arrive bientôt._                                | none. The header keeps the destination's title; the headline is the sentence, never the title again. Android Home's placeholder has no title (Home's header holds the month, not a title) |

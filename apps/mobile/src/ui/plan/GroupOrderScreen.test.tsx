@@ -121,7 +121,12 @@ const actions = (tree: Tree, name: string) =>
 describe("Réorganiser les groupes", () => {
   it("lists the groups under their band's name", () => {
     const tree = render(<GroupOrderList bands={bands} onOrder={() => {}} />);
-    for (const words of ["Revenus", "Charges", "Logement", "Abonnements"])
+    for (const words of [
+      "Revenus",
+      "Dépenses à date fixe",
+      "Logement",
+      "Abonnements",
+    ])
       expect(
         tree.nodes.some((n) => n.text === words),
         words,
@@ -205,8 +210,8 @@ describe("Réorganiser les groupes", () => {
     };
     const tree = render(<GroupOrderScreen />);
     const at = (words: string) => tree.nodes.findIndex((n) => n.text === words);
-    expect(at("Impôts")).toBeGreaterThan(at("Charges"));
-    expect(at("Impôts")).toBeLessThan(at("Dépenses courantes"));
+    expect(at("Impôts")).toBeGreaterThan(at("Dépenses à date fixe"));
+    expect(at("Impôts")).toBeLessThan(at("Dépenses au fil du mois"));
     expect(actions(tree, "Impôts")).toEqual(["Monter"]);
   });
 });

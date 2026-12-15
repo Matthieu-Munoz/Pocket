@@ -254,7 +254,7 @@ export type CloseKindSection = {
 
 /** One term of the equation that ends the table (C3), real figures in ink. */
 export type CloseEquationRow = {
-  /** _Revenus_, _Reporté de novembre_, _Charges_, …, _Reporté sur décembre_. */
+  /** _Revenus_, _Reporté de novembre_, _Dépenses à date fixe_, …, _Reporté sur décembre_. */
   label: string;
   /** The operator before the amount (U+2212 for minus); none on the first term. */
   sign: "+" | "−" | null;

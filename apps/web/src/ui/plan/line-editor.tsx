@@ -6,11 +6,18 @@ import {
   capitalize,
   DATED_LINE_KINDS,
   type EditorMonthAmount,
+  EXPENSE_TIMINGS,
   editorSummary,
   FREQUENCIES,
   FREQUENCY_LABELS,
+  formWithKind,
   type Group,
+  genreOfKind,
   type Id,
+  kindOfGenre,
+  kindOfTiming,
+  LINE_GENRES,
+  LINE_KIND_LABELS,
   type Line,
   type LineKind,
   type MonthKey,
@@ -20,6 +27,8 @@ import {
   NBSP,
   newId,
   type PotWithBalance,
+  TIMING_LEGEND,
+  timingOfKind,
   WEEK_DAY_OPTIONS,
 } from "@pocket/shared";
 import {
@@ -46,7 +55,6 @@ import { DiscardDialog } from "./discard-dialog";
 import { invalidFields } from "./form-errors";
 import { FormError, useDialogGuard, useInvalidSubmit } from "./form-feedback";
 import {
-  defaultAutomatic,
   formChanged,
   formWithFrequency,
   type LineErrors,
@@ -58,14 +66,6 @@ import {
 } from "./line-form";
 import { saveLine } from "./plan-writes";
 
-/** _Genre_ radio group, in the glossary's order. */
-const KIND_OPTIONS: { value: LineKind; label: string }[] = [
-  { value: "income", label: "Revenu" },
-  { value: "bill", label: "Charge" },
-  { value: "spending", label: "Dépense courante" },
-  { value: "savings", label: "Épargne" },
-];
-
 /** The due-day field's label by kind (plan.md § Fields by kind). */
 const DAY_LABELS: Partial<Record<LineKind, string>> = {
   income: "Reçu le",
@@ -73,10 +73,12 @@ const DAY_LABELS: Partial<Record<LineKind, string>> = {
   savings: "Versé le",
 };
 
-const FREQUENCY_OPTIONS: SelectOption[] = FREQUENCIES.map((f) => ({
-  value: f,
-  label: FREQUENCY_LABELS[f],
-}));
+/** _Chaque semaine_ is for _Au fil du mois_ only (plan.md § Fields by kind). */
+const frequencyOptions = (kind: LineKind): SelectOption[] =>
+  FREQUENCIES.filter((f) => f !== "weekly" || kind === "spending").map((f) => ({
+    value: f,
+    label: FREQUENCY_LABELS[f],
+  }));
 
 /** _Jour_ (weekly lines): _Pas de jour fixe_ is the empty value. */
 const WEEK_DAY_SELECT_OPTIONS: SelectOption[] = WEEK_DAY_OPTIONS.map((o) => ({
@@ -112,7 +114,7 @@ export type LineEditorProps = {
   /**
    * An existing line in Plan (audit P11): _Montant_ and _Fréquence_ first,
    * then _Nom_, _Genre_ collapsed to one row with _Changer_, _Groupe_.
-   * Otherwise a new line's order: _Nom_, the _Genre_ radio group, _Groupe_,
+   * Otherwise a new line's order: _Nom_, _Genre_ and _Quand ?_, _Groupe_,
    * then _Montant_ and _Fréquence_ (setup keeps it for every line).
    */
   amountFirst?: boolean;
@@ -401,32 +403,31 @@ export function LineEditor({
     />
   );
 
-  // _Genre_: the radio group, or for an existing line in Plan one row with
-  // _Changer_, which opens the group in place, focus on the selected option.
-  const kindLabel =
-    KIND_OPTIONS.find((o) => o.value === form.kind)?.label ?? "";
+  // _Genre_, then for a _Dépense_ its _Quand ?_ (owner round 3): two radio
+  // groups, or for an existing line in Plan one row with _Changer_, which
+  // opens them in place, focus on the selected _Genre_.
+  const kindLabel = LINE_KIND_LABELS[form.kind];
+  const timing = timingOfKind(form.kind);
+  const setKind = (kind: LineKind) =>
+    update(formWithKind(form, kind, usablePots[0]?.id ?? null));
   const kindField = kindOpen ? (
     <div ref={kindRef}>
       <RadioGroup
         legend="Genre"
-        options={KIND_OPTIONS}
-        value={form.kind}
-        onChange={(kind) =>
-          update({
-            kind,
-            // Compatible values stay: between dated kinds, _Automatique_ too.
-            automatic:
-              DATED_LINE_KINDS.includes(kind) && dated
-                ? form.automatic
-                : defaultAutomatic(kind),
-            potId:
-              kind === "savings"
-                ? (form.potId ?? usablePots[0]?.id ?? null)
-                : form.potId,
-          })
-        }
+        options={LINE_GENRES}
+        value={genreOfKind(form.kind)}
+        onChange={(genre) => setKind(kindOfGenre(genre, form))}
         className="mb-2"
       />
+      {timing ? (
+        <RadioGroup
+          legend={TIMING_LEGEND}
+          options={EXPENSE_TIMINGS}
+          value={timing}
+          onChange={(when) => setKind(kindOfTiming(when))}
+          className="mb-2"
+        />
+      ) : null}
     </div>
   ) : (
     <div className="mb-2 flex flex-col">
@@ -483,7 +484,7 @@ export function LineEditor({
       <Select
         id={fieldId("frequency")}
         label="Fréquence"
-        options={FREQUENCY_OPTIONS}
+        options={frequencyOptions(form.kind)}
         value={form.frequency}
         readOnly={saving}
         errorText={errors.frequency}

@@ -2,7 +2,7 @@
 // (`titleMedium`, `onSurface`) and its subtotal (`amount.title`, pencil) on
 // the amount column of the receipt and of the lines, `space.6` above it. A heading (the bands are
 // the screen's sections, the groups the level below), read as one stop:
-// _Charges, 1188 euros 48 prévus._ From 130 % the subtotal goes under the
+// _Dépenses à date fixe, 1188 euros 48 prévus._ From 130 % the subtotal goes under the
 // name, as the receipt's figures do.
 //
 // A band whose only group has its name stands alone (audit question 8,

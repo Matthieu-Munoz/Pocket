@@ -289,7 +289,7 @@ describe("buildPlanView's bands (plan.md § Android layout notes, P2)", () => {
     carried: exampleWorld.carried,
   });
 
-  it("décembre: Revenus, Charges, Épargne, Dépenses courantes, adding up to the receipt", () => {
+  it("décembre: Revenus, Dépenses à date fixe, Épargne, Dépenses au fil du mois, adding up to the receipt", () => {
     const view = buildPlanView({ month: DEC, current: DEC, ctx: seeded() });
     expect(view.summary).toEqual({
       income: 258000,

@@ -1,0 +1,97 @@
+// _D’où vient ce chiffre_: its longest label, _Dépenses à date fixe et
+// épargne_, wraps beside its figure at 360 dp, and from 130 % the figure goes
+// under its label (03-typography § Scaling), so neither is cut.
+import type { BreakdownView } from "@pocket/shared";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { device, render } from "@/test/native-host";
+
+vi.mock("@/data/local-store/device", () => ({
+  localController: () => null,
+  setLocalSession: () => {},
+}));
+vi.mock("react-native", () =>
+  import("@/test/native-host").then((m) => m.reactNative),
+);
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+vi.mock("@expo/ui/jetpack-compose", () => {
+  const Pass = ({ children }: { children?: ReactNode }) => children ?? null;
+  return { ModalBottomSheet: Pass, RNHostView: Pass };
+});
+vi.mock("../system/PocketHost", () => ({
+  PocketHost: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+const nothing = () => null;
+vi.mock("../plan/FormSheet", () => ({
+  FormSheet: nothing,
+  SheetButton: nothing,
+}));
+vi.mock("../plan/useOnline", () => ({ writeErrorMessage: () => "" }));
+vi.mock("../system/AmountField", () => ({ AmountField: nothing }));
+vi.mock("../system/RadioGroup", () => ({ RadioGroup: nothing }));
+vi.mock("../add/PotAvatar", () => ({ PotAvatar: nothing }));
+vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: nothing }));
+vi.mock("../plan/FormError", () => ({ FormError: nothing }));
+vi.mock("../system/DateField", () => ({ DateField: nothing }));
+vi.mock("../system/SelectField", () => ({ SelectField: nothing }));
+vi.mock("../system/Icon", () => ({ Icon: nothing }));
+
+const { BreakdownSheet } = await import("./HomeSheets");
+
+const LABEL = "Dépenses à date fixe et épargne";
+const view: BreakdownView = {
+  title: "D’où vient ce chiffre",
+  rows: [
+    {
+      key: "committed",
+      label: LABEL,
+      amount: -151765,
+      text: "−1 517,65 €",
+      spoken: `${LABEL}, moins 1517 euros 65.`,
+      target: "plan",
+    },
+  ],
+  perDay: null,
+  week: null,
+};
+
+function row() {
+  const tree = render(
+    <BreakdownSheet view={view} onRow={() => {}} onClose={() => {}} />,
+  );
+  const label = tree.nodes.find((n) => n.type === "Text" && n.text === LABEL);
+  const line = tree.nodes.find(
+    (n) => n.props.accessibilityLabel === `${LABEL}, moins 1517 euros 65.`,
+  );
+  return { label: label?.style, line: line?.style };
+}
+
+afterEach(() => {
+  device.fontScale = 1;
+});
+
+describe("BreakdownSheet", () => {
+  it("the label wraps from no minimum width, the figure beside it", () => {
+    const { label, line } = row();
+    expect(line?.flexDirection).toBe("row");
+    expect(label).toMatchObject({
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 0,
+      minWidth: 0,
+    });
+  });
+
+  it("from 130 % the figure goes under its label", () => {
+    device.fontScale = 1.3;
+    const { label, line } = row();
+    expect(line?.flexDirection).toBe("column");
+    expect(label?.flexBasis).toBeUndefined();
+  });
+});

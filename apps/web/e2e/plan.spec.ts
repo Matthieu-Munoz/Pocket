@@ -29,7 +29,8 @@ test.afterAll(() => saveWorld("plan"));
 type LineSpec = {
   group: string;
   name: string;
-  kind?: "Revenu" | "Charge" | "Dépense courante" | "Épargne";
+  /** _Quand ?_ of a _Dépense_, when it isn't the one the group starts on. */
+  timing?: "À date fixe";
   amount: string;
   frequency?: "weekly" | "yearly";
   /** Month of the year for a yearly line (1–12). */
@@ -48,7 +49,6 @@ const LINES: LineSpec[] = [
   {
     group: "Logement",
     name: "Loyer",
-    kind: "Charge",
     amount: "780",
     dueDay: "5",
     automatic: true,
@@ -56,7 +56,6 @@ const LINES: LineSpec[] = [
   {
     group: "Logement",
     name: "Électricité",
-    kind: "Charge",
     amount: "68",
     dueDay: "10",
     automatic: false,
@@ -65,7 +64,7 @@ const LINES: LineSpec[] = [
   {
     group: "Transport",
     name: "Assurance auto",
-    kind: "Charge",
+    timing: "À date fixe",
     amount: "350",
     frequency: "yearly",
     yearMonth: "7",
@@ -77,7 +76,6 @@ const LINES: LineSpec[] = [
   {
     group: "Abonnements",
     name: "Téléphone",
-    kind: "Charge",
     amount: "15,99",
     dueDay: "12",
     automatic: true,
@@ -86,7 +84,6 @@ const LINES: LineSpec[] = [
   {
     group: "Abonnements",
     name: "Netflix",
-    kind: "Charge",
     amount: "13,49",
     dueDay: "15",
     automatic: true,
@@ -95,7 +92,6 @@ const LINES: LineSpec[] = [
   {
     group: "Abonnements",
     name: "Stockage en ligne",
-    kind: "Charge",
     amount: "29,99",
     frequency: "yearly",
     yearMonth: "3",
@@ -267,8 +263,11 @@ async function addLine(page: Page, line: LineSpec) {
     .getByRole("button", { name: `Ajouter une ligne dans ${line.group}` })
     .click();
   const dialog = page.getByRole("dialog");
-  if (line.kind) {
-    await dialog.getByRole("radio", { name: line.kind, exact: true }).check();
+  if (line.timing) {
+    // The radio's name goes on with its helper.
+    await dialog
+      .getByRole("radio", { name: new RegExp(`^${line.timing}`) })
+      .check();
   }
   await dialog.getByLabel("Nom", { exact: true }).fill(line.name);
   await dialog.getByLabel("Montant", { exact: true }).fill(line.amount);
@@ -292,7 +291,10 @@ async function addLine(page: Page, line: LineSpec) {
     await dialog.getByLabel("Jusqu’à").selectOption(line.endMonth);
   }
   await setSwitch(dialog, "Automatique", line.automatic);
-  await setSwitch(dialog, "Abonnement", line.subscription);
+  if (line.subscription)
+    await expect(
+      dialog.getByRole("switch", { name: /^Abonnement/ }),
+    ).toBeChecked();
   await setSwitch(dialog, "Reporter le reste au mois suivant", line.rollover);
   if (line.paidFromPot) {
     await setSwitch(dialog, "Payé avec une poche", true);
@@ -634,9 +636,9 @@ test.describe
         // alone, with the group's chevron (audit question 8); the heading is
         // then the row's button, its subtotal beside it.
         "Revenus, 2580 euros prévus.",
-        "Charges1 188,48 €Charges, 1188 euros 48 prévus.",
+        "Dépenses à date fixe1 188,48 €Dépenses à date fixe, 1188 euros 48 prévus.",
         "Épargne, 329 euros 17 prévus.",
-        "Dépenses courantes480 €Dépenses courantes, 480 euros prévus.",
+        "Dépenses au fil du mois480 €Dépenses au fil du mois, 480 euros prévus.",
       ]);
       await expect(
         page.getByText("329,17 €", { exact: true }).first(),
@@ -788,24 +790,54 @@ test.describe
       await expect(figures).toContainText("Marge prévue582,35 €");
     });
 
-    test("a weekly bill can't be saved", async ({ app: page }) => {
+    test("one Dépense: à date fixe or au fil du mois, there and back", async ({
+      app: page,
+    }) => {
       await page.goto(`/plan?month=${MONTH}`);
       await page
-        .getByRole("button", { name: "Ajouter une ligne dans Logement" })
+        .getByRole("button", { name: "Ajouter une ligne dans Sorties" })
         .click();
       const editor = page.getByRole("region", { name: "Détail" });
-      await editor.getByRole("radio", { name: "Charge", exact: true }).check();
+      const fixed = editor.getByRole("radio", { name: /^À date fixe/ });
+      const flowing = editor.getByRole("radio", { name: /^Au fil du mois/ });
+      const frequency = editor.getByLabel("Fréquence");
+      const weekly = frequency.getByRole("option", { name: "Chaque semaine" });
       await editor.getByLabel("Nom", { exact: true }).fill("Ménage");
       await editor.getByLabel("Montant", { exact: true }).fill("20");
-      await editor.getByLabel("Fréquence").selectOption("weekly");
+      await expect(flowing).toBeChecked();
+      await expect(editor.getByLabel("Prélevé le")).toHaveCount(0);
+      await frequency.selectOption("weekly");
+      await editor.getByLabel("Jour").selectOption("3");
+
+      // À date fixe has no week: the month takes its place.
+      await fixed.check();
+      await expect(weekly).toHaveCount(0);
+      await expect(frequency).toHaveValue("monthly");
       await editor.getByLabel("Prélevé le").fill("5");
-      await editor.getByRole("button", { name: "Enregistrer" }).click();
-      const frequency = editor.getByLabel("Fréquence");
-      await expect(frequency).toHaveAttribute("aria-invalid", "true");
-      await expect(frequency).toHaveAccessibleDescription(
-        "Seule une dépense courante peut se prévoir par semaine",
+      await expect(
+        editor.getByRole("switch", { name: "Abonnement" }),
+      ).toBeVisible();
+
+      // There and back: the week, the day typed, the name and the amount.
+      await flowing.check();
+      await expect(frequency).toHaveValue("weekly");
+      await expect(editor.getByLabel("Jour")).toHaveValue("3");
+      await editor.getByRole("radio", { name: "Revenu", exact: true }).check();
+      await expect(
+        editor.getByRole("radiogroup", { name: /^Quand/ }),
+      ).toHaveCount(0);
+      await editor.getByRole("radio", { name: "Dépense", exact: true }).check();
+      await expect(flowing).toBeChecked();
+      await fixed.check();
+      await expect(editor.getByLabel("Prélevé le")).toHaveValue("5");
+      await expect(editor.getByLabel("Nom", { exact: true })).toHaveValue(
+        "Ménage",
       );
-      await expect(page).toHaveURL(/line=new/);
+      await expect(editor.getByLabel("Montant", { exact: true })).toHaveValue(
+        /^20/,
+      );
+      await expectAccessible(page, "a new line, à date fixe");
+      await shoot(page, "line-editor-a-date-fixe", [390, 1280]);
     });
 
     // A line added from a group starts in that group (owner round, plan-group):
@@ -822,17 +854,19 @@ test.describe
           .getAttribute("value");
         await expect(select).toHaveValue(value ?? "");
         await expect(
-          editor.getByRole("radio", { name: kind, exact: true }),
+          editor.getByRole("radio", { name: new RegExp(`^${kind}`) }),
         ).toBeChecked();
       };
-      for (const group of ["Logement", "Sorties"]) {
+      for (const [group, timing] of [
+        ["Logement", "À date fixe"],
+        ["Sorties", "Au fil du mois"],
+      ] as const) {
         await page.goto(`/plan?month=${MONTH}`);
         await page
           .getByRole("button", { name: `Ajouter une ligne dans ${group}` })
           .click();
-        // plan.md § Fields by kind: _Genre_ is Dépense courante but in
-        // Revenus and Épargne.
-        await opensOn(group, "Dépense courante");
+        // plan.md § Fields by kind: a new line starts from its group.
+        await opensOn(group, timing);
       }
       // A group with a header has its own ⋮ with _Ajouter une ligne_.
       await page.goto(`/plan?month=${MONTH}`);
@@ -840,7 +874,7 @@ test.describe
         .getByRole("button", { name: "Plus d’actions pour Logement" })
         .click();
       await page.getByRole("menuitem", { name: "Ajouter une ligne" }).click();
-      await opensOn("Logement", "Dépense courante");
+      await opensOn("Logement", "À date fixe");
       await page.goto(`/plan?month=${MONTH}`);
       await page
         .getByRole("button", { name: "Ajouter une ligne dans Revenus" })

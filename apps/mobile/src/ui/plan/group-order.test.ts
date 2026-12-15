@@ -61,7 +61,7 @@ describe("groupBands", () => {
     ]);
   });
 
-  it("a group with no active line is in Dépenses courantes", () => {
+  it("a group with no active line is in Dépenses au fil du mois", () => {
     expect(
       groupBands({
         groups: [sante],

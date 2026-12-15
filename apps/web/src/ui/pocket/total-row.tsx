@@ -55,7 +55,10 @@ export function CollapsingTotalRow({
     <div
       data-total=""
       className={cx(
-        "group/total flex min-h-touch-target items-center gap-2 px-4",
+        "group/total flex min-h-touch-target items-center gap-x-2 px-4",
+        // A band's title is never cut (_Dépenses au fil du mois_): where it
+        // and the amount don't fit one line, the amount goes under it.
+        size === "title" && "flex-wrap",
         className,
       )}
     >
@@ -83,10 +86,10 @@ export function CollapsingTotalRow({
         ) : null}
         <span
           className={cx(
-            "pointer-events-none min-w-0 flex-1 truncate",
+            "pointer-events-none min-w-0",
             size === "title"
-              ? "text-title-medium text-on-surface"
-              : TOTAL_LABEL,
+              ? "flex-auto text-title-medium text-on-surface"
+              : cx("flex-1 truncate", TOTAL_LABEL),
           )}
         >
           {label}
@@ -100,7 +103,7 @@ export function CollapsingTotalRow({
           size={size}
           strong={size === "body"}
           inRow
-          className="pointer-events-none shrink-0"
+          className="pointer-events-none ms-auto shrink-0"
         />
       </span>
     </div>

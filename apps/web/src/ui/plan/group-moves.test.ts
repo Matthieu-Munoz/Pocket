@@ -12,7 +12,7 @@ const group = (name: string, sortOrder: number): Group => ({
 });
 
 // The owner's order interleaves the bands: Logement and Abonnements are both
-// _Charges_, with Courses (_Dépenses courantes_) between them.
+// _Dépenses à date fixe_, with Courses (_Dépenses au fil du mois_) between them.
 const logement = group("Logement", 0);
 const courses = group("Courses", 1);
 const abonnements = group("Abonnements", 2);

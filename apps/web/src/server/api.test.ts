@@ -51,7 +51,7 @@ describe("parseJson", () => {
     expect(await res.json()).toEqual({
       error: {
         code: "invalid",
-        message: "Seule une dépense courante peut se prévoir par semaine",
+        message: "Seule une dépense au fil du mois peut se prévoir par semaine",
       },
     });
   });

@@ -300,8 +300,8 @@ describe("SUBSCRIPTIONS_COPY", () => {
     expect(SUBSCRIPTIONS_COPY).toEqual({
       title: "Abonnements",
       emptyTitle: "Aucun abonnement",
-      emptyBody: `Coche «${NN}Abonnement${NN}» sur une charge pour la voir ici.`,
-      footer: `Une charge devient un abonnement avec le réglage «${NN}Abonnement${NN}».`,
+      emptyBody: `Coche «${NN}Abonnement${NN}» sur une dépense à date fixe pour la voir ici.`,
+      footer: `Une dépense à date fixe devient un abonnement avec le réglage «${NN}Abonnement${NN}».`,
     });
   });
 });

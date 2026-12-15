@@ -2,7 +2,7 @@
 // Group identity: the ten colors with their French names,
 // the starter groups (02-color § Group colors). The curated icon grid and the
 // icons' French names are @pocket/shared's (GROUP_ICON_THEMES, groupIconLabel).
-import type { Group, GroupColor, LineKind } from "@pocket/shared";
+import type { GroupColor } from "@pocket/shared";
 
 /** Table order in 02-color: new groups take the next unused one. */
 export const GROUP_COLOR_ORDER: readonly GroupColor[] = [
@@ -64,18 +64,4 @@ export function nextGroupColor(used: readonly GroupColor[]): GroupColor {
     }
   }
   return best;
-}
-
-const normalize = (s: string) =>
-  s.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
-
-/**
- * _Genre_ pre-set from the group (plan.md): _Revenus_ → Revenu, _Épargne_ →
- * Épargne, otherwise Dépense courante.
- */
-export function kindForGroup(group: Pick<Group, "name" | "icon">): LineKind {
-  const name = normalize(group.name);
-  if (name === "revenus") return "income";
-  if (name === "epargne") return "savings";
-  return "spending";
 }

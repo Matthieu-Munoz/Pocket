@@ -152,8 +152,8 @@ describe("closeLinesView (step 2 and the summary)", () => {
     expect(plain(v.range)).toBe("5 nov. → 4 déc.");
     expect(v.sections.map((s) => s.title)).toEqual([
       "Revenus",
-      "Charges",
-      "Dépenses courantes",
+      "Dépenses à date fixe",
+      "Dépenses au fil du mois",
       "Épargne",
     ]);
     const [income, bills, spending, savings] = v.sections;
@@ -331,8 +331,8 @@ describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () =>
       equation.terms.map((t) => [t.label, t.sign, plain(t.amount)]),
     ).toEqual([
       ["Revenus", null, "2 580,00 €"],
-      ["Charges", "−", "1 191,68 €"],
-      ["Dépenses courantes", "−", "390,70 €"],
+      ["Dépenses à date fixe", "−", "1 191,68 €"],
+      ["Dépenses au fil du mois", "−", "390,70 €"],
       ["Épargne", "−", "329,17 €"],
       ["Hors plan", "−", "512,05 €"],
       ["Reporté sur décembre", "−", "30,00 €"],
@@ -340,7 +340,7 @@ describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () =>
     expect(equation.label).toBe("Reste du mois");
     expect(plain(equation.result)).toBe("126,40 €");
     expect(plain(equation.spoken)).toBe(
-      "Revenus 2580 euros, moins charges 1191 euros 68, moins dépenses courantes 390 euros 70, moins épargne 329 euros 17, moins hors plan 512 euros 05, moins reporté sur décembre 30 euros, reste du mois 126 euros 40.",
+      "Revenus 2580 euros, moins dépenses à date fixe 1191 euros 68, moins dépenses au fil du mois 390 euros 70, moins épargne 329 euros 17, moins hors plan 512 euros 05, moins reporté sur décembre 30 euros, reste du mois 126 euros 40.",
     );
   });
 
@@ -360,11 +360,11 @@ describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () =>
       equation.terms.map((t) => [t.label, t.sign, plain(t.amount)]),
     ).toEqual([
       ["Revenus", null, "2 580,00 €"],
-      ["Charges", "−", "1 191,68 €"],
-      ["Dépenses courantes", "−", "390,70 €"],
+      ["Dépenses à date fixe", "−", "1 191,68 €"],
+      ["Dépenses au fil du mois", "−", "390,70 €"],
     ]);
     expect(plain(equation.spoken)).toBe(
-      "Revenus 2580 euros, moins charges 1191 euros 68, moins dépenses courantes 390 euros 70, reste du mois 126 euros 40.",
+      "Revenus 2580 euros, moins dépenses à date fixe 1191 euros 68, moins dépenses au fil du mois 390 euros 70, reste du mois 126 euros 40.",
     );
   });
 
@@ -403,7 +403,7 @@ describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () =>
       firstMonth: false,
     });
     expect([equation.terms[0]?.label, equation.terms[0]?.sign]).toEqual([
-      "Charges",
+      "Dépenses à date fixe",
       "−",
     ]);
   });
@@ -482,8 +482,8 @@ describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () =>
     expect(terms.map((t) => [t.label, t.sign, plain(t.amount)])).toEqual([
       ["Revenus", null, "2 580,00 €"],
       ["Reporté de novembre", "+", "18,00 €"],
-      ["Charges", "−", "1 120,48 €"],
-      ["Dépenses courantes", "−", "252,20 €"],
+      ["Dépenses à date fixe", "−", "1 120,48 €"],
+      ["Dépenses au fil du mois", "−", "252,20 €"],
       ["Épargne", "−", "300,00 €"],
       ["Hors plan", "−", "42,50 €"],
       ["Reporté sur janvier", "−", "105,00 €"],
@@ -509,7 +509,7 @@ describe("closeLinesView: Hors plan, the equation, the skipped rows (C3)", () =>
     expect(plain(elec?.spoken)).toBe(
       "Électricité, pas ce mois-ci, 68 euros d’habitude.",
     );
-    // In its own kind: Électricité under Charges, the provision under Épargne.
+    // In its own kind: Électricité under Dépenses à date fixe, the provision under Épargne.
     const sectionOf = (id: Id) =>
       v.sections.find((s) => s.rows.some((r) => r.lineId === id))?.kind;
     expect(sectionOf(ids.lines.electricite)).toBe("bill");

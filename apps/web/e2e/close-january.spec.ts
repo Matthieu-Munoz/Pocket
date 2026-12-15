@@ -50,14 +50,14 @@ test("Électricité and the provision left à valider, the equation down to 777,
     [
       ["Revenus", "2 580,00 €"],
       ["Reporté de novembre", "+ 18,00 €"],
-      ["Charges", "− 1 120,48 €"],
-      ["Dépenses courantes", "− 252,20 €"],
+      ["Dépenses à date fixe", "− 1 120,48 €"],
+      ["Dépenses au fil du mois", "− 252,20 €"],
       ["Épargne", "− 300,00 €"],
       ["Hors plan", "− 42,50 €"],
       ["Reporté sur janvier", "− 105,00 €"],
       ["Reste du mois", "777,82 €"],
     ],
-    "Revenus 2580 euros, plus reporté de novembre 18 euros, moins charges 1120 euros 48, moins dépenses courantes 252 euros 20, moins épargne 300 euros, moins hors plan 42 euros 50, moins reporté sur janvier 105 euros, reste du mois 777 euros 82.",
+    "Revenus 2580 euros, plus reporté de novembre 18 euros, moins dépenses à date fixe 1120 euros 48, moins dépenses au fil du mois 252 euros 20, moins épargne 300 euros, moins hors plan 42 euros 50, moins reporté sur janvier 105 euros, reste du mois 777 euros 82.",
   );
 
   // Step 3: Reste du mois said once, as the figure's label (C7).

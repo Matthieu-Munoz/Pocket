@@ -351,7 +351,7 @@ export function UpcomingRow({
 
 /**
  * _Hors plan_: the unplanned variant (dashed avatar, ink total, no chevron),
- * the last row of _Dépenses courantes_: it is spending, and it counts in the
+ * the last row of _Dépenses au fil du mois_: it is spending, and it counts in the
  * hero (audit M3).
  * Activity's dashed avatar with `more_horiz`: the row totals many
  * operations, so it carries no one's emoji.

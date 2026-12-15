@@ -14,7 +14,8 @@ import { countLineTransactions, transactionsOf } from "../views/rows";
 import { archivedFilter, inListOrder } from "../views/support";
 import { TestStore, txRow } from "../views/testing";
 
-const WEEKLY_MESSAGE = "Seule une dépense courante peut se prévoir par semaine";
+const WEEKLY_MESSAGE =
+  "Seule une dépense au fil du mois peut se prévoir par semaine";
 const DAY_MESSAGE = "Seule une ligne prévue par semaine peut avoir un jour";
 const JAN = "2027-01" as MonthKey;
 const TODAY = "2026-12-10" as IsoDate;

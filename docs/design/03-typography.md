@@ -33,7 +33,7 @@ Pocket uses the Material 3 type-scale **roles** with Pocket's values. Sizes are 
 | `headlineMedium` | 28 / 36            | 550    | 0        | Setup step titles                                                                                                                |
 | `headlineSmall`  | 24 / 32            | 550    | 0        | Top-level header titles and Accueil's month heading (Android, web compact), dialog titles, sheet titles, empty-state headline    |
 | `titleLarge`     | 22 / 28            | 500    | 0        | Android small top app bar title, Accueil's month heading once compressed, the web month row's name (medium+), card-level figures |
-| `titleMedium`    | 16 / 24            | 600    | 0        | Section titles on a page (_Dépenses courantes_, _À venir_), the month strip's name, list row primary text when emphasised        |
+| `titleMedium`    | 16 / 24            | 600    | 0        | Section titles on a page (_Dépenses au fil du mois_, _À venir_), the month strip's name, list row primary text when emphasised   |
 | `titleSmall`     | 14 / 20            | 600    | 0.1      | Group headers inside lists, day headers in Activity                                                                              |
 | `bodyLarge`      | 16 / 24            | 400    | 0        | List row primary text, form values, paragraphs                                                                                   |
 | `bodyMedium`     | 14 / 20            | 400    | 0.1      | Secondary row text, descriptions, helper text                                                                                    |

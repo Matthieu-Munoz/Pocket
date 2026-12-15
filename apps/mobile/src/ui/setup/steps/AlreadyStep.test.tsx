@@ -1,4 +1,4 @@
-// Step 6's _Revenus et charges_ rows (audit S2, 2026-12-11): each row shows
+// Step 6's _Revenus et dépenses à date fixe_ rows (audit S2, 2026-12-11): each row shows
 // the line's name, its amount beside it, and TalkBack reads the name with
 // the planned amount (_Salaire, 2400 euros prévus_, setup.md §
 // Accessibility). The spoken label once showed as the row's text, so every

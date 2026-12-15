@@ -5,7 +5,7 @@
 //   its cycle, rounded up; the catch-up figure when the first bill comes
 //   sooner) until it is typed over.
 // - _Poche_ lists the live pots, then _Nouvelle poche dans [compte]_ for
-//   each savings account; a new pot is named _Provision [charge]_.
+//   each savings account; a new pot is named _Provision [dépense]_.
 // - _Groupe_ (the bill's) and _Poche_ start unset, so an invalid save lands
 //   on them (Phase 4 plan, Task PF3). The savings line goes to the group
 //   that already holds savings lines (`savingsGroupFor`).

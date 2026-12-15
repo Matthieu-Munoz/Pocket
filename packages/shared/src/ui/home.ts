@@ -55,12 +55,12 @@ export const HOME_COPY = {
   perDay: "par jour",
   thisWeek: "cette semaine",
   sections: {
-    lines: "Dépenses courantes",
+    lines: "Dépenses au fil du mois",
     upcoming: "À venir ce mois-ci",
     unplanned: "Hors plan",
   },
   weekLabel: "Cette semaine",
-  noLines: "Aucune dépense courante prévue.",
+  noLines: "Aucune dépense au fil du mois prévue.",
   addLine: "Ajouter une ligne",
   nothingDue: "Tout est passé ce mois-ci",
   emptyTitle: "Prépare ton premier mois",
@@ -449,7 +449,7 @@ export type BreakdownView = {
 
 /**
  * _D’où vient ce chiffre_ for the current month or a past month not closed:
- * Revenus attendus, Reporté de [mois précédent] (when not 0), Charges et
+ * Revenus attendus, Reporté de [mois précédent] (when not 0), Dépenses à date fixe et
  * épargne, Déjà dépensé, Dont avant Pocket (when not 0), Reste à dépenser.
  */
 export function breakdownRows(
@@ -496,7 +496,7 @@ export function breakdownRows(
   rows.push(
     row(
       "committed",
-      "Charges et épargne",
+      "Dépenses à date fixe et épargne",
       -figures.committed,
       "ledger",
       "plan",
@@ -1059,7 +1059,7 @@ export function moveSheetView(input: MoveSheetInput): MoveSheetView {
   const spending: MoveSection | null =
     spendingRows.length > 0
       ? {
-          title: "Dépenses courantes",
+          title: "Dépenses au fil du mois",
           helper: "Ne change pas le reste à dépenser.",
           rows: spendingRows,
         }

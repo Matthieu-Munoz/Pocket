@@ -4,7 +4,7 @@
 // weekly, or another frequency). The controls are recorders: each records
 // its label, value, options and `onChange` on a host View.
 
-import type { MonthKey } from "@pocket/shared";
+import { type MonthKey, NARROW_NBSP } from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld,
@@ -12,7 +12,7 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import { type HostNode, render } from "@/test/native-host";
 import { LineFields } from "./LineFields";
-import { emptyLineForm, type LineForm } from "./line-form";
+import { emptyLineForm, type LineForm, lineBody } from "./line-form";
 
 // _Changer_ opens the group through local state, which a static render can't
 // press: `kind.open` starts an existing line's _Genre_ opened, as after it.
@@ -65,7 +65,14 @@ vi.mock("../system/AmountField", async () => {
     ),
   };
 });
-vi.mock("../system/Switch", () => ({ Switch: () => null }));
+vi.mock("../system/Switch", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    Switch: (p: Record<string, unknown>) => (
+      <View testID={`switch:${p.label as string}`} {...p} />
+    ),
+  };
+});
 vi.mock("../system/Button", async () => {
   const { View } = await import("@/test/native-host");
   return {
@@ -93,12 +100,15 @@ const spending = (patch: Partial<LineForm>): LineForm => ({
   ...patch,
 });
 
-type Option = { value: string; label: string };
+const QUAND = `radio:Quand${NARROW_NBSP}?`;
+
+type Option = { value: string; label: string; description?: string };
 
 function fields(
   form: LineForm,
   update = vi.fn(),
   order: "existing" | "new" = "new",
+  moreOpen = false,
 ) {
   const tree = render(
     <LineFields
@@ -111,7 +121,7 @@ function fields(
       accounts={[]}
       pots={[]}
       current={DEC}
-      moreOpen={false}
+      moreOpen={moreOpen}
       onMoreOpen={() => {}}
     />,
   );
@@ -177,8 +187,8 @@ describe("LineFields: _Jour_ of a weekly line", () => {
 
   it("a kind change that resets weekly to monthly also clears the day", () => {
     const { get, update } = fields(spending({ weekDay: 3 }));
-    const kind = get("radio:Genre").props.onChange as (k: string) => void;
-    kind("bill");
+    const timing = get(QUAND).props.onChange as (t: string) => void;
+    timing("fixed");
     expect(update).toHaveBeenLastCalledWith(
       expect.objectContaining({ frequency: "monthly", weekDay: null }),
     );
@@ -225,9 +235,11 @@ describe("LineFields: the order follows what's edited (plan.md § Line editor, a
     // Genre is one row: the kind's name and _Changer_, no radio group.
     expect(f.find("radio:Genre")).toBeUndefined();
     const kind = f.tree.nodes.find(
-      (n) => n.type === "Text" && n.text === "Charge",
+      (n) => n.type === "Text" && n.text === "Dépense à date fixe",
     );
-    expect(kind?.props.accessibilityLabel).toBe("Genre\u00A0: Charge");
+    expect(kind?.props.accessibilityLabel).toBe(
+      "Genre\u00A0: Dépense à date fixe",
+    );
     expect(f.get("button:Changer").props.accessibilityLabel).toBe(
       "Changer le genre",
     );
@@ -261,5 +273,107 @@ describe("LineFields: the order follows what's edited (plan.md § Line editor, a
     expect(
       fields(loyer, vi.fn(), "new").get("radio:Genre").props.focusOnMount,
     ).toBe(false);
+  });
+});
+
+describe("LineFields: one _Dépense_, then _Quand ?_ (owner round 3)", () => {
+  const loyer: LineForm = {
+    ...emptyLineForm({
+      groupId: exampleIds.groups.logement,
+      kind: "bill",
+      startMonth: DEC,
+    }),
+    name: "Loyer",
+    amount: 78000,
+    dueDay: "5",
+    automatic: false,
+  };
+  /** The form after picking `value` in the group `testID`. */
+  const pick = (form: LineForm, testID: string, value: string): LineForm => {
+    const update = vi.fn();
+    const onChange = fields(form, update).get(testID).props.onChange as (
+      v: string,
+    ) => void;
+    onChange(value);
+    return { ...form, ...(update.mock.lastCall?.[0] as Partial<LineForm>) };
+  };
+
+  it("_Genre_ has three radios; _Dépense_ shows _Quand ?_ right under it, with helpers", () => {
+    const f = fields(loyer);
+    const genre = f.get("radio:Genre");
+    expect(optionsOf(genre).map((o) => o.label)).toEqual([
+      "Revenu",
+      "Dépense",
+      "Épargne",
+    ]);
+    expect(chosenLabel(genre)).toBe("Dépense");
+    const quand = f.get(QUAND);
+    expect(f.tree.nodes.indexOf(quand)).toBe(f.tree.nodes.indexOf(genre) + 1);
+    expect(
+      optionsOf(quand).map((o) => [
+        o.label,
+        o.description?.replace(/\u00a0/g, " "),
+      ]),
+    ).toEqual([
+      [
+        "À date fixe",
+        "Loyer, abonnements : retiré du reste à dépenser dès le début du mois.",
+      ],
+      ["Au fil du mois", "Courses, essence : retiré quand tu dépenses."],
+    ]);
+    expect(chosenLabel(quand)).toBe("À date fixe");
+  });
+
+  it("_Revenu_ and _Épargne_ ask nothing more", () => {
+    for (const kind of ["income", "savings"] as const)
+      expect(fields({ ...loyer, kind }).find(QUAND)).toBeUndefined();
+  });
+
+  it("_À date fixe_: its day, _Abonnement_, _Payé avec une poche_; saves `bill`", () => {
+    const f = fields(loyer, vi.fn(), "new", true);
+    for (const id of [
+      "text:Prélevé le",
+      "switch:Abonnement",
+      "switch:Payé avec une poche",
+    ])
+      expect(f.find(id), id).toBeDefined();
+    expect(f.find("switch:Reporter le reste au mois suivant")).toBeUndefined();
+    expect(
+      optionsOf(f.get("select:Fréquence")).map((o) => o.label),
+    ).not.toContain("Chaque semaine");
+    expect(lineBody(loyer).kind).toBe("bill");
+  });
+
+  it("_Au fil du mois_: _Chaque semaine_ and _Report_; saves `spending` with no day", () => {
+    const flowing = pick(loyer, QUAND, "flowing");
+    const f = fields(flowing, vi.fn(), "new", true);
+    expect(f.find("text:Prélevé le")).toBeUndefined();
+    expect(f.find("switch:Abonnement")).toBeUndefined();
+    expect(f.find("switch:Reporter le reste au mois suivant")).toBeDefined();
+    expect(optionsOf(f.get("select:Fréquence")).map((o) => o.label)).toContain(
+      "Chaque semaine",
+    );
+    expect(lineBody(flowing)).toMatchObject({ kind: "spending", dueDay: null });
+  });
+
+  it("there and back keeps everything typed", () => {
+    const back = pick(pick(loyer, QUAND, "flowing"), QUAND, "fixed");
+    expect(lineBody(back)).toEqual(lineBody(loyer));
+    const viaIncome = pick(
+      pick(loyer, "radio:Genre", "income"),
+      "radio:Genre",
+      "expense",
+    );
+    expect(lineBody(viaIncome)).toEqual(lineBody(loyer));
+  });
+
+  it("only _Genre_ takes TalkBack's focus when _Changer_ opens it", () => {
+    kind.open = true;
+    try {
+      const f = fields(loyer, vi.fn(), "existing");
+      expect(f.get(QUAND).props.focusOnMount).toBeFalsy();
+    } finally {
+      kind.open = false;
+    }
   });
 });

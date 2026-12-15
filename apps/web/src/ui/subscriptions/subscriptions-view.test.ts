@@ -69,7 +69,7 @@ describe("subscriptionsView (subscriptions.md, the example)", () => {
     ]);
     expect(view.items.every((i) => i.group?.name === "Abonnements")).toBe(true);
     expect(view.footer).toBe(
-      "Une charge devient un abonnement avec le réglage « Abonnement ».",
+      "Une dépense à date fixe devient un abonnement avec le réglage « Abonnement ».",
     );
     expect(view.note).toBeNull();
   });

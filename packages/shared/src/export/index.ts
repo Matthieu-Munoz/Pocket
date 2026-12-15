@@ -9,7 +9,6 @@ import { strToU8, zipSync } from "fflate";
 import { type ExportJson, exportJsonSchema } from "../api/export";
 import type { AccountKind } from "../domain/accounts";
 import type { Timestamp } from "../domain/common";
-import type { LineKind } from "../domain/lines";
 import type { CarriedReason, MonthClose } from "../domain/months";
 import { type Id, type IsoDate, POCKET_TIME_ZONE } from "../domain/primitives";
 import type {
@@ -24,6 +23,7 @@ import {
   groupIconLabel,
   isGroupIcon,
 } from "../ui/group-icons";
+import { LINE_KIND_LABELS } from "../ui/line-kind";
 import { FREQUENCY_LABELS } from "../ui/schedule";
 
 // ---- CSV cells ----
@@ -109,12 +109,6 @@ const SOURCE_WORDS: Record<TransactionSource, string> = {
   manual: "Manuelle",
   automatic: "Automatique",
   due: "À valider",
-};
-const LINE_KIND_WORDS: Record<LineKind, string> = {
-  income: "Revenu",
-  bill: "Charge",
-  spending: "Dépense courante",
-  savings: "Épargne",
 };
 const PENDING_WORDS: Record<PendingTransferKind, string> = {
   potRepay: "À reprendre",
@@ -237,7 +231,7 @@ export function csvFiles(data: ExportJson): Record<CsvFileName, string> {
       data.lines.map((l) => [
         group(l.groupId),
         l.name,
-        LINE_KIND_WORDS[l.kind],
+        LINE_KIND_LABELS[l.kind],
         csvAmount(l.amount),
         FREQUENCY_LABELS[l.frequency],
         l.weekDay === null ? "" : capitalize(weekDayName(l.weekDay)),

@@ -60,7 +60,7 @@ function SectionTitle({ id, children }: { id: string; children: string }) {
   );
 }
 
-/** _Hors plan_, the last row of _Dépenses courantes_: it is spending, and it counts in the hero (audit M3). */
+/** _Hors plan_, the last row of _Dépenses au fil du mois_: it is spending, and it counts in the hero (audit M3). */
 export function UnplannedRow({
   view,
   href,
@@ -90,7 +90,7 @@ export function UnplannedRow({
 
 /**
  * Home on the web (home.md § Web layout): the month header (bars spec) as the page
- * header, the hero card, _Dépenses courantes_ closed by _Hors plan_ (audit
+ * header, the hero card, _Dépenses au fil du mois_ closed by _Hors plan_ (audit
  * M3); _À venir ce mois-ci_ in the side pane from 1100px, under the main
  * column below.
  * Validate, skip and move money end with a snackbar offering _Annuler_.
