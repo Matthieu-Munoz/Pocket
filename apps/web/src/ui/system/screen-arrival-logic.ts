@@ -25,9 +25,27 @@ type Navigation = EventTarget & {
 /**
  * Whether the current history entry was reached by back or forward: the
  * Navigation API's `navigate` event names a traversal's destination before
- * the router (or anything else) renders it. Without the API: never.
+ * the router (or anything else) renders it. Without the API (`win`), a
+ * `popstate` marks the URL it lands on as reached by back, until the URL
+ * changes again (WF-1).
  */
-export function watchTraversals(nav: Navigation | undefined): () => boolean {
+export function watchTraversals(
+  nav: Navigation | undefined,
+  win?: EventTarget & { readonly location: { readonly href: string } },
+): () => boolean {
+  if (!nav && win) {
+    let poppedTo: string | null = null;
+    win.addEventListener("popstate", () => {
+      poppedTo = win.location.href;
+    });
+    return () => {
+      if (poppedTo === null) return false;
+      if (poppedTo === win.location.href) return true;
+      // A new URL since the back: forward from here on.
+      poppedTo = null;
+      return false;
+    };
+  }
   let traversedTo: string | null = null;
   nav?.addEventListener("navigate", (e) => {
     const event = e as Event & {
@@ -43,29 +61,61 @@ export function watchTraversals(nav: Navigation | undefined): () => boolean {
 
 type Animated = {
   classList: { add(name: string): void; remove(name: string): void };
+  style: {
+    setProperty(name: string, value: string): void;
+    removeProperty(name: string): void;
+  };
   readonly offsetWidth: number;
   getAnimations(): readonly { finished: Promise<unknown> }[];
+  /** Elements, each an HTML or SVG element in the page (a `style`). */
+  readonly children: ArrayLike<unknown>;
 };
 
 const ARRIVE = "pocket-arrive";
-const plays = new WeakMap<Animated, number>();
+const plays = new WeakMap<Animated, { play: number; rows: Animated[] }>();
 
 /**
- * Plays `.pocket-arrive` on `el` from its start, then takes the class off
- * once it ends: nothing stays filled (a kept `translate` would make the
- * screen the containing block of its fixed parts), and a newer arrival keeps
- * its own.
+ * The screen's rows, top to bottom: the children of the first element under
+ * `el` that has more than one (the page's wrappers passed through); a screen
+ * of one block is that block.
+ */
+export function arrivalRows(el: Animated): Animated[] {
+  let at = el;
+  while (at.children.length === 1) at = at.children[0] as Animated;
+  return at.children.length > 1
+    ? (Array.from(at.children) as Animated[])
+    : [el];
+}
+
+/**
+ * Plays `.pocket-arrive` on the screen's rows from their start, each with
+ * its index as `--i` (06-motion § Screen arrival: `stagger-list` apart,
+ * capped at `stagger-cap`, in CSS), then takes the class and `--i` off once
+ * they end: nothing stays filled (a kept `translate` would make a row the
+ * containing block of its fixed parts), and a newer arrival keeps its own.
  */
 export function replayArrival(el: Animated): void {
-  const play = (plays.get(el) ?? 0) + 1;
-  plays.set(el, play);
-  el.classList.remove(ARRIVE);
-  // Reading layout ends the old animation before the class comes back.
+  const before = plays.get(el);
+  const play = (before?.play ?? 0) + 1;
+  const rows = arrivalRows(el);
+  plays.set(el, { play, rows });
+  const clear = (row: Animated) => {
+    row.classList.remove(ARRIVE);
+    row.style.removeProperty("--i");
+  };
+  for (const row of before?.rows ?? []) if (!rows.includes(row)) clear(row);
+  rows.forEach((row, i) => {
+    row.classList.remove(ARRIVE);
+    row.style.setProperty("--i", String(i));
+  });
+  // Reading layout ends the old animations before the class comes back.
   void el.offsetWidth;
-  el.classList.add(ARRIVE);
-  Promise.all(el.getAnimations().map((a) => a.finished)).then(
+  for (const row of rows) row.classList.add(ARRIVE);
+  Promise.all(
+    rows.flatMap((row) => row.getAnimations().map((a) => a.finished)),
+  ).then(
     () => {
-      if (plays.get(el) === play) el.classList.remove(ARRIVE);
+      if (plays.get(el)?.play === play) for (const row of rows) clear(row);
     },
     () => {},
   );
@@ -79,4 +129,5 @@ export const cameBack: () => boolean =
         "navigation" in window
           ? (window.navigation as unknown as Navigation)
           : undefined,
+        window,
       );
