@@ -69,8 +69,12 @@ export type StoreContext = {
   newId: () => Id;
 };
 
-/** Called after every change to the state, with the notes it brought (a conflict). */
-export type StoreListener = (notes: readonly Note[]) => void;
+/**
+ * Called after every change to the state, with the notes it brought (a
+ * conflict). `more`: the change is one page of a pull with more to come, so
+ * a screen can wait for the last one (Y7).
+ */
+export type StoreListener = (notes: readonly Note[], more: boolean) => void;
 
 /** The typed words that allow `wipe` (design §8.3, §8.5). */
 export type WipeConfirmation = "SUPPRIMER" | "RECOMMENCER";
@@ -413,7 +417,9 @@ export class LocalStore {
           pulledOnce: true,
         };
       }
-      if (plan.put.size > 0 || plan.notes.length > 0) this.emit(plan.notes);
+      if (plan.put.size > 0 || plan.notes.length > 0) {
+        this.emit(plan.notes, !opts.complete);
+      }
       if (opts.complete) await this.snapshotNow();
       else if (plan.put.size > 0) this.scheduleSnapshot();
     });
@@ -1109,10 +1115,10 @@ export class LocalStore {
     return next;
   }
 
-  private emit(notes: readonly Note[]): void {
+  private emit(notes: readonly Note[], more = false): void {
     for (const listener of this.listeners) {
       try {
-        listener(notes);
+        listener(notes, more);
       } catch {
         // A screen's listener never breaks the store.
       }

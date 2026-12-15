@@ -79,6 +79,107 @@ const account = {
   },
 } as const;
 
+describe("a long pull (Y7)", () => {
+  /** A relay holding five accounts, one row a page, and a phone that has pulled none. */
+  async function longPull() {
+    const relay = new FakeRelay();
+    const other = controller(new DatabaseSync(":memory:"), secure(), relay);
+    const filled = await other.startWithKey(entry);
+    for (let n = 0; n < 5; n++) {
+      await filled.run({
+        ...account,
+        body: { ...account.body, name: `Compte ${n}`, sortOrder: n },
+      });
+    }
+    await filled.settled();
+    await other.sync()?.syncNow();
+    const pages = relay.slots.size;
+    expect(pages).toBeGreaterThanOrEqual(5);
+    relay.pageSize = 1;
+
+    const s = secure();
+    let onPage = async (_page: number) => {};
+    let page = 0;
+    const pull = relay.pull.bind(relay);
+    const c = controller(new DatabaseSync(":memory:"), s, {
+      ...relay,
+      push: relay.push.bind(relay),
+      pull: (async (after: number) => {
+        await onPage(page++);
+        return pull(after);
+      }) as never,
+    } as unknown as FakeRelay);
+    return {
+      c,
+      pages,
+      accounts: () => {
+        const phase = c.getPhase();
+        return phase.phase === "ready" ? phase.store.state.all("account") : [];
+      },
+      eachPage: (f: (page: number) => Promise<void>) => {
+        onPage = f;
+      },
+    };
+  }
+
+  it("the screens' state changes once, at its end, not at each page", async () => {
+    const { c, pages, accounts, eachPage } = await longPull();
+    const versions = new Set<number>();
+    const landed: number[] = [];
+    eachPage(async () => {
+      versions.add(c.getStateVersion());
+      landed.push(accounts().length);
+    });
+    const told: number[] = [];
+    c.subscribe(() => told.push(c.getStateVersion()));
+    await c.startWithKey(entry);
+    const opened = c.getStateVersion();
+    await c.sync()?.settled();
+    expect(landed.length).toBeGreaterThanOrEqual(pages);
+    // The rows landed page by page, the state's version held.
+    expect(landed.at(-1)).toBeGreaterThan(1);
+    expect([...versions].filter((v) => v > opened)).toEqual([]);
+    expect(c.getStateVersion()).toBe(opened + 1);
+    expect(told.at(-1)).toBe(opened + 1);
+    expect(accounts()).toHaveLength(5);
+  });
+
+  it("a save made during it shows at once", async () => {
+    const { c, eachPage } = await longPull();
+    let before = 0;
+    let after = 0;
+    eachPage(async (page) => {
+      if (page !== 3) return;
+      const phase = c.getPhase();
+      if (phase.phase !== "ready") throw new Error(phase.phase);
+      before = c.getStateVersion();
+      await phase.store.run({
+        ...account,
+        body: { ...account.body, name: "Livret A", sortOrder: 9 },
+      });
+      after = c.getStateVersion();
+    });
+    await c.startWithKey(entry);
+    await c.sync()?.settled();
+    expect(after).toBe(before + 1);
+  });
+
+  it("cut half-way: what landed shows once the sync stops", async () => {
+    const { c, accounts, eachPage } = await longPull();
+    let during = 0;
+    eachPage(async (page) => {
+      if (page < 3) return;
+      during = c.getStateVersion();
+      throw new ApiError(0, "network", "…");
+    });
+    await c.startWithKey(entry);
+    await c.sync()?.settled();
+    expect(c.getSyncStatus().state).toBe("offline");
+    expect(accounts().length).toBeGreaterThan(0);
+    expect(c.getStateVersion()).toBe(during + 1);
+  });
+});
+
 describe("the local controller", () => {
   it("discardUnsent: the changes that can't be sent go only with SUPPRIMER; the records stay", async () => {
     const raw = new DatabaseSync(":memory:");
