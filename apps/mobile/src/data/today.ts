@@ -21,9 +21,28 @@ function pinnedToday(): IsoDate | null {
   return pinned.success ? pinned.data : null;
 }
 
-/** Today in Pocket's time zone, or the pinned date in a development build. */
-export function deviceToday(now: Date = new Date()): IsoDate {
-  return pinnedToday() ?? todayIn(POCKET_TIME_ZONE, now);
+/** The store's offset to the relay's clock, in ms (`StoreMeta.clockOffsetMs`). */
+let clockOffset: () => number = () => 0;
+
+/**
+ * Where the corrected today's offset comes from: the local store, once open
+ * (`local-store/device.ts`). Registered rather than imported, so this module
+ * stays free of the store (tests and the store's own `today`).
+ */
+export function setClockOffset(source: () => number): void {
+  clockOffset = source;
+}
+
+/**
+ * Today in Pocket's time zone, or the pinned date in a development build.
+ * With no date given, the corrected today: the wall clock plus the store's
+ * offset to the relay, so Add's default date and every write a screen dates
+ * agree with the store's own today on a phone whose clock is wrong (R4,
+ * ledger C-3). With no offset known it is the device's own clock.
+ */
+export function deviceToday(now?: Date): IsoDate {
+  const at = now ?? new Date(Date.now() + clockOffset());
+  return pinnedToday() ?? todayIn(POCKET_TIME_ZONE, at);
 }
 
 /** The day a timestamp falls on in Pocket's time zone (never pinned: a row's own time). */

@@ -14,7 +14,7 @@ import { AppState } from "react-native";
 import { cryptoProvider } from "@/crypto/provider";
 import { API_URL } from "../api";
 import { isOnline } from "../network";
-import { deviceToday } from "../today";
+import { deviceToday, setClockOffset } from "../today";
 import { createLocalController, type LocalController } from "./controller";
 import { createKeyStore } from "./key-store";
 import { relayApiOf } from "./relay";
@@ -81,6 +81,11 @@ export function localController(): LocalController {
     onUnauthorized: (code) => session.onUnauthorized?.(code),
   });
   controller = created;
+  // Screens' today follows the store's corrected clock (R4, C-3).
+  setClockOffset(() => {
+    const phase = created.getPhase();
+    return phase.phase === "ready" ? phase.store.meta.clockOffsetMs : 0;
+  });
 
   Network.getNetworkStateAsync().then(
     (state) => created.setOnline(isOnline(state)),

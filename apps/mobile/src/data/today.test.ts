@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { deviceToday } from "./today";
+import { deviceToday, setClockOffset } from "./today";
 
 // The phone's "today" (plan 2026-12-09, Decisions: a pinned today for tests
 // and the emulator).
@@ -45,6 +45,35 @@ describe("deviceToday", () => {
       vi.stubEnv("EXPO_PUBLIC_POCKET_TODAY", value);
       expect(deviceToday(MARCH)).toBe("2027-03-01");
     }
+  });
+});
+
+describe("the corrected today (R4, C-3)", () => {
+  afterEach(() => {
+    setClockOffset(() => 0);
+    vi.useRealTimers();
+  });
+
+  it("with no date given: the wall clock plus the store's offset to the relay", () => {
+    // The phone set to 2030; the relay says 10 December 2026.
+    vi.useFakeTimers({ now: new Date("2030-06-01T12:00:00.000Z") });
+    const offset =
+      Date.parse("2026-12-10T12:00:00.000Z") -
+      Date.parse("2030-06-01T12:00:00.000Z");
+    setClockOffset(() => offset);
+    expect(deviceToday()).toBe("2026-12-10");
+  });
+
+  it("a date given is read as it is (the store passes its corrected clock)", () => {
+    setClockOffset(() => 86_400_000);
+    expect(deviceToday(new Date("2027-03-01T12:00:00.000Z"))).toBe(
+      "2027-03-01",
+    );
+  });
+
+  it("no offset known: the device's own clock", () => {
+    vi.useFakeTimers({ now: new Date("2027-03-01T12:00:00.000Z") });
+    expect(deviceToday()).toBe("2027-03-01");
   });
 });
 
