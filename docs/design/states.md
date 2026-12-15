@@ -237,6 +237,8 @@ Hostile cases: another zone (a flight between two runs: no change), the DST week
 
 `apps/mobile/src/ui/add/draft.ts` (screen state, mobile-today): `newDraft` (the defaults: the last account, today, the counts-for suggestion), then `setType` (`expense`, `income`, `transfer`; fields that don't fit the type cleared), `setRefund`, `setPot`, `selectLine` (a due line fills its planned amount), `setAccount`; edit mode starts from the stored transaction. _Enregistrer_ saves `transaction.upsert` with an id made at the save (`newId()`, the stored one in edit mode); the screen's gate (`onceAtATime` in `AddScreen.tsx`) lets one save run at a time and stays shut once it saved, so a double tap, or a row and the keyboard's action key together, write once. A sync landing while it is open never replaces what is typed (sync's Y2).
 
+**Missing:** R8: on the emulator's store before setup (the stress run's dry run), every save from Add was refused with the generic _La requête est invalide._: the draft can't be saved and the message doesn't say why. Cause not established (likely a draft with no account).
+
 ## The month close
 
 `packages/shared/src/commands/close.ts`; Android's gate `apps/mobile/src/ui/close/close-actions.ts`.

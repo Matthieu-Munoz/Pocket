@@ -313,7 +313,7 @@ describe("the app lock", () => {
 // - back in front after 5 minutes or more away by the wall clock (or a
 //   clock set back past the leaving), it is locked, whatever came before.
 //   The wall clock is the only one read: a clock set back by about the time
-//   away reads as a short absence (R9).
+//   away reads as a short absence (R7).
 describe("the app lock, every sequence (exhaustive, length ≤ 6)", () => {
   type Move =
     | "away"
