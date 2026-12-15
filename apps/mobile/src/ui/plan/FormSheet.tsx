@@ -35,6 +35,7 @@ import {
   sheetWidth,
 } from "../system/keyboard";
 import { PocketHost } from "../system/PocketHost";
+import { ScrollPress } from "../system/Pressable";
 import { useSheetKeyboard } from "../system/Screen";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -86,84 +87,95 @@ export function FormSheet({
   return (
     <>
       {asking ? null : (
-        <PocketHost style={styles.host}>
-          <ModalBottomSheet
-            ref={ref}
-            onDismissRequest={() => (dirty ? setAsking(true) : onClose())}
-            skipPartiallyExpanded
-            sheetGesturesEnabled={!dirty}
-            properties={{
-              shouldDismissOnBackPress: true,
-              shouldDismissOnClickOutside: !dirty,
-            }}
-            containerColor={theme.colors.surfaceContainerLow}
-            scrimColor={withOpacity(theme.colors.scrim, elevation.scrimOpacity)}
-          >
-            <RNHostView matchContents={{ vertical: true }}>
-              <View style={[styles.sheet, { width: sheetWidth(width) }]}>
-                <View
-                  onLayout={(e) => setTitleHeight(e.nativeEvent.layout.height)}
-                >
-                  <Text
-                    accessibilityRole="header"
-                    style={[
-                      textStyle("headlineSmall"),
-                      styles.title,
-                      prose && styles.proseTitle,
-                      subtitle !== undefined && styles.titleOverSubtitle,
-                      { color: theme.colors.onSurface },
-                    ]}
+        <ScrollPress on={false}>
+          <PocketHost style={styles.host}>
+            <ModalBottomSheet
+              ref={ref}
+              onDismissRequest={() => (dirty ? setAsking(true) : onClose())}
+              skipPartiallyExpanded
+              sheetGesturesEnabled={!dirty}
+              properties={{
+                shouldDismissOnBackPress: true,
+                shouldDismissOnClickOutside: !dirty,
+              }}
+              containerColor={theme.colors.surfaceContainerLow}
+              scrimColor={withOpacity(
+                theme.colors.scrim,
+                elevation.scrimOpacity,
+              )}
+            >
+              <RNHostView matchContents={{ vertical: true }}>
+                <View style={[styles.sheet, { width: sheetWidth(width) }]}>
+                  <View
+                    onLayout={(e) =>
+                      setTitleHeight(e.nativeEvent.layout.height)
+                    }
                   >
-                    {title}
-                  </Text>
-                  {subtitle !== undefined ? (
                     <Text
+                      accessibilityRole="header"
                       style={[
-                        textStyle("bodyLarge"),
+                        textStyle("headlineSmall"),
                         styles.title,
                         prose && styles.proseTitle,
-                        { color: theme.colors.onSurfaceVariant },
+                        subtitle !== undefined && styles.titleOverSubtitle,
+                        { color: theme.colors.onSurface },
                       ]}
                     >
-                      {subtitle}
+                      {title}
                     </Text>
-                  ) : null}
+                    {subtitle !== undefined ? (
+                      <Text
+                        style={[
+                          textStyle("bodyLarge"),
+                          styles.title,
+                          prose && styles.proseTitle,
+                          { color: theme.colors.onSurfaceVariant },
+                        ]}
+                      >
+                        {subtitle}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <ScrollPress>
+                    <ScrollView
+                      ref={sheetKeyboard.ref}
+                      nestedScrollEnabled
+                      keyboardShouldPersistTaps="handled"
+                      onLayout={sheetKeyboard.onLayout}
+                      onScroll={sheetKeyboard.onScroll}
+                      scrollEventThrottle={16}
+                      onScrollBeginDrag={sheetKeyboard.onScrollBeginDrag}
+                      style={{
+                        maxHeight: sheetMaxHeight({
+                          window: height,
+                          top: insets.top,
+                          bottom: insets.bottom,
+                          chrome: sheetChrome({
+                            title: titleHeight,
+                            action: actionHeight,
+                            padding: SHEET_BOTTOM,
+                          }),
+                          keyboard,
+                        }),
+                      }}
+                      contentContainerStyle={styles.fields}
+                    >
+                      {children}
+                    </ScrollView>
+                  </ScrollPress>
+                  <View
+                    onLayout={(e) =>
+                      setActionHeight(e.nativeEvent.layout.height)
+                    }
+                    style={styles.action}
+                  >
+                    {action(close)}
+                  </View>
                 </View>
-                <ScrollView
-                  ref={sheetKeyboard.ref}
-                  nestedScrollEnabled
-                  keyboardShouldPersistTaps="handled"
-                  onLayout={sheetKeyboard.onLayout}
-                  onScroll={sheetKeyboard.onScroll}
-                  scrollEventThrottle={16}
-                  onScrollBeginDrag={sheetKeyboard.onScrollBeginDrag}
-                  style={{
-                    maxHeight: sheetMaxHeight({
-                      window: height,
-                      top: insets.top,
-                      bottom: insets.bottom,
-                      chrome: sheetChrome({
-                        title: titleHeight,
-                        action: actionHeight,
-                        padding: SHEET_BOTTOM,
-                      }),
-                      keyboard,
-                    }),
-                  }}
-                  contentContainerStyle={styles.fields}
-                >
-                  {children}
-                </ScrollView>
-                <View
-                  onLayout={(e) => setActionHeight(e.nativeEvent.layout.height)}
-                  style={styles.action}
-                >
-                  {action(close)}
-                </View>
-              </View>
-            </RNHostView>
-          </ModalBottomSheet>
-        </PocketHost>
+              </RNHostView>
+            </ModalBottomSheet>
+          </PocketHost>
+        </ScrollPress>
       )}
       {asking ? (
         <DiscardDialog

@@ -3,11 +3,12 @@
 // `onSurface` 38 %. Long-press shows its label as a plain tooltip (Android's
 // equivalent of the web's hover tooltip).
 import { motion, size } from "@pocket/tokens";
-import { Pressable, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { Icon, type SymbolName } from "./Icon";
 import { ICON_PRESS_RETENTION, iconButtonTint } from "./icon-button";
+import { Pressable } from "./Pressable";
 import { usePlainTooltip } from "./Tooltip";
 
 export type IconButtonProps = {

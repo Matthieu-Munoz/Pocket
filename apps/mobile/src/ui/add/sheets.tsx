@@ -24,7 +24,6 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -51,6 +50,7 @@ import {
 } from "../system/keyboard";
 import { NotesField } from "../system/NotesField";
 import { PocketHost } from "../system/PocketHost";
+import { Pressable, ScrollPress } from "../system/Pressable";
 import type { PocketTone } from "../system/pocket-shape";
 import { useSheetKeyboard } from "../system/Screen";
 import { SearchField } from "../system/SearchField";
@@ -205,44 +205,48 @@ export function AddSheet({
     closeAfter(sheet ? () => sheet.hide() : undefined, onClose);
   };
   return (
-    <PocketHost style={styles.host}>
-      <ModalBottomSheet
-        ref={ref}
-        onDismissRequest={onClose}
-        skipPartiallyExpanded={!long}
-        containerColor={theme.colors.surfaceContainerLow}
-        scrimColor={withOpacity(theme.colors.scrim, elevation.scrimOpacity)}
-      >
-        {/* The sheet's width, the content's height (as the other sheets):
+    <ScrollPress on={false}>
+      <PocketHost style={styles.host}>
+        <ModalBottomSheet
+          ref={ref}
+          onDismissRequest={onClose}
+          skipPartiallyExpanded={!long}
+          containerColor={theme.colors.surfaceContainerLow}
+          scrimColor={withOpacity(theme.colors.scrim, elevation.scrimOpacity)}
+        >
+          {/* The sheet's width, the content's height (as the other sheets):
             matching both axes sized the content to its widest child. */}
-        <RNHostView matchContents={{ vertical: true }}>
-          <View style={[styles.sheet, { width: sheetWidth(width) }]}>
-            <View onLayout={(e) => setTitleHeight(e.nativeEvent.layout.height)}>
-              <Text
-                accessibilityRole="header"
-                style={[
-                  textStyle("headlineSmall"),
-                  styles.title,
-                  { color: theme.colors.onSurface },
-                ]}
-              >
-                {title}
-              </Text>
-              {header}
-            </View>
-            {children(close, scroll)}
-            {footer ? (
+          <RNHostView matchContents={{ vertical: true }}>
+            <View style={[styles.sheet, { width: sheetWidth(width) }]}>
               <View
-                onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
-                style={styles.footer}
+                onLayout={(e) => setTitleHeight(e.nativeEvent.layout.height)}
               >
-                {footer(close)}
+                <Text
+                  accessibilityRole="header"
+                  style={[
+                    textStyle("headlineSmall"),
+                    styles.title,
+                    { color: theme.colors.onSurface },
+                  ]}
+                >
+                  {title}
+                </Text>
+                {header}
               </View>
-            ) : null}
-          </View>
-        </RNHostView>
-      </ModalBottomSheet>
-    </PocketHost>
+              {children(close, scroll)}
+              {footer ? (
+                <View
+                  onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
+                  style={styles.footer}
+                >
+                  {footer(close)}
+                </View>
+              ) : null}
+            </View>
+          </RNHostView>
+        </ModalBottomSheet>
+      </PocketHost>
+    </ScrollPress>
   );
 }
 
@@ -569,74 +573,76 @@ export function LinePickerSheet({
       }
     >
       {(close, { maxHeight }) => (
-        <ScrollView
-          nestedScrollEnabled
-          keyboardShouldPersistTaps="handled"
-          style={{ maxHeight }}
-        >
-          {query === "" ? (
-            <PickRow
-              label={ADD_COPY.unplanned}
-              selected={selectedId === null}
-              leading={
-                <Icon
-                  name="block"
-                  size={size.iconInline}
-                  color={theme.colors.onSurfaceVariant}
-                />
-              }
-              onPress={() => {
-                onPick(null);
-                close();
-              }}
-            />
-          ) : null}
-          {sections.length === 0 ? (
-            <Text
-              style={[
-                textStyle("bodyMedium"),
-                styles.empty,
-                { color: theme.colors.onSurfaceVariant },
-              ]}
-            >
-              {ADD_COPY.noLineFor(query)}
-            </Text>
-          ) : null}
-          {sections.map((section) => (
-            <View key={section.group.id}>
-              <View style={styles.groupHeader} accessibilityRole="header">
-                <GroupAvatar group={section.group} size="chip" />
-                <Text
-                  style={[
-                    textStyle("titleSmall"),
-                    styles.rowLabel,
-                    { color: theme.colors.onSurface },
-                  ]}
-                >
-                  {section.group.name}
-                </Text>
+        <ScrollPress>
+          <ScrollView
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            style={{ maxHeight }}
+          >
+            {query === "" ? (
+              <PickRow
+                label={ADD_COPY.unplanned}
+                selected={selectedId === null}
+                leading={
+                  <Icon
+                    name="block"
+                    size={size.iconInline}
+                    color={theme.colors.onSurfaceVariant}
+                  />
+                }
+                onPress={() => {
+                  onPick(null);
+                  close();
+                }}
+              />
+            ) : null}
+            {sections.length === 0 ? (
+              <Text
+                style={[
+                  textStyle("bodyMedium"),
+                  styles.empty,
+                  { color: theme.colors.onSurfaceVariant },
+                ]}
+              >
+                {ADD_COPY.noLineFor(query)}
+              </Text>
+            ) : null}
+            {sections.map((section) => (
+              <View key={section.group.id}>
+                <View style={styles.groupHeader} accessibilityRole="header">
+                  <GroupAvatar group={section.group} size="chip" />
+                  <Text
+                    style={[
+                      textStyle("titleSmall"),
+                      styles.rowLabel,
+                      { color: theme.colors.onSurface },
+                    ]}
+                  >
+                    {section.group.name}
+                  </Text>
+                </View>
+                {section.rows.map((row) => (
+                  <PickRow
+                    key={row.line.id}
+                    label={row.line.name}
+                    selected={row.line.id === selectedId}
+                    trailing={
+                      <MoneyText
+                        cents={row.planned}
+                        kind="planned"
+                        amountStyle="small"
+                      />
+                    }
+                    onPress={() => {
+                      onPick(row);
+                      close();
+                    }}
+                  />
+                ))}
               </View>
-              {section.rows.map((row) => (
-                <PickRow
-                  key={row.line.id}
-                  label={row.line.name}
-                  selected={row.line.id === selectedId}
-                  trailing={
-                    <MoneyText
-                      cents={row.planned}
-                      kind="planned"
-                      amountStyle="small"
-                    />
-                  }
-                  onPress={() => {
-                    onPick(row);
-                    close();
-                  }}
-                />
-              ))}
-            </View>
-          ))}
-        </ScrollView>
+            ))}
+          </ScrollView>
+        </ScrollPress>
       )}
     </AddSheet>
   );
@@ -721,112 +727,114 @@ export function OptionsSheet({
       )}
     >
       {(_close, sheet) => (
-        <ScrollView
-          ref={sheet.ref}
-          testID="options-fields"
-          nestedScrollEnabled
-          keyboardShouldPersistTaps="handled"
-          onScroll={sheet.onScroll}
-          onLayout={sheet.onLayout}
-          onScrollBeginDrag={sheet.onScrollBeginDrag}
-          scrollEventThrottle={16}
-          style={{ maxHeight: sheet.maxHeight }}
-          contentContainerStyle={styles.form}
-        >
-          {/* The notes field (pocket-controls § Text field family): the
+        <ScrollPress>
+          <ScrollView
+            ref={sheet.ref}
+            testID="options-fields"
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            onScroll={sheet.onScroll}
+            onLayout={sheet.onLayout}
+            onScrollBeginDrag={sheet.onScrollBeginDrag}
+            scrollEventThrottle={16}
+            style={{ maxHeight: sheet.maxHeight }}
+            contentContainerStyle={styles.form}
+          >
+            {/* The notes field (pocket-controls § Text field family): the
                 placeholder and the text wrap at any font size. */}
-          <NotesField
-            label={ADD_COPY.description}
-            value={description}
-            onChange={onDescription}
-            placeholder={ADD_COPY.descriptionPlaceholder}
-            autoFocus={focus === "description"}
-            maxLength={200}
-          />
-          <View style={styles.tags}>
-            {tags.map((t) => (
-              <Chip
-                key={t}
-                label={t}
-                wrap
-                onRemove={() => onTags((all) => all.filter((x) => x !== t))}
-              />
-            ))}
-          </View>
-          <TextField
-            label={ADD_COPY.tags}
-            value={draftTag}
-            onChangeText={setDraftTag}
-            onSubmit={addTag}
-            placeholder={ADD_COPY.tagPlaceholder}
-            autoFocus={focus === "tags"}
-            maxLength={60}
-          />
-          {suggestions.length > 0 ? (
+            <NotesField
+              label={ADD_COPY.description}
+              value={description}
+              onChange={onDescription}
+              placeholder={ADD_COPY.descriptionPlaceholder}
+              autoFocus={focus === "description"}
+              maxLength={200}
+            />
             <View style={styles.tags}>
-              {suggestions.map((t) => (
+              {tags.map((t) => (
                 <Chip
                   key={t}
                   label={t}
                   wrap
-                  leading={
-                    <Icon
-                      name="sell"
-                      size={size.iconInline}
-                      color={theme.colors.onSurfaceVariant}
-                    />
-                  }
-                  onPress={() => addTag(t)}
+                  onRemove={() => onTags((all) => all.filter((x) => x !== t))}
                 />
               ))}
             </View>
-          ) : null}
-          {pot && !refund ? (
-            <>
-              <Switch
-                label={ADD_COPY.payWithPot}
-                checked={potOpen || pot.selectedId !== null}
-                disabled={pot.locked}
-                onChange={(on) => {
-                  setPotOpen(on);
-                  if (!on) pot.onPick(null);
-                }}
-              />
-              {potOpen || pot.selectedId !== null ? (
-                <View style={styles.potRows}>
-                  <PotRows
-                    pots={
-                      pot.locked
-                        ? pot.pots.filter((p) => p.id === pot.selectedId)
-                        : pot.pots
-                    }
-                    selectedId={pot.selectedId}
-                    onPick={(id) => {
-                      if (!pot.locked) pot.onPick(id);
-                    }}
-                  />
-                </View>
-              ) : null}
-            </>
-          ) : null}
-          {refund !== null ? (
-            <Switch
-              label={ADD_COPY.refund}
-              checked={refund}
-              disabled={pot?.locked === true && pot.selectedId !== null}
-              onChange={onRefund}
+            <TextField
+              label={ADD_COPY.tags}
+              value={draftTag}
+              onChangeText={setDraftTag}
+              onSubmit={addTag}
+              placeholder={ADD_COPY.tagPlaceholder}
+              autoFocus={focus === "tags"}
+              maxLength={60}
             />
-          ) : null}
-          <SelectField
-            label={ADD_COPY.countsForLabel}
-            value={countsFor}
-            options={countsForChoices.map((m) => ({
-              value: m,
-              label: ADD_COPY.countsFor(m),
-            }))}
-            onChange={(m) => onCountsFor(m as MonthKey)}
-          />
-        </ScrollView>
+            {suggestions.length > 0 ? (
+              <View style={styles.tags}>
+                {suggestions.map((t) => (
+                  <Chip
+                    key={t}
+                    label={t}
+                    wrap
+                    leading={
+                      <Icon
+                        name="sell"
+                        size={size.iconInline}
+                        color={theme.colors.onSurfaceVariant}
+                      />
+                    }
+                    onPress={() => addTag(t)}
+                  />
+                ))}
+              </View>
+            ) : null}
+            {pot && !refund ? (
+              <>
+                <Switch
+                  label={ADD_COPY.payWithPot}
+                  checked={potOpen || pot.selectedId !== null}
+                  disabled={pot.locked}
+                  onChange={(on) => {
+                    setPotOpen(on);
+                    if (!on) pot.onPick(null);
+                  }}
+                />
+                {potOpen || pot.selectedId !== null ? (
+                  <View style={styles.potRows}>
+                    <PotRows
+                      pots={
+                        pot.locked
+                          ? pot.pots.filter((p) => p.id === pot.selectedId)
+                          : pot.pots
+                      }
+                      selectedId={pot.selectedId}
+                      onPick={(id) => {
+                        if (!pot.locked) pot.onPick(id);
+                      }}
+                    />
+                  </View>
+                ) : null}
+              </>
+            ) : null}
+            {refund !== null ? (
+              <Switch
+                label={ADD_COPY.refund}
+                checked={refund}
+                disabled={pot?.locked === true && pot.selectedId !== null}
+                onChange={onRefund}
+              />
+            ) : null}
+            <SelectField
+              label={ADD_COPY.countsForLabel}
+              value={countsFor}
+              options={countsForChoices.map((m) => ({
+                value: m,
+                label: ADD_COPY.countsFor(m),
+              }))}
+              onChange={(m) => onCountsFor(m as MonthKey)}
+            />
+          </ScrollView>
+        </ScrollPress>
       )}
     </AddSheet>
   );

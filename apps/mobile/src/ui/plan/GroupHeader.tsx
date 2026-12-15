@@ -9,9 +9,10 @@
 // name wraps, never cut; from 130 % the total goes under it, as its lines'
 // amounts do, the chevron and the avatar staying on the row.
 import { motion, size, space } from "@pocket/tokens";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
 import { TotalRow } from "../pocket/TotalRow";
+import { Pressable } from "../system/Pressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { Chevron } from "./Chevron";

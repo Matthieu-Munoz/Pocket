@@ -7,16 +7,11 @@
 import type { GroupColor } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { useRef, useState } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { textStyle } from "../fonts";
 import { FocusRing, useKeyboardFocus } from "../system/FocusRing";
 import { Icon } from "../system/Icon";
+import { Pressable } from "../system/Pressable";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
 import { PLAN_COPY } from "./copy";

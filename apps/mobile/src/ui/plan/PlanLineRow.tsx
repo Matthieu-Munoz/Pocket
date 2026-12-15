@@ -27,7 +27,6 @@ import {
 import { motion, size, space } from "@pocket/tokens";
 import { useState } from "react";
 import {
-  Pressable,
   StyleSheet,
   Text,
   type TextLayoutEvent,
@@ -38,6 +37,7 @@ import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { MoneyText } from "../pocket/MoneyText";
 import { Icon, type SymbolName } from "../system/Icon";
+import { Pressable } from "../system/Pressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { GroupAvatar } from "./GroupAvatar";

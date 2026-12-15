@@ -11,7 +11,6 @@ import { type ReactNode, useCallback, useEffect, useRef } from "react";
 import {
   AccessibilityInfo,
   type HostInstance,
-  Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -33,6 +32,7 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { haptic } from "./haptics";
 import { Icon, type SymbolName } from "./Icon";
+import { Pressable } from "./Pressable";
 import { checkLook, choiceCardLook } from "./selection-look";
 import { useReducedMotion } from "./useReducedMotion";
 

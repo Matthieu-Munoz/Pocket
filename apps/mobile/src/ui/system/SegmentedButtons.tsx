@@ -33,13 +33,7 @@
 // row at 200 %); below, they stay a row until measured not to.
 import { corner, motion, size, space } from "@pocket/tokens";
 import { useEffect, useState } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   interpolateColor,
   ReduceMotion,
@@ -55,6 +49,7 @@ import { type Theme, withOpacity } from "../theme-map";
 import { NO_FOCUS_HIGHLIGHT } from "./FocusRing";
 import { haptic } from "./haptics";
 import { Icon, type SymbolName } from "./Icon";
+import { Pressable } from "./Pressable";
 import { checkFits, contentFits, segmentsFit } from "./segment-fit";
 import { segmentFocusRing, segmentLook } from "./selection-look";
 import { SEGMENT_INSET } from "./target-layout";

@@ -8,16 +8,11 @@
 import type { IsoDate, MonthKey, MonthStartRule } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { useRef } from "react";
-import {
-  Pressable,
-  type ScrollViewInstance,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { type ScrollViewInstance, StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
 import { Button } from "../system/Button";
 import { type CloseSheet, InfoSheet } from "../system/InfoSheet";
+import { Pressable } from "../system/Pressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import {

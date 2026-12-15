@@ -6,7 +6,7 @@
 // 56dp tall at least.
 import { corner, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   interpolateColor,
   ReduceMotion,
@@ -20,6 +20,7 @@ import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { Pressable } from "./Pressable";
 import { checkLook, checkMark, checkMarkFrame } from "./selection-look";
 import { useReducedMotion } from "./useReducedMotion";
 

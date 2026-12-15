@@ -12,7 +12,6 @@ import { fitSegments, joinSegments } from "@pocket/shared";
 import { motion, size, space } from "@pocket/tokens";
 import { useState } from "react";
 import {
-  Pressable,
   StyleSheet,
   Text,
   type TextLayoutEvent,
@@ -23,6 +22,7 @@ import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { MoneyText, widenSeparators } from "../pocket/MoneyText";
+import { Pressable } from "../system/Pressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import type { SubscriptionItem } from "./subscriptions-view";

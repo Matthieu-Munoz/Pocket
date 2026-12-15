@@ -94,6 +94,13 @@ Every interactive component reacts the frame it is touched.
 | Drag (sheet, swipe, back) | Follows the finger 1:1; springs only on release                                                                                                                                                                                                                                                                                                                                                                                                       | release: the entry's spring                      | Gesture handler / pointer events                                                                                                                                                                                                          | thresholds only                               | Follows the finger; release jumps or cross-fades |
 | Two-state icon            | Meaning flips (`add` ↔ `close`, `visibility` ↔ `visibility_off`): cross-fade with a 90° turn; `expand_more` turns 180°; outlined ↔ filled through the `FILL` axis                                                                                                                                                                                                                                                                                     | `spatial.fast` (turn), `effects.fast` (fade)     | Compose `AnimatedContent` / `rotate` + `opacity`; `font-variation-settings` on web                                                                                                                                                        | none                                          | Cross-fade without the turn                      |
 
+### A press or a scroll (Android)
+
+Nothing presses, buzzes or opens because a scroll began on it. Every pressable is Pocket's `Pressable` (`ui/system/Pressable.tsx`); each scroll container (a screen's, a sheet's) is wrapped in `ScrollPress`, which tells the pressables in it to wait.
+
+- **In a scroll container:** the pressed look, the ripple and the haptic start 100 ms after the finger comes down, or at release for a quicker tap. A finger that moves more than 8 dp, or the list that starts to scroll, ends the press for good: no haptic, no action, no long press, even if the finger comes back. A touch that stops a moving list opens nothing.
+- **Anywhere else** (the keypad, the dock, a sheet's or a screen's footer button) the press is immediate.
+
 ## Containers
 
 Containers grow out of what opened them and leave faster than they came.
@@ -204,7 +211,7 @@ Use the platform's semantic haptic constants (through `expo-haptics`' Android ha
 | Keypad digit, comma                                                                                                                                                    | `KEYBOARD_TAP`                 |
 | Keypad backspace                                                                                                                                                       | `KEYBOARD_TAP`                 |
 | Long-press backspace (clear amount)                                                                                                                                    | `LONG_PRESS`                   |
-| Press-in on a button with a base (primary, secondary) or the Add button                                                                                                | `VIRTUAL_KEY`                  |
+| Press-in on a button with a base (primary, secondary) or the Add button (in a scroll container: [when the press shows](#a-press-or-a-scroll-android))                                                                                                | `VIRTUAL_KEY`                  |
 | Save an expense or a line, confirm a due bill or a pending transfer, finish setup or the weekly check-in, close a month, a dialog's confirming action (reopen, delete) | `CONFIRM`                      |
 | Action refused (save with no amount, invalid field)                                                                                                                    | `REJECT`                       |
 | Switch on / off                                                                                                                                                        | `TOGGLE_ON` / `TOGGLE_OFF`     |
@@ -213,7 +220,7 @@ Use the platform's semantic haptic constants (through `expo-haptics`' Android ha
 | Swipe past the delete threshold                                                                                                                                        | `GESTURE_THRESHOLD_ACTIVATE`   |
 | Swipe released back under the threshold                                                                                                                                | `GESTURE_THRESHOLD_DEACTIVATE` |
 
-No haptic on navigation, scrolling, opening a screen or arrival, beyond the press-in of the control you pressed (the Add button's `VIRTUAL_KEY`). The press-in haptic is feedback; the action's own haptic (`CONFIRM`, `REJECT`) comes when it completes. Web has no haptics.
+No haptic on navigation, scrolling, opening a screen or arrival, beyond the press-in of the control you pressed (the Add button's `VIRTUAL_KEY`). A touch that turns into a scroll plays none. The press-in haptic is feedback; the action's own haptic (`CONFIRM`, `REJECT`) comes when it completes. Web has no haptics.
 
 ## Reduced motion
 

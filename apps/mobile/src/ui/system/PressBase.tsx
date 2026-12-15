@@ -12,7 +12,6 @@ import { type ReactNode, useEffect, useState } from "react";
 import {
   type AccessibilityRole,
   type AccessibilityState,
-  Pressable,
   type StyleProp,
   StyleSheet,
   View,
@@ -29,6 +28,7 @@ import { withOpacity } from "../theme-map";
 import { FocusRing, useKeyboardFocus } from "./FocusRing";
 import type { Haptic } from "./haptic-kinds";
 import { haptic as playHaptic } from "./haptics";
+import { Pressable } from "./Pressable";
 import { hasBase, pressBaseColor, pressedLook, pressHaptic } from "./press";
 import { useReducedMotion } from "./useReducedMotion";
 

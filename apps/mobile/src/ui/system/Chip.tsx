@@ -17,7 +17,7 @@
 // Remove animations keeps it. Haptic `SEGMENT_TICK`.
 import { corner, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   interpolateColor,
   ReduceMotion,
@@ -32,6 +32,7 @@ import { withOpacity } from "../theme-map";
 import { FocusRing, useKeyboardFocus } from "./FocusRing";
 import { haptic } from "./haptics";
 import { Icon } from "./Icon";
+import { Pressable } from "./Pressable";
 import {
   chipLabel,
   chipLeading,

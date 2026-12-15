@@ -5,15 +5,10 @@
 // mark, not Pocket's palette, so never themed. The button's own colours are
 // Pocket's light neutrals, which match Google's light button.
 import { corner, motion, size, space } from "@pocket/tokens";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { textStyle } from "../fonts";
+import { Pressable } from "../system/Pressable";
 import { themeFor, withOpacity } from "../theme-map";
 import { ACCOUNT_COPY as C } from "./copy";
 import { G_PATHS } from "./google-mark";

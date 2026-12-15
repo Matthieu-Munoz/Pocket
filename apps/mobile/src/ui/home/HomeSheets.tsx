@@ -30,13 +30,7 @@ import {
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { useCallback, useRef, useState } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useBundle } from "@/data/local-store";
 import { PotAvatar } from "../add/PotAvatar";
 import { type PotLookup, potLine, potTone } from "../add/pot-payment";
@@ -51,6 +45,7 @@ import { AmountField } from "../system/AmountField";
 import { DateField } from "../system/DateField";
 import { Icon } from "../system/Icon";
 import { InfoSheet } from "../system/InfoSheet";
+import { Pressable } from "../system/Pressable";
 import { RadioGroup } from "../system/RadioGroup";
 import { SelectField } from "../system/SelectField";
 import { useTheme } from "../theme";
