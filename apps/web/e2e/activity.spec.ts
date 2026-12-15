@@ -7,7 +7,7 @@
 // What the browser wrote is read back from the relay once it synced.
 import type { Page } from "@playwright/test";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
-import { expect, expectAccessible, shotsDir, test } from "./fixtures";
+import { expect, expectAccessible, shotsDir, tabTo, test } from "./fixtures";
 import { quietWorld, relayState, worldTransaction } from "./store";
 
 const CROQUETTES = "0000e2e1-0000-4000-8000-000000000001";
@@ -67,6 +67,50 @@ test("search by amount, delete, then Annuler puts the row back", async ({
 
   // Synced: the relay holds it, live again.
   await expect.poll(() => liveOnRelay(account.pocketId, CROQUETTES)).toBe(true);
+});
+
+// Keyboard only (WS-A7): the search, a row, its detail and its edit sheet,
+// never a click.
+test("keyboard only: search Pharmacie, open its row, edit it from its sheet", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/activity");
+  const list = page.getByRole("region", { name: "Liste" });
+  const rows = list.getByRole("option");
+  await expect(rows).toHaveCount(3);
+
+  await tabTo(
+    page,
+    page.getByRole("searchbox", { name: "Rechercher une opération" }),
+  );
+  await page.keyboard.type("Pharmacie");
+  await expect(page).toHaveURL(/[?&]q=Pharmacie/);
+  await expect(rows).toHaveCount(1);
+
+  // The row (roving focus), Enter: its detail, focus in it.
+  await tabTo(page, rows.first());
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`[?&]tx=${PHARMACIE}`));
+  const detail = page.getByRole("region", { name: "Détail" });
+  await expect(detail).toContainText("Pharmacie");
+
+  // Its sheet: Modifier, the amount typed over, saved.
+  await tabTo(page, page.getByRole("link", { name: "Modifier" }));
+  await page.keyboard.press("Enter");
+  const edit = page.getByRole("dialog", { name: "Modifier la dépense" });
+  await expect(edit).toBeVisible();
+  await tabTo(page, edit.getByRole("textbox", { name: /^Montant/ }), 20);
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("8,40");
+  await tabTo(
+    page,
+    edit.getByRole("button", { name: "Enregistrer les modifications" }),
+    30,
+  );
+  await page.keyboard.press("Enter");
+  await expect(edit).toBeHidden();
+  await expect(rows.first()).toHaveAccessibleName(/8 euros 40, Pharmacie/);
 });
 
 const HIGHLIGHT = /(^|\s)bg-highlight(\s|$)/;

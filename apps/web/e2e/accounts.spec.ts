@@ -18,6 +18,7 @@ import {
   expectAccessible,
   shotsDir,
   skipShots,
+  tabTo,
   test,
 } from "./fixtures";
 import { relayRun, relayState, relayWrite } from "./relay";
@@ -361,6 +362,50 @@ test("correct the balance, undo, and C’est le même solde", async ({ page }) =
   await expect(dialog).toBeHidden();
   await expect(main(page)).toContainText("Vérifié le 10 déc.");
   await expectAccessible(page, "Compte courant, checked");
+});
+
+// Keyboard only (WS-A7): an account, a pot, then _Corriger le solde_,
+// never a click.
+test("keyboard only: Compte courant, the Voyage pot, then Corriger le solde", async ({
+  page,
+}) => {
+  await page.goto("/accounts");
+  const courant = section(page, "Comptes").getByRole("link", {
+    name: /^Compte courant,/,
+  });
+  await expect(courant).toContainText("1 482,35 €");
+
+  // A pot: its page, then back to Comptes.
+  await tabTo(page, potRow(page, "Voyage"));
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/accounts\/pots\//);
+  await expect(
+    main(page).getByRole("heading", { name: "Voyage", exact: true }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(courant).toBeVisible();
+
+  // An account: its page, then its balance corrected.
+  await tabTo(page, courant);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/accounts\/[0-9a-f-]+$/);
+  await tabTo(
+    page,
+    main(page).getByRole("button", { name: "Corriger le solde" }),
+  );
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await tabTo(page, dialog.getByLabel("Solde affiché par ta banque"), 10);
+  await page.keyboard.type("1469,95");
+  await tabTo(
+    page,
+    dialog.getByRole("button", { name: "Corriger le solde" }),
+    10,
+  );
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(main(page).getByRole("article")).toContainText("1 469,95 €");
 });
 
 // The seed leaves Ordinateur out (`baselineExcludes`: it would move every

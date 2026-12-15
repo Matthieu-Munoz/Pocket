@@ -235,13 +235,55 @@ export { expect };
 
 /**
  * Keyboard only (10-accessibility, WA1): Tab until `target` has the focus,
- * never a click; fails after `max` presses.
+ * never a click (nothing to press when it has it already, a dialog's
+ * first field); fails after `max` presses.
  */
-export async function tabTo(page: Page, target: Locator, max = 80) {
+export async function tabTo(page: Page, target: Locator, max = 150) {
   await expect(target).toBeVisible();
+  if (await target.evaluate((el) => el === document.activeElement)) return;
   for (let i = 0; i < max; i++) {
     await page.keyboard.press("Tab");
     if (await target.evaluate((el) => el === document.activeElement)) return;
   }
   throw new Error(`tabTo: ${target} never took the focus`);
+}
+
+/**
+ * Keyboard only (WS-A7): `key` until `target` has the focus (a listbox's or
+ * a menu's arrows, Shift+Tab back to a control); fails after `max` presses.
+ */
+export async function pressTo(
+  page: Page,
+  target: Locator,
+  key = "ArrowDown",
+  max = 40,
+) {
+  for (let i = 0; ; i++) {
+    if (await target.evaluate((el) => el === document.activeElement)) return;
+    if (i === max) throw new Error(`pressTo: ${target} never took the focus`);
+    await page.keyboard.press(key);
+  }
+}
+
+/**
+ * Keyboard only (WS-A7): into `group`'s radios (`tab`, Tab or Shift+Tab, to
+ * the checked one, or the first), then `key` until `radio` is checked.
+ */
+export async function checkByKeys(
+  page: Page,
+  group: Locator,
+  radio: Locator,
+  key = "ArrowDown",
+  tab: "Tab" | "Shift+Tab" = "Tab",
+) {
+  const checked = group.getByRole("radio", { checked: true });
+  await pressTo(
+    page,
+    (await checked.count()) > 0 ? checked : group.getByRole("radio").first(),
+    tab,
+  );
+  for (let i = 0; i < 10 && !(await radio.isChecked()); i++) {
+    await page.keyboard.press(key);
+  }
+  await expect(radio).toBeChecked();
 }

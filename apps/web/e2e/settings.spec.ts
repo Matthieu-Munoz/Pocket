@@ -11,6 +11,7 @@ import type { Locator, Page } from "@playwright/test";
 import { exportDataFrom, exportJsonSchema, type IsoDate } from "@pocket/shared";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { strFromU8, unzipSync } from "fflate";
+import { checkByKeys, tabTo } from "./fixtures";
 import { storeTab } from "./store";
 import {
   expect,
@@ -60,10 +61,12 @@ function csvRows(text: string): number {
   return records - 1; // the header
 }
 
+/** Keyboard only (WS-A7): Tab to the export's button, Enter, the file. */
 async function download(page: Page, button: Locator) {
+  await tabTo(page, button);
   const [file] = await Promise.all([
     page.waitForEvent("download"),
-    button.click(),
+    page.keyboard.press("Enter"),
   ]);
   return {
     name: file.suggestedFilename(),
@@ -122,12 +125,14 @@ test("Réglages: the sections, the footer, axe", async ({ page }) => {
   expect(await storeTab(page)).toBe(tab);
 });
 
+// Keyboard only (WS-A7): every step from the keyboard, never a click.
 test("the start day to the 1st: the live sentence, the confirm, then Plan's janvier", async ({
   page,
   store,
 }) => {
   await page.goto("/settings");
-  await page.getByRole("button", { name: "Début du mois, le 5." }).click();
+  await tabTo(page, page.getByRole("button", { name: "Début du mois, le 5." }));
+  await page.keyboard.press("Enter");
   const form = page.getByRole("dialog", { name: "Début du mois" });
   await expect(form).toBeVisible();
   await expect(form.getByRole("radio", { name: "Le 5" })).toBeChecked();
@@ -135,24 +140,38 @@ test("the start day to the 1st: the live sentence, the confirm, then Plan's janv
     form.getByText("Décembre ira du 5 décembre au 4 janvier."),
   ).toBeVisible();
 
-  // Another day: the transition month, live.
-  await form.getByRole("radio", { name: "Un autre jour" }).check();
-  await form
-    .getByRole("combobox", { name: "Un autre jour" })
-    .selectOption("27");
+  // Another day: the transition month, live (the select by type-ahead).
+  const days = form.getByRole("radiogroup");
+  await checkByKeys(
+    page,
+    days,
+    form.getByRole("radio", { name: "Un autre jour" }),
+  );
+  const other = form.getByRole("combobox", { name: "Un autre jour" });
+  await tabTo(page, other, 5);
+  await page.keyboard.type("Le 27");
+  await expect(other).toHaveValue("27");
   await expect(
     form.getByText(
       "Décembre garde ses dates. Janvier ira du 5 janvier au 26 février, puis chaque mois commencera le 27.",
     ),
   ).toBeVisible();
-  await form.getByRole("radio", { name: "Le 1er du mois" }).check();
+  await checkByKeys(
+    page,
+    days,
+    form.getByRole("radio", { name: "Le 1er du mois" }),
+    "ArrowUp",
+    "Shift+Tab",
+  );
   const sentence =
     "Décembre garde ses dates. Janvier ira du 5 au 31 janvier, puis chaque mois commencera le 1er.";
   await expect(form.getByText(sentence)).toBeVisible();
   await expectAccessible(page, "start day form");
   await shoot(page, "start-day-form", false);
 
-  await form.getByRole("button", { name: "Enregistrer" }).click();
+  const save = form.getByRole("button", { name: "Enregistrer" });
+  await tabTo(page, save, 20);
+  await page.keyboard.press("Enter");
   const confirm = page.getByRole("alertdialog", {
     name: `Changer le début du mois${NNB}?`,
   });
@@ -163,14 +182,17 @@ test("the start day to the 1st: the live sentence, the confirm, then Plan's janv
   await shoot(page, "start-day-confirm", false);
 
   // _Annuler_ goes back to the form, the choice kept.
-  await confirm.getByRole("button", { name: "Annuler" }).click();
+  await page.keyboard.press("Enter");
   await expect(form).toBeVisible();
   await expect(
     form.getByRole("radio", { name: "Le 1er du mois" }),
   ).toBeChecked();
-  await form.getByRole("button", { name: "Enregistrer" }).click();
+  await tabTo(page, save, 20);
+  await page.keyboard.press("Enter");
+  await expect(confirm.getByRole("button", { name: "Annuler" })).toBeFocused();
   const changed = Date.now();
-  await confirm.getByRole("button", { name: "Changer" }).click();
+  await tabTo(page, confirm.getByRole("button", { name: "Changer" }), 3);
+  await page.keyboard.press("Enter");
   await expect(confirm).toBeHidden();
   await expect(form).toBeHidden();
 
@@ -189,14 +211,19 @@ test("the start day to the 1st: the live sentence, the confirm, then Plan's janv
 
   // Opening the form again starts from the stored day; unchanged, it just closes.
   await page.goto("/settings");
-  await page.getByRole("button", { name: "Début du mois, le 1er." }).click();
+  await tabTo(
+    page,
+    page.getByRole("button", { name: "Début du mois, le 1er." }),
+  );
+  await page.keyboard.press("Enter");
   await expect(
     form.getByRole("radio", { name: "Le 1er du mois" }),
   ).toBeChecked();
   await expect(
     form.getByText("Décembre ira du 5 décembre au 4 janvier."),
   ).toBeVisible();
-  await form.getByRole("button", { name: "Enregistrer" }).click();
+  await tabTo(page, save, 20);
+  await page.keyboard.press("Enter");
   await expect(form).toBeHidden();
   await expect(confirm).toBeHidden();
 

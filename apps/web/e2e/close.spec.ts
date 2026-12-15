@@ -34,6 +34,7 @@ import {
   expectStackedRows,
   shoot,
 } from "./close-kit";
+import { checkByKeys, pressTo, tabTo } from "./fixtures";
 import {
   expect,
   expectAccessible,
@@ -158,12 +159,24 @@ async function validate(page: Page, name: string, amount?: string) {
   await expect(dueRow(page, name)).toHaveCount(0);
 }
 
-/** The overflow's _Rouvrir_, then the dialog's. */
-async function reopen(page: Page, shot?: string) {
-  await page
-    .getByRole("button", { name: "Plus d’actions pour novembre" })
-    .click();
-  await page.getByRole("menuitem", { name: "Rouvrir" }).click();
+/**
+ * The overflow's _Rouvrir_, then the dialog's; `keys`, from the keyboard
+ * alone (WS-A7).
+ */
+async function reopen(page: Page, shot?: string, keys = false) {
+  const more = page.getByRole("button", {
+    name: "Plus d’actions pour novembre",
+  });
+  const item = page.getByRole("menuitem", { name: "Rouvrir" });
+  if (keys) {
+    await tabTo(page, more);
+    await page.keyboard.press("Enter");
+    await pressTo(page, item);
+    await page.keyboard.press("Enter");
+  } else {
+    await more.click();
+    await item.click();
+  }
   const dialog = page.getByRole("alertdialog", { name: "Rouvrir novembre ?" });
   await expect(dialog).toContainText(
     "Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé.",
@@ -172,7 +185,11 @@ async function reopen(page: Page, shot?: string) {
     await expectAccessible(page, "Close, Rouvrir novembre ?");
     await shoot(page, shot, false);
   }
-  await dialog.getByRole("button", { name: "Rouvrir" }).click();
+  const confirm = dialog.getByRole("button", { name: "Rouvrir" });
+  if (keys) {
+    await tabTo(page, confirm, 5);
+    await page.keyboard.press("Enter");
+  } else await confirm.click();
   await expect(dialog).toBeHidden();
   const title = page.getByRole("heading", {
     level: 1,
@@ -459,6 +476,8 @@ test("close novembre: Électricité at 71,20 €, the lines, Mettre dans une poc
   await expectAccessible(page, "Close, novembre closed again");
 });
 
+// Keyboard only (WS-A7): reopened, stepped through and closed again
+// without a click.
 test("reopen and close again: the undone transfer goes, only the difference is chosen", async ({
   page,
   store,
@@ -467,7 +486,7 @@ test("reopen and close again: the undone transfer goes, only the difference is c
   const before = await heroCents(page);
 
   await page.goto(NOV);
-  await reopen(page);
+  await reopen(page, undefined, true);
   // The close's undone 2 250,40 € to Voyage is removed; the done 126,40 € stays.
   expect(await pendingCount(page, store.pocketId)).toBe(pending - 1);
   await expect(
@@ -490,27 +509,38 @@ test("reopen and close again: the undone transfer goes, only the difference is c
   });
   await expect(due).toBeVisible();
   await expect(lines).toBeHidden();
-  await page.getByRole("button", { name: "Continuer" }).first().click();
+  const next = page
+    .getByRole("button", { name: "Continuer" })
+    .filter({ visible: true });
+  await tabTo(page, next);
+  await page.keyboard.press("Enter");
   await expect(lines).toBeVisible();
   await expect(lines).toBeFocused();
   await expect(due).toBeHidden();
   await expect(page.getByText("Étape 2 sur 3", { exact: true })).toBeVisible();
   await expectAccessible(page, "Close, compact step 2");
-  await page.getByRole("button", { name: "Continuer" }).last().click();
+  await tabTo(page, next);
+  await page.keyboard.press("Enter");
   await expect(
     page.getByRole("heading", {
       level: 2,
       name: "Étape 3 sur 3 : Reste du mois",
     }),
   ).toBeFocused();
-  await page.getByRole("button", { name: "Retour" }).click();
+  await tabTo(page, page.getByRole("button", { name: "Retour" }));
+  await page.keyboard.press("Enter");
   await expect(lines).toBeVisible();
-  await page.getByRole("button", { name: "Continuer" }).last().click();
+  await tabTo(page, next);
+  await page.keyboard.press("Enter");
 
   const choice = page.getByRole("radiogroup", {
     name: "Que faire des 2 250,40 € ?",
   });
-  await choice.getByRole("radio", { name: /Garder pour décembre/ }).check();
+  await checkByKeys(
+    page,
+    choice,
+    choice.getByRole("radio", { name: /Garder pour décembre/ }),
+  );
   await expect(choice).toContainText(
     "2 250,40 € de plus à dépenser en décembre.",
   );
@@ -524,17 +554,19 @@ test("reopen and close again: the undone transfer goes, only the difference is c
     .getByRole("region", { name: /Toujours à valider/ })
     .getByRole("listitem");
   for (let n = await dueItems.count(); n > 0; n--) {
-    await dueItems
-      .first()
-      .getByRole("button", { name: /^Pas ce mois-ci/ })
-      .click();
+    await tabTo(
+      page,
+      dueItems.first().getByRole("button", { name: /^Pas ce mois-ci/ }),
+    );
+    await page.keyboard.press("Enter");
     await expect(dueItems).toHaveCount(n - 1);
   }
   await expect(
     page.getByRole("heading", { level: 2, name: "Étape 1 sur 2 : Lignes" }),
   ).toBeFocused();
 
-  await page.getByRole("button", { name: "Clôturer novembre" }).click();
+  await tabTo(page, page.getByRole("button", { name: "Clôturer novembre" }));
+  await page.keyboard.press("Enter");
   await expect(snackbar(page)).toContainText("Novembre clôturé");
   await expect(snackbar(page)).not.toContainText("Virement");
   await expect(page).toHaveURL(/\/$/);
