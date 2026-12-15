@@ -4,6 +4,14 @@ The edge verifies the approved mailbox with [Cloudflare One-time PIN](https://de
 
 ## Enroll
 
+On the Mac configured with the Pocket SSH alias, use this command for step 2 in a private terminal. Run it only once the activation screen is open.
+
+```sh
+ssh -t pocket-vps '~/pocket-admin-releases/2d005036/src/deploy/admin/activate.sh'
+```
+
+Keep the email PIN and activation code out of chat and support logs.
+
 1. Open admin.pocket-app.fr in Chrome and complete the email PIN challenge.
 2. In your authenticated SSH terminal, run `deploy/admin/activate.sh` from the deployed admin directory. Keep the displayed activation code private. Only its digest is stored. The code expires after 15 minutes and is spent when the registration challenge starts.
 3. Enter the code in **Configurer l’accès**. Complete the private Dashlane prompt within three minutes. If canceled, generate another permit over SSH. Initial activation is disabled after a key exists.

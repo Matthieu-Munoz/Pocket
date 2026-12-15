@@ -21,7 +21,7 @@
 - The four development images were built from Git. A disposable Compose project verified provisioning, repeat seeding, denial without Access, consumer health after removing Admin and offline execution of the purge job. The database contained no live accounts. Verify real backup age, job completion and DNS after rollout.
 - Server release revision `56003d90` passed consumer type checking, 32 targeted consumer tests and four Admin tests. Build the production images from the selected release revision. Do not mix the local verification tags with production images.
 
-The remaining order is owner-only Access, audience capture, coordinated migration and consumer rollout, restricted role provisioning, loopback deployment, protected route, real enrollment and post-release verification. Port 3501 was free at inspection. Check it again immediately before deployment.
+The [production deployment](10-domain-cloudflare.md) is complete. Remaining checks are owner PIN delivery, Dashlane registration, a fresh sign-in, read-only overview and directory access, a spare credential, and review of the first overnight maintenance cycle. Use synthetic data for lifecycle tests.
 
 ## Future work
 
