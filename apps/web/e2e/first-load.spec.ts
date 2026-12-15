@@ -5,17 +5,18 @@
 import { gzipSync } from "node:zlib";
 import { expect, test } from "./fixtures";
 
-// In kB, a few over what each page weighed on 15 December 2026. Signed out
+// In kB, a few over what each page weighed on 15 December 2026, with owner round 4's
+// first month (its engine and its restart are in the store every page opens). Signed out
 // pages first: they read next to nothing of the shared package.
 const BUDGETS = [
-  { route: "/connexion", kB: 300, signedIn: false },
-  { route: "/confidentialite", kB: 295, signedIn: false },
-  { route: "/unlock", kB: 359, signedIn: true },
-  { route: "/subscriptions", kB: 380, signedIn: true },
-  { route: "/reports", kB: 380, signedIn: true },
-  { route: "/settings", kB: 380, signedIn: true },
-  { route: "/accounts", kB: 408, signedIn: true },
-  { route: "/activity", kB: 424, signedIn: true },
+  { route: "/connexion", kB: 306, signedIn: false },
+  { route: "/confidentialite", kB: 300, signedIn: false },
+  { route: "/unlock", kB: 367, signedIn: true },
+  { route: "/subscriptions", kB: 389, signedIn: true },
+  { route: "/reports", kB: 389, signedIn: true },
+  { route: "/settings", kB: 389, signedIn: true },
+  { route: "/accounts", kB: 419, signedIn: true },
+  { route: "/activity", kB: 437, signedIn: true },
 ];
 
 test.skip(process.env.E2E_DEV === "1", "next dev's scripts are not the app's");

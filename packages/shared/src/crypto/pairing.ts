@@ -26,6 +26,7 @@ import {
   utf8Decode,
   utf8Encode,
 } from "./bytes";
+import { PAIRING_PATH } from "./pairing-path";
 import {
   CryptoError,
   type CryptoProvider,
@@ -34,9 +35,6 @@ import {
   type PairingAnswer,
   type PairingStarted,
 } from "./types";
-
-/** The code's page on the web, and its path in a `pocket://` link. */
-export const PAIRING_PATH = "/appareil";
 
 const PREFIX = "pocket:pair:v1:";
 const VERSION = "v1:";

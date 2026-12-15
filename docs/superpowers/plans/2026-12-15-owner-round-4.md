@@ -414,3 +414,5 @@ Two lanes (`wf_89b561e4-7b6`), merged android-month then web-month without a con
 **Follow-ups:** in Add opened without a line, the tap that chooses the line also saves: the general sentence shows, not the bill's. An ignored line archived later leaves the first month. Activité's day headers and search totals add up the rows listed, those from before the start included.
 
 **Cost:** weighted 8.43M, 10 agents, without the last commit's.
+
+**The web's weight (found at the gate):** the round added 7 to 10 kB of JavaScript to every page, gzipped. One part was a leak, fixed: every page's path rules read `PAIRING_PATH` from the pairing's crypto (now `crypto/pairing-path.ts`). The rest, 6 to 10 kB, is the first month's engine and the restart, in the local store every page opens; `first-load.spec.ts`'s budgets follow. Follow-up: a build taken from turbo's shared cache once measured 100 kB more than a clean one of the same commit; judge a weight on a clean build.

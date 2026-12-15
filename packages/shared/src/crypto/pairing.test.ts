@@ -13,13 +13,13 @@ import {
   encodePairingAnswer,
   finishPairing,
   openPairingPayload,
-  PAIRING_PATH,
   pairingKeyOf,
   pairingUrl,
   parsePairingQr,
   sealPairingPayload,
   startPairing,
 } from "./pairing";
+import { PAIRING_PATH } from "./pairing-path";
 import { fixedRandom, flip, node as p } from "./test-helpers";
 import { CryptoError, type Handover, type PairingStarted } from "./types";
 import { CRYPTO_VECTORS as V } from "./vectors";
