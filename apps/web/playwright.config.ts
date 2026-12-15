@@ -32,6 +32,7 @@ const SEEDED = [
   "pot-flows.spec.ts",
   "reports.spec.ts",
   "settings.spec.ts",
+  "visual.spec.ts",
 ];
 
 // On the example world, the date pinned to Sunday 13 December 2026, the
