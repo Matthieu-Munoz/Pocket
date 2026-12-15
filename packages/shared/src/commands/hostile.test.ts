@@ -59,6 +59,18 @@ const expense = (id: Id) =>
     },
   }) as CommandInput;
 
+const expense2030 = (id: Id) =>
+  ({
+    type: "transaction.upsert",
+    id,
+    body: {
+      type: "expense",
+      amount: 1599,
+      date: "2030-06-15",
+      accountId: A.compteCourant,
+    },
+  }) as CommandInput;
+
 describe("a double submit writes once", () => {
   it("transaction.upsert with one id (Add's Enregistrer tapped twice): one transaction", () => {
     const id = ledger.newId();
@@ -143,22 +155,136 @@ describe("a double submit writes once", () => {
 });
 
 describe("a double submit of a create (R2)", () => {
-  // The create commands take no client id: the rule makes the record's id
-  // (`ctx.newId`), so the same body twice is two records. The screens' gate
-  // (one save at a time) is the only defence; this flips when the create
-  // bodies carry the client's id (a contract change, asked in the report).
-  it.fails("line.create run twice with the same body writes one line", () => {
-    const body = {
-      groupId: X.groups.courses,
-      name: "Courses du soir",
-      kind: "spending" as const,
-      amount: 3500,
-      frequency: "weekly" as const,
-      startMonth: "2026-07",
-    };
-    const before = ledger.state.all("line").length;
-    twice({ type: "line.create", body } as CommandInput);
-    expect(ledger.state.all("line")).toHaveLength(before + 1);
+  // Every create body takes the client's id (`id`; a set-aside's `billId`,
+  // `savingsLineId` and its new pot's `id`): a retry with that id answers
+  // the stored record and writes nothing. The gap is the call sites that
+  // send no id (filed to the screen lanes), and `plan.move`, which has no
+  // key at all.
+  const creates: [string, () => CommandInput][] = [
+    [
+      "account.create",
+      () => ({
+        type: "account.create",
+        body: {
+          id: ledger.newId(),
+          name: "Compte joint",
+          kind: "current",
+          startingBalance: 10_000,
+          startingDate: "2026-12-10",
+        },
+      }),
+    ],
+    [
+      "pot.create",
+      () => ({
+        type: "pot.create",
+        body: {
+          id: ledger.newId(),
+          accountId: A.livretA,
+          name: "Vélo",
+          icon: "savings",
+          startingBalance: 0,
+        },
+      }),
+    ],
+    [
+      "group.create",
+      () => ({
+        type: "group.create",
+        body: {
+          id: ledger.newId(),
+          name: "Loisirs",
+          icon: "sports_esports",
+          color: "ardoise",
+        },
+      }),
+    ],
+    [
+      "line.create",
+      () => ({
+        type: "line.create",
+        body: {
+          id: ledger.newId(),
+          groupId: X.groups.courses,
+          name: "Courses du soir",
+          kind: "spending",
+          amount: 3500,
+          frequency: "weekly",
+          startMonth: "2026-07",
+        },
+      }),
+    ],
+    [
+      "instalment.create",
+      () => ({
+        type: "instalment.create",
+        body: {
+          id: ledger.newId(),
+          name: "Canapé",
+          groupId: X.groups.logement,
+          total: 89_999,
+          count: 4,
+          firstMonth: "2027-01",
+          dueDay: 8,
+          accountId: A.compteCourant,
+        },
+      }),
+    ],
+    [
+      "setAside.create",
+      () => ({
+        type: "setAside.create",
+        body: {
+          billId: ledger.newId(),
+          savingsLineId: ledger.newId(),
+          billName: "Assurance habitation",
+          billAmount: 35_000,
+          frequency: "yearly",
+          billMonth: "2027-07",
+          billDueDay: 30,
+          billGroupId: X.groups.logement,
+          savingsGroupId: X.groups.epargne,
+          accountId: A.compteCourant,
+          pot: {
+            newPot: {
+              id: ledger.newId(),
+              accountId: A.livretA,
+              name: "Provision assurance habitation",
+              icon: "home",
+              startingBalance: 0,
+            },
+          },
+          monthlyAmount: 2917,
+          fromMonth: "2026-08",
+          savingsDueDay: 28,
+        },
+      }),
+    ],
+  ];
+
+  it.each(creates)("%s run twice with the client's id writes once", (_, make) => {
+    const command = make();
+    const before = ledger.records.size;
+    const { first, second } = twice(command);
+    expect("result" in first).toBe(true);
+    expect(second).toMatchObject({ writes: [] });
+    expect(ledger.records.size).toBeGreaterThan(before);
+  });
+
+  // `plan.move` takes no key: the same body twice moves the money twice
+  // (Coiffeur 2500 → 500, then refused for want of room, or moved again
+  // when there is room). This flips when the move carries a key (a contract
+  // change, asked in the report).
+  it.fails("plan.move run twice with the same body moves once", () => {
+    twice({
+      type: "plan.move",
+      body: {
+        month: DEC,
+        fromLineId: L.coiffeur,
+        toLineId: L.sorties,
+        amount: 1000,
+      },
+    } as CommandInput);
   });
 });
 
@@ -277,4 +403,60 @@ describe("the clock", () => {
       );
     expect(future).toEqual([]);
   });
+
+  // R4, the dated commands: the future-date guard reads the same device
+  // date (`body.date > ctx.today`). A phone set to 2030 accepts an expense,
+  // a validated bill and a done transfer dated in 2030 (Add defaults its
+  // date to today); once the clock is back they are live transactions dated
+  // in the future (Global Constraints: none). Flips with R4's trusted today.
+  const inTheFuture = () =>
+    ledger
+      .transactions()
+      .filter((t) => t.deletedAt === null && t.date > ledger.today);
+  const dated: [string, () => CommandInput][] = [
+    ["transaction.upsert (Add)", () => expense2030(ledger.newId())],
+    [
+      "due.validate",
+      () =>
+        ({
+          type: "due.validate",
+          body: {
+            lineId: L.electricite,
+            month: DEC,
+            amount: 7120,
+            accountId: A.compteCourant,
+            date: "2030-06-15",
+            transactionId: ledger.newId(),
+          },
+        }) as CommandInput,
+    ],
+    [
+      "transfer.done",
+      () =>
+        ({
+          type: "transfer.done",
+          id: PT.voyageBilletsDeTrain,
+          body: { date: "2030-06-15", transactionId: ledger.newId() },
+        }) as CommandInput,
+    ],
+  ];
+  it.fails.each(dated)(
+    "the clock set to 2030 and back: %s leaves no transaction dated in the future (R4)",
+    (_, make) => {
+      ledger.today = "2030-06-15" as IsoDate;
+      ledger.run(make() as never);
+      ledger.today = "2026-12-10" as IsoDate;
+      expect(inTheFuture()).toEqual([]);
+    },
+  );
+  it.each(dated)(
+    "the clock set to 2030: %s is accepted, dated 2030-06-15 (what R4 removes)",
+    (_, make) => {
+      ledger.today = "2030-06-15" as IsoDate;
+      expect("result" in ledger.run(make() as never)).toBe(true);
+      ledger.today = "2026-12-10" as IsoDate;
+      expect(inTheFuture().map((t) => t.date)).toEqual(["2030-06-15"]);
+    },
+  );
 });
+
