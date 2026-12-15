@@ -21,7 +21,7 @@ import {
   skipShots,
   test,
 } from "./fixtures";
-import { quietWorld, relayState, worldTransaction } from "./store";
+import { quietWorld, relayState, runOnRelay, worldTransaction } from "./store";
 
 /** 09-content § Snackbars, Saved offline (web, after local-first). */
 const SAVED_OFFLINE = "Enregistrée dans ce navigateur. Envoi dès que possible.";
@@ -325,6 +325,48 @@ test.describe("Add", () => {
       txs.some((t) => t.amount === 444),
     );
     expect(saved.filter((t) => t.amount === 444)).toHaveLength(1);
+  });
+
+  // Ledger Y11 (Phase 7, WA2): a sync while Add is open changes the figures
+  // in place; what was typed stays, the dialog stays open.
+  test("a sync while typing keeps the typed amount and the open dialog", async ({
+    app: page,
+    account,
+  }) => {
+    const dialog = await openAdd(page);
+    await page.keyboard.type("7,77");
+    const courses = row(dialog, /^Courses, .*enregistrer$/);
+    const before = await courses
+      .getAttribute("aria-label")
+      .then(async (label) => label ?? (await courses.innerText()));
+    // 10 € on Courses, from another device; back online, this tab syncs.
+    await runOnRelay(
+      account.pocketId,
+      {
+        type: "transaction.upsert",
+        id: "0000e2e3-0000-4000-8000-0000000000aa" as never,
+        body: {
+          type: "expense",
+          amount: 1000,
+          date: today,
+          accountId: exampleIds.accounts.compteCourant,
+          lineId: exampleIds.lines.courses,
+        },
+      } as never,
+      today as never,
+    );
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect
+      .poll(async () =>
+        courses
+          .getAttribute("aria-label")
+          .then(async (label) => label ?? (await courses.innerText())),
+      )
+      .not.toBe(before);
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("textbox", { name: /^Montant/ })).toHaveValue(
+      "7,77",
+    );
   });
 
   test("a transfer from Compte courant into Voyage", async ({
