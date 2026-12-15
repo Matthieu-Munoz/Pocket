@@ -54,7 +54,11 @@ export function PhraseBanner(): ReactNode {
       accessibilityLabel={`${C.bannerTitle}. ${C.bannerBody}`}
       style={[styles.banner, { backgroundColor: colors.surfaceContainerLow }]}
     >
-      <View style={styles.bannerTop}>
+      {/* Said once by the summary's label (MT-A1); _Les noter_ stays a stop. */}
+      <View
+        importantForAccessibility="no-hide-descendants"
+        style={styles.bannerTop}
+      >
         <View style={styles.bannerIcon}>
           <Icon name="key" color={colors.onSurfaceVariant} />
         </View>
