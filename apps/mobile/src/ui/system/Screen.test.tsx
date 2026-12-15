@@ -10,6 +10,20 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
 import { supportingRoom } from "./keyboard";
 
+// A static render runs no effects: `effects.list` keeps them, so a test can
+// mount (run them) and unmount (run what they returned) a scroll view.
+const effects = vi.hoisted(() => ({
+  list: [] as Array<() => void | (() => void)>,
+}));
+vi.mock("react", async (importOriginal) => {
+  const React = await importOriginal<typeof import("react")>();
+  return {
+    ...React,
+    useEffect: (effect: () => void | (() => void)) => {
+      effects.list.push(effect);
+    },
+  };
+});
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
@@ -77,9 +91,16 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { Screen, ScreenScrollView } = await import("./Screen");
+const { Screen, ScreenScrollView, useScreenScrollY } = await import("./Screen");
 const { BottomBar } = await import("./BottomBar");
 const { Text } = await import("@/test/native-host");
+
+/** What `Probe` last read: the screen's scroll offset. */
+const probed: { y: { value: number } | null } = { y: null };
+function Probe() {
+  probed.y = useScreenScrollY() as unknown as { value: number };
+  return null;
+}
 
 describe("ScreenScrollView", () => {
   it("is the keyboard-aware scroll view, with the caller's props and the screen's scroll handler", () => {
@@ -118,6 +139,76 @@ describe("ScreenScrollView", () => {
     const node = { scrollTo: () => {} };
     setRef(node);
     expect(ref.current).toBe(node);
+  });
+
+  // Phase 2 leftovers (ds-repass follow-ups, Phase 7 MK2): the caller's
+  // content style lands on a view as tall as the viewport at least, so a
+  // `flexGrow`/`justifyContent` in it works as on a plain ScrollView.
+  it("grows the caller's content style to the viewport", () => {
+    const tree = render(
+      <Screen title="Nouvelle ligne">
+        <ScreenScrollView contentContainerStyle={{ justifyContent: "center" }}>
+          <Text>Nom</Text>
+        </ScreenScrollView>
+      </Screen>,
+    );
+    const scroll = tree.nodes.find((n) => n.props.testID === "keyboard-aware");
+    if (!scroll) throw new Error("no keyboard-aware scroll view");
+    expect(scroll.props.contentContainerStyle).toEqual({ flexGrow: 1 });
+    const content = tree.parentOf(tree.text("Nom"));
+    expect(content.parent).toBe(scroll.id);
+    expect(content.style.flexGrow).toBe(1);
+    expect(content.style.justifyContent).toBe("center");
+  });
+
+  // ...and a scroll view that replaces another (a list after its loading
+  // state) starts at the top, so the bar's colour and the tabs' headers
+  // don't keep the old one's offset.
+  it("starts the screen's offset over when a new scroll view mounts", () => {
+    const seen = probed;
+    const tree = render(
+      <Screen title="Activité">
+        <Probe />
+        <ScreenScrollView>
+          <Text>Nom</Text>
+        </ScreenScrollView>
+      </Screen>,
+    );
+    const scroll = tree.nodes.find((n) => n.props.testID === "keyboard-aware");
+    const setRef = scroll?.props.ref;
+    if (typeof setRef !== "function" || !seen.y) throw new Error("no ref");
+    const first = { scrollTo: () => {} };
+    setRef(first);
+    seen.y.value = 320;
+    // The same view again (a re-render's ref call): the offset stays.
+    setRef(null);
+    setRef(first);
+    expect(seen.y.value).toBe(320);
+    // Another view: back to the top.
+    setRef({ scrollTo: () => {} });
+    expect(seen.y.value).toBe(0);
+  });
+
+  // The Phase 2 leftover's own case: inside one Screen, the loading state's
+  // scroll view unmounts and the list's mounts in its place (two instances,
+  // not one instance given a new node).
+  it("starts the screen's offset over when its scroll view unmounts", () => {
+    const seen = probed;
+    effects.list = [];
+    render(
+      <Screen title="Activité">
+        <Probe />
+        <ScreenScrollView key="loading">
+          <Text>Chargement</Text>
+        </ScreenScrollView>
+      </Screen>,
+    );
+    if (!seen.y) throw new Error("no offset");
+    const cleanups = effects.list.map((run) => run());
+    seen.y.value = 320;
+    // `loading` flips: the first scroll view unmounts.
+    for (const cleanup of cleanups) cleanup?.();
+    expect(seen.y.value).toBe(0);
   });
 
   it("keeps sticky rows as the scroll view's direct children", () => {

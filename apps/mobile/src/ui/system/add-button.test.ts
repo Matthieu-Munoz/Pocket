@@ -48,16 +48,30 @@ describe("addButtonShape (05-shape-elevation § Drawing it)", () => {
     expect(shape.bar.top + shape.bar.height).toBeLessThan(shape.barRoom);
   });
 
-  it("centers add in the pocket, clear of the arc's corners", () => {
+  // pocket-controls § Add button: "content sits above the arc" (ds-repass
+  // follow-up, Phase 7 MK2). The brand pocket is half arc (its depth is half
+  // its side), so add centred in the 56dp box sat 12dp into it. It centres
+  // on the pocket's own centre of area instead: the straight-sided top and
+  // the half-ellipse under it, weighed by their areas.
+  it("centres add on the pocket's centre of area, higher than the box's middle", () => {
     const icon = shape.icon;
     expect(icon.left).toBe((56 - size.icon) / 2);
-    expect(icon.top).toBe(shape.barRoom + (56 - size.icon) / 2);
-    // The icon's bottom corners sit inside the half-circle arc.
     const { depth } = brandPocket(56);
+    const top = 56 - depth;
+    const rect = 56 * top;
+    const half = (Math.PI * 28 * depth) / 2;
+    const centre =
+      (rect * (top / 2) + half * (top + (4 * depth) / (3 * Math.PI))) /
+      (rect + half);
+    const middle = icon.top - shape.barRoom + size.icon / 2;
+    expect(Math.abs(middle - centre)).toBeLessThanOrEqual(0.5);
+    expect(middle).toBeLessThan(28);
+    expect(Number.isInteger(icon.top)).toBe(true);
+    // Its bottom corners stay well inside the arc.
     const bottom = icon.top - shape.barRoom + size.icon;
-    const dy = bottom - (56 - depth);
-    const halfWidth = Math.sqrt(28 ** 2 - dy ** 2);
-    expect(28 - halfWidth).toBeLessThan(icon.left);
+    const dy = bottom - top;
+    const halfWidth = 28 * Math.sqrt(1 - (dy / depth) ** 2);
+    expect(28 - halfWidth + space[2]).toBeLessThan(icon.left);
   });
 });
 

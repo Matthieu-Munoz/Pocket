@@ -64,14 +64,14 @@ describe("+native-intent", () => {
     expect(await go("pocket://cloture")).toBe("/");
   });
 
-  it("the shortcut's link is unchanged, and reads no data (the keypad's 1,5 s)", async () => {
+  it("the shortcut's link reads no data (the keypad's 1,5 s); any other link opens Home (S9)", async () => {
     expect(await go("pocket://ajouter")).toBe("/add?via=shortcut");
-    expect(await go("/somewhere/else")).toBe("/somewhere/else");
+    expect(await go("/somewhere/else")).toBe("/");
     expect(local.loads).toBe(0);
   });
 
-  it("a failure leaves the path as it came", async () => {
+  it("a failure opens Home", async () => {
     local.ctx = null as unknown as LinkContext;
-    expect(await go("pocket://point")).toBe("pocket://point");
+    expect(await go("pocket://point")).toBe("/");
   });
 });

@@ -73,7 +73,7 @@ export type AddButtonLabelFrame = {
 /**
  * Where the extended label is laid out and cut: the clip box is the button's
  * full height (bar room included), so it cuts the label only at the right;
- * the label centers in the pocket's body (56dp), which is centered on
+ * the label centers in a row as tall as the pocket (56dp), centered on
  * `add`'s line, so a 200% font scale (a 40dp line) fits whole
  * (10-accessibility). A row as tall as `add` (24dp) would cap the text's
  * height and cut it at the bottom.
@@ -82,7 +82,11 @@ export function addButtonLabelFrame(): AddButtonLabelFrame {
   const shape = addButtonShape(size.fab);
   return {
     clip: { top: 0, left: LABEL_LEFT, height: size.fab + shape.barRoom },
-    room: { top: shape.barRoom, height: size.fab },
+    // The pocket's height, centred on add's line.
+    room: {
+      top: shape.icon.top + size.icon / 2 - size.fab / 2,
+      height: size.fab,
+    },
   };
 }
 
@@ -167,10 +171,25 @@ export function addButtonShape(side: number): AddButtonShape {
       width: side - 2 * inset,
       height,
     },
-    // Centered in the pocket: above the arc's corners at every size.
+    // Centred on the pocket's centre of area, so it sits above the arc
+    // (pocket-controls § Add button), not in the box's middle, 12dp into it.
     icon: {
-      top: barRoom + (side - size.icon) / 2,
+      top: barRoom + Math.round(pocketCentre(side) - size.icon / 2),
       left: (side - size.icon) / 2,
     },
   };
+}
+
+/**
+ * The brand pocket's centre of area, from its top edge: the straight-sided
+ * part and the half-ellipse under it, weighed by their areas (the top
+ * corners' rounding is left out: under a tenth of a dp).
+ */
+function pocketCentre(side: number): number {
+  const { depth } = brandPocket(side);
+  const top = side - depth;
+  const rect = side * top;
+  const half = (Math.PI * (side / 2) * depth) / 2;
+  const arcCentre = top + (4 * depth) / (3 * Math.PI);
+  return (rect * (top / 2) + half * arcCentre) / (rect + half);
 }

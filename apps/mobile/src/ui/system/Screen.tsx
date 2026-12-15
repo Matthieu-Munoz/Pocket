@@ -400,13 +400,28 @@ export function ScreenScrollView({
   const fallback = useSharedValue(0);
   const scrollY = screen?.scrollY ?? fallback;
   const scroller = screen?.scroller;
+  // The view last attached: a new one (a list replacing its loading state)
+  // starts at the top, so the screen's offset starts over with it.
+  const attached = useRef<ScrollViewInstance | null>(null);
+  // The offset is the Screen's: when this scroll view unmounts (the loading
+  // state's, replaced by the list's own instance), the next one starts at 0.
+  useEffect(
+    () => () => {
+      scrollY.value = 0;
+    },
+    [scrollY],
+  );
   const setRef = useCallback(
     (node: ScrollViewInstance | null) => {
+      if (node && node !== attached.current) {
+        if (attached.current) scrollY.value = 0;
+        attached.current = node;
+      }
       if (scroller) scroller.current = node;
       if (typeof ref === "function") ref(node);
       else if (ref) ref.current = node;
     },
-    [scroller, ref],
+    [scroller, ref, scrollY],
   );
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.value = event.contentOffset.y;
@@ -450,8 +465,13 @@ export function ScreenScrollView({
     );
   }
   return (
-    <KeyboardAwareScrollView {...scroll}>
-      <View style={[contentContainerStyle, padding]}>{children}</View>
+    // The content view grows to the viewport at least (the scroll view's
+    // own container holds it and the keyboard's spacer), so the caller's
+    // `flexGrow` or `justifyContent` works as on a plain ScrollView.
+    <KeyboardAwareScrollView {...scroll} contentContainerStyle={styles.grow}>
+      <View style={[styles.grow, contentContainerStyle, padding]}>
+        {children}
+      </View>
     </KeyboardAwareScrollView>
   );
 }
@@ -472,4 +492,5 @@ const styles = StyleSheet.create({
   // No navigation icon: the bar's 4dp plus this make Compose's 16dp inset.
   titleInset: { paddingStart: space[3] },
   content: { flex: 1 },
+  grow: { flexGrow: 1 },
 });

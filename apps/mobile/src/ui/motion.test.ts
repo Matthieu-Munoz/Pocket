@@ -135,6 +135,16 @@ describe("every spring in apps/mobile/src", () => {
     expect(wrong).toEqual([]);
   });
 
+  // Phase 7 MK2: motion tokens on every kit component. A timed animation
+  // (the snackbar's exit) takes its duration from the tokens too.
+  it("times nothing by hand: a duration comes from the motion tokens", () => {
+    const hand = files
+      .map(read)
+      .filter(([, code]) => /\bduration\s*:\s*\d/.test(code))
+      .map(([f]) => f);
+    expect(hand).toEqual([]);
+  });
+
   it("writes no damping or stiffness by hand: they come from springFor", () => {
     const hand = files
       .map(read)
