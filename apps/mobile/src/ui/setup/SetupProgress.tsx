@@ -2,7 +2,7 @@
 // labelMedium above six equal 6dp segments, `space.1` apart: done in ink,
 // the current one on the highlighter (the screen's one highlight), skipped
 // ones dashed in pencil, the rest `surfaceContainerHigh`. Not a focus stop:
-// the step title's label carries the progress.
+// the step title's label carries the progress, except with `spoken`.
 import { corner, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
@@ -16,6 +16,7 @@ export function SetupProgress({
   current,
   total,
   skipped,
+  spoken = false,
 }: {
   label: string;
   /** 1-based. */
@@ -23,13 +24,19 @@ export function SetupProgress({
   total: number;
   /** 1-based steps passed with _Passer_. */
   skipped: readonly number[];
+  /** One stop saying `label`, where no title carries the step (turning sync off). */
+  spoken?: boolean;
 }) {
   const { colors, pocket } = useTheme();
   return (
     <View
       style={styles.root}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
+      {...(spoken
+        ? { accessible: true, accessibilityLabel: label }
+        : {
+            accessibilityElementsHidden: true,
+            importantForAccessibility: "no-hide-descendants" as const,
+          })}
     >
       <Text
         style={[textStyle("labelMedium"), { color: colors.onSurfaceVariant }]}
