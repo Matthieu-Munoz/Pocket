@@ -399,3 +399,18 @@ Six lanes (`wf_0238f6d1-a9e`), one review and up to two fix rounds each, then tw
 **Follow-ups:** the switch's haptic plays before the system prompt answers (`ui/system/Switch.tsx`). `keys.spec.ts`'s axe check once measured a button mid-fade (1 run in 4; `expectAccessible` waits for animations already started). `late-changes.test.ts`'s set-up timed out once under a full run and passes alone.
 
 **Cost:** weighted 11.78M for the wave's 24 agents, without first-month's later rounds.
+
+### Outcome of wave 4b (15 December)
+
+Two lanes (`wf_89b561e4-7b6`), merged android-month then web-month without a conflict, then one commit for the last findings (`8ac9bfb1`).
+
+**Built:** setup's last step _Ce qui reste à venir ce mois-ci_, the first month's Home, Plan, close, Rapports, check-in, coming months and year grid, the sentence in Add and the edit form, the restart from Home and Réglages with its _Annuler_, on both apps. §7's examples are tests on both, to the cent.
+
+**Decided:**
+
+- A row dated before the start that pays a bill still to come settles it: the balance doesn't move, and left to spend rises by the bill's amount (Téléphone, 16 €: 1 084 € becomes 1 100 €). §1.1's **(call)** says such a row never changes left to spend; following it here would keep expecting a bill already paid. The sentence then says so: _… tes comptes ne changent pas, et Téléphone n’est plus à payer en décembre._ **For the owner to confirm at the gate.**
+- An ignored line with a payment that counts stays in its group at 0 €, on both apps (shared `ignoredLines`, `paid`).
+
+**Follow-ups:** in Add opened without a line, the tap that chooses the line also saves: the general sentence shows, not the bill's. An ignored line archived later leaves the first month. Activité's day headers and search totals add up the rows listed, those from before the start included.
+
+**Cost:** weighted 8.43M, 10 agents, without the last commit's.
