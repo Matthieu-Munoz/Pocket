@@ -13,13 +13,13 @@ import { supportingRoom } from "./keyboard";
 // A static render runs no effects: `effects.list` keeps them, so a test can
 // mount (run them) and unmount (run what they returned) a scroll view.
 const effects = vi.hoisted(() => ({
-  list: [] as Array<() => void | (() => void)>,
+  list: [] as Array<() => undefined | (() => void)>,
 }));
 vi.mock("react", async (importOriginal) => {
   const React = await importOriginal<typeof import("react")>();
   return {
     ...React,
-    useEffect: (effect: () => void | (() => void)) => {
+    useEffect: (effect: () => undefined | (() => void)) => {
       effects.list.push(effect);
     },
   };
