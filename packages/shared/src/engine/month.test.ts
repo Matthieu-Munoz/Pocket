@@ -159,6 +159,7 @@ describe("month: the golden test (roadmap §2.3, example world, today 2026-12-10
     );
     expect(courses).toEqual({
       lineId: X.lines.courses,
+      month: DEC,
       planned: 15500,
       carried: 0,
       spent: 6430,
@@ -453,6 +454,7 @@ describe("month: lineProgress (phase 3 plan Task E2)", () => {
   it("Sorties shows 20 € over: planned 6000, spent 8000, over 2000", () => {
     expect(of(L.sorties)).toEqual({
       lineId: L.sorties,
+      month: DEC,
       planned: 6000,
       carried: 0,
       spent: 8000,
@@ -464,6 +466,7 @@ describe("month: lineProgress (phase 3 plan Task E2)", () => {
   it("Cadeaux plans 150 €, 30 € of it carried from novembre", () => {
     expect(of(L.cadeaux)).toEqual({
       lineId: L.cadeaux,
+      month: DEC,
       planned: 15000,
       carried: 3000,
       spent: 4500,
@@ -631,6 +634,7 @@ describe("month: lineProgress (phase 3 plan Task E2)", () => {
     it("on Tuesday the 5th, janvier's Courses week holds Monday's 10 €, its month doesn't", () => {
       expect(of(L.courses, january, tuesday)).toEqual({
         lineId: L.courses,
+        month: january.month,
         planned: 15500, // 35 × 31 ÷ 7: janvier runs 5 Jan → 4 Feb
         carried: 0,
         spent: 0,

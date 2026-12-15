@@ -37,13 +37,19 @@ export function aheadOf(
   const current = budgetMonthOf(today, rules);
   const from = query.from ?? addMonths(current, 1);
   if (from < current) return invalid(SCHEMA_MESSAGES.invalidRequest);
-  return comingOf(monthInputWithRules(state, rules, current), from, count);
+  const ctx = monthInputWithRules(state, rules, current);
+  return comingOf(ctx, from, count, today);
 }
 
-function comingOf(ctx: MonthInput, from: MonthKey, count: number) {
+function comingOf(
+  ctx: MonthInput,
+  from: MonthKey,
+  count: number,
+  today: IsoDate,
+) {
   return {
-    months: comingMonths(ctx, from, count),
-    milestones: milestones(ctx, from, count),
+    months: comingMonths(ctx, from, count, today),
+    milestones: milestones(ctx, from, count, today),
   };
 }
 
@@ -108,7 +114,7 @@ function aheadBundleOnce(
   if (input.lines.every((l) => l.archivedAt !== null)) return null;
   // One input for the coming months and every year (Phase 7, F1): each
   // used to derive it again, the late changes of every closed month with it.
-  const ahead = comingOf(input, addMonths(current, 1), 12);
+  const ahead = comingOf(input, addMonths(current, 1), 12, today);
   const years: AheadYearResponse[] = [];
   const last = addMonths(current, 12);
   for (let y = yearOf(firstBudgetMonth(rules)); y <= yearOf(last); y++) {

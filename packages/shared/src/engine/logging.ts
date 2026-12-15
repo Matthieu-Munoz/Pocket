@@ -13,9 +13,15 @@ import {
   type MonthKey,
 } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
-import { countedMonthOf } from "./account-months";
+import {
+  countedMonthOf,
+  lineMonthOf,
+  ownMonthAccounts,
+} from "./account-months";
+import { budgetMonthOf } from "./calendar";
+import { planOrder } from "./month";
 import { planFor } from "./schedule";
-import type { PlanContext } from "./types";
+import type { PlanContext, PlannedLine } from "./types";
 
 /** Add's mode: the type switch, with _Remboursement_ as its own mode. */
 export type LikelyMode = "expense" | "refund" | "income" | "transfer";
@@ -61,6 +67,9 @@ const DUE_KIND: Record<LikelyMode, LineKind | null> = {
  * (bill, income, savings), automatic off, planned > 0, its due date this
  * month on or before `today`, not settled.
  *
+ * On today's budget month, a line whose account is in another month today is
+ * read in that month: the one the operation will count for.
+ *
  * Then by use: each live operation on the line over the last 30 days (today
  * included) weighs `1 ÷ (1 + daysAgo ÷ 7)`; before-Pocket entries don't count.
  * Ties, unused lines included, in plan order.
@@ -77,11 +86,12 @@ export function likelyLines(input: {
   toPotId?: Id | null;
 }): LikelyLine[] {
   const { mode, month, today, ctx, toPotId } = input;
-  const settled = settledLineIds(month, ctx);
+  const plan = planToday(month, today, ctx);
+  const settled = settledInTheirMonth(plan, ctx);
   const use = recentUse(ctx.transactions, today);
   const dueKind = DUE_KIND[mode];
 
-  const candidates = planFor(month, ctx).flatMap((p, rank) => {
+  const candidates = plan.flatMap((p, rank) => {
     const { line } = p;
     if (line.archivedAt !== null) return [];
     const due =
@@ -114,6 +124,43 @@ export function likelyLines(input: {
     return a.rank - b.rank;
   });
   return candidates.map((c) => c.likely);
+}
+
+/** The month's plan, each line in its own month when it is today's (`likelyLines`). */
+function planToday(
+  month: MonthKey,
+  today: IsoDate,
+  ctx: PlanContext,
+): PlannedLine[] {
+  const plan = planFor(month, ctx);
+  if (
+    !ownMonthAccounts(ctx.accounts) ||
+    month !== budgetMonthOf(today, ctx.rules)
+  ) {
+    return plan;
+  }
+  const monthOf = (line: Line) => lineMonthOf(line, today, ctx);
+  const others = new Set(ctx.lines.map(monthOf));
+  others.delete(month);
+  const order = planOrder(ctx);
+  return [...plan, ...[...others].flatMap((other) => planFor(other, ctx))]
+    .filter((p) => monthOf(p.line) === p.month)
+    .sort((a, b) => order({ lineId: a.line.id }, { lineId: b.line.id }));
+}
+
+/** Ids of the planned lines with a live transaction counting for their month. */
+function settledInTheirMonth(
+  plan: PlannedLine[],
+  ctx: PlanContext,
+): Set<string> {
+  const ids = new Set<string>();
+  for (const month of new Set(plan.map((p) => p.month))) {
+    const settled = settledLineIds(month, ctx);
+    for (const p of plan) {
+      if (p.month === month && settled.has(p.line.id)) ids.add(p.line.id);
+    }
+  }
+  return ids;
 }
 
 function offered(

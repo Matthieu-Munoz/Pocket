@@ -600,6 +600,7 @@ describe("whatSuggestions: query", () => {
 describe("lineLeft", () => {
   const progress = (over: Partial<LineProgress>): LineProgress => ({
     lineId: L.courses,
+    month: DEC,
     planned: 0,
     carried: 0,
     spent: 0,

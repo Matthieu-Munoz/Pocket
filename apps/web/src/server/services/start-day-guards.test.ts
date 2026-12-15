@@ -46,7 +46,11 @@ async function closeGuards() {
     .map((m) => ({ month: m.month, reopenedAt: null }));
   return {
     closeFirst: preview.closeFirst,
-    monthToClose: monthToClose(closes, await listRules(t.db), inJanuary),
+    monthToClose: monthToClose(
+      closes,
+      { rules: await listRules(t.db), accounts: [] },
+      inJanuary,
+    ),
   };
 }
 

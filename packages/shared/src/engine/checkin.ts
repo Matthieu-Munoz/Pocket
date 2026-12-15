@@ -8,17 +8,26 @@ import type { CarriedEntry } from "../domain/months";
 import {
   addDays,
   type Cents,
+  type Id,
   type IsoDate,
   isoWeekday,
+  type MonthKey,
   POCKET_TIME_ZONE,
   todayIn,
 } from "../domain/primitives";
 import type { Reminders } from "../domain/settings";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
+import {
+  accountRules,
+  type CalendarContext,
+  lineRules,
+  ownMonthAccounts,
+  ownRange,
+} from "./account-months";
 import { accountBalance } from "./balances";
-import { budgetMonthOf, type DateRange, weekOf } from "./calendar";
-import { dueItems, leftToSpend } from "./month";
+import { addMonths, budgetMonthOf, type DateRange, weekOf } from "./calendar";
+import { dueItems, leftToSpend, planOrder } from "./month";
 import { parisDayOf } from "./paris-day";
 import { potCovered } from "./pots";
 import { planFor } from "./schedule";
@@ -27,16 +36,13 @@ import type { DueItem, MonthInput, WeekReview } from "./types";
 /**
  * The week's spending, weekly lines, hors plan to tidy, next week's due items,
  * the month in one line and the balance check. `input` is the budget month
- * `today` falls in; `next` is the following budget month's input, passed when
- * the week or next week reaches it (Phase 6 plan, K1: a week straddling two
- * budget months), or the week's own budget month when it starts before
- * `input`'s (a Monday opening a budget month reviews the last one's end;
- * Phase 7, F1). `earlier` is that week's own month when `next` is the
- * following one: a budget month shorter than two weeks can have the week
- * start before it and reach past it. The months the week meets give its
- * weekly lines.
+ * `today` falls in; `others` the inputs of the other months the review
+ * reaches (`checkInMonths`: Phase 6 plan, K1, a week straddling two budget
+ * months; Phase 7, F1, a Monday opening a budget month; owner round 3, an
+ * account in another month). The months the week meets give its weekly
+ * lines; a line on an account with its own month reads its own dates.
  *
- * - Rows: `input`'s and `next`'s transactions, by id once. They must hold the
+ * - Rows: every month's transactions, by id once. They must hold the
  *   reviewed week's rows (`loadMonthInput` holds the week nearest today; a
  *   caller reviewing another week adds its rows).
  * - `spent`: expenses − refunds dated in the week, on spending lines and hors
@@ -48,7 +54,7 @@ import type { DueItem, MonthInput, WeekReview } from "./types";
  *   was moved in this week (as `lineProgress`), vs the week's spending on it.
  * - `unplanned`: live hors plan expenses (no line) dated in the week, by date.
  * - `dueNextWeek`: dated lines due Monday to Sunday after the week, not
- *   settled nor skipped, from `input` and `next`; by due date, plan order.
+ *   settled nor skipped, from every month given; by due date, plan order.
  * - `balanceCheck`: the first open current account (`sortOrder`), its balance
  *   over the rows given (`accountBalance`). The engine has no settings: a
  *   caller whose rows aren't the account's whole history, or whose default
@@ -66,13 +72,16 @@ export function weekReview(
   input: MonthInput,
   week: DateRange,
   today: IsoDate,
-  next?: MonthInput,
-  earlier?: MonthInput,
+  ...others: (MonthInput | undefined)[]
 ): WeekReview {
   const months = [input];
-  for (const m of [earlier, next]) {
+  for (const m of others) {
     if (m && !months.some((x) => x.month === m.month)) months.push(m);
   }
+  // Today's month, then the others in order.
+  months.sort((a, b) =>
+    a === input ? -1 : b === input ? 1 : a.month < b.month ? -1 : 1,
+  );
   const rows = uniqueById(months.flatMap((m) => m.transactions));
   const pending = uniqueById(months.flatMap((m) => m.pendingTransfers));
   const lines = new Map<string, Line>();
@@ -126,6 +135,38 @@ export function weekReview(
   };
 }
 
+/**
+ * The months a review of `week` reads besides today's budget month, in order:
+ * the week's own when it starts before it, the following one when the week or
+ * the next one reaches it, and every other month an account with a month of
+ * its own is in between the week's Monday and the next week's Sunday.
+ */
+export function checkInMonths(
+  week: DateRange,
+  today: IsoDate,
+  ctx: CalendarContext,
+): MonthKey[] {
+  const month = budgetMonthOf(today, ctx.rules);
+  const until = addDays(week.end, 7);
+  const months = new Set<MonthKey>();
+  const weekMonth = budgetMonthOf(week.start, ctx.rules);
+  if (weekMonth < month) months.add(weekMonth);
+  const following = addMonths(month, 1);
+  if (budgetMonthOf(until, ctx.rules) >= following) months.add(following);
+  for (const account of ownMonthAccounts(ctx.accounts)?.values() ?? []) {
+    const rules = accountRules(account, ctx.rules);
+    const last = budgetMonthOf(until, rules);
+    for (
+      let m = budgetMonthOf(week.start, rules);
+      m <= last;
+      m = addMonths(m, 1)
+    ) {
+      if (m !== month) months.add(m);
+    }
+  }
+  return [...months].sort();
+}
+
 function uniqueById<T extends { id: string }>(items: T[]): T[] {
   const seen = new Map<string, T>();
   for (const item of items) if (!seen.has(item.id)) seen.set(item.id, item);
@@ -165,11 +206,13 @@ function balanceOf(
   return { accountId: account.id, balance: accountBalance(account, rows) };
 }
 
+function meets(range: DateRange, week: DateRange): boolean {
+  return range.start <= week.end && range.end >= week.start;
+}
+
 /** Months whose range meets the week; `input` alone when none does. */
 function monthsOfWeek(months: MonthInput[], week: DateRange): MonthInput[] {
-  const met = months.filter(
-    (m) => m.range.start <= week.end && m.range.end >= week.start,
-  );
+  const met = months.filter((m) => meets(m.range, week));
   return met.length > 0 ? met : months.slice(0, 1);
 }
 
@@ -179,12 +222,18 @@ function weeklyLines(
   inWeek: Transaction[],
   pending: PendingTransfer[],
 ): WeekReview["weeklyLines"] {
-  const planned = new Map<string, Cents>();
-  for (const m of monthsOfWeek(months, week)) {
+  const planned = new Map<Id, Cents>();
+  const [input] = months;
+  const own = input !== undefined && ownMonthAccounts(input.accounts) !== null;
+  const met = monthsOfWeek(months, week);
+  for (const m of own ? months : met) {
     for (const p of planFor(m.month, m)) {
       if (p.line.kind !== "spending" || p.line.frequency !== "weekly") continue;
+      if (lineRules(p.line, m) === m.rules) {
+        if (!met.includes(m)) continue;
+      } else if (!meets(ownRange(p.line, m.month, m), week)) continue;
       const extra =
-        p.override !== null && movedInWeek(m, p.line.id) === week.start
+        p.override !== null && movedInWeek(m, p.line) === week.start
           ? p.override
           : 0;
       const before = planned.get(p.line.id);
@@ -195,25 +244,30 @@ function weeklyLines(
       }
     }
   }
-  return [...planned].map(([lineId, amount]) => ({
-    lineId: lineId as WeekReview["weeklyLines"][number]["lineId"],
+  const rows = [...planned].map(([lineId, amount]) => ({
+    lineId,
     planned: amount,
     spent: inWeek
       .filter((tx) => tx.lineId === lineId)
       .reduce((sum, tx) => sum + spendingOf(tx, pending), 0),
   }));
+  // Lines in different months: back in plan order.
+  return own ? rows.sort(planOrder(input)) : rows;
 }
 
 /**
  * The Monday of the week a month's extra was moved in: the Paris day of the
- * override's `updatedAt`, held inside the month's range (as `lineProgress`).
+ * override's `updatedAt`, held inside the line's month (as `lineProgress`).
  */
-function movedInWeek(m: MonthInput, lineId: string): IsoDate | null {
-  const o = m.overrides.find((x) => x.month === m.month && x.lineId === lineId);
+function movedInWeek(m: MonthInput, line: Line): IsoDate | null {
+  const o = m.overrides.find(
+    (x) => x.month === m.month && x.lineId === line.id,
+  );
   if (!o) return null;
+  const range = ownRange(line, m.month, m);
   let day = parisDayOf(o.updatedAt);
-  if (day < m.range.start) day = m.range.start;
-  if (day > m.range.end) day = m.range.end;
+  if (day < range.start) day = range.start;
+  if (day > range.end) day = range.end;
   return weekOf(day).start;
 }
 
@@ -226,7 +280,6 @@ function dueNextWeek(
   const end = addDays(week.end, 7);
   const items: DueItem[] = [];
   for (const m of months) {
-    if (m.range.start > end || m.range.end < start) continue;
     for (const d of dueItems(m, today)) {
       if (d.dueDate < start || d.dueDate > end) continue;
       if (d.status === "settled" || d.status === "skipped") continue;

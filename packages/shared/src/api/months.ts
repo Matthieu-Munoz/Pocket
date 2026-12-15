@@ -56,6 +56,8 @@ export type LeftToSpend = z.infer<typeof leftToSpendSchema>;
 /** engine `lineProgress()`: one spending line this month. */
 export const lineProgressSchema = z.object({
   lineId: idSchema,
+  /** The month the figures are for: Home shows a line in its account's own month. */
+  month: monthKeySchema,
   /** Planned this month, rollover carry and overrides included. */
   planned: centsSchema,
   /** The rollover part of `planned` (Cadeaux: 30 € reportés de novembre). */

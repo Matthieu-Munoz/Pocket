@@ -6,6 +6,7 @@
 // helpers (`@pocket/shared` ui/home), so the phone says what the web says.
 // Pure: no clock, no React.
 import {
+  type Account,
   type BreakdownView,
   bannerFor,
   breakdownRows,
@@ -15,7 +16,6 @@ import {
   type CheckInBanner,
   countedMonthOf,
   type DueItem,
-  dueItems,
   type Group,
   type HeroView,
   HOME_COPY,
@@ -28,14 +28,15 @@ import {
   type Line,
   type LineProgressView,
   leftToSpend,
-  lineProgress,
+  lineMonthKind,
   lineProgressView,
   type MonthClose,
   type MonthInput,
   type MonthKey,
   type MonthStartRule,
-  type MonthSummary,
   type MoveSheetView,
+  monthOverAfter,
+  monthRowsOf,
   moveSheetView,
   moveSources,
   pendingTransfersKey,
@@ -43,6 +44,7 @@ import {
   planSummary,
   potCovered,
   type Settings,
+  type ShownMonthSummary,
   type UnplannedSummary,
   type UnplannedView,
   type UpcomingView,
@@ -106,7 +108,7 @@ function unplannedOf(input: MonthInput): UnplannedSummary {
 export function summaryFromInput(
   input: MonthInput,
   today: IsoDate,
-): MonthSummary {
+): ShownMonthSummary {
   const close = activeClose(input.closes, input.month);
   return {
     month: input.month,
@@ -116,8 +118,7 @@ export function summaryFromInput(
     today,
     figures: leftToSpend(input, today),
     plannedMargin: planSummary(planFor(input.month, input)).margin,
-    lines: lineProgress(input, today),
-    due: dueItems(input, today),
+    ...monthRowsOf(input, today),
     unplanned: unplannedOf(input),
     close,
     lateChange: lateChangeOf(input.carried, input.month),
@@ -132,6 +133,9 @@ export function summaryFromInput(
 export type HomeContext = {
   today: IsoDate;
   rules: MonthStartRule[];
+  /** For the accounts with a month of their own. */
+  accounts: Account[];
+  closes: MonthClose[];
   lines: Line[];
   groups: Group[];
   pots: { id: Id; name: string }[];
@@ -142,6 +146,8 @@ export function homeContext(data: LocalData, today: IsoDate): HomeContext {
   return {
     today,
     rules: data.rules,
+    accounts: data.accounts,
+    closes: data.closes,
     lines: data.lines,
     groups: data.groups,
     pots: data.pots.map((p) => ({ id: p.id, name: p.name })),
@@ -152,6 +158,8 @@ export function homeContext(data: LocalData, today: IsoDate): HomeContext {
 export type HomeLineRow = {
   line: Line;
   group: Group | null;
+  /** The month the figures are for: the line's account may be in another. */
+  month: MonthKey;
   view: LineProgressView;
 };
 
@@ -169,6 +177,8 @@ export type HomeUpcomingRow = {
 export type HomeModel = {
   month: MonthKey;
   kind: HomeMonthKind;
+  /** Over for every active account too (`monthOverAfter`): it can be closed. */
+  over: boolean;
   hero: HeroView;
   /** _D’où vient ce chiffre_; null where the hero isn't a sum (future, closed). */
   breakdown: BreakdownView | null;
@@ -208,7 +218,24 @@ export function upcomingRowFor(
   };
 }
 
-export function homeModel(summary: MonthSummary, ctx: HomeContext): HomeModel {
+/** What `homeMonthKind` and `lineMonthKind` read of a month. */
+function monthInfoOf(
+  month: MonthKey,
+  data: Pick<HomeContext, "rules" | "closes" | "today">,
+) {
+  return {
+    month,
+    current: month === budgetMonthOf(data.today, data.rules),
+    status: activeClose(data.closes, month)
+      ? ("closed" as const)
+      : ("open" as const),
+  };
+}
+
+export function homeModel(
+  summary: ShownMonthSummary,
+  ctx: HomeContext,
+): HomeModel {
   const kind = homeMonthKind(
     summary.month,
     { current: summary.current, status: summary.status },
@@ -229,6 +256,7 @@ export function homeModel(summary: MonthSummary, ctx: HomeContext): HomeModel {
     pots: ctx.pots,
     // A negative current month names its biggest contributor (M1).
     lines: summary.lines,
+    monthLines: summary.monthLines,
     unplanned: summary.unplanned,
     lineNames: ctx.lines.map((l) => ({ id: l.id, name: l.name })),
   });
@@ -240,7 +268,16 @@ export function homeModel(summary: MonthSummary, ctx: HomeContext): HomeModel {
     lines.push({
       line,
       group: groupOf(line),
-      view: lineProgressView(progress, line, { kind, month: summary.month }),
+      month: progress.month,
+      view: lineProgressView(progress, line, {
+        kind: lineMonthKind(
+          line,
+          monthInfoOf(progress.month, ctx),
+          ctx.today,
+          ctx,
+        ),
+        month: progress.month,
+      }),
     });
   }
 
@@ -262,6 +299,7 @@ export function homeModel(summary: MonthSummary, ctx: HomeContext): HomeModel {
   return {
     month: summary.month,
     kind,
+    over: ctx.today > monthOverAfter(summary.month, ctx),
     hero,
     breakdown,
     lines,
@@ -343,7 +381,7 @@ export function homeBanner(
   const failedKey = String(state.failed);
   const pendingKey = pendingTransfersKey(data.pendingTransfers);
   const toClose = monthToCloseFor(
-    { closes: data.closes, rules: ctx.rules },
+    { closes: data.closes, rules: ctx.rules, accounts: data.accounts },
     ctx.today,
   );
   const banner = bannerFor({
@@ -449,14 +487,17 @@ export type HeroAction = {
  * The text button inside the hero card on a month other than the current
  * one (home.md § States): a past unclosed month _Clôturer [mois]_, a closed
  * one _Voir la clôture_, a future one _Voir les mois à venir_. The current
- * month has none (its _Prendre sur une autre ligne_ is the hero's own).
+ * month has none (its _Prendre sur une autre ligne_ is the hero's own), nor
+ * has a past month not `over` for every active account yet (`HomeModel`).
  */
 export function heroAction(
   kind: HomeMonthKind,
   month: MonthKey,
+  over: boolean,
 ): HeroAction | null {
   switch (kind) {
     case "pastOpen":
+      if (!over) return null;
       return { label: closeLabel(month), target: { kind: "close", month } };
     case "closed":
       return { label: "Voir la clôture", target: { kind: "close", month } };
@@ -552,14 +593,6 @@ export function moveSheetInput(
   },
 ): MoveSheetModel {
   const sources = moveSources(input, ctx.today, target);
-  const kind = homeMonthKind(
-    input.month,
-    {
-      current: input.month === budgetMonthOf(ctx.today, input.rules),
-      status: activeClose(input.closes, input.month) ? "closed" : "open",
-    },
-    ctx.today,
-  );
   const named = ctx.lines.map((l) => ({
     id: l.id,
     name: l.name,
@@ -569,6 +602,10 @@ export function moveSheetInput(
     target.lineId === null
       ? null
       : (ctx.lines.find((l) => l.id === target.lineId) ?? null);
+  const info = monthInfoOf(input.month, { ...input, today: ctx.today });
+  const kind = targetLine
+    ? lineMonthKind(targetLine, info, ctx.today, input)
+    : homeMonthKind(input.month, info, ctx.today);
   const view = moveSheetView({
     kind,
     month: input.month,

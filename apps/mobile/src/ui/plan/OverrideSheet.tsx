@@ -51,12 +51,15 @@ export function OverrideSheet({
   const weekly = line.frequency === "weekly";
   const today = deviceToday();
   const { data } = usePocketData(today);
-  const rules = rulesOrDefault(data?.rules ?? [], today);
+  const calendar = {
+    rules: rulesOrDefault(data?.rules ?? [], today),
+    accounts: data?.accounts ?? [],
+  };
   // Only the months the line plans; opened on one it doesn't (a yearly bill
   // from Plan's décembre), the sheet starts on the first it does.
   const months = overrideSheetMonths(
     today,
-    { rules, accounts: data?.accounts ?? [] },
+    calendar,
     data?.closes ?? [],
     month,
     line,
@@ -106,7 +109,7 @@ export function OverrideSheet({
               line,
               month: m,
               amount,
-              rules,
+              calendar,
               current,
               monthPlan,
             })}

@@ -577,19 +577,19 @@ describe("the month to close (Phase 5, Task MC2)", () => {
   });
 
   it("the hero's button: _Clôturer novembre_, _Voir la clôture_, _Voir les mois à venir_, none on the current month", () => {
-    expect(heroAction("pastOpen", NOV)).toEqual({
+    expect(heroAction("pastOpen", NOV, true)).toEqual({
       label: "Clôturer novembre",
       target: { kind: "close", month: NOV },
     });
-    expect(heroAction("closed", NOV)).toEqual({
+    expect(heroAction("closed", NOV, true)).toEqual({
       label: "Voir la clôture",
       target: { kind: "close", month: NOV },
     });
-    expect(heroAction("future", JAN)).toEqual({
+    expect(heroAction("future", JAN, false)).toEqual({
       label: "Voir les mois à venir",
       target: { kind: "ahead", month: JAN },
     });
-    expect(heroAction("current", DEC)).toBeNull();
+    expect(heroAction("current", DEC, false)).toBeNull();
   });
 });
 
