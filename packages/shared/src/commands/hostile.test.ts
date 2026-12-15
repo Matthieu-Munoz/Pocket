@@ -262,14 +262,17 @@ describe("a double submit of a create (R2)", () => {
     ],
   ];
 
-  it.each(creates)("%s run twice with the client's id writes once", (_, make) => {
-    const command = make();
-    const before = ledger.records.size;
-    const { first, second } = twice(command);
-    expect("result" in first).toBe(true);
-    expect(second).toMatchObject({ writes: [] });
-    expect(ledger.records.size).toBeGreaterThan(before);
-  });
+  it.each(creates)(
+    "%s run twice with the client's id writes once",
+    (_, make) => {
+      const command = make();
+      const before = ledger.records.size;
+      const { first, second } = twice(command);
+      expect("result" in first).toBe(true);
+      expect(second).toMatchObject({ writes: [] });
+      expect(ledger.records.size).toBeGreaterThan(before);
+    },
+  );
 
   // `plan.move` takes no key: the same body twice moves the money twice
   // (Coiffeur 2500 → 500, then refused for want of room, or moved again
@@ -459,4 +462,3 @@ describe("the clock", () => {
     },
   );
 });
-
