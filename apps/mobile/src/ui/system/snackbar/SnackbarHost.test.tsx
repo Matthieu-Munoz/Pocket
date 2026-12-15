@@ -195,6 +195,40 @@ describe("a screen opening over the tabs", () => {
     await root.unmount();
   });
 
+  // The route changes before Add blurs: its keypad was taken for the
+  // transaction's own panel, and lifted the snackbar at every later visit.
+  it("never takes the panel of the screen it leaves for the new one's", async () => {
+    const { root, dock } = await open("/transaction/1", [
+      "transaction",
+      "[id]",
+    ]);
+    const go = (path: string, segments: string[]) => {
+      route.path = path;
+      route.segments = segments;
+      return root.rerender(<SnackbarHost>{null}</SnackbarHost>);
+    };
+    await live(() => screenTransitions.ended("transaction/[id]"));
+    // Modifier, then back to the transaction: Add's panel goes a render late.
+    await go("/add", ["add"]);
+    await live(() => {
+      off = snackbarPanels.add({ height: 368, rides: true, behind: 0 });
+    });
+    await live(() => screenTransitions.ended("add"));
+    await go("/transaction/1", ["transaction", "[id]"]);
+    expect(drawn()).toBe(368 + space[2]);
+    await live(() => off());
+    expect(drawn()).toBe(368 + space[2]);
+    await live(() => screenTransitions.ended("transaction/[id]"));
+    expect(drawn()).toBe(24 + space[2]);
+    await go("/", ["(tabs)"]);
+    expect(drawn()).toBe(dock);
+    await go("/transaction/2", ["transaction", "[id]"]);
+    expect(drawn()).toBe(dock);
+    await live(() => screenTransitions.ended("transaction/[id]"));
+    expect(drawn()).toBe(24 + space[2]);
+    await root.unmount();
+  });
+
   it("lets go by itself when no transition is ever reported", async () => {
     vi.useFakeTimers();
     const { root } = await open("/transaction/1", ["transaction", "[id]"]);

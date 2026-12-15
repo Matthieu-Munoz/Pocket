@@ -101,6 +101,8 @@ export type SnackbarPlace = {
   moving: boolean;
   /** How many transitions had ended when the screen changed. */
   since: number;
+  /** The panel up when the screen changed: the old screen's, not yet gone. */
+  left: object | null;
   /** The highest each screen's panel has put it as it came in, by its name. */
   panels: Readonly<Record<string, number>>;
 };
@@ -113,8 +115,10 @@ export type SnackbarPlace = {
  * panel says its height, or the screen has come in (`ended`: the last one
  * that did, transition.ts), and takes no tap until then. A panel it knows
  * from the last time (Add's keypad) it goes above at once: its old place is
- * over 7, 8 and 9, and a digit typed right away was lost. Back on the tabs
- * it goes above the dock at once. The same object when nothing changed.
+ * over 7, 8 and 9, and a digit typed right away was lost. The old screen's
+ * panel goes a little after the route does: until then it isn't the new
+ * screen's. Back on the tabs it goes above the dock at once. The same object
+ * when nothing changed.
  */
 export function snackbarPlace(
   was: SnackbarPlace | null,
@@ -125,7 +129,8 @@ export function snackbarPlace(
     name: string;
     inTabs: boolean;
     target: number;
-    panel: boolean;
+    /** The panel `target` is above, the same object while it stays. */
+    panel: object | null;
     ended: { name: string; count: number };
   },
 ): SnackbarPlace {
@@ -133,13 +138,15 @@ export function snackbarPlace(
   const since = was === null || changed ? i.ended.count : was.since;
   const isIn = i.ended.count > since && i.ended.name === i.name;
   const moving = was !== null && !i.inTabs && !isIn && (changed || was.moving);
+  const left = changed ? i.panel : (was?.left ?? null);
+  const own = i.panel !== null && i.panel !== left;
   const known = was?.panels ?? {};
   const panels =
-    moving && i.panel && i.target > (known[i.name] ?? 0)
+    moving && own && i.target > (known[i.name] ?? 0)
       ? { ...known, [i.name]: i.target }
       : known;
   const bottom =
-    moving && !i.panel ? Math.max(was.bottom, known[i.name] ?? 0) : i.target;
+    moving && !own ? Math.max(was.bottom, known[i.name] ?? 0) : i.target;
   if (
     was !== null &&
     !changed &&
@@ -148,7 +155,7 @@ export function snackbarPlace(
     panels === known
   )
     return was;
-  return { key: i.key, bottom, moving, since, panels };
+  return { key: i.key, bottom, moving, since, left, panels };
 }
 
 /**

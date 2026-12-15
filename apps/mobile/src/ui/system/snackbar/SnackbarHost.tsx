@@ -296,7 +296,7 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
       chrome: chromeHeight(bottomChromeOf(chrome, focused)),
       panel: panel?.height,
     }),
-    panel: panel !== null,
+    panel,
     ended,
   });
   if (place !== placed) setPlaced(place);
