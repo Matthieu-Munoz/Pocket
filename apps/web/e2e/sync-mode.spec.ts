@@ -265,20 +265,39 @@ test("the web turns sync off: a phone, the backup file first, then the server co
   await phone.api.keysEnvelopePut({
     body: { kind: "recovery", epoch: 1, blob: bytesToBase64url(envelope) },
   });
-  // The home must be caught up (design §8.3 step 1).
-  await phone.catchUp();
   await unlockStore(page, account.pocketId);
 
-  await page.goto("/devices");
+  // Réglages logs the month's automatic entries as it opens. Their push is
+  // held a while: until it reaches the relay the phone looks caught up, then
+  // it isn't, so the phone must pull after it.
+  await page.route("**/api/sync/changes", async (route) => {
+    if (route.request().method() === "POST") {
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+    }
+    await route.continue();
+  });
+  const pushed = page.waitForResponse(
+    (r) =>
+      r.url().includes("/api/sync/changes") &&
+      r.request().method() === "POST" &&
+      r.ok(),
+  );
+  await page.goto("/settings");
   const switchRow = page.getByRole("switch", {
     name: "Synchroniser mes appareils",
   });
   await expect(switchRow).toBeChecked();
-  await switchRow.click();
 
   const step1 = page.getByRole("dialog", {
     name: `Quel appareil garde ton budget${" "}?`,
   });
+  // The home must be caught up (design §8.3 step 1): the page's own push
+  // first, then the phone pulls it.
+  await pushed;
+  await waitForPush(page, account.pocketId);
+  await phone.catchUp();
+  await switchRow.click();
+  await expect(step1.getByRole("radio", { name: /Pixel 8/ })).toBeEnabled();
   await expect(
     step1.getByText(
       `Un navigateur ne peut pas être la seule copie${NBSP}: choisis un téléphone.`,
@@ -445,7 +464,7 @@ test("the web turns sync off: a phone behind is listed disabled, and the server'
   await waitForPush(page, account.pocketId);
 
   const openStep1 = async () => {
-    await page.goto("/devices");
+    await page.goto("/settings");
     await page
       .getByRole("switch", { name: "Synchroniser mes appareils" })
       .click();
@@ -583,6 +602,10 @@ test("sync back on: a browser stopped when it went off never resumes its old cop
   await expect(page.getByRole("navigation")).toBeHidden();
   expect((await serverSide(account.pocketId)).records).toBe(1);
   expect(await unsent(page, account.pocketId)).toBeGreaterThan(0);
+  // How many wait, whatever turned sync off (G-19).
+  await expect(
+    page.getByText(/^\d+ modifications? n’(ont|a) pas pu être envoyées?\.$/),
+  ).toBeVisible();
   await expectAccessible(page, "the stopped browser");
   await shoot(page, "stopped-browser");
 

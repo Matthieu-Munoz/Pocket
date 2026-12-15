@@ -102,6 +102,16 @@ export function PotAvatar({
 }
 
 /**
+ * A progress bar's track; on a selected row `surface`, as its avatar: the
+ * selection's fill is the usual track's own grey (G-23).
+ */
+const track = (selected: boolean) =>
+  cx(
+    "h-progress-bar rounded-full",
+    selected ? "bg-surface" : "bg-surface-container-high",
+  );
+
+/**
  * The target bar (pocket-components § Pot tile): the group accent up to
  * what the pot can still cover, the owed back as a dashed pencil segment
  * after it, the track to the target. Decorative.
@@ -109,19 +119,19 @@ export function PotAvatar({
 export function PotBar({
   bar,
   color,
+  selected = false,
   className,
 }: {
   bar: { fill: Cents; owed: Cents; track: Cents };
   color: GroupColor;
+  /** On a selected row (list-detail). */
+  selected?: boolean;
   className?: string;
 }) {
   return (
     <span
       aria-hidden
-      className={cx(
-        "relative block h-progress-bar rounded-full bg-surface-container-high",
-        className,
-      )}
+      className={cx("relative block", track(selected), className)}
     >
       {bar.fill > 0 ? (
         <span
@@ -157,16 +167,16 @@ export function CountBar({
   made,
   total,
   color,
+  selected = false,
 }: {
   made: number;
   total: number;
   color: GroupColor | null;
+  /** On a selected row (list-detail). */
+  selected?: boolean;
 }) {
   return (
-    <span
-      aria-hidden
-      className="relative block h-progress-bar rounded-full bg-surface-container-high"
-    >
+    <span aria-hidden className={cx("relative block", track(selected))}>
       {made > 0 ? (
         <span
           className={cx(
@@ -395,7 +405,12 @@ export function NestedPotRow({
           />
         </span>
         {v.bar ? (
-          <PotBar bar={v.bar} color={item.color} className="my-1" />
+          <PotBar
+            bar={v.bar}
+            color={item.color}
+            selected={selected}
+            className="my-1"
+          />
         ) : null}
         {v.target ? (
           <span className="text-body-small text-on-surface">
@@ -595,6 +610,7 @@ export function LoanRow({
               made={v.bar.made}
               total={v.bar.total}
               color={item.color}
+              selected={selected}
             />
           ) : null}
           {v.count ? (

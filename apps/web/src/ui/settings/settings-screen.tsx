@@ -1,7 +1,8 @@
 "use client";
 
-import { type Id, settingsBundle } from "@pocket/shared";
-import { type ReactNode, useId, useState } from "react";
+import { type Id, KEYS_COPY, settingsBundle } from "@pocket/shared";
+import { type ReactNode, useEffect, useId, useState } from "react";
+import { DevicesSection, SyncSection } from "@/keys";
 import { apiErrorMessage } from "@/lib/api";
 import { useStoreSelect } from "@/local";
 import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
@@ -21,6 +22,7 @@ import {
   startDaySpoken,
 } from "./settings-copy";
 import {
+  DEVICES_ANCHOR,
   type DefaultChoice,
   SETTINGS_PAGE,
   type SettingsData,
@@ -33,8 +35,8 @@ import { StartDayDialog } from "./start-day-dialog";
 /**
  * Réglages on the web (settings.md § Web layout): _Budget_ (the start day,
  * the default account), _Rappels_ (one sentence: the web has no
- * notifications), _Mes données_ (both exports), _Compte Google_, then the
- * footer. One column
+ * notifications), _Synchronisation_ and _Appareils_ (the keys' sections),
+ * _Mes données_ (both exports), _Compte Google_, then the footer. One column
  * up to medium; at expanded, a two-column form: label and description at the
  * start, the control at the end. The start day, the default account and the
  * exports work on the browser's store, offline too (local-first plan, Task
@@ -49,6 +51,13 @@ export function SettingsScreen({
   version: string;
 }) {
   const [startDayOpen, setStartDayOpen] = useState(false);
+  // `/settings#appareils` (from /devices): the browser looked for it before
+  // the store's rows showed, so it comes on screen once they do.
+  const loaded = data !== null;
+  useEffect(() => {
+    if (!loaded || window.location.hash !== `#${DEVICES_ANCHOR}`) return;
+    document.getElementById(DEVICES_ANCHOR)?.scrollIntoView();
+  }, [loaded]);
   if (!data) {
     return (
       <SettingsFrame
@@ -148,6 +157,14 @@ function SettingsFrame({
           <p className="text-body-medium text-pencil">{C.remindersWeb}</p>
         </Section>
 
+        <Section title={KEYS_COPY.syncTitle}>
+          <SyncSection />
+        </Section>
+
+        <Section title={KEYS_COPY.devicesTitle} anchor={DEVICES_ANCHOR}>
+          <DevicesSection />
+        </Section>
+
         <Section title={C.sections.data}>{exports}</Section>
 
         <Section title={ACCOUNT_COPY.section}>
@@ -163,10 +180,23 @@ function SettingsFrame({
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  anchor,
+  children,
+}: {
+  title: string;
+  /** Its id, for a link that lands on it. */
+  anchor?: string;
+  children: ReactNode;
+}) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-2">
+    <section
+      id={anchor}
+      aria-labelledby={id}
+      className="flex scroll-mt-top-app-bar-small flex-col gap-2 medium:scroll-mt-6"
+    >
       <h2 id={id} className="text-title-medium text-on-surface">
         {title}
       </h2>

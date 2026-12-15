@@ -596,7 +596,7 @@ Avant Pocket                                 [total]      ← first month only: 
 **Content.**
 
 - Label: _Aujourd’hui_, _Hier_, then weekday + day + month (_Mardi 8 décembre_), with the year when it isn't the current one. There is no _Avant-hier_.
-- Total: the day's spending, expenses − refunds on any line, **bills included** (they really left that day), excluding transfers, adjustments, income and pot-paid expenses. This differs on purpose from _spent_ in the hero, where bills count in _committed_ ([02-concepts.md](../../spec/02-concepts.md#left-to-spend-this-month-one-pool)). A day with income adds it after the total, _2 580,00 € entrés_; when the label, the total and the income don't fit one line, the income moves to a second line, right-aligned, and the header grows to 56dp. A day with only income shows _… entrés_ alone. A day with only transfers or adjustments, or nothing, shows no total.
+- Total: the day's spending, expenses − refunds on any line, **bills included** (they really left that day), excluding transfers, adjustments, income and pot-paid expenses. This differs on purpose from _spent_ in the hero, where bills count in _committed_ ([02-concepts.md](../../spec/02-concepts.md#left-to-spend-this-month-one-pool)). A day with income adds it after the total, _2 580,00 € entrés_; when the label, the total and the income don't fit one line, the income moves to a second line, right-aligned, and the header grows to 56dp. On the web a middle dot separates the two figures, _780,00 € · 2 580,00 € entrés_, so they never read as one (Phase 7, G-21). A day with only income shows _… entrés_ alone. A day with only transfers or adjustments, or nothing, shows no total.
 - _Avant Pocket_ (first month only): a day-level header, same style, height, heading level and total rule as a day header, with the label _Avant Pocket_ in place of a date, at the bottom of the month; the before-Pocket entries sit under it.
 - Month headers when search spans several months (_Décembre_, _Novembre_), one level above day headers: `titleMedium`, `onSurface`, 48dp, sticky like day headers.
 
@@ -971,7 +971,7 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 
 **Variants.** Two loans in the example: _Prêt auto, 216 € par mois, reste à payer 3 240,00 €, encore 15 paiements, jusqu’en mars 2028_; _Prêt étudiant, 95 € par mois, reste à payer 1 235,00 €, encore 13 paiements, jusqu’en décembre 2027_. Instalment purchases are listed with loans but use [Instalment progress](#instalment-progress).
 
-**States.** Default; last payment month (the meta reads _216 € par mois, dernier paiement en mars_); paid off (_Remboursé_, full bar; moves to _Comptes archivés_ by itself after the next month close, with no archive button); pressed / focused.
+**States.** Default; selected in the web list-detail pane (`secondaryContainer` row fill; the avatar's container and the bar's track become `surface`: the usual track is the fill's own grey; a selected nested pot's track too; Phase 7, G-23); last payment month (the meta reads _216 € par mois, dernier paiement en mars_); paid off (_Remboursé_, full bar; moves to _Comptes archivés_ by itself after the next month close, with no archive button); pressed / focused.
 
 **Accessibility.** _Prêt auto, reste à payer 3240 euros, 216 euros par mois, encore 15 paiements, jusqu’en mars 2028._
 

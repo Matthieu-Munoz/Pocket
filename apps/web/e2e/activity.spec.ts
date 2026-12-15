@@ -6,7 +6,10 @@
 // this file's expenses (`quietWorld`), the clock pinned to 10 December 2026.
 // What the browser wrote is read back from the relay once it synced.
 import type { Page } from "@playwright/test";
-import { exampleIds } from "@pocket/shared/fixtures/example-world";
+import {
+  exampleIds,
+  exampleWorld,
+} from "@pocket/shared/fixtures/example-world";
 import { expect, expectAccessible, shotsDir, tabTo, test } from "./fixtures";
 import { quietWorld, relayState, worldTransaction } from "./store";
 
@@ -67,6 +70,44 @@ test("search by amount, delete, then Annuler puts the row back", async ({
 
   // Synced: the relay holds it, live again.
   await expect.poll(() => liveOnRelay(account.pocketId, CROQUETTES)).toBe(true);
+});
+
+test.describe("the 5th, with its transfers and its income, at 390px", () => {
+  test.use({ seed: exampleWorld, viewport: { width: 390, height: 844 } });
+
+  test("a transfer's row reads whole, and the day's two figures stay apart", async ({
+    page,
+  }) => {
+    await page.goto("/activity");
+    const list = page.getByRole("region", { name: "Liste" });
+    for (const name of [
+      "Virement vers Voyage",
+      "Virement vers Épargne générale",
+    ]) {
+      const title = list.getByText(name, { exact: true }).first();
+      await title.scrollIntoViewIfNeeded();
+      await expect(title).toBeVisible();
+      const cut = await title.evaluate(
+        (el) =>
+          el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight,
+      );
+      expect(cut, name).toBe(false);
+    }
+    const day = list.getByRole("heading", { name: /^Samedi 5 décembre/ });
+    await expect(day).toContainText(/780,00\s€ ·\s*2\s580,00\s€ entrés/);
+    await expectAccessible(page, "Activity at 390px, its transfers");
+    const dir = shotsDir("p7-web-gaps");
+    if (!dir) return;
+    await page.evaluate(() => window.scrollTo(0, 0));
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await page.waitForTimeout(300);
+      await page.screenshot({
+        path: `${dir}/activity-390-${scheme}.png`,
+        fullPage: true,
+      });
+    }
+  });
 });
 
 // Keyboard only (WS-A7): the search, a row, its detail and its edit sheet,

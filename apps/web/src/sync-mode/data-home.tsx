@@ -16,8 +16,8 @@
 // what is known: _2 modifications n’ont peut-être pas atteint Pixel 8._
 //
 // `stopped`: sync is back on, and this browser's copy froze when it went
-// off. _La synchronisation est de nouveau activée._, the export of its
-// unsent changes, and _Ajouter ce navigateur_, which deletes this copy
+// off. _La synchronisation est de nouveau activée._, how many
+// changes are unsent with their export, and _Ajouter ce navigateur_, which deletes this copy
 // (SUPPRIMER typed when changes would go) and goes on to pairing.
 import {
   type Id,
@@ -72,11 +72,11 @@ export function DataHomeScreen({
   // Turned off from this browser: the phone it named (the card's wording).
   const [turnedOff] = useState(() => readTurnedOffHere(localStorage, pocketId));
   const stopped = variant === "stopped";
-  const cardLine = (n: number): string | null => {
+  const cardLine = (n: number): string => {
     if (turnedOff && (stopped || turnedOff.homeId === home?.id)) {
       return unsentMayMiss(n, turnedOff.homeLabel);
     }
-    return stopped ? null : unsentCard(n, label);
+    return unsentCard(n, stopped ? null : label);
   };
 
   const again = async () => {
@@ -276,7 +276,7 @@ function UnsentChanges({
   pocketId,
   deletable,
 }: {
-  line: (n: number) => string | null;
+  line: (n: number) => string;
   today: IsoDate;
   pocketId: Id;
   deletable: boolean;
@@ -288,7 +288,6 @@ function UnsentChanges({
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   if (unsent === 0 || !store) return null;
-  const text = line(unsent);
 
   const exportThem = async () => {
     try {
@@ -312,12 +311,10 @@ function UnsentChanges({
 
   return (
     <section className="flex flex-col gap-3 rounded-large border border-outline-variant p-4">
-      {text ? (
-        <p className="flex items-start gap-3 text-body-medium text-on-surface">
-          <Icon name="sync_problem" className="mt-0.5 text-error" />
-          <span>{text}</span>
-        </p>
-      ) : null}
+      <p className="flex items-start gap-3 text-body-medium text-on-surface">
+        <Icon name="sync_problem" className="mt-0.5 text-error" />
+        <span>{line(unsent)}</span>
+      </p>
       <div className="flex flex-wrap gap-2">
         <Button
           variant="tonal"

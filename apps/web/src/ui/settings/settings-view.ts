@@ -13,6 +13,10 @@ import { footerText } from "./settings-copy";
 export const SETTINGS_PAGE =
   "mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:max-w-180 expanded:px-8";
 
+/** _Appareils_ in the page's URL: `/devices` lands on it. */
+export const DEVICES_ANCHOR = "appareils";
+export const DEVICES_HREF = `/settings#${DEVICES_ANCHOR}` as const;
+
 export type SettingsAccount = { id: Id; name: string };
 
 export type SettingsData = {

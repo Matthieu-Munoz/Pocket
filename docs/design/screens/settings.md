@@ -10,6 +10,7 @@ Routes: Android `/settings`, web `/settings`.
 
 - Android: the `settings` icon in Home's header.
 - Web: sidebar _Réglages_, pinned at the bottom.
+- Web, before _Premiers pas_ has begun: every other page of the app opens setup; `/settings` stays (like `/phrase` and `/pair`), so _Synchronisation_, _Appareils_ and _Compte Google_ are within reach.
 - Notification channel settings link back into the app's _Rappels_ section (Android's _Paramètres supplémentaires dans l’application_).
 
 ## Android layout
@@ -169,7 +170,8 @@ Reading page, 720px. At expanded width, a two-column form is allowed ([Alignment
 │            │  Synchronisation                                           │
 │            │  Synchroniser mes appareils                          [●]   │
 │            │  Chiffrée de bout en bout · à jour                         │
-│            │  Mots de récupération  Vérifiés  [Changer mes mots de …]   │ secondary button
+│            │  Mots de récupération                        Vérifiés  ›   │ opens the words
+│            │  [Changer mes mots de récupération]                        │ secondary button
 │            │                                                            │
 │            │  Appareils                                                 │ devices.md
 │            │  Firefox sur Mac     Cet appareil                     ⋮    │

@@ -55,7 +55,7 @@ Hidden first, every time it opens: it may be opened in public.
 
 ## Web layout
 
-Reading page, 720px, in the app shell: the same column, the grid in four columns of three when the page is wide enough to keep the order readable row by row (1 2 3 4 / 5 6 7 8 / 9 10 11 12), three columns otherwise. The buttons sit in a row at the end, primary last.
+Reading page, 720px, in the app shell, 16px from the window's edges at compact width: the same column, the grid in four columns of three when the page is wide enough to keep the order readable row by row (1 2 3 4 / 5 6 7 8 / 9 10 11 12), three columns otherwise. The buttons sit in a row at the end, primary last.
 
 ## Verify three words
 

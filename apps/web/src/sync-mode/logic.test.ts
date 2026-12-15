@@ -213,6 +213,11 @@ describe("copy", () => {
     expect(unsentCard(1, "Pixel 8")).toBe(
       "1 modification n’a pas pu être envoyée : la synchronisation a été désactivée sur Pixel 8.",
     );
+    // Sync back on, nothing names the phone it was turned off from (G-19).
+    expect(unsentCard(3, null)).toBe(
+      "3 modifications n’ont pas pu être envoyées.",
+    );
+    expect(unsentCard(1, null)).toBe("1 modification n’a pas pu être envoyée.");
     expect(unsentDeleteTitle(3)).toBe("Supprimer ces 3 modifications ?");
     expect(unsentDeleteTitle(1)).toBe("Supprimer cette modification ?");
   });

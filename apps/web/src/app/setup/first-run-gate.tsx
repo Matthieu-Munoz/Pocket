@@ -7,8 +7,12 @@ import { useFirstPullDone, useLoadedState } from "@/ui/plan/local-data";
 import { OpenSetup } from "./open-setup";
 import { firstRunRedirect } from "./setup-steps";
 
-/** This browser's own pages (keys-ux): the 12 words, adding a device, Appareils. */
-const DEVICE_PAGES = ["/phrase", "/pair", "/devices"];
+/**
+ * This browser's own pages (keys-ux): the 12 words, adding a device, and
+ * Réglages, which holds Synchronisation, Appareils (`/devices` redirects
+ * there) and Compte Google.
+ */
+const DEVICE_PAGES = ["/phrase", "/pair", "/settings"];
 
 /**
  * Where the first run sends the person, or null. Only once the store has

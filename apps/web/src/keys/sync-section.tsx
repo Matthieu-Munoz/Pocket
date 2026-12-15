@@ -12,6 +12,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { useStoreSelect } from "@/local";
 import { SyncSwitch } from "@/sync-mode";
 import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -69,18 +70,22 @@ export function SyncSection() {
       {kept ? (
         <Link
           href="/phrase"
-          className="flex min-h-list-one-line items-center justify-between gap-4 rounded-medium text-body-large"
+          className="flex min-h-list-one-line items-center gap-2 rounded-medium text-body-large"
         >
           <span>{C.wordsRow}</span>
+          {/* The chevron says the row opens the words (G-15); the button
+              under it changes them. */}
           <span
-            className={
+            className={cx(
+              "ms-auto",
               kept.noted
                 ? "text-body-medium text-on-surface-variant"
-                : "text-body-medium font-medium text-on-surface"
-            }
+                : "text-body-medium font-medium text-on-surface",
+            )}
           >
             {kept.noted ? C.wordsChecked : C.wordsNotNoted}
           </span>
+          <Icon name="chevron_right" className="text-on-surface-variant" />
         </Link>
       ) : null}
       <div>

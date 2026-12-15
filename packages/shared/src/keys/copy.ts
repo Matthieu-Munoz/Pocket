@@ -3,7 +3,7 @@
 // owner's migration; § Settings: Synchronisation, Appareils; § Home
 // banners; § Confirmation dialogs; § Snackbars), for both apps.
 import { type Cents, type IsoDate, parseIsoDate } from "../domain/primitives";
-import { monthName } from "../format/dates";
+import { formatDayMonth, monthName } from "../format/dates";
 import { formatMoney } from "../format/money";
 
 export const KEYS_COPY = {
@@ -111,7 +111,7 @@ export const KEYS_COPY = {
     "Il ne pourra plus rien recevoir ni envoyer. Ce qu’il affiche déjà y reste.",
   lostOrStolen: "Il a été perdu ou volé",
   lostOrStolenHelp:
-    "Pocket change alors la clé de ton budget, pour que ce téléphone ne puisse plus rien lire de nouveau.",
+    "Pocket change alors la clé de ton budget, pour que l’appareil retiré ne puisse plus rien lire de nouveau.",
   revokeAction: "Retirer",
   online: "Disponible en ligne",
   // Synchronisation
@@ -142,6 +142,14 @@ export const KEYS_COPY = {
   retry: "Réessayer",
 } as const;
 
+/** _ajouté le 12 déc._: after a device's meta when another one has its name. */
+export function addedMeta(day: IsoDate): { text: string; spoken: string } {
+  const [, month, d] = parseIsoDate(day);
+  return {
+    text: `ajouté le ${formatDayMonth(day)}`,
+    spoken: `ajouté le ${d === 1 ? "1er" : d} ${monthName(month, "long")}`,
+  };
+}
 /** _Mot n° 3_ (1-based). */
 export const wordLabel = (n: number): string => `Mot n° ${n}`;
 /** _Ce n’est pas le mot n° 7._ */

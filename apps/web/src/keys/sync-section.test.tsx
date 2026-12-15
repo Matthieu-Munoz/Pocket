@@ -18,8 +18,9 @@ vi.mock("./gate", () => ({
   envelopeDeps: () => ({}),
   useKeysDevice: () => ({ pocketId: POCKET, deviceId: "d" }),
 }));
+const noted = vi.hoisted(() => ({ value: true }));
 vi.mock("./use-phrase", () => ({
-  usePhrase: () => ({ words: [], noted: true }),
+  usePhrase: () => ({ words: [], noted: noted.value }),
 }));
 vi.mock("@/local", () => ({ useStoreSelect: () => null }));
 vi.mock("@/sync-mode", () => ({ SyncSwitch: () => null }));
@@ -34,4 +35,23 @@ describe("SyncSection (Y5)", () => {
     renderToStaticMarkup(<SyncSection />);
     expect(checked).toEqual([POCKET]);
   });
+});
+
+describe("the 12-words row (G-15)", () => {
+  it.each([
+    [true, "Vérifiés"],
+    [false, "Pas encore notés"],
+  ])(
+    "noted %s: opens /phrase and shows it, a chevron at its end",
+    (value, status) => {
+      noted.value = value;
+      const html = renderToStaticMarkup(<SyncSection />);
+      const row =
+        /<a[^>]*href="\/phrase"[^>]*>(.*?)<\/a>/.exec(html)?.[1] ?? "";
+      expect(row).toContain("Mots de récupération");
+      expect(row).toMatch(
+        new RegExp(`${status}.*aria-hidden="true"[^>]*>chevron_right</span>`),
+      );
+    },
+  );
 });

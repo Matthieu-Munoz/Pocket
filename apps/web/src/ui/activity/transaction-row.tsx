@@ -63,7 +63,10 @@ export type TransactionRowProps = {
  * One operation in Activity's listbox, the dense web row (activity.md § Web
  * layout): 48px, one line: the avatar, the line name, the description or
  * account with its meta words and icons, the amount (spending sign mode;
- * transfers neutral). One focus stop that says one sentence; selected or
+ * transfers neutral). Below medium a transfer's name takes the line alone,
+ * on two lines if it must, over its accounts: _Virement vers Livret A_ and
+ * _Virement vers Voyage_ never both read _Virement vers…_ (G-14). One focus
+ * stop that says one sentence; selected or
  * marked: `secondaryContainer`, every part `onSecondaryContainer`.
  */
 export function TransactionRow({
@@ -88,6 +91,7 @@ export function TransactionRow({
     : lit
       ? "text-on-highlight"
       : "text-on-surface-variant";
+  const transfer = view.avatar.kind === "transfer";
   const amountHit = query !== "" && amountMatches(view.amount.cents, query);
   return (
     <div
@@ -103,7 +107,10 @@ export function TransactionRow({
       onBlur={onBlur}
       style={style}
       className={cx(
-        "state-layer flex h-touch-target w-full cursor-pointer items-center gap-3 rounded-small ps-4 pe-12 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2",
+        "state-layer flex w-full cursor-pointer items-center gap-3 rounded-small ps-4 pe-12 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2",
+        transfer
+          ? "min-h-touch-target max-medium:py-1 medium:h-touch-target"
+          : "h-touch-target",
         "transition-[background-color] duration-(--duration-effects-slow) ease-effects-slow",
         filled
           ? "bg-secondary-container focus-visible:outline-on-secondary-container"
@@ -117,47 +124,59 @@ export function TransactionRow({
       <span aria-hidden="true" className="contents">
         <RowAvatarView avatar={view.avatar} />
         <span
-          className={cx(
-            "max-w-2/5 shrink-0 truncate text-body-large",
-            filled
-              ? "text-on-secondary-container"
-              : lit
-                ? "text-on-highlight"
-                : "text-on-surface",
-          )}
+          className={
+            transfer
+              ? "flex min-w-0 flex-1 flex-col medium:contents"
+              : "contents"
+          }
         >
-          <Highlighted text={view.primary} query={query} />
-        </span>
-        <span
-          className={cx(
-            "flex min-w-0 flex-1 items-center overflow-hidden whitespace-nowrap text-body-medium",
-            quiet,
-          )}
-        >
-          {view.secondary.map((segment, i) => (
-            <span
-              // biome-ignore lint/suspicious/noArrayIndexKey: segments keep their order
-              key={i}
-              className={cx(
-                "inline-flex min-w-0 items-center gap-1",
-                i === view.secondary.length - 1 ? "truncate" : "shrink-0",
-              )}
-            >
-              {segment.icon && segment.iconBefore ? (
-                <Icon name={segment.icon} size={18} className="shrink-0" />
-              ) : null}
-              <span className="truncate whitespace-pre">
-                <Highlighted text={segment.text} query={query} />
-                {i < view.secondary.length - 1 && !segment.icon ? ", " : ""}
+          <span
+            className={cx(
+              "text-body-large",
+              transfer
+                ? "wrap-break-word max-medium:line-clamp-2 medium:max-w-2/5 medium:shrink-0 medium:truncate"
+                : "max-w-2/5 shrink-0 truncate",
+              filled
+                ? "text-on-secondary-container"
+                : lit
+                  ? "text-on-highlight"
+                  : "text-on-surface",
+            )}
+          >
+            <Highlighted text={view.primary} query={query} />
+          </span>
+          <span
+            className={cx(
+              "flex min-w-0 items-center overflow-hidden whitespace-nowrap text-body-medium",
+              transfer ? "medium:flex-1" : "flex-1",
+              quiet,
+            )}
+          >
+            {view.secondary.map((segment, i) => (
+              <span
+                // biome-ignore lint/suspicious/noArrayIndexKey: segments keep their order
+                key={i}
+                className={cx(
+                  "inline-flex min-w-0 items-center gap-1",
+                  i === view.secondary.length - 1 ? "truncate" : "shrink-0",
+                )}
+              >
+                {segment.icon && segment.iconBefore ? (
+                  <Icon name={segment.icon} size={18} className="shrink-0" />
+                ) : null}
+                <span className="truncate whitespace-pre">
+                  <Highlighted text={segment.text} query={query} />
+                  {i < view.secondary.length - 1 && !segment.icon ? ", " : ""}
+                </span>
+                {segment.icon && !segment.iconBefore ? (
+                  <Icon name={segment.icon} size={18} className="shrink-0" />
+                ) : null}
+                {i < view.secondary.length - 1 && segment.icon ? (
+                  <span className="whitespace-pre">, </span>
+                ) : null}
               </span>
-              {segment.icon && !segment.iconBefore ? (
-                <Icon name={segment.icon} size={18} className="shrink-0" />
-              ) : null}
-              {i < view.secondary.length - 1 && segment.icon ? (
-                <span className="whitespace-pre">, </span>
-              ) : null}
-            </span>
-          ))}
+            ))}
+          </span>
         </span>
         <MoneyText
           cents={view.amount.cents}
