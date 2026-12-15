@@ -248,6 +248,10 @@ test.describe("the 12 words", () => {
     await page.getByRole("button", { name: "Vérifier" }).click();
     await expect(page).toHaveURL(/\/(plan|setup\/start-day)?$/);
     await expect(page.getByText("Mots de récupération vérifiés")).toBeVisible();
+    // The printable kit (Phase 7, WA1: a screen no spec checked with axe).
+    await page.goto("/phrase/kit");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expectAccessible(page, "the recovery kit");
   });
 });
 
@@ -453,6 +457,7 @@ test.describe("devices", () => {
         name: "Ce navigateur a été retiré de ton Pocket.",
       }),
     ).toBeVisible();
+    await expectAccessible(gone, "the removed browser");
     const kept = removed(second) ? third : second;
     await expect(kept.getByRole("heading", { name: ADD_TITLE })).toBeVisible({
       timeout: 15_000,

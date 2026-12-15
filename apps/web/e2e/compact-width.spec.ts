@@ -49,6 +49,38 @@ test("no screen scrolls sideways at 390 px", async ({ page }) => {
   }
 });
 
+// 10-accessibility § Text size and zoom (Phase 7, WA1): 320 px is 1 280 px
+// at 400 %, the reflow width; nothing is lost sideways there either.
+test("no screen scrolls sideways at 320 px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const url of ROUTES.filter((u) => u !== "/kit")) {
+    await settled(page, url);
+    await expectNoSidewaysScroll(page, `${url} at 320`);
+  }
+});
+
+// 06-motion-haptics § Reduced motion (WA1): with the setting on, a dialog
+// only fades: no scale.
+test("reduced motion: a dialog fades, it doesn't scale", async ({ page }) => {
+  await settled(page, "/plan");
+  const opened = (reduce: boolean) =>
+    page.evaluate(async (reduce) => {
+      const dialog = document.createElement("dialog");
+      dialog.className = "pocket-dialog";
+      document.body.append(dialog);
+      dialog.showModal();
+      const { transitionProperty, scale } = getComputedStyle(dialog);
+      dialog.close();
+      dialog.remove();
+      return { reduce, transitionProperty, scale };
+    }, reduce);
+  expect((await opened(false)).transitionProperty).toContain("scale");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const reduced = await opened(true);
+  expect(reduced.transitionProperty).not.toContain("scale");
+  expect(reduced.transitionProperty).toContain("opacity");
+});
+
 storeTest.describe("on the browser's store", () => {
   storeTest.use({ viewport: { width: 390, height: 844 } });
 
@@ -58,6 +90,11 @@ storeTest.describe("on the browser's store", () => {
       for (const url of STORE_ROUTES) {
         await settled(page, url);
         await expectNoSidewaysScroll(page, url);
+      }
+      await page.setViewportSize({ width: 320, height: 640 });
+      for (const url of STORE_ROUTES) {
+        await settled(page, url);
+        await expectNoSidewaysScroll(page, `${url} at 320`);
       }
     },
   );
