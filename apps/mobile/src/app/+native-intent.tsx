@@ -8,9 +8,13 @@
 // - the reminders' `pocket://point`, the weekly check-in, and
 //   `pocket://cloture`, the close of the earliest past month not closed, or
 //   setup while it isn't finished (patterns § Tapping a notification);
+// - a pairing code read by any scanner (owner round 4): Home, the code kept
+//   in memory (`keys/pending-code.ts`) for `PendingPairing`, which asks; the
+//   returned path holds nothing of it, so neither does the navigation state;
 // - the dev doors, in the builds that hold their pages (dev/pages.ts).
 // Every other link opens Home. `ui/account/native-intent.test.ts` checks
 // each route of the root stack.
+import { isPairingLink, isStaleCode, pendingCode } from "@/keys/pending-code";
 import { currentLinkContext } from "@/notifications/link-context";
 import { reminderLinkOf, reminderPath } from "@/notifications/links";
 import { addIntentPath, isAddLink } from "@/ui/add/deep-link";
@@ -56,11 +60,18 @@ function devDoorOpen(path: string): boolean {
 
 export function redirectSystemPath({
   path,
+  initial,
 }: {
   path: string;
   initial: boolean;
 }): string | Promise<string> {
   try {
+    if (isPairingLink(path)) {
+      // Android hands the launch's link again when it brings Pocket back
+      // days later: a code that old asks nothing.
+      if (!(initial && isStaleCode(path))) pendingCode.put(path);
+      return HOME;
+    }
     // A development client's own link (home-ready.ts § opensOnHome).
     if (
       devBuild() &&

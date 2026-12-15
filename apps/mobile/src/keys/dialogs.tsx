@@ -41,7 +41,10 @@ export function ApproveDialog({
           <ComposeText>{label ? approveTitle(label) : C.addDevice}</ComposeText>
         </AlertDialog.Title>
         <AlertDialog.Text>
-          <ComposeText>{C.approveBody}</ComposeText>
+          <Column verticalArrangement={{ spacedBy: 12 }}>
+            <ComposeText>{C.approveOnlyNear}</ComposeText>
+            <ComposeText>{C.approveBody}</ComposeText>
+          </Column>
         </AlertDialog.Text>
         <AlertDialog.ConfirmButton>
           <TextButton onClick={onApprove}>

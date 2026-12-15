@@ -73,7 +73,23 @@ export const KEYS_COPY = {
   notPocketCode: "Ce code n’est pas un code Pocket.",
   approveBody:
     "Il pourra lire et modifier ton budget. Tu pourras le retirer dans Appareils.",
+  approveOnlyNear: "N’accepte que si cet appareil est devant toi.",
   approve: "Ajouter",
+  // A code read here or by any other scanner (owner round 4)
+  codeLocked: "Déverrouille Pocket pour ajouter l’appareil.",
+  codeSignedOut: "Connecte-toi, puis scanne le code à nouveau.",
+  codeSetup: "Termine les premiers pas, puis scanne le code à nouveau.",
+  codeNoKey:
+    "Ce téléphone n’a pas encore la clé de ton budget. Ajoute-le d’abord.",
+  codeUsed: "Ce code a expiré ou a déjà servi. Affiche un nouveau code.",
+  codeOffline: "Pas de connexion. Réessaie une fois en ligne.",
+  codeOwn: "C’est le code de ce téléphone. Scanne-le avec un autre appareil.",
+  // The code's public page
+  codePageTitle: "Ajouter un appareil à Pocket",
+  codePageBody:
+    "Ce code ajoute un navigateur ou un téléphone à un budget Pocket. Ouvre-le sur le téléphone où Pocket est installé.",
+  openInPocket: "Ouvrir dans Pocket",
+  codeIncomplete: "Ce code est incomplet. Scanne-le à nouveau.",
   // The 12 words typed
   entryTitle: "J’ai mes 12 mots",
   entryHint: "Avec ou sans accents. Les 4 premières lettres suffisent.",

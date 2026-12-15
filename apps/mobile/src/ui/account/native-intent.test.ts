@@ -19,6 +19,7 @@ vi.mock("@/notifications/link-context", () => ({
   }),
 }));
 
+const { pendingCode } = await import("@/keys/pending-code");
 const { redirectSystemPath } = await import("@/app/+native-intent");
 
 const ID = "0b6c8f8e-2f4e-4c1a-9a51-3d1f8b0c7e21";
@@ -140,5 +141,65 @@ describe("+native-intent, the allowlist (S9)", () => {
     expect(
       await go("exp+pocket://expo-development-client/?url=http%3A%2F%2Fx"),
     ).toBe("/");
+  });
+});
+
+// Owner round 4: a pairing code read by any scanner. The link only leaves
+// the code in memory; the confirmation is `PendingPairing`'s.
+describe("+native-intent, a pairing code's link", () => {
+  const KEY = "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc";
+  const SECRET = "CQkJCQkJCQkJCQkJCQkJCQ";
+  /** A pairing id made `ago` ms ago (the server's are uuidv7). */
+  const idMade = (ago: number) => {
+    const hex = (Date.now() - ago).toString(16).padStart(12, "0");
+    return `${hex.slice(0, 8)}-${hex.slice(8)}-7000-8000-000000000001`;
+  };
+  const codeMade = (ago: number) => `v1:${idMade(ago)}:${KEY}:${SECRET}`;
+
+  for (const form of [
+    "https://pocket-app.fr/appareil#",
+    "pocket://appareil#",
+    "pocket:pair:",
+  ]) {
+    it(`${form}…: Home, nothing of the code in the path, the code kept for the confirmation`, async () => {
+      vi.stubGlobal("__DEV__", false);
+      for (const initial of [false, true]) {
+        const link = `${form}${codeMade(60_000)}`;
+        expect(await go(link, initial)).toBe("/");
+        expect(pendingCode.take()).toBe(link);
+        expect(pendingCode.take()).toBeNull();
+      }
+    });
+  }
+
+  it("a broken code goes Home too, and is kept to be said", async () => {
+    const link = "https://pocket-app.fr/appareil#v1:nope";
+    expect(await go(link)).toBe("/");
+    expect(pendingCode.take()).toBe(link);
+  });
+
+  it("the launch link Android hands again days later is dropped", async () => {
+    const link = `https://pocket-app.fr/appareil#${codeMade(2 * 3_600_000)}`;
+    expect(await go(link, true)).toBe("/");
+    expect(pendingCode.take()).toBeNull();
+    // Scanned now, Pocket already open: its own sentence comes after the tap.
+    expect(await go(link, false)).toBe("/");
+    expect(pendingCode.take()).toBe(link);
+  });
+
+  it("no other link leaves a code", async () => {
+    vi.stubGlobal("__DEV__", false);
+    for (const path of [
+      "pocket://",
+      "pocket://ajouter",
+      "pocket://appareils",
+      "pocket://pair/scan",
+      "https://pocket-app.fr/",
+      `https://pocket-app.fr/plan#${codeMade(0)}`,
+      `pocket://dev/pair?payload=pocket:pair:${codeMade(0)}`,
+    ]) {
+      await go(path);
+      expect(pendingCode.take(), path).toBeNull();
+    }
   });
 });
