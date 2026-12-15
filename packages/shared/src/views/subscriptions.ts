@@ -7,6 +7,7 @@ import type { LineOverride } from "../domain/lines";
 import type { IsoDate, MonthKey } from "../domain/primitives";
 import { budgetMonthOf } from "../engine/calendar";
 import type { LocalState } from "../local/types";
+import { inReadScope } from "./read-scope";
 import { listGroupsOf, listLinesOf, subscriptionsOf } from "./services";
 import { rulesOf } from "./support";
 
@@ -22,6 +23,14 @@ export type SubscriptionsBundle =
     };
 
 export function subscriptionsBundle(
+  state: LocalState,
+  options: Parameters<typeof subscriptionsBundleOnce>[1],
+): SubscriptionsBundle {
+  return inReadScope(state, () => subscriptionsBundleOnce(state, options));
+}
+
+// subscriptionsBundle, outside its read scope.
+function subscriptionsBundleOnce(
   state: LocalState,
   { today }: { today: IsoDate },
 ): SubscriptionsBundle {

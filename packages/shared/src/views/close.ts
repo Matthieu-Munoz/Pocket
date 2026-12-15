@@ -25,6 +25,7 @@ import { monthName } from "../format/dates";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
 import { monthInputWithRules } from "./month-input";
+import { inReadScope } from "./read-scope";
 import { firstBudgetMonth, requireRules } from "./rows";
 import {
   allPendingTransfersOf,
@@ -145,6 +146,14 @@ const closePot = (p: PotWithBalance): ClosePot => ({
 });
 
 export function closeBundle(
+  state: LocalState,
+  options: Parameters<typeof closeBundleOnce>[1],
+): CloseBundle {
+  return inReadScope(state, () => closeBundleOnce(state, options));
+}
+
+// closeBundle, outside its read scope.
+function closeBundleOnce(
   state: LocalState,
   { today, month }: { today: IsoDate; month: MonthKey },
 ): CloseBundle {

@@ -5,8 +5,7 @@ import type { MonthClose, SnapshotLine } from "../domain/months";
 import type { Cents, Id, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
-import { budgetMonthOf } from "./calendar";
-import { dueItems } from "./month";
+import { dueItems, rowsOfMonth } from "./month";
 import { potAvailable, potCovered } from "./pots";
 import { planFor } from "./schedule";
 import type {
@@ -64,11 +63,7 @@ export function closePreview(
 ): ClosePreview {
   const lines = new Map(input.lines.map((l) => [l.id, l]));
   const pending = input.pendingTransfers;
-  const live = input.transactions.filter(
-    (tx) =>
-      tx.deletedAt === null &&
-      (tx.countsFor ?? budgetMonthOf(tx.date, input.rules)) === input.month,
-  );
+  const live = rowsOfMonth(input).filter((tx) => tx.deletedAt === null);
 
   // Step 1: due items and how each is counted.
   const resolutionOf = new Map(resolutions.map((r) => [r.lineId, r]));

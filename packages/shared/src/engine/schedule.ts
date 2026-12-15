@@ -7,9 +7,7 @@ import {
   lastDayOfMonth,
   type MonthKey,
   makeIsoDate,
-  POCKET_TIME_ZONE,
   parseMonthKey,
-  todayIn,
 } from "../domain/primitives";
 import {
   addMonths,
@@ -21,6 +19,7 @@ import {
   occurrencesOfWeekday,
   startDayFor,
 } from "./calendar";
+import { parisDayOf } from "./paris-day";
 import type { PlanContext, PlannedLine, PlanSummary } from "./types";
 
 /** Months between two occurrences, by frequency (`once` is handled apart). */
@@ -152,7 +151,7 @@ function archivedBefore(
   rules: MonthStartRule[],
 ): boolean {
   if (line.archivedAt === null) return false;
-  const archivedOn = todayIn(POCKET_TIME_ZONE, new Date(line.archivedAt));
+  const archivedOn = parisDayOf(line.archivedAt);
   return month > budgetMonthOf(archivedOn, rules);
 }
 

@@ -16,6 +16,7 @@ import {
 import type { MonthInput } from "../engine/types";
 import type { LocalState } from "../local/types";
 import { monthInputWithRules } from "./month-input";
+import { inReadScope } from "./read-scope";
 import {
   allPendingTransfersOf,
   getTransactionOf,
@@ -54,6 +55,14 @@ export type AddBundle = {
 };
 
 export function addBundle(
+  state: LocalState,
+  options: Parameters<typeof addBundleOnce>[1],
+): AddBundle {
+  return inReadScope(state, () => addBundleOnce(state, options));
+}
+
+// addBundle, outside its read scope.
+function addBundleOnce(
   state: LocalState,
   { today, editId }: { today: IsoDate; editId?: Id },
 ): AddBundle {

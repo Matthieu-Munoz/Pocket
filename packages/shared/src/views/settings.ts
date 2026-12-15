@@ -5,6 +5,7 @@ import type { Id, IsoDate } from "../domain/primitives";
 import type { Settings } from "../domain/settings";
 import type { MonthStartRule } from "../engine/calendar";
 import type { LocalState } from "../local/types";
+import { inReadScope } from "./read-scope";
 import { listAccountsOf, settingsResponseOf } from "./services";
 
 export type SettingsBundle = {
@@ -18,6 +19,14 @@ export type SettingsBundle = {
 };
 
 export function settingsBundle(
+  state: LocalState,
+  options: Parameters<typeof settingsBundleOnce>[1],
+): SettingsBundle {
+  return inReadScope(state, () => settingsBundleOnce(state, options));
+}
+
+// settingsBundle, outside its read scope.
+function settingsBundleOnce(
   state: LocalState,
   { today }: { today: IsoDate },
 ): SettingsBundle {

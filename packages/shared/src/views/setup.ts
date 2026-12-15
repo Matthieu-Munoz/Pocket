@@ -4,6 +4,7 @@ import type { IsoDate } from "../domain/primitives";
 import type { SetupStep } from "../domain/settings";
 import type { LocalState } from "../local/types";
 import { type PlanData, planData } from "./plan";
+import { inReadScope } from "./read-scope";
 
 export type SetupBundle = PlanData & {
   /** The step to resume, and whether setup is done. */
@@ -11,6 +12,14 @@ export type SetupBundle = PlanData & {
 };
 
 export function setupBundle(
+  state: LocalState,
+  options: Parameters<typeof setupBundleOnce>[1],
+): SetupBundle {
+  return inReadScope(state, () => setupBundleOnce(state, options));
+}
+
+// setupBundle, outside its read scope.
+function setupBundleOnce(
   state: LocalState,
   { today }: { today: IsoDate },
 ): SetupBundle {

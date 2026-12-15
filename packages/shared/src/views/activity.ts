@@ -21,7 +21,8 @@ import {
 } from "../engine/calendar";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
-import { MAX_LIST_LIMIT, searchTransactions } from "./search";
+import { inReadScope } from "./read-scope";
+import { searchAllTransactions, searchTransactions } from "./search";
 import {
   allPendingTransfersOf,
   getTransactionOf,
@@ -95,6 +96,14 @@ export function isSearchQuery(query: TransactionsListQuery): boolean {
 
 export function activityBundle(
   state: LocalState,
+  options: Parameters<typeof activityBundleOnce>[1],
+): ActivityBundle {
+  return inReadScope(state, () => activityBundleOnce(state, options));
+}
+
+// activityBundle, outside its read scope.
+function activityBundleOnce(
+  state: LocalState,
   {
     today,
     query,
@@ -125,19 +134,8 @@ export function activityBundle(
   const pendingTransfers = allPendingTransfersOf(state);
 
   const results = (): Transaction[] => {
-    const out: Transaction[] = [];
-    let cursor: string | undefined;
-    do {
-      const page = searchTransactions(state, {
-        ...query,
-        limit: MAX_LIST_LIMIT,
-        cursor,
-      });
-      if (isRefusal(page)) return out;
-      out.push(...page.transactions);
-      cursor = page.nextCursor ?? undefined;
-    } while (cursor);
-    return out;
+    const all = searchAllTransactions(state, query);
+    return isRefusal(all) ? [] : all;
   };
 
   let transactions: Transaction[] = [];

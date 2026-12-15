@@ -11,6 +11,7 @@ import type { LocalState } from "../local/types";
 import type { HomeMonthKind } from "../ui/home";
 import { monthInputWithRules } from "./month-input";
 import { type MoveOffer, movesOf, shownMonth } from "./months";
+import { inReadScope } from "./read-scope";
 import {
   listGroupsOf,
   listLinesOf,
@@ -36,6 +37,14 @@ export type LineHeaderBundle = {
 
 /** Null when setup isn't done, the month unknown, or the line has no progress (not spending). */
 export function lineHeaderBundle(
+  state: LocalState,
+  options: Parameters<typeof lineHeaderBundleOnce>[1],
+): LineHeaderBundle {
+  return inReadScope(state, () => lineHeaderBundleOnce(state, options));
+}
+
+// lineHeaderBundle, outside its read scope.
+function lineHeaderBundleOnce(
   state: LocalState,
   {
     today,
