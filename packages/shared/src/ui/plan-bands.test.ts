@@ -313,6 +313,30 @@ describe("notDueLines (S3)", () => {
     }
   });
 
+  it("a yearly line due in a month its account's change cut short is planned there, then listed for next year", () => {
+    const stockage: Line = {
+      ...lineOf(L.stockageEnLigne),
+      dueDay: 3,
+      anchorMonth: DEC,
+      startMonth: DEC,
+    };
+    const jan = m("2027-01");
+    // 5 until décembre, then 2: décembre ends on 1 January.
+    const own = {
+      ...input,
+      accounts: input.accounts.map((a) =>
+        a.id === stockage.defaultAccountId
+          ? { ...a, monthStart: [{ fromMonth: jan, startDay: 2 }] }
+          : a,
+      ),
+    };
+    expect(stockage.defaultAccountId).not.toBeNull();
+    expect(notDueLines([stockage], DEC, own)).toEqual([]);
+    expect(notDueLines([stockage], jan, own)).toEqual([
+      { lineId: stockage.id, amount: 2999, dueMonth: m("2027-12") },
+    ]);
+  });
+
   it("the row's amount slot: _29,99 € · en mars_", () => {
     expect(notDueAmountText(2999, m("2027-03"))).toBe(`29,99${NB}€ · en mars`);
     expect(notDueAmountText(35000, m("2027-07"))).toBe(
