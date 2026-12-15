@@ -73,6 +73,18 @@ describe("editorMonth", () => {
     expect(editorMonth(view, X.lines.carburant).onlyRow).toBe(false);
     expect(editorMonth(view, "nope").onlyRow).toBe(false);
   });
+
+  it("knows whether its group can change places in its band (Déplacer)", () => {
+    const bandOf = (id: string) =>
+      view.bands.find((b) =>
+        b.sections.some((s) => s.rows.some((r) => r.planned.line.id === id)),
+      );
+    // Several groups share Loyer's band; a band of one group has no order.
+    expect(bandOf(X.lines.loyer)?.sections.length).toBeGreaterThan(1);
+    expect(editorMonth(view, X.lines.loyer).groupMoves).toBe(true);
+    expect(bandOf(X.lines.salaire)?.sections.length).toBe(1);
+    expect(editorMonth(view, X.lines.salaire).groupMoves).toBe(false);
+  });
 });
 
 // A closed month (plan.md § Line editor; audit round, wave B review): Plan

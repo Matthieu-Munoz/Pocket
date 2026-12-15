@@ -9,9 +9,10 @@
 // (audit question 8). A group with one row is that row, no header (P4); its long-press opens the editor's menu (`lineMenu`, with
 // the _Groupe_ section). A line opens its editor; each group ends with the quiet
 // _Ajouter une ligne_ and a group header has its own menu, on a long press (_Modifier le
-// groupe_, _Ajouter une ligne_, _Archiver le groupe_, _Supprimer_ when it
+// groupe_, _Ajouter une ligne_, _Déplacer_, _Archiver le groupe_, _Supprimer_ when it
 // holds no line); the bar's overflow has _Nouvelle ligne_ and _Nouveau
-// groupe_, then _Lignes archivées_ (`/plan/archived`). Every month and every
+// groupe_, then _Lignes archivées_ (`/plan/archived`) and _Réorganiser les groupes_
+// (`/plan/groups`). Every month and every
 // write is on the phone (local-first plan, Task RMP1): Plan reads
 // `planBundle` from the local store, and its writes are commands that work
 // offline and show at once. While setup is unfinished,
@@ -83,6 +84,7 @@ import {
 } from "./choreography";
 import { addLineIn, notStartedYet, PLAN_COPY } from "./copy";
 import { EmptyGroup, GroupHeader } from "./GroupHeader";
+import { groupBands, movable } from "./group-order";
 import { instalmentViewOf } from "./instalments";
 import { groupLabel } from "./labels";
 import { groupInView, headerTop } from "./new-line-group";
@@ -120,6 +122,7 @@ const newLine = (group?: string) =>
       ? { pathname: "/plan/line/[id]", params: { id: "new", group } }
       : { pathname: "/plan/line/[id]", params: { id: "new" } },
   );
+const openGroupOrder = () => router.push("/plan/groups");
 const openGroup = (id: string) =>
   router.push({ pathname: "/plan/group/[id]", params: { id } });
 
@@ -300,6 +303,10 @@ export function PlanScreen() {
             {
               label: ARCHIVED_LINES_COPY.title,
               onPress: () => router.push("/plan/archived"),
+            },
+            {
+              label: PLAN_COPY.reorderGroups,
+              onPress: openGroupOrder,
             },
           ],
         ]}
@@ -599,12 +606,15 @@ function PlanContent({
     if (ask) setArchiveAsk(ask);
     else void archiveGroup(group);
   };
+  const orderable = groupBands(view.bands);
+  const canMove = (group: Group) => movable(orderable, group.id);
   const rowMenuOf = (group: Group, line: Line) =>
     lineMenu({
       archiveLine: () => void archiveLine(line),
       deleteLine: () => void askDelete(line),
       group: {
         edit: () => openGroup(group.id),
+        move: canMove(group) ? openGroupOrder : null,
         archive: () => archiveGroupAsking(group),
       },
     });
@@ -620,6 +630,9 @@ function PlanContent({
           label: PLAN_COPY.addLine,
           onPress: () => newLine(group.id),
         },
+        ...(canMove(group)
+          ? [{ label: PLAN_COPY.move, onPress: openGroupOrder }]
+          : []),
         {
           label: PLAN_COPY.archiveGroup,
           onPress: () => archiveGroupAsking(group),

@@ -667,6 +667,9 @@ function LineEditor({
                         pathname: "/plan/group/[id]",
                         params: { id: lineGroup.id },
                       }),
+                    move: shownMonth.groupMoves
+                      ? () => router.push("/plan/groups")
+                      : null,
                     archive: () => {
                       const ask = groupArchiveAsk(lineGroup, data.lines);
                       if (ask)
