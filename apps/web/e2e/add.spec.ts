@@ -19,6 +19,7 @@ import {
   expectAccessible,
   shotsDir,
   skipShots,
+  tabTo,
   test,
 } from "./fixtures";
 import { quietWorld, relayState, runOnRelay, worldTransaction } from "./store";
@@ -205,6 +206,38 @@ test.describe("Add", () => {
       lineId: lineId("Courses"),
       name: null,
     });
+  });
+
+  // Keyboard only (WA1): from the page to the saved expense, never a click.
+  test("keyboard only: Tab to Ajouter une dépense, 5,55, Tab, cour, Enter saves on Courses", async ({
+    app: page,
+    account,
+  }) => {
+    await page.goto("/plan");
+    await tabTo(page, page.getByRole("link", { name: "Ajouter une dépense" }));
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/add$/);
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByRole("textbox", { name: /^Montant/ }),
+    ).toBeFocused();
+    await page.keyboard.type("5,55");
+    await page.keyboard.press("Tab");
+    await expect(search(dialog)).toBeFocused();
+    await page.keyboard.type("cour");
+    await expect(
+      dialog
+        .getByRole("listbox", { name: "C’était quoi ?" })
+        .getByRole("option")
+        .first(),
+    ).toHaveAccessibleName(/^Courses, /);
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeHidden();
+    const saved = (
+      await synced(account.pocketId, (txs) => txs.some((t) => t.amount === 555))
+    ).filter((t) => t.type === "expense" && t.amount === 555);
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ lineId: lineId("Courses") });
   });
 
   test("Annuler in the snackbar deletes what was just saved", async ({
