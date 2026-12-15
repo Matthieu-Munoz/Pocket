@@ -9,29 +9,15 @@
 // header's month strip sets the period there (bars spec B9, as amended).
 // It comes first again in search and while a filter is set, where the
 // results cover every month.
-import {
-  ModalBottomSheet,
-  type ModalBottomSheetRef,
-  RNHostView,
-} from "@expo/ui/jetpack-compose";
 import type { Id } from "@pocket/shared";
-import { size, space } from "@pocket/tokens";
+import { space } from "@pocket/tokens";
 import { useRef, useState } from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { textStyle } from "../fonts";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { Button } from "../system/Button";
 import { Checkbox } from "../system/Checkbox";
 import { Chip } from "../system/Chip";
-import { PocketHost } from "../system/PocketHost";
+import { type CloseSheet, InfoSheet } from "../system/InfoSheet";
 import { RadioGroup } from "../system/RadioGroup";
-import { useTheme } from "../theme";
 import { ACTIVITY_COPY as C } from "./copy";
 import {
   type ChipKey,
@@ -60,9 +46,6 @@ import {
   type TypeFilter,
   UNPLANNED,
 } from "./filters";
-
-/** The _Appliquer_ row under a multi-select list: the button and its padding. */
-const APPLY_ROW = size.touchTarget + space[2] + space[4];
 
 const NAMES: Record<ChipKey, string> = {
   period: C.periodChip,
@@ -163,70 +146,46 @@ function FilterSheet({
   onDone: (apply: ActivityFilters | null) => void;
 }) {
   const { which, draft } = sheet;
-  const ref = useRef<ModalBottomSheetRef>(null);
   const closing = useRef(false);
-  const send = (event: SheetEvent) => {
+  const send = (event: SheetEvent, close?: CloseSheet) => {
     if (closing.current) return;
     const step = sheetStep(filters, sheet, event);
     if (!step.close) return onDraft(step.draft);
     closing.current = true;
     // Dismissed by the user: the sheet is already on its way out.
-    if (event.type === "dismiss") return onDone(null);
-    const hidden = ref.current?.hide() ?? Promise.resolve();
-    void hidden.catch(() => {}).finally(() => onDone(step.apply));
+    if (event.type === "dismiss" || !close) return onDone(step.apply);
+    close(() => onDone(step.apply));
   };
-  const { colors } = useTheme();
-  const { height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  // Full height minus the status bar, the handle's 48dp and the title's row.
-  const maxHeight =
-    height - insets.top - size.touchTarget - size.topAppBarSmall;
+  // Opens at its full height (the content's, up to the screen), so
+  // _Appliquer_ shows without a drag. On the emulator, RN views in an
+  // RNHostView stop taking taps once the sheet is dragged from partially
+  // expanded to expanded (seen on _Ligne_), so no sheet here starts half open.
   return (
-    <PocketHost style={styles.host} pointerEvents="none">
-      <ModalBottomSheet
-        ref={ref}
-        onDismissRequest={() => send({ type: "dismiss" })}
-        containerColor={colors.surfaceContainerLow}
-        // Opens at its full height (the content's, up to the screen), so
-        // _Appliquer_ shows without a drag. On the emulator, RN views in an
-        // RNHostView stop taking taps once the sheet is dragged from
-        // partially expanded to expanded (seen on _Ligne_), so no sheet here
-        // starts half open.
-        skipPartiallyExpanded
-      >
-        <RNHostView matchContents={{ vertical: true }}>
-          <View>
-            <Text
-              accessibilityRole="header"
-              style={[
-                textStyle("headlineSmall"),
-                styles.title,
-                { color: colors.onSurface },
-              ]}
-            >
-              {NAMES[which]}
-            </Text>
-            <ScrollView
-              style={{
-                maxHeight: hasApply(which) ? maxHeight - APPLY_ROW : maxHeight,
-              }}
-            >
-              <SheetBody which={which} draft={draft} ctx={ctx} send={send} />
-            </ScrollView>
-            {hasApply(which) ? (
-              <View style={styles.apply}>
-                <Button
-                  variant="primary"
-                  label={C.apply}
-                  fullWidth
-                  onPress={() => send({ type: "apply" })}
-                />
-              </View>
-            ) : null}
-          </View>
-        </RNHostView>
-      </ModalBottomSheet>
-    </PocketHost>
+    <InfoSheet
+      title={NAMES[which]}
+      onClose={() => send({ type: "dismiss" })}
+      footer={
+        hasApply(which)
+          ? (close) => (
+              <Button
+                variant="primary"
+                label={C.apply}
+                fullWidth
+                onPress={() => send({ type: "apply" }, close)}
+              />
+            )
+          : undefined
+      }
+    >
+      {(close) => (
+        <SheetBody
+          which={which}
+          draft={draft}
+          ctx={ctx}
+          send={(event) => send(event, close)}
+        />
+      )}
+    </InfoSheet>
   );
 }
 
@@ -359,14 +318,7 @@ const styles = StyleSheet.create({
     gap: space[2],
     paddingHorizontal: space[4],
   },
-  host: { position: "absolute", width: 0, height: 0 },
-  title: { paddingHorizontal: space[6], paddingBottom: space[2] },
   pad: { paddingHorizontal: space[4], paddingBottom: space[4] },
   indent: { paddingLeft: space[6] },
-  apply: {
-    paddingHorizontal: space[4],
-    paddingTop: space[2],
-    paddingBottom: space[4],
-  },
   note: { paddingHorizontal: space[4], paddingBottom: space[2] },
 });

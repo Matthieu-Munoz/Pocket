@@ -29,9 +29,10 @@ import { textStyle } from "../fonts";
 import { closeAfter } from "../settle";
 import { Button } from "../system/Button";
 import {
-  sheetBottomPadding,
+  SHEET_BOTTOM,
   sheetChrome,
   sheetMaxHeight,
+  sheetWidth,
 } from "../system/keyboard";
 import { PocketHost } from "../system/PocketHost";
 import { useSheetKeyboard } from "../system/Screen";
@@ -69,7 +70,7 @@ export function FormSheet({
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
   const ref = useRef<ModalBottomSheetRef>(null);
   const [asking, setAsking] = useState(false);
   const sheetKeyboard = useSheetKeyboard();
@@ -78,7 +79,6 @@ export function FormSheet({
   // the scroll area all that is left and no more.
   const [titleHeight, setTitleHeight] = useState(0);
   const [actionHeight, setActionHeight] = useState(0);
-  const padding = sheetBottomPadding({ bottom: insets.bottom, keyboard });
   const close = () => {
     const sheet = ref.current;
     closeAfter(sheet ? () => sheet.hide() : undefined, onClose);
@@ -100,7 +100,7 @@ export function FormSheet({
             scrimColor={withOpacity(theme.colors.scrim, elevation.scrimOpacity)}
           >
             <RNHostView matchContents={{ vertical: true }}>
-              <View style={[styles.sheet, { paddingBottom: padding }]}>
+              <View style={[styles.sheet, { width: sheetWidth(width) }]}>
                 <View
                   onLayout={(e) => setTitleHeight(e.nativeEvent.layout.height)}
                 >
@@ -143,7 +143,7 @@ export function FormSheet({
                       chrome: sheetChrome({
                         title: titleHeight,
                         action: actionHeight,
-                        padding,
+                        padding: SHEET_BOTTOM,
                       }),
                       keyboard,
                     }),
@@ -218,7 +218,7 @@ export function SheetButton({
 
 const styles = StyleSheet.create({
   host: { position: "absolute", width: 1, height: 1 },
-  sheet: { paddingTop: 0 },
+  sheet: { paddingBottom: SHEET_BOTTOM },
   title: { paddingHorizontal: space[6], paddingBottom: space[4] },
   proseTitle: { paddingHorizontal: space[4] },
   titleOverSubtitle: { paddingBottom: space[1] },

@@ -7,7 +7,13 @@
 import type { GroupColor } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { textStyle } from "../fonts";
 import { FocusRing, useKeyboardFocus } from "../system/FocusRing";
 import { Icon } from "../system/Icon";
@@ -137,6 +143,7 @@ function Swatch({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
   const tone = theme.group(color);
   const name = GROUP_COLOR_LABELS[color];
   const { focused, focusProps } = useKeyboardFocus();
@@ -147,7 +154,8 @@ function Swatch({
       accessibilityState={{ selected }}
       accessibilityLabel={selected ? `${name}, ${SELECTED}` : name}
       onPress={onPress}
-      style={styles.swatch}
+      // As wide as its name at any text size: never clamped (owner round 3).
+      style={[styles.swatch, { width: space[16] * Math.max(1, fontScale) }]}
     >
       <View
         style={[
@@ -167,7 +175,6 @@ function Swatch({
         {focused ? <FocusRing radius={corner.full} /> : null}
       </View>
       <Text
-        numberOfLines={1}
         style={[
           textStyle("labelSmall"),
           { color: theme.colors.onSurfaceVariant },
@@ -182,7 +189,7 @@ function Swatch({
 const styles = StyleSheet.create({
   preview: { alignItems: "center" },
   swatches: { flexDirection: "row", flexWrap: "wrap", rowGap: space[2] },
-  swatch: { width: space[16], alignItems: "center", gap: space[1] },
+  swatch: { alignItems: "center", gap: space[1] },
   dot: {
     width: size.avatar,
     height: size.avatar,

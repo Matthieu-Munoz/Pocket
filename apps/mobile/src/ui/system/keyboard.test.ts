@@ -6,14 +6,16 @@ import { space } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
 import {
   fieldClearance,
+  infoSheetCap,
   keyboardExtraSpace,
   revealOffset,
+  SHEET_BOTTOM,
   SHEET_CHROME,
   SHEET_HANDLE,
-  sheetBottomPadding,
   sheetChrome,
   sheetExpandsFor,
   sheetMaxHeight,
+  sheetWidth,
   supportingRoom,
 } from "./keyboard";
 
@@ -106,15 +108,25 @@ describe("revealOffset", () => {
   });
 });
 
-// The sheet rides on the keyboard (Compose lifts it): its button needs the
-// navigation bar's room only while the keyboard is down.
-describe("sheetBottomPadding", () => {
-  it("is space.4 above the navigation bar with no keyboard", () => {
-    expect(sheetBottomPadding({ bottom: 48, keyboard: 0 })).toBe(space[4] + 48);
+// Compose pads a sheet's content for the navigation bar and the keyboard
+// itself: a sheet that added the inset again left a navigation bar's height
+// empty under its button (seen on the emulator, owner round 3).
+describe("SHEET_BOTTOM", () => {
+  it("is space.4: the insets are Compose's", () => {
+    expect(SHEET_BOTTOM).toBe(space[4]);
+  });
+});
+
+// `matchContents` bounds a sheet's height only: without a width, its content
+// was as wide as its widest row, and a 40-character name pushed its amount
+// off the screen, at 100 % too (owner round 3, item 2).
+describe("sheetWidth", () => {
+  it("is the window's on a phone", () => {
+    expect(sheetWidth(412)).toBe(412);
   });
 
-  it("is space.4 above the keyboard", () => {
-    expect(sheetBottomPadding({ bottom: 48, keyboard: 300 })).toBe(space[4]);
+  it("stops at Material's 640 on a wide window", () => {
+    expect(sheetWidth(892)).toBe(640);
   });
 });
 
@@ -172,5 +184,39 @@ describe("sheetExpandsFor", () => {
 
   it("leaves a sheet that always opens in full", () => {
     expect(sheetExpandsFor({ partial: false, keyboard: 300 })).toBe(false);
+  });
+});
+
+// A sheet that isn't a form (InfoSheet, owner round 3 item 2). The owner's
+// phone: 892 high, a 24 status bar, 48 of three-button navigation. The month
+// list was about 40 too tall there with _Revenir à ce mois-ci_ on screen.
+describe("infoSheetCap", () => {
+  const phone = { window: 892, top: 24, bottom: 48 };
+
+  it("title, content, footer and handle stay under the status bar", () => {
+    const content = infoSheetCap({ ...phone, title: 80, footer: 64 });
+    const sheet = SHEET_HANDLE + 80 + content + 64 + space[4] + phone.bottom;
+    expect(content).toBeGreaterThan(0);
+    expect(sheet).toBeLessThanOrEqual(phone.window - phone.top);
+  });
+
+  it("gives the content the footer's room when there is none", () => {
+    const without = infoSheetCap({ ...phone, title: 80, footer: null });
+    const footed = infoSheetCap({ ...phone, title: 80, footer: 64 });
+    expect(without - footed).toBe(64);
+  });
+
+  it("uses the estimate until the title and the footer are measured", () => {
+    const estimate = sheetMaxHeight({
+      ...phone,
+      chrome: SHEET_CHROME,
+      keyboard: 0,
+    });
+    expect(infoSheetCap({ ...phone, title: 0, footer: null })).toBe(estimate);
+    expect(infoSheetCap({ ...phone, title: 80, footer: 0 })).toBe(estimate);
+  });
+
+  it("is never negative: a title taller than the screen", () => {
+    expect(infoSheetCap({ ...phone, title: 900, footer: 64 })).toBe(0);
   });
 });

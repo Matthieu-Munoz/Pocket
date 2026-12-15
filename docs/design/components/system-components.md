@@ -606,7 +606,15 @@ Standard (non-modal) bottom sheets and side sheets are not used.
 | Content     | React Native (Android) or HTML (web): rows use [Lists](#lists) padding; forms are Pocket fields and buttons with `space.4` margins                                                                                                                                                                                                                                                                          |
 | Actions     | Forms only (D31): one full-width Pocket primary button ([Buttons](pocket-controls.md#buttons)) at the bottom of the sheet's content, above the IME and navigation insets; no _Annuler_ (drag, back and a scrim tap dismiss). The same form on web medium+ is a [dialog](#dialogs) with _Annuler_ and the primary button end-aligned                                                                         |
 | Elevation   | Level 1 + scrim `scrim` at 32%                                                                                                                                                                                                                                                                                                                                                                              |
-| Max height  | Full height minus the status bar; web compact 90vh                                                                                                                                                                                                                                                                                                                                                          |
+| Max height  | Full height minus the status bar; web compact 90vh. What is taller scrolls between the title and the button ([below](#no-drawer-cuts-its-text))                                                                                                                                                                                                                                                             |
+
+### No drawer cuts its text
+
+Every sheet and dialog, at 100 % and 200 % text, with long names and long lists (owner round 3):
+
+- The title, what is pinned under it (_Revenir à ce mois-ci_) and the button stay in view; the content between them scrolls in what is left under the status bar and above the navigation bar or the keyboard. Their heights are measured, not estimated: they grow with the text size.
+- Titles, buttons and choices wrap, with no line limit and no ellipsis. From 130 % a row's amount goes under its name.
+- Android: three containers hold the rule, and no screen opens a `ModalBottomSheet` of its own: `FormSheet` (forms), `AddSheet` (Add's pickers with a search, _Plus d’options_), `InfoSheet` (everything else: lists, figures, choices). Each sets its content's width (the window's, 640dp at most: the native host bounds the height only, so a long name would push its amount off the screen) and `space.4` under the last row; Compose adds the navigation bar and the keyboard itself.
 
 ### States and behaviour
 
