@@ -33,6 +33,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import type { LocalData } from "@/data/view";
+import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { useRelayRangeSync } from "../sync/useRelayRangeSync";
@@ -184,6 +185,11 @@ export function HomeHeader({
       style={styles.grow}
     />
   );
+  // Once the sync segment has its own line, that line is the header's whole
+  // width, under the capsule: beside it, _hors ligne · 3 en attente_ ran up
+  // against the chevrons at 200 % (G-34).
+  const syncApart = h.sync.view !== null && stacksAt(fontScale);
+  const beside = syncApart ? null : h.sync.view;
   if (layout.rows === 2)
     return (
       <View style={styles.bigHeader}>
@@ -193,16 +199,21 @@ export function HomeHeader({
         </Animated.View>
         <View style={styles.secondRow}>
           <View style={styles.grow}>
-            {layout.showRange && (h.text.range || h.sync.view) ? (
+            {layout.showRange && (h.text.range || beside) ? (
               <RangeLine
                 range={h.text.range}
-                sync={h.sync.view}
+                sync={beside}
                 onSync={h.sync.open}
               />
             ) : null}
           </View>
           {capsule}
         </View>
+        {layout.showRange && syncApart ? (
+          <View style={styles.syncRow}>
+            <RangeLine range={null} sync={h.sync.view} onSync={h.sync.open} />
+          </View>
+        ) : null}
         {h.overlays}
       </View>
     );
@@ -362,6 +373,7 @@ const styles = StyleSheet.create({
     // The capsule ends on the 16dp keyline, like every last item on the page.
     paddingEnd: space[4],
   },
+  syncRow: { paddingHorizontal: space[4] },
   actions: { flexDirection: "row", alignItems: "center" },
   clip: { overflow: "hidden" },
   titleRow: {
