@@ -97,10 +97,12 @@ export function overrideStripSentence({
   // The engine adds the carry on top of an override, for both kinds of line:
   // the month becomes the typed amount (a weekly line's extra on its base)
   // plus the carry.
+  // Below zero the month plans 0, as the engine clamps (MP-P4).
   const typed =
     amount === null
       ? usual
-      : (line.frequency === "weekly" ? base + amount : amount) + carried;
+      : Math.max(0, line.frequency === "weekly" ? base + amount : amount) +
+        carried;
   return overrideResult({
     name: line.name,
     month,
