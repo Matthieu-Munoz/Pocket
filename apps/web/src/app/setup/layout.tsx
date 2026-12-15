@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { type ReactNode, Suspense } from "react";
+import type { ReactNode } from "react";
+import { StreamedPages } from "@/app/streamed-pages";
 import { KeyRoot } from "@/keys/root";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
 import { SnackbarProvider } from "@/ui/system/snackbar";
@@ -19,11 +20,11 @@ export const metadata: Metadata = { title: "Premiers pas" };
 export default function SetupLayout({ children }: { children: ReactNode }) {
   return (
     <SnackbarProvider>
-      <Suspense fallback={<div className="min-h-dvh bg-surface" />}>
+      <StreamedPages fallback={<div className="min-h-dvh bg-surface" />}>
         <KeyRoot>
           <SetupPage>{children}</SetupPage>
         </KeyRoot>
-      </Suspense>
+      </StreamedPages>
     </SnackbarProvider>
   );
 }
