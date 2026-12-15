@@ -63,6 +63,7 @@ vi.mock("expo-router", async () => {
       replace: left("replace"),
       canGoBack: () => true,
     },
+    useIsFocused: () => true,
     useFocusEffect: (fn: () => void) => useEffect(fn, [fn]),
     useNavigation: () => ({ getState: () => undefined, dispatch: () => {} }),
     usePreventRemove: () => {},
@@ -85,7 +86,9 @@ vi.mock("../system/haptics", () => ({
     seen.haptics.push(name);
   },
 }));
-vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
+vi.mock("../system/snackbar", () => ({
+  useSnackbar: () => ({ show() {}, height: 0 }),
+}));
 vi.mock("../system/useReducedMotion", () => ({ useReducedMotion: () => true }));
 vi.mock("../system/Screen", () => ({
   useSheetKeyboard: () => ({ keyboard: 0, ref: { current: null } }),
@@ -120,6 +123,7 @@ vi.mock("./sheets", () => ({
 }));
 
 const { AddScreen } = await import("./AddScreen");
+const { snackbarPanels } = await import("../system/snackbar/panel");
 
 const TODAY = "2026-12-10" as IsoDate;
 const FORTY_TWO = formatMoney(4200, { centsMode: "always" });
@@ -300,5 +304,29 @@ describe("Add under fast keys (G-6)", () => {
     });
     expect(props("options").tags).toEqual(["vacances", "train"]);
     await root.unmount();
+  });
+});
+
+// G-7: the snackbar of the save before lay over `,`, `0`, `00` and →.
+describe("Add's bottom panel (G-7)", () => {
+  const lay = (name: string, fn: string, height: number) =>
+    call(name, fn, { nativeEvent: { layout: { height } } });
+
+  it("puts the snackbar above the keypad, then above screen 2's options", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    await lay("keypad", "onLayout", 368);
+    expect(snackbarPanels.get()?.height).toBe(368);
+    await call("keypad", "onKey", "5");
+    await call("keypad", "onSave");
+    // Until screen 2 is laid out the snackbar stays where it was.
+    expect(snackbarPanels.get()?.height).toBe(368);
+    await lay("what", "onPanelLayout", 76);
+    expect(snackbarPanels.get()).toEqual({
+      height: 76,
+      rides: true,
+      behind: 0,
+    });
+    await root.unmount();
+    expect(snackbarPanels.get()).toBeNull();
   });
 });

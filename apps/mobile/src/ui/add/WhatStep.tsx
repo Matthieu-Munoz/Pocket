@@ -10,6 +10,7 @@
 import { motion, size, space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import {
+  type LayoutChangeEvent,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -61,6 +62,10 @@ export type WhatStepProps = {
   save: { label: string; onPress: () => void } | null;
   saving: boolean;
   bottomInset: number;
+  /** The bottom panel's height (the options, the save): the snackbar sits above it. */
+  onPanelLayout?: (e: LayoutChangeEvent) => void;
+  /** Room the shown snackbar takes over the rows: they scroll clear of it. */
+  snackbarHeight?: number;
 };
 
 export function WhatStep(p: WhatStepProps) {
@@ -104,7 +109,11 @@ export function WhatStep(p: WhatStepProps) {
           />
         </View>
       )}
-      <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        style={styles.list}
+        contentContainerStyle={{ paddingBottom: p.snackbarHeight ?? 0 }}
+        keyboardShouldPersistTaps="handled"
+      >
         {p.transfer
           ? null
           : p.rows.map((row) => (
@@ -128,29 +137,31 @@ export function WhatStep(p: WhatStepProps) {
           </View>
         )}
       </ScrollView>
-      <View
-        style={[
-          styles.bottom,
-          { paddingBottom: space[3] + (p.save ? 0 : p.bottomInset) },
-        ]}
-      >
-        <OptionsRow chips={p.options} />
-      </View>
-      {p.save ? (
+      <View onLayout={p.onPanelLayout} testID="what-panel">
         <View
-          style={[styles.save, { paddingBottom: space[4] + p.bottomInset }]}
+          style={[
+            styles.bottom,
+            { paddingBottom: space[3] + (p.save ? 0 : p.bottomInset) },
+          ]}
         >
-          <Button
-            variant="primary"
-            icon="check"
-            label={p.save.label}
-            onPress={p.save.onPress}
-            loading={p.saving}
-            fullWidth
-            testID="what-save"
-          />
+          <OptionsRow chips={p.options} />
         </View>
-      ) : null}
+        {p.save ? (
+          <View
+            style={[styles.save, { paddingBottom: space[4] + p.bottomInset }]}
+          >
+            <Button
+              variant="primary"
+              icon="check"
+              label={p.save.label}
+              onPress={p.save.onPress}
+              loading={p.saving}
+              fullWidth
+              testID="what-save"
+            />
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }

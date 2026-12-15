@@ -77,6 +77,7 @@ import {
 } from "../system/SegmentedButtons";
 import { SelectField } from "../system/SelectField";
 import { useSnackbar } from "../system/snackbar";
+import { useSnackbarPanel } from "../system/snackbar/panel";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { AmountEntry } from "./AmountEntry";
@@ -284,6 +285,9 @@ export function AddScreen({ params }: { params: AddParams }) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const snackbar = useSnackbar();
+  // The keypad, then screen 2's options and save: one registration, so the
+  // snackbar of the save before stays up between the two.
+  const onPanelLayout = useSnackbarPanel();
   const syncStatus = useRelaySync();
   const reduced = useReducedMotion();
   useEffect(() => {
@@ -308,7 +312,7 @@ export function AddScreen({ params }: { params: AddParams }) {
   );
 
   // The draft exists from the first frame; the data fills in its defaults.
-  // Handlers read `latestDraft()`, never `draft`: a key and what is pressed
+  // Handlers read `latestDraft()`, never the render's draft: a key and what is pressed
   // right after it can come before the render (useLatestState).
   const [draft, setDraft, latestDraft] = useLatestState<Draft>(() =>
     newDraft({
@@ -1011,6 +1015,7 @@ export function AddScreen({ params }: { params: AddParams }) {
           saveIcon={key === "next" ? "arrow_forward" : "check"}
           saving={saving}
           bottomInset={insets.bottom}
+          onLayout={onPanelLayout}
         />
       </>
     ) : (
@@ -1059,6 +1064,8 @@ export function AddScreen({ params }: { params: AddParams }) {
         }
         saving={saving}
         bottomInset={bottomInset}
+        onPanelLayout={onPanelLayout}
+        snackbarHeight={snackbar.height}
       />
     );
 

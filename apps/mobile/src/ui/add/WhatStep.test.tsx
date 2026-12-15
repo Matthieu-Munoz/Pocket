@@ -187,6 +187,29 @@ const call = (node: HostNode | undefined, prop: string) =>
   (node?.props[prop] as (() => void) | undefined)?.();
 
 describe("WhatStep (add.md § Screen 2)", () => {
+  it("the bottom panel is the options and the save: its height and the snackbar's room (G-7)", () => {
+    const onPanelLayout = vi.fn();
+    const { tree } = screen({
+      save: { label: "Enregistrer", onPress: () => {} },
+      onPanelLayout,
+      snackbarHeight: 56,
+    });
+    const panel = tree.nodes.find((n) => n.props.testID === "what-panel");
+    expect(panel?.props.onLayout).toBe(onPanelLayout);
+    const inside = (id: string) => {
+      let at = tree.nodes.find((n) => n.props.testID === id);
+      while (at && at !== panel) {
+        const parent = at.parent;
+        at = tree.nodes.find((n) => n.id === parent);
+      }
+      return at === panel;
+    };
+    expect(inside("options")).toBe(true);
+    expect(inside("what-save")).toBe(true);
+    const list = tree.nodes.find((n) => n.props.contentContainerStyle);
+    expect(list?.props.contentContainerStyle).toEqual({ paddingBottom: 56 });
+  });
+
   it("the search: C’était quoi ?, not focused on arrival; its action key picks the first row", () => {
     const { tree, calls } = screen();
     const search = tree.nodes.find((n) => n.props.testID === "search");
