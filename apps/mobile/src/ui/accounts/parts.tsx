@@ -654,8 +654,11 @@ export function PotRowItem({
  */
 export function UnassignedRowItem({
   row,
+  live = false,
 }: {
   row: Pick<UnassignedRow, "label" | "balance" | "spoken">;
+  /** The over sentence is a polite live region (setup step 3, MP-P4). */
+  live?: boolean;
 }) {
   const theme = useTheme();
   const nameMin = useNameMin();
@@ -665,6 +668,7 @@ export function UnassignedRowItem({
       <View
         accessible
         accessibilityLabel={row.spoken}
+        accessibilityLiveRegion={live ? "polite" : "none"}
         style={styles.unassigned}
       >
         <Money

@@ -123,7 +123,13 @@ export function PotsStep() {
                     />
                   ))}
                   {/* Over the balance: the sentence, as on Comptes (item 14). */}
-                  {unassigned ? <UnassignedRowItem row={unassigned} /> : null}
+                  {/* A live region (MP-P4): a pot saved over the balance is said at once. */}
+                  {unassigned ? (
+                    <UnassignedRowItem
+                      row={unassigned}
+                      live={unassigned.balance === null}
+                    />
+                  ) : null}
                 </View>
               ) : null}
             </View>

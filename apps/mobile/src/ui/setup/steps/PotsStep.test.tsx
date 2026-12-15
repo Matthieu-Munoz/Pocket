@@ -72,9 +72,13 @@ vi.mock("../../accounts/parts", async () => {
     }) => <Text>{`pot:${item.view.name}:${hint}`}</Text>,
     UnassignedRowItem: ({
       row,
+      live,
     }: {
       row: { label: string; balance: string | null };
-    }) => <Text>{`unassigned:${row.balance ?? row.label}`}</Text>,
+      live?: boolean;
+    }) => (
+      <Text>{`unassigned:${row.balance ?? row.label}${live ? ":live" : ""}`}</Text>
+    ),
   };
 });
 
@@ -126,7 +130,8 @@ describe("setup step 3 (setup.md § Step 3)", () => {
       "pot:Voyage:Modifier la poche",
       "pot:Épargne générale:Modifier la poche",
       "pot:Provision assurance auto:Modifier la poche",
-      "unassigned:Les poches dépassent le solde de 296,68 €.",
+      // A live region (MP-P4): a pot typed over the balance says so at once.
+      "unassigned:Les poches dépassent le solde de 296,68 €.:live",
     ]);
     expect(all.filter((t) => t.includes("dépassent"))).toHaveLength(1);
   });
