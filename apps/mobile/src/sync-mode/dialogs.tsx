@@ -1,22 +1,20 @@
 // The sync mode's native containers (09-content § Confirmation dialogs;
-// sync.md): Compose dialogs with their own text buttons, the typed words
-// (SUPPRIMER, RECOMMENCER) in Compose's outlined field, as the account's;
-// and two sheets, their content React Native (D31): _Activer la
+// sync.md): Compose dialogs with their own text buttons; the typed words
+// (SUPPRIMER, RECOMMENCER) in a form sheet with Pocket's field, as the
+// account's (audit item 16); and two sheets, their content React Native (D31): _Activer la
 // synchronisation ?_ (`sync_lock`, one full-width primary _Activer_; drag,
 // back and the scrim cancel) and _Je n’ai plus ce téléphone_'s two ways.
 import {
   AlertDialog,
-  Column,
   Text as ComposeText,
   ModalBottomSheet,
-  OutlinedTextField,
   RNHostView,
   TextButton,
-  useNativeState,
 } from "@expo/ui/jetpack-compose";
 import { space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { TypedConfirmSheet } from "@/ui/account/AccountDialogs";
 import { textStyle } from "@/ui/fonts";
 import { SettingsRow } from "@/ui/settings/SettingsBlock";
 import { Button } from "@/ui/system/Button";
@@ -71,7 +69,11 @@ export function ConfirmDialog({
   );
 }
 
-/** A deletion that only goes once its word is typed (SUPPRIMER, RECOMMENCER). */
+/**
+ * A deletion that only goes once its word is typed (SUPPRIMER, RECOMMENCER):
+ * a form sheet with Pocket's field and one primary button, never a dialog
+ * (audit item 16, decided 15 December; system-components § Dialogs).
+ */
 export function TypedConfirmDialog({
   title,
   body,
@@ -90,57 +92,19 @@ export function TypedConfirmDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
-  const { colors } = useTheme();
   const [text, setText] = useState("");
-  const initial = useNativeState("");
   return (
-    <PocketHost style={styles.host}>
-      <AlertDialog
-        onDismissRequest={onClose}
-        colors={{ containerColor: colors.surfaceContainerHigh }}
-      >
-        <AlertDialog.Title>
-          <ComposeText>{title}</ComposeText>
-        </AlertDialog.Title>
-        <AlertDialog.Text>
-          <Column verticalArrangement={{ spacedBy: 12 }}>
-            <ComposeText>{body}</ComposeText>
-            <OutlinedTextField
-              singleLine
-              value={initial}
-              onValueChange={setText}
-              colors={{
-                focusedIndicatorColor: colors.primary,
-                unfocusedIndicatorColor: colors.outline,
-                focusedLabelColor: colors.primary,
-                unfocusedLabelColor: colors.onSurfaceVariant,
-                cursorColor: colors.primary,
-                focusedTextColor: colors.onSurface,
-                unfocusedTextColor: colors.onSurface,
-              }}
-            >
-              <OutlinedTextField.Label>
-                <ComposeText>{field}</ComposeText>
-              </OutlinedTextField.Label>
-            </OutlinedTextField>
-          </Column>
-        </AlertDialog.Text>
-        <AlertDialog.ConfirmButton>
-          <TextButton
-            onClick={onConfirm}
-            enabled={typed(text)}
-            colors={{ contentColor: colors.error }}
-          >
-            <ComposeText>{confirm}</ComposeText>
-          </TextButton>
-        </AlertDialog.ConfirmButton>
-        <AlertDialog.DismissButton>
-          <TextButton onClick={onClose}>
-            <ComposeText>{C.cancel}</ComposeText>
-          </TextButton>
-        </AlertDialog.DismissButton>
-      </AlertDialog>
-    </PocketHost>
+    <TypedConfirmSheet
+      title={title}
+      body={[body]}
+      field={field}
+      matches={typed}
+      confirm={confirm}
+      typed={text}
+      onTyped={setText}
+      onConfirm={onConfirm}
+      onClose={onClose}
+    />
   );
 }
 

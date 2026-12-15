@@ -1,49 +1,102 @@
-// The account's dialogs (settings.md § Compte Google; 09-content §
+// The account's confirmations (settings.md § Compte Google; 09-content §
 // Confirmation dialogs): _Se déconnecter ?_ by mode, _Supprimer ton compte ?_
-// and _Supprimer aussi les données de ce téléphone ?_. Native Compose
-// dialogs with their own text buttons. The typed confirmation (_Écris
-// SUPPRIMER pour confirmer_) is Compose's outlined text field inside the
-// dialog: a native dialog can't host Pocket's React Native field (the lane's
-// report names the gap).
+// and _Supprimer aussi les données de ce téléphone ?_. A plain confirmation
+// is Compose's dialog with its own text buttons. One that needs the typed
+// word (_Écris SUPPRIMER pour confirmer_) is a form sheet with Pocket's field
+// and one full-width primary button, no _Annuler_ (drag, back and the scrim
+// dismiss it): a native dialog's actions can't be Pocket buttons, nor can it
+// host Pocket's field (D31; audit item 16, decided 15 December).
 import {
   AlertDialog,
   Column,
   Text as ComposeText,
-  OutlinedTextField,
   TextButton,
 } from "@expo/ui/jetpack-compose";
+import { space } from "@pocket/tokens";
 import { useState } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { isConfirmWord } from "@/data/auth";
+import { textStyle } from "../fonts";
+import { FormSheet, SheetButton } from "../plan/FormSheet";
+import { Button } from "../system/Button";
 import { PocketHost } from "../system/PocketHost";
+import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
 import type { SignOutDialog as SignOutDialogView } from "./account-model";
 import { ACCOUNT_COPY as C } from "./copy";
 
-function TypedField({ onChange }: { onChange: (text: string) => void }) {
+/** A text action in the sheet's body (_Exporter mes données_…). */
+export type SheetLink = { label: string; onPress: () => void };
+
+/**
+ * The form sheet of a confirmation with the typed word: the title, the body,
+ * its text actions, Pocket's field, then one full-width primary button,
+ * enabled once the word matches.
+ */
+export function TypedConfirmSheet({
+  title,
+  body,
+  links = [],
+  field = C.typeToConfirm,
+  matches = isConfirmWord,
+  confirm,
+  typed,
+  onTyped,
+  onConfirm,
+  onClose,
+}: {
+  title: string;
+  body: string[];
+  links?: SheetLink[];
+  /** _Écris SUPPRIMER pour confirmer_ (or _RECOMMENCER_'s). */
+  field?: string;
+  /** Whether the typed text is the word. */
+  matches?: (text: string) => boolean;
+  confirm: string;
+  typed: string;
+  onTyped: (text: string) => void;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
   const { colors } = useTheme();
   return (
-    <OutlinedTextField
-      singleLine
-      onValueChange={onChange}
-      keyboardOptions={{
-        capitalization: "characters",
-        autoCorrectEnabled: false,
-      }}
-      colors={{
-        focusedIndicatorColor: colors.primary,
-        unfocusedIndicatorColor: colors.outline,
-        focusedLabelColor: colors.primary,
-        unfocusedLabelColor: colors.onSurfaceVariant,
-        cursorColor: colors.primary,
-        focusedTextColor: colors.onSurface,
-        unfocusedTextColor: colors.onSurface,
-      }}
+    <FormSheet
+      title={title}
+      dirty={false}
+      onClose={onClose}
+      action={() => (
+        <SheetButton
+          label={confirm}
+          disabled={!matches(typed)}
+          onPress={onConfirm}
+        />
+      )}
     >
-      <OutlinedTextField.Label>
-        <ComposeText>{C.typeToConfirm}</ComposeText>
-      </OutlinedTextField.Label>
-    </OutlinedTextField>
+      <View style={styles.body}>
+        {body.map((paragraph) => (
+          <Text
+            key={paragraph}
+            style={[
+              textStyle("bodyMedium"),
+              { color: colors.onSurfaceVariant },
+            ]}
+          >
+            {paragraph}
+          </Text>
+        ))}
+      </View>
+      {links.map((link) => (
+        <View key={link.label} style={styles.link}>
+          <Button variant="text" label={link.label} onPress={link.onPress} />
+        </View>
+      ))}
+      <TextField
+        label={field}
+        value={typed}
+        onChangeText={onTyped}
+        inputProps={{ autoCapitalize: "characters", autoCorrect: false }}
+      />
+    </FormSheet>
   );
 }
 
@@ -67,7 +120,25 @@ export function SignOutDialog({
 }) {
   const { colors } = useTheme();
   const [typed, setTyped] = useState("");
-  const enabled = !dialog.typed || isConfirmWord(typed);
+  const links: SheetLink[] = [
+    ...(dialog.backup ? [{ label: dialog.backup, onPress: onBackup }] : []),
+    ...(dialog.exportData
+      ? [{ label: dialog.exportData, onPress: onExport }]
+      : []),
+  ];
+  if (dialog.typed)
+    return (
+      <TypedConfirmSheet
+        title={dialog.title}
+        body={dialog.body}
+        links={links}
+        confirm={dialog.confirm}
+        typed={typed}
+        onTyped={setTyped}
+        onConfirm={() => onConfirm(typed)}
+        onClose={onClose}
+      />
+    );
   return (
     <PocketHost style={styles.dialogHost}>
       <AlertDialog
@@ -82,23 +153,16 @@ export function SignOutDialog({
             {dialog.body.map((paragraph) => (
               <ComposeText key={paragraph}>{paragraph}</ComposeText>
             ))}
-            {dialog.backup ? (
-              <TextButton onClick={onBackup}>
-                <ComposeText>{dialog.backup}</ComposeText>
+            {links.map((link) => (
+              <TextButton key={link.label} onClick={link.onPress}>
+                <ComposeText>{link.label}</ComposeText>
               </TextButton>
-            ) : null}
-            {dialog.exportData ? (
-              <TextButton onClick={onExport}>
-                <ComposeText>{dialog.exportData}</ComposeText>
-              </TextButton>
-            ) : null}
-            {dialog.typed ? <TypedField onChange={setTyped} /> : null}
+            ))}
           </Column>
         </AlertDialog.Text>
         <AlertDialog.ConfirmButton>
           <TextButton
             onClick={() => onConfirm(typed)}
-            enabled={enabled}
             colors={
               dialog.confirmIsError ? { contentColor: colors.error } : undefined
             }
@@ -116,7 +180,7 @@ export function SignOutDialog({
   );
 }
 
-/** _Supprimer ton compte ?_ with the typed confirmation. */
+/** _Supprimer ton compte ?_ with the typed confirmation: a form sheet. */
 export function DeleteAccountDialog({
   onConfirm,
   onClose,
@@ -124,39 +188,17 @@ export function DeleteAccountDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
-  const { colors } = useTheme();
   const [typed, setTyped] = useState("");
   return (
-    <PocketHost style={styles.dialogHost}>
-      <AlertDialog
-        onDismissRequest={onClose}
-        colors={{ containerColor: colors.surfaceContainerHigh }}
-      >
-        <AlertDialog.Title>
-          <ComposeText>{C.deleteTitle}</ComposeText>
-        </AlertDialog.Title>
-        <AlertDialog.Text>
-          <Column verticalArrangement={{ spacedBy: 12 }}>
-            <ComposeText>{C.deleteBody}</ComposeText>
-            <TypedField onChange={setTyped} />
-          </Column>
-        </AlertDialog.Text>
-        <AlertDialog.ConfirmButton>
-          <TextButton
-            onClick={onConfirm}
-            enabled={isConfirmWord(typed)}
-            colors={{ contentColor: colors.error }}
-          >
-            <ComposeText>{C.remove}</ComposeText>
-          </TextButton>
-        </AlertDialog.ConfirmButton>
-        <AlertDialog.DismissButton>
-          <TextButton onClick={onClose}>
-            <ComposeText>{C.cancel}</ComposeText>
-          </TextButton>
-        </AlertDialog.DismissButton>
-      </AlertDialog>
-    </PocketHost>
+    <TypedConfirmSheet
+      title={C.deleteTitle}
+      body={[C.deleteBody]}
+      confirm={C.remove}
+      typed={typed}
+      onTyped={setTyped}
+      onConfirm={onConfirm}
+      onClose={onClose}
+    />
   );
 }
 
@@ -197,5 +239,7 @@ export function KeepDataDialog({
 }
 
 const styles = StyleSheet.create({
+  body: { gap: space[3] },
+  link: { alignItems: "flex-start" },
   dialogHost: { position: "absolute", width: 1, height: 1 },
 });

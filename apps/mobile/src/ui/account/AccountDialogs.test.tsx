@@ -1,0 +1,213 @@
+// The account's confirmations on Android (settings.md § Compte Google; audit
+// item 16, decided 15 December): a confirmation that needs the typed word is a
+// form sheet with Pocket's field and one primary button, never an
+// AlertDialog; the plain sign-out stays a dialog.
+import type { ReactNode } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { type HostNode, render, type Tree } from "@/test/native-host";
+import type { SignOutDialog as SignOutDialogView } from "./account-model";
+import { ACCOUNT_COPY as C } from "./copy";
+
+vi.mock("react-native", () =>
+  import("@/test/native-host").then((m) => m.reactNative),
+);
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+vi.mock("@/data/auth", () => ({
+  isConfirmWord: (s: string) => s.trim().toUpperCase() === "SUPPRIMER",
+}));
+vi.mock("../plan/FormSheet", async () => {
+  const { View, Text, Pressable } = await import("@/test/native-host");
+  return {
+    FormSheet: (p: {
+      title: string;
+      dirty: boolean;
+      children: ReactNode;
+      action: (close: () => void) => ReactNode;
+    }) => (
+      <View testID="sheet" dirty={p.dirty}>
+        <Text>{p.title}</Text>
+        <View testID="fields">{p.children}</View>
+        <View testID="action">{p.action(() => {})}</View>
+      </View>
+    ),
+    SheetButton: (p: {
+      label: string;
+      disabled?: boolean;
+      onPress: () => void;
+    }) => (
+      <Pressable
+        testID="sheet-button"
+        disabled={p.disabled}
+        onPress={p.onPress}
+      >
+        <Text>{p.label}</Text>
+      </Pressable>
+    ),
+  };
+});
+vi.mock("../system/TextField", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    TextField: (p: { label: string; value?: string }) => (
+      <View testID="typed-field" label={p.label} value={p.value} />
+    ),
+  };
+});
+vi.mock("../system/Button", async () => {
+  const { Pressable, Text } = await import("@/test/native-host");
+  return {
+    Button: (p: { label: string; variant: string }) => (
+      <Pressable testID={`button-${p.variant}`}>
+        <Text>{p.label}</Text>
+      </Pressable>
+    ),
+  };
+});
+vi.mock("@expo/ui/jetpack-compose", async () => {
+  const { View, Text, Pressable } = await import("@/test/native-host");
+  const slot =
+    (name: string) =>
+    ({ children }: { children: ReactNode }) => (
+      <View testID={`dialog-${name}`}>{children}</View>
+    );
+  return {
+    AlertDialog: Object.assign(
+      ({ children }: { children: ReactNode }) => (
+        <View testID="alert-dialog">{children}</View>
+      ),
+      {
+        Title: slot("title"),
+        Text: slot("text"),
+        ConfirmButton: slot("confirm"),
+        DismissButton: slot("dismiss"),
+      },
+    ),
+    Column: ({ children }: { children: ReactNode }) => <View>{children}</View>,
+    Text: ({ children }: { children: ReactNode }) => <Text>{children}</Text>,
+    TextButton: (p: { onClick: () => void; children: ReactNode }) => (
+      <Pressable onPress={p.onClick}>{p.children}</Pressable>
+    ),
+    OutlinedTextField: Object.assign(() => <View testID="compose-field" />, {
+      Label: slot("label"),
+    }),
+  };
+});
+vi.mock("../system/PocketHost", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    PocketHost: ({ children }: { children: ReactNode }) => (
+      <View>{children}</View>
+    ),
+  };
+});
+
+const { SignOutDialog, DeleteAccountDialog, TypedConfirmSheet } = await import(
+  "./AccountDialogs"
+);
+
+const byTestId = (tree: Tree, id: string): HostNode | undefined =>
+  tree.nodes.find((n) => n.props.testID === id);
+
+const unsent: SignOutDialogView = {
+  title: "Se déconnecter ?",
+  body: [
+    "Ton budget reste sur ce téléphone.",
+    "2 opérations pas encore envoyées.",
+  ],
+  confirm: "Se déconnecter",
+  confirmIsError: true,
+  typed: true,
+  backup: null,
+  exportData: "Exporter mes données",
+};
+const plain: SignOutDialogView = {
+  ...unsent,
+  body: ["Ton budget reste sur ce téléphone."],
+  confirmIsError: false,
+  typed: false,
+  exportData: null,
+};
+const noop = () => {};
+
+describe("SignOutDialog", () => {
+  it("nothing unsent: the plain dialog, its own text buttons", () => {
+    const tree = render(
+      <SignOutDialog
+        dialog={plain}
+        onConfirm={noop}
+        onBackup={noop}
+        onExport={noop}
+        onClose={noop}
+      />,
+    );
+    expect(byTestId(tree, "alert-dialog")).toBeTruthy();
+    expect(byTestId(tree, "sheet")).toBeUndefined();
+  });
+
+  it("with the typed word: a form sheet, Pocket's field, the export, one primary _Se déconnecter_, no _Annuler_", () => {
+    const tree = render(
+      <SignOutDialog
+        dialog={unsent}
+        onConfirm={noop}
+        onBackup={noop}
+        onExport={noop}
+        onClose={noop}
+      />,
+    );
+    expect(byTestId(tree, "alert-dialog")).toBeUndefined();
+    expect(byTestId(tree, "compose-field")).toBeUndefined();
+    expect(byTestId(tree, "sheet")?.props.dirty).toBe(false);
+    expect(tree.text("Se déconnecter ?")).toBeTruthy();
+    expect(tree.text("2 opérations pas encore envoyées.")).toBeTruthy();
+    expect(tree.text("Exporter mes données")).toBeTruthy();
+    expect(byTestId(tree, "typed-field")?.props.label).toBe(
+      "Écris SUPPRIMER pour confirmer",
+    );
+    const button = byTestId(tree, "sheet-button");
+    expect(button?.props.disabled).toBe(true);
+    expect(tree.nodes.some((n) => n.text === "Annuler")).toBe(false);
+  });
+});
+
+describe("TypedConfirmSheet", () => {
+  const sheet = (typed: string) =>
+    render(
+      <TypedConfirmSheet
+        title="Supprimer ton compte ?"
+        body={["Ton compte sera supprimé dans 30 jours."]}
+        confirm="Supprimer"
+        typed={typed}
+        onTyped={noop}
+        onConfirm={noop}
+        onClose={noop}
+      />,
+    );
+
+  it("the button waits for the word", () => {
+    expect(byTestId(sheet(""), "sheet-button")?.props.disabled).toBe(true);
+    expect(byTestId(sheet("SUPP"), "sheet-button")?.props.disabled).toBe(true);
+    expect(byTestId(sheet("SUPPRIMER"), "sheet-button")?.props.disabled).toBe(
+      false,
+    );
+  });
+});
+
+describe("DeleteAccountDialog", () => {
+  it("a form sheet too: title, body, the field, one primary _Supprimer_", () => {
+    const tree = render(
+      <DeleteAccountDialog onConfirm={noop} onClose={noop} />,
+    );
+    expect(byTestId(tree, "alert-dialog")).toBeUndefined();
+    expect(byTestId(tree, "sheet")).toBeTruthy();
+    expect(tree.text(C.deleteTitle)).toBeTruthy();
+    expect(tree.text(C.deleteBody)).toBeTruthy();
+    expect(byTestId(tree, "typed-field")).toBeTruthy();
+    const button = byTestId(tree, "sheet-button");
+    expect(button?.props.disabled).toBe(true);
+    expect(tree.text("Supprimer")).toBeTruthy();
+    expect(tree.nodes.some((n) => n.text === "Annuler")).toBe(false);
+  });
+});
