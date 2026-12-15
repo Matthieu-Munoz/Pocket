@@ -760,6 +760,8 @@ Filled by the orchestrator at each merge from the lanes' reports. Columns: id, p
 - [ ] Production: row counts and a standalone backup over SSH; `deploy/deploy.sh` (its own backup); `/api/health` reports the commit; the build hash published; the smoke test: `/connexion`, `/confidentialite`, anonymous `GET` of a domain route → 401, the security headers present, `/api/app/release`.
 - [ ] Tell the owner again, before the deploy: update the phone and the web together. An older app that edits an account drops its _Début du mois_ (owner round 3).
 - [ ] `deploy/publish-apk.sh`: the APK signed with Pocket's key, the release record and the served file's SHA-256 equal; the owner's phone takes it through the in-app update.
+- [ ] **The new address** (the owner, 15 December: `https://pocket-app.fr` from now on). The deploy and the APK check and use it. On production, once deployed: Google sign-in works there (the origin is in the web client's authorized origins), `www` and `http` redirect to it, `/api/build-hash.txt` answers. The old address keeps answering: APK 1461 updates from it, and its browser copy is the way to sync before moving.
+- [ ] Tell the owner: a browser keeps its budget and keys per address, so each browser is paired again on the new one, with a synced phone or the 12 words, before the old site's data is cleared.
 - [ ] _Shipped_ below; the roadmap's Phase 7 card gets its _Shipped_ line, the backlog any `owner` row moved to later.
 
 ## Outcome
