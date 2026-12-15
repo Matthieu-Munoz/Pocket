@@ -194,6 +194,8 @@ Reading page, 720px. At expanded width, a two-column form is allowed ([Alignment
 
 Web has no notifications in v1 ([What runs where](../../spec/04-v1-scope.md#what-runs-where)), so _Rappels_ is one sentence: no switches and no time picker on web. The web is always synced, so its switch only turns sync off ([sync.md](sync.md#turning-sync-off)), and it has no _Sécurité_ section. Medium and compact: single column, same order. _Confidentialité_ (text button, as on the sign-in card) opens `/confidentialite` above the version line: the only way there once signed in (Phase 7, G-28).
 
+While the first month can still start from today's balances, _Budget_ ends with _Repartir de tes soldes d’aujourd’hui_, _Possible jusqu’au 4 janvier_ under it, and a secondary button _Repartir_ on the right that opens `/setup/already`.
+
 ## Content hierarchy
 
 Sections in the order they're needed: budget behavior first (rare but important), reminders (set once), sync and security (set once, checked now and then), data (occasional), the account. The one destructive row, _Repartir de zéro_, comes last. No section is bigger than another.

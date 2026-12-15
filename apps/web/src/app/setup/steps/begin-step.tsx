@@ -285,7 +285,7 @@ function Balances({
           return (
             <li key={account.id} className="flex flex-col ps-4">
               <div className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-0">
-                <span className="min-w-0 flex-1 text-body-large text-on-surface">
+                <span className="min-w-0 flex-1 max-[18.75rem]:basis-full text-body-large text-on-surface">
                   {account.name}
                 </span>
                 <span className="ms-auto flex items-center gap-1">
@@ -327,7 +327,7 @@ function Balances({
         })}
         {restart && step.alreadyCounted !== 0 ? (
           <li className="flex min-h-12 flex-wrap items-center gap-x-4 ps-4 pe-13">
-            <span className="min-w-0 flex-1 text-body-large text-on-surface-variant">
+            <span className="min-w-0 flex-1 max-[18.75rem]:basis-full text-body-large text-on-surface-variant">
               {C.alreadyCounted(step.nextMonth)}
             </span>
             <MoneyText

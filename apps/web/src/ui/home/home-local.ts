@@ -69,6 +69,7 @@ export function homeDataFrom(bundle: HomeBundle): HomeData {
     pots: bundle.potNames,
     pendingTransfers: bundle.pendingTransfers,
     pendingOne,
+    restart: bundle.restart ? bundle.current : null,
     monthToClose: bundle.monthToClose,
     defaultAccountId: bundle.defaultAccountId,
     provisions: bundle.provisions,

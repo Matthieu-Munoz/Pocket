@@ -166,6 +166,8 @@ Expanded web, drawn at 1440px (large), following [Home on expanded web](../04-la
 
 In the first month, started from the balances, the popover _D’où vient ce chiffre_ opens with _Sur tes comptes au 15 décembre_, which leads to Plan; _Revenus attendus_ is there only when not 0.
 
+The restart's offer (_Repartir de tes soldes d’aujourd’hui ?_) takes the banner's place before the month to close, the check-in and the transfers: `event_repeat`, its title and its sentence, then _Plus tard_ and _Repartir_ as text buttons at the end, under the words. _Repartir_ opens `/setup/already`; _Plus tard_ is kept in this browser (`localStorage`), and the other banners show again. Confirmed, Home shows the snackbar _Ton mois part d’aujourd’hui_ with _Annuler_.
+
 ## Content hierarchy
 
 1. **Banner** (only when one applies): above the hero because it's time-bound and short, but visually quiet (no highlighter, no color fill beyond `surfaceContainerLow`) so the hero card stays the biggest and brightest thing.

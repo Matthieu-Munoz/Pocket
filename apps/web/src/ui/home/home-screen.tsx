@@ -5,6 +5,7 @@ import {
   type DueItem,
   dueSkippedMessage,
   dueValidatedMessage,
+  FIRST_MONTH_COPY,
   HOME_COPY,
   heroView,
   type Id,
@@ -22,6 +23,7 @@ import { lineActivityHref, unplannedActivityHref } from "@/ui/activity/links";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import { HomeHeader } from "@/ui/bars/month-header";
 import { closeHeroLink } from "@/ui/close/close-view";
+import { useRun } from "@/ui/plan/local-data";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { useOwnApi } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
@@ -44,6 +46,7 @@ import {
   validateCorrection,
 } from "./home-view";
 import { useMoveMoney } from "./move-dialog";
+import { takeRestarted } from "./restarted";
 import { restoreOverrides } from "./undo";
 import { UpcomingRow } from "./upcoming-row";
 import {
@@ -105,6 +108,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const month = info.month;
   // Writes go to the browser's store; the bundle above re-reads it.
   const api = useOwnApi();
+  const run = useRun();
   const snackbar = useSnackbar();
   const [validating, setValidating] = useState<ValidateTarget | null>(null);
   // Validated rows, by line and month: Next keeps this state across `?month=`,
@@ -264,6 +268,26 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     }
   };
 
+  // The restart confirmed on its step, said here with _Annuler_ (owner round
+  // 4, design §1.5): undone, the month has its old figure back.
+  const undoRestart = async () => {
+    changed();
+    try {
+      await run({ type: "month.undoRestart" });
+    } catch (error) {
+      if (!mayHaveLanded(error)) unchanged();
+      snackbar.show(apiErrorMessage(error));
+    }
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as Home opens
+  useEffect(() => {
+    if (!takeRestarted()) return;
+    snackbar.show(FIRST_MONTH_COPY.restarted, {
+      label: FIRST_MONTH_COPY.undo,
+      onAction: () => void undoRestart(),
+    });
+  }, []);
+
   const openValidate = (item: DueItem) => {
     const line = lineOf(item.lineId as Id);
     if (!line) return;
@@ -315,6 +339,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
       />
 
       <HomeBanner
+        restart={data.restart}
         pending={data.pendingTransfers}
         pots={data.pots}
         monthToClose={data.monthToClose}

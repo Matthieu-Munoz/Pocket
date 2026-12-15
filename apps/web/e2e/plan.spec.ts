@@ -1,9 +1,10 @@
 // The example world's plan, entered by hand through Premiers pas (steps 1 to
 // 5), then read back in Plan for décembre 2026 (phase plan, Task P3).
 //
-// The app reads today from the real clock; every line is pinned to start in
-// décembre 2026 (_À partir de_) and the checks read `?month=2026-12`, so the
-// figures don't depend on the day the suite runs. Pickers that only offer
+// The clock is pinned to 5 December 2026, the budget month's first day
+// (playwright.config.ts): the first month starts from the balances and plans
+// its everyday lines whole. Every line starts in décembre 2026 (_À partir
+// de_) and the checks read `?month=2026-12`. Pickers that only offer
 // months from today on (a pot's target, a loan's end) are driven by how far
 // ahead of their first month the example's month is (`monthAhead`), which
 // gives the fixture's months when run in décembre 2026 and valid ones later.
@@ -372,8 +373,8 @@ test.describe
       await expect(
         page.getByRole("heading", {
           level: 1,
-          // Six steps; five on the budget month's first day (the 5th).
-          name: /^Étape 1 sur [56], Quand commence ton mois/,
+          // Always six, the budget month's first day included.
+          name: /^Étape 1 sur 6, Quand commence ton mois/,
         }),
       ).toBeVisible();
       await expect(page.getByRole("radio", { name: "Le 5" })).toBeChecked();
@@ -545,7 +546,7 @@ test.describe
       // The margin is a Result strip pinned with the buttons (S1); below
       // zero it says so in words, never a minus on money (S4).
       const strip = page.locator("[data-pinned]");
-      await expect(strip).toContainText(/^Marge prévue en /);
+      await expect(strip).toContainText(/^Marge prévue pour un mois complet/);
       await expect(strip).toContainText("de plus que les revenus prévus");
       await expect(strip).not.toContainText("−");
       await shoot(page, "setup-step-5-negative", [390, 1280]);
@@ -553,7 +554,7 @@ test.describe
       await expect(
         page.getByText("Sans revenu prévu, le reste à dépenser sera négatif."),
       ).toBeHidden();
-      await expect(strip).toContainText(/^Marge prévue en [^\d]+\d/);
+      await expect(strip).toContainText(/^Marge prévue pour un mois complet\d/);
       await expect(strip).not.toContainText("de plus que les revenus prévus");
       // A yearly line not due this month stays listed with its month (S3).
       await expect(setupRowOf(page, "Stockage en ligne")).toContainText(
@@ -564,48 +565,40 @@ test.describe
       await expectNothingCutNarrow(page, "setup-step-5");
       await shoot(page, "setup-step-5");
 
-      // Step 6, _Avant Pocket_, unless today starts the budget month (then
-      // step 5 is the last and says _Commencer_): passed, nothing recorded.
-      await page
-        .getByRole("button", { name: /^(Continuer|Commencer)$/ })
-        .click();
-      await expect(page).toHaveURL(/:\d+\/(setup\/already)?$/);
-      if (page.url().endsWith("/setup/already")) {
-        await expect(
-          page.getByRole("heading", {
-            level: 1,
-            name: /^Étape 6 sur 6, Ce qui s’est déjà passé ce mois-ci$/,
-          }),
-        ).toBeVisible();
-        // _Reste à dépenser aujourd’hui_ pinned with the buttons, ink
-        // amount.display, the figure Home will show (S1).
-        // (Step 5 stays in the DOM, hidden, while step 6 shows.)
-        const strip6 = page
-          .locator("[data-pinned]")
-          .filter({ hasText: "Reste à dépenser aujourd’hui" });
-        await expect(strip6).toContainText(/^Reste à dépenser aujourd’hui/);
-        await expect(strip6.locator(".text-amount-display")).toBeVisible();
-        await expectAccessible(page, "setup step 6");
-        await expectNoSidewaysScroll(page, "setup step 6");
-        await expectNothingCutNarrow(page, "setup-step-6");
-        await shoot(page, "setup-step-6");
-        // S9: the total shared out by line, counting down.
-        const total = page.getByLabel("Déjà dépensé au quotidien");
-        await total.fill("276,70");
-        await page.getByRole("button", { name: "Détailler par ligne" }).click();
-        await expect(page.getByText(/^276,70.€ à répartir$/)).toBeVisible();
-        const courses = page.getByLabel("Courses", { exact: true });
-        await expect(courses).toHaveAttribute("placeholder", "sur 155");
-        await courses.fill("276,70");
-        await expect(page.getByText(/^0.€ à répartir$/)).toBeVisible();
-        await courses.fill("296,70");
-        await expect(page.getByText(/^20.€ de trop$/)).toBeVisible();
-        await expectAccessible(page, "setup step 6, by line");
-        await shoot(page, "setup-step-6-by-line");
-        await page.getByRole("button", { name: "Passer" }).click();
+      // Step 6: the balances, and the lines to come; those due today, the
+      // budget month's first day, wait to be ticked.
+      await page.getByRole("button", { name: "Continuer" }).click();
+      await expect(page).toHaveURL("/setup/already");
+      await expect(
+        page.getByRole("heading", {
+          level: 1,
+          name: /^Étape 6 sur 6, Ce qui reste à venir ce mois-ci$/,
+        }),
+      ).toBeVisible();
+      // _Reste à dépenser aujourd’hui_ pinned with the buttons, ink
+      // amount.display, the figure Home will show (S1).
+      // (Step 5 stays in the DOM, hidden, while step 6 shows.)
+      const strip6 = page
+        .locator("[data-pinned]")
+        .filter({ hasText: "Reste à dépenser aujourd’hui" });
+      await expect(strip6.locator(".text-amount-display")).toBeVisible();
+      await expectAccessible(page, "setup step 6");
+      await expectNoSidewaysScroll(page, "setup step 6");
+      await expectNothingCutNarrow(page, "setup-step-6");
+      await shoot(page, "setup-step-6");
+      for (const box of await page.getByRole("checkbox").all()) {
+        await box.check();
       }
-      // _Commencer_ and _Passer_ land on Home.
+      // 1 625,85 on the accounts + 2 580 − 1 517,65 of bills and savings.
+      await expect(strip6).toContainText("2 688,20 €");
+      await page.getByRole("button", { name: "Commencer" }).click();
+      // _Commencer_ lands on Home, on the same figure.
       await expect(page).toHaveURL("/");
+      await expect(
+        page
+          .getByRole("heading", { name: "Reste à dépenser", exact: true })
+          .locator("xpath=.."),
+      ).toContainText("2 688,20 €");
     });
 
     test("Plan for décembre 2026 matches the fixture", async ({
@@ -628,9 +621,13 @@ test.describe
 
       await page.goto(`/plan?month=${MONTH}`);
       const figures = page.getByRole("region", { name: /^Plan de décembre/ });
+      // The first month starts from the balances entered at step 2.
+      await expect(figures).toContainText(
+        "Sur tes comptes au 5 décembre1 625,85 €",
+      );
       await expect(figures).toContainText("Revenus prévus2 580 €");
       await expect(figures).toContainText("Dépenses prévues− 1 997,65 €");
-      await expect(figures).toContainText("Marge prévue582,35 €");
+      await expect(figures).toContainText("Marge prévue2 208,20 €");
 
       // Banded by kind (P2): the subtotals add up to the receipt (a first
       // month: Cadeaux plans 120 €, no carry).
@@ -746,7 +743,7 @@ test.describe
 
       await page.goto(`/plan?month=${MONTH}`);
       await expect(figures).toContainText("Dépenses prévues− 1 997,65 €");
-      await expect(figures).toContainText("Marge prévue582,35 €");
+      await expect(figures).toContainText("Marge prévue2 208,20 €");
 
       // _Jour_ shows under _Fréquence_, on _Pas de jour fixe_.
       await courses.click();
@@ -778,7 +775,7 @@ test.describe
       await expect(courses).toContainText("35 € chaque mercredi");
       // 15,00 € less planned, 15,00 € more margin.
       await expect(figures).toContainText("Dépenses prévues− 1 982,65 €");
-      await expect(figures).toContainText("Marge prévue597,35 €");
+      await expect(figures).toContainText("Marge prévue2 223,20 €");
       await expectAccessible(page, "Plan, Courses on Wednesdays");
       await shoot(page, "plan-wednesdays", [390, 1280]);
 
@@ -794,7 +791,7 @@ test.describe
       await expect(courses).toContainText("155 €");
       await expect(courses).toContainText("35 € par semaine");
       await expect(figures).toContainText("Dépenses prévues− 1 997,65 €");
-      await expect(figures).toContainText("Marge prévue582,35 €");
+      await expect(figures).toContainText("Marge prévue2 208,20 €");
     });
 
     test("one Dépense: à date fixe or au fil du mois, there and back", async ({

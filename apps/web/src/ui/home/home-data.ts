@@ -58,6 +58,11 @@ export type HomeMonth = {
    * label): the banner settles it on Home (owner round 2, item 9).
    */
   pendingOne: PendingLook | null;
+  /**
+   * _Repartir de tes soldes d’aujourd’hui ?_ can be offered, for this first
+   * month (`canRestart`); null otherwise.
+   */
+  restart: MonthKey | null;
   /** The earliest past month not closed: the banner _Novembre est terminé_. */
   monthToClose: MonthKey | null;
   defaultAccountId: Id | null;
