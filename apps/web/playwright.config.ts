@@ -20,7 +20,8 @@ const SEEDED = [
   "subscriptions.spec.ts",
   "gate.spec.ts",
   "leave.spec.ts",
-  // On no world: the kit's button (it needs no plan).
+  // On no world: the specs' own connection, the kit's button (they need no plan).
+  "db.spec.ts",
   "press.spec.ts",
   "ahead.spec.ts",
   "bars.spec.ts",
