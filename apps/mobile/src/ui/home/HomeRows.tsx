@@ -20,6 +20,7 @@ import { ActivityAvatar } from "../activity/ActivityAvatar";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { GroupAvatar } from "../plan/GroupAvatar";
+import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { useTheme } from "../theme";
@@ -105,6 +106,10 @@ export function LineRow({
     ? theme.group(row.group.color).accent
     : theme.colors.primary;
   const muted = theme.colors.onSurfaceVariant;
+  const trailingStyle = amountTextStyle(
+    "body",
+    view.trailing.kind === "planned" ? "planned" : "real",
+  );
   const trailing =
     view.trailing.kind === "words" ? (
       <Text style={[textStyle("bodyMedium"), { color: theme.pocket.pencil }]}>
@@ -113,10 +118,7 @@ export function LineRow({
     ) : (
       <Text
         style={[
-          amountTextStyle(
-            "body",
-            view.trailing.kind === "planned" ? "planned" : "real",
-          ),
+          trailingStyle,
           {
             color:
               view.trailing.kind === "planned"
@@ -125,7 +127,7 @@ export function LineRow({
           },
         ]}
       >
-        {view.trailing.text}
+        {widenSeparators(view.trailing.text, trailingStyle)}
       </Text>
     );
   return (
@@ -180,7 +182,10 @@ export function LineRow({
                     { color: theme.pocket.pencil },
                   ]}
                 >
-                  {view.plan}
+                  {widenSeparators(
+                    view.plan,
+                    amountTextStyle("small", "planned"),
+                  )}
                 </Text>
                 {view.rollover ? (
                   <Icon name="redo" size={size.iconInline} color={muted} />
@@ -197,25 +202,25 @@ export function LineRow({
         {view.monthLine ? (
           <Text style={[textStyle("bodySmall"), { color: muted }]}>
             <Text style={{ color: theme.pocket.ink }}>
-              {view.monthLine.spent}
+              {widenSeparators(view.monthLine.spent, textStyle("bodySmall"))}
             </Text>
             {" sur "}
             <Text style={{ color: theme.pocket.pencil }}>
-              {view.monthLine.planned}
+              {widenSeparators(view.monthLine.planned, textStyle("bodySmall"))}
             </Text>
             {" ce mois-ci"}
           </Text>
         ) : null}
         {view.carriedNote ? (
           <Text style={[textStyle("bodySmall"), { color: muted }]}>
-            {view.carriedNote}
+            {widenSeparators(view.carriedNote, textStyle("bodySmall"))}
           </Text>
         ) : null}
         {view.sentence?.tone === "over" ? (
           <OverSentence text={view.sentence.text} />
         ) : view.sentence ? (
           <Text style={[textStyle("bodyMedium"), { color: muted }]}>
-            {view.sentence.text}
+            {widenSeparators(view.sentence.text, textStyle("bodyMedium"))}
           </Text>
         ) : null}
         {view.move !== null ? (
@@ -244,7 +249,39 @@ export function UpcomingRow({
   const { view } = row;
   const press = useRowPress();
   const rowTop = useRowTop();
+  const stacked = stacksAt(useWindowDimensions().fontScale);
   const muted = theme.colors.onSurfaceVariant;
+  const meta = (
+    <View style={styles.metaRow}>
+      <Text style={[textStyle("bodyMedium"), { color: muted }]}>
+        {view.metaStart}
+      </Text>
+      {view.icon ? (
+        <View style={styles.metaIcon}>
+          <Icon name={view.icon} size={size.iconInline} color={muted} />
+        </View>
+      ) : null}
+      {view.metaEnd ? (
+        <Text style={[textStyle("bodyMedium"), { color: muted }]}>
+          {view.metaEnd}
+        </Text>
+      ) : null}
+    </View>
+  );
+  const validate = view.validate ? (
+    <View
+      testID="upcoming-validate"
+      style={stacked ? styles.validateStacked : styles.validate}
+    >
+      <Button
+        variant="text"
+        label={view.validateLabel}
+        accessibilityLabel={view.validateSpoken}
+        onPress={onValidate}
+        style={styles.trailingButton}
+      />
+    </View>
+  ) : null;
   return (
     <Pressable
       accessible
@@ -263,7 +300,7 @@ export function UpcomingRow({
       onPress={onPress}
       onLongPress={onLongPress}
       {...press}
-      style={[styles.row, view.validate ? styles.tall : styles.twoLine]}
+      style={[styles.row, styles.twoLine]}
     >
       <Avatar group={row.group} ring={view.ring} />
       <View style={styles.text}>
@@ -283,52 +320,39 @@ export function UpcomingRow({
               { color: theme.pocket.pencil },
             ]}
           >
-            {view.amount}
+            {widenSeparators(view.amount, amountTextStyle("body", "planned"))}
           </Text>
         </View>
-        <View style={styles.metaRow}>
-          <Text style={[textStyle("bodyMedium"), { color: muted }]}>
-            {view.metaStart}
-          </Text>
-          {view.icon ? (
-            <View style={styles.metaIcon}>
-              <Icon name={view.icon} size={size.iconInline} color={muted} />
-            </View>
-          ) : null}
-          {view.metaEnd ? (
-            <Text style={[textStyle("bodyMedium"), { color: muted }]}>
-              {view.metaEnd}
-            </Text>
-          ) : null}
-        </View>
+        {validate && !stacked ? (
+          // _Valider_ ends the meta line, under the amount (M2): the row keeps
+          // the others' height.
+          <View style={styles.metaAndAction}>
+            <View style={styles.metaWords}>{meta}</View>
+            {validate}
+          </View>
+        ) : (
+          meta
+        )}
         {row.potNote ? (
           <View style={styles.metaRow}>
             <View style={styles.metaIcon}>
               <Icon name="savings" size={size.iconInline} color={muted} />
             </View>
             <Text style={[textStyle("bodyMedium"), { color: muted }]}>
-              {row.potNote}
+              {widenSeparators(row.potNote, textStyle("bodyMedium"))}
             </Text>
           </View>
         ) : null}
-        {view.validate ? (
-          <View style={styles.validate}>
-            <Button
-              variant="text"
-              label={view.validateLabel}
-              accessibilityLabel={view.validateSpoken}
-              onPress={onValidate}
-              style={styles.trailingButton}
-            />
-          </View>
-        ) : null}
+        {stacked ? validate : null}
       </View>
     </Pressable>
   );
 }
 
 /**
- * _Hors plan_: the unplanned variant (dashed avatar, ink total, no chevron).
+ * _Hors plan_: the unplanned variant (dashed avatar, ink total, no chevron),
+ * the last row of _Dépenses courantes_: it is spending, and it counts in the
+ * hero (audit M3).
  * Activity's dashed avatar with `more_horiz`: the row totals many
  * operations, so it carries no one's emoji.
  */
@@ -371,7 +395,7 @@ export function UnplannedRow({
               { color: theme.pocket.ink },
             ]}
           >
-            {view.amount}
+            {widenSeparators(view.amount, amountTextStyle("body", "real"))}
           </Text>
         </View>
         <Text
@@ -414,7 +438,6 @@ const styles = StyleSheet.create({
     minHeight: size.listTwoLine,
   },
   twoLine: { minHeight: size.listTwoLine },
-  tall: { minHeight: size.listThreeLine },
   avatarBox: {
     width: size.avatar,
     height: size.avatar,
@@ -441,7 +464,12 @@ const styles = StyleSheet.create({
   noShrink: { flexShrink: 0 },
   trailingButton: { alignSelf: "flex-end" },
   action: { alignItems: "flex-start", marginStart: -space[4] },
-  validate: { alignItems: "flex-end", marginEnd: -space[4] },
+  metaAndAction: { flexDirection: "row", alignItems: "center", gap: space[2] },
+  metaWords: { flex: 1 },
+  // The 48dp target takes the meta line's height: it reaches over the name's
+  // line and the row's padding, inside the row (a touch outside it is lost).
+  validate: { marginEnd: -space[4], marginTop: -14, marginBottom: -space[3] },
+  validateStacked: { alignItems: "flex-end", marginEnd: -space[4] },
   section: {
     paddingHorizontal: space[4],
     paddingTop: space[6],

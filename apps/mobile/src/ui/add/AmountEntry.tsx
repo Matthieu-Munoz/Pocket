@@ -16,6 +16,7 @@ import {
   View,
 } from "react-native";
 import { textStyle } from "../fonts";
+import { widenSeparators } from "../pocket/MoneyText";
 import { Icon } from "../system/Icon";
 import { useTheme } from "../theme";
 import { amountLabel, typedAmountText } from "./keypad-input";
@@ -93,7 +94,7 @@ export function AmountEntry({
           <Text
             style={{ color: pencil ? theme.pocket.pencil : theme.pocket.ink }}
           >
-            {figure}
+            {widenSeparators(figure, figureStyle)}
           </Text>
           <Text
             style={{

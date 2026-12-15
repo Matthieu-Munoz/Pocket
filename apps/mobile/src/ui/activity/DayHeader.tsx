@@ -8,6 +8,7 @@
 import { size, space } from "@pocket/tokens";
 import { StyleSheet, Text, View } from "react-native";
 import { amountTextStyle, textStyle } from "../fonts";
+import { widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
 import type { DayHeaderText } from "./days";
 
@@ -38,8 +39,12 @@ export function DayHeader({
         {label}
       </Text>
       <View style={styles.figures}>
-        {header.total ? <Text style={amount}>{header.total}</Text> : null}
-        {header.income ? <Text style={amount}>{header.income}</Text> : null}
+        {header.total ? (
+          <Text style={amount}>{widenSeparators(header.total, amount)}</Text>
+        ) : null}
+        {header.income ? (
+          <Text style={amount}>{widenSeparators(header.income, amount)}</Text>
+        ) : null}
       </View>
     </View>
   );

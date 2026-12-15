@@ -62,8 +62,8 @@ export function MoneyText({
 }
 
 /**
- * `text` with each U+202F in a span of its own, letter-spaced to about 0,2 em
- * at the size `style` sets (03-typography § Money). Text without one comes
+ * `text` with each U+202F in a span of its own, letter-spaced to about 0,23
+ * em at the size `style` sets (03-typography § Money). Text without one comes
  * back as it is. For money set inside another text (a result sentence).
  */
 export function widenSeparators(text: string, style: unknown): ReactNode {

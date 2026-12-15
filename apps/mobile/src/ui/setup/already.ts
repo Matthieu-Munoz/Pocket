@@ -7,6 +7,7 @@ import {
   budgetMonthRange,
   type Cents,
   DATED_LINE_KINDS,
+  formatMoney,
   type Id,
   type IsoDate,
   type Line,
@@ -137,3 +138,28 @@ export function beforePocketBody(
   if (rest > 0) spent.push({ lineId: null, amount: rest });
   return { ok: true, body: { lines, spent } };
 }
+
+/**
+ * _Détailler par ligne_ and the total above it (setup.md § Step 6, audit
+ * S9): _276,70 € à répartir_ counting down as the lines take their part,
+ * _0 € à répartir_ at the end, _20 € de trop_ past it. Null without a
+ * total: there is nothing to share out. Mirrors the web's `splitSentence`.
+ */
+export function splitView(
+  total: Cents | null,
+  byLine: ReadonlyMap<Id, Cents | null>,
+): { text: string; spoken: string } | null {
+  if (total === null) return null;
+  let rest = total;
+  for (const amount of byLine.values()) rest -= amount ?? 0;
+  const words = rest < 0 ? "de trop" : "à répartir";
+  const amount = Math.abs(rest);
+  return {
+    text: `${formatMoney(amount)} ${words}`,
+    spoken: `${spokenMoney(amount)} ${words}`,
+  };
+}
+
+/** A line's plan as its field's placeholder, before the field's own `€`: _sur 155_ €. */
+export const plannedHint = (planned: Cents): string =>
+  `sur ${formatMoney(planned).replace(/\s€$/, "")}`;

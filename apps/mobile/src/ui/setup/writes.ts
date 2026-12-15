@@ -63,7 +63,7 @@ export async function saveGroupItems(
       ) {
         await api.groupsPatch({ params: { id }, body: { ...look, sortOrder } });
       }
-    } else if (current && !item.locked) {
+    } else if (current && item.usedBy === 0) {
       await api.groupsDelete({ params: { id } });
     }
   }

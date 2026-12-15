@@ -73,12 +73,15 @@ Up to three steps, one per screen, in the order of [Month close](../patterns.md#
 │  Lignes                                  │ titleMedium
 │  5 nov. → 4 déc.                         │ bodySmall, onSurfaceVariant
 │                                          │
-│  Revenus         2 580,00 € sur 2 580 €  │ kind header: real (ink) sur planned (pencil)
-│  Charges      1 191,68 € sur 1 188,48 €  │
+│  Revenus                     2 580,00 €  │ total row: titleSmall, the real total at
+│  prévu 2 580 €                           │ weight 600 on the lines' amount column,
+│  Charges                     1 191,68 €  │ the plan in pencil under the name
+│  prévu 1 188,48 €                        │
 │  (◎) Électricité                71,20 €  │ Close line row (72dp min)
 │      prévu 68 € [+3,20 €]                │ over its plan: Line row's tag
 │      3,20 € de plus que prévu            │ difference in words, onSurfaceVariant; over: pocket.over (ink)
-│  Dépenses courantes  390,70 € sur 475 €  │
+│  Dépenses courantes            390,70 €  │
+│  prévu 475 €                             │
 │  (◎) Courses                   141,30 €  │
 │      prévu 150 €                         │
 │      8,70 € de moins que prévu           │
@@ -95,7 +98,8 @@ Up to three steps, one per screen, in the order of [Month close](../patterns.md#
 │  (◎) Cadeaux                    90,00 €  │
 │      prévu 120 €                         │
 │      ⟲ 30 € reportés sur décembre        │ rollover carry, redo icon
-│  Épargne          329,17 € sur 329,17 €  │
+│  Épargne                       329,17 €  │
+│  prévu 329,17 €                          │
 │  Hors plan                     512,05 €  │ same anatomy as the rows: real in ink,
 │  rien de prévu · 6 dépenses              │ the plan in pencil, here rien de prévu
 │                                          │
@@ -114,7 +118,7 @@ Up to three steps, one per screen, in the order of [Month close](../patterns.md#
 └──────────────────────────────────────────┘
 ```
 
-- Kinds in plan order (_Revenus_, _Charges_, _Dépenses courantes_, _Épargne_), then _Hors plan_. Each kind header is a [Group header](../components/pocket-components.md#group-header) (progress variant) with the real total in ink, then the planned total in pencil ([Visual principles](../01-direction.md#visual-principles)).
+- Kinds in plan order (_Revenus_, _Charges_, _Dépenses courantes_, _Épargne_), then _Hors plan_. Each kind and _Hors plan_ is a [Total row](../components/pocket-components.md#total-row) (audit C2): `titleSmall`, the real total `amount.body` at weight 600 as the last thing of its row, on the lines' amount column, and the planned total in pencil under the name (_prévu 2 580 €_), as on a line ([Visual principles](../01-direction.md#visual-principles)). From 130 % text the total goes under the name.
 - Bills and savings that matched their plan exactly are collapsed under _Toutes les lignes_; lines that differ, all spending lines and rollover lines are always shown. Most months, the step fits a screen and a half.
 - **_Hors plan_ reads like the kinds** (owner's decision, [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), C3): its real total in ink on the amount column, and under its name, where a line has _prévu 68 €_, _rien de prévu_ in pencil, then its count (_6 dépenses_). On the web it fills the _Prévu_ column with _rien de prévu_.
 - **The table ends with its equation** (C3), so the parts visibly make _Reste du mois_: the kinds' real totals, _Hors plan_ and the rollover carries out of the month, each on the amount column with the operator before it, then a rule and the result. Two more terms appear when they exist: what the previous month carried in (_+ 18,00 € Reporté de novembre_ in décembre: Cadeaux +30, the late change −12), right after _Revenus_; and the items left _à valider_ and skipped at close, which stay in the table as rows of their kind, _Pas ce mois-ci_ with their usual amount in pencil (_68 € d’habitude_), counting 0 € in both columns, so their kind's planned total and the equation both leave them out where the reader can see it. The equation's figures are real, so they're ink; the same block closes the web table and the closed month's summary.
@@ -235,6 +239,7 @@ Reading page, 720px, all steps as sections of one scrolling page at medium and u
 - The table follows the web [Close line row](../components/pocket-components.md#close-line-row): _Ligne_, _Réel_, _Prévu_, _Différence_. A line over its plan shows the `+3,20 €` tag in the _Prévu_ column after the figure (hidden from screen readers, the difference says it) and its _Différence_ in `pocket.over`.
 - _Clôturer novembre_ stays enabled; without a leftover choice (when one is needed) it shows _Choisis quoi faire du reste_ on the choice group.
 - Step 1 items appear at the top of the page as a section _Toujours à valider_.
+- A kind's row and _Hors plan_ are [Total rows](../components/pocket-components.md#total-row): `titleSmall`, figures `amount.body` at weight 600; lines stay `amount.small` (audit C2).
 - The equation's figures sit in the _Réel_ column, so they line up with the kind totals they repeat.
 - **The over-plan tag sits under the line's name** (_Phase 7, decided 15 December on the owner's delegation_, audit question 4): in the table the `+3,20 €` tag no longer follows the _Prévu_ figure, which kept the column from aligning; it goes on a second line under _Électricité_, so _Prévu_ keeps one right-aligned figure per row. Still hidden from screen readers.
 - **Compact width has one amount column** (_Phase 7, decided 15 December on the owner's delegation_, audit question 3): below medium, where the page would otherwise show _Réel_ and _Prévu_ side by side, the table keeps only the real amount on the amount column, and the planned amount moves under the line's name in pencil (_prévu 68 €_, as on Android), with the over-plan tag after it. _Différence_ wraps under them.
@@ -282,7 +287,7 @@ After closing novembre in this example, Home's décembre changes: _Cadeaux_ read
 | **Its transfer ignored**                | The choice stays, with _Mis dans la poche Voyage, virement ignoré : l’argent est resté sur le compte courant._ (or the cover's line) under it. Not reopened; figures unchanged.                                                                                                                                                                                                                                                           |
 | **Changed after close**                 | `edit_calendar` _Modifié après clôture : −12 €_ as the first line under the header.                                                                                                                                                                                                                                                                                                                                                       |
 | **Reopen**                              | Dialog _Rouvrir novembre ?_ / _Tu pourras le clôturer à nouveau. Le reste du mois sera recalculé._ / _Rouvrir_, _Annuler_. The pending transfer created at close, if not yet done, is removed; if already done, it stays (it really happened) and the next close shows it as _Déjà mis dans la poche Voyage : 126,40 €_. Only the latest closed month can be reopened: an older one's _Rouvrir_ reads _Rouvre d’abord décembre._ instead. |
-| **Offline (Android)**                   | With sync on, closing needs the phone caught up (a recent complete pull): offline, _Clôturer novembre_ is disabled with _Disponible en ligne_; unsent changes are sent first. The steps are readable from the phone's own store.                                                                                                                                                                                                          |
+| **Offline (Android)**                   | With sync on, closing needs the phone caught up (a recent complete pull): offline, _Clôturer novembre_ is disabled with _Disponible en ligne_ and _Pas de connexion. Tu pourras clôturer une fois en ligne._ sits above the figure; unsent changes are sent first. The steps are readable from the phone's own store.                                                                                                                     |
 | **Offline (web)**                       | As Android with sync on: _Clôturer_ is disabled with _Disponible en ligne_; the steps are readable from the browser's store.                                                                                                                                                                                                                                                                                                              |
 | **Error on close**                      | Snackbar _Le serveur ne répond pas. Réessaie dans un moment._ with _Réessayer_; the screen keeps the choice.                                                                                                                                                                                                                                                                                                                              |
 

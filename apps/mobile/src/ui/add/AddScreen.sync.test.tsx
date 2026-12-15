@@ -18,7 +18,15 @@ const seen = vi.hoisted(() => ({
   pickers: 0,
   left: [] as string[],
   haptics: [] as string[],
-  saved: [] as { amount: number; lineId: string | null; tags?: string[] }[],
+  saved: [] as {
+    type?: string;
+    amount: number;
+    lineId: string | null;
+    tags?: string[];
+  }[],
+  /** The system back's handlers, newest last (BackHandler calls them so). */
+  backs: [] as (() => boolean)[],
+  canGoBack: true,
 }));
 const record = (name: string) => (p: Props) => {
   seen.props[name] = p;
@@ -36,7 +44,17 @@ vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
 vi.mock("react-native", async () => {
   const { reactNative } = await import("@/test/native-host");
   const none = { addEventListener: () => ({ remove() {} }) };
-  return { ...reactNative, AppState: none, BackHandler: none };
+  const BackHandler = {
+    addEventListener: (_: string, fn: () => boolean) => {
+      seen.backs.push(fn);
+      return {
+        remove() {
+          seen.backs = seen.backs.filter((b) => b !== fn);
+        },
+      };
+    },
+  };
+  return { ...reactNative, AppState: none, BackHandler };
 });
 vi.mock("react-native-reanimated", async () => {
   const { View } = await import("@/test/native-host");
@@ -61,7 +79,7 @@ vi.mock("expo-router", async () => {
       back: left("back"),
       dismissTo: left("dismissTo"),
       replace: left("replace"),
-      canGoBack: () => true,
+      canGoBack: () => seen.canGoBack,
     },
     useIsFocused: () => true,
     useFocusEffect: (fn: () => void) => useEffect(fn, [fn]),
@@ -108,7 +126,7 @@ vi.mock("./WhatStep", () => ({ WhatStep: record("what") }));
 vi.mock("./sheets", () => ({
   AccountSheet: nothing,
   DateSheet: nothing,
-  DiscardDialog: nothing,
+  DiscardDialog: record("discard"),
   OptionsSheet: record("options"),
   PotSheet: nothing,
   // One instance per opening: a remount would count a second one.
@@ -124,6 +142,8 @@ vi.mock("./sheets", () => ({
 
 const { AddScreen } = await import("./AddScreen");
 const { snackbarPanels } = await import("../system/snackbar/panel");
+const { keypadHeight } = await import("./keypad-size");
+const { device } = await import("@/test/native-host");
 
 const TODAY = "2026-12-10" as IsoDate;
 const FORTY_TWO = formatMoney(4200, { centsMode: "always" });
@@ -159,6 +179,8 @@ beforeEach(async () => {
   seen.left = [];
   seen.haptics = [];
   seen.saved = [];
+  seen.backs = [];
+  seen.canGoBack = true;
 });
 
 describe("Add under a sync (Y11)", () => {
@@ -307,10 +329,119 @@ describe("Add under fast keys (G-6)", () => {
   });
 });
 
+// G-31: what is pressed right after something else reads the newest draft and
+// the newest step, not the last render's.
+describe("Add right after a press (G-31)", () => {
+  const press = (keys: string[]) => {
+    const onKey = props("keypad").onKey as (k: string) => void;
+    for (const k of keys) onKey(k);
+  };
+  const next = () => (props("keypad").onSave as () => void)();
+  /** The system back: true when Add took it, false when the screen pops. */
+  const systemBack = () => seen.backs.at(-1)?.() ?? false;
+
+  it("takes no digit once Suivant is pressed", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    await live(() => {
+      press(["4", "2"]);
+      next();
+      press(["7", "back", "clear"]);
+    });
+    expect(props("what").amount).toBe(FORTY_TWO);
+    expect(seen.haptics).toEqual([]);
+    await root.unmount();
+  });
+
+  it("takes digits again once back on the amount", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    await live(() => {
+      press(["4"]);
+      next();
+    });
+    await live(() => {
+      expect(systemBack()).toBe(true);
+      press(["2"]);
+    });
+    expect(props("amount").text).toBe("42");
+    await root.unmount();
+  });
+
+  it("toggles Remboursement on the newest draft", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    await live(() => {
+      press(["5"]);
+      next();
+    });
+    type Chip = { key: string; selected?: boolean; onPress: () => void };
+    const refund = () =>
+      (props("what").options as Chip[]).find((c) => c.key === "refund");
+    await live(() => {
+      const chip = refund();
+      chip?.onPress();
+      chip?.onPress();
+    });
+    expect(refund()?.selected).toBe(false);
+    await live(() => refund()?.onPress());
+    expect(refund()?.selected).toBe(true);
+    await root.unmount();
+  });
+
+  it("asks before dropping a key typed just before the system back", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    await live(() => {
+      press(["5"]);
+      expect(systemBack()).toBe(true);
+    });
+    expect(seen.props.discard).toBeDefined();
+    expect(seen.left).toEqual([]);
+    await call("discard", "onDiscard");
+    expect(seen.left).toEqual(["back"]);
+    await root.unmount();
+  });
+
+  it("lets the system back pop Add when there is nothing to lose", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    await live(() => {
+      press(["5", "back"]);
+      expect(systemBack()).toBe(false);
+    });
+    expect(seen.props.discard).toBeUndefined();
+    await root.unmount();
+  });
+
+  it("doesn't ask, nor pop a second screen, once the save has begun", async () => {
+    const root = await mount(
+      <AddScreen params={{ line: ids.lines.courses }} />,
+    );
+    await live(() => {
+      press(["4", "2"]);
+      next();
+      expect(systemBack()).toBe(true);
+    });
+    expect(seen.props.discard).toBeUndefined();
+    expect(seen.saved.map((b) => b.amount)).toEqual([4200]);
+    expect(seen.left).toEqual(["back"]);
+    await root.unmount();
+  });
+});
+
 // G-7: the snackbar of the save before lay over `,`, `0`, `00` and →.
 describe("Add's bottom panel (G-7)", () => {
   const lay = (name: string, fn: string, height: number) =>
     call(name, fn, { nativeEvent: { layout: { height } } });
+
+  // G-34: without a panel the snackbar lies over the dock, _Annuler_ on the
+  // Add button.
+  it("puts the snackbar above the keypad before it is laid out", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    expect(snackbarPanels.get()?.height).toBe(
+      keypadHeight({ window: device.height, bottomInset: 0 }),
+    );
+    await lay("keypad", "onLayout", 368);
+    expect(snackbarPanels.get()?.height).toBe(368);
+    await root.unmount();
+    expect(snackbarPanels.get()).toBeNull();
+  });
 
   it("puts the snackbar above the keypad, then above screen 2's options", async () => {
     const root = await mount(<AddScreen params={{}} />);

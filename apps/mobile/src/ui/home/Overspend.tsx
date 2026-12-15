@@ -15,6 +15,7 @@ import { useId } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Defs, Pattern, Rect } from "react-native-svg";
 import { amountTextStyle, textStyle } from "../fonts";
+import { widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
 
 export function Hatch({
@@ -95,7 +96,7 @@ export function OverSentence({ text }: { text: string }) {
           { color: pocket.over },
         ]}
       >
-        {text}
+        {widenSeparators(text, textStyle("bodyMedium"))}
       </Text>
     </View>
   );
@@ -133,7 +134,7 @@ export function OverTag({
           { color: pocket.over },
         ]}
       >
-        {text}
+        {widenSeparators(text, amountTextStyle("small", "real"))}
       </Text>
     </View>
   );

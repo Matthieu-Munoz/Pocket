@@ -11,10 +11,11 @@ import { corner, size, space } from "@pocket/tokens";
 import { CameraView } from "expo-camera";
 import { router, useFocusEffect } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
 import { BackupRows } from "@/safety";
 import { SyncSwitchRow } from "@/sync-mode/SyncSwitchRow";
+import { stacksAt } from "@/ui/font-scale";
 import { textStyle } from "@/ui/fonts";
 import { SettingsRow, SettingsSection } from "@/ui/settings/SettingsBlock";
 import { Button } from "@/ui/system/Button";
@@ -44,45 +45,57 @@ export function usePhraseBanner(): boolean {
 /**
  * Home's first banner (home.md § Banners): as the other banners, quiet on
  * `surfaceContainerLow`, with `key`, and no close: it stays until the words
- * are checked. Home shows it when `usePhraseBanner()` says so.
+ * are checked. One line of words and its action, as the others (audit M4);
+ * from 130 % text, with its second line and the action under. Home shows it when `usePhraseBanner()` says so.
  */
 export function PhraseBanner(): ReactNode {
   const { colors } = useTheme();
+  const large = stacksAt(useWindowDimensions().fontScale);
+  const action = (
+    <Button
+      variant="text"
+      label={C.bannerAction}
+      onPress={() => router.push("/phrase")}
+    />
+  );
   return (
     <View
       accessibilityRole="summary"
       accessibilityLabel={`${C.bannerTitle}. ${C.bannerBody}`}
-      style={[styles.banner, { backgroundColor: colors.surfaceContainerLow }]}
+      style={[
+        styles.banner,
+        large ? null : styles.bannerLine,
+        { backgroundColor: colors.surfaceContainerLow },
+      ]}
     >
       {/* Said once by the summary's label (MT-A1); _Les noter_ stays a stop. */}
       <View
         importantForAccessibility="no-hide-descendants"
-        style={styles.bannerTop}
+        style={large ? styles.bannerTop : styles.bannerWords}
       >
-        <View style={styles.bannerIcon}>
+        <View style={large ? styles.bannerIcon : null}>
           <Icon name="key" color={colors.onSurfaceVariant} />
         </View>
-        <View style={styles.bannerText}>
-          <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
+        <View style={large ? styles.bannerText : styles.grow}>
+          <Text
+            numberOfLines={large ? undefined : 2}
+            style={[textStyle("bodyLarge"), { color: colors.onSurface }]}
+          >
             {C.bannerTitle}
           </Text>
-          <Text
-            style={[
-              textStyle("bodyMedium"),
-              { color: colors.onSurfaceVariant },
-            ]}
-          >
-            {C.bannerBody}
-          </Text>
+          {large ? (
+            <Text
+              style={[
+                textStyle("bodyMedium"),
+                { color: colors.onSurfaceVariant },
+              ]}
+            >
+              {C.bannerBody}
+            </Text>
+          ) : null}
         </View>
       </View>
-      <View style={styles.bannerAction}>
-        <Button
-          variant="text"
-          label={C.bannerAction}
-          onPress={() => router.push("/phrase")}
-        />
-      </View>
+      {large ? <View style={styles.bannerAction}>{action}</View> : action}
     </View>
   );
 }
@@ -234,4 +247,17 @@ const styles = StyleSheet.create({
   bannerIcon: { paddingTop: space[2] },
   bannerText: { flex: 1, paddingTop: space[2], gap: space[1] },
   bannerAction: { alignItems: "flex-end" },
+  // Below 130 %: the icon, the title and the action on one line.
+  bannerLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: space[2],
+  },
+  bannerWords: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[3],
+  },
+  grow: { flex: 1 },
 });

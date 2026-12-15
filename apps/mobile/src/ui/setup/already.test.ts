@@ -9,9 +9,11 @@ import {
   alreadyRows,
   beforePocketBody,
   dayToDayLines,
+  plannedHint,
   preChecked,
   rowLabel,
   sinceSentence,
+  splitView,
 } from "./already";
 
 const L = exampleIds.lines;
@@ -194,5 +196,39 @@ describe("beforePocketBody", () => {
       ok: false,
       errors: new Map([[L.salaire, "Indique un montant"]]),
     });
+  });
+});
+
+describe("splitView: the total, shared out by line (audit S9)", () => {
+  const split = (total: number | null, ...byLine: (number | null)[]) =>
+    splitView(
+      total as Cents | null,
+      new Map(byLine.map((c, i) => [`l${i}` as Id, c as Cents | null])),
+    );
+  const text = (...a: Parameters<typeof split>) =>
+    plain(split(...a)?.text ?? "");
+
+  it("counts down as the lines take their part", () => {
+    expect(text(27670)).toBe("276,70 € à répartir");
+    expect(text(27670, 6430, null)).toBe("212,40 € à répartir");
+    expect(text(27670, 27670)).toBe("0 € à répartir");
+  });
+
+  it("says what goes past the total", () => {
+    expect(text(27670, 29670)).toBe("20 € de trop");
+  });
+
+  it("reads its amount in words", () => {
+    expect(split(27670, 6430)?.spoken).toBe("212 euros 40 à répartir");
+    expect(split(27670, 29670)?.spoken).toBe("20 euros de trop");
+  });
+
+  it("says nothing without a total: there is nothing to share out", () => {
+    expect(split(null, 5000)).toBeNull();
+  });
+
+  it("puts each line's plan before the field's own €: _sur 155_ €", () => {
+    expect(plannedHint(15500 as Cents)).toBe("sur 155");
+    expect(plannedHint(3550 as Cents)).toBe("sur 35,50");
   });
 });

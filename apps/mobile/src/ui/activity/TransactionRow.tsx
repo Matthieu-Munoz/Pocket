@@ -6,8 +6,9 @@
 // action _Supprimer_ deletes without the swipe (R30). Search matches get the
 // highlighter behind the matched characters, the whole amount when the
 // amount matched. In a detail's history (`wrap`) the lines wrap instead of
-// being ellipsized, and the meta lines do from 130 % text everywhere; the
-// amount stays whole beside the title either way.
+// being ellipsized; elsewhere a meta takes a second line before it is cut
+// (V4). From 130 % text everything wraps everywhere and the amount goes
+// under the title, neither cut (G-32).
 import { motion, size, space } from "@pocket/tokens";
 import { Fragment } from "react";
 import {
@@ -20,7 +21,7 @@ import {
 } from "react-native";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
-import { MoneyText } from "../pocket/MoneyText";
+import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { Icon } from "../system/Icon";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -40,7 +41,7 @@ export type TransactionRowProps = {
   highlight?: Highlighter;
   /** The amount matched the search: highlighted whole. */
   amountMatch?: boolean;
-  /** Lines wrap, never ellipsized (an account's or pot's _Historique_). Default: one line each. */
+  /** Lines wrap, never ellipsized (an account's or pot's _Historique_). Default: the title on one line, a meta on two at most. */
   wrap?: boolean;
   testID?: string;
 };
@@ -58,20 +59,20 @@ export function TransactionRow({
   const { colors, pocket } = theme;
   const tall = text.lines.length > 1;
   const { fontScale } = useWindowDimensions();
-  // From 130 % the meta words wrap rather than being cut (MF-1).
-  const metaWraps = wrap || stacksAt(fontScale);
+  const stacked = stacksAt(fontScale);
+  const whole = wrap || stacked;
   const content = (
     <>
       <ActivityAvatar avatar={text.avatar} />
       <View style={styles.body}>
-        <View style={styles.top}>
+        <View style={stacked ? styles.topStacked : styles.top}>
           <Marked
             text={text.primary}
             ranges={highlight?.(text.primary)}
-            wrap={wrap}
+            lines={whole ? undefined : 1}
             style={[
               textStyle("bodyLarge"),
-              styles.primary,
+              stacked ? null : styles.primary,
               { color: colors.onSurface },
             ]}
           />
@@ -103,7 +104,7 @@ export function TransactionRow({
             key={i}
             parts={parts}
             highlight={highlight}
-            wrap={metaWraps}
+            lines={whole ? undefined : META_LINES}
           />
         ))}
       </View>
@@ -153,19 +154,23 @@ export function TransactionRow({
   );
 }
 
+/** A meta's words take a second line before they are cut (audit V4). */
+const META_LINES = 2;
+
 function MetaLine({
   parts,
   highlight,
-  wrap,
+  lines,
 }: {
   parts: MetaPart[];
   highlight?: Highlighter;
-  wrap: boolean;
+  /** The most lines a part takes; none: as many as it needs. */
+  lines?: number;
 }) {
   const { colors } = useTheme();
   const body = [textStyle("bodyMedium"), { color: colors.onSurfaceVariant }];
   return (
-    <View style={[styles.meta, wrap ? styles.metaWrap : null]}>
+    <View style={styles.meta}>
       {parts.map((p, i) => {
         const last = i === parts.length - 1;
         const words = last ? p.text : `${p.text},`;
@@ -184,7 +189,7 @@ function MetaLine({
             <Marked
               text={words}
               ranges={ranges}
-              wrap={wrap}
+              lines={lines}
               style={[body, styles.metaText]}
             />
             {p.iconFirst ? null : icon}
@@ -199,20 +204,19 @@ function MetaLine({
 function Marked({
   text,
   ranges,
-  wrap,
+  lines,
   style,
 }: {
   text: string;
   ranges?: [number, number][];
-  wrap: boolean;
+  lines?: number;
   style: React.ComponentProps<typeof Text>["style"];
 }) {
   const { pocket } = useTheme();
-  const lines = wrap ? undefined : 1;
   if (!ranges || ranges.length === 0)
     return (
       <Text numberOfLines={lines} style={style}>
-        {text}
+        {widenSeparators(text, style)}
       </Text>
     );
   const pieces: React.ReactNode[] = [];
@@ -252,14 +256,14 @@ const styles = StyleSheet.create({
   },
   body: { flex: 1, minWidth: 0 },
   top: { flexDirection: "row", alignItems: "flex-start", gap: space[2] },
+  topStacked: { flexDirection: "column", alignItems: "flex-start" },
   primary: { flex: 1 },
   amountMark: { borderRadius: space.half },
   meta: {
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: "nowrap",
-    gap: space[1],
+    flexWrap: "wrap",
+    columnGap: space[1],
   },
-  metaWrap: { flexWrap: "wrap" },
   metaText: { flexShrink: 1 },
 });

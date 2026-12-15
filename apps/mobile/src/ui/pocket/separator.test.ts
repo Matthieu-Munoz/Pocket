@@ -7,8 +7,8 @@ import {
   separatorSpacing,
 } from "./separator";
 
-// 03-typography § Money: U+202F under 0,15 em is widened on screen to about
-// 0,2 em; the string never changes.
+// 03-typography § Money: U+202F under 0,15 em is widened on screen so a gap
+// shows after a 1 too (audit R3); the string never changes.
 describe("separatorPieces", () => {
   it("leaves an amount under a thousand whole", () => {
     expect(separatorPieces("785,65 €")).toEqual([
@@ -55,9 +55,25 @@ describe("separatorSpacing", () => {
     ["PocketNum-Pencil", 0.117],
     ["PocketNum-SemiBold (amount.display, title)", 0.109],
     ["PocketNum-PencilLarge", 0.1095],
-  ])("brings %s's %d em to about 0,2 em", (_font, advance) => {
+  ])("brings %s's %d em to about 0,23 em", (_font, advance) => {
     const widened = advance + SEPARATOR_WIDEN_EM;
-    expect(widened).toBeGreaterThanOrEqual(0.19);
-    expect(widened).toBeLessThanOrEqual(0.21);
+    expect(widened).toBeGreaterThanOrEqual(0.22);
+    expect(widened).toBeLessThanOrEqual(0.24);
+  });
+
+  // The blank between a _1_ and the next digit: the separator, the _1_'s
+  // right side bearing and the least left one of the ten digits (glyf and
+  // hmtx, in em, measured 15 December 2026). Audit R3: 0,3 em at least.
+  it.each([
+    ["PocketText-Regular", 0.1175, 0.088, 0.027],
+    ["PocketText-Medium", 0.117, 0.086, 0.021],
+    ["PocketText-SemiBold", 0.116, 0.083, 0.016],
+    ["PocketNum-Medium", 0.117, 0.086, 0.022],
+    ["PocketNum-SemiBold", 0.109, 0.08, 0.02],
+    ["PocketHero-SemiBold", 0.1065, 0.071, 0.007],
+  ])("leaves 0,3 em after a 1 in %s", (_font, advance, bearing, next) => {
+    expect(
+      advance + bearing + next + SEPARATOR_WIDEN_EM,
+    ).toBeGreaterThanOrEqual(0.3);
   });
 });

@@ -56,6 +56,8 @@ export const KEYS_COPY = {
     "Va dans Réglages › Appareils › Ajouter un appareil.",
     "Scanne ce code.",
   ],
+  /** The first step on a new phone: the one in hand isn't the one to open (G-17). */
+  addFirstStepPhone: "Ouvre Pocket sur ton autre téléphone.",
   validFor: "Valable 5 minutes",
   expired: "Ce code a expiré.",
   newCode: "Nouveau code",

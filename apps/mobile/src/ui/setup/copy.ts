@@ -85,8 +85,9 @@ export const ACCOUNT_KIND_ORDER: readonly AccountKind[] = [
   "loan",
 ];
 
-/** _Compte courant, par défaut_ (setup.md § Step 2). */
-export const defaultMeta = (label: string) => `${label}, par défaut`;
+/** _Utilisé par 2 lignes_: why step 4's group can't be unchecked (audit S10). */
+export const usedByLines = (n: number) =>
+  n === 1 ? "Utilisé par 1 ligne" : `Utilisé par ${n} lignes`;
 
 /** _Modifier le solde de Livret A_ (09-content § Controls). */
 export const editBalanceOf = (account: string) =>

@@ -8,8 +8,8 @@
 import type { HomeBanner } from "@pocket/shared";
 import { corner } from "@pocket/tokens";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
-import { render } from "@/test/native-host";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { device, render } from "@/test/native-host";
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -112,19 +112,51 @@ const banner = (props: Partial<Props>): ReturnType<typeof render> =>
 const texts = (tree: ReturnType<typeof render>) =>
   tree.nodes.filter((n) => n.type === "Text" && n.text).map((n) => n.text);
 
+afterEach(() => {
+  device.fontScale = 1;
+});
+
+describe("a banner's words take two lines at most (audit M4)", () => {
+  it("its action is beside the close button, its second line only spoken", () => {
+    const tree = banner({ banner: close });
+    const headline = tree.text("Novembre est terminé");
+    expect(headline.props.numberOfLines).toBe(2);
+    expect(texts(tree)).toEqual(["Novembre est terminé", "Clôturer"]);
+    const action = tree.parentOf(tree.text("Clôturer"));
+    const closing = tree.nodes.find(
+      (n) => n.props.accessibilityLabel === "Fermer",
+    );
+    expect(action.parent).toBe(closing?.parent);
+    expect(tree.parentOf(action).style.flexDirection).toBe("row");
+  });
+
+  it("from 130 % text, everything it says, whole, the action under it", () => {
+    device.fontScale = 2;
+    const tree = banner({ banner: close });
+    expect(texts(tree)).toEqual([
+      "Novembre est terminé",
+      "Clôture-le en 10 secondes.",
+      "Clôturer",
+    ]);
+    expect(
+      tree.text("Novembre est terminé").props.numberOfLines,
+    ).toBeUndefined();
+    const { colors } = themeFor("light");
+    const one = banner({ row });
+    expect(one.text(row.view.why).style.color).toBe(colors.onSurfaceVariant);
+  });
+});
+
 describe("the pending transfers' banner, one transfer", () => {
-  it("its source avatar, the sentence, the row's why, then Ignorer and C’est fait", () => {
+  it("its source avatar, the sentence, then Ignorer and C’est fait", () => {
     drawn.avatar = null;
     const tree = banner({ row });
     expect(texts(tree)).toEqual([
       `180${NB}€ à reprendre de la poche Voyage`,
-      "Pour Billets de train, payé avec la poche · depuis le 1er déc.",
       "Ignorer",
       "C’est fait",
     ]);
     expect(drawn.avatar).toMatchObject({ look: row.avatar, box: 32 });
-    const { colors } = themeFor("light");
-    expect(tree.text(row.view.why).style.color).toBe(colors.onSurfaceVariant);
     // Text buttons, as on the row but not tonal: _Ignorer_ muted.
     const ignore = tree.parentOf(tree.text("Ignorer"));
     const done = tree.parentOf(tree.text("C’est fait"));

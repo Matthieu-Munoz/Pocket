@@ -171,7 +171,9 @@ export function HomeHeader({
   const heading = (showRange: boolean) => (
     <MonthHeading
       text={h.text}
-      mark={h.mark}
+      // The hero's figure keeps Home's one highlighter (audit M5); Activité
+      // and Plan mark the current month's name.
+      mark={h.mark === "highlight" ? "none" : h.mark}
       nameRole="headlineSmall"
       nameScale={nameScale(layout.name)}
       showRange={showRange}

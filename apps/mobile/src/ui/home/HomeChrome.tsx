@@ -1,7 +1,10 @@
 // Home's banner (pocket-components § Home banner): a quiet
-// `surfaceContainerLow` row: leading icon, headline, a `close` icon button,
-// the text action under it. The month title moved to the header
-// (`ui/bars/Headers.tsx`, bars spec § Header, Accueil).
+// `surfaceContainerLow` row: leading icon, headline, the text action beside
+// the `close` icon button. Its words take two lines at most (audit M4): the
+// supporting line is spoken, not drawn. From 130 % text the headline is
+// whatever it needs, with its supporting line, and the action goes under
+// them. The month title moved to the header (`ui/bars/Headers.tsx`, bars spec
+// § Header, Accueil).
 //
 // The pending transfers' banner takes the pending row's look instead (owner
 // round 2, item 9; home.md § The pending-transfers banner): the dashed
@@ -12,10 +15,12 @@
 // pencil, and _Voir_.
 import type { HomeBanner as Banner } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { PendingItem } from "../accounts/comptes-model";
 import { PendingOutline, SourceAvatar, useBox } from "../accounts/parts";
+import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
+import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
@@ -23,6 +28,8 @@ import { useTheme } from "../theme";
 
 /** ✕'s label, and its custom action on the one-transfer banner. */
 const CLOSE = "Fermer";
+/** A banner's words, at most, below 130 % text. */
+const BANNER_LINES = 2;
 
 export function HomeBannerRow({
   banner,
@@ -46,6 +53,8 @@ export function HomeBannerRow({
   const theme = useTheme();
   const muted = theme.colors.onSurfaceVariant;
   const [box, onLayout] = useBox();
+  const large = stacksAt(useWindowDimensions().fontScale);
+  const lines = large ? undefined : BANNER_LINES;
   const pending = banner.pending ?? null;
   const total = pending?.total ?? null;
   const look = pending
@@ -83,16 +92,19 @@ export function HomeBannerRow({
           </View>
           <View style={styles.bannerText}>
             <Text
+              numberOfLines={lines}
               style={[
                 textStyle("bodyLarge"),
                 { color: theme.colors.onSurface },
               ]}
             >
-              {banner.headline}
+              {widenSeparators(banner.headline, textStyle("bodyLarge"))}
             </Text>
-            <Text style={[textStyle("bodySmall"), { color: muted }]}>
-              {view.why}
-            </Text>
+            {large ? (
+              <Text style={[textStyle("bodySmall"), { color: muted }]}>
+                {view.why}
+              </Text>
+            ) : null}
           </View>
           {closeButton}
         </View>
@@ -120,24 +132,40 @@ export function HomeBannerRow({
   const spoken = [pending?.spoken ?? banner.headline, banner.supporting]
     .filter(Boolean)
     .join(". ");
+  const action = (
+    <Button
+      variant="text"
+      label={banner.action}
+      accessibilityLabel={banner.actionLabel}
+      onPress={onAction}
+    />
+  );
   return (
     <View
       accessibilityRole="summary"
       onLayout={pending ? onLayout : undefined}
-      style={[styles.banner, look]}
+      style={[styles.banner, large ? null : styles.bannerOneRow, look]}
     >
       {pending ? (
         <PendingOutline box={box} radius={corner.large} solid={false} />
       ) : null}
-      <View style={styles.bannerTop}>
-        <View style={styles.bannerIcon}>
+      <View style={large ? styles.bannerTop : styles.bannerLine}>
+        <View style={large ? styles.bannerIcon : null}>
           <Icon name={banner.icon as SymbolName} color={muted} />
         </View>
-        <View accessible accessibilityLabel={spoken} style={styles.bannerText}>
+        <View
+          accessible
+          accessibilityLabel={spoken}
+          style={large ? styles.bannerText : styles.bannerWords}
+        >
           <Text
+            numberOfLines={lines}
             style={[textStyle("bodyLarge"), { color: theme.colors.onSurface }]}
           >
-            {total ? `${banner.headline} · ` : banner.headline}
+            {widenSeparators(
+              total ? `${banner.headline} · ` : banner.headline,
+              textStyle("bodyLarge"),
+            )}
             {total ? (
               <Text
                 style={[
@@ -145,26 +173,23 @@ export function HomeBannerRow({
                   { color: theme.pocket.pencil },
                 ]}
               >
-                {total.text}
+                {widenSeparators(
+                  total.text,
+                  amountTextStyle("body", "planned"),
+                )}
               </Text>
             ) : null}
           </Text>
-          {banner.supporting ? (
+          {large && banner.supporting ? (
             <Text style={[textStyle("bodyMedium"), { color: muted }]}>
-              {banner.supporting}
+              {widenSeparators(banner.supporting, textStyle("bodyMedium"))}
             </Text>
           ) : null}
         </View>
+        {large ? null : action}
         {closeButton}
       </View>
-      <View style={styles.bannerAction}>
-        <Button
-          variant="text"
-          label={banner.action}
-          accessibilityLabel={banner.actionLabel}
-          onPress={onAction}
-        />
-      </View>
+      {large ? <View style={styles.bannerAction}>{action}</View> : null}
     </View>
   );
 }
@@ -185,6 +210,11 @@ const styles = StyleSheet.create({
   bannerAvatar: { paddingTop: space[1] },
   bannerText: { flex: 1, paddingTop: space[2], gap: space[1] },
   bannerAction: { alignItems: "flex-end" },
+  // Below 130 %: icon, words, action and ✕ on one line. The controls' own
+  // 48dp and padding keep the edges, so the gaps are tighter.
+  bannerOneRow: { paddingVertical: space[2], justifyContent: "center" },
+  bannerLine: { flexDirection: "row", alignItems: "center" },
+  bannerWords: { flex: 1, marginStart: space[3] },
   // _Ignorer_ then _C’est fait_, at the end; they wrap at large sizes.
   bannerActions: {
     flexDirection: "row",

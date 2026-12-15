@@ -138,7 +138,8 @@ export function entryOptions(i: {
   /** An edit's pot payment whose repay is done: it stays an expense. */
   locked: boolean;
   open: (sheet: EntrySheet) => void;
-  onRefund: (on: boolean) => void;
+  /** Toggles it, on the newest draft (not on the one this row shows). */
+  onRefund: () => void;
 }): OptionChip[] {
   const { draft, open } = i;
   const chips: OptionChip[] = [];
@@ -190,7 +191,7 @@ export function entryOptions(i: {
       spoken: ADD_COPY.refund,
       selected: on,
       disabled: i.locked && draft.paidFromPotId !== null,
-      onPress: () => i.onRefund(!on),
+      onPress: i.onRefund,
     });
   }
   const description = draft.description.trim();

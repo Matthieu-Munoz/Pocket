@@ -94,59 +94,76 @@ export function CloseBarTitle({
 // ---- step 2 ----
 
 /**
- * A kind header (Group header, progress variant): real (ink) sur planned
- * (pencil). The title takes its own width and the figures wrap under it
- * when they don't fit; from 130 % (`stacksAt`) they always go under it, so
- * the title has the row's width and breaks only between words.
+ * A total and its label (pocket-components § Total row; audit C2): the label
+ * `titleSmall`, the real total `amount.body` at weight 600 as the last thing
+ * of the row, on the amount column of the lines it sums. From 130 % the
+ * total goes under the label.
+ */
+function TotalRow({ label, real }: { label: string; real: string }) {
+  const { colors } = useTheme();
+  const rowTop = useRowTop();
+  return (
+    <View style={rowTop}>
+      <Text
+        style={[
+          textStyle("titleSmall"),
+          styles.grow,
+          { color: colors.onSurface },
+        ]}
+      >
+        {label}
+      </Text>
+      <Text
+        style={[
+          amountTextStyle("body", "real"),
+          styles.semiBoldAmount,
+          { color: colors.onSurface },
+        ]}
+      >
+        {widenSeparators(real, amountTextStyle("body", "real"))}
+      </Text>
+    </View>
+  );
+}
+
+/** _prévu 2 580 €_: the word, then the planned amount in pencil. */
+function PlannedText({ amount }: { amount: string }) {
+  const theme = useTheme();
+  return (
+    <Text
+      style={[
+        textStyle("bodyMedium"),
+        { color: theme.colors.onSurfaceVariant },
+      ]}
+    >
+      {`${C.plannedBefore.line} `}
+      <Text
+        style={[
+          amountTextStyle("body", "planned"),
+          { color: theme.pocket.pencil },
+        ]}
+      >
+        {widenSeparators(amount, amountTextStyle("body", "planned"))}
+      </Text>
+    </Text>
+  );
+}
+
+/**
+ * A kind's total over its lines, read as a line is: the real total at the
+ * end of its row, _prévu 2 580 €_ under its name.
  */
 function KindHeader({ section }: { section: CloseKindSection }) {
-  const theme = useTheme();
-  const { fontScale } = useWindowDimensions();
   return (
     <View
       accessible
       accessibilityRole="header"
       accessibilityLabel={section.spoken}
-      style={[
-        styles.kindHeader,
-        stacksAt(fontScale) ? styles.kindHeaderStacked : null,
-      ]}
+      style={styles.kindHeader}
+      testID={`close-kind-${section.kind}`}
     >
-      <Text
-        style={[
-          textStyle("titleSmall"),
-          styles.kindTitle,
-          { color: theme.colors.onSurface },
-        ]}
-      >
-        {section.title}
-      </Text>
-      <Text style={styles.kindFigures}>
-        <Text
-          style={[
-            amountTextStyle("body", "real"),
-            { color: theme.colors.onSurface },
-          ]}
-        >
-          {widenSeparators(section.real, amountTextStyle("body", "real"))}
-        </Text>
-        <Text
-          style={[
-            textStyle("bodyMedium"),
-            { color: theme.colors.onSurfaceVariant },
-          ]}
-        >
-          {" sur "}
-        </Text>
-        <Text
-          style={[
-            amountTextStyle("body", "planned"),
-            { color: theme.pocket.pencil },
-          ]}
-        >
-          {widenSeparators(section.planned, amountTextStyle("body", "planned"))}
-        </Text>
-      </Text>
+      <TotalRow label={section.title} real={section.real} />
+      <PlannedText amount={section.planned} />
     </View>
   );
 }
@@ -221,20 +238,7 @@ export function CloseLineRow({
         {/* _prévu_ and the words side by side when they fit, else wrapped. */}
         <View style={styles.rowMeta}>
           <View style={styles.planned}>
-            <Text style={[textStyle("bodyMedium"), { color: muted }]}>
-              {`${C.plannedBefore.line} `}
-              <Text
-                style={[
-                  amountTextStyle("body", "planned"),
-                  { color: theme.pocket.pencil },
-                ]}
-              >
-                {widenSeparators(
-                  row.plannedAmount,
-                  amountTextStyle("body", "planned"),
-                )}
-              </Text>
-            </Text>
+            <PlannedText amount={row.plannedAmount} />
             {row.overTag ? (
               // Home's `+20 €` tag (round 2, item 7): not spoken on its own,
               // the row's label says the difference.
@@ -256,7 +260,7 @@ export function CloseLineRow({
               ]}
             >
               {row.skipped === null
-                ? row.difference
+                ? widenSeparators(row.difference, textStyle("bodyMedium"))
                 : [
                     // Skipped at close (C3), as on the web: _Pas ce mois-ci ·
                     // 68 € d’habitude_, the usual amount in pencil.
@@ -299,7 +303,6 @@ export function LinesContent({
   const theme = useTheme();
   const muted = theme.colors.onSurfaceVariant;
   const rowPress = useRowPress();
-  const rowTop = useRowTop();
   return (
     <View style={styles.lines}>
       {resultFirst ? <EquationResult equation={view.equation} /> : null}
@@ -325,28 +328,7 @@ export function LinesContent({
         style={styles.unplanned}
         testID="close-unplanned"
       >
-        <View style={rowTop}>
-          <Text
-            style={[
-              textStyle("titleSmall"),
-              styles.grow,
-              { color: theme.colors.onSurface },
-            ]}
-          >
-            {C.kinds.unplanned}
-          </Text>
-          <Text
-            style={[
-              amountTextStyle("body", "real"),
-              { color: theme.colors.onSurface },
-            ]}
-          >
-            {widenSeparators(
-              view.unplanned.real,
-              amountTextStyle("body", "real"),
-            )}
-          </Text>
-        </View>
+        <TotalRow label={C.kinds.unplanned} real={view.unplanned.real} />
         {/* Where a line has _prévu 68 €_: _rien de prévu_ in pencil (C3). */}
         <Text style={[textStyle("bodyMedium"), { color: muted }]}>
           <Text style={{ color: theme.pocket.pencil }}>
@@ -515,7 +497,7 @@ export function LeftoverBlock({
           style={[textStyle("bodySmall"), { color: colors.onSurfaceVariant }]}
           testID={note.testID}
         >
-          {note.text}
+          {widenSeparators(note.text, textStyle("bodySmall"))}
         </Text>
       ) : null}
     </View>
@@ -612,7 +594,7 @@ export function LeftoverChoice({
                       ]}
                       testID="leftover-pot-note"
                     >
-                      {potNote}
+                      {widenSeparators(potNote, textStyle("bodyMedium"))}
                     </Text>
                   </View>
                 ) : null}
@@ -675,18 +657,7 @@ const styles = StyleSheet.create({
   barTitleRow: { flexDirection: "row", alignItems: "center", gap: space[1] },
   barTitleText: { flexShrink: 1 },
   lines: { gap: space[1] },
-  kindHeader: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "baseline",
-    columnGap: space[2],
-    paddingTop: space[4],
-    paddingBottom: space[1],
-  },
-  kindHeaderStacked: { flexDirection: "column", alignItems: "flex-start" },
-  // Its own width (not `flex: 1`, a zero basis that never lets the row wrap).
-  kindTitle: { flexGrow: 1, flexShrink: 1 },
-  kindFigures: { flexShrink: 1 },
+  kindHeader: { gap: space[1], paddingTop: space[4], paddingBottom: space[1] },
   row: {
     flexDirection: "row",
     alignItems: "flex-start",

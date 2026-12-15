@@ -157,15 +157,15 @@ describe("initialGroupItems (setup.md § Step 4)", () => {
   it("on a later visit keeps stored groups checked and the other starters unchecked", () => {
     const items = initialGroupItems(
       [group("Courses", 0, { color: "menthe" }), group("Voyage", 1)],
-      [{ groupId: "g-Courses" }],
+      [{ groupId: "g-Courses" }, { groupId: "g-Courses" }],
     );
     const courses = items.find((i) => i.look.name === "Courses");
     expect(courses?.checked).toBe(true);
     expect(courses?.existing?.id).toBe("g-Courses");
-    expect(courses?.locked).toBe(true);
+    expect(courses?.usedBy).toBe(2);
     expect(items.find((i) => i.look.name === "Logement")?.checked).toBe(false);
     expect(items.at(-1)?.look.name).toBe("Voyage");
-    expect(items.at(-1)?.locked).toBe(false);
+    expect(items.at(-1)?.usedBy).toBe(0);
   });
 });
 
