@@ -103,6 +103,12 @@ describe("showPlaceholder (pocket-controls § Text field family)", () => {
     ).toBe(false);
   });
 
+  it("shows it at rest too where the field asks for it (S9)", () => {
+    const s = { search: false, atRest: true };
+    expect(showPlaceholder({ ...s, focused: false, empty: true })).toBe(true);
+    expect(showPlaceholder({ ...s, focused: false, empty: false })).toBe(false);
+  });
+
   it("always shows it in the search pill, which has no visible label", () => {
     expect(showPlaceholder({ focused: false, empty: true, search: true })).toBe(
       true,

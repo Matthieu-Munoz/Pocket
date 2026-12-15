@@ -1,8 +1,9 @@
 // Whether segmented buttons fit on one row (pocket-controls § Segmented
 // buttons: equal segments, one-line labels). A label is never ellipsized
-// (10-accessibility § Text size and zoom). A selected segment whose label
-// and check don't fit its equal share drops the check: its fill and its
-// checked state still mark it. When a label doesn't fit its share even
+// (10-accessibility § Text size and zoom). When a label and the check don't
+// fit an equal share, the segments size to their content (`contentFits`);
+// where the check fits neither way it drops: the fill and the checked state
+// still mark the selected segment. When a label doesn't fit its share even
 // without the check, the segments stack, as buttons that don't fit at a
 // large font scale do (system-components § Dialogs).
 import { size, space } from "@pocket/tokens";
@@ -32,6 +33,27 @@ export function segmentsFit(
   return labelWidths.every(
     (w, i) => (w ?? 0) + (icons[i] ? SEGMENT_CHROME : SEGMENT_PADDING) <= each,
   );
+}
+
+/**
+ * Sized to their content instead of sharing the row equally, every label fits
+ * `rowWidth` on one line with the chosen one's check, whichever it is (G-25:
+ * Add's three types on a 360dp screen). An option's own icon gives its slot
+ * to the check. Null until the row and every label are measured.
+ */
+export function contentFits(
+  rowWidth: number,
+  labelWidths: readonly (number | undefined)[],
+  icons: readonly boolean[] = [],
+): boolean | null {
+  if (rowWidth <= 0 || labelWidths.some((w) => w === undefined)) return null;
+  const slot = SEGMENT_CHROME - SEGMENT_PADDING;
+  const check = labelWidths.every((_, i) => icons[i]) ? 0 : slot;
+  const needed = labelWidths.reduce<number>(
+    (sum, w, i) => sum + (w ?? 0) + SEGMENT_PADDING + (icons[i] ? slot : 0),
+    check,
+  );
+  return needed <= rowWidth;
 }
 
 /**

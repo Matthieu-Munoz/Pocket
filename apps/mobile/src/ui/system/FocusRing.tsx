@@ -48,6 +48,7 @@ export function FocusRing({
   radius,
   color,
   corners,
+  inside = false,
 }: {
   /** The control's corner radius. */
   radius: number;
@@ -55,21 +56,24 @@ export function FocusRing({
   color?: string;
   /** Corners that aren't all alike (the Add button's pocket). */
   corners?: ViewStyle;
+  /** Along the control's own edge: a row as wide as the screen has no outside. */
+  inside?: boolean;
 }): ReactNode {
   const { colors } = useTheme();
+  const out = inside ? 0 : -OUT;
   return (
     <View
       pointerEvents="none"
       style={[
         {
           position: "absolute",
-          top: -OUT,
-          left: -OUT,
-          right: -OUT,
-          bottom: -OUT,
+          top: out,
+          left: out,
+          right: out,
+          bottom: out,
           borderWidth: size.fieldBorderFocus,
           borderColor: color ?? colors.primary,
-          borderRadius: radius + OUT,
+          borderRadius: radius - out,
         },
         corners,
       ]}

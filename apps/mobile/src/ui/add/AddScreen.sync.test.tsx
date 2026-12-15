@@ -105,7 +105,8 @@ vi.mock("../system/haptics", () => ({
   },
 }));
 vi.mock("../system/snackbar", () => ({
-  useSnackbar: () => ({ show() {}, height: 0 }),
+  useSnackbar: () => ({ show() {} }),
+  useSnackbarHeight: () => 0,
 }));
 vi.mock("../system/useReducedMotion", () => ({ useReducedMotion: () => true }));
 vi.mock("../system/Screen", () => ({

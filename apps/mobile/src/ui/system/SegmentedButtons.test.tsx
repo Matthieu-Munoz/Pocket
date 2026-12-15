@@ -9,8 +9,9 @@
 //
 // On a 360dp screen Add's row beside close is 284dp: at 100 % and 115 %
 // _Dépense_ read 'Dép…', its label and check (~113dp) wider than a third of
-// the row (94.7dp). A selected segment whose label and check don't fit drops
-// the check (its fill and checked state still mark it); a label that doesn't
+// the row (94.7dp). The segments then size to their content, where the check
+// fits (G-25); narrower still, the check drops (the fill and the checked
+// state still mark it); a label that doesn't
 // fit even alone stacks the segments. The widths a device measures come
 // through the measuring hook.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -133,14 +134,26 @@ describe("Add's modes on a 360dp screen (284dp beside close)", () => {
     measured.labels = [];
   });
 
-  it("at 100 %: a row, _Dépense_ selected without its check", () => {
+  it("at 100 %: a row sized to its labels, _Dépense_ selected with its check (G-25)", () => {
     device.fontScale = 1;
     measured.labels = at100;
     const { tree, group, segments } = renderTypes();
     expect(group.style.flexDirection).toBe("row");
+    for (const segment of segments)
+      expect(segment.style).toMatchObject({ flexGrow: 1, flexBasis: "auto" });
     const selected = selectedOf(segments);
     expect(selected.props.accessibilityLabel).toBe("Dépense");
-    expect(checkIn(tree, selected)).toBeUndefined();
+    expect(checkIn(tree, selected)).toBeDefined();
+  });
+
+  it("a little narrower, the check has no room: equal segments without it", () => {
+    device.fontScale = 1;
+    measured.row = 276;
+    measured.labels = at100;
+    const { tree, group, segments } = renderTypes();
+    expect(group.style.flexDirection).toBe("row");
+    for (const segment of segments) expect(segment.style.flex).toBe(1);
+    expect(checkIn(tree, selectedOf(segments))).toBeUndefined();
   });
 
   it("at 115 %: _Virement_ doesn't fit its third even alone, so they stack, the check back", () => {
@@ -161,6 +174,7 @@ describe("Add's modes on a 360dp screen (284dp beside close)", () => {
     measured.labels = at100;
     const { tree, group, segments } = renderTypes();
     expect(group.style.flexDirection).toBe("row");
+    for (const segment of segments) expect(segment.style.flex).toBe(1);
     expect(checkIn(tree, selectedOf(segments))).toBeDefined();
   });
 });

@@ -36,7 +36,6 @@ import { useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
-  Pressable,
   StyleSheet,
   Text,
   type TextLayoutEvent,
@@ -60,6 +59,7 @@ import { NNBSP, separatorSpacing } from "../pocket/separator";
 import { useSplashTarget, type ViewInstance } from "../splash/target";
 import { Button } from "../system/Button";
 import { PocketShape } from "../system/PocketShape";
+import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -344,7 +344,8 @@ export function HomeHero({
             <Text style={probeCents}>{parts.rest}</Text>
           </Text>
         </View>
-        <Pressable
+        <RingPressable
+          ring={{ radius: corner.medium, color: pocket.onBrand }}
           accessibilityRole="button"
           accessibilityLabel={hero.spoken}
           accessibilityHint={hero.hint}
@@ -397,7 +398,7 @@ export function HomeHero({
             ) : null}
             {figure}
           </Animated.View>
-        </Pressable>
+        </RingPressable>
         {hero.sentence ? (
           <Text
             // The figure's label says the plain sentence (MT-A1); one with
@@ -441,7 +442,8 @@ export function HomeHero({
           </Text>
         ) : null}
         {hero.summary ? (
-          <Pressable
+          <RingPressable
+            ring={{ radius: corner.medium, color: pocket.onBrand }}
             accessibilityRole="button"
             accessibilityLabel={hero.summary.spoken}
             accessibilityHint={hero.hint}
@@ -460,7 +462,7 @@ export function HomeHero({
                 id={motionState.id}
               />
             ) : null}
-          </Pressable>
+          </RingPressable>
         ) : null}
         {hero.button === "move" ? (
           <View style={styles.button}>

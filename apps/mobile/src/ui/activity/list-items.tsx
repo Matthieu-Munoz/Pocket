@@ -1,16 +1,19 @@
 // The scroll view's children for a list of days (Activity's month and the
 // search results): each day header, sticky, then its rows. Sticky headers
 // must be the scroll view's direct children, so the list is built flat and
-// the headers' indices collected.
+// the headers' indices collected. Every row of the month is mounted, so each
+// renders again only when its own words change (`ListRow`, G-34).
 import type { Id, Transaction } from "@pocket/shared";
-import type { ReactElement } from "react";
+import { memo, type ReactElement } from "react";
 import type { LocalData } from "@/data/view";
+import { sameValue } from "../same-value";
 import { DayHeader, MonthHeader } from "./DayHeader";
 import {
   type DaySection,
   dayHeader,
   type MonthSection,
   type RowContext,
+  type RowText,
   rowText,
 } from "./days";
 import { highlightRanges } from "./filters";
@@ -27,6 +30,40 @@ export type ListOptions = {
   onDelete: (tx: Transaction) => void;
 };
 
+type ListRowProps = {
+  tx: Transaction;
+  text: RowText;
+  /** The search's words, "" for none. */
+  query: string;
+  amountMatch: boolean;
+  onDelete: (tx: Transaction) => void;
+};
+
+/**
+ * One row. A save gives the screen new data throughout: rendering hundreds
+ * of unchanged rows held the JS thread, and Add's closing with it, for over a
+ * second on a slow phone (G-34).
+ */
+const ListRow = memo(
+  function ListRow({ tx, text, query, amountMatch, onDelete }: ListRowProps) {
+    return (
+      <SwipeRow
+        text={text}
+        onPress={() => openTransaction(tx.id)}
+        highlight={query ? (words) => highlightRanges(words, query) : undefined}
+        amountMatch={amountMatch}
+        onDelete={() => onDelete(tx)}
+      />
+    );
+  },
+  (a, b) =>
+    a.query === b.query &&
+    a.amountMatch === b.amountMatch &&
+    a.onDelete === b.onDelete &&
+    sameValue(a.text, b.text) &&
+    sameValue(a.tx, b.tx),
+);
+
 /** Appends day headers (their indices to `sticky`) and rows to `items`. */
 export function pushDays(
   items: ReactElement[],
@@ -36,9 +73,6 @@ export function pushDays(
   keyPrefix = "",
 ): void {
   const query = o.query?.trim() ?? "";
-  const highlight = query
-    ? (text: string) => highlightRanges(text, query)
-    : undefined;
   for (const day of days) {
     sticky.push(items.length);
     items.push(
@@ -50,13 +84,13 @@ export function pushDays(
     );
     for (const tx of day.transactions) {
       items.push(
-        <SwipeRow
+        <ListRow
           key={tx.id}
+          tx={tx}
           text={rowText(tx, o.ctx, o.delivery[tx.id])}
-          onPress={() => openTransaction(tx.id)}
-          highlight={highlight}
+          query={query}
           amountMatch={o.amountMatches?.has(tx.id) ?? false}
-          onDelete={() => o.onDelete(tx)}
+          onDelete={o.onDelete}
         />,
       );
     }

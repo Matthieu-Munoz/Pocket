@@ -98,6 +98,27 @@ describe("The amount field under TalkBack", () => {
   });
 });
 
+describe("The amount field's placeholder", () => {
+  const shown = (atRest: boolean, value: number | null) =>
+    input(
+      render(
+        <AmountField
+          label="Courses"
+          value={value}
+          onChange={() => {}}
+          placeholder="sur 155 €"
+          placeholderAtRest={atRest}
+        />,
+      ),
+    ).props.placeholder;
+
+  it("shows at rest where the field asks for it, while empty (S9)", () => {
+    expect(shown(true, null)).toBe("sur 155 €");
+    expect(shown(true, 12_50)).toBeUndefined();
+    expect(shown(false, null)).toBeUndefined();
+  });
+});
+
 describe("The amount field's €", () => {
   it("sits on the amount's baseline, in the input's row", () => {
     const tree = draw();

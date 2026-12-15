@@ -2,7 +2,8 @@
 // a `TextInput` in the shared field anatomy (FieldFrame). The input is named
 // by the label, says its error or supporting text as its hint, and the error
 // is announced when it appears. The caret is always primary; the placeholder
-// shows only while the field is empty and focused (the search pill excepted);
+// shows only while the field is empty and focused (the search pill and a
+// field with `placeholderAtRest` excepted);
 // multi-line notes grow to 4 lines, then scroll.
 
 import { size, space } from "@pocket/tokens";
@@ -56,6 +57,8 @@ export type TextFieldProps = {
   autoFocus?: boolean;
   /** A hint inside the empty field; never instead of the label. */
   placeholder?: string;
+  /** Shows it while the field is empty without the focus too (setup's plans, S9). */
+  placeholderAtRest?: boolean;
   maxLength?: number;
   testID?: string;
   ref?: Ref<TextInputInstance>;
@@ -98,6 +101,7 @@ export function TextField({
   disabled = false,
   autoFocus = false,
   placeholder,
+  placeholderAtRest,
   maxLength,
   testID,
   ref,
@@ -121,7 +125,12 @@ export function TextField({
   // What an uncontrolled field holds, for the placeholder rule.
   const [typed, setTyped] = useState(defaultValue ?? "");
   const empty = (value ?? typed) === "";
-  const hint = showPlaceholder({ focused, empty, search: hideLabel === true })
+  const hint = showPlaceholder({
+    focused,
+    empty,
+    search: hideLabel === true,
+    atRest: placeholderAtRest,
+  })
     ? placeholder
     : undefined;
   const error = Boolean(errorText);

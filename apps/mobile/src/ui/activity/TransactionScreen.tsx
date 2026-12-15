@@ -29,7 +29,7 @@ import {
 import { corner, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { syncLocalNow } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
@@ -46,6 +46,7 @@ import { haptic } from "../system/haptics";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { PocketHost } from "../system/PocketHost";
+import { RingPressable } from "../system/RingPressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
@@ -237,7 +238,8 @@ function PendingNote({
   };
   return (
     <View style={styles.pending}>
-      <Pressable
+      <RingPressable
+        ring={{ radius: corner.small, inside: true }}
         onPress={() => openPendingTransfers(pending.id)}
         accessibilityRole="button"
         accessibilityLabel={pending.spoken}
@@ -258,7 +260,7 @@ function PendingNote({
         >
           {widenSeparators(pending.text, textStyle("bodyLarge"))}
         </Text>
-      </Pressable>
+      </RingPressable>
       <View style={styles.pendingAction}>
         <Button
           variant="text"

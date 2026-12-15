@@ -93,6 +93,53 @@ export function snackbarBottom(i: {
   return i.insetBottom + (i.inTabs ? i.chrome : 0);
 }
 
+/** Where the snackbar is, and on which screen (`snackbarPlace`). */
+export type SnackbarPlace = {
+  key: string;
+  bottom: number;
+  /** The screen is still coming in: the snackbar takes no tap. */
+  moving: boolean;
+  /** How many transitions had ended when the screen changed. */
+  since: number;
+};
+
+/**
+ * Where the snackbar goes as the screens change (ledger G-34). `target` is
+ * `snackbarBottom`'s answer for the route, which changes before the screen
+ * does: off the tabs it would drop the snackbar onto the dock still drawn,
+ * _Annuler_ on the Add button. So it keeps its place until the new screen's
+ * panel says its height, or the screen has come in (`ended`: the last one
+ * that did, transition.ts), and takes no tap until then. Back on the tabs
+ * it goes above the dock at once. The same object when nothing changed.
+ */
+export function snackbarPlace(
+  was: SnackbarPlace | null,
+  i: {
+    /** The screen: its route and its path. */
+    key: string;
+    /** Its name in the root stack, as `ended` says it. */
+    name: string;
+    inTabs: boolean;
+    target: number;
+    panel: boolean;
+    ended: { name: string; count: number };
+  },
+): SnackbarPlace {
+  const changed = was !== null && was.key !== i.key;
+  const since = was === null || changed ? i.ended.count : was.since;
+  const isIn = i.ended.count > since && i.ended.name === i.name;
+  const moving = was !== null && !i.inTabs && !isIn && (changed || was.moving);
+  const bottom = moving && !i.panel ? was.bottom : i.target;
+  if (
+    was !== null &&
+    !changed &&
+    was.bottom === bottom &&
+    was.moving === moving
+  )
+    return was;
+  return { key: i.key, bottom, moving, since };
+}
+
 /**
  * How far the keyboard moves the snackbar up from `bottom`. A panel that
  * rides on the keyboard takes the snackbar with it, its own inset (`behind`)
@@ -114,7 +161,7 @@ export function snackbarLift(i: {
     : Math.max(0, i.keyboard - i.bottom);
 }
 
-/** What `useSnackbar().height` says: the shown snackbar plus its margin, 0 when none. */
+/** What `useSnackbarHeight()` says: the shown snackbar plus its margin, 0 when none. */
 export function snackbarHeight(i: {
   shown: boolean;
   measured: number;

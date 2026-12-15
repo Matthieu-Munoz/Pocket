@@ -5,19 +5,14 @@
 // amount. TalkBack hears _Montant : 42 euros 50_, announced once typing
 // pauses for 600ms; errors are assertive.
 import { type Cents, formatMoney, NBSP, parseMoney } from "@pocket/shared";
-import { size, space, type } from "@pocket/tokens";
+import { corner, size, space, type } from "@pocket/tokens";
 import { getStringAsync } from "expo-clipboard";
 import { useEffect, useRef } from "react";
-import {
-  AccessibilityInfo,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Icon } from "../system/Icon";
+import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { amountLabel, typedAmountText } from "./keypad-input";
 
@@ -75,7 +70,8 @@ export function AmountEntry({
 
   return (
     <View style={styles.area}>
-      <Pressable
+      <RingPressable
+        ring={{ radius: corner.medium }}
         accessibilityRole="text"
         accessibilityLabel={label}
         onLongPress={async () => {
@@ -106,7 +102,7 @@ export function AmountEntry({
             {euro}
           </Text>
         </Text>
-      </Pressable>
+      </RingPressable>
       <View style={styles.message}>
         {error ? (
           <View style={styles.errorRow} accessibilityLiveRegion="assertive">

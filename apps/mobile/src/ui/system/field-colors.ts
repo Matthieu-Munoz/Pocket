@@ -62,15 +62,18 @@ export const FIELD_INPUT_PADDING = space[3];
 
 /**
  * The placeholder is a hint inside a labelled field while it is empty and
- * focused (_Ajouter une description_); the search pill, which has no
+ * focused (_Ajouter une description_), or at rest too where the field asks
+ * for it (`atRest`); the search pill, which has no
  * visible label, always shows it.
  */
 export function showPlaceholder(s: {
   focused: boolean;
   empty: boolean;
   search: boolean;
+  /** The field shows it at rest too: setup's _sur 155 €_ (S9). */
+  atRest?: boolean;
 }): boolean {
-  return s.search || (s.focused && s.empty);
+  return s.search || (s.empty && (s.focused || s.atRest === true));
 }
 
 /** Notes grow to 4 lines of `bodyLarge`, then scroll. */

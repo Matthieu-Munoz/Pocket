@@ -42,6 +42,7 @@ import { AnimatedSplash } from "@/ui/splash/AnimatedSplash";
 import { splashMode } from "@/ui/splash/mode";
 import { SplashTargetProvider } from "@/ui/splash/target";
 import { SnackbarHost } from "@/ui/system/snackbar";
+import { transitionListeners } from "@/ui/system/snackbar/transition";
 import { PocketThemeProvider, useTheme } from "@/ui/theme";
 import { useUpdateCheck } from "@/update";
 
@@ -164,6 +165,7 @@ function RootNavigator() {
       <SnackbarHost>
         {/* Android's default stack transitions for pushed routes (11-platforms § Navigation). */}
         <Stack
+          screenListeners={transitionListeners}
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: theme.colors.surface },

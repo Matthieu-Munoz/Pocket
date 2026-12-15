@@ -12,18 +12,19 @@
 // on that visible face, no ripple, which would fill the whole target (R20,
 // `target-layout.ts`).
 //
-// Selecting (R21, 06-motion § Selected segment): segments are equal, so the
-// check fades and scales in at the label's start while its slot opens and
-// the label shifts inside the segment (`spatial.fast`); the fill changes on
+// Selecting (R21, 06-motion § Selected segment): the check fades and scales
+// in at the label's start while its slot opens, and the label shifts inside
+// an equal segment or widens one sized to its content (`spatial.fast`); the fill changes on
 // `effects.fast`. Reduced motion: the check cross-fades, the slot opens at
 // once. Keyboard focus (R18): an inset 2dp ring, `primary`, or
 // `onPrimaryContainer` on the selected fill, over a 10% focus layer.
 //
 // Fitting (10-accessibility § Text size and zoom: nothing truncated). Each
 // label's one-line width and the row's are measured on hidden copies
-// (`useSegmentWidths`). A selected segment whose label and check don't fit
-// its equal share drops the check (`checkFits`: Add's _Dépense_ beside close
-// on a 360dp screen); its fill and checked state still mark it. When a label
+// (`useSegmentWidths`). Where a label and the check don't fit an equal share,
+// the segments size to their content (`contentFits`: Add's three types
+// beside close on a 360dp screen, G-25); where the check fits neither way it
+// drops, the fill and the checked state still marking the selected one. When a label
 // doesn't fit its share even without the check (`segmentsFit`), the segments
 // stack, as buttons that don't fit at a large font scale do
 // (system-components § Dialogs): each a 48dp row of the group's full width,
@@ -54,7 +55,7 @@ import { type Theme, withOpacity } from "../theme-map";
 import { NO_FOCUS_HIGHLIGHT } from "./FocusRing";
 import { haptic } from "./haptics";
 import { Icon, type SymbolName } from "./Icon";
-import { checkFits, segmentsFit } from "./segment-fit";
+import { checkFits, contentFits, segmentsFit } from "./segment-fit";
 import { segmentFocusRing, segmentLook } from "./selection-look";
 import { SEGMENT_INSET } from "./target-layout";
 import { useReducedMotion } from "./useReducedMotion";
@@ -109,11 +110,12 @@ export function SegmentedButtons<V extends string>({
     `${options.map((o) => o.label).join("|")}|${width}|${fontScale}`,
   );
   const widths = options.map((_, i) => labels[i]);
-  const fit = segmentsFit(
-    row,
-    widths,
-    options.map((o) => o.icon !== undefined),
-  );
+  const icons = options.map((o) => o.icon !== undefined);
+  const even = widths.every((w) => checkFits(row, options.length, w) !== false);
+  // Every label with a check doesn't fit an equal share: sized to their
+  // content, they and the chosen one's check do (G-25).
+  const sized = !even && contentFits(row, widths, icons) === true;
+  const fit = sized || segmentsFit(row, widths, icons);
   const stacked = stacksAt(fontScale) ? fit !== true : fit === false;
   const labelStyle = textStyle("labelLarge");
   return (
@@ -146,7 +148,9 @@ export function SegmentedButtons<V extends string>({
           first={i === 0}
           last={i === last}
           stacked={stacked}
+          sized={sized}
           check={
+            sized ||
             checkFits(row, stacked ? 1 : options.length, widths[i]) === true
           }
           disabled={disabled}
@@ -164,6 +168,7 @@ function Segment<V extends string>({
   first,
   last,
   stacked,
+  sized,
   check: checkFitting,
   disabled,
   theme,
@@ -175,6 +180,8 @@ function Segment<V extends string>({
   last: boolean;
   /** One segment a row, full width (the labels don't fit side by side). */
   stacked: boolean;
+  /** As wide as its content, not an equal share of the row. */
+  sized: boolean;
   /** The check fits beside the label (measured); without it, no slot opens. */
   check: boolean;
   disabled: boolean;
@@ -252,7 +259,13 @@ function Segment<V extends string>({
       accessibilityRole="radio"
       accessibilityLabel={option.label}
       accessibilityState={{ checked: selected, disabled }}
-      style={stacked ? styles.segmentStacked : styles.segment}
+      style={
+        stacked
+          ? styles.segmentStacked
+          : sized
+            ? styles.segmentSized
+            : styles.segment
+      }
     >
       {({ pressed }) => (
         <Animated.View
@@ -346,6 +359,12 @@ const styles = StyleSheet.create({
     opacity: 0,
   },
   segment: { flex: 1, paddingVertical: SEGMENT_INSET },
+  segmentSized: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: "auto",
+    paddingVertical: SEGMENT_INSET,
+  },
   segmentStacked: { alignSelf: "stretch" },
   // Each segment draws its top, bottom and start border: the start border of
   // all but the first is the divider; the last also closes the pill.
