@@ -17,7 +17,10 @@ import {
 } from "../services";
 
 const POLL_MS = 2_000;
-const STEPS = C.addSteps.map((step, i) => `${i + 1}. ${step}`);
+/** The web's steps, the first one naming the other phone (G-17). */
+const STEPS = [C.addFirstStepPhone, ...C.addSteps.slice(1)].map(
+  (step, i) => `${i + 1}. ${step}`,
+);
 
 type CodeState =
   | { kind: "loading" }

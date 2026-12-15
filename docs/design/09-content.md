@@ -739,7 +739,7 @@ Screens: [recovery-phrase.md](screens/recovery-phrase.md), [pairing.md](screens/
 | Change (settings action)                          | _Changer mes mots de récupération_ (dialog _Changer tes 12 mots ?_ in [Confirmation dialogs](#confirmation-dialogs))                                                                                                                   |
 | Needed before the first backup (sync off)         | _Une sauvegarde s’ouvre avec tes 12 mots. Note-les d’abord._                                                                                                                                                                           |
 | New device title (web, or a new phone)            | _Ajoute cet appareil à ton Pocket_                                                                                                                                                                                                     |
-| Steps (numbered)                                  | _Ouvre Pocket sur ton téléphone._ · _Va dans Réglages › Appareils › Ajouter un appareil._ · _Scanne ce code._                                                                                                                          |
+| Steps (numbered)                                  | _Ouvre Pocket sur ton téléphone._ (a new phone: _Ouvre Pocket sur ton autre téléphone._) · _Va dans Réglages › Appareils › Ajouter un appareil._ · _Scanne ce code._                                                                   |
 | QR expiry                                         | _Valable 5 minutes_                                                                                                                                                                                                                    |
 | QR expired                                        | _Ce code a expiré._ / _Nouveau code_                                                                                                                                                                                                   |
 | Remember (web only, checked by default)           | _Se souvenir de ce navigateur_ (unchecked is the design's "don't remember": no other control)                                                                                                                                          |
@@ -1023,7 +1023,7 @@ _Aucune ligne pour l’instant. La dépense sera hors plan._, _Aucune dépense c
 
 #### Errors and offline
 
-_Pas de connexion. Les premiers pas se font en ligne._, _Pas de connexion. Le plan se modifie en ligne._, _Pas de connexion. La clôture se fera en ligne._, _Disponible en ligne_, _Les poches dépassent le solde du [compte] de [montant]._, _L’export n’a pas abouti._
+_Pas de connexion. Les premiers pas se font en ligne._, _Pas de connexion. Le plan se modifie en ligne._, _Pas de connexion. Tu pourras clôturer une fois en ligne._, _Disponible en ligne_, _Les poches dépassent le solde du [compte] de [montant]._, _L’export n’a pas abouti._
 
 #### Dialogs
 

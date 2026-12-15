@@ -747,10 +747,10 @@ describe("step 3: Reste du mois", () => {
     );
   });
 
-  it("offline: _Pas de connexion. La clôture se fera en ligne._ above the figure", () => {
+  it("offline: _Pas de connexion. Tu pourras clôturer une fois en ligne._ above the figure", () => {
     const tree = step(view(reopened(NOV)), { online: false });
     expect(
-      hasText(tree, "Pas de connexion. La clôture se fera en ligne."),
+      hasText(tree, "Pas de connexion. Tu pourras clôturer une fois en ligne."),
     ).toBe(true);
   });
 });

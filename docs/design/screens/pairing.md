@@ -69,7 +69,7 @@ The code's states replace the tile in place, so nothing moves:
 
 ## Android layout: a new phone
 
-The same page on a phone, dark theme on the board: title, the numbered steps, the code on its white tile with _Valable 5 minutes_, and the text button _J’ai mes 12 mots_ (a phone has no "remember" choice: its key is kept in the Keystore). States as on the web.
+The same page on a phone, dark theme on the board: title, the numbered steps (the first one _Ouvre Pocket sur ton autre téléphone._: the one in hand is the new one), the code on its white tile with _Valable 5 minutes_, and the text button _J’ai mes 12 mots_ (a phone has no "remember" choice: its key is kept in the Keystore). States as on the web.
 
 ## Android layout: the approving phone
 
