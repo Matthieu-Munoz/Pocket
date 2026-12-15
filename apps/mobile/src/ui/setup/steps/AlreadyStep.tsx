@@ -231,6 +231,7 @@ export function AlreadyStep() {
                     label={line.name}
                     value={byLine.get(line.id) ?? null}
                     placeholder={planned > 0 ? plannedHint(planned) : undefined}
+                    placeholderAtRest
                     allowZero
                     disabled={saving}
                     onChange={(cents) =>

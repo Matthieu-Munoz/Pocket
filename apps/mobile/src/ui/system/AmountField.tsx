@@ -34,6 +34,8 @@ export type AmountFieldProps = AmountInputOptions & {
   supportingText?: string | null;
   /** Shown in the empty field while it has focus. */
   placeholder?: string;
+  /** Shows it without the focus too (setup's _sur 155 €_, S9). */
+  placeholderAtRest?: boolean;
   disabled?: boolean;
   returnKeyType?: ReturnKeyTypeOptions;
   onSubmit?: () => void;
@@ -61,6 +63,7 @@ export function AmountField({
   errorText,
   supportingText,
   placeholder,
+  placeholderAtRest,
   disabled,
   returnKeyType,
   onSubmit,
@@ -96,6 +99,7 @@ export function AmountField({
       errorText={errorText}
       supportingText={supportingText}
       placeholder={placeholder}
+      placeholderAtRest={placeholderAtRest}
       disabled={disabled}
       testID={testID}
       inputStyle={[style, styles.amount]}
