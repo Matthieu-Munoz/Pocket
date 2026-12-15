@@ -167,7 +167,7 @@ describe("RemindersSectionContent", () => {
     });
     expect(byTestId(tree, "switch:Rappel du soir").props.checked).toBe(false);
     expect(byTestId(tree, "reminder:daily").props.accessibilityLabel).toBe(
-      "Rappel du soir, désactivé.",
+      "Rappel du soir, désactivé, à 20 heures 30, si rien n’est noté.",
     );
   });
 
@@ -190,10 +190,10 @@ describe("RemindersSectionContent", () => {
     for (const permission of ["undetermined", "denied"] as const) {
       const { tree } = section(permission);
       expect(byTestId(tree, "reminder:daily").props.accessibilityLabel).toBe(
-        "Rappel du soir, désactivé.",
+        "Rappel du soir, désactivé, à 20 heures 30, si rien n’est noté.",
       );
       expect(byTestId(tree, "reminder:weekly").props.accessibilityLabel).toBe(
-        "Point de la semaine, désactivé.",
+        "Point de la semaine, désactivé, dimanche à 19 heures.",
       );
       // What they're set to still shows.
       expect(texts(tree)).toContain("À 20:30, si rien n’est noté");

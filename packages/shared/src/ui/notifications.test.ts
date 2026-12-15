@@ -125,6 +125,9 @@ describe("Réglages' reminder rows", () => {
         ...DEFAULT_REMINDERS,
         weeklyEnabled: false,
       }),
-    ).toBe("Point de la semaine, désactivé.");
+    ).toBe("Point de la semaine, désactivé, dimanche à 19 heures.");
+    expect(
+      reminderRowSpoken("daily", { ...DEFAULT_REMINDERS, dailyEnabled: false }),
+    ).toBe("Rappel du soir, désactivé, à 20 heures 30, si rien n’est noté.");
   });
 });

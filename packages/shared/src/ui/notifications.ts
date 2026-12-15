@@ -112,8 +112,8 @@ function spokenTime(time: string): string {
 /**
  * A reminder row, spoken: _Rappel du soir, activé, à 20 heures 30, si rien
  * n’est noté._, _Point de la semaine, activé, dimanche à 19 heures._,
- * _Clôture du mois, activé, le lendemain de la fin du mois._, or _[rappel],
- * désactivé._
+ * _Clôture du mois, activé, le lendemain de la fin du mois._; off, the same
+ * with _désactivé_ (ledger MF-2: the row still shows its time).
  */
 export function reminderRowSpoken(
   kind: ReminderKind,
@@ -126,13 +126,14 @@ export function reminderRowSpoken(
       : kind === "weekly"
         ? reminders.weeklyEnabled
         : reminders.closeEnabled;
-  if (!enabled) return `${name}, désactivé.`;
+  // Off, the row still shows its time: the name keeps it (label in name).
+  const state = enabled ? "activé" : "désactivé";
   switch (kind) {
     case "daily":
-      return `${name}, activé, à ${spokenTime(reminders.dailyTime)}, si rien n’est noté.`;
+      return `${name}, ${state}, à ${spokenTime(reminders.dailyTime)}, si rien n’est noté.`;
     case "weekly":
-      return `${name}, activé, ${weekDayName(reminders.weeklyDay)} à ${spokenTime(reminders.weeklyTime)}.`;
+      return `${name}, ${state}, ${weekDayName(reminders.weeklyDay)} à ${spokenTime(reminders.weeklyTime)}.`;
     case "close":
-      return `${name}, activé, le lendemain de la fin du mois.`;
+      return `${name}, ${state}, le lendemain de la fin du mois.`;
   }
 }
