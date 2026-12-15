@@ -8,6 +8,11 @@
 // the same without the gesture (R30). Under _Remove animations_ the row
 // simply goes.
 //
+// The gesture is ours (swipe-gesture.ts): a row moves only for a clearly
+// sideways finger, so a vertical or diagonal scroll always scrolls, and it
+// acts only where the finger is at release, whatever its speed. Another
+// finger, or the list taking the touch, puts the row back.
+//
 // `SwipeAction` is that gesture for any row: a pending transfer's _Ignorer_
 // (owner round 2, item 9) uses it with a neutral panel, `do_not_disturb_on`
 // and its label in `onSurface` on `surfaceContainerHigh`, never red.
@@ -17,7 +22,11 @@
 import { motion, space } from "@pocket/tokens";
 import { type ReactNode, useCallback, useRef, useState } from "react";
 import { type LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
-import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
+import {
+  GestureDetector,
+  GestureStateManager,
+  usePanGesture,
+} from "react-native-gesture-handler";
 import Animated, {
   Easing,
   type SharedValue,
@@ -35,10 +44,16 @@ import { haptic } from "../system/haptics";
 import { Icon, type SymbolName } from "../system/Icon";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
-import { cubicBezier, SWIPE_THRESHOLD, swipeCrossing } from "./detail";
+import { cubicBezier, swipeCrossing } from "./detail";
+import { actsAt, claimOf, offsetOf } from "./swipe-gesture";
 import { TransactionRow, type TransactionRowProps } from "./TransactionRow";
 
 const SCALE_SPRING = springFor(motion.expressive.spatialFast);
+/** The row's way back, or the rest of its way out: no overshoot. */
+const ROW_SPRING = {
+  ...springFor(motion.standard.spatialFast),
+  overshootClamping: true,
+};
 const EXIT_EASING = Easing.bezier(...cubicBezier(motion.web.exit.easing));
 /** The fade, then the collapse: half of `exit` each. */
 const EXIT_HALF = motion.web.exit.duration / 2;
@@ -108,6 +123,61 @@ export function SwipeAction({
     setTimeout(onAction, EXIT_HALF * 2);
   }, [removing, reducedMotion, onAction, opacity, height]);
 
+  // Where the finger came down, how far it is from there (dp), whether the
+  // row has the touch, and the row's own offset.
+  const start = useSharedValue({ x: 0, y: 0 });
+  const finger = useSharedValue(0);
+  const claimed = useSharedValue(false);
+  const acted = useSharedValue(false);
+  const offset = useSharedValue(0);
+  const pan = usePanGesture({
+    enabled: enabled && width > 0 && !removing,
+    manualActivation: true,
+    onTouchesDown: (e) => {
+      "worklet";
+      const touch = e.allTouches[0];
+      if (e.numberOfTouches > 1 || !touch) {
+        GestureStateManager.fail(e.handlerTag);
+        return;
+      }
+      start.value = { x: touch.absoluteX, y: touch.absoluteY };
+      finger.value = 0;
+      claimed.value = false;
+      acted.value = false;
+    },
+    onTouchesMove: (e) => {
+      "worklet";
+      const touch = e.allTouches[0];
+      if (!touch) return;
+      const dx = touch.absoluteX - start.value.x;
+      if (!claimed.value) {
+        const claim = claimOf(dx, touch.absoluteY - start.value.y);
+        if (claim === "scroll") GestureStateManager.fail(e.handlerTag);
+        if (claim !== "row") return;
+        claimed.value = true;
+        GestureStateManager.activate(e.handlerTag);
+      }
+      finger.value = dx;
+      offset.value = offsetOf(dx, width);
+    },
+    onDeactivate: (e) => {
+      "worklet";
+      if (e.canceled || !actsAt(finger.value, width)) return;
+      acted.value = true;
+      offset.value = reducedMotion ? -width : withSpring(-width, ROW_SPRING);
+      scheduleOnRN(remove);
+    },
+    onFinalize: () => {
+      "worklet";
+      claimed.value = false;
+      if (acted.value || offset.value === 0) return;
+      offset.value = reducedMotion ? 0 : withSpring(0, ROW_SPRING);
+    },
+  });
+  const moving = useAnimatedStyle(() => ({
+    transform: [{ translateX: offset.value }],
+  }));
+
   const exit = useAnimatedStyle(() =>
     removing
       ? { opacity: opacity.value, height: height.value, overflow: "hidden" }
@@ -116,23 +186,19 @@ export function SwipeAction({
 
   return (
     <Animated.View style={exit} onLayout={onLayout}>
-      <ReanimatedSwipeable
-        friction={1}
-        overshootRight={false}
-        rightThreshold={width > 0 ? width * SWIPE_THRESHOLD : undefined}
-        enabled={enabled && width > 0 && !removing}
-        renderRightActions={(_progress, translation) => (
-          <ActionPanel
-            translation={translation}
-            width={width}
-            reducedMotion={reducedMotion}
-            panel={panel}
-          />
-        )}
-        onSwipeableWillOpen={remove}
-      >
-        {children(remove)}
-      </ReanimatedSwipeable>
+      <GestureDetector gesture={pan}>
+        <View style={styles.swiped}>
+          <View pointerEvents="none" style={styles.under}>
+            <ActionPanel
+              translation={offset}
+              width={width}
+              reducedMotion={reducedMotion}
+              panel={panel}
+            />
+          </View>
+          <Animated.View style={moving}>{children(remove)}</Animated.View>
+        </View>
+      </GestureDetector>
     </Animated.View>
   );
 }
@@ -214,6 +280,12 @@ export function ActionPanel({
 }
 
 const styles = StyleSheet.create({
+  swiped: { overflow: "hidden" },
+  under: {
+    ...StyleSheet.absoluteFill,
+    flexDirection: "row-reverse",
+    overflow: "hidden",
+  },
   panel: {
     justifyContent: "center",
     alignItems: "flex-end",
