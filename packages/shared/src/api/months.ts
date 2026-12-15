@@ -172,6 +172,8 @@ export type DueSkipResponse = z.infer<typeof dueSkipResponseSchema>;
 
 /** _Prendre sur une autre ligne_ (engine `moveMoney`). */
 export const planMoveRequestSchema = z.object({
+  /** The client's id for this move: the same id again moves nothing more (R2). */
+  id: idSchema.optional(),
   month: monthKeySchema,
   fromLineId: idSchema,
   /** Null: the move from a negative hero (the shortfall itself), which only lowers the source's plan. */

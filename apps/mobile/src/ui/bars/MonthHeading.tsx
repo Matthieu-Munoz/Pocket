@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
   rangeStacked: { flexDirection: "column", alignItems: "flex-start" },
   rangeRow: { flexDirection: "row", alignItems: "center" },
   segment: { flexDirection: "row", alignItems: "center", gap: space[1] },
-  syncIcon: { width: SYNC_ICON },
+  syncIcon: { width: size.syncIcon },
   shrink: { flexShrink: 1 },
   // Wider than any line, so the copy never wraps.
   measure: {
