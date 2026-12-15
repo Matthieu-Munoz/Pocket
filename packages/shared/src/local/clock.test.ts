@@ -240,6 +240,100 @@ describe("the trusted today offline (G-5)", () => {
   });
 });
 
+describe("the offset kept when the app goes to the background (C-2)", () => {
+  it("the clock moved by hand offline, then a restart: the latest offset, not the last sync's", async () => {
+    for (const [from, to] of [
+      [REAL, IN_2030],
+      [IN_2030, REAL],
+      [REAL, IN_2023],
+    ] as const) {
+      adapter = new MemoryAdapter();
+      wall = from;
+      const store = await launch();
+      await synced(store);
+      const start = store.meta.clockAnchor?.serverMs ?? 0;
+      pass(HOUR);
+      wall = to;
+      await store.background();
+      pass(60_000);
+      restart();
+      const again = await launch();
+      expect(corrected(again)).toBe(start + HOUR + 60_000);
+      await holdsTheRealDay(again);
+    }
+  });
+
+  it("after a restart with the clock set back: never before the app was last seen", async () => {
+    const store = await launch();
+    await synced(store);
+    pass(30 * HOUR);
+    await store.background();
+    wall = IN_2023;
+    restart();
+    expect(corrected(await launch())).toBe(REAL + 30 * HOUR);
+  });
+
+  it("moves nothing the app reads: the same corrected clock, the last pull kept", async () => {
+    const store = await launch();
+    await synced(store);
+    const pulledAt = store.meta.lastPulledAt;
+    pass(HOUR);
+    wall = IN_2030;
+    await store.background();
+    expect(corrected(store)).toBe(REAL + HOUR);
+    expect(store.meta.lastPulledAt).toBe(pulledAt);
+  });
+
+  it("in a boot the relay never dated, the kept offset stays as it was: an unsure clock is never kept as sure", async () => {
+    await synced(await launch());
+    restart();
+    wall = IN_2030;
+    const store = await launch();
+    const before = adapter.meta;
+    await store.background();
+    expect(adapter.meta).toEqual(before);
+    // The clock put right (the network's time): followed, not held at 2030.
+    wall = REAL + HOUR;
+    expect(corrected(store)).toBe(REAL + HOUR);
+  });
+
+  it("twice in a minute, the clock untouched: one write; no anchor (the web, no sync yet): none", async () => {
+    const store = await launch();
+    await synced(store);
+    pass(HOUR);
+    await store.background();
+    const kept = store.meta.clockAnchor;
+    pass(10_000);
+    await store.background();
+    expect(store.meta.clockAnchor).toEqual(kept);
+
+    adapter = new MemoryAdapter();
+    const bare = await launch();
+    await bare.background();
+    expect(bare.meta).not.toHaveProperty("clockAnchor");
+  });
+
+  it("the offset can't be written: the snapshot still is", async () => {
+    const store = await launch();
+    await synced(store);
+    await store.run(expense("2026-12-10") as never);
+    pass(HOUR);
+    const commit = adapter.commit.bind(adapter);
+    adapter.commit = async () => {
+      throw new Error("disk full");
+    };
+    let written = 0;
+    const writeSnapshot = adapter.writeSnapshot.bind(adapter);
+    adapter.writeSnapshot = async (s) => {
+      written++;
+      await writeSnapshot(s);
+    };
+    await store.background();
+    expect(written).toBe(1);
+    adapter.commit = commit;
+  });
+});
+
 describe("the anchor's upkeep", () => {
   it("a right clock keeps its last pull, and the same minute writes nothing again", async () => {
     const store = await launch();

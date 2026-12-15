@@ -117,9 +117,10 @@ export function insertLine(
   return draft.put("line", row);
 }
 
-/** Repeated archiving keeps the first archive time. */
+/** The line archived now; one already archived stays as it is (its first archive time kept). */
 export function archivedLine(line: Line, now: string): Line {
-  return { ...line, archivedAt: line.archivedAt ?? now, updatedAt: now };
+  if (line.archivedAt !== null) return line;
+  return { ...line, archivedAt: now, updatedAt: now };
 }
 
 export const lineCommands: CommandHandlers<
@@ -207,12 +208,13 @@ export const lineCommands: CommandHandlers<
     const current = state.get("line", id);
     if (!current) return notFound();
     const row = archivedLine(current, ctx.now);
-    return done([lineWrite(row)], row);
+    return done(row === current ? [] : [lineWrite(row)], row);
   },
 
   "line.unarchive": (state, { id }, ctx) => {
     const current = state.get("line", id);
     if (!current) return notFound();
+    if (current.archivedAt === null) return done([], current);
     const row: Line = { ...current, archivedAt: null, updatedAt: ctx.now };
     return done([lineWrite(row)], row);
   },

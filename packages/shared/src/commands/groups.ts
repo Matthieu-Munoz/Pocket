@@ -75,21 +75,18 @@ export const groupCommands: CommandHandlers<
 
   /**
    * The group and its active lines, at one time. Archiving an archived group
-   * keeps the group's time and archives any line made active since at the
-   * current time (never backdated).
+   * leaves the group as it is and archives any line made active since at the
+   * current time (never backdated); with none, it writes nothing.
    */
   "group.archive": (state, { id }, ctx) => {
     const current = state.get("group", id);
     if (!current) return notFound();
-    const row: Group = {
-      ...current,
-      archivedAt: current.archivedAt ?? ctx.now,
-      updatedAt: ctx.now,
-    };
     const lines = state
       .all("line")
       .filter((l) => l.groupId === id && l.archivedAt === null)
       .map((l) => lineWrite({ ...l, archivedAt: ctx.now, updatedAt: ctx.now }));
+    if (current.archivedAt !== null) return done(lines, current);
+    const row: Group = { ...current, archivedAt: ctx.now, updatedAt: ctx.now };
     return done([groupWrite(row), ...lines], row);
   },
 

@@ -390,7 +390,16 @@ describe("novembre before its close", () => {
       lines: [L.ordinateur, L.pretEtudiant].sort(),
       accounts: [A.pretEtudiant],
     });
-    s.ok({ type: "month.reopen", month: NOV });
+    // One brought back by hand since: the reopen doesn't write it again (R3).
+    s.ok({ type: "line.unarchive", id: L.ordinateur });
+    s.ok({ type: "account.unarchive", id: A.pretEtudiant });
+    const reopened = reopen(s, NOV);
+    if (!("writes" in reopened)) throw new Error("not reopened");
+    expect(
+      reopened.writes
+        .filter((w) => w.kind === "line" || w.kind === "account")
+        .map((w) => w.id),
+    ).toEqual([L.pretEtudiant]);
     expect(archived()).toEqual({ lines: [], accounts: [] });
     expect(overrideOf(s, L.ordinateur, NOV)).toBeUndefined();
   });

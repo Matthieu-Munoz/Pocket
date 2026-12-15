@@ -409,11 +409,13 @@ export const closeCommands: CommandHandlers<"month.close" | "month.reopen"> = {
     }
     for (const id of effects.archivedLineIds) {
       const line = state.get("line", id);
-      if (line) draft.put("line", { ...line, archivedAt: null, updatedAt: at });
+      // Brought back by hand since the close: it stays as it is (R3).
+      if (line && line.archivedAt !== null)
+        draft.put("line", { ...line, archivedAt: null, updatedAt: at });
     }
     for (const id of effects.archivedAccountIds) {
       const account = state.get("account", id);
-      if (account)
+      if (account && account.archivedAt !== null)
         draft.put("account", { ...account, archivedAt: null, updatedAt: at });
     }
     const close: MonthClose = {

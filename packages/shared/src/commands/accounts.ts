@@ -100,13 +100,14 @@ export const accountCommands: CommandHandlers<
     return done([accountWrite(row)], row);
   },
 
-  /** Archiving keeps the first archive time when repeated. */
+  /** Repeated, it keeps the first archive time and writes nothing. */
   "account.archive": (state, { id }, ctx) => {
     const current = state.get("account", id);
     if (!current) return notFound();
+    if (current.archivedAt !== null) return done([], current);
     const row: Account = {
       ...current,
-      archivedAt: current.archivedAt ?? ctx.now,
+      archivedAt: ctx.now,
       updatedAt: ctx.now,
     };
     return done([accountWrite(row)], row);
@@ -115,6 +116,7 @@ export const accountCommands: CommandHandlers<
   "account.unarchive": (state, { id }, ctx) => {
     const current = state.get("account", id);
     if (!current) return notFound();
+    if (current.archivedAt === null) return done([], current);
     const row: Account = { ...current, archivedAt: null, updatedAt: ctx.now };
     return done([accountWrite(row)], row);
   },

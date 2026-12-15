@@ -69,8 +69,12 @@ export type StoreContext = {
   newId: () => Id;
 };
 
-/** Called after every change to the state, with the notes it brought (a conflict). */
-export type StoreListener = (notes: readonly Note[]) => void;
+/**
+ * Called after every change to the state, with the notes it brought (a
+ * conflict). `more`: the change is one page of a pull with more to come, so
+ * a screen can wait for the last one (Y7).
+ */
+export type StoreListener = (notes: readonly Note[], more: boolean) => void;
 
 /** The typed words that allow `wipe` (design §8.3, §8.5). */
 export type WipeConfirmation = "SUPPRIMER" | "RECOMMENCER";
@@ -413,7 +417,9 @@ export class LocalStore {
           pulledOnce: true,
         };
       }
-      if (plan.put.size > 0 || plan.notes.length > 0) this.emit(plan.notes);
+      if (plan.put.size > 0 || plan.notes.length > 0) {
+        this.emit(plan.notes, !opts.complete);
+      }
       if (opts.complete) await this.snapshotNow();
       else if (plan.put.size > 0) this.scheduleSnapshot();
     });
@@ -525,19 +531,12 @@ export class LocalStore {
     if (!at) return false;
     const wall = this.ctx.wallMs();
     await this.enqueue(async () => {
-      const held = this.storeMeta.clockAnchor;
       const clockOffsetMs = serverMs - wall;
       const moved =
         Math.abs(this.correctedAt(wall, at) - serverMs) > CLOCK_TOLERANCE_MS;
-      const fresh =
-        held?.boot === at.boot &&
-        at.elapsedMs >= held.elapsedMs &&
-        at.elapsedMs - held.elapsedMs < ANCHOR_KEPT_MS &&
-        Math.abs(clockOffsetMs - this.storeMeta.clockOffsetMs) <=
-          CLOCK_TOLERANCE_MS;
       const ahead =
         millisOf(this.storeMeta.lastHlc) > serverMs + MAX_CLOCK_AHEAD_MS;
-      if (fresh && !moved && !ahead) return;
+      if (this.anchorFresh(clockOffsetMs, at) && !moved && !ahead) return;
       await this.correctClock(
         { clockOffsetMs, clockAnchor: { serverMs, ...at } },
         serverMs,
@@ -614,10 +613,40 @@ export class LocalStore {
     }
   }
 
-  /** The app goes to the background: the snapshot is rewritten now if anything changed. */
+  /**
+   * The app goes to the background: the corrected clock is kept as it is now
+   * (`keepClock`), and the snapshot rewritten if anything changed.
+   */
   background(): Promise<void> {
     this.clearIdle();
-    return this.enqueue(() => this.snapshotNow());
+    return this.enqueue(async () => {
+      await this.keepClock().catch(() => {
+        // Kept at the next background or relay date; the snapshot still goes.
+      });
+      await this.snapshotNow();
+    });
+  }
+
+  /**
+   * Ties the corrected clock to the device's clocks again, as they read now:
+   * a clock set by hand since the last relay date is then in the kept
+   * offset, so a restart starts from the latest one (C-2). It moves nothing:
+   * the corrected clock reads the same before and after.
+   *
+   * Only in the anchor's own boot, where the corrected clock is the relay's.
+   * After a restart it is the wall clock's word plus the kept offset: tied to
+   * the new boot it would stand even once the wall clock is put right.
+   */
+  private async keepClock(): Promise<void> {
+    const at = this.bootNow();
+    if (!at || this.sinceAnchor(at) === null) return;
+    const wall = this.ctx.wallMs();
+    const serverMs = this.correctedAt(wall, at);
+    const clockOffsetMs = serverMs - wall;
+    if (this.anchorFresh(clockOffsetMs, at)) return;
+    const meta = { clockOffsetMs, clockAnchor: { serverMs, ...at } };
+    await this.adapter.commit({ meta });
+    this.storeMeta = { ...this.storeMeta, ...meta };
   }
 
   /** Resolves once every queued change has landed. */
@@ -1086,10 +1115,10 @@ export class LocalStore {
     return next;
   }
 
-  private emit(notes: readonly Note[]): void {
+  private emit(notes: readonly Note[], more = false): void {
     for (const listener of this.listeners) {
       try {
-        listener(notes);
+        listener(notes, more);
       } catch {
         // A screen's listener never breaks the store.
       }
@@ -1125,9 +1154,27 @@ export class LocalStore {
   private correctedAt(wall: number, at: BootClock | null): number {
     const { clockAnchor: anchor, clockOffsetMs } = this.storeMeta;
     if (!anchor) return wall + clockOffsetMs;
-    const since =
-      at?.boot === anchor.boot ? at.elapsedMs - anchor.elapsedMs : -1;
-    if (since >= 0) return anchor.serverMs + since;
+    const since = this.sinceAnchor(at);
+    if (since !== null) return anchor.serverMs + since;
     return Math.max(wall + clockOffsetMs, anchor.serverMs);
+  }
+
+  /** What the since-boot clock counted since the anchor; null with none, or in another boot. */
+  private sinceAnchor(at: BootClock | null): number | null {
+    const anchor = this.storeMeta.clockAnchor;
+    if (!anchor || at?.boot !== anchor.boot) return null;
+    const since = at.elapsedMs - anchor.elapsedMs;
+    return since >= 0 ? since : null;
+  }
+
+  /** The anchor is under a minute old and the kept offset is still the clocks' own: not written again. */
+  private anchorFresh(clockOffsetMs: number, at: BootClock): boolean {
+    const since = this.sinceAnchor(at);
+    return (
+      since !== null &&
+      since < ANCHOR_KEPT_MS &&
+      Math.abs(clockOffsetMs - this.storeMeta.clockOffsetMs) <=
+        CLOCK_TOLERANCE_MS
+    );
   }
 }

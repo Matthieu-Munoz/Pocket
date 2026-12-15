@@ -149,7 +149,8 @@ export type StoreMeta = {
   lastHlc: Hlc;
   /**
    * Server time − device time in ms, from the relay's `Date` header (design
-   * §7.1). On disk, as last measured; read from `LocalStore.meta`, as of now
+   * §7.1). On disk, as last measured or as the phone last went to the
+   * background; read from `LocalStore.meta`, as of now
    * (the anchor below counted in): the device clock plus it is the corrected
    * clock.
    */

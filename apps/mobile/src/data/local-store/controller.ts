@@ -143,7 +143,8 @@ export type LocalController = {
   getVersion(): number;
   /**
    * Bumped only when the state or the phase changes, not the sync status:
-   * what views built from the state (`useBundle`) are keyed on.
+   * what views built from the state (`useBundle`) are keyed on. A long
+   * pull bumps it once, at its end.
    */
   getStateVersion(): number;
   getSyncStatus(): RelaySyncStatus;
@@ -288,10 +289,24 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       timers: deps.timers,
       holdPush: () => firstEnvelopes.has(pocketId),
     });
-    runner.subscribe(emit);
-    store.subscribe(() => {
+    // A long pull lands page by page: the views are built again once, at its
+    // end, not for each page (Y7). Its last page tells; a pull cut before it
+    // tells when the sync stops. A write made meanwhile shows at once, with
+    // the pages landed by then.
+    let pagesHeld = false;
+    const changed = () => {
+      pagesHeld = false;
       stateVersion++;
       emit();
+    };
+    const sync = runner;
+    sync.subscribe(() => {
+      if (pagesHeld && sync.getStatus().state !== "sending") changed();
+      else emit();
+    });
+    store.subscribe((_notes, more) => {
+      if (more) pagesHeld = true;
+      else changed();
     });
     runner.setOnline(online);
     runner.start();
