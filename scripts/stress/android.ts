@@ -70,11 +70,14 @@ const {
   findNode,
   heroFigure,
   judge,
+  outboxSettled,
   parseUi,
   pick,
   rng,
   rowFigures,
+  savedSign,
   stressCents,
+  tappable,
   typedAmount,
 } = core;
 type UiNode = import("./core.ts").UiNode;
@@ -242,8 +245,10 @@ async function addOnce(double: boolean): Promise<void> {
   tap(row, double ? 2 : 1);
   await sleep(1_500);
   nodes = screen();
-  if (!findNode(nodes, /^Nouvelle dépense$/)) entry.seen = "saved";
-  else if (findNode(nodes, /invalide|impossible|erreur/i)) {
+  // Saved only on a positive sign (the snackbar); Add merely gone stays unknown.
+  if (!findNode(nodes, /^Nouvelle dépense$/)) {
+    if (savedSign(nodes)) entry.seen = "saved";
+  } else if (findNode(nodes, /invalide|impossible|erreur/i)) {
     entry.seen = "refused";
     const error = findNode(nodes, /invalide|impossible|erreur/i);
     log("add refused", { n, message: error?.text ?? error?.desc });
@@ -277,14 +282,8 @@ async function act(action: Action, next: () => number): Promise<void> {
     case "addDoubleTap":
       return addOnce(true);
     case "tapAround": {
-      const nodes = screen().filter(
-        (x) =>
-          x.clickable &&
-          // Never a destructive or leaving control.
-          !/Supprimer|Déconnecter|Se déconnecter|Effacer|Désactiver|Réinitialiser|SUPPRIMER|Révoquer|Retirer|Clôturer|Rouvrir/.test(
-            `${x.text} ${x.desc}`,
-          ),
-      );
+      // Never a destructive, leaving or locking control (`tappable`).
+      const nodes = screen().filter(tappable);
       const node = nodes[Math.floor(next() * nodes.length)];
       if (node) {
         tap(node);
@@ -395,14 +394,29 @@ function inFrontSafe(): boolean {
   }
 }
 
-/** The app open, online, until its outbox is sent (the relay's last write settles). */
-async function settle(): Promise<void> {
+/**
+ * The app open, online, until its outbox is sent: Home's range line says
+ * nothing waits, twice in a row (`outboxSettled`), pulled to refresh
+ * between reads; at most three minutes. Whether it settled.
+ */
+async function settle(): Promise<boolean> {
   airplane(false);
   launch();
   log("settle: app open, online");
-  await sleep(20_000);
-  shell("input", "swipe", "540", "600", "540", "1600", "300");
-  await sleep(10_000);
+  const deadline = Date.now() + 180_000;
+  let calm = 0;
+  while (Date.now() < deadline) {
+    await sleep(5_000);
+    shell("input", "swipe", "540", "600", "540", "1600", "300");
+    await sleep(3_000);
+    calm = outboxSettled(screen()) ? calm + 1 : 0;
+    if (calm >= 2) {
+      log("settle: the outbox is sent");
+      return true;
+    }
+  }
+  log("settle: changes still wait after three minutes");
+  return false;
 }
 
 // ---- the comparison ----
@@ -689,62 +703,83 @@ async function webAndPhoneShow(
     })
     .returning({ id: schema.devices.id });
   const token = randomBytes(32).toString("base64url");
-  await db.insert(schema.sessions).values({
-    userId: who.userId,
-    tokenHash: createHash("sha256").update(token).digest("hex"),
-    client: "web",
-    expiresAt: new Date(Date.now() + 86_400_000),
-    lastSeenAt: new Date(),
-    deviceId: device.id,
-  });
-  const require = createRequire(path.join(repo, "apps/web/package.json"));
-  const { chromium } =
-    require("@playwright/test") as typeof import("@playwright/test");
-  const { rememberKeyIn } = await import("../../apps/web/src/local/key.ts");
-  const browser = await chromium.launch();
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  // Removed once the web is read (its session first, then the device: the
+  // device's delete would cascade to it anyway), so the Pocket's Appareils
+  // never lists a _Stress_ browser after a run.
+  const removeWeb = async () => {
+    try {
+      await db
+        .delete(schema.sessions)
+        .where(sql`${schema.sessions.tokenHash} = ${tokenHash}`);
+      await db
+        .delete(schema.devices)
+        .where(sql`${schema.devices.id} = ${device.id}`);
+      log("web: the stress device and session removed");
+    } catch (error) {
+      log("web: removing the stress device failed", { error: String(error) });
+    }
+  };
   const web: Figures = {};
   try {
-    const base = opt.web as string;
-    const context = await browser.newContext({ baseURL: base });
-    await context.addCookies([
-      {
-        name: "pocket_session",
-        value: token,
-        domain: new URL(base).hostname,
-        path: "/",
-        httpOnly: true,
-        secure: false,
-        sameSite: "Lax",
-      },
-    ]);
-    const page = await context.newPage();
-    // The spoken labels: the screen reader's text of every figure (`.sr-only`, `aria-label`).
-    const labels = () =>
-      page.evaluate(() =>
-        [...document.querySelectorAll(".sr-only, [aria-label]")].map(
-          (e) => e.getAttribute("aria-label") ?? e.textContent ?? "",
-        ),
-      );
-    await page.goto("/confidentialite");
-    await page.evaluate(rememberKeyIn, {
-      pocketId: who.pocketId,
-      epoch,
-      dataKey: [...dataKey],
+    await db.insert(schema.sessions).values({
+      userId: who.userId,
+      tokenHash,
+      client: "web",
+      expiresAt: new Date(Date.now() + 86_400_000),
+      lastSeenAt: new Date(),
+      deviceId: device.id,
     });
-    await page.goto("/");
-    await page.waitForTimeout(15_000);
-    await page.screenshot({ path: path.join(runDir, "web-home.png") });
-    for (const m of months) {
-      await page.goto(m.name === null ? "/" : `/?month=${m.month}`);
-      await page.waitForTimeout(2_500);
-      put(web, m, heroFigure(await labels(), m.name));
+    const require = createRequire(path.join(repo, "apps/web/package.json"));
+    const { chromium } =
+      require("@playwright/test") as typeof import("@playwright/test");
+    const { rememberKeyIn } = await import("../../apps/web/src/local/key.ts");
+    const browser = await chromium.launch();
+    try {
+      const base = opt.web as string;
+      const context = await browser.newContext({ baseURL: base });
+      await context.addCookies([
+        {
+          name: "pocket_session",
+          value: token,
+          domain: new URL(base).hostname,
+          path: "/",
+          httpOnly: true,
+          secure: false,
+          sameSite: "Lax",
+        },
+      ]);
+      const page = await context.newPage();
+      // The spoken labels: the screen reader's text of every figure (`.sr-only`, `aria-label`).
+      const labels = () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll(".sr-only, [aria-label]")].map(
+            (e) => e.getAttribute("aria-label") ?? e.textContent ?? "",
+          ),
+        );
+      await page.goto("/confidentialite");
+      await page.evaluate(rememberKeyIn, {
+        pocketId: who.pocketId,
+        epoch,
+        dataKey: [...dataKey],
+      });
+      await page.goto("/");
+      await page.waitForTimeout(15_000);
+      await page.screenshot({ path: path.join(runDir, "web-home.png") });
+      for (const m of months) {
+        await page.goto(m.name === null ? "/" : `/?month=${m.month}`);
+        await page.waitForTimeout(2_500);
+        put(web, m, heroFigure(await labels(), m.name));
+      }
+      await page.goto("/accounts");
+      await page.waitForTimeout(5_000);
+      await page.screenshot({ path: path.join(runDir, "web-comptes.png") });
+      Object.assign(web, rowFigures(await labels(), rows));
+    } finally {
+      await browser.close();
     }
-    await page.goto("/accounts");
-    await page.waitForTimeout(5_000);
-    await page.screenshot({ path: path.join(runDir, "web-comptes.png") });
-    Object.assign(web, rowFigures(await labels(), rows));
   } finally {
-    await browser.close();
+    await removeWeb();
   }
   out.push({ where: "web", seen: web, differences: differences(truth, web) });
   return out;
@@ -753,8 +788,8 @@ async function webAndPhoneShow(
 let passed = false;
 try {
   await run();
-  await settle();
-  passed = opt["no-compare"] ? true : await compare();
+  const settled = await settle();
+  passed = settled && (opt["no-compare"] ? true : await compare());
 } catch (error) {
   log("stress failed", { error: String(error) });
   restore();

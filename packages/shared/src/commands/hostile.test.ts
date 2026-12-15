@@ -285,9 +285,10 @@ describe("a double submit of a create (R2)", () => {
   );
 
   // `plan.move` takes no key: the same body twice moves the money twice
-  // (Coiffeur 2500 → 500, then refused for want of room, or moved again
-  // when there is room). This flips when the move carries a key (a contract
-  // change, asked in the report).
+  // (10 € from Coiffeur to Sorties in décembre: Coiffeur 25 € → 15 € → 5 €,
+  // Sorties 60 € → 70 € → 80 €; a third is refused, 10 € no longer fit in
+  // Coiffeur's room). Accepted for v1 (decided at the merge of 7a): the
+  // screens' busy guard moves once. This flips when the move carries a key.
   it.fails("plan.move run twice with the same body moves once", () => {
     twice({
       type: "plan.move",
@@ -368,7 +369,7 @@ describe("the clock", () => {
     ).toEqual(["2026-12-28", "2027-01-04"]);
   });
 
-  it("décembre closes from its last day's Paris midnight on, not before, and once", () => {
+  it("décembre closes once its last day is over (Paris midnight), not a moment before, and once", () => {
     const at = (iso: string) => todayIn(POCKET_TIME_ZONE, new Date(iso));
     const close = () =>
       ledger.run({
@@ -376,7 +377,9 @@ describe("the clock", () => {
         month: DEC,
         body: { leftoverChoice: { kind: "carry" } },
       } as never);
-    ledger.today = at("2027-01-03T22:59:59.999Z");
+    // Décembre's last moment (4 January, 23:59:59.999 in Paris): not over yet.
+    ledger.today = at("2027-01-04T22:59:59.999Z");
+    expect(ledger.today).toBe("2027-01-04");
     expect(close()).toMatchObject({ error: "conflict" });
     ledger.today = at("2027-01-04T23:00:00.000Z");
     const first = close();

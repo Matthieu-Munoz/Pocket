@@ -73,6 +73,11 @@ fi
 step "Lint and format check (Biome)"
 pnpm lint
 
+step "The stress run's pure parts (node --test scripts/stress)"
+# The verdict, the screen reads and the run's plan (Phase 7, Task R3): the
+# run itself needs the emulator and a server (the gate), these don't.
+node --test scripts/stress
+
 # Not beside E2E: these write apps/web/.next (`next typegen`, `next build`),
 # which the E2E server may be running from.
 step "Typecheck"
