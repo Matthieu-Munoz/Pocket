@@ -25,6 +25,7 @@ const SEEDED = [
   "press.spec.ts",
   "ahead.spec.ts",
   "bars.spec.ts",
+  "changes.spec.ts",
   "close.spec.ts",
   "compact-width.spec.ts",
   "early-click.spec.ts",

@@ -1,3 +1,4 @@
+import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { type DayGroup, dayTotalText } from "./days";
 
@@ -38,13 +39,17 @@ export function DayHeader({
             // The dot sits in the gap after the figure: on one line between
             // the two; wrapped, past the line's end, where it is clipped.
             <span className="relative">
-              {spent}
+              <CrossFade text={spent} />
               {income ? (
                 <span className="absolute start-full w-3 text-center">·</span>
               ) : null}
             </span>
           ) : null}
-          {income ? <span>{income}</span> : null}
+          {income ? (
+            <span>
+              <CrossFade text={income} />
+            </span>
+          ) : null}
         </span>
       ) : null}
       <span className="sr-only">{day.spoken}</span>

@@ -10,6 +10,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { Button } from "@/ui/system/button";
+import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { Menu, type MenuItem } from "@/ui/system/menu";
@@ -146,7 +147,7 @@ export function UpcomingRow({
               "motion-safe:transition-[font-variation-settings,color] motion-safe:duration-(--duration-effects-default)",
             )}
           >
-            {view.amount}
+            <CrossFade text={view.amount} />
           </span>
           {showValidate && view.validate ? (
             <Button

@@ -22,6 +22,7 @@ import { closeHeroLink } from "@/ui/close/close-view";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { useOwnApi } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
+import { CrossFade } from "@/ui/system/cross-fade";
 import { IconButton } from "@/ui/system/icon-button";
 import type { MenuItem } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -81,7 +82,7 @@ export function UnplannedRow({
         aria-hidden
         className="text-amount-body num-ink text-ink whitespace-nowrap"
       >
-        {view.amount}
+        <CrossFade text={view.amount} />
       </span>
     </li>
   );
