@@ -211,7 +211,7 @@ export function FieldFrame({
           // biome-ignore lint/a11y/useKeyWithClickEvents: a pointer aid; the field takes the keyboard's focus itself
           <span
             aria-hidden="true"
-            className="hidden shrink-0 cursor-text ps-4 pointer-fine:inline text-body-medium text-on-surface-variant"
+            className="hidden cursor-text py-2 ps-4 pointer-fine:inline text-body-medium text-on-surface-variant"
             onClick={() => document.getElementById(id)?.focus()}
           >
             {name}

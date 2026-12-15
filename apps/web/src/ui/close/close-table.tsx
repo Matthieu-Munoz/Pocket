@@ -91,7 +91,11 @@ export function CloseTable({ table }: { table: CloseTableView }) {
               <td className="px-2 text-end text-amount-body num-ink text-ink whitespace-nowrap">
                 {kind.real}
               </td>
-              <td className="px-2 text-end whitespace-nowrap">
+              {/* Compact: one amount column (the real); the plan goes
+                  under the name (audit question 3). */}
+              <td
+                className={cx("px-2 text-end whitespace-nowrap", STACK_SECOND)}
+              >
                 <PlannedBefore kind="kind" />
                 <span className="text-amount-body num-pencil text-pencil font-(--pencil-amount-body-font-weight)">
                   {kind.planned}
@@ -234,6 +238,14 @@ function LineRow({ row }: { row: CloseRowView }) {
         >
           {row.name}
         </Link>
+        {/* Over its plan: Home's `+20 €` tag (round 2, item 7) under the
+            name from medium, so _Prévu_ keeps one aligned figure per row
+            (audit question 4); not spoken (the difference says it). */}
+        {row.overTag ? (
+          <span aria-hidden="true" className="block pb-1 max-medium:hidden">
+            <OverTag>{row.overTag}</OverTag>
+          </span>
+        ) : null}
       </th>
       <td className="px-2 text-end text-amount-small num-ink text-ink whitespace-nowrap">
         {row.real}
@@ -245,16 +257,16 @@ function LineRow({ row }: { row: CloseRowView }) {
           "max-medium:ps-6",
         )}
       >
-        <span className="max-medium:flex max-medium:flex-wrap max-medium:items-baseline max-medium:justify-between max-medium:gap-x-4">
-          {/* Over its plan: Home's `+20 €` tag after the figure (round 2,
-              item 7), not spoken on its own (the difference says it). */}
+        {/* Compact: _prévu 68 €_ and the tag, then the words under them
+            (audit question 3). */}
+        <span className="max-medium:flex max-medium:flex-col max-medium:items-start max-medium:gap-y-0.5">
           <span className="inline-flex items-baseline gap-1.5">
             <PlannedBefore kind="line" />
             <span className="text-amount-small num-pencil text-pencil font-(--pencil-amount-small-font-weight)">
               {row.planned}
             </span>
             {row.overTag ? (
-              <span aria-hidden="true">
+              <span aria-hidden="true" className="medium:hidden">
                 <OverTag>{row.overTag}</OverTag>
               </span>
             ) : null}

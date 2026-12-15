@@ -292,7 +292,7 @@ describe("a closed month's summary (month-close.md § Closed month summary)", ()
     // Électricité: its name and real amount, then prévu 68 € +3,20 € and
     // the words on a line of their own, compact only.
     expect(html).toMatch(
-      /Électricité<\/a><\/th><td[^>]*>71,20 €<\/td><td class="[^"]*max-medium:basis-full[^"]*">(<[^>]*>)*prévu (<[^>]*>)*68 €(.(?!<\/td>))*<span class="[^"]*medium:hidden[^"]*">(<[^>]*>)*3,20 € de plus que prévu/,
+      /Électricité<\/a>(?:(?!<\/th>).)*<\/th><td[^>]*>71,20 €<\/td><td class="[^"]*max-medium:basis-full[^"]*">(<[^>]*>)*prévu (<[^>]*>)*68 €(.(?!<\/td>))*<span class="[^"]*medium:hidden[^"]*">(<[^>]*>)*3,20 € de plus que prévu/s,
     );
     // From medium, the words in their own column.
     expect(html).toMatch(
@@ -307,11 +307,15 @@ describe("a closed month's summary (month-close.md § Closed month summary)", ()
     );
   });
 
-  it("a line over its plan: Home's `+3,20 €` tag after the planned figure, the words in ink (round 2, item 7)", () => {
+  it("a line over its plan: Home's `+3,20 €` tag, the words in ink (round 2, item 7)", () => {
     const html = render(<ClosedSummary data={data(NOV)} />);
-    // In the Prévu column, after 68 €; hidden from screen readers.
+    // Compact: after prévu 68 €; from medium under the name, so Prévu keeps
+    // one figure (audit question 4); hidden from screen readers.
     expect(html).toMatch(
-      /68 €<\/span><span aria-hidden="true"><span class="[^"]*text-over[^"]*"[^>]*>\+3,20 €/,
+      /68 €<\/span><span aria-hidden="true" class="medium:hidden"><span class="[^"]*text-over[^"]*"[^>]*>\+3,20 €/,
+    );
+    expect(html).toMatch(
+      /Électricité<\/a><span aria-hidden="true" class="[^"]*max-medium:hidden[^"]*"><span class="[^"]*text-over[^"]*"[^>]*>\+3,20 €/,
     );
     expect(html).toMatch(
       /<td class="[^"]*text-over[^"]*max-medium:hidden[^"]*">(<[^>]*>)*3,20 € de plus que prévu/,
