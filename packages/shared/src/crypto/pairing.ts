@@ -83,15 +83,16 @@ function codeOf(text: string): string | null {
   const code = text.slice(hash + 1 + VERSION.length);
   const address = text.slice(0, hash);
   // No URL class: the phone's reads a custom scheme its own way.
-  const link = /^(https?|pocket):\/\/([^/?#@\s]+)(\/[^?]*)?$/i.exec(address);
+  const link = /^(https?:|pocket:)\/\/([^/?#@\s]+)(\/[^?]*)?$/i.exec(address);
   if (!link) return null;
   const scheme = (link[1] as string).toLowerCase();
   const host = (link[2] as string).toLowerCase();
-  if (scheme === "pocket") {
+  if (scheme === "pocket:") {
     return `/${host}` === PAIRING_PATH && link[3] === undefined ? code : null;
   }
   if (link[3] !== PAIRING_PATH) return null;
-  if (scheme === "http" && !isLocalHost(host.replace(/:\d+$/, ""))) return null;
+  if (scheme === "http:" && !isLocalHost(host.replace(/:\d+$/, "")))
+    return null;
   return code;
 }
 
