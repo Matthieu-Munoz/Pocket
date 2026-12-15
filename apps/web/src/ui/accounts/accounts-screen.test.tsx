@@ -191,9 +191,10 @@ describe("Comptes (accounts.md § Web layout)", () => {
     // Every amount drawn at compact sits in a column under its name.
     expect(livret).toMatch(/max-medium:flex-col/);
     expect(amounts.length).toBeGreaterThanOrEqual(4);
-    const loan = /<a[^>]*href="\/accounts\/loans\/[^"]*"[^>]*>.*?<\/a>/s.exec(
-      html,
-    )?.[0];
+    const loan =
+      /<a[^>]*href="\/accounts\/loans\/[^"]*"[^>]*>[\s\S]*?<\/a>/.exec(
+        html,
+      )?.[0];
     expect(loan).toMatch(/max-medium:flex-col/);
   });
 

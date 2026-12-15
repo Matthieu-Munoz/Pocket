@@ -292,7 +292,7 @@ describe("a closed month's summary (month-close.md § Closed month summary)", ()
     // Électricité: its name and real amount, then prévu 68 € +3,20 € and
     // the words on a line of their own, compact only.
     expect(html).toMatch(
-      /Électricité<\/a>(?:(?!<\/th>).)*<\/th><td[^>]*>71,20 €<\/td><td class="[^"]*max-medium:basis-full[^"]*">(<[^>]*>)*prévu (<[^>]*>)*68 €(.(?!<\/td>))*<span class="[^"]*medium:hidden[^"]*">(<[^>]*>)*3,20 € de plus que prévu/s,
+      /Électricité<\/a>(?:(?!<\/th>)[\s\S])*<\/th><td[^>]*>71,20 €<\/td><td class="[^"]*max-medium:basis-full[^"]*">(<[^>]*>)*prévu (<[^>]*>)*68 €(.(?!<\/td>))*<span class="[^"]*medium:hidden[^"]*">(<[^>]*>)*3,20 € de plus que prévu/,
     );
     // From medium, the words in their own column.
     expect(html).toMatch(

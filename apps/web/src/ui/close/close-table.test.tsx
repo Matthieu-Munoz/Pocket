@@ -58,11 +58,12 @@ const table: CloseTableView = {
 };
 
 const html = renderToStaticMarkup(<CloseTable table={table} />);
-const row = /<tr[^>]*>(?:(?!<\/tr>).)*Électricité(?:(?!<\/tr>).)*<\/tr>/s.exec(
-  html,
-)?.[0];
+const row =
+  /<tr[^>]*>(?:(?!<\/tr>)[\s\S])*Électricité(?:(?!<\/tr>)[\s\S])*<\/tr>/.exec(
+    html,
+  )?.[0];
 const cells = (tr: string) =>
-  [...tr.matchAll(/<(t[hd])[^>]*>((?:(?!<\/t[hd]>).)*)<\/t[hd]>/gs)].map(
+  [...tr.matchAll(/<(t[hd])[^>]*>((?:(?!<\/t[hd]>)[\s\S])*)<\/t[hd]>/g)].map(
     (m) => m[2] ?? "",
   );
 
@@ -72,23 +73,26 @@ describe("the over-plan tag sits under the line's name (audit question 4)", () =
     const [name, , planned] = cells(row);
     // From medium: under the name, not spoken.
     expect(name).toMatch(
-      /<span aria-hidden="true" class="[^"]*\bmax-medium:hidden\b[^"]*">.*\+3,20/s,
+      /<span aria-hidden="true" class="[^"]*\bmax-medium:hidden\b[^"]*">[\s\S]*\+3,20/,
     );
     // The Prévu cell holds one figure from medium; compact draws the tag
     // after _prévu 68 €_, under the name too.
     expect(planned).toMatch(
-      /<span aria-hidden="true" class="medium:hidden">.*\+3,20/s,
+      /<span aria-hidden="true" class="medium:hidden">[\s\S]*\+3,20/,
     );
   });
 });
 
 describe("compact keeps one amount column, the real (audit question 3)", () => {
   it("a kind's planned figure moves under its name", () => {
-    const kind = /<tr[^>]*>(?:(?!<\/tr>).)*Charges(?:(?!<\/tr>).)*<\/tr>/s.exec(
-      html,
-    )?.[0];
+    const kind =
+      /<tr[^>]*>(?:(?!<\/tr>)[\s\S])*Charges(?:(?!<\/tr>)[\s\S])*<\/tr>/.exec(
+        html,
+      )?.[0];
     if (!kind) throw new Error("no Charges row");
-    const planned = /<td class="([^"]*)">(?:(?!<\/td>).)*1 188,48/s.exec(kind);
+    const planned = /<td class="([^"]*)">(?:(?!<\/td>)[\s\S])*1 188,48/.exec(
+      kind,
+    );
     expect(planned?.[1]).toContain("max-medium:basis-full");
   });
 
