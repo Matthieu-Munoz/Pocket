@@ -109,7 +109,9 @@ if [[ "$health" != *"\"version\":\"$VERSION\""* ]]; then
   echo "Production does not report $VERSION: the deploy did not complete." >&2
   exit 1
 fi
-hashes="$(curl -fsS https://pocket-app.fr/api/build-hash.txt | head -1)"
+# Read whole, then its first line: `| head -1` closed the pipe on curl, whose
+# error 23 stopped the script here after a good deploy.
+hashes="$(curl -fsS https://pocket-app.fr/api/build-hash.txt)"
 if [[ "$hashes" != "# Pocket $VERSION:"* ]]; then
   echo "/api/build-hash.txt doesn't list $VERSION: the build hash wasn't published." >&2
   exit 1
