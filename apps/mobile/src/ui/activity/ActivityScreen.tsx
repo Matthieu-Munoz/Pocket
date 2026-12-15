@@ -302,13 +302,13 @@ function MonthView({
       monthRows({
         month,
         current: bounds.current,
-        rules,
+        calendar: ctx.counted,
         cachedMonths: data.months,
         transactions: data.transactions,
         older: NO_OLDER,
         hidden: NO_HIDDEN,
       }),
-    [month, bounds, rules, data],
+    [month, bounds, ctx, data],
   );
   const days = useMemo(() => groupByDay(rows ?? [], today), [rows, today]);
   const text = monthSwitcherText(month, today, rules, { menu: false });

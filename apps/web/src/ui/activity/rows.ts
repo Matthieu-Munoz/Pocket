@@ -28,9 +28,10 @@ import { relativeDay } from "./days";
 export type ActivityWorld = {
   today: IsoDate;
   rules: MonthStartRule[];
-  lines: readonly Line[];
+  lines: Line[];
   groups: readonly Group[];
-  accounts: readonly Pick<Account, "id" | "name">[];
+  /** Archived ones too: their names, and the months their rows are in. */
+  accounts: Account[];
   pots: readonly Pick<Pot, "id" | "name" | "accountId">[];
   /** Settings' default account: a row with no line shows its account only when it isn't this one. */
   defaultAccountId: Id | null;

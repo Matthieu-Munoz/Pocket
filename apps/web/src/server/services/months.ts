@@ -40,6 +40,7 @@ import {
 } from "@pocket/shared";
 import { conflict, type DbOrTx, listOrder, notFound } from "@/server/api";
 // automatic.ts reads month inputs from here too; both use the other only inside functions.
+import { accountOf } from "./accounts";
 import { ensureAutomaticLogged } from "./automatic";
 import { withPotBalances } from "./balances";
 // checkin.ts reads month inputs from here; both use the other only inside functions.
@@ -159,10 +160,12 @@ export async function loadWithRules(
         .from(pots)
         .orderBy(...listOrder(pots)),
     ),
-    accounts: await db
-      .select()
-      .from(accounts)
-      .orderBy(...listOrder(accounts)),
+    accounts: (
+      await db
+        .select()
+        .from(accounts)
+        .orderBy(...listOrder(accounts))
+    ).map(accountOf),
     closes: await listCloses(db),
   };
 }

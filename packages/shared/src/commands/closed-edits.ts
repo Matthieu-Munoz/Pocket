@@ -18,7 +18,7 @@ import {
   type LoggedTransaction,
 } from "../engine/closed-month-edits";
 import type { LocalState } from "../local/types";
-import { closedMonthsOf, ledgerRules } from "./late-changes";
+import { closedMonthsOf, ledgerCalendar } from "./late-changes";
 import type { CommandContext, RecordWrite } from "./types";
 
 /**
@@ -36,7 +36,7 @@ export function closedMonthEditWrites(
     before,
     after,
     closedMonthsOf(state),
-    ledgerRules(state),
+    ledgerCalendar(state),
   );
   return entries.map((e) => {
     const id = ctx.newId();

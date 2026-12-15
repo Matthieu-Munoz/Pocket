@@ -14,6 +14,7 @@ const ctx = {
   current: DEC,
   rules: exampleWorld.rules,
   overrides: exampleWorld.overrides,
+  accounts: exampleWorld.accounts,
   // Every live row on the line, from every month (instalmentProgress).
   transactions: exampleWorld.transactions,
 };

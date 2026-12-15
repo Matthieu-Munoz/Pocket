@@ -132,7 +132,7 @@ function LineActivity({
     const all = monthRows({
       month,
       current: bounds.current,
-      rules,
+      calendar: ctx.counted,
       cachedMonths: data.months,
       transactions: data.transactions,
       older: NO_OLDER,
@@ -142,7 +142,7 @@ function LineActivity({
     return lineId === "unplanned"
       ? unplannedTransactions(all, data.lines)
       : all.filter((t: Transaction) => t.lineId === lineId);
-  }, [month, bounds, rules, data, lineId]);
+  }, [month, bounds, ctx, data, lineId]);
   const days = useMemo(() => groupByDay(rows ?? [], today), [rows, today]);
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState<LineSheet | null>(null);
@@ -297,7 +297,7 @@ function LineActivity({
           lineMenu({
             month,
             closed,
-            planned: line ? plannedIn(line, month, rules) : false,
+            planned: line ? plannedIn(line, month, ctx.counted) : false,
             canMove: Boolean(header?.move),
           }).map(({ label, action }) => ({
             label,

@@ -3,7 +3,8 @@
 
 import type { MonthClose } from "../domain/months";
 import type { Cents, Id, MonthKey } from "../domain/primitives";
-import { addMonths, budgetMonthOf, budgetMonthRange } from "./calendar";
+import { countedMonthOf } from "./account-months";
+import { addMonths, budgetMonthRange } from "./calendar";
 import { closePreview, liveClose } from "./close";
 import { potCovered } from "./pots";
 import { planFor } from "./schedule";
@@ -129,7 +130,7 @@ export function lateChangeRows(
   let income = 0;
   let saved = 0;
   for (const tx of ctx.transactions) {
-    if ((tx.countsFor ?? budgetMonthOf(tx.date, ctx.rules)) !== close.month) {
+    if (countedMonthOf(tx, ctx) !== close.month) {
       continue;
     }
     const added = after(tx.createdAt);
@@ -237,7 +238,7 @@ function byGroup(input: MonthInput): GroupFigures[] {
   // Real: the month's rows.
   for (const tx of input.transactions) {
     if (tx.deletedAt !== null || tx.lineId === null) continue;
-    if ((tx.countsFor ?? budgetMonthOf(tx.date, input.rules)) !== input.month) {
+    if (countedMonthOf(tx, input) !== input.month) {
       continue;
     }
     const line = lines.get(tx.lineId);

@@ -16,6 +16,7 @@
 import {
   budgetMonthOf,
   capitalize,
+  countedMonthOf,
   formatDayMonth,
   type Id,
   type IsoDate,
@@ -29,7 +30,6 @@ import {
 import { canEditInAdd } from "../add/draft";
 import { ACTIVITY_COPY as C } from "./copy";
 import {
-  countedMonth,
   namedOf,
   type RowAvatar,
   type RowContext,
@@ -204,7 +204,7 @@ export function transactionDetail(
   if (tx.description)
     add("description", "notes", C.description, tx.description);
   if (tx.tags.length > 0) add("tags", "sell", C.tags, tx.tags.join(", "));
-  const counted = countedMonth(tx, ctx.rules);
+  const counted = countedMonthOf(tx, ctx.counted);
   const current = budgetMonthOf(ctx.today, ctx.rules);
   if (counted !== budgetMonthOf(tx.date, ctx.rules))
     add(

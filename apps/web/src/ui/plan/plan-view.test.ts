@@ -21,6 +21,7 @@ function ctx(lines: Line[] = exampleWorld.lines): PlanContext {
     groups: exampleWorld.groups,
     lines: lines.filter((l) => l.id !== exampleIds.lines.ordinateur),
     overrides: [],
+    accounts: exampleWorld.accounts,
   });
 }
 
@@ -157,6 +158,7 @@ describe("buildPlanView", () => {
       ),
       lines: [],
       overrides: [],
+      accounts: exampleWorld.accounts,
     });
     expect(
       buildPlanView({ month: DEC, current: DEC, ctx: archived }).groups.map(
@@ -177,6 +179,7 @@ describe("buildPlanView", () => {
         l.groupId === sorties?.id ? { ...l, archivedAt: at } : l,
       ),
       overrides: [],
+      accounts: exampleWorld.accounts,
     });
     const dec = buildPlanView({ month: DEC, current: DEC, ctx: archived });
     const group = dec.groups.find((g) => g.group.id === sorties?.id);

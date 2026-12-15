@@ -26,6 +26,7 @@ import {
   type Transaction,
 } from "@pocket/shared";
 import { notFound, validate } from "@/server/api";
+import { accountOf } from "./accounts";
 import {
   balanceOfAccount,
   balanceOfPot,
@@ -91,7 +92,7 @@ export async function correctBalance(
     };
     const current = pot
       ? balanceOfPot(pot, without).balance
-      : balanceOfAccount(account, without);
+      : balanceOfAccount(accountOf(account), without);
     const difference = body.balance - current;
 
     // Balances count from the account's starting date: on an account that
@@ -135,7 +136,7 @@ export async function correctBalance(
       .returning();
     if (!checked) throw notFound();
 
-    const [withBalance] = await withAccountBalances(tx, [checked]);
+    const [withBalance] = await withAccountBalances(tx, [accountOf(checked)]);
     if (!withBalance) throw new Error(`Account ${account.id} has no balance`);
     return { transaction, account: withBalance };
   });

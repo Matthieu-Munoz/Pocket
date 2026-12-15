@@ -5,6 +5,7 @@
 // page builds it on the server from the services' data; setup step 5 reuses
 // it for its margin.
 import {
+  type Account,
   type Cents,
   type Group,
   type Id,
@@ -34,6 +35,8 @@ export function planContext(input: {
   groups: Group[];
   lines: Line[];
   overrides: LineOverride[];
+  /** Archived ones too: a line follows its account's month. */
+  accounts: Account[];
 }): PlanContext {
   return {
     ...input,
@@ -41,7 +44,6 @@ export function planContext(input: {
     carried: [],
     pendingTransfers: [],
     pots: [],
-    accounts: [],
     closes: [],
   };
 }

@@ -53,6 +53,7 @@ export const accountCommands: CommandHandlers<
         ),
       archivedAt: null,
       checkedOn: null,
+      monthStart: [],
       ...created(ctx),
     };
     const writes = [accountWrite(row)];

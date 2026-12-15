@@ -5,14 +5,8 @@ import type { Line } from "../domain/lines";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
-import {
-  addMonths,
-  budgetMonthOf,
-  type DateRange,
-  daysLeft,
-  type MonthStartRule,
-  weekOf,
-} from "./calendar";
+import { countedMonthOf, rowCalendarKey } from "./account-months";
+import { addMonths, type DateRange, daysLeft, weekOf } from "./calendar";
 import { parisDayOf } from "./paris-day";
 import { potAvailable, potCovered } from "./pots";
 import {
@@ -36,42 +30,36 @@ import type {
 // ---- membership and amounts ----
 
 /**
- * The month a transaction belongs to: its `countsFor`, else the budget month
- * of its date. `input.transactions` may hold other months' rows (this week's
- * days in the previous month), so every formula decides membership here.
- */
-function monthOfTx(tx: Transaction, input: MonthInput): MonthKey {
-  return tx.countsFor ?? budgetMonthOf(tx.date, input.rules);
-}
-
-/**
- * Rows by the month they count for, per rows array and rules array (Phase 7,
- * F1: a view walks many months over the same history, and each formula used
- * to scan all of it). Rows and rules are data, never changed in place: a
- * new history is a new array.
+ * Rows by the month they count for (`countedMonthOf`), per rows array and
+ * calendar (`rowCalendarKey`; Phase 7, F1: a view walks many months over the
+ * same history, and each formula used to scan all of it). Rows, rules, lines
+ * and accounts are data, never changed in place: a new history is a new
+ * array. `input.transactions` may hold other months' rows (this week's days
+ * in the previous month), so every formula decides membership here.
  */
 const byMonth = new WeakMap<
   readonly Transaction[],
-  WeakMap<readonly MonthStartRule[], Map<MonthKey, Transaction[]>>
+  WeakMap<object, Map<MonthKey, Transaction[]>>
 >();
 
 /** The rows (live and deleted) that count for the input's month, in the input's order. */
 export function rowsOfMonth(input: MonthInput): Transaction[] {
-  let perRules = byMonth.get(input.transactions);
-  if (!perRules) {
-    perRules = new WeakMap();
-    byMonth.set(input.transactions, perRules);
+  let perCalendar = byMonth.get(input.transactions);
+  if (!perCalendar) {
+    perCalendar = new WeakMap();
+    byMonth.set(input.transactions, perCalendar);
   }
-  let months = perRules.get(input.rules);
+  const calendar = rowCalendarKey(input);
+  let months = perCalendar.get(calendar);
   if (!months) {
     months = new Map();
     for (const tx of input.transactions) {
-      const month = monthOfTx(tx, input);
+      const month = countedMonthOf(tx, input);
       const rows = months.get(month);
       if (rows) rows.push(tx);
       else months.set(month, [tx]);
     }
-    perRules.set(input.rules, months);
+    perCalendar.set(calendar, months);
   }
   return months.get(input.month) ?? [];
 }
@@ -570,7 +558,7 @@ function shifted(
   let plannedAfter: Cents;
   if (line.frequency === "weekly") {
     amount = (existing ?? 0) + delta;
-    const base = plannedIn(line, month, input.rules)
+    const base = plannedIn(line, month, input)
       ? weeklyBase(line, input.range)
       : 0;
     plannedAfter = base + amount;

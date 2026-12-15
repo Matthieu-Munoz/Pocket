@@ -188,7 +188,7 @@ export function ActivityScreen({
   const sections: Section[] = useMemo(
     () =>
       searching
-        ? groupMonths(rows, data.today, data.rules, pending).map((m) => ({
+        ? groupMonths(rows, data.today, data, pending).map((m) => ({
             key: m.month,
             title: m.title,
             days: m.days,
@@ -200,7 +200,7 @@ export function ActivityScreen({
               days: groupDays(rows, data.today, pending),
             },
           ],
-    [searching, rows, data.today, data.rules, pending],
+    [searching, rows, data, pending],
   );
   /** Headers count what is still there. */
   const liveDay = (day: DayGroup): DayGroup =>

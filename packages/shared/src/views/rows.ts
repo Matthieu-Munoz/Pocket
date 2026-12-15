@@ -14,7 +14,7 @@ import type { Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
 import { accountBalance, loanRemaining, potBalance } from "../engine/balances";
-import { budgetMonthOf, type MonthStartRule } from "../engine/calendar";
+import type { MonthStartRule } from "../engine/calendar";
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
 import { scoped } from "./read-scope";
@@ -72,14 +72,6 @@ function readTransactions(state: LocalState): Transaction[] {
 export function countLineTransactions(state: LocalState, lineId: Id): number {
   if (!state.get("line", lineId)) return 0;
   return state.all("transaction").filter((t) => t.lineId === lineId).length;
-}
-
-/** The month a transaction counts for: `countsFor`, else the budget month of its date. */
-export function countedMonth(
-  row: Pick<Transaction, "countsFor" | "date">,
-  rules: MonthStartRule[],
-): MonthKey {
-  return row.countsFor ?? budgetMonthOf(row.date, rules);
 }
 
 /** Every pending transfer, soft-deleted ones included, oldest first (createdAt, id). */

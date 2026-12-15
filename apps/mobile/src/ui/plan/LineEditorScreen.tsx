@@ -628,7 +628,12 @@ function LineEditor({
                 </View>
               ))}
               {/* Only when the line plans one of the sheet's months. */}
-              {overrideOffered(today, rules, data.closes, line) ? (
+              {overrideOffered(
+                today,
+                { rules, accounts: data.accounts },
+                data.closes,
+                line,
+              ) ? (
                 <View style={styles.textButton}>
                   <Button
                     variant="text"

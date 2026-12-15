@@ -25,6 +25,7 @@ import {
   type CloseResponse,
   closePreview,
   comingMonths,
+  countedMonthOf,
   type Id,
   type IsoDate,
   lateChange,
@@ -36,7 +37,6 @@ import {
   milestones,
   monthToClose,
   type PendingTransfer,
-  type Transaction,
 } from "@pocket/shared";
 import { monthInputFor } from "./month-input";
 import type { LocalData } from "./view";
@@ -195,11 +195,6 @@ function lateChangeId(from: MonthKey, into: MonthKey): Id {
   return `00000000-0000-7000-8000-${from.replace("-", "")}${into.replace("-", "")}` as Id;
 }
 
-/** The budget month a row counts for (as the engine reads it). */
-function countedMonth(tx: Transaction, rules: BootstrapResponse["rules"]) {
-  return tx.countsFor ?? budgetMonthOf(tx.date, rules);
-}
-
 /**
  * The rows a queued edit moved to another budget month (a date or a
  * _Compte pour_ changed), by id: the month their cached (server) version
@@ -218,8 +213,8 @@ export function countedBefore(
   for (const tx of local.transactions) {
     const was = before.get(tx.id);
     if (!was || was === tx) continue;
-    const from = countedMonth(was, rules);
-    if (from !== countedMonth(tx, rules)) out[tx.id] = from;
+    const from = countedMonthOf(was, cached);
+    if (from !== countedMonthOf(tx, cached)) out[tx.id] = from;
   }
   return out;
 }
@@ -244,8 +239,8 @@ export function withLateChanges(
   for (const tx of local.transactions) {
     const was = before.get(tx.id);
     if (was === tx) continue;
-    touched.add(countedMonth(tx, rules));
-    if (was) touched.add(countedMonth(was, rules));
+    touched.add(countedMonthOf(tx, cached));
+    if (was) touched.add(countedMonthOf(was, cached));
   }
 
   let carried = local.carried;

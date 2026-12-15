@@ -7,6 +7,7 @@ import type { Line } from "../domain/lines";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
+import { countedMonthOf } from "./account-months";
 import { addMonths, budgetMonthOf, monthsBetween } from "./calendar";
 import {
   instalmentMonths,
@@ -135,7 +136,7 @@ export function potTargetPace(
   if (targetMonth === null || targetMonth < current) return pace;
 
   const settledNow = savings.filter((l) => lineActuals(l, input).has(current));
-  const plannedNow = savings.filter((l) => plannedIn(l, current, input.rules));
+  const plannedNow = savings.filter((l) => plannedIn(l, current, input));
   const allSettled =
     plannedNow.length > 0 && plannedNow.every((l) => settledNow.includes(l));
   const first = allSettled ? addMonths(current, 1) : current;
@@ -191,7 +192,7 @@ function setAsideTarget(
       const month = addMonths(current, i);
       if (found !== null && month >= found.month) break;
       if (line.endMonth !== null && month > line.endMonth) break;
-      if (!plannedIn(line, month, input.rules)) continue;
+      if (!plannedIn(line, month, input)) continue;
       if (i === 0 && settled.has(month)) continue;
       found = {
         lineId: line.id,
@@ -414,7 +415,7 @@ function lineActuals(line: Line, input: PlanContext): Map<MonthKey, Cents> {
   const actuals = new Map<MonthKey, Cents>();
   for (const tx of input.transactions) {
     if (tx.deletedAt !== null || tx.lineId !== line.id) continue;
-    const month = tx.countsFor ?? budgetMonthOf(tx.date, input.rules);
+    const month = countedMonthOf(tx, input);
     const amount =
       tx.type === "refund"
         ? -tx.amount

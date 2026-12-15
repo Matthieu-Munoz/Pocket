@@ -4,19 +4,19 @@
 // bottom of the month; while searching, months above the days. Pure.
 import {
   addDays,
-  budgetMonthOf,
   type Cents,
   capitalize,
+  countedMonthOf,
   dayTotals,
   formatMoney,
   type IsoDate,
   isoWeekday,
   type MonthKey,
-  type MonthStartRule,
   monthName,
   type PendingTransfer,
   parseIsoDate,
   parseMonthKey,
+  type RowContext,
   spokenMoney,
   type Transaction,
 } from "@pocket/shared";
@@ -190,19 +190,19 @@ export function monthTitle(month: MonthKey, today: IsoDate): string {
 
 /**
  * Search results (patterns § Results): under the month each row counts for
- * (its stored `countsFor`, else its date's budget month), newest month first,
+ * (`countedMonthOf`), newest month first,
  * then by day.
  */
 export function groupMonths(
   txs: Transaction[],
   today: IsoDate,
-  rules: MonthStartRule[],
+  ctx: RowContext,
   pending: readonly PendingTransfer[] = [],
 ): MonthSection[] {
   const months = new Map<MonthKey, Transaction[]>();
   for (const tx of txs) {
     if (tx.deletedAt !== null) continue;
-    const month = tx.countsFor ?? budgetMonthOf(tx.date, rules);
+    const month = countedMonthOf(tx, ctx);
     const rows = months.get(month);
     if (rows) rows.push(tx);
     else months.set(month, [tx]);

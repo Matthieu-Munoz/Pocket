@@ -3,15 +3,17 @@
 // novembre runs 5 novembre → 4 décembre, décembre 5 décembre → 4 janvier.
 import { describe, expect, it } from "vitest";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
-import type { MonthStartRule } from "./calendar";
+import type { RowContext } from "./account-months";
 import {
   closedMonthEditsFor,
   type LoggedTransaction,
 } from "./closed-month-edits";
 
-const rules: MonthStartRule[] = [
-  { fromMonth: "2026-01" as MonthKey, startDay: 5 },
-];
+const ctx: RowContext = {
+  rules: [{ fromMonth: "2026-01" as MonthKey, startDay: 5 }],
+  lines: [],
+  accounts: [],
+};
 const OCT = "2026-10" as MonthKey;
 const NOV = "2026-11" as MonthKey;
 const DEC = "2026-12" as MonthKey;
@@ -23,7 +25,7 @@ const row = (fields: Partial<LoggedTransaction> = {}): LoggedTransaction => ({
   amount: 1200,
   date: "2026-11-20" as IsoDate,
   countsFor: null,
-  accountId: "a",
+  accountId: "a" as Id,
   lineId: null,
   name: "Pharmacie",
   paidFromPotId: null,
@@ -41,7 +43,7 @@ const log = (
   after: LoggedTransaction | null,
   closed: MonthKey[] = [NOV],
 ) =>
-  closedMonthEditsFor(before, after, closed, rules).map((e) => [
+  closedMonthEditsFor(before, after, closed, ctx).map((e) => [
     e.month,
     e.kind,
     e.transactionId,
@@ -54,7 +56,9 @@ describe("closedMonthEditsFor: one row per closed month a write touches", () => 
 
   it("edited in closed novembre: the amount, the line, the tags, the pot", () => {
     expect(log(row(), row({ amount: 1500 }))).toEqual([[NOV, "edited", id]]);
-    expect(log(row(), row({ lineId: "l" }))).toEqual([[NOV, "edited", id]]);
+    expect(log(row(), row({ lineId: "l" as Id }))).toEqual([
+      [NOV, "edited", id],
+    ]);
     expect(log(row(), row({ tags: ["t"] }))).toEqual([[NOV, "edited", id]]);
     expect(log(row(), row({ paidFromPotId: "p" }))).toEqual([
       [NOV, "edited", id],

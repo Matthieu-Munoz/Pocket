@@ -46,6 +46,7 @@ import {
 } from "@pocket/shared";
 import type { z } from "zod";
 import { type DbOrTx, validate } from "@/server/api";
+import { accountOf } from "./accounts";
 import { ensureAutomaticLogged } from "./automatic";
 import { balanceOfAccount, loadBalanceInputs } from "./balances";
 import { CACHED_MONTHS_BEFORE } from "./bootstrap";
@@ -208,7 +209,7 @@ async function balanceCheckOf(
   if (!account) return null;
   return {
     accountId: account.id,
-    balance: balanceOfAccount(account, await loadBalanceInputs(db)),
+    balance: balanceOfAccount(accountOf(account), await loadBalanceInputs(db)),
   };
 }
 

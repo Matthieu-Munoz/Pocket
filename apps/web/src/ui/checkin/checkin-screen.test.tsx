@@ -99,7 +99,7 @@ function data(patch: Partial<ReviewInput> = {}, more: Partial<Review> = {}) {
     rules: W.rules,
     groups: W.groups,
     lines: W.lines,
-    accounts: W.accounts.map((a) => ({ id: a.id as Id, name: a.name })),
+    accounts: W.accounts,
     pots: W.pots,
     defaultAccountId: X.accounts.compteCourant as Id,
     chips: [

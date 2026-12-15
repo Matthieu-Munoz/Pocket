@@ -90,6 +90,7 @@ export function planScreenData(
     archivedLines: data.archivedLines,
     overrides: data.overrides,
     accounts: data.accounts,
+    calendarAccounts: data.ctx.accounts,
     pots: data.pots,
     instalmentTransactions: data.instalmentTransactions,
     defaultAccountId: data.settings.defaultAccountId,

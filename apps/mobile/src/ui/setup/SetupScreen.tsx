@@ -128,6 +128,7 @@ export function SetupScreen({ param }: { param: string | undefined }) {
       today,
     ),
     rules,
+    accounts: data.accounts,
   };
   const value: SetupContextValue = {
     step,

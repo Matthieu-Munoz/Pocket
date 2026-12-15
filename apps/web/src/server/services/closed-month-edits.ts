@@ -65,7 +65,8 @@ export async function logClosedMonthEdits(
     before,
     after,
     await closedMonths(db),
-    rules,
+    // This database has no own month for an account: the budget's for every row.
+    { rules, lines: [], accounts: [] },
   );
   if (edits.length === 0) return;
   await db

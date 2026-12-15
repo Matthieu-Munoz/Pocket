@@ -10,12 +10,14 @@ import {
   type TransactionsListResponse,
   transactionsListQuerySchema,
 } from "../api/transactions";
+import { ledgerCalendar } from "../commands/late-changes";
 import { SCHEMA_MESSAGES } from "../domain/messages";
 import { type Id, idSchema, isoDateSchema } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
+import { countedMonthOf } from "../engine/account-months";
 import { amountQuery, searchKey } from "../format/search";
 import type { LocalState } from "../local/types";
-import { countedMonth, transactionsOf } from "./rows";
+import { transactionsOf } from "./rows";
 import {
   check,
   conflict,
@@ -234,9 +236,14 @@ function matchingRows(
   const inList = (list: readonly string[] | undefined, v: string | null) =>
     v !== null && list?.includes(v) === true;
 
+  const calendar = ledgerCalendar(state, rules);
   const rows = transactionsOf(state).filter((t) => {
     if (!query.deleted && t.deletedAt !== null) return false;
-    if (!searching && query.month && countedMonth(t, rules) !== query.month)
+    if (
+      !searching &&
+      query.month &&
+      countedMonthOf(t, calendar) !== query.month
+    )
       return false;
     if (!matches(t)) return false;
     if (query.lineId !== undefined || query.unplanned) {

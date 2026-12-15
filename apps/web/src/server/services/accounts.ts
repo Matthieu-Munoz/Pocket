@@ -26,6 +26,15 @@ import { claimDefaultAccount, ensureSettings } from "./settings";
 
 const { accounts, lines, transactions } = schema;
 
+/**
+ * A row as the domain's account. This database has no own month for an
+ * account (owner round 3 keeps it in the sealed records only): always _Comme
+ * le budget_.
+ */
+export function accountOf(row: typeof accounts.$inferSelect): Account {
+  return { ...row, monthStart: [] };
+}
+
 export async function listAccounts(
   db: Db,
   { archived }: { archived?: boolean },
@@ -35,7 +44,7 @@ export async function listAccounts(
     .from(accounts)
     .where(archivedFilter(accounts, archived))
     .orderBy(...listOrder(accounts));
-  return withAccountBalances(db, rows);
+  return withAccountBalances(db, rows.map(accountOf));
 }
 
 export async function getAccount(db: Db, id: Id): Promise<Account> {
@@ -43,7 +52,7 @@ export async function getAccount(db: Db, id: Id): Promise<Account> {
     where: (a, { eq }) => eq(a.id, id),
   });
   if (!row) throw notFound();
-  return row;
+  return accountOf(row);
 }
 
 /**
@@ -58,8 +67,12 @@ export async function createAccountOnce(
   return createOnce({
     id: body.id,
     table: "accounts",
-    find: (id) =>
-      db.query.accounts.findFirst({ where: (r, { eq }) => eq(r.id, id) }),
+    find: async (id) => {
+      const row = await db.query.accounts.findFirst({
+        where: (r, { eq }) => eq(r.id, id),
+      });
+      return row && accountOf(row);
+    },
     create: async () => {
       return db.transaction(async (tx) => {
         const sortOrder = body.sortOrder ?? (await nextSortOrder(tx, accounts));
@@ -69,7 +82,7 @@ export async function createAccountOnce(
           .returning();
         if (!row) throw new Error("Insert returned no row");
         if (row.kind !== "loan") await claimDefaultAccount(tx, row.id);
-        return row;
+        return accountOf(row);
       });
     },
   });
@@ -104,7 +117,7 @@ export async function patchAccount(
       .where(sql`${accounts.id} = ${id}`)
       .for("update");
     if (!current) throw notFound();
-    if (Object.keys(patch).length === 0) return current;
+    if (Object.keys(patch).length === 0) return accountOf(current);
     if (patch.kind && patch.kind !== "savings" && current.kind === "savings") {
       const pot = await tx.query.pots.findFirst({
         columns: { id: true },
@@ -135,7 +148,7 @@ export async function patchAccount(
       .where(sql`${accounts.id} = ${id}`)
       .returning();
     if (!row) throw notFound();
-    return row;
+    return accountOf(row);
   });
 }
 
@@ -149,7 +162,7 @@ export async function archiveAccount(db: Db, id: Id): Promise<Account> {
     .where(sql`${accounts.id} = ${id}`)
     .returning();
   if (!row) throw notFound();
-  return row;
+  return accountOf(row);
 }
 
 export async function unarchiveAccount(db: Db, id: Id): Promise<Account> {
@@ -159,5 +172,5 @@ export async function unarchiveAccount(db: Db, id: Id): Promise<Account> {
     .where(sql`${accounts.id} = ${id}`)
     .returning();
   if (!row) throw notFound();
-  return row;
+  return accountOf(row);
 }

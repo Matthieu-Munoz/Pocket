@@ -58,7 +58,7 @@ describe("dayLabel", () => {
 
 describe("monthTransactions", () => {
   it("keeps the live ones that count for the month", () => {
-    const dec = monthTransactions(b.transactions, m("2026-12"), b.rules);
+    const dec = monthTransactions(b.transactions, m("2026-12"), b);
     const ids = dec.map((t) => t.id);
     expect(ids).toContain(T.croquettes);
     expect(ids).toContain(T.salaire);
@@ -72,13 +72,29 @@ describe("monthTransactions", () => {
       countsFor: m("2026-12"),
     });
     const gone = like("2", { deletedAt: "2026-12-10T09:00:00.000Z" });
-    const dec = monthTransactions([early, gone], m("2026-12"), b.rules);
+    const dec = monthTransactions([early, gone], m("2026-12"), b);
     expect(dec.map((t) => t.id)).toEqual([early.id]);
+  });
+  it("places a row with no stored month by its line's account's month", () => {
+    const row = {
+      ...byId(T.coursesDimanche),
+      date: d("2027-01-03"),
+      countsFor: null,
+    };
+    const accounts = b.accounts.map((a) =>
+      a.id === ids.accounts.carteTitresRestaurant
+        ? { ...a, monthStart: [{ fromMonth: m("2026-12"), startDay: 2 }] }
+        : a,
+    );
+    const january = (data: typeof b) =>
+      monthTransactions([row], m("2027-01"), rowContext(data).counted);
+    expect(january(b)).toEqual([]);
+    expect(january({ ...b, accounts })).toEqual([row]);
   });
 });
 
 describe("groupByDay (décembre, today Thursday 10)", () => {
-  const dec = monthTransactions(b.transactions, m("2026-12"), b.rules);
+  const dec = monthTransactions(b.transactions, m("2026-12"), b);
   const days = groupByDay(dec, b.today);
 
   it("groups by day, newest first", () => {
@@ -211,7 +227,7 @@ describe("groupByMonth (search results)", () => {
     const months = groupByMonth(
       [byId(T.croquettes), old, byId(T.carburant)],
       b.today,
-      b.rules,
+      b,
     );
     expect(months.map((g) => g.title)).toEqual(["Décembre", "Décembre 2025"]);
     expect(months[0]?.days.map((day) => day.label)).toEqual([
@@ -549,7 +565,7 @@ describe("rowText", () => {
 // a row from elsewhere adds its own key and moves none of the others, so
 // React keeps every mounted row and the scroll view where it is.
 describe("a sync keeps Activity's rows (Y11)", () => {
-  const dec = monthTransactions(b.transactions, m("2026-12"), b.rules);
+  const dec = monthTransactions(b.transactions, m("2026-12"), b);
   const before = groupByDay(dec, b.today);
   const pulled = like(T.croquettes, {
     id: tid("sync-pulled"),

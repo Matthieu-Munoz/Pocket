@@ -13,6 +13,7 @@ import {
   type CarriedEntry,
   type Cents,
   type CheckInBanner,
+  countedMonthOf,
   type DueItem,
   dueItems,
   type Group,
@@ -83,7 +84,7 @@ function unplannedOf(input: MonthInput): UnplannedSummary {
   for (const tx of input.transactions) {
     if (tx.deletedAt !== null) continue;
     if (tx.lineId !== null && lineIds.has(tx.lineId)) continue;
-    const counted = tx.countsFor ?? budgetMonthOf(tx.date, input.rules);
+    const counted = countedMonthOf(tx, input);
     if (counted !== input.month) continue;
     if (tx.type === "expense") {
       const uncovered = tx.amount - potCovered(tx, input.pendingTransfers);

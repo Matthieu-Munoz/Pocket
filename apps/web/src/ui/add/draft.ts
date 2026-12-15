@@ -491,15 +491,20 @@ export function setCountsFor(draft: AddDraft, month: MonthKey): AddDraft {
   return { ...draft, countsFor: month };
 }
 
-/** What the counts-for rule suggests for the draft's line and date. */
+/** What the counts-for rule suggests for the draft's line, account and date. */
 function suggestedCountsFor(
-  draft: Pick<AddDraft, "lineId" | "date">,
+  draft: Pick<AddDraft, "lineId" | "date" | "accountId">,
   ctx: AddContext,
 ): MonthKey {
   return countsForMonth(
-    { lineId: draft.lineId, date: draft.date, countsFor: null } as Transaction,
+    {
+      lineId: draft.lineId,
+      accountId: draft.accountId,
+      date: draft.date,
+      countsFor: null,
+    } as Transaction,
     ctx.lines,
-    ctx.rules,
+    ctx,
   );
 }
 
@@ -764,6 +769,7 @@ export function draftFromTransaction(
         : "expense";
   const base = {
     lineId: tx.lineId,
+    accountId: tx.accountId,
     date: tx.date,
   };
   // A stored month that the rule would give anyway follows the rule; one

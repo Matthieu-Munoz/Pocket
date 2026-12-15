@@ -52,6 +52,7 @@ describe("step 5's groups, in the owner's order", () => {
         groups: exampleWorld.groups,
         lines,
         overrides: [],
+        accounts: exampleWorld.accounts,
       }),
       showNotStarted: true,
       showOffMonth: true,

@@ -3,6 +3,7 @@
 // full one. Both from pots-shared's `instalmentView` over `instalmentProgress`.
 // Pure: no React.
 import {
+  type Account,
   budgetMonthRange,
   type InstalmentView,
   instalmentProgress,
@@ -23,6 +24,8 @@ export type InstalmentContext = {
   current: MonthKey;
   rules: MonthStartRule[];
   overrides: LineOverride[];
+  /** Archived ones too: a line follows its account's month. */
+  accounts: Account[];
   /** Every live row on the instalment lines, from every month. */
   transactions: Transaction[];
 };
@@ -46,7 +49,7 @@ export function instalmentViews(
     carried: [],
     pendingTransfers: [],
     pots: [],
-    accounts: [],
+    accounts: ctx.accounts,
     closes: [],
   };
   for (const line of instalments) {

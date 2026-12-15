@@ -34,7 +34,8 @@
       "startingDate": "2026-12-01",
       "sortOrder": 0,
       "archivedAt": null,
-      "checkedOn": null
+      "checkedOn": null,
+      "monthStart": []
     },
     {
       "id": "01939a00-0000-7000-8000-000000000102",
@@ -46,7 +47,8 @@
       "startingDate": "2026-12-01",
       "sortOrder": 1,
       "archivedAt": null,
-      "checkedOn": null
+      "checkedOn": null,
+      "monthStart": []
     },
     {
       "id": "01939a00-0000-7000-8000-000000000103",
@@ -58,7 +60,8 @@
       "startingDate": "2026-12-01",
       "sortOrder": 2,
       "archivedAt": null,
-      "checkedOn": null
+      "checkedOn": null,
+      "monthStart": []
     },
     {
       "id": "01939a00-0000-7000-8000-000000000104",
@@ -70,7 +73,8 @@
       "startingDate": "2026-12-01",
       "sortOrder": 3,
       "archivedAt": null,
-      "checkedOn": null
+      "checkedOn": null,
+      "monthStart": []
     },
     {
       "id": "01939a00-0000-7000-8000-000000000105",
@@ -82,7 +86,8 @@
       "startingDate": "2026-12-01",
       "sortOrder": 4,
       "archivedAt": null,
-      "checkedOn": null
+      "checkedOn": null,
+      "monthStart": []
     },
     {
       "id": "01939a00-0000-7000-8000-000000000106",
@@ -94,7 +99,8 @@
       "startingDate": "2026-12-01",
       "sortOrder": 5,
       "archivedAt": null,
-      "checkedOn": null
+      "checkedOn": null,
+      "monthStart": []
     }
   ],
   "pots": [
