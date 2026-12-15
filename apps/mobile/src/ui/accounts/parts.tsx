@@ -433,7 +433,11 @@ export function InstalmentBar({
 
 // ---- rows ----
 
-/** An account in Comptes (72dp, two lines): name, meta, balance in ink. */
+/**
+ * An account in Comptes (72dp, two lines): name, meta, balance in ink,
+ * `amount.title`, heavier than its nested pots' `amount.body` (audit
+ * question 12).
+ */
 export function AccountRowItem({
   item,
   onPress,
@@ -473,7 +477,8 @@ export function AccountRowItem({
           <Money
             text={view.balance}
             style={[
-              amountTextStyle("body", "real"),
+              // The account outweighs its nested pots (audit question 12).
+              amountTextStyle("title", "real"),
               { color: muted ? main : theme.pocket.ink },
             ]}
           />
@@ -645,6 +650,20 @@ export function UnassignedRowItem({
 }) {
   const theme = useTheme();
   const nameMin = useNameMin();
+  if (row.balance === null)
+    // Pots over the balance: a sentence, nothing on the amount column.
+    return (
+      <View
+        accessible
+        accessibilityLabel={row.spoken}
+        style={styles.unassigned}
+      >
+        <Money
+          text={row.label}
+          style={[textStyle("bodyMedium"), { color: theme.pocket.ink }]}
+        />
+      </View>
+    );
   return (
     <View accessible accessibilityLabel={row.spoken} style={styles.unassigned}>
       <View style={styles.split}>

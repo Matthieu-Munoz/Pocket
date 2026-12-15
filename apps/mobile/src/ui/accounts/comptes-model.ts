@@ -74,15 +74,25 @@ export type PendingItem = {
   potId: Id | null;
 };
 
-/** _Non attribué_: what a savings account holds outside its pots (ink, no avatar). */
+/**
+ * _Non attribué_: what a savings account holds outside its pots (ink, no
+ * avatar). Pots holding more than the account: the sentence _Les poches
+ * dépassent le solde de 20 €._ instead, the excess unsigned, no balance
+ * (accounts.md § Pots holding more than the account, audit item 14).
+ */
 export type UnassignedRow = {
   cents: Cents;
   label: string;
-  /** _203,32 €_ (real: cents always; − only below zero). */
-  balance: string;
-  /** _Non attribué, 203 euros 32._ */
+  /** _203,32 €_ (real: cents always); null for the over sentence. */
+  balance: string | null;
+  /** _Non attribué, 203 euros 32._, or the sentence. */
   spoken: string;
 };
+
+/** _Les poches dépassent le solde de 20 €._ (09-content, audit item 14). */
+export function potsOverText(excess: Cents): string {
+  return `Les poches dépassent le solde de ${formatMoney(excess)}.`;
+}
 
 export type PotItem = {
   id: Id;
@@ -266,6 +276,10 @@ export function inAccount<P extends { accountId: Id; balance: Cents }>(
 /** _Non attribué_'s row; null when nothing is outside the pots. */
 function unassignedRow(cents: Cents): UnassignedRow | null {
   if (cents === 0) return null;
+  if (cents < 0) {
+    const text = potsOverText(-cents as Cents);
+    return { cents, label: text, balance: null, spoken: text };
+  }
   const label = ACCOUNTS_COPY.unassigned;
   return {
     cents,

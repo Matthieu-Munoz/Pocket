@@ -309,7 +309,9 @@ describe("pots nested under their account (accounts.md § Android layout, A1)", 
   const theme = themeFor("light");
   const style = (tree: Tree, text: string) => tree.text(text).style;
 
-  it("the nested row starts at the account name's edge, its balance in the account's amount.body ink", () => {
+  // Audit question 12 (decided 15 December): the account outweighs its
+  // pots, amount.title over their amount.body, as the web draws it.
+  it("the nested row starts at the account name's edge, its balance amount.body ink, one step under the account's amount.title", () => {
     expect(NEST_INDENT).toBe(16 + 40 + 16);
     const tree = render(
       <PotRowItem item={voyage} onPress={noop} onShowPending={noop} />,
@@ -321,7 +323,12 @@ describe("pots nested under their account (accounts.md § Android layout, A1)", 
     );
     const balance = style(tree, "1 800,00 €");
     expect(balance).toMatchObject(amountTextStyle("body", "real"));
-    expect(balance.fontSize).toBe(style(accountTree, "84,20 €").fontSize);
+    const accountBalance = style(accountTree, "84,20 €");
+    expect(accountBalance).toMatchObject(amountTextStyle("title", "real"));
+    expect(accountBalance.color).toBe(theme.pocket.ink);
+    expect(Number(balance.fontSize)).toBeLessThan(
+      Number(accountBalance.fontSize),
+    );
     expect(balance.color).toBe(theme.pocket.ink);
     expect(style(tree, "Voyage")).toMatchObject(textStyle("bodyLarge"));
   });
@@ -386,6 +393,25 @@ describe("pots nested under their account (accounts.md § Android layout, A1)", 
     expect(outer?.props.accessible).toBe(true);
     expect(outer?.props.accessibilityLabel).toBe("Non attribué, 203 euros 32.");
     expect(outer?.style.paddingStart).toBe(NEST_INDENT + 40 + 16);
+  });
+});
+
+// Audit item 14 (decided 15 December): pots holding more than the account
+// close the list with a sentence, not a negative Non attribué.
+describe("pots over their account's balance", () => {
+  it("the last row is the sentence: bodyMedium ink, nothing on the amount column, one stop", () => {
+    const sentence = "Les poches dépassent le solde de 20 €.";
+    const tree = render(
+      <UnassignedRowItem
+        row={{ label: sentence, balance: null, spoken: sentence }}
+      />,
+    );
+    const text = tree.text(sentence);
+    expect(text.style).toMatchObject(textStyle("bodyMedium"));
+    expect(text.style.color).toBe(themeFor("light").pocket.ink);
+    expect(tree.nodes.filter((n) => n.type === "Text")).toHaveLength(1);
+    const [outer] = tree.nodes;
+    expect(outer?.props.accessibilityLabel).toBe(sentence);
   });
 });
 

@@ -53,16 +53,17 @@ describe("BandHeader", () => {
       />,
     );
     const stop = tree.nodes.find((n) => n.type === "Pressable");
-    expect(stop?.props.accessibilityRole).toBe("header");
+    if (!stop) throw new Error("no toggle");
+    expect(stop.props.accessibilityRole).toBe("header");
     expect(stop?.props.accessibilityLabel).toBe(
       "Épargne, 329 euros 17 prévus.",
     );
     expect(stop?.props.accessibilityState).toEqual({ expanded: false });
-    (stop?.props.onPress as () => void)();
+    (stop.props.onPress as () => void)();
     expect(onToggle).toHaveBeenCalledOnce();
-    expect(
-      tree.nodes.some((n) => n.props.testID === "icon-expand_more"),
-    ).toBe(true);
+    expect(tree.nodes.some((n) => n.props.testID === "icon-expand_more")).toBe(
+      true,
+    );
     const menu = tree.nodes.find((n) => n.props.testID === "menu");
     expect(tree.nodes.indexOf(menu as never)).toBeGreaterThan(
       tree.nodes.indexOf(stop as never),
@@ -72,9 +73,9 @@ describe("BandHeader", () => {
   it("with groups under it: a plain heading, no chevron", () => {
     const tree = render(<BandHeader kind="bill" subtotal={subtotal} />);
     expect(tree.nodes.some((n) => n.type === "Pressable")).toBe(false);
-    expect(
-      tree.nodes.some((n) => n.props.testID === "icon-expand_more"),
-    ).toBe(false);
+    expect(tree.nodes.some((n) => n.props.testID === "icon-expand_more")).toBe(
+      false,
+    );
     const stop = tree.nodes.find((n) => n.props.accessible === true);
     expect(stop?.props.accessibilityRole).toBe("header");
   });

@@ -5,6 +5,7 @@
 import {
   ACCOUNTS_COPY,
   accountRowView,
+  type Cents,
   ERROR_MESSAGES,
   type Id,
 } from "@pocket/shared";
@@ -48,7 +49,12 @@ import {
   archivedPotView,
   unarchivePotSteps,
 } from "./archived-model";
-import { ACCOUNT_ICONS, type PendingItem, potAvatar } from "./comptes-model";
+import {
+  ACCOUNT_ICONS,
+  type PendingItem,
+  potAvatar,
+  potsOverText,
+} from "./comptes-model";
 import { accountDetail, loanDetail, potDetail } from "./detail-model";
 import {
   AccountRowItem,
@@ -260,17 +266,26 @@ export function AccountDetailScreen({ id }: { id: Id }) {
                 onPress={() => openPot(p.id)}
               />
             ))}
-            <ListRow
-              leading={<View style={styles.avatarSpace} />}
-              title={ACCOUNTS_COPY.unassigned}
-              trailing={
-                <MoneyText
-                  cents={detail.inAccount.unassigned}
-                  kind="real"
-                  centsMode="always"
-                />
-              }
-            />
+            {detail.inAccount.unassigned < 0 ? (
+              // Pots over the balance: the sentence, no negative figure
+              // (accounts.md, audit item 14).
+              <ListRow
+                leading={<View style={styles.avatarSpace} />}
+                title={potsOverText(-detail.inAccount.unassigned as Cents)}
+              />
+            ) : (
+              <ListRow
+                leading={<View style={styles.avatarSpace} />}
+                title={ACCOUNTS_COPY.unassigned}
+                trailing={
+                  <MoneyText
+                    cents={detail.inAccount.unassigned}
+                    kind="real"
+                    centsMode="always"
+                  />
+                }
+              />
+            )}
           </>
         ) : null}
         <History days={detail.history} />

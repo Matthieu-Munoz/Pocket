@@ -14,10 +14,10 @@ import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 import { bootstrapFixture } from "@/data/test-fixtures";
 import {
+  bandAlone,
   buildPlanContext,
   monthBounds,
   type PlanSource,
-  bandAlone,
   planContextOf,
   planSourceFrom,
   planView,

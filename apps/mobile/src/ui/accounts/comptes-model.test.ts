@@ -229,6 +229,31 @@ describe("comptesModel on the seed", () => {
     expect(nested?.unassigned).toBeNull();
   });
 
+  it("pots holding more than Livret A: the sentence, never a negative figure (audit item 14)", () => {
+    const m = model(
+      local((b) => {
+        // Épargne générale holds 20 € more than Livret A has outside its pots.
+        b.pots = b.pots.map((p) =>
+          p.id === ids.pots.epargneGenerale
+            ? {
+                ...p,
+                startingBalance: p.startingBalance + 20332 + 2000,
+                balance: p.balance + 20332 + 2000,
+              }
+            : p,
+        );
+      }),
+    );
+    const unassigned = m.accounts.find((a) => a.id === ids.accounts.livretA)
+      ?.inAccount?.unassigned;
+    expect(unassigned?.cents).toBe(-2000);
+    expect(unassigned?.balance).toBeNull();
+    expect(plain(unassigned?.label)).toBe(
+      "Les poches dépassent le solde de 20 €.",
+    );
+    expect(unassigned?.spoken).toBe(unassigned?.label);
+  });
+
   it("_Prêts_: the two loans, then Ordinateur's instalments", () => {
     const m = model();
     expect(m.showLoans).toBe(true);
