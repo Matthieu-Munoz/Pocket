@@ -22,7 +22,7 @@ import {
 import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
 import { inReadScope } from "./read-scope";
-import { MAX_LIST_LIMIT, searchTransactions } from "./search";
+import { searchAllTransactions, searchTransactions } from "./search";
 import {
   allPendingTransfersOf,
   getTransactionOf,
@@ -134,19 +134,8 @@ function activityBundleOnce(
   const pendingTransfers = allPendingTransfersOf(state);
 
   const results = (): Transaction[] => {
-    const out: Transaction[] = [];
-    let cursor: string | undefined;
-    do {
-      const page = searchTransactions(state, {
-        ...query,
-        limit: MAX_LIST_LIMIT,
-        cursor,
-      });
-      if (isRefusal(page)) return out;
-      out.push(...page.transactions);
-      cursor = page.nextCursor ?? undefined;
-    } while (cursor);
-    return out;
+    const all = searchAllTransactions(state, query);
+    return isRefusal(all) ? [] : all;
   };
 
   let transactions: Transaction[] = [];

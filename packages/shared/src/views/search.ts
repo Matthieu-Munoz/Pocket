@@ -129,6 +129,40 @@ export function searchTransactions(
   state: LocalState,
   input: TransactionsListQuery,
 ): TransactionsListResponse | Refusal {
+  const found = matchingRows(state, input);
+  if (isRefusal(found)) return found;
+  const { rows, asked } = found;
+  const limit = Math.min(
+    Math.max(asked ?? TRANSACTIONS_PAGE_SIZE, 1),
+    MAX_LIST_LIMIT,
+  );
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  return {
+    transactions: page,
+    nextCursor: rows.length > limit && last ? encodeCursor(last) : null,
+  };
+}
+
+/**
+ * Every row the query finds, newest first: the pages of
+ * `searchTransactions` one after the other, in one pass (Phase 7, F1: the
+ * search's full list was read 500 at a time, each page scanning every row
+ * again). The query's `limit` and `cursor` are left out.
+ */
+export function searchAllTransactions(
+  state: LocalState,
+  input: TransactionsListQuery,
+): Transaction[] | Refusal {
+  const { limit: _limit, cursor: _cursor, ...rest } = input;
+  const found = matchingRows(state, rest);
+  return isRefusal(found) ? found : found.rows;
+}
+
+function matchingRows(
+  state: LocalState,
+  input: TransactionsListQuery,
+): { rows: Transaction[]; asked: number | undefined } | Refusal {
   const query = check(
     transactionsListQuerySchema,
     Object.fromEntries(
@@ -241,14 +275,5 @@ export function searchTransactions(
     return true;
   });
 
-  const limit = Math.min(
-    Math.max(query.limit ?? TRANSACTIONS_PAGE_SIZE, 1),
-    MAX_LIST_LIMIT,
-  );
-  const page = rows.slice(0, limit);
-  const last = page.at(-1);
-  return {
-    transactions: page,
-    nextCursor: rows.length > limit && last ? encodeCursor(last) : null,
-  };
+  return { rows, asked: query.limit };
 }
