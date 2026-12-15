@@ -46,7 +46,7 @@ describe("checkInInput", () => {
     });
     expect(args?.today).toBe(SUNDAY);
     expectSameInput(args?.input, buildMonthInput(exampleWorld, DEC));
-    expect(args?.next).toBeUndefined();
+    expect(args?.others).toEqual([]);
   });
 
   it("any day of the week names it (the route's `?week=`)", () => {
@@ -67,11 +67,11 @@ describe("checkInInput", () => {
       end: date("2027-01-03"),
     });
     expect(args?.input.month).toBe(DEC);
-    expect(args?.next?.month).toBe(JAN);
-    expect(args?.next?.range).toEqual(
+    expect(args?.others.map((o) => o.month)).toEqual([JAN]);
+    expect(args?.others[0]?.range).toEqual(
       budgetMonthRange(JAN, exampleWorld.rules),
     );
-    expectSameInput(args?.next, buildMonthInput(exampleWorld, JAN));
+    expectSameInput(args?.others[0], buildMonthInput(exampleWorld, JAN));
   });
 
   it("a week across the month's last day (Monday 4 janvier is décembre's, the rest janvier's) passes `next`", () => {
@@ -82,7 +82,7 @@ describe("checkInInput", () => {
       end: date("2027-01-10"),
     });
     expect(args?.input.month).toBe(DEC);
-    expect(args?.next?.month).toBe(JAN);
+    expect(args?.others.map((o) => o.month)).toEqual([JAN]);
   });
 
   it("null before setup has chosen a start day", () => {
@@ -126,7 +126,7 @@ describe("localWeekReview", () => {
       args?.input,
       args?.week,
       date("2026-12-30"),
-      args?.next,
+      args?.others[0],
     );
   });
 

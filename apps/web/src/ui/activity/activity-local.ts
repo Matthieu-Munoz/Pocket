@@ -155,6 +155,7 @@ export function lineHeaderOnStore(
   const bundle = lineHeaderBundle(state, { today, lineId, month });
   if (!bundle) return null;
   const { line, rules } = bundle;
+  const calendar = ledgerCalendar(state, rules);
   const provisions = new Set(bundle.provisions);
   const lines = [
     ...listLinesOf(state).lines,
@@ -170,8 +171,9 @@ export function lineHeaderOnStore(
       month: bundle.month,
       current: bundle.current,
       rules,
+      accounts: calendar.accounts,
     }),
-    planned: plannedIn(line, bundle.month, ledgerCalendar(state, rules)),
+    planned: plannedIn(line, bundle.month, calendar),
     group: bundle.group,
     move: bundle.kind === "closed" ? null : bundle.move,
     lines: lines.map((l) => ({

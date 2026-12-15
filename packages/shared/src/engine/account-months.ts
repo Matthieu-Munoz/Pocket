@@ -5,7 +5,13 @@
 import type { Account } from "../domain/accounts";
 import type { Line } from "../domain/lines";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
-import { budgetMonthOf, type MonthStartRule, startDayFor } from "./calendar";
+import {
+  type BudgetMonthRange,
+  budgetMonthOf,
+  budgetMonthRange,
+  type MonthStartRule,
+  startDayFor,
+} from "./calendar";
 import type { PlanContext } from "./types";
 
 /** What a line's calendar is read from: the budget's rules and the accounts. */
@@ -173,4 +179,13 @@ function keyed<V>(map: WeakMap<object, V>, key: object, make: () => V): V {
     map.set(key, value);
   }
   return value;
+}
+
+/** The dates `month` covers for the line: its account's own, else the budget's. */
+export function ownRange(
+  line: Pick<Line, "defaultAccountId">,
+  month: MonthKey,
+  ctx: CalendarContext,
+): BudgetMonthRange {
+  return budgetMonthRange(month, lineRules(line, ctx));
 }

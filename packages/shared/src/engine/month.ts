@@ -5,8 +5,20 @@ import type { Line } from "../domain/lines";
 import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
-import { countedMonthOf, rowCalendarKey } from "./account-months";
-import { addMonths, type DateRange, daysLeft, weekOf } from "./calendar";
+import {
+  countedMonthOf,
+  lineMonthOf,
+  ownMonthAccounts,
+  ownRange,
+  rowCalendarKey,
+} from "./account-months";
+import {
+  addMonths,
+  budgetMonthRange,
+  type DateRange,
+  daysLeft,
+  weekOf,
+} from "./calendar";
 import { parisDayOf } from "./paris-day";
 import { potAvailable, potCovered } from "./pots";
 import {
@@ -266,7 +278,7 @@ export function leftToSpend(input: MonthInput, today: IsoDate): LeftToSpend {
  * is every row on the line dated in it, whichever month it counts for, and
  * its plan the weekly amount. For a month that doesn't hold today, the week
  * of the month's day nearest to today (its last day for a past month, its
- * first for a future one).
+ * first for a future one). The month's days are the line's own (`ownRange`).
  *
  * This month's extra (the override) shows on the week it was moved in only;
  * later and earlier weeks keep the weekly amount (patterns § The move-money
@@ -287,13 +299,11 @@ export function lineProgress(
       (spentByLine.get(tx.lineId) ?? 0) + spendingOf(tx, pending),
     );
   }
-  const week = weekOf(nearestDay(input.range, today));
-  const movedIn = new Map<string, IsoDate>();
+  const movedOn = new Map<string, IsoDate>();
   for (const o of input.overrides) {
     // The first match, as `planFor` reads the override.
-    if (o.month !== input.month || movedIn.has(o.lineId)) continue;
-    const day = parisDayOf(o.updatedAt);
-    movedIn.set(o.lineId, weekOf(nearestDay(input.range, day)).start);
+    if (o.month !== input.month || movedOn.has(o.lineId)) continue;
+    movedOn.set(o.lineId, parisDayOf(o.updatedAt));
   }
 
   return planFor(input.month, input)
@@ -301,8 +311,15 @@ export function lineProgress(
     .map((p) => {
       const planned = p.planned + p.carried;
       const spent = spentByLine.get(p.line.id) ?? 0;
+      const range = ownRange(p.line, input.month, input);
+      const week = weekOf(nearestDay(range, today));
+      const moved = movedOn.get(p.line.id);
+      const movedThisWeek =
+        moved !== undefined &&
+        weekOf(nearestDay(range, moved)).start === week.start;
       return {
         lineId: p.line.id,
+        month: input.month,
         planned,
         carried: p.carried,
         spent,
@@ -311,7 +328,7 @@ export function lineProgress(
           p.line.frequency === "weekly"
             ? weekProgress(
                 p.line,
-                movedIn.get(p.line.id) === week.start ? p.override : null,
+                movedThisWeek ? p.override : null,
                 week,
                 input.transactions,
                 pending,
@@ -400,6 +417,97 @@ export function dueItems(input: MonthInput, today: IsoDate): DueItem[] {
       transactionId: null,
     };
   });
+}
+
+/**
+ * The spending lines as Home shows them on today's budget month (`input`'s):
+ * `lineProgress`, but a line whose account is in another month today shows
+ * that month (`month` says which), in plan order.
+ */
+export function progressToday(
+  input: MonthInput,
+  today: IsoDate,
+): LineProgress[] {
+  if (!ownMonthAccounts(input.accounts)) return lineProgress(input, today);
+  return monthsToday(input, today)
+    .flatMap(({ month, lineIds }) =>
+      lineProgress(inputOfMonth(input, month), today).filter((p) =>
+        lineIds.has(p.lineId),
+      ),
+    )
+    .sort(planOrder(input));
+}
+
+/**
+ * The dated lines as Home shows them on today's budget month (`input`'s):
+ * `dueItems`, but a line whose account is in another month today shows that
+ * month's items, and keeps the budget month's while it is still to validate.
+ * By due date, then plan order.
+ */
+export function dueToday(input: MonthInput, today: IsoDate): DueItem[] {
+  if (!ownMonthAccounts(input.accounts)) return dueItems(input, today);
+  const months = monthsToday(input, today);
+  const ahead = new Set<string>(
+    months.filter((m) => m.month > input.month).flatMap((m) => [...m.lineIds]),
+  );
+  const earlier = dueItems(input, today).filter(
+    (d) => ahead.has(d.lineId) && d.status === "due",
+  );
+  const shown = months.flatMap(({ month, lineIds }) =>
+    dueItems(inputOfMonth(input, month), today).filter((d) =>
+      lineIds.has(d.lineId),
+    ),
+  );
+  const order = planOrder(input);
+  return [...earlier, ...shown].sort((a, b) =>
+    a.dueDate === b.dueDate ? order(a, b) : a.dueDate < b.dueDate ? -1 : 1,
+  );
+}
+
+/** The months the lines are in today, each with its lines. */
+function monthsToday(
+  input: MonthInput,
+  today: IsoDate,
+): { month: MonthKey; lineIds: Set<string> }[] {
+  const months = new Map<MonthKey, Set<string>>();
+  for (const line of input.lines) {
+    const month = lineMonthOf(line, today, input);
+    const ids = months.get(month);
+    if (ids) ids.add(line.id);
+    else months.set(month, new Set([line.id]));
+  }
+  return [...months].map(([month, lineIds]) => ({ month, lineIds }));
+}
+
+/** The same world, read for another month. */
+export function inputOfMonth(input: MonthInput, month: MonthKey): MonthInput {
+  if (month === input.month) return input;
+  return { ...input, month, range: budgetMonthRange(month, input.rules) };
+}
+
+/** `planFor`'s order: group order, then line order; unknown groups last. Stable. */
+export function planOrder(
+  ctx: Pick<PlanContext, "groups" | "lines">,
+): (a: { lineId: Id }, b: { lineId: Id }) => number {
+  const groupRank = new Map(
+    [...ctx.groups]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((g, i) => [g.id, i]),
+  );
+  const lines = new Map(ctx.lines.map((l) => [l.id, l]));
+  const key = (id: Id): [number, number] => {
+    const line = lines.get(id);
+    if (!line) return [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
+    return [
+      groupRank.get(line.groupId) ?? Number.MAX_SAFE_INTEGER,
+      line.sortOrder,
+    ];
+  };
+  return (a, b) => {
+    const [ga, sa] = key(a.lineId);
+    const [gb, sb] = key(b.lineId);
+    return ga - gb || sa - sb;
+  };
 }
 
 /**
@@ -559,7 +667,7 @@ function shifted(
   if (line.frequency === "weekly") {
     amount = (existing ?? 0) + delta;
     const base = plannedIn(line, month, input)
-      ? weeklyBase(line, input.range)
+      ? weeklyBase(line, ownRange(line, month, input))
       : 0;
     plannedAfter = base + amount;
   } else {

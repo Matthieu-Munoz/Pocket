@@ -262,6 +262,7 @@ export function weeklyLineView(
   const view = lineProgressView(
     {
       lineId: row.lineId,
+      month,
       planned: row.planned,
       carried: 0,
       spent: row.spent,

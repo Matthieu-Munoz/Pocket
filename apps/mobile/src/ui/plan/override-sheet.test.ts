@@ -10,6 +10,7 @@ import {
   NBSP,
 } from "@pocket/shared";
 import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
+import { ownMonthWorld } from "@pocket/shared/fixtures/own-month";
 import { describe, expect, it } from "vitest";
 import {
   overrideOffered,
@@ -108,7 +109,7 @@ describe("overrideStripSentence (P15)", () => {
         line: line("Loyer"),
         month: m("2027-01"),
         amount: 82000,
-        rules: W.rules,
+        calendar: W,
       }),
     ).toBe(`Loyer${NBSP}: 820${NBSP}€ en janvier au lieu de 780${NBSP}€`);
   });
@@ -120,7 +121,7 @@ describe("overrideStripSentence (P15)", () => {
           line: line("Loyer"),
           month: m("2027-01"),
           amount,
-          rules: W.rules,
+          calendar: W,
         }),
       ).toBe(`Loyer${NBSP}: 780${NBSP}€ en janvier`);
     }
@@ -132,7 +133,7 @@ describe("overrideStripSentence (P15)", () => {
         line: line("Courses"),
         month: m("2027-01"),
         amount: 2000,
-        rules: W.rules,
+        calendar: W,
       }),
     ).toBe(`Courses${NBSP}: 175${NBSP}€ en janvier au lieu de 155${NBSP}€`);
     expect(
@@ -140,9 +141,28 @@ describe("overrideStripSentence (P15)", () => {
         line: line("Courses"),
         month: m("2027-01"),
         amount: null,
-        rules: W.rules,
+        calendar: W,
       }),
     ).toBe(`Courses${NBSP}: 155${NBSP}€ en janvier`);
+  });
+
+  it("a weekly line on an account with its own month counts its own days", () => {
+    const world = ownMonthWorld(2);
+    const courses = world.lines.find((l) => l.name === "Courses") as Line;
+    const strip = (calendar: typeof world) =>
+      overrideStripSentence({
+        line: courses,
+        month: m("2026-12"),
+        amount: 2000,
+        calendar,
+      });
+    // 5 Wednesdays from 2 December to 1 January, the budget's 4.
+    expect(strip(world)).toBe(
+      `Courses${NBSP}: 195${NBSP}€ en décembre au lieu de 175${NBSP}€`,
+    );
+    expect(strip(W)).toBe(
+      `Courses${NBSP}: 160${NBSP}€ en décembre au lieu de 140${NBSP}€`,
+    );
   });
 
   // MP-P4: a weekly line's extra below minus its base clamps at 0, as the
@@ -153,7 +173,7 @@ describe("overrideStripSentence (P15)", () => {
         line: line("Courses"),
         month: m("2027-01"),
         amount: -50000,
-        rules: W.rules,
+        calendar: W,
       }),
     ).toBe(`Courses${NBSP}: 0${NBSP}€ en janvier au lieu de 155${NBSP}€`);
     expect(
@@ -161,7 +181,7 @@ describe("overrideStripSentence (P15)", () => {
         line: line("Courses"),
         month: m("2027-01"),
         amount: -50000,
-        rules: W.rules,
+        calendar: W,
         monthPlan: { planned: 15500, carried: 1000 },
       }),
     ).toBe(`Courses${NBSP}: 10${NBSP}€ en janvier au lieu de 165${NBSP}€`);
@@ -181,7 +201,7 @@ describe("overrideStripSentence (P15)", () => {
         line: cadeaux,
         month: m("2026-12"),
         amount,
-        rules: W.rules,
+        calendar: W,
         monthPlan,
       });
     expect(strip(20000)).toBe(
@@ -202,7 +222,7 @@ describe("overrideStripSentence (P15)", () => {
         line: line("Loyer"),
         month: m("2027-01"),
         amount: 78000,
-        rules: W.rules,
+        calendar: W,
         monthPlan: { planned: 82000, carried: 0 },
       }),
     ).toBe(`Loyer${NBSP}: 780${NBSP}€ en janvier au lieu de 820${NBSP}€`);
@@ -215,7 +235,7 @@ describe("overrideStripSentence (P15)", () => {
         line: line("Courses"),
         month: m("2027-01"),
         amount: 2000,
-        rules: W.rules,
+        calendar: W,
         monthPlan: { planned: 16000, carried: 1000 },
       }),
     ).toBe(`Courses${NBSP}: 185${NBSP}€ en janvier au lieu de 170${NBSP}€`);

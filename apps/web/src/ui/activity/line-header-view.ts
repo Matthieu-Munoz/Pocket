@@ -8,12 +8,12 @@
 // line isn't planned in (`plannedIn`: the engine plans 0 there before it
 // looks at an override). Pure.
 import {
+  type CalendarContext,
   editorSummary,
   HOME_COPY,
   type Id,
   type Line,
   type MonthKey,
-  type MonthStartRule,
 } from "@pocket/shared";
 
 /** 09-content: the Activity screen's _Ajouter_ and the glossary's month-override action. */
@@ -55,7 +55,7 @@ export function lineHeaderMenu(args: {
 /** _35 € chaque semaine, soit 155 € en décembre_: the Plan editor's sentence for the month shown. */
 export function lineHeaderSchedule(
   line: Line,
-  ctx: { month: MonthKey; current: MonthKey; rules: MonthStartRule[] },
+  ctx: { month: MonthKey; current: MonthKey } & CalendarContext,
 ): string {
   return editorSummary(line, ctx);
 }

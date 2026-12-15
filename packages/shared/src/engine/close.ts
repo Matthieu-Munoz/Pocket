@@ -5,7 +5,7 @@ import type { MonthClose, SnapshotLine } from "../domain/months";
 import type { Cents, Id, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import type { PendingTransfer } from "../domain/transfers";
-import { dueItems, rowsOfMonth } from "./month";
+import { dueItems, planOrder, rowsOfMonth } from "./month";
 import { potAvailable, potCovered } from "./pots";
 import { planFor } from "./schedule";
 import type {
@@ -14,7 +14,6 @@ import type {
   DueResolution,
   MonthInput,
   MonthSnapshot,
-  PlanContext,
 } from "./types";
 
 /** The month's live close (closed and not reopened), if any. */
@@ -276,31 +275,6 @@ function row(
     rolloverCarry: 0,
     covered,
     potPaid,
-  };
-}
-
-/** `planFor`'s order: group order, then line order; unknown groups last. Stable. */
-function planOrder(
-  ctx: PlanContext,
-): (a: { lineId: Id }, b: { lineId: Id }) => number {
-  const groupRank = new Map(
-    [...ctx.groups]
-      .sort((a, b) => a.sortOrder - b.sortOrder)
-      .map((g, i) => [g.id, i]),
-  );
-  const lines = new Map(ctx.lines.map((l) => [l.id, l]));
-  const key = (id: Id): [number, number] => {
-    const line = lines.get(id);
-    if (!line) return [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
-    return [
-      groupRank.get(line.groupId) ?? Number.MAX_SAFE_INTEGER,
-      line.sortOrder,
-    ];
-  };
-  return (a, b) => {
-    const [ga, sa] = key(a.lineId);
-    const [gb, sb] = key(b.lineId);
-    return ga - gb || sa - sb;
   };
 }
 

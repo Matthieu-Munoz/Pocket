@@ -228,6 +228,7 @@ function weeklyLineRow(
   const over = Math.max(0, w.spent - w.planned);
   const progress: LineProgress = {
     lineId: w.lineId,
+    month,
     planned: w.planned,
     carried: 0,
     spent: w.spent,
