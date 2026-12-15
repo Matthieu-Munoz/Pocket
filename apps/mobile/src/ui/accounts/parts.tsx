@@ -1054,7 +1054,11 @@ export function HistoryList({
   );
 }
 
-/** A label and its value on one line (the loan's _Mensualité_ _216 € le 10_). */
+/**
+ * A label and its value on one line (the loan's _Mensualité_ _216 € le 10_);
+ * from 130 % text the label sits over its value, as a transaction's detail
+ * rows: in its column _Mensualité_ broke mid-word at 200 % (G-9).
+ */
 export function FactRow({
   label,
   value,
@@ -1067,16 +1071,17 @@ export function FactRow({
   style?: StyleProp<ViewStyle>;
 }) {
   const theme = useTheme();
+  const stacked = stacksAt(useWindowDimensions().fontScale);
   return (
     <View
       accessible
       accessibilityLabel={`${label}, ${value}`}
-      style={[styles.fact, style]}
+      style={[styles.fact, stacked && styles.factStacked, style]}
     >
       <Text
         style={[
           textStyle("bodyLarge"),
-          styles.factLabel,
+          stacked ? null : styles.factLabel,
           { color: theme.colors.onSurfaceVariant },
         ]}
       >
@@ -1085,7 +1090,7 @@ export function FactRow({
       <Text
         style={[
           textStyle("bodyLarge"),
-          styles.grow,
+          stacked ? null : styles.grow,
           { color: tone === "ink" ? theme.pocket.ink : theme.pocket.pencil },
         ]}
       >
@@ -1197,6 +1202,7 @@ const styles = StyleSheet.create({
     minHeight: size.listOneLine,
     paddingVertical: space[2],
   },
+  factStacked: { flexDirection: "column", gap: 0 },
   factLabel: { width: 112 },
 });
 

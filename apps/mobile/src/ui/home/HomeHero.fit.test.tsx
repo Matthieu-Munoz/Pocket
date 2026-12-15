@@ -1,0 +1,203 @@
+// The hero figure at 200 % (Phase 7, G-9): its _€_ or cents dropped to a
+// second line, and a long figure broke between two digits. The figure is
+// measured on one line, however wide, and steps down until it fits the card,
+// past the design's 44sp when it has to. Android scales small sizes more
+// than large ones, so each step is measured again at its own size.
+import type { HeroView, MonthKey } from "@pocket/shared";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
+import { device, flatten } from "@/test/native-host";
+
+type Props = {
+  style?: unknown;
+  children?: ReactNode;
+  onTextLayout?: (e: unknown) => void;
+  onLayout?: (e: unknown) => void;
+};
+/** The last render's Text and View props, in order. */
+const drawn = vi.hoisted(() => ({
+  texts: [] as unknown[],
+  views: [] as unknown[],
+}));
+
+vi.mock("react-native", async () => {
+  const { reactNative, Text, View } = await import("@/test/native-host");
+  return {
+    ...reactNative,
+    Text: (props: Props) => {
+      drawn.texts.push(props);
+      return <Text {...props} />;
+    },
+    View: (props: Props) => {
+      drawn.views.push(props);
+      return <View {...props} />;
+    },
+  };
+});
+vi.mock("react-native-reanimated", async () => {
+  const { View, Text } = await import("@/test/native-host");
+  const chain: Record<string, () => unknown> = {};
+  for (const name of [
+    "springify",
+    "damping",
+    "stiffness",
+    "mass",
+    "reduceMotion",
+    "duration",
+  ])
+    chain[name] = () => chain;
+  return {
+    default: { View, Text },
+    FadeIn: chain,
+    LinearTransition: chain,
+    ReduceMotion: { Never: "never" },
+    useAnimatedStyle: () => ({}),
+    useSharedValue: (value: unknown) => ({ value }),
+    withDelay: (_: number, value: unknown) => value,
+    withSpring: (value: unknown) => value,
+  };
+});
+vi.mock("react-native-svg", () => ({
+  default: () => null,
+  Defs: () => null,
+  Pattern: () => null,
+  Rect: () => null,
+}));
+vi.mock("expo-router", () => ({ useIsFocused: () => true }));
+vi.mock("../splash/target", () => ({ useSplashTarget: () => {} }));
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => false,
+}));
+vi.mock("../system/PocketShape", () => ({
+  PocketShape: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("../system/Button", () => ({ Button: () => null }));
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+
+const { HomeHero, nextHeroSize } = await import("./HomeHero");
+
+const hero = (text: string) =>
+  ({
+    label: "Reste à dépenser",
+    amount: -1,
+    text,
+    look: "over",
+    summary: null,
+    sentence: null,
+    status: null,
+    lateChange: null,
+    button: null,
+    shortfall: 0,
+    spoken: "",
+    hint: "",
+  }) as HeroView;
+
+const draw = (text: string) => (
+  <HomeHero
+    hero={hero(text)}
+    month={"2026-12" as MonthKey}
+    writeKey="k"
+    onDetails={() => {}}
+    onMove={() => {}}
+    splashTarget={false}
+  />
+);
+
+const sizeOf = (p: Props) => Number(flatten(p.style).fontSize);
+const measureText = () =>
+  (drawn.texts as Props[]).filter((p) => p.onTextLayout).at(-1);
+/** The figure as drawn: the last hero-face text that isn't the measure. */
+const figure = () =>
+  (drawn.texts as Props[])
+    .filter(
+      (p) =>
+        !p.onTextLayout &&
+        flatten(p.style).fontFamily === "PocketHero-SemiBold",
+    )
+    .at(-1);
+
+/** The card's content in a 360dp window: 360 − 2 × 16 wide. */
+const CARD = 328;
+/** Less the card's 16dp and the swipe's 12dp a side. */
+const ROOM = CARD - 32 - 24;
+
+/** Lays the card out, then answers each measure with `widthAt(size)`. */
+async function settle(text: string, widthAt: (size: number) => number) {
+  drawn.texts = [];
+  drawn.views = [];
+  await mount(draw(text));
+  const content = (drawn.views as Props[]).find((p) => p.onLayout);
+  await live(() =>
+    content?.onLayout?.({ nativeEvent: { layout: { width: CARD } } }),
+  );
+  for (let i = 0; i < 12; i++) {
+    const before = measureText();
+    if (!before) throw new Error("nothing measures the figure");
+    await live(() =>
+      before.onTextLayout?.({
+        nativeEvent: { lines: [{ width: widthAt(sizeOf(before)) }] },
+      }),
+    );
+    if (measureText() === before) break;
+  }
+  const last = figure();
+  if (!last) throw new Error("no figure");
+  return sizeOf(last);
+}
+
+describe("the hero figure at large text", () => {
+  beforeEach(() => {
+    device.fontScale = 2;
+  });
+
+  it("goes under 44sp when 44sp doesn't fit, the cents still on its line", async () => {
+    // 9dp wide for each sp: 396 at 44sp for 272 of room, 270 at 30sp.
+    expect(await settle("−458 627,92 €", (s) => s * 9)).toBe(30);
+    const { children } = figure() as { children: ReactNode[] };
+    // The euros, then the cents' nested text: one line, not two texts.
+    expect(children.at(-1)).not.toBe("");
+  });
+
+  it("measures each step: a smaller size can scale more than the one before", async () => {
+    // As Android's curve: 5dp a sp at 64, growing as the size drops.
+    const widthAt = (s: number) => s * (5 + (64 - s) * 0.04);
+    const size = await settle("−3 190,95 €", widthAt);
+    expect(widthAt(size)).toBeLessThanOrEqual(ROOM);
+    expect(widthAt(size + 2)).toBeGreaterThan(ROOM);
+  });
+
+  it("keeps the full size when the figure fits", async () => {
+    device.fontScale = 1;
+    expect(await settle("785,65 €", (s) => s * 4)).toBe(64);
+  });
+
+  it("measures on one line: room for any figure, not the card's width", async () => {
+    await mount(draw("−458 627,92 €"));
+    const wide = (drawn.views as Props[]).some(
+      (p) => Number(flatten(p.style).width) >= 2000,
+    );
+    expect(wide).toBe(true);
+  });
+});
+
+describe("nextHeroSize", () => {
+  it("is the 2sp steps of before down to 44sp", () => {
+    expect(nextHeroSize(64, 300, 272)).toBe(58);
+    expect(nextHeroSize(64, 272, 272)).toBe(64);
+  });
+
+  it("goes on past 44sp, to 22sp at the least", () => {
+    expect(nextHeroSize(64, 500, 272)).toBe(34);
+    expect(nextHeroSize(44, 280, 272)).toBe(42);
+    expect(nextHeroSize(64, 9000, 272)).toBe(22);
+  });
+
+  it("stays put before anything is measured", () => {
+    expect(nextHeroSize(64, 0, 272)).toBe(64);
+    expect(nextHeroSize(64, 300, -24)).toBe(64);
+  });
+});

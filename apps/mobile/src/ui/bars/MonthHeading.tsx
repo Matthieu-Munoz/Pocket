@@ -20,6 +20,7 @@ import {
   StyleSheet,
   Text,
   type TextStyle,
+  useWindowDimensions,
   View,
   type ViewStyle,
 } from "react-native";
@@ -28,6 +29,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { type RangeSyncView, SYNC_COPY } from "../sync/sync-status";
@@ -182,7 +184,10 @@ export function MonthName({
   );
 }
 
-/** _5 déc. → 4 janv. · ⛅ hors ligne_: the range, then the sync segment. */
+/**
+ * _5 déc. → 4 janv. · ⛅ hors ligne_: the range, then the sync segment; from
+ * 130 % text the segment goes under the range, neither cut (G-9).
+ */
 export function RangeLine({
   range,
   sync,
@@ -195,6 +200,8 @@ export function RangeLine({
   const { colors } = useTheme();
   const muted = colors.onSurfaceVariant;
   const body = textStyle("bodySmall");
+  const stacked = stacksAt(useWindowDimensions().fontScale);
+  const lines = stacked ? undefined : 1;
   const words = sync ? (
     <View style={styles.segment}>
       <Icon
@@ -202,19 +209,25 @@ export function RangeLine({
         color={sync.error ? colors.error : muted}
         size={SYNC_ICON}
       />
-      <Text numberOfLines={1} style={[body, styles.shrink, { color: muted }]}>
+      <Text
+        numberOfLines={lines}
+        style={[body, styles.shrink, { color: muted }]}
+      >
         {sync.text}
       </Text>
     </View>
   ) : null;
   return (
     <View
-      style={styles.rangeRow}
+      style={stacked ? styles.rangeStacked : styles.rangeRow}
       importantForAccessibility="no-hide-descendants"
     >
       {range ? (
-        <Text numberOfLines={1} style={[body, styles.shrink, { color: muted }]}>
-          {sync ? `${range} · ` : range}
+        <Text
+          numberOfLines={lines}
+          style={[body, styles.shrink, { color: muted }]}
+        >
+          {sync && !stacked ? `${range} · ` : range}
         </Text>
       ) : null}
       {words && sync?.opensSheet && onSync ? (
@@ -253,6 +266,7 @@ const styles = StyleSheet.create({
   // Pocket's pencil: the name leans forward 10°.
   oblique: { transform: [{ skewX: "-10deg" }] },
   check: { marginStart: space["1half"] },
+  rangeStacked: { flexDirection: "column", alignItems: "flex-start" },
   rangeRow: { flexDirection: "row", alignItems: "center" },
   segment: { flexDirection: "row", alignItems: "center", gap: space[1] },
   shrink: { flexShrink: 1 },

@@ -6,7 +6,8 @@
 // - The figure: ink digits on the Surligneur swipe (positive current month),
 //   `pocket.onBrand` on the card (zero, negative, past months), slanted
 //   pencil (`brandPencil`) for a future month's margin. Shrink-to-fit: the
-//   size steps down 2sp at a time to 44sp from a full-size measure.
+//   size steps down 2sp at a time to 44sp, and further at large text when
+//   44sp doesn't fit (G-9), so the cents and the _€_ stay on the line.
 // - The number settles (06-motion-haptics § The signature moment): after a
 //   write made on the phone each digit column rolls like an odometer,
 //   rightmost first, `stagger-digit` apart (expressive spatial spring); a
@@ -38,6 +39,7 @@ import {
   StyleSheet,
   Text,
   type TextLayoutEvent,
+  useWindowDimensions,
   View,
 } from "react-native";
 import Animated, {
@@ -78,6 +80,30 @@ const SLOW = {
 };
 /** The roll's time budget (06 § The signature moment: 700 ms). */
 const ROLL_MS = 700;
+/**
+ * The smallest the figure goes, past the design's 44sp, when large text
+ * leaves no room for it on one line: `amount.title`, the figures under it.
+ * Wider still, the cents go under the euros.
+ */
+const LAST_SIZE = type.amount.title.fontSize;
+const STEP = 2;
+
+/**
+ * The size to draw after the figure measured `width` at `size`, in `room`:
+ * `size` when it fits, else 2sp steps down to 44sp (`fitSize`), then on to
+ * `LAST_SIZE`. Android scales small sizes more than large ones, so the
+ * answer is an estimate, measured again at its own size.
+ */
+export function nextHeroSize(
+  size: number,
+  width: number,
+  room: number,
+): number {
+  if (width <= 0 || room <= 0) return size;
+  let next = Math.min(size, fitSize((width * HERO.fontSize) / size, room));
+  while (next > LAST_SIZE && width * (next / size) > room) next -= STEP;
+  return Math.max(next, LAST_SIZE);
+}
 
 export function HomeHero({
   hero,
@@ -165,19 +191,20 @@ export function HomeHero({
   }, [motionState]);
 
   // ---- shrink to fit ----
-  const [natural, setNatural] = useState<{ text: string; width: number }>({
-    text: "",
-    width: 0,
+  const { fontScale } = useWindowDimensions();
+  const [content, setContent] = useState(0);
+  const room = content - 2 * space[3];
+  // Starts over at full size when the figure, the room or the text size
+  // changes; `over`: too wide at the last size too.
+  const fitKey = `${hero.text}|${hero.look}|${content}|${fontScale}`;
+  const [fit, setFit] = useState<{ key: string; size: number; over: boolean }>({
+    key: "",
+    size: HERO.fontSize,
+    over: false,
   });
-  const [room, setRoom] = useState(0);
-  const fontSize = fitSize(
-    natural.text === hero.text ? natural.width : 0,
-    room - 2 * space[3],
-  );
-  const wrap =
-    natural.text === hero.text &&
-    fontSize === HERO.minFontSize &&
-    natural.width * (fontSize / HERO.fontSize) > room - 2 * space[3];
+  const fitted = fit.key === fitKey;
+  const fontSize = fitted ? fit.size : HERO.fontSize;
+  const wrap = fitted && fit.over;
   const scale = fontSize / HERO.fontSize;
 
   // ---- the swipe ----
@@ -272,30 +299,36 @@ export function HomeHero({
         ref={card}
         collapsable={false}
         style={styles.content}
-        onLayout={(e) => setRoom(e.nativeEvent.layout.width - 2 * space[4])}
+        onLayout={(e) => setContent(e.nativeEvent.layout.width - 2 * space[4])}
       >
-        {/* Measures the figure at full size, unseen, for shrink-to-fit. */}
-        <Text
-          style={[euroStyle, styles.measure, { fontSize: HERO.fontSize }]}
-          onTextLayout={(e: TextLayoutEvent) => {
-            const width = e.nativeEvent.lines.reduce(
-              (w, l) => Math.max(w, l.width),
-              0,
-            );
-            if (natural.text !== hero.text || natural.width !== width)
-              setNatural({ text: hero.text, width });
-          }}
+        {/* Measures the figure at its size, unseen, for shrink-to-fit: on
+            one line, in a box wider than any figure (in the card's width it
+            wrapped, and its widest line passed for the whole figure). A new
+            Text per size, so an answer is always about that size. */}
+        <View
+          pointerEvents="none"
           accessible={false}
           importantForAccessibility="no-hide-descendants"
+          style={styles.measure}
         >
-          {widenSeparators(parts.euros, {
-            ...euroStyle,
-            fontSize: HERO.fontSize,
-          })}
-          <Text style={{ ...centsStyle, fontSize: CENTS.fontSize }}>
-            {parts.rest}
+          <Text
+            key={`${fitKey}|${fontSize}`}
+            style={euroStyle}
+            onTextLayout={(e: TextLayoutEvent) => {
+              const width = e.nativeEvent.lines.reduce(
+                (w, l) => Math.max(w, l.width),
+                0,
+              );
+              const size = nextHeroSize(fontSize, width, room);
+              const over = room > 0 && size === fontSize && width > room;
+              if (size !== fontSize || over !== wrap)
+                setFit({ key: fitKey, size, over });
+            }}
+          >
+            {widenSeparators(parts.euros, euroStyle)}
+            <Text style={centsStyle}>{parts.rest}</Text>
           </Text>
-        </Text>
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={hero.spoken}
@@ -621,7 +654,14 @@ const styles = StyleSheet.create({
   semiBold: { fontFamily: "PocketText-SemiBold" },
   link: { textDecorationLine: "underline" },
   wrapped: { alignSelf: "flex-end" },
-  measure: { position: "absolute", opacity: 0, left: -9999 },
+  // A row, so its Text takes the figure's width, not the box's.
+  measure: {
+    position: "absolute",
+    opacity: 0,
+    left: -9999,
+    width: 4000,
+    flexDirection: "row",
+  },
   centered: { textAlign: "center" },
   // Side by side, centered; at large font sizes on a narrow screen
   // _cette semaine_ wraps under _par jour_ (each line centered) rather than

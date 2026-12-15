@@ -61,3 +61,39 @@ describe("a form sheet's title inset", () => {
     expect(sheet(true).style.paddingHorizontal).toBe(space[4]);
   });
 });
+
+// The sheet's object under its title (G-9): _Compte courant_ was the scroll
+// area's first line, pulled up under the title by a negative margin, so the
+// scroll area's edge cut its top half, at 100 % too.
+describe("a form sheet's subtitle", () => {
+  const tree = render(
+    <FormSheet
+      title="Corriger le solde"
+      subtitle="Compte courant"
+      dirty={false}
+      onClose={() => {}}
+      action={() => null}
+    >
+      {null}
+    </FormSheet>,
+  );
+  const title = tree.text("Corriger le solde");
+  const subtitle = tree.text("Compte courant");
+
+  it("sits in the fixed header with the title, out of the scroll area", () => {
+    const header = tree.commonParent(title, subtitle);
+    expect(tree.parentOf(subtitle)).toBe(header);
+    expect(
+      tree.nodes.find((n) => n.props.keyboardShouldPersistTaps)?.parent,
+    ).not.toBe(header.id);
+    // Measured with the title, so the scroll area gives it its room.
+    expect(header.props.onLayout).toBeTypeOf("function");
+  });
+
+  it("on the title's edge, space.1 under it, nothing pulled up", () => {
+    expect(subtitle.style.paddingHorizontal).toBe(space[6]);
+    expect(title.style.paddingBottom).toBe(space[1]);
+    expect(subtitle.style.paddingBottom).toBe(space[4]);
+    expect(subtitle.style.marginTop).toBeUndefined();
+  });
+});
