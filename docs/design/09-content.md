@@ -90,7 +90,7 @@ The French UI term for every concept in [../spec/02-concepts.md](../spec/02-conc
 | Cover from a pot                  | **Couvrir avec une poche**                                                                 |                                                                                                                                                                  |
 | Reopen a month                    | **Rouvrir**                                                                                |                                                                                                                                                                  |
 | Changed after close               | **Modifié après clôture**                                                                  | _Modifié après clôture : −12 €_                                                                                                                                  |
-| Before-Pocket entries             | **Avant Pocket**                                                                           | Setup step title: _Ce qui s’est déjà passé ce mois-ci_                                                                                                           |
+| Before-Pocket entries             | **Avant Pocket**                                                                           | An entry already inside the balances; also the meta of a line or an entry from before the month's start (owner round 4)                                                                                                           |
 | Weekly check-in                   | **Point de la semaine**                                                                    |                                                                                                                                                                  |
 | Subscriptions view                | **Abonnements**                                                                            |                                                                                                                                                                  |
 | Reports                           | **Rapports**                                                                               |                                                                                                                                                                  |
@@ -559,13 +559,37 @@ Strings used by [patterns.md](patterns.md), grouped by flow. Bracketed parts are
 | Step | Title                                | Help and other strings                                                                                                                                                                                                                                                                                             |
 | ---- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1    | _Quand commence ton mois ?_          | _Le jour où ta paie arrive, en général._, _Le 1er du mois_, _Le [jour]_, _Un autre jour_, _Ton mois de [mois] ira du [date] au [date]._, _En février, ton mois commencera le 28._                                                                                                                                  |
-| 2    | _Tes comptes aujourd’hui_            | _Le solde affiché par ta banque maintenant. Pas besoin d’historique._, add chips by type _Compte courant_, _Compte épargne_, _Titres-restaurant_, _Espèces_, _Prêt_; sheet fields _Nom_, _Solde aujourd’hui_ (a loan: _Reste à payer_, _Mensualité_, _Prélevé le_, _Jusqu’à_); _par défaut_; heading _Prêts_       |
+| 2    | _Tes comptes aujourd’hui_            | _Le solde affiché par ta banque maintenant. Rien à noter de ce qui s’est passé avant._, add chips by type _Compte courant_, _Compte épargne_, _Titres-restaurant_, _Espèces_, _Prêt_; sheet fields _Nom_, _Solde aujourd’hui_ (a loan: _Reste à payer_, _Mensualité_, _Prélevé le_, _Jusqu’à_); _par défaut_; heading _Prêts_       |
 | 3    | _Tes poches_                         | _Une poche met de l’argent de côté pour un projet. Elle vit dans un compte épargne._, _[compte] : [montant], dont [montant] non attribués_, _Créer une poche_, _Ajoute d’abord un compte épargne pour créer une poche._                                                                                            |
 | 4    | _Tes groupes_                        | _Coche ceux qui te servent. Tu pourras en ajouter d’autres._, text button _Nouveau groupe_                                                                                                                                                                                                                         |
-| 5    | _Ton plan_                           | _Ce que tu prévois chaque mois : paie, loyer, courses…_, _Ajouter une ligne_, _Enregistrer et ajouter_, _Marge prévue en [mois]_; with no income line, the note _Sans revenu prévu, le reste à dépenser sera négatif._ (_Continuer_ still works)                                                                   |
-| 6    | _Ce qui s’est déjà passé ce mois-ci_ | _Tes soldes d’aujourd’hui en tiennent déjà compte._, _Coche ce qui est passé depuis le [date]._, _Revenus et dépenses à date fixe_, _Déjà dépensé au quotidien_, _Détailler par ligne_, _[montant] à répartir_, _0 € à répartir_, _[montant] de trop_, placeholder _sur [montant]_, _Reste à dépenser aujourd’hui_ |
+| 5    | _Ton plan_                           | _Ce que tu prévois pour un mois complet : paie, loyer, courses… Rien à noter de ce qui s’est passé avant aujourd’hui._, _Ajouter une ligne_, _Enregistrer et ajouter_, _Marge prévue pour un mois complet_; with no income line, the note _Sans revenu prévu, le reste à dépenser sera négatif._ (_Continuer_ still works)                                                                   |
+| 6 | _Ce qui reste à venir ce mois-ci_ | See [Starting from today's balances](#starting-from-todays-balances) |
 
 Step 4, under a group that already holds lines (its box stays checked): _Utilisé par [n] lignes_ (_Utilisé par 1 ligne_).
+
+#### Starting from today's balances
+
+Owner round 4 (15 December 2026): the last step of setup, the restart that opens the same step, and the first month's screens. `[jour]` is the start day, _15 décembre_.
+
+| Where | French |
+| ----- | ------ |
+| Step title, help | _Ce qui reste à venir ce mois-ci_ / _Décoche ce qui est déjà passé sur ton compte._ |
+| Nothing left to come, in place of the help | _Rien d’autre n’est prévu ce mois-ci._ |
+| Balances, total | _Sur tes comptes aujourd’hui_ |
+| A balance, its edit (accessible name) | _Modifier le solde de [compte]_ |
+| A line due today, unticked | _Coche-le s’il n’est pas encore passé._ |
+| A line's amount, its edit (accessible name; sheet title) | _Modifier le montant de [ligne]_ ; _[ligne], ce mois-ci_ |
+| Paid early (the month's last five days) | _Déjà reçu pour janvier ?_ (_Déjà reçu pour [mois] ?_) |
+| Already counted in the next month (restart only) | _Déjà compté en janvier_ (_Déjà compté en [mois]_) |
+| Pinned figure, button | _Reste à dépenser aujourd’hui_ / _Commencer_ |
+| Home's offer (icon `event_repeat`) | _Repartir de tes soldes d’aujourd’hui ?_ / _Ton mois part de ce que tu as sur tes comptes. Ton plan et tes opérations restent._ / _Repartir_, _Plus tard_ |
+| Réglages row | _Repartir de tes soldes d’aujourd’hui_ / _Possible jusqu’au 4 janvier_ (_Possible jusqu’au [date]_) |
+| Restart's button | _Repartir d’aujourd’hui_ |
+| Restart's snackbar | _Ton mois part d’aujourd’hui_ with _Annuler_ |
+| First row of the hero's details, of Plan and of the close | _Sur tes comptes au 15 décembre_ (_Sur tes comptes au [jour]_) |
+| An ignored line on Plan | _avant Pocket_ |
+| The first month named as partial | _depuis le 15 décembre_ (_depuis le [jour]_) |
+| Add and the edit form, a date before the start | _Avant le 15 décembre, c’est déjà dans tes soldes : ni ton reste à dépenser ni tes comptes ne changent._ |
 
 **First run** (local-first): shown once, after the first sign-in of a new Pocket, before _Premiers pas_. Android only: the web is always synced ([sign-in.md](screens/sign-in.md#first-run-where-the-budget-lives)).
 
@@ -685,6 +709,7 @@ Screens: [sync.md](screens/sync.md), [devices.md](screens/devices.md), [app-lock
 | Rotation offline (the dialog's checkbox)               | _Disponible en ligne_                                                                                                                                                               |
 | Section                                                | _Sécurité_ (Android)                                                                                                                                                                |
 | Switch                                                 | _Verrouiller Pocket_                                                                                                                                                                |
+| Prompt when turning it on; off (owner round 4) | _Verrouiller Pocket_ ; _Ne plus verrouiller Pocket_ |
 | Help                                                   | _Empreinte ou code du téléphone, à l’ouverture et après 5 minutes sans Pocket._                                                                                                     |
 | No screen lock on the phone                            | _Ajoute d’abord un verrouillage d’écran à ton téléphone._ / _Ouvrir les réglages_                                                                                                   |
 | Lock screen                                            | _Pocket est verrouillé_ / _Déverrouiller_                                                                                                                                           |
@@ -749,6 +774,16 @@ Screens: [recovery-phrase.md](screens/recovery-phrase.md), [pairing.md](screens/
 | Confirm dialog                                    | _Ajouter « Firefox sur Mac » à ton Pocket ?_ ([Confirmation dialogs](#confirmation-dialogs))                                                                                                                                           |
 | Added (snackbar)                                  | _Firefox sur Mac ajouté_ (_[appareil] ajouté_)                                                                                                                                                                                         |
 | Pairing failed (expired, wrong account)           | _L’ajout n’a pas abouti. Affiche un nouveau code et réessaie._                                                                                                                                                                         |
+| Confirm dialog, under the question (owner round 4) | _N’accepte que si cet appareil est devant toi._ |
+| A code from another scanner: the lock screen | _Déverrouille Pocket pour ajouter l’appareil._ |
+| … signed out | _Connecte-toi, puis scanne le code à nouveau._ |
+| … setup not done | _Termine les premiers pas, puis scanne le code à nouveau._ |
+| … this phone has no key yet | _Ce téléphone n’a pas encore la clé de ton budget. Ajoute-le d’abord._ |
+| … code expired or already used | _Ce code a expiré ou a déjà servi. Affiche un nouveau code._ |
+| … offline | _Pas de connexion. Réessaie une fois en ligne._ |
+| … this phone's own code | _C’est le code de ce téléphone. Scanne-le avec un autre appareil._ |
+| Public page for the code: title, text, button | _Ajouter un appareil à Pocket_ / _Ce code ajoute un navigateur ou un téléphone à un budget Pocket. Ouvre-le sur le téléphone où Pocket est installé._ / _Ouvrir dans Pocket_ |
+| Public page, no code or a broken one | _Ce code est incomplet. Scanne-le à nouveau._ |
 | Phrase entry title                                | _J’ai mes 12 mots_                                                                                                                                                                                                                     |
 | Phrase entry hint                                 | _Avec ou sans accents. Les 4 premières lettres suffisent._                                                                                                                                                                             |
 | Unknown word                                      | _« abeil » n’est pas dans la liste._ (_« [saisie] » n’est pas dans la liste._)                                                                                                                                                         |
@@ -990,7 +1025,7 @@ Strings used inside [components/pocket-components.md](components/pocket-componen
 | _1 opération n’a pas pu être envoyée._, _1 dépense_, _[montant] pour 1 jour_                                                                                            | singular of _[n] opérations n’ont pas pu être envoyées._, _[n] dépenses_, _[montant] pour [n] jours_ |
 | _Aujourd’hui, automatique_                                                                                                                                              | Upcoming row, an automatic item due today that the phone hasn't seen logged yet                      |
 | _Calculé sur les 12 prochains mois_; at phone width with ending subscriptions: _Calculé sur les 12 prochains mois ([ligne] jusqu’à [mois])_, several joined with commas | subscription totals note                                                                             |
-| _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _Avant Pocket_                                                                                               | setup step names (six)                                                                               |
+| _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _À venir_                                                                                               | setup step names (six)                                                                               |
 | _Étape passée : {nom}_                                                                                                                                                  | setup spoken summary                                                                                 |
 | _Reprendre les premiers pas_                                                                                                                                            | Home empty state (also in home.md)                                                                   |
 
