@@ -450,9 +450,11 @@ test("a screen arrives once per navigation, never on back or a sync", async ({
     document.addEventListener(
       "animationstart",
       (e) => {
-        const el = e.target as Element;
+        // The screen's first row (its rows rise --i apart, 06-motion).
+        const el = e.target as HTMLElement;
         if (
-          el.matches("[data-arrival]") &&
+          el.closest("[data-arrival]") &&
+          el.style.getPropertyValue("--i") === "0" &&
           e.animationName === "pocket-fade-in"
         )
           w.arrivals++;
@@ -519,9 +521,11 @@ test("opening Add or Modifier over a screen doesn't play its arrival again", asy
     document.addEventListener(
       "animationstart",
       (e) => {
-        const el = e.target as Element;
+        // The screen's first row (its rows rise --i apart, 06-motion).
+        const el = e.target as HTMLElement;
         if (
-          el.matches("[data-arrival]") &&
+          el.closest("[data-arrival]") &&
+          el.style.getPropertyValue("--i") === "0" &&
           e.animationName === "pocket-fade-in"
         )
           w.arrivals++;

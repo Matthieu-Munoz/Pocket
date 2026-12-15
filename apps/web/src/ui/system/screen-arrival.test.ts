@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ArrivalTracker,
+  arrivalStale,
   replayArrival,
   watchTraversals,
 } from "./screen-arrival-logic";
@@ -64,14 +65,51 @@ describe("cameBack", () => {
   });
 });
 
+describe("cameBack without the Navigation API (WF-1)", () => {
+  it("a popstate to the current URL is a back; the next URL change isn't", () => {
+    const win = Object.assign(new EventTarget(), {
+      location: { href: "https://pocket.test/activity" },
+    });
+    const back = watchTraversals(undefined, win);
+    expect(back()).toBe(false);
+    // A link to Plan, then back to Activité.
+    win.location.href = "https://pocket.test/plan";
+    expect(back()).toBe(false);
+    win.location.href = "https://pocket.test/activity";
+    win.dispatchEvent(new Event("popstate"));
+    expect(back()).toBe(true);
+    // A tab to Plan, then a link to Activité again: forward, it arrives.
+    win.location.href = "https://pocket.test/plan";
+    expect(back()).toBe(false);
+    win.location.href = "https://pocket.test/activity";
+    expect(back()).toBe(false);
+  });
+});
+
 describe("replayArrival", () => {
-  function element() {
+  type Fake = {
+    name: string;
+    classList: { add(c: string): void; remove(c: string): void };
+    style: {
+      setProperty(n: string, v: string): void;
+      removeProperty(n: string): void;
+    };
+    readonly offsetWidth: number;
+    getAnimations(): { finished: Promise<unknown> }[];
+    children: Fake[];
+  };
+  function tree(shape: (string | [string, ...unknown[]])[] = []) {
     const log: string[] = [];
     const ends: (() => void)[] = [];
-    const el = {
+    const node = (name: string, children: Fake[] = []): Fake => ({
+      name,
       classList: {
-        add: (c: string) => log.push(`+${c}`),
-        remove: (c: string) => log.push(`-${c}`),
+        add: (c) => log.push(`${name}+${c}`),
+        remove: (c) => log.push(`${name}-${c}`),
+      },
+      style: {
+        setProperty: (n, v) => log.push(`${name}${n}=${v}`),
+        removeProperty: (n) => log.push(`${name}${n}=`),
       },
       get offsetWidth() {
         log.push("reflow");
@@ -84,24 +122,106 @@ describe("replayArrival", () => {
           }),
         },
       ],
-    };
+      children,
+    });
+    const rows = shape.map((n) => node(String(n)));
+    // The page's one wrapper, then its rows.
+    const el = node("screen", [node("page", rows)]);
     return { el, log, ends };
   }
   const tick = () => new Promise((r) => setTimeout(r, 0));
 
-  it("restarts the animation (class off, a reflow, class on), then takes the class off once it ends", async () => {
-    const { el, log, ends } = element();
+  it("its rows rise one after another, --i each (06-motion: stagger-list, capped in CSS)", () => {
+    const { el, log } = tree(["a", "b", "c"]);
     replayArrival(el);
-    expect(log).toEqual(["-pocket-arrive", "reflow", "+pocket-arrive"]);
+    expect(log.filter((l) => l.includes("--i="))).toEqual([
+      "a--i=0",
+      "b--i=1",
+      "c--i=2",
+    ]);
+    expect(log.filter((l) => l.includes("+"))).toEqual([
+      "a+pocket-arrive",
+      "b+pocket-arrive",
+      "c+pocket-arrive",
+    ]);
+    // One reflow restarts them all.
+    expect(log.filter((l) => l === "reflow")).toHaveLength(1);
+  });
+
+  it("skips what isn't drawn: a route kept hidden beside the page", () => {
+    const { el, log } = tree(["a", "b"]);
+    const page = el.children[0] as Fake & { checkVisibility?: () => boolean };
+    const hidden = { ...page, name: "hidden", checkVisibility: () => false };
+    el.children = [hidden, page];
+    replayArrival(el);
+    expect(log.filter((l) => l.includes("+"))).toEqual([
+      "a+pocket-arrive",
+      "b+pocket-arrive",
+    ]);
+  });
+
+  it("a display: contents wrapper is passed through: its children are rows", () => {
+    const { el, log } = tree(["h1", "h2", "a", "b"]);
+    const page = el.children[0] as Fake;
+    const [h1, h2, a, b] = page.children as [Fake, Fake, Fake, Fake];
+    const header = {
+      ...page,
+      name: "header",
+      display: "contents",
+      checkVisibility: () => false,
+      children: [h1, h2],
+    };
+    page.children = [header, a, b];
+    replayArrival(
+      el,
+      (n) => (n as { display?: string }).display === "contents",
+    );
+    expect(log.filter((l) => l.includes("--i="))).toEqual([
+      "h1--i=0",
+      "h2--i=1",
+      "a--i=2",
+      "b--i=3",
+    ]);
+  });
+
+  it("is stale once the page swapped its rows (a skeleton for the content)", () => {
+    const { el } = tree(["a", "b"]);
+    const page = el.children[0] as Fake & { isConnected?: boolean };
+    for (const row of page.children) Object.assign(row, { isConnected: true });
+    replayArrival(el);
+    expect(arrivalStale(el)).toBe(false);
+    Object.assign(page.children[0] as Fake, { isConnected: false });
+    expect(arrivalStale(el)).toBe(true);
+  });
+
+  it("a screen of one block arrives whole", () => {
+    const { el, log } = tree([]);
+    replayArrival(el);
+    expect(log.filter((l) => l.includes("+"))).toEqual([
+      "screen+pocket-arrive",
+    ]);
+  });
+
+  it("takes the class and --i off once every row has arrived", async () => {
+    const { el, log, ends } = tree(["a", "b"]);
+    replayArrival(el);
     ends[0]?.();
+    await tick();
+    expect(log.at(-1)).toBe("b+pocket-arrive");
+    ends[1]?.();
     await tick();
     // Nothing left filled once it ends (a kept `translate` would make the
     // screen the containing block of its fixed parts).
-    expect(log.at(-1)).toBe("-pocket-arrive");
+    expect(log.slice(-4)).toEqual([
+      "a-pocket-arrive",
+      "a--i=",
+      "b-pocket-arrive",
+      "b--i=",
+    ]);
   });
 
   it("a newer arrival keeps its class when the older one ends", async () => {
-    const { el, log, ends } = element();
+    const { el, log, ends } = tree(["a"]);
     replayArrival(el);
     replayArrival(el);
     const count = log.length;
@@ -110,6 +230,6 @@ describe("replayArrival", () => {
     expect(log.length).toBe(count);
     ends[1]?.();
     await tick();
-    expect(log.at(-1)).toBe("-pocket-arrive");
+    expect(log.at(-1)).toBe("screen--i=");
   });
 });

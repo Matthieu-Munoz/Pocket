@@ -435,6 +435,15 @@ describe("pots over their account's balance", () => {
     const [outer] = tree.nodes;
     expect(outer?.props.accessibilityLabel).toBe(sentence);
   });
+
+  it("is a polite live region only when `live` (setup step 3, MP-P4)", () => {
+    const sentence = "Les poches dépassent le solde de 20 €.";
+    const row = { label: sentence, balance: null, spoken: sentence };
+    const [quiet] = render(<UnassignedRowItem row={row} />).nodes;
+    expect(quiet?.props.accessibilityLiveRegion).toBe("none");
+    const [live] = render(<UnassignedRowItem row={row} live />).nodes;
+    expect(live?.props.accessibilityLiveRegion).toBe("polite");
+  });
 });
 
 describe("the pending transfer row (owner round 2, item 9)", () => {

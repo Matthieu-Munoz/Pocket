@@ -8,7 +8,7 @@ import {
   type PotWithBalance,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useReducer, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { DiscardDialog } from "@/ui/plan/discard-dialog";
@@ -29,6 +29,7 @@ import { MoneyField } from "@/ui/system/money-field";
 import { Select } from "@/ui/system/select";
 import { TextField } from "@/ui/system/text-field";
 import { potsCheck } from "../setup-steps";
+import { createOverAlert, overKey } from "./over-alert";
 import { StepButtons, type StepData, useSetupNav } from "./step-frame";
 
 type Sheet = { pot: PotWithBalance | null };
@@ -46,7 +47,9 @@ export function PotsStep(props: StepData) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const overId = useId();
   /** Continuer was pressed with pots over a balance: the alert says why. */
-  const [told, setTold] = useState(false);
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
+  const [alert] = useState(() => createOverAlert(rerender));
+  useEffect(() => () => alert.dispose(), [alert]);
   const savings = accounts.filter((a) => a.kind === "savings");
   const checks = savings.map((account) =>
     potsCheck(
@@ -55,6 +58,9 @@ export function PotsStep(props: StepData) {
     ),
   );
   const over = checks.some((c) => c.over);
+  // Told about this very state: an edit since waits for the next Continuer.
+  const key = overKey(checks);
+  const told = alert.told(key);
 
   if (savings.length === 0) {
     return (
@@ -138,9 +144,7 @@ export function PotsStep(props: StepData) {
             void advance("continue");
             return;
           }
-          // Emptied, then filled: a second press is announced again.
-          setTold(false);
-          window.setTimeout(() => setTold(true), 100);
+          alert.press(key);
         }}
       />
     </>

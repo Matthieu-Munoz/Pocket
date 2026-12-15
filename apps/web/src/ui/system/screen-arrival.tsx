@@ -1,7 +1,7 @@
 "use client";
 // The app's screens arrive once per navigation (06-motion § Screen
-// arrival, WS-P2): the page rises `offset-arrive` and fades in
-// (`.pocket-arrive`; reduced motion, the fade alone) on a forward
+// arrival, WS-P2): the page's rows rise `offset-arrive` and fade in,
+// `stagger-list` apart (`.pocket-arrive`; reduced motion, the fade alone) on a forward
 // navigation, a tab change and the first load once the store shows the
 // budget. Never on back, nor when a sync or a write renders the same
 // screen again: the element stays, only its class is played again. The
@@ -15,9 +15,16 @@ import { useOptionalStoreSelect } from "@/local";
 import { useFirstPullDone } from "@/ui/plan/local-data";
 import {
   ArrivalTracker,
+  arrivalStale,
   cameBack,
   replayArrival,
 } from "./screen-arrival-logic";
+
+/**
+ * How long after a navigation a page swapping its skeleton for its content
+ * still arrives: the content's rows play the arrival in the skeleton's place.
+ */
+const SWAP_WINDOW_MS = 2000;
 
 export function ScreenArrival({ children }: { children: ReactNode }) {
   const page = `/${useSelectedLayoutSegments().join("/")}`;
@@ -31,7 +38,20 @@ export function ScreenArrival({ children }: { children: ReactNode }) {
   const screen = ready && pulled ? page : null;
   useLayoutEffect(() => {
     const el = ref.current;
-    if (tracker.current?.next(screen, cameBack()) && el) replayArrival(el);
+    if (!(tracker.current?.next(screen, cameBack()) && el)) return;
+    replayArrival(el);
+    // The rows arrive one after another (stagger-list): a page that streams
+    // in after this (its Suspense skeleton, then the content) arrives once
+    // its rows are there.
+    const swaps = new MutationObserver(() => {
+      if (arrivalStale(el)) replayArrival(el);
+    });
+    swaps.observe(el, { childList: true, subtree: true });
+    const done = setTimeout(() => swaps.disconnect(), SWAP_WINDOW_MS);
+    return () => {
+      swaps.disconnect();
+      clearTimeout(done);
+    };
   }, [screen]);
 
   return (

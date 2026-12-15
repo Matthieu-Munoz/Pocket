@@ -8,6 +8,8 @@
 import { createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
+import { render } from "@/test/native-host";
+import { SYNC_MODE_COPY } from "./copy";
 
 const s = vi.hoisted(() => ({
   held: [] as boolean[],
@@ -15,11 +17,18 @@ const s = vi.hoisted(() => ({
   nav: [] as string[],
   finish: null as null | ((r: { newWords: unknown }) => void),
   fail: null as null | ((e: Error) => void),
+  said: [] as string[],
 }));
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => ({
     ...m.reactNative,
+    AccessibilityInfo: {
+      ...m.reactNative.AccessibilityInfo,
+      announceForAccessibility: (text: string) => {
+        s.said.push(text);
+      },
+    },
     BackHandler: {
       addEventListener: (_: string, fn: () => boolean) => {
         s.back.push(fn);
@@ -79,6 +88,7 @@ beforeEach(() => {
   s.held = [];
   s.back = [];
   s.nav = [];
+  s.said = [];
 });
 
 describe("The upload screen", () => {
@@ -105,6 +115,24 @@ describe("The upload screen", () => {
     await live(() => s.fail?.(new Error("offline")));
     expect(s.held.at(-1)).toBe(false);
     expect(s.back.length).toBe(0);
+    await root.unmount();
+  });
+});
+
+describe("The upload under TalkBack (sync.md § Accessibility, MF-2)", () => {
+  it("a progress bar named once, its percent as its value, not a live region", () => {
+    const tree = render(createElement(UploadScreen));
+    const bar = tree.nodes.find(
+      (n) => n.props.accessibilityRole === "progressbar",
+    );
+    expect(bar?.props.accessibilityLabel).toBe(SYNC_MODE_COPY.uploadName);
+    expect(bar?.props.accessibilityLiveRegion).not.toBe("polite");
+    expect(bar?.props.accessibilityValue).toEqual({ min: 0, max: 100, now: 0 });
+  });
+
+  it("announced at start, once, not at each percent", async () => {
+    const root = await mount(createElement(UploadScreen));
+    expect(s.said).toEqual([SYNC_MODE_COPY.uploadName]);
     await root.unmount();
   });
 });

@@ -34,6 +34,15 @@ export function setClockOffset(source: () => number): void {
 }
 
 /**
+ * The corrected clock: the wall clock plus the store's offset to the relay
+ * (the device's own clock while no offset is known). What a screen reads
+ * when it needs the time of day too (Home's check-in banner, R4).
+ */
+export function correctedNow(): Date {
+  return new Date(Date.now() + clockOffset());
+}
+
+/**
  * Today in Pocket's time zone, or the pinned date in a development build.
  * With no date given, the corrected today: the wall clock plus the store's
  * offset to the relay, so Add's default date and every write a screen dates
@@ -41,7 +50,7 @@ export function setClockOffset(source: () => number): void {
  * ledger C-3). With no offset known it is the device's own clock.
  */
 export function deviceToday(now?: Date): IsoDate {
-  const at = now ?? new Date(Date.now() + clockOffset());
+  const at = now ?? correctedNow();
   return pinnedToday() ?? todayIn(POCKET_TIME_ZONE, at);
 }
 

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { deviceToday, setClockOffset } from "./today";
+import { correctedNow, deviceToday, setClockOffset } from "./today";
 
 // The phone's "today" (plan 2026-12-09, Decisions: a pinned today for tests
 // and the emulator).
@@ -69,6 +69,12 @@ describe("the corrected today (R4, C-3)", () => {
     expect(deviceToday(new Date("2027-03-01T12:00:00.000Z"))).toBe(
       "2027-03-01",
     );
+  });
+
+  it("correctedNow(): the wall clock plus the offset, to the millisecond", () => {
+    vi.useFakeTimers({ now: new Date("2030-06-01T12:00:00.000Z") });
+    setClockOffset(() => -90_000);
+    expect(correctedNow().toISOString()).toBe("2030-06-01T11:58:30.000Z");
   });
 
   it("no offset known: the device's own clock", () => {

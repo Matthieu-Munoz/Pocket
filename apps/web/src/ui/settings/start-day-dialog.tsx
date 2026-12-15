@@ -1,7 +1,7 @@
 "use client";
 
 import type { IsoDate, MonthStartRule } from "@pocket/shared";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useRun } from "@/ui/close/months-store";
 import { Button } from "@/ui/system/button";
@@ -50,6 +50,18 @@ export function StartDayDialog({
     choiceOf(current) === "other" ? current : 27,
   );
   const [confirming, setConfirming] = useState(false);
+  // _Annuler_ in the confirmation: focus back on _Enregistrer_, its trigger
+  // (10-accessibility § Keyboard: focus returns to the trigger; WF-1). Run
+  // after the dialogs' own effects (children first), which open the form
+  // again and close the confirmation.
+  const formRef = useRef<HTMLFormElement>(null);
+  const [cancelled, setCancelled] = useState(0);
+  useEffect(() => {
+    if (cancelled === 0) return;
+    formRef.current
+      ?.querySelector<HTMLButtonElement>('button[type="submit"]')
+      ?.focus();
+  }, [cancelled]);
   const day = choice === "other" ? other : Number(choice);
   const preview = startDayPreview(rules, today, day);
 
@@ -75,6 +87,7 @@ export function StartDayDialog({
         form
       >
         <form
+          ref={formRef}
           className="flex flex-col"
           onSubmit={(event) => {
             event.preventDefault();
@@ -121,7 +134,10 @@ export function StartDayDialog({
         open={open && confirming}
         day={day}
         sentence={preview.sentence}
-        onCancel={() => setConfirming(false)}
+        onCancel={() => {
+          setConfirming(false);
+          setCancelled((n) => n + 1);
+        }}
         onDone={() => {
           setConfirming(false);
           onClose();

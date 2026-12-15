@@ -639,12 +639,14 @@ export function LeftoverStepContent({
         testID="close-leftover"
       />
       <Text
+        accessibilityLabel={view.explanationSpoken}
         style={[textStyle("bodyMedium"), { color: theme.colors.onSurface }]}
       >
         {widenSeparators(view.explanation, textStyle("bodyMedium"))}
       </Text>
       {view.already ? (
         <Text
+          accessibilityLabel={view.alreadySpoken ?? undefined}
           style={[
             textStyle("bodyMedium"),
             { color: theme.colors.onSurfaceVariant },

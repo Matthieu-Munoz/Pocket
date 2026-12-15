@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   FONT_SCALE_RELAYOUT_MS,
   fontScaleChanged,
+  fontScaleKey,
   stacksAt,
 } from "./font-scale";
 
@@ -41,5 +42,12 @@ describe("the relayout after a font size change", () => {
     expect(first).toBeGreaterThanOrEqual(50);
     expect(second).toBeGreaterThan(first ?? 0);
     expect(second).toBeLessThanOrEqual(1000);
+  });
+});
+
+describe("fontScaleKey (the Compose top bar's remount, MF-1)", () => {
+  it("changes with the font size, to the hundredth", () => {
+    expect(fontScaleKey(1)).not.toBe(fontScaleKey(Math.fround(1.15)));
+    expect(fontScaleKey(Math.fround(1.3))).toBe(fontScaleKey(1.3));
   });
 });

@@ -54,6 +54,7 @@ import {
   type PendingTransfer,
   type PotWithBalance,
   parseIsoDate,
+  parseMoney,
   parseMonthKey,
   partialCoverText,
   potAfterMoveText,
@@ -534,6 +535,8 @@ export type LeftoverOption = {
   value: "pot" | "carry";
   label: string;
   description: string;
+  /** The description with its figure in words (MF-2). */
+  descriptionSpoken: string;
   disabled: boolean;
   /** _Crée d’abord une poche_ on a disabled pot option. */
   note: string | null;
@@ -549,8 +552,11 @@ export type LeftoverView = {
   spoken: string;
   /** _156,40 € restaient le 4 décembre, moins 30 € reportés sur Cadeaux._ */
   explanation: string;
+  /** The same in words: _156 euros 40 restaient le 4 décembre, …_ (MF-2). */
+  explanationSpoken: string;
   /** _Déjà mis dans la poche Voyage : 126,40 €_ (a reclose after a done transfer). */
   already: string | null;
+  alreadySpoken: string | null;
   /** What the choice moves: the leftover less what was already sent. */
   toChoose: number;
   /** _Que faire des 126,40 € ?_, _Comment couvrir ces 150 € ?_, _Rien à reporter._ */
@@ -562,6 +568,20 @@ export type LeftoverView = {
   pots: PotChoice[];
   noPots: boolean;
 };
+
+/** An amount as `formatMoney` writes it (unsigned): _126,40 €_, _1 234 €_. */
+const SHOWN_AMOUNT = /\d{1,3}(?:[\u202F\u00A0 ]\d{3})*(?:,\d{2})?\u00A0€/g;
+
+/**
+ * A sentence with its € figures in words, for TalkBack (10-accessibility §
+ * Money): _156 euros 40 restaient le 4 décembre_ (ledger MF-2).
+ */
+export function amountsInWords(text: string): string {
+  return text.replace(SHOWN_AMOUNT, (shown) => {
+    const cents = parseMoney(shown);
+    return cents === null ? shown : spokenMoney(cents);
+  });
+}
 
 /** The pots a choice can use, the one the latest close sent to first. */
 function potChoices(
@@ -599,37 +619,45 @@ export function leftoverView(
   const abs = formatMoney(Math.abs(toChoose));
   // A real amount always shows its cents (the money sweep).
   const real = formatMoney(Math.abs(toChoose), ALWAYS);
+  const keepText = covering
+    ? `${real} de moins à dépenser en ${next}.`
+    : `${real} de plus à dépenser en ${next}.`;
   const keep: LeftoverOption = {
     value: "carry",
     label: `Garder pour ${next}`,
-    description: covering
-      ? `${real} de moins à dépenser en ${next}.`
-      : `${real} de plus à dépenser en ${next}.`,
+    description: keepText,
+    descriptionSpoken: amountsInWords(keepText),
     disabled: false,
     note: null,
   };
+  const potText = covering ? C.fromPotConsequence : C.toPotConsequence;
   const pot: LeftoverOption = {
     value: "pot",
     label: covering ? C.coverFromPot : C.toPot,
-    description: covering ? C.fromPotConsequence : C.toPotConsequence,
+    description: potText,
+    descriptionSpoken: amountsInWords(potText),
     disabled: noPots,
     note: noPots ? C.noPots : null,
   };
   const options = toChoose === 0 ? [] : covering ? [keep, pot] : [pot, keep];
   const sentPot = sent ? ctx.pots.find((p) => p.id === sent.potId) : null;
   const title = leftoverTitle(toChoose);
+  const explanation = leftoverExplanation(
+    preview,
+    ctx.lines.map((l) => ({ id: l.id, name: l.name })),
+  );
+  const already =
+    sent && sentPot
+      ? `Déjà mis dans la poche ${sentPot.name} : ${formatMoney(sent.amount, ALWAYS)}`
+      : null;
   return {
     amount: preview.leftover,
     text: formatMoney(preview.leftover, ALWAYS),
     spoken: `Reste du mois ${withDe(monthOnly(month))} : ${spokenMoney(preview.leftover)}.`,
-    explanation: leftoverExplanation(
-      preview,
-      ctx.lines.map((l) => ({ id: l.id, name: l.name })),
-    ),
-    already:
-      sent && sentPot
-        ? `Déjà mis dans la poche ${sentPot.name} : ${formatMoney(sent.amount, ALWAYS)}`
-        : null,
+    explanation,
+    explanationSpoken: amountsInWords(explanation),
+    already,
+    alreadySpoken: already === null ? null : amountsInWords(already),
     toChoose,
     title,
     titleSpoken:

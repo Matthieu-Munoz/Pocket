@@ -89,9 +89,6 @@ export type UnassignedRow = {
   spoken: string;
 };
 
-/** _Les poches dépassent le solde de 20 €._: `@pocket/shared`'s (audit item 14). */
-export const potsOverText = ACCOUNTS_COPY.potsOver;
-
 export type PotItem = {
   id: Id;
   pot: PotWithAvailable;

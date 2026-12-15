@@ -192,3 +192,28 @@ describe("RadioGroup's trailing figure", () => {
     expect(separator?.style.letterSpacing).toBeGreaterThan(0);
   });
 });
+
+describe("RadioGroup's spoken description", () => {
+  it("a card's hint speaks its description's figures in words when given (MF-2)", () => {
+    const tree = render(
+      <RadioGroup
+        legend="Que faire des 126 euros 40 ?"
+        variant="card"
+        value={null}
+        onChange={() => {}}
+        options={[
+          {
+            value: "keep",
+            label: "Garder pour décembre",
+            description: "126,40 € de plus à dépenser en décembre.",
+            descriptionSpoken: "126 euros 40 de plus à dépenser en décembre.",
+          },
+        ]}
+      />,
+    );
+    const radio = tree.nodes.find((n) => n.props.accessibilityRole === "radio");
+    expect(radio?.props.accessibilityHint).toBe(
+      "126 euros 40 de plus à dépenser en décembre.",
+    );
+  });
+});

@@ -578,6 +578,7 @@ export function LeftoverChoice({
           value: o.value,
           label: o.label,
           description: o.note ?? o.description,
+          descriptionSpoken: o.note ?? o.descriptionSpoken,
           disabled: o.disabled,
           // The pot select inside the chosen card (month-close.md step 3).
           content:
