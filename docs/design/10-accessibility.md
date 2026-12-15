@@ -108,7 +108,7 @@ The visual slant of planned figures is invisible to a screen reader, so the word
 
 ## Keyboard (Android)
 
-With a keyboard, a D-pad or a switch attached, a focused Pocket control draws the same ring as on the web: 2dp `primary`, 2dp outside the control, following its corners (`pocket.onBrand` on a brand surface, inset in a segmented button). A trigger field (date, time, select) takes its own focused border and halo instead. A finger never focuses a control, so a touch leaves no ring, and Android's own grey rectangle never shows on one. Native containers keep Material's focus.
+With a keyboard, a D-pad or a switch attached, a focused Pocket control draws the same ring as on the web: 2dp `primary`, 2dp outside the control, following its corners (`pocket.onBrand` on a brand surface). It is drawn inside the edge in a segmented button, a row, a switch, a checkbox, a radio, an icon button, a dock tab and the back-to-now accessory, and on a chosen fill it takes that fill’s content color. A trigger field (date, time, select) takes its own focused border and halo instead. A finger never focuses a control, so a touch leaves no ring, and Android's own grey rectangle never shows on one. Native containers keep Material's focus.
 
 ## Keyboard (web)
 

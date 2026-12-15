@@ -19,7 +19,7 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { haptic } from "./haptics";
 import { Icon } from "./Icon";
-import { Pressable } from "./Pressable";
+import { RingPressable } from "./RingPressable";
 import {
   SWITCH_TRACK_HEIGHT,
   switchHaptic,
@@ -89,7 +89,8 @@ export function Switch({
     : theme.colors.onSurface;
 
   return (
-    <Pressable
+    <RingPressable
+      ring={{ radius: corner.small, inside: true }}
       onPress={() => {
         haptic(switchHaptic(!checked));
         onChange(!checked);
@@ -137,7 +138,7 @@ export function Switch({
           </Animated.View>
         </Animated.View>
       </View>
-    </Pressable>
+    </RingPressable>
   );
 }
 

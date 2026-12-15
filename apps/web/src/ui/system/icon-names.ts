@@ -49,6 +49,7 @@ export const ICON_NAMES = [
   "calendar_today",
   "swap_vert",
   "search",
+  "search_off",
   "edit",
   "delete",
   "archive",

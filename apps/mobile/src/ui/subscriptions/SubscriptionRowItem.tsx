@@ -9,7 +9,7 @@
 // under the name, the summary under them (beside it, the unit squeezed the
 // summary to one letter a line, the 7c walk). The row opens the line editor.
 import { fitSegments, joinSegments } from "@pocket/shared";
-import { motion, size, space } from "@pocket/tokens";
+import { corner, motion, size, space } from "@pocket/tokens";
 import { useState } from "react";
 import {
   StyleSheet,
@@ -22,7 +22,7 @@ import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { MoneyText, widenSeparators } from "../pocket/MoneyText";
-import { Pressable } from "../system/Pressable";
+import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import type { SubscriptionItem } from "./subscriptions-view";
@@ -78,7 +78,8 @@ export function SubscriptionRowItem({
   );
 
   return (
-    <Pressable
+    <RingPressable
+      ring={{ radius: corner.small, inside: true }}
       accessible
       accessibilityRole="button"
       accessibilityLabel={row.spoken}
@@ -117,7 +118,7 @@ export function SubscriptionRowItem({
           </Text>
         ) : null}
       </View>
-    </Pressable>
+    </RingPressable>
   );
 }
 

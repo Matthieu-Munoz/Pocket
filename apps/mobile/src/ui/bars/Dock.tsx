@@ -31,7 +31,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useBundle } from "@/data/local-store";
 import { springFor } from "../motion";
-import { Pressable } from "../system/Pressable";
+import { RingPressable } from "../system/RingPressable";
 import { usePlainTooltip } from "../system/Tooltip";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
@@ -350,7 +350,12 @@ function DockTarget({
   const { show, tooltip } = usePlainTooltip(label);
   return (
     <View style={[styles.tab, { left: frame.x, width: frame.width }]}>
-      <Pressable
+      <RingPressable
+        ring={{
+          radius: corner.full,
+          inside: true,
+          color: selected ? look.onPill : undefined,
+        }}
         onPress={onPress}
         onLongPress={selected ? undefined : show}
         hitSlop={hitSlop > 0 ? { left: hitSlop, right: hitSlop } : undefined}
@@ -364,7 +369,7 @@ function DockTarget({
         ]}
       >
         {tooltip}
-      </Pressable>
+      </RingPressable>
     </View>
   );
 }

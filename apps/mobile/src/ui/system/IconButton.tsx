@@ -8,7 +8,7 @@ import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { Icon, type SymbolName } from "./Icon";
 import { ICON_PRESS_RETENTION, iconButtonTint } from "./icon-button";
-import { Pressable } from "./Pressable";
+import { RingPressable } from "./RingPressable";
 import { usePlainTooltip } from "./Tooltip";
 
 export type IconButtonProps = {
@@ -34,7 +34,8 @@ export function IconButton({
   const tint = iconButtonTint(theme, disabled, color);
   const { show, tooltip } = usePlainTooltip(label);
   return (
-    <Pressable
+    <RingPressable
+      ring={{ radius: size.touchTarget / 2, inside: true }}
       onPress={onPress}
       onLongPress={show}
       pressRetentionOffset={ICON_PRESS_RETENTION}
@@ -52,7 +53,7 @@ export function IconButton({
     >
       {tooltip}
       <Icon name={icon} color={tint} />
-    </Pressable>
+    </RingPressable>
   );
 }
 

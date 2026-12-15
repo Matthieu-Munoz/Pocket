@@ -25,7 +25,7 @@ import { writes } from "@/ui/home/writes";
 import { PLAN_COPY } from "@/ui/plan/copy";
 import { FormSheet, SheetButton } from "@/ui/plan/FormSheet";
 import { Button } from "@/ui/system/Button";
-import { Pressable } from "@/ui/system/Pressable";
+import { RingPressable } from "@/ui/system/RingPressable";
 import { SelectField, type SelectOption } from "@/ui/system/SelectField";
 import { Switch } from "@/ui/system/Switch";
 import { useTheme } from "@/ui/theme";
@@ -124,7 +124,8 @@ export function RemindersSectionContent({
               onChange={(on) => onToggle(kind, on)}
             />
             {kind === "close" ? null : (
-              <Pressable
+              <RingPressable
+                ring={{ radius: corner.small, inside: true }}
                 testID={`reminder:${kind}`}
                 onPress={() => onEdit(kind)}
                 accessibilityRole="button"
@@ -148,7 +149,7 @@ export function RemindersSectionContent({
                 >
                   {reminderRowText(kind, reminders)}
                 </Text>
-              </Pressable>
+              </RingPressable>
             )}
           </View>
         ))}

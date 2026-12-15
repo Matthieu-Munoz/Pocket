@@ -20,7 +20,7 @@ import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
-import { Pressable } from "./Pressable";
+import { RingPressable } from "./RingPressable";
 import { checkLook, checkMark, checkMarkFrame } from "./selection-look";
 import { useReducedMotion } from "./useReducedMotion";
 
@@ -88,7 +88,8 @@ export function Checkbox({
     : theme.colors.onSurface;
   return (
     <View style={styles.row}>
-      <Pressable
+      <RingPressable
+        ring={{ radius: corner.small, inside: true }}
         onPress={() => onChange(!checked)}
         disabled={disabled}
         accessibilityRole="checkbox"
@@ -131,7 +132,7 @@ export function Checkbox({
             </Text>
           ) : null}
         </View>
-      </Pressable>
+      </RingPressable>
       {trailing}
     </View>
   );

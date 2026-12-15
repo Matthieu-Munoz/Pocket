@@ -10,7 +10,7 @@ import Animated, {
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { Icon } from "../system/Icon";
-import { Pressable } from "../system/Pressable";
+import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -68,7 +68,12 @@ export function BackToNowAccessory({
       pointerEvents="box-none"
       style={[styles.accessoryRow, { bottom }]}
     >
-      <Pressable
+      <RingPressable
+        ring={{
+          radius: corner.full,
+          inside: true,
+          color: colors.onPrimaryContainer,
+        }}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -98,7 +103,7 @@ export function BackToNowAccessory({
         >
           {label}
         </Text>
-      </Pressable>
+      </RingPressable>
     </Animated.View>
   );
 }
