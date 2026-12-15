@@ -203,6 +203,33 @@ describe("planBands, other worlds", () => {
     );
   });
 
+  it("a line archived before its group doesn't choose the band: archiving the group never moves it (P20)", () => {
+    const base = input.lines.filter((l) => l.groupId === G.abonnements);
+    const [first, second] = base;
+    if (!first || !second) throw new Error("Abonnements holds two lines");
+    const older: Line = {
+      ...first,
+      kind: "spending",
+      paidFromPotId: null,
+      sortOrder: 0,
+      archivedAt: "2026-06-01T10:00:00.000Z",
+    };
+    const bill: Line = { ...second, sortOrder: 1 };
+    const group = groupOf(G.abonnements);
+    const kindsOf = (g: Group, lines: Line[]) =>
+      planBands({ groups: [g], lines, planned: [] }).map((b) => b.kind);
+    const at = "2026-12-08T10:00:00.000Z";
+    const archived = { ...group, archivedAt: at };
+    expect(kindsOf(group, [older, bill])).toEqual(["bill"]);
+    expect(kindsOf(archived, [older, { ...bill, archivedAt: at }])).toEqual([
+      "bill",
+    ]);
+    // Every line archived before the group: spending, as before its archive.
+    const olderBill = { ...bill, archivedAt: "2026-06-01T10:00:00.000Z" };
+    expect(kindsOf(group, [olderBill])).toEqual(["spending"]);
+    expect(kindsOf(archived, [olderBill])).toEqual(["spending"]);
+  });
+
   it("a bill paid from a pot stays out of Charges (juillet 2027, Assurance auto)", () => {
     const jul = m("2027-07");
     const julInput = buildMonthInput(W, jul);

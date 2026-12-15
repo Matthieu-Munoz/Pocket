@@ -9,7 +9,8 @@
 //   (`sortOrder`, the same every month), so a group never jumps between bands
 //   from one month to the next. A group with no active line sits in
 //   _Dépenses courantes_, the default kind of a new line. An archived group,
-//   shown in the months it still planned, is banded by its archived lines.
+//   shown in the months it still planned, is banded by the lines archived
+//   with it; a line archived before it counts no more than it did then.
 // - Each line counts in its own kind's subtotal with `planSummary`'s rule (a
 //   bill paid from a pot stays out of _Charges_), so the bands always add up
 //   to the receipt, even when a group's own total differs from its band's
@@ -55,15 +56,17 @@ export type PlanBand = {
  * The kind a group is banded by: its first active line's (line order, the
  * same every month), skipping bills paid from a pot, which never count in
  * _Charges_ (`planSummary`); a group of only those keeps its first line's
- * kind; an empty group is spending. An archived group's lines are archived
- * too and still say where it was (P20).
+ * kind; an empty group is spending. The lines archived with a group still
+ * say where it was (P20), the ones `group.unarchive` brings back; a line
+ * archived before its group doesn't.
  */
 function bandOf(group: Group, lines: readonly Line[]): LineKind {
+  const since = group.archivedAt;
   const active = lines
     .filter(
       (l) =>
         l.groupId === group.id &&
-        (l.archivedAt === null || group.archivedAt !== null),
+        (l.archivedAt === null || (since !== null && l.archivedAt >= since)),
     )
     .sort((a, b) => a.sortOrder - b.sortOrder);
   const first =
