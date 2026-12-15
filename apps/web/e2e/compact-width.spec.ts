@@ -8,8 +8,10 @@
 // WM1): they are swept on the store world, a session with a device and the
 // example world in the relay (e2e/store-world.ts).
 import type { Page } from "@playwright/test";
+import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { expect, expectNoSidewaysScroll, test } from "./fixtures";
-import { test as storeTest } from "./store-world";
+import { expectNothingCut, NARROW } from "./narrow";
+import { test as storeTest, synced } from "./store-world";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -141,4 +143,170 @@ test("a hidden tooltip takes no room, and still shows on hover and focus", async
   await expect(trigger).toBeFocused();
   await expect(tip).toBeVisible();
   await expect(tip).toHaveCSS("opacity", "1");
+});
+
+const ZOOMED: Record<string, string> = {
+  home: "/",
+  "home-past": "/?month=2026-11",
+  "home-ahead": "/?month=2027-01",
+  plan: "/plan",
+  "plan-line": `/plan?line=${X.lines.courses}`,
+  accounts: "/accounts",
+  account: `/accounts/${X.accounts.compteCourant}`,
+  pot: `/accounts/pots/${X.pots.voyage}`,
+  loan: `/accounts/loans/${X.accounts.pretAuto}`,
+  activity: "/activity",
+  "activity-line": `/activity?month=2026-12&from=2026-12-05&to=2027-01-04&line=${X.lines.courses}`,
+  "activity-hors-plan": "/activity?month=2026-12&period=counted&unplanned=1",
+  "activity-operation": `/activity?tx=${X.transactions.horsPlanApresCloture}`,
+  add: "/add",
+  "add-line": `/add?line=${X.lines.courses}`,
+  subscriptions: "/subscriptions",
+  "check-in": "/check-in",
+  ahead: "/ahead",
+  year: "/ahead/year",
+  reports: "/reports",
+  settings: "/settings",
+  close: "/close/2026-11",
+  phrase: "/phrase",
+  privacy: "/confidentialite",
+  "delete-account": "/compte/supprimer",
+};
+
+test.describe("at 200 % zoom", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  for (const [name, url] of Object.entries(ZOOMED)) {
+    test(`nothing is cut: ${name}`, async ({ page }) => {
+      for (const [width, height] of NARROW) {
+        await page.setViewportSize({ width, height });
+        await settled(page, url);
+        if (!["privacy", "delete-account"].includes(name)) await synced(page);
+        await expect(page.getByText("Calcul du mois…")).toHaveCount(0);
+        await expectNothingCut(page, name);
+      }
+    });
+  }
+
+  // Opened over the page: each from its own button, at both widths.
+  const OPENED: {
+    name: string;
+    url: string;
+    open: (page: Page) => Promise<void>;
+  }[] = [
+    {
+      name: "home-breakdown",
+      url: "/",
+      open: (page) =>
+        page.getByRole("button", { name: /^Reste à dépenser/ }).click(),
+    },
+    {
+      name: "home-move",
+      url: "/",
+      open: (page) =>
+        page
+          .getByRole("button", { name: "Prendre sur une autre ligne" })
+          .first()
+          .click(),
+    },
+    {
+      name: "home-validate",
+      url: "/",
+      open: (page) =>
+        page.getByRole("button", { name: "Valider Électricité" }).click(),
+    },
+    {
+      name: "activity-filter",
+      url: "/activity",
+      open: (page) =>
+        page
+          .getByRole("button", { name: /^Ligne/ })
+          .first()
+          .click(),
+    },
+    {
+      name: "account-correct",
+      url: `/accounts/${X.accounts.compteCourant}`,
+      open: (page) =>
+        page.getByRole("button", { name: "Corriger le solde" }).click(),
+    },
+    {
+      name: "accounts-add",
+      url: "/accounts",
+      open: async (page) => {
+        await page.getByRole("button", { name: "Ajouter un compte" }).click();
+      },
+    },
+    {
+      name: "accounts-pot",
+      url: "/accounts",
+      open: async (page) => {
+        await page.getByRole("button", { name: "Créer une poche" }).click();
+      },
+    },
+    {
+      name: "plan-new-line",
+      url: "/plan",
+      open: (page) =>
+        page
+          .getByRole("button", { name: /^Ajouter une ligne dans/ })
+          .first()
+          .click(),
+    },
+  ];
+  for (const { name, url, open } of OPENED) {
+    test(`nothing is cut: ${name}`, async ({ page }) => {
+      for (const [width, height] of NARROW) {
+        await page.setViewportSize({ width, height });
+        await settled(page, url);
+        await synced(page);
+        await open(page);
+        await page.waitForTimeout(300);
+        await expectNothingCut(page, name);
+      }
+    });
+  }
+
+  test.describe("signed out", () => {
+    test.use({ seed: null, storageState: { cookies: [], origins: [] } });
+    test("nothing is cut: connexion", async ({ page }) => {
+      for (const [width, height] of NARROW) {
+        await page.setViewportSize({ width, height });
+        await settled(page, "/connexion");
+        await expectNothingCut(page, "connexion");
+      }
+    });
+  });
+
+  test.describe("a Pocket with nothing in it", () => {
+    test.use({ seed: null });
+    test("nothing is cut: Premiers pas, its first step", async ({ page }) => {
+      for (const [width, height] of NARROW) {
+        await page.setViewportSize({ width, height });
+        await settled(page, "/setup/start-day");
+        await expect(
+          page.getByRole("button", { name: "Continuer" }),
+        ).toBeVisible();
+        await expectNothingCut(page, "setup-start-day");
+      }
+    });
+  });
+
+  test("nothing is cut: a long amount in Add, then its second step", async ({
+    page,
+  }) => {
+    for (const [width, height] of NARROW) {
+      await page.setViewportSize({ width, height });
+      await settled(page, "/add");
+      await synced(page);
+      const amount = page.getByRole("textbox", { name: /^Montant/ });
+      for (const typed of ["1234,56", "123456,78"]) {
+        await amount.fill(typed);
+        await expectNothingCut(page, `add-${typed}`);
+      }
+      await amount.press("Enter");
+      await expect(page.getByRole("combobox").first()).toBeVisible();
+      await expectNothingCut(page, "add-what");
+    }
+  });
 });

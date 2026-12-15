@@ -39,7 +39,7 @@ function SetupPage({ children }: { children: ReactNode }) {
         Aller au contenu
       </a>
       <OfflineBanner />
-      <header className="mx-auto flex w-full max-w-180 items-center justify-between px-4 pt-4 medium:px-6 expanded:px-8">
+      <header className="mx-auto flex w-full max-w-180 items-center justify-between max-[18.75rem]:flex-wrap px-4 pt-4 medium:px-6 expanded:px-8">
         <span className="flex items-center gap-2">
           <PocketGlyph bar className="size-wordmark-sidebar" />
           <Wordmark tone="primary" />

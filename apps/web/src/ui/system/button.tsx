@@ -108,6 +108,11 @@ export function buttonClasses({
     // In a dialog a label too long for the row wraps, and the pill grows
     // (_Prendre 20 € sur_ a long line name; system-components § Dialogs).
     "in-[.pocket-dialog]:h-auto in-[.pocket-dialog]:max-w-full in-[.pocket-dialog]:py-2 in-[.pocket-dialog]:whitespace-normal",
+    // A phone at 200 % (under 300px): the same, anywhere.
+    size === "medium"
+      ? "max-[18.75rem]:min-h-button-medium"
+      : "max-[18.75rem]:min-h-button",
+    "max-[18.75rem]:h-auto max-[18.75rem]:max-w-full max-[18.75rem]:shrink max-[18.75rem]:px-3 max-[18.75rem]:py-1 max-[18.75rem]:whitespace-normal",
     variant === "text" && tone === "onBrand"
       ? ON_BRAND
       : variant === "text" && tone === "muted" && !destructive

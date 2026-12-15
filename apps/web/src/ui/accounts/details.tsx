@@ -44,7 +44,7 @@ function DetailHeader({
       </span>
       <h2
         id={headingId}
-        className="min-w-0 flex-1 truncate text-title-large text-on-surface large:text-headline-small"
+        className="min-w-0 flex-1 truncate text-title-large text-on-surface max-[24.375rem]:wrap-break-word max-[24.375rem]:whitespace-normal max-[18.75rem]:text-title-medium large:text-headline-small"
       >
         {title}
       </h2>
@@ -140,11 +140,12 @@ function History({
             {day.rows.map((row) => (
               <li
                 key={row.id}
-                className="flex min-h-touch-target items-center gap-3 py-1"
+                className="flex min-h-touch-target items-center gap-3 py-1 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0"
               >
                 <span aria-hidden className="contents">
                   <RowAvatarView avatar={row.avatar} />
-                  <span className="flex min-w-0 flex-1 flex-col">
+                  {/* A phone at 200 %: the amount under the words, on their edge. */}
+                  <span className="flex min-w-0 flex-1 flex-col max-[18.75rem]:basis-[calc(100%-2.75rem)]">
                     <span className="text-body-large text-on-surface">
                       {row.primary}
                     </span>
@@ -152,7 +153,12 @@ function History({
                       <Secondary segments={row.segments} />
                     ) : null}
                   </span>
-                  <MoneyText cents={row.cents} sign={row.sign} inRow />
+                  <MoneyText
+                    cents={row.cents}
+                    sign={row.sign}
+                    inRow
+                    className="max-[18.75rem]:ms-11"
+                  />
                 </span>
                 <span className="sr-only">{row.label}</span>
               </li>
@@ -415,8 +421,8 @@ export function PotDetailPane({
                 >
                   <GroupAvatar color={f.color} icon={f.icon} />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="flex items-baseline justify-between gap-3">
-                      <span className="truncate text-body-large text-on-surface">
+                    <span className="flex items-baseline justify-between gap-3 max-[18.75rem]:flex-wrap">
+                      <span className="truncate text-body-large text-on-surface max-[24.375rem]:whitespace-normal">
                         {f.line.name}
                       </span>
                       <span className="text-body-medium text-pencil">
@@ -504,10 +510,12 @@ export function LoanDetailPane({
         ]}
       />
       {v.rows.length > 0 ? (
-        <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-body-large">
+        <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-body-large max-[18.75rem]:block">
           {v.rows.map((row) => (
             <div key={row.label} className="contents">
-              <dt className="text-on-surface-variant">{row.label}</dt>
+              <dt className="text-on-surface-variant max-[18.75rem]:mt-2">
+                {row.label}
+              </dt>
               <dd
                 className={
                   row.label === "Mensualité" ? "text-pencil" : "text-on-surface"

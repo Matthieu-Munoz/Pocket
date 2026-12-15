@@ -303,7 +303,9 @@ test("Vue année: one timeline, closed months in ink, the keys of a grid", async
   // Enter on a real cell opens Activity on that line and month.
   await gridCell(page, "Hors plan", novembre).focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/activity\?month=2026-11&unplanned=1$/);
+  await expect(page).toHaveURL(
+    /\/activity\?month=2026-11&period=counted&unplanned=1$/,
+  );
 });
 
 test("Vue année on compact: the note, and décembre in view beside the lines", async ({

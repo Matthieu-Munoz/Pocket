@@ -8,6 +8,7 @@ import type {
   Transaction,
 } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
+import { unplannedActivityHref } from "@/ui/activity/links";
 import {
   bannerShown,
   barGeometry,
@@ -21,7 +22,6 @@ import {
   planLineHref,
   splitFigures,
   twoLines,
-  unplannedActivityHref,
   upcomingItems,
   upcomingPot,
   validateCorrection,
@@ -90,15 +90,15 @@ describe("links out of Home (home.md § Interactions)", () => {
     );
   });
 
-  it("opens hors plan the same way", () => {
-    expect(unplannedActivityHref(m("2026-12"), RANGE)).toBe(
-      "/activity?month=2026-12&from=2026-12-05&to=2027-01-04&unplanned=1",
+  it("opens hors plan on the rows counted for the month, whatever their dates", () => {
+    expect(unplannedActivityHref(m("2026-12"))).toBe(
+      "/activity?month=2026-12&period=counted&unplanned=1",
     );
   });
 
   it("the negative hero's named part opens its line, or hors plan, the same way (M1)", () => {
     expect(heroContributorHref("unplanned", m("2026-12"), RANGE)).toBe(
-      "/activity?month=2026-12&from=2026-12-05&to=2027-01-04&unplanned=1",
+      "/activity?month=2026-12&period=counted&unplanned=1",
     );
     expect(heroContributorHref(LINE, m("2026-12"), RANGE)).toBe(
       `/activity?month=2026-12&from=2026-12-05&to=2027-01-04&line=${LINE}`,

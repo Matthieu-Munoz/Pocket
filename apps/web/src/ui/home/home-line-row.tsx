@@ -42,7 +42,7 @@ function Trailing({ view, scope }: { view: LineProgressView; scope: string }) {
         <CrossFade text={trailing.text} scope={scope} />
       </span>
       {view.plan ? (
-        <span className="flex items-center gap-1 whitespace-nowrap text-amount-small num-pencil text-pencil font-(--pencil-amount-small-font-weight)">
+        <span className="flex items-center gap-1 whitespace-nowrap max-[18.75rem]:flex-wrap text-amount-small num-pencil text-pencil font-(--pencil-amount-small-font-weight)">
           {view.overTag ? <OverTag>{view.overTag}</OverTag> : null}
           <CrossFade text={view.plan} scope={scope} />
           {view.rollover ? (
@@ -146,7 +146,7 @@ export function HomeLineRow({
           className="grid grid-cols-[minmax(0,1fr)_auto] max-[18.75rem]:grid-cols-[minmax(0,1fr)] items-start gap-x-4 gap-y-2 @min-[37.5rem]/main:grid-cols-[minmax(10rem,12.5rem)_minmax(7.5rem,1fr)_10rem] @min-[37.5rem]/main:items-center"
         >
           <span className="flex min-w-0 flex-col">
-            <span className="truncate text-body-large text-on-surface max-[18.75rem]:whitespace-normal">
+            <span className="truncate text-body-large text-on-surface max-[24.375rem]:whitespace-normal">
               {line.name}
             </span>
             {meta ? (

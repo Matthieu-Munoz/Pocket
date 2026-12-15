@@ -107,6 +107,7 @@ function activityBundleOnce(
   {
     today,
     query,
+    counted = null,
     month: asked,
     afterClose = false,
     tx,
@@ -114,6 +115,8 @@ function activityBundleOnce(
     today: IsoDate;
     /** The list request (`listQuery` on the web). */
     query: TransactionsListQuery;
+    /** The search's month, by the month its rows count for; null: every month. */
+    counted?: MonthKey | null;
     month?: MonthKey;
     afterClose?: boolean;
     tx?: Id;
@@ -134,7 +137,7 @@ function activityBundleOnce(
   const pendingTransfers = allPendingTransfersOf(state);
 
   const results = (): Transaction[] => {
-    const all = searchAllTransactions(state, query);
+    const all = searchAllTransactions(state, query, counted);
     return isRefusal(all) ? [] : all;
   };
 
@@ -155,7 +158,7 @@ function activityBundleOnce(
     }
     if (searching) allResults = results();
   } else if (searching) {
-    const page = searchTransactions(state, query);
+    const page = searchTransactions(state, query, counted);
     if (!isRefusal(page)) {
       transactions = page.transactions;
       nextCursor = page.nextCursor;

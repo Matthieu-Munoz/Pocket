@@ -19,6 +19,7 @@ import {
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
 import {
+  type CSSProperties,
   type ReactNode,
   type SyntheticEvent,
   useEffect,
@@ -635,12 +636,22 @@ function AddForm({
   const saveLabel = edit ? "Enregistrer les modifications" : "Enregistrer";
 
   const amountError = errors.amount;
+  const amountChars = Math.max(
+    1,
+    displayAmount(
+      draft.amountText || (prefill !== null ? rawFromCents(prefill) : "0"),
+    ).length,
+  );
   const amountBlock = (
     <div className="flex flex-col items-center gap-2 py-4">
       <label htmlFor={fieldId("amount")} className="sr-only">
         {amountLabel(draft.amountText, prefill)}
       </label>
-      <span className="flex items-baseline justify-center gap-2">
+      {/* Under 390px a long amount steps down to fit, never cut. */}
+      <span
+        className="flex max-w-full items-baseline justify-center gap-2"
+        style={{ "--amount-chars": amountChars } as CSSProperties}
+      >
         <input
           ref={amountRef}
           id={fieldId("amount")}
@@ -671,15 +682,9 @@ function AddForm({
             if (selecting || mode === "transfer") save();
             else onNext();
           }}
-          size={Math.max(
-            1,
-            displayAmount(
-              draft.amountText ||
-                (prefill !== null ? rawFromCents(prefill) : "0"),
-            ).length,
-          )}
+          size={amountChars}
           className={cx(
-            "min-w-[1ch] max-w-full bg-transparent text-end text-amount-entry text-on-surface caret-primary outline-none [field-sizing:content]",
+            "min-w-[1ch] max-w-full bg-transparent text-end text-amount-entry max-[24.375rem]:text-[length:min(var(--text-amount-entry),calc((100vw-3rem)/((var(--amount-chars)+2)*0.62)))] text-on-surface caret-primary outline-none [field-sizing:content]",
             "[font-variation-settings:var(--text-amount-entry--font-variation-settings)] tabular",
             "placeholder:text-pencil placeholder:[font-variation-settings:var(--pencil-amount-entry-font-variation-settings)]",
             "rounded-small focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary",
@@ -687,7 +692,7 @@ function AddForm({
         />
         <span
           aria-hidden
-          className="text-amount-entry text-on-surface-variant [font-variation-settings:var(--text-amount-entry--font-variation-settings)]"
+          className="text-amount-entry max-[24.375rem]:text-[length:min(var(--text-amount-entry),calc((100vw-3rem)/((var(--amount-chars)+2)*0.62)))] text-on-surface-variant [font-variation-settings:var(--text-amount-entry--font-variation-settings)]"
         >
           €
         </span>
@@ -947,7 +952,7 @@ function AddForm({
         type="button"
         data-autofocus={edit ? true : undefined}
         onClick={() => goTo("amount")}
-        className="state-layer min-h-touch-target min-w-0 flex-1 rounded-medium px-2 text-start text-headline-small text-on-surface tabular"
+        className="state-layer min-h-touch-target min-w-0 flex-1 rounded-medium px-2 text-start text-headline-small max-[18.75rem]:text-[length:min(var(--text-headline-small),7.8vw)] text-on-surface tabular"
       >
         {/* Seen as the figure, said as the amount field's label. */}
         <span aria-hidden>

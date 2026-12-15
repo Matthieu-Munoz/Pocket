@@ -84,13 +84,13 @@ export function TransactionDetail({
             : [
                 <div
                   key={row.label}
-                  className="flex min-h-list-one-line items-center gap-4 px-4"
+                  className="flex min-h-list-one-line items-center gap-4 px-4 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0 max-[18.75rem]:px-0 max-[18.75rem]:py-2"
                 >
-                  <dt className="flex w-40 shrink-0 items-center gap-4 text-body-large text-on-surface-variant">
+                  <dt className="flex w-40 max-[18.75rem]:w-full shrink-0 items-center gap-4 text-body-large text-on-surface-variant">
                     <Icon name={row.icon} className="shrink-0" />
                     {row.label}
                   </dt>
-                  <dd className="min-w-0 flex-1 text-body-large text-on-surface">
+                  <dd className="min-w-0 flex-1 text-body-large text-on-surface max-[18.75rem]:basis-full max-[18.75rem]:ps-10">
                     {row.value}
                   </dd>
                 </div>,

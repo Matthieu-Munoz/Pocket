@@ -19,6 +19,7 @@ import {
   skipShots,
   test,
 } from "./fixtures";
+import { expectNothingCutNarrow } from "./narrow";
 import { holdStoreWrites, storeTab } from "./store";
 import { saveWorld } from "./world";
 
@@ -378,6 +379,7 @@ test.describe
       await expect(page.getByRole("radio", { name: "Le 5" })).toBeChecked();
       await expectAccessible(page, "setup step 1");
       await expectNoSidewaysScroll(page, "setup step 1");
+      await expectNothingCutNarrow(page, "setup-step-1");
       await page.getByRole("button", { name: "Continuer" }).click();
       await expect(page).toHaveURL("/setup/accounts");
 
@@ -449,6 +451,7 @@ test.describe
         ).toBeVisible();
       }
       await expectNoSidewaysScroll(page, "setup step 2");
+      await expectNothingCutNarrow(page, "setup-step-2");
       // S7: the loans under their own heading, a debt apart from the money.
       await expect(
         page.getByRole("region", { name: "Prêts" }).getByRole("listitem"),
@@ -492,6 +495,7 @@ test.describe
       ).toBeVisible();
       await expectAccessible(page, "setup step 3");
       await expectNoSidewaysScroll(page, "setup step 3");
+      await expectNothingCutNarrow(page, "setup-step-3");
       await shoot(page, "setup-step-3");
       await page.getByRole("button", { name: "Continuer" }).click();
       await expect(page).toHaveURL("/setup/groups");
@@ -529,6 +533,7 @@ test.describe
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expectAccessible(page, "setup step 4");
       await expectNoSidewaysScroll(page, "setup step 4");
+      await expectNothingCutNarrow(page, "setup-step-4");
       await page.getByRole("button", { name: "Continuer" }).click();
       await expect(page).toHaveURL("/setup/lines");
 
@@ -556,6 +561,7 @@ test.describe
       );
       await expectAccessible(page, "setup step 5");
       await expectNoSidewaysScroll(page, "setup step 5");
+      await expectNothingCutNarrow(page, "setup-step-5");
       await shoot(page, "setup-step-5");
 
       // Step 6, _Avant Pocket_, unless today starts the budget month (then
@@ -581,6 +587,7 @@ test.describe
         await expect(strip6.locator(".text-amount-display")).toBeVisible();
         await expectAccessible(page, "setup step 6");
         await expectNoSidewaysScroll(page, "setup step 6");
+        await expectNothingCutNarrow(page, "setup-step-6");
         await shoot(page, "setup-step-6");
         // S9: the total shared out by line, counting down.
         const total = page.getByLabel("Déjà dépensé au quotidien");

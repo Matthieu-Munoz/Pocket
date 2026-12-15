@@ -52,7 +52,8 @@ export type LineRowProps = {
  * § Line row; R11): from 600px a 56px row of three columns, the 32px group
  * avatar and the name (a long one on two lines), the schedule summary in
  * pencil, dropping whole segments to fit, the month's amount in pencil;
- * below 600px the meta goes under the name, as on Android (P9). The mode icon follows the mode words. A yearly
+ * below 600px the meta goes under the name, as on Android (P9); a phone at
+ * 200 % (under 300px) shows it whole, the amount under it. The mode icon follows the mode words. A yearly
  * line not due this month shows _29,99 € · en mars_ as its amount (S3). One
  * focus stop, one spoken sentence from @pocket/shared. Selected (or marked
  * after a save): `secondaryContainer`, every part of it
@@ -98,10 +99,10 @@ export function LineRow({
         <GroupAvatar color={group.color} icon={group.icon} size="dense" />
         {/* Below 600px the name over the meta; from 600px three columns, the
             names' one width, the metas, the amounts (P9). */}
-        <span className="flex min-w-0 flex-1 flex-col medium:flex-row medium:items-center medium:gap-3">
+        <span className="flex min-w-0 flex-1 flex-col max-[18.75rem]:basis-[calc(100%-2.75rem)] medium:flex-row medium:items-center medium:gap-3">
           <span
             className={cx(
-              "max-medium:truncate text-body-large medium:w-52 medium:shrink-0 large:w-40 medium:line-clamp-2",
+              "max-medium:truncate max-[24.375rem]:whitespace-normal text-body-large medium:w-52 medium:shrink-0 large:w-40 medium:line-clamp-2",
               filled
                 ? "text-on-secondary-container"
                 : row.archived
@@ -114,7 +115,7 @@ export function LineRow({
           <span
             ref={metaRef}
             className={cx(
-              "flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-body-medium medium:flex-1",
+              "flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-body-medium max-[18.75rem]:block max-[18.75rem]:whitespace-normal medium:flex-1",
               filled ? "text-on-secondary-container" : "text-pencil",
             )}
           >
@@ -125,7 +126,7 @@ export function LineRow({
                   key={i}
                   // Joined to the icon before it: no space before its comma (S11).
                   className={cx(
-                    "shrink-0 whitespace-pre",
+                    "shrink-0 whitespace-pre max-[18.75rem]:whitespace-normal",
                     piece.joined && "-ms-1",
                   )}
                 >
@@ -140,7 +141,7 @@ export function LineRow({
                   // all of it: trimmed to its ink, _automatique ⚡, jusqu’à_
                   // spaces as _à valider ⏲, jusqu’à_ does (S11).
                   className={cx(
-                    "shrink-0",
+                    "shrink-0 max-[18.75rem]:mx-1 max-[18.75rem]:inline-block max-[18.75rem]:align-[-0.25em]",
                     piece.icon === "bolt" && "-mx-[0.15em]",
                   )}
                 />
@@ -152,7 +153,9 @@ export function LineRow({
           // Counted nowhere: the amount of the month it falls in, and that month.
           <span
             className={cx(
-              "shrink-0 whitespace-nowrap text-body-medium",
+              // Under 390px _en juillet_ may go under its amount, so the
+              // schedule's icons beside it aren't cut.
+              "shrink-0 whitespace-nowrap text-body-medium max-[24.375rem]:max-w-20 max-[24.375rem]:whitespace-normal max-[24.375rem]:text-end max-[18.75rem]:ms-11 max-[18.75rem]:max-w-none max-[18.75rem]:shrink max-[18.75rem]:text-start",
               filled ? "text-on-secondary-container" : "text-pencil",
             )}
           >
@@ -166,7 +169,7 @@ export function LineRow({
             cents={row.amount}
             style="pencil"
             inRow
-            className={cx("shrink-0", onFill)}
+            className={cx("shrink-0 max-[18.75rem]:ms-11", onFill)}
           />
         )}
       </span>
@@ -175,7 +178,7 @@ export function LineRow({
   );
 
   const classes = cx(
-    "state-layer flex min-h-list-two-line w-full cursor-pointer items-center gap-3 rounded-small px-4 py-2 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 medium:min-h-list-one-line medium:py-0",
+    "state-layer flex min-h-list-two-line w-full cursor-pointer items-center gap-3 rounded-small px-4 py-2 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 medium:min-h-list-one-line medium:py-0",
     "transition-[background-color] duration-(--duration-effects-slow) ease-effects-slow",
     filled
       ? "bg-secondary-container focus-visible:outline-on-secondary-container"

@@ -139,7 +139,7 @@ export function ComingMonthList({ rows }: { rows: ComingRow[] }) {
 /** A projection label (not a chip: it does nothing on tap): 24dp, dashed pencil outline, the pot's or loan's icon. */
 function ProjectionChip({ text, icon }: { text: string; icon: string }) {
   return (
-    <span className="inline-flex h-6 items-center gap-1 rounded-small border-[1.5px] border-dashed border-pencil-line px-2 text-label-medium text-on-surface-variant">
+    <span className="inline-flex h-6 max-[18.75rem]:h-auto max-[18.75rem]:min-h-6 max-[18.75rem]:py-0.5 items-center gap-1 rounded-small border-[1.5px] border-dashed border-pencil-line px-2 text-label-medium text-on-surface-variant">
       <Icon name={icon as IconName} size={18} />
       {text}
     </span>

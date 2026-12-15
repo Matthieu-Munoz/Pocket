@@ -144,13 +144,13 @@ export function PageMonthHeader({
     <>
       <div
         className={cx(
-          "title-row flex h-top-app-bar-compact items-center gap-1 ps-4 pe-1 medium:h-auto medium:px-0 medium:pt-10",
+          "title-row flex h-top-app-bar-compact items-center gap-1 ps-4 pe-1 max-[18.75rem]:h-auto max-[18.75rem]:min-h-top-app-bar-compact max-[18.75rem]:flex-wrap medium:h-auto medium:px-0 medium:pt-10",
           nav ? "medium:pb-2" : "medium:pb-6",
           BLEED,
         )}
       >
         <ScrollFlags />
-        <h1 className="min-w-0 flex-1 truncate text-headline-small text-on-surface medium:text-headline-large">
+        <h1 className="min-w-0 flex-1 truncate max-[18.75rem]:flex-auto max-[18.75rem]:whitespace-normal text-headline-small text-on-surface medium:text-headline-large">
           {title}
         </h1>
         {actions ? (
@@ -201,15 +201,15 @@ export function TitleHeader({
   return (
     <header
       className={cx(
-        "flex min-h-month-header items-center gap-1.5 ps-4 pe-1 medium:px-0 medium:pt-10 medium:pb-6",
+        "flex min-h-month-header items-center gap-1.5 ps-4 pe-1 max-[18.75rem]:flex-wrap medium:px-0 medium:pt-10 medium:pb-6",
         BLEED,
       )}
     >
-      <div className="flex min-w-0 flex-1 flex-col">
-        <h1 className="truncate text-headline-small text-on-surface medium:text-headline-large">
+      <div className="flex min-w-0 flex-1 flex-col max-[18.75rem]:flex-auto">
+        <h1 className="truncate max-[24.375rem]:whitespace-normal text-headline-small text-on-surface medium:text-headline-large">
           {title}
         </h1>
-        <p className="truncate text-body-small text-on-surface-variant medium:text-body-medium">
+        <p className="truncate max-[24.375rem]:whitespace-normal text-body-small text-on-surface-variant medium:text-body-medium">
           {status ? `${subtitle} · ${status}` : subtitle}
         </p>
       </div>

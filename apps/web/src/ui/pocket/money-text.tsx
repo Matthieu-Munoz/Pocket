@@ -19,6 +19,15 @@ const SIZE: Record<AmountStyle, string> = {
 };
 
 /**
+ * On a phone at 200 % zoom (under 300px) the big styles step down with the
+ * window, so an amount is never cut.
+ */
+const ZOOMED: Partial<Record<AmountStyle, string>> = {
+  display: "max-[18.75rem]:text-[length:min(var(--text-amount-display),13vw)]",
+  title: "max-[18.75rem]:text-[length:min(var(--text-amount-title),9.5vw)]",
+};
+
+/**
  * Pencil is the style's weight plus the pencil modifier (−50: 03-typography
  * § Pencil and ink), emitted by the tokens build per style.
  */
@@ -88,6 +97,7 @@ export function MoneyText({
     pencil
       ? cx("num-pencil text-pencil", !strong && PENCIL_WEIGHT[size])
       : "num-ink text-ink",
+    ZOOMED[size],
     className,
   );
   const drawn =
