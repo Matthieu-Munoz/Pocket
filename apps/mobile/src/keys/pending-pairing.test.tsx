@@ -60,7 +60,8 @@ vi.mock("./dialogs", () => ({
   },
 }));
 
-const { PendingPairing, usePairingLockNote } = await import("./PendingPairing");
+const { PendingPairing } = await import("./PendingPairing");
+const { usePairingLockNote } = await import("./pairing-lock-note");
 const { pendingCode } = await import("./pending-code");
 
 function Other() {

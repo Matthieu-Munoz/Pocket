@@ -17,6 +17,7 @@ import { Button } from "../system/Button";
 import { Checkbox } from "../system/Checkbox";
 import { Chip } from "../system/Chip";
 import { type CloseSheet, InfoSheet } from "../system/InfoSheet";
+import { ScrollPress } from "../system/Pressable";
 import { RadioGroup } from "../system/RadioGroup";
 import { ACTIVITY_COPY as C } from "./copy";
 import {
@@ -71,43 +72,47 @@ export function FilterChips({
   const labels = chipLabels(filters, ctx);
   return (
     <>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        // A ScrollView grows by default: in the search view's column it took
-        // half the space a short result list left, pushing the results down.
-        style={styles.strip}
-        contentContainerStyle={styles.row}
-      >
-        {/* _Ajoutée après clôture_: set from a closed month, no picker. */}
-        {filters.afterClose ? (
-          <Chip
-            label={AFTER_CLOSE_CHIP}
-            selected
-            onRemove={() => onChange({ ...filters, afterClose: null })}
-            testID="chip-after-close"
-          />
-        ) : null}
-        {chipsShown(withPeriod).map((key) => {
-          const set = isSet(filters, key);
-          return (
+      <ScrollPress>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          // A ScrollView grows by default: in the search view's column it took
+          // half the space a short result list left, pushing the results down.
+          style={styles.strip}
+          contentContainerStyle={styles.row}
+        >
+          {/* _Ajoutée après clôture_: set from a closed month, no picker. */}
+          {filters.afterClose ? (
             <Chip
-              key={key}
-              label={labels[key]}
-              selected={set}
-              onPress={() => setSheet(openSheet(filters, key))}
-              onRemove={set ? () => onChange(cleared(filters, key)) : undefined}
+              label={AFTER_CLOSE_CHIP}
+              selected
+              onRemove={() => onChange({ ...filters, afterClose: null })}
+              testID="chip-after-close"
             />
-          );
-        })}
-        {setFilterCount(filters) >= 2 ? (
-          <Button
-            variant="text"
-            label={C.clearFilters}
-            onPress={() => onChange({ ...NO_FILTERS, query: filters.query })}
-          />
-        ) : null}
-      </ScrollView>
+          ) : null}
+          {chipsShown(withPeriod).map((key) => {
+            const set = isSet(filters, key);
+            return (
+              <Chip
+                key={key}
+                label={labels[key]}
+                selected={set}
+                onPress={() => setSheet(openSheet(filters, key))}
+                onRemove={
+                  set ? () => onChange(cleared(filters, key)) : undefined
+                }
+              />
+            );
+          })}
+          {setFilterCount(filters) >= 2 ? (
+            <Button
+              variant="text"
+              label={C.clearFilters}
+              onPress={() => onChange({ ...NO_FILTERS, query: filters.query })}
+            />
+          ) : null}
+        </ScrollView>
+      </ScrollPress>
       {sheet ? (
         <FilterSheet
           sheet={sheet}

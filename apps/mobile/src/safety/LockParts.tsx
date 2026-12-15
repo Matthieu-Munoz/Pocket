@@ -30,6 +30,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { usePairingLockNote } from "@/keys/pairing-lock-note";
 import { textStyle } from "@/ui/fonts";
 import { PocketMark } from "@/ui/pocket/PocketMark";
 import { SettingsSection } from "@/ui/settings/SettingsBlock";
@@ -47,8 +48,17 @@ import { lockOnAppState } from "./lock-model";
 
 const MARK = 96;
 
-/** The lock screen (tests render it): only the brand surface and its pocket. */
-export function LockScreen({ onUnlock }: { onUnlock: () => void }): ReactNode {
+/**
+ * The lock screen (tests render it): only the brand surface, its pocket, and
+ * why to unlock when a pairing code waits.
+ */
+export function LockScreen({
+  note = null,
+  onUnlock,
+}: {
+  note?: string | null;
+  onUnlock: () => void;
+}): ReactNode {
   const { pocket } = useTheme();
   return (
     <View
@@ -72,6 +82,18 @@ export function LockScreen({ onUnlock }: { onUnlock: () => void }): ReactNode {
       >
         {C.locked}
       </Text>
+      {note ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[
+            textStyle("bodyMedium"),
+            styles.note,
+            { color: pocket.onBrand },
+          ]}
+        >
+          {note}
+        </Text>
+      ) : null}
       <Button
         variant="text"
         tone="onBrand"
@@ -96,6 +118,7 @@ export function LockGate({ children }: { children: ReactNode }): ReactNode {
     appLock.getState,
   );
   const locked = state === "locked";
+  const note = usePairingLockNote();
 
   useEffect(() => {
     const sub = AppState.addEventListener("change", (next) =>
@@ -136,7 +159,7 @@ export function LockGate({ children }: { children: ReactNode }): ReactNode {
           navigationBarTranslucent
           onRequestClose={() => BackHandler.exitApp()}
         >
-          <LockScreen onUnlock={() => void appLock.unlock()} />
+          <LockScreen note={note} onUnlock={() => void appLock.unlock()} />
         </Modal>
       ) : null}
     </View>
@@ -236,6 +259,7 @@ const styles = StyleSheet.create({
     padding: space[6],
   },
   mark: { alignItems: "center", justifyContent: "center" },
+  note: { textAlign: "center" },
   // Inside the pocket's body, under its bar.
   lockIcon: { position: "absolute", top: MARK * 0.42 },
   missing: {

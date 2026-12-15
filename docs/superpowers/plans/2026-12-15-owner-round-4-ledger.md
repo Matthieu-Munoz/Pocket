@@ -132,6 +132,10 @@ Paths: `mobile/` is `apps/mobile/src/`, `web/` is `apps/web/src/`, `shared/` is 
 | Sync on: the mode, the envelope, then the records                 | done    | `mobile/sync-mode/flows.ts`; the design's § 8.2 says the same                                             |
 | `encodeHandover`'s roster, `sealFile`'s epoch, `search.ts`'s lint | done    | `pairing.test.ts`, `file.test.ts`; no warning left                                                        |
 | The sign-in variables reach the web container                     | done    | `compose.prod.yml`, the required ones stop a start without them                                           |
+| The web sign-out wipes the browser's store                        | done    | `web/local/leave.ts`, `web/ui/settings/account-section.tsx`                                               |
+| The web's question after a deletion                               | done    | `account-section.test.tsx`, _Supprimer aussi les données de ce navigateur ?_                              |
+| `/compte/supprimer` opens with the dialog's sentence              | done    | Found done by this lane's review                                                                          |
+| patterns.md's export paragraph (_needs the server_)               | done    | patterns.md § Export: the device builds the file, offline too                                             |
 | A 401 leads to the sign-in; _Réessayer_ on a failed store         | done    | `web/lib/api.ts`, `web/local/gate.tsx`                                                                    |
 | The old `pocket.db` goes                                          | done    | `old-cache.ts`; `startup-retire.test.ts`, `data-port.test.ts`                                             |
 | An aside older than the words' epoch                              | done    | `mobile/safety/restore.test.ts`; its rows are counted and kept                                            |
@@ -188,4 +192,4 @@ Paths: `mobile/` is `apps/mobile/src/`, `web/` is `apps/web/src/`, `shared/` is 
 
 ## TODO and FIXME
 
-One in `apps`, `packages`, `scripts` and `deploy`: `packages/shared/src/views/testing.ts:187`, `materializeAutomatic` in place of a hand-made loop. The command has landed. Left to **lists** (Task T2 owns the file). No FIXME; `XXXX` is only a file-name pattern.
+Two in `apps`, `packages`, `scripts` and `deploy`. The `it.todo` at `packages/shared/src/commands/run.test.ts:53` and the _not implemented_ fallback in `packages/shared/src/local/test-support.ts:56` are **first-month**'s. And `packages/shared/src/views/testing.ts:187`, `materializeAutomatic` in place of a hand-made loop. The command has landed. Left to **lists** (Task T2 owns the file). No FIXME; `XXXX` is only a file-name pattern.

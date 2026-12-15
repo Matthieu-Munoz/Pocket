@@ -6,8 +6,8 @@ import { PAIRING_PATH, parsePairingQr } from "@pocket/shared";
 
 /** A code is valid 5 minutes: past that it asks nothing. */
 export const PENDING_CODE_MS = 5 * 60_000;
-/** A launch link this old is Android's own replay (clocks may differ a little). */
-const STALE_CODE_MS = 60 * 60_000;
+/** A launch link this old is Android's own replay: the code's 5 minutes, and room for two clocks that differ. */
+const STALE_CODE_MS = 15 * 60_000;
 
 export type PendingCode = {
   /** One at a time: the latest wins. */
@@ -68,7 +68,7 @@ export function isPairingLink(url: string): boolean {
   return LINK.test(url);
 }
 
-/** A whole code whose pairing was opened over an hour ago (its id is a uuidv7). */
+/** A whole code whose pairing was opened over 15 minutes ago (its id is a uuidv7). */
 export function isStaleCode(text: string, now: number = Date.now()): boolean {
   try {
     const hex = parsePairingQr(text).pairingId.replace(/-/g, "").slice(0, 12);

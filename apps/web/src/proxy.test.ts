@@ -140,6 +140,7 @@ describe("proxy: the signed-out state (sign-in.md § Entry points)", () => {
       "/connexion?next=%2Fplan",
       "/confidentialite",
       "/compte/supprimer",
+      "/appareil",
     ]) {
       const res = await run(path);
       expect(getRedirectUrl(res), path).toBeNull();

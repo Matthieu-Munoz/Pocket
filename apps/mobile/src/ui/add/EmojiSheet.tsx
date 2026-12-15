@@ -13,7 +13,8 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Emoji } from "../emoji/Emoji";
 import { textStyle } from "../fonts";
 import { Icon } from "../system/Icon";
-import { Pressable, ScrollPress } from "../system/Pressable";
+import { ScrollPress } from "../system/Pressable";
+import { RingPressable } from "../system/RingPressable";
 import { SearchField } from "../system/SearchField";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
@@ -128,8 +129,9 @@ export function EmojiPicker({
   const cell = (emoji: string, checkable: boolean) => {
     const on = checkable && emoji === selected;
     return (
-      <Pressable
+      <RingPressable
         key={emoji}
+        ring={{ radius: corner.full }}
         accessibilityRole="radio"
         accessibilityLabel={emoji}
         accessibilityState={{ checked: on }}
@@ -148,7 +150,7 @@ export function EmojiPicker({
         >
           <Emoji emoji={emoji} size={size.icon} />
         </View>
-      </Pressable>
+      </RingPressable>
     );
   };
   return (
@@ -160,7 +162,12 @@ export function EmojiPicker({
         accessibilityRole="radiogroup"
         accessibilityLabel={ADD_COPY.emojiTitle}
       >
-        <Pressable
+        <RingPressable
+          ring={{
+            radius: corner.small,
+            color: none ? colors.onSecondaryContainer : undefined,
+            inside: true,
+          }}
           accessibilityRole="radio"
           accessibilityLabel={ADD_COPY.noEmoji}
           accessibilityState={{ checked: none }}
@@ -189,7 +196,7 @@ export function EmojiPicker({
               color={colors.onSecondaryContainer}
             />
           ) : null}
-        </Pressable>
+        </RingPressable>
         {sections.recent.length > 0 ? (
           <>
             <Text

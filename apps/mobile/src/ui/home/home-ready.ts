@@ -3,6 +3,7 @@
 // figures (`ready`) and flies into the hero card (`awaitTarget`, the hero
 // registers itself with `useSplashTarget`). Startup is never held back past
 // `HOME_READY_CAP_MS`.
+import { isPairingLink } from "@/keys/pending-code";
 import { sessionStore } from "../session-store";
 
 /** Home has shown its first figures (or a state with none: empty, error). */
@@ -29,10 +30,11 @@ export function splashGate(i: {
 
 /**
  * Whether a launch opens on Home: no link, or a link with no path
- * (`pocket://`). A development client's own link counts as Home too.
+ * (`pocket://`), or a pairing code, which asks over Home. A development client's own link counts as Home too.
  */
 export function opensOnHome(url: string | null): boolean {
   if (url === null) return true;
+  if (isPairingLink(url)) return true;
   if (/expo-development-client/.test(url)) return true;
   const rest = url.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");
   const path = (rest.split(/[?#]/)[0] ?? "").replace(/^\/+/, "");

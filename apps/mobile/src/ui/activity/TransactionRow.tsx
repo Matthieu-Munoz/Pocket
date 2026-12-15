@@ -9,11 +9,10 @@
 // being ellipsized; elsewhere a meta takes a second line before it is cut
 // (V4). From 130 % text everything wraps everywhere and the amount goes
 // under the title, neither cut (G-32).
-import { motion, size, space } from "@pocket/tokens";
+import { corner, motion, size, space } from "@pocket/tokens";
 import { Fragment } from "react";
 import {
   type AccessibilityActionEvent,
-  Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -23,6 +22,7 @@ import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { MoneyText, widenSeparators } from "../pocket/MoneyText";
 import { Icon } from "../system/Icon";
+import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { ActivityAvatar } from "./ActivityAvatar";
@@ -138,7 +138,8 @@ export function TransactionRow({
       </View>
     );
   return (
-    <Pressable
+    <RingPressable
+      ring={{ radius: corner.small, inside: true }}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={text.spoken}
@@ -150,7 +151,7 @@ export function TransactionRow({
       style={style}
     >
       {content}
-    </Pressable>
+    </RingPressable>
   );
 }
 

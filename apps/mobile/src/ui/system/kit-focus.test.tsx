@@ -3,6 +3,8 @@
 // chips and the fields, owner round 4 to the rest): a switch, a checkbox, a
 // radio, an icon button, the dock's tabs, the accessory and the month list
 // kept only their ripple's tint. Each keeps its own ripple.
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { size } from "@pocket/tokens";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -151,4 +153,23 @@ describe("the focus ring", () => {
       await root.unmount();
     },
   );
+
+  // Too much to mount here: each draws its rows with `RingPressable`, whose
+  // ring the controls above prove, and none with a bare pressable.
+  it.each([
+    "bars/MonthListSheet",
+    "subscriptions/SubscriptionRowItem",
+    "accounts/AccountDetails",
+    "activity/TransactionRow",
+    "account/GoogleButton",
+    "add/EmojiSheet",
+    "../notifications/RemindersSection",
+  ])("%s: its rows are ringed", (file) => {
+    const text = readFileSync(
+      path.join(import.meta.dirname, "..", `${file}.tsx`),
+      "utf8",
+    );
+    expect(text).toContain("<RingPressable");
+    expect(text).not.toMatch(/<Pressable\b/);
+  });
 });

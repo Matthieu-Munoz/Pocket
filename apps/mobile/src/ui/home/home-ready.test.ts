@@ -53,6 +53,13 @@ describe("opensOnHome", () => {
     expect(opensOnHome("pocket:///?x=1")).toBe(true);
   });
 
+  it("is Home for a pairing code, which asks over it", () => {
+    const code = "v1:0193a5b2-7c00-7000-8000-f00000000401:a:b";
+    expect(opensOnHome(`https://pocket-app.fr/appareil#${code}`)).toBe(true);
+    expect(opensOnHome(`pocket://appareil#${code}`)).toBe(true);
+    expect(opensOnHome(`pocket:pair:${code}`)).toBe(true);
+  });
+
   it("isn't Home for a link to a screen", () => {
     expect(opensOnHome("pocket://ajouter")).toBe(false);
     expect(opensOnHome("pocket:///transaction/abc")).toBe(false);

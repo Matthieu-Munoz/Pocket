@@ -145,6 +145,28 @@ describe("the row of 3 January", () => {
   });
 });
 
+describe("a group's link, several lines", () => {
+  it("holds each line's rows once: its total is the lines' spent together", () => {
+    for (const [name, state] of worlds) {
+      const lines = monthSummaryOf(state, DEC, TODAY)?.lines ?? [];
+      const spending = lines.filter((l) => l.spent > 0).slice(0, 3);
+      expect(spending.length, name).toBeGreaterThan(1);
+      const list = activityOnStore(
+        state,
+        parseActivityQuery({
+          month: DEC,
+          period: "counted",
+          line: spending.map((l) => l.lineId),
+        }),
+        TODAY,
+      );
+      expect(list.summary?.amount, name).toBe(
+        spending.reduce((sum, l) => sum + l.spent, 0),
+      );
+    }
+  });
+});
+
 describe("linesActivityHref", () => {
   it("names the month by the rows it counts, then the lines", () => {
     expect(linesActivityHref(["a" as Id, "b" as Id], DEC)).toBe(

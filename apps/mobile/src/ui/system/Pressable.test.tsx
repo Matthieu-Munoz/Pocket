@@ -224,18 +224,12 @@ describe("the app's pressables", () => {
   const imported = (text: string) =>
     /import \{([^}]*)\} from "react-native";/.exec(text)?.[1] ?? "";
 
-  // The lists lane's files this round: each changes with that lane.
-  const later = [
-    "ui/activity/TransactionRow.tsx",
-    "ui/activity/FilterChips.tsx",
-  ];
-
   it("are this one, so each knows when a scroll began on it", () => {
     const own = ["ui/system/Pressable.tsx"];
     const raw = files
       .filter((f) => /\bPressable\b/.test(imported(f.text)))
       .map((f) => f.file)
-      .filter((f) => !own.includes(f) && !later.includes(f));
+      .filter((f) => !own.includes(f));
     expect(raw).toEqual([]);
   });
 
@@ -244,8 +238,7 @@ describe("the app's pressables", () => {
       .filter((f) => !/^(dev|ui\/sync)\//.test(f.file))
       .filter((f) => /<(KeyboardAware)?ScrollView\b/.test(f.text))
       .filter((f) => !/<ScrollPress>/.test(f.text))
-      .map((f) => f.file)
-      .filter((f) => !later.includes(f));
+      .map((f) => f.file);
     expect(silent).toEqual([]);
   });
 });

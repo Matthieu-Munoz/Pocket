@@ -194,18 +194,21 @@ Hostile case "killed after each step": killed in every call and before every sav
 
 `apps/mobile/src/safety/lock-model.ts` (`createAppLock`, `lockOnAppState`).
 
-| State    | Event                            | Guard                                    | Next                                     |
-| -------- | -------------------------------- | ---------------------------------------- | ---------------------------------------- |
-| launch   | —                                | lock on                                  | `locked`, window secured, prompt owed    |
-| launch   | —                                | lock off                                 | `open`                                   |
-| `locked` | front, prompt owed               | not prompting                            | the prompt                               |
-| `locked` | prompt: success or `unavailable` | —                                        | `open`, window cleared                   |
-| `locked` | prompt: cancel in front          | —                                        | `locked`, nothing owed (_Déverrouiller_) |
-| `locked` | prompt cancelled away ≥ 1 s      | back in front                            | `locked`, prompt owed again              |
-| `open`   | background                       | lock on, not prompting                   | `open`, window secured (recents)         |
-| `open`   | front                            | away ≥ 5 min (or a clock that went back) | `locked`, prompt owed                    |
-| `open`   | front                            | away < 5 min                             | `open`, window cleared                   |
-| any      | `setEnabled(false)`              | —                                        | `open`                                   |
+| State    | Event                                                | Guard                                                   | Next                                     |
+| -------- | ---------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------- |
+| launch   | —                                                    | lock on                                                 | `locked`, window secured, prompt owed    |
+| launch   | —                                                    | lock off                                                | `open`                                   |
+| `locked` | front, prompt owed                                   | not prompting                                           | the prompt                               |
+| `locked` | prompt: success or `unavailable`                     | —                                                       | `open`, window cleared                   |
+| `locked` | prompt: cancel in front                              | —                                                       | `locked`, nothing owed (_Déverrouiller_) |
+| `locked` | prompt cancelled away ≥ 1 s                          | back in front                                           | `locked`, prompt owed again              |
+| `open`   | background                                           | lock on, not prompting                                  | `open`, window secured (recents)         |
+| `open`   | front                                                | away ≥ 5 min (or a clock that went back), not prompting | `locked`, prompt owed                    |
+| `open`   | front                                                | away < 5 min                                            | `open`, window cleared                   |
+| any      | `setEnabled`, either way                             | not prompting                                           | the prompt, titled with the change       |
+| any      | the change's prompt: success (or `unavailable`, off) | saved                                                   | the lock on or off, `open`               |
+| any      | the change's prompt: cancel, or not saved            | away < 5 min                                            | unchanged                                |
+| any      | the change's prompt: cancel                          | away ≥ 5 min meanwhile                                  | `locked`, prompt owed                    |
 
 The prompt's own trips away (the phone's PIN screen) change nothing. Every sequence of six moves (away, front, waits, the clock to 2030 and back, success, cancel): locked is always secured, away is always secured, back after 5 minutes is always locked: `lock-model.test.ts` § every sequence. The lock over an open sheet is the gate's (the owner's phone).
 

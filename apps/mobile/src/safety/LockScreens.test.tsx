@@ -37,6 +37,10 @@ vi.mock("react-native-svg", async () => {
   const { View } = await import("@/test/native-host");
   return { default: View, Path: View };
 });
+const code = vi.hoisted(() => ({ note: null as string | null }));
+vi.mock("@/keys/pairing-lock-note", () => ({
+  usePairingLockNote: () => code.note,
+}));
 vi.mock("./lock-device", () => ({
   appLock: {
     getState: () => lock.state,
@@ -171,6 +175,19 @@ describe("the lock over the app", () => {
     exits.count = 0;
     (window.props.onRequestClose as () => void)();
     expect(exits.count).toBe(1);
+    lock.state = "open";
+  });
+
+  it("says why to unlock while a pairing code waits, and only then", () => {
+    lock.state = "locked";
+    expect(texts(gate())).toEqual(["Pocket est verrouillé", "Déverrouiller"]);
+    code.note = "Déverrouille Pocket pour ajouter l’appareil.";
+    expect(texts(gate())).toEqual([
+      "Pocket est verrouillé",
+      "Déverrouille Pocket pour ajouter l’appareil.",
+      "Déverrouiller",
+    ]);
+    code.note = null;
     lock.state = "open";
   });
 });

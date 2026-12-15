@@ -8,7 +8,7 @@ import { corner, motion, size, space } from "@pocket/tokens";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { textStyle } from "../fonts";
-import { Pressable } from "../system/Pressable";
+import { RingPressable } from "../system/RingPressable";
 import { themeFor, withOpacity } from "../theme-map";
 import { ACCOUNT_COPY as C } from "./copy";
 import { G_PATHS } from "./google-mark";
@@ -27,7 +27,8 @@ export function GoogleButton({
   testID?: string;
 }) {
   return (
-    <Pressable
+    <RingPressable
+      ring={{ radius: corner.full, color: LIGHT.primary, inside: true }}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={C.google}
@@ -72,7 +73,7 @@ export function GoogleButton({
           {C.google}
         </Text>
       </View>
-    </Pressable>
+    </RingPressable>
   );
 }
 

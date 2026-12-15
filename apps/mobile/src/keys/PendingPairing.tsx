@@ -4,7 +4,7 @@
 // code is read only with Pocket open and in front (coming back after 5
 // minutes, the link can arrive before the lock does), and the dialog, a
 // window of its own, goes while the lock shows.
-import { KEYS_COPY as C, deviceAdded } from "@pocket/shared";
+import { deviceAdded } from "@pocket/shared";
 import {
   type ReactNode,
   useEffect,
@@ -103,14 +103,4 @@ export function PendingPairing({
       onClose={approval.close}
     />
   );
-}
-
-/** The lock screen's line while a code waits behind it, or null. */
-export function usePairingLockNote(): string | null {
-  const waiting = useSyncExternalStore(
-    pendingCode.subscribe,
-    pendingCode.waiting,
-    pendingCode.waiting,
-  );
-  return waiting ? C.codeLocked : null;
 }

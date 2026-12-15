@@ -294,6 +294,13 @@ const named = (list: string | undefined) =>
   list?.split(",").map((s) => s.trim());
 const only = named(opt.only);
 const skip = named(opt.skip) ?? [];
+const unknown = [...(only ?? []), ...skip].filter(
+  (name) => !SCREENS.some((s) => s.name === name),
+);
+if (unknown.length > 0)
+  stop(
+    `no screen named ${unknown.join(", ")}: ${SCREENS.map((s) => s.name).join(", ")}`,
+  );
 let failed = 0;
 
 launch();
