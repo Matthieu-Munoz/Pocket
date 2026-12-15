@@ -5,7 +5,6 @@
 // same the web shows. Pure.
 import {
   budgetMonthOf,
-  type Cents,
   type Group,
   type IsoDate,
   type Line,
@@ -23,8 +22,6 @@ import { rulesOrDefault } from "../plan/plan-data";
 
 export type SubscriptionItem = {
   row: SubscriptionRow;
-  /** The usual amount, for the pencil figure. */
-  cents: Cents;
   /** The line's group, for its avatar. */
   group: Group | null;
 };
@@ -80,7 +77,6 @@ export function subscriptionsView(
       const line = lines.get(row.lineId);
       return {
         row,
-        cents: line?.amount ?? 0,
         group: (line && groups.get(line.groupId)) ?? null,
       };
     }),

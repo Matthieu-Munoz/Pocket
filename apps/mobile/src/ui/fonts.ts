@@ -61,20 +61,29 @@ export type AmountRoleStyle = TextRoleStyle & {
 
 const LARGE: ReadonlySet<MoneyStyle> = new Set(["display", "title"]);
 
-function amountFont(style: MoneyStyle, kind: AmountKind): FontFile {
-  const large = LARGE.has(style);
+function amountFont(
+  style: MoneyStyle,
+  kind: AmountKind,
+  strong: boolean,
+): FontFile {
+  const large = strong || LARGE.has(style);
   if (kind === "planned")
     return large ? "PocketNum-PencilLarge" : "PocketNum-Pencil";
   return large ? "PocketNum-SemiBold" : "PocketNum-Medium";
 }
 
+/**
+ * `strong`: a total (`TotalRow`), the style's size at weight 600; in pencil
+ * 550, as every planned figure is 50 lighter than its style.
+ */
 export function amountTextStyle(
   style: MoneyStyle,
   kind: AmountKind,
+  strong = false,
 ): AmountRoleStyle {
   const t = type.amount[style];
   return {
-    fontFamily: amountFont(style, kind),
+    fontFamily: amountFont(style, kind, strong),
     fontSize: t.fontSize,
     lineHeight: t.lineHeight,
     letterSpacing: t.letterSpacing,

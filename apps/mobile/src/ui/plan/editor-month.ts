@@ -12,6 +12,7 @@ import {
   type MonthKey,
   type PlanContext,
 } from "@pocket/shared";
+import { groupBands, movable } from "./group-order";
 import type { LineForm } from "./line-form";
 import type { PlanView } from "./plan-data";
 
@@ -20,6 +21,8 @@ export type EditorMonth = {
   monthAmount: EditorMonthAmount | null;
   /** The line is its group's only row this month: one row, no header (P4). */
   onlyRow: boolean;
+  /** Its group has another one in its band: _Déplacer_ has somewhere to go. */
+  groupMoves: boolean;
 };
 
 export function editorMonth(
@@ -44,9 +47,10 @@ export function editorMonth(
               override: p.override,
             },
       onlyRow: section.rows.length === 1,
+      groupMoves: movable(groupBands(view.bands), section.group.id),
     };
   }
-  return { monthAmount: null, onlyRow: false };
+  return { monthAmount: null, onlyRow: false, groupMoves: false };
 }
 
 /**

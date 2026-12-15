@@ -16,6 +16,7 @@ import {
   revokeTitle,
   rotationProgress,
   startRotation,
+  tellApart,
 } from "@pocket/shared";
 import {
   useCallback,
@@ -44,7 +45,6 @@ import {
   runWebRotation,
   subscribeRotation,
 } from "./rotation";
-import { tellApart } from "./same-name";
 
 type Open =
   | { kind: "rename"; row: DeviceRow }

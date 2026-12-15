@@ -180,25 +180,40 @@ describe("lineMenu (the editor's more_vert and a one-line group's long-press, P4
     ]);
   });
 
-  it("a one-line group adds its actions under Groupe, before the divider (no Déplacer on Android)", () => {
+  it("a one-line group adds its actions under Groupe, before the divider", () => {
     const edit = vi.fn();
+    const move = vi.fn();
     const archive = vi.fn();
     const sections = lineMenu({
       archiveLine: noop,
       deleteLine: noop,
-      group: { edit, archive },
+      group: { edit, move, archive },
     });
     expect(labels(sections)).toEqual([
       { title: null, items: ["Archiver la ligne"] },
       {
         title: "Groupe",
-        items: ["Modifier le groupe", "Archiver le groupe"],
+        items: ["Modifier le groupe", "Déplacer", "Archiver le groupe"],
       },
       { title: null, items: ["Supprimer la ligne (error)"] },
     ]);
     sections[1]?.items[0]?.onPress();
     sections[1]?.items[1]?.onPress();
+    sections[1]?.items[2]?.onPress();
     expect(edit).toHaveBeenCalledOnce();
+    expect(move).toHaveBeenCalledOnce();
     expect(archive).toHaveBeenCalledOnce();
+  });
+
+  it("no Déplacer for the only group of its band", () => {
+    const sections = lineMenu({
+      archiveLine: noop,
+      deleteLine: noop,
+      group: { edit: noop, move: null, archive: noop },
+    });
+    expect(labels(sections)[1]?.items).toEqual([
+      "Modifier le groupe",
+      "Archiver le groupe",
+    ]);
   });
 });

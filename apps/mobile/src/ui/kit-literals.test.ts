@@ -1,8 +1,8 @@
 // The kit's styles take their numbers from @pocket/tokens (Phase 2's
 // leftover "raw literals in mobile styles", Phase 7 MK2): this reads every
 // kit file (`ui/system`, `ui/pocket`, `ui/bars`, `ui/splash`, `ui/*`) and
-// fails on a colour written out, a style property given a raw number, or a
-// numeric constant in capitals, unless it is listed below with its reason.
+// fails on a colour written out, a style property or a JSX size prop given a
+// raw number, or a numeric constant in capitals, unless it is listed below with its reason.
 // A new one is a token to use or to ask for, not a line to add here.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -42,40 +42,17 @@ const STYLE_NUMBER = new RegExp(
   `\\b(${KEYS})\\s*:\\s*(-?\\d+(?:\\.\\d+)?)\\b(?!\\s*[*/+%-])`,
   "g",
 );
+/** A size written out as a JSX prop: `<Svg width={18}>`, `strokeWidth={2}`. */
+const JSX_NUMBER = new RegExp(
+  `\\b(${KEYS}|size|radius|strokeWidth|r|rx|ry)=\\{\\s*(-?\\d+(?:\\.\\d+)?)\\s*\\}`,
+  "g",
+);
 const CONST_NUMBER =
   /^(?:export\s+)?const\s+([A-Z][A-Z0-9_]*)\s*=\s*(-?\d+(?:\.\d+)?)\s*;/gm;
 const COLOR = /#[0-9a-fA-F]{3,8}\b|rgba?\(/g;
 
-/**
- * What stays a number, and why. "Token asked" entries wait for the tokens
- * the lane asked the orchestrator for (Phase 7 MK2's contract request:
- * `size.checkbox` 18, `size.radio` 20, `size.radioDot` 10,
- * `size.selectionOutline` 2, `size.hairline` 1, `size.switchIcon` 16,
- * `size.switchThumb{Off,On,Pressed}` 16/24/28, `size.emptyStateMaxWidth` 320,
- * `size.syncIcon` 14, `opacity.textSelection` 0.4); each goes once its token
- * lands.
- */
+/** What stays a number, and why. */
 const ALLOWED: Record<string, string> = {
-  // Token asked.
-  "system/Checkbox.tsx: const BOX = 18": "token asked: size.checkbox",
-  "system/Checkbox.tsx: borderWidth: 2": "token asked: size.selectionOutline",
-  "system/Checkbox.tsx: left: -2": "the outline's own width, outside the box",
-  "system/Checkbox.tsx: top: -2": "the outline's own width, outside the box",
-  "system/RadioGroup.tsx: const RING = 20": "token asked: size.radio",
-  "system/RadioGroup.tsx: const DOT = 10": "token asked: size.radioDot",
-  "system/RadioGroup.tsx: borderWidth: 2": "token asked: size.selectionOutline",
-  "system/RadioGroup.tsx: borderWidth: 1": "token asked: size.hairline",
-  "system/Switch.tsx: borderWidth: 2": "token asked: size.selectionOutline",
-  "system/Switch.tsx: marginLeft: -2": "the outline's own width",
-  "system/Switch.tsx: marginTop: -2": "the outline's own width",
-  "system/selection-look.ts: const SWITCH_ICON = 16":
-    "token asked: size.switchIcon",
-  "system/field-colors.ts: const TEXT_SELECTION_ALPHA = 0.4":
-    "token asked: opacity.textSelection",
-  "pocket/EmptyState.tsx: maxWidth: 320":
-    "token asked: size.emptyStateMaxWidth",
-  "bars/Dock.tsx: borderWidth: 1": "token asked: size.hairline",
-  "bars/MonthHeading.tsx: const SYNC_ICON = 14": "token asked: size.syncIcon",
   // The bars spec's own numbers, drawn once (bars design § Header, § Dock).
   "bars/MonthHeading.tsx: const OVERHANG = 3": "the highlighter's overhang",
   "bars/MonthHeading.tsx: const SWIPE_RADIUS = 3": "the highlighter's ends",
@@ -115,20 +92,23 @@ function kitFiles(): { name: string; source: string }[] {
   return files;
 }
 
-function literals(): string[] {
+/** The raw numbers and colours a source writes out. */
+function rawIn(source: string): string[] {
   const found: string[] = [];
-  for (const { name, source } of kitFiles()) {
-    for (const m of source.matchAll(STYLE_NUMBER)) {
-      if (m[2] === "0" || (m[1] === "opacity" && m[2] === "1")) continue;
-      found.push(`${name}: ${m[0]}`);
-    }
-    for (const m of source.matchAll(CONST_NUMBER)) {
-      if (TIMES.test(m[1] ?? "")) continue;
-      found.push(`${name}: const ${m[1]} = ${m[2]}`);
-    }
-    for (const m of source.matchAll(COLOR)) found.push(`${name}: ${m[0]}`);
-  }
+  for (const numbers of [STYLE_NUMBER, JSX_NUMBER])
+    for (const m of source.matchAll(numbers))
+      if (m[2] !== "0" && !(m[1] === "opacity" && m[2] === "1"))
+        found.push(m[0]);
+  for (const m of source.matchAll(CONST_NUMBER))
+    if (!TIMES.test(m[1] ?? "")) found.push(`const ${m[1]} = ${m[2]}`);
+  for (const m of source.matchAll(COLOR)) found.push(m[0]);
   return found;
+}
+
+function literals(): string[] {
+  return kitFiles().flatMap(({ name, source }) =>
+    rawIn(source).map((raw) => `${name}: ${raw}`),
+  );
 }
 
 describe("The kit's numbers come from the tokens", () => {
@@ -139,5 +119,15 @@ describe("The kit's numbers come from the tokens", () => {
   it("lists nothing that is gone (the list shrinks as tokens land)", () => {
     const now = new Set(literals());
     expect(Object.keys(ALLOWED).filter((l) => !now.has(l))).toEqual([]);
+  });
+
+  it("reads a size given as a JSX prop, not a count (MK-P10)", () => {
+    expect(
+      rawIn(
+        "<Svg width={18} height={ 4.5 }><Path strokeWidth={2} /></Svg>" +
+          "<Text numberOfLines={1} /><Icon size={size.icon} />" +
+          "<PressBase radius={0} />",
+      ),
+    ).toEqual(["width={18}", "height={ 4.5 }", "strokeWidth={2}"]);
   });
 });

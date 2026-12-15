@@ -41,6 +41,7 @@ import { Icon, type SymbolName } from "../system/Icon";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { GroupAvatar } from "./GroupAvatar";
+import { pressAndMenu } from "./press-menu";
 
 export function PlanLineRow({
   planned,
@@ -112,8 +113,7 @@ export function PlanLineRow({
           : spoken
       }
       disabled={!onPress}
-      onPress={onPress}
-      onLongPress={onLongPress}
+      {...(onPress ? pressAndMenu(onPress, onLongPress) : {})}
       android_ripple={
         onPress
           ? {

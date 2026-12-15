@@ -286,9 +286,6 @@ export function switchIcon(
     : { tint: lastTint, opacity: 0 };
 }
 
-/** The check in the on thumb (pocket-controls § Switch). */
-export const SWITCH_ICON = 16;
-
 const TRACK_HEIGHT = size.switchTrackHeight;
 /** The thumb's center: 16dp from the start when off, 16dp from the end when on. */
 const CENTER_OFF = TRACK_HEIGHT / 2;
@@ -299,7 +296,11 @@ export function switchThumb(
   on: boolean,
   pressed: boolean,
 ): { size: number; left: number; top: number } {
-  const thumb = pressed ? 28 : on ? 24 : 16;
+  const thumb = pressed
+    ? size.switchThumbPressed
+    : on
+      ? size.switchThumbOn
+      : size.switchThumbOff;
   const center = on ? CENTER_ON : CENTER_OFF;
   return {
     size: thumb,

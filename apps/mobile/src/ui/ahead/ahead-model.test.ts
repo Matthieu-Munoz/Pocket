@@ -26,6 +26,9 @@ import {
 } from "./ahead-model";
 
 const TODAY = "2026-12-10" as IsoDate;
+/** French typography's spaces as plain ones. */
+const plain = (s: string | null | undefined) =>
+  s?.replace(/[\u00a0\u202f]/g, " ") ?? null;
 const seed = () => bootstrapFixture() as LocalData;
 
 function rowsOf(data: LocalData) {
@@ -63,6 +66,27 @@ describe("aheadView on the seed", () => {
     ).toEqual([58235, 59735, 55236, 58735, 58235, 58735, 78235]);
   });
 
+  it("the margin carries its difference from the month above, Revenus only when it changes (H2)", () => {
+    const rows = rowsOf(seed());
+    // The first row has no month above it: the income once, no difference.
+    expect(
+      rows.slice(0, 7).map((r) => [r.showIncome, plain(r.changeText)]),
+    ).toEqual([
+      [true, null],
+      [false, "+15 €"],
+      [false, "−44,99 €"],
+      [false, "+34,99 €"],
+      [false, "−5 €"],
+      [false, "+5 €"],
+      [false, "+195 €"],
+    ]);
+    const jul = rows[6];
+    expect(jul?.spoken).toContain(
+      "marge prévue 782 euros 35, 195 euros de plus qu’en juin, revenus",
+    );
+    expect(rows[2]?.spoken).toContain("44 euros 99 de moins qu’en février");
+  });
+
   it("chips juillet's pot-paid bill and décembre's last loan payment, with their own icons", () => {
     const rows = rowsOf(seed());
     const jul = rows.find((r) => r.month === "2027-07");
@@ -86,7 +110,7 @@ describe("aheadView on the seed", () => {
       "Janvier 2027, marge prévue 582 euros 35, revenus 2580 euros prévus, dépenses prévues 1997 euros 65.",
     );
     expect(rows.find((r) => r.month === "2027-07")?.spoken).toBe(
-      "Juillet 2027, marge prévue 782 euros 35, revenus 2580 euros prévus, dépenses prévues 1797 euros 65, assurance auto payée par la provision.",
+      "Juillet 2027, marge prévue 782 euros 35, 195 euros de plus qu’en juin, revenus 2580 euros prévus, dépenses prévues 1797 euros 65, assurance auto payée par la provision.",
     );
   });
 
@@ -179,6 +203,45 @@ const month = (m: string, margin: Cents) => ({
 });
 
 describe("comingMonthRows: the states of ahead.md", () => {
+  it("shows Revenus again where the income changes, and where it comes back (H2)", () => {
+    const month = (key: string, income: number) => ({
+      month: key as MonthKey,
+      income,
+      bills: 0,
+      savings: 0,
+      spending: 0,
+      margin: income,
+    });
+    const rows = comingMonthRows(
+      {
+        months: [
+          month("2027-01", 258000),
+          month("2027-02", 258000),
+          month("2027-03", 300000),
+          month("2027-04", 258000),
+          month("2027-05", 258000),
+        ],
+        milestones: [],
+      } as unknown as AheadResponse,
+      names,
+    );
+    expect(rows.map((r) => r.showIncome)).toEqual([
+      true,
+      false,
+      true,
+      true,
+      false,
+    ]);
+    // Nothing to carry when the margin is the same.
+    expect(rows.map((r) => plain(r.changeText))).toEqual([
+      null,
+      null,
+      "+420 €",
+      "−420 €",
+      null,
+    ]);
+  });
+
   const names = {
     pots: [{ id: "p1" as Id, name: "Voyage", icon: "flight" }],
     accounts: [{ id: "a1" as Id, name: "Prêt auto" }],
@@ -214,7 +277,7 @@ describe("comingMonthRows: the states of ahead.md", () => {
     expect(feb?.bar).toEqual({ start: 0, width: 0.25, zero: 0.25 });
     expect(jan?.bar).toEqual({ start: 0.25, width: 0.75, zero: 0.25 });
     expect(feb?.spoken).toBe(
-      "Février 2027, marge prévue moins 120 euros, revenus 2580 euros prévus, dépenses prévues 2700 euros. Le plan dépasse les revenus de 120\u00a0€.",
+      "Février 2027, marge prévue moins 120 euros, 480 euros de moins qu’en janvier, revenus 2580 euros prévus, dépenses prévues 2700 euros. Le plan dépasse les revenus de 120\u00a0€.",
     );
   });
 

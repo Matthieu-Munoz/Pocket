@@ -1,10 +1,10 @@
 // A band whose only group has its name stands alone (audit question 8,
 // decided 15 December): the band row takes the group header's chevron
-// (collapse) and its ⋮, so _Revenus 2 580 €_ reads once. Without them it
+// (collapse), before its name, and its menu (a long press), so _Revenus 2 580 €_ reads once. Without them it
 // stays the plain heading it was (P2).
 import type { Cents } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
-import { render, View } from "@/test/native-host";
+import { render } from "@/test/native-host";
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -41,8 +41,9 @@ const { BandHeader } = await import("./BandHeader");
 const subtotal = 32917 as Cents;
 
 describe("BandHeader", () => {
-  it("alone: one heading stop that toggles, its expanded state its own, the ⋮ after it", () => {
+  it("alone: one heading stop that toggles, its expanded state its own, its menu on a long press", () => {
     const onToggle = vi.fn();
+    const onMenu = vi.fn();
     const tree = render(
       <BandHeader
         kind="savings"
@@ -50,7 +51,7 @@ describe("BandHeader", () => {
         expanded={false}
         onToggle={onToggle}
         spoken="Épargne, 3 lignes, 329 euros 17 prévus."
-        trailing={<View testID="menu" />}
+        onMenu={onMenu}
       />,
     );
     const stop = tree.nodes.find((n) => n.type === "Pressable");
@@ -62,13 +63,27 @@ describe("BandHeader", () => {
     expect(stop?.props.accessibilityState).toEqual({ expanded: false });
     (stop.props.onPress as () => void)();
     expect(onToggle).toHaveBeenCalledOnce();
-    expect(tree.nodes.some((n) => n.props.testID === "icon-expand_more")).toBe(
-      true,
-    );
-    const menu = tree.nodes.find((n) => n.props.testID === "menu");
-    expect(tree.nodes.indexOf(menu as never)).toBeGreaterThan(
-      tree.nodes.indexOf(stop as never),
-    );
+    (stop.props.onLongPress as () => void)();
+    expect(onMenu).toHaveBeenCalledOnce();
+    // The chevron leads, the subtotal ends the row (audit X2).
+    const at = (id: string) =>
+      tree.nodes.findIndex((n) => n.props.testID === id || n.text === id);
+    expect(at("icon-expand_more")).toBeGreaterThan(-1);
+    expect(at("icon-expand_more")).toBeLessThan(at("Épargne"));
+    expect(at("32917")).toBe(tree.nodes.length - 1);
+  });
+
+  it("ends on the lines' amount column, alone or not", () => {
+    for (const onToggle of [undefined, () => {}]) {
+      const tree = render(
+        <BandHeader kind="savings" subtotal={subtotal} onToggle={onToggle} />,
+      );
+      const root = tree.nodes.find(
+        (n) => n.props.accessibilityRole === "header",
+      );
+      // A container's margin 8 and its row's padding 16.
+      expect(root?.style.paddingEnd).toBe(24);
+    }
   });
 
   it("with groups under it: a plain heading, no chevron", () => {

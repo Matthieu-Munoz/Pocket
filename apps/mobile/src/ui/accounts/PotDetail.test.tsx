@@ -1,8 +1,8 @@
 // The pot detail as accounts.md § Pot detail draws it (visual hierarchy
-// audit, A2): under the balance, the target (pencil), the bar, the
-// projection; the pot's _virement à faire_ shown once, as its row, with no
-// _dont 180 € à reprendre_ line repeating it (the bar's dashed part already
-// shows what is owed back); then _Payer avec cette poche_, _Alimentée par_.
+// audit, A2 and A5; wave 7g): under the balance, _dont 180 € à reprendre_
+// and the target (pencil), the bar, the projection; its transfer's card
+// stays in Comptes' list, where it is settled; then one tonal button,
+// _Payer avec cette poche_, the rest text buttons; then _Alimentée par_.
 
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -56,8 +56,8 @@ vi.mock("../pocket/MoneyText", async () => {
 vi.mock("../system/Button", async () => {
   const { Pressable, Text } = await import("@/test/native-host");
   return {
-    Button: ({ label }: { label: string }) => (
-      <Pressable>
+    Button: ({ label, variant }: { label: string; variant: string }) => (
+      <Pressable variant={variant}>
         <Text>{label}</Text>
       </Pressable>
     ),
@@ -81,10 +81,7 @@ vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
 });
-vi.mock("./AccountSheets", () => ({
-  CorrectSheet: () => null,
-  PendingSheet: () => null,
-}));
+vi.mock("./AccountSheets", () => ({ CorrectSheet: () => null }));
 vi.mock("./ArchivedPots", () => ({ ArchivedPotRow: () => null }));
 vi.mock("./parts", async () => {
   const { Text } = await import("@/test/native-host");
@@ -115,15 +112,6 @@ vi.mock("./routes", () => {
     openTransferFrom: go,
   };
 });
-vi.mock("./usePendingDone", () => ({
-  usePendingDone: () => ({ confirming: new Set(), done: () => {} }),
-}));
-vi.mock("./usePendingIgnore", () => ({
-  usePendingIgnore: () => ({
-    ignore: () => {},
-    generation: () => 0,
-  }),
-}));
 
 const { PotDetailScreen } = await import("./AccountDetails");
 
@@ -132,26 +120,41 @@ const plain = (s: string) => s.replace(/[  ]/g, " ");
 
 describe("Voyage's detail on the seed (accounts.md § Pot detail, A2)", () => {
   local.data = applyQueue(bootstrapFixture(), emptyQueue());
-  const texts = render(<PotDetailScreen id={ids.pots.voyage} />)
-    .nodes.filter((n) => n.type === "Text")
+  const tree = render(<PotDetailScreen id={ids.pots.voyage} />);
+  const texts = tree.nodes
+    .filter((n) => n.type === "Text")
     .map((n) => plain(n.text));
 
-  it("reads as drawn: balance, target, bar, projection, then the transfer, then Payer avec cette poche", () => {
+  it("reads as drawn: balance, what it owes, target, bar, projection, then Payer avec cette poche", () => {
     const order = [
       "money:180000",
+      "dont 180 € à reprendre",
       "sur 3 000 € (objectif juin)",
       "bar",
       "200 € par mois, à ce rythme 2 820 € en juin",
-      "pending:Poche Voyage vers Compte courant",
       "Payer avec cette poche",
+      "Virement",
       "title:Alimentée par",
     ].map((t) => texts.indexOf(t));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
-  it("shows the 180 € owed back once, as the transfer's row", () => {
-    expect(texts.filter((t) => t.startsWith("pending:"))).toHaveLength(1);
-    expect(texts.some((t) => t.includes("à reprendre"))).toBe(false);
+  it("says the 180 € owed back once; the transfer's card stays in the list", () => {
+    expect(texts.some((t) => t.startsWith("pending:"))).toBe(false);
+    expect(texts.filter((t) => t.includes("à reprendre"))).toHaveLength(1);
+  });
+
+  it("has one tonal button, the rest text buttons (A5)", () => {
+    const buttons = tree.nodes.filter((n) => n.props.variant !== undefined);
+    expect(buttons.map((n) => n.props.variant).sort()).toEqual([
+      "text",
+      "text",
+      "text",
+      "tonal",
+    ]);
+    expect(
+      tree.parentOf(tree.text("Payer avec cette poche")).props.variant,
+    ).toBe("tonal");
   });
 });

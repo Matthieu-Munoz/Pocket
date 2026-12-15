@@ -4,7 +4,7 @@
 // its own. Also the family's small rules: placeholder, notes cap, keyboards,
 // the selection highlight.
 import type { FieldLook } from "@pocket/shared";
-import { motion, space, type } from "@pocket/tokens";
+import { motion, opacity, space, type } from "@pocket/tokens";
 import { type Theme, withOpacity } from "../theme-map";
 
 export type FieldColors = {
@@ -109,7 +109,7 @@ export function amountKeyboard(
  * Compose's text selection default (`TextSelectionColors`: primary at 40 %).
  * No Pocket token holds it yet.
  */
-export const TEXT_SELECTION_ALPHA = 0.4;
+export const TEXT_SELECTION_ALPHA = opacity.textSelection;
 
 /**
  * The selected text's highlight: primary at 40 %, visible in every scheme

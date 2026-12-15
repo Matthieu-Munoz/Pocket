@@ -103,9 +103,8 @@ export function groupArchiveAsk(
 /**
  * The line's `more_vert` menu (plan.md § Line editor): _Archiver la ligne_;
  * when the line is its group's only row, the group's actions in a section
- * headed _Groupe_ (_Modifier le groupe_, _Archiver le groupe_; Android has
- * no _Déplacer_, it never built group reordering); then after a divider
- * _Supprimer la ligne_, last, in `error`. The editor's `more_vert` and a
+ * headed _Groupe_ (_Modifier le groupe_, _Déplacer_, _Archiver le groupe_);
+ * then after a divider _Supprimer la ligne_, last, in `error`. The editor's `more_vert` and a
  * one-line group's long-press on Plan open this same menu (audit P4).
  */
 export function lineMenu({
@@ -116,7 +115,12 @@ export function lineMenu({
   archiveLine: () => void;
   deleteLine: () => void;
   /** The line is its group's only row in the month: the group has no header. */
-  group: { edit: () => void; archive: () => void } | null;
+  group: {
+    edit: () => void;
+    /** Null for the only group of its band: nothing to change places with. */
+    move: (() => void) | null;
+    archive: () => void;
+  } | null;
 }): MenuSection[] {
   return [
     { items: [{ label: C.archiveLine, onPress: archiveLine }] },
@@ -126,6 +130,7 @@ export function lineMenu({
             title: C.group,
             items: [
               { label: C.editGroup, onPress: group.edit },
+              ...(group.move ? [{ label: C.move, onPress: group.move }] : []),
               { label: C.archiveGroup, onPress: group.archive },
             ],
           },
