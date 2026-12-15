@@ -48,12 +48,12 @@ Routes: none for the lock screen: on Android it is an overlay above the whole ap
 
 ## States
 
-| State                           | What shows                                                                                                                                                                                                                                             |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Off** (default)               | The switch off; no lock.                                                                                                                                                                                                                               |
-| **On**                          | The lock at launch and after 5 minutes away.                                                                                                                                                                                                           |
-| **No screen lock on the phone** | A row above the switch, as the notifications' permission row: `info` _Ajoute d’abord un verrouillage d’écran à ton téléphone._ with _Ouvrir les réglages_ (the system's security settings). Off, the switch is disabled; still on, it can be turned off, without a prompt.                                 |
-| **Locked**                      | The lock screen; the app switcher shows nothing of the budget (`FLAG_SECURE` while locked, and from the moment Pocket goes to the background with the lock on, when Android takes the recents thumbnail; cleared when it comes back within 5 minutes). |
+| State                           | What shows                                                                                                                                                                                                                                                                 |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Off** (default)               | The switch off; no lock.                                                                                                                                                                                                                                                   |
+| **On**                          | The lock at launch and after 5 minutes away.                                                                                                                                                                                                                               |
+| **No screen lock on the phone** | A row above the switch, as the notifications' permission row: `info` _Ajoute d’abord un verrouillage d’écran à ton téléphone._ with _Ouvrir les réglages_ (the system's security settings). Off, the switch is disabled; still on, it can be turned off, without a prompt. |
+| **Locked**                      | The lock screen; the app switcher shows nothing of the budget (`FLAG_SECURE` while locked, and from the moment Pocket goes to the background with the lock on, when Android takes the recents thumbnail; cleared when it comes back within 5 minutes).                     |
 
 ## Interactions
 
