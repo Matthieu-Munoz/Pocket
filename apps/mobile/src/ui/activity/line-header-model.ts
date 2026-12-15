@@ -7,6 +7,7 @@ import {
   budgetMonthOf,
   type CalendarContext,
   type Cents,
+  countedRows,
   formatMoney,
   type Id,
   type IsoDate,
@@ -135,7 +136,8 @@ export function lineHeaderModel(
 
 /**
  * The rows `/line/[id]` lists for a month: those that count for it
- * (`countedMonthOf`), whatever their dates, so they add up to the figure
+ * (`countedMonthOf`), whatever their dates, and none from before the first
+ * month's start (`countedRows`), so they add up to the figure
  * that opened the page (a line's on Home, in the check-in or the close).
  */
 export function lineTransactions(
@@ -144,7 +146,11 @@ export function lineTransactions(
   month: MonthKey,
   ctx: RowContext,
 ): Transaction[] {
-  const rows = monthTransactions(data.transactions, month, ctx);
+  const rows = monthTransactions(
+    countedRows(data.transactions, ctx),
+    month,
+    ctx,
+  );
   return lineId === "unplanned"
     ? unplannedTransactions(rows, data.lines)
     : rows.filter((t) => t.lineId === lineId);

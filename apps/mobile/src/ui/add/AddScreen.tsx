@@ -166,6 +166,7 @@ import {
   type PotRowItem,
   PotSheet,
 } from "./sheets";
+import { editedRow, startNote } from "./start-note";
 import { TYPE_ROW_END } from "./type-row";
 import { useLatestState } from "./useLatestState";
 import { WhatStep } from "./WhatStep";
@@ -316,8 +317,11 @@ export function AddScreen({ params }: { params: AddParams }) {
   const editing = params.edit !== undefined;
   const original: Transaction | undefined = useMemo(
     () =>
-      editing
-        ? data?.transactions.find((t) => t.id === params.edit)
+      editing && data
+        ? editedRow(
+            data.transactions.find((t) => t.id === params.edit),
+            data,
+          )
         : undefined,
     [editing, data, params.edit],
   );
@@ -967,9 +971,34 @@ export function AddScreen({ params }: { params: AddParams }) {
       </>
     ) : null;
 
+  // A date before the first month's start: said on the date's change too.
+  const beforeStart = data ? startNote(draft.date, original, data) : null;
   const whatInfo = (
     <>
       {potInfo}
+      {beforeStart ? (
+        <View
+          accessible
+          accessibilityLabel={beforeStart}
+          accessibilityLiveRegion="polite"
+          style={styles.potLine}
+        >
+          <Icon
+            name="info"
+            size={size.iconInline}
+            color={theme.colors.onSurfaceVariant}
+          />
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              styles.potLineText,
+              { color: theme.colors.onSurfaceVariant },
+            ]}
+          >
+            {beforeStart}
+          </Text>
+        </View>
+      ) : null}
       {whatError ? (
         <Text
           accessibilityLiveRegion="assertive"

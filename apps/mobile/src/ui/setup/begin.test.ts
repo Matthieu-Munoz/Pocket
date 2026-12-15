@@ -17,7 +17,7 @@ import {
 import { beginBody, beginTotal, emptyDraft, isTicked, lineText } from "./begin";
 
 const d = (date: string) => date as IsoDate;
-const plain = (s: string) => s.replace(/[  ]/g, " ");
+const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 const nowOf = (today: IsoDate) => `${today}T10:00:00.000Z`;
 const preview = (s: FirstMonthStore, today: IsoDate) =>
   beginPreview(s.store.state, today, nowOf(today));

@@ -10,6 +10,7 @@ import {
   type Cents,
   type Group,
   type IsoDate,
+  ignoredLines,
   type Line,
   type LineOverride,
   liveClose,
@@ -18,6 +19,7 @@ import {
   type MonthStartRule,
   monthOf,
   notDueLines,
+  openingOf,
   PLAN_BAND_TITLES,
   type PlanBand,
   type PlanBundle,
@@ -112,10 +114,18 @@ export function buildPlanContext(
 /**
  * The month as Plan reads it from the store (`planBundle`): the plan with the
  * entries carried into the month, and a closed month's live close, whose
- * snapshot `planView` then reads.
+ * snapshot `planView` then reads. `transactions` are the phone's: a first
+ * month's line with a payment that counts isn't an ignored one.
  */
-export function planContextOf(bundle: PlanBundle): PlanContext {
-  return { ...bundle.ctx, closes: bundle.close ? [bundle.close] : [] };
+export function planContextOf(
+  bundle: PlanBundle,
+  transactions: PlanContext["transactions"] = [],
+): PlanContext {
+  return {
+    ...bundle.ctx,
+    transactions,
+    closes: bundle.close ? [bundle.close] : [],
+  };
 }
 
 export type MonthBounds = {
@@ -142,13 +152,16 @@ export function monthBounds(
 }
 
 /**
- * One row of a group in Plan: a line planned this month, or a yearly line
- * not due this month (`notDue`, S3), still listed with the amount it plans
- * in `dueMonth` (its `planned`), counted in no total.
+ * One row of a group in Plan: a line planned this month; a yearly line not
+ * due this month (`notDue`, S3), still listed with the amount it plans in
+ * `dueMonth` (its `planned`), counted in no total; or in the first month a
+ * line whose payment the balances already held (`ignored`, _avant Pocket_),
+ * with its usual amount, in no total either.
  */
 export type PlanRow = {
   planned: PlannedLine;
   notDue: { dueMonth: MonthKey } | null;
+  ignored: boolean;
 };
 
 export type GroupSection = {
@@ -291,18 +304,33 @@ export function planView(
     list.push(p);
     byGroup.set(p.line.groupId, list);
   }
-  // Yearly lines not due this month stay listed (S3), counted nowhere.
+  // Counted nowhere but still listed: yearly lines not due this month (S3)
+  // and, in the first month, the lines from before its start.
   const listed = new Set(shown.map((p) => p.line.id));
-  const notDueByGroup = new Map<string, PlanRow[]>();
+  const uncounted = new Map<string, PlanRow[]>();
+  const addUncounted = (line: Line, row: PlanRow) => {
+    const list = uncounted.get(line.groupId) ?? [];
+    list.push(row);
+    uncounted.set(line.groupId, list);
+    listed.add(line.id);
+  };
+  for (const { lineId, amount } of ignoredLines(ctx.lines, month, ctx)) {
+    const line = ctx.lines.find((l) => l.id === lineId);
+    if (!line || listed.has(line.id)) continue;
+    addUncounted(line, {
+      planned: { ...notPlanned(line, month), planned: amount },
+      notDue: null,
+      ignored: true,
+    });
+  }
   for (const n of notDueLines(ctx.lines, month, ctx)) {
     const line = ctx.lines.find((l) => l.id === n.lineId);
     if (!line || listed.has(line.id)) continue;
-    const list = notDueByGroup.get(line.groupId) ?? [];
-    list.push({
+    addUncounted(line, {
       planned: { ...notPlanned(line, month), planned: n.amount },
       notDue: { dueMonth: n.dueMonth },
+      ignored: false,
     });
-    notDueByGroup.set(line.groupId, list);
   }
   const groupsWithActiveLines = new Set(
     ctx.lines.filter((l) => l.archivedAt === null).map((l) => l.groupId),
@@ -312,8 +340,8 @@ export function planView(
     .flatMap((group): GroupSection[] => {
       const lines = byGroup.get(group.id) ?? [];
       const rows: PlanRow[] = [
-        ...lines.map((planned) => ({ planned, notDue: null })),
-        ...(notDueByGroup.get(group.id) ?? []),
+        ...lines.map((planned) => ({ planned, notDue: null, ignored: false })),
+        ...(uncounted.get(group.id) ?? []),
       ].sort((a, b) => a.planned.line.sortOrder - b.planned.line.sortOrder);
       const emptyGroup =
         group.archivedAt === null && !groupsWithActiveLines.has(group.id);
@@ -334,7 +362,7 @@ export function planView(
     !ctx.groups.some((g) => g.archivedAt === null) &&
     !ctx.lines.some((l) => l.archivedAt === null);
   return {
-    summary: planSummary(planned),
+    summary: planSummary(planned, openingOf(month, ctx.rules)),
     sections,
     bands,
     empty,

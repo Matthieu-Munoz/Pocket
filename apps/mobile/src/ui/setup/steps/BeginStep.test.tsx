@@ -113,7 +113,7 @@ vi.mock("../frame", () => ({
 
 const { BeginStep } = await import("./BeginStep");
 
-const plain = (s: unknown) => String(s).replace(/[  ]/g, " ");
+const plain = (s: unknown) => String(s).replace(/[\u00a0\u202f]/g, " ");
 let unmount: (() => Promise<void>) | null = null;
 
 async function open(day: string, options?: { old?: boolean }) {

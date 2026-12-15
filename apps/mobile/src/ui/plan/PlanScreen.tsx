@@ -440,8 +440,11 @@ function PlanContent({
   // The month from the store (`planBundle`): its carries, its close.
   const bundle = usePlanBundle(today, month);
   const ctx = useMemo(
-    () => (bundle ? planContextOf(bundle) : buildPlanContext(source, today)),
-    [bundle, source, today],
+    () =>
+      bundle
+        ? planContextOf(bundle, data?.transactions)
+        : buildPlanContext(source, today),
+    [bundle, source, today, data?.transactions],
   );
   const [revealed, setRevealed] = useState<MonthKey | null>(null);
   const view = useMemo(
@@ -704,6 +707,7 @@ function PlanContent({
         group={section.group}
         options={options}
         row={r.notDue ? { notDue: r.notDue } : undefined}
+        ignored={r.ignored}
         instalment={
           data && !r.notDue
             ? instalmentViewOf(r.planned.line, data, today, "compact")
@@ -749,6 +753,7 @@ function PlanContent({
                 groupName: section.group.name,
                 ...(only.notDue ? { notDue: only.notDue } : {}),
               }}
+              ignored={only.ignored}
               instalment={
                 data && !only.notDue
                   ? instalmentViewOf(only.planned.line, data, today, "compact")
@@ -902,6 +907,7 @@ function PlanContent({
                   summary={view.summary}
                   month={month}
                   currentMonth={bounds.current}
+                  rules={ctx.rules}
                 />
               </Arrive>
               {view.bands.map((band) => {

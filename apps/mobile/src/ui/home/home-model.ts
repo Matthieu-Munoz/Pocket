@@ -39,6 +39,7 @@ import {
   monthRowsOf,
   moveSheetView,
   moveSources,
+  openingOf,
   pendingTransfersKey,
   planFor,
   planSummary,
@@ -117,7 +118,10 @@ export function summaryFromInput(
     current: input.month === budgetMonthOf(today, input.rules),
     today,
     figures: leftToSpend(input, today),
-    plannedMargin: planSummary(planFor(input.month, input)).margin,
+    plannedMargin: planSummary(
+      planFor(input.month, input),
+      openingOf(input.month, input.rules),
+    ).margin,
     ...monthRowsOf(input, today),
     unplanned: unplannedOf(input),
     close,
@@ -296,7 +300,10 @@ export function homeModel(
 
   const breakdown =
     kind === "current" || kind === "pastOpen"
-      ? breakdownRows(summary.figures, summary.month, { kind })
+      ? breakdownRows(summary.figures, summary.month, {
+          kind,
+          rules: ctx.rules,
+        })
       : null;
 
   return {

@@ -36,16 +36,17 @@ export function editorMonth(
     if (!row) continue;
     const p = row.planned;
     return {
-      monthAmount: row.notDue
-        ? null
-        : liveClose(ctx.closes, p.month)
-          ? closedMonthAmount(p.month, lineId, p.planned + p.carried, ctx)
-          : {
-              month: p.month,
-              planned: p.planned,
-              carried: p.carried,
-              override: p.override,
-            },
+      monthAmount:
+        row.notDue || row.ignored
+          ? null
+          : liveClose(ctx.closes, p.month)
+            ? closedMonthAmount(p.month, lineId, p.planned + p.carried, ctx)
+            : {
+                month: p.month,
+                planned: p.planned,
+                carried: p.carried,
+                override: p.override,
+              },
       onlyRow: section.rows.length === 1,
       groupMoves: movable(groupBands(ctx), section.group.id),
     };

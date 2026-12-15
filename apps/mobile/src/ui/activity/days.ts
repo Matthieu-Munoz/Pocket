@@ -27,6 +27,7 @@ import {
   type Group,
   type Id,
   type IsoDate,
+  isCounted,
   isoWeekday,
   type Line,
   type MonthKey,
@@ -418,7 +419,12 @@ function metaOf(
       part(`${C.countsFor} ${monthWords(counted, current)}`, "event_repeat"),
     );
   }
-  if (tx.beforePocket) meta.push(part(C.beforePocket, "history"));
+  // Typed or dated before the month started: the balances held it already. An
+  // adjustment counts in no month, so it has nothing to say.
+  const before =
+    tx.beforePocket ||
+    (tx.type !== "adjustment" && !isCounted(tx, ctx.counted));
+  if (before) meta.push(part(C.beforePocket, "history"));
   if (delivery === "queued") meta.push(part(C.notSentYet, "sync"));
   if (delivery === "failed")
     meta.push(part(C.notSent, "sync_problem", { tone: "error" }));

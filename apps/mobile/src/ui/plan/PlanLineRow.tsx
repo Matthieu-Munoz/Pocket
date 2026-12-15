@@ -10,8 +10,10 @@
 // the row stands for a one-line group, so it shows the group's name (its
 // line named first in the meta when the names differ) and a long-press
 // opens the editor's menu; `row.notDue`, a yearly line listed in a month it
-// isn't due, its amount slot reading _29,99 € · en mars_ in pencil.
+// isn't due, its amount slot reading _29,99 € · en mars_ in pencil; `ignored`,
+// a first month's line from before its start, _780 € · avant Pocket_.
 import {
+  FIRST_MONTH_COPY,
   formatMoney,
   type Group,
   type InstalmentView,
@@ -51,6 +53,7 @@ export function PlanLineRow({
   onPress,
   onLongPress,
   row,
+  ignored = false,
   instalment = null,
 }: {
   planned: PlannedLine;
@@ -69,6 +72,8 @@ export function PlanLineRow({
   onLongPress?: () => void;
   /** A one-line group's row (`groupName`), a line not due this month (`notDue`). */
   row?: LineRowOptions;
+  /** The first month: its payment was before the start, _780 € · avant Pocket_. */
+  ignored?: boolean;
 }) {
   const theme = useTheme();
   const { fontScale, width } = useWindowDimensions();
@@ -88,20 +93,29 @@ export function PlanLineRow({
   const stacked = stacksAt(fontScale);
   const cents = planned.planned + planned.carried;
   const money = <MoneyText cents={cents} kind="planned" amountStyle="body" />;
-  // Not due: _29,99 € · en mars_, the month in the pencil's words.
-  const amount = row?.notDue ? (
+  // Counted nowhere, its reason in the pencil's words: not due this month
+  // (_29,99 € · en mars_), or from before the first month's start.
+  const aside = row?.notDue
+    ? notDueAmountText(cents, row.notDue.dueMonth).slice(
+        formatMoney(cents).length,
+      )
+    : ignored
+      ? ` · ${FIRST_MONTH_COPY.ignored}`
+      : null;
+  const amount = aside ? (
     <View style={styles.notDue}>
       {money}
       <Text style={[textStyle("bodyMedium"), { color: theme.pocket.pencil }]}>
-        {notDueAmountText(cents, row.notDue.dueMonth).slice(
-          formatMoney(cents).length,
-        )}
+        {aside}
       </Text>
     </View>
   ) : (
     money
   );
-  const spoken = spokenLineLabel(planned, options, row);
+  const label = spokenLineLabel(planned, options, row);
+  const spoken = ignored
+    ? `${label.replace(/\.$/, "")}, ${FIRST_MONTH_COPY.ignored}.`
+    : label;
 
   return (
     <Pressable

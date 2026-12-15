@@ -5,10 +5,11 @@
 // through the next pull. The store and `useStoreData` are the app's own; the
 // controls are recorders (their last props).
 import { formatMoney, type Id, type IsoDate } from "@pocket/shared";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ids, upsertBody } from "@/data/test-fixtures";
 import { live, mount } from "@/test/live-render";
+import { firstMonthStore } from "../home/first-month-store";
 import { type WorldStore, worldStore } from "../home/test-store";
 
 type Props = Record<string, unknown>;
@@ -126,7 +127,7 @@ vi.mock("./Keypad", () => ({ Keypad: record("keypad") }));
 vi.mock("./WhatStep", () => ({ WhatStep: record("what") }));
 vi.mock("./sheets", () => ({
   AccountSheet: nothing,
-  DateSheet: nothing,
+  DateSheet: record("date"),
   DiscardDialog: record("discard"),
   OptionsSheet: record("options"),
   PotSheet: nothing,
@@ -460,5 +461,39 @@ describe("Add's bottom panel (G-7)", () => {
     });
     await root.unmount();
     expect(snackbarPanels.get()).toBeNull();
+  });
+});
+
+// Owner round 4 (add.md § States): the month started from the balances on
+// 10 December. A date before it changes nothing, and Add says so as soon as
+// the date chip's day is picked.
+describe("Add on a date before the month's start", () => {
+  const info = async () => {
+    const { render, View } = await import("@/test/native-host");
+    return render(<View>{props("what").info as ReactNode}</View>)
+      .nodes.filter((n) => n.type === "Text")
+      .map((n) => n.text.replace(/[\u00a0\u202f]/g, " "));
+  };
+
+  it("says it on the date's change, and no more once the date is back", async () => {
+    const world = await firstMonthStore(TODAY);
+    await world.api.monthBegin({ body: world.untouched(TODAY) });
+    seen.world = world;
+    const root = await mount(<AddScreen params={{}} />);
+    await call("keypad", "onKey", "5");
+    await call("keypad", "onSave");
+    expect(await info()).toEqual([]);
+    const chips = props("what").options as {
+      key: string;
+      onPress: () => void;
+    }[];
+    await live(() => chips.find((c) => c.key === "date")?.onPress());
+    await call("date", "onPick", "2026-12-09");
+    expect(await info()).toEqual([
+      "Avant le 10 décembre, c’est déjà dans tes soldes : ni ton reste à dépenser ni tes comptes ne changent.",
+    ]);
+    await call("date", "onPick", TODAY);
+    expect(await info()).toEqual([]);
+    await root.unmount();
   });
 });
