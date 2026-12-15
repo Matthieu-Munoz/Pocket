@@ -4,7 +4,7 @@ A private, French-language console for the operator of [Pocket](https://pocket-a
 
 ## Delivery status · 15 December 2026
 
-Pocket Web and [Pocket Admin](https://admin.pocket-app.fr) are running release `2d005036` on the VPS. Migration 0012 and scheduled maintenance are live. Cloudflare Access protects the entire admin hostname. The live sign-in page and anonymous API redirects were verified. The owner's [first passkey enrollment](11-admin-authentication.md) and authenticated walkthrough remain outstanding. See the [deployment record](10-domain-cloudflare.md) and [release evidence](08-roadmap.md).
+[Pocket Admin](https://admin.pocket-app.fr) is live on release `c353b919`. Pocket Web remains on `2d005036`. Migration 0012 and scheduled maintenance are live. Cloudflare Access protects the entire admin hostname. Owner enrollment succeeded and the session remained active across an Admin-only deployment. See the [deployment record](10-domain-cloudflare.md) and [release evidence](08-roadmap.md).
 
 The development branch `codex/pocket-admin` starts at `43451b0e` and includes Android version reporting. The server release branch `codex/pocket-admin-release` starts at the prior VPS revision `d3e4c186` and keeps the existing Android build. Both branches carry the same migration. Keep the 0012 migration and the server changes in subsequent consumer releases. Coordinate migration numbers before merging other development. Android version reporting will ship with a future mobile build.
 
