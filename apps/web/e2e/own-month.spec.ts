@@ -64,7 +64,7 @@ test("3 January: Courses and Titres-restaurant are janvier's, Home is décembre'
   );
   await expect(lines.getByRole("link", { name: /^Sorties, / })).toHaveAttribute(
     "href",
-    /month=2026-12&from=2026-12-05&to=2027-01-04/,
+    /month=2026-12&period=counted/,
   );
   // Décembre waits for the 5th: nothing to close yet.
   await expect(page.getByText("Décembre est terminé")).toHaveCount(0);
@@ -81,11 +81,11 @@ test("3 January: Courses and Titres-restaurant are janvier's, Home is décembre'
   await expectNoSidewaysScroll(page, "Home at 200 %", 195);
   await shoot(page, "home");
 
-  // Its row opens janvier, over the card's own dates.
+  // Its row opens janvier, the rows that count for it.
   await page.setViewportSize({ width: 1280, height: 900 });
   await courses.click();
   await expect(page).toHaveURL(
-    `/activity?month=2027-01&from=2027-01-02&to=2027-02-01&line=${X.lines.courses}`,
+    `/activity?month=2027-01&period=counted&line=${X.lines.courses}`,
   );
   await expect(
     main(page).getByRole("heading", { name: "Courses", exact: true }),

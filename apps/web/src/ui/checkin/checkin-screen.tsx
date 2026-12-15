@@ -21,7 +21,6 @@ import {
   type Id,
   type Line,
   lineMonthOf,
-  ownRange,
   type Transaction,
   type UpcomingView,
   upcomingView,
@@ -39,6 +38,7 @@ import {
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useClockOffset } from "@/local/react";
+import { lineActivityHref } from "@/ui/activity/links";
 import { activityHref, EMPTY_QUERY } from "@/ui/activity/query";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import type { ActivityWorld } from "@/ui/activity/rows";
@@ -46,7 +46,7 @@ import { LinePickerDialog } from "@/ui/add/line-picker";
 import { closeHref, returnAfterClose } from "@/ui/close/close-view";
 import { useMonthsBundle, useRun, useToday } from "@/ui/close/months-store";
 import { HomeLineRow, ROW_TARGET } from "@/ui/home/home-line-row";
-import { lineActivityHref, planLineHref } from "@/ui/home/home-view";
+import { planLineHref } from "@/ui/home/home-view";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
@@ -389,11 +389,7 @@ export function CheckInScreen({ data }: { data: Data }) {
                     review.week,
                     monthReminder.month,
                   )}
-                  href={lineActivityHref(
-                    line.id as Id,
-                    lineMonth,
-                    ownRange(line, lineMonth, data),
-                  )}
+                  href={lineActivityHref(line.id as Id, lineMonth)}
                   onMove={null}
                 />
               );

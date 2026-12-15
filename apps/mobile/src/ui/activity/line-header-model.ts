@@ -18,8 +18,10 @@ import {
   type MonthInput,
   type MonthKey,
   planFor,
+  type RowContext,
   type Transaction,
 } from "@pocket/shared";
+import { monthTransactions } from "./days";
 
 export type HeaderProgress = {
   /** _Cette semaine_, _Ce mois-ci_. */
@@ -129,6 +131,23 @@ export function lineHeaderModel(
     move: over > 0 ? over : null,
     over: sentence?.tone === "over" ? sentence.text : null,
   };
+}
+
+/**
+ * The rows `/line/[id]` lists for a month: those that count for it
+ * (`countedMonthOf`), whatever their dates, so they add up to the figure
+ * that opened the page (a line's on Home, in the check-in or the close).
+ */
+export function lineTransactions(
+  data: { transactions: Transaction[]; lines: Pick<Line, "id">[] },
+  lineId: Id | "unplanned",
+  month: MonthKey,
+  ctx: RowContext,
+): Transaction[] {
+  const rows = monthTransactions(data.transactions, month, ctx);
+  return lineId === "unplanned"
+    ? unplannedTransactions(rows, data.lines)
+    : rows.filter((t) => t.lineId === lineId);
 }
 
 /** _Hors plan_: the live expenses and refunds on no line (or a line not in the plan). */

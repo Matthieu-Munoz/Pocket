@@ -236,7 +236,7 @@ describe("groupsReport", () => {
       "Logement, 851 euros 20 sur 848 euros prévus, 3 euros 20 de plus que prévu.",
     );
     expect(logement?.href).toBe(
-      `/activity?month=2026-11&line=${X.lines.loyer}&line=${X.lines.electricite}`,
+      `/activity?month=2026-11&period=counted&line=${X.lines.loyer}&line=${X.lines.electricite}`,
     );
   });
 

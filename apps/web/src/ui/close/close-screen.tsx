@@ -239,7 +239,6 @@ export function CloseScreen({ data }: { data: OpenData }) {
     data.lines,
     month,
     openSkipped(preview, data.overrides),
-    data.calendar,
   );
   const choice = leftoverChoiceView({
     leftover: preview.leftover,
@@ -697,13 +696,7 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
   const gate = useCaughtUp();
   const [asking, setAsking] = useState(false);
   const [reopening, setReopening] = useState(false);
-  const table = closeTable(
-    close.snapshot,
-    data.lines,
-    month,
-    close.effects,
-    data.calendar,
-  );
+  const table = closeTable(close.snapshot, data.lines, month, close.effects);
   const late = lateChangeNote(data.lateChange);
   const where = keptOrSentText(close, data.pots, data.transfers);
   const ignored = ignoredCloseTransferText(close, data.transfers, data);

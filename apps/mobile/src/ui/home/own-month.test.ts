@@ -29,6 +29,7 @@ import { transactionDetail } from "@/ui/activity/detail";
 import {
   lineHeaderModel,
   lineHeaderMonth,
+  lineTransactions,
 } from "@/ui/activity/line-header-model";
 import { ADD_COPY } from "@/ui/add/copy";
 import {
@@ -184,6 +185,75 @@ describe("3 January, the vouchers on the 2nd", () => {
     expect(localWeekReview(then.data, today)?.dueNextWeek).toEqual(
       checkInReviewOf(then.state, { today })?.dueNextWeek,
     );
+  });
+});
+
+// Owner round 4, Task T1: a line's list holds what its total counts. Home,
+// the check-in and the close open `/line/[id]` with the month of the figure.
+describe.each([
+  ["the line's account on the 2nd", 2, null],
+  ["the budget on the 1st", null, 1],
+])("a line's list and its figure, %s", (_name, own, budget) => {
+  const today = d("2027-01-10");
+  const forDec = ownMonthExpense({
+    date: THIRD,
+    amount: 1200,
+    countsFor: DEC,
+  });
+  const refund = {
+    ...ownMonthExpense({
+      date: d("2027-01-06"),
+      amount: 300,
+      countsFor: DEC,
+    }),
+    type: "refund" as const,
+  };
+  const ofJan = ownMonthExpense({ date: d("2027-01-07"), amount: 700 });
+  const world = ownMonthWorld(own);
+  const state = stateFromWorld({
+    ...world,
+    rules: world.rules.map((r) =>
+      budget === null ? r : { ...r, startDay: budget },
+    ),
+    transactions: [...world.transactions, forDec, refund, ofJan],
+  });
+  const data = localDataOf(state, today, `${today}T09:00:00.000Z`);
+  const listOf = (month: MonthKey) =>
+    lineTransactions(data, COURSES, month, data);
+  const total = (rows: Transaction[]) =>
+    rows.reduce(
+      (sum, t) => sum + (t.type === "refund" ? -t.amount : t.amount),
+      0,
+    );
+  const homeSpent = (month: MonthKey) =>
+    lineHeaderModel(
+      monthInputFor(data, month, today) as MonthInput,
+      COURSES,
+      today,
+    )?.month.bar.spent;
+
+  it("the 12 € of 3 January _Compte pour décembre_ is in décembre's, not janvier's", () => {
+    const dec = listOf(DEC).map((t) => t.id);
+    expect(dec).toEqual(expect.arrayContaining([forDec.id, refund.id]));
+    expect(dec).not.toContain(ofJan.id);
+    expect(listOf(JAN).map((t) => t.id)).toEqual([ofJan.id]);
+  });
+
+  it("the rows add up to the line's figure, on Home and in the close", () => {
+    expect(total(listOf(DEC))).toBe(homeSpent(DEC));
+    expect(total(listOf(JAN))).toBe(homeSpent(JAN));
+    const close = closeScreenState(data, DEC, today);
+    if (close.kind !== "open") throw new Error(close.kind);
+    expect(total(listOf(DEC))).toBe(
+      close.preview.lines.find((l) => l.lineId === COURSES)?.actual,
+    );
+  });
+
+  // Said when the month isn't the budget's for that date (activity.md § Data).
+  it.runIf(budget === 1)("the row keeps Compte pour décembre", () => {
+    expect(
+      rowText(forDec as Transaction, rowContext(data, today)).spoken,
+    ).toContain("ompte pour décembre");
   });
 });
 

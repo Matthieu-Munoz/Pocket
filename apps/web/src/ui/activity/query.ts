@@ -25,7 +25,7 @@ import {
 
 /**
  * _Période_'s quick choices (09-content § Search), or two dates; or, from a
- * figure's link (`unplannedActivityHref`), the rows counted for `month`.
+ * figure's link (`links.ts`), the rows counted for `month`.
  */
 export const PERIODS = ["month", "lastMonth", "year", "all"] as const;
 export type PeriodChoice = (typeof PERIODS)[number] | "counted" | "custom";

@@ -12,14 +12,13 @@ import {
   lineProgressView,
   type MonthKey,
   mayHaveLanded,
-  ownRange,
   unplannedView,
   upcomingView,
 } from "@pocket/shared";
 import Link from "next/link";
 import { useEffect, useReducer, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { unplannedActivityHref } from "@/ui/activity/links";
+import { lineActivityHref, unplannedActivityHref } from "@/ui/activity/links";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import { HomeHeader } from "@/ui/bars/month-header";
 import { closeHeroLink } from "@/ui/close/close-view";
@@ -39,7 +38,6 @@ import {
   heroVoice,
   heroVoiceStart,
   homeHref,
-  lineActivityHref,
   planLineHref,
   upcomingItems,
   upcomingPot,
@@ -120,9 +118,8 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const provisions = new Set(data.provisions);
   // The lines' names: a negative current month names its biggest
   // contributor (`summary.lines` and `summary.unplanned` come with it, M1).
-  // A line's Activity runs over its own account's dates for the month.
   const lineHref = (line: Line, of: MonthKey) =>
-    lineActivityHref(line.id as Id, of, ownRange(line, of, data.calendar));
+    lineActivityHref(line.id as Id, of);
   const hero = heroView({
     ...summary,
     kind,
@@ -135,7 +132,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const contributorHref = namedLine
     ? lineHref(namedLine, month)
     : named
-      ? heroContributorHref(named, month, summary.range)
+      ? heroContributorHref(named, month)
       : null;
   // The hero's live region: the new figure after the user's own change only.
   const [voice, hear] = useReducer(

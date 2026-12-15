@@ -94,12 +94,12 @@ describe("Home, still décembre", () => {
     expect(html).not.toContain("Sorties, janvier");
   });
 
-  it("the row opens janvier, over the line's own dates", () => {
+  it("the row opens the rows that count for janvier", () => {
     expect(rowOf(html, "Courses, janvier")).toContain(
-      `href="/activity?month=2027-01&amp;from=2027-01-02&amp;to=2027-02-01&amp;line=${COURSES}"`,
+      `href="/activity?month=2027-01&amp;period=counted&amp;line=${COURSES}"`,
     );
     expect(rowOf(html, "Sorties")).toContain(
-      "/activity?month=2026-12&amp;from=2026-12-05&amp;to=2027-01-04&amp;",
+      "/activity?month=2026-12&amp;period=counted&amp;",
     );
   });
 
@@ -116,7 +116,7 @@ describe("Home, still décembre", () => {
       ownMonthExpense({ date: "2026-12-30" as IsoDate, amount: 140000 }),
     ]);
     expect(over).toContain(
-      `href="/activity?month=2026-12&amp;from=2026-12-02&amp;to=2027-01-01&amp;line=${COURSES}"`,
+      `href="/activity?month=2026-12&amp;period=counted&amp;line=${COURSES}"`,
     );
   });
 
@@ -125,7 +125,7 @@ describe("Home, still décembre", () => {
     expect(usual).not.toContain("· janvier");
     expect(usual).not.toContain(">Janvier<");
     expect(rowOf(usual, "Courses, cette semaine")).toContain(
-      "/activity?month=2026-12&amp;from=2026-12-05&amp;to=2027-01-04&amp;",
+      "/activity?month=2026-12&amp;period=counted&amp;",
     );
   });
 });
