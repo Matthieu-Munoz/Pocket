@@ -161,7 +161,7 @@ export function snackbarLift(i: {
     : Math.max(0, i.keyboard - i.bottom);
 }
 
-/** What `useSnackbar().height` says: the shown snackbar plus its margin, 0 when none. */
+/** What `useSnackbarHeight()` says: the shown snackbar plus its margin, 0 when none. */
 export function snackbarHeight(i: {
   shown: boolean;
   measured: number;

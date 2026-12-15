@@ -18,8 +18,10 @@
 // While TalkBack is on a snackbar with an action has no timer: it stays until
 // the action is used or the screen changes.
 //
-// `useSnackbar().height` is the shown snackbar plus its margin (0 when none),
-// so the Add button can move above it.
+// `useSnackbarHeight()` is the shown snackbar plus its margin (0 when none),
+// for a screen that keeps room for it. It is apart from `useSnackbar()`, which
+// never changes: with both in one, showing, measuring and hiding a snackbar
+// each rendered every mounted screen again (G-34).
 //
 // Gaps (Expo UI 58): no swipe to dismiss and no shape (Compose's default
 // `corner.extraSmall` stays, as the book allows).
@@ -81,15 +83,20 @@ import { screenTransitions, TRANSITION_CAP_MS } from "./transition";
 export type SnackbarApi = {
   show(s: SnackbarRequest): void;
   dismiss(): void;
-  /** The shown snackbar's height plus its margin; 0 when none. */
-  height: number;
 };
 
-const NOOP: SnackbarApi = { show() {}, dismiss() {}, height: 0 };
+const NOOP: SnackbarApi = { show() {}, dismiss() {} };
 const SnackbarContext = createContext<SnackbarApi>(NOOP);
+const SnackbarHeight = createContext(0);
 
+/** Shows and dismisses; the same object for the app's whole life. */
 export function useSnackbar(): SnackbarApi {
   return use(SnackbarContext);
+}
+
+/** The shown snackbar's height plus its margin; 0 when none. */
+export function useSnackbarHeight(): number {
+  return use(SnackbarHeight);
 }
 
 const MARGIN = space[2];
@@ -235,18 +242,19 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
     (request: SnackbarRequest) => dispatch({ type: "show", request }),
     [],
   );
+  const shown = useRef(current);
+  useEffect(() => {
+    shown.current = current;
+  }, [current]);
   const dismiss = useCallback(() => {
-    if (current) fadeOut(current.id);
-  }, [current, fadeOut]);
+    if (shown.current) fadeOut(shown.current.id);
+  }, [fadeOut]);
   const height = snackbarHeight({
     shown: current !== null,
     measured,
     margin: MARGIN,
   });
-  const api = useMemo(
-    () => ({ show, dismiss, height }),
-    [show, dismiss, height],
-  );
+  const api = useMemo(() => ({ show, dismiss }), [show, dismiss]);
 
   // The route changes before the screen does: the snackbar keeps its place,
   // and takes no tap, until the new screen is there (G-34).
@@ -300,7 +308,7 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
 
   return (
     <SnackbarContext value={api}>
-      {children}
+      <SnackbarHeight value={height}>{children}</SnackbarHeight>
       {Platform.OS === "android" ? (
         <Animated.View
           // Coming in: the layer takes the tap itself, _Annuler_ gets none.
