@@ -77,7 +77,8 @@ export function PlanLineRow({
 }) {
   const theme = useTheme();
   const { fontScale, width } = useWindowDimensions();
-  const meta = lineMeta(planned, options, row);
+  const said: LineRowOptions = { ...row, ignored };
+  const meta = lineMeta(planned, options, said);
   // Reset the fitting whenever the text or the width changes.
   const fitKey = `${meta.text}|${width}|${fontScale}`;
   const [fit, setFit] = useState({ key: fitKey, drop: 0 });
@@ -112,7 +113,7 @@ export function PlanLineRow({
   ) : (
     money
   );
-  const label = spokenLineLabel(planned, options, row);
+  const label = spokenLineLabel(planned, options, said);
   const spoken = ignored
     ? `${label.replace(/\.$/, "")}, ${FIRST_MONTH_COPY.ignored}.`
     : label;

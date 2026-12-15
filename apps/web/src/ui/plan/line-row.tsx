@@ -90,10 +90,7 @@ export function LineRow({
   const metaRef = useRef<HTMLSpanElement>(null);
   const most = maxDrop(meta);
   const drop = useFitDrop(metaRef, most, meta.text);
-  // Already in the balances: nothing to log or confirm, so no mode icon.
-  const pieces = metaPieces(meta, drop).filter(
-    (piece) => typeof row.ignored !== "number" || piece.kind === "text",
-  );
+  const pieces = metaPieces(meta, drop);
   // Nothing left to drop: on a small phone what is still too long wraps.
   const wraps = drop === most;
   const filled = selected || marked;

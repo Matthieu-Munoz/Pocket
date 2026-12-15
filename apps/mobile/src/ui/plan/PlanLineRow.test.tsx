@@ -137,8 +137,10 @@ describe("Plan's line row", () => {
     const before = tree.text(" · avant Pocket");
     expect(tree.parentOf(amount).id).toBe(tree.parentOf(before).id);
     const row = tree.nodes.find((n) => n.type === "Pressable");
-    expect(row?.props.accessibilityLabel).toMatch(
-      /^Loyer, 780 euros prévus, .*, avant Pocket\.$/,
+    expect(row?.props.accessibilityLabel).toBe(
+      "Loyer, 780 euros prévus, tous les mois, prélevé le 5, avant Pocket.",
     );
+    // Nothing to confirm or log: neither _à valider_ nor its icon.
+    tree.text("Tous les mois, prélevé le 5");
   });
 });

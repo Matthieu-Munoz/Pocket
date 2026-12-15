@@ -72,6 +72,7 @@ export function rowText(
   const options: LineRowOptions = {
     ...(opts.groupName !== undefined ? { groupName: opts.groupName } : {}),
     ...(row.notDue ? { notDue: { dueMonth: row.notDue.dueMonth } } : {}),
+    ignored: typeof row.ignored === "number",
   };
   const label = spokenLineLabel(text, ctx, options);
   return {

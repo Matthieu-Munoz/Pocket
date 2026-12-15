@@ -100,6 +100,7 @@ export function LockScreen({
         icon="fingerprint"
         label={C.unlock}
         onPress={onUnlock}
+        style={styles.unlock}
         testID="lock-unlock"
       />
     </View>
@@ -260,6 +261,8 @@ const styles = StyleSheet.create({
   },
   mark: { alignItems: "center", justifyContent: "center" },
   note: { textAlign: "center" },
+  // Over the button's own start edge: everything here is centered.
+  unlock: { alignSelf: "center" },
   // Inside the pocket's body, under its bar.
   lockIcon: { position: "absolute", top: MARK * 0.42 },
   missing: {

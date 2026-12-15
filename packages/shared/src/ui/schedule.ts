@@ -487,6 +487,8 @@ export type LineMeta = {
 export type LineRowOptions = {
   groupName?: string;
   notDue?: { dueMonth: MonthKey };
+  /** The first month's opening holds its payment (_avant Pocket_): nothing to confirm or log, so no mode. */
+  ignored?: boolean;
 };
 
 /** The line's name, when a one-line group's row has to say it (the names differ). */
@@ -519,7 +521,12 @@ export function lineMeta(
   ctx: ScheduleContext,
   opts?: LineRowOptions,
 ): LineMeta {
-  const meta = baseLineMeta(row, ctx, opts?.notDue !== undefined);
+  const meta = baseLineMeta(
+    row,
+    ctx,
+    opts?.notDue !== undefined,
+    opts?.ignored === true,
+  );
   const lead = leadName(row, opts);
   if (lead === null) return meta;
   return { ...meta, text: withLead(lead, meta.text), lead };
@@ -529,6 +536,7 @@ function baseLineMeta(
   row: PlanLineText,
   ctx: ScheduleContext,
   notDue: boolean,
+  ignored: boolean,
 ): LineMeta {
   const { line } = row;
   if (row.archived) return { text: "Archivée", segments: null, icons: [] };
@@ -552,7 +560,9 @@ function baseLineMeta(
       icons: ["edit_calendar", ...flags],
     };
   }
-  const segments = scheduleSegments(line, ctx);
+  const segments = scheduleSegments(line, ctx).filter(
+    (s) => !(ignored && s.kind === "mode"),
+  );
   const mode: LineMetaIcon[] = segments.some((s) => s.kind === "mode")
     ? [line.automatic ? "bolt" : "schedule"]
     : [];
@@ -649,7 +659,7 @@ export function spokenLineLabel(
   ctx: ScheduleContext,
   opts?: LineRowOptions,
 ): string {
-  const label = baseSpokenLabel(row, ctx, opts?.notDue);
+  const label = baseSpokenLabel(row, ctx, opts?.notDue, opts?.ignored === true);
   const group = opts?.groupName;
   return group !== undefined && leadName(row, opts) !== null
     ? `${group}, ${label}`
@@ -660,6 +670,7 @@ function baseSpokenLabel(
   row: PlanLineText,
   ctx: ScheduleContext,
   notDue: LineRowOptions["notDue"],
+  ignored: boolean,
 ): string {
   const { line } = row;
   const amount = spokenMoney(row.planned + row.carried, { planned: true });
@@ -682,6 +693,7 @@ function baseSpokenLabel(
   }
   // Mid-sentence: the frequency loses its capital (no proper noun in it).
   const schedule = scheduleSegments(line, ctx)
+    .filter((s) => !(ignored && s.kind === "mode"))
     .map((s) =>
       s.kind === "frequency"
         ? s.text.charAt(0).toLowerCase() + s.text.slice(1)

@@ -68,8 +68,10 @@ vi.mock("@/ui/system/Button", async () => {
       icon?: string;
       tone?: string;
       variant: string;
+      style?: unknown;
     }) => (
       <Pressable
+        style={p.style}
         testID={p.testID ?? p.label}
         icon={p.icon}
         tone={p.tone}
@@ -140,6 +142,8 @@ describe("the lock screen", () => {
     expect(unlock.props.variant).toBe("text");
     expect(unlock.props.tone).toBe("onBrand");
     expect(unlock.props.icon).toBe("fingerprint");
+    // Centered under the title, not at the button's own start edge.
+    expect(unlock.style.alignSelf).toBe("center");
   });
 });
 
