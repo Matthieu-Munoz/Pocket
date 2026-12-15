@@ -42,6 +42,17 @@ vi.mock("./pocket-store", async () => {
   return { usePocketData: () => ({ data: { rules: W.rules, closes: [] } }) };
 });
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
+/** What Plan plans for the line in the month picked; null: not read. */
+const plan = vi.hoisted(() => ({
+  of: null as null | { planned: number; carried: number },
+  asked: [] as string[],
+}));
+vi.mock("./use-month-plan", () => ({
+  useLineMonthPlan: (lineId: string, month: string) => {
+    plan.asked.push(`${lineId} ${month}`);
+    return plan.of;
+  },
+}));
 vi.mock("./FormError", () => ({ FormError: () => null }));
 vi.mock("./useOnline", () => ({ writeErrorMessage: () => "" }));
 vi.mock("../system/SelectField", async () => {
@@ -128,5 +139,17 @@ describe("the override sheet's amount (audit P15)", () => {
     expect(part("Assurance auto", "strip").sentence).toMatch(
       new RegExp(`^Assurance auto${NBSP}: 350${NBSP}€ en juillet`),
     );
+  });
+});
+
+describe("the strip against the month's plan (audit question 9)", () => {
+  it("compares with what the month plans, carry included, for the month picked", () => {
+    plan.of = { planned: 78000, carried: 3000 };
+    plan.asked = [];
+    expect(part("Loyer", "strip").sentence).toBe(
+      `Loyer${NBSP}: 810${NBSP}€ en décembre`,
+    );
+    expect(plan.asked).toContain(`${line("Loyer").id} 2026-12`);
+    plan.of = null;
   });
 });
