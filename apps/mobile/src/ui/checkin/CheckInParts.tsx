@@ -117,7 +117,7 @@ export function MonthLine({
       style={styles.monthLine}
       testID="checkin-month"
     >
-      <LabelAmountRow label={title} cents={leftToSpend} role="bodyMedium" />
+      <LabelAmountRow label={title} cents={leftToSpend} textRole="bodyMedium" />
       <Text
         style={[textStyle("bodySmall"), { color: colors.onSurfaceVariant }]}
       >
@@ -285,7 +285,6 @@ export function BalanceSection({
   onCorrect: () => void;
   onSame: () => void;
 }) {
-  const { colors } = useTheme();
   if (checked)
     return <Note testID="checkin-balance-checked">{C.balanceChecked}</Note>;
   const preview = typed === null ? null : correctPreview(step.balance, typed);

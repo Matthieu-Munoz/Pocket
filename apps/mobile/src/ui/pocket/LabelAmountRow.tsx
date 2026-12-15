@@ -15,7 +15,7 @@ export function LabelAmountRow({
   cents,
   sign,
   spoken,
-  role = "bodyLarge",
+  textRole = "bodyLarge",
 }: {
   label: string;
   cents: Cents;
@@ -23,7 +23,7 @@ export function LabelAmountRow({
   /** The row's one spoken label; none inside a block that says it. */
   spoken?: string;
   /** The label's type role. */
-  role?: "bodyLarge" | "bodyMedium";
+  textRole?: "bodyLarge" | "bodyMedium";
 }) {
   const { colors } = useTheme();
   const stacked = stacksAt(useWindowDimensions().fontScale);
@@ -35,7 +35,7 @@ export function LabelAmountRow({
     >
       <Text
         style={[
-          textStyle(role),
+          textStyle(textRole),
           stacked ? null : styles.label,
           { color: colors.onSurface },
         ]}
