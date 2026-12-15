@@ -93,7 +93,7 @@ describe("accountMonthSentence", () => {
     expect(sentence(31, { base: longer, today: d("2027-02-10") })).toBe(
       "Février ira du 28 février au 30 mars.",
     );
-    // From 31 to 30, février has the same dates: mars is the first to change.
+    // From 31 to 30, février keeps its first day; its last moves from the 30th.
     const monthStart = [{ fromMonth: m("2026-12"), startDay: 31 }];
     expect(
       sentence(30, { monthStart, base: longer, today: d("2027-02-28") }),

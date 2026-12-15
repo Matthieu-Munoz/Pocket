@@ -276,6 +276,8 @@ After closing novembre in this example, Home's décembre changes: _Cadeaux_ read
 
 ## States
 
+A month is over the day after its last day: the budget’s, or the last of an active account that starts its months later ([accounts.md](accounts.md#account-form)). _Décembre se termine le 9 janvier._, Home’s _Décembre est terminé_ and the notification all wait for that day. A line’s link to its operations covers its account’s own dates.
+
 | State                                   | What shows                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Loading**                             | `LoadingIndicator` centered; _Calcul du mois…_ after 2s.                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -314,7 +316,6 @@ Steps slide in from the right (shared axis X). The closed moment: a filled `task
 
 ## Accessibility
 
-- A month is over the day after its last day: the budget’s, or the last of an active account that starts its months later ([accounts.md](accounts.md#account-form)). _Décembre se termine le 9 janvier._, Home’s _Décembre est terminé_ and the notification all wait for that day. A line’s link to its operations covers its account’s own dates.
 - Headings: _Clôture de novembre_ (h1), _Toujours à valider_, _Lignes_, _Reste du mois_ (h2), kinds as h3 on web. The leftover choice is a radio group labelled by its title (_Que faire des 126 euros 40 ?_).
 - Step position announced with the step's name: _Étape 2 sur 3 : Lignes_.
 - _Reste du mois_ label: _Reste du mois de novembre : 126 euros 40._ Negative: _Reste du mois de novembre : moins 150 euros._

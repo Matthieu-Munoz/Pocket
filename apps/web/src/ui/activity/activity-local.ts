@@ -158,6 +158,8 @@ export function lineHeaderOnStore(
   const { line, rules } = bundle;
   const calendar = ledgerCalendar(state, rules);
   const provisions = new Set(bundle.provisions);
+  // The month the line is in today: its account's, not always the budget's.
+  const own = lineMonthOf(line, today, calendar);
   const lines = [
     ...listLinesOf(state).lines,
     ...listLinesOf(state, { archived: true }).lines,
@@ -165,17 +167,14 @@ export function lineHeaderOnStore(
   return {
     month: bundle.month,
     // In its account's own month, which isn't the budget's: the header says it.
-    shown:
-      bundle.month === lineMonthOf(line, today, calendar)
-        ? bundle.current
-        : bundle.month,
+    shown: bundle.month === own ? bundle.current : bundle.month,
     current: bundle.current,
     kind: bundle.kind,
     progress: bundle.progress,
     line,
     schedule: lineHeaderSchedule(line, {
       month: bundle.month,
-      current: bundle.current,
+      current: own,
       rules,
       accounts: calendar.accounts,
     }),

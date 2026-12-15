@@ -105,7 +105,7 @@ When the line is over its plan (or a weekly line over its week), its bar carries
 
 The overflow menu has _Modifier la ligne_, _Changer pour ce mois seulement_ and, when over plan, _Prendre sur une autre ligne_. Back returns to Home.
 
-The month is the line’s: opened with none, the header is the month its account is in (on 3 January, janvier for an account on the 2nd), with its week, and the list covers that month’s own dates. On the web, where no switcher shows then, the header names that month (_Cette semaine · janvier_).
+The month is the line’s: opened with none, the header is the month its account is in (on 3 January, janvier for an account on the 2nd), with its week, and on Android the list covers that month’s own dates. On the web, where no switcher shows then, the header names that month (_Cette semaine · janvier_); the list covers its dates when the page was opened from Home, the check-in or the close, and every operation of the line otherwise.
 
 ## Search and filters
 
