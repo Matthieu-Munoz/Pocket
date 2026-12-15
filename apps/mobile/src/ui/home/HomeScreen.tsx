@@ -38,7 +38,6 @@ import {
   useState,
 } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { accountsFrom } from "@/data/accounts-data";
 import {
   refreshLocal,
@@ -95,12 +94,11 @@ import {
   setupPrompt,
 } from "./home-model";
 import { homeReady } from "./home-ready";
+import { MonthFade } from "./MonthFade";
 import { MonthRows, type MonthRowsActions } from "./MonthRows";
 import { relayFailed } from "./relay-status";
 import { useStoreData, useTodayBundle } from "./store-data";
 import { writes } from "./writes";
-
-const FADE = FadeIn.reduceMotion(ReduceMotion.Never);
 
 export function HomeScreen() {
   const { data, loading, error } = useStoreData();
@@ -483,7 +481,7 @@ function MonthContent({
 } & MonthRowsActions) {
   const heroButton = heroAction(model.kind, model.month);
   return (
-    <Animated.View entering={FADE}>
+    <MonthFade>
       <View style={styles.heroGap} />
       <HomeHero
         hero={model.hero}
@@ -500,7 +498,7 @@ function MonthContent({
         splashTarget={model.kind === "current"}
       />
       <MonthRows model={model} {...rows} />
-    </Animated.View>
+    </MonthFade>
   );
 }
 
