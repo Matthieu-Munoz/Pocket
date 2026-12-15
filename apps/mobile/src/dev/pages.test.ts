@@ -9,6 +9,7 @@ import {
   devPairPage,
   seedLocalPage,
   storeBenchPage,
+  viewsBenchPage,
 } from "./pages";
 
 afterEach(() => {
@@ -24,11 +25,13 @@ describe("the dev pages in a release build", () => {
     expect(devPairPage()).toBeNull();
     expect(seedLocalPage()).toBeNull();
     expect(storeBenchPage()).toBeNull();
+    expect(viewsBenchPage()).toBeNull();
   });
 
   it("the bench only with the emulator's flag, exactly 1", () => {
     vi.stubGlobal("__DEV__", false);
     vi.stubEnv("EXPO_PUBLIC_POCKET_BENCH", "true");
     expect(storeBenchPage()).toBeNull();
+    expect(viewsBenchPage()).toBeNull();
   });
 });

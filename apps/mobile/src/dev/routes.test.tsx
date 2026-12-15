@@ -29,6 +29,7 @@ vi.mock("./pages", async (importOriginal) => {
     devPairPage: page("pair", real.devPairPage),
     seedLocalPage: page("seed", real.seedLocalPage),
     storeBenchPage: page("bench", real.storeBenchPage),
+    viewsBenchPage: page("views", real.viewsBenchPage),
   };
 });
 
@@ -37,6 +38,7 @@ const routes = {
   pair: (await import("@/app/dev/pair")).default,
   seed: (await import("@/app/dev/seed-local")).default,
   bench: (await import("@/app/dev/store-bench")).default,
+  views: (await import("@/app/dev/views-bench")).default,
 };
 
 afterEach(() => {

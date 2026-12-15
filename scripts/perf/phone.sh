@@ -10,7 +10,8 @@
 # 2. The store bench: 10 000 records seeded, then the cold open with the
 #    snapshot and without it (journal replay), `POCKET_COLD` from logcat,
 #    and `profile`: where an open's time goes (key, meta, derive, read,
-#    decrypt, utf8, json, store open).
+#    decrypt, utf8, json, store open); then the shared views timed on the
+#    phone's engine over those records (`pocket://dev/views-bench`).
 # 3. When the app opens on its dock (signed in, a budget): tab switches
 #    (Accueil → Activité → Plan → Comptes, 5 rounds) and a fling down
 #    Activity, `dumpsys gfxinfo` frames and janky frames over each.
@@ -36,10 +37,11 @@ say "F2 apk $(basename "$apk") $(du -h "$apk" | cut -f1)"
 starts=()
 for _ in $(seq "$runs"); do
   $adb shell am force-stop "$pkg"
-  sleep 1
-  t=$($adb shell am start -W -n "$pkg/.MainActivity" | tr -d '\r' | awk -F': ' '/TotalTime/ {print $2}')
-  starts+=("$t")
-  sleep 3
+  sleep 2
+  t=$($adb shell am start -S -W -n "$pkg/.MainActivity" | tr -d '\r' | awk -F': ' '/TotalTime/ {print $2}')
+  # No TotalTime (the launch wasn't timed): the run doesn't count.
+  [ -n "$t" ] && [ "$t" != 0 ] && starts+=("$t")
+  sleep 4
 done
 say "F2 app-cold-start-ms median $(printf '%s\n' "${starts[@]}" | median) runs ${starts[*]}"
 sleep 5
@@ -51,7 +53,8 @@ bench() {
   $adb logcat -c
   $adb shell am force-stop "$pkg"
   sleep 1
-  $adb shell am start -a android.intent.action.VIEW -d "pocket://dev/store-bench?$1" "$pkg" >/dev/null
+  # Quoted for the device's shell: the URI holds `&`.
+  $adb shell "am start -a android.intent.action.VIEW -d 'pocket://dev/${2:-store-bench}?$1' $pkg" >/dev/null
   for _ in $(seq 240); do
     if $adb logcat -d -s ReactNativeJS:I | grep -q "POCKET_BENCH \(done\|error\)"; then break; fi
     sleep 0.5
@@ -60,18 +63,24 @@ bench() {
 }
 
 bench "mode=seed&n=10000" >/dev/null
+# The first open after the seed has no snapshot yet; it writes one.
+bench "mode=cold&snapshot=1" >/dev/null
 for snap in 1 0; do
   cold=()
   for _ in $(seq "$runs"); do
     # Each snapshot=0 run drops the snapshot and writes it again on its way
     # out; each snapshot=1 run opens the one the last run wrote.
-    ms=$(bench "mode=cold&snapshot=$snap" | awk '/POCKET_COLD/ {print $2}')
+    # The app's own launch logs a POCKET_COLD first (its store); the
+    # bench's is the last.
+    ms=$(bench "mode=cold&snapshot=$snap" | awk '/POCKET_COLD/ {v=$2} END {print v}')
     cold+=("$ms")
   done
   say "F2 store-cold-ms snapshot=$snap median $(printf '%s\n' "${cold[@]}" | median) runs ${cold[*]}"
 done
 bench "mode=cold&snapshot=1" >/dev/null
 bench "mode=profile" | grep profile | sed 's/^/F2 /' | tee -a "$out" >/dev/null
+# The shared views on the phone's engine, over the bench's 10 000 records.
+bench "runs=5" views-bench | grep "views" | sed 's/^/F2 /' | tee -a "$out" >/dev/null
 
 # 3. Tab switches and Activity's scroll, on the app's own budget.
 tap_label() {

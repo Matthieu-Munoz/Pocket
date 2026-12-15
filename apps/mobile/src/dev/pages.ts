@@ -50,3 +50,15 @@ export function storeBenchPage(): ComponentType | null {
         .StoreBench
     : null;
 }
+
+/**
+ * `pocket://dev/views-bench`: the shared views timed on this phone's engine
+ * over the store bench's records (Phase 7, F2); as the store bench, dev
+ * builds and the emulator's bench release build only.
+ */
+export function viewsBenchPage(): ComponentType | null {
+  return __DEV__ || process.env.EXPO_PUBLIC_POCKET_BENCH === "1"
+    ? (require("@/dev/ViewsBench") as typeof import("@/dev/ViewsBench"))
+        .ViewsBench
+    : null;
+}
