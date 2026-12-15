@@ -6,11 +6,11 @@ Approved by the owner on 15 December 2026, in the conversation that tested the d
 
 ## Approaches
 
-| Question                  | Considered                                                                                                                                                                                                                              | Picked    |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Charge / dépense courante | **A. Merge:** one _Dépense_, then how it is paid. **B. Rename** to _Dépense fixe_ / _Dépense variable_: smaller, but the person still picks a type first                                                                                | A (owner) |
+| Question                  | Considered                                                                                                                                                                                                                                                                        | Picked    |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Charge / dépense courante | **A. Merge:** one _Dépense_, then how it is paid. **B. Rename** to _Dépense fixe_ / _Dépense variable_: smaller, but the person still picks a type first                                                                                                                          | A (owner) |
 | An account's month        | **A. The account holds its own start-day history; each line and row reads its account's calendar; month keys stay shared.** B. A separate budget per account: splits _Reste à dépenser_, which stays one figure. C. A start day per line: the same setting repeated on every line | A         |
-| The 12 words              | **A. One screen, no check.** B. Keep the check, optional: still a step that says "we don't trust you"                                                                                                                                   | A (owner) |
+| The 12 words              | **A. One screen, no check.** B. Keep the check, optional: still a step that says "we don't trust you"                                                                                                                                                                             | A (owner) |
 
 ## 1. The 12 words
 

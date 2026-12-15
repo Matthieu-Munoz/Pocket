@@ -50,18 +50,20 @@ Everything in [roadmap § Global Constraints](2026-12-08-v1-roadmap.md#global-co
 
 ## Waves
 
-| Wave | Lanes (parallel)                                                                             | Starts after                                                              |
-| ---- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| K    | orchestrator: K1 (owner's answers into the docs), K2 (dependencies), K3 (legacy reads)       | the owner's answers to the open questions                                 |
-| 7a   | resilience, sync, security, perf                                                             | K committed on `phase-7`                                                  |
-| 7b   | web-screens, mobile-kit, mobile-today, mobile-plan, core (added at the merge of 7a)          | 7a merged and the between-waves step (the ledger's `filed` rows assigned) |
-| 7c   | shared, web-finish, mobile-finish (added at the merge of 7b)                                 | 7b merged and its between-waves step                                      |
-| 7d   | last (added at the merge of 7c)                                                              | 7c merged                                                                 |
-| 7e   | clock, keypad, large-text (added at the gate)                                                | the gate's Android run                                                    |
-| 7f   | web-gaps (now), phone-gaps (once 7e is merged)                                               | the 3-second test on the gate's shots                                     |
-| 7g   | web-core (now); store, web-visual, android-today, android-plan (once 7e and 7f are merged)   | the owner, 15 December: _fix everything before shipping_                  |
-| Gate | orchestrator: verify, the stress and slow-network runs, the owner's phone, the 3-second test | 7g merged                                                                 |
-| Ship | orchestrator: push, merge, backup, deploy, APK 1.0.0, production checks                      | the owner's word                                                          |
+| Wave | Lanes (parallel)                                                                                     | Starts after                                                              |
+| ---- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| K    | orchestrator: K1 (owner's answers into the docs), K2 (dependencies), K3 (legacy reads)               | the owner's answers to the open questions                                 |
+| 7a   | resilience, sync, security, perf                                                                     | K committed on `phase-7`                                                  |
+| 7b   | web-screens, mobile-kit, mobile-today, mobile-plan, core (added at the merge of 7a)                  | 7a merged and the between-waves step (the ledger's `filed` rows assigned) |
+| 7c   | shared, web-finish, mobile-finish (added at the merge of 7b)                                         | 7b merged and its between-waves step                                      |
+| 7d   | last (added at the merge of 7c)                                                                      | 7c merged                                                                 |
+| 7e   | clock, keypad, large-text (added at the gate)                                                        | the gate's Android run                                                    |
+| 7f   | web-gaps (now), phone-gaps (once 7e is merged)                                                       | the 3-second test on the gate's shots                                     |
+| 7g   | web-core (now); store, web-visual, android-today, android-plan (once 7e and 7f are merged)           | the owner, 15 December: _fix everything before shipping_                  |
+| 7h   | months-core, words, expenses ([owner round 3](2026-12-15-owner-round-3.md); months-core merges last) | 7g merged                                                                 |
+| 7i   | months-ui, drawers (same plan; drawers merges last)                                                  | 7h merged                                                                 |
+| Gate | orchestrator: verify, the stress and slow-network runs, the owner's phone, the 3-second test         | 7i merged                                                                 |
+| Ship | orchestrator: push, merge, backup, deploy, APK 1.0.0, production checks                              | the owner's word                                                          |
 
 Lane branches `p7/<lane>` from `phase-7` (`scripts/swarm/lane.sh new 7 <lane>`), run with the `pocket-wave` workflow by `scriptPath` (`.claude/workflows/pocket-wave.js`, `phase: 7`), merged into `phase-7` by the orchestrator after review. Emulator lanes take the lock in turn: in 7a sync (Y3), then resilience (R3, its stress script's dry run), then perf (F2); in 7b mobile-kit, then mobile-plan, then mobile-today.
 
@@ -615,6 +617,10 @@ The owner handed every open question to this session: _"Go on, let's answer ever
 - [ ] The kit: the € on its baseline after a live change of display size (MK-P7), Pocket's own focus ring with a keyboard and no grey rectangle after a touch (MK-P8), the eleven missing size tokens and the literal guard reading JSX number props (MK-P10).
 - [ ] Comptes' badge is sometimes missing from the dock while a transfer waits (seen at 100 % and 200 % under load; perhaps its entering animation never ends): find the cause, then fix it, test first (G-35).
 
+## Waves 7h and 7i (owner round 3, added 15 December)
+
+The owner tested APK 1461 and approved four changes, relayed by their session: the 12 words on one screen with no check, no cropped drawer, one _Dépense_ (à date fixe or au fil du mois), and an account with its own month. Design: [owner round 3](../specs/2026-12-15-owner-round-3-design.md); lanes and tasks: [its plan](2026-12-15-owner-round-3.md), which lifts _no new feature, no flow or layout change_ for these four only. Its file names were read at `276e04ce`: check the call sites again once 7g is merged, before the lanes start. The gate's stress, slow-network and screenshot runs wait for 7i, so they run once, on what ships.
+
 ## Findings ledger
 
 Filled by the orchestrator at each merge from the lanes' reports. Columns: id, pass, where, what, severity (`important` / `minor`), status (`fixed <sha>` / `filed → <lane> <task>` / `owner` / `accepted`), measurement before → after where there is one.
@@ -743,6 +749,7 @@ Filled by the orchestrator at each merge from the lanes' reports. Columns: id, p
 - [ ] The slow-network run (Task Y3's scenario) and the convergence of the emulator and the web writing at once.
 - [ ] **On the owner's phone** (release APK through the in-app update): cold start with their data and a 10 000-record bench store (≤ 300 ms store open), a tab switch with the frame monitor, the app lock over an open sheet and its prompt on return, the back gesture.
 - [ ] Screenshots of every screen on both apps (light and dark, 390 and 1 280 px on the web, 100 % and 200 % on Android), shown to the owner; a subagent re-runs the audit's 3-second test against the audit round's shots and returns fixed / partly / not per finding.
+- [ ] The [gate additions of owner round 3](2026-12-15-owner-round-3.md#gate-additions).
 - [ ] The ledger: no `important` row left `filed`; every `owner` row answered.
 - [ ] The definition of done ([04-v1-scope](../../spec/04-v1-scope.md#definition-of-done-for-v1)), ticked by the owner, item by item; item 4 (a real close on the phone) as the calendar allows (décembre closes on 4 janvier 2027).
 
@@ -751,6 +758,7 @@ Filled by the orchestrator at each merge from the lanes' reports. Columns: id, p
 - [ ] `app.config.ts`: `versionName` 1.0.0; `predictiveBackGestureEnabled: true` if MK1 passed. `pnpm verify --docker` on the merge commit.
 - [ ] Push `phase-7`; `main` fast-forwarded and pushed.
 - [ ] Production: row counts and a standalone backup over SSH; `deploy/deploy.sh` (its own backup); `/api/health` reports the commit; the build hash published; the smoke test: `/connexion`, `/confidentialite`, anonymous `GET` of a domain route → 401, the security headers present, `/api/app/release`.
+- [ ] Tell the owner again, before the deploy: update the phone and the web together. An older app that edits an account drops its _Début du mois_ (owner round 3).
 - [ ] `deploy/publish-apk.sh`: the APK signed with Pocket's key, the release record and the served file's SHA-256 equal; the owner's phone takes it through the in-app update.
 - [ ] _Shipped_ below; the roadmap's Phase 7 card gets its _Shipped_ line, the backlog any `owner` row moved to later.
 

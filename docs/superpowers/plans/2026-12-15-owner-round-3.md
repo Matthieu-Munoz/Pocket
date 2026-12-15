@@ -40,13 +40,13 @@ Both run after 7g is merged, before the gate, on `phase-7`.
 
 **Shared files.** In 7h, months-core merges **last**: in `packages/shared/src/ui/{plan-bands,close}.ts` and both apps' `ui/plan/**`, which expenses owns, it changes only the arguments the compiler names (and `monthToClose`). In 7i, drawers merges last; a cut inside a months-ui file is fixed after that merge. 09-content.md is shared by every lane: each edits only its own rows.
 
-| Lane            | Owns                                                                                                                                                                                                                                                                      |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **months-core** | `packages/shared/src/{engine,commands,views,local,domain/accounts.ts,fixtures}/**`, `packages/shared/src/ui/{schedule,month-switcher,accounts}.ts`, `ui/close.ts`'s `monthToClose` only, `docs/spec/02-concepts.md`; in the apps, only the call sites the compiler names    |
-| **words**       | `packages/shared/src/keys/**`, `apps/{mobile,web}/src/keys/**`, the `phrase` routes of both apps, `apps/web/e2e/keys.spec.ts`, `recovery-phrase.md`, `sign-in.md`, `sync.md`                                                                                                |
-| **expenses**    | `packages/shared/src/ui/{plan-bands,home,close,subscriptions}.ts` (strings), `export/index.ts`, `domain/messages.ts`, both apps' `ui/plan/**` and setup's lines step, the kits' kind samples, `plan.md`, the glossary                                                        |
-| **months-ui**   | both apps' account forms, Home's line and due rows, line page, Add's month chip, Activity's month note, reminders; `accounts.md`, `home.md`, `add.md`, `activity.md`, `month-close.md`                                                                                     |
-| **drawers**     | `apps/mobile/src/ui/system/InfoSheet.tsx` (new), every sheet's container in Task D2's list, `apps/web/src/ui/system/dialog.tsx`, `apps/web/e2e/dialogs.spec.ts` (new), `system-components.md`                                                                              |
+| Lane            | Owns                                                                                                                                                                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **months-core** | `packages/shared/src/{engine,commands,views,local,domain/accounts.ts,fixtures}/**`, `packages/shared/src/ui/{schedule,month-switcher,accounts}.ts`, `ui/close.ts`'s `monthToClose` only, `docs/spec/02-concepts.md`; in the apps, only the call sites the compiler names |
+| **words**       | `packages/shared/src/keys/**`, `apps/{mobile,web}/src/keys/**`, the `phrase` routes of both apps, `apps/web/e2e/keys.spec.ts`, `recovery-phrase.md`, `sign-in.md`, `sync.md`                                                                                             |
+| **expenses**    | `packages/shared/src/ui/{plan-bands,home,close,subscriptions}.ts` (strings), `export/index.ts`, `domain/messages.ts`, both apps' `ui/plan/**` and setup's lines step, the kits' kind samples, `plan.md`, the glossary                                                    |
+| **months-ui**   | both apps' account forms, Home's line and due rows, line page, Add's month chip, Activity's month note, reminders; `accounts.md`, `home.md`, `add.md`, `activity.md`, `month-close.md`                                                                                   |
+| **drawers**     | `apps/mobile/src/ui/system/InfoSheet.tsx` (new), every sheet's container in Task D2's list, `apps/web/src/ui/system/dialog.tsx`, `apps/web/e2e/dialogs.spec.ts` (new), `system-components.md`                                                                            |
 
 ---
 
@@ -94,13 +94,27 @@ it("no setting: the budget's own array", () =>
   expect(accountRules({ monthStart: [] }, base)).toBe(base));
 it("its own day", () => {
   const r = accountRules(vouchers, base);
-  expect(budgetMonthRange("2026-12", r)).toMatchObject({ start: "2026-12-02", end: "2027-01-01" });
+  expect(budgetMonthRange("2026-12", r)).toMatchObject({
+    start: "2026-12-02",
+    end: "2027-01-01",
+  });
   expect(budgetMonthOf("2027-01-03", r)).toBe("2027-01");
   expect(accountRules(vouchers, base)).toBe(r);
 });
 it("back to the budget from mars", () => {
-  const r = accountRules({ monthStart: [...vouchers.monthStart, { fromMonth: "2027-03", startDay: null }] }, base);
-  expect(budgetMonthRange("2027-02", r)).toMatchObject({ start: "2027-02-02", end: "2027-03-04" });
+  const r = accountRules(
+    {
+      monthStart: [
+        ...vouchers.monthStart,
+        { fromMonth: "2027-03", startDay: null },
+      ],
+    },
+    base,
+  );
+  expect(budgetMonthRange("2027-02", r)).toMatchObject({
+    start: "2027-02-02",
+    end: "2027-03-04",
+  });
 });
 it("Courses, 35 € every Wednesday", () => {
   expect(plannedAmount(courses, "2026-12", ctxOwn)).toBe(17500); // 2, 9, 16, 23, 30
@@ -150,11 +164,19 @@ it("a shortened month without the line's day doesn't plan it", () => {
 
 ```ts
 export function changeAccountStart(input: {
-  monthStart: AccountMonthStart[]; base: MonthStartRule[];
-  closed: ReadonlySet<MonthKey>; today: IsoDate; startDay: number | null;
+  monthStart: AccountMonthStart[];
+  base: MonthStartRule[];
+  closed: ReadonlySet<MonthKey>;
+  today: IsoDate;
+  startDay: number | null;
 }): AccountMonthStart[];
 // command, both apps: run({ type: "account.monthStart", id, body: { startDay: number | null } }) → Account
-export function placeAgain(state: LocalState, before: RowContext, after: RowContext, ctx: CommandContext): RecordWrite[];
+export function placeAgain(
+  state: LocalState,
+  before: RowContext,
+  after: RowContext,
+  ctx: CommandContext,
+): RecordWrite[];
 ```
 
 `changeAccountStart`: let `c` be today's month in the account's current calendar. The new entry starts at `c`, or at `c + 1` when `c − 1` is closed, or when `c` is the first budget month and its start would move later. Entries from that month on are replaced; an entry that repeats the day before it is dropped; null with nothing before gives `[]`.
@@ -221,19 +243,19 @@ monthToClose(closes, ctx: CalendarContext, today); monthNotOverText(month, ctx: 
 
 **Files:** Modify `packages/shared/src/ui/{plan-bands,home,close,subscriptions}.ts`, `export/index.ts`, `domain/messages.ts`, `apps/web/src/ui/ahead/ahead-view.ts`, both setup steps' _Revenus et charges_, both `plan/copy.ts` and set-aside copy.
 
-| Today                                                             | Becomes                                                                        |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| _Charges_ (Plan, close, Ahead)                                    | _Dépenses à date fixe_                                                         |
-| _Dépenses courantes_ (Home, Plan, close, Ahead, move sheet)       | _Dépenses au fil du mois_                                                      |
-| _Charges et épargne_ (the breakdown)                              | _Dépenses à date fixe et épargne_                                              |
-| _Revenus et charges_ (setup)                                      | _Revenus et dépenses à date fixe_                                              |
-| _Aucune dépense courante prévue._                                 | _Aucune dépense au fil du mois prévue._                                        |
-| _Seule une dépense courante peut se prévoir par semaine_          | _Seule une dépense au fil du mois peut se prévoir par semaine_                 |
-| _Coche « Abonnement » sur une charge pour la voir ici._           | _Coche « Abonnement » sur une dépense à date fixe pour la voir ici._           |
+| Today                                                              | Becomes                                                                         |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| _Charges_ (Plan, close, Ahead)                                     | _Dépenses à date fixe_                                                          |
+| _Dépenses courantes_ (Home, Plan, close, Ahead, move sheet)        | _Dépenses au fil du mois_                                                       |
+| _Charges et épargne_ (the breakdown)                               | _Dépenses à date fixe et épargne_                                               |
+| _Revenus et charges_ (setup)                                       | _Revenus et dépenses à date fixe_                                               |
+| _Aucune dépense courante prévue._                                  | _Aucune dépense au fil du mois prévue._                                         |
+| _Seule une dépense courante peut se prévoir par semaine_           | _Seule une dépense au fil du mois peut se prévoir par semaine_                  |
+| _Coche « Abonnement » sur une charge pour la voir ici._            | _Coche « Abonnement » sur une dépense à date fixe pour la voir ici._            |
 | _Une charge devient un abonnement avec le réglage « Abonnement »._ | _Une dépense à date fixe devient un abonnement avec le réglage « Abonnement »._ |
-| _Pour quelle charge ?_                                            | _Pour quelle dépense ?_                                                        |
-| _la charge [nom]_ (set-aside summary)                             | _la dépense [nom]_                                                             |
-| Export: _Charge_ / _Dépense courante_                             | _Dépense à date fixe_ / _Dépense au fil du mois_                               |
+| _Pour quelle charge ?_                                             | _Pour quelle dépense ?_                                                         |
+| _la charge [nom]_ (set-aside summary)                              | _la dépense [nom]_                                                              |
+| Export: _Charge_ / _Dépense courante_                              | _Dépense à date fixe_ / _Dépense au fil du mois_                                |
 
 - [ ] **Step 1:** change the expected strings in the existing tests, run them: FAIL. **Step 2:** change the strings. Spoken forms follow.
 - [ ] **Step 3:** `git grep -nE "Charges?\b|[Dd]épenses? courantes?" -- apps packages` returns only code comments, or nothing. Titles that no longer fit at 390 px or 360 dp wrap; none is cut. Glossary and every design doc that shows them. Commit `feat(content): dépenses à date fixe, dépenses au fil du mois`.
