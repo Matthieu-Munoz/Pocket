@@ -12,6 +12,7 @@ import {
   ERROR_STATUS,
   type Id,
   type IsoDate,
+  isCounted,
   type LocalState,
   ledgerCalendar,
   lineHeaderBundle,
@@ -71,7 +72,11 @@ export function activityOnStore(
     tx: query.tx ?? undefined,
   });
 
-  let transactions = bundle.transactions;
+  // A line's own list holds the rows its total counts, not one the first
+  // month's opening holds already (the shared search keeps it: contract
+  // request of owner round 4).
+  const isListed = countedOnly(state, rules, counted);
+  let transactions = bundle.transactions.filter(isListed);
   let summary: ActivitySummary | null = null;
   if (query.afterClose) {
     // _Ajoutée après clôture_ (wave 5d, decision 1): the closed month's live
@@ -100,7 +105,7 @@ export function activityOnStore(
   } else if (searching) {
     // What a pot paid doesn't count (Phase 4 Decisions).
     summary = activitySummary(
-      countedRows(bundle.allResults, bundle.pendingTransfers),
+      countedRows(bundle.allResults.filter(isListed), bundle.pendingTransfers),
     );
   }
 
@@ -134,6 +139,17 @@ export function activityOnStore(
   };
 }
 
+/** Which rows a list kept to a counted month shows: every one otherwise. */
+function countedOnly(
+  state: LocalState,
+  rules: MonthStartRule[],
+  counted: MonthKey | null,
+): (tx: Transaction) => boolean {
+  if (counted === null) return () => true;
+  const calendar = ledgerCalendar(state, rules);
+  return (tx) => isCounted(tx, calendar);
+}
+
 /** The search's next page (`cursor`), from the store; a refused query throws as the API did. */
 export function listPage(
   state: LocalState,
@@ -144,7 +160,11 @@ export function listPage(
   if ("error" in page) {
     throw new ApiError(ERROR_STATUS[page.error], page.error, page.message);
   }
-  return { transactions: page.transactions, nextCursor: page.nextCursor };
+  const { rules } = settingsResponseOf(state);
+  return {
+    transactions: page.transactions.filter(countedOnly(state, rules, counted)),
+    nextCursor: page.nextCursor,
+  };
 }
 
 /**

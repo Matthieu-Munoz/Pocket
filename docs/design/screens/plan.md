@@ -383,6 +383,8 @@ Large and up (1200px): list-detail ([List-detail on web](../04-layout.md#list-de
 - Below large (expanded, medium, compact): list only; selecting a line opens the editor as a page with `close`, at the same URL.
 - No _Lignes | À venir_ segmented button on web: _À venir_ is its own sidebar item.
 
+The first month, started from the balances: the receipt opens with _Sur tes comptes au 15 décembre_ in ink (real money, the one figure there that isn't planned), counted in the margin. A line whose payment those balances hold already stays in its group; its amount column shows what it would have planned in pencil, _avant Pocket_ under it, and it counts in no total. Spoken: _Loyer, 780 euros prévus, tous les mois, prélevé le 5, avant Pocket._
+
 ## Content hierarchy
 
 1. _Marge prévue_ for the chosen month (pencil, `amount.display`): the plan's bottom line, explained by income and expenses above it as a receipt (pencil, `amount.title`).

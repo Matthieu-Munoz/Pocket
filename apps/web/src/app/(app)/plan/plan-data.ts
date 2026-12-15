@@ -10,6 +10,7 @@ import {
   type LocalState,
   type MonthKey,
   type MonthStartRule,
+  monthInputWithRules,
   monthKeySchema,
   monthOf,
   planBundle,
@@ -49,6 +50,7 @@ export function planScreenData(
     ctx: data.ctx,
     showNotStarted,
     close: data.close,
+    transactions: monthInputWithRules(state, data.rules, month).transactions,
   });
 
   let selection: PlanSelection = null;

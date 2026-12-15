@@ -246,6 +246,11 @@ function MonthlyRows({ view }: { view: MonthlyReportView }) {
                     {REPORTS_COPY.current}
                   </span>
                 ) : null}
+                {r.partial ? (
+                  <span className="block text-body-small text-on-surface-variant">
+                    {r.partial}
+                  </span>
+                ) : null}
               </span>
               <InlineBars bars={bars.get(r.monthKey) ?? []} />
             </span>
@@ -340,6 +345,11 @@ function MonthlyTable({ view }: { view: MonthlyReportView }) {
                 {r.current ? (
                   <span className="ms-2 text-body-small text-on-surface-variant">
                     {REPORTS_COPY.current}
+                  </span>
+                ) : null}
+                {r.partial ? (
+                  <span className="block text-body-small text-on-surface-variant">
+                    {r.partial}
                   </span>
                 ) : null}
               </th>
@@ -487,9 +497,12 @@ function GroupBarRow({ bar }: { bar: GroupBar }) {
 export function GroupsReport({
   view,
   month,
+  partial = null,
 }: {
   view: GroupsReportView;
   month: { label: string; prev: string | null; next: string | null };
+  /** _depuis le 15 décembre_: the first month, started from its balances. */
+  partial?: string | null;
 }) {
   return (
     <section
@@ -512,6 +525,11 @@ export function GroupsReport({
           />
           <span className="min-w-28 max-[18.75rem]:min-w-0 text-center text-title-small text-on-surface">
             {month.label}
+            {partial ? (
+              <span className="block text-body-small text-on-surface-variant">
+                {partial}
+              </span>
+            ) : null}
           </span>
           <IconButton
             icon="chevron_right"

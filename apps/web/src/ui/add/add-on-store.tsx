@@ -33,7 +33,8 @@ function AddRead({ editId, params, container, formKey }: AddOnStoreProps) {
     [today, editId],
   );
   if (!data) return null;
-  if (editId && (!data.edit || !editLimits(data.edit))) return <AddNotFound />;
+  if (editId && (!data.edit || !editLimits(data.edit, data)))
+    return <AddNotFound />;
   return (
     <AddScreen
       key={formKey}

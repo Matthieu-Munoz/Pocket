@@ -13,7 +13,6 @@ import {
   dueSkippedMessage,
   dueValidatedMessage,
   formatMoney,
-  formatRange,
   HOME_COPY,
   type Id,
   ignoredCloseTransferText,
@@ -59,6 +58,7 @@ import {
   type CloseData,
   closeDataOf,
   closeHref,
+  closeRangeText,
   closeTable,
   explanation,
   focusAfterDue,
@@ -239,6 +239,7 @@ export function CloseScreen({ data }: { data: OpenData }) {
     data.lines,
     month,
     openSkipped(preview, data.overrides),
+    data.rules,
   );
   const choice = leftoverChoiceView({
     leftover: preview.leftover,
@@ -350,7 +351,7 @@ export function CloseScreen({ data }: { data: OpenData }) {
     <ClosePage>
       <Header
         title={closeTitle(month)}
-        sub={formatRange(preview.range)}
+        sub={closeRangeText(preview.range, month, data.rules)}
         step={`Étape ${current + 1} sur ${steps.length}`}
         onBack={current > 0 ? () => showStep(current - 1) : null}
       />
@@ -696,7 +697,13 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
   const gate = useCaughtUp();
   const [asking, setAsking] = useState(false);
   const [reopening, setReopening] = useState(false);
-  const table = closeTable(close.snapshot, data.lines, month, close.effects);
+  const table = closeTable(
+    close.snapshot,
+    data.lines,
+    month,
+    close.effects,
+    data.calendar.rules,
+  );
   const late = lateChangeNote(data.lateChange);
   const where = keptOrSentText(close, data.pots, data.transfers);
   const ignored = ignoredCloseTransferText(close, data.transfers, data);
@@ -799,7 +806,7 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
           {CLOSE_TEXT.steps.lines}
         </h2>
         <p className="-mt-2 text-body-small text-on-surface-variant">
-          {formatRange(close.snapshot.range)}
+          {closeRangeText(close.snapshot.range, month, data.calendar.rules)}
         </p>
         <CloseTable table={table} />
       </section>

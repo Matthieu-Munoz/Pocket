@@ -11,6 +11,7 @@ import {
   type GroupColor,
   type Id,
   type IsoDate,
+  isCounted,
   type Line,
   type MonthKey,
   type MonthStartRule,
@@ -117,6 +118,17 @@ export function countsForOther(
   return month === budgetMonthOf(tx.date, world.rules) ? null : month;
 }
 
+/**
+ * Whether a row is from before Pocket: flagged so, or one the first month's
+ * opening holds already (a restart: its rows stay, counted nowhere).
+ */
+export function isBeforePocket(
+  tx: Transaction,
+  world: Pick<ActivityWorld, "rules" | "lines" | "accounts">,
+): boolean {
+  return tx.beforePocket || !isCounted(tx, world);
+}
+
 export function rowAvatar(tx: Transaction, world: ActivityWorld): RowAvatar {
   if (tx.type === "transfer") return { kind: "transfer" };
   if (tx.type === "adjustment") return { kind: "adjustment" };
@@ -207,7 +219,7 @@ export function rowView(tx: Transaction, world: ActivityWorld): RowView {
     meta.push({ text: `Compte pour ${countsFor}`, icon: "event_repeat" });
     spokenMeta.push(`compte pour ${countsFor}`);
   }
-  if (tx.beforePocket) {
+  if (isBeforePocket(tx, world)) {
     meta.push({ text: "Avant Pocket", icon: "history" });
     spokenMeta.push("avant Pocket");
   }

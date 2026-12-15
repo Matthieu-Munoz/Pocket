@@ -62,6 +62,7 @@ export function YearContent() {
     groups: data.input.groups,
     lines: data.input.lines,
     closes: data.input.closes,
+    rules: data.input.rules,
   });
   return <YearGrid view={view} />;
 }

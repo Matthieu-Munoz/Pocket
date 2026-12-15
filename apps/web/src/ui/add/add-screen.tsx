@@ -84,6 +84,7 @@ import {
   type AddParams,
   type AddType,
   applyWhat,
+  beforeNote,
   countsForChoices,
   countsForOf,
   countsForShown,
@@ -224,8 +225,8 @@ function AddForm({
   const searchRef = useRef<HTMLInputElement | null>(null);
 
   const edit: Transaction | null = data.edit ?? null;
-  const limits = edit ? editLimits(edit) : null;
   const ctx = useMemo(() => addContext(data), [data]);
+  const limits = edit ? editLimits(edit, ctx) : null;
   // The emoji picker's _Récents_ (add.md § The sheet Émoji).
   const recent = useMemo(
     () => recentEmojis(data.transactions),
@@ -870,6 +871,13 @@ function AddForm({
           }}
         />
       )}
+      {/* A date before the first month's start: said as soon as it's picked. */}
+      <p
+        aria-live="polite"
+        className="px-4 text-body-small text-on-surface-variant empty:hidden"
+      >
+        {beforeNote(draft.date, edit, ctx)}
+      </p>
       {countsForShown(draft, ctx) ? countsForSelect : null}
       {potInline ? potSelect : null}
       <TextField

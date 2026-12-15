@@ -2,6 +2,7 @@ import type { Cents, Id, IsoDate, IsoDateTime } from "@pocket/shared";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
+import { firstMonthWorld } from "@/ui/first-month/first-month.testing";
 import {
   beginBody,
   beginFigure,
@@ -13,7 +14,6 @@ import {
   openingTotal,
   signedAmount,
 } from "./first-month";
-import { firstMonthWorld } from "./first-month.testing";
 
 const { accounts: A, lines: L } = exampleIds;
 const NOW = "2026-12-15T17:00:00.000Z" as IsoDateTime;

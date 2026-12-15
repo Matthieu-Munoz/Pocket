@@ -14,12 +14,14 @@ import {
   groupsReportOf,
   type Id,
   type IsoDate,
+  isCounted,
   type LocalState,
   lateChangeNote,
   liveClose,
   type MonthClose,
   type MonthKey,
   type MonthlyTotal,
+  type MonthStartRule,
   monthInputWithRules,
   monthKeySchema,
   monthlyReportOf,
@@ -29,6 +31,7 @@ import {
   planFor,
   type RowContext,
   settingsResponseOf,
+  sinceMonth,
   spokenMoney,
   type Transaction,
 } from "@pocket/shared";
@@ -136,6 +139,8 @@ export type ReportRow = {
   leftover: string | null;
   /** _Modifié après clôture : −12 €_; null when unchanged. */
   lateChange: string | null;
+  /** _depuis le 15 décembre_: the first month, started from its balances. */
+  partial: string | null;
 };
 
 export type MonthlyReportView = {
@@ -196,6 +201,7 @@ export function monthlyReport(
   months: MonthlyTotal[],
   plan: { income: Cents; spending: Cents; saved: Cents },
   range: 6 | 12 = 6,
+  rules: MonthStartRule[] = [],
 ): MonthlyReportView {
   const values = months.flatMap((m) => [
     m.income,
@@ -219,8 +225,10 @@ export function monthlyReport(
     summary,
     months: months.map((m) => {
       const name = capitalize(longMonth(m.month));
+      const since = sinceMonth(m.month, rules);
+      const titled = since ? `${name}, ${since}` : name;
       const tooltip = [
-        name,
+        titled,
         `${REPORTS_COPY.income} ${real(m.income)}`,
         `${REPORTS_COPY.spending} ${real(m.spending)}`,
         `${REPORTS_COPY.saved} ${real(m.saved)}`,
@@ -244,9 +252,9 @@ export function monthlyReport(
           series: b.series as Series,
           planned: m.current ? frac(plan[b.series as Series]) : null,
         })),
-        spoken: `${name} : entrées ${spokenMoney(m.income)}, dépenses ${spokenMoney(m.spending)}, épargné ${spokenMoney(m.saved)}`,
+        spoken: `${titled} : entrées ${spokenMoney(m.income)}, dépenses ${spokenMoney(m.spending)}, épargné ${spokenMoney(m.saved)}`,
         tooltip,
-        sentence: `En ${longMonth(m.month)} : ${real(m.income)} entrés, ${real(m.spending)} dépensés, ${real(m.saved)} épargnés.`,
+        sentence: `En ${longMonth(m.month)}${since ? `, ${since}` : ""} : ${real(m.income)} entrés, ${real(m.spending)} dépensés, ${real(m.saved)} épargnés.`,
         href: groupsHref(m.month, range),
       };
     }),
@@ -259,6 +267,7 @@ export function monthlyReport(
       saved: real(m.saved),
       leftover: m.leftover === null ? null : real(m.leftover),
       lateChange: lateChangeNote(m.lateChange),
+      partial: sinceMonth(m.month, rules),
     })),
   };
 }
@@ -388,7 +397,7 @@ export function changedAfterClose(
   let unplanned = false;
   for (const tx of transactions) {
     const month = countedMonthOf(tx, ctx);
-    if (month !== close.month) continue;
+    if (month !== close.month || !isCounted(tx, ctx)) continue;
     const created = Date.parse(tx.createdAt);
     const deleted = tx.deletedAt === null ? null : Date.parse(tx.deletedAt);
     const late =
@@ -444,6 +453,8 @@ export type ReportsPage = {
   /** The month report 2 shows. */
   groupsMonth: MonthKey;
   switcher: ReturnType<typeof monthSwitch>;
+  /** Report 2's month named as partial (_depuis le 15 décembre_), or null. */
+  partial: string | null;
 };
 
 /**
@@ -482,6 +493,7 @@ export function reportsPage(
     monthly.months,
     currentPlanned(planFor(current, input)),
     range,
+    rules,
   );
   const close = liveClose(input.closes, groups.month);
   const changed = close
@@ -507,5 +519,6 @@ export function reportsPage(
     month,
     groupsMonth: groups.month,
     switcher: monthSwitch(groups.month, first, current, range),
+    partial: sinceMonth(groups.month, rules),
   };
 }

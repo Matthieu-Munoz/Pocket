@@ -178,7 +178,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
 
   const breakdown =
     kind === "current" || kind === "pastOpen"
-      ? breakdownRows(summary.figures, month, { kind })
+      ? breakdownRows(summary.figures, month, { kind, rules: data.rules })
       : null;
   const upcoming = kind === "closed" ? [] : upcomingItems(summary.due);
   const unplanned = unplannedView(summary.unplanned);

@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  FIRST_MONTH_COPY,
+  formatMoney,
   type Group,
   type MonthKey,
   maxDrop,
@@ -169,6 +171,17 @@ export function LineRow({
               text={notDueAmountText(row.notDue.amount, row.notDue.dueMonth)}
               pencil
             />
+          </span>
+        ) : typeof row.ignored === "number" ? (
+          // Counted nowhere: the balances given at the start hold it already.
+          <span
+            className={cx(
+              "flex shrink-0 flex-col items-end whitespace-nowrap text-body-medium max-[18.75rem]:ms-11 max-[18.75rem]:items-start",
+              filled ? "text-on-secondary-container" : "text-pencil",
+            )}
+          >
+            <MoneyInText text={formatMoney(row.ignored)} pencil />
+            <span className="text-body-small">{FIRST_MONTH_COPY.ignored}</span>
           </span>
         ) : (
           <MoneyText

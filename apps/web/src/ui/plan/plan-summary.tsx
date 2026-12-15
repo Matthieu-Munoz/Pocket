@@ -1,8 +1,10 @@
 import {
   formatMoney,
   type MonthKey,
+  type MonthStartRule,
   monthWords,
   NBSP,
+  openingLabelOf,
   type PlanSummary,
   planReceiptLabel,
   withDe,
@@ -18,17 +20,21 @@ import { cx } from "@/ui/system/cx";
  * `amount.display`), the result of the two rows above. Sized to its content
  * on a white object (rebrand § Components), its figures on the list's amount
  * column. Read as one stop in the receipt's order. A negative margin keeps
- * its real minus and adds a sentence, no colour.
+ * its real minus and adds a sentence, no colour. The first month starts from
+ * its balances: _Sur tes comptes au 15 décembre_ leads, in ink (real money);
+ * `rules` name the day.
  */
 export function PlanSummaryFigures({
   summary,
   month,
   current,
+  rules,
   className,
 }: {
   summary: PlanSummary;
   month: MonthKey;
   current: MonthKey;
+  rules?: MonthStartRule[];
   className?: string;
 }) {
   return (
@@ -39,11 +45,25 @@ export function PlanSummaryFigures({
         className,
       )}
     >
-      <p className="sr-only">{planReceiptLabel(summary)}</p>
+      <p className="sr-only">{planReceiptLabel(summary, rules)}</p>
       <div
         aria-hidden="true"
         className="grid grid-cols-[minmax(0,auto)_auto] max-[18.75rem]:grid-cols-[minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 medium:gap-x-8"
       >
+        {summary.opening === undefined ? null : (
+          <>
+            <span className="text-body-large text-on-surface-variant">
+              {openingLabelOf(rules)}
+            </span>
+            <MoneyText
+              cents={summary.opening}
+              size="title"
+              inRow
+              settles={month}
+              className="justify-self-end whitespace-nowrap"
+            />
+          </>
+        )}
         <span className="text-body-large text-on-surface-variant">
           Revenus prévus
         </span>

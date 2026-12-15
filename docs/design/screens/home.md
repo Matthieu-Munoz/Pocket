@@ -164,6 +164,8 @@ Expanded web, drawn at 1440px (large), following [Home on expanded web](../04-la
 - **Compact (< 600px):** identical to Android: the same header with the `settings` icon, the navigation dock, the 56dp Add button beside it and the back-to-now accessory; Add opens full screen.
 - **Medium and up:** the page header is the month heading in `headlineLarge` with the range under it in `bodyMedium` and the month capsule at the end of its row; away from the current month the row ends with the text button _Revenir à décembre_ ([bars spec](../../superpowers/specs/2026-12-09-bars-design.md#web)).
 
+In the first month, started from the balances, the popover _D’où vient ce chiffre_ opens with _Sur tes comptes au 15 décembre_, which leads to Plan; _Revenus attendus_ is there only when not 0.
+
 ## Content hierarchy
 
 1. **Banner** (only when one applies): above the hero because it's time-bound and short, but visually quiet (no highlighter, no color fill beyond `surfaceContainerLow`) so the hero card stays the biggest and brightest thing.
