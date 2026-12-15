@@ -164,8 +164,8 @@ export const POT: Pot = {
   startingBalance: 300000,
   targetAmount: null,
   targetMonth: null,
-  color: "forest",
-  icon: "piggy-bank",
+  color: "blue",
+  icon: "savings",
   sortOrder: 0,
   archivedAt: null,
 } as unknown as Pot;

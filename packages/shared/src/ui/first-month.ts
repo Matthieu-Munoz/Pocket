@@ -33,7 +33,7 @@ const monthWords = (month: MonthKey) =>
 export const FIRST_MONTH_COPY = {
   title: "Ce qui reste à venir ce mois-ci",
   help: "Décoche ce qui est déjà passé sur ton compte.",
-  /** In place of `help`, with no line to come. */
+  /** In place of the help, with no line to come. */
   nothingLeft: "Rien d’autre n’est prévu ce mois-ci.",
   balances: "Sur tes comptes aujourd’hui",
   /** A balance's edit, its accessible name. */
