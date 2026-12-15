@@ -10,7 +10,7 @@ import { timedFetch } from "./local-store/relay-fetch";
 // Set EXPO_PUBLIC_API_URL in apps/mobile/.env (see .env.example).
 // The Android emulator reaches the host machine at 10.0.2.2.
 export const API_URL =
-  process.env.EXPO_PUBLIC_API_URL ?? "https://pocket.matthieu-mnz.fr";
+  process.env.EXPO_PUBLIC_API_URL ?? "https://pocket-app.fr";
 
 /**
  * A call with no answer after this fails as a network error (status 0,

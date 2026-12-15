@@ -88,8 +88,8 @@ docker image prune -f >/dev/null
 compose ps
 REMOTE
 
-echo "Checking https://pocket.matthieu-mnz.fr/api/health"
-health="$(curl -fsS https://pocket.matthieu-mnz.fr/api/health)"
+echo "Checking https://pocket-app.fr/api/health"
+health="$(curl -fsS https://pocket-app.fr/api/health)"
 echo "$health"
 # A deploy that stopped early on the VPS still exits 0 over ssh if its last
 # command did: only the version production reports proves the swap happened.

@@ -1,6 +1,6 @@
 # Deploying Pocket
 
-Target: Ubuntu 24.04 VPS `51.77.145.211` (shared with other apps), domain `pocket.matthieu-mnz.fr` served through a Cloudflare Tunnel.
+Target: Ubuntu 24.04 VPS `51.77.145.211` (shared with other apps), domain `pocket-app.fr` served through a Cloudflare Tunnel.
 
 ## 1. Deploy user and SSH access (once)
 
@@ -74,10 +74,19 @@ and Cloudflare terminates HTTPS.
 Cloudflare dashboard → Networking → Tunnels → `vps-main` → Routes →
 Add route → Published application:
 
-- Hostname: `pocket.matthieu-mnz.fr`
+- Hostname: `pocket-app.fr`
 - Service URL: `http://127.0.0.1:3500`
 
-Cloudflare creates the DNS record itself. Port 3100 is taken by another app
+Use a proxied CNAME to the tunnel for the root and a proxied CNAME to
+the root for `www`. Redirect `www` to `https://pocket-app.fr` with the path
+and query intact. Enable Always Use HTTPS and Full (strict).
+
+Keep `https://pocket.matthieu-mnz.fr` on the same tunnel and in Google's
+authorized JavaScript origins. Older Android installs use it for updates,
+and browsers store budgets and encryption keys separately per origin.
+Keep the old site available for sync and pairing before clearing site data.
+
+Port 3100 is taken by another app
 on this VPS; keep `WEB_PORT` and the route in sync if it ever changes.
 
 ## 4. Deploy
@@ -102,7 +111,7 @@ SHA-256 against the record and hands it to Android's installer. So:
   commit (`POCKET_VERSION_CODE=$(git rev-list --count HEAD)`, read by
   `apps/mobile/app.config.ts`), and refuses any APK, built or given, whose
   version code is lower than the published record's (`POCKET_RELEASE_URL`,
-  default `https://pocket.matthieu-mnz.fr/api/app/release`; no record yet is
+  default `https://pocket-app.fr/api/app/release`; no record yet is
   fine). Publish from `main` only: a side branch can have fewer commits;
 - every APK is signed with Pocket's release key (`POCKET_KEYSTORE`, above in
   the script): Android installs an update only over an app signed with the same
