@@ -275,8 +275,22 @@ export function AccountRow({
           <span className="text-body-medium text-on-surface-variant">
             {item.view.meta}
           </span>
+          {/* Compact: one column, the balance under the name (audit
+              question 7); the trailing amount column from medium. */}
+          <MoneyText
+            cents={item.account.balance}
+            size="title"
+            inRow
+            className="medium:hidden"
+          />
         </span>
-        <MoneyText cents={item.account.balance} inRow />
+        {/* The account outweighs its pots (audit question 12). */}
+        <MoneyText
+          cents={item.account.balance}
+          size="title"
+          inRow
+          className="max-medium:hidden"
+        />
       </Spoken>
     </Link>
   );
@@ -364,7 +378,7 @@ export function NestedPotRow({
     <Spoken text={item.nestedSpoken}>
       <PotAvatar icon={item.pot.icon} color={item.color} size="dense" />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex min-h-avatar-dense items-center gap-3">
+        <span className="flex min-h-avatar-dense items-center gap-3 max-medium:flex-col max-medium:items-start max-medium:gap-0">
           {/* A long name wraps, even one long word; the balance keeps
               its width (lines wrap, money is never cut). */}
           <span className="min-w-0 flex-1 wrap-break-word text-body-large text-on-surface">
@@ -448,14 +462,16 @@ export function UnassignedRow({
     >
       <Spoken text={unassigned.spoken}>
         <span className="size-avatar-dense shrink-0" />
-        <span className="min-w-0 flex-1 text-body-large text-on-surface">
-          {ACCOUNTS_COPY.unassigned}
+        <span className="flex min-w-0 flex-1 items-center gap-3 max-medium:flex-col max-medium:items-start max-medium:gap-0">
+          <span className="min-w-0 flex-1 text-body-large text-on-surface">
+            {ACCOUNTS_COPY.unassigned}
+          </span>
+          <MoneyText
+            cents={unassigned.amount}
+            inRow
+            className="shrink-0 whitespace-nowrap"
+          />
         </span>
-        <MoneyText
-          cents={unassigned.amount}
-          inRow
-          className="shrink-0 whitespace-nowrap"
-        />
       </Spoken>
     </div>
   );
@@ -546,14 +562,14 @@ export function LoanRow({
           <AccountAvatar kind="loan" selected={selected} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-2">
-          <span className="flex items-start gap-3">
+          <span className="flex items-start gap-3 max-medium:flex-col max-medium:gap-0">
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-body-large text-on-surface">{v.name}</span>
               {v.meta ? (
                 <span className="text-body-medium text-pencil">{v.meta}</span>
               ) : null}
             </span>
-            <span className="flex shrink-0 flex-col items-end">
+            <span className="flex shrink-0 flex-col items-end max-medium:mt-1 max-medium:items-start">
               <span className="text-body-small text-on-surface-variant">
                 {v.remainingLabel}
               </span>

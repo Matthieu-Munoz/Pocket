@@ -146,9 +146,14 @@ describe("Comptes (accounts.md § Web layout)", () => {
     expect(accountItem(html, "Compte courant")).not.toContain("<ul");
   });
 
-  it("one balance style: the pots' balances in amount.body, like the accounts'", () => {
+  // accounts.md § Web layout (Phase 7, audit question 12): the account
+  // outweighs its pots, amount.title against their amount.body.
+  it("the account in amount.title, its pots and Non attribué in amount.body", () => {
     const livret = accountItem(html, "Livret A");
     const nested = /<ul[^>]*>(.*)<\/ul>/.exec(livret)?.[1] ?? "";
+    const head = livret.slice(0, livret.indexOf("<ul"));
+    expect(head).toContain("text-amount-title");
+    expect(head).not.toContain("text-amount-body");
     const amounts = [...nested.matchAll(/class="([^"]*text-amount-[^"]*)"/g)];
     expect(amounts.length).toBeGreaterThanOrEqual(4);
     for (const [, cls] of amounts) expect(cls).toContain("text-amount-body");
@@ -174,6 +179,22 @@ describe("Comptes (accounts.md § Web layout)", () => {
       expect(cls).toMatch(/\bshrink-0\b/);
       expect(cls).toMatch(/\bwhitespace-nowrap\b/);
     }
+  });
+
+  // accounts.md § Compact width (Phase 7, audit question 7): one column,
+  // each balance under its name instead of on a trailing column.
+  it("compact: every balance goes under its name, the trailing column from medium", () => {
+    const livret = accountItem(html, "Livret A");
+    const amounts = [...livret.matchAll(/class="([^"]*text-amount-[^"]*)"/g)]
+      .map((m) => m[1] ?? "")
+      .filter((c) => !c.includes("medium:hidden"));
+    // Every amount drawn at compact sits in a column under its name.
+    expect(livret).toMatch(/max-medium:flex-col/);
+    expect(amounts.length).toBeGreaterThanOrEqual(4);
+    const loan = /<a[^>]*href="\/accounts\/loans\/[^"]*"[^>]*>.*?<\/a>/s.exec(
+      html,
+    )?.[0];
+    expect(loan).toMatch(/max-medium:flex-col/);
   });
 
   it("the pot's lines widen the separator after a 1 (MoneyInText)", () => {
