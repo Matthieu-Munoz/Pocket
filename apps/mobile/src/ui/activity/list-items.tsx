@@ -3,7 +3,7 @@
 // must be the scroll view's direct children, so the list is built flat and
 // the headers' indices collected.
 import type { Id, Transaction } from "@pocket/shared";
-import type { ReactElement } from "react";
+import { memo, type ReactElement } from "react";
 import type { LocalData } from "@/data/view";
 import { DayHeader, MonthHeader } from "./DayHeader";
 import {
@@ -11,11 +11,13 @@ import {
   dayHeader,
   type MonthSection,
   type RowContext,
+  type RowText,
   rowText,
 } from "./days";
 import { highlightRanges } from "./filters";
 import { openTransaction } from "./routes";
 import { SwipeRow } from "./SwipeRow";
+import type { Highlighter } from "./TransactionRow";
 
 export type ListOptions = {
   ctx: RowContext;
@@ -26,6 +28,38 @@ export type ListOptions = {
   /** Swipe end to start, or TalkBack's _Supprimer_. */
   onDelete: (tx: Transaction) => void;
 };
+
+type OperationRowProps = {
+  tx: Transaction;
+  text: RowText;
+  highlight?: Highlighter;
+  amountMatch: boolean;
+  onDelete: (tx: Transaction) => void;
+};
+
+/**
+ * An operation's row, drawn again only when what it shows or deletes has
+ * changed. Every change of the store gives new objects, and Activity stays
+ * mounted under Add: a save drew the whole month again, each row with its
+ * swipe, before Add could close (G-34).
+ */
+const OperationRow = memo(
+  function OperationRow({ tx, onDelete, ...row }: OperationRowProps) {
+    return (
+      <SwipeRow
+        {...row}
+        onPress={() => openTransaction(tx.id)}
+        onDelete={() => onDelete(tx)}
+      />
+    );
+  },
+  (a, b) =>
+    a.onDelete === b.onDelete &&
+    a.highlight === b.highlight &&
+    a.amountMatch === b.amountMatch &&
+    JSON.stringify(a.text) === JSON.stringify(b.text) &&
+    JSON.stringify(a.tx) === JSON.stringify(b.tx),
+);
 
 /** Appends day headers (their indices to `sticky`) and rows to `items`. */
 export function pushDays(
@@ -50,13 +84,13 @@ export function pushDays(
     );
     for (const tx of day.transactions) {
       items.push(
-        <SwipeRow
+        <OperationRow
           key={tx.id}
+          tx={tx}
           text={rowText(tx, o.ctx, o.delivery[tx.id])}
-          onPress={() => openTransaction(tx.id)}
           highlight={highlight}
           amountMatch={o.amountMatches?.has(tx.id) ?? false}
-          onDelete={() => o.onDelete(tx)}
+          onDelete={o.onDelete}
         />,
       );
     }
