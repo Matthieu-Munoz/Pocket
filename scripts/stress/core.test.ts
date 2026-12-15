@@ -99,6 +99,19 @@ describe("the verdict", () => {
     assert.deepEqual(v.strangers, [9]);
   });
 
+  it("fails on a write the app refused that landed all the same", () => {
+    const v = judge(
+      [{ n: 0, cents: stressCents(0), seen: "refused" }],
+      [stressCents(0)],
+    );
+    assert.equal(v.ok, false);
+    assert.deepEqual(v.ghosts, [0]);
+    assert.equal(
+      judge([{ n: 0, cents: stressCents(0), seen: "refused" }], []).ok,
+      true,
+    );
+  });
+
   it("lists the figures that differ, to the cent", () => {
     assert.deepEqual(
       differences(

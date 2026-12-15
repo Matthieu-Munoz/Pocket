@@ -138,16 +138,23 @@ export function center(node: UiNode): [number, number] {
 // ---- the verdict ----
 
 /**
- * A write of the run, as the run saw it: `saved` (Add closed after
- * _Enregistrer_), or `unknown` (killed, offline or cut before the run could
- * tell): an unknown write may land once or not at all, never twice.
+ * A write of the run, as the run saw it: `saved` (Add closed after the
+ * save), `refused` (Add stayed open with an error: nothing may land), or
+ * `unknown` (killed, offline or cut before the run could tell): an unknown
+ * write may land once or not at all, never twice.
  */
-export type WriteLog = { n: number; cents: number; seen: "saved" | "unknown" };
+export type WriteLog = {
+  n: number;
+  cents: number;
+  seen: "saved" | "unknown" | "refused";
+};
 
 export type Verdict = {
   ok: boolean;
   lost: number[];
   doubled: number[];
+  /** Refused by the app, yet landed. */
+  ghosts: number[];
   landed: number;
   unknownLanded: number;
   unknownMissing: number;
@@ -171,6 +178,7 @@ export function judge(
   }
   const lost: number[] = [];
   const doubled: number[] = [];
+  const ghosts: number[] = [];
   let landed = 0;
   let unknownLanded = 0;
   let unknownMissing = 0;
@@ -181,6 +189,7 @@ export function judge(
     if (count > 1) doubled.push(w.n);
     if (count >= 1) landed++;
     if (w.seen === "saved" && count === 0) lost.push(w.n);
+    if (w.seen === "refused" && count > 0) ghosts.push(w.n);
     if (w.seen === "unknown") {
       if (count === 0) unknownMissing++;
       else unknownLanded++;
@@ -188,9 +197,14 @@ export function judge(
   }
   const strangers = [...counts.keys()].filter((n) => !written.has(n)).sort();
   return {
-    ok: lost.length === 0 && doubled.length === 0 && strangers.length === 0,
+    ok:
+      lost.length === 0 &&
+      doubled.length === 0 &&
+      ghosts.length === 0 &&
+      strangers.length === 0,
     lost,
     doubled,
+    ghosts,
     landed,
     unknownLanded,
     unknownMissing,

@@ -194,42 +194,73 @@ const writes: WriteLog[] = [];
 let clockAhead = false;
 let clockWorks = !opt["no-clock"];
 
-/** Add: the amount typed, then _Enregistrer_ (twice when `double`). */
+/** The keypad's key for a character of `4321,07`. */
+const KEY: Record<string, string> = { ",": "Virgule" };
+
+/**
+ * Add (add.md): `pocket://ajouter`, the amount on Pocket's keypad, _Suivant_,
+ * then the first row that saves (_Sans nom, hors plan, enregistrer_), tapped
+ * twice when `double`. Saved when Add closes; refused when it stays open
+ * with an error; unknown otherwise.
+ */
 async function addOnce(double: boolean): Promise<void> {
   const n = writes.length;
   const cents = stressCents(n);
+  if (findNode(screen(), /^Nouvelle dépense$/)) await leaveAdd();
   link("pocket://ajouter");
-  const field = await waitFor(/^(Montant|Combien.*)$/i, 6_000).then(
-    (n) => n ?? findNode(screen(), /./),
-  );
-  const editable = screen().find((x) => x.cls.endsWith("EditText"));
-  if (!editable && !field) {
-    log("add: no field", { n });
+  if (!(await waitFor("Suivant", 6_000))) {
+    log("add: no keypad", { n });
     return;
   }
-  shell("input", "text", typedAmount(cents));
-  const next = findNode(screen(), "Suivant");
+  let nodes = screen();
+  for (const ch of typedAmount(cents)) {
+    const key = findNode(nodes, KEY[ch] ?? ch);
+    if (!key) {
+      log("add: no key", { n, ch });
+      return;
+    }
+    tap(key);
+  }
+  nodes = screen();
+  const next = findNode(nodes, "Suivant");
   if (next) tap(next);
-  else shell("input", "keyevent", "66");
-  const save = await waitFor(/^Enregistrer$/, 4_000);
-  if (!save) {
-    log("add: no Enregistrer", { n });
-    shell("input", "keyevent", "4");
-    shell("input", "keyevent", "4");
+  const row = await waitFor(/, enregistrer$/, 4_000);
+  if (!row) {
+    log("add: no row that saves", { n });
     return;
   }
   // From here the write may land: logged before the tap.
   const entry: WriteLog = { n, cents, seen: "unknown" };
   writes.push(entry);
-  tap(save, double ? 2 : 1);
-  await sleep(1_200);
-  const still = findNode(screen(), /^Enregistrer$/);
-  if (!still) entry.seen = "saved";
+  tap(row, double ? 2 : 1);
+  await sleep(1_500);
+  nodes = screen();
+  if (!findNode(nodes, /^Nouvelle dépense$/)) entry.seen = "saved";
+  else if (findNode(nodes, /invalide|impossible|erreur/i)) {
+    entry.seen = "refused";
+    const error = findNode(nodes, /invalide|impossible|erreur/i);
+    log("add refused", { n, message: error?.text ?? error?.desc });
+    await leaveAdd();
+  }
   log(double ? "add twice" : "add", {
     n,
     amount: typedAmount(cents),
     seen: entry.seen,
   });
+}
+
+/** Out of Add, its draft abandoned (_Abandonner_). */
+async function leaveAdd(): Promise<void> {
+  for (let i = 0; i < 3; i++) {
+    const nodes = screen();
+    const out =
+      findNode(nodes, "Abandonner") ??
+      findNode(nodes, "Retour") ??
+      findNode(nodes, "Fermer");
+    if (!out) return;
+    tap(out);
+    await sleep(800);
+  }
 }
 
 async function act(action: Action, next: () => number): Promise<void> {
@@ -634,5 +665,12 @@ try {
   log("stress failed", { error: String(error) });
   restore();
 }
-log(passed ? "PASS" : "FAIL", { dir: runDir });
+log(
+  passed
+    ? opt["no-compare"]
+      ? "PASS (the abuse ran; nothing compared: --no-compare)"
+      : "PASS"
+    : "FAIL",
+  { dir: runDir },
+);
 process.exit(passed ? 0 : 1);
