@@ -169,7 +169,9 @@ test("pay 150 € from Provision assurance auto: the shortfall counts in the mon
   // before and set money aside this month: the hero moves from where it is.)
   await page.goto("/");
   await expect.poll(() => heroCents(page)).toBe(before - 3332);
-  await expect(row(page, "Hors plan", "Hors plan")).toContainText("75,82 €");
+  await expect(row(page, "Dépenses courantes", "Hors plan")).toContainText(
+    "75,82 €",
+  );
 
   await page.goto("/activity");
   // Today: Croquettes 12,90 + Prêt auto 216 + the 33,32 the pot didn't cover.

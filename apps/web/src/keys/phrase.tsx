@@ -271,14 +271,18 @@ export function PhraseBanner() {
   if (!kept || kept.noted) return null;
   return (
     <section aria-labelledby={id} className="pb-6">
-      <div className="mt-2 flex min-h-18 items-center gap-4 rounded-large bg-surface-container-low py-3 ps-4 pe-2 medium:mt-0">
+      <div className="mt-2 flex min-h-18 items-center gap-2 rounded-large bg-surface-container-low py-3 ps-4 pe-2 medium:mt-0 medium:gap-4">
         <Icon name="info" size={24} className="shrink-0 text-primary" />
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
-          <div className="flex min-w-[min(100%,16rem)] flex-1 flex-col">
-            <h2 id={id} className="text-body-large text-on-surface">
+        {/* Two lines at most at compact, as Home's other banners (M4). */}
+        <div className="flex min-w-0 flex-1 items-center gap-x-2 medium:gap-x-4">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <h2
+              id={id}
+              className="line-clamp-2 text-body-large text-on-surface medium:line-clamp-none"
+            >
               {C.bannerTitle}
             </h2>
-            <p className="text-body-small text-on-surface-variant">
+            <p className="text-body-small text-on-surface-variant max-medium:sr-only">
               {C.bannerBody}
             </p>
           </div>

@@ -19,8 +19,9 @@ import { ROW_TARGET } from "./home-line-row";
 /**
  * A due or upcoming item (pocket-components § Upcoming row): the line's
  * avatar (with a dashed ring while it waits for _Valider_), the relative
- * date and its icon, the planned amount in pencil, _Valider_ under it as
- * its own target, and the `more_vert` menu (_Valider_, _Pas ce mois-ci_,
+ * date and its icon, the planned amount in pencil, _Valider_ under it at
+ * the meta line's height, so the row keeps the others' (audit M2), its own
+ * 48px target, and the `more_vert` menu (_Valider_, _Pas ce mois-ci_,
  * _Modifier la ligne_). The row opens the line editor. Once validated it
  * turns ink, its ring solid, then collapses (06 § Pencil → ink).
  */
@@ -60,7 +61,11 @@ export function UpcomingRow({
       )}
     >
       <div
-        className="group/row relative flex min-h-0 items-start gap-4 overflow-hidden rounded-small px-4 py-3"
+        className={cx(
+          "group/row relative flex min-h-0 items-start gap-4 rounded-small px-4 py-3",
+          // Only while it collapses: _Valider_'s target reaches past the row.
+          confirmed && "overflow-hidden",
+        )}
         style={{ anchorName: anchor } as CSSProperties}
       >
         <Link
@@ -113,7 +118,7 @@ export function UpcomingRow({
             {view.metaEnd}
           </span>
         </span>
-        <span className="relative flex shrink-0 flex-col items-end gap-1 pt-1">
+        <span className="relative flex shrink-0 flex-col items-end pt-1">
           {/* The `more_vert` menu sits just before the amount, out of the
               row's flow, so the amount ends on the section's edge like every
               Home amount (04-layout § Alignment). With a mouse it shows on
@@ -148,7 +153,9 @@ export function UpcomingRow({
               variant="text"
               aria-label={view.validateSpoken}
               aria-haspopup="dialog"
-              className="relative z-10 -me-3"
+              // Its 40px pill and 48px target centered on the 20px meta line,
+              // its label on the amounts' edge.
+              className="relative z-10 -my-2.5 -me-4"
               onClick={onValidate}
             >
               {HOME_COPY.validate}

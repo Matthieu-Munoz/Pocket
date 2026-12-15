@@ -5,18 +5,28 @@ import { Icon } from "@/ui/system/icon";
 import type { MonthMark } from "./bars-logic";
 
 /**
- * Current: the highlighter swipe under the name. Closed: a filled
+ * Current: the highlighter swipe under the name (`swipe` false: none, on
+ * Accueil, where the hero's is the screen's one swipe, audit M5). Closed: a filled
  * `task_alt`, 18px, pocket.ink, 6px after it. Future: the name in pencil.
  * An open past month has no mark.
  */
-export function MonthName({ title, mark }: { title: string; mark: MonthMark }) {
+export function MonthName({
+  title,
+  mark,
+  swipe = true,
+}: {
+  title: string;
+  mark: MonthMark;
+  swipe?: boolean;
+}) {
+  const swiped = swipe && mark === "current";
   return (
     <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
       <span
         className={cx(
-          mark === "current" && "month-swipe",
+          swiped && "month-swipe",
           mark === "future" && "month-pencil",
-          mark !== "current" && "truncate",
+          !swiped && "truncate",
         )}
       >
         {title}

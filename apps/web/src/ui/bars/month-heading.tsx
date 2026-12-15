@@ -203,6 +203,7 @@ export function MonthHeading({
           <MonthName
             title={text.title}
             mark={monthMark(month, current, closed)}
+            swipe={variant !== "home"}
           />
         </span>
       </button>

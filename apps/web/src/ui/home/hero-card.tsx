@@ -124,7 +124,7 @@ function Figure({ view }: { view: HeroView }) {
 /** _30,21 €_ over _par jour_ at compact, side by side from 600px (§ Summary figures). */
 function SummaryFigure({ figure, label }: { figure: string; label: string }) {
   return (
-    <span className="flex min-w-0 flex-col items-start medium:flex-row medium:items-baseline medium:gap-1">
+    <span className="flex min-w-0 flex-col items-center medium:flex-row medium:items-baseline medium:gap-1">
       <span className="text-amount-title num-ink text-on-brand">{figure}</span>
       <span className="text-body-medium text-brand-pencil">{label}</span>
     </span>
@@ -199,7 +199,7 @@ export function HeroCard({
         aria-description={HOME_COPY.details}
         aria-haspopup="dialog"
         className={cx(
-          "state-layer -mx-2 min-h-touch-target rounded-medium px-2 text-start focus-visible:outline-on-brand",
+          "state-layer -mx-2 min-h-touch-target rounded-medium px-2 focus-visible:outline-on-brand medium:text-start",
           className,
         )}
       >
@@ -217,7 +217,9 @@ export function HeroCard({
     <PocketShape
       tone="brand"
       topRadius={16}
-      className="flex flex-col items-start px-4 pt-6 pb-14 [container-type:inline-size] medium:px-6"
+      // Centered on compact, as on Android (audit M6); from 600px it starts at
+      // the page's edge, like a page title.
+      className="flex flex-col items-center px-4 pt-6 pb-14 text-center [container-type:inline-size] medium:items-start medium:px-6 medium:text-start"
     >
       <h2 className="text-label-large text-on-brand">{view.label}</h2>
       <div className="mt-2" style={{ anchorName: anchor } as CSSProperties}>
@@ -257,7 +259,7 @@ export function HeroCard({
       ) : null}
       {view.summary ? (
         // Compact (< 600px): Android's anatomy, two equal columns with the
-        // figure above its label, start-aligned; from 600px, one line.
+        // figure above its label, centered; from 600px, one line.
         <div
           className={cx(
             view.sentence ? "mt-2" : "mt-5",
@@ -298,7 +300,7 @@ export function HeroCard({
           tone="onBrand"
           icon="edit_calendar"
           href={afterCloseHref(month)}
-          className="-ms-3 mt-1"
+          className="medium:-ms-3 mt-1"
         >
           {view.lateChange}
         </Button>
@@ -309,7 +311,7 @@ export function HeroCard({
           tone="onBrand"
           icon="swap_vert"
           aria-haspopup="dialog"
-          className="-ms-3 mt-2"
+          className="medium:-ms-3 mt-2"
           onClick={onMove}
         >
           {HOME_COPY.move}
@@ -320,7 +322,7 @@ export function HeroCard({
           variant="text"
           tone="onBrand"
           href={link.href}
-          className="-ms-3 mt-2"
+          className="medium:-ms-3 mt-2"
         >
           {link.label}
         </Button>
@@ -331,7 +333,7 @@ export function HeroCard({
           tone="onBrand"
           icon="calendar_view_month"
           href="/ahead"
-          className="-ms-3 mt-2"
+          className="medium:-ms-3 mt-2"
         >
           {AHEAD_LINK}
         </Button>

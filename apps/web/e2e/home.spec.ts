@@ -139,7 +139,16 @@ test("the golden figures for décembre", async ({ page }) => {
   await expect(row(page, "À venir ce mois-ci", "Électricité")).toContainText(
     "68 €",
   );
-  await expect(row(page, "Hors plan", "Hors plan")).toContainText("42,50 €");
+  // Hors plan closes the spending it counts in (audit M3).
+  await expect(
+    page
+      .getByRole("region", { name: "Dépenses courantes" })
+      .getByRole("listitem")
+      .last(),
+  ).toContainText("Hors plan");
+  await expect(row(page, "Dépenses courantes", "Hors plan")).toContainText(
+    "42,50 €",
+  );
   await expectAccessible(page, "Home, décembre");
   await shoot(page, "current");
 });
@@ -239,7 +248,7 @@ function sectionAmounts(page: Page) {
     amount("Dépenses courantes", "Coiffeur", "Rien dépensé"),
     amount("À venir ce mois-ci", "Électricité", "68 €"),
     amount("À venir ce mois-ci", "Téléphone", "15,99 €"),
-    amount("Hors plan", "Hors plan", "42,50 €"),
+    amount("Dépenses courantes", "Hors plan", "42,50 €"),
   ];
 }
 
@@ -262,6 +271,29 @@ test("the amounts of every section end on one right edge", async ({ page }) => {
     }
   }
   await page.setViewportSize({ width: 1280, height: 900 });
+});
+
+test("a row with Valider is as tall as the others (audit M2)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const due = row(page, "À venir ce mois-ci", "Électricité");
+  const auto = row(page, "À venir ce mois-ci", "Téléphone");
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [a, b] = await Promise.all([due.boundingBox(), auto.boundingBox()]);
+    expect(a?.height, `at ${width}`).toBeCloseTo(b?.height ?? 0, 0);
+  }
+});
+
+test("the banner takes two lines at most at 390px, Voir beside its close button (audit M4)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const banner = page.getByRole("region", { name: /^Virement à faire/ });
+  const title = await banner.getByRole("heading").boundingBox();
+  expect(title?.height).toBeLessThanOrEqual(48);
 });
 
 /** How opaque `locator` is drawn: its opacity times its ancestors'. */
@@ -303,6 +335,24 @@ test("the row menu shows on hover and on focus, without taking the amount's room
 
 test.describe("on a touch screen", () => {
   test.use({ hasTouch: true, isMobile: true });
+
+  test("Valider keeps its 48px target past the row's line (audit M2)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const valider = page.getByRole("button", { name: "Valider Électricité" });
+    await valider.scrollIntoViewIfNeeded();
+    const hits = await valider.evaluate((el) => {
+      el.scrollIntoView({ block: "center" });
+      const r = el.getBoundingClientRect();
+      // 3px over the 40px pill and 3px under it are still the button.
+      return [r.top - 3, r.bottom + 3].map((y) =>
+        el.contains(document.elementFromPoint(r.x + r.width / 2, y)),
+      );
+    });
+    expect(hits).toEqual([true, true]);
+  });
 
   test("the row menu always shows, and the name stops before it", async ({
     page,
@@ -355,16 +405,22 @@ test("the summary figures: two columns at 390, one line from 600", async ({
     box("120,86 €"),
     box("cette semaine"),
   ]);
-  // Figure above label, start-aligned, in two equal columns.
+  // Figure above label, centered on each other, in two equal columns.
+  const middle = (b: { x: number; width: number }) => b.x + b.width / 2;
   expect(perDayLabel.y).toBeGreaterThanOrEqual(perDay.y + perDay.height - 1);
-  expect(perDayLabel.x).toBeCloseTo(perDay.x, 0);
+  expect(middle(perDayLabel)).toBeCloseTo(middle(perDay), 0);
   expect(weekLabel.y).toBeGreaterThanOrEqual(week.y + week.height - 1);
-  expect(weekLabel.x).toBeCloseTo(week.x, 0);
+  expect(middle(weekLabel)).toBeCloseTo(middle(week), 0);
   expect(week.y).toBeCloseTo(perDay.y, 0);
-  // The second column starts past the middle, by at most the columns' gap.
+  // The columns' centers are half a card apart, by at most the columns' gap,
+  // and the pair is centered in the card (audit M6).
   const half = ((cardBox?.width ?? 0) - 2 * 16) / 2;
-  expect(week.x - perDay.x).toBeGreaterThanOrEqual(half - 1);
-  expect(week.x - perDay.x).toBeLessThanOrEqual(half + 16 + 1);
+  expect(middle(week) - middle(perDay)).toBeGreaterThanOrEqual(half - 1);
+  expect(middle(week) - middle(perDay)).toBeLessThanOrEqual(half + 16 + 1);
+  expect((middle(week) + middle(perDay)) / 2).toBeCloseTo(
+    middle(cardBox ?? { x: 0, width: 0 }),
+    0,
+  );
 
   await page.setViewportSize({ width: 1440, height: 900 });
   const [wideDay, wideDayLabel, wideWeek] = await Promise.all([
