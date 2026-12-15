@@ -1,6 +1,6 @@
 // Comptes on the seed (phase 4 plan, Seed figures; accounts.md): the
 // sections in order, each row's words, and the details' facts.
-import type { Id } from "@pocket/shared";
+import type { Cents, Id } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
 import {
@@ -11,6 +11,7 @@ import {
   pendingNames,
   potDetail,
   selectionHref,
+  unassignedOf,
 } from "./accounts-view";
 import { seedAccountsData } from "./seed-data";
 
@@ -293,5 +294,28 @@ describe("details (accounts.md § Account detail, § Pot detail, § Loan detail)
     expect(selectionHref({ kind: "loan", id: X.accounts.pretAuto })).toBe(
       `/accounts/loans/${X.accounts.pretAuto}`,
     );
+  });
+});
+
+// accounts.md § Pots holding more than the account (Phase 7, audit item
+// 14): no negative figure, the sentence with the excess, unsigned.
+describe("unassignedOf: pots holding more than the account", () => {
+  it("is the sentence, no amount", () => {
+    const u = unassignedOf({ balance: 100000 as Cents }, [
+      { balance: 60000 as Cents },
+      { balance: 42000 as Cents },
+    ]);
+    expect(u?.excess?.replace(/[  ]/g, " ")).toBe(
+      "Les poches dépassent le solde de 20 €.",
+    );
+    expect(u?.spoken).toBe("Les poches dépassent le solde de 20 euros.");
+  });
+
+  it("money outside the pots stays Non attribué with its figure", () => {
+    const u = unassignedOf({ balance: 100000 as Cents }, [
+      { balance: 60000 as Cents },
+    ]);
+    expect(u?.excess).toBeNull();
+    expect(u?.amount).toBe(40000);
   });
 });

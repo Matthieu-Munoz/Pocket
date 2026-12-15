@@ -462,16 +462,24 @@ export function UnassignedRow({
     >
       <Spoken text={unassigned.spoken}>
         <span className="size-avatar-dense shrink-0" />
-        <span className="flex min-w-0 flex-1 items-center gap-3 max-medium:flex-col max-medium:items-start max-medium:gap-0">
-          <span className="min-w-0 flex-1 text-body-large text-on-surface">
-            {ACCOUNTS_COPY.unassigned}
+        {unassigned.excess ? (
+          // The pots hold more than the account: a sentence, no figure on
+          // the amount column (accounts.md, audit item 14).
+          <span className="min-w-0 flex-1 text-body-medium text-on-surface">
+            <MoneyInText text={unassigned.excess} />
           </span>
-          <MoneyText
-            cents={unassigned.amount}
-            inRow
-            className="shrink-0 whitespace-nowrap"
-          />
-        </span>
+        ) : (
+          <span className="flex min-w-0 flex-1 items-center gap-3 max-medium:flex-col max-medium:items-start max-medium:gap-0">
+            <span className="min-w-0 flex-1 text-body-large text-on-surface">
+              {ACCOUNTS_COPY.unassigned}
+            </span>
+            <MoneyText
+              cents={unassigned.amount}
+              inRow
+              className="shrink-0 whitespace-nowrap"
+            />
+          </span>
+        )}
       </Spoken>
     </div>
   );
