@@ -63,7 +63,8 @@ beforeEach(() => {
 const type = (i: number, text: string) =>
   live(() => {
     const field = seen.fields[seen.fields.length - 12 + i];
-    (field?.onChangeText as (t: string) => void)(text);
+    if (!field) throw new Error("no field");
+    (field.onChangeText as (t: string) => void)(text);
   });
 
 describe("back on /pair/words (MK-P1)", () => {

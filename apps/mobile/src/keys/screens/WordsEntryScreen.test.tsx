@@ -4,7 +4,10 @@
 import { describe, expect, it, vi } from "vitest";
 import type { RelaySyncStatus } from "@/data/local-store";
 
-vi.mock("expo-router", () => ({ router: {}, usePreventRemove: () => () => {} }));
+vi.mock("expo-router", () => ({
+  router: {},
+  usePreventRemove: () => () => {},
+}));
 vi.mock("@/data/local-store", () => ({ useRelaySync: () => null }));
 vi.mock("@/ui/add/sheets", () => ({ DiscardDialog: () => null }));
 vi.mock("@/ui/system/Button", () => ({ Button: () => null }));

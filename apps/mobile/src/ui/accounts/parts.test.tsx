@@ -102,6 +102,8 @@ const {
   SectionTitle,
   UnassignedRowItem,
 } = await import("./parts");
+const { ArchivedPotRow } = await import("./ArchivedPots");
+const { formatMoney } = await import("@pocket/shared");
 const { themeFor } = await import("../theme-map");
 const { amountTextStyle, textStyle } = await import("../fonts");
 type Props<T extends (p: never) => unknown> = Parameters<T>[0];
@@ -240,6 +242,25 @@ const cases: [string, () => ReactNode, string, string][] = [
     () => <LoanRowItem item={loan} onPress={noop} />,
     "Prêt voiture",
     "6 480,00 €",
+  ],
+  [
+    // The archived pot row's balance (ledger: its layout), as the others.
+    "archived pot row",
+    () => (
+      <ArchivedPotRow
+        pot={
+          {
+            id: "pot-9",
+            name: "Vacances",
+            balance: 8420,
+          } as unknown as Props<typeof ArchivedPotRow>["pot"]
+        }
+        look={{ kind: "pot", icon: "savings", color: null }}
+        trailing={null}
+      />
+    ),
+    "Vacances",
+    formatMoney(8420, { centsMode: "always" }),
   ],
   [
     "instalment row",

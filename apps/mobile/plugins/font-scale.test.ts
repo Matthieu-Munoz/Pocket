@@ -131,7 +131,9 @@ describe("font-scale config plugin: the root views measure again (Phase 7, MK2)"
     expect(out).toContain(
       "override fun onPostCreate(savedInstanceState: android.os.Bundle?)",
     );
-    expect(out).toContain("pocketFontScale = resources.configuration.fontScale");
+    expect(out).toContain(
+      "pocketFontScale = resources.configuration.fontScale",
+    );
     expect(out).toContain(
       "pocketDensityDpi = resources.configuration.densityDpi",
     );

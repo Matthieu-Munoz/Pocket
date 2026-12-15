@@ -218,11 +218,15 @@ describe("TypedConfirmSheet's action", () => {
         onClose={closed}
       />,
     );
-    (byTestId(tree, "sheet-button")?.props.onPress as () => void)();
+    const button = byTestId(tree, "sheet-button");
+    if (!button) throw new Error("no button");
+    (button.props.onPress as () => void)();
     expect(sheetClosed.count).toBe(1);
     expect(confirmed).not.toHaveBeenCalled();
     // The sheet is down: its onClose confirms, once, and isn't a dismissal.
-    (byTestId(tree, "sheet")?.props.onClose as () => void)();
+    const sheet = byTestId(tree, "sheet");
+    if (!sheet) throw new Error("no sheet");
+    (sheet.props.onClose as () => void)();
     expect(confirmed).toHaveBeenCalledOnce();
     expect(closed).not.toHaveBeenCalled();
   });
@@ -241,7 +245,9 @@ describe("TypedConfirmSheet's action", () => {
         onClose={closed}
       />,
     );
-    (byTestId(tree, "sheet")?.props.onClose as () => void)();
+    const sheet = byTestId(tree, "sheet");
+    if (!sheet) throw new Error("no sheet");
+    (sheet.props.onClose as () => void)();
     expect(closed).toHaveBeenCalledOnce();
     expect(confirmed).not.toHaveBeenCalled();
   });

@@ -13,7 +13,7 @@ vi.mock("@pocket/shared", async (importOriginal) => {
   const real = await importOriginal<typeof import("@pocket/shared")>();
   return {
     ...real,
-    inReadScope: <T,>(state: never, read: () => T): T =>
+    inReadScope: <T>(state: never, read: () => T): T =>
       real.inReadScope(state, () => {
         scope.depth++;
         try {

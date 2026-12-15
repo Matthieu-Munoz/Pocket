@@ -26,9 +26,7 @@ import { useKeptPhrase } from "./kept-phrase";
 import { phraseBannerShows } from "./phrase-banner";
 import {
   changePhoneWords,
-  currentKey,
   keysApi,
-  phraseVault,
   resumePhoneWords,
   takeWordsNotice,
 } from "./services";
