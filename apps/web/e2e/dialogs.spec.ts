@@ -1,9 +1,10 @@
 // No dialog cuts its text (owner round 3, Task D2; system-components
 // § Bottom sheets). Each of the web's dialogs, pickers and the hero's
-// popover is opened with 40-character names, at 390 px, the same window at
-// 200 % zoom (195 px) and 1280 px; a text node whose box sticks out of an
-// ancestor that clips it fails, unless that ancestor scrolls to it. At full
-// size the title and the form's buttons are in view without scrolling. The
+// popover is opened with 40-character names, on a phone (390 px, 320 px, 390 px
+// at 200 % zoom) and from medium (1280 px, the same at 200 %, a phone on its
+// side); a text node whose box sticks out of an ancestor that clips it fails,
+// unless that ancestor scrolls to it. The title and the buttons are in view
+// without scrolling, but where they leave no room (`noRoom`). The
 // detector is checked first, on a dialog cut on purpose. The example world,
 // the clock pinned to Thursday 10 December 2026.
 import { randomBytes } from "node:crypto";
@@ -22,7 +23,17 @@ import { runOnRelay } from "./store";
 const PHONE = { width: 390, height: 844 };
 /** The phone at 200 %: 195 CSS px wide (10-accessibility § Text size and zoom). */
 const PHONE_200 = { width: 195, height: 422 };
+/** The narrowest window the web works in (the same section). */
+const NARROW = { width: 320, height: 568 };
 const DESKTOP = { width: 1280, height: 900 };
+/** The laptop at 200 %, and a phone on its side: short, and still medium. */
+const DESKTOP_200 = { width: 640, height: 450 };
+const PHONE_SIDE = { width: 844, height: 390 };
+/** Where each dialog is opened, then the sizes its window is taken to. */
+const WINDOWS = [
+  { size: PHONE, resized: [NARROW, PHONE_200] },
+  { size: DESKTOP, resized: [DESKTOP_200, PHONE_SIDE] },
+];
 
 // ---- the world: every name 40 characters long ----
 
@@ -191,13 +202,17 @@ async function expectFrameInView(dialog: Locator, label: string) {
   const out = await dialog.evaluate((root) => {
     const parts = [
       ...root.querySelectorAll("h1, h2"),
-      ...root.querySelectorAll('button[type="submit"]'),
+      ...root.querySelectorAll('button[type="submit"], [data-actions] button'),
     ].filter((el) => el.closest("dialog, [popover]") === root);
     return parts.flatMap((el) => {
       if (!el.checkVisibility() || el.matches(".sr-only")) return [];
+      // Read out only: a picker's title from medium, in a one-pixel row.
+      for (let up: Element | null = el; up && up !== root; ) {
+        const { width, height } = up.getBoundingClientRect();
+        if (width <= 1 || height <= 1) return [];
+        up = up.parentElement;
+      }
       const r = el.getBoundingClientRect();
-      // Read out only (a picker's title from medium).
-      if (r.width <= 1 || r.height <= 1) return [];
       const at = document.elementFromPoint(
         r.left + r.width / 2,
         r.top + r.height / 2,
@@ -245,13 +260,17 @@ async function shoot(page: Page, name: string) {
 }
 
 /** The open dialog at this window's size. */
-async function check(page: Page, dialog: Locator, name: string) {
+async function check(
+  page: Page,
+  dialog: Locator,
+  { name, noRoom = [] }: Pick<Opening, "name" | "noRoom">,
+) {
   await expect(dialog).toBeVisible();
   await still(page);
   const width = page.viewportSize()?.width ?? 0;
   await shoot(page, `${name}-${width}`);
   expect.soft(await cutsIn(dialog), `${name} at ${width}px`).toEqual([]);
-  if (width !== PHONE_200.width) {
+  if (!noRoom.includes(width)) {
     await expectFrameInView(dialog, `${name} at ${width}px`);
   }
 }
@@ -259,26 +278,34 @@ async function check(page: Page, dialog: Locator, name: string) {
 type Opening = {
   name: string;
   url: string;
-  /** Not at 200 %: a cut known there, and why it isn't this spec's. */
-  not200?: string;
+  /** Only where it opens, and why not in the resized windows. */
+  opensOnly?: string;
+  /**
+   * The widths where the title and the buttons alone fill the window (less
+   * than a field is left): there the whole dialog scrolls.
+   */
+  noRoom?: readonly number[];
   /** Opens it from the page, loaded and still, and returns it. */
   open(page: Page): Promise<Locator>;
 };
 
-/** Opens each at the phone's width (then at 200 %) and at the desktop's. */
+/** Opens each on the phone and the desktop, then at their other sizes. */
 async function sweep(page: Page, openings: readonly Opening[]) {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const { name, url, open, not200 } of openings) {
-    for (const size of [PHONE, DESKTOP]) {
-      await test.step(`${name} at ${size.width}px`, async () => {
+  for (const opening of openings) {
+    const { name, url, open, opensOnly } = opening;
+    for (const { size, resized } of WINDOWS) {
+      await test.step(`${name} from ${size.width}px`, async () => {
         await page.setViewportSize(size);
         await page.goto(url);
         await expect(page.getByText("Chargement…")).toHaveCount(0);
         const dialog = await open(page);
-        await check(page, dialog, name);
-        if (size !== PHONE || not200) return;
-        await page.setViewportSize(PHONE_200);
-        await check(page, dialog, name);
+        await check(page, dialog, opening);
+        if (opensOnly) return;
+        for (const other of resized) {
+          await page.setViewportSize(other);
+          await check(page, dialog, opening);
+        }
       });
     }
   }
@@ -330,8 +357,8 @@ const HOME: Opening[] = [
   {
     name: "hero-detail",
     url: "/",
-    not200:
-      "the card's popover (ui/home/hero-card.tsx): at 195px its amounts run 9 to 19px past its edge",
+    opensOnly:
+      "not a modal: the card's popover (ui/home/hero-card.tsx) follows the card as the page scrolls; at 195px its amounts run 9 to 19px past its edge, for that file to fix",
     open: async (page) => {
       await button(page, /^Reste à dépenser/).click();
       return page.getByRole("dialog", { name: "D’où vient ce chiffre" });
@@ -403,6 +430,8 @@ const PLAN: Opening[] = [
         "Supprimer la ligne",
         page.getByRole("region", { name: "Détail" }),
       ),
+    // Its question on four lines, over three buttons.
+    noRoom: [195],
   },
 ];
 
@@ -769,7 +798,69 @@ test("the detector: a dialog cut on purpose fails", async ({ page }) => {
 });
 
 test.describe("no dialog cuts its text", () => {
-  test.slow();
+  test.describe.configure({ timeout: 240_000 });
+
+  test("a focused field isn't under the buttons", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize(PHONE_200);
+    for (const [url, menu, item] of [
+      ["/plan", MORE, "Nouveau groupe"],
+      ["/accounts", /^Ajouter$/, "Compte"],
+    ] as const) {
+      await page.goto(url);
+      const dialog = await fromMenu(page, menu, item);
+      await expect(dialog).toBeVisible();
+      await still(page);
+      const hidden = await dialog.evaluate((root) =>
+        [...root.querySelectorAll<HTMLElement>("input, select, textarea")]
+          .filter((el) => el.checkVisibility() && el.closest("dialog") === root)
+          .flatMap((el) => {
+            el.focus();
+            const r = el.getBoundingClientRect();
+            const at = document.elementFromPoint(
+              r.left + r.width / 2,
+              r.bottom - 2,
+            );
+            return at?.closest('button[type="submit"], [data-actions]') ||
+              r.bottom > window.innerHeight ||
+              at?.querySelector('button[type="submit"]')
+              ? [el.id || el.getAttribute("aria-label") || el.outerHTML]
+              : [];
+          }),
+      );
+      expect.soft(hidden, `${item}: focused, under the buttons`).toEqual([]);
+    }
+  });
+
+  test("any window height: one layout or the other, never both in turn", async ({
+    page,
+  }) => {
+    // The dialog measures itself to choose (useShortDialog): a choice that
+    // changed what it measures would loop, and React would drop the page.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const chosen = ["instalments", "group-new", "line-delete", "add-list"];
+    for (const { name, url, open } of [...PLAN, ...ADD]) {
+      if (!chosen.includes(name)) continue;
+      await page.setViewportSize(PHONE);
+      await page.goto(url);
+      await expect(page.getByText("Chargement…")).toHaveCount(0);
+      const dialog = await open(page);
+      for (const width of [375, 360, 195]) {
+        for (let height = 480; height >= 224; height -= 16) {
+          await page.setViewportSize({ width, height });
+          await still(page);
+          const at = `${name} at ${width} × ${height}`;
+          await expect(dialog, at).toBeVisible();
+          if (height % 64 === 0) {
+            expect.soft(await cutsIn(dialog), at).toEqual([]);
+          }
+        }
+      }
+    }
+    expect(errors).toEqual([]);
+  });
 
   test("Accueil's", async ({ page }) => {
     await sweep(page, HOME);

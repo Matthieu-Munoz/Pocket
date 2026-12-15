@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 import type { IconName } from "./icon-names";
@@ -29,12 +29,23 @@ export type SegmentedButtonsProps<V extends string> = {
   className?: string;
 };
 
+/** Whether a row `width` px wide sticks out of what holds it. */
+function sticksOut(width: number, holder: HTMLElement): boolean {
+  const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(holder);
+  const room =
+    holder.clientWidth -
+    (Number.parseFloat(paddingInlineStart) || 0) -
+    (Number.parseFloat(paddingInlineEnd) || 0);
+  return width > room;
+}
+
 /**
  * One choice among two or three short options, side by side
  * (pocket-controls § Segmented buttons): a white pill split in segments, the
  * selected one `primaryContainer` (in dark `secondaryContainer`, P13) with a
  * check. Radio-group semantics: one tab stop, arrow keys move the
  * selection. No base. Segments are as wide as their content (96px minimum);
+ * where they don't fit side by side (a dialog in a 320px window), they stack;
  * the fill fades with effects-fast and the check enters by widening its
  * segment (spatial-fast); reduced motion: the check cross-fades, no width
  * change (06-motion § Selected segment).
@@ -50,16 +61,35 @@ export function SegmentedButtons<V extends string>({
   const selected = options.findIndex((o) => o.value === value);
   const tabStop = selected === -1 ? 0 : selected;
 
+  const group = useRef<HTMLDivElement>(null);
+  // The row's width where it didn't fit: stacked until there is room for it.
+  const [tooWide, setTooWide] = useState<number | null>(null);
+  const stacked = tooWide !== null;
+  useLayoutEffect(() => {
+    const row = group.current;
+    const holder = row?.parentElement;
+    if (!row || !holder) return;
+    const place = () => {
+      // Nothing to measure in a closed dialog.
+      if (row.offsetWidth === 0) return;
+      const width = tooWide ?? row.offsetWidth;
+      setTooWide(sticksOut(width, holder) ? width : null);
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(holder);
+    return () => observer.disconnect();
+  }, [tooWide]);
+
   return (
     <div
+      ref={group}
       role="radiogroup"
       aria-label={label}
       className={cx(
         // No overflow clip: it would cut each segment's 48px touch target.
-        "inline-flex min-h-button rounded-full border-(length:--spacing-field-border) border-outline-variant bg-field",
-        // A phone at 200 % text (195px): three segments don't fit side by
-        // side, they stack.
-        "max-[18rem]:flex-col max-[18rem]:rounded-large",
+        "inline-flex min-h-button border-(length:--spacing-field-border) border-outline-variant bg-field",
+        stacked ? "flex-col rounded-large" : "rounded-full",
         className,
       )}
     >
@@ -86,14 +116,17 @@ export function SegmentedButtons<V extends string>({
               buttons.current[next]?.focus();
             }}
             className={cx(
-              "state-layer touch-target focus-inset inline-flex min-w-24 max-[18rem]:min-h-touch-target items-center justify-center px-4 text-label-large font-medium whitespace-nowrap",
+              "state-layer touch-target focus-inset inline-flex min-w-24 items-center justify-center px-4 text-label-large font-medium whitespace-nowrap",
               "transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
-              i === 0 &&
-                "rounded-s-full max-[18rem]:rounded-none max-[18rem]:rounded-t-large",
+              stacked && "min-h-touch-target",
+              i === 0 && (stacked ? "rounded-t-large" : "rounded-s-full"),
               i === options.length - 1 &&
-                "rounded-e-full max-[18rem]:rounded-none max-[18rem]:rounded-b-large",
+                (stacked ? "rounded-b-large" : "rounded-e-full"),
+              i > 0 && "border-outline-variant",
               i > 0 &&
-                "border-s-(length:--spacing-field-border) border-outline-variant max-[18rem]:border-s-0 max-[18rem]:border-t-(length:--spacing-field-border)",
+                (stacked
+                  ? "border-t-(length:--spacing-field-border)"
+                  : "border-s-(length:--spacing-field-border)"),
               // R18: an inset ring on the selected fill takes its content colour.
               checked
                 ? "bg-primary-container text-on-primary-container focus-visible:outline-on-primary-container"

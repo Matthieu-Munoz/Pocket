@@ -231,6 +231,9 @@ describe("globals.css", () => {
     expect(picker).toContain("border-radius: var(--radius-medium)");
     expect(picker).toContain("position-area: block-end span-inline-end");
     expect(picker).toMatch(/&::backdrop \{\s*background: transparent/);
+    // never taller than the side it opens on, the one with more room
+    expect(picker).toContain("calc(100% - 0.25rem)");
+    expect(picker).toContain("position-try-order: most-block-size");
   });
 
   it("slides the sheet up and fades it, moving only without reduced motion", () => {
