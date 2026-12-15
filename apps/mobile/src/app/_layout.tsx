@@ -22,6 +22,7 @@ import { useReducedMotion } from "react-native-reanimated";
 import { hasSession, routeFor, useSession } from "@/data/auth";
 import { localController } from "@/data/local-store/device";
 import { useKeysRedirect } from "@/keys";
+import { PendingPairing } from "@/keys/PendingPairing";
 import { useNotificationsBootstrap } from "@/notifications";
 import { LockGate } from "@/safety";
 import { useSyncModeWatch } from "@/sync-mode/watch";
@@ -189,8 +190,13 @@ function RootNavigator() {
             <Stack.Screen key={name} name={name} />
           ))}
         </Stack>
+        {/* A pairing code a link brought asks first, under the app lock; the
+            launch's other dialogs follow. */}
+        <PendingPairing
+          ready={splashDone}
+          otherwise={updateDialog ?? remindersDialog}
+        />
       </SnackbarHost>
-      {splashDone ? (updateDialog ?? remindersDialog) : null}
       {splashDone ? null : (
         <AnimatedSplash
           mode={mode === "still" ? "still" : "animate"}

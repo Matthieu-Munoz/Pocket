@@ -65,6 +65,7 @@ function fakes(envelope?: { epoch: number; blob: string }) {
       api: api as never,
       provider,
       label: "Pixel 8",
+      origin: "http://10.0.2.2:3000",
       deviceKeys: { read: async () => null, keep: async () => {} },
     },
   };
@@ -74,7 +75,9 @@ describe("this phone joining a Pocket", () => {
   it("by a code: registers, then opens the pairing", async () => {
     const { calls, deps } = fakes();
     const pairing = await openThisPhonePairing(deps);
-    expect(pairing.qr.startsWith("pocket:pair:v1:")).toBe(true);
+    expect(pairing.qr.startsWith("http://10.0.2.2:3000/appareil#v1:")).toBe(
+      true,
+    );
     expect(calls.indexOf("devicesRegister")).toBeLessThan(
       calls.indexOf("pairingsCreate"),
     );

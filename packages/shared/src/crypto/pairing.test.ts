@@ -13,7 +13,9 @@ import {
   encodePairingAnswer,
   finishPairing,
   openPairingPayload,
+  PAIRING_PATH,
   pairingKeyOf,
+  pairingUrl,
   parsePairingQr,
   sealPairingPayload,
   startPairing,
@@ -106,6 +108,79 @@ describe("pairing", () => {
       `${V.pairing.qr}:extra`,
     ]) {
       expect(() => parsePairingQr(bad), bad).toThrow(CryptoError);
+    }
+  });
+
+  it("the code as an address: its parts after # on the server that made it, read back the same", () => {
+    const qr = parsePairingQr(V.pairing.qr);
+    const rest = V.pairing.qr.slice("pocket:pair:".length);
+    expect(PAIRING_PATH).toBe("/appareil");
+    expect(pairingUrl("https://pocket.example", qr)).toBe(
+      `https://pocket.example/appareil#${rest}`,
+    );
+    expect(pairingUrl("https://pocket.example/", qr)).toBe(
+      `https://pocket.example/appareil#${rest}`,
+    );
+    for (const origin of [
+      "https://pocket.example",
+      "https://pocket.example:8443",
+      "HTTPS://Pocket.Example",
+      "http://localhost:3000",
+      "http://127.0.0.1:3000",
+      "http://10.0.2.2:3077",
+      "http://192.168.1.20:3000",
+      "http://172.16.0.4",
+      "http://172.31.255.4",
+      "http://[::1]:3000",
+    ]) {
+      expect(parsePairingQr(pairingUrl(origin, qr)), origin).toEqual(qr);
+    }
+    // The public page's button, and the old text.
+    expect(parsePairingQr(`pocket://appareil#${rest}`)).toEqual(qr);
+    expect(parsePairingQr(V.pairing.qr)).toEqual(qr);
+  });
+
+  it("refuses an address that isn't exactly a pairing code's", () => {
+    const rest = V.pairing.qr.slice("pocket:pair:".length);
+    const [, id, publicKey, secret] = rest.split(":") as [
+      string,
+      string,
+      string,
+      string,
+    ];
+    const at = "https://pocket.example";
+    for (const bad of [
+      `${at}/#${rest}`,
+      `${at}/ajouter#${rest}`,
+      `${at}/appareil/x#${rest}`,
+      `${at}/Appareil#${rest}`,
+      `${at}/appareil`,
+      `${at}/appareil#`,
+      `${at}/appareil?${rest}`,
+      `${at}/appareil?code=${rest}`,
+      `${at}/appareil?x=1#${rest}`,
+      `${at}/appareil#v1:${id}:${publicKey}`,
+      `${at}/appareil#v1:${id}::${secret}`,
+      `${at}/appareil#${id}:${publicKey}:${secret}`,
+      `${at}/appareil#v2:${id}:${publicKey}:${secret}`,
+      `${at}/appareil#${rest}:extra`,
+      `${at}/appareil#${rest}#`,
+      `https:///appareil#${rest}`,
+      `https://me@pocket.example/appareil#${rest}`,
+      `ftp://pocket.example/appareil#${rest}`,
+      `pocket://ajouter#${rest}`,
+      `pocket://appareil?${rest}`,
+      // http only where a server runs in development.
+      `http://pocket.example/appareil#${rest}`,
+      `http://8.8.8.8/appareil#${rest}`,
+      `http://172.32.0.1/appareil#${rest}`,
+      `http://localhost.evil.example/appareil#${rest}`,
+      `http://10.0.0.1.evil.example/appareil#${rest}`,
+      `http://192.168.1.999999/appareil#${rest}`,
+    ]) {
+      expect(() => parsePairingQr(bad), bad).toThrow(
+        expect.objectContaining({ reason: "format" }),
+      );
     }
   });
 

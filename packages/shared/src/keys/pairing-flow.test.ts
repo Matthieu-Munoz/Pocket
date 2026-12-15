@@ -20,6 +20,7 @@ import {
 } from "./pairing-flow";
 
 const PAIRING_ID = "0193c7a2-5a1b-7c3d-8e4f-123456789abc" as Id;
+const ORIGIN = "https://pocket.example";
 
 /** The relay's pairings in memory: created, approved once, read once. */
 function fakeRelay() {
@@ -62,11 +63,15 @@ describe("pairing a new device", () => {
   it("shows a code carrying the device's own public key, then gets the key once approved", async () => {
     const { api } = fakeRelay();
     const pair = await node.x25519.generate();
-    const started = await openPairing(node, api, pair);
+    const started = await openPairing(node, api, ORIGIN, pair);
     const code = parsePairingQr(started.qr);
     expect(code.pairingId).toBe(PAIRING_ID);
     expect(bytesToHex(code.publicKey)).toBe(bytesToHex(pair.publicKey));
-    expect(started.qr.length).toBeLessThan(120);
+    // An address on the server that made it, the code's parts after the #.
+    expect(started.qr.startsWith(`${ORIGIN}/appareil#v1:${PAIRING_ID}:`)).toBe(
+      true,
+    );
+    expect(started.qr.length).toBeLessThan(160);
 
     expect(await pollPairing(node, api, started)).toEqual({
       status: "waiting",
@@ -85,7 +90,7 @@ describe("pairing a new device", () => {
 
   it("refuses an answer made without the code's secret (a server's own key)", async () => {
     const { api, pairings } = fakeRelay();
-    const started = await openPairing(node, api);
+    const started = await openPairing(node, api, ORIGIN);
     const forged = await node.x25519.generate();
     pairings.set(PAIRING_ID, {
       payload: bytesToBase64url(
@@ -99,7 +104,7 @@ describe("pairing a new device", () => {
 
   it("says gone when the code expired", async () => {
     const { api, pairings } = fakeRelay();
-    const started = await openPairing(node, api);
+    const started = await openPairing(node, api, ORIGIN);
     pairings.clear();
     expect(await pollPairing(node, api, started)).toEqual({ status: "gone" });
     await expect(
@@ -110,7 +115,7 @@ describe("pairing a new device", () => {
   // Phase 7, R2: the pairing expiring while the approving phone scans.
   it("expired between the scan and Ajouter: the answer is refused (404), nothing sealed reaches anyone", async () => {
     const { api, pairings } = fakeRelay();
-    const started = await openPairing(node, api);
+    const started = await openPairing(node, api, ORIGIN);
     // Scanned and read: a Pocket code, then the pairing expires.
     expect(isPocketCode(started.qr)).toBe(true);
     pairings.delete(PAIRING_ID);
@@ -123,12 +128,12 @@ describe("pairing a new device", () => {
 
   it("expired after Ajouter, before the new device read it: gone; a new code opens a new pairing the old answer can't open", async () => {
     const { api, pairings } = fakeRelay();
-    const first = await openPairing(node, api);
+    const first = await openPairing(node, api, ORIGIN);
     await answerPairing(node, api, first.qr, handover());
     const stale = pairings.get(PAIRING_ID)?.payload as string;
     pairings.delete(PAIRING_ID);
     expect(await pollPairing(node, api, first)).toEqual({ status: "gone" });
-    const second = await openPairing(node, api);
+    const second = await openPairing(node, api, ORIGIN);
     expect(second.qr).not.toBe(first.qr);
     // The relay put back the stale answer: it doesn't open with the new secret.
     pairings.set(PAIRING_ID, { payload: stale });
@@ -139,7 +144,7 @@ describe("pairing a new device", () => {
 
   it("Ajouter tapped twice: the second is refused (409), the new device reads one answer", async () => {
     const { api } = fakeRelay();
-    const started = await openPairing(node, api);
+    const started = await openPairing(node, api, ORIGIN);
     await answerPairing(node, api, started.qr, handover());
     await expect(
       answerPairing(node, api, started.qr, handover()),
@@ -150,7 +155,7 @@ describe("pairing a new device", () => {
 
   it("the handover opens with finishPairing too", async () => {
     const { api, pairings } = fakeRelay();
-    const started = await openPairing(node, api);
+    const started = await openPairing(node, api, ORIGIN);
     await answerPairing(node, api, started.qr, handover());
     const payload = pairings.get(PAIRING_ID)?.payload as string;
     const bytes = base64urlToBytes(payload);
@@ -165,7 +170,7 @@ describe("pairing a new device", () => {
 describe("reading a scanned code", () => {
   it("knows a Pocket code from anything else", async () => {
     const { api } = fakeRelay();
-    const started = await openPairing(node, api);
+    const started = await openPairing(node, api, ORIGIN);
     expect(isPocketCode(started.qr)).toBe(true);
     expect(isPocketCode("https://example.com")).toBe(false);
     expect(isPocketCode("pocket:pair:v1:nope")).toBe(false);
@@ -174,7 +179,7 @@ describe("reading a scanned code", () => {
   it("names the new device by the public key it registered, never by a guess", async () => {
     const { api } = fakeRelay();
     const pair = await node.x25519.generate();
-    const started = await openPairing(node, api, pair);
+    const started = await openPairing(node, api, ORIGIN, pair);
     const device = (over: Partial<Device>): Device => ({
       id: "00000000-0000-7000-8000-000000000001" as Id,
       platform: "web",
@@ -200,7 +205,7 @@ describe("reading a scanned code", () => {
       }),
     ];
     expect(labelForCode(started.qr, devices, me)).toBe("Firefox sur Mac");
-    const other = await openPairing(node, api);
+    const other = await openPairing(node, api, ORIGIN);
     // A code from a pair no device registered: no name, not the newest one.
     expect(labelForCode(other.qr, devices, me)).toBeNull();
     expect(labelForCode(other.qr, [devices[0] as Device], me)).toBeNull();

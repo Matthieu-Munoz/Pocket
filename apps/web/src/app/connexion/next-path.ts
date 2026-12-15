@@ -3,14 +3,17 @@
 // kept: an open redirect through /connexion?next=https://… would make the
 // sign-in page a phishing relay (accounts plan, Review Focus 5). Restored
 // from 8b5fddf's login/next-path.ts, with /connexion in place of /login.
+import { PAIRING_PATH } from "@pocket/shared";
 
 export const SIGN_IN_PATH = "/connexion";
 
-/** The pages anyone may open: sign-in, privacy, how to delete an account. */
+/** The pages anyone may open: sign-in, privacy, how to delete an account, a pairing code. */
 const PUBLIC_PATHS = new Set([
   SIGN_IN_PATH,
   "/confidentialite",
   "/compte/supprimer",
+  // Where a pairing code leads a browser (pairing.md).
+  PAIRING_PATH,
 ]);
 
 export function isPublicPath(pathname: string): boolean {

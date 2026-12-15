@@ -15,6 +15,8 @@ import {
   createApiClient,
   dataKeyFromWords,
   type FetchLike,
+  KEYS_COPY,
+  parsePairingQr,
   rosterFrom,
   webCryptoProvider,
 } from "@pocket/shared";
@@ -27,7 +29,7 @@ import {
   skipShots,
   test,
 } from "./fixtures";
-import { createE2eAccount, sessionState } from "./session";
+import { createE2eAccount, SIGNED_OUT, sessionState } from "./session";
 import { unlockStore } from "./store";
 import { synced } from "./store-world";
 import { seedEncrypted } from "./world";
@@ -399,7 +401,10 @@ test.describe("adding a browser", () => {
     const tile = second.locator("[data-pairing-code]");
     await expect(tile).toBeVisible();
     const qr = (await tile.getAttribute("data-pairing-code")) as string;
-    expect(qr).toMatch(/^pocket:pair:v1:/);
+    // An address on this server (owner round 4): any scanner opens it.
+    expect(
+      qr.startsWith(`${new URL(baseURL as string).origin}/appareil#v1:`),
+    ).toBe(true);
     const me = await api.me();
     await answerPairing(provider, api, qr, {
       dataKey,
@@ -410,11 +415,94 @@ test.describe("adding a browser", () => {
       timeout: 15_000,
     });
     // The code is read once: the pairing is gone.
-    const pairingId = qr.split(":")[3] as string;
+    const pairingId = parsePairingQr(qr).pairingId;
     await expect(
       api.pairingsPoll({ params: { id: pairingId } }),
     ).rejects.toMatchObject({ status: 404 });
     for (const c of contexts) await c.close();
+  });
+});
+
+// The code's address opened in a browser (owner round 4; pairing.md § The
+// code's page): a phone without Pocket, or a scanner that shows the web.
+test.describe("the code's public page", () => {
+  test.use({ storageState: SIGNED_OUT });
+  const { id, publicKey, secret } = {
+    id: "0193a5b2-7c00-7000-8000-0000000000aa",
+    publicKey: "FbYJk4ZN6W6KASsA1K5bKB-Rfl0Odvak2KuO0_gxqBo",
+    secret: "yM_W3eTr8vkABw4VHCMqMQ",
+  };
+  const CODE = `v1:${id}:${publicKey}:${secret}`;
+
+  test("signed out: what the code is for and Ouvrir dans Pocket; the code leaves the address bar and reaches no one", async ({
+    page,
+    request,
+  }) => {
+    const answer = await request.get("/appareil", { maxRedirects: 0 });
+    expect(answer.status()).toBe(200);
+    expect(await answer.text()).toMatch(/<meta name="robots" content="noindex/);
+
+    const said: string[] = [];
+    const sent: string[] = [];
+    page.on("console", (message) => said.push(message.text()));
+    page.on("request", (r) =>
+      sent.push(
+        `${r.url()} ${JSON.stringify(r.headers())} ${r.postData() ?? ""}`,
+      ),
+    );
+    const opened = await page.goto(`/appareil#${CODE}`);
+    expect(opened?.status()).toBe(200);
+    await expect(
+      page.getByRole("heading", { level: 1, name: KEYS_COPY.codePageTitle }),
+    ).toBeVisible();
+    await expect(page.getByText(KEYS_COPY.codePageBody)).toBeVisible();
+    const open = page.getByRole("link", { name: KEYS_COPY.openInPocket });
+    await expect(open).toHaveAttribute("href", `pocket://appareil#${CODE}`);
+    await expect
+      .poll(() => page.evaluate(() => location.href))
+      .not.toContain("#");
+    expect(new URL(page.url()).pathname).toBe("/appareil");
+    await page.waitForLoadState("networkidle");
+    await expectAccessible(page, "the code's public page");
+    expect(sent.length).toBeGreaterThan(0);
+    for (const part of [id, publicKey, secret]) {
+      expect(sent.filter((line) => line.includes(part))).toEqual([]);
+      expect(said.filter((line) => line.includes(part))).toEqual([]);
+    }
+    expect(said.filter((t) => /Content Security Policy/i.test(t))).toEqual([]);
+    await shoot(page, "code-page");
+  });
+
+  test("no code, or a broken one: Ce code est incomplet; a whole one after it opens", async ({
+    page,
+  }) => {
+    const open = page.getByRole("link", { name: KEYS_COPY.openInPocket });
+    for (const hash of ["", `#v1:${id}:${publicKey}`, `#v2${CODE.slice(2)}`]) {
+      await page.goto("about:blank");
+      await page.goto(`/appareil${hash}`);
+      await expect(page.getByText(KEYS_COPY.codeIncomplete)).toBeVisible();
+      await expect(open).toHaveCount(0);
+    }
+    await shoot(page, "code-page-incomplete");
+    // The same tab, another code scanned: only the # changes.
+    await page.evaluate((code) => {
+      location.hash = code;
+    }, CODE);
+    await expect(open).toHaveAttribute("href", `pocket://appareil#${CODE}`);
+    await expect(page.getByText(KEYS_COPY.codeIncomplete)).toHaveCount(0);
+  });
+
+  test("/.well-known/assetlinks.json: JSON, no redirect", async ({
+    request,
+  }) => {
+    const res = await request.get("/.well-known/assetlinks.json", {
+      maxRedirects: 0,
+    });
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toMatch(/^application\/json\b/);
+    expect((await res.json())[0].target.package_name).toBe(
+      "fr.matthieumnz.pocket",
+    );
   });
 });
 

@@ -27,11 +27,14 @@ type JoinDeps<K extends keyof ApiClient> = {
 
 /** The phone being added: its code, with the pair it keeps, shown as a QR. */
 export async function openThisPhonePairing(
-  deps: JoinDeps<"pairingsCreate" | "pairingsApprove" | "pairingsPoll">,
+  deps: JoinDeps<"pairingsCreate" | "pairingsApprove" | "pairingsPoll"> & {
+    /** The server this phone talks to: the code is an address on it. */
+    origin: string;
+  },
 ): Promise<OpenPairing> {
   await ensurePhoneDevice(deps);
   const pair = await phonePair(deps.provider, deps.deviceKeys);
-  return openPairing(deps.provider, deps.api, pair);
+  return openPairing(deps.provider, deps.api, deps.origin, pair);
 }
 
 /** _J’ai mes 12 mots_: the data key from the Pocket's envelope (WrongWordsError, PhraseError, NoEnvelopeError). */

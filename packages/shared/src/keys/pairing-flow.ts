@@ -21,6 +21,7 @@ import {
   decodePairingAnswer,
   encodePairingAnswer,
   finishPairing,
+  pairingUrl,
   parsePairingQr,
 } from "../crypto/pairing";
 import type {
@@ -35,25 +36,30 @@ export type PairingApi = Pick<
   "pairingsCreate" | "pairingsApprove" | "pairingsPoll"
 >;
 
-const PREFIX = "pocket:pair:v1:";
 const SECRET_BYTES = 16;
 
 /** The new device's open pairing: its code, its secret and when it expires. */
 export type OpenPairing = PairingStarted & { expiresAt: string };
 
 /**
- * `POST pairings`, then the code. `keyPair` is the device's registered pair
+ * `POST pairings`, then the code, an address on `origin` (the server this
+ * device talks to: any scanner opens it). `keyPair` is the device's registered pair
  * (the approving phone names the device by it); a fresh one otherwise.
  */
 export async function openPairing(
   p: CryptoProvider,
   api: PairingApi,
+  origin: string,
   keyPair?: { publicKey: Uint8Array; privateKey: KeyHandle },
 ): Promise<OpenPairing> {
   const created = await api.pairingsCreate();
   const pair = keyPair ?? (await p.x25519.generate());
   const secret = p.randomBytes(SECRET_BYTES);
-  const qr = `${PREFIX}${created.id}:${bytesToBase64url(pair.publicKey)}:${bytesToBase64url(secret)}`;
+  const qr = pairingUrl(origin, {
+    pairingId: created.id,
+    publicKey: pair.publicKey,
+    secret,
+  });
   // The same checks the approving side runs.
   parsePairingQr(qr);
   return {

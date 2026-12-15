@@ -22,6 +22,7 @@ import {
   type RotationState,
   rosterFrom,
   rotateKey,
+  settingsResponseOf,
   startRotation,
 } from "@pocket/shared";
 import * as Device from "expo-device";
@@ -47,6 +48,7 @@ import {
 import { syncNow as sendPhase6Queue } from "@/data/sync";
 import { deviceToday } from "@/data/today";
 import { printPage } from "../../modules/pocket-print";
+import type { ApprovalFacts } from "./approval";
 import { type FirstRunChoice, firstRunRoute, startPocket } from "./first-run";
 import { takeHandover } from "./handover";
 import { keyFromWords, openThisPhonePairing } from "./join";
@@ -137,6 +139,7 @@ export function startFirstRun(choice: FirstRunChoice) {
 export const openPhonePairing = (): Promise<OpenPairing> =>
   openThisPhonePairing({
     api: keysApi,
+    origin: API_URL,
     provider,
     label: phoneLabel(),
     deviceKeys,
@@ -252,6 +255,36 @@ export async function approveCode(qr: string): Promise<void> {
     epoch: key.epoch,
     roster: rosterFrom(me.devices),
   });
+}
+
+/** Whether setup is finished on this phone, as far as its store says. */
+async function setupDone(): Promise<boolean> {
+  const controller = localController();
+  const now = controller.getPhase().phase;
+  // A store that settled on not opening is left alone (phone-data.ts).
+  if (now !== "opening" && now !== "ready") return true;
+  const phase = await controller.open();
+  if (phase.phase !== "ready") return true;
+  return settingsResponseOf(phase.store.state).settings.setupDoneAt !== null;
+}
+
+/** What this phone knows when a pairing code comes (`approval.ts`). Nothing is sent: `GET me` only. */
+export async function approvalFacts(): Promise<ApprovalFacts> {
+  const signedIn = (await getSessionToken()) !== null;
+  const key = await currentKey();
+  // A first envelope refused: the Pocket's key is another device's.
+  const usable = key && localController().firstEnvelope() !== "refused";
+  const keyEpoch = usable ? key.epoch : null;
+  if (!signedIn || keyEpoch === null) {
+    return { signedIn, keyEpoch, setupDone: true, me: null };
+  }
+  const done = await setupDone();
+  return {
+    signedIn,
+    keyEpoch,
+    setupDone: done,
+    me: done ? await keysApi.me().catch((error: unknown) => error) : null,
+  };
 }
 
 export const rotations = createRotationStore(SecureStore);

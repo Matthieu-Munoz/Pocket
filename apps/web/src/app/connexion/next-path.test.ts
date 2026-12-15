@@ -44,11 +44,13 @@ describe("signInHref", () => {
 });
 
 describe("isPublicPath", () => {
-  it("is the sign-in, privacy and deletion pages only", () => {
+  it("is the sign-in, privacy, deletion and pairing code pages only", () => {
     expect(isPublicPath("/connexion")).toBe(true);
     expect(isPublicPath("/confidentialite")).toBe(true);
     expect(isPublicPath("/compte/supprimer")).toBe(true);
+    expect(isPublicPath("/appareil")).toBe(true);
     expect(isPublicPath("/")).toBe(false);
+    expect(isPublicPath("/appareil/x")).toBe(false);
     expect(isPublicPath("/plan")).toBe(false);
     expect(isPublicPath("/connexion/x")).toBe(false);
     expect(isPublicPath("/compte")).toBe(false);
