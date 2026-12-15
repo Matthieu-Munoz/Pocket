@@ -6,7 +6,9 @@
 //
 // (the runner builds, makes the worlds and passes the run's env; this
 // config only names its own spec). Figures go to stdout as `F3 …` lines and
-// to /private/tmp/pocket-perf/web.json.
+// to /private/tmp/pocket-perf/web.json; the first unlock with the 12 words
+// (first-unlock.spec.ts, add `first-unlock` to run it alone) as `F3-3 …`
+// lines and to /private/tmp/pocket-perf/web-unlock.json.
 import { defineConfig, devices } from "@playwright/test";
 import type {
   StoreOptions,
