@@ -252,6 +252,12 @@ describe("Comptes (accounts.md § Web layout)", () => {
     expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
   });
 
+  it("draws no meta line for a row without one (H-1)", () => {
+    expect(render()).not.toContain(
+      '<span class="text-body-medium text-on-surface-variant"></span>',
+    );
+  });
+
   it("lets names wrap: no row cuts a name", () => {
     const row = /<a[^>]*href="\/accounts\/[^"]*"[^>]*>((?:(?!<\/a>).)*)<\/a>/g;
     const rows = [...html.matchAll(row)];

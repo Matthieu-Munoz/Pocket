@@ -272,9 +272,11 @@ export function AccountRow({
           <span className="text-body-large text-on-surface">
             {item.view.name}
           </span>
-          <span className="text-body-medium text-on-surface-variant">
-            {item.view.meta}
-          </span>
+          {item.view.meta ? (
+            <span className="text-body-medium text-on-surface-variant">
+              {item.view.meta}
+            </span>
+          ) : null}
           {/* Compact: one column, the balance under the name (audit
               question 7); the trailing amount column from medium. */}
           <MoneyText
@@ -341,9 +343,11 @@ export function AccountHeaderRow({
         <h2 id={headingId} className="text-body-large text-on-surface">
           {item.view.name}
         </h2>
-        <span className="text-body-medium text-on-surface-variant">
-          {item.view.meta}
-        </span>
+        {item.view.meta ? (
+          <span className="text-body-medium text-on-surface-variant">
+            {item.view.meta}
+          </span>
+        ) : null}
       </span>
       <MoneyText cents={item.account.balance} />
     </div>
