@@ -53,7 +53,6 @@ import {
   ACCOUNT_ICONS,
   type PendingItem,
   potAvatar,
-  potsOverText,
 } from "./comptes-model";
 import { accountDetail, loanDetail, potDetail } from "./detail-model";
 import {
@@ -271,7 +270,12 @@ export function AccountDetailScreen({ id }: { id: Id }) {
               // (accounts.md, audit item 14).
               <ListRow
                 leading={<View style={styles.avatarSpace} />}
-                title={potsOverText(-detail.inAccount.unassigned as Cents)}
+                title={ACCOUNTS_COPY.potsOver(
+                  -detail.inAccount.unassigned as Cents,
+                )}
+                spoken={ACCOUNTS_COPY.potsOverSpoken(
+                  -detail.inAccount.unassigned as Cents,
+                )}
               />
             ) : (
               <ListRow
