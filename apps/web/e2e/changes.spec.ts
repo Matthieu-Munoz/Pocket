@@ -261,3 +261,46 @@ test("Plan: a sync's lines and amounts cross-fade, an own change moves; coming b
   expect(on(await seen(), "row-in")).toEqual([]);
   await expect(page.locator("[data-crossfade]")).toHaveCount(0);
 });
+
+test("other figures are not a change: a header's other line, and a dialog's total as it is typed", async ({
+  page,
+}) => {
+  await page.goto(`/activity?line=${exampleIds.lines.sorties}&month=2026-12`);
+  const header = page.getByRole("region", { name: "Sorties" });
+  await expect(header).toBeVisible();
+  await page.waitForTimeout(800);
+  let seen = await watch(page);
+  // Another line in the same header, with no page load between them.
+  await page.evaluate((href) => {
+    const { next } = window as unknown as {
+      next: { router: { push(href: string): void } };
+    };
+    next.router.push(href);
+  }, `/activity?line=${exampleIds.lines.courses}&month=2026-12`);
+  await expect(page.getByRole("region", { name: "Courses" })).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(on(await seen(), "pocket-fade-out")).toEqual([]);
+
+  await page.goto("/plan");
+  await page
+    .getByRole("button", { name: "Plus d’actions", exact: true })
+    .click();
+  await page
+    .getByRole("menuitem", { name: "Paiement en plusieurs fois" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: /^Montant total/ }).fill("900");
+  await dialog.getByRole("textbox", { name: "Nombre de mois" }).fill("3");
+  await dialog.getByRole("radio", { name: "Chaque paiement" }).click();
+  const total = dialog.getByText(/^Montant total/);
+  await expect(total).toContainText("900 €");
+  seen = await watch(page);
+  await dialog
+    .getByRole("textbox", { name: /2026|2027/ })
+    .first()
+    .fill("350");
+  await expect(total).toContainText("950 €");
+  // Under an open dialog a fade starts only after its exit.
+  await page.waitForTimeout(600);
+  expect(on(await seen(), "pocket-fade-out")).toEqual([]);
+});

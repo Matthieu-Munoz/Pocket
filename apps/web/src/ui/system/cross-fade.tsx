@@ -31,6 +31,14 @@ export function SettlingAmounts({
   return <Scope value={scope}>{children}</Scope>;
 }
 
+/**
+ * Inside a dialog: its amounts follow what is typed, at once. The screen's
+ * `SettlingAmounts` under it doesn't reach them.
+ */
+export function LiveAmounts({ children }: { children: ReactNode }) {
+  return <Scope value={null}>{children}</Scope>;
+}
+
 /** Longer than any change plays, a dialog's exit before it included. */
 const ENDED_MS = 1000;
 

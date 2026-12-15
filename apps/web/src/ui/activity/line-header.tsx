@@ -100,6 +100,8 @@ export function LineHeader({ data }: { data: LineHeaderData }) {
           line={data.line}
           group={data.group}
           view={view}
+          // Another month or another line: other figures, not a change.
+          month={`${data.line.id} ${data.month}`}
           href={null}
           onMove={null}
           actions={

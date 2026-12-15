@@ -452,9 +452,10 @@ test.describe("named rows", () => {
     const image = row.locator('img[src="/emoji/1f950.webp"]');
     await expect(image).toBeVisible();
     await expect(image).toHaveAttribute("alt", "");
-    expect(
-      await image.evaluate((img: HTMLImageElement) => img.naturalWidth),
-    ).toBeGreaterThan(0);
+    // Visible before it has loaded: its size comes with the file.
+    await expect
+      .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
     await expectAccessible(page, "Activity, a named row with its Fluent emoji");
 
     await row.click();

@@ -7,6 +7,7 @@ import {
   useId,
   useRef,
 } from "react";
+import { LiveAmounts } from "./cross-fade";
 import { cx } from "./cx";
 
 export type DialogProps = {
@@ -128,7 +129,7 @@ export function Dialog({
   );
   const body = children ? (
     <div id={bodyId} className="text-body-medium text-on-surface-variant">
-      {children}
+      <LiveAmounts>{children}</LiveAmounts>
     </div>
   ) : null;
 
