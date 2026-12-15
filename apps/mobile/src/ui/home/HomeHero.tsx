@@ -200,9 +200,15 @@ export function HomeHero({
   // measure has settled (G-33): it never jumps back to full size, nor does
   // the page under it. `over`: too wide at the last size too.
   const fitKey = `${hero.text}|${hero.look}|${content}|${fontScale}`;
-  const [probe, setProbe] = useState({ key: "", size: HERO.fontSize });
+  const [probe, setProbe] = useState<{ key: string; size: number }>({
+    key: "",
+    size: HERO.fontSize,
+  });
   const probeSize = probe.key === fitKey ? probe.size : HERO.fontSize;
-  const [fit, setFit] = useState({ size: HERO.fontSize, over: false });
+  const [fit, setFit] = useState<{ size: number; over: boolean }>({
+    size: HERO.fontSize,
+    over: false,
+  });
   const wrap = fit.over;
   const scale = fit.size / HERO.fontSize;
 

@@ -1,6 +1,7 @@
-// A transaction row's meta at large text (10-accessibility § Text size and
-// zoom; ledger MF-1): from 130 % the meta words wrap onto more lines instead
-// of being cut; below, Activity's rows keep one line each.
+// A transaction row's texts (10-accessibility § Text size and zoom; ledger
+// MF-1, G-32; audit V3, V4): the meta wraps to a second line before it is
+// cut, and from 130 % onto as many as it needs; there the amount goes under
+// the name, which is never cut. A transfer's amount is quieter than a spend.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
 import type { RowText } from "./days";
@@ -9,7 +10,14 @@ vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
-vi.mock("../pocket/MoneyText", () => ({ MoneyText: () => null }));
+vi.mock("../pocket/MoneyText", async () => {
+  const { Text } = await import("@/test/native-host");
+  return {
+    MoneyText: ({ cents, style }: { cents: number; style?: unknown }) => (
+      <Text style={style}>{`money:${cents}`}</Text>
+    ),
+  };
+});
 vi.mock("./ActivityAvatar", () => ({ ActivityAvatar: () => null }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
@@ -17,6 +25,7 @@ vi.mock("../theme", async () => {
 });
 
 const { TransactionRow } = await import("./TransactionRow");
+const { themeFor } = await import("../theme-map");
 
 const META = "Compte courant";
 const text: RowText = {
@@ -43,10 +52,10 @@ describe("a transaction row's meta", () => {
     device.fontScale = 1;
   });
 
-  it("at 100 %: one line", () => {
+  it("at 100 %: a second line before it is cut (V4)", () => {
     const { words, line } = meta(1);
-    expect(words.props.numberOfLines).toBe(1);
-    expect(line.style.flexWrap).toBe("nowrap");
+    expect(words.props.numberOfLines).toBe(2);
+    expect(line.style.flexWrap).toBe("wrap");
   });
 
   it("at 130 % and 200 %: wraps, never cut", () => {
@@ -55,5 +64,46 @@ describe("a transaction row's meta", () => {
       expect(words.props.numberOfLines).toBeUndefined();
       expect(line.style.flexWrap).toBe("wrap");
     }
+  });
+});
+
+describe("a transaction row's name and amount (G-32)", () => {
+  afterEach(() => {
+    device.fontScale = 1;
+  });
+  const top = (fontScale: number) => {
+    device.fontScale = fontScale;
+    const tree = render(<TransactionRow text={text} />);
+    const name = tree.text("Courses");
+    return { name, row: tree.commonParent(name, tree.text("money:-4520")) };
+  };
+
+  it("at 100 %: side by side, the name on one line", () => {
+    const { name, row } = top(1);
+    expect(row.style.flexDirection).toBe("row");
+    expect(name.props.numberOfLines).toBe(1);
+  });
+
+  it("from 130 %: the amount under the name, the name whole", () => {
+    for (const scale of [Math.fround(1.3), 2]) {
+      const { name, row } = top(scale);
+      expect(row.style.flexDirection).toBe("column");
+      expect(name.props.numberOfLines).toBeUndefined();
+      // A flex name in a column would take no height.
+      expect(name.style.flex).toBeUndefined();
+    }
+  });
+});
+
+describe("a transfer's amount (V3)", () => {
+  it("is onSurfaceVariant; an expense keeps the money text's ink", () => {
+    const color = (neutral: boolean) =>
+      render(
+        <TransactionRow
+          text={{ ...text, amount: { ...text.amount, neutral } }}
+        />,
+      ).text("money:-4520").style.color;
+    expect(color(true)).toBe(themeFor("light").colors.onSurfaceVariant);
+    expect(color(false)).toBeUndefined();
   });
 });
