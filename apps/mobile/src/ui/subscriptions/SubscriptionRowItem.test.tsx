@@ -1,7 +1,7 @@
 // A subscription row at large text (10-accessibility § Text size and zoom).
 // The 7c walk at 200 %: _par an (2,50 € par mois)_ kept its one-line width
 // and squeezed the schedule beside it into a column one letter wide (_T u s
-// l e s a n s_). From 130 % (`stacksAt`) the unit goes under the schedule.
+// l e s a n s_). From 130 % (`stacksAt`) each has its own line.
 // Wave 7g: the amount column is euros a month on every row, what is really
 // paid leads the meta (_29,99 € par an_).
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -67,7 +67,15 @@ describe("A subscription row", () => {
     expect(line(1).style.flexDirection).toBe("row");
   });
 
-  it("puts the unit under the schedule from 130 %", () => {
-    expect(line(1.3).style.flexDirection).toBe("column");
+  it("from 130 %, the unit follows its amount under the name, then the schedule", () => {
+    // Under the schedule it read _29,99 € par an, en mars par mois_ (7g).
+    device.fontScale = 1.3;
+    const tree = render(<SubscriptionRowItem item={item} onPress={() => {}} />);
+    expect(
+      tree.nodes.filter((n) => n.type === "Text").map((n) => n.text),
+    ).toEqual(["Stockage en ligne", "250", "par mois", "29,99 € par an"]);
+    const amount = tree.commonParent(tree.text("250"), tree.text("par mois"));
+    expect(amount.style.flexDirection).toBe("row");
+    expect(line(1.3).style.flexDirection).not.toBe("row");
   });
 });

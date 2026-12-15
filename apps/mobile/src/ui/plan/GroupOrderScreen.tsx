@@ -55,6 +55,8 @@ import { writeErrorMessage } from "./useOnline";
 import { usePlan } from "./usePlan";
 
 const ROOM = springFor(motion.expressive.spatialDefault);
+/** A dropped row reaches its place soon: the order is saved once it has. */
+const LAND = springFor(motion.standard.spatialFast);
 const tick = () => haptic("segmentTick");
 
 /** Every band, from its groups (tests render it without data). */
@@ -205,7 +207,7 @@ function GroupRow({
       const at = to.value;
       dy.value = withSpring(
         rowShift(heights.value, index, index, at),
-        ROOM,
+        LAND,
         () => {
           "worklet";
           if (at === index) from.value = -1;

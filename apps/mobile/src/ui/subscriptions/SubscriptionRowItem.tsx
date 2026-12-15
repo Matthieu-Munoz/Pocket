@@ -5,9 +5,9 @@
 // (_29,99 € par an_), and the unit (_par mois_), then _13,49 € d’habitude, 15,99 € en décembre_ when the month is
 // overridden. The summary stays on one line beside the unit: whole segments
 // drop (bounds, mode, day, months), never an ellipsis; the spoken label keeps
-// the full schedule. From 130 % text (`stacksAt`) the unit goes under the
-// summary (at 200 % it squeezed the summary to one letter a line, the 7c
-// walk). The row opens the line editor.
+// the full schedule. From 130 % text (`stacksAt`) the amount and its unit go
+// under the name, the summary under them (beside it, the unit squeezed the
+// summary to one letter a line, the 7c walk). The row opens the line editor.
 import { fitSegments, joinSegments } from "@pocket/shared";
 import { motion, size, space } from "@pocket/tokens";
 import { useState } from "react";
@@ -49,6 +49,33 @@ export function SubscriptionRowItem({
   };
   const muted = theme.colors.onSurfaceVariant;
   const stacked = stacksAt(fontScale);
+  const name = (
+    <Text
+      style={[
+        textStyle("bodyLarge"),
+        styles.grow,
+        { color: theme.colors.onSurface },
+      ]}
+    >
+      {row.name}
+    </Text>
+  );
+  const amount = (
+    <MoneyText cents={row.column.cents} kind="planned" amountStyle="body" />
+  );
+  const schedule = (
+    <Text
+      onTextLayout={onMetaLayout}
+      style={[textStyle("bodyMedium"), styles.grow, { color: muted }]}
+    >
+      {widenSeparators(summary, textStyle("bodyMedium"))}
+    </Text>
+  );
+  const unit = (
+    <Text style={[textStyle("bodyMedium"), { color: theme.pocket.pencil }]}>
+      {row.column.unit}
+    </Text>
+  );
 
   return (
     <Pressable
@@ -63,38 +90,30 @@ export function SubscriptionRowItem({
     >
       {group ? <GroupAvatar group={group} size="row" /> : null}
       <View style={styles.text}>
-        <View style={styles.line}>
-          <Text
-            style={[
-              textStyle("bodyLarge"),
-              styles.grow,
-              { color: theme.colors.onSurface },
-            ]}
-          >
-            {row.name}
-          </Text>
-          <MoneyText
-            cents={row.column.cents}
-            kind="planned"
-            amountStyle="body"
-          />
-        </View>
-        <View style={stacked ? styles.stacked : styles.line}>
-          <Text
-            onTextLayout={onMetaLayout}
-            style={[textStyle("bodyMedium"), styles.grow, { color: muted }]}
-          >
-            {widenSeparators(summary, textStyle("bodyMedium"))}
-          </Text>
-          <Text
-            style={[textStyle("bodyMedium"), { color: theme.pocket.pencil }]}
-          >
-            {row.column.unit}
-          </Text>
-        </View>
+        {stacked ? (
+          <>
+            {name}
+            <View style={styles.amount}>
+              {amount}
+              {unit}
+            </View>
+            {schedule}
+          </>
+        ) : (
+          <>
+            <View style={styles.line}>
+              {name}
+              {amount}
+            </View>
+            <View style={styles.line}>
+              {schedule}
+              {unit}
+            </View>
+          </>
+        )}
         {row.usual ? (
           <Text style={[textStyle("bodyMedium"), { color: muted }]}>
-            {row.usual}
+            {widenSeparators(row.usual, textStyle("bodyMedium"))}
           </Text>
         ) : null}
       </View>
@@ -118,6 +137,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: space[4],
   },
-  stacked: { flexDirection: "column", gap: space.half },
+  amount: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    columnGap: space[1],
+  },
   grow: { flexShrink: 1 },
 });
