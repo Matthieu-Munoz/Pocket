@@ -41,6 +41,7 @@ import { pressOnce } from "./press-once";
 
 export function FormSheet({
   title,
+  subtitle,
   dirty,
   prose = false,
   onClose,
@@ -48,6 +49,11 @@ export function FormSheet({
   children,
 }: {
   title: string;
+  /**
+   * What the sheet acts on, under the title (_Compte courant_), in the fixed
+   * header: the fields scroll under it, never over it (G-9).
+   */
+  subtitle?: string;
   /** Leaving asks first. */
   dirty: boolean;
   /**
@@ -95,18 +101,34 @@ export function FormSheet({
           >
             <RNHostView matchContents={{ vertical: true }}>
               <View style={[styles.sheet, { paddingBottom: padding }]}>
-                <Text
-                  accessibilityRole="header"
+                <View
                   onLayout={(e) => setTitleHeight(e.nativeEvent.layout.height)}
-                  style={[
-                    textStyle("headlineSmall"),
-                    styles.title,
-                    prose && styles.proseTitle,
-                    { color: theme.colors.onSurface },
-                  ]}
                 >
-                  {title}
-                </Text>
+                  <Text
+                    accessibilityRole="header"
+                    style={[
+                      textStyle("headlineSmall"),
+                      styles.title,
+                      prose && styles.proseTitle,
+                      subtitle !== undefined && styles.titleOverSubtitle,
+                      { color: theme.colors.onSurface },
+                    ]}
+                  >
+                    {title}
+                  </Text>
+                  {subtitle !== undefined ? (
+                    <Text
+                      style={[
+                        textStyle("bodyLarge"),
+                        styles.title,
+                        prose && styles.proseTitle,
+                        { color: theme.colors.onSurfaceVariant },
+                      ]}
+                    >
+                      {subtitle}
+                    </Text>
+                  ) : null}
+                </View>
                 <ScrollView
                   ref={sheetKeyboard.ref}
                   nestedScrollEnabled
@@ -199,6 +221,7 @@ const styles = StyleSheet.create({
   sheet: { paddingTop: 0 },
   title: { paddingHorizontal: space[6], paddingBottom: space[4] },
   proseTitle: { paddingHorizontal: space[4] },
+  titleOverSubtitle: { paddingBottom: space[1] },
   fields: {
     paddingHorizontal: space[4],
     gap: space[4],

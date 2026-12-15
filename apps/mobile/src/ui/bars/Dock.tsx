@@ -360,7 +360,12 @@ function DockTarget({
   );
 }
 
-/** A large (count) badge on a 24dp icon's top-end corner (decorative: the tab says it). */
+/**
+ * A large (count) badge on a 24dp icon's top-end corner (decorative: the tab
+ * says it). Its figure keeps its size at large text: the circle is 16dp, and
+ * the line height, which `maxFontSizeMultiplier` doesn't cap, pushed the
+ * figure out of it at 200 % (G-9).
+ */
 function CountBadge({ label, reduced }: { label: string; reduced: boolean }) {
   const { colors } = useTheme();
   return (
@@ -375,7 +380,7 @@ function CountBadge({ label, reduced }: { label: string; reduced: boolean }) {
       style={[styles.badge, { backgroundColor: colors.primary }]}
     >
       <Text
-        maxFontSizeMultiplier={DOCK_LABEL_SCALE_CAP}
+        allowFontScaling={false}
         style={[
           textStyle("labelSmall"),
           styles.badgeText,

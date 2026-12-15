@@ -32,7 +32,7 @@ import {
   usePocketData,
 } from "../plan/pocket-store";
 import { writeErrorMessage } from "../plan/useOnline";
-import { MoneyText } from "../pocket/MoneyText";
+import { LabelAmountRow } from "../pocket/LabelAmountRow";
 import { settle } from "../settle";
 import { AmountField } from "../system/AmountField";
 import { Button } from "../system/Button";
@@ -195,7 +195,6 @@ export function CorrectSheet({
   onClose: () => void;
 }) {
   const theme = useTheme();
-  const muted = theme.colors.onSurfaceVariant;
   const snackbar = useSnackbar();
   const [typed, setTyped] = useState<Cents | null>(null);
   const [saving, setSaving] = useState(false);
@@ -237,6 +236,7 @@ export function CorrectSheet({
   return (
     <FormSheet
       title={sheet.title}
+      subtitle={name}
       dirty={typed !== null && !saving}
       onClose={onClose}
       action={(close) => (
@@ -250,33 +250,16 @@ export function CorrectSheet({
         </>
       )}
     >
-      <Text style={[textStyle("bodyLarge"), styles.subtitle, { color: muted }]}>
-        {name}
-      </Text>
       <FormError
         message={formError}
         onRetry={() => void save(lastClose.current)}
       />
-      <View
-        accessible
-        accessibilityLabel={`${sheet.pocketLabel}, ${formatMoney(current, { centsMode: "always", sign: loan ? "none" : "negativeOnly" })}`}
-        style={styles.pocketRow}
-      >
-        <Text
-          style={[
-            textStyle("bodyLarge"),
-            styles.grow,
-            { color: theme.colors.onSurface },
-          ]}
-        >
-          {sheet.pocketLabel}
-        </Text>
-        <MoneyText
-          cents={current}
-          kind="real"
-          sign={loan ? "none" : "negativeOnly"}
-        />
-      </View>
+      <LabelAmountRow
+        label={sheet.pocketLabel}
+        cents={current}
+        sign={loan ? "none" : "negativeOnly"}
+        spoken={`${sheet.pocketLabel}, ${formatMoney(current, { centsMode: "always", sign: loan ? "none" : "negativeOnly" })}`}
+      />
       <AmountField
         label={sheet.fieldLabel}
         value={typed}
@@ -301,7 +284,4 @@ export function CorrectSheet({
 
 const styles = StyleSheet.create({
   start: { alignItems: "flex-start", marginStart: -space[4] },
-  subtitle: { marginTop: -space[3] },
-  pocketRow: { flexDirection: "row", alignItems: "center", gap: space[2] },
-  grow: { flex: 1 },
 });

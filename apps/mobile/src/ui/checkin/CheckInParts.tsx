@@ -19,6 +19,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { TransactionRow } from "../activity/TransactionRow";
 import { textStyle } from "../fonts";
 import { GroupAvatar } from "../plan/GroupAvatar";
+import { LabelAmountRow } from "../pocket/LabelAmountRow";
 import { MoneyText } from "../pocket/MoneyText";
 import { AmountField } from "../system/AmountField";
 import { Button } from "../system/Button";
@@ -116,18 +117,7 @@ export function MonthLine({
       style={styles.monthLine}
       testID="checkin-month"
     >
-      <View style={styles.monthTop}>
-        <Text
-          style={[
-            textStyle("bodyMedium"),
-            styles.grow,
-            { color: colors.onSurface },
-          ]}
-        >
-          {title}
-        </Text>
-        <MoneyText cents={leftToSpend} kind="real" amountStyle="body" />
-      </View>
+      <LabelAmountRow label={title} cents={leftToSpend} textRole="bodyMedium" />
       <Text
         style={[textStyle("bodySmall"), { color: colors.onSurfaceVariant }]}
       >
@@ -295,29 +285,17 @@ export function BalanceSection({
   onCorrect: () => void;
   onSame: () => void;
 }) {
-  const { colors } = useTheme();
   if (checked)
     return <Note testID="checkin-balance-checked">{C.balanceChecked}</Note>;
   const preview = typed === null ? null : correctPreview(step.balance, typed);
   const busy = saving !== null;
   return (
     <View style={styles.balance} testID="checkin-balance">
-      <View
-        accessible
-        accessibilityLabel={`${C.balanceInPocket}, ${spokenMoney(step.balance)}`}
-        style={styles.monthTop}
-      >
-        <Text
-          style={[
-            textStyle("bodyLarge"),
-            styles.grow,
-            { color: colors.onSurface },
-          ]}
-        >
-          {C.balanceInPocket}
-        </Text>
-        <MoneyText cents={step.balance} kind="real" />
-      </View>
+      <LabelAmountRow
+        label={C.balanceInPocket}
+        cents={step.balance}
+        spoken={`${C.balanceInPocket}, ${spokenMoney(step.balance)}`}
+      />
       <AmountField
         label={C.bankBalance}
         value={typed}
@@ -389,7 +367,6 @@ const styles = StyleSheet.create({
     paddingTop: space[2],
     gap: space[1],
   },
-  monthTop: { flexDirection: "row", alignItems: "center", gap: space[2] },
   note: { paddingHorizontal: space[4], paddingVertical: space[1] },
   noteBare: { paddingVertical: space[1] },
   chips: {
