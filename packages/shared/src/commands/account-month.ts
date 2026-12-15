@@ -325,7 +325,14 @@ export function placeAgain(
     ) {
       target = byDate(after);
     }
-    const across = acrossFirstMonth(row, month, first, before, after);
+    const across = acrossFirstMonth(
+      row,
+      lineAfter,
+      month,
+      first,
+      before,
+      after,
+    );
     if (across !== null && !closed.has(month) && !closed.has(across)) {
       target = across;
     } else if (!isOpen(month) || !isOpen(target)) target = month;
@@ -360,10 +367,13 @@ export function placeAgain(
  *
  * Out of the first month, an automatic entry goes by the day it was due, and
  * an item validated for a month of Pocket stays: it settles that month,
- * however early it was paid (the vouchers of 2 December, due 2 January).
+ * however early it was paid (the vouchers of 2 December, due 2 January). So
+ * does the entry of a bill that isn't paid every month for good
+ * (`countsItsPayments`): its first month would log it once more.
  */
 function acrossFirstMonth(
   row: TxRow,
+  line: Line | undefined,
   month: MonthKey,
   first: MonthKey,
   before: RowContext,
@@ -379,10 +389,20 @@ function acrossFirstMonth(
   }
   const settles = due === null && (row.occurrenceMonth ?? "") >= first;
   if (month !== first || settles) return null;
+  if (due !== null && line && countsItsPayments(line)) return null;
   // As the form gives it: a few days before the line's day, it stays.
   const target = countsForMonth(dated, after.lines, after);
   return target < first ? target : null;
 }
+
+/**
+ * A dated line whose payments are counted: a one-off, a yearly line, one every
+ * few months, or a monthly one with an end (a purchase in 4).
+ */
+export const countsItsPayments = (line: Line) =>
+  line.dueDay !== null &&
+  DATED_LINE_KINDS.includes(line.kind) &&
+  (line.frequency !== "monthly" || line.endMonth !== null);
 
 /**
  * A line archived before the later month began isn't planned there: the

@@ -63,7 +63,7 @@ import type { AutomaticEntry } from "../engine/types";
 import { idFor } from "../local/ids";
 import type { DataOf } from "../local/records";
 import type { LocalState } from "../local/types";
-import { entryDueOf, repayWrites } from "./account-month";
+import { countsItsPayments, entryDueOf, repayWrites } from "./account-month";
 import {
   closedMonthsOf,
   ledgerCalendar,
@@ -304,7 +304,7 @@ function loggedFor(line: Line, row: TxRow): boolean {
 }
 
 /** A payment's entries, and the month that plans it (null: none does). */
-type Payment = { rows: TxRow[]; month: MonthKey | null };
+type Payment = { line: Line; rows: TxRow[]; month: MonthKey | null };
 
 /**
  * The automatic entries by payment (`paymentOfEntry`), those the line's
@@ -341,7 +341,7 @@ function paymentsOf(
     );
     if (new Set(inPlace.map(dueOnOf)).size > 1) return [];
     const month = planned.find((m) => m !== null) ?? null;
-    return [{ rows, month }];
+    return [{ line, rows, month }];
   });
 }
 
@@ -353,7 +353,10 @@ function paymentsOf(
  *   if they had been one record. The others go, off their line: their month
  *   is free for its own payment, and nothing reads them as deleted by hand.
  * - Alone, as it was logged, in a month that doesn't plan it: it moves to the
- *   one that does, as `placeAgain` would have moved it. Both months open.
+ *   one that does, as `placeAgain` would have moved it. Both months open. On
+ *   a line that counts its payments (`countsItsPayments`), only into a month
+ *   none has settled: beside another, the month it left would be paid again,
+ *   and a purchase in 3 paid 4 times.
  */
 export function settleEntries(
   state: LocalState,
@@ -366,7 +369,9 @@ export function settleEntries(
   const closed = new Set(closedMonthsOf(state));
   const writes = new LedgerWrites();
   let now = state;
-  for (const { rows, month } of paymentsOf(state, first, calendar)) {
+  // A month taken by an entry that moves on is free once it has: those wait.
+  let waiting: Payment[] = [];
+  const settle = ({ line, rows, month }: Payment) => {
     const row = rows[0] as TxRow;
     let these: RecordWrite[];
     if (rows.length > 1) {
@@ -376,14 +381,18 @@ export function settleEntries(
         notes: [],
       }));
       // Refused (a pot gone since): both stay, for the person to see.
-      if ("error" in out) continue;
+      if ("error" in out) return;
       these = out.writes;
     } else {
       // Changed since it was logged: its month may be the person's.
-      if (row.updatedAt !== row.createdAt) continue;
+      if (row.updatedAt !== row.createdAt) return;
       const counted = countedMonthOf(row, calendar);
-      if (month === null || month === counted) continue;
-      if (closed.has(month) || closed.has(counted)) continue;
+      if (month === null || month === counted) return;
+      if (closed.has(month) || closed.has(counted)) return;
+      if (countsItsPayments(line) && hasRowIn(now, line.id, month, calendar)) {
+        waiting.push({ line, rows, month });
+        return;
+      }
       these = [
         rowWrite("transaction", {
           ...row,
@@ -395,9 +404,29 @@ export function settleEntries(
     }
     writes.put(...these);
     now = ledgerWithWrites(now, these, ctx);
-  }
+  };
+  let todo = paymentsOf(state, first, calendar);
+  let before: number;
+  do {
+    before = todo.length;
+    waiting = [];
+    for (const payment of todo) settle(payment);
+    todo = waiting;
+  } while (todo.length < before);
   return writes.list();
 }
+
+/** Whether the line has a row in the month, a deleted one included: its payment is settled. */
+const hasRowIn = (
+  state: LocalState,
+  lineId: Id,
+  month: MonthKey,
+  ctx: RowContext,
+): boolean =>
+  state.records("transaction").some((record) => {
+    const row = transactionRowOf(record);
+    return row?.lineId === lineId && countedMonthOf(row, ctx) === month;
+  });
 
 /** Which of a payment's entries stays: counting for its month, then logged for it, then the lower id. */
 const betterEntry =

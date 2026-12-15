@@ -1158,6 +1158,148 @@ describe("the days before the budget's first month", () => {
     ]);
   });
 
+  describe("a line that isn't paid every month for good is paid no more for it", () => {
+    /** What the automatic bill of 780 € is, the first month planning it. */
+    const SHAPES: [string, Partial<Line>, string[]][] = [
+      ["a one-off", { frequency: "once", anchorMonth: DEC }, []],
+      ["a yearly bill", { frequency: "yearly", anchorMonth: DEC }, []],
+      [
+        "one every 2 months",
+        { frequency: "every2", anchorMonth: DEC },
+        ["2027-03-03"],
+      ],
+      [
+        "a purchase in 3",
+        { endMonth: FEB, instalmentCount: 3, instalmentTotal: 234000 },
+        ["2027-02-03", "2027-03-03"],
+      ],
+      ["a bill with an end", { endMonth: JAN }, ["2027-02-03"]],
+    ];
+    const CHANGES: [string, () => void, () => void][] = [
+      [
+        "its account",
+        () => {
+          setDay(2);
+        },
+        () => {
+          setDay(null);
+        },
+      ],
+      [
+        "the line's account",
+        () => {
+          setDay(2);
+        },
+        () => {
+          ledger.ok({
+            type: "line.patch",
+            id: L.loyer,
+            body: { defaultAccountId: CURRENT },
+          });
+        },
+      ],
+    ];
+    const run = (day: string) => {
+      ledger.today = d(day);
+      ledger.ok({ type: "automatic.materialize" });
+    };
+
+    it.each(
+      SHAPES.flatMap((shape) =>
+        CHANGES.map((change) => [shape[0], change[0], shape, change] as const),
+      ),
+    )("%s, back by %s", (_shape, _change, [, line, next], [, go, back]) => {
+      world();
+      rent({ automatic: true, startMonth: DEC, ...line });
+      go();
+      run("2026-12-15");
+      expect(rentRows()).toEqual([["2026-12-03", DEC]]);
+      const before = balances();
+      back();
+      expect(rentRows()).toEqual([["2026-12-03", DEC]]);
+      run("2026-12-15");
+      expect(balances()).toEqual(before);
+      for (const day of ["2027-01-03", "2027-02-03", "2027-03-03"]) {
+        run(day);
+        run(day);
+      }
+      run("2027-04-20");
+      expect(rentRows().map(([date]) => date)).toEqual(["2026-12-03", ...next]);
+    });
+
+    it("the line goes to an account on another day once two are logged: janvier's stays janvier's", () => {
+      for (const startDay of [null, 4, 10]) {
+        world();
+        rent({ automatic: true, startMonth: DEC, ...SHAPES[3]?.[1] });
+        setDay(2);
+        if (startDay !== null) setDay(startDay, CURRENT);
+        run("2027-01-03");
+        ledger.ok({
+          type: "line.patch",
+          id: L.loyer,
+          body: { defaultAccountId: CURRENT },
+        });
+        for (const day of ["2027-01-03", "2027-02-03", "2027-06-20"]) {
+          run(day);
+          run(day);
+        }
+        expect(rentRows()).toEqual([
+          ["2026-12-03", DEC],
+          ["2027-01-03", JAN],
+          ["2027-03-03", FEB],
+        ]);
+      }
+    });
+
+    it("any days, there and back, at any time (property)", () => {
+      const change = fc.oneof(
+        fc
+          .tuple(
+            fc.constantFrom(null, 1, 2, 3, 4, 10),
+            fc.constantFrom(CARD, CURRENT),
+          )
+          .map(([startDay, account]) => () => {
+            setDay(startDay, account);
+          }),
+        fc.constantFrom(CARD, CURRENT).map((defaultAccountId) => () => {
+          ledger.ok({
+            type: "line.patch",
+            id: L.loyer,
+            body: { defaultAccountId },
+          });
+        }),
+      );
+      const count = (shape: string) =>
+        shape === "a purchase in 3" ? 3 : shape === "a one-off" ? 1 : null;
+      fc.assert(
+        fc.property(
+          fc.constantFrom(...SHAPES.filter(([name]) => count(name) !== null)),
+          fc.array(fc.tuple(change, fc.integer({ min: 0, max: 25 })), {
+            minLength: 1,
+            maxLength: 6,
+          }),
+          ([name, line], changes) => {
+            world();
+            rent({ automatic: true, startMonth: DEC, ...line });
+            let at = Date.parse("2026-12-15");
+            const today = () => new Date(at).toISOString().slice(0, 10);
+            for (const [apply, days] of changes) {
+              apply();
+              run(today());
+              at += days * 86_400_000;
+              run(today());
+            }
+            run("2027-06-20");
+            expect(rentRows().length).toBeLessThanOrEqual(
+              count(name) as number,
+            );
+          },
+        ),
+        { numRuns: 150 },
+      );
+    }, 60_000);
+  });
+
   it("the same when the line changes account", () => {
     world();
     const row = add("2026-12-03");
