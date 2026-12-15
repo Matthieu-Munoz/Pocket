@@ -135,6 +135,21 @@ vi.mock("./old-store-release", () => ({
   },
 }));
 
+// The plain export's folder picker and file (the device's): what was saved.
+const exported = vi.hoisted(() => ({
+  folder: "content://exports" as string | null,
+  saved: [] as { text: string; folder: string }[],
+}));
+vi.mock("../export-device", () => ({
+  pickExportFolder: async () => exported.folder,
+  saveExport: async (prepared: { bytes: Uint8Array }, folder: string) => {
+    exported.saved.push({
+      text: new TextDecoder().decode(prepared.bytes),
+      folder,
+    });
+  },
+}));
+
 const authModule = await import("../auth");
 const { auth, localDataPort, SignOutNeedsConfirmation, UNBOUND_LOCAL_DATA } =
   authModule;
@@ -167,6 +182,36 @@ describe("startup binds the local store and the session", () => {
     secureItems.set("pocket.session-token", "token-1");
     secureItems.set("pocket.session-user", JSON.stringify(OWNER));
     expect(await bound?.getToken()).toBe("token-1");
+  });
+
+  it("the auth's plain export is the store's, with its unsent changes (exportPlainWithUnsent, reviewer nit)", async () => {
+    const store = await controller.startWithKey({
+      pocketId: TEST_POCKET_ID,
+      deviceId: TEST_DEVICE_ID,
+      epoch: 1,
+      dataKey: TEST_DATA_KEY,
+    });
+    controller.setOnline(false);
+    await store.run({
+      type: "account.create",
+      body: {
+        name: "Livret à exporter",
+        kind: "savings",
+        startingBalance: 50_000,
+        startingDate: "2026-12-01",
+        sortOrder: 1,
+      },
+    });
+    const port = localDataPort();
+    expect(port.exportPlain).toBeTypeOf("function");
+    expect(await port.exportPlain?.()).toBe(true);
+    expect(exported.saved).toHaveLength(1);
+    expect(exported.saved[0]?.folder).toBe("content://exports");
+    expect(exported.saved[0]?.text).toContain("Livret à exporter");
+    // The picker cancelled: nothing saved, false.
+    exported.folder = null;
+    expect(await port.exportPlain?.()).toBe(false);
+    expect(exported.saved).toHaveLength(1);
   });
 
   it("the auth's port is the store's: unsent changes need SUPPRIMER, then everything goes", async () => {

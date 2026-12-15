@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   hasLoaded,
   useFirstPullDone,
+  useLoadedBundle,
   useLoadedState,
   useRun,
   useStoreWriter,
@@ -252,6 +253,10 @@ describe("outside a provider too (the Plan's hooks)", () => {
     ["useStoreWriter", useStoreWriter],
     ["useFirstPullDone", useFirstPullDone],
     ["useLoadedState", useLoadedState],
+    [
+      "useLoadedBundle",
+      () => useLoadedBundle((s: LocalState) => s.all("account").length),
+    ],
   ] as const) {
     it.fails(`${name}: not on a status change (filed to WA2)`, () => {
       const t = tab();

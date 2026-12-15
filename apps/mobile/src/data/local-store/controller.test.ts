@@ -772,4 +772,87 @@ describe("the local controller", () => {
       expect(s.items.size).toBeGreaterThan(0);
     });
   });
+  describe("a key move's asides (resealAsides, reviewer nits)", () => {
+    const hex = (rows: readonly { blob: Uint8Array; epoch: number }[]) =>
+      rows.map((r) => `${r.epoch}:${Buffer.from(r.blob).toString("hex")}`);
+
+    it("a stopped copy's row the old key can't open is kept as it was: counted, logged, never dropped", async () => {
+      const raw = new DatabaseSync(":memory:");
+      const log: string[] = [];
+      let adapter: SqliteAdapter | null = null;
+      const c = controller(raw, secure(), new FakeRelay(), log, (a) => {
+        adapter = a;
+        return a;
+      });
+      const store = await c.startWithKey(entry);
+      await c.setSyncMode("local");
+      await store.run(account);
+      await c.sync()?.settled();
+      await c.setAside({ ...entry, dataKey: new Uint8Array(32).fill(9) });
+      const a = adapter as unknown as SqliteAdapter;
+      const [aside] = await a.asides();
+      if (!aside) throw new Error("no aside");
+      // A row of an older key, which the saved one opens no more.
+      const [row] = await a.readAsideOutbox(aside.name);
+      if (!row) throw new Error("no row");
+      const foreign = { ...row, epoch: 7 };
+      await a.replaceAsideOutbox(aside.name, [foreign]);
+
+      await c.switchKey({
+        ...entry,
+        epoch: 2,
+        dataKey: new Uint8Array(32).fill(7),
+      });
+      expect(hex(await a.readAsideOutbox(aside.name))).toEqual(hex([foreign]));
+      expect(await c.unsentCount()).toBe(1);
+      expect(log).toContain(
+        `POCKET_STORE aside ${aside.name} 1 not sealed again`,
+      );
+    });
+
+    it("a key_missing copy isn't sealed again: its rows stay under its own key, for its restore", async () => {
+      const raw = new DatabaseSync(":memory:");
+      const s = secure();
+      const first = controller(raw, s);
+      const store = await first.startWithKey(entry);
+      first.setOnline(false);
+      // Not restored by the next key of its Pocket (a stopped copy's rule).
+      await first.setPocketPref("syncStopped", "1");
+      await store.run(account);
+      await store.settled();
+      first.sync()?.stop();
+      store.close();
+      s.items.clear();
+
+      let adapter: SqliteAdapter | null = null;
+      const resealed: string[] = [];
+      const c = controller(raw, s, new FakeRelay(), [], (a) => {
+        adapter = a;
+        return {
+          ...a,
+          replaceAsideOutbox: async (name, rows) => {
+            resealed.push(name);
+            return a.replaceAsideOutbox(name, rows);
+          },
+        };
+      });
+      expect((await c.open()).phase).toBe("keyMissing");
+      await c.startWithKey(entry);
+      const a = adapter as unknown as SqliteAdapter;
+      const missing = (await a.asides()).find(
+        (x) => x.reason === "key_missing" && x.restoredAt === null,
+      );
+      if (!missing) throw new Error("no key_missing aside");
+      expect(await a.readAsideOutbox(missing.name)).not.toEqual([]);
+
+      await c.switchKey({
+        ...entry,
+        epoch: 2,
+        dataKey: new Uint8Array(32).fill(7),
+      });
+      // Its outbox only, under another key, would leave its journal under
+      // the old one: a restore would open half of it.
+      expect(resealed).not.toContain(missing.name);
+    });
+  });
 });

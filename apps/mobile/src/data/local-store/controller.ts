@@ -582,15 +582,19 @@ export function createLocalController(deps: ControllerDeps): LocalController {
   };
 
   /**
-   * Every waiting aside's unsent rows the saved (old) key opens, sealed
-   * again under `entry`'s key (`switchKey`); the rest kept as they were.
+   * Every waiting stopped aside's unsent rows the saved (old) key opens,
+   * sealed again under `entry`'s key (`switchKey`); the rest kept as they
+   * were.
    */
   async function resealAsides(
     a: SqliteAdapter,
     entry: DataKeyEntry,
   ): Promise<void> {
+    // Stopped copies only: never resumed, their outbox is all that is read
+    // (the export). A `key_missing` copy waits whole for its own key's
+    // restore: its outbox under another key than its journal would open half.
     const waiting = (await a.asides()).filter(
-      (x) => x.restoredAt === null && x.outbox > 0,
+      (x) => x.reason === "stopped" && x.restoredAt === null && x.outbox > 0,
     );
     if (waiting.length === 0) return;
     const old = await deps.keys.read().catch(() => null);
