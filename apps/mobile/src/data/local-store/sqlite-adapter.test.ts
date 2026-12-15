@@ -439,6 +439,23 @@ describe("the expo-sqlite adapter", () => {
     ).toBe(1);
   });
 
+  it("removes the store and the prefs, keeping every aside and its unsent rows (a key move)", async () => {
+    const db = testDb();
+    const adapter = createSqliteAdapter(db);
+    await adapter.commit({ put: [row(1)], outboxPut: [row(1)], meta });
+    const name = await adapter.moveAside("stopped");
+    await adapter.commit({ put: [row(2)], outboxPut: [row(2)], meta });
+    await adapter.writePref("syncMode", "local");
+    await adapter.removeStore();
+    expect(await adapter.hasData()).toBe(false);
+    expect(await adapter.outboxCount()).toBe(0);
+    expect(await adapter.readPref("syncMode")).toBeNull();
+    const [aside] = await adapter.asides();
+    expect(aside?.name).toBe(name);
+    expect(aside?.outbox).toBe(1);
+    expect(await adapter.readAsideOutbox(name)).toHaveLength(1);
+  });
+
   it("removes everything: the store, its asides and their tables, and the prefs", async () => {
     const db = testDb();
     const adapter = createSqliteAdapter(db);

@@ -124,6 +124,16 @@ export type LocalController = {
    * is ever pushed.
    */
   setAside(entry: DataKeyEntry): Promise<LocalStore>;
+  /**
+   * The key moved (a rotation, a handover to a newer epoch: everything the
+   * store held is on the relay): the store and its prefs go, then the new
+   * key is saved and its store opens empty, in cloud. Every waiting aside
+   * stays, and a stopped copy's unsent changes the old key opens are sealed
+   * again under the new one, so they stay counted and exportable; a change
+   * the old key can't open stays as it was (counted, logged). Not the
+   * sign-out (`wipe`), which removes the asides too.
+   */
+  switchKey(entry: DataKeyEntry): Promise<LocalStore>;
   getPhase(): LocalPhase;
   /** Bumped on every change (the state, the phase, the sync status): the hooks' snapshot. */
   getVersion(): number;
@@ -470,6 +480,29 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       });
     },
 
+    switchKey(entry) {
+      return serial(async () => {
+        const a = await getAdapter();
+        runner?.stop();
+        runner = null;
+        if (phase.phase === "ready") {
+          const store = phase.store;
+          // The writes already queued land first, then nothing more.
+          await store.settled().catch(() => {});
+          store.close();
+          phase = { phase: "opening" };
+        }
+        await resealAsides(a, entry);
+        await a.removeStore();
+        mode = "cloud";
+        firstEnvelopes.clear();
+        await deps.keys.save(entry);
+        const opened = await openWithKey(openDeps(a), entry);
+        await ready(opened, a);
+        return opened.store;
+      });
+    },
+
     getPhase: () => phase,
     getVersion: () => version,
     getStateVersion: () => stateVersion,
@@ -601,6 +634,54 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       return serial(() => wipeNow());
     },
   };
+
+  /**
+   * Every waiting aside's unsent rows the saved (old) key opens, sealed
+   * again under `entry`'s key (`switchKey`); the rest kept as they were.
+   */
+  async function resealAsides(
+    a: SqliteAdapter,
+    entry: DataKeyEntry,
+  ): Promise<void> {
+    const waiting = (await a.asides()).filter(
+      (x) => x.restoredAt === null && x.outbox > 0,
+    );
+    if (waiting.length === 0) return;
+    const old = await deps.keys.read().catch(() => null);
+    const next = await deriveKeys(deps.provider, entry.dataKey, entry.epoch);
+    const before = old
+      ? {
+          keys: await deriveKeys(deps.provider, old.dataKey, old.epoch),
+          pocketId: old.pocketId,
+        }
+      : null;
+    for (const aside of waiting) {
+      try {
+        const rows: SealedRow[] = [];
+        let kept = 0;
+        for (const row of await a.readAsideOutbox(aside.name)) {
+          const r = before
+            ? await openFor(before.keys, before.pocketId, row)
+            : null;
+          if (r) {
+            rows.push(await sealFor(next, entry.pocketId, r));
+          } else {
+            rows.push(row);
+            kept += 1;
+          }
+        }
+        await a.replaceAsideOutbox(aside.name, rows);
+        if (kept > 0) {
+          deps.log?.(
+            `POCKET_STORE aside ${aside.name} ${kept} not sealed again`,
+          );
+        }
+      } catch {
+        // Kept as they were: still counted, not exportable.
+        deps.log?.(`POCKET_STORE aside ${aside.name} not sealed again`);
+      }
+    }
+  }
 
   /** `wipe`'s work, in its turn (`serial`). */
   async function wipeNow(): Promise<void> {

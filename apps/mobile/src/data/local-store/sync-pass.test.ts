@@ -729,6 +729,59 @@ describe("a stopped copy set aside (Android)", () => {
     },
     SLOW,
   );
+
+  it(
+    "a key move later (rotation, handover) keeps them: counted, sealed again, exportable",
+    async () => {
+      const relay = new FakeRelay();
+      const c = phone(TEST_DEVICE_ID, relay);
+      const entry = {
+        pocketId: TEST_POCKET_ID,
+        deviceId: TEST_DEVICE_ID,
+        epoch: 1,
+        dataKey: TEST_DATA_KEY,
+      };
+      const store = await c.startWithKey(entry);
+      await store.run(account("Compte courant"));
+      await c.sync()?.settled();
+      await c.setPocketPref("syncStopped", "1");
+      await c.setSyncMode("local");
+      await store.run(account("Livret A"));
+      await store.run(account("Livret B"));
+      await store.run(account("PEL"));
+      await c.sync()?.settled();
+      expect(await c.unsentCount()).toBe(3);
+      const pushed = relay.pushes.flat().length;
+
+      // The phone pairs anew while its copy is stopped (same epoch here).
+      const paired = { ...entry, dataKey: new Uint8Array(32).fill(9) };
+      await c.setAside(paired);
+      await c.sync()?.settled();
+      expect(await c.unsentCount()).toBe(3);
+
+      // Later another device marks a device lost: the epoch-2 key comes,
+      // and the store moves to it (`switchStore` in keys/services.ts).
+      const rotated = {
+        ...entry,
+        epoch: 2,
+        dataKey: new Uint8Array(32).fill(7),
+      };
+      await c.switchKey(rotated);
+      await c.sync()?.settled();
+      expect(await c.unsentCount()).toBe(3);
+      const unsent = await c.unsentRecords();
+      expect(
+        unsent
+          .filter((r) => r.kind === "account")
+          .map((r) => (r.data as { name: string }).name)
+          .sort(),
+      ).toEqual(["Livret A", "Livret B", "PEL"]);
+      // Never pushed; the new store opens under the new key, empty.
+      expect(relay.pushes.flat().length).toBe(pushed);
+      expect(names(ready(c))).toEqual([]);
+    },
+    SLOW,
+  );
 });
 
 // --- Y2: never interrupt ------------------------------------------------------

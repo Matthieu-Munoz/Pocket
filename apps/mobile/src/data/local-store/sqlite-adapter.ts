@@ -118,6 +118,13 @@ export type SqliteAdapter = PersistenceAdapter & {
    * `wipe`).
    */
   removeEverything(): Promise<void>;
+  /**
+   * The store alone (rows, outbox, quarantine, snapshot, cursor, meta) and
+   * the prefs, in one transaction; every aside and its tables stay. A key
+   * move (`switchKey`): the store's own changes are on the relay, a stopped
+   * aside's never are and wait for the export.
+   */
+  removeStore(): Promise<void>;
 };
 
 // One string, so the icon scanner doesn't read a table name as a symbol.
@@ -658,6 +665,13 @@ export function createSqliteAdapter(
           }
         }
         await db.runAsync("DELETE FROM asides");
+        await db.runAsync("DELETE FROM prefs");
+        for (const table of TABLES) await db.runAsync(`DELETE FROM ${table}`);
+      });
+    },
+
+    removeStore() {
+      return inTransaction(async () => {
         await db.runAsync("DELETE FROM prefs");
         for (const table of TABLES) await db.runAsync(`DELETE FROM ${table}`);
       });

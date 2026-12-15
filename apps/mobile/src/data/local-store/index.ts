@@ -80,3 +80,14 @@ export function startLocalWithKey(
 ): Promise<LocalStore> {
   return localController().startWithKey(...args);
 }
+
+/**
+ * The store moved to a newer key (a rotation, a handover's `moveToNewKey`):
+ * the store goes, the waiting asides stay, sealed again under the new key
+ * (`LocalController.switchKey`). Not the sign-out's wipe.
+ */
+export function switchLocalKey(
+  ...args: Parameters<ReturnType<typeof localController>["switchKey"]>
+): Promise<LocalStore> {
+  return localController().switchKey(...args);
+}
