@@ -181,9 +181,11 @@ test("the start day to the 1st: the live sentence, the confirm, then Plan's janv
   await expectAccessible(page, "start day confirm");
   await shoot(page, "start-day-confirm", false);
 
-  // _Annuler_ goes back to the form, the choice kept.
+  // _Annuler_ goes back to the form, the choice kept, focus back on
+  // _Enregistrer_ that opened the confirm (WF-1).
   await page.keyboard.press("Enter");
   await expect(form).toBeVisible();
+  await expect(save).toBeFocused();
   await expect(
     form.getByRole("radio", { name: "Le 1er du mois" }),
   ).toBeChecked();
