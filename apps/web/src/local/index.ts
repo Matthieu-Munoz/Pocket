@@ -14,8 +14,12 @@ export {
   type LocalStoreProviderProps,
   useBundle,
   useOptionalStore,
+  useOptionalStoreActions,
+  useOptionalStoreSelect,
   usePinnedToday,
   useStore,
+  useStoreActions,
+  useStoreSelect,
 } from "./react";
 export {
   BACKOFF_MS,

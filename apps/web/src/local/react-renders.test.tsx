@@ -9,8 +9,19 @@
 // (as react.test.tsx): React's hooks are a small harness here.
 import type { Id, LocalState } from "@pocket/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  hasLoaded,
+  useFirstPullDone,
+  useLoadedState,
+  useRun,
+  useStoreWriter,
+} from "@/ui/plan/local-data";
 import { StoreGated } from "./gate";
-import { useBundle } from "./react";
+import {
+  useBundle,
+  useOptionalStoreActions,
+  useOptionalStoreSelect,
+} from "./react";
 import { useAutomaticEntries, useLocalApi } from "./run";
 import type { SyncStatus } from "./sync";
 import type { TabSnapshot, TabStore } from "./tabs";
@@ -79,10 +90,10 @@ vi.mock("react", async (importOriginal) => {
   };
 });
 
-/** One render of `hook` against `tab`, keeping memos and refs across renders. */
-function render<T>(tab: Partial<TabStore>, hook: () => T): T {
+/** One render of `hook` against `tab` (null: outside a provider), keeping memos and refs across renders. */
+function render<T>(tab: Partial<TabStore> | null, hook: () => T): T {
   harness.active = true;
-  harness.context = { tab, pocketId: "p" as Id, deviceId: "d" as Id };
+  harness.context = tab && { tab, pocketId: "p" as Id, deviceId: "d" as Id };
   harness.cursor = 0;
   harness.refCursor = 0;
   harness.reads = [];
@@ -184,4 +195,69 @@ describe("a sync status change doesn't re-render the screens (web)", () => {
     syncMoves(t, { state: "syncing" });
     expect(wouldRender()).toBe(false);
   });
+});
+
+// The Plan screens', setup's and Comptes' hooks (`@/ui/plan/local-data`,
+// web-screens' file) read `useOptionalStore()`, the whole snapshot: every
+// Plan screen, the line editor included, renders again on _envoi…_, each
+// progress and the return to idle. The optional hooks below are what they
+// move to (filed to WA2); `it.fails` pins today's re-render until then:
+// once local-data reads them, these fail, and turn into `it`.
+describe("outside a provider too (the Plan's hooks)", () => {
+  it("useOptionalStoreSelect: one value; null snapshot outside a provider", () => {
+    const t = tab();
+    const pulled = render(t, () =>
+      useOptionalStoreSelect((s) => s !== null && s.sync?.pulled === true),
+    );
+    expect(pulled).toBe(true);
+    syncMoves(t, { state: "syncing" });
+    expect(wouldRender()).toBe(false);
+    syncMoves(t, { state: "syncing", progress: 0.4 });
+    expect(wouldRender()).toBe(false);
+    syncMoves(t, {});
+    expect(wouldRender()).toBe(false);
+    syncMoves(t, { pulled: false, lastPulledAt: null } as never);
+    expect(wouldRender()).toBe(true);
+    expect(render(null, () => useOptionalStoreSelect((s) => s))).toBeNull();
+  });
+
+  it("useOptionalStoreActions: no snapshot read, the same actions across syncs; null outside a provider", () => {
+    const t = tab();
+    const first = render(t, () => useOptionalStoreActions());
+    expect(harness.reads).toEqual([]);
+    syncMoves(t, { state: "syncing" });
+    expect(render(t, () => useOptionalStoreActions())).toBe(first);
+    expect(render(null, () => useOptionalStoreActions())).toBeNull();
+  });
+
+  it("what local-data's hooks become: not on a status change; on a change of the records", () => {
+    const t = tab();
+    render(t, () => {
+      useOptionalStoreActions();
+      useOptionalStoreSelect((s) => (s && hasLoaded(s) ? s.state : null));
+      useOptionalStoreSelect((s) => s?.version ?? 0);
+    });
+    syncMoves(t, { state: "syncing" });
+    expect(wouldRender()).toBe(false);
+    syncMoves(t, { state: "syncing", progress: 0.4 });
+    expect(wouldRender()).toBe(false);
+    syncMoves(t, {});
+    expect(wouldRender()).toBe(false);
+    t.snapshot = { ...t.snapshot, version: 4 };
+    expect(wouldRender()).toBe(true);
+  });
+
+  for (const [name, hook] of [
+    ["useRun", useRun],
+    ["useStoreWriter", useStoreWriter],
+    ["useFirstPullDone", useFirstPullDone],
+    ["useLoadedState", useLoadedState],
+  ] as const) {
+    it.fails(`${name}: not on a status change (filed to WA2)`, () => {
+      const t = tab();
+      render(t, () => hook());
+      syncMoves(t, { state: "syncing" });
+      expect(wouldRender()).toBe(false);
+    });
+  }
 });

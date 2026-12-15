@@ -318,6 +318,35 @@ export function useStoreSelect<T>(select: (snapshot: TabSnapshot) => T): T {
   );
 }
 
+/**
+ * `useStoreActions` outside a provider too: null there (a component test
+ * rendering one screen), as `useOptionalStore`. Reads no snapshot, so a
+ * screen that only writes isn't rendered again by a sync.
+ */
+export function useOptionalStoreActions(): StoreActions | null {
+  const context = useContext(Context);
+  const actions = useActions(context ?? NO_STORE);
+  return context ? actions : null;
+}
+
+/**
+ * `useStoreSelect` outside a provider too: `select` gets null there, as
+ * `useOptionalStore` answers. The same rule: a primitive, or an object the
+ * snapshot keeps (its `state`, read with its `version`).
+ */
+export function useOptionalStoreSelect<T>(
+  select: (snapshot: TabSnapshot | null) => T,
+): T {
+  const context = useContext(Context);
+  const tab = context?.tab ?? null;
+  const idle = context ? idleOf(context) : null;
+  return useSyncExternalStore(
+    tab ? (listener) => tab.subscribe(listener) : noSubscription,
+    () => select(tab?.snapshot ?? idle),
+    () => select(idle),
+  );
+}
+
 /** Closes this tab's store, then deletes this browser's copy of the Pocket and its key. */
 async function wipeTab(
   tab: TabStore | null,
