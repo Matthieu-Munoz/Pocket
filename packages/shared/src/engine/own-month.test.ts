@@ -17,7 +17,8 @@ import {
   moveMoney,
   progressToday,
 } from "./month";
-import { comingMonths } from "./projection";
+import { potTargetPace } from "./pots";
+import { comingMonths, milestones } from "./projection";
 import type { MonthInput } from "./types";
 
 const DEC = "2026-12" as MonthKey;
@@ -274,12 +275,247 @@ describe("comingMonths", () => {
       toPotId: line.potId,
     });
     const janvier = (transactions: MonthInput["transactions"]) =>
-      comingMonths({ ...base, lines, transactions }, JAN, 1)[0]?.pots.find(
-        (p) => p.potId === line.potId,
-      )?.balance ?? 0;
+      comingMonths(
+        { ...base, lines, transactions },
+        JAN,
+        1,
+        d("2027-01-03"),
+      )[0]?.pots.find((p) => p.potId === line.potId)?.balance ?? 0;
     // `base.pots` are today's balances either way: the row itself only settles.
     expect(
       janvier(base.transactions) - janvier([...base.transactions, made]),
     ).toBe(line.amount);
+  });
+
+  // The card on the 10th: on 7 January it is still in décembre, whose saving
+  // and car loan payment are due on 8 January.
+  describe("an account later than the budget, its décembre not paid yet", () => {
+    const card = X.accounts.carteTitresRestaurant;
+    const { voyage, pretAuto } = X.lines;
+    const own = ownMonthWorld(10);
+    const lines = own.lines.map((l) =>
+      l.id === voyage || l.id === pretAuto
+        ? { ...l, dueDay: 8, defaultAccountId: card, endMonth: null }
+        : l,
+    );
+    const potId = lines.find((l) => l.id === voyage)?.potId as Id;
+    const amountOf = (id: Id) => lines.find((l) => l.id === id)?.amount ?? 0;
+    // Nothing of the card's décembre, 10 December → 9 January, is logged.
+    const unpaid = own.transactions.filter(
+      (t) =>
+        !(
+          (t.lineId === voyage || t.lineId === pretAuto) &&
+          t.date >= "2026-12-10"
+        ),
+    );
+    const paid = [
+      ownMonthExpense({
+        id: "0193a5b2-7c00-7000-8000-f00000000a01" as Id,
+        date: d("2027-01-08"),
+        type: "transfer",
+        lineId: voyage,
+        amount: amountOf(voyage),
+        toPotId: potId,
+      }),
+      ownMonthExpense({
+        id: "0193a5b2-7c00-7000-8000-f00000000a02" as Id,
+        date: d("2027-01-08"),
+        lineId: pretAuto,
+        amount: amountOf(pretAuto),
+      }),
+    ];
+    const at = (
+      today: string,
+      transactions: MonthInput["transactions"],
+      patch: Partial<typeof own> = {},
+    ) => {
+      const input = buildMonthInput(
+        { ...own, lines, transactions, ...patch },
+        JAN,
+      );
+      const months = comingMonths(input, JAN, 2, d(today));
+      return {
+        pots: months.map(
+          (m) => m.pots.find((p) => p.potId === potId)?.balance ?? 0,
+        ),
+        loans: months.map(
+          (m) =>
+            m.loans.find((l) => l.accountId === X.accounts.pretAuto)?.remaining,
+        ),
+        margins: months.map((m) => m.margin),
+        loanEnd: milestones(input, JAN, 24, d(today)).find(
+          (m) => m.kind === "loanEnd" && m.lineId === pretAuto,
+        )?.month,
+      };
+    };
+
+    it("the same figures before and after the two payments", () => {
+      const before = at("2027-01-07", unpaid);
+      expect(before).toEqual(at("2027-01-08", [...unpaid, ...paid]));
+      expect(before.pots[0]).toBe(202000);
+      expect(before.loans[0]).toBe(302400);
+      expect(before.loanEnd).toBe("2028-03");
+    });
+
+    it("décembre over for the card too: a payment never made isn't awaited", () => {
+      const late = at("2027-01-10", unpaid);
+      expect(late.pots[0]).toBe(182000);
+      expect(late.loans[0]).toBe(324000);
+      expect(late.loanEnd).toBe("2028-04");
+    });
+
+    it("a skipped payment, or a closed décembre, adds nothing", () => {
+      const skipped = at("2027-01-07", unpaid, {
+        overrides: [
+          {
+            ...extra(DEC, "2027-01-06T10:00:00.000Z"),
+            lineId: voyage,
+            amount: 0,
+          },
+        ],
+      });
+      expect(skipped.pots[0]).toBe(182000);
+      const [close] = own.closes;
+      if (!close) throw new Error("no close");
+      const closed = at("2027-01-07", unpaid, {
+        closes: [...own.closes, { ...close, month: DEC, reopenedAt: null }],
+      });
+      expect(closed.pots[0]).toBe(182000);
+    });
+
+    it("a bill its pot pays comes out of the pot, not out of janvier's margin", () => {
+      const netflix = X.lines.netflix;
+      const world = (transactions: MonthInput["transactions"]) => ({
+        transactions,
+        lines: lines.map((l) =>
+          l.id === netflix
+            ? {
+                ...l,
+                amount: 300000,
+                dueDay: 9,
+                defaultAccountId: card,
+                paidFromPotId: potId,
+                endMonth: DEC,
+              }
+            : l,
+        ),
+      });
+      const without = unpaid.filter(
+        (t) => !(t.lineId === netflix && t.date >= "2026-12-05"),
+      );
+      const input = buildMonthInput({ ...own, ...world(without) }, JAN);
+      const today = d("2027-01-07");
+      const [janvier] = comingMonths(input, JAN, 1, today);
+      // 1 620 today + 200 of décembre, all taken on 9 January; then janvier's 200.
+      expect(janvier?.pots.find((p) => p.potId === potId)?.balance).toBe(20000);
+      const free = buildMonthInput(
+        {
+          ...own,
+          lines: lines.filter((l) => l.id !== netflix),
+          transactions: without,
+        },
+        JAN,
+      );
+      expect(janvier?.margin).toBe(
+        comingMonths(free, JAN, 1, today)[0]?.margin,
+      );
+      expect(
+        milestones(input, JAN, 1, today).filter((m) => m.lineId === netflix),
+      ).toEqual([]);
+    });
+  });
+});
+
+describe("potTargetPace, an account ahead of the budget", () => {
+  const card = X.accounts.carteTitresRestaurant;
+  const line = ownMonthWorld(2).lines.find((l) => l.id === X.lines.voyage);
+  if (!line?.potId) throw new Error("no savings line");
+  const potId = line.potId;
+  const FEB = "2027-02" as MonthKey;
+  const made = (date: string) =>
+    ownMonthExpense({
+      date: d(date),
+      type: "transfer",
+      lineId: line.id,
+      amount: 20000,
+      toPotId: potId,
+    });
+  const pace = (
+    startDay: number | null,
+    rows: ReturnType<typeof ownMonthExpense>[],
+    patch: { targetMonth: MonthKey; targetAmount?: number } = {
+      targetMonth: FEB,
+    },
+  ) => {
+    const input = inputOf(DEC, startDay);
+    const pot = input.pots.find((p) => p.id === potId);
+    if (!pot) throw new Error("no pot");
+    return potTargetPace(
+      { ...pot, balance: 100000, owedBack: 0, targetAmount: 300000, ...patch },
+      {
+        ...input,
+        lines: [{ ...line, amount: 20000, dueDay: 2, defaultAccountId: card }],
+        transactions: rows,
+      },
+      d("2027-01-03"),
+    );
+  };
+  const both = [made("2026-12-02"), made("2027-01-02")];
+
+  it("décembre and janvier both made on 3 January: only février is left", () => {
+    expect(pace(2, both)).toMatchObject({
+      months: 1,
+      projectedAtTarget: 120000,
+      neededMonthly: 200000,
+      reachedIn: null,
+    });
+    expect(
+      pace(2, both, { targetMonth: FEB, targetAmount: 120000 }).reachedIn,
+    ).toBe(FEB);
+    // Nothing left before a target in janvier.
+    expect(pace(2, both, { targetMonth: JAN })).toMatchObject({
+      months: 0,
+      projectedAtTarget: 100000,
+      neededMonthly: null,
+    });
+  });
+
+  it("janvier's not made yet: both months are left", () => {
+    expect(pace(2, [made("2026-12-02")])).toMatchObject({
+      months: 2,
+      projectedAtTarget: 140000,
+      neededMonthly: 100000,
+    });
+  });
+
+  it("a provision's bill already paid for janvier: the target is the next one", () => {
+    const input = inputOf(DEC);
+    const pot = input.pots.find((p) => p.id === potId);
+    const bill = input.lines.find((l) => l.id === X.lines.netflix);
+    if (!pot || !bill) throw new Error("no pot or bill");
+    const rows = [made("2026-12-02"), made("2027-01-02")].map((t) => ({
+      ...t,
+      type: "expense" as const,
+      toPotId: null,
+      lineId: bill.id,
+    }));
+    expect(
+      potTargetPace(
+        pot,
+        {
+          ...input,
+          lines: [
+            {
+              ...bill,
+              dueDay: 2,
+              defaultAccountId: card,
+              paidFromPotId: potId,
+            },
+          ],
+          transactions: rows,
+        },
+        d("2027-01-03"),
+      ),
+    ).toMatchObject({ targetMonth: FEB, fromBill: bill.id });
   });
 });

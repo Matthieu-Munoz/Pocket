@@ -560,21 +560,23 @@ describe("the projections' input (Task D2)", () => {
   it("gives the server's coming months and milestones on the seed (GET ahead from janvier, 12)", () => {
     const input = comingMonthsInput(bootstrapFixture() as LocalData, TODAY);
     if (!input) throw new Error("no input");
-    expect(comingMonths(input, JAN, 12)).toEqual(
-      comingMonths(server(), JAN, 12),
+    expect(comingMonths(input, JAN, 12, TODAY)).toEqual(
+      comingMonths(server(), JAN, 12, TODAY),
     );
-    expect(milestones(input, JAN, 12)).toEqual(milestones(server(), JAN, 12));
+    expect(milestones(input, JAN, 12, TODAY)).toEqual(
+      milestones(server(), JAN, 12, TODAY),
+    );
     const ahead = aheadFor(bootstrapFixture() as LocalData, TODAY);
     expect(ahead?.months.map((m) => m.margin).slice(0, 7)).toEqual([
       58235, 59735, 55236, 58735, 58235, 58735, 78235,
     ]);
-    expect(ahead?.milestones).toEqual(milestones(server(), JAN, 12));
+    expect(ahead?.milestones).toEqual(milestones(server(), JAN, 12, TODAY));
     // The whole answer, as apps/web's api/ahead/routes.test.ts pins the real
     // route's (GET ahead on the seed = this same expression). The route
     // itself can't run here: it needs Postgres and the web's server modules.
     expect(ahead).toEqual({
-      months: comingMonths(server(), JAN, 12),
-      milestones: milestones(server(), JAN, 12),
+      months: comingMonths(server(), JAN, 12, TODAY),
+      milestones: milestones(server(), JAN, 12, TODAY),
     });
   });
 

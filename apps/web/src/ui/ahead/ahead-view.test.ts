@@ -31,8 +31,8 @@ import {
 const JAN = "2027-01" as MonthKey;
 const world = buildMonthInput(W, "2026-12" as MonthKey);
 const ahead: AheadResponse = {
-  months: comingMonths(world, JAN, 12),
-  milestones: milestones(world, JAN, 12),
+  months: comingMonths(world, JAN, 12, W.today as IsoDate),
+  milestones: milestones(world, JAN, 12, W.today as IsoDate),
 };
 const names: AheadNames = {
   pots: W.pots.map((p) => ({ id: p.id, name: p.name, icon: p.icon })),

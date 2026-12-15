@@ -357,7 +357,7 @@ export function aheadFor(
   const start = from ?? addMonths(input.month, 1);
   if (start < input.month) return null;
   return {
-    months: comingMonths(input, start, count),
-    milestones: milestones(input, start, count),
+    months: comingMonths(input, start, count, today),
+    milestones: milestones(input, start, count, today),
   };
 }
