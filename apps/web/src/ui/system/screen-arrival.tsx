@@ -6,10 +6,14 @@
 // budget. Never on back, nor when a sync or a write renders the same
 // screen again: the element stays, only its class is played again.
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { useOptionalStoreSelect } from "@/local";
 import { useFirstPullDone } from "@/ui/plan/local-data";
-import { ArrivalTracker, replayArrival } from "./screen-arrival-logic";
+import {
+  ArrivalTracker,
+  cameBack,
+  replayArrival,
+} from "./screen-arrival-logic";
 
 export function ScreenArrival({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -19,17 +23,11 @@ export function ScreenArrival({ children }: { children: ReactNode }) {
   const tracker = useRef<ArrivalTracker | null>(null);
   tracker.current ??= new ArrivalTracker();
 
-  useEffect(() => {
-    const onBack = () => tracker.current?.back();
-    window.addEventListener("popstate", onBack);
-    return () => window.removeEventListener("popstate", onBack);
-  }, []);
-
   // Before the store shows the budget the page is its skeleton: no arrival.
   const screen = ready && pulled ? pathname : null;
   useLayoutEffect(() => {
     const el = ref.current;
-    if (tracker.current?.next(screen) && el) replayArrival(el);
+    if (tracker.current?.next(screen, cameBack()) && el) replayArrival(el);
   }, [screen]);
 
   return (

@@ -2,38 +2,65 @@
 // forward or to a tab, and on first load once the store shows the budget;
 // never on back, a refresh of the same screen, a sync or a data update.
 import { describe, expect, it } from "vitest";
-import { ArrivalTracker, replayArrival } from "./screen-arrival-logic";
+import {
+  ArrivalTracker,
+  replayArrival,
+  watchTraversals,
+} from "./screen-arrival-logic";
 
 describe("ArrivalTracker", () => {
   it("first load: arrives once the store can show the screen, not while it opens", () => {
     const t = new ArrivalTracker();
-    expect(t.next(null)).toBe(false);
-    expect(t.next("/plan")).toBe(true);
+    expect(t.next(null, false)).toBe(false);
+    expect(t.next("/plan", false)).toBe(true);
   });
 
   it("a navigation to another screen arrives; the same screen again (a sync, a query) does not", () => {
     const t = new ArrivalTracker();
-    t.next("/");
-    expect(t.next("/")).toBe(false);
-    expect(t.next("/activity")).toBe(true);
-    expect(t.next("/activity")).toBe(false);
+    t.next("/", false);
+    expect(t.next("/", false)).toBe(false);
+    expect(t.next("/activity", false)).toBe(true);
+    expect(t.next("/activity", false)).toBe(false);
   });
 
   it("back never arrives, and the next forward navigation does", () => {
     const t = new ArrivalTracker();
-    t.next("/");
-    t.next("/plan");
-    t.back();
-    expect(t.next("/")).toBe(false);
-    expect(t.next("/settings")).toBe(true);
+    t.next("/", false);
+    t.next("/plan", false);
+    expect(t.next("/", true)).toBe(false);
+    expect(t.next("/settings", false)).toBe(true);
   });
 
   it("a back the store wasn't ready for is still a back", () => {
     const t = new ArrivalTracker();
-    t.next("/");
-    t.back();
-    expect(t.next(null)).toBe(false);
-    expect(t.next("/plan")).toBe(false);
+    t.next("/", false);
+    expect(t.next(null, true)).toBe(false);
+    expect(t.next("/plan", true)).toBe(false);
+  });
+});
+
+describe("cameBack", () => {
+  it("is whether the current history entry was reached by a traversal", () => {
+    const nav = new EventTarget() as EventTarget & {
+      currentEntry: { key: string };
+    };
+    nav.currentEntry = { key: "a" };
+    const back = watchTraversals(nav);
+    expect(back()).toBe(false);
+    // A link: a new entry, no traversal.
+    nav.currentEntry = { key: "b" };
+    expect(back()).toBe(false);
+    // Back to the first entry.
+    const traverse = Object.assign(new Event("navigate"), {
+      navigationType: "traverse",
+      destination: { key: "a" },
+    });
+    nav.dispatchEvent(traverse);
+    nav.currentEntry = { key: "a" };
+    expect(back()).toBe(true);
+    // A link from there: a new entry again.
+    nav.currentEntry = { key: "c" };
+    expect(back()).toBe(false);
   });
 });
 
