@@ -70,12 +70,23 @@ type Animated = {
   /** False for an element with no box (`display: none`, a hidden route). */
   checkVisibility?: () => boolean;
   readonly isConnected?: boolean;
+  closest?: (selector: string) => unknown;
+  querySelector?: (selector: string) => unknown;
   /** Elements, each an HTML or SVG element in the page (a `style`). */
   readonly children: ArrayLike<unknown>;
 };
 
 const ARRIVE = "pocket-arrive";
-const plays = new WeakMap<Animated, { play: number; rows: Animated[] }>();
+const plays = new WeakMap<
+  Animated,
+  { play: number; rows: Animated[]; skeletons: Animated[] }
+>();
+
+const SKELETON = "[data-skeleton]";
+
+/** Whether a row is (in) the page's loading skeleton, or holds one. */
+const isSkeleton = (row: Animated): boolean =>
+  Boolean(row.closest?.(SKELETON) ?? row.querySelector?.(SKELETON));
 
 /** Whether an element draws no box of its own (`display: contents`). */
 export type IsContents = (el: Animated) => boolean;
@@ -113,11 +124,14 @@ export function arrivalRows(
 }
 
 /**
- * The rows the last arrival played are gone (the page swapped its skeleton
- * for its content): its new rows should arrive in their place.
+ * The skeleton's rows the last arrival played are gone (the page swapped it
+ * for its content): the new rows should arrive in their place. A row of the
+ * content that a sync replaced or removed never replays the arrival (WS-P2).
  */
 export function arrivalStale(el: Animated): boolean {
-  return (plays.get(el)?.rows ?? []).some((row) => row.isConnected === false);
+  return (plays.get(el)?.skeletons ?? []).some(
+    (row) => row.isConnected === false,
+  );
 }
 
 /**
@@ -134,7 +148,7 @@ export function replayArrival(
   const before = plays.get(el);
   const play = (before?.play ?? 0) + 1;
   const rows = arrivalRows(el, isContents);
-  plays.set(el, { play, rows });
+  plays.set(el, { play, rows, skeletons: rows.filter(isSkeleton) });
   const clear = (row: Animated) => {
     row.classList.remove(ARRIVE);
     row.style.removeProperty("--i");
