@@ -28,7 +28,7 @@ import {
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { apiErrorMessage } from "@/lib/api";
-import { useOptionalStore } from "@/local";
+import { useOptionalStoreActions, useOptionalStoreSelect } from "@/local";
 import { useLocalWipe, useToday } from "@/local/react";
 import { SignOutDialog } from "@/ui/settings/account-section";
 import { Button, buttonClasses } from "@/ui/system/button";
@@ -185,10 +185,11 @@ function TurnOnHint({ busy, onAgain }: { busy: boolean; onAgain: () => void }) {
   );
 }
 
-/** The unsent changes this browser holds, 0 before its store is open. */
-function useUnsent(): number {
-  const store = useOptionalStore();
-  return store?.phase === "ready" ? (store.sync?.unsent ?? 0) : 0;
+/** The unsent changes this browser holds, 0 before its store is open; one value read (Y3). */
+export function useUnsent(): number {
+  return useOptionalStoreSelect((s) =>
+    s?.phase === "ready" ? (s.sync?.unsent ?? 0) : 0,
+  );
 }
 
 /**
@@ -280,7 +281,7 @@ function UnsentChanges({
   pocketId: Id;
   deletable: boolean;
 }) {
-  const store = useOptionalStore();
+  const store = useOptionalStoreActions();
   const wipe = useLocalWipe();
   const snackbar = useSnackbar();
   const unsent = useUnsent();

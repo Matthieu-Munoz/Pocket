@@ -21,10 +21,10 @@ import {
   useRef,
   useState,
 } from "react";
+import { useLatestStore } from "@/lib/latest-store";
 import {
   firstPullDone,
   useBundle,
-  useStore,
   useStoreActions,
   useStoreSelect,
 } from "@/local";
@@ -122,27 +122,25 @@ export function useCaughtUp(): {
   catching: boolean;
   ensure: () => Promise<boolean>;
 } {
-  const store = useStore();
+  // One value read, the store itself when `ensure` runs: a sync's status
+  // (_envoi…_, its progress) renders no close screen (Phase 7, Y3).
+  const needsOnline = useStoreSelect((s) => s.sync?.state !== "off");
+  const latest = useLatestStore();
   const online = useOnline();
-  const latest = useRef(store);
-  useEffect(() => {
-    latest.current = store;
-  });
   const [catching, setCatching] = useState(false);
   const ensure = async () => {
-    const gate = closeGate(latest.current.sync, online, Date.now());
+    const gate = closeGate(latest().sync, online, Date.now());
     if (gate !== "catchUp") return gate === "ready";
     setCatching(true);
     try {
       return await catchUp({
-        read: () => latest.current.sync,
-        syncNow: () => latest.current.syncNow(),
+        read: () => latest().sync,
+        syncNow: () => latest().syncNow(),
       });
     } finally {
       setCatching(false);
     }
   };
-  const needsOnline = store.sync?.state !== "off";
   return {
     needsOnline,
     offline: needsOnline && !online,
