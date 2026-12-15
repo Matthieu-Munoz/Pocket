@@ -1,7 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { createTestDb } from "@pocket/db/testing";
+import postgres from "postgres";
 import type { Config } from "../src/server/access";
 import { dispatch, failure } from "../src/server/handler";
 
@@ -14,8 +16,20 @@ test("enrollment, sign-in, navigation, step-up, account management and mobile la
   page,
 }) => {
   const t = await createTestDb();
+  const sql = t.db.$client;
+  const role = `admin_browser_${randomBytes(8).toString("hex")}`;
+  const url = new URL(t.url);
+  url.username = role;
+  url.password = randomBytes(20).toString("hex");
+  const runtime = postgres(url.href);
   try {
-    const sql = t.db.$client;
+    await sql.unsafe(`create role ${role} login password '${url.password}'`);
+    await sql.unsafe(
+      readFileSync("../../deploy/admin/grants.sql", "utf8").replaceAll(
+        ':"role"',
+        role,
+      ),
+    );
     const code = randomBytes(32).toString("hex");
     await sql`insert into admin.enrollment(digest,expires_at) values(${createHash("sha256").update(code).digest("hex")},now()+interval '10 minutes')`;
     await sql`insert into admin.policy(mode,capacity) values('invite',50)`;
@@ -25,7 +39,7 @@ test("enrollment, sign-in, navigation, step-up, account management and mobile la
     const cfg: Config = {
       ADMIN_OWNER_EMAIL: "owner@example.org",
       ADMIN_SESSION_SECRET: randomBytes(32).toString("hex"),
-      ADMIN_DATABASE_URL: t.url,
+      ADMIN_DATABASE_URL: url.href,
       ADMIN_ORIGIN: "https://admin.pocket-app.fr",
       WEBAUTHN_RP_ID: "admin.pocket-app.fr",
       CF_ACCESS_TEAM_DOMAIN: "example.cloudflareaccess.com",
@@ -70,7 +84,7 @@ test("enrollment, sign-in, navigation, step-up, account management and mobile la
           body: r.postData(),
         }),
         path,
-        sql,
+        runtime,
         local,
         "test-owner",
         secret,
@@ -141,6 +155,19 @@ test("enrollment, sign-in, navigation, step-up, account management and mobile la
     await expect(
       page.getByRole("button", { name: "Rétablir l’accès" }),
     ).toBeVisible();
+    await scan();
+    await page.getByRole("button", { name: "Rétablir l’accès" }).click();
+    await page.getByRole("button", { name: "Confirmer" }).click();
+    await expect(page.getByRole("button", { name: "Suspendre" })).toBeVisible();
+    await page
+      .locator("nav")
+      .getByRole("button", { name: "Inscriptions" })
+      .click();
+    await page.getByLabel("Adresse e-mail").fill("invitation@example.org");
+    await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+    await page.getByRole("button", { name: "Confirmer" }).click();
+    await expect(page.getByText("invitation@example.org")).toBeVisible();
+    await scan();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByLabel("Navigation").click();
     await page.getByRole("button", { name: "Vue d’ensemble" }).click();
@@ -149,8 +176,15 @@ test("enrollment, sign-in, navigation, step-up, account management and mobile la
       await page.evaluate(() => document.body.scrollWidth <= window.innerWidth),
     ).toBe(true);
     await scan();
+    await page.locator(".toast").waitFor({ state: "hidden" });
     await page.screenshot({ path: "test-results/mobile.png", fullPage: true });
   } finally {
-    await t.drop();
+    await runtime.end();
+    try {
+      await sql.unsafe(`drop owned by ${role}`);
+      await sql.unsafe(`drop role ${role}`);
+    } finally {
+      await t.drop();
+    }
   }
 });

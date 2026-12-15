@@ -36,8 +36,16 @@ export async function dispatch(
   subject: string,
   secret: string,
 ) {
+  const site = req.headers.get("sec-fetch-site");
+  const origin = req.headers.get("origin");
+  if (
+    (site && site !== "same-origin" && site !== "none") ||
+    (origin && origin !== cfg.ADMIN_ORIGIN)
+  )
+    throw new Rejected();
   const digest = hash(cfg, secret);
-  const active = !!secret && (await session(db, digest, subject));
+  const remaining = secret ? await session(db, digest, subject) : 0;
+  const active = remaining > 0;
   const ctx = { cfg, db, subject, digest, active };
   const actor = hash(cfg, subject);
   const url = new URL(req.url);
@@ -45,7 +53,7 @@ export async function dispatch(
     if (path === "auth/state") {
       const [r] =
         await db`select exists(select 1 from admin.credentials) as enrolled`;
-      return answer({ active, enrolled: r.enrolled });
+      return answer({ active, enrolled: r.enrolled, remaining });
     }
     if (!active) throw new Rejected(401);
     const input = Object.fromEntries(url.searchParams);

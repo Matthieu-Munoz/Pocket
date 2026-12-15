@@ -109,8 +109,23 @@ it("requires a live session and exact origin, and expires idle and absolute sess
     dispatch(req, "users", db, cfg, "owner", ""),
   ).rejects.toMatchObject({ status: 401 });
   await db`insert into admin.sessions(digest,subject) values(${digest},'owner')`;
-  expect(await session(db, digest, "owner")).toBe(true);
-  expect(await session(db, digest, "other")).toBe(false);
+  expect(await session(db, digest, "owner")).toBeGreaterThan(7 * 3600000);
+  await expect(
+    dispatch(
+      new Request(req, {
+        headers: {
+          "sec-fetch-site": "same-site",
+          origin: "https://pocket-app.fr",
+        },
+      }),
+      "users",
+      db,
+      cfg,
+      "owner",
+      "secret",
+    ),
+  ).rejects.toMatchObject({ status: 403 });
+  expect(await session(db, digest, "other")).toBe(0);
   await expect(
     dispatch(
       new Request(req, { method: "POST" }),
@@ -122,9 +137,9 @@ it("requires a live session and exact origin, and expires idle and absolute sess
     ),
   ).rejects.toMatchObject({ status: 403 });
   await db`update admin.sessions set seen_at=now()-interval '31 minutes'`;
-  expect(await session(db, digest, "owner")).toBe(false);
+  expect(await session(db, digest, "owner")).toBe(0);
   await db`update admin.sessions set seen_at=now(),created_at=now()-interval '9 hours'`;
-  expect(await session(db, digest, "owner")).toBe(false);
+  expect(await session(db, digest, "owner")).toBe(0);
 });
 it("applies atomic account commands and gated registration policy changes", async () => {
   const command = (

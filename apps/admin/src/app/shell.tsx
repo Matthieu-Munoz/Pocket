@@ -74,14 +74,14 @@ function Brand() {
     </div>
   );
 }
-type Auth = { active: boolean; enrolled: boolean };
+type Auth = { active: boolean; enrolled: boolean; remaining: number };
 export function Shell() {
   const [auth, setAuth] = useState<Auth>(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   useEffect(() => {
     let live = true;
-    const lock = () => setAuth({ active: false, enrolled: true });
+    const lock = () => setAuth({ active: false, enrolled: true, remaining: 0 });
     window.addEventListener("locked", lock);
     api<Auth>("auth/state")
       .then((v) => {
@@ -98,6 +98,14 @@ export function Shell() {
       window.removeEventListener("locked", lock);
     };
   }, []);
+  useEffect(() => {
+    if (!auth?.active) return;
+    const timer = setTimeout(
+      () => window.dispatchEvent(new Event("locked")),
+      auth.remaining,
+    );
+    return () => clearTimeout(timer);
+  }, [auth]);
   if (auth?.active) return <Dashboard />;
   return (
     <main className="gate">
@@ -220,13 +228,11 @@ function Dashboard() {
           .catch(() => window.dispatchEvent(new Event("locked")));
     };
     reset();
-    window.addEventListener("pointerdown", reset);
-    window.addEventListener("keydown", reset);
+    window.addEventListener("admin-response", reset);
     document.addEventListener("visibilitychange", check);
     return () => {
       clearTimeout(timeout);
-      window.removeEventListener("pointerdown", reset);
-      window.removeEventListener("keydown", reset);
+      window.removeEventListener("admin-response", reset);
       document.removeEventListener("visibilitychange", check);
     };
   }, []);

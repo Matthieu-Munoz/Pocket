@@ -2,6 +2,7 @@ import {
   startAuthentication,
   startRegistration,
 } from "@simplewebauthn/browser";
+import { useEffect, useState } from "react";
 import { type Command, pathFor } from "../commands";
 
 type RequestOptions = Parameters<typeof startAuthentication>[0]["optionsJSON"];
@@ -31,6 +32,7 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
             : "Service indisponible. Réessayez dans un instant.",
     );
   }
+  window.dispatchEvent(new Event("admin-response"));
   return r.json();
 }
 async function enroll(
@@ -121,5 +123,3 @@ export function usePage<T>(
   }, [path, key]);
   return result?.key === key ? result : {};
 }
-
-import { useEffect, useState } from "react";

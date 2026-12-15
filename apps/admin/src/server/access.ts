@@ -69,6 +69,7 @@ export async function identity(
 export async function session(db: DB, digest: string, subject: string) {
   const [row] =
     await db`update admin.sessions set seen_at=now() where digest=${digest} and subject=${subject}
- and created_at>now()-interval '8 hours' and seen_at>now()-interval '30 minutes' returning created_at`;
-  return !!row;
+ and created_at>now()-interval '8 hours' and seen_at>now()-interval '30 minutes' returning
+ (extract(epoch from created_at + interval '8 hours' - now()) * 1000)::integer as remaining`;
+  return Number(row?.remaining ?? 0);
 }

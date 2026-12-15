@@ -28,3 +28,16 @@ pnpm --filter @pocket/admin e2e
 The browser tests use disposable databases, a virtual WebAuthn authenticator and a local test transport. They save desktop and mobile captures under the admin workspace's ignored test-results directory. The regular runtime refuses access without production settings and a valid signed identity. There is no local login switch.
 
 The console is a separate build in this monorepo. The first release also needs a coordinated consumer deployment for account controls and relay counters. Later dashboard-only releases can ship independently.
+
+## Release verification
+
+Run the repository checks, then build the two separate admin targets from the same clean revision. Use a disposable local Docker engine for this procedure. The verification tags are local only.
+
+```sh
+TURBO_CONCURRENCY=2 VITEST_MAX_WORKERS=2 TURBO_ENV_MODE=loose E2E_WORKERS=2 pnpm verify --docker
+git archive HEAD | docker build -f deploy/admin/Dockerfile -t pocket-admin:verify -
+git archive HEAD | docker build --target admin-jobs -t pocket-admin-jobs:verify -
+deploy/admin/smoke.sh
+```
+
+The smoke test uses a fresh Compose project, synthetic invitations and a temporary database. It checks repeat provisioning, unauthenticated API denial, consumer health after dashboard removal and deletion-journal replay while the consumer is offline. Verify the signed Cloudflare login and a physical or password-manager passkey separately on the protected hostname.
