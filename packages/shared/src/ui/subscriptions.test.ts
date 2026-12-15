@@ -7,6 +7,7 @@ import type { Id, MonthKey } from "../domain/primitives";
 import { subscriptionTotals } from "../engine/month";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
+import { joinSegments } from "./schedule";
 import {
   SUBSCRIPTIONS_COPY,
   subscriptionRows,
@@ -43,6 +44,37 @@ describe("subscriptionRows", () => {
       ["Téléphone", `15,99${NB}€`, "par mois", 1599],
       ["Netflix", `13,49${NB}€`, "par mois", 1349],
       ["Stockage en ligne", `29,99${NB}€`, `par an (2,50${NB}€ par mois)`, 250],
+    ]);
+  });
+
+  it("has one amount column in euros a month, what is paid and when in the meta (wave 7g)", () => {
+    const rows = subscriptionRows(W.lines, DEC, ctx);
+    expect(
+      rows.map((r) => [
+        r.name,
+        r.column.cents,
+        r.column.unit,
+        joinSegments(r.columnSegments),
+      ]),
+    ).toEqual([
+      [
+        "Téléphone",
+        1599,
+        "par mois",
+        "Tous les mois, prélevé le 12, automatique",
+      ],
+      [
+        "Netflix",
+        1349,
+        "par mois",
+        "Tous les mois, prélevé le 15, automatique",
+      ],
+      [
+        "Stockage en ligne",
+        250,
+        "par mois",
+        `29,99${NB}€ par an, en mars, prélevé le 20, automatique`,
+      ],
     ]);
   });
 
@@ -129,6 +161,19 @@ describe("subscriptionRows", () => {
       ["B", `tous les 3 mois (5${NB}€ par mois)`, 500],
       ["C", `tous les 6 mois (5${NB}€ par mois)`, 500],
       ["D", "une fois", null],
+    ]);
+    expect(
+      rows.map((r) => [
+        r.column.cents,
+        r.column.unit,
+        r.columnSegments[0]?.text,
+      ]),
+    ).toEqual([
+      [500, "par mois", `10${NB}€ tous les 2 mois`],
+      [500, "par mois", `15${NB}€ tous les 3 mois`],
+      [500, "par mois", `30${NB}€ tous les 6 mois`],
+      // Paid once: no monthly part, its own amount and _une fois_.
+      [4800, "une fois", "Une seule fois"],
     ]);
   });
 
