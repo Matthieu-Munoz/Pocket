@@ -394,7 +394,7 @@ Six lanes (`wf_0238f6d1-a9e`), one review and up to two fix rounds each, then tw
 
 **For wave 4b:** `ignoredLines` reads `ctx.transactions` (pass the whole month input), can name a line in a later month (its payment moved there), and leaves out a line with a counted row.
 
-**Known limits:** editing the amount of a row the opening holds, or deleting it, moves the balance and not the opening. Two devices offline: one pays a line by hand while the other restarts without seeing it, then left to spend is higher than the accounts by that payment.
+**Known limits:** editing the amount of a row the opening holds, or deleting it, moves the balance and not the opening. Two devices offline: one pays a line by hand while the other restarts without seeing it, then left to spend is higher than the accounts by that payment. An instalment due before the start day whose held payment is then moved to the next month counts as paid in both: its progress reads one payment too far (200 € of 300 € instead of 100 €); balances and months stay right.
 
 **Follow-ups:** the switch's haptic plays before the system prompt answers (`ui/system/Switch.tsx`). `keys.spec.ts`'s axe check once measured a button mid-fade (1 run in 4; `expectAccessible` waits for animations already started). `late-changes.test.ts`'s set-up timed out once under a full run and passes alone.
 
