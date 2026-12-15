@@ -7,6 +7,7 @@ import {
   type IsoDate,
   type Line,
   type LineOverride,
+  listCarriedIntoOf,
   type MonthKey,
   type MonthStartRule,
   monthWords,
@@ -33,7 +34,7 @@ import { useSnackbar } from "@/ui/system/snackbar";
 import { DiscardDialog } from "./discard-dialog";
 import { FormError, useDialogGuard, useInvalidSubmit } from "./form-feedback";
 import { overrideMonthOptions } from "./line-form";
-import { useRun } from "./local-data";
+import { useLoadedState, useRun } from "./local-data";
 import { planContext } from "./plan-view";
 
 /**
@@ -129,6 +130,24 @@ function usualAmount(
 }
 
 /**
+ * The override sheet's two figures (plan.md § Month overrides): what the
+ * month becomes and what it plans before the change (`before`: its
+ * overrides and carry included; Phase 7, audit question 9). A weekly line's
+ * typed amount is an extra on its month `base`, never below 0.
+ */
+export function overrideAmounts(
+  line: Line,
+  typed: Cents | null,
+  before: Cents,
+  base: Cents,
+): { amount: Cents; before: Cents } {
+  if (typed === null) return { amount: before, before };
+  const amount =
+    line.frequency === "weekly" ? Math.max(0, base + typed) : typed;
+  return { amount: amount as Cents, before };
+}
+
+/**
  * _Montants différents_ (plan.md § Month overrides): every override of the
  * line, oldest first, each removable with undo; one in a closed month is
  * read-only and says _Clôturé_. _Changer pour un mois_ opens the sheet
@@ -155,6 +174,7 @@ export function OverridesSection({
 }) {
   const snackbar = useSnackbar();
   const run = useRun();
+  const state = useLoadedState();
   const [open, setOpen] = useState(false);
   // The month shown in Plan, unless it is closed or past and not open (P16).
   const opensOn =
@@ -164,6 +184,25 @@ export function OverridesSection({
   const mine = overrides
     .filter((o) => o.lineId === line.id)
     .sort((a, b) => (a.month < b.month ? -1 : 1));
+  // What a month plans for the line now, its override and carry included,
+  // which the sheet's _au lieu de_ compares with (audit question 9).
+  const plannedIn =
+    state && rules
+      ? (m: MonthKey): Cents =>
+          (plannedAmount(
+            line,
+            m,
+            planContext({
+              rules: knownRules(rules, m),
+              groups: [],
+              lines: [line],
+              overrides: mine,
+            }),
+          ) +
+            listCarriedIntoOf(state, m)
+              .filter((c) => c.lineId === line.id)
+              .reduce((sum, c) => sum + c.amount, 0)) as Cents
+      : undefined;
   // The months the sheet offers (P16), those the line is planned in; none,
   // and _Changer pour un mois_ isn't offered (it would change nothing).
   const sheet =
@@ -254,6 +293,7 @@ export function OverridesSection({
             month={opensOn}
             current={current}
             rules={rules}
+            plannedIn={plannedIn}
             months={today && rules ? sheet.months : undefined}
             onClose={() => setOpen(false)}
             onSave={async (m, amount) => {
@@ -274,6 +314,8 @@ type OverrideDialogProps = {
   current: MonthKey;
   /** The month rules: a weekly line's month base in the result (P15). */
   rules?: MonthStartRule[];
+  /** What a month plans for the line before the change, carry included (audit question 9); else its usual amount. */
+  plannedIn?: (month: MonthKey) => Cents;
   /** The months offered (P16); by default two years back and three ahead. */
   months?: readonly MonthKey[];
   /** _Changer pour ce mois seulement_: the month shown, not a choice. */
@@ -309,6 +351,7 @@ function OverrideSheet({
   rules = [],
   months,
   fixed = false,
+  plannedIn,
   onClose,
   onSave,
 }: OverrideDialogProps) {
@@ -349,13 +392,15 @@ function OverrideSheet({
     setConfirmLeave(true),
   );
 
-  // What the month becomes against what it would have been (P15).
-  const usual = usualAmount(line, m, rules);
+  // What the month becomes against what it plans before the change (P15;
+  // carry included, audit question 9).
+  const base = usualAmount(line, m, rules);
+  const figures = overrideAmounts(line, amount, plannedIn?.(m) ?? base, base);
   const result = overrideResult({
     name: line.name,
     month: m,
-    amount: weekly ? Math.max(0, usual + (amount ?? 0)) : (amount ?? usual),
-    usual,
+    amount: figures.amount,
+    usual: figures.before,
     current,
   });
 
