@@ -14,7 +14,8 @@
 #    phone's engine over those records (`pocket://dev/views-bench`).
 # 3. When the app opens on its dock (signed in, a budget): tab switches
 #    (Accueil → Activité → Plan → Comptes, 5 rounds) and a fling down
-#    Activity, `dumpsys gfxinfo` frames and janky frames over each.
+#    Activity, `dumpsys gfxinfo` frames and janky frames over each
+#    (`TABS_ONLY=1`: this part alone).
 # One `F2 …` line per figure; everything to $OUT (default
 # /private/tmp/pocket-perf/phone.log).
 set -euo pipefail
@@ -33,6 +34,7 @@ say "F2 device $($adb shell getprop ro.product.model | tr -d '\r') api $($adb sh
 $adb install -r "$apk" >/dev/null
 say "F2 apk $(basename "$apk") $(du -h "$apk" | cut -f1)"
 
+if [ "${TABS_ONLY:-}" != 1 ]; then
 # 1. Cold start of the app itself, to its first frame.
 starts=()
 for _ in $(seq "$runs"); do
@@ -81,6 +83,7 @@ bench "mode=cold&snapshot=1" >/dev/null
 bench "mode=profile" | grep profile | sed 's/^/F2 /' | tee -a "$out" >/dev/null
 # The shared views on the phone's engine, over the bench's 10 000 records.
 bench "runs=5" views-bench | grep "views" | sed 's/^/F2 /' | tee -a "$out" >/dev/null
+fi
 
 # 3. Tab switches and Activity's scroll, on the app's own budget.
 tap_label() {
@@ -97,7 +100,10 @@ gfx() {
 $adb shell am force-stop "$pkg"
 $adb shell am start -W -n "$pkg/.MainActivity" >/dev/null
 sleep 6
-if tap_label "Activité"; then
+# A budget whose setup isn't done opens on Premiers pas: closed, Home and
+# its dock come up.
+tap_label "Activité" >/dev/null 2>&1 || { tap_label "Fermer" || true; sleep 3; }
+if tap_label "Accueil"; then
   sleep 2
   $adb shell dumpsys gfxinfo "$pkg" reset >/dev/null
   for _ in $(seq 5); do
