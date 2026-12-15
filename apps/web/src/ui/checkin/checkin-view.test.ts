@@ -26,6 +26,7 @@ import {
   checkInDataOf,
   chipLines,
   monthEndedInWeek,
+  unplannedRows,
   unplannedRowView,
   weeklyLineView,
 } from "./checkin-view";
@@ -299,5 +300,33 @@ describe("checkInDataOf (the check-in on the browser's store)", () => {
     expect(
       checkInDataOf(stateFromWorld({ ...W, rules: [] }), { today, now }),
     ).toEqual({ kind: "setup" });
+  });
+});
+
+// A row filed for good collapses in place, then leaves (Phase 6 web-checkin
+// nit: it left at once, so the list jumped instead of closing up).
+describe("unplannedRows", () => {
+  const a = { ...pharmacie, id: "a" as Id, date: "2026-12-08" as IsoDate };
+  const b = { ...pharmacie, id: "b" as Id, date: "2026-12-09" as IsoDate };
+  const known = new Map([
+    ["a", a],
+    ["b", b],
+  ]);
+
+  it("keeps an assigned row in its window and while it collapses, by date", () => {
+    expect(
+      unplannedRows([b], { a: { phase: "shown" } }, known).map((t) => t.id),
+    ).toEqual(["a", "b"]);
+    expect(
+      unplannedRows([b], { a: { phase: "collapsing" } }, known).map(
+        (t) => t.id,
+      ),
+    ).toEqual(["a", "b"]);
+  });
+
+  it("drops it once collapsed", () => {
+    expect(
+      unplannedRows([b], { a: { phase: "gone" } }, known).map((t) => t.id),
+    ).toEqual(["b"]);
   });
 });

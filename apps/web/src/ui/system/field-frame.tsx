@@ -106,6 +106,12 @@ export type FieldFrameProps = {
   live?: "polite" | "assertive";
   /** Short fields (amount, day) stop at 360px. */
   short?: boolean;
+  /**
+   * The dense field (pocket-controls § Text field family): with a fine
+   * pointer, 40px tall with its label inline before the value (`bodyMedium`,
+   * `onSurfaceVariant`); on touch the standard field.
+   */
+  dense?: boolean;
   /** Visually hidden label (search, whose placeholder names it). */
   hideLabel?: boolean;
   /** Box shape: `medium` corners, or a pill (search). */
@@ -139,6 +145,7 @@ export function FieldFrame({
   below,
   live = "polite",
   short = false,
+  dense = false,
   hideLabel = false,
   shape = "medium",
   multiline = false,
@@ -166,6 +173,7 @@ export function FieldFrame({
           "mb-2 text-label-large font-medium transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
           look.label,
           hideLabel && "sr-only",
+          dense && "pointer-fine:sr-only",
         )}
       >
         {name}
@@ -188,6 +196,7 @@ export function FieldFrame({
         {...handlers}
         className={cx(
           "relative flex min-h-text-field",
+          dense && "pointer-fine:min-h-text-field-dense",
           multiline ? "items-stretch" : "items-center",
           shape === "pill" ? "rounded-full" : "rounded-medium",
           disabled ? "text-on-surface/38" : "text-on-surface",
@@ -197,6 +206,17 @@ export function FieldFrame({
           look.box,
         )}
       >
+        {dense ? (
+          // The label above, drawn inline: the one above stays the field's name.
+          // biome-ignore lint/a11y/useKeyWithClickEvents: a pointer aid; the field takes the keyboard's focus itself
+          <span
+            aria-hidden="true"
+            className="hidden shrink-0 cursor-text ps-4 pointer-fine:inline text-body-medium text-on-surface-variant"
+            onClick={() => document.getElementById(id)?.focus()}
+          >
+            {name}
+          </span>
+        ) : null}
         {children}
         {error && errorIcon && !disabled ? (
           <Icon

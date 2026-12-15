@@ -31,6 +31,8 @@ export type TextFieldProps = Omit<
   hint?: string;
   /** Short fields (amount, day) stop at 360px on web. */
   short?: boolean;
+  /** The 40px field with its label inline, on mouse-first web only (`FieldFrame`). */
+  dense?: boolean;
   /** Class on the outer wrapper. */
   className?: string;
   /** Holds the field focused or hovered: the /kit gallery only. */
@@ -47,6 +49,7 @@ export function TextField({
   amount = false,
   hint,
   short = false,
+  dense = false,
   className,
   id,
   disabled,
@@ -68,6 +71,7 @@ export function TextField({
       disabled={disabled}
       below={below}
       short={short}
+      dense={dense}
       className={className}
       demoState={demoState}
       trailing={trailing}
@@ -80,7 +84,9 @@ export function TextField({
         aria-invalid={hasError || undefined}
         aria-describedby={below ? `${fieldId}-support` : undefined}
         className={cx(
-          "min-w-0 flex-1 self-stretch bg-transparent px-4 py-3 outline-none placeholder:text-transparent focus:placeholder:text-on-surface-variant",
+          "min-w-0 flex-1 self-stretch bg-transparent px-4 py-3 outline-none",
+          dense && "pointer-fine:py-2",
+          "placeholder:text-transparent focus:placeholder:text-on-surface-variant",
           amountClass ? cx("text-end num-ink", amountClass) : "text-body-large",
           suffix && "pe-1",
           disabled ? "text-on-surface/38" : "text-on-surface",

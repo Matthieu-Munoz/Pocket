@@ -324,3 +324,43 @@ describe("NotesField", () => {
     expect(html).toContain("6 / 200");
   });
 });
+
+// The dense field (pocket-controls § Text field family, Dense): 40px on
+// mouse-first web, its label inline before the value; on touch the
+// standard field. Today only the check-in's balance (Phase 6 nit).
+describe("the dense field", () => {
+  const html = renderToStaticMarkup(
+    <MoneyField
+      id="bank"
+      label="Solde affiché par ta banque"
+      value={null}
+      dense
+      onValueChange={() => {}}
+    />,
+  );
+
+  it("is 40px tall with a fine pointer, the standard height on touch", () => {
+    expect(html).toContain("pointer-fine:min-h-text-field-dense");
+    expect(html).toContain("min-h-text-field ");
+  });
+
+  it("moves its label inline, before the value, with a fine pointer", () => {
+    const above = /<label[^>]*for="bank"[^>]*class="([^"]*)"/.exec(html)?.[1];
+    expect(above).toContain("pointer-fine:sr-only");
+    expect(html).toMatch(
+      /<span aria-hidden="true" class="[^"]*hidden[^"]*pointer-fine:inline[^"]*text-body-medium[^"]*text-on-surface-variant[^"]*">Solde affiché par ta banque<\/span>/,
+    );
+  });
+
+  it("is the standard field without `dense`", () => {
+    const plain = renderToStaticMarkup(
+      <MoneyField
+        id="m"
+        label="Montant"
+        value={null}
+        onValueChange={() => {}}
+      />,
+    );
+    expect(plain).not.toContain("pointer-fine:");
+  });
+});

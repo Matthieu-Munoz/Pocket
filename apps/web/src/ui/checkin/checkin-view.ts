@@ -311,3 +311,34 @@ export function checkInBannerTarget(week: IsoDate): {
 } {
   return { href: "/check-in", key: `checkIn:${week}`, storage: "checkIn" };
 }
+
+/**
+ * Where a row assigned here is: in its 2 s window with _Annuler_
+ * (`shown`), closing up (`collapsing`, inert), then out of the list (`gone`).
+ */
+export type AssignedPhase = "shown" | "collapsing" | "gone";
+
+/**
+ * The _Hors plan à ranger_ rows: the store's, plus those assigned here
+ * until they have collapsed (the store no longer lists them once they have
+ * a line), by date. A row leaves only after its collapse, so the list
+ * closes up instead of jumping.
+ */
+export function unplannedRows(
+  unplanned: readonly Transaction[],
+  assigned: Readonly<Record<string, { phase: AssignedPhase }>>,
+  known: ReadonlyMap<string, Transaction>,
+): Transaction[] {
+  const listed = new Set<string>(unplanned.map((tx) => tx.id));
+  return [
+    ...unplanned,
+    ...Object.entries(assigned)
+      .filter(([id, a]) => !listed.has(id) && a.phase !== "gone")
+      .flatMap(([id]) => {
+        const tx = known.get(id);
+        return tx ? [tx] : [];
+      }),
+  ].sort((a, b) =>
+    a.date === b.date ? a.id.localeCompare(b.id) : a.date < b.date ? -1 : 1,
+  );
+}
