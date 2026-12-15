@@ -1,6 +1,8 @@
 // _J’ai mes 12 mots_ (pairing.md § The 12-word fallback): the words typed,
 // each checked against the list as it is typed (four letters are enough);
-// the envelope opened with them, then the store with its key.
+// the envelope opened with them, then the store with its key, then the
+// first sync's progress (_Récupération de tes données…_) until the store has
+// pulled to the end, then Home (ledger Y4, as pairing's PairScreen).
 import {
   KEYS_COPY as C,
   resolveWord,
@@ -9,11 +11,22 @@ import {
   wordsEntryNote,
 } from "@pocket/shared";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { type RelaySyncStatus, useRelaySync } from "@/data/local-store";
 import { Button } from "@/ui/system/Button";
 import { TextField } from "@/ui/system/TextField";
-import { Page, Para } from "../parts";
+import { firstSyncShows } from "../first-sync";
+import { FirstSyncProgress, Page, Para } from "../parts";
 import { unlockWithWords } from "../services";
+
+/** What the screen shows: the form, the first sync once the key opened, or Home. */
+export function wordsStage(
+  opened: boolean,
+  status: RelaySyncStatus,
+): "form" | "progress" | "home" {
+  if (!opened) return "form";
+  return firstSyncShows(status) ? "progress" : "home";
+}
 
 const EMPTY = Array.from({ length: 12 }, () => "");
 
@@ -24,6 +37,12 @@ export function WordsEntryScreen() {
   );
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const sync = useRelaySync();
+  const stage = wordsStage(opened, sync);
+  useEffect(() => {
+    if (stage === "home") router.replace("/");
+  }, [stage]);
 
   const open = () => {
     if (busy) return;
@@ -33,7 +52,7 @@ export function WordsEntryScreen() {
     if (found.some((e) => e !== null)) return;
     setBusy(true);
     unlockWithWords(typed.map((t) => resolveWord(t) ?? t)).then(
-      () => router.replace("/"),
+      () => setOpened(true),
       (error: unknown) => {
         setBusy(false);
         // Wrong words, the envelope not up yet, offline (and anything else).
@@ -41,6 +60,14 @@ export function WordsEntryScreen() {
       },
     );
   };
+
+  if (opened) {
+    return (
+      <Page>
+        <FirstSyncProgress progress={sync.progress ?? null} />
+      </Page>
+    );
+  }
 
   return (
     <Page
