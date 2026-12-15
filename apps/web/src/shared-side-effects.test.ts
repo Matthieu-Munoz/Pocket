@@ -1,14 +1,15 @@
-// What package.json's `sideEffects` tells the bundlers: a module it doesn't
-// name may be left out when nothing reads its exports, which keeps the
-// barrel's unused modules off the web's pages (ledger F3-2). A module that
-// does something as it loads has to be named, or a page could lose it with no
-// error: messages.ts makes zod's default message French.
+// What @pocket/shared's package.json tells the bundlers with `sideEffects`: a
+// module it doesn't name may be left out when nothing reads its exports,
+// which keeps the barrel's unused modules off the web's pages (ledger F3-2).
+// A module that does something as it loads has to be named, or a page could
+// lose it with no error: messages.ts makes zod's default message French.
+// (Tested here: the package itself has no Node types.)
 import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-const root = path.join(import.meta.dirname, "..");
+const root = path.join(import.meta.dirname, "../../../packages/shared");
 const declared: unknown = JSON.parse(
   readFileSync(path.join(root, "package.json"), "utf8"),
 ).sideEffects;
@@ -42,7 +43,7 @@ function declares(statement: ts.Statement): boolean {
   );
 }
 
-describe("package.json sideEffects", () => {
+describe("@pocket/shared's sideEffects", () => {
   it("names every module that does something as it loads, and only those", () => {
     const acting = sources
       .filter(({ ast }) => !ast.statements.every(declares))
