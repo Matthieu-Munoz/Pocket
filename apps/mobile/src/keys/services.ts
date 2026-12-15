@@ -30,7 +30,11 @@ import { cryptoProvider } from "@/crypto/provider";
 import { API_URL, apiFetch } from "@/data/api";
 import { getSessionToken } from "@/data/auth";
 import { dataStore } from "@/data/device";
-import { refreshLocal, startLocalWithKey } from "@/data/local-store";
+import {
+  refreshLocal,
+  startLocalWithKey,
+  switchLocalKey,
+} from "@/data/local-store";
 import { SYNC_STOPPED_PREF } from "@/data/local-store/controller";
 import { localController } from "@/data/local-store/device";
 import { createKeyStore } from "@/data/local-store/key-store";
@@ -150,15 +154,18 @@ function openRecords(): LocalRecord[] | null {
   return phase.phase === "ready" ? recordsOf(phase.store) : null;
 }
 
-/** The store gone (everything it held is on the relay), then opened under the new key. */
+/**
+ * The store moved to the new key (everything it held is on the relay): a
+ * stopped copy's unsent changes stay, sealed again under the new key
+ * (Phase 7 ledger Y1a). Not the sign-out's wipe, which removes them.
+ */
 async function switchStore(entry: {
   pocketId: Id;
   deviceId: Id;
   dataKey: Uint8Array;
   epoch: number;
 }): Promise<void> {
-  await localController().wipe();
-  await startLocalWithKey(entry);
+  await switchLocalKey(entry);
 }
 
 /**

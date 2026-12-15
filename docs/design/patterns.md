@@ -1,6 +1,6 @@
 # Patterns
 
-How Pocket behaves across screens: the flows, the rules behind them, what changes between Android and the web, the edge cases and the exact copy. Components are specified in [components/pocket-controls.md](components/pocket-controls.md) (Pocket's controls), [components/system-components.md](components/system-components.md) (native containers) and [components/pocket-components.md](components/pocket-components.md) (Pocket's own components); this file links to them and doesn't repeat them. Vocabulary and formulas come from [../spec/02-concepts.md](../spec/02-concepts.md); strings come from [09-content.md](09-content.md).
+How Pocket behaves across screens: the flows, the rules behind them, what changes between Android and the web, the edge cases and the exact copy. Components are specified in [components/pocket-controls.md](components/pocket-controls.md) (Pocket's controls), [components/system-components.md](components/system-components.md) (native containers) and [components/pocket-components.md](components/pocket-components.md) (Pocket's own components); this file links to them and doesn't repeat them. Every state machine behind these flows (its states, events, guards and the tests that pin them) is tabled in [states.md](states.md). Vocabulary and formulas come from [../spec/02-concepts.md](../spec/02-concepts.md); strings come from [09-content.md](09-content.md).
 
 Conventions in this file:
 
