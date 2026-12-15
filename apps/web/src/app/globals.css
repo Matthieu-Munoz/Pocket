@@ -534,10 +534,13 @@ dialog::backdrop {
 
 /* The thousands separator inside running text (MoneyInText): Google Sans
    Flex draws U+202F about 0.11em wide in proportional figures (0.126em at
-   bodySmall with its tracking), so "1 800" reads "1800". The added spacing
-   brings it to about 0.2em; the character stays U+202F (03-typography § Money). */
+   bodySmall with its tracking), so "1 800" reads "1800". The padding
+   leaves at least 0.3em of blank between the digits, after a 1 too, as the
+   tabular figures do (audit R3; e2e/separator.spec.ts measures it). Padding,
+   not letter-spacing, which Chrome drops on a lone space; the character
+   stays U+202F (03-typography § Money). */
 .money-sep {
-  letter-spacing: 0.09em;
+  padding-inline-end: 0.12em;
 }
 
 /* Result strip: a new figure or sentence fades in (spring.effects.default);

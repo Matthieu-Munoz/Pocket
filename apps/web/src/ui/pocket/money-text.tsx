@@ -139,8 +139,8 @@ function widened(text: string, at: number) {
  * Text with amounts in it (a meta line, a result sentence), from strings
  * `formatMoney` built. Google Sans Flex draws U+202F 0,12 em wide in running
  * text's proportional figures, so _1 800,00 €_ reads _1800,00 €_; each
- * separator is widened to about 0,2 em on screen and stays U+202F in the
- * text (03-typography § Money). `pencil`: the amounts are slanted
+ * separator is widened on screen, 0,3 em of blank at least (audit R3), and
+ * stays U+202F in the text (03-typography § Money). `pencil`: the amounts are slanted
  * (`num-pencil`, whose tabular figures already draw it 0,16 em wide), the
  * words stay upright; the colour comes from the parent.
  */

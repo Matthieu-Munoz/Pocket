@@ -32,6 +32,7 @@ const SEEDED = [
   "pot-flows.spec.ts",
   "reports.spec.ts",
   "settings.spec.ts",
+  "separator.spec.ts",
   "visual.spec.ts",
 ];
 

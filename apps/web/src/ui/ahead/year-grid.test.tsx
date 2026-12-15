@@ -102,7 +102,8 @@ describe("the totals (audit Y1)", () => {
   it("a group's row is a total row: titleSmall, amount.body at 600", () => {
     expect(row("Logement")).toContain("text-title-small");
     // A `font-normal` would win over the role's own weight.
-    expect(row("Logement").split("<td")[0]).not.toContain("font-normal");
+    const label = /<th[^>]*class="([^"]*)"/.exec(row("Logement"))?.[1];
+    expect(label).not.toContain("font-normal");
     expect(novembreCell("Logement")).toMatch(
       /text-amount-body font-semibold[^"]*"[^>]*>851/,
     );

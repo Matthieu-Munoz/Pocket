@@ -91,7 +91,7 @@ function MonthlyChart({ view }: { view: MonthlyReportView }) {
             bottom: `calc(2.5rem + (100% - 2.5rem) * ${view.max ? t / view.max : 0})`,
           }}
         >
-          <span className="absolute start-0 -translate-y-1/2 text-body-small text-on-surface-variant">
+          <span className="absolute start-0 -translate-y-1/2 text-body-small num-ink text-on-surface-variant">
             {Math.round(t / 100).toLocaleString("fr-FR")}
           </span>
         </div>
