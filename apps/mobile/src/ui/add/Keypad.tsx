@@ -5,7 +5,13 @@
 // release. Rows are 64dp, 72dp on a window at least 800dp tall. Each key
 // fills its cell; the cell is its touch target.
 import { corner, size, space, type } from "@pocket/tokens";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+  type LayoutChangeEvent,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { Icon, type SymbolName } from "../system/Icon";
 import { PressBase } from "../system/PressBase";
 import { useTheme } from "../theme";
@@ -44,6 +50,8 @@ export type KeypadProps = {
    */
   saving?: boolean;
   bottomInset: number;
+  /** The panel's height, for the snackbar above it. */
+  onLayout?: (e: LayoutChangeEvent) => void;
 };
 
 export function Keypad({
@@ -53,6 +61,7 @@ export function Keypad({
   saveIcon = "check",
   saving = false,
   bottomInset,
+  onLayout,
 }: KeypadProps) {
   const theme = useTheme();
   const { height } = useWindowDimensions();
@@ -75,6 +84,8 @@ export function Keypad({
 
   return (
     <View
+      onLayout={onLayout}
+      testID="keypad-panel"
       style={[
         styles.panel,
         {

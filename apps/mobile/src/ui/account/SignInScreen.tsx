@@ -23,6 +23,7 @@ import { PocketMark } from "../pocket/PocketMark";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { useSnackbar } from "../system/snackbar";
+import { useSnackbarPanel } from "../system/snackbar/panel";
 import { TextField } from "../system/TextField";
 import { useTheme } from "../theme";
 import { signInNote, signInWhileBusy } from "./account-model";
@@ -43,6 +44,7 @@ export function SignInScreen() {
   const insets = useSafeAreaInsets();
   const state = useSession();
   const snackbar = useSnackbar();
+  const onPanelLayout = useSnackbarPanel({ rides: false });
   const [result, setResult] = useState<SignInResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState("");
@@ -90,6 +92,7 @@ export function SignInScreen() {
         </Text>
       </View>
       <View
+        onLayout={onPanelLayout}
         style={[styles.actions, { paddingBottom: insets.bottom + space[8] }]}
       >
         {note ? (

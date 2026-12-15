@@ -6,6 +6,7 @@ import type { Group, Id } from "@pocket/shared";
 import { corner, size } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { mount } from "@/test/live-render";
 import {
   device,
   type HostNode,
@@ -15,9 +16,21 @@ import {
 } from "@/test/native-host";
 import type { WhatRow } from "./what-rows";
 
-vi.mock("react-native", () =>
-  import("@/test/native-host").then((m) => m.reactNative),
-);
+/** The room under the rows at each render (the list's bottom padding). */
+const rooms = vi.hoisted(() => [] as unknown[]);
+vi.mock("react-native", async () => {
+  const { reactNative } = await import("@/test/native-host");
+  return {
+    ...reactNative,
+    ScrollView: (p: {
+      contentContainerStyle?: { paddingBottom: number };
+      children?: ReactNode;
+    }) => {
+      rooms.push(p.contentContainerStyle?.paddingBottom);
+      return <reactNative.ScrollView {...p} />;
+    },
+  };
+});
 vi.mock("react-native-svg", async () => {
   const { View } = await import("@/test/native-host");
   const part =
@@ -175,7 +188,8 @@ function screen(over: Partial<Props> = {}) {
     bottomInset: 0,
     ...over,
   };
-  return { tree: render(<WhatStep {...props} />), calls };
+  const element = <WhatStep {...props} />;
+  return { tree: render(element), element, calls };
 }
 
 const rowNode = (tree: Tree, key: string): HostNode => {
@@ -187,6 +201,46 @@ const call = (node: HostNode | undefined, prop: string) =>
   (node?.props[prop] as (() => void) | undefined)?.();
 
 describe("WhatStep (add.md § Screen 2)", () => {
+  it("the bottom panel is the options and the save: its height and the snackbar's room (G-7)", () => {
+    const onPanelLayout = vi.fn();
+    const { tree } = screen({
+      save: { label: "Enregistrer", onPress: () => {} },
+      onPanelLayout,
+      snackbarHeight: 56,
+    });
+    const panel = tree.nodes.find((n) => n.props.testID === "what-panel");
+    expect(panel?.props.onLayout).toBe(onPanelLayout);
+    const inside = (id: string) => {
+      let at = tree.nodes.find((n) => n.props.testID === id);
+      while (at && at !== panel) {
+        const parent = at.parent;
+        at = tree.nodes.find((n) => n.id === parent);
+      }
+      return at === panel;
+    };
+    expect(inside("options")).toBe(true);
+    expect(inside("what-save")).toBe(true);
+    const list = tree.nodes.find((n) => n.props.contentContainerStyle);
+    expect(list?.props.contentContainerStyle).toEqual({ paddingBottom: 56 });
+  });
+
+  it("keeps the snackbar's room once given: the rows don't shift when it goes (G-7)", async () => {
+    const at = (snackbarHeight: number) => screen({ snackbarHeight }).element;
+    const root = await mount(at(0));
+    expect(rooms.at(-1)).toBe(0);
+    await root.rerender(at(56));
+    expect(rooms.at(-1)).toBe(56);
+    // It timed out: a list scrolled to its end would jump under the thumb.
+    await root.rerender(at(0));
+    expect(rooms.at(-1)).toBe(56);
+    // A taller one takes more, a shorter one gives nothing back.
+    await root.rerender(at(76));
+    expect(rooms.at(-1)).toBe(76);
+    await root.rerender(at(56));
+    expect(rooms.at(-1)).toBe(76);
+    await root.unmount();
+  });
+
   it("the search: C’était quoi ?, not focused on arrival; its action key picks the first row", () => {
     const { tree, calls } = screen();
     const search = tree.nodes.find((n) => n.props.testID === "search");
