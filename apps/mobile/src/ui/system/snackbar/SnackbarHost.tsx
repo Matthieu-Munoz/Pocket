@@ -150,6 +150,8 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
   const [measured, setMeasured] = useState(0);
   const hostRef = useRef<SnackbarHostRef>(null);
   const shownAt = useRef(0);
+  /** The last touch on the snackbar began while a screen was coming in. */
+  const strayTap = useRef(false);
   const opacity = useSharedValue(1);
   const { current } = state;
 
@@ -174,29 +176,39 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
     let live = true;
     // A host that can't show it (unmounted, a native error): the snackbar
     // is let go, so the next one isn't held behind it.
-    settle(
-      showWhenReady({
-        show: () =>
-          hostRef.current?.showSnackbar({
-            message: current.message,
-            actionLabel: current.action?.label,
-            withDismissAction: false,
-            duration: "indefinite",
-          }),
-        live: () => live,
-        wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-      }),
-      {
-        done: (result) => {
-          if (!live || result !== "actionPerformed") return;
-          current.action?.onPress();
-          finish(current.id);
+    const offer = () =>
+      settle(
+        showWhenReady({
+          show: () =>
+            hostRef.current?.showSnackbar({
+              message: current.message,
+              actionLabel: current.action?.label,
+              withDismissAction: false,
+              duration: "indefinite",
+            }),
+          live: () => live,
+          wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+        }),
+        {
+          done: (result) => {
+            if (!live || result !== "actionPerformed") return;
+            // The tap was meant for the screen coming in: Compose has taken
+            // the snackbar away, so it is offered again.
+            if (strayTap.current) {
+              strayTap.current = false;
+              offer();
+              return;
+            }
+            current.action?.onPress();
+            finish(current.id);
+          },
+          failed: () => {
+            if (live) finish(current.id);
+          },
         },
-        failed: () => {
-          if (live) finish(current.id);
-        },
-      },
-    );
+      );
+    strayTap.current = false;
+    offer();
     return () => {
       live = false;
     };
@@ -312,7 +324,11 @@ export function SnackbarHost({ children }: { children: ReactNode }) {
       {Platform.OS === "android" ? (
         <Animated.View
           // Coming in: the layer takes the tap itself, _Annuler_ gets none.
+          // A busy phone applies that a little late, hence `strayTap`.
           pointerEvents={comingIn ? "box-only" : "box-none"}
+          onTouchStart={() => {
+            strayTap.current = comingIn;
+          }}
           style={[styles.layer, { bottom: bottom + MARGIN }, moving]}
           testID="snackbar-layer"
         >
