@@ -246,7 +246,7 @@ One step, one question, one title. The live preview of steps 1, 5 and 6 (month r
 
 - Budget month from the start day ([Budget month](../../spec/02-concepts.md#budget-month), including the day 29–31 rule: picking 31 previews _En février, ton mois commencera le 28._).
 - Account balance = the typed balance as the starting balance, dated today.
-- Savings account: Σ pots ≤ account balance; the rest is _non attribué_. A pot total above the account's balance is an error: _Les poches dépassent le solde du Livret A de 120 €._
+- Savings account: Σ pots ≤ account balance; the rest is _non attribué_. A pot total above the account's balance is an error: _Les poches dépassent le solde du Livret A de 120 €._ On step 3 the list shows it as its last row (_Les poches dépassent le solde de 120 €._, the account being the list's header), with no second visible sentence; _Continuer_ announces the account-named one (_Phase 7, settled at the merge of wave 7b_).
 - Margin preview: [Coming months](../../spec/02-concepts.md#coming-months) formula for the current month.
 - Before-Pocket entries count in the budget but change no balance ([First month after setup](../../spec/02-concepts.md#first-month-after-setup)).
 - Example (setup done on 10 décembre): income 2 580 (both checked) − committed 1 517,65 (all bills 1 188,48 and savings 329,17 of the month, whether checked as already happened or still planned) − before-Pocket day-to-day 276,70 = 785,65 €, the figure Home shows that day. (Home in the example world reaches the same 785,65 € another way: +18 € carried from novembre and 294,70 € spent; a first month has no carry.)
