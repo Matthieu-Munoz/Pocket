@@ -106,9 +106,8 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { AddSheet, OptionsSheet, raiseUntilUp, refocusInPlace } = await import(
-  "./sheets"
-);
+const { AddSheet, AccountSheet, OptionsSheet, raiseUntilUp, refocusInPlace } =
+  await import("./sheets");
 
 // _Description_ and _Étiquettes_ open _Plus d’options_ with their field
 // focused (`autoFocus`), but the field focused before the sheet's window had
@@ -192,6 +191,8 @@ describe("Add's sheets", () => {
     );
     const host = tree.nodes.find((n) => n.props.testID === "rn-host");
     expect(host?.props.matchContents).toEqual({ vertical: true });
+    // Without a width the content was as wide as its widest row.
+    expect(tree.nodes.some((n) => n.style.width === device.width)).toBe(true);
   });
 });
 
@@ -308,6 +309,32 @@ describe.each([1, Math.fround(1.3), 2])(
       const holder = tree.commonParent(name, money);
       if (Math.round(scale * 100) >= 130) expect(holder.id).not.toBe(row.id);
       else expect(holder.id).toBe(row.id);
+    });
+  },
+);
+
+// The account rows of Add's _Compte_ sheet (owner round 3, item 2): a long
+// name was cut to one line; its balance goes under it from 130 %.
+describe.each([1, Math.fround(1.3), 2])(
+  "Account rows at font scale %s",
+  (scale) => {
+    it("wrap a long name, the balance under it from 130 %", () => {
+      device.fontScale = scale;
+      const name = "Compte courant commun de la famille BNPP";
+      const tree = render(
+        <AccountSheet
+          accounts={[{ id: "a" as Id, name, balance: 92715 } as never]}
+          selectedId={null}
+          onPick={() => {}}
+          onClose={() => {}}
+        />,
+      );
+      const label = tree.text(name);
+      expect(label.props.numberOfLines).toBeUndefined();
+      const row = tree.nodes.find((n) => n.type === "Pressable");
+      const holder = tree.commonParent(label, tree.text("92715"));
+      if (Math.round(scale * 100) >= 130) expect(holder.id).not.toBe(row?.id);
+      else expect(holder.id).toBe(row?.id);
     });
   },
 );

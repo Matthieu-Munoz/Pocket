@@ -25,10 +25,6 @@ const device = (
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
-vi.mock("@expo/ui/jetpack-compose", () => ({
-  ModalBottomSheet: () => null,
-  RNHostView: () => null,
-}));
 vi.mock("expo-router", () => ({ router: {} }));
 vi.mock("@/data/local-store", () => ({ syncLocalNow: async () => {} }));
 vi.mock("@/data/local-store/device", () => ({ localController: () => null }));
@@ -49,7 +45,7 @@ vi.mock("@/ui/settings/SettingsBlock", async () => {
   };
 });
 vi.mock("@/ui/system/Button", () => ({ Button: () => null }));
-vi.mock("@/ui/system/PocketHost", () => ({ PocketHost: () => null }));
+vi.mock("@/ui/system/InfoSheet", () => ({ InfoSheet: () => null }));
 vi.mock("@/ui/system/snackbar", () => {
   const snackbar = { show: () => {} };
   return { useSnackbar: () => snackbar };

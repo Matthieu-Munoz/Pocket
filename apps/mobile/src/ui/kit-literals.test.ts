@@ -66,6 +66,8 @@ const ALLOWED: Record<string, string> = {
   "splash/AnimatedSplash.tsx: zIndex: 10": "above the app while it plays",
   "splash/AnimatedSplash.tsx: const NATIVE_IMAGE_DP = 96":
     "the native splash image's size, set by expo-splash-screen",
+  "system/keyboard.ts: const SHEET_MAX_WIDTH = 640":
+    "Material's widest sheet, set by Compose",
   // Counts, ratios, scales and times: not style values.
   "system/add-button.ts: const COLLAPSE_AFTER_DP = 8": "a scroll distance",
   "system/selection-look.ts: const CHIP_LABEL_MAX = 24": "characters",

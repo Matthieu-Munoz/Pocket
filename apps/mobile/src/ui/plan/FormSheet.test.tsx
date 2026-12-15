@@ -4,7 +4,7 @@
 import { space } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { render } from "@/test/native-host";
+import { device, render } from "@/test/native-host";
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -59,6 +59,24 @@ describe("a form sheet's title inset", () => {
 
   it("over prose: on the paragraphs' edge, space.4", () => {
     expect(sheet(true).style.paddingHorizontal).toBe(space[4]);
+  });
+});
+
+// A 40-character line name pushed its amount off the screen in _Prendre sur
+// une autre ligne_, at 100 % (owner round 3, item 2).
+describe("a form sheet's width", () => {
+  it("is the sheet's, not its widest row's", () => {
+    const tree = render(
+      <FormSheet
+        title="Prendre sur une autre ligne"
+        dirty={false}
+        onClose={() => {}}
+        action={() => null}
+      >
+        {null}
+      </FormSheet>,
+    );
+    expect(tree.nodes.some((n) => n.style.width === device.width)).toBe(true);
   });
 });
 
