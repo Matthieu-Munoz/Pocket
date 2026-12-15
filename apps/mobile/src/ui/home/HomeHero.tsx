@@ -8,7 +8,9 @@
 //   pencil (`brandPencil`) for a future month's margin. Shrink-to-fit: the
 //   size steps down 2sp at a time, to 22sp (`amount.title`) at the least, so
 //   the cents and the _€_ stay on the line (G-9); wider still, the cents go
-//   under the euros. A new figure keeps the size until its own is known.
+//   under the euros. The size is read while the figure is laid out, before
+//   it shows; where it can't be, the figure keeps the last one's size, on
+//   one line, until its own is known, in another month too (G-33).
 // - The number settles (06-motion-haptics § The signature moment): after a
 //   write made on the phone each digit column rolls like an odometer,
 //   rightmost first, `stagger-digit` apart (expressive spatial spring); a
@@ -33,7 +35,7 @@ import {
 } from "@pocket/shared";
 import { corner, motion, space, type } from "@pocket/tokens";
 import { useIsFocused } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   StyleSheet,
@@ -52,6 +54,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { textStyle } from "../fonts";
+import { boxNow } from "../layout-now";
 import { springFor, springLayout } from "../motion";
 import { swipeReveal } from "../pocket/highlight";
 import { widenSeparators } from "../pocket/MoneyText";
@@ -88,6 +91,19 @@ const ROLL_MS = 700;
  */
 const LAST_SIZE = type.amount.title.fontSize;
 const STEP = 2;
+
+type Fit = {
+  /** The figure, room and text size it was measured for. */
+  key: string;
+  size: number;
+  /** Too wide at the last size too: the cents go under the euros. */
+  over: boolean;
+};
+/**
+ * The last figure's fit, kept while the app runs: Home mounts a hero for
+ * each month, and a new one starts from it.
+ */
+let lastFit: Fit = { key: "", size: HERO.fontSize, over: false };
 
 /**
  * The size to draw after the figure measured `width` at `size`, in `room`:
@@ -196,20 +212,45 @@ export function HomeHero({
   const [content, setContent] = useState(0);
   const room = content - 2 * space[3];
   // The measure starts over at full size when the figure, the room or the
-  // text size changes. The figure drawn keeps the size it had until the
-  // measure has settled (G-33): it never jumps back to full size, nor does
-  // the page under it. `over`: too wide at the last size too.
+  // text size changes, and goes on in layout effects, so it has settled
+  // before the figure shows. Until it has, the figure keeps the size it had
+  // and stays on one line: the page under it never moves twice (G-33).
   const fitKey = `${hero.text}|${hero.look}|${content}|${fontScale}`;
+  const probeRef = useRef<ViewInstance | null>(null);
   const [probe, setProbe] = useState<{ key: string; size: number }>({
     key: "",
     size: HERO.fontSize,
   });
   const probeSize = probe.key === fitKey ? probe.size : HERO.fontSize;
-  const [fit, setFit] = useState<{ size: number; over: boolean }>({
-    size: HERO.fontSize,
-    over: false,
-  });
+  const [fit, setFit] = useState(() => lastFit);
+  const settled = fit.key === fitKey;
+  /** The figure is `width` wide at `probeSize`: that size, or one to try. */
+  const fitTo = (width: number) => {
+    // Before the card is laid out there is nothing to fit in.
+    if (room <= 0 || width <= 0) return;
+    const size = nextHeroSize(probeSize, width, room);
+    if (size !== probeSize) {
+      setProbe({ key: fitKey, size });
+      return;
+    }
+    const over = width > room;
+    if (settled && size === fit.size && over === fit.over) return;
+    lastFit = { key: fitKey, size, over };
+    setFit(lastFit);
+  };
+  useLayoutEffect(() => {
+    const { width } = boxNow(card.current);
+    if (width > 0) setContent(width - 2 * space[4]);
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: one read for each size tried
+  useLayoutEffect(() => {
+    fitTo(boxNow(probeRef.current).width);
+  }, [fitKey, probeSize]);
   const wrap = fit.over;
+  // Its own size known, a figure is never cut.
+  const oneLine = settled
+    ? {}
+    : { numberOfLines: 1, ellipsizeMode: "clip" as const };
   const scale = fit.size / HERO.fontSize;
 
   // ---- the swipe ----
@@ -282,7 +323,7 @@ export function HomeHero({
         key={`${month}-${motionState.id}`}
         entering={motionState.kind === "fade" ? FADE_IN : undefined}
       >
-        <Text style={euroStyle}>
+        <Text {...oneLine} style={euroStyle}>
           {widenSeparators(parts.euros, euroStyle)}
           {wrap ? "" : <Text style={centsStyle}>{parts.rest}</Text>}
         </Text>
@@ -322,22 +363,12 @@ export function HomeHero({
         >
           <Text
             key={`${fitKey}|${probeSize}`}
+            ref={probeRef}
             style={probeEuros}
             onTextLayout={(e: TextLayoutEvent) => {
-              const width = e.nativeEvent.lines.reduce(
-                (w, l) => Math.max(w, l.width),
-                0,
+              fitTo(
+                e.nativeEvent.lines.reduce((w, l) => Math.max(w, l.width), 0),
               );
-              // Before the card is laid out there is nothing to fit in.
-              if (room <= 0 || width <= 0) return;
-              const size = nextHeroSize(probeSize, width, room);
-              if (size !== probeSize) {
-                setProbe({ key: fitKey, size });
-                return;
-              }
-              const over = width > room;
-              if (size !== fit.size || over !== fit.over)
-                setFit({ size, over });
             }}
           >
             {widenSeparators(parts.euros, probeEuros)}

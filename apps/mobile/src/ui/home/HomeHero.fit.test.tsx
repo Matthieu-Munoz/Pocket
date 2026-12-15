@@ -4,8 +4,8 @@
 // past the design's 44sp when it has to. Android scales small sizes more
 // than large ones, so each step is measured again at its own size.
 import type { HeroView, MonthKey } from "@pocket/shared";
-import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { type ReactNode, type Ref, useImperativeHandle } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { device, flatten } from "@/test/native-host";
 
@@ -14,7 +14,17 @@ type Props = {
   children?: ReactNode;
   onTextLayout?: (e: unknown) => void;
   onLayout?: (e: unknown) => void;
+  numberOfLines?: number;
+  ref?: Ref<unknown>;
 };
+/**
+ * What a layout read during the commit answers, as React Native's
+ * `getBoundingClientRect` does on a device; null: no such answer, the
+ * events alone.
+ */
+const layout = vi.hoisted(() => ({
+  widthOf: null as null | ((props: unknown) => number),
+}));
 /** The last render's Text and View props, in order. */
 const drawn = vi.hoisted(() => ({
   texts: [] as unknown[],
@@ -23,14 +33,19 @@ const drawn = vi.hoisted(() => ({
 
 vi.mock("react-native", async () => {
   const { reactNative, Text, View } = await import("@/test/native-host");
+  const rectOf = (props: Props) => ({
+    getBoundingClientRect: () => ({ width: layout.widthOf?.(props) ?? 0 }),
+  });
   return {
     ...reactNative,
     Text: (props: Props) => {
       drawn.texts.push(props);
+      useImperativeHandle(props.ref, () => rectOf(props));
       return <Text {...props} />;
     },
     View: (props: Props) => {
       drawn.views.push(props);
+      useImperativeHandle(props.ref, () => rectOf(props));
       return <View {...props} />;
     },
   };
@@ -96,10 +111,12 @@ const hero = (text: string) =>
     hint: "",
   }) as HeroView;
 
-const draw = (text: string) => (
+const draw = (text: string, month = "2026-12") => (
   <HomeHero
+    // As Home mounts it: each month its own.
+    key={month}
     hero={hero(text)}
-    month={"2026-12" as MonthKey}
+    month={month as MonthKey}
     writeKey="k"
     onDetails={() => {}}
     onMove={() => {}}
@@ -211,6 +228,67 @@ describe("a figure that changes", () => {
     await root.rerender(draw("785,65 €"));
     const first = (drawn.texts as Props[]).find((p) => p.onTextLayout);
     expect(first && sizeOf(first)).toBe(64);
+    await root.unmount();
+  });
+});
+
+// A figure too wide for the size before it wrapped at that size, and a month
+// change mounts a new hero: both drew it big, then small.
+describe("a figure wider than the one before, or another month's", () => {
+  beforeEach(() => {
+    device.fontScale = 2;
+  });
+
+  it("stays on one line until its size is known", async () => {
+    const { root, size } = await settle("785,65 €", (s) => s * 4);
+    expect(size).toBe(64);
+    drawn.texts = [];
+    await root.rerender(draw("−3 190,95 €"));
+    expect(figures().map((p) => [sizeOf(p), p.numberOfLines])).toEqual(
+      figures().map(() => [64, 1]),
+    );
+    expect(await measured((s) => s * 8)).toBe(34);
+    // Its size known, nothing may be cut.
+    expect(figure()?.numberOfLines).toBeUndefined();
+    await root.unmount();
+  });
+
+  it("another month's starts at the size the last one had, on one line", async () => {
+    const { root, size } = await settle("−3 190,95 €", (s) => s * 8);
+    expect(size).toBe(34);
+    drawn.texts = [];
+    await root.rerender(draw("−3 200,95 €", "2026-11"));
+    expect(new Set(figures().map(sizeOf))).toEqual(new Set([34]));
+    expect(figure()?.numberOfLines).toBe(1);
+    await root.unmount();
+  });
+});
+
+describe("the size read while the figure is laid out, before it shows", () => {
+  /** Every Text 8dp wide a sp, the card `CARD` less its padding. */
+  const widthOf = (p: unknown) => {
+    const { fontSize } = flatten((p as Props).style);
+    return fontSize === undefined ? CARD : Number(fontSize) * 8;
+  };
+  afterEach(() => {
+    layout.widthOf = null;
+  });
+
+  it("a wider figure and another month's are drawn at their size, no event needed", async () => {
+    device.fontScale = 2;
+    layout.widthOf = (p) => {
+      const at = flatten((p as Props).style).fontSize;
+      return at === undefined ? CARD : Number(at) * 4;
+    };
+    const root = await mount(draw("785,65 €"));
+    expect(sizeOf(figure() as Props)).toBe(64);
+    layout.widthOf = widthOf;
+    await root.rerender(draw("−3 190,95 €"));
+    expect(sizeOf(figure() as Props)).toBe(34);
+    expect(figure()?.numberOfLines).toBeUndefined();
+    await root.rerender(draw("−3 200,95 €", "2026-11"));
+    expect(sizeOf(figure() as Props)).toBe(34);
+    expect(figure()?.numberOfLines).toBeUndefined();
     await root.unmount();
   });
 });

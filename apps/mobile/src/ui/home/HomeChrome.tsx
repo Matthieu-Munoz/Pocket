@@ -1,9 +1,10 @@
 // Home's banner (pocket-components § Home banner): a quiet
 // `surfaceContainerLow` row: leading icon, headline, the text action beside
 // the `close` icon button. Its words take two lines at most (audit M4): the
-// supporting line is spoken, not drawn. From 130 % text the headline is
-// whatever it needs, with its supporting line, and the action goes under
-// them. The month title moved to the header (`ui/bars/Headers.tsx`, bars spec
+// supporting line is spoken, not drawn. A headline that needs more beside
+// its action takes the action under it instead, whole: the words are nowhere
+// else on screen. From 130 % text that is always so, with the supporting
+// line. The month title moved to the header (`ui/bars/Headers.tsx`, bars spec
 // § Header, Accueil).
 //
 // The pending transfers' banner takes the pending row's look instead (owner
@@ -14,13 +15,22 @@
 // custom actions. Several: _2 virements à faire · 306,40 €_, the total in
 // pencil, and _Voir_.
 import type { HomeBanner as Banner } from "@pocket/shared";
-import { corner, size, space } from "@pocket/tokens";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { corner, size, space, type } from "@pocket/tokens";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import {
+  type LayoutChangeEvent,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import type { PendingItem } from "../accounts/comptes-model";
 import { PendingOutline, SourceAvatar, useBox } from "../accounts/parts";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
+import { boxNow } from "../layout-now";
 import { widenSeparators } from "../pocket/MoneyText";
+import type { ViewInstance } from "../splash/target";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
@@ -28,8 +38,57 @@ import { useTheme } from "../theme";
 
 /** ✕'s label, and its custom action on the one-transfer banner. */
 const CLOSE = "Fermer";
-/** A banner's words, at most, below 130 % text. */
+/** A banner's words beside their action, at most. */
 const BANNER_LINES = 2;
+
+/**
+ * Whether `words` need more than `BANNER_LINES` beside an action and ✕:
+ * a copy of the line, unseen, has them wrap in the room they would get. The
+ * answer comes before the first frame where the layout can be read then.
+ * Give `action` to the action's box and draw `copy` in the banner.
+ */
+function useTallWords(words: ReactNode, off: boolean) {
+  const { fontScale } = useWindowDimensions();
+  const actionRef = useRef<ViewInstance | null>(null);
+  const copyRef = useRef<ViewInstance | null>(null);
+  const [actionWidth, setActionWidth] = useState(0);
+  const [height, setHeight] = useState(0);
+  // No dependencies: the words, the room and the text size all change it,
+  // and a size already known changes nothing.
+  useLayoutEffect(() => {
+    const action = boxNow(actionRef.current).width;
+    if (action > 0) setActionWidth(action);
+    const copy = boxNow(copyRef.current).height;
+    if (copy > 0) setHeight(copy);
+  });
+  const limit = (BANNER_LINES + 0.5) * type.bodyLarge.lineHeight * fontScale;
+  return {
+    tall: !off && height > limit,
+    action: {
+      ref: actionRef,
+      onLayout: (e: LayoutChangeEvent) =>
+        setActionWidth(e.nativeEvent.layout.width),
+    },
+    copy:
+      off || actionWidth <= 0 ? null : (
+        <View
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          style={styles.measure}
+        >
+          <Text
+            ref={copyRef}
+            testID="banner-measure"
+            onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+            style={[textStyle("bodyLarge"), styles.measured]}
+          >
+            {words}
+          </Text>
+          <View style={{ width: actionWidth + size.touchTarget }} />
+        </View>
+      ),
+  };
+}
 
 export function HomeBannerRow({
   banner,
@@ -54,12 +113,34 @@ export function HomeBannerRow({
   const muted = theme.colors.onSurfaceVariant;
   const [box, onLayout] = useBox();
   const large = stacksAt(useWindowDimensions().fontScale);
-  const lines = large ? undefined : BANNER_LINES;
   const pending = banner.pending ?? null;
   const total = pending?.total ?? null;
   const look = pending
     ? undefined
     : { backgroundColor: theme.colors.surfaceContainerLow };
+  const words: ReactNode = [
+    widenSeparators(
+      total ? `${banner.headline} · ` : banner.headline,
+      textStyle("bodyLarge"),
+    ),
+    total ? (
+      <Text
+        key="total"
+        style={[
+          amountTextStyle("body", "planned"),
+          { color: theme.pocket.pencil },
+        ]}
+      >
+        {widenSeparators(total.text, amountTextStyle("body", "planned"))}
+      </Text>
+    ) : null,
+  ];
+  const {
+    tall,
+    action: actionBox,
+    copy,
+  } = useTallWords(words, large || row !== null);
+  const stacked = large || tall;
   const closeButton = (
     <IconButton icon="close" label={CLOSE} onPress={onClose} color={muted} />
   );
@@ -92,7 +173,6 @@ export function HomeBannerRow({
           </View>
           <View style={styles.bannerText}>
             <Text
-              numberOfLines={lines}
               style={[
                 textStyle("bodyLarge"),
                 { color: theme.colors.onSurface },
@@ -133,52 +213,42 @@ export function HomeBannerRow({
     .filter(Boolean)
     .join(". ");
   const action = (
-    <Button
-      variant="text"
-      label={banner.action}
-      accessibilityLabel={banner.actionLabel}
-      onPress={onAction}
-    />
+    <View testID="banner-action" {...actionBox} style={styles.bannerActionBox}>
+      <Button
+        variant="text"
+        label={banner.action}
+        accessibilityLabel={banner.actionLabel}
+        onPress={onAction}
+      />
+    </View>
   );
   return (
     <View
       accessibilityRole="summary"
       onLayout={pending ? onLayout : undefined}
-      style={[styles.banner, large ? null : styles.bannerOneRow, look]}
+      style={[styles.banner, stacked ? null : styles.bannerOneRow, look]}
     >
       {pending ? (
         <PendingOutline box={box} radius={corner.large} solid={false} />
       ) : null}
-      <View style={large ? styles.bannerTop : styles.bannerLine}>
-        <View style={large ? styles.bannerIcon : null}>
+      <View
+        testID="banner-line"
+        style={stacked ? styles.bannerTop : styles.bannerLine}
+      >
+        <View style={stacked ? styles.bannerIcon : null}>
           <Icon name={banner.icon as SymbolName} color={muted} />
         </View>
         <View
           accessible
           accessibilityLabel={spoken}
-          style={large ? styles.bannerText : styles.bannerWords}
+          style={stacked ? styles.bannerText : styles.bannerWords}
         >
           <Text
-            numberOfLines={lines}
+            testID="banner-headline"
+            numberOfLines={stacked ? undefined : BANNER_LINES}
             style={[textStyle("bodyLarge"), { color: theme.colors.onSurface }]}
           >
-            {widenSeparators(
-              total ? `${banner.headline} · ` : banner.headline,
-              textStyle("bodyLarge"),
-            )}
-            {total ? (
-              <Text
-                style={[
-                  amountTextStyle("body", "planned"),
-                  { color: theme.pocket.pencil },
-                ]}
-              >
-                {widenSeparators(
-                  total.text,
-                  amountTextStyle("body", "planned"),
-                )}
-              </Text>
-            ) : null}
+            {words}
           </Text>
           {large && banner.supporting ? (
             <Text style={[textStyle("bodyMedium"), { color: muted }]}>
@@ -186,10 +256,11 @@ export function HomeBannerRow({
             </Text>
           ) : null}
         </View>
-        {large ? null : action}
+        {stacked ? null : action}
         {closeButton}
       </View>
-      {large ? <View style={styles.bannerAction}>{action}</View> : null}
+      {stacked ? <View style={styles.bannerAction}>{action}</View> : null}
+      {copy}
     </View>
   );
 }
@@ -210,11 +281,24 @@ const styles = StyleSheet.create({
   bannerAvatar: { paddingTop: space[1] },
   bannerText: { flex: 1, paddingTop: space[2], gap: space[1] },
   bannerAction: { alignItems: "flex-end" },
+  // The label's own width in both layouts: the copy's room is counted on it.
+  bannerActionBox: { flexShrink: 0, maxWidth: "100%" },
   // Below 130 %: icon, words, action and ✕ on one line. The controls' own
   // 48dp and padding keep the edges, so the gaps are tighter.
   bannerOneRow: { paddingVertical: space[2], justifyContent: "center" },
   bannerLine: { flexDirection: "row", alignItems: "center" },
   bannerWords: { flex: 1, marginStart: space[3] },
+  // `bannerLine` between the banner's own paddings, words only.
+  measure: {
+    position: "absolute",
+    top: 0,
+    left: space[4],
+    right: space[2],
+    opacity: 0,
+    flexDirection: "row",
+    alignItems: "flex-start",
+  },
+  measured: { flex: 1, marginStart: size.icon + space[3] },
   // _Ignorer_ then _C’est fait_, at the end; they wrap at large sizes.
   bannerActions: {
     flexDirection: "row",
