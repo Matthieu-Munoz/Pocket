@@ -26,6 +26,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { amountTextStyle, textStyle } from "../fonts";
 import { springFor, springLayout } from "../motion";
+import { widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { haptic } from "./haptics";
@@ -241,7 +242,10 @@ function Radio<V extends string>({
             { color: theme.pocket.pencil },
           ]}
         >
-          {option.trailing}
+          {widenSeparators(
+            option.trailing,
+            amountTextStyle("small", "planned"),
+          )}
         </Text>
       ) : null}
     </Pressable>
