@@ -373,12 +373,16 @@ Passed on 15 December, on `7a9e9a0d`.
 - [x] **§7's cases** on both apps: unit tests on Android's screens, `first-month.spec.ts` on the web, to the cent.
 - [x] **The restart**, emulator: 1 348,30 €, then 970,30 €, then _Annuler_: 1 348,30 €.
 - [x] **Screenshots:** `/private/tmp/pocket-shots/owner-four-{android,web,gate}/`.
-- [ ] **The owner confirms** the decision of wave 4b: an entry dated before the start that pays a bill still to come raises left to spend.
+- [x] **The decision of wave 4b**, put to the owner at the gate: an entry dated before the start that pays a bill still to come raises left to spend. Shipped as built on their "Fully merge and deploy everything"; they gave no separate answer on it.
 - [ ] **On the owner's phone, after the release:** the code read with Lens; the fingerprint asked by the switch; scrolling on their data; their own restart, if they want it. The phone updates before it pairs a browser: the old app can't read the new code.
 
 Changed after the emulator pass, covered by tests and not seen again on a device: _Déverrouiller_ centered on the lock screen, _avant Pocket_ lines without _à valider_.
 
 **Follow-ups:** `early-click.spec.ts` on `/unlock` lost its connection once under a heavier load than the gate's. A code arriving while Pocket is locked but still running wasn't played on the emulator.
+
+## Shipped
+
+`57274aa1`, on 15 December 2026, on the owner's word ("Fully merge and deploy everything"). `main` fast-forwarded and pushed; the database backed up, then the web deployed; the APK published (`versionCode` 1960, Pocket's release key), its download equal to the build's SHA-256. No new migration. `/api/health` reports the commit, `/appareil` and `/.well-known/assetlinks.json` answer, the latter with the release certificate. Left: the Gate's checks on the owner's phone.
 
 ## Outcome
 
