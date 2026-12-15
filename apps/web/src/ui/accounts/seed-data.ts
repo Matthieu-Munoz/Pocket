@@ -39,7 +39,7 @@ export function seedAccountsData(): AccountsData {
     paces[pot.id] = potTargetPace(pot, input, today);
   const loans: AccountsData["loans"] = {};
   for (const loan of accounts.filter((a) => a.kind === "loan")) {
-    loans[loan.id] = loanProgress(loan, input, loan.balance);
+    loans[loan.id] = loanProgress(loan, input, loan.balance, today);
   }
   const every = { ...input, lines: W.lines, transactions: txs };
   const instalments: AccountsData["instalments"] = {};

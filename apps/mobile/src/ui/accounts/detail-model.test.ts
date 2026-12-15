@@ -1,4 +1,4 @@
-import type { BootstrapResponse } from "@pocket/shared";
+import type { BootstrapResponse, MonthKey } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import { accountsFrom } from "@/data/accounts-data";
 import { emptyQueue } from "@/data/storage";
@@ -216,6 +216,40 @@ describe("potDetail", () => {
       "Assurance auto, 350 € en juillet",
     ]);
     expect(d?.fedBy.map((l) => plain(l.amount))).toEqual(["29,17 € par mois"]);
+  });
+
+  it("a last payment that a change of the account's day moved past the stored end is still listed", () => {
+    const JAN = "2027-01" as MonthKey;
+    const lists = (startDay: number | null, today: string) => {
+      const data = local((b) => {
+        for (const account of b.accounts) {
+          if (account.id === ids.accounts.compteCourant && startDay !== null)
+            account.monthStart = [{ fromMonth: JAN, startDay }];
+        }
+        for (const line of b.lines) {
+          if (line.potId !== ids.pots.voyage && line.paidFromPotId === null)
+            continue;
+          line.defaultAccountId = ids.accounts.compteCourant;
+          line.dueDay = 3;
+          line.endMonth = "2026-12" as MonthKey;
+          if (line.paidFromPotId !== null) {
+            line.frequency = "monthly";
+            line.startMonth = line.endMonth;
+          }
+        }
+      });
+      const names = (potId: typeof ids.pots.voyage) => {
+        const d = potDetail(data, accounts(data), potId, date(today));
+        return [d?.fedBy, d?.pays].map((l) => l?.map((x) => x.name));
+      };
+      return [names(ids.pots.voyage)[0], names(ids.pots.provision)[1]];
+    };
+    // 5 until décembre, then 2: décembre has no 3rd, janvier plans it.
+    const both = [["Voyage"], ["Assurance auto"]];
+    expect(lists(2, "2027-01-10")).toEqual(both);
+    expect(lists(2, "2027-02-10")).toEqual([[], []]);
+    expect(lists(null, "2026-12-10")).toEqual(both);
+    expect(lists(null, "2027-01-10")).toEqual([[], []]);
   });
 });
 

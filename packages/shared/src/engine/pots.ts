@@ -150,9 +150,11 @@ export function earlierOccurrences(
  * - `monthly`: Σ the amounts of the pot's live savings lines not ended yet.
  *
  * No target month, or one before the current month: only `monthly` and the
- * target fields; `months` 0 and the projection null. A set-aside pot's bill
- * still to pay for an earlier month, on an account later than the budget, has
- * a projection (`months` 0, that month's savings still to come included).
+ * target fields; `months` 0 and the projection null. On an account later than
+ * the budget, two such months still have a projection (`months` 0, the
+ * savings still to come up to the target included): a set-aside pot's bill
+ * still to pay for an earlier month, and a target a saving is still to come
+ * for (not missed yet).
  *
  * Input: `pot` with its balance from `potBalance` over every row (as
  * `input.pots` carries it); `input.transactions` holding the
@@ -189,8 +191,15 @@ export function potTargetPace(
     fromBill: bill ? bill.lineId : null,
   };
   if (targetMonth === null) return pace;
+  const toCome = earlier.filter(
+    ({ line, month, planned }) =>
+      line.kind === "savings" &&
+      line.potId === pot.id &&
+      month <= targetMonth &&
+      planned > 0,
+  );
   const isPast = targetMonth < current;
-  if (isPast && !bill) return pace;
+  if (isPast && !bill && toCome.length === 0) return pace;
 
   const made = new Map(savings.map((l) => [l.id, lineActuals(l, input)]));
   const isMade = (line: Line, month: MonthKey) =>
@@ -200,11 +209,10 @@ export function potTargetPace(
     return planned.length > 0 && planned.every((l) => isMade(l, month));
   };
 
-  let available = potAvailable(pot);
-  for (const { line, month, planned } of earlier) {
-    if (line.kind !== "savings" || line.potId !== pot.id) continue;
-    if (month <= targetMonth) available += planned;
-  }
+  const available = toCome.reduce(
+    (sum, { planned }) => sum + planned,
+    potAvailable(pot),
+  );
   let running = available;
   let reachedIn: MonthKey | null = null;
   if (targetAmount !== null && running >= targetAmount) {
@@ -341,14 +349,16 @@ export function setAsideProposal(
 
 /**
  * A loan's progress from its bill line (`loanAccountId`, a live one first);
- * `remaining` is `loanRemaining`, the current month `input.month`
+ * `remaining` is `loanRemaining`, the current month `input.month`, `today` in it
  * (pocket-components § Loan row; Phase 4 plan, Loan progress):
  *
  * - `endMonth`: the line's last month (`lastMonthOf`: its end month, later
  *   when a change of its account's day left a month out);
  * - `total`: the line's occurrences from its start month to that one;
  *   `made`: those before the current month, plus the current one if settled.
- *   Both null when the line has no end month or its start is unknown (the
+ *   On an account with its own month, a payment already made for a later
+ *   month is made too (`alreadyMade`), and one still to come for an earlier
+ *   month isn't yet (`earlierOccurrences`). Both null when the line has no end month or its start is unknown (the
  *   bar is hidden): the line starts in the first budget month (setup starts
  *   its lines there) or in the budget month Pocket learnt of the loan, its
  *   starting date's (_Ajouter un prêt_ after setup can only start its line
@@ -357,21 +367,24 @@ export function setAsideProposal(
  *   editor is known;
  * - `remainingPayments` = ceil(remaining ÷ payment), 0 once paid off;
  * - `projectedEnd`: the month of the last of those payments, on the line's
- *   schedule past its end month, from the current month if it isn't
- *   settled, else the next one;
+ *   schedule past its end month: those still to come for an earlier month
+ *   first, then from the current month on, less those already made. So it is
+ *   the same before and after a payment, as the `loanEnd` milestone;
  * - `paidOff`: remaining ≤ 0 (_Remboursé_).
  *
  * No bill line: every line field null.
  *
  * Input: the input of today's budget month (`input.month` is taken as the
- * current month, whatever `today` is), holding the rows that count for it;
- * earlier months' rows aren't read. Another month's input counts its own
- * occurrences as made or not.
+ * current month; `today` only says which month the line's account is in),
+ * holding the rows that count for it, with the months around it when an
+ * account has its own; earlier months' rows aren't read. Another month's input
+ * counts its own occurrences as made or not.
  */
 export function loanProgress(
   loan: Account,
   input: MonthInput,
   remaining: Cents,
+  today: IsoDate,
 ): LoanProgress {
   const paidOff = remaining <= 0;
   const lines = input.lines.filter(
@@ -393,7 +406,13 @@ export function loanProgress(
   }
 
   const current = input.month;
-  const settledNow = lineActuals(line, input).has(current);
+  const actuals = lineActuals(line, input);
+  const isMade = (month: MonthKey) =>
+    alreadyMade(line, month, actuals, current, input);
+  // A skipped payment (planned 0) isn't awaited.
+  const toCome = earlierOccurrences(input, current, today).filter(
+    (p) => p.line.id === line.id && p.planned > 0,
+  );
   const startKnown =
     line.startMonth !== firstBudgetMonth(input) &&
     line.startMonth !== budgetMonthOf(loan.startingDate, input.rules);
@@ -402,9 +421,13 @@ export function loanProgress(
   const endMonth = lastMonthOf(line, input);
   if (startKnown && endMonth !== null) {
     total = occurrences(line, line.startMonth, endMonth, input);
+    const madeFromNow = [...actuals.keys()].filter(
+      (m) => m >= current && isMade(m) && scheduledIn(line, m, input),
+    );
     made =
-      occurrences(line, line.startMonth, addMonths(current, -1), input) +
-      (settledNow && scheduledIn(line, current, input) ? 1 : 0);
+      occurrences(line, line.startMonth, addMonths(current, -1), input) -
+      toCome.length +
+      madeFromNow.length;
   }
 
   const payment = line.amount;
@@ -416,15 +439,13 @@ export function loanProgress(
   let projectedEnd: MonthKey | null = null;
   if (remainingPayments !== null && remainingPayments > 0) {
     const open = { ...line, endMonth: null };
-    let count = 0;
-    for (let i = settledNow ? 1 : 0; i < MAX_MONTHS_AHEAD; i += 1) {
+    let count = toCome.length;
+    projectedEnd = toCome[remainingPayments - 1]?.month ?? null;
+    for (let i = 0; projectedEnd === null && i < MAX_MONTHS_AHEAD; i += 1) {
       const month = addMonths(current, i);
-      if (!scheduledIn(open, month, input)) continue;
+      if (!scheduledIn(open, month, input) || isMade(month)) continue;
       count += 1;
-      if (count === remainingPayments) {
-        projectedEnd = month;
-        break;
-      }
+      if (count === remainingPayments) projectedEnd = month;
     }
   }
 

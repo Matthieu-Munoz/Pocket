@@ -357,6 +357,7 @@ describe("what counts payments reads the same months", () => {
         loan as Account,
         { ...ctx, month, lines: [line], transactions: [] },
         324000,
+        `${month}-10` as IsoDate,
       );
     expect(at(steady, DEC)).toMatchObject({ made: 32, total: 48 });
     expect(at(cut, DEC)).toMatchObject({

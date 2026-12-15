@@ -96,7 +96,7 @@ function accountsBundleOnce(
     }
     for (const loan of accounts) {
       if (loan.kind === "loan" && loan.archivedAt === null) {
-        loans[loan.id] = loanProgress(loan, input, loan.balance);
+        loans[loan.id] = loanProgress(loan, input, loan.balance, today);
       }
     }
     const every = { ...input, transactions: inputs.transactions };

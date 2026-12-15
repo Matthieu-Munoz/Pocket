@@ -461,7 +461,7 @@ describe("pace and loans (Task E4)", () => {
   if (!pretEtudiant) throw new Error("example world");
 
   it("loanProgress(Prêt auto, 324000) → payment 21600, endMonth 2028-03, made 33, total 48, remainingPayments 15, projectedEnd 2028-03", () => {
-    expect(loanProgress(pretAuto, input, 324000)).toEqual({
+    expect(loanProgress(pretAuto, input, 324000, W.today)).toEqual({
       lineId: X.lines.pretAuto,
       payment: 21600,
       dueDay: 10,
@@ -475,7 +475,7 @@ describe("pace and loans (Task E4)", () => {
   });
 
   it("loanProgress(Prêt étudiant, 123500), December not settled → made 23, total 36, remainingPayments 13, projectedEnd 2027-12", () => {
-    expect(loanProgress(pretEtudiant, input, 123500)).toEqual({
+    expect(loanProgress(pretEtudiant, input, 123500, W.today)).toEqual({
       lineId: X.lines.pretEtudiant,
       payment: 9500,
       dueDay: 15,
@@ -490,30 +490,36 @@ describe("pace and loans (Task E4)", () => {
 
   it("a remaining that needs more payments than the schedule ends later than the end month", () => {
     // 3 240 € + 864 € = 19 payments of 216 € from janvier: juillet 2028.
-    expect(loanProgress(pretAuto, input, 324000 + 86400)).toMatchObject({
+    expect(
+      loanProgress(pretAuto, input, 324000 + 86400, W.today),
+    ).toMatchObject({
       endMonth: "2028-03",
       remainingPayments: 19,
       projectedEnd: "2028-07",
     });
     // A part payment rounds up: 3 250 € is 16 payments.
-    expect(loanProgress(pretAuto, input, 325000).remainingPayments).toBe(16);
+    expect(
+      loanProgress(pretAuto, input, 325000, W.today).remainingPayments,
+    ).toBe(16);
   });
 
   it("a loan line starting at the first budget month → made and total null", () => {
     const unknownStart = withLine(X.lines.pretAuto, {
       startMonth: "2026-07" as MonthKey, // the seed's first budget month
     });
-    expect(loanProgress(pretAuto, unknownStart, 324000)).toMatchObject({
-      made: null,
-      total: null,
-      remainingPayments: 15,
-      projectedEnd: "2028-03",
-    });
+    expect(loanProgress(pretAuto, unknownStart, 324000, W.today)).toMatchObject(
+      {
+        made: null,
+        total: null,
+        remainingPayments: 15,
+        projectedEnd: "2028-03",
+      },
+    );
   });
 
   it("a loan line with no end month → made and total null", () => {
     const noEnd = withLine(X.lines.pretAuto, { endMonth: null });
-    expect(loanProgress(pretAuto, noEnd, 324000)).toMatchObject({
+    expect(loanProgress(pretAuto, noEnd, 324000, W.today)).toMatchObject({
       endMonth: null,
       made: null,
       total: null,
@@ -523,14 +529,14 @@ describe("pace and loans (Task E4)", () => {
   });
 
   it("remaining 0 → paidOff true", () => {
-    expect(loanProgress(pretAuto, input, 0)).toMatchObject({
+    expect(loanProgress(pretAuto, input, 0, W.today)).toMatchObject({
       paidOff: true,
       remainingPayments: 0,
       projectedEnd: null,
       made: 33,
       total: 48,
     });
-    expect(loanProgress(pretAuto, input, -500).paidOff).toBe(true);
+    expect(loanProgress(pretAuto, input, -500, W.today).paidOff).toBe(true);
   });
 
   it("a loan with no bill line → lineId null, payment fields null", () => {
@@ -538,7 +544,7 @@ describe("pace and loans (Task E4)", () => {
       ...input,
       lines: input.lines.filter((l) => l.id !== X.lines.pretAuto),
     };
-    expect(loanProgress(pretAuto, noLine, 324000)).toEqual({
+    expect(loanProgress(pretAuto, noLine, 324000, W.today)).toEqual({
       lineId: null,
       payment: null,
       dueDay: null,
@@ -588,7 +594,7 @@ describe("a loan added after setup (pocket-components § Loan row)", () => {
   const left = 10_000_000 as Cents;
 
   it("100 000 € left at 800 € a month until décembre 2040 → made and total null: no bar, what's left counted", () => {
-    const progress = loanProgress(loan, inputWith(line), left);
+    const progress = loanProgress(loan, inputWith(line), left, W.today);
     expect(progress).toMatchObject({
       made: null,
       total: null,
@@ -601,11 +607,15 @@ describe("a loan added after setup (pocket-components § Loan row)", () => {
 
   it("the seed's loans (lines from 2024-04 and 2025-01, met 2026-12) keep known starts: 33 sur 48, 23 sur 36", () => {
     const input = buildMonthInput(W, DEC);
-    expect(loanProgress(pretAuto, input, 345600 as Cents)).toMatchObject({
+    expect(
+      loanProgress(pretAuto, input, 345600 as Cents, W.today),
+    ).toMatchObject({
       made: 33,
       total: 48,
     });
-    expect(loanProgress(pretEtudiant, input, 123500 as Cents)).toMatchObject({
+    expect(
+      loanProgress(pretEtudiant, input, 123500 as Cents, W.today),
+    ).toMatchObject({
       made: 23,
       total: 36,
     });
@@ -613,7 +623,7 @@ describe("a loan added after setup (pocket-components § Loan row)", () => {
 
   it("a start set in the past from Plan's line editor stays known", () => {
     const past = { ...line, startMonth: "2025-03" as MonthKey };
-    expect(loanProgress(loan, inputWith(past), left)).toMatchObject({
+    expect(loanProgress(loan, inputWith(past), left, W.today)).toMatchObject({
       total: 190,
     });
   });

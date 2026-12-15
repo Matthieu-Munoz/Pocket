@@ -3,10 +3,12 @@
 import { describe, expect, it } from "vitest";
 import type { LineOverride } from "../domain/lines";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
-import { exampleIds as X } from "../fixtures/example-world";
+import { exampleWorld, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
 import { ownMonthExpense, ownMonthWorld } from "../fixtures/own-month";
+import { potTileView } from "../ui/accounts";
 import { ownRange } from "./account-months";
+import { loanRemaining } from "./balances";
 import { weekOf } from "./calendar";
 import { checkInMonths, weekReview } from "./checkin";
 import { isSettled, likelyLines } from "./logging";
@@ -17,7 +19,7 @@ import {
   moveMoney,
   progressToday,
 } from "./month";
-import { potTargetPace } from "./pots";
+import { loanProgress, potTargetPace } from "./pots";
 import { comingMonths, milestones } from "./projection";
 import type { MonthInput } from "./types";
 
@@ -648,5 +650,168 @@ describe("potTargetPace, an account later than the budget", () => {
     ).toMatchObject({ fromBill: netflix, targetMonth: JAN });
     // Never paid, and décembre over for the card: janvier's is the next one.
     expect(pace("2027-01-10", { lines: withBill }).targetMonth).toBe(JAN);
+  });
+
+  describe("the target month is the one the budget has just left", () => {
+    const target = { targetMonth: DEC, targetAmount: 182000 };
+    const tile = (today: string, patch: Partial<typeof own> = {}) => {
+      const input = inputAt(patch);
+      const pot = input.pots.find((p) => p.id === potId);
+      if (!pot) throw new Error("no pot");
+      const aimed = { ...pot, ...target };
+      return potTileView(
+        aimed,
+        potTargetPace(aimed, input, d(today)),
+        "Livret A",
+        { current: JAN },
+      );
+    };
+
+    it("its saving still to come reaches it: not missed", () => {
+      expect(pace("2027-01-07", {}, target)).toMatchObject({
+        months: 0,
+        projectedAtTarget: 182000,
+        neededMonthly: null,
+        reachedIn: DEC,
+      });
+      expect(tile("2027-01-07").fact).toBeNull();
+      expect(tile("2027-01-08", paid).projection?.text).toBe(
+        "Objectif atteint",
+      );
+    });
+
+    it("no saving to come, over for the card, skipped or closed: missed, as a fact", () => {
+      const missed = { kind: "short", text: expect.stringMatching(/^Il manq/) };
+      expect(tile("2027-01-10").fact).toEqual(missed);
+      const skipped = {
+        ...extra(DEC, "2027-01-06T10:00:00.000Z"),
+        lineId: voyage,
+        amount: 0,
+      };
+      expect(tile("2027-01-07", { overrides: [skipped] }).fact).toEqual(missed);
+      const [close] = own.closes;
+      if (!close) throw new Error("no close");
+      expect(
+        tile("2027-01-07", {
+          closes: [...own.closes, { ...close, month: DEC, reopenedAt: null }],
+        }).fact,
+      ).toEqual(missed);
+      // A target before the month still to come: its own savings are all in.
+      expect(
+        pace(
+          "2027-01-07",
+          {},
+          { ...target, targetMonth: "2026-11" as MonthKey },
+        ).projectedAtTarget,
+      ).toBeNull();
+    });
+  });
+});
+
+describe("loanProgress, an account ahead of or behind the budget", () => {
+  const { pretAuto } = X.lines;
+  const loan = exampleWorld.accounts.find((a) => a.id === X.accounts.pretAuto);
+  if (!loan) throw new Error("no loan");
+  /** The car loan on the card, met before Pocket's first month; its rows are `payments`. */
+  const at = (
+    startDay: number,
+    dueDay: number,
+    month: MonthKey,
+    today: string,
+    payments: string[],
+    patch: Partial<ReturnType<typeof ownMonthWorld>> = {},
+  ) => {
+    const own = ownMonthWorld(startDay);
+    const input = buildMonthInput(
+      {
+        ...own,
+        lines: own.lines.map((l) =>
+          l.id === pretAuto
+            ? {
+                ...l,
+                dueDay,
+                defaultAccountId: X.accounts.carteTitresRestaurant,
+                startMonth: "2026-06" as MonthKey,
+              }
+            : l,
+        ),
+        transactions: [
+          ...own.transactions.filter((t) => t.lineId !== pretAuto),
+          ...payments.map((date) =>
+            ownMonthExpense({ date: d(date), lineId: pretAuto, amount: 21600 }),
+          ),
+        ],
+        ...patch,
+      },
+      month,
+    );
+    const owed = input.accounts.find((a) => a.id === loan.id) ?? loan;
+    const left = loanRemaining(owed, input.transactions, input.lines);
+    return {
+      ...loanProgress(owed, input, left, d(today)),
+      chip: milestones(input, month, 24, d(today)).find(
+        (m) => m.kind === "loanEnd" && m.lineId === pretAuto,
+      )?.month,
+    };
+  };
+
+  it("later: décembre's payment still to come isn't made, and is the next one", () => {
+    expect(at(10, 8, JAN, "2027-01-07", [])).toMatchObject({
+      made: 6,
+      total: 22,
+      remainingPayments: 16,
+      projectedEnd: "2028-03",
+      chip: "2028-03",
+    });
+    expect(at(10, 8, JAN, "2027-01-08", ["2027-01-08"])).toMatchObject({
+      made: 7,
+      total: 22,
+      remainingPayments: 15,
+      projectedEnd: "2028-03",
+      chip: "2028-03",
+    });
+  });
+
+  it("later, décembre over, skipped or closed: nothing more to come for it", () => {
+    // No chip: the plan stops at the line's end month, in mars.
+    const late = { made: 7, projectedEnd: "2028-04", chip: undefined };
+    expect(at(10, 8, JAN, "2027-01-10", [])).toMatchObject(late);
+    const skipped = {
+      ...extra(DEC, "2027-01-06T10:00:00.000Z"),
+      lineId: pretAuto,
+      amount: 0,
+    };
+    expect(
+      at(10, 8, JAN, "2027-01-07", [], { overrides: [skipped] }),
+    ).toMatchObject(late);
+  });
+
+  it("later, décembre's is the last one: the loan ends with it", () => {
+    const accounts = ownMonthWorld(10).accounts.map((a) =>
+      a.id === loan.id ? { ...a, startingBalance: 21600 } : a,
+    );
+    expect(at(10, 8, JAN, "2027-01-07", [], { accounts })).toMatchObject({
+      made: 6,
+      remainingPayments: 1,
+      projectedEnd: DEC,
+    });
+  });
+
+  it("ahead: janvier's payment already made in décembre counts, once", () => {
+    // Novembre ends on 1 December: 3 December is décembre's, the 6th payment.
+    expect(at(2, 3, DEC, "2027-01-03", ["2026-12-03"])).toMatchObject({
+      made: 6,
+      total: 22,
+      projectedEnd: "2028-03",
+      chip: "2028-03",
+    });
+    expect(
+      at(2, 3, DEC, "2027-01-03", ["2026-12-03", "2027-01-03"]),
+    ).toMatchObject({
+      made: 7,
+      total: 22,
+      projectedEnd: "2028-03",
+      chip: "2028-03",
+    });
   });
 });
