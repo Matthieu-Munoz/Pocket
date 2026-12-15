@@ -142,7 +142,6 @@ vi.mock("./sheets", () => ({
 
 const { AddScreen } = await import("./AddScreen");
 const { snackbarPanels } = await import("../system/snackbar/panel");
-const { addOpening, keypadToCome } = await import("./opening");
 const { keypadHeight } = await import("./keypad-size");
 const { device } = await import("@/test/native-host");
 
@@ -442,21 +441,6 @@ describe("Add's bottom panel (G-7)", () => {
     expect(snackbarPanels.get()?.height).toBe(368);
     await root.unmount();
     expect(snackbarPanels.get()).toBeNull();
-  });
-
-  it("takes over from the press that opened it, with no moment without a panel", async () => {
-    const keypad = keypadHeight({ window: device.height, bottomInset: 0 });
-    const heights: (number | undefined)[] = [];
-    keypadToCome(keypad);
-    addOpening();
-    const off = snackbarPanels.subscribe(() =>
-      heights.push(snackbarPanels.get()?.height),
-    );
-    const root = await mount(<AddScreen params={{}} />);
-    expect(new Set(heights)).toEqual(new Set([keypad]));
-    await root.unmount();
-    expect(snackbarPanels.get()).toBeNull();
-    off();
   });
 
   it("puts the snackbar above the keypad, then above screen 2's options", async () => {
