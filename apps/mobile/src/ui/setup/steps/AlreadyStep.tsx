@@ -54,7 +54,12 @@ export function AlreadyStep() {
   const stacked = stacksAt(useWindowDimensions().fontScale);
   const figure = (amount: Cents | null, on: boolean) =>
     amount === null ? null : (
-      <MoneyText cents={amount} kind={on ? "real" : "planned"} />
+      // Not a stop of its own: the checkbox's label says it (MP-A3).
+      <MoneyText
+        cents={amount}
+        kind={on ? "real" : "planned"}
+        importantForAccessibility="no"
+      />
     );
   const rows = useMemo(() => alreadyRows(today, ctx), [today, ctx]);
   const spending = useMemo(() => dayToDayLines(today, ctx), [today, ctx]);

@@ -352,6 +352,9 @@ export function HomeHero({
         </Pressable>
         {hero.sentence ? (
           <Text
+            // The figure's label says the plain sentence (MT-A1); one with
+            // a contributor stays reachable for its link.
+            importantForAccessibility={contributor ? "auto" : "no"}
             style={[
               brandText("bodyLarge"),
               // Overspent: `pocket.onBrand` weight 600 (round 2, item 7).
@@ -378,11 +381,16 @@ export function HomeHero({
               : widenSeparators(hero.sentence, sentenceStyle)}
           </Text>
         ) : null}
+        {/* Both in the figure's label already: no stops of their own. */}
         {hero.status ? (
-          <Text style={brandText("bodyLarge")}>{hero.status}</Text>
+          <Text importantForAccessibility="no" style={brandText("bodyLarge")}>
+            {hero.status}
+          </Text>
         ) : null}
         {hero.lateChange ? (
-          <Text style={brandText("bodyMedium")}>{hero.lateChange}</Text>
+          <Text importantForAccessibility="no" style={brandText("bodyMedium")}>
+            {hero.lateChange}
+          </Text>
         ) : null}
         {hero.summary ? (
           <Pressable

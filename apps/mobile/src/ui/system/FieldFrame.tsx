@@ -177,6 +177,9 @@ export function FieldFrame({
       {below ? (
         <View
           accessibilityLiveRegion={errorText ? errorLiveRegion : "none"}
+          // The supporting line is the control's hint already: no stop of
+          // its own. An error stays reachable (MP-P3).
+          importantForAccessibility={errorText ? "auto" : "no-hide-descendants"}
           style={styles.below}
         >
           {errorText ? (

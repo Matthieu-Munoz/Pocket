@@ -11,6 +11,7 @@ import {
   type MonthKey,
   newId,
   SCHEMA_MESSAGES,
+  spokenMoney,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { useRef, useState } from "react";
@@ -129,28 +130,41 @@ function AccountRow({
         : look.label;
   return (
     <View style={styles.row}>
+      {/* One TalkBack stop: name, meta, balance (MP-A3); then the button. */}
       <View
-        style={[styles.avatar, { backgroundColor: colors.secondaryContainer }]}
+        accessible
+        accessibilityLabel={`${account.name}, ${meta}, ${spokenMoney(account.balance)}`}
+        style={styles.rowMain}
       >
-        <Icon
-          name={look.icon as SymbolName}
-          color={colors.onSecondaryContainer}
-        />
-      </View>
-      <View style={styles.rowText}>
-        <Text
-          numberOfLines={1}
-          style={[textStyle("bodyLarge"), { color: colors.onSurface }]}
+        <View
+          style={[
+            styles.avatar,
+            { backgroundColor: colors.secondaryContainer },
+          ]}
         >
-          {account.name}
-        </Text>
-        <Text
-          style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
-        >
-          {meta}
-        </Text>
+          <Icon
+            name={look.icon as SymbolName}
+            color={colors.onSecondaryContainer}
+          />
+        </View>
+        <View style={styles.rowText}>
+          <Text
+            numberOfLines={1}
+            style={[textStyle("bodyLarge"), { color: colors.onSurface }]}
+          >
+            {account.name}
+          </Text>
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              { color: colors.onSurfaceVariant },
+            ]}
+          >
+            {meta}
+          </Text>
+        </View>
+        <MoneyText cents={account.balance} kind="real" />
       </View>
-      <MoneyText cents={account.balance} kind="real" />
       <IconButton
         icon="edit"
         label={editBalanceOf(account.name)}
@@ -366,6 +380,13 @@ const styles = StyleSheet.create({
     borderRadius: corner.full,
     alignItems: "center",
     justifyContent: "center",
+  },
+  rowMain: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[3],
   },
   rowText: { flex: 1, minWidth: 0 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },

@@ -37,8 +37,17 @@ vi.mock("../../theme", async () => {
 vi.mock("../../pocket/MoneyText", async () => {
   const { Text } = await import("@/test/native-host");
   return {
-    MoneyText: ({ cents }: { cents: number }) => (
-      <Text>{`money:${cents}`}</Text>
+    MoneyText: ({
+      cents,
+      importantForAccessibility,
+    }: {
+      cents: number;
+      importantForAccessibility?: string;
+    }) => (
+      <Text
+        testID="money"
+        importantForAccessibility={importantForAccessibility}
+      >{`money:${cents}`}</Text>
     ),
   };
 });
@@ -110,6 +119,16 @@ describe("Step 6's check rows (audit S2)", () => {
         (n) => n.type === "Text" && /euros? prévus?/.test(n.text),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("Step 6's row amount under TalkBack (MP-A3)", () => {
+  it("is not a stop of its own: the checkbox already says it", () => {
+    const tree = render(<AlreadyStep />);
+    const figures = tree.nodes.filter((n) => n.props.testID === "money");
+    expect(figures.length).toBeGreaterThan(0);
+    for (const figure of figures)
+      expect(figure.props.importantForAccessibility).toBe("no");
   });
 });
 
