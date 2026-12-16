@@ -1,0 +1,345 @@
+import {
+  type ComptesPage,
+  type ComptesPot,
+  COMPTES_COPY as copy,
+  potTrial,
+} from "@pocket/shared";
+import { corner, size, space } from "@pocket/tokens";
+import { router, useIsFocused } from "expo-router";
+import { type ReactNode, useEffect, useMemo } from "react";
+import {
+  AccessibilityInfo,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { useLatestState } from "../add/useLatestState";
+import { stacksAt } from "../font-scale";
+import { amountTextStyle, textStyle } from "../fonts";
+import { widenSeparators } from "../pocket/MoneyText";
+import { SETTLE_MS } from "../pocket/result-strip";
+import { Button } from "../system/Button";
+import { Icon } from "../system/Icon";
+import { PressBase } from "../system/PressBase";
+import { useSnackbar } from "../system/snackbar";
+import { useTheme } from "../theme";
+import { DetailRow } from "./DatedRows";
+import { openLineEditor, openPayWithPot } from "./routes";
+
+type Editor = NonNullable<ComptesPot["editor"]>;
+type Trial = Pick<Editor, "amount" | "lineId">;
+type Step = "increase" | "decrease" | "aim";
+
+/** Keep an amount over a refresh of its own line. Never move it to a new line. */
+export function usePotTrial(page: ComptesPage | null) {
+  const detail = page?.view.detail;
+  const original = detail?.kind === "pot" ? detail.pot : null;
+  const [draft, setDraft, latest] = useLatestState<{ trial?: Trial }>(
+    () => ({}),
+  );
+  const snackbar = useSnackbar();
+  const focused = useIsFocused();
+  const valid = draft.trial?.lineId === original?.editor?.lineId;
+  const pot = useMemo(() => {
+    if (!page || !original || !draft.trial || !valid) return original;
+    return potTrial(
+      page.input,
+      page.bundle.today,
+      original.id,
+      draft.trial.amount,
+    );
+  }, [page, original, draft, valid]);
+
+  useEffect(() => {
+    if (!focused || !draft.trial || !original || pot?.editor?.change) return;
+    setDraft({});
+    if (!valid) snackbar.show({ message: copy.goneLine });
+  }, [focused, draft, original, pot, valid, setDraft, snackbar]);
+
+  const change = pot?.editor?.change;
+  const speech =
+    focused && change
+      ? [pot?.editor?.spoken, pot?.result?.spoken, change.spoken]
+          .filter(Boolean)
+          .join(". ")
+      : null;
+  useEffect(() => {
+    if (!speech) return;
+    const timer = setTimeout(
+      () => AccessibilityInfo.announceForAccessibility(speech),
+      SETTLE_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [speech]);
+
+  function step(direction: Step) {
+    if (!page || !original?.editor) return;
+    // Two taps may arrive before React has painted the first trial.
+    const pending = latest().trial;
+    const current =
+      pending === draft.trial
+        ? pot
+        : pending?.lineId === original.editor.lineId
+          ? potTrial(page.input, page.bundle.today, original.id, pending.amount)
+          : original;
+    const next = current?.editor?.[direction];
+    if (!next) return;
+    setDraft(
+      next.amount === original.editor.amount
+        ? {}
+        : { trial: { amount: next.amount, lineId: original.editor.lineId } },
+    );
+  }
+  return {
+    pot,
+    step,
+    cancel: () => setDraft({}),
+    latest: () => latest().trial,
+  };
+}
+
+type Props = {
+  pot: ComptesPot;
+  renderPot: (pot: ComptesPot) => ReactNode;
+  onStep: (step: Step) => void;
+  onKeep: () => void;
+  onCancel: () => void;
+  busy: boolean;
+  error: ReactNode;
+};
+
+function StepButton({
+  editor,
+  direction,
+  busy,
+  onStep,
+}: Pick<Props, "busy" | "onStep"> & {
+  direction: "increase" | "decrease";
+  editor: Editor;
+}) {
+  const { pocket, colors } = useTheme();
+  const step = editor[direction];
+  return (
+    <PressBase
+      variant="secondary"
+      radius={corner.medium}
+      minTarget={size.touchTarget}
+      objectStyle={[styles.step, { backgroundColor: pocket.object }]}
+      stateLayer={pocket.ink}
+      haptic={null}
+      accessibilityLabel={step?.spoken ?? copy[direction]}
+      disabled={busy || !step}
+      onPress={() => onStep(direction)}
+      testID={`pot-${direction}`}
+    >
+      <Icon
+        name={direction === "increase" ? "add" : "remove"}
+        color={step ? pocket.ink : colors.onSurfaceVariant}
+      />
+    </PressBase>
+  );
+}
+
+export function PotEditor({
+  pot,
+  renderPot,
+  onStep,
+  onKeep,
+  onCancel,
+  busy,
+  error,
+}: Props) {
+  const { pocket } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const stacked = stacksAt(fontScale);
+  const { editor, result, pay, create } = pot;
+  const change = editor?.change;
+  const fact = [textStyle("bodyMedium"), { color: pocket.pencil }];
+  const number = amountTextStyle("display", "real");
+  const monthly = amountTextStyle("title", "planned");
+  const total = amountTextStyle("body", "real", true);
+  return (
+    <>
+      <View
+        style={[styles.hero, !stacked && styles.heroRow]}
+        accessible
+        accessibilityLabel={[pot.spoken, pot.owedSpoken, pot.billSpoken]
+          .filter(Boolean)
+          .join(". ")}
+      >
+        <View
+          style={styles.pocket}
+          importantForAccessibility="no-hide-descendants"
+        >
+          {renderPot(pot)}
+        </View>
+        <View style={styles.summary}>
+          <Text
+            style={[number, { color: pocket.ink }]}
+            adjustsFontSizeToFit
+            numberOfLines={1}
+          >
+            {widenSeparators(pot.balance, number)}
+          </Text>
+          {pot.goal ? (
+            <Text style={fact}>{widenSeparators(pot.goal, fact)}</Text>
+          ) : null}
+          {pot.owed ? (
+            <Text style={fact}>{widenSeparators(pot.owed, fact)}</Text>
+          ) : null}
+          {pot.bill ? (
+            <Text style={fact}>{widenSeparators(pot.bill, fact)}</Text>
+          ) : null}
+        </View>
+      </View>
+      <View>
+        {editor ? (
+          <View style={styles.row}>
+            <Text style={[textStyle("bodyLarge"), { color: pocket.ink }]}>
+              {editor.label}
+            </Text>
+            <View style={styles.controls}>
+              <StepButton
+                editor={editor}
+                direction="decrease"
+                busy={busy}
+                onStep={onStep}
+              />
+              <Text
+                style={[monthly, styles.monthly, { color: pocket.pencil }]}
+                accessibilityLabel={editor.spoken}
+                adjustsFontSizeToFit
+                numberOfLines={1}
+              >
+                {widenSeparators(editor.amountText, monthly)}
+              </Text>
+              <StepButton
+                editor={editor}
+                direction="increase"
+                busy={busy}
+                onStep={onStep}
+              />
+            </View>
+          </View>
+        ) : null}
+        {create ? (
+          <Button
+            variant="text"
+            label={create.label}
+            onPress={() =>
+              router.push({
+                pathname: "/plan/line/[id]",
+                params: { id: "new", kind: create.kind, pot: create.potId },
+              })
+            }
+          />
+        ) : null}
+        {pot.lines.map((line) => (
+          <DetailRow
+            key={line.lineId}
+            label={line.name}
+            amount={line.amount}
+            planned
+            spoken={line.spoken}
+            onPress={() => openLineEditor(line.lineId)}
+          />
+        ))}
+        {result || editor?.aim ? (
+          <View style={styles.row}>
+            {result ? (
+              <Text
+                style={[textStyle("bodyLarge"), { color: pocket.pencil }]}
+                accessibilityLabel={result.spoken}
+              >
+                {result.amount ? (
+                  <Text style={[total, { color: pocket.ink }]}>
+                    {widenSeparators(result.amount, total)}
+                  </Text>
+                ) : null}
+                {result.amount
+                  ? result.suffix
+                  : widenSeparators(result.text, fact)}
+              </Text>
+            ) : null}
+            {editor?.aim ? (
+              <Button
+                label={editor.aim.label}
+                accessibilityLabel={editor.aim.spoken}
+                variant="text"
+                onPress={() => onStep("aim")}
+                disabled={busy}
+              />
+            ) : null}
+          </View>
+        ) : null}
+        {change ? (
+          <Text style={fact} accessibilityLabel={change.spoken}>
+            {widenSeparators(change.effect, fact)}
+          </Text>
+        ) : null}
+        {error}
+        {change ? (
+          <View style={styles.actions}>
+            <Button
+              label={change.keep}
+              accessibilityLabel={change.keepSpoken}
+              variant="tonal"
+              loading={busy}
+              onPress={onKeep}
+            />
+            <Button
+              label={change.cancel}
+              variant="text"
+              disabled={busy}
+              onPress={onCancel}
+            />
+          </View>
+        ) : null}
+        {pay ? (
+          <View style={styles.actions}>
+            <Button
+              variant="tonal"
+              label={pay.label}
+              disabled={pay.disabled || busy}
+              onPress={() => openPayWithPot(pay.potId)}
+            />
+            {pay.hint ? <Text style={fact}>{pay.hint}</Text> : null}
+          </View>
+        ) : null}
+      </View>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: { gap: space[4], paddingTop: space[2] },
+  heroRow: { flexDirection: "row", alignItems: "center" },
+  pocket: {
+    width: (size.potPage * size.potPocketWidth) / size.potPocketHeight,
+    height: size.potPage,
+  },
+  summary: { flexShrink: 1 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    minHeight: size.touchTarget,
+  },
+  controls: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[3],
+    maxWidth: "100%",
+  },
+  step: { height: size.button, alignItems: "center", justifyContent: "center" },
+  monthly: { flexShrink: 1, textAlign: "center" },
+  actions: {
+    marginTop: space[2],
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: space[2],
+  },
+});

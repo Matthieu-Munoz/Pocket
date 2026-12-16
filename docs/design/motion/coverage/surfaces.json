@@ -3038,5 +3038,59 @@
     "evidence": "Web screen tests exercise narrow and wide markup, offline subtitle and linked loan bar. Browser and integrated movement checks pending.",
     "area": "accounts",
     "digest": "539f460639824bb12a596a0c6106117e199f7aca435d710feaa134f4b6eadc1d"
+  },
+  "apps/mobile/src/ui/accounts/DatedRows.tsx": {
+    "decision": "native",
+    "ids": [
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "accounts.detail.open-a-payment-or-history-row"
+    ],
+    "reason": "Use platform navigation. Read upcoming rows in place and link past entries to the native transaction route.",
+    "evidence": "Android detail tests cover links and passivity of the forecast. Physical Back and TalkBack pending.",
+    "area": "accounts",
+    "digest": "ab688cfeec26157d08943e3a4200a4620b30d3e8eab69f135705927d0e7a43b8"
+  },
+  "apps/mobile/src/ui/accounts/ComptesDetailMenu.tsx": {
+    "decision": "native",
+    "ids": [
+      "accounts.dialog.archive-an-account-or-pocket",
+      "controls.menu.open-more-actions"
+    ],
+    "reason": "Use native choices, toggle semantics and destructive confirmation.",
+    "evidence": "Android detail tests include visibility and archival. Native visual review remains open.",
+    "area": "accounts",
+    "digest": "47413c20a946824fc3120aacdca5faa59a4419bbd966f8ab61c812d3d2f1394d"
+  },
+  "apps/mobile/src/ui/accounts/ComptesDetail.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.pot.change-the-monthly-amount",
+      "accounts.add.payer-avec-cette-poche",
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "controls.button.press",
+      "controls.button.cancel",
+      "controls.result.update",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "Keep trials local and announce the saved value only after success. Level motion belongs to Home’s filled pocket.",
+    "evidence": "20 new detail and dated row tests pass including stepper, retry and stale line. Pending integrated level and device review.",
+    "area": "accounts",
+    "digest": "89c96359042ca43cd57cd46756ea51bc0b669c0b078a0c76750ce18d43898d83"
+  },
+  "apps/mobile/src/ui/accounts/PotEditor.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.pot.change-the-monthly-amount",
+      "accounts.add.payer-avec-cette-poche",
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "controls.button.press",
+      "controls.button.cancel",
+      "controls.result.update",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "Keep trials local and announce the saved value only after success. Level motion belongs to Home’s filled pocket.",
+    "evidence": "20 new detail and dated row tests pass including stepper, retry and stale line. Pending integrated level and device review.",
+    "area": "accounts",
+    "digest": "0dedaff96ff5fba8c23f17f7221a28ac67e3e2f72bed864b43a4e52f62800f0a"
   }
 }

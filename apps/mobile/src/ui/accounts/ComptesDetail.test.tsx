@@ -1,0 +1,553 @@
+import {
+  type CommandInput,
+  type ComptesPot,
+  type LocalState,
+  newId,
+  runCommand,
+} from "@pocket/shared";
+import {
+  exampleWorld as W,
+  exampleIds as X,
+} from "@pocket/shared/fixtures/example-world";
+import {
+  FIXTURE_DEVICE_ID,
+  stateFromWorld,
+} from "@pocket/shared/fixtures/state-from-world";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { type Live, live, mount } from "@/test/live-render";
+import type { AccountSheetRequest } from "./AccountSheet";
+import { ComptesDetail } from "./ComptesDetail";
+
+// Use the shared ledger and local commands, replacing the native controls only.
+type Control = {
+  onPress: () => void;
+  disabled?: boolean;
+  onRetry: () => void;
+  onConfirm: () => void;
+  onBack: () => void;
+  label?: string;
+  accessibilityLabel?: string;
+  titleContent?: ReactNode;
+  actions?: ReactNode;
+  testID?: string;
+  message?: string;
+  children?: ReactNode;
+  request?: AccountSheetRequest;
+  checked?: boolean;
+};
+const ui = vi.hoisted(() => {
+  const controls = new Map<string, Control>();
+  const record = (key?: string) => (props: Control) => {
+    controls.set(
+      key ?? props.testID ?? props.label ?? props.accessibilityLabel ?? "",
+      props,
+    );
+    return props.children;
+  };
+  return {
+    controls,
+    record,
+    run: vi.fn(),
+    show: vi.fn(),
+    haptic: vi.fn(),
+    push: vi.fn(),
+    back: vi.fn(),
+    navigate: vi.fn(),
+    replace: vi.fn(),
+    focused: true,
+    onBack: null as (() => boolean) | null,
+    say: vi.fn(),
+    state: null as LocalState | null,
+    pot: null as ComptesPot | null,
+  };
+});
+vi.mock("react-native", async () => ({
+  ...(await import("@/test/native-host")).reactNative,
+  AccessibilityInfo: { announceForAccessibility: ui.say },
+  BackHandler: {
+    addEventListener: (_: string, handle: () => boolean) => {
+      ui.onBack = handle;
+      return {
+        remove: () => {
+          ui.onBack = null;
+        },
+      };
+    },
+  },
+}));
+vi.mock("expo-router", async () => {
+  const { useEffect } = await import("react");
+  return {
+    router: {
+      push: ui.push,
+      navigate: ui.navigate,
+      back: ui.back,
+      replace: ui.replace,
+      canGoBack: () => true,
+    },
+    useIsFocused: () => ui.focused,
+    useFocusEffect: (callback: () => void) => useEffect(callback, [callback]),
+  };
+});
+vi.mock("react-native-gesture-handler", () => ({
+  GestureHandlerRootView: ui.record("root"),
+}));
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0 }),
+}));
+vi.mock("@/data/local-store", () => ({
+  useLocalPhase: () => ({ phase: "ready" }),
+  useLocalStore: () => ({
+    get state() {
+      return ui.state;
+    },
+    run: ui.run,
+  }),
+  useBundle: (fn: (s: LocalState) => unknown) => fn(required(ui.state)),
+}));
+vi.mock("@/data/today", () => ({ deviceToday: () => W.today }));
+vi.mock("../plan/pocket-store", () => ({
+  retryOpen: vi.fn(),
+}));
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+vi.mock("../system/Screen", () => ({
+  Screen: (props: Control) => {
+    ui.controls.set("screen", props);
+    return (
+      <>
+        {props.titleContent}
+        {props.actions}
+        {props.children}
+      </>
+    );
+  },
+  ScreenScrollView: ui.record("scroll"),
+}));
+vi.mock("../system/PressBase", () => ({ PressBase: ui.record() }));
+vi.mock("../system/Button", () => ({ Button: ui.record() }));
+vi.mock("../system/RingPressable", () => ({ RingPressable: ui.record() }));
+vi.mock("../system/IconButton", () => ({ IconButton: ui.record() }));
+vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../system/snackbar", () => ({
+  useSnackbar: () => ({ show: ui.show }),
+}));
+vi.mock("../system/haptics", () => ({ haptic: ui.haptic }));
+vi.mock("../plan/FormError", () => ({ FormError: ui.record("error") }));
+vi.mock("../plan/PlanDialogs", () => ({ ConfirmDialog: ui.record("confirm") }));
+vi.mock("../plan/useOnline", () => ({
+  writeErrorMessage: (error: Error) => error.message,
+}));
+vi.mock("../pocket/EmptyState", () => ({ EmptyState: ui.record("empty") }));
+vi.mock("./AccountSheet", () => ({ AccountSheet: ui.record("sheet") }));
+vi.mock("./ComptesDetailMenu", () => ({
+  ComptesDetailMenu: ({ items }: { items: Control[] }) => {
+    for (const item of items) ui.record()(item);
+    return null;
+  },
+}));
+vi.mock("@/data/close", () => ({ QUEUED_AT_CLOSE: "queued" }));
+
+const { compteCourant: main, livretA: bank } = X.accounts;
+const voyage = X.pots.voyage;
+const line = X.lines.voyage;
+const ctx = {
+  today: W.today,
+  now: "2026-12-10T12:00:00.000Z",
+  deviceId: FIXTURE_DEVICE_ID,
+  newId,
+};
+function required<T>(value: T | null | undefined): T {
+  if (value == null) throw Error("Missing fixture value");
+  return value;
+}
+function write(cmd: CommandInput) {
+  return runCommand(required(ui.state), cmd, ctx);
+}
+let view: Live | undefined;
+beforeEach(() => {
+  vi.clearAllMocks();
+  ui.controls.clear();
+  ui.pot = null;
+  ui.focused = true;
+  ui.state = stateFromWorld(W);
+  ui.run.mockImplementation(async (cmd: CommandInput) => write(cmd));
+});
+afterEach(async () => {
+  await view?.unmount();
+  view = undefined;
+  vi.useRealTimers();
+});
+function control(key: string) {
+  const found = ui.controls.get(key);
+  if (!found) throw Error(`Missing ${key}: ${[...ui.controls.keys()]}`);
+  return found;
+}
+function press(key: string) {
+  const item = control(key);
+  if (!item.disabled) item.onPress();
+}
+function potPage() {
+  return (
+    <ComptesDetail
+      kind="pot"
+      id={voyage}
+      renderPot={(pot) => {
+        ui.pot = pot;
+        return null;
+      }}
+    />
+  );
+}
+
+it("only links past rows, keeps the full history and starts both account sheets", async () => {
+  view = await mount(<ComptesDetail kind="account" id={main} />);
+  await live(() => press("Plus d’actions"));
+  expect(ui.controls.has("Visible à l’accueil")).toBe(false);
+  expect([...ui.controls.keys()].some((k) => k.includes("Électricité"))).toBe(
+    false,
+  );
+  const expense = [...ui.controls.keys()].find((k) => k.includes("Prêt auto"));
+  expect(expense).toBeDefined();
+  await live(() => press(required(expense)));
+  expect(ui.push).toHaveBeenLastCalledWith({
+    pathname: "/transaction/[id]",
+    params: { id: expect.any(String) },
+  });
+  await live(() => press("Voir tout"));
+  expect(ui.push).toHaveBeenLastCalledWith({
+    pathname: "/activity/history",
+    params: { account: main },
+  });
+  await live(() => press("Corriger le solde"));
+  expect(control("sheet").request).toEqual({ kind: "correct", id: main });
+  await live(() => press("Virement"));
+  expect(control("sheet").request).toMatchObject({
+    kind: "transfer",
+    draft: { accountId: main, potId: null },
+  });
+});
+
+it("toggles Home on a savings account, with undo, and opens its own pot", async () => {
+  view = await mount(<ComptesDetail kind="account" id={bank} />);
+  const pot = [...ui.controls.keys()].find((k) => k.startsWith("Poche Voyage"));
+  await live(() => press(required(pot)));
+  expect(ui.push).toHaveBeenLastCalledWith({
+    pathname: "/pots/[id]",
+    params: { id: voyage },
+  });
+  await live(() => press("Plus d’actions"));
+  const item = control("Visible à l’accueil");
+  expect(typeof item.checked).toBe("boolean");
+  await live(() => {
+    item.onPress();
+    item.onPress();
+  });
+  expect(ui.run).toHaveBeenCalledOnce();
+  expect(ui.run).toHaveBeenCalledWith({
+    type: "account.star",
+    id: bank,
+    body: { starred: !item.checked },
+  });
+  await live(() => ui.show.mock.calls[0]?.[0].action.onPress());
+  expect(ui.run).toHaveBeenLastCalledWith({
+    type: "account.star",
+    id: bank,
+    body: { starred: item.checked },
+  });
+  expect(ui.haptic).not.toHaveBeenCalledWith("confirm");
+});
+
+it("tries the goal locally, retargets rapid taps, and cancels before Back", async () => {
+  vi.useFakeTimers();
+  view = await mount(potPage());
+  const original = required(ui.pot);
+  await live(() => press(required(original.editor?.aim).label));
+  expect(ui.pot?.editor?.amount).toBe(23000);
+  expect(ui.pot?.laterLevel).toBe(1);
+  expect(ui.pot?.level).toBe(original.level);
+  expect(ui.pot?.pay).toBeNull();
+  await live(() => press("Annuler"));
+  expect(ui.pot?.laterLevel).toBe(original.laterLevel);
+  await live(() => {
+    press("pot-increase");
+    press("pot-increase");
+  });
+  expect(ui.pot?.editor?.amount).toBe(22000);
+  expect(ui.say).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(600);
+  expect(ui.say).toHaveBeenCalledOnce();
+  expect(ui.say.mock.calls[0]?.[0]).toContain(required(ui.pot?.result).spoken);
+  await live(() => {
+    expect(ui.onBack?.()).toBe(true);
+  });
+  expect(ui.pot?.editor?.change).toBeNull();
+  expect(ui.run).not.toHaveBeenCalled();
+  expect(ui.back).not.toHaveBeenCalled();
+  await live(() => control("screen").onBack());
+  expect(ui.back).toHaveBeenCalledOnce();
+});
+
+it("retains a failed trial, locks the saving step, then retries once offline with one confirmation and undo", async () => {
+  view = await mount(potPage());
+  const wait = Promise.withResolvers<unknown>();
+  ui.run.mockReturnValueOnce(wait.promise);
+  await live(() => press("pot-decrease"));
+  const change = required(ui.pot?.editor?.change);
+  expect(change.save.body.amount).toBe(19000);
+  expect(ui.run).not.toHaveBeenCalled();
+  await live(() => {
+    press(change.keep);
+    press(change.keep);
+  });
+  expect(ui.run).toHaveBeenCalledOnce();
+  expect(ui.run).toHaveBeenCalledWith(change.save);
+  expect(control("pot-increase").disabled).toBe(true);
+  await live(() => {
+    expect(ui.onBack?.()).toBe(true);
+  });
+  expect(ui.back).not.toHaveBeenCalled();
+  await live(() => {
+    wait.reject(new Error("refus"));
+  });
+  expect(ui.pot?.editor?.amount).toBe(19000);
+  expect(control("error").message).toBe("refus");
+  expect(ui.haptic).not.toHaveBeenCalled();
+  await live(() => {
+    control("error").onRetry();
+  });
+  expect(ui.run).toHaveBeenCalledTimes(2);
+  expect(ui.show.mock.calls[0]?.[0].message).toBe(change.saved);
+  expect(ui.haptic).toHaveBeenCalledExactlyOnceWith("confirm");
+  await live(() => ui.show.mock.calls[0]?.[0].action.onPress());
+  expect(ui.run).toHaveBeenLastCalledWith(change.undo);
+  expect(ui.haptic).toHaveBeenCalledOnce();
+});
+
+it("keeps a trial across sync, uses the latest amount for undo and never patches a replacement line", async () => {
+  view = await mount(potPage());
+  await live(() => press("pot-increase"));
+  ui.state = stateFromWorld({
+    ...W,
+    lines: W.lines.map((l) => (l.id === line ? { ...l, amount: 18000 } : l)),
+  });
+  await view.rerender(potPage());
+  const changed = required(ui.pot?.editor?.change);
+  expect(changed.save.body.amount).toBe(21000);
+  expect(changed.undo.body.amount).toBe(18000);
+  ui.state = stateFromWorld({
+    ...W,
+    lines: W.lines.map((l) => (l.id === line ? { ...l, id: newId() } : l)),
+  });
+  await live(() => press(changed.keep));
+  expect(ui.run).not.toHaveBeenCalled();
+  await view.rerender(potPage());
+  expect(ui.pot?.editor?.change).toBeNull();
+  expect(ui.show).toHaveBeenCalledExactlyOnceWith({
+    message: "Cette ligne n’existe plus",
+  });
+});
+
+it("only exits a deleted pot while its page has focus, once", async () => {
+  view = await mount(potPage());
+  await live(() => press("pot-increase"));
+  const keep = required(ui.pot?.editor?.change).keep;
+  ui.focused = false;
+  ui.state = stateFromWorld({
+    ...W,
+    pots: W.pots.filter((p) => p.id !== voyage),
+  });
+  await live(() => press(keep));
+  expect(ui.run).not.toHaveBeenCalled();
+  await view.rerender(potPage());
+  expect(ui.back).not.toHaveBeenCalled();
+  ui.focused = true;
+  await view.rerender(potPage());
+  await view.rerender(potPage());
+  expect(ui.back).toHaveBeenCalledOnce();
+  expect(ui.show).toHaveBeenCalledExactlyOnceWith({
+    message: "Cette poche n’existe plus",
+  });
+});
+
+it("opens a pot payment and prefilled transfer, edits the pot and offers archive undo", async () => {
+  view = await mount(potPage());
+  await live(() => press("Payer avec cette poche"));
+  expect(ui.push).toHaveBeenLastCalledWith({
+    pathname: "/add",
+    params: { pot: voyage },
+  });
+  await live(() => press("Plus d’actions"));
+  await live(() => press("Modifier la ligne"));
+  expect(ui.push).toHaveBeenLastCalledWith({
+    pathname: "/plan/line/[id]",
+    params: { id: line },
+  });
+  await live(() => press("Plus d’actions"));
+  await live(() => press("Voir la projection"));
+  expect(ui.navigate).toHaveBeenCalledWith({
+    pathname: "/plan",
+    params: { view: "ahead" },
+  });
+  await live(() => press("Plus d’actions"));
+  await live(() => press("Modifier"));
+  expect(ui.push).toHaveBeenLastCalledWith({
+    pathname: "/pots/[id]/edit",
+    params: { id: voyage },
+  });
+  await live(() => press("Plus d’actions"));
+  await live(() => press("Virement"));
+  expect(control("sheet").request).toMatchObject({
+    kind: "transfer",
+    draft: { potId: voyage, accountId: bank },
+  });
+  await live(() => press("Plus d’actions"));
+  await live(() => press("Archiver"));
+  await live(() => {
+    control("confirm").onConfirm();
+    control("confirm").onConfirm();
+  });
+  expect(ui.run).toHaveBeenCalledOnce();
+  expect(ui.run).toHaveBeenCalledWith({ type: "pot.archive", id: voyage });
+  expect(ui.back).toHaveBeenCalledOnce();
+  await live(() => ui.show.mock.calls[0]?.[0].action.onPress());
+  expect(ui.run).toHaveBeenLastCalledWith({
+    type: "pot.unarchive",
+    id: voyage,
+  });
+});
+
+it("offers the prefilled savings form with no line and individual editors with several", async () => {
+  ui.state = stateFromWorld({
+    ...W,
+    lines: W.lines.filter((l) => l.id !== line),
+  });
+  view = await mount(potPage());
+  await live(() => press("Mettre de côté"));
+  expect(ui.push).toHaveBeenLastCalledWith({
+    pathname: "/plan/line/[id]",
+    params: { id: "new", kind: "savings", pot: voyage },
+  });
+  const other = required(W.lines.find((l) => l.id === X.lines.epargneGenerale));
+  ui.state = stateFromWorld({
+    ...W,
+    lines: W.lines.map((l) => (l === other ? { ...l, potId: voyage } : l)),
+  });
+  await view.rerender(potPage());
+  expect(ui.pot?.editor).toBeNull();
+  const next = required(ui.pot?.lines.find((l) => l.lineId === other.id));
+  await live(() => press(next.spoken));
+  expect(ui.push).toHaveBeenLastCalledWith({
+    pathname: "/plan/line/[id]",
+    params: { id: other.id },
+  });
+});
+
+it("leaves a vanished pot once without announcing a save if the trial became obsolete in flight", async () => {
+  view = await mount(potPage());
+  await live(() => press("pot-increase"));
+  const change = required(ui.pot?.editor?.change);
+  const wait = Promise.withResolvers<unknown>();
+  ui.run.mockReturnValueOnce(wait.promise);
+  const result = write(change.save);
+  await live(() => press(change.keep));
+  ui.state = stateFromWorld({
+    ...W,
+    pots: W.pots.filter((p) => p.id !== voyage),
+  });
+  await view.rerender(potPage());
+  await live(() => control("screen").onBack());
+  expect(ui.back).not.toHaveBeenCalled();
+  await live(() => {
+    wait.resolve(result);
+  });
+  expect(ui.back).toHaveBeenCalledOnce();
+  expect(ui.haptic).not.toHaveBeenCalled();
+  expect(ui.show).toHaveBeenCalledExactlyOnceWith({
+    message: "Cette poche n’existe plus",
+  });
+});
+
+it("drops a refused line's retry when the line disappears and keeps Plan reachable", async () => {
+  view = await mount(potPage());
+  await live(() => press("pot-decrease"));
+  ui.run.mockRejectedValueOnce(new Error("refus"));
+  await live(() => press(required(ui.pot?.editor?.change).keep));
+  expect(control("error").message).toBe("refus");
+  ui.controls.clear();
+  ui.state = stateFromWorld({
+    ...W,
+    lines: W.lines.filter((l) => l.id !== line),
+  });
+  await view.rerender(potPage());
+  expect(ui.controls.has("error")).toBe(false);
+  expect(ui.controls.has("Mettre de côté")).toBe(true);
+});
+
+it("stops at ten euros, disables payment for an empty pot and cancels stale speech", async () => {
+  vi.useFakeTimers();
+  ui.state = stateFromWorld({
+    ...W,
+    transactions: [],
+    pots: W.pots.map((p) =>
+      p.id === voyage ? { ...p, startingBalance: 0 } : p,
+    ),
+    lines: W.lines.map((l) => (l.id === line ? { ...l, amount: 1300 } : l)),
+  });
+  view = await mount(potPage());
+  expect(control("Payer avec cette poche").disabled).toBe(true);
+  await live(() => press("pot-decrease"));
+  expect(control("pot-decrease").disabled).toBe(true);
+  expect(ui.pot?.editor?.amount).toBe(1000);
+  await live(() => press("Annuler"));
+  vi.advanceTimersByTime(600);
+  expect(ui.say).not.toHaveBeenCalled();
+  expect(ui.pot?.editor?.amount).toBe(1300);
+});
+
+it.each([2, 4])(
+  "retains a savings choice with %i other starred current accounts",
+  async (count) => {
+    const current = required(W.accounts.find((account) => account.id === main));
+    const savings = required(W.accounts.find((account) => account.id === bank));
+    const extra = Array.from({ length: count }, (_, index) => ({
+      ...current,
+      id: newId(),
+      sortOrder: index + 1,
+      starred: true,
+    }));
+    ui.state = stateFromWorld({
+      ...W,
+      accounts: [
+        current,
+        ...extra,
+        { ...savings, sortOrder: count + 1, starred: false },
+      ],
+    });
+    view = await mount(<ComptesDetail kind="account" id={bank} />);
+    await live(() => press("Plus d’actions"));
+    await live(() => press("Visible à l’accueil"));
+    expect(ui.run).toHaveBeenCalledWith({
+      type: "account.star",
+      id: bank,
+      body: { starred: true },
+    });
+    expect(ui.show.mock.calls[0]?.[0].message).toBe(
+      count === 2
+        ? "Ajouté à l’accueil"
+        : "L’accueil est plein : retire un compte d’abord",
+    );
+  },
+);
+
+it("leaves a detail only once even on a double press", async () => {
+  view = await mount(potPage());
+  await live(() => {
+    control("screen").onBack();
+    control("screen").onBack();
+  });
+  expect(ui.back).toHaveBeenCalledOnce();
+});
