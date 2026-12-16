@@ -105,6 +105,7 @@ export const SYMBOL_POINTS: Readonly<Record<string, number>> = {
   more: 0xe619,
   more_horiz: 0xe5d3,
   more_vert: 0xe5d4,
+  mouse: 0xe323,
   move: 0xe740,
   movie: 0xe02c,
   music_note: 0xe405,
