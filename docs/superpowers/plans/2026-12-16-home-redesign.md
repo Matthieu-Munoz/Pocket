@@ -28,7 +28,7 @@
 - No motion is built while its entry is _proposed_. The owner's approval changes the status in one commit before wave a.
 - Read `apps/web/AGENTS.md` before web code and `apps/mobile/AGENTS.md` before Expo code.
 - **Before a grep, a search or a source-file read for a codebase question, run `graphify query "<question>"`.**
-- CI is local. In a lane: `scripts/swarm/check.sh`. Between waves: `pnpm verify` in a clean worktree. At the gate: `pnpm verify --docker`.
+- CI is local, and light while building (owner, 16 December: don't over-test, focus on the full implementation). In a lane: tests for the logic and the states its tasks name, then `scripts/swarm/check.sh` once, on the packages it touched. Between waves: typecheck and the touched packages' tests. The full `pnpm verify --docker` runs once, at the gate.
 - The emulator is used under `mkdir /private/tmp/pocket-emulator.lock`, removed after.
 - Nothing is pushed, merged into `main`, deployed or published without the owner's word. Production data is never touched.
 
