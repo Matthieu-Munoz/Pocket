@@ -142,3 +142,93 @@ describe("saveAccountForm", () => {
     ]);
   });
 });
+
+describe("saving a first savings account", () => {
+  const savings = () =>
+    edit({
+      account: null,
+      kind: "savings",
+      name: "Livret bleu",
+      balance: 25000,
+      startDay: 12,
+      isDefault: true,
+    });
+
+  it("retries the failed month only, retaining the account for the pot", async () => {
+    const t = setUp();
+    const made = savings();
+    t.failOnce("account.monthStart");
+    await expect(saveAccountForm(t.store, made)).rejects.toThrow("down");
+    expect(stored(t.local, made.ids.account)).toMatchObject({
+      kind: "savings",
+      monthStart: [],
+    });
+    await saveAccountForm(t.store, made);
+    expect(t.ran).toEqual([
+      "account.create",
+      "settings.patch",
+      "account.monthStart",
+      "account.monthStart",
+    ]);
+    expect(stored(t.local, made.ids.account)).toMatchObject({
+      kind: "savings",
+      monthStart: [{ startDay: 12 }],
+    });
+  });
+
+  it("allows a changed balance and name between attempts without creating another account", async () => {
+    const t = setUp();
+    const made = savings();
+    t.failOnce("account.monthStart");
+    await expect(saveAccountForm(t.store, made)).rejects.toThrow("down");
+    await saveAccountForm(t.store, {
+      ...made,
+      name: "Livret vert",
+      balance: 3200,
+    });
+    expect(t.ran).toEqual([
+      "account.create",
+      "settings.patch",
+      "account.monthStart",
+      "account.patch",
+      "account.monthStart",
+    ]);
+    expect(stored(t.local, made.ids.account)).toMatchObject({
+      name: "Livret vert",
+      startingBalance: 3200,
+    });
+  });
+
+  it("retries the default account write after a partial save, then sets the month", async () => {
+    const t = setUp();
+    const made = savings();
+    t.failOnce("settings.patch");
+    await expect(saveAccountForm(t.store, made)).rejects.toThrow("down");
+    await saveAccountForm(t.store, made);
+    expect(t.ran).toEqual([
+      "account.create",
+      "settings.patch",
+      "settings.patch",
+      "account.monthStart",
+    ]);
+    expect(t.local.all("settings")[0]?.defaultAccountId).toBe(made.ids.account);
+  });
+});
+
+it("does not continue into a pot if its new savings account was archived during a retry", async () => {
+  const t = setUp();
+  const made = edit({
+    account: null,
+    kind: "savings",
+    name: "Livret bleu",
+    balance: 0,
+    startDay: 12,
+  });
+  t.failOnce("account.monthStart");
+  await expect(saveAccountForm(t.store, made)).rejects.toThrow("down");
+  t.local.ok({ type: "account.archive", id: made.ids.account });
+  await expect(saveAccountForm(t.store, made)).rejects.toThrow(
+    "Ce compte n’existe plus",
+  );
+  expect(t.ran).toEqual(["account.create", "account.monthStart"]);
+});

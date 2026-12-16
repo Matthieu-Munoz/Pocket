@@ -405,9 +405,19 @@
     "baseline": true
   },
   "apps/mobile/src/ui/accounts/AccountForms.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.dialog.close-an-edited-form",
+      "accounts.field.name-and-edit-an-account-or-pocket",
+      "accounts.select.choose-a-parent-account-or-goal-month",
+      "accounts.toggle.set-the-default-account",
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
+    "reason": "Keep the native form and discard confirmation. An explicit savings save precedes the first pot.",
+    "evidence": "10 form tests passed across five shuffle orders including pending writes, retries, remote archive and Back. Device evidence pending.",
     "area": "accounts",
-    "digest": "eff11fb6d0b13f0a92ef5ad6f9242283b8ae473b1e6145895bcbbc46231f9bbf",
-    "baseline": true
+    "digest": "08c31b4f64aea0d2d8cce346d5505a003f83a9da85d04af788be5b21c1306496"
   },
   "apps/mobile/src/ui/accounts/AccountSheets.tsx": {
     "area": "accounts",
@@ -1891,9 +1901,20 @@
     "baseline": true
   },
   "apps/web/src/ui/accounts/dialogs.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.dialog.close-an-edited-form",
+      "accounts.field.name-and-edit-an-account-or-pocket",
+      "accounts.select.choose-a-parent-account-or-goal-month",
+      "accounts.toggle.set-the-default-account",
+      "accounts.insert.restore-from-comptes-archives",
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
+    "reason": "Reuse account and pot forms in one existing dialog for the first savings account. Preserve discard and retry.",
+    "evidence": "23 focused tests cover creation, month retry, cancellation and archive restoration. Browser focus and device checks pending.",
     "area": "accounts",
-    "digest": "5f7ecbc2a6fa010a93f02cfeb08351919deac160c556a0a9b9ca04074afee832",
-    "baseline": true
+    "digest": "dd8ded0e592023e3e7dbc01b38932a6616a721238ef8c174041ccfca363aed9d"
   },
   "apps/web/src/ui/accounts/parts.tsx": {
     "area": "accounts",

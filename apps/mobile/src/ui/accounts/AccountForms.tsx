@@ -15,11 +15,13 @@ import {
   ACCOUNTS_COPY,
   type AccountKind,
   type AccountWithBalance,
+  ApiError,
   accountMonthSentence,
   accountStartChoice,
   accountStartDayOf,
   budgetMonthOf,
   type Cents,
+  COMPTES_COPY,
   type Id,
   liveClosedMonths,
   type MonthClose,
@@ -30,9 +32,10 @@ import {
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router, usePreventRemove } from "expo-router";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { deviceToday } from "@/data/today";
+import type { LocalData } from "@/data/view";
 import { DiscardDialog } from "../add/sheets";
 import { textStyle } from "../fonts";
 import { createOrPatch } from "../plan/create-or-patch";
@@ -76,20 +79,33 @@ function FormFrame({
   dirty,
   saving,
   onSave,
+  onSaved,
+  error,
   children,
 }: {
   title: string;
   dirty: boolean;
   saving: boolean;
-  /** Saves; resolves true when stored (the form then closes). */
+  /** A successful save either closes the route or advances to its pot. */
   onSave: () => Promise<boolean>;
+  onSaved?: (() => void) | undefined;
+  error: string | null;
   children: ReactNode;
 }) {
   const [left, setLeft] = useState(false);
+  const locked = useRef(false);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [discard, setDiscard] = useState<(() => void) | null>(null);
   const disablePrevention = usePreventRemove(
-    dirty && !left && !saving,
+    !left && (dirty || saving),
     ({ repeat }) => {
+      if (locked.current) return;
       setDiscard(() => () => {
         setLeft(true);
         repeat();
@@ -101,17 +117,35 @@ function FormFrame({
     disablePrevention();
     goBack();
   };
+  // Retry takes the same path as the footer. A tap can arrive before the
+  // loading state reaches the button, including during a local store change.
+  const submit = async () => {
+    if (locked.current || !mounted.current || left) return;
+    locked.current = true;
+    if (!(await onSave())) {
+      locked.current = false;
+      return;
+    }
+    if (!mounted.current) return;
+    if (onSaved) onSaved();
+    else leave();
+  };
   return (
     <View style={styles.screen}>
       <Screen
         title={title}
         navIcon="close"
-        onBack={() => (dirty ? setDiscard(() => leave) : leave())}
+        onBack={() => {
+          if (locked.current || left) return;
+          if (dirty) setDiscard(() => leave);
+          else leave();
+        }}
       >
         <ScreenScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
         >
+          <FormError message={error} onRetry={() => void submit()} />
           {children}
         </ScreenScrollView>
         <BottomBar>
@@ -120,11 +154,7 @@ function FormFrame({
             label={C.save}
             fullWidth
             loading={saving}
-            onPress={() =>
-              void onSave().then((stored) => {
-                if (stored) leave();
-              })
-            }
+            onPress={() => void submit()}
           />
         </BottomBar>
       </Screen>
@@ -197,6 +227,7 @@ function AccountForm({
   rules,
   closes,
   current,
+  onCreated,
 }: {
   account: AccountWithBalance | null;
   kind: AccountKind;
@@ -205,8 +236,17 @@ function AccountForm({
   rules: MonthStartRule[];
   closes: readonly MonthClose[];
   current: MonthKey;
+  onCreated?: (id: Id) => void;
 }) {
+  const { colors } = useTheme();
   const loan = kind === "loan";
+  // A failed month-start write does not invalidate the account already
+  // stored. Changed fields still take the normal createOrPatch path.
+  const savedAccount = useRef<{
+    name: string;
+    balance: Cents | null;
+    isDefault: boolean;
+  } | null>(null);
   const startName = account?.name ?? ACCOUNT_KIND_LOOK[kind].label;
   const startDefault =
     account !== null
@@ -275,31 +315,41 @@ function AccountForm({
     if (Object.keys(next).length > 0) return false;
     setSaving(true);
     try {
-      if (account) {
-        await api.accountsPatch({
-          params: { id: account.id },
-          body: { name: name.trim() },
-        });
-        if (!loan && isDefault && account.id !== defaultAccountId)
-          await api.settingsPatch({ body: { defaultAccountId: account.id } });
-      } else if (balance !== null) {
-        await saveAccount(api, {
-          ids,
-          account: null,
-          name: name.trim(),
-          kind,
-          balance,
-          today: deviceToday(),
-          isDefault,
-          defaultAccountId,
-          loanLine:
-            loan && monthly !== null
-              ? (groupId) => {
-                  const line = loanLine(groupId);
-                  return line.ok ? line.body : null;
-                }
-              : null,
-        });
+      const previous = savedAccount.current;
+      if (
+        loan ||
+        !previous ||
+        previous.name !== name.trim() ||
+        previous.balance !== balance ||
+        previous.isDefault !== isDefault
+      ) {
+        if (account) {
+          await api.accountsPatch({
+            params: { id: account.id },
+            body: { name: name.trim() },
+          });
+          if (!loan && isDefault && account.id !== defaultAccountId)
+            await api.settingsPatch({ body: { defaultAccountId: account.id } });
+        } else if (balance !== null) {
+          await saveAccount(api, {
+            ids,
+            account: null,
+            name: name.trim(),
+            kind,
+            balance,
+            today: deviceToday(),
+            isDefault,
+            defaultAccountId,
+            loanLine:
+              loan && monthly !== null
+                ? (groupId) => {
+                    const line = loanLine(groupId);
+                    return line.ok ? line.body : null;
+                  }
+                : null,
+          });
+        }
+        savedAccount.current = { name: name.trim(), balance, isDefault };
       }
       if (!loan && picked !== null)
         await saveAccountStart(account?.id ?? ids.account, picked);
@@ -319,8 +369,16 @@ function AccountForm({
       dirty={dirty}
       saving={saving}
       onSave={save}
+      error={formError}
+      onSaved={onCreated ? () => onCreated(ids.account) : undefined}
     >
-      <FormError message={formError} onRetry={() => void save()} />
+      {onCreated ? (
+        <Text
+          style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
+        >
+          {C.noSavingsAccount}
+        </Text>
+      ) : null}
       <TextField
         label={C.name}
         value={name}
@@ -415,20 +473,66 @@ export function PotFormScreen(
   if (props.mode === "edit" && !pot)
     return <Screen navIcon="close" onBack={goBack} />;
   const savings = acc.accounts.filter((a) => a.kind === "savings");
+  const rules = rulesOrDefault(data.rules, deviceToday());
+  const current = budgetMonthOf(deviceToday(), rules);
+  if (props.mode === "new")
+    return (
+      <NewPot
+        data={data}
+        savings={savings}
+        requested={props.accountId}
+        rules={rules}
+        current={current}
+      />
+    );
   return (
     <PotForm
       pot={pot}
       savings={savings}
-      startAccount={
-        pot?.accountId ??
-        (props.mode === "new" && props.accountId !== null
-          ? props.accountId
-          : (savings[0]?.id ?? null))
-      }
-      current={budgetMonthOf(
-        deviceToday(),
-        rulesOrDefault(data.rules, deviceToday()),
-      )}
+      startAccount={pot?.accountId ?? null}
+      current={current}
+    />
+  );
+}
+
+/** Decide only once the store is ready. Creating the account publishes it
+ * before its optional month-start write finishes. Wait for explicit success
+ * before replacing this form, even when a second savings account syncs in. */
+function NewPot({
+  data,
+  savings,
+  requested,
+  rules,
+  current,
+}: {
+  data: LocalData;
+  savings: readonly AccountWithBalance[];
+  requested: Id | null;
+  rules: MonthStartRule[];
+  current: MonthKey;
+}) {
+  const [parent, setParent] = useState<Id | null>(
+    () => savings.find((a) => a.id === requested)?.id ?? savings[0]?.id ?? null,
+  );
+  if (parent === null)
+    return (
+      <AccountForm
+        account={null}
+        kind="savings"
+        defaultAccountId={data.settings.defaultAccountId}
+        firstGroupId={data.groups[0]?.id ?? null}
+        rules={rules}
+        closes={data.closes}
+        current={current}
+        onCreated={setParent}
+      />
+    );
+  return (
+    <PotForm
+      pot={null}
+      savings={savings}
+      startAccount={parent}
+      current={current}
     />
   );
 }
@@ -463,7 +567,8 @@ function PotForm({
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const newPotId = useRef(newId()).current;
+  const [newPotId] = useState(newId);
+  const selected = savings.find((a) => a.id === accountId);
   const dirty =
     name !== (pot?.name ?? "") ||
     balance !== null ||
@@ -500,10 +605,21 @@ function PotForm({
         await createOrPatch({
           id,
           list: async () => (await api.potsList()).pots,
-          create: () =>
-            api.potsCreate({
+          create: async () => {
+            const { accounts } = await api.accountsList();
+            if (
+              !accounts.some(
+                (a) =>
+                  a.id === accountId &&
+                  a.kind === "savings" &&
+                  a.archivedAt === null,
+              )
+            )
+              throw new ApiError(404, "not_found", COMPTES_COPY.goneAccount);
+            return api.potsCreate({
               body: { id, ...fields, startingBalance: balance, accountId },
-            }),
+            });
+          },
           patch: () => api.potsPatch({ params: { id }, body: fields }),
         });
       }
@@ -523,8 +639,8 @@ function PotForm({
       dirty={dirty}
       saving={saving}
       onSave={save}
+      error={formError}
     >
-      <FormError message={formError} onRetry={() => void save()} />
       {!pot && savings.length === 0 ? (
         <Text
           style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
@@ -539,10 +655,10 @@ function PotForm({
         errorText={errors.name}
         onChangeText={setName}
       />
-      {savings.length > 1 && !pot ? (
+      {!pot && savings.length > 0 && (!selected || savings.length > 1) ? (
         <SelectField
           label={C.inAccount}
-          value={accountId as string | null}
+          value={selected?.id ?? null}
           options={savings.map((a) => ({
             value: a.id as string,
             label: a.name,

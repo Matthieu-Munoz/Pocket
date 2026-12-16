@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { SnackbarProvider } from "@/ui/system/snackbar";
-import { AccountDialog, type AccountSheet } from "./dialogs";
+import { AccountDialog, type AccountSheet, PotDialog } from "./dialogs";
 import { seedAccountsData } from "./seed-data";
 
 vi.mock("next/navigation", () => ({
@@ -58,5 +58,68 @@ describe("the account dialog's Début du mois", () => {
     const loan = seed.accounts.find((a) => a.kind === "loan");
     expect(render({ mode: "new", loan: true })).not.toContain("Début du mois");
     expect(render(edit(loan?.id ?? ""))).not.toContain("Début du mois");
+  });
+});
+
+describe("creating a pot", () => {
+  const renderPot = (
+    data = seed,
+    sheet: Parameters<typeof PotDialog>[0]["sheet"] = { pot: null },
+  ) =>
+    renderToStaticMarkup(
+      <WithLocalStore>
+        <SnackbarProvider>
+          <PotDialog data={data} sheet={sheet} onClose={vi.fn()} />
+        </SnackbarProvider>
+      </WithLocalStore>,
+    );
+
+  it("starts without a pot write, on an explicit savings account form", () => {
+    const accounts = seed.accounts.filter((a) => a.kind !== "savings");
+    const html = renderPot({ ...seed, accounts, pots: [] });
+    expect(html).toContain("Ajouter un compte");
+    expect(html).toContain(
+      '<option value="savings" selected="">Compte épargne</option>',
+    );
+    expect(html).toContain('value="Compte épargne"');
+    expect(html).toContain("Solde aujourd’hui");
+    expect(html).toContain("Début du mois");
+    expect(html).toContain("Enregistrer");
+    expect(html).toContain("Annuler");
+    expect(html).not.toContain("Objectif");
+  });
+
+  it("does not mistake an archived savings account for a place to put money", () => {
+    const accounts = seed.accounts.map((a) =>
+      a.kind === "savings"
+        ? { ...a, archivedAt: "2026-12-01T10:00:00.000Z" }
+        : a,
+    );
+    const html = renderPot({ ...seed, accounts });
+    expect(html).toContain('value="Compte épargne"');
+    expect(html).not.toContain("Objectif");
+  });
+
+  it("still opens on the pot itself when savings exist and picks the requested parent", () => {
+    const accounts = seed.accounts.map((a) =>
+      a.id === CARD ? { ...a, kind: "savings" as const } : a,
+    );
+    const html = renderPot(
+      { ...seed, accounts },
+      { pot: null, accountId: CARD },
+    );
+    expect(html).toContain("Créer une poche");
+    expect(html).toContain("Objectif");
+    expect(html).toContain(`<option value="${CARD}" selected="">`);
+    expect(html).not.toContain("Début du mois");
+  });
+
+  it("leaves an existing pot on its edit form, including if its parent is missing", () => {
+    const pot = seed.pots[0];
+    if (!pot) throw new Error("Missing pot fixture");
+    const html = renderPot({ ...seed, accounts: [] }, { pot });
+    expect(html).toContain("Modifier la poche");
+    expect(html).toContain("Objectif");
+    expect(html).not.toContain("Ajouter un compte");
   });
 });

@@ -17,6 +17,11 @@ const seen = vi.hoisted(() => ({
   byLabel: {} as Record<string, Props>,
   error: null as string | null,
   left: 0,
+  title: "",
+  back: () => {},
+  retry: () => {},
+  discard: null as null | { onDiscard: () => void; onKeep: () => void },
+  prevent: null as null | ((event: { repeat: () => void }) => void),
 }));
 const record = (p: Props) => {
   seen.byLabel[p.label as string] = p;
@@ -43,11 +48,28 @@ vi.mock("expo-router", () => ({
       seen.left += 1;
     },
   },
-  usePreventRemove: () => () => {},
+  usePreventRemove: (enabled: boolean, handler: typeof seen.prevent) => {
+    seen.prevent = enabled ? handler : null;
+    return () => {
+      seen.prevent = null;
+    };
+  },
 }));
-vi.mock("../add/sheets", () => ({ DiscardDialog: () => null }));
+vi.mock("../add/sheets", () => ({
+  DiscardDialog: (props: typeof seen.discard) => {
+    seen.discard = props;
+    return null;
+  },
+}));
 vi.mock("../plan/FormError", () => ({
-  FormError: ({ message }: { message: string | null }) => {
+  FormError: ({
+    message,
+    onRetry,
+  }: {
+    message: string | null;
+    onRetry: () => void;
+  }) => {
+    seen.retry = onRetry;
     seen.error = message;
     return null;
   },
@@ -60,7 +82,19 @@ vi.mock("../system/BottomBar", () => ({
   BottomBar: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("../system/Screen", () => ({
-  Screen: ({ children }: { children?: ReactNode }) => children ?? null,
+  Screen: ({
+    children,
+    title,
+    onBack,
+  }: {
+    children?: ReactNode;
+    title: string;
+    onBack: () => void;
+  }) => {
+    seen.title = title;
+    seen.back = onBack;
+    return children ?? null;
+  },
   ScreenScrollView: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("../system/AmountField", () => ({ AmountField: record }));
@@ -73,7 +107,7 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { AccountFormScreen } = await import("./AccountForms");
+const { AccountFormScreen, PotFormScreen } = await import("./AccountForms");
 const { localApi } = await import("../plan/pocket-store");
 
 const CARD = ids.accounts.carteTitresRestaurant;
@@ -102,6 +136,9 @@ beforeEach(async () => {
   seen.byLabel = {};
   seen.error = null;
   seen.left = 0;
+  seen.title = "";
+  seen.discard = null;
+  seen.prevent = null;
   vi.restoreAllMocks();
 });
 
@@ -188,6 +225,212 @@ describe("Début du mois on the account form", () => {
     expect(month).toHaveBeenCalledTimes(2);
     expect(account(id)?.monthStart).toMatchObject([{ startDay: 2 }]);
     expect(seen.left).toBe(1);
+    await form.unmount();
+  });
+});
+
+describe("creating a pot with no active savings", () => {
+  async function firstPot() {
+    await localApi.accountsArchive({ params: { id: ids.accounts.livretA } });
+    return mount(<PotFormScreen mode="new" accountId={null} />);
+  }
+  async function waitForTitle(title: string) {
+    await vi.waitFor(async () => {
+      await live(() => new Promise((done) => setTimeout(done, 10)));
+      expect(seen.title).toBe(title);
+    });
+  }
+  function tapSave() {
+    const submit = seen.byLabel.Enregistrer?.onPress;
+    if (typeof submit !== "function") throw Error("No save");
+    submit();
+  }
+  it("only enters the pot after the account month retry and writes each requested object once", async () => {
+    const create = vi.spyOn(localApi, "accountsCreate");
+    const patch = vi.spyOn(localApi, "accountsPatch");
+    const pot = vi.spyOn(localApi, "potsCreate");
+    const month = vi
+      .spyOn(localApi, "accountsMonthStart")
+      .mockRejectedValueOnce(new ApiError(0, "network", "down"));
+    const form = await firstPot();
+    try {
+      expect(seen.title).toBe("Compte épargne");
+      expect(create).not.toHaveBeenCalled();
+      await call("Nom", "onChangeText", "Livret voyage");
+      await call("Solde aujourd’hui", "onChange", 20000, null);
+      await pick("2");
+      await live(() => {
+        tapSave();
+        tapSave();
+      });
+      await vi.waitFor(async () => {
+        await live(() => new Promise((done) => setTimeout(done, 10)));
+        expect(seen.error).toBe("Pocket n’a pas pu enregistrer");
+      });
+      expect(create).toHaveBeenCalledOnce();
+      const id = create.mock.calls[0]?.[0].body.id as Id;
+      expect(account(id)).toMatchObject({
+        name: "Livret voyage",
+        kind: "savings",
+        startingBalance: 20000,
+      });
+      expect(seen.title).toBe("Compte épargne");
+      expect(seen.byLabel[START]?.value).toBe("2");
+      expect(seen.left).toBe(0);
+      expect(pot).not.toHaveBeenCalled();
+      await live(() => {
+        seen.retry();
+        tapSave();
+      });
+      await waitForTitle("Créer une poche");
+      expect(create).toHaveBeenCalledOnce();
+      expect(patch).not.toHaveBeenCalled();
+      expect(month).toHaveBeenCalledTimes(2);
+      expect(account(id)?.monthStart).toMatchObject([{ startDay: 2 }]);
+      expect(seen.left).toBe(0);
+      expect(seen.byLabel.Nom?.value).toBe("");
+      expect(pot).not.toHaveBeenCalled();
+      await call("Nom", "onChangeText", "Mer");
+      await call("Solde aujourd’hui", "onChange", 1000, null);
+      await live(() => {
+        tapSave();
+        tapSave();
+      });
+      await vi.waitFor(async () => {
+        await live(() => new Promise((done) => setTimeout(done, 10)));
+        expect(seen.left).toBe(1);
+      });
+      expect(pot).toHaveBeenCalledOnce();
+      expect(pot.mock.calls[0]?.[0].body).toMatchObject({
+        accountId: id,
+        name: "Mer",
+        startingBalance: 1000,
+      });
+    } finally {
+      await form.unmount();
+    }
+  });
+  it("discards changes to the first step without creating anything", async () => {
+    const create = vi.spyOn(localApi, "accountsCreate");
+    const pot = vi.spyOn(localApi, "potsCreate");
+    const form = await firstPot();
+    try {
+      expect(seen.title).toBe("Compte épargne");
+      await call("Nom", "onChangeText", "Projet");
+      await live(() => seen.back());
+      expect(seen.left).toBe(0);
+      await live(() => seen.discard?.onKeep());
+      const repeat = vi.fn();
+      await live(() => seen.prevent?.({ repeat }));
+      await live(() => seen.discard?.onDiscard());
+      expect(repeat).toHaveBeenCalledOnce();
+      expect(create).not.toHaveBeenCalled();
+      expect(pot).not.toHaveBeenCalled();
+    } finally {
+      await form.unmount();
+    }
+  });
+  it("does not leave during an unresolved save, then cancels just the pot", async () => {
+    const waiting = Promise.withResolvers<void>();
+    const realCreate = localApi.accountsCreate;
+    const create = vi
+      .spyOn(localApi, "accountsCreate")
+      .mockImplementation(async (args) => {
+        await waiting.promise;
+        return realCreate(args);
+      });
+    const pot = vi.spyOn(localApi, "potsCreate");
+    const form = await firstPot();
+    try {
+      expect(seen.title).toBe("Compte épargne");
+      await call("Solde aujourd’hui", "onChange", 0, null);
+      await live(() => {
+        tapSave();
+        tapSave();
+      });
+      expect(create).toHaveBeenCalledOnce();
+      const repeat = vi.fn();
+      expect(seen.prevent).not.toBeNull();
+      await live(() => {
+        seen.back();
+        seen.prevent?.({ repeat });
+      });
+      expect(seen.discard).toBeNull();
+      expect(seen.left).toBe(0);
+      expect(repeat).not.toHaveBeenCalled();
+      waiting.resolve();
+      await waitForTitle("Créer une poche");
+      await live(() => seen.back());
+      expect(seen.left).toBe(1);
+      expect(pot).not.toHaveBeenCalled();
+      expect(create).toHaveBeenCalledOnce();
+    } finally {
+      waiting.resolve();
+      await form.unmount();
+    }
+  });
+  it("keeps the first savings form through a sync and uses its newly created account", async () => {
+    const form = await firstPot();
+    try {
+      await call("Nom", "onChangeText", "Projet");
+      await live(async () => {
+        await localApi.accountsUnarchive({
+          params: { id: ids.accounts.livretA },
+        });
+      });
+      expect(seen.title).toBe("Compte épargne");
+      expect(seen.byLabel.Nom?.value).toBe("Projet");
+      await call("Solde aujourd’hui", "onChange", 0, null);
+      await live(tapSave);
+      await waitForTitle("Créer une poche");
+      const made = seen.world?.store.state
+        .all("account")
+        .find((row) => row.name === "Projet");
+      expect(made?.kind).toBe("savings");
+      expect(seen.byLabel["Dans le compte"]?.value).toBe(made?.id);
+    } finally {
+      await form.unmount();
+    }
+  });
+  it("never creates a pot under a savings account archived while editing", async () => {
+    const form = await mount(
+      <PotFormScreen mode="new" accountId={ids.accounts.livretA} />,
+    );
+    const create = vi.spyOn(localApi, "potsCreate");
+    try {
+      await call("Nom", "onChangeText", "Projet");
+      await call("Solde aujourd’hui", "onChange", 0, null);
+      await live(async () => {
+        await localApi.accountsArchive({
+          params: { id: ids.accounts.livretA },
+        });
+      });
+      await save();
+      expect(create).not.toHaveBeenCalled();
+      expect(seen.left).toBe(0);
+      expect(seen.byLabel.Nom?.value).toBe("Projet");
+      await live(async () => {
+        await localApi.accountsUnarchive({
+          params: { id: ids.accounts.livretA },
+        });
+      });
+      await save();
+      expect(create).toHaveBeenCalledOnce();
+      expect(seen.left).toBe(1);
+    } finally {
+      await form.unmount();
+    }
+  });
+  it("opens the usual pot form immediately when there is an active savings account", async () => {
+    const create = vi.spyOn(localApi, "accountsCreate");
+    const form = await mount(
+      <PotFormScreen mode="new" accountId={ids.accounts.livretA} />,
+    );
+    expect(seen.title).toBe("Créer une poche");
+    expect(seen.byLabel[START]).toBeUndefined();
+    await live(() => seen.back());
+    expect(seen.left).toBe(1);
+    expect(create).not.toHaveBeenCalled();
     await form.unmount();
   });
 });
