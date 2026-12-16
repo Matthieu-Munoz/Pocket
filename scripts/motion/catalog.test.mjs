@@ -5,6 +5,18 @@ import { load, resolve, validate } from "./catalog.mjs";
 import { generate } from "./generate.mjs";
 import { assess } from "./impact.mjs";
 
+test("year month headings stay descriptive and cell links retain navigation", () => {
+  const c = load();
+  const heading = resolve(c, "ahead.month.select-a-year-grid-month-heading");
+  assert.equal(heading.web, "none");
+  assert.equal(heading.android, "n/a");
+  assert.equal(heading.preview, "year");
+  assert.equal(
+    resolve(c, "ahead.year.open-a-real-or-planned-cell-with-enter").web,
+    "custom",
+  );
+});
+
 test("migration and deterministic standalone builds", () => {
   const a = load();
   validate(a);

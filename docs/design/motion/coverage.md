@@ -7,7 +7,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 319 approved interactions across 18 areas. 62 registered components.
 
-- web — 0 verified, 39 partial, 0 missing, 238 unverified.
+- web — 0 verified, 46 partial, 0 missing, 231 unverified.
 - android — 0 verified, 39 partial, 0 missing, 249 unverified.
 
 ## Outside the backlog
@@ -1278,13 +1278,14 @@ The chart range changes
 
 The blue pill stretches into place. The label shifts aside as a check draws in beside it.
 
-- web — custom · unverified · [segmented-buttons.tsx](<../../../apps/web/src/ui/system/segmented-buttons.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
+- web — custom · partial · [segmented-buttons.tsx](<../../../apps/web/src/ui/system/segmented-buttons.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
 - android — not applicable
 - Reduced — Swap selection without stretching or moving the highlight. Fade the check.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
+- Gap — Review production geometry across range reversal, themes, large text and history.
 
 <a id="sample-picker"></a>
 
@@ -2295,24 +2296,6 @@ Slide the month 30 px along the direction of time. Only the current month carrie
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [bars.spec.ts](<../../../apps/web/e2e/bars.spec.ts>) · [Dock.test.tsx](<../../../apps/mobile/src/ui/bars/Dock.test.tsx>)
 
-<a id="interaction-ahead.month.select-a-year-grid-month-heading"></a>
-
-### ahead.month.select-a-year-grid-month-heading
-
-[Select a year grid month heading](../motion-library.html#interaction-ahead.month.select-a-year-grid-month-heading) · [À venir & Abonnements](../screens/ahead.md) · navigation · MonthSwitcher
-
-The corresponding month opens
-
-Slide the month 30 px along the direction of time. Only the current month carries the yellow mark.
-
-- web — custom · unverified · [month-heading.tsx](<../../../apps/web/src/ui/bars/month-heading.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
-- android — not applicable
-- Reduced — Cross-fade the new period once. No roll, stagger or horizontal slide.
-- Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
-
 <a id="interaction-reports.month.change-the-breakdown-month"></a>
 
 ### reports.month.change-the-breakdown-month
@@ -2323,13 +2306,14 @@ The group comparison updates
 
 Slide the month 30 px along the direction of time. Only the current month carries the yellow mark.
 
-- web — custom · unverified · [month-heading.tsx](<../../../apps/web/src/ui/bars/month-heading.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
+- web — custom · partial · [month-heading.tsx](<../../../apps/web/src/ui/bars/month-heading.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
 - android — not applicable
 - Reduced — Cross-fade the new period once. No roll, stagger or horizontal slide.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
+- Gap — Review production geometry across range reversal, themes, large text and history.
 
 <a id="sample-months"></a>
 
@@ -4632,13 +4616,14 @@ Monthly bars show the selected period
 
 Draw columns from the baseline. Focus or hover reveals exact values. Selecting a month updates the breakdown.
 
-- web — custom · unverified · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
+- web — custom · partial · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
 - android — not applicable
 - Reduced — Render final values immediately. Keep focus and the accessible data.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
+- Gap — Review production geometry across range reversal, themes, large text and history.
 
 <a id="interaction-reports.chart.hover-or-focus-a-month"></a>
 
@@ -4650,13 +4635,14 @@ Exact values appear for the month
 
 Draw columns from the baseline. Focus or hover reveals exact values. Selecting a month updates the breakdown.
 
-- web — custom · unverified · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
+- web — custom · partial · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
 - android — not applicable
 - Reduced — Render final values immediately. Keep focus and the accessible data.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
+- Gap — Review production geometry across range reversal, themes, large text and history.
 
 <a id="interaction-reports.chart.select-a-month"></a>
 
@@ -4668,13 +4654,14 @@ The breakdown changes and comes into view
 
 Draw columns from the baseline. Focus or hover reveals exact values. Selecting a month updates the breakdown.
 
-- web — custom · unverified · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
+- web — custom · partial · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>) · [reports-content.tsx](<../../../apps/web/src/ui/reports/reports-content.tsx>)
 - android — not applicable
 - Reduced — Render final values immediately. Keep focus and the accessible data.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [reports.spec.ts](<../../../apps/web/e2e/reports.spec.ts>)
+- Gap — Review production geometry across range reversal, themes, large text and history.
 
 <a id="sample-year"></a>
 
@@ -4692,13 +4679,14 @@ Focus moves between month cells
 
 Move focus between cells. The selected cell identifies its destination in Plan or Activité.
 
-- web — custom · unverified · [year-grid.tsx](<../../../apps/web/src/ui/ahead/year-grid.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- web — custom · partial · [year-grid.tsx](<../../../apps/web/src/ui/ahead/year-grid.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
 - android — not applicable
 - Reduced — Move keyboard focus immediately. Change the selected cell tint only.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Gap — Verify keyboard continuity and destination announcement with enlarged text.
 
 <a id="interaction-ahead.year.open-a-real-or-planned-cell-with-enter"></a>
 
@@ -4710,12 +4698,31 @@ The filtered activity or month editor opens
 
 Move focus between cells. The selected cell identifies its destination in Plan or Activité.
 
-- web — custom · unverified · [year-grid.tsx](<../../../apps/web/src/ui/ahead/year-grid.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- web — custom · partial · [year-grid.tsx](<../../../apps/web/src/ui/ahead/year-grid.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
 - android — not applicable
 - Reduced — Move keyboard focus immediately. Change the selected cell tint only.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Gap — Verify keyboard continuity and destination announcement with enlarged text.
+
+<a id="interaction-ahead.month.select-a-year-grid-month-heading"></a>
+
+### ahead.month.select-a-year-grid-month-heading
+
+[Read a year grid month heading](../motion-library.html#interaction-ahead.month.select-a-year-grid-month-heading) · [À venir & Abonnements](../screens/ahead.md) · own · YearGrid
+
+The column heading describes the month and its status. Navigation belongs to the cells.
+
+Keep the heading still. Only grid cells navigate. The calendar hint keeps its own tooltip.
+
+- web — none · unverified · [year-grid.tsx](<../../../apps/web/src/ui/ahead/year-grid.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- android — not applicable
+- Reduced — Remain still. The column heading describes the month and its status. Navigation belongs to the cells.
+- Access — Preserve the column header and month status without adding a tab stop.
+- Android feedback — none
+- Interruption — Keep the final state. Do not start a timeline.
 - Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
 
 <a id="sample-insert"></a>

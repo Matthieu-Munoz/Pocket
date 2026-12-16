@@ -1951,9 +1951,16 @@
     "baseline": true
   },
   "apps/web/src/ui/ahead/year-grid.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "ahead.year.navigate-vue-annee-with-arrow-keys",
+      "ahead.year.open-a-real-or-planned-cell-with-enter",
+      "ahead.month.select-a-year-grid-month-heading"
+    ],
+    "reason": "Move selection with actual grid focus and preserve cell destinations. The column heading stays still and has no navigation action. Web only.",
+    "evidence": "Year grid tests passed. Corrected the heading disposition and added a catalogue regression. Keyboard and spoken review pending.",
     "area": "ahead",
-    "digest": "0a9ba04e48fc428b441ef6f80b373e6bfbc81a85abdc81a28674804133b36c70",
-    "baseline": true
+    "digest": "feb4daf95f51db7433b65dc3c96f2b21f6637c51aa900032bdab8db84f57b744"
   },
   "apps/web/src/ui/bars/back-to-now.tsx": {
     "area": "navigation",
@@ -2322,14 +2329,32 @@
     "baseline": true
   },
   "apps/web/src/ui/reports/reports-content.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "reports.chart.open-the-report",
+      "reports.chart.select-a-month",
+      "reports.chart.hover-or-focus-a-month",
+      "reports.month.change-the-breakdown-month",
+      "reports.segment.switch-between-six-and-twelve-months"
+    ],
+    "reason": "Retarget report geometry from the painted frame, cap entry stagger and keep history and reduced motion quiet. Web only.",
+    "evidence": "60 web tests passed. Chromium hook exercise measured 333 ms to last arrival and reversals within 0.02 px, with live reduced cancellation. Full page, large text and screen reader checks pending.",
     "area": "reports",
-    "digest": "09a998f8cbaa96c8f54f7e2b78ec99e67b12e4fed0bf939daa1423ca7dd35ba5",
-    "baseline": true
+    "digest": "74c62406cb05c790edfbe652e5080bba30f109947329745523a1f82afe86e909"
   },
   "apps/web/src/ui/reports/reports.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "reports.chart.open-the-report",
+      "reports.chart.select-a-month",
+      "reports.chart.hover-or-focus-a-month",
+      "reports.month.change-the-breakdown-month",
+      "reports.segment.switch-between-six-and-twelve-months"
+    ],
+    "reason": "Retarget report geometry from the painted frame, cap entry stagger and keep history and reduced motion quiet. Web only.",
+    "evidence": "60 web tests passed. Chromium hook exercise measured 333 ms to last arrival and reversals within 0.02 px, with live reduced cancellation. Full page, large text and screen reader checks pending.",
     "area": "reports",
-    "digest": "95b232ae3dbb581d7b67251488cc168b5f95b1ef1143a5562a4bc197c43d1c70",
-    "baseline": true
+    "digest": "fb3c8c368a792389068e0dee3533343738bda81c82e9e907e62a408620ddaa7a"
   },
   "apps/web/src/ui/settings/account-section.tsx": {
     "area": "settings",
@@ -2628,5 +2653,19 @@
     "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
     "area": "add",
     "digest": "8e1e1d655a2d21ecbfea7a92051c319e732525a55cc8d3cdcc8377d03e35ae96"
+  },
+  "apps/web/src/ui/reports/report-motion.ts": {
+    "decision": "reuse",
+    "ids": [
+      "reports.chart.open-the-report",
+      "reports.chart.select-a-month",
+      "reports.chart.hover-or-focus-a-month",
+      "reports.month.change-the-breakdown-month",
+      "reports.segment.switch-between-six-and-twelve-months"
+    ],
+    "reason": "Retarget report geometry from the painted frame, cap entry stagger and keep history and reduced motion quiet. Web only.",
+    "evidence": "60 web tests passed. Chromium hook exercise measured 333 ms to last arrival and reversals within 0.02 px, with live reduced cancellation. Full page, large text and screen reader checks pending.",
+    "area": "reports",
+    "digest": "54dc9d934d4a869b2d4e8e3de7f4b323993269cacee26287b614dde81846cc48"
   }
 }

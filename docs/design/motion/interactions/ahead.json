@@ -65,8 +65,9 @@
     "android": "n/a",
     "origin": "own",
     "implementation": {
-      "web": "unverified"
-    }
+      "web": "partial"
+    },
+    "gap": "Verify keyboard continuity and destination announcement with enlarged text."
   },
   {
     "id": "ahead.year.open-a-real-or-planned-cell-with-enter",
@@ -77,17 +78,21 @@
     "android": "n/a",
     "origin": "own",
     "implementation": {
-      "web": "unverified"
-    }
+      "web": "partial"
+    },
+    "gap": "Verify keyboard continuity and destination announcement with enlarged text."
   },
   {
     "id": "ahead.month.select-a-year-grid-month-heading",
-    "preview": "month",
-    "action": "Select a year grid month heading",
-    "outcome": "The corresponding month opens",
-    "web": "custom",
+    "preview": "year",
+    "action": "Read a year grid month heading",
+    "outcome": "The column heading describes the month and its status. Navigation belongs to the cells.",
+    "components": ["YearGrid"],
+    "context": "Keep the heading still. Only grid cells navigate. The calendar hint keeps its own tooltip.",
+    "access": "Preserve the column header and month status without adding a tab stop.",
+    "web": "none",
     "android": "n/a",
-    "origin": "navigation",
+    "origin": "own",
     "implementation": {
       "web": "unverified"
     }

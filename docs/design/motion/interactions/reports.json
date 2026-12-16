@@ -8,8 +8,9 @@
     "android": "n/a",
     "origin": "own",
     "implementation": {
-      "web": "unverified"
-    }
+      "web": "partial"
+    },
+    "gap": "Review production geometry across range reversal, themes, large text and history."
   },
   {
     "id": "reports.chart.hover-or-focus-a-month",
@@ -20,8 +21,9 @@
     "android": "n/a",
     "origin": "own",
     "implementation": {
-      "web": "unverified"
-    }
+      "web": "partial"
+    },
+    "gap": "Review production geometry across range reversal, themes, large text and history."
   },
   {
     "id": "reports.chart.select-a-month",
@@ -32,8 +34,9 @@
     "android": "n/a",
     "origin": "own",
     "implementation": {
-      "web": "unverified"
-    }
+      "web": "partial"
+    },
+    "gap": "Review production geometry across range reversal, themes, large text and history."
   },
   {
     "id": "reports.segment.switch-between-six-and-twelve-months",
@@ -44,8 +47,9 @@
     "android": "n/a",
     "origin": "own",
     "implementation": {
-      "web": "unverified"
-    }
+      "web": "partial"
+    },
+    "gap": "Review production geometry across range reversal, themes, large text and history."
   },
   {
     "id": "reports.detail.choose-a-group-bar-or-hors-plan",
@@ -69,7 +73,8 @@
     "android": "n/a",
     "origin": "navigation",
     "implementation": {
-      "web": "unverified"
-    }
+      "web": "partial"
+    },
+    "gap": "Review production geometry across range reversal, themes, large text and history."
   }
 ]

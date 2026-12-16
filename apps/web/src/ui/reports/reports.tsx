@@ -1,8 +1,9 @@
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { GROUP_COLOR_CLASSES } from "@/ui/plan/group-style";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { HIGHLIGHTED } from "@/ui/pocket/month-parts";
+import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
@@ -38,10 +39,6 @@ const SERIES_LABEL: Record<Series, string> = {
 };
 
 const TIP_LINES = "[&_.pocket-tooltip]:whitespace-pre-line";
-
-/** Grows from zero once (@starting-style); reduced motion: none. */
-const GROW =
-  "motion-safe:transition-transform motion-safe:duration-(--duration-standard-spatial-default) motion-safe:ease-standard-spatial-default";
 
 /** The legend: three labelled 12px swatches, in the bars' order. */
 function Legend() {
@@ -96,7 +93,7 @@ function MonthlyChart({ view }: { view: MonthlyReportView }) {
           </span>
         </div>
       ))}
-      <div className="flex h-full items-stretch gap-4">
+      <div className="flex h-full items-stretch gap-4 has-[:focus-visible]:[&_a:not(:focus-visible)_.pocket-tooltip]:hidden">
         {view.months.map((m, i) => (
           // Named from its content (the parts hidden, the sentence read): an
           // aria-label would leave the visible month out (WCAG 2.5.3).
@@ -107,6 +104,7 @@ function MonthlyChart({ view }: { view: MonthlyReportView }) {
               "state-layer relative flex flex-col items-center rounded-small px-1",
               TOOLTIP_TRIGGER,
               TIP_LINES,
+              i === view.months.length - 1 && TOOLTIPS_END,
             )}
           >
             <span className="sr-only">{m.spoken}</span>
@@ -125,18 +123,15 @@ function MonthlyChart({ view }: { view: MonthlyReportView }) {
                   ) : null}
                   <span
                     aria-hidden
+                    data-bar={i}
                     className={cx(
-                      "absolute inset-x-0 bottom-0 origin-bottom rounded-t-extra-small motion-safe:starting:scale-y-0",
-                      GROW,
+                      "absolute inset-x-0 bottom-0 rounded-t-extra-small",
                       SERIES_FILL[b.series],
                     )}
-                    style={
-                      {
-                        ...SERIES_STRIPES[b.series]?.up,
-                        height: pct(b.value),
-                        transitionDelay: `${i * 20}ms`,
-                      } as CSSProperties
-                    }
+                    style={{
+                      ...SERIES_STRIPES[b.series]?.up,
+                      height: pct(b.value),
+                    }}
                   />
                 </span>
               ))}
@@ -171,7 +166,7 @@ function MonthlyChart({ view }: { view: MonthlyReportView }) {
  * current month's plan as the dashed, hatched outline. The row's figures
  * are written out beside it, so it is hidden from screen readers.
  */
-function InlineBars({ bars }: { bars: ReportBar[] }) {
+function InlineBars({ bars, index }: { bars: ReportBar[]; index: number }) {
   return (
     <span aria-hidden className="flex w-24 shrink-0 flex-col gap-0.5">
       {bars.map((b) => (
@@ -183,6 +178,7 @@ function InlineBars({ bars }: { bars: ReportBar[] }) {
             />
           ) : null}
           <span
+            data-bar={index}
             className={cx(
               "absolute inset-y-0 start-0 rounded-full",
               SERIES_FILL[b.series],
@@ -226,7 +222,7 @@ function MonthlyRows({ view }: { view: MonthlyReportView }) {
     "inline-flex items-center gap-1 num-ink text-ink whitespace-nowrap";
   return (
     <ul className="flex flex-col medium:hidden">
-      {view.rows.map((r) => {
+      {view.rows.map((r, i) => {
         // The answer first, heavier (R1), in the table's order.
         const figures = MONTHLY_COLUMNS.map((c) => ({
           ...c,
@@ -252,7 +248,7 @@ function MonthlyRows({ view }: { view: MonthlyReportView }) {
                   </span>
                 ) : null}
               </span>
-              <InlineBars bars={bars.get(r.monthKey) ?? []} />
+              <InlineBars index={i} bars={bars.get(r.monthKey) ?? []} />
             </span>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 max-[18.75rem]:grid-cols-1">
               {figures.map((f) =>
@@ -260,7 +256,7 @@ function MonthlyRows({ view }: { view: MonthlyReportView }) {
                   <div key={f.key} className="flex flex-col">
                     <dt className={label}>{f.label}</dt>
                     <dd className={cx(amount, f.strong ? STRONG : WEAK)}>
-                      {f.value}
+                      <CrossFade text={f.value} scope={r.monthKey} quiet />
                       {f.note ? <LateChange note={f.note} /> : null}
                     </dd>
                   </div>
@@ -297,11 +293,11 @@ function MonthlyCell({
     >
       {column.key === "leftover" ? (
         <span className="inline-flex items-center gap-1">
-          {value ?? ""}
+          <CrossFade text={value ?? ""} scope={row.monthKey} quiet />
           {row.lateChange ? <LateChange note={row.lateChange} /> : null}
         </span>
       ) : (
-        value
+        <CrossFade text={value ?? ""} scope={row.monthKey} quiet />
       )}
     </td>
   );
@@ -398,17 +394,19 @@ export function MonthlyReport({
   );
 }
 
-function GroupBarRow({ bar }: { bar: GroupBar }) {
+function GroupBarRow({ bar, index }: { bar: GroupBar; index: number }) {
   const accent =
     bar.kind === "unplanned"
       ? "bg-on-unplanned"
       : bar.color
         ? GROUP_COLOR_CLASSES[bar.color].accent
         : "bg-secondary";
-  const unused =
-    bar.tick !== null && bar.tick > bar.fill + bar.overWidth
-      ? bar.tick - bar.fill
-      : 0;
+  // One moving endpoint for actual spending. Constrain the solid part
+  // to the plan and pin the hatch to the tick. Opposing insets clamp
+  // empty segments to zero, including mid-transition and on reversal.
+  const actual = Math.max(0, bar.fill + bar.overWidth);
+  const end = pct(1 - actual);
+  const plan = bar.kind === "unplanned" ? 1 : (bar.tick ?? 0);
   return (
     <li>
       {/* Named from its content (the parts hidden, the sentence read): an
@@ -428,35 +426,35 @@ function GroupBarRow({ bar }: { bar: GroupBar }) {
           {bar.name}
         </span>
         <span aria-hidden className="relative block h-3">
-          {unused > 0 ? (
-            <span
-              className="absolute inset-y-0 rounded-e-full bg-over-track"
-              style={{ insetInlineStart: pct(bar.fill), width: pct(unused) }}
-            />
-          ) : null}
-          {bar.fill > 0 ? (
-            <span
-              className={cx(
-                "absolute inset-y-0 start-0 origin-left rounded-s-full motion-safe:starting:scale-x-0 rtl:origin-right",
-                bar.overWidth === 0 && "rounded-e-full",
-                GROW,
-                accent,
-              )}
-              style={{ width: pct(bar.fill) }}
-            />
-          ) : null}
-          {bar.overWidth > 0 ? (
-            <span
-              className="absolute inset-y-0 rounded-e-full bg-over-track"
-              style={{
-                ...OVER_STRIPES,
-                insetInlineStart: pct(bar.fill),
-                width: pct(bar.overWidth),
-              }}
-            />
-          ) : null}
+          <span
+            data-bar=""
+            className="absolute inset-y-0 rounded-e-full bg-over-track"
+            style={{
+              insetInlineStart: pct(actual),
+              insetInlineEnd: pct(1 - (bar.tick ?? 0)),
+            }}
+          />
+          <span
+            data-bar={index}
+            className={cx(
+              "absolute inset-y-0 start-0 rounded-s-full",
+              bar.overWidth === 0 && "rounded-e-full",
+              accent,
+            )}
+            style={{ insetInlineEnd: end, maxWidth: pct(plan) }}
+          />
+          <span
+            data-bar={index}
+            className="absolute inset-y-0 rounded-e-full bg-over-track"
+            style={{
+              ...OVER_STRIPES,
+              insetInlineStart: pct(plan),
+              insetInlineEnd: end,
+            }}
+          />
           {bar.tick !== null ? (
             <span
+              data-bar=""
               className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-on-surface rtl:translate-x-1/2"
               style={{ insetInlineStart: pct(bar.tick) }}
             />
@@ -466,12 +464,14 @@ function GroupBarRow({ bar }: { bar: GroupBar }) {
           aria-hidden
           className="col-start-2 max-[18.75rem]:col-start-1 inline-flex flex-wrap items-center gap-x-2 text-body-medium expanded:col-start-3"
         >
-          <span className="text-amount-small num-ink text-ink">{bar.real}</span>
+          <span className="text-amount-small num-ink text-ink">
+            <CrossFade text={bar.real} scope={bar.href} quiet />
+          </span>
           {bar.planned !== null ? (
             <span className="text-on-surface-variant">
               sur{" "}
               <span className="text-amount-small font-(--pencil-amount-small-font-weight) num-pencil text-pencil">
-                {bar.planned}
+                <CrossFade text={bar.planned} scope={bar.href} quiet />
               </span>
             </span>
           ) : null}
@@ -523,8 +523,11 @@ export function GroupsReport({
             href={month.prev ?? undefined}
             disabled={month.prev === null}
           />
-          <span className="min-w-28 max-[18.75rem]:min-w-0 text-center text-title-small text-on-surface">
-            {month.label}
+          <span
+            data-report-label=""
+            className="min-w-28 max-[18.75rem]:min-w-0 text-center text-title-small text-on-surface"
+          >
+            <CrossFade text={month.label} scope="report" quiet align="center" />
             {partial ? (
               <span className="block text-body-small text-on-surface-variant">
                 {partial}
@@ -540,8 +543,8 @@ export function GroupsReport({
         </div>
       </div>
       <ul className="flex flex-col">
-        {view.bars.map((bar) => (
-          <GroupBarRow key={bar.key} bar={bar} />
+        {view.bars.map((bar, i) => (
+          <GroupBarRow key={bar.key} bar={bar} index={i} />
         ))}
       </ul>
       <p className="text-body-medium text-on-surface">

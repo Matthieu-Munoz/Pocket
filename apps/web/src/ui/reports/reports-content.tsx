@@ -5,6 +5,7 @@
 import { useMonthsBundle, useToday } from "@/ui/close/months-store";
 import { EmptyState } from "@/ui/pocket/empty-state";
 import { RangeButtons } from "./range-buttons";
+import { useReportMotion } from "./report-motion";
 import { GroupsReport, MonthlyReport } from "./reports";
 import { REPORTS_COPY, reportsPage } from "./reports-view";
 
@@ -21,11 +22,12 @@ export function ReportsContent({
     (s) => ({ page: reportsPage(s, { today, range, month }) }),
     [today, range, month],
   );
+  const plots = useReportMotion(read?.page ?? null);
   if (!read) return <ReportsSkeleton />;
   const { page } = read;
   if (!page) return <EmptyState icon="bar_chart" title={REPORTS_COPY.empty} />;
   return (
-    <div className="flex flex-col gap-10">
+    <div ref={plots} className="flex flex-col gap-10">
       <MonthlyReport
         view={page.view}
         range={<RangeButtons range={page.range} month={page.month} />}
