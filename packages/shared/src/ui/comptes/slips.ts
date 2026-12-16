@@ -55,6 +55,9 @@ export function pendingReview(b: AccountsBundle, id: Id, transactionId: Id) {
   const t = b.pending.find((p) => p.id === id && !p.doneAt && !p.deletedAt);
   if (!t) return null;
   const f = fact(b, t);
+  const expense = t.sourceTransactionId
+    ? b.expenses[t.sourceTransactionId]
+    : null;
   const account = b.accounts.find(
     (a) => a.id === (f.out ? t.toAccountId : t.fromAccountId),
   )?.name;
@@ -80,7 +83,11 @@ export function pendingReview(b: AccountsBundle, id: Id, transactionId: Id) {
     spoken: spokenMoney(t.amount),
     reason,
     label: f.kind === "potRepay" ? "Payés avec la poche" : null,
-    date: `le ${dayWords(f.since)}`,
+    expenseAmount:
+      expense && expense.amount !== t.amount
+        ? formatMoney(expense.amount)
+        : null,
+    date: `le ${dayWords(expense?.date ?? f.since)}`,
     done: {
       label: existing.doneLabel,
       command: {

@@ -99,16 +99,23 @@ export function allocationSheet(
 /** Both pickers use the same order. Keep the two ids together, including
  * when two savings accounts have identically named pots. */
 export function transferPlaces(b: AccountsBundle) {
+  const savings = savingsGroups(b);
+  const counts = new Map<string, number>();
+  for (const { pots } of savings)
+    for (const { name } of pots) counts.set(name, (counts.get(name) ?? 0) + 1);
   const accounts = b.accounts.filter(
     (a) => !a.archivedAt && (a.kind === "current" || a.kind === "cash"),
   );
   return [
     ...accounts.map((a) => ({ accountId: a.id, potId: null, label: a.name })),
-    ...savingsGroups(b).flatMap(({ account, pots, loose }) => [
+    ...savings.flatMap(({ account, pots, loose }) => [
       ...pots.map((p) => ({
         accountId: account.id,
         potId: p.id,
-        label: `Poche ${p.name}`,
+        label:
+          (counts.get(p.name) ?? 0) > 1
+            ? `Poche ${p.name}, ${account.name}`
+            : `Poche ${p.name}`,
       })),
       ...(loose > 0
         ? [

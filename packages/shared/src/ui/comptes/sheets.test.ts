@@ -175,3 +175,23 @@ it("matches the prototype’s transfer choices and never confuses loose money wi
     }).map((p) => p.accountId),
   ).toEqual([main, cash]);
 });
+
+it("adds the account name only when transfer choices would otherwise be identical", () => {
+  const account = b.accounts.find((a) => a.id === bank);
+  const pot = b.pots.find((p) => p.id === X.pots.voyage);
+  if (!account || !pot) throw Error("missing savings");
+  const other = "01939a00-0000-7000-8000-00000000fffb" as Id;
+  const next = {
+    ...b,
+    accounts: [...b.accounts, { ...account, id: other, name: "Livret B" }],
+    pots: [...b.pots, { ...pot, id, accountId: other }],
+  };
+  const places = transferPlaces(next);
+  expect(places.filter((p) => p.label.includes("Voyage"))).toEqual([
+    { accountId: bank, potId: pot.id, label: "Poche Voyage, Livret A" },
+    { accountId: other, potId: id, label: "Poche Voyage, Livret B" },
+  ]);
+  expect(places.find((p) => p.potId === X.pots.epargneGenerale)?.label).toBe(
+    "Poche Épargne générale",
+  );
+});

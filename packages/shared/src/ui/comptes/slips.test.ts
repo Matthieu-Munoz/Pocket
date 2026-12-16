@@ -160,3 +160,31 @@ it("names an incoming leftover and its destination pot", () => {
     done: { saved: "126,40 € dans Voyage" },
   });
 });
+
+it("dates a partial pot payment by the expense and the waiting slip by its own creation day", () => {
+  const data = stateFromWorld({
+    ...W,
+    pendingTransfers: W.pendingTransfers.map((t) =>
+      t.id === id
+        ? {
+            ...t,
+            createdAt: "2026-12-03T11:00:00.000Z",
+            updatedAt: "2026-12-03T11:00:00.000Z",
+            amount: 12345,
+          }
+        : t,
+    ),
+  });
+  const bundle = accountsBundle(data, ctx);
+  expect(comptesSlips(bundle, []).front?.more?.text).toContain(
+    "Depuis le 3 décembre.",
+  );
+  expect(pendingReview(bundle, id, newId)).toMatchObject({
+    date: "le 1er décembre",
+    amount: "123,45 €",
+    expenseAmount: "180 €",
+    done: { saved: "123,45 € vers Compte courant" },
+  });
+  const review = pendingReview(b, id, newId);
+  expect(review?.expenseAmount).toBeNull();
+});
