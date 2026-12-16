@@ -78,7 +78,7 @@ export function Dock({
   // badge down at once, offline too.
   const transfers = useBundle(allPendingTransfersOf);
   const badge = comptesBadge(transfers ?? []);
-  // The count shown before this one: a change pops, the first one read
+  // The count shown before this one: a new badge pops, the first one read
   // doesn't (`badgePops`).
   const ready = transfers !== null;
   const [counts, setCounts] = useState<{
@@ -305,7 +305,7 @@ function TabFace({
           color={selected ? look.onPill : look.icon}
         />
         {badge !== null ? (
-          <CountBadge key={badge} label={badge} pops={pops} reduced={reduced} />
+          <CountBadge label={badge} pops={pops} reduced={reduced} />
         ) : null}
       </View>
       <Animated.Text

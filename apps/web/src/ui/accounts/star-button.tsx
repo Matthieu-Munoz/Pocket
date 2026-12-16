@@ -1,16 +1,40 @@
 "use client";
 
 import { POCKET_STAR, STAR_COPY } from "@pocket/shared";
+import { motion } from "@pocket/tokens";
+import { useLayoutEffect, useRef } from "react";
 import { iconButtonClasses } from "@/ui/system/icon-button";
 import { PlainTooltip } from "@/ui/system/tooltip";
 
 /** The pocket and its star (07-iconography § The star), 24px. */
 function PocketStar({ on }: { on: boolean }) {
+  const mark = useRef<SVGSVGElement>(null);
+  const previous = useRef(on);
+  useLayoutEffect(() => {
+    const joined = on && !previous.current;
+    previous.current = on;
+    const node = mark.current;
+    if (!node || !joined) return;
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    if (preference.matches) return;
+    const { duration, easing } = motion.web.spatialFast;
+    const play = node.animate(
+      [{ scale: 1 }, { scale: 0.88, offset: 0.3 }, { scale: 1 }],
+      { duration, easing },
+    );
+    const cancel = () => play.cancel();
+    preference.addEventListener("change", cancel);
+    return () => {
+      preference.removeEventListener("change", cancel);
+      cancel();
+    };
+  }, [on]);
   return (
     <svg
+      ref={mark}
       viewBox={POCKET_STAR.viewBox}
       aria-hidden="true"
-      className="size-6 overflow-visible"
+      className="size-6 overflow-visible [&>path]:transition-[fill,stroke] [&>path]:duration-(--duration-effects-fast) [&>path]:ease-(--easing-effects-fast)"
     >
       <path
         d={POCKET_STAR.bar}

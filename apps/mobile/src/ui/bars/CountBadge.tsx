@@ -5,15 +5,16 @@
 //
 // No layout animation (`entering`): on a cold start its frames can all run
 // before the view is mounted, Reanimated drops them, and the badge stayed at
-// scale 0 for as long as the app ran (G-35). It is drawn whole, and a count
-// that changes while the dock shows pops on a shared value.
+// scale 0 for as long as the app ran (G-35). It is drawn whole, and only a new
+// badge pops. Later count changes fade inside the same mounted badge.
 import { corner, motion, size, space } from "@pocket/tokens";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { StyleSheet, Text } from "react-native";
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
+  withSequence,
   withSpring,
 } from "react-native-reanimated";
 import { textStyle } from "../fonts";
@@ -35,7 +36,7 @@ export function badgePops(
   before: string | null | undefined,
   now: string | null,
 ): boolean {
-  return before !== undefined && now !== null && now !== before;
+  return before === null && now !== null;
 }
 
 export function CountBadge({
@@ -44,7 +45,7 @@ export function CountBadge({
   reduced,
 }: {
   label: string;
-  /** `badgePops` as this label mounts; the dock keys the badge by its label. */
+  /** `badgePops` when the badge first mounts. */
   pops: boolean;
   reduced: boolean;
 }) {
@@ -54,8 +55,15 @@ export function CountBadge({
   useLayoutEffect(() => {
     if (pops) shown.value = withSpring(1, reduced ? FADE : POP);
   }, []);
+  const last = useRef(label);
+  const tint = useSharedValue(1);
+  useLayoutEffect(() => {
+    if (last.current === label) return;
+    last.current = label;
+    tint.value = withSequence(withSpring(0.75, FADE), withSpring(1, FADE));
+  }, [label, tint]);
   const pop = useAnimatedStyle(() => ({
-    opacity: reduced ? shown.value : 1,
+    opacity: (reduced ? shown.value : 1) * tint.value,
     transform: [{ scale: reduced ? 1 : shown.value }],
   }));
   return (

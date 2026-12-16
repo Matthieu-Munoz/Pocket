@@ -9,6 +9,7 @@ import {
 } from "@pocket/shared";
 import { useSyncExternalStore } from "react";
 import { cx } from "@/ui/system/cx";
+import { useValueFade } from "../system/use-value-motion";
 
 /**
  * The live pending transfers the Comptes badge counts (system-components §
@@ -94,8 +95,10 @@ export function NavBadge({
   label: string;
   className?: string;
 }) {
+  const count = useValueFade<HTMLSpanElement>(label);
   return (
     <span
+      ref={count}
       aria-hidden
       data-badge=""
       className={cx(

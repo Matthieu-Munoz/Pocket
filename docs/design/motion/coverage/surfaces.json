@@ -410,9 +410,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/accounts/StarButton.tsx": {
+    "decision": "extend",
+    "ids": ["accounts.star.toggle"],
+    "reason": "Settle on an observed off-to-on change only. Preserve the switch, focus and haptic owners. Reduced motion suppresses scale.",
+    "evidence": "Account, badge, dock and result unit suites passed. Main account remains fixed.",
     "area": "accounts",
-    "digest": "afa9fa40a417519fea0c475197590e18a8561b99e7ed48f401c5518d9e9d8d7f",
-    "baseline": true
+    "digest": "0905c847c10e455abef689b57680dfb9ef8d6afc2fdf6e66fe88100f723e9cb5"
   },
   "apps/mobile/src/ui/accounts/parts.tsx": {
     "area": "accounts",
@@ -565,14 +568,20 @@
     "baseline": true
   },
   "apps/mobile/src/ui/bars/CountBadge.tsx": {
+    "decision": "extend",
+    "ids": ["navigation.badge.receive-a-pending-transfer-count"],
+    "reason": "Keep the badge mounted. Fade count changes without moving the icon. Android scales only a new badge after store readiness.",
+    "evidence": "CountBadge test failed for a repeated pop and now passes. Dock large text tests passed.",
     "area": "navigation",
-    "digest": "8a830e4279fb35cec2135d4091e28ade5def012dde65b621b7e8d2d9014e1b64",
-    "baseline": true
+    "digest": "66796e145a16dcd94e78633c2b6baeb5256edaea419598af6f7c61d7f454aaa4"
   },
   "apps/mobile/src/ui/bars/Dock.tsx": {
+    "decision": "extend",
+    "ids": ["navigation.badge.receive-a-pending-transfer-count"],
+    "reason": "Keep the badge mounted. Fade count changes without moving the icon. Android scales only a new badge after store readiness.",
+    "evidence": "CountBadge test failed for a repeated pop and now passes. Dock large text tests passed.",
     "area": "navigation",
-    "digest": "65b13d24327788a7a088d3b4b809fa9acdd1165922b30f7cd00e16c166fed616",
-    "baseline": true
+    "digest": "c264e38f33515daa2444b1379be5e2b71d474f4ce5de9d7cc2120c159759bc2b"
   },
   "apps/mobile/src/ui/bars/Glyph.tsx": {
     "area": "navigation",
@@ -1694,9 +1703,12 @@
     "baseline": true
   },
   "apps/web/src/ui/accounts/star-button.tsx": {
+    "decision": "extend",
+    "ids": ["accounts.star.toggle"],
+    "reason": "Settle on an observed off-to-on change only. Preserve the switch, focus and haptic owners. Reduced motion suppresses scale.",
+    "evidence": "Account, badge, dock and result unit suites passed. Main account remains fixed.",
     "area": "accounts",
-    "digest": "f2cd7edcba2d9cef06b4a0b49f5521209dceeb26ac82812b48971da6e3ec4442",
-    "baseline": true
+    "digest": "de367b24b5a0382393a0962ac00122dbbdc9c976aee42430cf9cc06df7369568"
   },
   "apps/web/src/ui/activity/activity-skeleton.tsx": {
     "area": "activity",
@@ -1844,9 +1856,12 @@
     "baseline": true
   },
   "apps/web/src/ui/bars/pending-badge.tsx": {
+    "decision": "extend",
+    "ids": ["navigation.badge.receive-a-pending-transfer-count"],
+    "reason": "Keep the badge mounted. Fade count changes without moving the icon. Android scales only a new badge after store readiness.",
+    "evidence": "CountBadge test failed for a repeated pop and now passes. Dock large text tests passed.",
     "area": "navigation",
-    "digest": "a1a5fae99a725d8e8cbf27d82e7d87df23ece8d20e1ce9449dafd452336b1cb5",
-    "baseline": true
+    "digest": "eabf6316d022b3fc82e52f3b3fcbad58cf7b9a1db2e8a432f2a0e94cc82b33b5"
   },
   "apps/web/src/ui/bars/scroll-flags.tsx": {
     "area": "navigation",
@@ -2094,12 +2109,12 @@
     "baseline": true
   },
   "apps/web/src/ui/pocket/result-strip.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": ["controls.result.update"],
-    "reason": "Keep result nodes mounted, fade only the current value and keep the existing announcement delays in both motion modes.",
-    "evidence": "ResultStrip suites passed on both platforms. Recheck rapid editing with large text and TalkBack.",
+    "reason": "Reuse the same bounded fade for result figures and pending counts.",
+    "evidence": "ResultStrip and pending badge tests passed.",
     "area": "controls",
-    "digest": "525bd109c747e48f386b1a685d7a6a5997e4629b05410153d247c76e17662a64"
+    "digest": "ae4faef2752e918a7f1084aa86de3704e23b001191c17034a93532d2b2966e21"
   },
   "apps/web/src/ui/pocket/server-error.tsx": {
     "area": "controls",
@@ -2353,5 +2368,13 @@
     "area": "controls",
     "digest": "e0dba6ffdde8be7f992de0adb25b521c845d94b33ce20292fcb9f7efba032b4c",
     "baseline": true
+  },
+  "apps/web/src/ui/system/use-value-motion.ts": {
+    "decision": "reuse",
+    "ids": ["controls.result.update"],
+    "reason": "Reuse the same bounded fade for result figures and pending counts.",
+    "evidence": "ResultStrip and pending badge tests passed.",
+    "area": "controls",
+    "digest": "ccd47c566eddfcc1db7cb092dd96241aac322da95f639aa60bed86c7c6b6d927"
   }
 }

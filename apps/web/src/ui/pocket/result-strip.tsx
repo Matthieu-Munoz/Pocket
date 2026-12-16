@@ -1,43 +1,10 @@
 "use client";
 
 import { type Cents, NBSP, spokenMoney } from "@pocket/shared";
-import { motion } from "@pocket/tokens";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { cx } from "@/ui/system/cx";
+import { useValueFade } from "../system/use-value-motion";
 import { MoneyInText, MoneyText } from "./money-text";
-
-// Only the new value is present. A burst of edits shares one opacity
-// envelope so the strip never repeatedly blanks out as the person types.
-function useResultFade<T extends HTMLElement>(
-  value: string | number | undefined,
-) {
-  const ref = useRef<T>(null);
-  const previous = useRef(value);
-  const running = useRef<Animation | null>(null);
-  useLayoutEffect(() => {
-    const changed = previous.current !== value;
-    previous.current = value;
-    const node = ref.current;
-    if (!node) {
-      running.current?.cancel();
-      running.current = null;
-      return;
-    }
-    if (!changed || running.current?.playState === "running") return;
-    const { duration, easing } = motion.web.effectsDefault;
-    running.current = node.animate([{ opacity: 0.75 }, { opacity: 1 }], {
-      duration,
-      easing,
-    });
-  }, [value]);
-  useLayoutEffect(
-    () => () => {
-      running.current?.cancel();
-    },
-    [],
-  );
-  return ref;
-}
 
 export type ResultStripProps = {
   /** _À mettre de côté_, _Marge prévue en décembre_, _Reste à dépenser aujourd’hui_. */
@@ -143,8 +110,8 @@ export function ResultStrip(props: ResultStripProps) {
     size = "title",
     className,
   } = props;
-  const figureRef = useResultFade<HTMLSpanElement>(amount);
-  const sentenceRef = useResultFade<HTMLParagraphElement>(sentence);
+  const figureRef = useValueFade<HTMLSpanElement>(amount);
+  const sentenceRef = useValueFade<HTMLParagraphElement>(sentence);
   const planned = kind === "planned";
   const said = useSettled(resultStripSpoken(props));
   const figure =

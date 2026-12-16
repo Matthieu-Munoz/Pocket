@@ -7,8 +7,8 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 318 approved interactions across 18 areas. 62 registered components.
 
-- web — 0 verified, 5 partial, 0 missing, 271 unverified.
-- android — 0 verified, 4 partial, 0 missing, 283 unverified.
+- web — 0 verified, 7 partial, 0 missing, 269 unverified.
+- android — 0 verified, 6 partial, 0 missing, 281 unverified.
 
 ## Outside the backlog
 
@@ -719,13 +719,14 @@ The Comptes badge shows the number outstanding
 
 Bring the first badge in from its center. Cross-fade later count changes without moving the icon.
 
-- web — custom · unverified · [pending-badge.tsx](<../../../apps/web/src/ui/bars/pending-badge.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
-- android — custom · unverified · [CountBadge.tsx](<../../../apps/mobile/src/ui/bars/CountBadge.tsx>) · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
+- web — custom · partial · [pending-badge.tsx](<../../../apps/web/src/ui/bars/pending-badge.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
+- android — custom · partial · [CountBadge.tsx](<../../../apps/mobile/src/ui/bars/CountBadge.tsx>) · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
 - Reduced — Fade counts at the final badge size. Never pop.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [bars.spec.ts](<../../../apps/web/e2e/bars.spec.ts>) · [Dock.test.tsx](<../../../apps/mobile/src/ui/bars/Dock.test.tsx>)
+- Gap — Verify the first post-load badge and rapid count changes in a live session.
 
 <a id="interaction-home.badge.open-pending-transfers"></a>
 
@@ -803,13 +804,14 @@ The account is included on Home or removed
 
 The outline fills with ink. The gold star settles inside the pocket as it joins Home.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · partial · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- android — custom · partial · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
 - Reduced — Cross-fade the fill inside the unchanged star bounds.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Gap — Check reversal while the star settles on a device with haptics.
 
 <a id="sample-toggle"></a>
 

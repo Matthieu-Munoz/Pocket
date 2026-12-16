@@ -47,7 +47,7 @@ describe("the dock's count badge", () => {
     });
   });
 
-  it("pops in from nothing when the count changes, fades when reduced", () => {
+  it("pops in from nothing when the badge first appears, fades when reduced", () => {
     expect(circle({ pops: true }).style).toMatchObject({
       opacity: 1,
       transform: [{ scale: 0 }],
@@ -62,7 +62,7 @@ describe("the dock's count badge", () => {
     expect(badgePops(undefined, "1")).toBe(false); // the store just opened
     expect(badgePops("1", "1")).toBe(false);
     expect(badgePops(null, "1")).toBe(true);
-    expect(badgePops("1", "2")).toBe(true);
+    expect(badgePops("1", "2")).toBe(false);
     expect(badgePops("1", null)).toBe(false);
   });
 });

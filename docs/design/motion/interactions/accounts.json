@@ -8,9 +8,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Check reversal while the star settles on a device with haptics."
   },
   {
     "id": "accounts.tooltip.inspect-the-main-account-star",
