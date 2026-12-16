@@ -44,6 +44,7 @@ vi.mock("../activity/routes", () => ({ openAdd: () => added() }));
 vi.mock("../bars/BackToNowAccessory", () => ({
   BackToNowAccessory: () => null,
 }));
+vi.mock("../home/PurchaseSheet", () => ({ PurchaseHost: () => null }));
 vi.mock("../bars/Dock", () => ({ Dock: () => null }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
@@ -53,6 +54,7 @@ const added = vi.fn();
 
 const { BottomChrome } = await import("../bars/BottomChrome");
 const { testPurchase } = await import("./AddButtonSecond");
+const { beforeSetup } = await import("../home/purchase");
 
 const ADD = "Ajouter une dépense";
 const chrome = (tab = "index") => (
@@ -93,6 +95,19 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   testPurchase.set(null);
+});
+
+it("before setup, Home has no Add; the other tabs keep it", async () => {
+  beforeSetup.set(true);
+  const named = () =>
+    drawn.filter((d) => d.props.accessibilityLabel === ADD).length;
+  const home = await mount(chrome());
+  expect(named()).toBe(0);
+  await home.unmount();
+  const plan = await mount(chrome("plan"));
+  expect(named()).toBeGreaterThan(0);
+  await plan.unmount();
+  beforeSetup.set(false);
 });
 
 describe("a finger on Add", () => {

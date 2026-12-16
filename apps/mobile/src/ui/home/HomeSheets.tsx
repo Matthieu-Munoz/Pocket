@@ -1,252 +1,325 @@
-// _D’où vient ce chiffre_ (home.md § Interactions), the breakdown under the
-// hero: each row taps through to Plan or Activity; the division lines under
-// it.
+// The sheets Home's parts open (home.md § Interactions): where the figure
+// comes from, the pace, an account, a payment, a slip's detail and _À faire_,
+// each the app's own `InfoSheet` over a view of `homeObjects`. A choice runs
+// once, when the sheet has left.
 import {
-  type BreakdownRow,
-  type BreakdownView,
-  type Cents,
-  HOME_COPY,
+  type HomeObjects,
+  type HomeSlip,
   type Id,
+  type IsoDate,
+  OBJECTS_COPY,
+  PACE_COPY,
+  type RestBreakdown,
+  type RestDetail,
+  type SlipChoice,
+  type TicketChoice,
+  type TicketView,
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useRelaySync } from "@/data/local-store";
 import { stacksAt } from "../font-scale";
-import { amountTextStyle, textStyle } from "../fonts";
-import { widenSeparators } from "../pocket/MoneyText";
+import { textStyle } from "../fonts";
+import { AccountBody, PaceBody, PaymentBody, RestBody } from "../objects";
+import { writeErrorMessage } from "../plan/useOnline";
+import { RelaySyncSheet } from "../sync/RelaySyncSheet";
 import { Button } from "../system/Button";
-import { Icon } from "../system/Icon";
 import { type CloseSheet, InfoSheet } from "../system/InfoSheet";
-import { Pressable } from "../system/Pressable";
 import { useTheme } from "../theme";
-import { withOpacity } from "../theme-map";
 
-// ---- the breakdown ----
+export type HomeSheet =
+  | { kind: "rest" }
+  | { kind: "pace" }
+  | { kind: "account"; id: Id }
+  | { kind: "ticket"; id: string }
+  | { kind: "slip"; id: string }
+  | { kind: "toDo" }
+  | { kind: "unsent" };
 
-export function BreakdownSheet({
-  view,
-  adjust = false,
-  onRow,
-  onContributor,
-  onMove,
-  onAccounts,
-  onClose,
-}: {
-  view: BreakdownView;
-  adjust?: boolean;
-  onRow: (row: BreakdownRow) => void;
-  onContributor?: (id: Id | "unplanned") => void;
-  onMove?: (amount: Cents) => void;
-  onAccounts?: () => void;
+export type HomeSheetsProps = {
+  sheet: HomeSheet | null;
+  objects: HomeObjects;
+  breakdown: RestBreakdown | null;
+  slips: readonly HomeSlip[];
+  /** The month's last day. */
+  end: IsoDate;
   onClose: () => void;
-}) {
-  const { colors } = useTheme();
-  const stacked = stacksAt(useWindowDimensions().fontScale);
-  const { contributor, move } = view;
-  const afterClose = (close: CloseSheet, action: () => void) =>
+  onRestDetail: (detail: RestDetail) => void;
+  onOperations: (account: Id) => void;
+  onTicketChoice: (ticket: TicketView, choice: TicketChoice) => void;
+  onSlip: (slip: HomeSlip) => Promise<boolean>;
+  onSlipChoice: (slip: HomeSlip, choice: SlipChoice) => void;
+};
+
+export function HomeSheets(props: HomeSheetsProps) {
+  const { sheet } = props;
+  // One sheet, one choice: a new sheet starts over.
+  return sheet ? <OpenSheet key={sheet.kind} {...props} sheet={sheet} /> : null;
+}
+
+function OpenSheet({
+  sheet,
+  objects,
+  breakdown,
+  slips,
+  end,
+  onClose,
+  onRestDetail,
+  onOperations,
+  onTicketChoice,
+  onSlip,
+  onSlipChoice,
+}: HomeSheetsProps & { sheet: HomeSheet }) {
+  const status = useRelaySync();
+  const acted = useRef(false);
+  /** Runs `act` once the sheet has left; a second press does nothing. */
+  const leave = (close: CloseSheet, act: () => void) => {
+    if (acted.current) return;
+    acted.current = true;
     close(() => {
       onClose();
-      action();
+      act();
     });
+  };
+  switch (sheet.kind) {
+    case "rest":
+      return breakdown ? (
+        <InfoSheet title={breakdown.title} onClose={onClose}>
+          {(close) => (
+            <RestBody
+              view={breakdown}
+              onDetail={(detail) => leave(close, () => onRestDetail(detail))}
+            />
+          )}
+        </InfoSheet>
+      ) : null;
+    case "pace": {
+      const { pace } = objects.figure;
+      return pace ? (
+        <InfoSheet title={PACE_COPY.title} onClose={onClose}>
+          {() => <PaceBody pace={pace} end={end} />}
+        </InfoSheet>
+      ) : null;
+    }
+    case "account": {
+      const view = objects.accounts?.sheets[sheet.id];
+      return view ? (
+        <InfoSheet title={view.title} onClose={onClose}>
+          {(close) => (
+            <AccountBody
+              view={view}
+              onOperations={() => leave(close, () => onOperations(sheet.id))}
+            />
+          )}
+        </InfoSheet>
+      ) : null;
+    }
+    case "ticket": {
+      const ticket = objects.tickets?.days
+        .flatMap((d) => d.tickets)
+        .find((t) => t.id === sheet.id);
+      return ticket ? (
+        <InfoSheet title={ticket.sheet.title} onClose={onClose}>
+          {(close) => (
+            <PaymentBody
+              ticket={ticket}
+              onChoice={(choice) =>
+                leave(close, () => onTicketChoice(ticket, choice))
+              }
+            />
+          )}
+        </InfoSheet>
+      ) : null;
+    }
+    case "slip": {
+      const slip = slips.find((s) => s.id === sheet.id);
+      return slip ? (
+        <InfoSheet title={slip.title} onClose={onClose}>
+          {(close) => (
+            <SlipDetail
+              slip={slip}
+              onChoice={(choice) =>
+                leave(close, () => onSlipChoice(slip, choice))
+              }
+            />
+          )}
+        </InfoSheet>
+      ) : null;
+    }
+    case "toDo":
+      return (
+        <ToDoSheet
+          slips={slips}
+          onClose={onClose}
+          onSlip={onSlip}
+          leave={leave}
+        />
+      );
+    case "unsent":
+      return <RelaySyncSheet status={status} onClose={onClose} />;
+  }
+}
+
+/** What a slip has no room to say, and what else can be done with it. */
+function SlipDetail({
+  slip,
+  onChoice,
+}: {
+  slip: HomeSlip;
+  onChoice: (choice: SlipChoice) => void;
+}) {
+  const { colors } = useTheme();
+  const { text, choices } = slip.more ?? { text: null, choices: [] };
   return (
-    <InfoSheet
-      title={view.title}
-      onClose={onClose}
-      footer={
-        view.accounts && onAccounts
-          ? (close) => (
-              <Button
-                variant="primary"
-                fullWidth
-                label={HOME_COPY.allAccounts}
-                onPress={() => afterClose(close, onAccounts)}
-              />
-            )
-          : undefined
-      }
-    >
-      {(close) => (
-        <>
-          {view.rows.map((row, index) => (
-            <BreakdownItem
-              key={rowKey(row, index)}
-              row={row}
-              stacked={stacked}
-              initial={adjust && row.key === "remaining"}
-              onSelect={(selected) => afterClose(close, () => onRow(selected))}
+    <View style={styles.detail}>
+      <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
+        {text ?? slip.detail}
+      </Text>
+      {choices.length > 0 ? (
+        <View style={styles.choices}>
+          {choices.map((choice) => (
+            <Button
+              key={choice.kind}
+              variant="text"
+              label={choice.label}
+              onPress={() => onChoice(choice)}
             />
           ))}
-          {[view.perDay, view.week, view.note].map((note) =>
-            note ? (
-              <Text
-                key={note}
-                style={[
-                  textStyle("bodyMedium"),
-                  styles.note,
-                  { color: colors.onSurfaceVariant },
-                ]}
-              >
-                {widenSeparators(note, textStyle("bodyMedium"))}
-              </Text>
-            ) : null,
-          )}
-          {contributor && onContributor ? (
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel={contributor.spoken}
-              onPress={() =>
-                afterClose(close, () => onContributor(contributor.target))
-              }
-              style={styles.row}
-            >
-              <Text
-                style={[
-                  textStyle("bodyLarge"),
-                  styles.shrink,
-                  { color: colors.primary },
-                ]}
-              >
-                {widenSeparators(contributor.text, textStyle("bodyLarge"))}
-              </Text>
-            </Pressable>
-          ) : null}
-          {move && onMove ? (
-            <Button
-              variant="text"
-              label={HOME_COPY.move}
-              onPress={() => afterClose(close, () => onMove(move))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Done where it stands: the list stays open, and the row goes with the data. */
+const IN_PLACE = new Set(["retry", "tip", "transfer"]);
+
+/** _À faire_: everything that waits, in order, each with its button. */
+function ToDoSheet({
+  slips,
+  onClose,
+  onSlip,
+  leave,
+}: {
+  slips: readonly HomeSlip[];
+  onClose: () => void;
+  onSlip: (slip: HomeSlip) => Promise<boolean>;
+  leave: (close: CloseSheet, act: () => void) => void;
+}) {
+  const [saving, setSaving] = useState<string | null>(null);
+  const [error, setError] = useState<{ id: string; text: string } | null>(null);
+  const act = async (slip: HomeSlip, close: CloseSheet) => {
+    if (saving) return;
+    if (!IN_PLACE.has(slip.action.kind)) {
+      leave(close, () => void onSlip(slip).catch(() => {}));
+      return;
+    }
+    setSaving(slip.id);
+    setError(null);
+    try {
+      const done = await onSlip(slip);
+      if (done && slips.length === 1) close();
+    } catch (e) {
+      setError({ id: slip.id, text: writeErrorMessage(e) });
+    } finally {
+      setSaving(null);
+    }
+  };
+  return (
+    <InfoSheet title={OBJECTS_COPY.toDo} onClose={onClose}>
+      {(close) => (
+        <View style={styles.list}>
+          {slips.map((slip, i) => (
+            <ToDoRow
+              key={slip.id}
+              slip={slip}
+              first={i === 0}
+              saving={saving === slip.id}
+              error={error?.id === slip.id ? error.text : null}
+              onPress={() => void act(slip, close)}
             />
-          ) : null}
-        </>
+          ))}
+        </View>
       )}
     </InfoSheet>
   );
 }
 
-function rowKey(row: BreakdownRow, index: number) {
-  return `${row.key}:${index}:${row.lineId ?? row.accountId ?? ""}`;
-}
-
-function BreakdownItem({
-  row,
-  stacked,
-  initial = false,
-  nested = false,
-  onSelect,
+function ToDoRow({
+  slip,
+  first,
+  saving,
+  error,
+  onPress,
 }: {
-  row: BreakdownRow;
-  stacked: boolean;
-  initial?: boolean;
-  nested?: boolean;
-  onSelect: (row: BreakdownRow) => void;
+  slip: HomeSlip;
+  first: boolean;
+  saving: boolean;
+  error: string | null;
+  onPress: () => void;
 }) {
   const { colors, pocket } = useTheme();
-  const [expanded, setExpanded] = useState(initial);
-  const group = Boolean(row.children?.length);
-  const link = row.target && (row.target !== "close" || row.month);
-  const total = row.key === "left";
-  const amount = amountTextStyle(total ? "title" : "body", "real");
-  const style = [
-    styles.row,
-    stacked && styles.stacked,
-    total && styles.total,
-    (nested || row.detail) && styles.detail,
-  ];
-  const content = (
-    <>
-      <Text
-        style={[
-          textStyle(total || row.subtotal ? "titleMedium" : "bodyLarge"),
-          !stacked && styles.rowLabel,
-          { color: link ? colors.primary : colors.onSurface },
-        ]}
+  const large = stacksAt(useWindowDimensions().fontScale);
+  return (
+    <View
+      style={[
+        styles.row,
+        large && styles.tall,
+        !first && {
+          borderTopWidth: size.hairline,
+          borderTopColor: colors.outlineVariant,
+        },
+      ]}
+    >
+      <View
+        accessible
+        accessibilityLabel={`${slip.title}, ${slip.detail}`}
+        style={large ? null : styles.words}
       >
-        {row.label}
-      </Text>
-      <View style={styles.rowAmount}>
-        <Text style={[amount, styles.shrink, { color: pocket.ink }]}>
-          {widenSeparators(row.text, amount)}
+        <Text style={[textStyle("titleMedium"), { color: colors.onSurface }]}>
+          {slip.title}
         </Text>
-        {group || link ? (
-          <Icon
-            name={
-              group
-                ? expanded
-                  ? "expand_less"
-                  : "expand_more"
-                : "chevron_right"
-            }
-            size={size.iconInline}
-            color={colors.onSurfaceVariant}
-          />
+        <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
+          {slip.detail}
+        </Text>
+        {error ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[textStyle("titleSmall"), { color: colors.onSurface }]}
+          >
+            {error}
+          </Text>
         ) : null}
       </View>
-    </>
-  );
-  if (!group && !link)
-    return (
-      <View accessible accessibilityLabel={row.spoken} style={style}>
-        {content}
-      </View>
-    );
-  return (
-    <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={row.spoken}
-        accessibilityState={group ? { expanded } : undefined}
-        accessibilityHint={
-          row.target === "override"
-            ? "Changer pour ce mois seulement"
-            : undefined
-        }
-        onPress={() => (group ? setExpanded((value) => !value) : onSelect(row))}
-        android_ripple={{ color: withOpacity(colors.onSurface, 0.1) }}
-        style={style}
-      >
-        {content}
-      </Pressable>
-      {expanded
-        ? row.children?.map((child, index) => (
-            <BreakdownItem
-              key={rowKey(child, index)}
-              nested
-              row={child}
-              stacked={stacked}
-              onSelect={onSelect}
-            />
-          ))
-        : null}
-    </>
+      <Button
+        variant="tonal"
+        label={slip.button}
+        accessibilityLabel={slip.spoken}
+        loading={saving}
+        onPress={onPress}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  detail: { paddingHorizontal: space[6], gap: space[3] },
+  choices: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: space[2],
+    // A text button's words on the sheet's edge.
+    marginHorizontal: -space[3],
+  },
+  list: { paddingHorizontal: space[6] },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 56,
-    paddingHorizontal: space[6],
+    gap: space[3],
+    minHeight: size.slip,
     paddingVertical: space[2],
-    gap: space[4],
   },
-  stacked: {
-    flexDirection: "column",
-    alignItems: "flex-start",
-    gap: space.half,
-  },
-  total: { marginTop: space[2] },
-  detail: { paddingStart: space[10], minHeight: size.touchTarget },
-  rowAmount: {
-    flexDirection: "row",
-    alignItems: "center",
-    maxWidth: "100%",
-    gap: space[1],
-  },
-  shrink: { flexShrink: 1 },
-  // Wraps beside its figure (_Dépenses à date fixe et épargne_ at 360 dp).
-  // A bare `flex: 1` keeps a long label on one line inside a sheet and pushes
-  // the figure off the screen.
-  rowLabel: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
-  note: { paddingHorizontal: space[6], paddingTop: space[2] },
+  tall: { flexDirection: "column", alignItems: "stretch", gap: space[1] },
+  words: { flex: 1 },
 });

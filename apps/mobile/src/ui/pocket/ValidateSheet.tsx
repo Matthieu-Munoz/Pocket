@@ -1,6 +1,7 @@
-// The _Valider_ sheet (patterns § À valider): _Montant réel_ prefilled with
-// the plan on the decimal keyboard, _Prévu : 68 €_ under it, the date, the
-// account, _Compte pour [mois]_ when the date falls in another month; one
+// The _Valider_ sheet (patterns § À valider): _Montant de la facture_, filled
+// in with the plan on the decimal keyboard, _Prévu : 68 €_ under it or what
+// it differs by; one row for the date and the account, which opens them, and
+// is open already when the date falls in another month (_Compte pour …_); one
 // full-width _Valider_ (D31). Works offline (queued). A pot-paid bill shows
 // its pot (the line's, not changed here) and, as the amount changes, what the
 // pot covers or the shortfall (Phase 4).
@@ -12,7 +13,7 @@ import {
   type IsoDate,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
-import { size, space } from "@pocket/tokens";
+import { corner, size, space } from "@pocket/tokens";
 import { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { PotAvatar } from "../add/PotAvatar";
@@ -30,9 +31,16 @@ import { writeErrorMessage } from "../plan/useOnline";
 import { AmountField } from "../system/AmountField";
 import { DateField } from "../system/DateField";
 import { Icon } from "../system/Icon";
+import { RingPressable } from "../system/RingPressable";
 import { SelectField } from "../system/SelectField";
 import { useTheme } from "../theme";
 import { widenSeparators } from "./MoneyText";
+import {
+  DATE_AND_ACCOUNT,
+  dateAndAccount,
+  gapText,
+  validateTitle,
+} from "./sheet-copy";
 
 export type ValidateResult = {
   amount: Cents;
@@ -69,6 +77,9 @@ export function ValidateSheet({
   );
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [details, setDetails] = useState(false);
+  // Set before the state is rendered: two fast presses save once.
+  const busy = useRef(false);
   const lastClose = useRef<() => void>(() => {});
   const countsFor = countsForText(row.item, date, ctx);
   const potPayment = defaults.pot
@@ -80,7 +91,7 @@ export function ValidateSheet({
     accountId !== defaults.accountId;
 
   const save = async (close: () => void) => {
-    if (saving) return;
+    if (busy.current) return;
     lastClose.current = close;
     setFormError(null);
     if (amount === null || amount <= 0) {
@@ -88,20 +99,24 @@ export function ValidateSheet({
       return;
     }
     if (accountId === null) return;
+    busy.current = true;
     setSaving(true);
     try {
       await onValidate({ amount, date, accountId });
-      close();
     } catch (e) {
-      setFormError(writeErrorMessage(e));
-    } finally {
+      busy.current = false;
       setSaving(false);
+      setFormError(writeErrorMessage(e));
+      return;
     }
+    // Saved: the sheet only has to leave, and nothing in it saves again.
+    close();
   };
 
   return (
     <FormSheet
-      title={row.view.name}
+      title={validateTitle(row.line.kind)}
+      subtitle={row.view.name}
       dirty={dirty && !saving}
       onClose={onClose}
       action={(close) => (
@@ -126,7 +141,9 @@ export function ValidateSheet({
           setError(null);
         }}
         errorText={error}
-        supportingText={defaults.planned}
+        supportingText={
+          gapText(amount, row.item.planned)?.text ?? defaults.planned
+        }
       />
       {defaults.pot ? (
         <PotNote
@@ -135,20 +152,60 @@ export function ValidateSheet({
           line={potPayment}
         />
       ) : null}
-      <DateField
-        label={HOME_COPY.date}
-        value={date}
-        max={ctx.today}
-        onChange={setDate}
-        supportingText={countsFor ?? undefined}
-      />
-      <SelectField<Id>
-        label={HOME_COPY.account}
-        value={accountId}
-        options={open.map((a) => ({ value: a.id, label: a.name }))}
-        onChange={setAccountId}
-      />
+      {details || countsFor ? null : (
+        <Details
+          text={dateAndAccount(
+            date,
+            open.find((a) => a.id === accountId)?.name ?? null,
+          )}
+          onPress={() => setDetails(true)}
+        />
+      )}
+      {details || countsFor ? (
+        <>
+          <DateField
+            label={HOME_COPY.date}
+            value={date}
+            max={ctx.today}
+            onChange={setDate}
+            supportingText={countsFor ?? undefined}
+          />
+          <SelectField<Id>
+            label={HOME_COPY.account}
+            value={accountId}
+            options={open.map((a) => ({ value: a.id, label: a.name }))}
+            onChange={setAccountId}
+          />
+        </>
+      ) : null}
     </FormSheet>
+  );
+}
+
+/** _Date et compte_, with what they are: opens the two fields. */
+function Details({ text, onPress }: { text: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <RingPressable
+      ring={{ radius: corner.small, inside: true }}
+      accessibilityRole="button"
+      accessibilityLabel={`${DATE_AND_ACCOUNT}, ${text}`}
+      accessibilityState={{ expanded: false }}
+      onPress={onPress}
+      style={styles.details}
+    >
+      <View style={styles.detailsText}>
+        <Text
+          style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
+        >
+          {DATE_AND_ACCOUNT}
+        </Text>
+        <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
+          {text}
+        </Text>
+      </View>
+      <Icon name="expand_more" color={colors.onSurfaceVariant} />
+    </RingPressable>
   );
 }
 
@@ -215,6 +272,14 @@ function PotNote({
 }
 
 const styles = StyleSheet.create({
+  details: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[3],
+    minHeight: size.touchTarget,
+    paddingVertical: space[1],
+  },
+  detailsText: { flex: 1 },
   potNote: { gap: space[1], paddingVertical: space[1] },
   potNoteRow: { flexDirection: "row", alignItems: "center", gap: space[2] },
   potNoteText: { flexShrink: 1 },

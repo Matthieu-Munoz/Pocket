@@ -5,17 +5,11 @@
 // TalkBack custom action. Real figures are ink, planned ones pencil; no
 // colour change when over: the hatch and the amount say it. In the
 // current month lead with what is left, then show actual vs planned.
-import {
-  type Group,
-  HOME_COPY,
-  lineRowMeta,
-  type UnplannedView,
-} from "@pocket/shared";
+import { type Group, HOME_COPY, lineRowMeta } from "@pocket/shared";
 import { corner, motion, size, space, type } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { ActivityAvatar } from "../activity/ActivityAvatar";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import type { HomeLineRow, HomeUpcomingRow } from "../home/home-model";
@@ -376,68 +370,6 @@ export function UpcomingRow({
           </View>
         ) : null}
         {stacked ? validate : null}
-      </View>
-    </Pressable>
-  );
-}
-
-/**
- * _Hors plan_: the unplanned variant (dashed avatar, ink total, no chevron),
- * the last row of _Dépenses au fil du mois_: it is spending, and it counts in the
- * hero (audit M3).
- * Activity's dashed avatar with `more_horiz`: the row totals many
- * operations, so it carries no one's emoji.
- */
-export function UnplannedRow({
-  view,
-  onPress,
-}: {
-  view: UnplannedView;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  const press = useRowPress();
-  const rowTop = useRowTop();
-  return (
-    <Pressable
-      accessible
-      accessibilityRole="button"
-      accessibilityLabel={view.spoken}
-      onPress={onPress}
-      {...press}
-      style={[styles.row, styles.twoLine]}
-    >
-      <View style={styles.avatarBox}>
-        <ActivityAvatar avatar={{ kind: "unplanned", emoji: null }} />
-      </View>
-      <View style={styles.text}>
-        <View style={rowTop.top}>
-          <Text
-            style={[
-              textStyle("bodyLarge"),
-              rowTop.name,
-              { color: theme.colors.onSurface },
-            ]}
-          >
-            {view.label}
-          </Text>
-          <Text
-            style={[
-              amountTextStyle("body", "real"),
-              { color: theme.pocket.ink },
-            ]}
-          >
-            {widenSeparators(view.amount, amountTextStyle("body", "real"))}
-          </Text>
-        </View>
-        <Text
-          style={[
-            textStyle("bodyMedium"),
-            { color: theme.colors.onSurfaceVariant },
-          ]}
-        >
-          {view.meta}
-        </Text>
       </View>
     </Pressable>
   );

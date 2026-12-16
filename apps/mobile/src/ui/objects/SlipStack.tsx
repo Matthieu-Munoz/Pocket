@@ -9,6 +9,10 @@
 //   _Ignorer_ from TalkBack's menu ends the same way, with nothing moving.
 // - `home.slips.bring-forward`: a slip behind rises to the front. Nothing is
 //   done or lost: the order is the data's again at the next visit.
+// - A slip put away is hidden until the list gives a new reading of it: a new
+//   object for the same id. Give the same objects while nothing changed
+//   (memoize them on the data): `short` or `unsent` name a lasting condition,
+//   and a month still short after a save shows its slip again.
 // - Undo brings a slip back still, in its place: only what was pressed here
 //   moves. The stack never reads what a slip is about (`key`).
 import {
@@ -20,6 +24,7 @@ import {
   toDoLabel,
 } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
+import { useIsFocused } from "expo-router";
 import {
   type RefObject,
   useEffect,
@@ -50,6 +55,7 @@ import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { focusOn } from "./focus";
+import { HiddenHeading } from "./HiddenHeading";
 
 const RISE = springFor(motion.standard.spatialFast);
 const CLOSE = springFor(motion.standard.spatialDefault);
@@ -119,6 +125,11 @@ export function SlipStack({
   // slip out of the data before it has left the screen.
   const [held, setHeld] = useState<Held | null>(null);
   const [first, setFirst] = useState<string | null>(null);
+  // Another screen is shown: at the next visit the order is the data's again.
+  const visited = useIsFocused();
+  useEffect(() => {
+    if (!visited) setFirst(null);
+  }, [visited]);
   // Put away, until the data follows. The slip itself, not its id: one that
   // comes back (Undo) is another.
   const [gone, setGone] = useState<SlipView | null>(null);
@@ -191,7 +202,8 @@ export function SlipStack({
   // The front slip is first in the tree, at the bottom of the drawing.
   return (
     <Mouth closing={last}>
-      <View accessibilityLabel={toDoLabel(shown.length)} style={styles.stack}>
+      <HiddenHeading>{toDoLabel(shown.length)}</HiddenHeading>
+      <View style={styles.stack}>
         {last ? null : (
           <Front
             key={front.id}
@@ -286,8 +298,10 @@ function Front({
     if (focus === "button") focusOn(() => button.current, true);
     else focusOn(() => words.current);
   }, [focus, y]);
+  // Its own height: larger text makes a taller slip.
+  const tall = useRef(size.slip + HIDDEN);
   useEffect(() => {
-    if (leaving) y.value = withTiming(size.slip + HIDDEN, LEAVE);
+    if (leaving) y.value = withTiming(tall.current, LEAVE);
   }, [leaving, y]);
   const travel = useAnimatedStyle(() => ({
     transform: [{ translateY: y.value }],
@@ -318,6 +332,9 @@ function Front({
   const ignore = slip.more?.choices.find((c) => c.kind === "ignore");
   return (
     <Animated.View
+      onLayout={(e) => {
+        tall.current = e.nativeEvent.layout.height;
+      }}
       style={[
         styles.slip,
         { backgroundColor: pocket.slip },

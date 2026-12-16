@@ -1,0 +1,653 @@
+// Home on the phone (home redesign H2, H3): each state of home.md and what
+// each part opens, on a real local store holding the example world.
+import {
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  newId,
+  OBJECTS_COPY,
+} from "@pocket/shared";
+import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
+import { type ReactNode, useState } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { upsertBody } from "@/data/test-fixtures";
+import { live, mount } from "@/test/live-render";
+import { device } from "@/test/native-host";
+import { drawn, motionOff, press } from "../objects/testing";
+import { emptyStore, type WorldStore, worldStore } from "./test-store";
+
+type Props = Record<string, unknown>;
+const at = vi.hoisted(() => ({
+  world: null as WorldStore | null,
+  phase: null as null | { phase: string },
+  today: "2026-12-10",
+  now: "2026-12-10T10:00:00.000Z",
+  kept: new Map<string, string>(),
+  words: false,
+  expired: false,
+  went: [] as unknown[],
+  said: [] as { message: string; action?: { onPress: () => void } }[],
+  haptics: [] as string[],
+  header: null as null | { month: string; onChange: (m: string) => void },
+}));
+
+vi.mock("react-native", () =>
+  import("../objects/testing").then((m) => m.reactNative),
+);
+vi.mock("react-native-reanimated", () =>
+  import("../objects/testing").then((m) => m.reanimated()),
+);
+vi.mock("react-native-svg", () =>
+  import("../objects/testing").then((m) => m.svg),
+);
+vi.mock("expo-router", () => {
+  const go = (to: unknown) => at.went.push(to);
+  return {
+    router: { push: go, navigate: go },
+    useIsFocused: () => true,
+    useFocusEffect: () => {},
+  };
+});
+vi.mock("expo-sqlite/kv-store", () => ({
+  default: {
+    getItemSync: (key: string) => at.kept.get(key) ?? null,
+    setItemSync: (key: string, value: string) => at.kept.set(key, value),
+  },
+}));
+vi.mock("@expo/ui/jetpack-compose", () => {
+  const Pass = ({ children }: { children?: ReactNode }) => children ?? null;
+  return { PullToRefreshBox: Pass, RNHostView: Pass };
+});
+vi.mock("@expo/ui/jetpack-compose/modifiers", () => ({
+  fillMaxSize: () => null,
+}));
+vi.mock("@/data/local-store/device", () => ({
+  localController: () => {
+    if (!at.world) throw new Error("no store");
+    const { controller } = at.world;
+    const phase = at.phase;
+    return phase ? { ...controller, getPhase: () => phase } : controller;
+  },
+  setLocalSession: () => {},
+}));
+vi.mock("expo-network", () => ({ useNetworkState: () => ({}) }));
+vi.mock("@/data/today", async (real) => ({
+  ...(await real<typeof import("@/data/today")>()),
+  deviceToday: () => at.today,
+}));
+vi.mock("@/keys", () => ({ useWordsToNote: () => at.words }));
+vi.mock("../account/useSessionExpired", () => ({
+  useSessionExpired: () => at.expired,
+}));
+vi.mock("../checkin/useCheckInBanner", async (real) => ({
+  ...(await real<typeof import("../checkin/useCheckInBanner")>()),
+  useMinuteClock: () => new Date(at.now),
+}));
+vi.mock("../bars/Headers", () => ({
+  HomeHeader: ({ model }: { model: typeof at.header }) => {
+    at.header = model;
+    return null;
+  },
+}));
+vi.mock("../bars/chrome", () => ({ useBackToNow: () => {} }));
+vi.mock("../system/Screen", () => {
+  const Pass = (p: { children?: ReactNode; header?: ReactNode }) => [
+    p.header,
+    p.children,
+  ];
+  return { Screen: Pass, ScreenScrollView: Pass };
+});
+vi.mock("../system/PocketHost", () => ({
+  PocketHost: ({ children }: { children?: ReactNode }) => children,
+}));
+vi.mock("../system/IconButton", () => ({ IconButton: () => null }));
+vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../system/haptics", () => ({
+  haptic: (kind: string) => at.haptics.push(kind),
+}));
+vi.mock("../system/snackbar", () => ({
+  useSnackbar: () => {
+    const [api] = useState({
+      show: (s: (typeof at.said)[number]) => at.said.push(s),
+    });
+    return api;
+  },
+}));
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => motionOff.current,
+}));
+vi.mock("../system/Button", async () => {
+  const { reactNative } = await import("../objects/testing");
+  return {
+    Button: ({ label, accessibilityLabel, ...props }: Props) => (
+      <reactNative.Pressable
+        {...props}
+        accessibilityLabel={accessibilityLabel ?? label}
+      />
+    ),
+  };
+});
+vi.mock("../system/InfoSheet", async () => {
+  const { reactNative } = await import("../objects/testing");
+  return {
+    InfoSheet: (p: {
+      title: string;
+      onClose: () => void;
+      children: (close: (then?: () => void) => void) => ReactNode;
+    }) => (
+      <reactNative.View testID="sheet" title={p.title} onClose={p.onClose}>
+        {p.children((then) => (then ?? p.onClose)())}
+      </reactNative.View>
+    ),
+  };
+});
+vi.mock("../plan/FormSheet", async () => {
+  const { reactNative } = await import("../objects/testing");
+  return {
+    FormSheet: (p: {
+      title: string;
+      onClose: () => void;
+      action: (close: () => void) => ReactNode;
+      children: ReactNode;
+    }) => (
+      <reactNative.View testID="sheet" title={p.title} onClose={p.onClose}>
+        {p.children}
+        {p.action(p.onClose)}
+      </reactNative.View>
+    ),
+    SheetButton: ({ label, onPress }: Props) => (
+      <reactNative.Pressable
+        testID="sheet-button"
+        accessibilityLabel={label}
+        onPress={onPress}
+      />
+    ),
+  };
+});
+const nothing = () => null;
+vi.mock("../system/AmountField", () => ({ AmountField: nothing }));
+vi.mock("../system/DateField", () => ({ DateField: nothing }));
+vi.mock("../system/SelectField", () => ({ SelectField: nothing }));
+vi.mock("../system/RadioGroup", () => ({ RadioGroup: nothing }));
+vi.mock("../system/SegmentedButtons", () => ({ SegmentedButtons: nothing }));
+vi.mock("../add/PotAvatar", () => ({ PotAvatar: nothing }));
+vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: nothing }));
+vi.mock("../plan/FormError", () => ({ FormError: nothing }));
+vi.mock("../sync/RelaySyncSheet", () => ({ RelaySyncSheet: nothing }));
+vi.mock("../pocket/EmptyState", async () => {
+  const { reactNative } = await import("../objects/testing");
+  return {
+    EmptyState: (p: { icon: string; title: string; action: ReactNode }) => (
+      <reactNative.View testID={p.icon} title={p.title}>
+        {p.action}
+      </reactNative.View>
+    ),
+  };
+});
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+
+const { HomeScreen } = await import("./HomeScreen");
+const { beforeSetup } = await import("./purchase");
+const { putOff } = await import("./use-slips");
+
+const plain = (s: unknown) => String(s ?? "").replace(/[\u00a0\u202f]/g, " ");
+const ALL_TIPS = "figure,colour,purchase";
+
+/** What is on screen now: the whole tree drawn again. */
+async function screen() {
+  const root = await mount(<HomeScreen />);
+  const look = async () => {
+    drawn.length = 0;
+    await root.rerender(<HomeScreen />);
+    return drawn.filter(
+      (d) => d.props.importantForAccessibility !== "no-hide-descendants",
+    );
+  };
+  const labels = async () =>
+    (await look())
+      .map((d) => plain(d.props.accessibilityLabel))
+      .filter(Boolean);
+  return {
+    labels,
+    texts: async () =>
+      (await look())
+        .filter((d) => d.type === "Text")
+        .map((d) => plain(text(d.props.children)))
+        .filter(Boolean),
+    headings: async () =>
+      (await look())
+        .filter((d) => d.props.accessibilityRole === "header")
+        .map((d) => plain(d.props.accessibilityLabel ?? d.props.children)),
+    /** The open sheet's title. */
+    sheet: async () => {
+      const found = (await look()).find((d) => d.props.testID === "sheet");
+      return found ? plain(found.props.title) : null;
+    },
+    find: async (match: (p: Props) => boolean) =>
+      (await look()).find((d) => match(d.props))?.props,
+    press: async (label: string | RegExp) => {
+      const found = (await look()).findLast((d) => {
+        const said = plain(d.props.accessibilityLabel);
+        return (
+          d.props.onPress !== undefined &&
+          (typeof label === "string" ? said === label : label.test(said))
+        );
+      });
+      if (!found)
+        throw new Error(`nothing to press: ${label}\n${await labels()}`);
+      await live(() => press(found.props));
+      // A slip leaves over a few frames.
+      await live(() => new Promise((r) => setTimeout(r, 0)));
+    },
+    unmount: () => root.unmount(),
+  };
+}
+function text(children: unknown): string {
+  if (typeof children === "string" || typeof children === "number")
+    return String(children);
+  if (Array.isArray(children)) return children.map(text).join("");
+  return "";
+}
+const store = () => {
+  if (!at.world) throw new Error("no store");
+  return at.world.store;
+};
+const rows = () =>
+  store()
+    .state.all("transaction")
+    .filter((t) => t.deletedAt === null);
+const spend = (amount: number, lineId: Id | null) =>
+  store().run({
+    type: "transaction.upsert",
+    id: newId(),
+    body: upsertBody({ amount, lineId, date: at.today as IsoDate }),
+  });
+const showMonth = (month: string) => live(() => at.header?.onChange(month));
+/** Everything to confirm or to move, done. */
+async function settleAll() {
+  await store().run({
+    type: "due.validate",
+    body: {
+      lineId: X.lines.electricite,
+      month: "2026-12" as MonthKey,
+      amount: 6800,
+      accountId: X.accounts.compteCourant,
+      date: at.today as IsoDate,
+      transactionId: newId(),
+    },
+  });
+  for (const t of store().state.all("pendingTransfer"))
+    if (t.doneAt === null && t.deletedAt === null)
+      await store().run({
+        type: "transfer.done",
+        id: t.id,
+        body: { date: at.today as IsoDate },
+      });
+}
+
+beforeEach(async () => {
+  at.today = "2026-12-10";
+  at.now = "2026-12-10T10:00:00.000Z";
+  at.world = await worldStore(at.today as IsoDate);
+  at.phase = null;
+  at.kept.clear();
+  at.kept.set("pocket.tips.seen", ALL_TIPS);
+  at.words = false;
+  at.expired = false;
+  at.went.length = 0;
+  at.said.length = 0;
+  at.haptics.length = 0;
+  for (const id of putOff.get()) putOff.remove(id);
+  motionOff.current = true;
+  device.fontScale = 1;
+  device.width = 390;
+  vi.stubGlobal("requestAnimationFrame", (run: () => void) => run());
+});
+
+describe("Home's states (home.md § States)", () => {
+  it("an ordinary day: headings and reading order", async () => {
+    const home = await screen();
+    expect(await home.headings()).toEqual([
+      "À faire, 2",
+      "Reste à dépenser",
+      // The pocket's second page: hidden from TalkBack while it is off.
+      "Comptes",
+      "Dépenses au fil du mois",
+      "À venir",
+      "Comptes",
+    ]);
+    const said = await home.labels();
+    const order = [
+      /^Électricité, 68 € aujourd’hui$/,
+      /^Reprendre 180 €$/,
+      /^Reste à dépenser,? 507 euros 85/,
+      /^19 euros 53 par jour/,
+      /^Reste à dépenser, page 1 sur 2$/,
+      /^Courses, /,
+      /^Hors plan/,
+      /^Voir les mois à venir$/,
+      /^Compte courant, /,
+      /^Voyage, /,
+    ].map((label) => said.findLastIndex((s) => label.test(s)));
+    expect(order).not.toContain(-1);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    await home.unmount();
+  });
+
+  it("nothing waiting: no slip, no sentence about it", async () => {
+    await settleAll();
+    const home = await screen();
+    expect((await home.headings())[0]).toBe("Reste à dépenser");
+    await home.unmount();
+  });
+
+  it("four things or more: the last slip counts them and opens _À faire_", async () => {
+    at.words = true;
+    at.expired = true;
+    const home = await screen();
+    expect(await home.labels()).toContain("À faire, 4");
+    await home.press("et 2 autres");
+    expect(await home.sheet()).toBe("À faire");
+    const said = await home.labels();
+    const buttons = [
+      "Les noter, Note tes 12 mots",
+      "Se reconnecter, Reconnecte-toi",
+      "Valider Électricité",
+      "C’est fait, 180 euros repris de la poche Voyage",
+    ].map((b) => said.lastIndexOf(b));
+    expect(buttons).not.toContain(-1);
+    expect([...buttons].sort((a, b) => a - b)).toEqual(buttons);
+    await home.unmount();
+  });
+
+  it("a short month: _Il manque_, no pace, and the slip to cover it", async () => {
+    await spend(56000, null);
+    const home = await screen();
+    expect(await home.headings()).toContain("Il manque");
+    const texts = await home.texts();
+    expect(texts).toContain("pour tenir ton plan jusqu’au 4 janvier");
+    expect(texts).toContain("Le mois est trop juste");
+    expect(texts).not.toContain("par jour");
+    await home.press("Choisir, Le mois est trop juste");
+    expect(await home.sheet()).toBe("Trouver 52,15 €");
+    await home.unmount();
+  });
+
+  it("zero: the sentence, no pace", async () => {
+    await spend(50785, null);
+    const home = await screen();
+    const texts = await home.texts();
+    expect(texts).toContain("Ton plan utilise tout le budget.");
+    expect(texts).not.toContain("par jour");
+    await home.unmount();
+  });
+
+  it("first use: the tips one at a time, remembered on this phone", async () => {
+    at.kept.clear();
+    await settleAll();
+    const home = await screen();
+    expect(await home.texts()).toContain("Voici ton reste");
+    await home.press("Compris, Voici ton reste");
+    expect(await home.texts()).toContain("La couleur, c’est ce qu’il reste");
+    expect(at.kept.get("pocket.tips.seen")).toBe("figure");
+    await home.press(/^Compris, La couleur/);
+    await home.press(/^Compris, Envie d’un achat/);
+    expect((await home.headings())[0]).toBe("Reste à dépenser");
+    await home.unmount();
+  });
+
+  it("before setup: the empty state, and Add is told to go", async () => {
+    at.world = await emptyStore(at.today as IsoDate);
+    const home = await screen();
+    expect((await home.find((p) => p.testID === "savings"))?.title).toBe(
+      "Prépare ton premier mois",
+    );
+    expect(beforeSetup.get()).toBe(true);
+    await home.press("Commencer");
+    expect(at.went).toHaveLength(1);
+    await home.unmount();
+    expect(beforeSetup.get()).toBe(false);
+  });
+
+  it("no spending line: the sentence and _Ajouter une ligne_", async () => {
+    for (const line of store().state.all("line"))
+      if (line.kind === "spending")
+        await store().run({ type: "line.archive", id: line.id });
+    const home = await screen();
+    // This month keeps the lines it used; the next one has none.
+    await showMonth("2027-01");
+    expect(await home.texts()).toContain(OBJECTS_COPY.noLines);
+    await home.press(OBJECTS_COPY.addLine);
+    expect(at.went).toEqual([
+      { pathname: "/plan/line/[id]", params: { id: "new" } },
+    ]);
+    await home.unmount();
+  });
+
+  it("the last day: no pace", async () => {
+    at.today = "2027-01-04";
+    at.now = "2027-01-04T10:00:00.000Z";
+    at.world?.setToday(at.today as IsoDate);
+    const home = await screen();
+    expect(await home.texts()).not.toContain("par jour");
+    await home.unmount();
+  });
+
+  it("a month to come: pencil, text only, no slip, no À venir, no Comptes", async () => {
+    const home = await screen();
+    await showMonth("2027-01");
+    expect(await home.headings()).toEqual([
+      "Reste prévu",
+      "Dépenses au fil du mois",
+    ]);
+    expect(
+      await home.find((p) => /Reste prévu/.test(plain(p.accessibilityLabel))),
+    ).not.toHaveProperty("onPress");
+    await home.unmount();
+  });
+
+  it("a past month: one slip while open; closed, the figure opens its summary", async () => {
+    const home = await screen();
+    await showMonth("2026-11");
+    expect(await home.headings()).toEqual([
+      "Il restait",
+      "Dépenses au fil du mois",
+    ]);
+    await home.press(/^Il restait/);
+    expect(at.went).toEqual([
+      { pathname: "/close/[month]", params: { month: "2026-11" } },
+    ]);
+    await home.unmount();
+
+    at.today = "2027-01-12";
+    at.now = "2027-01-12T10:00:00.000Z";
+    at.world?.setToday(at.today as IsoDate);
+    const later = await screen();
+    await showMonth("2026-12");
+    expect(await later.labels()).toContain("À faire, 1");
+    await later.press("Clôturer décembre");
+    expect(at.went.at(-1)).toEqual({
+      pathname: "/close/[month]",
+      params: { month: "2026-12" },
+    });
+    // It only opened the close: the slip is still there.
+    expect(await later.labels()).toContain("À faire, 1");
+    await later.unmount();
+  });
+
+  it("loading: the pocket with blocks and five tracks; failed: try again", async () => {
+    at.phase = { phase: "opening" };
+    at.world = await emptyStore(at.today as IsoDate);
+    const controller = at.world.controller;
+    at.world = {
+      ...at.world,
+      controller: { ...controller, getStateVersion: () => -1 },
+    };
+    const home = await mount(<HomeScreen />);
+    expect(drawn.some((d) => d.props.testID === "home-loading")).toBe(true);
+    await home.unmount();
+    at.phase = { phase: "failed" };
+    const failed = await screen();
+    expect((await failed.find((p) => p.testID === "cloud_off"))?.title).toBe(
+      "Le serveur ne répond pas. Réessaie dans un moment.",
+    );
+    expect(await failed.labels()).toContain("Réessayer");
+    await failed.unmount();
+  });
+
+  it("large text keeps every part", async () => {
+    device.fontScale = 2;
+    const home = await screen();
+    expect(await home.headings()).toHaveLength(6);
+    await home.unmount();
+  });
+});
+
+describe("what each part opens (home.md § Interactions)", () => {
+  it("the figure, the pace, an account", async () => {
+    const home = await screen();
+    await home.press(/Voir le calcul/);
+    expect(await home.sheet()).toBe("D’où vient ton reste");
+    await home.unmount();
+
+    const pace = await screen();
+    await pace.press(/Voir ton rythme/);
+    expect(await pace.sheet()).toBe("Ton rythme");
+    await pace.unmount();
+
+    const account = await screen();
+    await account.press(/^Titres-resto|^Carte titres|^Espèces/);
+    expect(await account.sheet()).not.toBeNull();
+    await account.press("Voir les opérations");
+    expect(at.went).toHaveLength(1);
+    expect(await account.sheet()).toBeNull();
+    await account.unmount();
+  });
+
+  it("_Valider_ asks for the amount, logs once, and can be undone", async () => {
+    const before = rows().length;
+    const home = await screen();
+    await home.press("Valider Électricité");
+    expect(await home.sheet()).toBe("Montant de la facture");
+    // The slip waits for the save.
+    expect(await home.labels()).toContain("À faire, 2");
+    const save = await home.find((p) => p.testID === "sheet-button");
+    await live(() => {
+      press(save ?? {});
+      press(save ?? {});
+    });
+    await live(() => new Promise((r) => setTimeout(r, 60)));
+    expect(rows()).toHaveLength(before + 1);
+    expect(await home.sheet()).toBeNull();
+    expect(await home.labels()).toContain("À faire, 1");
+    expect(plain(at.said[0]?.message)).toBe("Électricité validée : 68,00 €");
+    expect(at.haptics).toEqual(["confirm"]);
+
+    await live(() => at.said[0]?.action?.onPress());
+    await live(() => new Promise((r) => setTimeout(r, 60)));
+    expect(rows()).toHaveLength(before);
+    expect(await home.labels()).toContain("Électricité, 68 € aujourd’hui");
+    await home.unmount();
+  });
+
+  it("its sheet closed without saving, the slip stays", async () => {
+    const home = await screen();
+    await home.press("Valider Électricité");
+    const sheet = await home.find((p) => p.testID === "sheet");
+    await live(sheet?.onClose as () => void);
+    expect(await home.sheet()).toBeNull();
+    expect(await home.labels()).toContain("Électricité, 68 € aujourd’hui");
+    await home.unmount();
+  });
+
+  it("_Pas ce mois-ci_, in a slip's detail, skips it, with _Annuler_", async () => {
+    const home = await screen();
+    await home.press("Électricité, 68 € aujourd’hui");
+    expect(await home.sheet()).toBe("Électricité");
+    await home.press("Pas ce mois-ci");
+    await live(() => new Promise((r) => setTimeout(r, 60)));
+    expect(await home.labels()).toContain("À faire, 1");
+    expect(at.said).toHaveLength(1);
+    await home.unmount();
+  });
+
+  it("_C’est fait_ moves the money in place, once", async () => {
+    const home = await screen();
+    await home.press("Reprendre 180 €");
+    const done = await home.find(
+      (p) =>
+        plain(p.accessibilityLabel) ===
+        "C’est fait, 180 euros repris de la poche Voyage",
+    );
+    await live(() => {
+      press(done ?? {});
+      press(done ?? {});
+    });
+    await live(() => new Promise((r) => setTimeout(r, 60)));
+    expect(at.said.map((s) => plain(s.message))).toEqual([
+      "180 € sur ton compte courant",
+    ]);
+    expect(await home.labels()).toContain("À faire, 1");
+    await home.unmount();
+  });
+
+  it("_Plus tard_ hides the week's review until the next launch", async () => {
+    at.today = "2026-12-13";
+    at.now = "2026-12-13T19:00:00.000Z";
+    at.world?.setToday(at.today as IsoDate);
+    const home = await screen();
+    expect(await home.texts()).toContain("Point de la semaine");
+    await home.press("Point de la semaine");
+    await home.press(/^Point de la semaine, /);
+    await home.press("Plus tard");
+    expect(await home.texts()).not.toContain("Point de la semaine");
+    await home.unmount();
+  });
+
+  it("an overspent bar: _Rattraper_, _Ajouter_, _Opérations_", async () => {
+    const home = await screen();
+    await home.press(/^Sorties, /);
+    await home.press("Rattraper, Sorties");
+    expect(await home.sheet()).toBe("Rattraper 20 €");
+    await home.press("Prendre 20 euros sur Cadeaux, 105 euros disponibles");
+    await live(() => new Promise((r) => setTimeout(r, 60)));
+    expect(plain(at.said[0]?.message)).toBe(
+      "20 € pris sur Cadeaux pour Sorties",
+    );
+    expect(await home.sheet()).toBeNull();
+    // Caught up: what is left goes up by the 20 €.
+    expect((await home.labels()).some((s) => s.includes("527 euros 85"))).toBe(
+      true,
+    );
+    await home.press("Ajouter, Sorties");
+    await home.press("Opérations, Sorties");
+    expect(at.went).toEqual([
+      { pathname: "/add", params: { line: X.lines.sorties } },
+      {
+        pathname: "/line/[id]",
+        params: { id: X.lines.sorties, month: "2026-12" },
+      },
+    ]);
+    await home.unmount();
+  });
+
+  it("a ticket opens its payment; _Modifier_ its line; then the months ahead and a pot", async () => {
+    const home = await screen();
+    const ticket = (await home.labels()).find((s) => /automatique/.test(s));
+    await home.press(ticket ?? "no ticket");
+    expect(await home.sheet()).not.toBeNull();
+    await home.press("Modifier");
+    expect(await home.sheet()).toBeNull();
+    await home.press("Voir les mois à venir");
+    await home.press(/^Voyage, /);
+    expect(at.went).toEqual([
+      expect.objectContaining({ pathname: "/plan/line/[id]" }),
+      { pathname: "/plan", params: { view: "ahead" } },
+      { pathname: "/pots/[id]", params: { id: X.pots.voyage } },
+    ]);
+    await home.unmount();
+  });
+});

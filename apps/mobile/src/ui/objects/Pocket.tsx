@@ -7,6 +7,7 @@
 // isn't remembered: the pocket opens on its first one.
 import { OBJECTS_COPY, pageLabel, pocketPath } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
+import { useIsFocused } from "expo-router";
 import {
   type ComponentRef,
   type ReactNode,
@@ -67,6 +68,8 @@ export type PocketProps = {
 
 const DOT = springFor(motion.standard.spatialFast);
 const OUTLINE = size.fieldBorder;
+/** A screen change is over by then. */
+const OUT_OF_SIGHT = 500;
 
 /** The page a scroll of `x` rests on, with `count` pages `width` wide. */
 export function pageAt(x: number, width: number, count: number): number {
@@ -96,7 +99,7 @@ export function Pocket({
             <>
               {/* The figure's stroke starts outside the pocket. */}
               <View style={styles.page}>{pages[0]?.content}</View>
-              {foot ? <Foot text={foot} /> : null}
+              {foot ? <Foot text={foot} /> : <View style={styles.noDots} />}
             </>
           )}
         </PocketBody>
@@ -181,6 +184,17 @@ function Pages({ pages }: { pages: readonly PocketPage[] }) {
     turn(to);
     scroller.current?.scrollTo({ x: to * width, animated: !reduced });
   };
+  // Left for another screen: the first page again, once out of sight.
+  const shown = useIsFocused();
+  useEffect(() => {
+    if (shown) return;
+    const timer = setTimeout(() => {
+      goal.current = null;
+      setAt(0);
+      scroller.current?.scrollTo({ x: 0, animated: false });
+    }, OUT_OF_SIGHT);
+    return () => clearTimeout(timer);
+  }, [shown]);
   // The width changed (a fold, a rotation): the same page, at its new place.
   // biome-ignore lint/correctness/useExhaustiveDependencies: on a new width only
   useEffect(() => {
@@ -324,6 +338,8 @@ const styles = StyleSheet.create({
     minHeight: 44,
     marginBottom: -38,
   },
+  // What the dots take under the last row: one page or two, the same height.
+  noDots: { height: 6 },
   foot: { alignItems: "center", paddingHorizontal: space[10] },
   dotTarget: {
     width: 40,

@@ -134,6 +134,18 @@ describe("the pocket's pages", () => {
     await root.unmount();
   });
 
+  it("is as tall with one page as with two", () => {
+    render(<Pocket pages={pages.slice(0, 1)} />);
+    const height = (d: (typeof drawn)[number]) => {
+      const s = flatten(d.props.style);
+      return Number(s.height ?? s.minHeight ?? 0) + Number(s.marginBottom ?? 0);
+    };
+    expect(drawn.some((d) => height(d) === 6)).toBe(true);
+    drawn.length = 0;
+    render(<Pocket pages={pages} />);
+    expect(drawn.some((d) => height(d) === 6)).toBe(true);
+  });
+
   it("names its dots, and has none for one page", () => {
     render(<Pocket pages={pages} />);
     expect(named(OBJECTS_COPY.pages)).toBeDefined();
@@ -233,12 +245,14 @@ describe("the figure", () => {
     expect(read(render(figure(past)), past.under[0] ?? "")).toBe(false);
   });
 
-  it("its label is in its name, read once, a button or not", () => {
+  it("its label is the heading, a button or not", () => {
     const future = of(0, { kind: "future", plannedMargin: 48828 });
     expect(future.opens).toBeNull();
-    expect(read(render(figure(future, "future")), future.label)).toBe(false);
+    const role = (tree: ReturnType<typeof render>, text: string) =>
+      tree.text(text).props.accessibilityRole;
+    expect(role(render(figure(future, "future")), future.label)).toBe("header");
     expect(named(future.spoken).accessible).toBe(true);
-    expect(read(render(figure(view)), view.label)).toBe(false);
+    expect(role(render(figure(view)), view.label)).toBe("header");
   });
 
   it("short of money, the label carries it: no minus, and what it is for", () => {
@@ -264,6 +278,29 @@ describe("the figure", () => {
     const next = { ...view, amount: 49785, text: "497,85 €", announced: "497" };
     await root.rerender(at(next, "2"));
     expect(spokenOut).toEqual(["497"]);
+    await root.unmount();
+  });
+
+  it("rolls at any text size", async () => {
+    device.fontScale = 1.5;
+    const at = (v: FigureView, writeKey: string) => (
+      <FigureButton
+        view={v}
+        month="2026-12"
+        writeKey={writeKey}
+        onPress={noop}
+      />
+    );
+    const root = await mount(at(view, "0"));
+    drawn.length = 0;
+    await root.rerender(at({ ...view, amount: 49785, text: "497,85 €" }, "1"));
+    // The columns' strips, each as far as its digit at the drawn height.
+    const strips = drawn.filter((d) =>
+      JSON.stringify(flatten(d.props.style).transform ?? "").includes(
+        "translateY",
+      ),
+    );
+    expect(strips.length).toBeGreaterThan(0);
     await root.unmount();
   });
 

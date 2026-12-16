@@ -233,9 +233,10 @@ function RestLine({
       </RingPressable>
       <Unfold open={open}>
         <View style={styles.details}>
-          {row.details.map((detail) => (
+          {row.details.map((detail, i) => (
             <Detail
-              key={`${detail.label}-${detail.text}`}
+              // biome-ignore lint/suspicious/noArrayIndexKey: two can say the same
+              key={`${i}-${detail.label}`}
               detail={detail}
               onPress={
                 onDetail && detail.lineId ? () => onDetail(detail) : undefined
