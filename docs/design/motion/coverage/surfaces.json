@@ -2605,9 +2605,12 @@
     "baseline": true
   },
   "apps/web/src/ui/system/menu.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.menu.open-more-actions"],
+    "reason": "The same menu and focus management include checkbox items.",
+    "evidence": "Web menu and account tests pass. No new timeline.",
     "area": "controls",
-    "digest": "a25283474e680d8248959e36df85eae983af39a137ee11c2acfec154bf2ff9bd",
-    "baseline": true
+    "digest": "be4d19f8ab4c27948bcc45ede089834acd94ef1e0db3e00230e17005844f2ec2"
   },
   "apps/web/src/ui/system/money-field.tsx": {
     "area": "controls",
@@ -2895,5 +2898,37 @@
     "evidence": "Web sheet tests cover duplicate submit, refusal, retry, fresh balances, undo and stale transfers. Visual checks pending.",
     "area": "accounts",
     "digest": "6a21d1f0f328e61e678eda04cb45c604d92b1efde58d43018b1f688ef90b5d68"
+  },
+  "apps/web/src/ui/accounts/comptes-detail.module.css": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.detail.open-a-payment-or-history-row",
+      "accounts.pot.change-the-monthly-amount",
+      "accounts.add.payer-avec-cette-poche",
+      "controls.button.press",
+      "controls.button.cancel",
+      "controls.result.update",
+      "controls.menu.open-more-actions"
+    ],
+    "reason": "Keep dated rows still. Reuse press, result, detail navigation and the More menu. Projected level belongs to the filled pocket.",
+    "evidence": "Web tests exercise detail actions, visibility, trial, retry and undo. Visual motion pending integration.",
+    "area": "accounts",
+    "digest": "3ce53dee5a5ca61d8320fadee9e9c7f223a723722bc349ee044b4b0e5f85d771"
+  },
+  "apps/web/src/ui/accounts/comptes-detail.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.detail.open-a-payment-or-history-row",
+      "accounts.pot.change-the-monthly-amount",
+      "accounts.add.payer-avec-cette-poche",
+      "controls.button.press",
+      "controls.button.cancel",
+      "controls.result.update",
+      "controls.menu.open-more-actions"
+    ],
+    "reason": "Keep dated rows still. Reuse press, result, detail navigation and the More menu. Projected level belongs to the filled pocket.",
+    "evidence": "Web tests exercise detail actions, visibility, trial, retry and undo. Visual motion pending integration.",
+    "area": "accounts",
+    "digest": "6b6d1ebbe9d88be9adf53e3f8b1b21a4d65028c13e993aac1d7cc13112888cd7"
   }
 }
