@@ -79,7 +79,10 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "replacement": "home.lines.open",
+    "gap": "Retired on 16 December 2026 with the Home redesign: a line opens in place; Opérations leads to Activité."
   },
   {
     "id": "home.bar.record-spending-against-a-line",
@@ -160,7 +163,10 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "replacement": "home.objects.press",
+    "gap": "Retired on 16 December 2026 with the Home redesign: a ticket opens its sheet."
   },
   {
     "id": "home.paymentflow.valider-an-upcoming-payment",
@@ -199,7 +205,10 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "replacement": "home.slips.put-away",
+    "gap": "Retired on 16 December 2026 with the Home redesign: what waits is a slip on the pocket."
   },
   {
     "id": "home.banner.dismiss-a-dismissible-banner",
@@ -212,7 +221,10 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "replacement": "home.slips.put-away",
+    "gap": "Retired on 16 December 2026 with the Home redesign: a slip goes when it is done."
   },
   {
     "id": "home.badge.open-pending-transfers",
@@ -280,7 +292,9 @@
       "android": "partial"
     },
     "components": ["HomePages"],
-    "gap": "Marker and navigation tests cover the account strip. Verify interrupted paging on a physical device and at enlarged text."
+    "gap": "Retired on 16 December 2026 with the Home redesign: the pocket has two pages, the figure and the accounts.",
+    "status": "retired",
+    "replacement": "home.pocket.turn-the-page"
   },
   {
     "id": "home.accounts.select",
@@ -296,7 +310,9 @@
       "android": "partial"
     },
     "components": ["HomePages"],
-    "gap": "Marker and navigation tests cover the account strip. Verify interrupted paging on a physical device and at enlarged text."
+    "gap": "Retired on 16 December 2026 with the Home redesign: the dots choose between the two pages.",
+    "status": "retired",
+    "replacement": "home.pocket.turn-the-page"
   },
   {
     "id": "home.accounts.keyboard",
@@ -311,7 +327,9 @@
       "web": "partial"
     },
     "components": ["HomePages"],
-    "gap": "Marker and navigation tests cover the account strip. Verify interrupted paging on a physical device and at enlarged text."
+    "gap": "Retired on 16 December 2026 with the Home redesign: the arrow keys turn the same two pages.",
+    "status": "retired",
+    "replacement": "home.pocket.turn-the-page"
   },
   {
     "id": "home.sheet.tap-the-account-amount",
@@ -351,7 +369,10 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "replacement": "home.objects.press",
+    "gap": "Retired on 16 December 2026 with the Home redesign: the ticket’s sheet holds the three actions."
   },
   {
     "id": "home.remove.choose-pas-ce-mois-ci",
@@ -407,7 +428,10 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "replacement": "home.pocket.turn-the-page",
+    "gap": "Retired on 16 December 2026 with the Home redesign: starring an account no longer adds or removes a page."
   },
   {
     "id": "home.accounts.recap",
@@ -423,7 +447,10 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "replacement": "home.pocket.turn-the-page",
+    "gap": "Retired on 16 December 2026 with the Home redesign: the second page lists the accounts."
   },
   {
     "id": "home.balance.zero",
@@ -452,14 +479,14 @@
     "android": "custom",
     "status": "approved",
     "implementation": {
-      "web": "missing",
-      "android": "missing"
+      "web": "partial",
+      "android": "partial"
     },
     "components": ["PocketPager"],
     "context": "Two pages: the month, then the accounts. A vertical scroll that starts on the pocket scrolls the page. Replaces home.accounts.swipe, select and keyboard on approval.",
     "access": "The hidden page is out of the reading order. A page change says its name and position.",
     "interrupt": "A new drag takes the page where it is.",
-    "gap": "Approved by the owner on 16 December 2026 (Home redesign). Not built yet."
+    "gap": "Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari."
   },
   {
     "id": "home.slips.put-away",
@@ -471,14 +498,14 @@
     "android": "custom",
     "status": "approved",
     "implementation": {
-      "web": "missing",
-      "android": "missing"
+      "web": "partial",
+      "android": "partial"
     },
     "components": ["SlipStack"],
     "context": "After the save succeeds. The last slip leaves an empty mouth and the page moves up by its height once it is gone.",
     "access": "Focus goes to the next slip, or to the figure when none is left. The result is said once.",
     "interrupt": "Undo puts the slip back in its place, still.",
-    "gap": "Approved by the owner on 16 December 2026 (Home redesign). Not built yet."
+    "gap": "Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari."
   },
   {
     "id": "home.slips.bring-forward",
@@ -490,14 +517,14 @@
     "android": "custom",
     "status": "approved",
     "implementation": {
-      "web": "missing",
-      "android": "missing"
+      "web": "partial",
+      "android": "partial"
     },
     "components": ["SlipStack"],
     "haptic": "none",
     "access": "Focus stays on the chosen slip.",
     "context": "Nothing is done or lost. The order comes back on the next visit.",
-    "gap": "Approved by the owner on 16 December 2026 (Home redesign). Not built yet."
+    "gap": "Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari."
   },
   {
     "id": "home.objects.press",
@@ -509,12 +536,12 @@
     "android": "custom",
     "status": "approved",
     "implementation": {
-      "web": "missing",
-      "android": "missing"
+      "web": "partial",
+      "android": "partial"
     },
     "components": ["FigureButton", "Ticket", "FilledPocket"],
     "context": "The response belongs to the object itself. Pace and account rows keep the shared pressed fill.",
-    "gap": "Approved by the owner on 16 December 2026 (Home redesign). Not built yet."
+    "gap": "Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari."
   },
   {
     "id": "home.lines.open",
@@ -526,12 +553,12 @@
     "android": "custom",
     "status": "approved",
     "implementation": {
-      "web": "missing",
-      "android": "missing"
+      "web": "partial",
+      "android": "partial"
     },
     "components": ["SpendingBar"],
     "access": "The bar says whether it is open. Focus stays on it.",
     "interrupt": "A second tap closes from the current height.",
-    "gap": "Approved by the owner on 16 December 2026 (Home redesign). Not built yet."
+    "gap": "Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari."
   }
 ]

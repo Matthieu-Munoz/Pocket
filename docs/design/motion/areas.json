@@ -56,7 +56,7 @@
     },
     "tests": [
       "apps/web/e2e/home.spec.ts",
-      "apps/mobile/src/ui/home/HomeHero.test.tsx"
+      "apps/mobile/src/ui/home/HomeScreen.test.tsx"
     ]
   },
   "add": {

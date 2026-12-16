@@ -70,8 +70,8 @@
   "Cards": {
     "guide": "components/system-components.md#cards",
     "owners": {
-      "web": "apps/web/src/ui/home/hero-card.tsx",
-      "android": "apps/mobile/src/ui/pocket/HeroCard.tsx"
+      "web": "apps/web/src/ui/objects/level-card.tsx",
+      "android": "apps/mobile/src/ui/objects/LevelCard.tsx"
     },
     "rules": "[State layers](#touch-reactions), [arrival](#screen-arrival)"
   },
@@ -160,7 +160,7 @@
     "guide": "components/pocket-components.md#hero-amount",
     "owners": {
       "web": "apps/web/src/ui/objects/figure-motion.tsx",
-      "android": "apps/mobile/src/ui/home/HomeHero.tsx"
+      "android": "apps/mobile/src/ui/objects/Odometer.tsx"
     },
     "rules": "[Signature](#the-signature-moment-the-number-settles), [arrival](#screen-arrival) highlighter, sync cross-fade",
     "tests": [
@@ -171,8 +171,8 @@
   "HomeBanner": {
     "guide": "components/pocket-components.md#home-banner",
     "owners": {
-      "web": "apps/web/src/ui/home/home-banner.tsx",
-      "android": "apps/mobile/src/ui/home/HomeChrome.tsx"
+      "web": "apps/web/src/ui/objects/slip-stack.tsx",
+      "android": "apps/mobile/src/ui/objects/SlipStack.tsx"
     },
     "rules": "[Home banner](#containers)"
   },
@@ -413,8 +413,8 @@
   "SummaryFigures": {
     "guide": "components/pocket-components.md#summary-figures",
     "owners": {
-      "web": "apps/web/src/ui/home/hero-card.tsx",
-      "android": "apps/mobile/src/ui/home/HomeHero.tsx"
+      "web": "apps/web/src/ui/objects/pace-row.tsx",
+      "android": "apps/mobile/src/ui/objects/Pocket.tsx"
     },
     "rules": "[Signature](#the-signature-moment-the-number-settles) step 4 cross-fade"
   },
@@ -462,8 +462,8 @@
   "UpcomingRow": {
     "guide": "components/pocket-components.md#upcoming-row",
     "owners": {
-      "web": "apps/web/src/ui/pocket/upcoming-row.tsx",
-      "android": "apps/mobile/src/ui/pocket/BudgetRows.tsx"
+      "web": "apps/web/src/ui/objects/ticket.tsx",
+      "android": "apps/mobile/src/ui/objects/Ticket.tsx"
     },
     "rules": "[Pencil → ink](#other-changes), [auto-logged](#other-changes)"
   },
@@ -505,13 +505,13 @@
   "HomePages": {
     "guide": "screens/home.md#accounts-in-the-pocket",
     "owners": {
-      "web": "apps/web/src/ui/home/home-pages.tsx",
-      "android": "apps/mobile/src/ui/home/HomePages.tsx"
+      "web": "apps/web/src/ui/objects/pocket-pager.tsx",
+      "android": "apps/mobile/src/ui/objects/Pocket.tsx"
     },
     "rules": "Only the account strip pages. Keep the budget and lists fixed.",
     "tests": [
       "apps/web/e2e/home-pages.spec.ts",
-      "apps/mobile/src/ui/home/HomePages.test.tsx"
+      "apps/mobile/src/ui/objects/Pocket.test.tsx"
     ]
   },
   "PocketPager": {

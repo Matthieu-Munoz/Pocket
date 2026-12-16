@@ -312,6 +312,8 @@ _Hors plan_ opens on its total and its expenses.
 | Keyboard | Arrow up on Add                            | Enter                                              | Escape, back on Add |
 | TalkBack | The action _Tester un achat_ in Add's menu | The same                                           |                     |
 
+The mouse and keyboard rows are the web's. Android answers the hold and TalkBack's action only: hover, arrow up and Escape need events React Native has turned off.
+
 A plain tap still opens Add, at once, with no delay. The pill replaces Add's tooltip, which said the same word as its label.
 
 **Motion.** `navigation.add.second-action`.
