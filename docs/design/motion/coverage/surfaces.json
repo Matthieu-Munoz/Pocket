@@ -2837,5 +2837,25 @@
     "evidence": "Screen.test.tsx replays a scroll. Seen scrolled on the emulator for the tabs, an account and Réglages in light; a scrolled budget line, dark account, movement, TalkBack and a physical phone remain unchecked",
     "area": "navigation",
     "digest": "fc2f217c4927f140f613ae6b0671be3071257fb9abe3cfcdc3c0318dc4e95225"
+  },
+  "apps/mobile/src/app/activity/history.tsx": {
+    "decision": "native",
+    "ids": ["navigation.detail.return"],
+    "reason": "Keep the filtered history in its own native stack entry.",
+    "evidence": "Route tests check returning without replacing an earlier search. Device Back remains open.",
+    "area": "navigation",
+    "digest": "aa21bdc97581756601a3632281a3e699eac5821c86943fdb7088eb0708f8e362"
+  },
+  "apps/mobile/src/ui/activity/HistoryScreen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "activity.search.open-search-and-enter-a-query",
+      "activity.filter.choose-period-line-tag-account-or-type",
+      "controls.skeleton.wait-for-a-list"
+    ],
+    "reason": "Run the existing activity search with local filters.",
+    "evidence": "Android history and navigation tests exercise the account, pot, line and transaction cases.",
+    "area": "activity",
+    "digest": "a4ad2239cd8e70e94f1a4a8c74edfd45c40591e1d89c3c2b8bf023c8b83f7520"
   }
 }
