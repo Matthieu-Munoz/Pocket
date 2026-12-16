@@ -64,7 +64,7 @@ describe("FigureButton", () => {
   it("one button, named with its amount; the stroke is drawing", () => {
     const out = figure();
     expect(out).toContain(
-      'aria-label="Reste à dépenser, 507 euros 85. Voir le calcul."',
+      'sr-only">Reste à dépenser, 507 euros 85. Voir le calcul.<',
     );
     expect(out).toContain('aria-haspopup="dialog"');
     expect(out).toContain("obj-stroke");
@@ -146,7 +146,7 @@ describe("SpendingBars", () => {
     expect(out.match(/aria-expanded="false"/g)).toHaveLength(7);
     expect(out.match(/inert=""/g)).toHaveLength(7);
     for (const bar of data.lines.bars)
-      expect(out).toContain(`aria-label="${bar.spoken.replace(SPACES, " ")}"`);
+      expect(out).toContain(`sr-only">${bar.spoken.replace(SPACES, " ")}<`);
   });
   it("the name is 550", () => {
     expect(out).toMatch(/font-\[550\][^>]*>Courses</);

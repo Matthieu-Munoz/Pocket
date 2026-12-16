@@ -12,6 +12,7 @@ import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { groupVars, iconOf, PENCIL } from "./look";
+import { Spoken } from "./spoken";
 import { daysInTwoRows } from "./ticket-rows";
 
 /** Its place in a strip of one day's tickets; alone: none. */
@@ -48,46 +49,50 @@ export function Ticket({
       data-ticket=""
       data-joined={joined}
       style={groupVars(ticket.color)}
-      aria-label={ticket.spoken}
       aria-haspopup="dialog"
-      className="obj-object flex rounded-medium text-start active:brightness-95"
+      className="obj-object relative flex rounded-medium text-start active:brightness-95"
       onClick={onOpen}
     >
-      {/* The target stays still: what lifts under a mouse is inside it. */}
-      <span data-joined={joined} className="obj-ticket obj-lift flex flex-col">
-        <span className="obj-stub flex items-center gap-1.75 px-3 text-on-surface">
-          {day ? (
-            <span className="flex min-w-0 items-baseline gap-1.75">
-              <span className="text-amount-ticket-date [font-variation-settings:var(--text-amount-ticket-date--font-variation-settings)]">
-                {day.number}
+      <Spoken name={ticket.spoken}>
+        {/* The target stays still: what lifts under a mouse is inside it. */}
+        <span
+          data-joined={joined}
+          className="obj-ticket obj-lift flex flex-col"
+        >
+          <span className="obj-stub flex items-center gap-1.75 px-3 text-on-surface">
+            {day ? (
+              <span className="flex min-w-0 items-baseline gap-1.75">
+                <span className="text-amount-ticket-date [font-variation-settings:var(--text-amount-ticket-date--font-variation-settings)]">
+                  {day.number}
+                </span>
+                <span className="text-[0.875rem]/[1.125rem] font-medium">
+                  {day.month ?? day.weekday}
+                </span>
               </span>
-              <span className="text-[0.875rem]/[1.125rem] font-medium">
-                {day.month ?? day.weekday}
-              </span>
-            </span>
-          ) : null}
-          <Icon
-            name={iconOf(ticket.icon)}
-            className="ms-auto opacity-80 [--icon-size:1.375rem]!"
-          />
-        </span>
-        <span className="flex min-h-26 flex-1 flex-col p-3 text-on-surface">
-          <span className="line-clamp-2 flex-1 text-[0.9375rem]/[1.1875rem] wrap-anywhere">
-            {ticket.name}
-          </span>
-          <span className={cx(PENCIL.ticket, "whitespace-normal")}>
-            {ticket.amount}
-          </span>
-          <span className="flex items-center gap-0.75 text-[0.8125rem]/[1.0625rem] text-pencil">
+            ) : null}
             <Icon
-              name={iconOf(ticket.statusIcon)}
-              size={16}
-              className="[--icon-size:0.9375rem]!"
+              name={iconOf(ticket.icon)}
+              className="ms-auto opacity-80 [--icon-size:1.375rem]!"
             />
-            {ticket.status}
+          </span>
+          <span className="flex min-h-26 flex-1 flex-col p-3 text-on-surface">
+            <span className="line-clamp-2 flex-1 text-[0.9375rem]/[1.1875rem] wrap-anywhere">
+              {ticket.name}
+            </span>
+            <span className={cx(PENCIL.ticket, "whitespace-normal")}>
+              {ticket.amount}
+            </span>
+            <span className="flex items-center gap-0.75 text-[0.8125rem]/[1.0625rem] text-pencil">
+              <Icon
+                name={iconOf(ticket.statusIcon)}
+                size={16}
+                className="[--icon-size:0.9375rem]!"
+              />
+              {ticket.status}
+            </span>
           </span>
         </span>
-      </span>
+      </Spoken>
     </button>
   );
 }

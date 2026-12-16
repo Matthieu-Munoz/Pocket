@@ -5,6 +5,7 @@ import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { PENCIL } from "./look";
+import { Spoken } from "./spoken";
 
 /**
  * The figure as a day's and a week's worth (pocket-objects § Pace row): one
@@ -34,7 +35,7 @@ export function PaceRow({
     </span>
   );
   const row =
-    "mx-2 mt-2 flex min-h-11 w-[calc(100%-1rem)] items-center gap-2 rounded-slip py-2 ps-3 pe-2 text-start";
+    "relative mx-2 mt-2 flex min-h-11 w-[calc(100%-1rem)] items-center gap-2 rounded-slip py-2 ps-3 pe-2 text-start";
   const content = (
     <>
       <span
@@ -54,21 +55,17 @@ export function PaceRow({
   if (!onOpen)
     return (
       <div className={row}>
-        <span className="sr-only">{view.spokenPlain}</span>
-        <span aria-hidden className="contents">
-          {content}
-        </span>
+        <Spoken name={view.spokenPlain}>{content}</Spoken>
       </div>
     );
   return (
     <button
       type="button"
       className={cx("state-layer focus-inset", row)}
-      aria-label={view.spoken}
       aria-haspopup="dialog"
       onClick={onOpen}
     >
-      {content}
+      <Spoken name={view.spoken}>{content}</Spoken>
     </button>
   );
 }

@@ -203,11 +203,11 @@ export function FigureButton({
           <button
             ref={buttonRef}
             type="button"
-            className="obj-figure block max-w-full text-start"
-            aria-label={spoken}
+            className="obj-figure relative block max-w-full text-start"
             aria-haspopup={view.opens === "rest" ? "dialog" : undefined}
             onClick={onOpen}
           >
+            <span className="sr-only">{spoken}</span>
             {figure}
           </button>
         ) : (

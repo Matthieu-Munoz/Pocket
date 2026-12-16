@@ -21,6 +21,7 @@ import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { groupVars, iconOf, PENCIL, percent } from "./look";
+import { Spoken } from "./spoken";
 
 /** What the closed bar draws; a plan's line, a loan, _Hors plan_. */
 export type BarLook = Pick<
@@ -61,7 +62,6 @@ export function SpendingBar({
         type="button"
         aria-expanded={open}
         aria-controls={id}
-        aria-label={bar.spoken}
         data-track={level !== null || undefined}
         data-outline={outline || undefined}
         className={cx(
@@ -70,36 +70,38 @@ export function SpendingBar({
         )}
         onClick={onToggle}
       >
-        {over ? <span className="obj-hatch" /> : null}
-        {level !== null && level > 0 ? (
-          <span
-            data-bar-level=""
-            data-full={level >= 0.995 || undefined}
-            className={cx("obj-level", planned && "opacity-50")}
-            style={{ inlineSize: percent(level) }}
-          />
-        ) : null}
-        <Icon
-          name={iconOf(bar.icon)}
-          className={cx("[--icon-size:1.375rem]!", planned && "text-pencil")}
-        />
-        <span className="flex min-w-0 flex-1 flex-col gap-x-3 @min-[17.5rem]/bars:flex-row @min-[17.5rem]/bars:items-center">
-          <span
-            className={cx(
-              "min-w-0 flex-1 text-[1rem]/[1.5rem] wrap-anywhere",
-              planned
-                ? "font-normal text-pencil [font-variation-settings:var(--pencil-amount-body-font-variation-settings)]"
-                : "font-[550]",
-            )}
-          >
-            {bar.name}
-          </span>
-          {bar.end ? (
-            <span className="text-[0.9375rem]/[1.5rem] text-pencil">
-              {bar.end}
-            </span>
+        <Spoken name={bar.spoken}>
+          {over ? <span className="obj-hatch" /> : null}
+          {level !== null && level > 0 ? (
+            <span
+              data-bar-level=""
+              data-full={level >= 0.995 || undefined}
+              className={cx("obj-level", planned && "opacity-50")}
+              style={{ inlineSize: percent(level) }}
+            />
           ) : null}
-        </span>
+          <Icon
+            name={iconOf(bar.icon)}
+            className={cx("[--icon-size:1.375rem]!", planned && "text-pencil")}
+          />
+          <span className="flex min-w-0 flex-1 flex-col gap-x-3 @min-[17.5rem]/bars:flex-row @min-[17.5rem]/bars:items-center">
+            <span
+              className={cx(
+                "min-w-0 flex-1 text-[1rem]/[1.5rem] wrap-anywhere",
+                planned
+                  ? "font-normal text-pencil [font-variation-settings:var(--pencil-amount-body-font-variation-settings)]"
+                  : "font-[550]",
+              )}
+            >
+              {bar.name}
+            </span>
+            {bar.end ? (
+              <span className="text-[0.9375rem]/[1.5rem] text-pencil">
+                {bar.end}
+              </span>
+            ) : null}
+          </span>
+        </Spoken>
       </button>
       <div
         id={id}

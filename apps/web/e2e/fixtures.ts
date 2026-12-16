@@ -313,7 +313,7 @@ export function homePocket(page: Page, label?: string): Locator {
 
 /** This month's figure, the button that opens _D’où vient ton reste_. */
 export function homeForecast(page: Page): Locator {
-  return page.getByRole("button", { name: /^(Reste à dépenser|Il manque)/ });
+  return page.getByRole("button", { name: /Voir le calcul\.$/ });
 }
 
 /**

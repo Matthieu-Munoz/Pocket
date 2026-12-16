@@ -8,6 +8,7 @@ import {
 import { CrossFade } from "@/ui/system/cross-fade";
 import { Icon } from "@/ui/system/icon";
 import { iconOf } from "./look";
+import { Spoken } from "./spoken";
 
 /**
  * The pocket's second page (pocket-objects § Account rows in the pocket):
@@ -43,37 +44,38 @@ export function PocketAccountRows({
             <button
               type="button"
               className="state-layer focus-inset flex min-h-pocket-row w-full items-center gap-2.75 rounded-slip py-1.25 ps-3 pe-2 text-start"
-              aria-label={row.spoken}
               aria-haspopup="dialog"
               onClick={() => onOpen(row.id)}
             >
-              <Icon
-                name={iconOf(row.icon)}
-                className="[--icon-size:1.375rem]!"
-              />
-              <span className="flex min-w-0 flex-1 flex-col @min-[17.5rem]/pocket:flex-row @min-[17.5rem]/pocket:items-center @min-[17.5rem]/pocket:gap-2">
-                <span className="min-w-0 flex-1 text-[1rem]/[1.3125rem] font-medium wrap-anywhere">
-                  {row.name}
-                </span>
-                <span className="min-w-0 @min-[17.5rem]/pocket:text-end">
-                  <span className="block text-amount-account num-ink">
-                    <CrossFade quiet text={row.today} align="end" />
+              <Spoken name={row.spoken}>
+                <Icon
+                  name={iconOf(row.icon)}
+                  className="[--icon-size:1.375rem]!"
+                />
+                <span className="flex min-w-0 flex-1 flex-col @min-[17.5rem]/pocket:flex-row @min-[17.5rem]/pocket:items-center @min-[17.5rem]/pocket:gap-2">
+                  <span className="min-w-0 flex-1 text-[1rem]/[1.3125rem] font-medium wrap-anywhere">
+                    {row.name}
                   </span>
-                  {row.planned !== null ? (
-                    <span className="obj-note block text-[0.875rem]/[1.125rem]">
-                      {row.until ? `${row.until} ` : null}
-                      <span className="num-pencil">
-                        <CrossFade quiet text={row.planned} align="end" />
-                      </span>
+                  <span className="min-w-0 @min-[17.5rem]/pocket:text-end">
+                    <span className="block text-amount-account num-ink">
+                      <CrossFade quiet text={row.today} align="end" />
                     </span>
-                  ) : null}
+                    {row.planned !== null ? (
+                      <span className="obj-note block text-[0.875rem]/[1.125rem]">
+                        {row.until ? `${row.until} ` : null}
+                        <span className="num-pencil">
+                          <CrossFade quiet text={row.planned} align="end" />
+                        </span>
+                      </span>
+                    ) : null}
+                  </span>
                 </span>
-              </span>
-              <Icon
-                name="chevron_right"
-                size={20}
-                className="-ms-1 opacity-75"
-              />
+                <Icon
+                  name="chevron_right"
+                  size={20}
+                  className="-ms-1 opacity-75"
+                />
+              </Spoken>
             </button>
           </li>
         ))}

@@ -8,7 +8,6 @@ import {
   HOME_COPY,
   type Id,
   type IsoDate,
-  type Line,
   type MonthKey,
   type MonthStartRule,
   type PotPaymentLine,
@@ -17,7 +16,6 @@ import {
   type Transaction,
   type TransactionUpsert,
 } from "@pocket/shared";
-import { potOptionLabel } from "@/ui/add/draft";
 
 /** A pot as Home's pot-paid bills read it: its name and what it can still cover. */
 export type HomePot = { id: Id; name: string; available: Cents };
@@ -164,21 +162,6 @@ export function validateCorrection(
     paidFromPotId: stored.paidFromPotId,
     tags: stored.tags,
   };
-}
-
-/**
- * A pot-paid bill's upcoming row (patterns § Provision): _Payé avec la poche
- * Provision assurance auto_ under its name, and the same words in its spoken
- * sentence. Null for a bill its pot doesn't pay.
- */
-export function upcomingPot(
-  line: Pick<Line, "paidFromPotId">,
-  pots: readonly Pick<HomePot, "id" | "name">[],
-): { text: string; spoken: string } | null {
-  const pot = pots.find((p) => p.id === line.paidFromPotId);
-  if (!pot) return null;
-  const text = potOptionLabel(pot.name);
-  return { text, spoken: `${text.charAt(0).toLowerCase()}${text.slice(1)}` };
 }
 
 /**
