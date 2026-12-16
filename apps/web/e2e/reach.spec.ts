@@ -78,7 +78,7 @@ test("every page can be reached by clicks from Accueil at 390 px", async ({
     if (url === "/") {
       await homeForecast(page).click();
       const detail = page.getByRole("dialog", {
-        name: "D’où vient ce chiffre",
+        name: /^D’où vient /,
       });
       await detail
         .getByRole("button", { name: /^Reporté de novembre/ })

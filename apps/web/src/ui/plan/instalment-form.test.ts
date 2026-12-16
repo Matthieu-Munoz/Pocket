@@ -1,4 +1,9 @@
-import { type Id, type MonthKey, SCHEMA_MESSAGES } from "@pocket/shared";
+import {
+  type Cents,
+  type Id,
+  type MonthKey,
+  SCHEMA_MESSAGES,
+} from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld,
@@ -38,6 +43,22 @@ const ordinateur: InstalmentForm = {
 };
 
 describe("emptyInstalmentForm (plan.md § Instalment purchase)", () => {
+  it("a purchase tested in three is filled in: its name is left to give", () => {
+    const form = emptyInstalmentForm({
+      current: start.firstMonth,
+      groups: [],
+      defaultAccountId: null,
+      prefill: { total: 60000 as Cents, count: 3, dueDay: 10 },
+    });
+    expect(form).toMatchObject({
+      name: "",
+      mode: "count",
+      total: 60000,
+      count: "3",
+      dueDay: "10",
+    });
+  });
+
   it("counts months from this one, in the Prêts group, on the default account", () => {
     expect(start).toMatchObject({
       mode: "count",

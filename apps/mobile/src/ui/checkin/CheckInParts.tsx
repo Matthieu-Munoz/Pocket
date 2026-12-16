@@ -101,28 +101,41 @@ export function MonthLine({
   title,
   leftToSpend,
   perDay,
-  perDaySpoken,
+  spoken,
 }: {
   title: string;
-  leftToSpend: Cents;
-  perDay: string;
-  /** `perDay` with the figure in words, for TalkBack. */
-  perDaySpoken: string;
+  /** Null: the title says the figure (_Il manque 52,15 € en décembre_). */
+  leftToSpend: Cents | null;
+  perDay: string | null;
+  /** The whole, its figures in words, for TalkBack. */
+  spoken: string;
 }) {
   const { colors } = useTheme();
   return (
     <View
       accessible
-      accessibilityLabel={`${title}, ${spokenMoney(leftToSpend)}. ${perDaySpoken}.`}
+      accessibilityLabel={spoken}
       style={styles.monthLine}
       testID="checkin-month"
     >
-      <LabelAmountRow label={title} cents={leftToSpend} textRole="bodyMedium" />
-      <Text
-        style={[textStyle("bodySmall"), { color: colors.onSurfaceVariant }]}
-      >
-        {widenSeparators(perDay, textStyle("bodySmall"))}
-      </Text>
+      {leftToSpend === null ? (
+        <Text style={[textStyle("bodyMedium"), { color: colors.onSurface }]}>
+          {widenSeparators(title, textStyle("bodyMedium"))}
+        </Text>
+      ) : (
+        <LabelAmountRow
+          label={title}
+          cents={leftToSpend}
+          textRole="bodyMedium"
+        />
+      )}
+      {perDay === null ? null : (
+        <Text
+          style={[textStyle("bodySmall"), { color: colors.onSurfaceVariant }]}
+        >
+          {widenSeparators(perDay, textStyle("bodySmall"))}
+        </Text>
+      )}
     </View>
   );
 }

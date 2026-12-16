@@ -727,8 +727,9 @@ function SecondEntry() {
   const [said, setSaid] = useState("Maintiens +");
   // The tabs' own Add has it too while this page is open.
   useEffect(() => {
+    const tabs = testPurchase.get();
     testPurchase.set(() => setSaid(OBJECTS_COPY.test));
-    return () => testPurchase.set(null);
+    return () => testPurchase.set(tabs);
   }, []);
   const second = useSecondAction(
     useMemo(

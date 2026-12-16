@@ -5,6 +5,7 @@ import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { iconOf, PENCIL } from "./look";
+import { Spoken } from "./spoken";
 
 // The drawing's own units; it stretches to the card, its line doesn't.
 const SIZE = { width: 358, height: 112, top: 6, bottom: 40 } as const;
@@ -100,7 +101,13 @@ export function AccountPath({
     "obj-path flex w-full flex-col justify-between text-start text-on-surface";
   if (onReadDay)
     return (
-      <div className={box}>
+      <div
+        className={cx(
+          box,
+          // The slider is the whole drawing: the card shows its focus.
+          "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
+        )}
+      >
         {card}
         <input
           type="range"
@@ -120,11 +127,10 @@ export function AccountPath({
     <button
       type="button"
       className={box}
-      aria-label={view.spoken}
       aria-haspopup="dialog"
       onClick={onOpen}
     >
-      {card}
+      <Spoken name={view.spoken}>{card}</Spoken>
     </button>
   );
 }

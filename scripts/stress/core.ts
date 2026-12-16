@@ -407,7 +407,7 @@ export function judge(
   };
 }
 
-/** Figures by name (`leftToSpend 2026-12`, `account <id>`…), in cents. */
+/** Figures by name (`month 2026-12`, `account <id>`…), in cents. */
 export type Figures = Record<string, number>;
 
 /** Every figure that differs between two devices (or a device and the relay), to the cent. */
@@ -504,28 +504,45 @@ export function rowFigures(
   return out;
 }
 
+/** What Home says of its figure (`figureView`), and the sign its label carries. */
+const HERO_SIGN: Record<string, 1 | -1> = {
+  "Reste à dépenser": 1,
+  "Il manque": -1,
+  "Il restait": 1,
+  "Il a manqué": -1,
+};
+
 /**
- * Home's hero figure from its spoken label, for the month shown: the
- * current month's _Reste prévu au 4 janvier : 507 euros 85._ (`month` null), a
- * past month's _Reste à dépenser en octobre : …_ or a closed one's _Reste du
- * mois de novembre : …_. Exact to the cent; null when the screen shows no
- * hero for that month; NaN when two disagree.
+ * Home's figure from its spoken label, for the month on screen: the current
+ * month's _Reste à dépenser, 507 euros 85. Voir le calcul._ or _Il manque 52
+ * euros 15._, a past one's _Il restait …_ or _Il a manqué …_. The figure
+ * doesn't name its month, so the header must say it is `month` (_octobre_;
+ * null, the current one: _Décembre, …, en cours. Choisir un mois._, the sync
+ * status after it when there is one; `monthSwitcherText`). Signed, exact to the
+ * cent; null when the screen shows no figure for that month; NaN when two
+ * disagree.
  */
 export function heroFigure(
   labels: readonly string[],
   month: string | null,
 ): number | null {
+  const texts = labels.map(flat);
+  const shown = texts.some((text) => {
+    const m = /^(\S+?)(?: \d{4})?(?:,.*)?\. Choisir un mois\.$/.exec(text);
+    if (!m) return false;
+    return month === null
+      ? /, en cours[,.]/.test(text)
+      : (m[1] ?? "").toLowerCase() === month;
+  });
+  if (!shown) return null;
   const values: number[] = [];
-  for (const label of labels) {
+  for (const text of texts) {
     const m =
-      /^Reste (?:prévu au [^:]+|à dépenser en (\S+)|du mois (?:de |d’)(\S+)) ?: (.*)$/.exec(
-        flat(label),
+      /^(Reste à dépenser|Il manque|Il restait|Il a manqué),? (\d.*)$/.exec(
+        text,
       );
-    if (!m) continue;
-    const named = m[1] ?? m[2] ?? null;
-    if (named !== month) continue;
-    const cents = centsFromSpoken(m[3] ?? "");
-    if (cents !== null) values.push(cents);
+    const cents = m ? centsFromSpoken(m[2] ?? "") : null;
+    if (m && cents !== null) values.push((HERO_SIGN[m[1] ?? ""] ?? 1) * cents);
   }
   return one(values) ?? null;
 }

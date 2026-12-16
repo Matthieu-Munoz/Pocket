@@ -110,7 +110,7 @@ export function LevelCard({ view, wide = view.wide, onPress }: LevelCardProps) {
       >
         {view.below ? (
           <FadedHatch ground={group.container} whole />
-        ) : view.level ? (
+        ) : view.level !== null ? (
           <SlantedLevel level={view.level} color={group.fill} slant={3} />
         ) : null}
       </View>

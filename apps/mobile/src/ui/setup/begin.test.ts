@@ -14,7 +14,16 @@ import {
   type FirstMonthStore,
   firstMonthStore,
 } from "../home/first-month-store";
-import { beginBody, beginTotal, emptyDraft, isTicked, lineText } from "./begin";
+import {
+  amountOf,
+  beginBody,
+  beginStrip,
+  beginTotal,
+  emptyDraft,
+  isTicked,
+  lineText,
+  otherRows,
+} from "./begin";
 
 const d = (date: string) => date as IsoDate;
 const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
@@ -127,6 +136,82 @@ describe("what changes on the step", () => {
     expect(left({ amounts: new Map([[s.ids.telephone, 2000]]) })).toBe(
       108000 - 20300,
     );
+  });
+
+  /** The step's rows added up, and the pinned figure they must give. */
+  const sums = (s: FirstMonthStore, draft = emptyDraft) => {
+    const step = preview(s, today);
+    const ctx = { today, now: nowOf(today), deviceId: newId(), newId };
+    const others = otherRows(s.store.state, step, draft, ctx);
+    const rows =
+      step.lines
+        .filter((l) => isTicked(l, draft))
+        .reduce(
+          (sum, l) => sum + (l.kind === "income" ? 1 : -1) * amountOf(l, draft),
+          beginTotal(step, draft),
+        ) +
+      others.pots.reduce((sum, p) => sum + p.amount, 0) -
+      others.planned;
+    return { others, rows, pinned: result(s, beginBody(step, draft), today) };
+  };
+
+  it("what the lines still plan makes the rows add up to the figure, and to Home's", async () => {
+    const s = await firstMonthStore(today);
+    const changed = {
+      ...emptyDraft,
+      ticks: new Map([[s.ids.telephone, false]]),
+      balances: new Map([[s.ids.especes, 2000]]),
+      amounts: new Map([[s.ids.epargne, 15000]]),
+    };
+    for (const draft of [emptyDraft, changed]) {
+      const { others, rows, pinned } = sums(s, draft);
+      // 300 € over 21 of the month's 31 days.
+      expect(others).toEqual({ planned: 20300, pots: [] });
+      expect(rows).toBe(pinned);
+    }
+    await confirm(s, beginBody(preview(s, today), changed), today);
+  });
+
+  it("a bill paid from a pot: what the pot covers is a row, so the rows still add up", async () => {
+    const s = await firstMonthStore(today);
+    const { telephone, pot } = s.ids;
+    await s.api.linesPatch({
+      params: { id: telephone },
+      body: { paidFromPotId: pot },
+    });
+    // The pot is empty: the bill is the month's.
+    const empty = sums(s);
+    expect(empty.others.pots).toEqual([]);
+    expect(empty.rows).toBe(empty.pinned);
+    const hold = (startingBalance: number) =>
+      s.api.potsPatch({ params: { id: pot }, body: { startingBalance } });
+    await hold(1000);
+    const short = sums(s);
+    expect(short.pinned).toBe(108400 - 20300 + 1000);
+    expect(short.others.pots).toEqual([
+      { id: pot, name: "Voyage", amount: 1000 },
+    ]);
+    expect(short.rows).toBe(short.pinned);
+    await hold(400000);
+    const full = sums(s);
+    expect(full.others.pots[0]?.amount).toBe(1600);
+    expect(full.rows).toBe(full.pinned);
+    const unticked = sums(s, {
+      ...emptyDraft,
+      ticks: new Map([[telephone, false]]),
+    });
+    expect(unticked.others.pots).toEqual([]);
+    expect(unticked.rows).toBe(unticked.pinned);
+    await confirm(s, beginBody(preview(s, today), emptyDraft), today);
+  });
+
+  it("the pinned figure: Il manque and a positive amount below zero", () => {
+    expect(beginStrip(88100)).toEqual({
+      label: "Reste à dépenser aujourd’hui",
+      amount: 88100,
+    });
+    expect(beginStrip(0).label).toBe("Reste à dépenser aujourd’hui");
+    expect(beginStrip(-5215)).toEqual({ label: "Il manque", amount: 5215 });
   });
 
   it("sends only what changed, and every balance", async () => {

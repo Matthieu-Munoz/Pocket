@@ -2,14 +2,13 @@
 
 import {
   type Cents,
-  HOME_COPY,
   OBJECTS_COPY,
   type PurchaseInput,
   type PurchaseWhen,
   purchaseView,
 } from "@pocket/shared";
-import { type CSSProperties, useEffect, useId, useState } from "react";
-import { displayAmount, rawCents, typeAmount } from "@/ui/add/amount";
+import { type CSSProperties, useEffect, useState } from "react";
+import { rawCents } from "@/ui/add/amount";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { createSettler } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
@@ -19,6 +18,7 @@ import {
   type SegmentedOptions,
 } from "@/ui/system/segmented-buttons";
 import { useValueFade } from "@/ui/system/use-value-motion";
+import { AmountEntry } from "./amount-entry";
 import { percent } from "./look";
 import { SheetActions } from "./sheet-rows";
 
@@ -43,12 +43,10 @@ export function PurchaseSheet({
   /** _C’est déjà acheté_: logged at once. */
   onBought: (test: PurchaseTest) => void;
 }) {
-  const uid = useId();
   const [raw, setRaw] = useState("");
   const [when, setWhen] = useState<PurchaseWhen>(start);
   const test = { amount: rawCents(raw) ?? 0, when };
   const view = purchaseView(input, test);
-  const shown = displayAmount(raw);
   const verdict = useValueFade<HTMLParagraphElement>(view.verdict);
 
   // Spoken once typing pauses, not at every digit.
@@ -57,36 +55,9 @@ export function PurchaseSheet({
   useEffect(() => settler.push(view.verdict), [settler, view.verdict]);
   useEffect(() => settler.cancel, [settler]);
 
-  const figure = "obj-entry";
   return (
     <div className="text-on-surface">
-      <label
-        htmlFor={`${uid}-price`}
-        className="flex items-baseline justify-center gap-2 text-pencil"
-        style={{ "--chars": Math.max(1, shown.length) + 2 } as CSSProperties}
-      >
-        <span className="sr-only">{HOME_COPY.amount}</span>
-        <input
-          id={`${uid}-price`}
-          data-sheet-focus=""
-          inputMode="decimal"
-          autoComplete="off"
-          placeholder="0"
-          size={Math.max(1, shown.length)}
-          value={shown}
-          className={cx(
-            figure,
-            "max-w-full min-w-[1ch] rounded-small bg-transparent text-end caret-primary outline-none [field-sizing:content] placeholder:text-pencil-line placeholder:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary",
-          )}
-          onChange={(event) => {
-            const step = typeAmount(event.target.value);
-            if ("raw" in step) setRaw(step.raw);
-          }}
-        />
-        <span aria-hidden className={figure}>
-          €
-        </span>
-      </label>
+      <AmountEntry raw={raw} onRaw={setRaw} />
       <p
         ref={verdict}
         className={cx(

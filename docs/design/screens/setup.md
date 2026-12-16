@@ -213,6 +213,7 @@ Owner round 4, [design § 1.3](../../superpowers/specs/2026-12-15-owner-round-4-
 - **The month's last five days** add _Déjà reçu pour janvier ?_: the income due in the next month's first five days, unticked. Ticked, its amount (editable, to what was really received) leaves the figure and counts as January's, moving no balance.
 - **Nothing left to come:** _Rien d’autre n’est prévu ce mois-ci._ in place of the help, the balances and _Commencer_.
 - **What the lines still plan**, when there are any, is one more row under the dated ones: _Dépenses au fil du mois, encore prévues_, pencil, signed, not tickable and without `✎`. It is what Home takes off too, so the rows add up to the pinned figure. (The example above has no such line.)
+- **A bill paid from a pot** keeps its full amount on its own row. One more row per pot, before the spending lines', gives back what the pot can cover of the ticked ones: _Payé avec la poche Voyage_, pencil, signed (_+16 €_), not tickable and without `✎`. The pot's money is not in the balances above, and the pinned figure only takes off what the pot can't cover.
 - **The pinned figure** is the save itself run in memory, so it follows every tick, balance and amount, and is exactly what Home shows next. Below zero it reads _Il manque_ and a positive amount, as on Home.
 - Nothing is stored before _Commencer_, which records the start (the moment, the opening, the lines unticked) in one write and finishes setup.
 - From 130 % text each figure goes under its name.

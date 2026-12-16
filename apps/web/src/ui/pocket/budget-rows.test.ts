@@ -12,7 +12,6 @@ import {
   countsForNote,
   planLineHref,
   splitFigures,
-  upcomingPot,
   validateCorrection,
   validateDefaults,
   validatePotLine,
@@ -274,14 +273,6 @@ describe("a pot-paid bill on Home (W2: patterns § Provision)", () => {
   const pots = [
     { id: POT, name: "Provision assurance auto", available: 11668 },
   ];
-
-  it("its upcoming row says which pot pays it", () => {
-    expect(upcomingPot({ paidFromPotId: POT }, pots)).toEqual({
-      text: "Payé avec la poche Provision assurance auto",
-      spoken: "payé avec la poche Provision assurance auto",
-    });
-    expect(upcomingPot({ paidFromPotId: null }, pots)).toBe(null);
-  });
 
   it("_Valider_'s line: what the pot covers, or the shortfall", () => {
     const pot = pots[0] ?? null;

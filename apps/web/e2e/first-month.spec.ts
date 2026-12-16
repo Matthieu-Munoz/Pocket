@@ -14,7 +14,6 @@ import {
   expect,
   expectAccessible,
   expectNoSidewaysScroll,
-  homeAvailable,
   homeForecast,
   shotsDir,
   skipShots,
@@ -28,7 +27,7 @@ import {
   worldTransaction,
 } from "./store";
 
-const { accounts: A, lines: L } = exampleIds;
+const { accounts: A, lines: L, pots: P } = exampleIds;
 const DEC = "2026-12" as MonthKey;
 const SET_UP = "2026-12-06T10:00:00.000Z";
 
@@ -40,6 +39,11 @@ const pinned = (page: Page) =>
     .filter({ hasText: "Reste à dépenser aujourd’hui" });
 const line = (page: Page, name: string) =>
   page.getByRole("checkbox", { name: new RegExp(`^${name}, `) });
+/** The step's last row: what the spending lines still plan. */
+const stillPlanned = (page: Page) =>
+  main(page)
+    .getByRole("listitem")
+    .filter({ hasText: "Dépenses au fil du mois, encore prévues" });
 const snackbar = (page: Page) =>
   page.getByRole("status").filter({ hasText: "Ton mois part d’aujourd’hui" });
 
@@ -81,6 +85,34 @@ async function shoot(page: Page, name: string) {
   await page.emulateMedia({ colorScheme: "light" });
 }
 
+test.describe("setup's last step, a bill its pot pays", () => {
+  const world = firstMonthWorld({ current: 115000, cash: 5000 });
+  test.use({
+    seed: {
+      ...world,
+      lines: world.lines.map((l) =>
+        l.id === L.telephone ? { ...l, paidFromPotId: P.epargneGenerale } : l,
+      ),
+    },
+  });
+
+  test("one more row gives back what the pot covers: 1 200 − 16 − 100 + 16 − 203 = 897 € @2026-12-15", async ({
+    page,
+  }) => {
+    await openStep(page);
+    await expect(
+      main(page)
+        .getByRole("listitem")
+        .filter({ hasText: "Payé avec la poche Épargne générale" }),
+    ).toContainText("+16 €");
+    await expect(stillPlanned(page)).toContainText("−203 €");
+    await expectAccessible(page, "setup step 6, a pot-paid bill");
+    await expectNoSidewaysScroll(page, "setup step 6, a pot-paid bill", 195);
+    await shoot(page, "setup-step-6-pot");
+    await begin(page, "897,00 €");
+  });
+});
+
 test.describe("setup's last step", () => {
   test.use({ seed: firstMonthWorld({ current: 115000, cash: 5000 }) });
 
@@ -95,6 +127,8 @@ test.describe("setup's last step", () => {
     await expect(main(page)).toContainText("Sur tes comptes aujourd’hui");
     await expect(main(page)).toContainText("1 200,00 €");
     await expect(pinned(page)).toContainText("881,00 €");
+    // 300 € over 21 of 31 days: 1 200 − 16 − 100 − 203 = 881.
+    await expect(stillPlanned(page)).toContainText("−203 €");
     // What was due before today is in the balances: not listed.
     await expect(page.getByRole("checkbox")).toHaveCount(2);
     await expect(line(page, "Téléphone")).toBeChecked();
@@ -132,10 +166,9 @@ test.describe("setup's last step", () => {
     await shoot(page, "setup-step-6-balance");
     await begin(page, "881,00 €");
 
-    await expect(homeAvailable(page)).toContainText("1 084,00 €");
     // Home: the opening leads the breakdown.
     await homeForecast(page).click();
-    const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
+    const detail = page.getByRole("dialog", { name: /^D’où vient / });
     await expect(detail).toContainText("Sur tes comptes au 15 décembre");
     await expect(detail).not.toContainText("Revenus attendus");
     await expectAccessible(page, "Home, the first month's breakdown");
@@ -194,7 +227,7 @@ test.describe("setup's last step", () => {
     await page.getByRole("button", { name: "Enregistrer" }).first().click();
     await expect(page).not.toHaveURL(/\/add/);
     await page.goto("/");
-    await expect(homeAvailable(page)).toContainText("1 084,00 €");
+    await expect(homeForecast(page)).toContainText("881,00 €");
     // Listed, as from before Pocket; not in its line's list.
     await page.goto("/activity");
     await expect(main(page)).toContainText("Avant Pocket");
@@ -235,7 +268,7 @@ test.describe("setup's last step", () => {
     await page.getByRole("button", { name: "Enregistrer" }).first().click();
     await expect(page).not.toHaveURL(/\/add/);
     await page.goto("/");
-    await expect(homeAvailable(page)).toContainText("1 100,00 €");
+    await expect(homeForecast(page)).toContainText("897,00 €");
     await waitForPush(page);
     const [row] = (await relayState(pocketOf(page)))
       .all("transaction")
@@ -340,13 +373,14 @@ test.describe("setup's last step", () => {
       "2026-12-31" as IsoDate,
     );
     await page.goto("/");
-    await expect(homeAvailable(page)).toContainText("1 200,00 €");
+    await expect(homeForecast(page)).toContainText("1 152,00 €");
   });
 });
 
 test.describe("the restart of a first month under way", () => {
   // Set up before the start existed: Salaire and Loyer are waiting to be
-  // confirmed, 42 € of Courses typed on the 10th. 2 400 − 896 − 42 = 1 462 €.
+  // confirmed, 42 € of Courses typed on the 10th. 2 400 − 896 − 42 − 258 still
+  // planned for Courses = 1 204 €.
   test.use({
     seed: firstMonthWorld({
       setupDoneAt: SET_UP,
@@ -371,7 +405,7 @@ test.describe("the restart of a first month under way", () => {
   }) => {
     await page.goto("/");
     await expect(offer(page)).toBeVisible();
-    await expect(homeAvailable(page)).toContainText("1 462,00 €");
+    await expect(homeForecast(page)).toContainText("1 204,00 €");
     await expectAccessible(page, "Home, the restart's offer");
     await expectNoSidewaysScroll(page, "Home, the restart's offer", 195);
     await shoot(page, "restart-offer");
@@ -388,7 +422,7 @@ test.describe("the restart of a first month under way", () => {
     await shoot(page, "restart-step");
     await page.getByRole("button", { name: "Repartir d’aujourd’hui" }).click();
     await expect(page).toHaveURL("/");
-    await expect(homeAvailable(page)).toContainText("1 084,00 €");
+    await expect(homeForecast(page)).toContainText("881,00 €");
     await expect(page.getByText("Ton mois part d’aujourd’hui")).toBeVisible();
     await expect(offer(page)).toHaveCount(0);
     await shoot(page, "restart-done");
@@ -400,7 +434,7 @@ test.describe("the restart of a first month under way", () => {
     await shoot(page, "restart-activity");
     await page.goBack();
     await page.getByRole("button", { name: "Annuler" }).click();
-    await expect(homeAvailable(page)).toContainText("1 462,00 €");
+    await expect(homeForecast(page)).toContainText("1 204,00 €");
     await expect(offer(page)).toBeVisible();
     await waitForPush(page);
     const state = await relayState(pocketOf(page));
@@ -414,7 +448,7 @@ test.describe("the restart of a first month under way", () => {
     await offer(page).getByRole("button", { name: "Plus tard" }).click();
     await expect(offer(page)).toHaveCount(0);
     await page.reload();
-    await expect(homeAvailable(page)).toContainText("1 462,00 €");
+    await expect(homeForecast(page)).toContainText("1 204,00 €");
     await expect(offer(page)).toHaveCount(0);
     await page.goto("/settings");
     await expect(page.getByText("Possible jusqu’au 4 janvier")).toBeVisible();
@@ -536,7 +570,7 @@ test.describe("the restart of a first month under way", () => {
       window.dispatchEvent(new Event("online"));
     });
     await expect(page).toHaveURL("/", { timeout: 90_000 });
-    await expect(homeAvailable(page)).toContainText("784,00 €");
+    await expect(homeForecast(page)).toContainText("581,00 €");
     await expect(offer(page)).toHaveCount(0);
     await expect(snackbar(page)).toHaveCount(0);
     await page.goto("/settings");

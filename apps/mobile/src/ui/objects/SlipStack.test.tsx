@@ -11,12 +11,14 @@ import {
   motionOff,
   named,
   press,
+  timed,
 } from "./testing";
 
 vi.mock("react-native", () => import("./testing").then((m) => m.reactNative));
 vi.mock("react-native-reanimated", () =>
   import("./testing").then((m) => m.reanimated()),
 );
+vi.mock("expo-router", () => ({ useIsFocused: () => true }));
 vi.mock("../plan/useOnline", () => ({
   writeErrorMessage: () => "Le serveur ne répond pas.",
 }));
@@ -72,6 +74,7 @@ const frame = () => live(() => new Promise((r) => setTimeout(r, 0)));
 beforeEach(() => {
   drawn.length = 0;
   focused.length = 0;
+  timed.length = 0;
   motionOff.current = true;
   device.fontScale = 1;
   vi.stubGlobal("requestAnimationFrame", (run: () => void) => run());
@@ -89,9 +92,9 @@ describe("the slips", () => {
     />
   );
 
-  it("are a group, the front one first in the tree", () => {
+  it("come after their heading, the front one first in the tree", () => {
     const tree = render(all([bill, pot, week]));
-    expect(named("À faire, 3")).toBeDefined();
+    expect(named("À faire, 3").accessibilityRole).toBe("header");
     const said = tree.nodes
       .map((n) => n.props.accessibilityLabel)
       .filter(Boolean);
@@ -239,6 +242,34 @@ describe("the slips", () => {
       ).toBeDefined();
       await root.unmount();
     });
+  });
+
+  it("goes down by its own height, taller with larger text", async () => {
+    motionOff.current = false;
+    vi.useFakeTimers();
+    const root = await mount(all([bill, pot]));
+    const card = () =>
+      last((p, type) => type === "Animated.View" && p.onLayout !== undefined);
+    await live(() =>
+      (card().onLayout as (e: unknown) => void)({
+        nativeEvent: { layout: { width: 344, height: 190 } },
+      }),
+    );
+    await live(() => press(named("Valider Électricité")));
+    expect(timed).toEqual([190]);
+    await root.unmount();
+    vi.useRealTimers();
+  });
+
+  it("a condition that lasts shows its slip again, newly read", async () => {
+    const short = slip("short", "Il manque 52,15 €");
+    const root = await mount(all([short, pot]));
+    await live(() => press(named("Valider Il manque 52,15 €")));
+    // The data hasn't followed yet.
+    expect(front()).toBe("Reprendre 180 €");
+    await root.rerender(all([slip("short", "Il manque 20 €"), pot]));
+    expect(front()).toBe("Il manque 20 €");
+    await root.unmount();
   });
 
   it("comes back in its place after an undo", async () => {

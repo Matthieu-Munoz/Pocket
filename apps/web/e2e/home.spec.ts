@@ -1,17 +1,16 @@
 // Home on the example world (home.md), the clock pinned to Thursday
-// 10 December 2026 (the seeded project): the golden figures,
-// validate, skip and move money with their undo, axe on each state, and the
-// screenshots of every Phase 3 state.
+// 10 December 2026 (the seeded project): what it draws, what each part opens,
+// what waits in the pocket's mouth, a purchase tested, a whole day offline and
+// back, axe on each state and the screenshots.
 //
 // Local-first (plan, Task WT1): every test's browser holds its own Pocket's
 // store, seeded with the example world through the relay; a change made
-// "elsewhere" goes through the relay too (`runOnRelay`), then a reload pulls
-// it. Writes are local, so nothing here can lose a server's answer.
+// "elsewhere" goes through the relay too (`runOnRelay`). Writes are local, so
+// nothing here can lose a server's answer.
 import type { Locator, Page } from "@playwright/test";
 import { sql } from "@pocket/db";
 import type { IsoDate } from "@pocket/shared";
 import {
-  type ExampleWorld,
   exampleIds,
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
@@ -19,11 +18,9 @@ import { openDb } from "./db";
 import {
   expect,
   expectAccessible,
-  homePocket as hero,
-  homeAvailable,
   homeForecast,
+  homePocket,
   shotsDir,
-  skipShots,
   test,
 } from "./fixtures";
 import { movesDone, relayState, runOnRelay } from "./store";
@@ -32,6 +29,7 @@ import { movesDone, relayState, runOnRelay } from "./store";
 test.use({ seed: exampleWorld });
 
 const TODAY = "2026-12-10" as IsoDate;
+const LINES = "Dépenses au fil du mois";
 
 /**
  * The live validations (`source: due`) of `line` for `month` the relay
@@ -75,11 +73,6 @@ function spendElsewhere(pocketId: string, id: string, amount: number) {
   );
 }
 
-/** Available before reserving the remainder of each flexible line. */
-async function expectAvailable(page: Page, amount: string) {
-  await expect(homeAvailable(page)).toContainText(amount);
-}
-
 async function settle(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addStyleTag({
@@ -89,144 +82,182 @@ async function settle(page: Page) {
   await page.waitForTimeout(300);
 }
 
-async function shoot(page: Page, name: string, folder = "p3-web-home") {
-  const dir = shotsDir(folder);
-  if (!dir) return skipShots(page, { width: 1280, height: 900 });
-  for (const width of [390, 1440]) {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+/** The page at the owner's five widths, or a phone and a desktop. */
+async function shoot(page: Page, name: string, widths = [390, 1440]) {
+  const dir = shotsDir("home-web");
+  // Not `skipShots`: it reduces motion, and what follows may watch some.
+  if (!dir) return page.setViewportSize({ width: 1280, height: 900 });
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await settle(page);
       await page.screenshot({
         path: `${dir}/${name}-${width}-${scheme}.png`,
-        fullPage: true,
+        // A dialog is drawn on the window, not on the page.
+        fullPage: (await page.locator("dialog[open]").count()) === 0,
       });
     }
   }
-  await page.emulateMedia({ colorScheme: "light" });
+  await page.emulateMedia({
+    colorScheme: "light",
+    reducedMotion: "no-preference",
+  });
   await page.setViewportSize({ width: 1280, height: 900 });
 }
 
-/** A row of a Home section, by the line's name. */
-function row(page: Page, section: string, name: string): Locator {
-  return page
-    .getByRole("region", { name: section })
-    .getByRole("listitem")
-    .filter({ hasText: name });
-}
+const snackbar = (page: Page): Locator =>
+  page.getByRole("status").filter({ hasText: /\S/ }).last();
+const front = (page: Page) => page.locator("[data-slip-front]");
+const slipButton = (page: Page) => front(page).locator("[data-slip-do]");
+const ticket = (page: Page, name: string) =>
+  page
+    .getByRole("region", { name: "À venir" })
+    .getByRole("button", { name: new RegExp(`^${name}`) });
+/** A spending line's bar: the button that opens it. */
+const bar = (page: Page, name: string) =>
+  page
+    .getByRole("region", { name: LINES })
+    .getByRole("button", { name: new RegExp(`^${name}, `) });
+const panel = (page: Page, name: string) =>
+  page.getByRole("region", { name: LINES }).getByRole("group", { name });
+const add = (page: Page) =>
+  page
+    .getByRole("link", { name: "Ajouter une dépense" })
+    .filter({ visible: true })
+    .first();
 
-function snackbar(page: Page): Locator {
-  return page.getByRole("status").filter({ hasText: /\S/ }).last();
-}
+const tab = (page: Page, name: string) =>
+  page
+    .getByRole("navigation", { name: "Navigation principale" })
+    .getByRole("link", { name, exact: true })
+    .filter({ visible: true });
+/** What is drawn in the bars under `root` whose corners aren't their bar's. */
+const squareFills = (root: Locator) =>
+  root.evaluate((el) =>
+    [...el.querySelectorAll(".obj-bar")].flatMap((bar) =>
+      [...bar.querySelectorAll(".obj-level, .obj-hatch")]
+        .filter(
+          (fill) =>
+            getComputedStyle(fill).borderRadius !==
+            getComputedStyle(bar).borderRadius,
+        )
+        .map(() => bar.textContent),
+    ),
+  );
 
-test("the golden figures for décembre", async ({ page }) => {
+/** Presses twice in one task, before React renders anything. */
+const twice = (button: Locator) =>
+  button.evaluate((el: HTMLElement) => {
+    el.click();
+    el.click();
+  });
+
+test("décembre: the figure, what waits, the lines, what comes and the accounts", async ({
+  page,
+}) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/Accueil/);
-  const forecast = homeForecast(page);
-  await expect(forecast).toContainText("507,85 €");
-  await expect(hero(page)).toContainText("Au 4 janvier si tu suis le plan");
-  await expect(forecast).toHaveAccessibleName(
-    /Reste prévu au 4 janvier\s: 507 euros 85.*785 euros 65 disponibles moins 277 euros 80 prévus/,
-  );
-  await expect(homeAvailable(page)).toHaveText(
-    "785,65 € disponibles − 277,80 € prévus",
-  );
-  const pace = hero(page).getByRole("button", {
-    name: /Par jour, pendant 26 jours.*19 euros 53 par jour/,
-  });
-  await expect(pace).toContainText("Par jour, pendant 26 jours");
-  // 507,85 ÷ 26, then × 4 up to Sunday.
-  await expect(pace).toContainText("19,53 €");
-  await expect(pace).toContainText("78,13 €");
-  await expect(
-    page.getByRole("heading", { name: "Dépenses au fil du mois" }),
-  ).toBeVisible();
-  const courses = row(page, "Dépenses au fil du mois", "Courses");
-  await expect(courses.getByTestId("line-remaining")).toHaveText(
-    "13 € restants",
-  );
-  await expect(courses).toContainText("Cette semaine");
-  await expect(courses.getByTestId("line-spent")).toHaveText("22,00 €");
-  const size = (amount: Locator) =>
-    amount.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
-  expect(await size(courses.getByTestId("line-remaining"))).toBeGreaterThan(
-    await size(courses.getByTestId("line-spent")),
-  );
-  await expect(courses).toContainText("sur 35 €");
-  await expect(courses).toContainText("64,30 € sur 155 € ce mois-ci");
-  const sorties = row(page, "Dépenses au fil du mois", "Sorties");
-  await expect(sorties.getByTestId("line-remaining")).toHaveText(
-    "20 € de dépassement",
-  );
-  expect((await sorties.textContent())?.match(/20\s*€/g)).toHaveLength(1);
-  await expect(sorties).not.toContainText("+20 €");
-  await expect(row(page, "Dépenses au fil du mois", "Cadeaux")).toContainText(
-    "dont 30 € reportés de novembre",
-  );
-  await expect(row(page, "À venir ce mois-ci", "Électricité")).toContainText(
-    "68 €",
-  );
-  // Hors plan closes the spending it counts in (audit M3).
-  await expect(
-    page
-      .getByRole("region", { name: "Dépenses au fil du mois" })
-      .getByRole("listitem")
-      .last(),
-  ).toContainText("Hors plan");
-  await expect(row(page, "Dépenses au fil du mois", "Hors plan")).toContainText(
-    "42,50 €",
+  await expect(homeForecast(page)).toContainText("507,85 €");
+  const pocket = homePocket(page, "Reste à dépenser");
+  await expect(pocket).toContainText("19,53 €");
+  await expect(pocket).toContainText("78,13 €");
+  await expect(front(page)).toContainText("Électricité");
+  await expect(front(page)).toContainText("68 € aujourd’hui");
+  await expect(bar(page, "Sorties")).toContainText("dépassé");
+  await expect(bar(page, "Hors plan")).toContainText("3 dépenses");
+  await expect(page.locator("main .obj-bar .obj-level").first()).toBeVisible();
+  expect(await squareFills(page.locator("main"))).toEqual([]);
+  // Due today, it is a slip: never a ticket too.
+  await expect(ticket(page, "Téléphone")).toBeVisible();
+  await expect(ticket(page, "Électricité")).toHaveCount(0);
+  const accounts = page.getByRole("region", { name: "Comptes", exact: true });
+  await expect(accounts).toContainText("1 253,60 €");
+  await expect(accounts).toContainText("52,80 €");
+  await expect(accounts.getByRole("link", { name: /^Voyage/ })).toHaveAttribute(
+    "href",
+    `/accounts/pots/${exampleIds.pots.voyage}`,
   );
   await expectAccessible(page, "Home, décembre");
-  await shoot(page, "current");
+  await shoot(page, "current", [320, 390, 768, 1024, 1440]);
 });
 
-test.describe("weekly spending constrained by the month", () => {
-  // 133 € last Sunday and 22 € this week use all 155 € of December.
-  test.use({
-    seed: {
-      ...exampleWorld,
-      transactions: exampleWorld.transactions.map((transaction) =>
-        transaction.id === exampleIds.transactions.coursesDimanche
-          ? { ...transaction, amount: 13300 }
-          : transaction,
-      ),
-    },
-  });
-  test("weekly room does not hide an exhausted monthly budget", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    const courses = row(page, "Dépenses au fil du mois", "Courses");
-    await expect(courses).toContainText("13 € restants");
-    await expect(courses.getByText("Budget du mois épuisé")).toBeVisible();
-    await expect(courses.getByRole("link")).toHaveAccessibleName(
-      /Budget du mois épuisé/,
-    );
-  });
-});
-
-test("the first spending row clears the phone dock and starts above the desktop fold", async ({
+test("a phone shows the pocket and the first lines above the dock; from 840 two columns, this month only", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const first = page
-    .getByRole("region", { name: "Dépenses au fil du mois" })
-    .getByRole("listitem")
-    .first();
-  await expect(first).toBeVisible();
+  await expect(bar(page, "Courses")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  const dock = await page.locator("nav.pocket-dock").boundingBox();
-  const phone = await first.boundingBox();
-  if (!dock || !phone) throw new Error("Missing dock or spending row");
-  expect(phone.y).toBeGreaterThanOrEqual(0);
-  expect(phone.y + phone.height).toBeLessThanOrEqual(dock.y);
-  const dir = shotsDir("p3-web-home");
-  if (dir) await page.screenshot({ path: `${dir}/fold-390.png` });
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await expect(first).toBeInViewport();
-  if (dir) await page.screenshot({ path: `${dir}/fold-1280.png` });
+  const at = async (it: Locator) => {
+    const box = await it.boundingBox();
+    if (!box) throw new Error(`No box for ${it}`);
+    return box;
+  };
+  const dock = await at(page.locator("nav.pocket-dock"));
+  const first = await at(bar(page, "Courses"));
+  expect(first.y + first.height).toBeLessThanOrEqual(dock.y);
+  const upcoming = page.getByRole("region", { name: "À venir" });
+  expect((await at(upcoming)).y).toBeGreaterThan(first.y);
+
+  for (const [width, columns] of [
+    [768, 1],
+    [1024, 2],
+    [1440, 2],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    const pocket = await at(homePocket(page));
+    const beside = await at(upcoming);
+    if (columns === 1) {
+      expect(pocket.width).toBeLessThanOrEqual(540);
+      expect(beside.y).toBeGreaterThan(pocket.y + pocket.height);
+    } else {
+      expect(beside.x - (pocket.x + pocket.width)).toBeCloseTo(44, 0);
+    }
+  }
+  await page.goto("/?month=2026-11");
+  await expect(homePocket(page, "Il restait")).toBeVisible();
+  expect((await at(homePocket(page))).width).toBeLessThanOrEqual(540);
+});
+
+test("nothing scrolls sideways, from 390 down to 188 (200 % text)", async ({
+  page,
+}) => {
+  const overflow = () =>
+    page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      const wide = [...document.querySelectorAll("body *")]
+        .filter((el) => el.getBoundingClientRect().right > width + 0.5)
+        // Inside a container that scrolls or clips, it doesn't widen the page.
+        .filter((el) => {
+          for (
+            let p = el.parentElement;
+            p && p !== document.body;
+            p = p.parentElement
+          ) {
+            if (getComputedStyle(p).overflowX !== "visible") return false;
+          }
+          return true;
+        })
+        .slice(-4)
+        .map(
+          (el) =>
+            `${el.tagName.toLowerCase()}[${el.textContent?.slice(0, 30)}] in ${el.parentElement?.closest("[aria-label],section,header")?.getAttribute("aria-label") ?? el.parentElement?.closest("section,header")?.tagName} → ${Math.round(el.getBoundingClientRect().right)}`,
+        );
+      return { scroll: document.documentElement.scrollWidth, width, wide };
+    });
+  for (const url of ["/", "/?month=2026-11", "/?month=2027-01"])
+    for (const width of [390, 320, 188]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(url);
+      await expect(homePocket(page)).toBeVisible();
+      const o = await overflow();
+      expect(
+        o.scroll,
+        `${url} at ${width}: ${o.wide.join(" | ")}`,
+      ).toBeLessThanOrEqual(o.width);
+    }
 });
 
 /**
@@ -299,7 +330,7 @@ test("nothing shifts at 375 while Home loads (CLS under 0.01)", async ({
     await releaseSettings();
     await releaseRelay();
   }
-  await expectAvailable(page, "785,65 €");
+  await expect(homeForecast(page)).toContainText("507,85 €");
   await expect(apk).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(1000);
@@ -307,362 +338,6 @@ test("nothing shifts at 375 while Home loads (CLS under 0.01)", async ({
     () => (window as unknown as { __cls: number }).__cls,
   );
   expect(cls).toBeLessThan(0.01);
-});
-
-/** The right edge of `locator`'s box. */
-async function rightOf(locator: Locator): Promise<number> {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error(`No box for ${locator}`);
-  return box.x + box.width;
-}
-
-/** Home's amounts that must end on their section's right edge (04-layout § Alignment). */
-function sectionAmounts(page: Page) {
-  const amount = (section: string, name: string, text: string) => ({
-    label: `${name} ${text}`,
-    section: page.getByRole("region", { name: section }),
-    amount: row(page, section, name).getByText(text, { exact: true }),
-  });
-  return [
-    amount("Dépenses au fil du mois", "Courses", "13 € restants"),
-    amount("Dépenses au fil du mois", "Coiffeur", "25 € restants"),
-    amount("À venir ce mois-ci", "Électricité", "68 €"),
-    amount("À venir ce mois-ci", "Téléphone", "15,99 €"),
-    amount("Dépenses au fil du mois", "Hors plan", "42,50 €"),
-  ];
-}
-
-test("the amounts of every section end on one right edge", async ({ page }) => {
-  await page.goto("/");
-  for (const width of [390, 600, 1100, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    const amounts = sectionAmounts(page);
-    const lines = await rightOf(amounts[0]?.amount as Locator);
-    for (const { label, section, amount } of amounts) {
-      const end = await rightOf(amount);
-      // Each amount ends where its section's column ends…
-      expect(end, `${label} at ${width}`).toBeCloseTo(
-        await rightOf(section),
-        0,
-      );
-      // …so in one column, every section's amounts line up with the lines'.
-      if (width < 1100)
-        expect(end, `${label} at ${width}`).toBeCloseTo(lines, 0);
-    }
-  }
-  await page.setViewportSize({ width: 1280, height: 900 });
-});
-
-test("a row with Valider is as tall as the others (audit M2)", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const due = row(page, "À venir ce mois-ci", "Électricité");
-  const auto = row(page, "À venir ce mois-ci", "Téléphone");
-  for (const width of [390, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    const [a, b] = await Promise.all([due.boundingBox(), auto.boundingBox()]);
-    expect(a?.height, `at ${width}`).toBeCloseTo(b?.height ?? 0, 0);
-  }
-});
-
-test("the compact transfer reminder follows the accounts and opens its actions on tap", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  const banner = page.getByRole("region", { name: /^Virement à faire/ });
-  const toggle = banner.getByRole("button", { name: /180.*Voyage/ });
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  const actions = banner.getByRole("button", {
-    name: /Ignorer|C’est fait|Fermer/,
-  });
-  await expect(actions).toHaveCount(0);
-  const accounts = await page.getByTestId("home-pages").boundingBox();
-  const compact = await banner.boundingBox();
-  if (!accounts || !compact) throw new Error("Missing accounts or reminder");
-  expect(compact.y).toBeGreaterThanOrEqual(accounts.y + accounts.height);
-  expect(compact.height).toBeLessThanOrEqual(73);
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect(actions).toHaveCount(3);
-  await toggle.click();
-  await expect(actions).toHaveCount(0);
-});
-
-/** The example world with one transfer to do, of `amount`, its pot named `pot`. */
-function oneTransferWorld(
-  kind: "potRepay" | "leftoverToPot",
-  amount: number,
-  pot: string,
-): ExampleWorld {
-  const [repay, leftover] = exampleWorld.pendingTransfers;
-  if (!repay || !leftover) throw new Error("no transfers in the example world");
-  const kept =
-    kind === "potRepay"
-      ? repay
-      : { ...leftover, doneAt: null, transferTransactionId: null };
-  return {
-    ...exampleWorld,
-    pots: exampleWorld.pots.map((p) =>
-      p.id === exampleIds.pots.voyage ? { ...p, name: pot } : p,
-    ),
-    pendingTransfers: [{ ...kept, amount }],
-  };
-}
-
-for (const [kind, amount, pot, sentence] of [
-  ["leftoverToPot", 12640, "Voyage", "126,40 € à mettre dans la poche Voyage"],
-  [
-    "potRepay",
-    18000,
-    "Vacances d’été",
-    "180 € à reprendre de la poche Vacances d’été",
-  ],
-  [
-    "potRepay",
-    15000,
-    "Assurance auto",
-    "150 € à reprendre de la poche Assurance auto",
-  ],
-  ["potRepay", 125050, "Voyage", "1 250,50 € à reprendre de la poche Voyage"],
-] as const) {
-  test.describe(`a longer sentence: ${sentence}`, () => {
-    test.use({ seed: oneTransferWorld(kind, amount, pot) });
-
-    test("the one-transfer banner never cuts the pot's name: the actions go under it", async ({
-      page,
-    }) => {
-      const banner = page.getByRole("region", { name: /^Virement à faire/ });
-      const heading = banner.getByRole("button", { expanded: false });
-      const headline = heading.getByText(sentence, { exact: true });
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto("/");
-      await expect(heading).toContainText(sentence);
-      for (const width of [360, 375, 390, 412, 480, 599]) {
-        await page.setViewportSize({ width, height: 844 });
-        const drawn = await headline.evaluate((el) => ({
-          lines:
-            el.clientHeight /
-            Number.parseFloat(getComputedStyle(el).lineHeight),
-          cut: el.scrollHeight - el.clientHeight,
-          width: el.scrollWidth - el.clientWidth,
-        }));
-        expect(drawn.lines, `two lines at ${width}`).toBeLessThanOrEqual(2);
-        expect(drawn.cut, `cut at ${width}`).toBeLessThanOrEqual(1);
-        expect(drawn.width, `wide at ${width}`).toBeLessThanOrEqual(1);
-      }
-      await page.setViewportSize({ width: 390, height: 844 });
-      await heading.click();
-      const [title, ignore, done, close] = await Promise.all([
-        banner.getByRole("button", { expanded: true }).boundingBox(),
-        banner.getByRole("button", { name: "Ignorer" }).boundingBox(),
-        banner.getByRole("button", { name: "C’est fait" }).boundingBox(),
-        banner.getByRole("button", { name: "Fermer" }).boundingBox(),
-      ]);
-      if (!title || !ignore || !done || !close) throw new Error("not drawn");
-      // Under the sentence, on one row, with room for all three actions.
-      expect(ignore.y).toBeGreaterThanOrEqual(title.y + title.height);
-      expect(done.y).toBeCloseTo(ignore.y, 0);
-      expect(ignore.x + ignore.width).toBeLessThanOrEqual(done.x + 1);
-      expect(done.x + done.width).toBeLessThanOrEqual(close.x + 1);
-      expect(close.x + close.width).toBeLessThanOrEqual(390);
-      await expectAccessible(page, `Home, ${sentence}`);
-      await shoot(page, `banner-${kind}-${amount}`);
-    });
-  });
-}
-
-/** How opaque `locator` is drawn: its opacity times its ancestors'. */
-function shownOpacity(locator: Locator): Promise<number> {
-  return locator.evaluate((el) => {
-    let opacity = 1;
-    for (let e: Element | null = el; e; e = e.parentElement) {
-      opacity *= Number(getComputedStyle(e).opacity);
-    }
-    return opacity;
-  });
-}
-
-test("the row menu shows on hover and on focus, without taking the amount's room", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const electricite = row(page, "À venir ce mois-ci", "Électricité");
-  const more = electricite.getByRole("button", { name: "Plus d’actions" });
-  await expect.poll(() => shownOpacity(more)).toBe(0);
-  await electricite.hover({ position: { x: 120, y: 24 } });
-  await expect.poll(() => shownOpacity(more)).toBe(1);
-  // Beside the amount, never over it.
-  const amount = electricite.getByText("68 €", { exact: true });
-  expect(await rightOf(more)).toBeLessThanOrEqual(
-    (await amount.boundingBox())?.x ?? 0,
-  );
-  await page.mouse.move(0, 0);
-  await expect.poll(() => shownOpacity(more)).toBe(0);
-  await more.focus();
-  await expect.poll(() => shownOpacity(more)).toBe(1);
-  await more.press("Enter");
-  await expect(
-    page.getByRole("menuitem", { name: "Pas ce mois-ci" }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
-});
-
-test.describe("on a touch screen", () => {
-  test.use({ hasTouch: true, isMobile: true });
-
-  test("Valider keeps its 48px target past the row's line (audit M2)", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
-    const valider = page.getByRole("button", { name: "Valider Électricité" });
-    await valider.scrollIntoViewIfNeeded();
-    const hits = await valider.evaluate((el) => {
-      el.scrollIntoView({ block: "center" });
-      const r = el.getBoundingClientRect();
-      // 3px over the 40px pill and 3px under it are still the button.
-      return [r.top - 3, r.bottom + 3].map((y) =>
-        el.contains(document.elementFromPoint(r.x + r.width / 2, y)),
-      );
-    });
-    expect(hits).toEqual([true, true]);
-  });
-
-  test("the row menu always shows, and the name stops before it", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
-    const provision = row(
-      page,
-      "À venir ce mois-ci",
-      "Provision assurance auto",
-    );
-    const more = provision.getByRole("button", { name: "Plus d’actions" });
-    await expect.poll(() => shownOpacity(more)).toBe(1);
-    const name = provision.getByText("Provision assurance auto", {
-      exact: true,
-    });
-    expect(await rightOf(name)).toBeLessThanOrEqual(
-      (await more.boundingBox())?.x ?? 0,
-    );
-    // The amounts still end on the section's edge.
-    expect(
-      await rightOf(provision.getByText("29,17 €", { exact: true })),
-    ).toBeCloseTo(
-      await rightOf(page.getByRole("region", { name: "À venir ce mois-ci" })),
-      0,
-    );
-    await more.tap();
-    await expect(
-      page.getByRole("menuitem", { name: "Pas ce mois-ci" }),
-    ).toBeVisible();
-  });
-});
-
-test("daily and weekly pace share a row, below the forecast on phones, beside it on desktop", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const card = hero(page);
-  const box = async (text: string) => {
-    const b = await card.getByText(text, { exact: true }).boundingBox();
-    if (!b) throw new Error(`No box for ${text}`);
-    return b;
-  };
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  const cardBox = await card.boundingBox();
-  const calculation = await homeForecast(page).boundingBox();
-  const [perDay, perDayLabel, week, weekLabel] = await Promise.all([
-    box("19,53 €"),
-    box("par jour"),
-    box("78,13 €"),
-    box("jusqu’à dimanche"),
-  ]);
-  expect(perDay.y).toBeGreaterThanOrEqual(
-    (calculation?.y ?? Infinity) + (calculation?.height ?? 0),
-  );
-  // Figure above label, centered on each other, in two equal columns.
-  const middle = (b: { x: number; width: number }) => b.x + b.width / 2;
-  expect(perDayLabel.y).toBeGreaterThanOrEqual(perDay.y + perDay.height - 1);
-  expect(middle(perDayLabel)).toBeCloseTo(middle(perDay), 0);
-  expect(weekLabel.y).toBeGreaterThanOrEqual(week.y + week.height - 1);
-  expect(middle(weekLabel)).toBeCloseTo(middle(week), 0);
-  expect(week.y).toBeCloseTo(perDay.y, 0);
-  // The columns' centers are half a card apart, by at most the columns' gap,
-  // and the pair is centered in the card (audit M6).
-  const half = ((cardBox?.width ?? 0) - 2 * 16) / 2;
-  expect(middle(week) - middle(perDay)).toBeGreaterThanOrEqual(half - 1);
-  expect(middle(week) - middle(perDay)).toBeLessThanOrEqual(half + 16 + 1);
-  expect((middle(week) + middle(perDay)) / 2).toBeCloseTo(
-    middle(cardBox ?? { x: 0, width: 0 }),
-    0,
-  );
-
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const [wideDay, wideDayLabel, wideWeek] = await Promise.all([
-    box("19,53 €"),
-    box("par jour"),
-    box("78,13 €"),
-  ]);
-  const forecast = await homeForecast(page).boundingBox();
-  expect(wideDay.x).toBeGreaterThan(
-    (forecast?.x ?? Infinity) + (forecast?.width ?? 0),
-  );
-  expect(wideDayLabel.y).toBeGreaterThanOrEqual(wideDay.y + wideDay.height - 1);
-  expect(middle(wideDayLabel)).toBeCloseTo(middle(wideDay), 0);
-  expect(wideWeek.y).toBeCloseTo(wideDay.y, 0);
-  await page.setViewportSize({ width: 1280, height: 900 });
-});
-
-test("a purchase within the plan lowers both available and reserved money, leaving the forecast unchanged", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await expect(homeForecast(page)).toContainText("507,85 €");
-  await page
-    .getByRole("link", { name: "Ajouter une dépense" })
-    .filter({ visible: true })
-    .first()
-    .click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("textbox", { name: /^Montant/ }).fill("10");
-  await dialog
-    .getByRole("option", { name: /^Courses, .*enregistrer$/ })
-    .click();
-  await expect(page).toHaveURL("/");
-  await expectAvailable(page, "775,65 € disponibles − 267,80 € prévus");
-  await expect(homeForecast(page)).toContainText("507,85 €");
-});
-
-test("the hero speaks after the user's change, never on a month switch", async ({
-  page,
-}) => {
-  {
-    await page.goto("/");
-    const voice = hero(page).getByRole("status");
-    await expect(voice).toHaveText("");
-    await row(page, "À venir ce mois-ci", "Électricité")
-      .getByRole("button", { name: /^Valider/ })
-      .click();
-    const dialog = page.getByRole("dialog", { name: /Valider/ });
-    await dialog.getByLabel("Montant réel").fill("71,20");
-    await dialog.getByRole("button", { name: "Valider" }).click();
-    await expect(voice).toContainText("504 euros 65");
-
-    await page.getByRole("link", { name: "Mois suivant" }).click();
-    await expect(hero(page, "Marge prévue")).toBeVisible();
-    await expect(hero(page, "Marge prévue").getByRole("status")).toHaveText("");
-    await page.getByRole("link", { name: "Mois précédent" }).click();
-    await expectAvailable(page, "782,45 €");
-    await expect(voice).toHaveText("");
-  }
 });
 
 /**
@@ -712,31 +387,62 @@ async function watchHero(page: Page) {
 }
 
 // 06-motion § The signature moment (P21): movement answers the person.
-test("the hero's digits roll after the user's own change, and only cross-fade after a sync", async ({
+test("a bill's real amount: the figure rolls and says itself once, then Annuler", async ({
   page,
   account,
 }) => {
   await page.goto("/");
-  await expectAvailable(page, "785,65 €");
-  // Only the forecast rolls. The account amounts can cross-fade.
+  await expect(homeForecast(page)).toContainText("507,85 €");
+  const voice = homePocket(page).locator("p[aria-live=polite]").first();
   const own = await watchHero(page);
-  await row(page, "À venir ce mois-ci", "Électricité")
-    .getByRole("button", { name: /^Valider/ })
-    .click();
-  const dialog = page.getByRole("dialog", { name: /Valider/ });
-  await dialog.getByLabel("Montant réel").fill("71,20");
-  await dialog.getByRole("button", { name: "Valider" }).click();
-  // 507,85 → 504,65: the euros' last digit and the cents' first.
-  await expect.poll(async () => (await own()).rolled).toBe(2);
-  expect((await own()).kinds).toEqual(["roll"]);
-  // At rest the figure is plain text again, at its exact value.
-  await expect(page.locator("[data-motion]")).toHaveCount(0);
+  await slipButton(page).click();
+  const sheet = page.getByRole("dialog", { name: "Montant de la facture" });
+  const amount = sheet.getByRole("textbox", { name: "Montant" });
+  await expect(amount).toHaveValue("68");
+  await expect(amount).toBeFocused();
+  await expectAccessible(page, "Home, Montant de la facture");
+  await shoot(page, "sheet-bill");
+  // It is selected: typing replaces it.
+  await page.keyboard.type("71,20");
+  await expect(sheet).toContainText("3,20 € de plus que prévu");
+  await twice(sheet.getByRole("button", { name: "Valider" }));
+  await expect(sheet).toBeHidden();
+  await expect(snackbar(page)).toContainText("Électricité validée : 71,20 €");
   await expect(homeForecast(page)).toContainText("504,65 €");
-  await expectAvailable(page, "782,45 €");
-  // Neither was cut short: the cents rest first, the euros after them.
-  expect((await own()).rested).toBe(2);
+  await expect(voice).toContainText("504 euros 65");
+  // 507,85 → 504,65: the euros' last digit and the cents' first.
+  expect((await own()).kinds).toEqual(["roll"]);
+  // Each place starts after the one on its right.
+  await expect.poll(async () => (await own()).rolled).toBe(2);
+  await expect(page.locator("[data-motion]")).toHaveCount(0);
+  // The next slip is in front, and has the focus.
+  await expect(front(page)).toContainText("Reprendre 180 €");
+  await expect(slipButton(page)).toBeFocused();
+  await expect
+    .poll(() => dueAmounts(account.pocketId, "Électricité", "2026-12"))
+    .toEqual([7120]);
 
-  // Another device's expense, pulled by this tab's next sync.
+  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+  await expect(homeForecast(page)).toContainText("507,85 €");
+  await expect(front(page)).toContainText("Électricité");
+  await expect
+    .poll(() => dueAmounts(account.pocketId, "Électricité", "2026-12"))
+    .toEqual([]);
+
+  // Another month is a page to read, not a change to announce.
+  await page.getByRole("link", { name: "Mois suivant" }).click();
+  await expect(homePocket(page, "Reste prévu")).toBeVisible();
+  await expect(
+    homePocket(page).locator("p[aria-live=polite]").first(),
+  ).toHaveText("");
+});
+
+test("a sync only cross-fades the figure; so does an own change with reduced motion", async ({
+  page,
+  account,
+}) => {
+  await page.goto("/");
+  await expect(homeForecast(page)).toContainText("507,85 €");
   const sync = await watchHero(page);
   await spendElsewhere(
     account.pocketId,
@@ -744,641 +450,366 @@ test("the hero's digits roll after the user's own change, and only cross-fade af
     1000,
   );
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  await expect(homeForecast(page)).toContainText("494,65 €");
-  await expectAvailable(page, "772,45 €");
+  await expect(homeForecast(page)).toContainText("497,85 €");
   expect((await sync()).kinds).toEqual(["fade"]);
   expect((await sync()).rolled).toBe(0);
   await expect(page.locator("[data-motion]")).toHaveCount(0);
 
-  // Reduced motion: the person's own change cross-fades too.
   await page.emulateMedia({ reducedMotion: "reduce" });
   const reduced = await watchHero(page);
-  await page
-    .getByRole("link", { name: "Ajouter une dépense" })
-    .filter({ visible: true })
-    .first()
-    .click();
+  await add(page).click();
   await expect(page.getByRole("textbox", { name: /^Montant/ })).toBeFocused();
   await page.keyboard.type("10");
   await page
     .getByRole("listbox", { name: "C’était quoi ?" })
     .getByRole("option", { name: /^Sans nom, hors plan/ })
     .click();
-  await expect(homeForecast(page)).toContainText("484,65 €");
-  await expectAvailable(page, "762,45 €");
+  await expect(homeForecast(page)).toContainText("487,85 €");
   expect((await reduced()).kinds).toEqual(["fade"]);
 });
 
-test("a roll cut short by leaving Home is over when Home shows again", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await expectAvailable(page, "785,65 €");
-  // Still rolling when the person leaves, whatever the machine's speed.
-  await page.addStyleTag({
-    content: ".m-hero-digit { animation-duration: 60s !important; }",
-  });
-  await row(page, "À venir ce mois-ci", "Électricité")
-    .getByRole("button", { name: /^Valider/ })
-    .click();
-  const dialog = page.getByRole("dialog", { name: /Valider/ });
-  await dialog.getByLabel("Montant réel").fill("71,20");
-  await dialog.getByRole("button", { name: "Valider" }).click();
-  await expect(page.locator("[data-motion=roll]")).toBeVisible();
-  const roll = page.locator("[data-motion=roll]");
-  await expect(roll).toContainText("504,65 €");
-  await expect(roll.locator(".m-hero-digit").first()).toHaveCSS(
-    "user-select",
-    "none",
-  );
-  expect(await roll.textContent()).not.toContain("0123456789");
-  const main = page.getByRole("navigation");
-  await main
-    .getByRole("link", { name: "Plan", exact: true })
-    .filter({ visible: true })
-    .click();
-  await expect(page).toHaveURL(/\/plan/);
-  await main
-    .getByRole("link", { name: "Accueil", exact: true })
-    .filter({ visible: true })
-    .click();
-  await expectAvailable(page, "782,45 €");
-  await expect(page.locator("[data-motion]")).toHaveCount(0);
-});
-
-/** At 390 the `settings` icon stays on the capsule's row (bars spec § Header). */
-async function expectSettingsOnSwitcherRow(page: Page) {
-  const settings = page.locator("main").getByRole("link", { name: "Réglages" });
-  const previous = page.getByRole("link", { name: "Mois précédent" });
-  await expect(settings).toBeVisible();
-  const [a, b] = await Promise.all([
-    settings.boundingBox(),
-    previous.boundingBox(),
-  ]);
-  const middle = (box: typeof a, below = 0) =>
-    box ? box.y + (box.height + below) / 2 : -1;
-  // The month key is measured with its 3px press base (round 2 § Item 8):
-  // the 41px control is what the row centres.
-  expect(Math.abs(middle(a) - middle(b, 3))).toBeLessThanOrEqual(1);
-}
-
-test("D’où vient ce chiffre", async ({ page }) => {
-  await page.goto("/");
-  await homeForecast(page).getByText("Voir le détail").click();
-  const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
-  await expect(detail).toBeVisible();
-  const part = (name: string) =>
-    detail.getByRole("listitem").filter({ hasText: name });
-  await expect(part("Déjà dépensé")).toContainText("−294,70 €");
-  await expect(part("Disponible")).toContainText("785,65 €");
-  await expect(part("Dépenses encore prévues")).toContainText("−277,80 €");
-  await expect(part("Reste prévu au 4 janvier")).toContainText("507,85 €");
-  await detail
-    .getByRole("button", { name: /^Dépenses à date fixe et épargne/ })
-    .click();
-  await expect(
-    detail.getByRole("link", { name: /^Déjà payées ou versées/ }),
-  ).toHaveAttribute("href", "/activity?month=2026-12");
-  await expect(
-    detail.getByRole("link", { name: /^Électricité/ }),
-  ).toHaveAttribute("href", "/plan?month=2026-12");
-  const remaining = detail.getByRole("button", {
-    name: /^Dépenses encore prévues/,
-  });
-  await expect(remaining).toHaveAttribute("aria-expanded", "false");
-  await remaining.click();
-  await expect(remaining).toHaveAttribute("aria-expanded", "true");
-  await expect(detail.getByRole("button", { name: /^Cadeaux/ })).toBeVisible();
-  // Sorties is already over budget, so there is no more to reserve.
-  await expect(detail.getByRole("button", { name: /^Sorties/ })).toHaveCount(0);
-  await expectAccessible(page, "Home, breakdown");
-  await page.keyboard.press("Escape");
-  await expect(detail).toBeHidden();
-});
-
-test("the pace spreads the forecast over the remaining days: 507,85 ÷ 26, × 4 up to Sunday", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await hero(page)
-    .getByRole("button", { name: /19 euros 53 par jour/ })
-    .click();
-  const pace = page.getByRole("dialog", { name: "Ton rythme" });
-  await expect(pace).toContainText("507,85 €");
-  await expect(pace).toContainText("26 jours");
-  await expect(pace).toContainText("19,53 €");
-  await expect(pace).toContainText("4 jours");
-  await expect(pace).toContainText("78,13 €");
-  await expectAccessible(page, "Home, spending pace");
-});
-
-// 10-accessibility § Text size and zoom: a 390px phone at 200 % text lays out
-// 195 CSS px wide, a 375px one 188. The words of a label wrap beside the
-// figure, and the figure goes under them where the longest word has no room
-// left: neither is ever drawn over the other (owner round 3, E1).
-test("D’où vient ce chiffre: no figure over its label, down to 188px", async ({
+test("the figure, the pace, an account: each opens its sheet, and Back finds Home without it", async ({
   page,
 }) => {
   await page.goto("/");
   await homeForecast(page).click();
-  const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
-  await expect(detail).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
-  for (const width of [390, 320, 195, 188]) {
-    await page.setViewportSize({ width, height: 844 });
-    // The words themselves, not their boxes: a box can be narrower.
-    const rows = await detail.getByRole("listitem").evaluateAll((items) => {
-      const words = (el: Element) => {
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        return range.getBoundingClientRect();
-      };
-      return items.map((item) => {
-        const [label, figure] = item.querySelectorAll(":scope > [aria-hidden]");
-        if (!label || !figure)
-          throw new Error("a row has a label and a figure");
-        const [l, f, r] = [
-          words(label),
-          words(figure),
-          item.getBoundingClientRect(),
-        ];
-        return {
-          label: label.firstChild?.textContent,
-          beside: l.right <= f.left,
-          under: l.bottom <= f.top + 0.5,
-          inRow:
-            Math.min(l.left, f.left) >= r.left &&
-            Math.max(l.right, f.right) <= r.right,
-        };
-      });
-    });
-    expect(rows.map((r) => r.label)).toContain(
-      "Dépenses à date fixe et épargne",
-    );
-    for (const r of rows) {
-      const at = `${r.label} at ${width}px`;
-      expect.soft(r.beside || r.under, `${at}: not overlapping`).toBe(true);
-      expect.soft(r.inRow, `${at}: inside its row`).toBe(true);
-      // With room for the words, the figure stays on the label's line.
-      if (width >= 320) expect.soft(r.beside, `${at}: one line`).toBe(true);
-    }
-  }
-});
+  const rest = page.getByRole("dialog", { name: "D’où vient ton reste" });
+  await expect(rest).toContainText("Marge prévue");
+  await expect(rest).toContainText("552,35 €");
+  await expect(rest).toContainText("507,85 €");
+  await expectAccessible(page, "Home, D’où vient ton reste");
+  await shoot(page, "sheet-rest");
+  await page.keyboard.press("Escape");
+  await expect(rest).toBeHidden();
+  await expect(homeForecast(page)).toBeFocused();
 
-test("validate Électricité at 71,20 €, then Annuler", async ({ page }) => {
-  await page.goto("/");
-  await row(page, "À venir ce mois-ci", "Électricité")
-    .getByRole("button", { name: /^Valider/ })
+  await homePocket(page)
+    .getByRole("button", { name: /19 euros 53/ })
     .click();
-  const dialog = page.getByRole("dialog", { name: /Valider/ });
-  await expect(dialog.getByLabel("Montant réel")).toHaveValue("68");
-  await expect(dialog).toContainText("Prévu : 68 €");
-  await expectAccessible(page, "Home, Valider");
-  await dialog.getByLabel("Montant réel").fill("71,20");
-  await dialog.getByRole("button", { name: "Valider" }).click();
-  await expect(dialog).toBeHidden();
-  await expect(snackbar(page)).toContainText("Électricité validée : 71,20 €");
-  await expectAvailable(page, "782,45 €");
-  await expect(row(page, "À venir ce mois-ci", "Électricité")).toHaveCount(0);
-  await expectAccessible(page, "Home, validated");
+  const pace = page.getByRole("dialog", { name: "Ton rythme" });
+  await expect(pace).toContainText("78,13 €");
+  await expectAccessible(page, "Home, Ton rythme");
+  await shoot(page, "sheet-pace");
+  await page.keyboard.press("Escape");
 
-  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
-  await expectAvailable(page, "785,65 €");
-  await expect(row(page, "À venir ce mois-ci", "Électricité")).toBeVisible();
+  await page
+    .getByRole("region", { name: "Comptes", exact: true })
+    .getByRole("button", { name: /^Compte courant/ })
+    .click();
+  const account = page.getByRole("dialog", { name: "Compte courant" });
+  await expect(account).toContainText("1 482,35 €");
+  await expect(account).toContainText("1 253,60 €");
+  await expectAccessible(page, "Home, an account");
+  await shoot(page, "sheet-account");
+  await account.getByRole("button", { name: "Voir les opérations" }).click();
+  await expect(page).toHaveURL(
+    `/accounts/${exampleIds.accounts.compteCourant}`,
+  );
+  await page.goBack();
+  await expect(homeForecast(page)).toBeVisible();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  // Where the person left it: the sheet closed before has nothing to give back.
+  await page.waitForTimeout(300);
+  await expect(homeForecast(page)).not.toBeFocused();
 });
 
-test("a validation reaches the relay once, and Annuler takes it back", async ({
+test("Back under an open sheet: the page it finds works, and Home comes back without it", async ({
+  page,
+}) => {
+  await page.goto("/plan");
+  await tab(page, "Accueil").click();
+  await homeForecast(page).click();
+  await expect(
+    page.getByRole("dialog", { name: "D’où vient ton reste" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/plan/);
+  await tab(page, "Rapports").click({ trial: true, timeout: 5000 });
+  await page.goForward();
+  await expect(homeForecast(page)).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(homeForecast(page)).not.toBeFocused();
+  // It opens again.
+  await homeForecast(page).click();
+  await expect(
+    page.getByRole("dialog", { name: "D’où vient ton reste" }),
+  ).toBeVisible();
+});
+
+test("a bar opens on its sentence; Rattraper takes from one line, once, then Annuler", async ({
   page,
   account,
 }) => {
   await page.goto("/");
-  await row(page, "À venir ce mois-ci", "Électricité")
-    .getByRole("button", { name: /^Valider/ })
+  await bar(page, "Courses").click();
+  await expect(panel(page, "Courses")).toContainText("13 €");
+  await shoot(page, "line-open");
+  await bar(page, "Sorties").click();
+  await expect(bar(page, "Courses")).toHaveAttribute("aria-expanded", "false");
+  await panel(page, "Sorties")
+    .getByRole("button", { name: "Rattraper" })
     .click();
-  const dialog = page.getByRole("dialog", { name: /Valider/ });
-  await dialog.getByLabel("Montant réel").fill("71,20");
-  await dialog.getByRole("button", { name: "Valider" }).click();
-  await expect(dialog).toBeHidden();
-  await expect(snackbar(page)).toContainText("Électricité validée : 71,20 €");
-  await expectAvailable(page, "782,45 €");
-  await expect
-    .poll(() => dueAmounts(account.pocketId, "Électricité", "2026-12"))
-    .toEqual([7120]);
-
-  // Annuler removes the one transaction there is, here and on the relay.
-  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
-  await expectAvailable(page, "785,65 €");
-  await expect
-    .poll(() => dueAmounts(account.pocketId, "Électricité", "2026-12"))
-    .toEqual([]);
-});
-
-test("a validated row stays collapsed only in its own month", async ({
-  page,
-}) => {
-  {
-    await page.goto("/");
-    await row(page, "À venir ce mois-ci", "Électricité")
-      .getByRole("button", { name: /^Valider/ })
-      .click();
-    const dialog = page.getByRole("dialog", { name: /Valider/ });
-    await dialog.getByRole("button", { name: "Valider" }).click();
-    await expect(dialog).toBeHidden();
-    await expectAvailable(page, "785,65 €");
-    await expect(row(page, "À venir ce mois-ci", "Électricité")).toHaveCount(0);
-
-    // The same page, another month: janvier's Électricité is still due.
-    await page.getByRole("link", { name: "Mois suivant" }).click();
-    await expect(page).toHaveURL(/\?month=2027-01/);
-    await expect(hero(page, "Marge prévue")).toBeVisible();
-    const janvier = row(page, "À venir ce mois-ci", "Électricité");
-    await expect(janvier).toBeVisible();
-    await expect(janvier).toHaveCSS("opacity", "1");
-  }
-});
-
-test("skip Provision assurance auto, then Annuler", async ({ page }) => {
-  await page.goto("/");
-  const provision = row(page, "À venir ce mois-ci", "Provision assurance auto");
-  await provision.getByRole("button", { name: "Plus d’actions" }).click();
-  await expectAccessible(page, "Home, row menu");
-  await page.getByRole("menuitem", { name: "Pas ce mois-ci" }).click();
-  await expect(snackbar(page)).toContainText(
-    "Provision assurance auto : pas ce mois-ci",
-  );
-  await expectAvailable(page, "814,82 €");
-  await expect(provision).toHaveCount(0);
-  await expectAccessible(page, "Home, skipped");
-
-  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
-  await expectAvailable(page, "785,65 €");
-  await expect(provision).toBeVisible();
-});
-
-test("move 20 € from Cadeaux to Sorties, then Annuler", async ({ page }) => {
-  await page.goto("/");
-  const sorties = row(page, "Dépenses au fil du mois", "Sorties");
-  await sorties
-    .getByRole("button", { name: "Prendre sur une autre ligne" })
-    .click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("Montant")).toHaveValue("20");
-  await dialog.getByRole("radio", { name: /^Cadeaux/ }).check();
-  await expectAccessible(page, "Home, move money");
-  await dialog.getByRole("button", { name: /Cadeaux/ }).click();
-  await expect(dialog).toBeHidden();
+  const sheet = page.getByRole("dialog", { name: "Rattraper 20 €" });
+  await expect(sheet).toContainText("Sur quelle ligne les prendre ?");
+  expect(await squareFills(sheet)).toEqual([]);
+  await expectAccessible(page, "Home, Rattraper");
+  await shoot(page, "sheet-cover");
+  await twice(sheet.getByRole("button", { name: /Cadeaux/ }));
+  await expect(sheet).toBeHidden();
   await expect(snackbar(page)).toContainText(
     "20 € pris sur Cadeaux pour Sorties",
   );
-  await expect(sorties).toContainText("sur 80 €");
-  await expect(sorties.getByTestId("line-remaining")).toHaveText(
-    "Tout est dépensé",
-  );
-  await expect(sorties).not.toContainText("de dépassement");
-  await expect(row(page, "Dépenses au fil du mois", "Cadeaux")).toContainText(
-    "sur 130 €",
-  );
-  await expectAvailable(page, "785,65 €");
+  await expect(bar(page, "Sorties")).not.toContainText("dépassé");
+  // What was over no longer weighs on the month.
   await expect(homeForecast(page)).toContainText("527,85 €");
-  await expectAccessible(page, "Home, moved");
-
-  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
-  await expect(sorties).toContainText("sur 60 €");
-  await expect(homeForecast(page)).toContainText("507,85 €");
-  await expect(row(page, "Dépenses au fil du mois", "Cadeaux")).toContainText(
-    "sur 150 €",
-  );
-});
-
-// A move is relative: the dialog's busy guard keeps a double submit to one
-// move, and the id it sends lets the store refuse a repeat (ledger R2).
-test("a double submit moves once (R2)", async ({ page, account }) => {
-  await page.goto("/");
-  const sorties = row(page, "Dépenses au fil du mois", "Sorties");
-  await sorties
-    .getByRole("button", { name: "Prendre sur une autre ligne" })
-    .click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("radio", { name: /^Cadeaux/ }).check();
-  // Two submits in the same task, before React renders `saving`.
-  await dialog.locator("form").evaluate((form: HTMLFormElement) => {
-    form.requestSubmit();
-    form.requestSubmit();
-  });
-  await expect(dialog).toBeHidden();
-  await expect(sorties).toContainText("sur 80 €");
-  await expect(row(page, "Dépenses au fil du mois", "Cadeaux")).toContainText(
-    "sur 130 €",
-  );
   expect(await movesDone(page, account.pocketId)).toHaveLength(1);
   await snackbar(page).getByRole("button", { name: "Annuler" }).click();
-  await expect(row(page, "Dépenses au fil du mois", "Cadeaux")).toContainText(
-    "sur 150 €",
+  await expect(bar(page, "Sorties")).toContainText("dépassé");
+  await expect(homeForecast(page)).toContainText("507,85 €");
+
+  await panel(page, "Sorties")
+    .getByRole("button", { name: "Opérations" })
+    .click();
+  await expect(page).toHaveURL(
+    `/activity?month=2026-12&period=counted&line=${exampleIds.lines.sorties}`,
   );
 });
 
-test("offline, a skip and a move still land, and reach the relay once back online", async ({
+test("a ticket: its sheet, Pas ce mois-ci, Annuler, Modifier", async ({
   page,
-  account,
 }) => {
   await page.goto("/");
-  await expectAvailable(page, "785,65 €");
-  await page.context().setOffline(true);
-
-  const provision = row(page, "À venir ce mois-ci", "Provision assurance auto");
-  await provision.getByRole("button", { name: "Plus d’actions" }).click();
-  await page.getByRole("menuitem", { name: "Pas ce mois-ci" }).click();
+  const provision = ticket(page, "Provision assurance auto");
+  await provision.click();
+  const sheet = page.getByRole("dialog", { name: "Provision assurance auto" });
+  await expectAccessible(page, "Home, a ticket");
+  await shoot(page, "sheet-payment");
+  await twice(sheet.getByRole("button", { name: "Pas ce mois-ci" }));
+  await expect(snackbar(page)).toContainText(
+    "Provision assurance auto : pas ce mois-ci",
+  );
   await expect(provision).toHaveCount(0);
-  await expectAvailable(page, "814,82 €");
-
-  const sorties = row(page, "Dépenses au fil du mois", "Sorties");
-  await sorties
-    .getByRole("button", { name: "Prendre sur une autre ligne" })
-    .click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("radio", { name: /^Cadeaux/ }).check();
-  await dialog.getByRole("button", { name: /Cadeaux/ }).click();
-  await expect(dialog).toBeHidden();
-  await expect(sorties).toContainText("sur 80 €");
-
-  await page.context().setOffline(false);
-  // Synced: the relay holds the skip's override and the move's two.
-  await expect
-    .poll(
-      async () =>
-        (await relayState(account.pocketId))
-          .all("lineOverride")
-          .filter((o) => o.month === "2026-12").length,
-      { timeout: 15_000 },
-    )
-    .toBe(3);
+  await expect(homeForecast(page)).toContainText("537,02 €");
+  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+  await expect(provision).toBeVisible();
+  await expect(homeForecast(page)).toContainText("507,85 €");
+  await provision.click();
+  await sheet.getByRole("button", { name: "Modifier" }).click();
+  await expect(page).toHaveURL(/\/plan\?.*line=/);
 });
 
-test("a line row opens its operations with the line's header", async ({
+test("a transfer: done from its slip, ignored from its detail, each with Annuler", async ({
   page,
 }) => {
   await page.goto("/");
-  await page
-    .getByRole("link", { name: /^Sorties/ })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/activity\?.*line=/);
-  const lineId = new URL(page.url()).searchParams.get("line");
-  // activity.md § Filtered by a line: the progress, then the schedule in
-  // pencil, then Modifier la ligne and Ajouter.
-  const header = page.getByRole("region", { name: "Sorties" });
-  await expect(header).toContainText("80,00 €");
-  await expect(header).toContainText("20 € de plus que prévu");
-  await expect(header).toContainText("60 € tous les mois");
-  await expect(
-    header.getByRole("link", { name: "Modifier la ligne" }),
-  ).toHaveAttribute("href", `/plan?line=${lineId}`);
-  await expect(header.getByRole("link", { name: "Ajouter" })).toHaveAttribute(
-    "href",
-    `/add?line=${lineId}`,
-  );
-  // Prendre sur une autre ligne lives in the overflow menu, not inline.
-  await expect(
-    header.getByRole("button", { name: "Prendre sur une autre ligne" }),
-  ).toHaveCount(0);
-  const more = header.getByRole("button", {
-    name: "Plus d’actions pour Sorties",
-  });
-  await more.click();
-  // (Each item's text starts with its icon's ligature.)
-  await expect(page.getByRole("menuitem")).toHaveText([
-    /Modifier la ligne$/,
-    /Changer pour ce mois seulement$/,
-    /Prendre sur une autre ligne$/,
-  ]);
-  await page
-    .getByRole("menuitem", { name: "Prendre sur une autre ligne" })
-    .click();
-  const moveDialog = page.getByRole("dialog");
-  await expect(moveDialog.getByLabel("Montant")).toHaveValue("20");
-  await page.keyboard.press("Escape");
-  await expect(moveDialog).toBeHidden();
+  await homePocket(page)
+    .getByRole("button", { name: "Reprendre 180 €", exact: true })
+    .click({ position: { x: 40, y: 12 } });
+  await expect(front(page)).toContainText("Reprendre 180 €");
+  await slipButton(page).click();
+  await expect(snackbar(page)).toContainText("180 € sur ton compte courant");
+  await expect(front(page)).toContainText("Électricité");
+  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+  await expect(homePocket(page)).toContainText("Reprendre 180 €");
 
-  // Changer pour ce mois seulement: Plan's month override, décembre fixed.
-  await more.click();
-  await page
-    .getByRole("menuitem", { name: "Changer pour ce mois seulement" })
-    .click();
-  const sheet = page.getByRole("dialog", {
-    name: "Changer pour ce mois seulement",
-  });
-  await expect(sheet.getByLabel("Mois")).toBeDisabled();
-  await expect(sheet.getByLabel("Mois")).toHaveValue("2026-12");
-  await expectAccessible(page, "Activity, Changer pour ce mois seulement");
-  await sheet.getByLabel("Montant").fill("80");
-  await sheet.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(sheet).toBeHidden();
-  await expect(header).toContainText("sur 80 €");
-  await expect(header).not.toContainText("de plus que prévu");
-
-  // The header's amounts, the day totals and the rows' amounts share one
-  // right edge (04-layout § Alignment).
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const right = async (locator: Locator) => {
-    const box = await locator.boundingBox();
-    return (box?.x ?? 0) + (box?.width ?? 0);
-  };
-  const edges = [
-    await right(header.getByText("80,00 €", { exact: true })),
-    await right(
-      page.getByRole("heading", { name: /^Hier,/ }).getByText("38,00 €"),
-    ),
-    await right(
-      page
-        .getByRole("option", { name: /^Sorties, 38 euros/ })
-        .getByText("38,00 €"),
-    ),
-  ];
-  for (const edge of edges) expect(edge).toBeCloseTo(edges[0] ?? 0, 0);
-
-  // At 390 the two buttons wrap and start on one edge.
-  await page.setViewportSize({ width: 390, height: 844 });
-  const edit = await header
-    .getByRole("link", { name: "Modifier la ligne" })
-    .boundingBox();
-  const add = await header.getByRole("link", { name: "Ajouter" }).boundingBox();
-  expect(add?.y ?? 0).toBeGreaterThan(edit?.y ?? 0);
-  expect(add?.x).toBeCloseTo(edit?.x ?? -1, 0);
-  await page.setViewportSize({ width: 1280, height: 900 });
-
-  await expectAccessible(page, "Activity, filtered by Sorties");
-  await shoot(page, "activity-line");
+  // Brought forward, it comes back in front.
+  await front(page).getByRole("button").first().click();
+  const detail = page.getByRole("dialog", { name: "Reprendre 180 €" });
+  await expectAccessible(page, "Home, a transfer's detail");
+  await shoot(page, "sheet-transfer");
+  await detail.getByRole("button", { name: "Ignorer" }).click();
+  await expect(snackbar(page)).toContainText("Virement ignoré.");
+  await expect(homePocket(page)).not.toContainText("Reprendre 180 €");
+  await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+  await expect(homePocket(page)).toContainText("Reprendre 180 €");
 });
 
-test("a closed month and a future one", async ({ page }) => {
-  await page.goto("/?month=2026-11");
-  await expect(hero(page, "Reste du mois")).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "À venir ce mois-ci" }),
-  ).toHaveCount(0);
-  // Shown once, in the hero's status line; the month header doesn't repeat it.
-  // (The hero's spoken label, screen-reader only, says it as well.)
-  await expect(
-    page.getByText(/Modifié après clôture/).and(page.locator(":not(.sr-only)")),
-  ).toHaveCount(1);
-  await expect(hero(page, "Reste du mois")).toContainText(
-    "Modifié après clôture",
-  );
-  await expect(page.locator("main header")).not.toContainText(
-    "Modifié après clôture",
-  );
-  await expectAccessible(page, "Home, novembre (closed)");
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expectSettingsOnSwitcherRow(page);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await shoot(page, "closed");
-
-  await page.goto("/?month=2027-01");
-  await expect(hero(page, "Marge prévue")).toBeVisible();
-  await expectAccessible(page, "Home, janvier (future)");
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expectSettingsOnSwitcherRow(page);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await shoot(page, "future");
-});
-
-test("a forecast deficit opens the remaining lines and a December-only override", async ({
-  page,
-  account,
-}) => {
-  await spendElsewhere(
-    account.pocketId,
-    "0000e2e0-0000-4000-8000-000000000003",
-    60000,
-  );
-  await page.goto("/");
-  const card = hero(page);
-  await expect(homeForecast(page)).toContainText("−92,15 €");
-  await expect(card).toContainText("Il manque 92,15 € pour tenir le plan.");
-  await expectAvailable(page, "185,65 €");
-  await expect(
-    card.getByRole("button", { name: "Prendre sur une autre ligne" }),
-  ).toHaveCount(0);
-  const adjust = card.getByRole("button", { name: "Ajuster le plan" });
-  await adjust.click();
-  const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
-  await expect(
-    detail.getByRole("button", { name: /^Dépenses encore prévues/ }),
-  ).toHaveAttribute("aria-expanded", "true");
-  await detail.getByRole("button", { name: /^Cadeaux/ }).click();
-  const editor = page.getByRole("dialog", {
-    name: "Changer pour ce mois seulement",
+test.describe("four things wait", () => {
+  const [transfer] = exampleWorld.pendingTransfers;
+  if (!transfer) throw new Error("no transfer in the example world");
+  test.use({
+    seed: {
+      ...exampleWorld,
+      pendingTransfers: [1, 2, 3].map((n) => ({
+        ...transfer,
+        sourceTransactionId: null,
+        id: `0000e2e0-0000-4000-8000-0000000000a${n}` as typeof transfer.id,
+      })),
+    },
   });
-  await expect(editor.getByLabel("Mois")).toBeDisabled();
-  await expect(editor.getByLabel("Mois")).toHaveValue("2026-12");
-  // 20 € plus 30 € brought forward, of which 45 € is spent. The 5 €
-  // left on this line replaces 105 €, freeing 100 € in the forecast.
-  await editor.getByLabel("Montant").fill("20");
-  await editor.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(editor).toBeHidden();
-  await expect(detail).toBeHidden();
-  await expect(homeForecast(page)).toContainText("7,85 €");
-  await expectAvailable(page, "185,65 € disponibles − 177,80 € prévus");
-  await expect(adjust).toHaveCount(0);
-  await expect(row(page, "Dépenses au fil du mois", "Cadeaux")).toContainText(
-    "sur 50 €",
-  );
-  await page.reload();
-  await expect(homeForecast(page)).toContainText("7,85 €");
+
+  test("À faire lists them all; the last one saved closes it, and the figure has the focus", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await homePocket(page)
+      .getByRole("button", { name: "et 2 autres" })
+      .click({ position: { x: 40, y: 12 } });
+    const todo = page.getByRole("dialog", { name: "À faire" });
+    await expect(todo.locator("li")).toHaveCount(4);
+    await expectAccessible(page, "Home, À faire");
+    await shoot(page, "sheet-to-do");
+    for (const left of [3, 2, 1]) {
+      await todo
+        .getByRole("button", { name: /^C’est fait/ })
+        .first()
+        .click();
+      await expect(todo.locator("li")).toHaveCount(left);
+    }
+    // The bill asks for its amount over the list.
+    await todo.getByRole("button", { name: /^Valider/ }).click();
+    await page
+      .getByRole("dialog", { name: "Montant de la facture" })
+      .getByRole("button", { name: "Valider" })
+      .click();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await expect(front(page)).toHaveCount(0);
+    await expect(homeForecast(page)).toBeFocused();
+  });
+
+  test("Clôturer in À faire: the sheet closes, the close can be used, and Back finds Home without it", async ({
+    page,
+    account,
+  }) => {
+    await runOnRelay(
+      account.pocketId,
+      { type: "month.reopen", month: "2026-11" } as never,
+      TODAY,
+    );
+    await page.goto("/");
+    await homePocket(page)
+      .getByRole("button", { name: "et 3 autres" })
+      .click({ position: { x: 40, y: 12 } });
+    const todo = page.getByRole("dialog", { name: "À faire" });
+    await todo.getByRole("button", { name: /^Clôturer/ }).click();
+    await expect(page).toHaveURL("/close/2026-11");
+    await page
+      .getByRole("button", { name: /^Valider/ })
+      .first()
+      .click({ trial: true, timeout: 5000 });
+    await page.goBack();
+    await expect(homeForecast(page)).toBeVisible();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+  });
 });
 
-test("zero forecast, then zero and negative available budget", async ({
+test("short: what is missing, then Choisir; still short, its slip is there again", async ({
   page,
   account,
 }) => {
   const id = "0000e2e0-0000-4000-8000-000000000001";
-  await spendElsewhere(account.pocketId, id, 50785);
+  // Hors plan today, 157,85 € more than what is left.
+  await spendElsewhere(account.pocketId, id, 66570);
   await page.goto("/");
-  await expect(homeForecast(page)).toContainText("0,00 €");
-  await expectAvailable(page, "277,80 €");
-  const card = hero(page, "Reste prévu au 4 janvier");
-  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(homeForecast(page)).toContainText("157,85 €");
+  await expect(homePocket(page, "Il manque")).toBeVisible();
+  await expect(homePocket(page)).not.toContainText("par jour");
+  await expect(front(page)).toContainText("Le mois est trop juste");
+  await expectAccessible(page, "Home, short");
+  await shoot(page, "short");
+  await slipButton(page).click();
+  const sheet = page.getByRole("dialog", { name: "Trouver 157,85 €" });
+  // Cadeaux gives the 105 € it has.
+  await sheet.getByRole("button", { name: /Cadeaux/ }).click();
+  await expect(sheet).toBeHidden();
+  await expect(homeForecast(page)).toContainText("52,85 €");
+  await expect(front(page)).toContainText("Le mois est trop juste");
+  await expect(slipButton(page)).toBeEnabled();
+  await slipButton(page).click();
   await expect(
-    card.locator("p", { hasText: "Ton plan utilise tout le budget." }),
+    page.getByRole("dialog", { name: "Trouver 52,85 €" }),
   ).toBeVisible();
-  // Nothing left to spread: no pace, even with 277,80 € still reserved.
-  await expect(card.getByText(/^(par jour|jusqu’à dimanche)$/)).toHaveCount(0);
-  await expectAccessible(page, "Home, zero");
-  await shoot(page, "zero");
+  await page.keyboard.press("Escape");
 
-  await spendElsewhere(account.pocketId, id, 78565);
-  await page.reload();
-  await expect(homeForecast(page)).toContainText("−277,80 €");
-  await expectAvailable(page, "277,80 € encore prévus");
-  await expect(card).toContainText("Il ne reste rien à dépenser.");
-  await expect(card.getByText(/^(par jour|jusqu’à dimanche)$/)).toHaveCount(0);
-
-  // The available budget itself is negative: a move covers the whole
-  // shortfall, 10 € overspent and the 277,80 € the plan still needs.
-  await spendElsewhere(account.pocketId, id, 79565);
-  await page.reload();
-  await expect(homeForecast(page)).toContainText("−287,80 €");
-  await expect(card).toContainText("Il ne reste rien à dépenser.");
-  await expect(card.getByText(/^(par jour|jusqu’à dimanche)$/)).toHaveCount(0);
-  await expect(
-    card.getByRole("button", { name: "Prendre sur une autre ligne" }),
-  ).toHaveCount(0);
-  await expectAccessible(page, "Home, negative");
-  await shoot(page, "negative");
-  await homeForecast(page).click();
-  const take = page
-    .getByRole("dialog", { name: "D’où vient ce chiffre" })
-    .getByRole("button", {
-      name: "Prendre sur une autre ligne",
-    });
-  await expect(take).toBeVisible();
-  await take.click();
-  const dialog = page.getByRole("dialog", { name: "Trouver 287,80 €" });
-  await expect(dialog.getByLabel("Montant")).toHaveValue("287,80");
-  // The line with the most room is chosen; it gives its 105 € at most.
-  await expect(dialog.getByRole("radio", { name: /^Cadeaux/ })).toBeChecked();
-  await expect(dialog).toContainText("105 € au maximum sur Cadeaux");
-  await expectAccessible(page, "Home, find the missing money");
-  await shoot(page, "find-money");
-  await dialog
-    .getByRole("button", { name: "Prendre 105 € sur Cadeaux" })
-    .click();
-  await expect(homeForecast(page)).toContainText("−182,80 €");
-  await expect(card).toContainText("Il ne reste rien à dépenser.");
-  await expectAvailable(page, "172,80 € encore prévus");
+  await spendElsewhere(account.pocketId, id, 50785);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(homeForecast(page)).toContainText("105,00 €");
 });
 
-test("negative: the forecast detail names hors plan and links to it", async ({
+test("zero: no stroke, no pace", async ({ page, account }) => {
+  await spendElsewhere(
+    account.pocketId,
+    "0000e2e0-0000-4000-8000-000000000001",
+    50785,
+  );
+  await page.goto("/");
+  await expect(homeForecast(page)).toContainText("0,00 €");
+  await expect(homePocket(page)).toContainText(
+    "Ton plan utilise tout le budget.",
+  );
+  await expect(homePocket(page)).not.toContainText("par jour");
+  await expectAccessible(page, "Home, zero");
+  await shoot(page, "zero");
+});
+
+test("a closed month, a future one, and a past one still open", async ({
   page,
   account,
 }) => {
-  // 900 € outside the plan on 10 December: hors plan totals 942,50 €.
-  await spendElsewhere(
+  await page.goto("/?month=2026-11");
+  const closed = homePocket(page, "Il restait");
+  await expect(closed).toContainText("126,40 €");
+  await expect(page.getByText(/Modifié après clôture/)).not.toHaveCount(0);
+  await expect(page.locator("main header")).not.toContainText(
+    "Modifié après clôture",
+  );
+  await expect(front(page)).toHaveCount(0);
+  await expectAccessible(page, "Home, novembre (closed)");
+  await shoot(page, "past-closed");
+  await closed.getByRole("button").first().click();
+  await expect(page).toHaveURL("/close/2026-11");
+
+  await page.goto("/?month=2027-01");
+  await expect(homePocket(page, "Reste prévu")).toContainText("582,35 €");
+  await expect(homePocket(page).getByRole("button")).toHaveCount(0);
+  await expectAccessible(page, "Home, janvier (future)");
+  await shoot(page, "future");
+
+  await runOnRelay(
     account.pocketId,
-    "0000e2e0-0000-4000-8000-000000000002",
-    90000,
+    { type: "month.reopen", month: "2026-11" } as never,
+    TODAY,
   );
-  await page.goto("/");
-  await expect(homeForecast(page)).toContainText("−392,15 €");
-  const card = hero(page);
-  await expect(card).toContainText("Il manque 392,15 € pour tenir le plan.");
-  await expect(card).toContainText("Budget dépassé de 114,35 €");
-  await expect(card).not.toContainText("942,50 € hors plan");
-  await homeForecast(page).click();
-  const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
-  const link = detail.getByRole("link", {
-    name: "Tu as dépensé 942 euros 50 hors plan",
+  await page.goto("/?month=2026-11");
+  await expect(front(page)).toContainText("Novembre est terminé");
+  await expectAccessible(page, "Home, novembre (past, not closed)");
+  await shoot(page, "past-open");
+  await slipButton(page).click();
+  await expect(page).toHaveURL("/close/2026-11");
+});
+
+test.describe("the first time", () => {
+  test.use({ tips: "first" });
+
+  test("the tips come after the bill, one at a time, and once in this browser", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(front(page)).toContainText("Électricité");
+    await homePocket(page)
+      .getByRole("button", { name: "Voici ton reste" })
+      .click({ position: { x: 40, y: 12 } });
+    await expect(front(page)).toContainText("Voici ton reste");
+    await expectAccessible(page, "Home, first use");
+    await shoot(page, "first-use");
+    for (const tip of [
+      "Voici ton reste",
+      "La couleur, c’est ce qu’il reste",
+      "Envie d’un achat",
+    ]) {
+      if (!(await front(page).textContent())?.includes(tip))
+        await homePocket(page)
+          .getByRole("button", { name: new RegExp(`^${tip}`) })
+          .click({ position: { x: 40, y: 12 } });
+      await expect(front(page)).toContainText(tip);
+      await slipButton(page).click();
+      await expect(homePocket(page)).not.toContainText(tip);
+    }
+    await page.reload();
+    await expect(front(page)).toContainText("Électricité");
+    await expect(homePocket(page)).not.toContainText(/Voici|couleur|Envie/);
   });
-  await expect(link).toBeVisible();
-  await expect(link.locator('[aria-hidden="true"]')).toHaveText(
-    "Tu as dépensé 942,50 € hors plan",
-  );
-  await expectAccessible(page, "Home, negative with its cause");
-  await shoot(page, "home-negative", "audit-web-months");
-  await link.click();
-  await expect(page).toHaveURL(
-    "/activity?month=2026-12&period=counted&unplanned=1",
-  );
 });
 
 test.describe("before setup", () => {
@@ -1396,96 +827,16 @@ test.describe("before setup", () => {
       page.getByText("Prépare ton premier mois", { exact: true }),
     ).toBeVisible();
     // home.md § States: no Add button before setup, in the sidebar or the dock.
-    const add = page.getByRole("link", { name: "Ajouter une dépense" });
-    await expect(add).toHaveCount(0);
+    const link = page.getByRole("link", { name: "Ajouter une dépense" });
+    await expect(link).toHaveCount(0);
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(add).toHaveCount(0);
+    await expect(link).toHaveCount(0);
     await page.setViewportSize({ width: 1280, height: 900 });
     await expectAccessible(page, "Home, before setup");
-    await shoot(page, "before-setup");
   });
 });
 
-test("a past month not closed yet", async ({ page, account }) => {
-  // The example world closes every month up to novembre: reopen novembre (as
-  // another device would), so its bills are still to validate.
-  await runOnRelay(
-    account.pocketId,
-    { type: "month.reopen", month: "2026-11" } as never,
-    TODAY,
-  );
-  await page.goto("/?month=2026-11");
-  const card = hero(page, "Reste à dépenser");
-  await expect(card).toBeVisible();
-  await expect(homeForecast(page)).toHaveCount(0);
-  // Not the closed month's _Reste du mois_.
-  await expect(hero(page, "Reste du mois")).toHaveCount(0);
-  // A passed due date isn't late: _Prévu le 5, à valider_, no `schedule`.
-  const late = row(page, "À venir ce mois-ci", "Prévu le 5, à valider");
-  await expect(late.first()).toBeVisible();
-  await expect(late.first()).not.toContainText("schedule");
-  await expectAccessible(page, "Home, novembre (past, not closed)");
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expectSettingsOnSwitcherRow(page);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await shoot(page, "past-open");
-});
-
-test("nothing scrolls sideways at 390", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const overflow = () =>
-    page.evaluate(() => {
-      const width = document.documentElement.clientWidth;
-      const wide = [...document.querySelectorAll("body *")]
-        .filter((el) => el.getBoundingClientRect().right > width + 0.5)
-        // Inside a container that scrolls or clips, it doesn't widen the page.
-        .filter((el) => {
-          for (
-            let p = el.parentElement;
-            p && p !== document.body;
-            p = p.parentElement
-          ) {
-            if (getComputedStyle(p).overflowX !== "visible") return false;
-          }
-          return true;
-        })
-        .slice(-4)
-        .map(
-          (el) =>
-            `${el.tagName.toLowerCase()}[${el.textContent?.slice(0, 30)}] in ${el.parentElement?.closest("[aria-label],section,header")?.getAttribute("aria-label") ?? el.parentElement?.closest("section,header")?.tagName} → ${Math.round(el.getBoundingClientRect().right)}`,
-        );
-      return { scroll: document.documentElement.scrollWidth, width, wide };
-    });
-  for (const url of ["/", "/?month=2026-11", "/?month=2027-01"]) {
-    await page.goto(url);
-    await expect(
-      hero(
-        page,
-        url === "/?month=2026-11"
-          ? "Reste du mois"
-          : url === "/"
-            ? undefined
-            : "Marge prévue",
-      ),
-    ).toBeVisible();
-    const o = await overflow();
-    expect(o.scroll, `${url}: ${o.wide.join(" | ")}`).toBeLessThanOrEqual(
-      o.width,
-    );
-  }
-  await page.goto("/");
-  await page
-    .getByRole("link", { name: /^Sorties/ })
-    .first()
-    .click();
-  await expect(page.getByRole("region", { name: "Sorties" })).toBeVisible();
-  const o = await overflow();
-  expect(o.scroll, `activity: ${o.wide.join(" | ")}`).toBeLessThanOrEqual(
-    o.width,
-  );
-});
-
-test("an empty browser whose first pull fails: the section error, not a new budget; Réessayer pulls again", async ({
+test("an empty browser whose first pull fails: the server's sentence, not a new budget; Réessayer pulls again", async ({
   page,
 }) => {
   // The relay holds the example world, but this browser can't reach it yet.
@@ -1496,25 +847,210 @@ test("an empty browser whose first pull fails: the section error, not a new budg
       : route.continue(),
   );
   await page.goto("/");
-  const error = page.getByText("Impossible de charger cette partie.");
+  const error = page.getByText(
+    "Le serveur ne répond pas. Réessaie dans un moment.",
+  );
   await expect(error).toBeVisible();
   // Never the before-setup state: it would invite setup over the real one.
   await expect(
     page.getByRole("link", { name: /Commencer|Reprendre/ }),
   ).toHaveCount(0);
+  await expectAccessible(page, "Home, the server is down");
 
   failing = false;
   await page.getByRole("button", { name: "Réessayer" }).click();
   await expect(error).toBeHidden();
-  await expectAvailable(page, "785,65 €");
+  await expect(homeForecast(page)).toContainText("507,85 €");
 });
 
-test("Quick Add updates available funds without rolling an unchanged forecast, then undoes once", async ({
+test.describe("Tester un achat", () => {
+  /** Opens it from the keyboard, types a price. */
+  const tryPrice = async (page: Page, price: string) => {
+    await add(page).focus();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Enter");
+    const sheet = page.getByRole("dialog", { name: "Tester un achat" });
+    await expect(sheet.getByRole("textbox")).toBeFocused();
+    await page.keyboard.type(price);
+    return sheet;
+  };
+
+  test("Ajouter au plan: a line once, for the month tested, its name left to give", async ({
+    page,
+  }) => {
+    await page.goto("/?month=2027-01");
+    await expect(homePocket(page)).toBeVisible();
+    const sheet = await tryPrice(page, "120");
+    // Home shows January: the choice is on it already.
+    await expect(
+      sheet.getByRole("radio", { name: "En janvier" }),
+    ).toBeChecked();
+    await expect(sheet).toContainText("Oui, en janvier.");
+    await expectAccessible(page, "Home, Tester un achat");
+    await shoot(page, "sheet-purchase");
+    await sheet.getByRole("button", { name: "Ajouter au plan" }).click();
+    const form = page.getByRole("dialog", { name: "Nouvelle ligne" });
+    await expect(form.getByLabel("Montant")).toHaveValue("120");
+    await expect(form.getByLabel("Fréquence")).toHaveValue("once");
+    await form.getByLabel("Nom").fill("Vélo");
+    await shoot(page, "sheet-new-line");
+    await form.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(form).toBeHidden();
+    await expect(snackbar(page)).toContainText("Ajouté au plan de janvier");
+    await expect(bar(page, "Vélo")).toBeVisible();
+    await expect(homePocket(page)).toContainText("462,35 €");
+    await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+    await expect(bar(page, "Vélo")).toHaveCount(0);
+    await expect(homePocket(page)).toContainText("582,35 €");
+  });
+
+  test("closed, it stays closed: out of the app's screens and back", async ({
+    page,
+  }) => {
+    await page.goto("/settings");
+    const settings = page.getByRole("heading", { name: "Réglages", level: 1 });
+    await expect(settings).toBeVisible();
+    const test = page.getByRole("dialog", { name: "Tester un achat" });
+    for (const closing of ["Escape", "Back"]) {
+      await tryPrice(page, "120");
+      if (closing === "Escape") {
+        await page.keyboard.press("Escape");
+        await expect(test).toBeHidden();
+        await page.getByRole("link", { name: "Confidentialité" }).click();
+        await expect(page).toHaveURL("/confidentialite");
+        await page.goBack();
+      } else {
+        // Left open: it goes with the screens it was over.
+        await page.evaluate(() => history.forward());
+        await expect(page).toHaveURL("/confidentialite");
+        await page.getByRole("link").first().click({ trial: true });
+        await page.goBack();
+      }
+      await expect(settings).toBeVisible();
+      await page.waitForTimeout(500);
+      await expect(test).toBeHidden();
+    }
+  });
+
+  test("in three: Paiement en plusieurs fois, filled in", async ({ page }) => {
+    await page.goto("/");
+    await expect(homeForecast(page)).toBeVisible();
+    const sheet = await tryPrice(page, "600");
+    await expect(sheet).toContainText("En 3 fois, oui.");
+    await sheet
+      .getByRole("radio", { name: "En 3 fois" })
+      .check({ force: true });
+    await sheet.getByRole("button", { name: "Ajouter au plan" }).click();
+    const form = page.getByRole("dialog", {
+      name: "Paiement en plusieurs fois",
+    });
+    await expect(form.getByLabel("Montant total")).toHaveValue("600");
+    await expect(
+      form.getByRole("textbox", { name: "Nombre de mois" }),
+    ).toHaveValue("3");
+    await expect(form.getByLabel("Prélevé le")).toHaveValue("10");
+    await form.getByLabel("Nom", { exact: true }).fill("Canapé");
+    await shoot(page, "sheet-instalments");
+    await form.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(snackbar(page)).toContainText("Ajouté au plan");
+    await expect(homeForecast(page)).toContainText("307,85 €");
+  });
+
+  test("C’est déjà acheté, from another screen: logged once, hors plan, with Annuler", async ({
+    page,
+    account,
+  }) => {
+    await page.goto("/plan");
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    const sheet = await tryPrice(page, "120");
+    await expect(sheet).toContainText("Oui, ça passe.");
+    await twice(sheet.getByRole("button", { name: "C’est déjà acheté" }));
+    await expect(sheet).toBeHidden();
+    const bought = async () =>
+      (await relayState(account.pocketId))
+        .all("transaction")
+        .filter((t) => t.amount === 12000 && t.deletedAt === null)
+        .map((t) => [t.lineId, t.date]);
+    await expect.poll(bought).toEqual([[null, TODAY]]);
+    await snackbar(page).getByRole("button", { name: "Annuler" }).click();
+    await expect.poll(bought).toEqual([]);
+  });
+});
+
+test("a whole day: a bill confirmed, a line caught up, a purchase tested, offline then back", async ({
+  page,
+  account,
+  context,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(homeForecast(page)).toContainText("507,85 €");
+  // The purchase's sheet is fetched while the page is idle: there offline.
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(500);
+  await context.setOffline(true);
+  // The header says it, and no banner does.
+  await expect(page.locator("header.month-header")).toContainText("hors ligne");
+  await expect(page.getByText(/^Pas de connexion\./)).toHaveCount(0);
+  await expectAccessible(page, "Home, offline");
+  await shoot(page, "offline");
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await slipButton(page).click();
+  await page
+    .getByRole("dialog", { name: "Montant de la facture" })
+    .getByRole("button", { name: "Valider" })
+    .click();
+  await expect(snackbar(page)).toContainText("Électricité validée : 68,00 €");
+  await expect(front(page)).toContainText("Reprendre 180 €");
+
+  await bar(page, "Sorties").click();
+  await panel(page, "Sorties")
+    .getByRole("button", { name: "Rattraper" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Rattraper 20 €" })
+    .getByRole("button", { name: /Cadeaux/ })
+    .click();
+  await expect(homeForecast(page)).toContainText("527,85 €");
+
+  await add(page).focus();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  const test = page.getByRole("dialog", { name: "Tester un achat" });
+  await expect(test.getByRole("textbox")).toBeFocused();
+  await page.keyboard.type("27,85");
+  await test.getByRole("button", { name: "C’est déjà acheté" }).click();
+  await expect(homeForecast(page)).toContainText("500,00 €");
+  await expect(bar(page, "Hors plan")).toContainText("4 dépenses");
+
+  await context.setOffline(false);
+  await expect
+    .poll(
+      async () => {
+        const state = await relayState(account.pocketId);
+        return [
+          state
+            .all("transaction")
+            .filter((t) => t.amount === 2785 && t.deletedAt === null).length,
+          state.all("lineOverride").filter((o) => o.month === "2026-12").length,
+        ];
+      },
+      { timeout: 15_000 },
+    )
+    .toEqual([1, 2]);
+  expect(await dueAmounts(account.pocketId, "Électricité", "2026-12")).toEqual([
+    6800,
+  ]);
+  await expect(homeForecast(page)).toContainText("500,00 €");
+});
+
+test("Quick Add leaves the figure still for a planned purchase, then undoes once", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expectAvailable(page, "785,65 €");
+  await expect(homeForecast(page)).toContainText("507,85 €");
   const played = await watchHero(page);
   await page
     .getByRole("link", { name: "Ajouter une dépense" })
@@ -1581,13 +1117,11 @@ test("Quick Add updates available funds without rolling an unchanged forecast, t
     .getByRole("option", { name: /^Courses, .*enregistrer$/ })
     .first()
     .click();
-  await expectAvailable(page, "781,45 €");
-  await expect(homeForecast(page)).toHaveAccessibleName(
-    /507 euros 85.*781 euros 45 disponibles moins 273 euros 60 prévus/,
-  );
+  await expect(bar(page, "Courses")).toHaveAccessibleName(/reste 8 euros 80/);
+  await expect(homeForecast(page)).toContainText("507,85 €");
   expect((await played()).rolled).toBe(0);
   await snackbar(page).getByRole("button", { name: "Annuler" }).click();
-  await expectAvailable(page, "785,65 €");
+  await expect(homeForecast(page)).toContainText("507,85 €");
   await expect(page.locator("[data-motion]")).toHaveCount(0);
   expect((await played()).rolled).toBe(0);
 });
@@ -1598,7 +1132,7 @@ test("an offline expense survives a failed send and reconnect without a second r
   context,
 }) => {
   await page.goto("/");
-  await expectAvailable(page, "785,65 €");
+  await expect(homeForecast(page)).toContainText("507,85 €");
   const played = await watchHero(page);
   await page
     .getByRole("link", { name: "Ajouter une dépense" })
@@ -1612,7 +1146,6 @@ test("an offline expense survives a failed send and reconnect without a second r
   await expect(
     page.getByText("Enregistrée dans ce navigateur. Envoi dès que possible."),
   ).toBeVisible();
-  await expectAvailable(page, "781,21 €");
   await expect(homeForecast(page)).toContainText("503,41 €");
   await expect.poll(async () => (await played()).rolled).toBeGreaterThan(0);
   await expect(page.locator("[data-motion]")).toHaveCount(0);
@@ -1632,7 +1165,6 @@ test("an offline expense survives a failed send and reconnect without a second r
   await context.setOffline(false);
   await expect.poll(() => failures).toBeGreaterThan(0);
   expect(await copies()).toBe(0);
-  await expectAvailable(page, "781,21 €");
   await page.unroute(endpoint);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect.poll(copies, { timeout: 15000 }).toBe(1);

@@ -1,0 +1,165 @@
+"use client";
+
+import {
+  type Cents,
+  type DueItem,
+  HOME_COPY,
+  type Id,
+  type IsoDate,
+  type MonthStartRule,
+  newId,
+} from "@pocket/shared";
+import { useId, useRef, useState } from "react";
+import { apiErrorMessage } from "@/lib/api";
+import { rawCents, rawFromCents } from "@/ui/add/amount";
+import { AmountEntry } from "@/ui/objects/amount-entry";
+import {
+  countsForNote,
+  type HomePot,
+  validateDefaults,
+  validatePotLine,
+} from "@/ui/pocket/budget-rows";
+import { Button } from "@/ui/system/button";
+import { DateField } from "@/ui/system/date-field";
+import { Icon } from "@/ui/system/icon";
+import { Select } from "@/ui/system/select";
+import { againstPlan, HOME_SHEETS } from "./home-copy";
+import type { RealAmount } from "./use-home-writes";
+
+/**
+ * The inside of _Montant de la facture_: the planned amount filled in, what
+ * the one typed changes, and _Valider_. The date (its day, today when early),
+ * the account and the month it counts for wait behind one row: they are right
+ * most of the time, and without them a late bill couldn't be dated.
+ */
+export function BillSheet({
+  item,
+  line,
+  pot,
+  today,
+  rules,
+  accounts,
+  defaultAccountId,
+  onSave,
+}: {
+  item: DueItem;
+  line: { defaultAccountId: Id | null };
+  /** A bill its pot pays: what it covers is said. */
+  pot: HomePot | null;
+  today: IsoDate;
+  rules: MonthStartRule[];
+  accounts: readonly { id: Id; name: string }[];
+  defaultAccountId: Id | null;
+  /** Resolves once saved: the sheet is the screen's to close. */
+  onSave: (real: RealAmount) => Promise<void>;
+}) {
+  const uid = useId();
+  const start = validateDefaults(item, line, today, { defaultAccountId });
+  const [raw, setRaw] = useState(() => rawFromCents(start.amount));
+  const [date, setDate] = useState<IsoDate>(start.date);
+  const [accountId, setAccountId] = useState<Id | null>(
+    start.accountId ?? accounts[0]?.id ?? null,
+  );
+  const [transactionId] = useState<Id>(newId);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Read live: two presses in one task both see `saving` false.
+  const busy = useRef(false);
+  const amount = rawCents(raw);
+  const ready = amount !== null && amount > 0 && accountId !== null;
+  const fromPot = validatePotLine(amount, pot);
+  const counts = countsForNote(date, item.month, rules);
+
+  const save = async () => {
+    if (busy.current || !ready) return;
+    busy.current = true;
+    setSaving(true);
+    setError(null);
+    try {
+      await onSave({ amount, date, accountId, transactionId });
+    } catch (cause) {
+      // Saved, it stays busy: a press while the sheet leaves does nothing.
+      busy.current = false;
+      setError(apiErrorMessage(cause));
+    }
+    setSaving(false);
+  };
+
+  return (
+    <form
+      noValidate
+      className="text-on-surface"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <AmountEntry
+        ink
+        raw={raw}
+        onRaw={setRaw}
+        readOnly={saving}
+        error={error ? `${uid}-error` : undefined}
+      />
+      <p
+        aria-live="polite"
+        className="min-h-5 text-center text-[0.875rem]/[1.25rem] text-pencil"
+      >
+        {againstPlan(amount as Cents | null, item.planned)}
+      </p>
+      {fromPot ? (
+        <p
+          aria-live="polite"
+          className="mt-2 text-center text-[0.875rem]/[1.25rem] text-pencil"
+        >
+          {fromPot.text}
+        </p>
+      ) : null}
+      {error ? (
+        <p
+          id={`${uid}-error`}
+          role="alert"
+          className="mt-2 text-center text-[0.9375rem]/[1.375rem]"
+        >
+          {error}
+        </p>
+      ) : null}
+      <details className="group mt-3 border-y border-outline-variant">
+        <summary className="state-layer focus-inset flex min-h-12.5 cursor-pointer list-none items-center gap-1.5 rounded-small text-[1rem]/[1.5rem] [&::-webkit-details-marker]:hidden">
+          <Icon
+            name="expand_more"
+            size={20}
+            className="text-pencil group-open:rotate-180 motion-safe:transition-[rotate] motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-(--easing-spatial-fast)"
+          />
+          {HOME_SHEETS.dateAndAccount}
+        </summary>
+        <div className="flex flex-col gap-2 pt-1 pb-3">
+          <DateField
+            label={HOME_COPY.date}
+            value={date}
+            max={today}
+            readOnly={saving}
+            onChange={setDate}
+            supportingText={counts ?? undefined}
+          />
+          <Select
+            label={HOME_COPY.account}
+            options={accounts.map((a) => ({ value: a.id, label: a.name }))}
+            value={accountId ?? ""}
+            onChange={(event) => {
+              if (!saving) setAccountId(event.target.value as Id);
+            }}
+          />
+        </div>
+      </details>
+      <Button
+        type="submit"
+        className="mt-5 w-full"
+        disabled={!ready}
+        loading={saving}
+      >
+        {HOME_COPY.validate}
+      </Button>
+    </form>
+  );
+}

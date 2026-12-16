@@ -16,7 +16,6 @@ import {
   expect,
   expectAccessible,
   expectNoSidewaysScroll,
-  homeAvailable,
   homeForecast,
   shotsDir,
   skipShots,
@@ -598,7 +597,6 @@ test.describe
       // _Commencer_ lands on Home, on the same figure.
       await expect(page).toHaveURL("/");
       await expect(homeForecast(page)).toContainText("2 208,20 €");
-      await expect(homeAvailable(page)).toContainText("2 688,20 €");
     });
 
     test("Plan for décembre 2026 matches the fixture", async ({

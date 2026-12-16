@@ -1,13 +1,11 @@
-import { type IsoDate, type MonthKey, monthSummaryOf } from "@pocket/shared";
+import type { IsoDate } from "@pocket/shared";
 import {
   exampleWorld as W,
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it, vi } from "vitest";
-import { monthInputFor as legacyMonthInput } from "@/data/month-input";
 import { bootstrapFixture } from "@/data/test-fixtures";
-import { summaryFromInput } from "./home-model";
 import { localDataOf } from "./local-data";
 import { snapshotOf } from "./store-data";
 
@@ -46,15 +44,6 @@ describe("localDataOf", () => {
     expect(data.transactions.length).toBeGreaterThan(0);
     expect(new Set(Object.values(data.delivery))).toEqual(new Set(["sent"]));
     expect(data.failures).toEqual({});
-  });
-
-  it("gives Home the golden figure through the old month input too", () => {
-    const input = legacyMonthInput(data, "2026-12" as MonthKey, today);
-    if (!input) throw new Error("no input");
-    const old = summaryFromInput(input, today);
-    const shared = monthSummaryOf(state, "2026-12" as MonthKey, today);
-    expect(old.figures.leftToSpend).toBe(78565);
-    expect(shared?.figures.leftToSpend).toBe(78565);
   });
 
   it("lists a row moved out of a closed month after its close", () => {

@@ -121,6 +121,26 @@ describe("yearGridView: rows and cells", () => {
     expect(rowOf("total")?.cells[DEC]?.due).toBe(false);
   });
 
+  it("décembre below zero: Il manque, as on Home", () => {
+    const [first, ...rest] = years;
+    if (!first) throw new Error("no year");
+    const short = yearGridView(
+      [
+        {
+          ...first,
+          columns: first.columns.map((c) =>
+            c.month === "2026-12" ? { ...c, endOfMonthActual: -5215 } : c,
+          ),
+        },
+        ...rest,
+      ],
+      { groups: world.groups, lines: world.lines, closes: world.closes },
+    );
+    const cell = short.rows.find((r) => r.key === "total")?.cells[DEC];
+    expect(cell?.tooltip[0]).toBe(`Il manque 52,15${NBSP}€`);
+    expect(cell?.label).toContain("il manque 52 euros 15");
+  });
+
   it("novembre's Hors plan carries edit_calendar; the line cells don't", () => {
     expect(rowOf("unplanned")?.cells[NOV]?.changed).toBe(true);
     expect(rowOf(`line-${X.lines.salaire}`)?.cells[NOV]?.changed).toBe(false);

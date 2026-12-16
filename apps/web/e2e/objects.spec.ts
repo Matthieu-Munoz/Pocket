@@ -293,6 +293,41 @@ test.describe("on a phone", () => {
     ).toBeFocused();
   });
 
+  test("saved and still to do, a slip is there again: in the stack, then in _À faire_", async ({
+    page,
+  }) => {
+    await openKit(page);
+    const it = pocket(page);
+    await it.getByRole("button", { name: "stays" }).click();
+    const front = it.locator("[data-slip-front]");
+    const button = front.locator("[data-slip-do]");
+    const at = (await center(front)).box;
+    await button.click();
+    await expect(page.locator("[data-kit-saves]")).toHaveAttribute(
+      "data-kit-saves",
+      "1",
+    );
+    await expect(button).toBeEnabled();
+    await expect(button).toBeFocused();
+    await expect(front).toContainText("Électricité");
+    // Back in its place, not left behind the pocket.
+    await expect
+      .poll(async () => Math.round((await center(front)).box.y - at.y))
+      .toBe(0);
+
+    await part(page, "Pocket, short")
+      .getByRole("button", { name: /^et \d autres$/ })
+      .click({ position: { x: 40, y: 12 } });
+    const rows = page.getByRole("dialog", { name: "À faire" }).locator("li");
+    const count = await rows.count();
+    const first = rows.first().getByRole("button");
+    const name = (await first.getAttribute("aria-label")) ?? "";
+    await first.click();
+    await expect(rows).toHaveCount(count - 1);
+    await expect(rows).toHaveCount(count);
+    await expect(rows.first().getByRole("button")).toHaveAccessibleName(name);
+  });
+
   test("a failed save leaves the slip, with its error", async ({ page }) => {
     await openKit(page);
     const it = pocket(page);

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { Icon } from "@/ui/system/icon";
 import { groupVars, iconOf, percent } from "./look";
+import { Spoken } from "./spoken";
 
 /**
  * A savings pot, filled up to its goal (pocket-objects § Filled pocket); it
@@ -24,33 +25,34 @@ export function FilledPocket({
   return (
     <Link
       href={href}
-      aria-label={pot.spoken}
       style={groupVars(pot.color)}
-      className="obj-object flex w-full flex-col items-center rounded-slip text-center text-[0.875rem]/[1.125rem] text-on-surface active:brightness-95"
+      className="obj-object relative flex w-full flex-col items-center rounded-slip text-center text-[0.875rem]/[1.125rem] text-on-surface active:brightness-95"
     >
-      <span className="obj-pot obj-lift mb-2">
-        {pot.laterLevel !== undefined ? (
-          <span
-            className="obj-pot-later"
-            style={{ blockSize: percent(pot.laterLevel) }}
-          />
-        ) : null}
-        {pot.level > 0 ? (
-          <span
-            className="obj-pot-level"
-            style={{ blockSize: percent(pot.level) }}
-          />
-        ) : null}
-        {lid ? <span className="obj-pot-lid" /> : null}
-        <Icon name={iconOf(pot.icon)} />
-      </span>
-      <span className="max-w-full wrap-anywhere">{pot.name}</span>
-      <span className="max-w-full text-amount-pot num-ink whitespace-normal wrap-anywhere">
-        <CrossFade quiet text={pot.amount} align="center" />
-      </span>
-      <span className="max-w-full text-[0.8125rem]/[1.0625rem] text-pencil wrap-anywhere">
-        {pot.goal}
-      </span>
+      <Spoken name={pot.spoken}>
+        <span className="obj-pot obj-lift mb-2">
+          {pot.laterLevel !== undefined ? (
+            <span
+              className="obj-pot-later"
+              style={{ blockSize: percent(pot.laterLevel) }}
+            />
+          ) : null}
+          {pot.level > 0 ? (
+            <span
+              className="obj-pot-level"
+              style={{ blockSize: percent(pot.level) }}
+            />
+          ) : null}
+          {lid ? <span className="obj-pot-lid" /> : null}
+          <Icon name={iconOf(pot.icon)} />
+        </span>
+        <span className="max-w-full wrap-anywhere">{pot.name}</span>
+        <span className="max-w-full text-amount-pot num-ink whitespace-normal wrap-anywhere">
+          <CrossFade quiet text={pot.amount} align="center" />
+        </span>
+        <span className="max-w-full text-[0.8125rem]/[1.0625rem] text-pencil wrap-anywhere">
+          {pot.goal}
+        </span>
+      </Spoken>
     </Link>
   );
 }

@@ -18,7 +18,7 @@ import {
   newId,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   type ScrollViewInstance,
@@ -29,11 +29,13 @@ import {
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { ResultStrip } from "../pocket/ResultStrip";
+import { addedToPlanMessage } from "../pocket/sheet-copy";
 import { AmountField } from "../system/AmountField";
 import { haptic } from "../system/haptics";
 import { Screen } from "../system/Screen";
 import { SegmentedButtons } from "../system/SegmentedButtons";
 import { SelectField } from "../system/SelectField";
+import { useSnackbar } from "../system/snackbar";
 import { TextField } from "../system/TextField";
 import { PLAN_COPY as C } from "./copy";
 import { FieldAnchor, FieldAnchors, useFieldAnchors } from "./FieldAnchor";
@@ -55,6 +57,8 @@ import { monthOptionsKeeping } from "./line-form";
 import { PlanFormScreen, usePlanFormSave } from "./PlanFormScreen";
 import { rulesOrDefault } from "./plan-data";
 import { localApi as api, usePocketData } from "./pocket-store";
+import { purchasePrefill, threeForm } from "./purchase-prefill";
+import { writeErrorMessage } from "./useOnline";
 
 const MODES = [
   { value: "count", label: C.countMode },
@@ -70,12 +74,17 @@ export function InstalmentScreen() {
 function InstalmentEditor({ data }: { data: LocalData }) {
   const today = deviceToday();
   const current = budgetMonthOf(today, rulesOrDefault(data.rules, today));
-  const [start] = useState(() =>
-    emptyInstalmentForm({
+  const snackbar = useSnackbar();
+  // A purchase tested from Home (_En 3 fois_): its price, from this month.
+  const [bought] = useState(() => purchasePrefill.get("three"));
+  useEffect(() => purchasePrefill.done, []);
+  const [start] = useState(() => {
+    const empty = emptyInstalmentForm({
       current,
       defaultAccountId: data.settings.defaultAccountId,
-    }),
-  );
+    });
+    return bought ? threeForm(empty, bought) : empty;
+  });
   const [form, setForm] = useState<InstalmentForm>(start);
   const [errors, setErrors] = useState<InstalmentErrors>({});
   const [submitted, setSubmitted] = useState(false);
@@ -112,6 +121,18 @@ function InstalmentEditor({ data }: { data: LocalData }) {
     void save.run(async () => {
       await api.linesInstalment({ body: { ...result.body, id: lineId } });
       haptic("confirm");
+      if (bought)
+        snackbar.show({
+          message: addedToPlanMessage(form.firstMonth, current),
+          action: {
+            label: C.undo,
+            onPress: () => {
+              api
+                .linesDelete({ params: { id: lineId } })
+                .catch((e) => snackbar.show({ message: writeErrorMessage(e) }));
+            },
+          },
+        });
     });
   };
 

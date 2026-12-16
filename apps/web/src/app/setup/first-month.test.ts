@@ -4,19 +4,23 @@ import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
 import { firstMonthWorld } from "@/ui/first-month/first-month.testing";
 import {
+  amountOf,
   beginBody,
   beginFigure,
   beginStep,
+  beginStrip,
   EMPTY_DRAFT,
+  isTicked,
   leaveDraft,
   lineSpoken,
   lineWhen,
   missingBalance,
   openingTotal,
+  otherRows,
   signedAmount,
 } from "./first-month";
 
-const { accounts: A, lines: L } = exampleIds;
+const { accounts: A, lines: L, pots: P } = exampleIds;
 const NOW = "2026-12-15T17:00:00.000Z" as IsoDateTime;
 const day = (d: string) => d as IsoDate;
 const cents = (n: number) => n as Cents;
@@ -53,6 +57,102 @@ describe("the last step's draft (design §1.3)", () => {
     };
     expect(openingTotal(step, cash)).toBe(117000);
     expect(figure(cash)).toBe(105400 - 20300);
+  });
+
+  /** The step's rows added up, and the pinned figure they must give. */
+  const sums = (from: typeof state, draft = EMPTY_DRAFT) => {
+    const today = day("2026-12-15");
+    const s = beginStep(from, today, NOW);
+    const others = otherRows(from, s, draft, today, NOW);
+    const rows =
+      openingTotal(s, draft) +
+      s.lines
+        .filter((l) => isTicked(l, draft))
+        .reduce((sum, l) => sum + signedAmount(l.kind, amountOf(l, draft)), 0) +
+      others.pots.reduce((sum, p) => sum + p.amount, 0) -
+      others.planned;
+    const pinned = beginFigure(from, beginBody(s, draft), today, NOW);
+    return { others, rows, pinned };
+  };
+
+  it("what the lines still plan makes the rows add up to the figure, whatever changes", () => {
+    const opened = sums(state);
+    // 300 € over 21 of the month's 31 days.
+    expect(opened.others).toEqual({ planned: 20300, pots: [] });
+    expect(opened.rows).toBe(opened.pinned);
+    const changed = sums(state, {
+      ...EMPTY_DRAFT,
+      balances: new Map([[A.especes as Id, cents(2000)]]),
+      ticks: new Map([[L.telephone as Id, false]]),
+      amounts: new Map([[L.epargneGenerale as Id, cents(15000)]]),
+    });
+    expect(changed.others.planned).toBe(20300);
+    expect(changed.rows).toBe(changed.pinned);
+    // No spending line, no row.
+    const none = stateFromWorld({
+      ...firstMonthWorld({ current: 115000, cash: 5000 }),
+      lines: firstMonthWorld().lines.filter((l) => l.id !== L.courses),
+    });
+    expect(sums(none).others.planned).toBe(0);
+  });
+
+  it("a bill paid from a pot: what the pot covers is a row, so the rows still add up", () => {
+    const paidBy = (held: number, setupDoneAt: string | null = null) => {
+      const world = firstMonthWorld({
+        current: 115000,
+        cash: 5000,
+        setupDoneAt,
+      });
+      return stateFromWorld({
+        ...world,
+        pots: world.pots.map((p) => ({ ...p, startingBalance: cents(held) })),
+        lines: world.lines.map((l) =>
+          l.id === L.telephone ? { ...l, paidFromPotId: P.epargneGenerale } : l,
+        ),
+      });
+    };
+    const phone = L.telephone as Id;
+    const row = (amount: number) => [
+      { id: P.epargneGenerale, name: "Épargne générale", amount },
+    ];
+    const full = sums(paidBy(400000));
+    expect(full.pinned).toBe(89700);
+    expect(full.others.pots).toEqual(row(1600));
+    expect(full.rows).toBe(full.pinned);
+    // A restart opens the same step.
+    const restart = sums(paidBy(400000, "2026-12-05T08:00:00.000Z"));
+    expect(restart.others.pots).toEqual(row(1600));
+    expect(restart.rows).toBe(restart.pinned);
+    // The pot holds less than the bill: the rest is the month's.
+    const short = sums(paidBy(1000));
+    expect(short.pinned).toBe(89100);
+    expect(short.others.pots).toEqual(row(1000));
+    expect(short.rows).toBe(short.pinned);
+    // It follows the amount, and goes with the tick or an empty pot.
+    const more = sums(paidBy(400000), {
+      ...EMPTY_DRAFT,
+      amounts: new Map([[phone, cents(2500)]]),
+    });
+    expect(more.others.pots).toEqual(row(2500));
+    expect(more.rows).toBe(more.pinned);
+    const unticked = sums(paidBy(400000), {
+      ...EMPTY_DRAFT,
+      ticks: new Map([[phone, false]]),
+    });
+    expect(unticked.others.pots).toEqual([]);
+    expect(unticked.rows).toBe(unticked.pinned);
+    const empty = sums(paidBy(0));
+    expect(empty.others.pots).toEqual([]);
+    expect(empty.rows).toBe(empty.pinned);
+  });
+
+  it("the pinned figure: Il manque and a positive amount below zero", () => {
+    expect(beginStrip(88100)).toEqual({
+      label: "Reste à dépenser aujourd’hui",
+      amount: 88100,
+    });
+    expect(beginStrip(0).label).toBe("Reste à dépenser aujourd’hui");
+    expect(beginStrip(-5215)).toEqual({ label: "Il manque", amount: 5215 });
   });
 
   it("an emptied balance is asked for, and counts as it was until then", () => {

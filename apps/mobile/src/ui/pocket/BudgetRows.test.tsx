@@ -40,7 +40,7 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { UnplannedRow, UpcomingRow } = await import("./BudgetRows");
+const { UpcomingRow } = await import("./BudgetRows");
 
 const upcoming = {
   line: { id: "l", name: "Électricité" },
@@ -109,31 +109,5 @@ describe("UpcomingRow's _Valider_ (audit M2)", () => {
     const tree = row();
     expect(slot(tree).style.marginTop).toBeUndefined();
     expect(tree.parentOf(slot(tree)).style.flexDirection).toBeUndefined();
-  });
-});
-
-describe("UnplannedRow", () => {
-  it("draws Activity's dashed avatar, the label, the total and the count", () => {
-    const tree = render(
-      <UnplannedRow
-        view={{
-          label: "Hors plan",
-          amount: "42,50 €",
-          meta: "3 dépenses",
-          spoken: "Hors plan, 42 euros 50, 3 dépenses.",
-          visible: true,
-        }}
-        onPress={() => {}}
-      />,
-    );
-    const avatar = tree.nodes.find((n) => n.props.testID === "avatar");
-    expect(avatar?.props.avatar).toEqual({ kind: "unplanned", emoji: null });
-    expect(tree.text("Hors plan")).toBeDefined();
-    expect(tree.text("42,50 €")).toBeDefined();
-    expect(tree.text("3 dépenses")).toBeDefined();
-    const row = tree.nodes.find((n) => n.props.accessibilityRole === "button");
-    expect(row?.props.accessibilityLabel).toBe(
-      "Hors plan, 42 euros 50, 3 dépenses.",
-    );
   });
 });

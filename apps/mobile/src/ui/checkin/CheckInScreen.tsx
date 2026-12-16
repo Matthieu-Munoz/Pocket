@@ -446,7 +446,7 @@ export function CheckInPage({
           title={view.month.title}
           leftToSpend={view.month.leftToSpend}
           perDay={view.month.perDay}
-          perDaySpoken={view.month.perDaySpoken}
+          spoken={view.month.spoken}
         />
         {view.notes.map((note) => (
           <Note key={note} testID="checkin-note">

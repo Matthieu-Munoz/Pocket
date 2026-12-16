@@ -41,6 +41,8 @@ const seen = vi.hoisted(() => ({
   amount: null as Props | null,
   radios: [] as Props[],
   button: null as Props | null,
+  bars: [] as Props[],
+  title: "",
   sheets: 0,
   closed: 0,
   world: null as WorldStore | null,
@@ -89,6 +91,26 @@ vi.mock("../plan/FormSheet", () => ({
   },
   SheetButton: (p: Props) => {
     seen.button = p;
+    return null;
+  },
+}));
+vi.mock("../system/InfoSheet", () => ({
+  InfoSheet: ({
+    title,
+    children,
+  }: {
+    title: string;
+    children: (close: () => void) => ReactNode;
+  }) => {
+    seen.title = title;
+    return children(() => {
+      seen.closed += 1;
+    });
+  },
+}));
+vi.mock("../objects", () => ({
+  SourceBar: (p: Props) => {
+    seen.bars.push(p);
     return null;
   },
 }));
@@ -153,16 +175,19 @@ function stores(): { before: LocalData; after: LocalData } {
 
 function Sheet({
   data,
+  amount = 0,
   onMove = async () => {},
 }: {
   data: LocalData;
+  /** What is missing; none: the sheet asks for an amount. */
+  amount?: number;
   onMove?: (move: SheetMove) => Promise<void>;
 }) {
   return (
     <MoveSheet
       input={monthInputFor(data, DEC, TODAY) as MonthInput}
       ctx={homeContext(data, TODAY)}
-      target={{ lineId: ids.lines.sorties, amount: 2000 }}
+      target={{ lineId: ids.lines.sorties, amount }}
       onClose={() => {
         seen.closed += 1;
       }}
@@ -199,6 +224,7 @@ beforeEach(() => {
   seen.amount = null;
   seen.radios = [];
   seen.button = null;
+  seen.bars = [];
   seen.sheets = 0;
   seen.closed = 0;
 });
@@ -208,7 +234,7 @@ describe("Home's move sheet under a sync (Y11)", () => {
     const { before, after } = stores();
     const root = await mount(<Sheet data={before} />);
     expect(seen.sheets).toBe(1);
-    expect(seen.amount?.value).toBe(2000);
+    expect(seen.amount?.value).toBeNull();
 
     // 15 € typed, Cadeaux picked.
     await live(() => typeAmount(1500));
@@ -243,7 +269,7 @@ function Home() {
     <MoveSheetHost
       month={DEC}
       ctx={ctx}
-      target={{ lineId: ids.lines.sorties, amount: 2000 }}
+      target={{ lineId: ids.lines.sorties, amount: 0 }}
       onClose={() => {
         seen.closed += 1;
       }}
@@ -259,7 +285,7 @@ describe("Home's move sheet host under a pull (Y11, F2-8)", () => {
     const { store } = seen.world;
     const root = await mount(<Home />);
     expect(seen.sheets).toBe(1);
-    expect(seen.amount?.value).toBe(2000);
+    expect(seen.amount?.value).toBeNull();
 
     await live(() => typeAmount(1500));
     await live(() =>
@@ -306,6 +332,7 @@ describe("a move runs once per opened sheet (R2)", () => {
     };
 
     const first = await mount(<Sheet data={before} onMove={onMove} />);
+    await live(() => typeAmount(2000));
     await live(() =>
       (spending().onChange as (id: string) => void)(ids.lines.cadeaux),
     );
@@ -314,6 +341,7 @@ describe("a move runs once per opened sheet (R2)", () => {
     await press();
     await first.unmount();
     const second = await mount(<Sheet data={before} onMove={onMove} />);
+    await live(() => typeAmount(2000));
     await press();
     await second.unmount();
 
@@ -325,5 +353,78 @@ describe("a move runs once per opened sheet (R2)", () => {
     });
     expect(sent[1]).toEqual(sent[0]);
     expect(sent[2]?.id).not.toBe(sent[0]?.id);
+  });
+});
+
+describe("something is missing: one tap takes it", () => {
+  const bar = (name: string) => {
+    const found = seen.bars.findLast((b) => b.name === name);
+    if (!found) throw new Error(`no bar ${name}`);
+    return found;
+  };
+  const tap = (name: string) => (bar(name).onPress as () => void)();
+
+  it("the lines with room are bars, largest first, each with its amount", async () => {
+    const { before } = stores();
+    const root = await mount(<Sheet data={before} amount={2000} />);
+    expect(seen.title).toBe("Rattraper 20\u00a0€");
+    expect(seen.bars.map((b) => b.name)).toEqual([
+      "Cadeaux",
+      "Courses",
+      "Carburant",
+      "Animaux",
+      "Coiffeur",
+      "Provision assurance auto",
+    ]);
+    expect(bar("Cadeaux")).toMatchObject({
+      amount: "105\u00a0€",
+      spoken: "Prendre 20 euros sur Cadeaux, 105 euros disponibles",
+    });
+    expect(bar("Provision assurance auto").level).toBe(1);
+    await root.unmount();
+  });
+
+  it("two fast taps take once; the sheet closes after the save", async () => {
+    const { before } = stores();
+    const sent: SheetMove[] = [];
+    let saved = () => {};
+    const onMove = (move: SheetMove) => {
+      sent.push(move);
+      return new Promise<void>((done) => {
+        saved = done;
+      });
+    };
+    const root = await mount(
+      <Sheet data={before} amount={2000} onMove={onMove} />,
+    );
+    await live(() => {
+      tap("Cadeaux");
+      tap("Courses");
+    });
+    expect(sent).toEqual([
+      {
+        id: expect.any(String),
+        fromLineId: ids.lines.cadeaux,
+        amount: 2000,
+      },
+    ]);
+    expect(seen.closed).toBe(0);
+    await live(() => saved());
+    expect(seen.closed).toBe(1);
+    await root.unmount();
+  });
+
+  it("a line with less gives what it has; refused, the sheet stays", async () => {
+    const { before } = stores();
+    const onMove = vi.fn().mockRejectedValue(new ApiError(400, "invalid", ""));
+    const root = await mount(
+      <Sheet data={before} amount={5000} onMove={onMove} />,
+    );
+    await live(() => tap("Coiffeur"));
+    expect(onMove.mock.calls[0]?.[0].amount).toBe(2500);
+    expect(seen.closed).toBe(0);
+    await live(() => tap("Cadeaux"));
+    expect(onMove).toHaveBeenCalledTimes(2);
+    await root.unmount();
   });
 });

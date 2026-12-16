@@ -5,11 +5,11 @@
 // and the screenshots.
 import type { Locator, Page } from "@playwright/test";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
+import { forecastCents } from "./figures";
 import {
-  availableCents,
   expect,
   expectAccessible,
-  homeAvailable,
+  homeForecast,
   shotsDir,
   skipShots,
   test,
@@ -132,7 +132,7 @@ test("✕ closes the banner until the pending transfers change", async ({
   await banner(page).getByRole("button", { name: "Fermer" }).click();
   await expect(banner(page)).toHaveCount(0);
   await page.reload();
-  await expect(homeAvailable(page)).toBeVisible();
+  await expect(homeForecast(page)).toBeVisible();
   await expect(banner(page)).toHaveCount(0);
 });
 
@@ -140,7 +140,7 @@ test("pay 150 € from Provision assurance auto: the shortfall counts in the mon
   page,
 }) => {
   await page.goto("/");
-  const before = await availableCents(page);
+  const before = await forecastCents(page);
 
   await page.goto(`/add?pot=${exampleIds.pots.provision}`);
   const amount = page.getByRole("textbox", { name: /^Montant/ });
@@ -165,9 +165,9 @@ test("pay 150 € from Provision assurance auto: the shortfall counts in the mon
   await expect(page).not.toHaveURL(/\/add/);
 
   // Only what the pot didn't cover counts: 33,32 €. (Plan's specs ran
-  // before and set money aside this month: measure the change in available money.)
+  // before and set money aside this month: measure the change in Home's figure.)
   await page.goto("/");
-  await expect.poll(() => availableCents(page)).toBe(before - 3332);
+  await expect.poll(() => forecastCents(page)).toBe(before - 3332);
   await expect(row(page, "Dépenses au fil du mois", "Hors plan")).toContainText(
     "75,82 €",
   );

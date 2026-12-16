@@ -1,5 +1,5 @@
 // What other screens render of the keys (local-first, lane keys-ux): Home's
-// phrase banner, the scanner's camera, and Réglages' _Synchronisation_
+// 12 words to note, the scanner's camera, and Réglages' _Synchronisation_
 // (_Appareils_, _Mots de récupération_, _Changer mes mots de récupération_).
 import {
   ApiError,
@@ -7,25 +7,17 @@ import {
   quarantineLine,
   syncStatusMeta,
 } from "@pocket/shared";
-import { corner, size, space } from "@pocket/tokens";
 import { CameraView } from "expo-camera";
 import { router, useFocusEffect } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { useRelaySync } from "@/data/local-store";
 import { BackupRows } from "@/safety";
 import { SyncSwitchRow } from "@/sync-mode/SyncSwitchRow";
-import { stacksAt } from "@/ui/font-scale";
-import { textStyle } from "@/ui/fonts";
-import { BANNER_LINES, useTallWords } from "@/ui/home/tall-words";
 import { SettingsRow, SettingsSection } from "@/ui/settings/SettingsBlock";
-import { Button } from "@/ui/system/Button";
-import { Icon } from "@/ui/system/Icon";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { useTheme } from "@/ui/theme";
 import { ChangeWordsDialog } from "./dialogs";
 import { useKeptPhrase } from "./kept-phrase";
-import { phraseBannerShows } from "./phrase-banner";
 import {
   changePhoneWords,
   keysApi,
@@ -33,82 +25,15 @@ import {
   takeWordsNotice,
 } from "./services";
 import { WordsChangedElsewhereError } from "./words-change";
+import { wordsToNote } from "./words-to-note";
 
 export { useKeysRedirect } from "./launch-hook";
 
-/** Whether Home shows the 12 words' banner, first, instead of any other. */
-export function usePhraseBanner(): boolean {
+/** Whether the 12 words wait to be noted: Home's first slip. */
+export function useWordsToNote(): boolean {
   const kept = useKeptPhrase();
   const { state } = useRelaySync();
-  return phraseBannerShows({ kept, syncState: state });
-}
-
-/**
- * Home's first banner (home.md § Banners): as the other banners, quiet on
- * `surfaceContainerLow`, with `key`, and no close: it stays until the words
- * are noted. One line of words and its action, as the others (audit M4);
- * words that need more than two lines take the action under; from 130 %
- * text always, with the second line. Home shows it when `usePhraseBanner()` says so.
- */
-export function PhraseBanner(): ReactNode {
-  const { colors } = useTheme();
-  const large = stacksAt(useWindowDimensions().fontScale);
-  const {
-    tall,
-    action: actionBox,
-    copy,
-  } = useTallWords(C.bannerTitle, { off: large, trailing: 0 });
-  const stacked = large || tall;
-  const action = (
-    <View testID="banner-action" {...actionBox} style={styles.bannerActionBox}>
-      <Button
-        variant="text"
-        label={C.bannerAction}
-        onPress={() => router.push("/phrase")}
-      />
-    </View>
-  );
-  return (
-    <View
-      accessibilityRole="summary"
-      accessibilityLabel={`${C.bannerTitle}. ${C.bannerBody}`}
-      style={[
-        styles.banner,
-        stacked ? null : styles.bannerLine,
-        { backgroundColor: colors.surfaceContainerLow },
-      ]}
-    >
-      {/* Said once by the summary's label (MT-A1); _Les noter_ stays a stop. */}
-      <View
-        importantForAccessibility="no-hide-descendants"
-        style={stacked ? styles.bannerTop : styles.bannerWords}
-      >
-        <View style={stacked ? styles.bannerIcon : null}>
-          <Icon name="key" color={colors.onSurfaceVariant} />
-        </View>
-        <View style={stacked ? styles.bannerText : styles.grow}>
-          <Text
-            numberOfLines={stacked ? undefined : BANNER_LINES}
-            style={[textStyle("bodyLarge"), { color: colors.onSurface }]}
-          >
-            {C.bannerTitle}
-          </Text>
-          {large ? (
-            <Text
-              style={[
-                textStyle("bodyMedium"),
-                { color: colors.onSurfaceVariant },
-              ]}
-            >
-              {C.bannerBody}
-            </Text>
-          ) : null}
-        </View>
-      </View>
-      {stacked ? <View style={styles.bannerAction}>{action}</View> : action}
-      {copy}
-    </View>
-  );
+  return wordsToNote({ kept, syncState: state });
 }
 
 /** The camera view that reads a pairing QR code (the permission is the caller's). */
@@ -241,34 +166,3 @@ export function SyncSection(): ReactNode {
     </SettingsSection>
   );
 }
-
-// Home's banner measures (ui/home/HomeChrome.tsx).
-const styles = StyleSheet.create({
-  banner: {
-    marginHorizontal: space[4],
-    marginTop: space[2],
-    borderRadius: corner.large,
-    paddingStart: space[4],
-    paddingEnd: space[2],
-    paddingVertical: space[3],
-    minHeight: size.listTwoLine,
-  },
-  bannerTop: { flexDirection: "row", alignItems: "flex-start", gap: space[4] },
-  bannerIcon: { paddingTop: space[2] },
-  bannerText: { flex: 1, paddingTop: space[2], gap: space[1] },
-  bannerAction: { alignItems: "flex-end" },
-  bannerActionBox: { flexShrink: 0, maxWidth: "100%" },
-  // Below 130 %: the icon, the title and the action on one line.
-  bannerLine: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: space[2],
-  },
-  bannerWords: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space[3],
-  },
-  grow: { flex: 1 },
-});

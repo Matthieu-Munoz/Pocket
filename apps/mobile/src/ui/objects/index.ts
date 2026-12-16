@@ -36,6 +36,8 @@ export {
 } from "./SheetRows";
 export { SlipStack, type SlipStackProps } from "./SlipStack";
 export {
+  SourceBar,
+  type SourceBarProps,
   SpendingBar,
   type SpendingBarProps,
   SpendingBars,

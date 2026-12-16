@@ -1,30 +1,67 @@
-// Home loading (home.md § States), on the server while the page streams and
-// in the browser until the local store opens.
+// Home loading and failed (home.md § States), on the server while the page
+// streams and in the browser until the local store opens.
+import { HOME_COPY } from "@pocket/shared";
+import { Pocket } from "@/ui/objects";
+import { EmptyState } from "@/ui/pocket/empty-state";
+import { Button } from "@/ui/system/button";
 
-/** Loading (home.md § States): the hero card's shape and rows as blocks. */
+const COLUMN = "mx-auto w-full max-w-143 px-4 expanded:max-w-264 expanded:px-8";
+// As wide as the first column, where the page lands.
+const FIRST = "expanded:w-[calc((100%-2.75rem)*1.3/2.3)]";
+
+/** Loading: the pocket with blocks for the figure and the pace, then five bar tracks. Still. */
 export function HomeSkeleton() {
   return (
-    <div className="mx-auto w-full px-4 medium:max-w-160 medium:px-6 expanded:px-8">
-      <div
-        aria-hidden
-        data-skeleton=""
-        className="flex flex-col gap-8 pt-6 medium:pt-10"
-      >
-        <div className="h-10 w-56 rounded-small bg-surface-container-high" />
-        <div className="h-56 rounded-large bg-surface-container-high" />
-        <div className="flex flex-col gap-4">
-          <div className="h-6 w-48 rounded-small bg-surface-container-high" />
-          {[0, 1, 2].map((l) => (
-            <div key={l} className="flex items-center gap-4">
-              <div className="size-avatar rounded-full bg-surface-container-high" />
-              <div className="h-4 flex-1 rounded-small bg-surface-container-high" />
-            </div>
+    <div className={COLUMN}>
+      <div aria-hidden data-skeleton="" className={FIRST}>
+        <div className="flex min-h-month-header items-center medium:pt-10 medium:pb-6">
+          <div className="h-8 w-40 rounded-small bg-surface-container-high" />
+        </div>
+        <Pocket
+          pages={[
+            {
+              id: "rest",
+              name: "",
+              content: (
+                <div className="px-pocket-inset pt-4 *:rounded-small *:bg-on-brand/12">
+                  <div className="h-4 w-32" />
+                  <div className="mt-5 h-16 w-56 max-w-full" />
+                  <div className="mt-6 mb-2 h-10 w-44 max-w-full" />
+                </div>
+              ),
+            },
+          ]}
+        />
+        <div className="mt-5.5 flex flex-col gap-(--spacing-spending-bar-gap) pt-10.5 expanded:mt-6">
+          {[0, 1, 2, 3, 4].map((line) => (
+            <div
+              key={line}
+              className="h-spending-bar rounded-small bg-surface-container-high"
+            />
           ))}
         </div>
       </div>
       <p className="sr-only" role="status">
         Chargement…
       </p>
+    </div>
+  );
+}
+
+/** No data and no server to get it from. */
+export function HomeFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className={COLUMN}>
+      <h1 className="sr-only">Accueil</h1>
+      <EmptyState
+        icon="cloud_off"
+        title={HOME_COPY.serverDown}
+        action={
+          <Button variant="tonal" onClick={onRetry}>
+            {HOME_COPY.retry}
+          </Button>
+        }
+      />
     </div>
   );
 }

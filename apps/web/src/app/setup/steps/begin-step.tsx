@@ -10,6 +10,7 @@ import {
 } from "@pocket/shared";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useClockOffset } from "@/local/react";
+import { potOptionLabel } from "@/ui/add/draft";
 import { useInvalidSubmit } from "@/ui/plan/form-feedback";
 import { useLoadedBundle, useRun } from "@/ui/plan/local-data";
 import { MoneyText } from "@/ui/pocket/money-text";
@@ -31,6 +32,7 @@ import {
   beginBody,
   beginFigure,
   beginStep,
+  beginStrip,
   EMPTY_DRAFT,
   isTicked,
   leaveDraft,
@@ -38,6 +40,8 @@ import {
   lineWhen,
   missingBalance,
   openingTotal,
+  otherRows,
+  STILL_PLANNED,
   signedAmount,
   typeBalance,
   typedBalance,
@@ -78,7 +82,12 @@ export function BeginStep({
       const now = new Date(Date.now() + offset).toISOString() as IsoDateTime;
       const step = beginStep(state, today, now);
       const body = beginBody(step, draft);
-      return { step, body, left: beginFigure(state, body, today, now) };
+      return {
+        step,
+        body,
+        left: beginFigure(state, body, today, now),
+        others: otherRows(state, step, draft, today, now),
+      };
     },
     [today, offset, draft],
   );
@@ -97,7 +106,7 @@ export function BeginStep({
     [],
   );
   if (!read) return null;
-  const { step, body, left } = read;
+  const { step, body, left, others } = read;
   const saving = busy !== null;
   const fieldId = (accountId: Id) => `${uid}-balance-${accountId}`;
 
@@ -144,7 +153,7 @@ export function BeginStep({
           }}
         />
 
-        {step.lines.length > 0 ? (
+        {step.lines.length > 0 || others.planned > 0 ? (
           <ul className="-mx-4 flex flex-col">
             {step.lines.map((line) => {
               const ticked = isTicked(line, draft);
@@ -176,6 +185,18 @@ export function BeginStep({
                 </li>
               );
             })}
+            {/* Not lines to tick: what Home counts too, so the rows add up to
+                the pinned figure. */}
+            {others.pots.map((pot) => (
+              <CountedRow
+                key={pot.id}
+                name={potOptionLabel(pot.name)}
+                cents={pot.amount}
+              />
+            ))}
+            {others.planned > 0 ? (
+              <CountedRow name={STILL_PLANNED} cents={-others.planned} />
+            ) : null}
           </ul>
         ) : null}
 
@@ -236,12 +257,7 @@ export function BeginStep({
         continueLabel={restart ? C.restart : C.begin}
         backHref={restart ? "/" : undefined}
         before={
-          <ResultStrip
-            label={C.left}
-            amount={left}
-            kind="real"
-            size="display"
-          />
+          <ResultStrip {...beginStrip(left)} kind="real" size="display" />
         }
       />
     </>
@@ -352,6 +368,25 @@ function Balances({
         ) : null}
       </ul>
     </section>
+  );
+}
+
+/** A planned amount the figure counts that no tick changes: pencil, signed, no `✎`. */
+function CountedRow({ name, cents }: { name: string; cents: Cents }) {
+  return (
+    <li className="flex min-h-list-one-line flex-wrap items-center gap-x-4 py-2 ps-4 pe-15">
+      <span className="min-w-0 flex-1 max-[18.75rem]:basis-full text-body-large text-on-surface">
+        {name}
+      </span>
+      <MoneyText
+        cents={cents}
+        sign="ledger"
+        centsMode="hideZero"
+        style="pencil"
+        className="ms-auto"
+        inRow
+      />
+    </li>
   );
 }
 
