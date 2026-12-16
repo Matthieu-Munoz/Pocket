@@ -1,0 +1,148 @@
+// The other accounts (pocket-objects § Level card): what is planned to stay,
+// out of what is there today, as a level at the card's foot. Below zero there
+// is no level but the hatch, and the amount has its minus.
+import type { Id, LevelCardView } from "@pocket/shared";
+import { corner, motion, size, space } from "@pocket/tokens";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { stacksAt } from "../font-scale";
+import { amountTextStyle, textStyle } from "../fonts";
+import { widenSeparators } from "../pocket/MoneyText";
+import { Icon, type SymbolName } from "../system/Icon";
+import { RingPressable } from "../system/RingPressable";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+import { FadedHatch } from "./FadedHatch";
+import { SlantedLevel } from "./SlantedLevel";
+
+export type LevelCardsProps = {
+  cards: readonly LevelCardView[];
+  onCard: (id: Id) => void;
+};
+
+/** Two to a row; one from 130 % text. */
+export function LevelCards({ cards, onCard }: LevelCardsProps) {
+  const one = stacksAt(useWindowDimensions().fontScale);
+  return (
+    <View style={styles.cards}>
+      {cards.map((card) => (
+        <LevelCard
+          key={card.id}
+          view={card}
+          wide={one || card.wide}
+          onPress={() => onCard(card.id)}
+        />
+      ))}
+    </View>
+  );
+}
+
+export type LevelCardProps = {
+  view: LevelCardView;
+  /** Alone on its row; the view's own answer by default. */
+  wide?: boolean;
+  onPress: () => void;
+};
+
+export function LevelCard({ view, wide = view.wide, onPress }: LevelCardProps) {
+  const theme = useTheme();
+  const { colors, pocket, dark, highContrast } = theme;
+  const group = theme.group(view.color);
+  const planned = amountTextStyle("level", "planned");
+  return (
+    <RingPressable
+      ring={{ radius: corner.large, inside: true }}
+      accessibilityRole="button"
+      accessibilityLabel={view.spoken}
+      android_ripple={{
+        color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
+        foreground: true,
+      }}
+      onPress={onPress}
+      style={[
+        styles.card,
+        wide ? styles.wide : styles.half,
+        { backgroundColor: group.container },
+        highContrast && {
+          borderWidth: size.fieldBorder,
+          borderColor: pocket.pencilLine,
+        },
+      ]}
+    >
+      <View style={styles.name}>
+        <Icon
+          name={view.icon as SymbolName}
+          size={size.iconDense}
+          color={colors.onSurface}
+        />
+        <Text
+          style={[
+            textStyle("bodyLarge"),
+            styles.nameText,
+            { color: colors.onSurface },
+          ]}
+        >
+          {view.name}
+        </Text>
+      </View>
+      <Text style={[planned, styles.amount, { color: pocket.pencil }]}>
+        {widenSeparators(view.planned, planned)}
+      </Text>
+      {view.until ? (
+        <Text
+          style={[
+            textStyle("bodyMedium"),
+            styles.until,
+            { color: pocket.pencil },
+          ]}
+        >
+          {view.until}
+        </Text>
+      ) : null}
+      <View
+        style={[
+          styles.level,
+          {
+            backgroundColor: dark
+              ? withOpacity(colors.scrim, 0.3)
+              : withOpacity(colors.surfaceContainerLowest, 0.65),
+          },
+        ]}
+      >
+        {view.below ? (
+          <FadedHatch ground={group.container} whole />
+        ) : view.level ? (
+          <SlantedLevel level={view.level} color={group.fill} slant={3} />
+        ) : null}
+      </View>
+    </RingPressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  cards: { flexDirection: "row", flexWrap: "wrap", gap: size.objectGap },
+  card: {
+    minHeight: size.levelCard,
+    paddingTop: 13,
+    paddingHorizontal: 14,
+    paddingBottom: 14,
+    borderRadius: corner.large,
+    overflow: "hidden",
+  },
+  half: { flexBasis: "40%", flexGrow: 1 },
+  wide: { flexBasis: "100%" },
+  name: { flexDirection: "row", alignItems: "center", gap: 7 },
+  nameText: {
+    flexShrink: 1,
+    fontFamily: "PocketText-Medium",
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  amount: { marginTop: 3 },
+  until: { fontSize: 13, lineHeight: 17 },
+  level: {
+    height: size.level,
+    marginTop: "auto",
+    borderRadius: space[1],
+    overflow: "hidden",
+  },
+});

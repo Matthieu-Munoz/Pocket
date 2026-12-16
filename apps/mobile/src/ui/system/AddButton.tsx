@@ -11,7 +11,8 @@
 // the label fading on `spring.effects.fast` and clipped at the pocket's right
 // edge (`addButtonLabelClip`), the pocket redrawn from `pocketPath` at each
 // width (`addButtonPocket`). Reduced motion: the new form at once. Collapsed,
-// a long-press shows the name as a plain tooltip.
+// a long-press shows the name as a plain tooltip, or the second action where
+// there is one (`AddButtonSecond.tsx`).
 
 import { corner, motion, size } from "@pocket/tokens";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -27,7 +28,9 @@ import Svg, { Path } from "react-native-svg";
 import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { useTheme } from "../theme";
+import type { SecondActionState } from "./AddButtonSecond";
 import {
+  ADD_BAR_RAISED,
   ADD_BAR_TILT,
   ADD_BUTTON_EXTENDED_LABEL,
   addButtonBar,
@@ -55,12 +58,18 @@ export type AddButtonProps = {
   /** Folded to the 56dp brand pocket (an extended button after a scroll down). */
   collapsed?: boolean;
   testID?: string;
+  /**
+   * What holding it offers (`useSecondAction`), drawn by `SecondAction` over
+   * the page. It takes the tooltip's place; a tap is unchanged.
+   */
+  second?: SecondActionState | null;
 };
 
 const SHAPE = addButtonShape(size.fab);
 const LABEL = addButtonLabelFrame();
 const WIDTH = springFor(motion.expressive.spatialDefault);
 const FADE = springFor(motion.expressive.effectsFast);
+const RAISE = springFor(motion.expressive.spatialFast);
 /** Room the label is measured in: wider than _Dépense_ at any font scale. */
 const LABEL_ROOM = size.fab * 4;
 
@@ -103,12 +112,23 @@ const POCKET_CORNERS = {
   borderBottomRightRadius: size.fab,
 };
 
-function useContact(reduced: boolean) {
+/** `raised`: the second action is offered, the bar up and more askew. */
+function useContact(reduced: boolean, raised = false) {
   const travel = useSharedValue(0);
+  const up = useSharedValue(0);
+  useEffect(() => {
+    const to = raised && !reduced ? 1 : 0;
+    up.value = reduced ? to : withSpring(to, RAISE);
+  }, [raised, reduced, up]);
   const lip = useAnimatedStyle(() => ({
     transform: [
-      { translateY: addContact(travel.value, reduced).lift },
-      { rotate: ADD_BAR_TILT },
+      {
+        translateY:
+          addContact(travel.value, reduced).lift - ADD_BAR_RAISED.up * up.value,
+      },
+      {
+        rotate: `${ADD_BAR_TILT - ADD_BAR_RAISED.turn * up.value}deg` as const,
+      },
     ],
   }));
   const turn = useAnimatedStyle(() => ({
@@ -119,17 +139,19 @@ function useContact(reduced: boolean) {
   return { travel, lip, turn };
 }
 
-function Fab({ label, onPress, testID }: AddButtonProps) {
+function Fab({ label, onPress, testID, second }: AddButtonProps) {
   const theme = useTheme();
   const look = addButtonLook(theme);
   const { show, tooltip } = usePlainTooltip(label);
-  const contact = useContact(useReducedMotion());
-  return (
+  const contact = useContact(useReducedMotion(), second?.up);
+  const button = (
     <PressBase
       variant="add"
       faceTravel={contact.travel}
-      onPress={onPress}
-      onLongPress={show}
+      onPress={second ? () => second.press(onPress) : onPress}
+      onLongPress={second ? undefined : show}
+      accessibilityActions={second?.actions}
+      onAccessibilityAction={second?.onAction}
       accessibilityLabel={label}
       radius={0}
       focusCorners={POCKET_CORNERS}
@@ -137,7 +159,7 @@ function Fab({ label, onPress, testID }: AddButtonProps) {
       style={styles.root}
       renderBase={(color) => <Pocket fill={color} />}
     >
-      {tooltip}
+      {second ? null : tooltip}
       <Animated.View
         pointerEvents="none"
         style={[styles.bar, { backgroundColor: look.bar }, contact.lip]}
@@ -147,6 +169,13 @@ function Fab({ label, onPress, testID }: AddButtonProps) {
         <Icon name="add" color={look.content} />
       </Animated.View>
     </PressBase>
+  );
+  if (!second) return button;
+  // The finger is followed past the button's own box, up to the pill.
+  return (
+    <View {...second.touch} style={styles.root}>
+      {button}
+    </View>
   );
 }
 

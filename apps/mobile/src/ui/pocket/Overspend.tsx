@@ -15,8 +15,8 @@ import { useId } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Defs, Pattern, Rect } from "react-native-svg";
 import { amountTextStyle, textStyle } from "../fonts";
-import { widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
+import { widenSeparators } from "./MoneyText";
 
 export function Hatch({
   color,

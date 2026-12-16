@@ -22,8 +22,8 @@ import Animated, {
 import { springFor } from "../motion";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
+import { type BarValues, barGeometry } from "./line-bar";
 import { Hatch } from "./Overspend";
-import { type BarValues, barGeometry } from "./visuals";
 
 const BAR = size.progressBar;
 const OVER = size.progressOver;
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     borderRadius: corner.full,
   },
-  gap: { position: "absolute", top: 0, bottom: 0, width: 1 },
+  gap: { position: "absolute", top: 0, bottom: 0, width: size.hairline },
   // The overspend bulges past the bar, centred on it.
   over: {
     position: "absolute",

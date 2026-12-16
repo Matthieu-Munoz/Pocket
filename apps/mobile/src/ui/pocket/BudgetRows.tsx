@@ -1,4 +1,4 @@
-// Home's rows (pocket-components § Line row, § Upcoming row, § Avatars):
+// The budget's rows (pocket-components § Line row, § Upcoming row, § Avatars):
 // a spending line with its progress, a due or upcoming item, and Hors plan.
 // Each row is one focus stop speaking the home-shared sentence; its action
 // (_Prendre sur une autre ligne_, _Valider_) is its own target and a
@@ -18,16 +18,19 @@ import Svg, { Circle } from "react-native-svg";
 import { ActivityAvatar } from "../activity/ActivityAvatar";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
+import type { HomeLineRow, HomeUpcomingRow } from "../home/home-model";
 import { GroupAvatar } from "../plan/GroupAvatar";
-import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { Pressable } from "../system/Pressable";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
-import type { HomeLineRow, HomeUpcomingRow } from "./home-model";
 import { LineBar } from "./LineBar";
+import { widenSeparators } from "./MoneyText";
 import { OverSentence, OverTag } from "./Overspend";
+
+/** The dashed ring's outer edge from the avatar: a 2dp gap, then its line. */
+const RING_OUT = space.half + size.fieldBorder;
 
 /** The row's ripple and press. */
 function useRowPress() {
@@ -47,7 +50,7 @@ function Avatar({
   ring?: "dashed" | "plain";
 }) {
   const theme = useTheme();
-  const box = size.avatar + 2 * (2 + 1.5);
+  const box = size.avatar + 2 * RING_OUT;
   return (
     <View style={styles.avatarBox}>
       {group ? (
@@ -62,7 +65,7 @@ function Avatar({
             cy={box / 2}
             r={box / 2 - 0.75}
             stroke={theme.pocket.pencilLine}
-            strokeWidth={1.5}
+            strokeWidth={size.fieldBorder}
             strokeDasharray="4 3"
             fill="none"
           />
@@ -489,7 +492,7 @@ const styles = StyleSheet.create({
     height: size.avatar,
     borderRadius: corner.full,
   },
-  ring: { position: "absolute", top: -3.5, left: -3.5 },
+  ring: { position: "absolute", top: -RING_OUT, left: -RING_OUT },
   text: { flex: 1, gap: space[1] },
   top: { flexDirection: "row", alignItems: "flex-start", gap: space[2] },
   nameColumn: { flex: 1 },

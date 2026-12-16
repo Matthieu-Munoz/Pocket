@@ -153,7 +153,7 @@ vi.mock("../system/PocketHost", async () => {
     ),
   };
 });
-vi.mock("../home/HomeSheets", () => ({ ValidateSheet: () => null }));
+vi.mock("../pocket/ValidateSheet", () => ({ ValidateSheet: () => null }));
 vi.mock("../system/Icon", async () => {
   const { View } = await import("@/test/native-host");
   return {
@@ -169,7 +169,7 @@ vi.mock("../system/IconButton", async () => {
   };
 });
 vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: () => null }));
-vi.mock("../home/HomeRows", async () => {
+vi.mock("../pocket/BudgetRows", async () => {
   const { View, Text } = await import("@/test/native-host");
   return {
     UpcomingRow: ({ row }: { row: { line: { name: string } } }) => (

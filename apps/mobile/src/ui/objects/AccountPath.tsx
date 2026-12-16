@@ -1,0 +1,199 @@
+// How one account gets from today's balance to the month's end
+// (pocket-objects § Account path): a line of steps over its own tint, the
+// final balance in pencil. The whole card is one button; the drawing is
+// hidden, the name says it. With `onReadDay` (Comptes) the line also says
+// which day is under the finger; without it there is nothing to read there.
+import { type AccountPathView, pathScale } from "@pocket/shared";
+import { corner, motion, opacity, size, space } from "@pocket/tokens";
+import { useState } from "react";
+import {
+  type GestureResponderEvent,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import Svg, { Line, Path } from "react-native-svg";
+import { amountTextStyle, textStyle } from "../fonts";
+import { widenSeparators } from "../pocket/MoneyText";
+import { Icon, type SymbolName } from "../system/Icon";
+import { RingPressable } from "../system/RingPressable";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+
+const LINE = 2.5;
+/** Kept clear over the highest balance, and under the lowest for the words. */
+const TOP = 6;
+const BOTTOM = space[10];
+
+export type AccountPathProps = {
+  view: AccountPathView;
+  onPress: () => void;
+  /** The day under the finger, along the line. Off by default. */
+  onReadDay?: (day: AccountPathView["points"][number]["day"]) => void;
+};
+
+/** Steps through `points`: across to the next one's day, then to its balance. */
+export function stepPath(points: readonly { x: number; y: number }[]): string {
+  const [first, ...rest] = points;
+  if (!first) return "";
+  return `M${first.x} ${first.y}${rest.map((p) => `H${p.x}V${p.y}`).join("")}`;
+}
+
+export function AccountPath({ view, onPress, onReadDay }: AccountPathProps) {
+  const { colors, pocket, highContrast } = useTheme();
+  const [width, setWidth] = useState(0);
+  const height = size.pathLine;
+  const { points, zero } = pathScale(view.points, {
+    width,
+    height,
+    top: TOP,
+    bottom: BOTTOM,
+  });
+  const line = stepPath(points);
+  const planned = amountTextStyle("path", "planned");
+  const word = [textStyle("labelLarge"), styles.word, { color: pocket.pencil }];
+  const read = (e: GestureResponderEvent) => {
+    const x = e.nativeEvent.locationX;
+    const at = points.reduce(
+      (best, p, i) =>
+        Math.abs(p.x - x) < Math.abs((points[best]?.x ?? 0) - x) ? i : best,
+      0,
+    );
+    const point = view.points[at];
+    if (point) onReadDay?.(point.day);
+  };
+  return (
+    <RingPressable
+      ring={{ radius: corner.large, inside: true }}
+      accessibilityRole="button"
+      accessibilityLabel={view.spoken}
+      android_ripple={{
+        color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
+        foreground: true,
+      }}
+      onPress={onPress}
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      style={[
+        styles.card,
+        { backgroundColor: pocket.path },
+        highContrast && {
+          borderWidth: size.fieldBorder,
+          borderColor: pocket.pencilLine,
+        },
+      ]}
+    >
+      <View style={styles.header}>
+        <View style={styles.name}>
+          <Icon
+            name={view.icon as SymbolName}
+            size={size.iconDense}
+            color={colors.onSurface}
+          />
+          <Text
+            style={[
+              textStyle("bodyLarge"),
+              styles.nameText,
+              { color: colors.onSurface },
+            ]}
+          >
+            {view.name}
+          </Text>
+        </View>
+        <Text style={[planned, { color: pocket.pencil }]}>
+          {widenSeparators(view.planned, planned)}
+        </Text>
+      </View>
+      {view.belowZero ? (
+        <Text
+          style={[
+            textStyle("titleSmall"),
+            styles.below,
+            { color: colors.onSurface },
+          ]}
+        >
+          {view.belowZero}
+        </Text>
+      ) : null}
+      <View style={styles.drawing}>
+        {width > 0 && points.length > 0 ? (
+          <View
+            testID="path-line"
+            pointerEvents={onReadDay ? "auto" : "none"}
+            onTouchStart={onReadDay ? read : undefined}
+            onTouchMove={onReadDay ? read : undefined}
+            importantForAccessibility="no-hide-descendants"
+            style={StyleSheet.absoluteFill}
+          >
+            <Svg width={width} height={height}>
+              <Path
+                d={`${line}V${height}H0Z`}
+                fill={pocket.pathLine}
+                fillOpacity={opacity.pathTint}
+              />
+              {zero === null ? null : (
+                <Line
+                  x1={0}
+                  x2={width}
+                  y1={zero}
+                  y2={zero}
+                  stroke={pocket.pencilLine}
+                  strokeWidth={size.hairline}
+                />
+              )}
+              <Path
+                d={line}
+                fill="none"
+                stroke={pocket.pathLine}
+                strokeWidth={LINE}
+                strokeLinejoin="round"
+              />
+            </Svg>
+          </View>
+        ) : null}
+        <View style={styles.ends}>
+          <Text style={word}>{view.from}</Text>
+          <Text style={word}>{view.to}</Text>
+        </View>
+      </View>
+    </RingPressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    minHeight: size.pathCard,
+    borderRadius: corner.large,
+    overflow: "hidden",
+  },
+  header: {
+    flexGrow: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    columnGap: space[3],
+    paddingTop: 13,
+    paddingHorizontal: 14,
+  },
+  name: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexShrink: 1,
+    gap: 7,
+  },
+  nameText: {
+    flexShrink: 1,
+    fontFamily: "PocketText-Medium",
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  below: { paddingHorizontal: 14 },
+  drawing: { minHeight: size.pathLine, justifyContent: "flex-end" },
+  ends: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingHorizontal: 14,
+    paddingBottom: 9,
+  },
+  word: { fontSize: 13, lineHeight: 16 },
+});
