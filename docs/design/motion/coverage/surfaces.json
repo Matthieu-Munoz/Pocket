@@ -3201,5 +3201,57 @@
     "evidence": "18 section and list tests include the À venir handoff. Integrated movement and hardware pending.",
     "area": "accounts",
     "digest": "a7a765537e8d3a3259143ddae04e01bbf8ed51c067a192afe212b8a0a536a441"
+  },
+  "apps/web/src/ui/accounts/account-day-reader.module.css": {
+    "decision": "extend",
+    "ids": [
+      "accounts.line.read-a-day",
+      "accounts.detail.open-an-account-savings-pocket-or-loan"
+    ],
+    "reason": "Extend the shared path with a direct slider, pin and immediate release. No interpolated frames.",
+    "evidence": "Web 16 reader, pocket and screen tests and isolated Chromium. Hb rows still need link semantics and label alignment, and the sheet needs a completion hook.",
+    "area": "accounts",
+    "digest": "c111de16715c98faa72a1836de6bc72865d1422fcbed0668aaf264707ecf12ef"
+  },
+  "apps/web/src/ui/accounts/account-day-reader.tsx": {
+    "decision": "extend",
+    "ids": [
+      "accounts.line.read-a-day",
+      "accounts.detail.open-an-account-savings-pocket-or-loan"
+    ],
+    "reason": "Extend the shared path with a direct slider, pin and immediate release. No interpolated frames.",
+    "evidence": "Web 16 reader, pocket and screen tests and isolated Chromium. Hb rows still need link semantics and label alignment, and the sheet needs a completion hook.",
+    "area": "accounts",
+    "digest": "717419494b67fab13affd5da2fa3147c7c9a568bc3ef6790b81f2e74f737f3d0"
+  },
+  "apps/web/src/ui/accounts/comptes-pocket.module.css": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.sheet.review-a-pending-transfer",
+      "accounts.add.start-virement-from-an-account",
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
+    "reason": "Use home.slips.put-away and home.slips.bring-forward inside the Hb stack. No travel before confirmation.",
+    "evidence": "Web 16 reader, pocket and screen tests and isolated Chromium. Hb rows still need link semantics and label alignment, and the sheet needs a completion hook.",
+    "area": "accounts",
+    "digest": "59c97cf665796679108f9a662316d31f58aaf0e2d55773c17a4a5bc87e6d2c29"
+  },
+  "apps/web/src/ui/accounts/comptes-pocket.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.sheet.review-a-pending-transfer",
+      "accounts.add.start-virement-from-an-account",
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
+    "reason": "Use home.slips.put-away and home.slips.bring-forward inside the Hb stack. No travel before confirmation.",
+    "evidence": "Web 16 reader, pocket and screen tests and isolated Chromium. Hb rows still need link semantics and label alignment, and the sheet needs a completion hook.",
+    "area": "accounts",
+    "digest": "052efb71dc879f1eb15e6cc8a22115b614934fde4a92bf8d3d3ba65d89e5c6d2"
   }
 }
