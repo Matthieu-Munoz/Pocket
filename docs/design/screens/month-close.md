@@ -10,14 +10,14 @@ Pattern: [Month close](../patterns.md#month-close). Routes: Android `/close/[mon
 
 ## Entry points
 
-| From                                                               | When                                                                           |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| Notification _Novembre est terminé_ / _Clôture-le en 10 secondes._ | The day after the month's last day (5 décembre), if the reminder is on         |
-| Home's slip _Novembre est terminé_, _Clôturer_                     | Any time a past month is unclosed ([home.md](home.md#what-waits))              |
-| Home on a past unclosed month: its slip, _Clôturer_                | Browsing back with the month heading or capsule                                |
-| Home on a closed month: its figure                                 | Opens the read-only summary                                                    |
-| Ahead / year grid: closed month column header                      | Opens the summary (web)                                                        |
-| Month list: a month marked _Clôturé_ then _Voir la clôture_        |                                                                                |
+| From                                                               | When                                                                   |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Notification _Novembre est terminé_ / _Clôture-le en 10 secondes._ | The day after the month's last day (5 décembre), if the reminder is on |
+| Home's slip _Novembre est terminé_, _Clôturer_                     | Any time a past month is unclosed ([home.md](home.md#what-waits))      |
+| Home on a past unclosed month: its slip, _Clôturer_                | Browsing back with the month heading or capsule                        |
+| Home on a closed month: its figure                                 | Opens the read-only summary                                            |
+| Ahead / year grid: closed month column header                      | Opens the summary (web)                                                |
+| Month list: a month marked _Clôturé_ then _Voir la clôture_        |                                                                        |
 
 Months close in order: if octobre and novembre are both open, the slip and the route lead to octobre first; novembre's screen says _Clôture d’abord octobre._ with a button to it.
 
@@ -268,7 +268,7 @@ The first month, started from the balances, is named as partial: the dates under
 | Per line, planned   | the month's planned amount after overrides, plus rollover carried in                                                                                                                                                                                        |
 | Kind totals         | Σ per kind; _Hors plan_ real only                                                                                                                                                                                                                           |
 | Rollover carry      | for each rollover line: planned − real (positive = unspent, carried up; negative = overspend, carried down) ([Rollover](../../spec/02-concepts.md#rollover))                                                                                                |
-| _Reste du mois_     | what was available on the month's last day − Σ rollover carries. What the lines planned and didn't use is free now, so it can be higher than the last _Reste à dépenser_ ([02-concepts](../../spec/02-concepts.md#left-to-spend-this-month-one-pool)) |
+| _Reste du mois_     | what was available on the month's last day − Σ rollover carries. What the lines planned and didn't use is free now, so it can be higher than the last _Reste à dépenser_ ([02-concepts](../../spec/02-concepts.md#left-to-spend-this-month-one-pool))       |
 | Equation            | _Revenus_ (+ carried in from the previous month) − _Dépenses à date fixe_ − _Dépenses au fil du mois_ − _Épargne_ − _Hors plan_ − Σ rollover carries out = _Reste du mois_, all real. Novembre: 2 580 − 1 191,68 − 390,70 − 329,17 − 512,05 − 30 = 126,40 € |
 | Keep for next month | a budget-only carried entry: next month's _Reste à dépenser_ + leftover; no account changes                                                                                                                                                                 |
 | Put in a pot        | a pending transfer current account → the pot's account, for the leftover                                                                                                                                                                                    |

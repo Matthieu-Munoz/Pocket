@@ -13,20 +13,20 @@ How to read a section:
 
 ## Index
 
-| Part                                                | Answers                                      | Web and Android owner (planned)                       |
-| --------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------- |
-| [Pocket with pages](#pocket-with-pages)             | What holds my money this month?              | `ui/objects/pocket-pager` · `ui/objects/PocketPager`  |
-| [Figure button](#figure-button)                     | How much?                                    | `ui/objects/figure` · `ui/objects/Figure`             |
-| [Pace row](#pace-row)                               | How much a day?                              | `ui/objects/pace-row` · `ui/objects/PaceRow`          |
-| [Account rows in the pocket](#account-rows-in-the-pocket) | What is in each account, today and then? | `ui/objects/pocket-account-row` · `PocketAccountRow`  |
-| [Slip](#slip)                                       | What do I have to do? What should I know once? | `ui/objects/slip-stack` · `ui/objects/SlipStack`    |
-| [Spending bar](#spending-bar)                       | What is left on each line?                   | `ui/objects/spending-bar` · `ui/objects/SpendingBar`  |
-| [Ticket](#ticket)                                   | What falls on which day?                     | `ui/objects/ticket` · `ui/objects/Ticket`             |
-| [Account path](#account-path)                       | How does this balance get from today to then? | `ui/objects/account-path` · `ui/objects/AccountPath` |
-| [Level card](#level-card)                           | How much of today stays?                     | `ui/objects/level-card` · `ui/objects/LevelCard`      |
-| [Filled pocket](#filled-pocket)                     | How far is this pot from its goal?           | `ui/objects/filled-pocket` · `ui/objects/FilledPocket` |
-| [Second action](#second-action)                     | What else can this button do?                | `ui/system/add-button` · `ui/system/AddButton`        |
-| [Sheet rows](#sheet-rows)                           | Where does this figure come from?            | `ui/objects/sheet-rows` · `ui/objects/SheetRows`      |
+| Part                                                      | Answers                                        | Web and Android owner (planned)                        |
+| --------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------ |
+| [Pocket with pages](#pocket-with-pages)                   | What holds my money this month?                | `ui/objects/pocket-pager` · `ui/objects/PocketPager`   |
+| [Figure button](#figure-button)                           | How much?                                      | `ui/objects/figure` · `ui/objects/Figure`              |
+| [Pace row](#pace-row)                                     | How much a day?                                | `ui/objects/pace-row` · `ui/objects/PaceRow`           |
+| [Account rows in the pocket](#account-rows-in-the-pocket) | What is in each account, today and then?       | `ui/objects/pocket-account-row` · `PocketAccountRow`   |
+| [Slip](#slip)                                             | What do I have to do? What should I know once? | `ui/objects/slip-stack` · `ui/objects/SlipStack`       |
+| [Spending bar](#spending-bar)                             | What is left on each line?                     | `ui/objects/spending-bar` · `ui/objects/SpendingBar`   |
+| [Ticket](#ticket)                                         | What falls on which day?                       | `ui/objects/ticket` · `ui/objects/Ticket`              |
+| [Account path](#account-path)                             | How does this balance get from today to then?  | `ui/objects/account-path` · `ui/objects/AccountPath`   |
+| [Level card](#level-card)                                 | How much of today stays?                       | `ui/objects/level-card` · `ui/objects/LevelCard`       |
+| [Filled pocket](#filled-pocket)                           | How far is this pot from its goal?             | `ui/objects/filled-pocket` · `ui/objects/FilledPocket` |
+| [Second action](#second-action)                           | What else can this button do?                  | `ui/system/add-button` · `ui/system/AddButton`         |
+| [Sheet rows](#sheet-rows)                                 | Where does this figure come from?              | `ui/objects/sheet-rows` · `ui/objects/SheetRows`       |
 
 The quiet header is a change to an existing part: [Top app bars](system-components.md#top-app-bars).
 
@@ -60,12 +60,12 @@ The quiet header is a change to an existing part: [Top app bars](system-componen
 
 **States.**
 
-| State         | Pocket                                                             | Pages |
-| ------------- | ------------------------------------------------------------------ | ----- |
-| Current month | `pocket.brand`                                                     | 1–3   |
-| Future month  | No fill, 1.5 dashed `pocket.pencilLine` outline, pencil content    | One   |
-| Past month    | `pocket.past` (a night-blue pocket), white content                 | One   |
-| Loading       | `pocket.brand`, with skeleton blocks in `pocket.onBrand` at 12 %   | One   |
+| State         | Pocket                                                           | Pages |
+| ------------- | ---------------------------------------------------------------- | ----- |
+| Current month | `pocket.brand`                                                   | 1–3   |
+| Future month  | No fill, 1.5 dashed `pocket.pencilLine` outline, pencil content  | One   |
+| Past month    | `pocket.past` (a night-blue pocket), white content               | One   |
+| Loading       | `pocket.brand`, with skeleton blocks in `pocket.onBrand` at 12 % | One   |
 
 **Behavior.** Swipe (touch), drag over 50 (mouse), tap a dot, or use the arrow keys on a dot. The page you leave can't be focused or read. The page is not remembered: the pocket opens on its first page.
 
@@ -94,13 +94,13 @@ The quiet header is a change to an existing part: [Top app bars](system-componen
 
 **States.**
 
-| State     | Label                          | Figure                                                          | Stroke                                                            | Under it                                                            |
-| --------- | ------------------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Positive  | Reste à dépenser               | `507,85 €`, `pocket.onHeroSwipe`                                | Yellow                                                            | [Pace row](#pace-row)                                               |
-| Zero      | Reste à dépenser               | `0,00 €`, `pocket.onBrand`                                      | None; the chevron stays                                           | _Ton plan utilise tout le budget._                                  |
-| Short     | **Il manque**                  | `52,15 €`, **no minus sign**: the label carries it              | Hatched, outlined, in `pocket.onBrand` (no yellow, no red)        | _pour tenir ton plan jusqu’au 4 janvier_, and a slip offers to cover it |
-| Future    | Reste prévu                    | Pencil, slanted, `pocket.pencil`                                | None, not a button                                                | _18,78 €_ _par jour_, in pencil                                     |
-| Past      | Il restait                     | White                                                           | None; a button only when the month has a close summary to open     | Where it went: _Partis dans la poche Voyage_                        |
+| State    | Label            | Figure                                             | Stroke                                                         | Under it                                                                |
+| -------- | ---------------- | -------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Positive | Reste à dépenser | `507,85 €`, `pocket.onHeroSwipe`                   | Yellow                                                         | [Pace row](#pace-row)                                                   |
+| Zero     | Reste à dépenser | `0,00 €`, `pocket.onBrand`                         | None; the chevron stays                                        | _Ton plan utilise tout le budget._                                      |
+| Short    | **Il manque**    | `52,15 €`, **no minus sign**: the label carries it | Hatched, outlined, in `pocket.onBrand` (no yellow, no red)     | _pour tenir ton plan jusqu’au 4 janvier_, and a slip offers to cover it |
+| Future   | Reste prévu      | Pencil, slanted, `pocket.pencil`                   | None, not a button                                             | _18,78 €_ _par jour_, in pencil                                         |
+| Past     | Il restait       | White                                              | None; a button only when the month has a close summary to open | Where it went: _Partis dans la poche Voyage_                            |
 
 **Behavior.** Press opens [the calculation](#sheet-rows). The figure moves only when its value changes: logging a purchase that was already planned leaves it still, on purpose.
 
@@ -197,16 +197,16 @@ The quiet header is a change to an existing part: [Top app bars](system-componen
 
 **States.**
 
-| State                     | Bar                                                              | Word at the end            |
-| ------------------------- | ---------------------------------------------------------------- | -------------------------- |
-| Some left                 | Level on track                                                   | none                       |
-| Nothing left              | Track only                                                       | none                       |
-| Overspent                 | No colour; ink hatching from the end and a 1.5 outline           | _dépassé_                  |
-| Weekly line over its week, month still fine | Track only                                     | _dépassé cette semaine_    |
-| Nothing planned           | No level, no track, outline only when something was spent        | none                       |
-| _Hors plan_               | No level: there is no plan. Transparent, `more_horiz`            | _3 dépenses_               |
-| Future month              | Full, at 50 %, the name in pencil                                | none                       |
-| Past month                | Its final level                                                  | _dépassé_ if it was        |
+| State                                       | Bar                                                       | Word at the end         |
+| ------------------------------------------- | --------------------------------------------------------- | ----------------------- |
+| Some left                                   | Level on track                                            | none                    |
+| Nothing left                                | Track only                                                | none                    |
+| Overspent                                   | No colour; ink hatching from the end and a 1.5 outline    | _dépassé_               |
+| Weekly line over its week, month still fine | Track only                                                | _dépassé cette semaine_ |
+| Nothing planned                             | No level, no track, outline only when something was spent | none                    |
+| _Hors plan_                                 | No level: there is no plan. Transparent, `more_horiz`     | _3 dépenses_            |
+| Future month                                | Full, at 50 %, the name in pencil                         | none                    |
+| Past month                                  | Its final level                                           | _dépassé_ if it was     |
 
 - A weekly line shows the **week**: the smaller of what the week and the month leave, over the week's plan.
 - Lines keep the **plan's order** in every state, so a line is always found at the same place.
@@ -253,7 +253,9 @@ _Hors plan_ opens on its total and its expenses.
 
 **Purpose.** How one account gets from today's balance to the end of the month.
 
-**Use it for** one account at a time, the one that moves most. **Not for** comparing accounts ([Level card](#level-card)) or for past balances.
+**Use it for** one account at a time, the one that moves most. **Not for** comparing accounts ([Level card](#level-card)).
+
+**Home shows** today to the month's end, as one button. The part also takes past days and a day reader, both off by default: Comptes needs them, and its own docs will say how they look. Home passes neither.
 
 **Anatomy.** A card 176 high, radius 16, `pocket.path`, full width: icon and name at the start, the final balance at 30/36 in **pencil** at the end, and under them a step line 112 high over its own tint, in `pocket.pathLine`, 2.5 thick. Two words under it: _aujourd’hui_, _4 janv._ No axis, no grid, no intermediate figure: the sheet has them.
 
@@ -288,7 +290,7 @@ _Hors plan_ opens on its total and its expenses.
 
 **Anatomy.** Three columns. A pocket 82 × 64 in the pot's `container`, filled from the bottom with its `fill` up to what it holds ÷ its goal, under a 2 surface line; its icon 24 in the middle. Under it: name 14, amount 17/23 weight 600, then _sur 3 000 €_ or _sans objectif_ at 13.
 
-**Rules.** No goal: full. Goal reached: full, and _objectif atteint_. Empty: no fill, _0 €_. Six at most on Home, in Comptes' order, then _Toutes les poches (9)_. One or two pots keep their column width, from the start edge.
+**Rules.** No goal: full. Goal reached: full, and _objectif atteint_. Empty: no fill, _0 €_. Six at most on Home, in Comptes' order, then _Toutes les poches (9)_. One or two pots keep their column width, from the start edge. The part also takes a second, later level, absent by default and never on Home: Comptes' docs will say how it looks.
 
 **Opens** the pot on Comptes. **Motion** `home.objects.press`. **Accessibility.** A button: _Voyage, 1 800 euros sur 3 000 euros_.
 
@@ -302,12 +304,12 @@ _Hors plan_ opens on its total and its expenses.
 
 **Anatomy.** A pill 52 high, radius 14, icon `shopping_bag` 22, 20 above Add on a phone (end edges aligned), 22 to the right of it in the sidebar. `pocket.object`, text in `primary`; under the finger or the mouse it fills with `primary`. On a phone the page behind fades to 74 % of its own colour; on a desktop nothing is veiled.
 
-| Input       | Shows it                          | Chooses it                                        | Puts it away                        |
-| ----------- | --------------------------------- | ------------------------------------------------- | ----------------------------------- |
-| Touch       | Hold 380 ms, one `LONG_PRESS` tick | Slide onto it and lift, or lift and tap it       | Tap elsewhere, Back                 |
-| Mouse       | Hover 140 ms                      | Click; the gap between the two is part of the zone | Leave for 260 ms                   |
-| Keyboard    | Arrow up on Add                   | Enter                                             | Escape, back on Add                 |
-| TalkBack    | The action _Tester un achat_ in Add's menu | The same                                 |                                     |
+| Input    | Shows it                                   | Chooses it                                         | Puts it away        |
+| -------- | ------------------------------------------ | -------------------------------------------------- | ------------------- |
+| Touch    | Hold 380 ms, one `LONG_PRESS` tick         | Slide onto it and lift, or lift and tap it         | Tap elsewhere, Back |
+| Mouse    | Hover 140 ms                               | Click; the gap between the two is part of the zone | Leave for 260 ms    |
+| Keyboard | Arrow up on Add                            | Enter                                              | Escape, back on Add |
+| TalkBack | The action _Tester un achat_ in Add's menu | The same                                           |                     |
 
 A plain tap still opens Add, at once, with no delay. The pill replaces Add's tooltip, which said the same word as its label.
 

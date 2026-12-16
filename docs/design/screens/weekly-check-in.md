@@ -10,11 +10,11 @@ Routes: Android `/check-in` (optionally `/check-in?week=2026-12-07`), web `/chec
 
 ## Entry points
 
-| From                                                                                                          | When                                                                                                     |
-| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Notification _Le point de la semaine_ / _Fais le point sur ta semaine. Des dépenses hors plan sont à ranger._ | At the reminder time (default dimanche 19:00, set in [Settings](settings.md))                            |
-| Home's slip _Point de la semaine_ / _2 dépenses à ranger_, _Commencer_                                        | From the reminder time until the end of Monday, if not done ([home.md](home.md#what-waits))              |
-| Activity overflow _Faire le point_ (Android), Activity page header text button (web)                          | Any time                                                                                                 |
+| From                                                                                                          | When                                                                                        |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Notification _Le point de la semaine_ / _Fais le point sur ta semaine. Des dépenses hors plan sont à ranger._ | At the reminder time (default dimanche 19:00, set in [Settings](settings.md))               |
+| Home's slip _Point de la semaine_ / _2 dépenses à ranger_, _Commencer_                                        | From the reminder time until the end of Monday, if not done ([home.md](home.md#what-waits)) |
+| Activity overflow _Faire le point_ (Android), Activity page header text button (web)                          | Any time                                                                                    |
 
 **Which week:** the week that ended most recently if its check-in isn't done and it ended less than two days ago (so Monday still reviews last week); otherwise the current week so far. Weeks are Monday to Sunday.
 
