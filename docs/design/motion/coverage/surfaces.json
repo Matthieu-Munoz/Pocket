@@ -3017,9 +3017,9 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "Only a successful write calls back to the slip owner. Ignore is quiet.",
-    "evidence": "67 Android tests cover failed prefill and sync on retry, plus newer line versions at commit and undo. Native checks pending.",
+    "evidence": "Android AccountSheet, 29 cases covering busy, repeat, concurrent confirmation, refusal, retry and own receipt. Only the successful write reports true to the slip.",
     "area": "accounts",
-    "digest": "c693f222627b8cd8610f03b9c1ac202350c2e31cc58976bf3c977b89871d41c2"
+    "digest": "9bcd0a5172515c70bc4904d4d4af6cfa6fbb4ce7a46f8dd1e6be17054c1a17bf"
   },
   "apps/web/src/ui/accounts/comptes-sections.module.css": {
     "decision": "reuse",

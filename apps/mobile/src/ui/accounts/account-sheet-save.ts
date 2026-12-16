@@ -56,8 +56,8 @@ export function useAccountSave<K extends NonNullable<unknown>>(
     };
   }, []);
 
-  async function submit(action: K) {
-    if (!store || locked.current || !mounted.current) return;
+  async function submit(action: K): Promise<boolean> {
+    if (!store || locked.current || !mounted.current) return false;
     locked.current = true;
     setBusy(action);
     setError(null);
@@ -66,12 +66,12 @@ export function useAccountSave<K extends NonNullable<unknown>>(
       receipt = await write(store, action);
     } catch (e) {
       if (mounted.current) setError({ action, message: writeErrorMessage(e) });
-      return;
+      return false;
     } finally {
       locked.current = false;
       if (mounted.current) setBusy(null);
     }
-    if (!receipt || !mounted.current) return;
+    if (!receipt || !mounted.current) return false;
     const { message, undo } = receipt;
     if (!receipt.quiet) haptic("confirm");
     onSaved(action);
@@ -98,6 +98,7 @@ export function useAccountSave<K extends NonNullable<unknown>>(
           }
         : undefined,
     });
+    return true;
   }
   return {
     busy,

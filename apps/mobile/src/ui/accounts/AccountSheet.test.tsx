@@ -344,7 +344,9 @@ it("does not undo a concurrent confirmation from another device", async () => {
     writes: [],
     result: { transaction: { id: newId() } },
   });
-  await live(() => pending.submit(id, "done"));
+  await live(async () => {
+    expect(await pending.submit(id, "done")).toBe(false);
+  });
   expect(ui.show).not.toHaveBeenCalled();
   expect(ui.saved).not.toHaveBeenCalled();
   expect(ui.cue).not.toHaveBeenCalled();
@@ -450,15 +452,17 @@ it("shows a committed write once and keeps its undo on the exact accepted id", a
   const wait = Promise.withResolvers<unknown>();
   ui.run.mockReturnValueOnce(wait.promise);
   const view = await mount(<Stack />);
-  await live(() => {
-    void pending.submit(id, "done");
-    void pending.submit(id, "ignore");
+  let result!: Promise<boolean>;
+  await live(async () => {
+    result = pending.submit(id, "done");
+    expect(await pending.submit(id, "ignore")).toBe(false);
   });
   expect(pending.busy).toBe(id);
   const command = ui.run.mock.calls[0]?.[0];
   expect(command.type).toBe("transfer.done");
   expect(ui.run).toHaveBeenCalledOnce();
   await live(() => wait.resolve(write(command)));
+  expect(await result).toBe(true);
   expect(ui.cue).toHaveBeenCalledOnce();
   expect(ui.saved).toHaveBeenCalledWith(id, "done");
   const undo = ui.show.mock.calls[0]?.[0].action;
