@@ -12,6 +12,7 @@ import { TestStore } from "@pocket/shared/views/testing";
 import { isValidElement, type ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { type Live, live, mount } from "@/test/live-render";
+import { flatten } from "@/test/native-host";
 import { ComptesList, type ListPocketProps } from "./ComptesList";
 import type { ComptesSectionsProps } from "./ComptesSections";
 import type { ComptesRequest } from "./useComptesRequest";
@@ -32,6 +33,7 @@ const host = vi.hoisted(() => ({
   saved: vi.fn(),
   show: vi.fn(),
   retry: vi.fn(),
+  content: vi.fn(),
   loading: vi.fn(),
   ready: true,
   failed: false,
@@ -110,7 +112,16 @@ vi.mock("../system/Screen", () => ({
       {children}
     </>
   ),
-  ScreenScrollView: ({ children }: { children: ReactNode }) => children,
+  ScreenScrollView: ({
+    children,
+    contentContainerStyle,
+  }: {
+    children: ReactNode;
+    contentContainerStyle: unknown;
+  }) => {
+    host.content(contentContainerStyle);
+    return children;
+  },
 }));
 vi.mock("./ComptesSections", () => ({
   ComptesSections: (props: ComptesSectionsProps) => {
@@ -190,6 +201,15 @@ function Loading() {
   host.loading();
   return null;
 }
+it("keeps the single column as wide as the account detail on a large display", async () => {
+  await render();
+  expect(flatten(host.content.mock.calls.at(-1)?.[0])).toMatchObject({
+    width: "100%",
+    maxWidth: 540,
+    alignSelf: "center",
+  });
+});
+
 it("promotes a pending id, then opens and closes one loan at a time", async () => {
   await render();
   const slip = pocket.view.slips.all.find((s) => s.key === "transfer");

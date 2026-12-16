@@ -30,7 +30,7 @@ The example data is listed in [README.md](README.md#example-data). Locked by the
 
 ## Phone layout
 
-390 wide, Android and web compact.
+390 wide, Android and web compact. On wider Android displays the list keeps one column of at most 540 dp, aligned with the detail pages.
 
 ```
 ┌──────────────────────────────────────────┐

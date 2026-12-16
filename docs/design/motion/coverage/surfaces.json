@@ -3421,9 +3421,9 @@
       "accounts.remove.ignorer-and-undo-a-transfer"
     ],
     "reason": "Use the native menu and confirmation. A loan captures Back only when the page is focused and no dialog is open.",
-    "evidence": "Android integration tests passed for navigation, pending, failed and interrupted saves, retry, sync, removal and reduced motion. Device checks pending.",
+    "evidence": "All nine list tests passed, including the 540 dp limit, pending review and interrupted saves. Emulator checks covered the pocket, loan Back, large type and reduced motion.",
     "area": "accounts",
-    "digest": "8079089356db4fa3eb4c0d12a3b929440c8ee87540624803168df369406b9203"
+    "digest": "6501b719179d0211445ce71a67bfc216b90e68ca931d76a3327dd349fc7fae2f"
   },
   "apps/mobile/src/ui/accounts/ComptesSavings.tsx": {
     "decision": "reuse",

@@ -156,22 +156,24 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
     }),
   );
   const header = (
-    <TitleHeader
-      title={copy.title}
-      subtitle={balancesAsOf(today)}
-      sync={data}
-      actions={
-        <View style={styles.add}>
-          <Button
-            label={copy.add}
-            icon="add"
-            variant="tonal"
-            onPress={() => setMenu("add")}
-            disabled={!view}
-          />
-        </View>
-      }
-    />
+    <View style={styles.column}>
+      <TitleHeader
+        title={copy.title}
+        subtitle={balancesAsOf(today)}
+        sync={data}
+        actions={
+          <View style={styles.add}>
+            <Button
+              label={copy.add}
+              icon="add"
+              variant="tonal"
+              onPress={() => setMenu("add")}
+              disabled={!view}
+            />
+          </View>
+        }
+      />
+    </View>
   );
   return (
     <GestureHandlerRootView
@@ -184,7 +186,7 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
             ref={(node) => {
               scroll.current = node;
             }}
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.column, styles.content]}
           >
             {renderPocket({
               readerRef,
@@ -246,7 +248,7 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
             }
           />
         ) : (
-          loading
+          <View style={styles.column}>{loading}</View>
         )}
       </Screen>
       <OverflowMenu
@@ -288,6 +290,7 @@ export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
 }
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  column: { width: "100%", maxWidth: 540, alignSelf: "center" },
   content: { paddingHorizontal: space[4], paddingBottom: space[8] },
   add: { marginEnd: space[3] },
   archive: { alignSelf: "flex-start", marginTop: space[4] },
