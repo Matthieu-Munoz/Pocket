@@ -19,10 +19,11 @@ import { openDb } from "./db";
 import {
   expect,
   expectAccessible,
+  homeAvailable,
+  homeForecast,
   shotsDir,
   skipShots,
   test,
-  toRecap,
 } from "./fixtures";
 import { movesDone, relayState, runOnRelay } from "./store";
 
@@ -74,15 +75,15 @@ function spendElsewhere(pocketId: string, id: string, amount: number) {
 }
 
 /** The hero card: its label is the card's heading. */
-function hero(page: Page, label = "Reste à dépenser"): Locator {
+function hero(page: Page, label = "Reste prévu au 4 janvier"): Locator {
   return page
     .getByRole("heading", { name: label, exact: true })
     .locator("xpath=..");
 }
 
-/** The hero's figure (Playwright folds the no-break spaces). */
-async function expectHero(page: Page, amount: string) {
-  await expect(hero(page)).toContainText(amount);
+/** Available before reserving the remainder of each flexible line. */
+async function expectAvailable(page: Page, amount: string) {
+  await expect(homeAvailable(page)).toContainText(amount);
 }
 
 async function settle(page: Page) {
@@ -127,7 +128,9 @@ function snackbar(page: Page): Locator {
 test("the golden figures for décembre", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/Accueil/);
-  await expectHero(page, "785,65 €");
+  await expect(homeForecast(page)).toContainText("507,85 €");
+  await expectAvailable(page, "785,65 € à répartir sur 26 jours");
+  await expect(hero(page)).toContainText("dont 277,80 € encore prévus");
   await expect(hero(page)).toContainText("30,21 €");
   await expect(hero(page)).toContainText("120,86 €");
   await expect(
@@ -226,7 +229,7 @@ test("nothing shifts at 375 while Home loads (CLS under 0.01)", async ({
     await releaseSettings();
     await releaseRelay();
   }
-  await expectHero(page, "785,65 €");
+  await expectAvailable(page, "785,65 €");
   await expect(apk).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(1000);
@@ -515,7 +518,7 @@ test("the summary figures: two columns at 390, one line from 600", async ({
     box("30,21 €"),
     box("par jour"),
     box("120,86 €"),
-    box("cette semaine"),
+    box("jusqu’à dimanche"),
   ]);
   // Figure above label, centered on each other, in two equal columns.
   const middle = (b: { x: number; width: number }) => b.x + b.width / 2;
@@ -546,12 +549,32 @@ test("the summary figures: two columns at 390, one line from 600", async ({
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
+test("a purchase within the plan lowers both available and reserved money, leaving the forecast unchanged", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(homeForecast(page)).toContainText("507,85 €");
+  await page
+    .getByRole("link", { name: "Ajouter une dépense" })
+    .filter({ visible: true })
+    .first()
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: /^Montant/ }).fill("10");
+  await dialog
+    .getByRole("option", { name: /^Courses, .*enregistrer$/ })
+    .click();
+  await expect(page).toHaveURL("/");
+  await expectAvailable(page, "775,65 €");
+  await expect(hero(page)).toContainText("dont 267,80 € encore prévus");
+  await expect(homeForecast(page)).toContainText("507,85 €");
+});
+
 test("the hero speaks after the user's change, never on a month switch", async ({
   page,
 }) => {
   {
     await page.goto("/");
-    await toRecap(page);
     const voice = hero(page).getByRole("status");
     await expect(voice).toHaveText("");
     await row(page, "À venir ce mois-ci", "Électricité")
@@ -560,13 +583,13 @@ test("the hero speaks after the user's change, never on a month switch", async (
     const dialog = page.getByRole("dialog", { name: /Valider/ });
     await dialog.getByLabel("Montant réel").fill("71,20");
     await dialog.getByRole("button", { name: "Valider" }).click();
-    await expect(voice).toContainText("782 euros 45");
+    await expect(voice).toContainText("504 euros 65");
 
     await page.getByRole("link", { name: "Mois suivant" }).click();
     await expect(hero(page, "Marge prévue")).toBeVisible();
     await expect(hero(page, "Marge prévue").getByRole("status")).toHaveText("");
     await page.getByRole("link", { name: "Mois précédent" }).click();
-    await expectHero(page, "782,45 €");
+    await expectAvailable(page, "782,45 €");
     await expect(voice).toHaveText("");
   }
 });
@@ -623,10 +646,8 @@ test("the hero's digits roll after the user's own change, and only cross-fade af
   account,
 }) => {
   await page.goto("/");
-  await toRecap(page);
-  await expectHero(page, "785,65 €");
-  // The page shown only: the account's page, beside it, takes its new figure
-  // at rest.
+  await expectAvailable(page, "785,65 €");
+  // Only the forecast rolls. The account amounts can cross-fade.
   const own = await watchHero(page);
   await row(page, "À venir ce mois-ci", "Électricité")
     .getByRole("button", { name: /^Valider/ })
@@ -634,12 +655,13 @@ test("the hero's digits roll after the user's own change, and only cross-fade af
   const dialog = page.getByRole("dialog", { name: /Valider/ });
   await dialog.getByLabel("Montant réel").fill("71,20");
   await dialog.getByRole("button", { name: "Valider" }).click();
-  // 785,65 → 782,45: the euros' last digit and the cents' first.
+  // 507,85 → 504,65: the euros' last digit and the cents' first.
   await expect.poll(async () => (await own()).rolled).toBe(2);
   expect((await own()).kinds).toEqual(["roll"]);
   // At rest the figure is plain text again, at its exact value.
   await expect(page.locator("[data-motion]")).toHaveCount(0);
-  await expectHero(page, "782,45 €");
+  await expect(homeForecast(page)).toContainText("504,65 €");
+  await expectAvailable(page, "782,45 €");
   // Neither was cut short: the cents rest first, the euros after them.
   expect((await own()).rested).toBe(2);
 
@@ -651,7 +673,8 @@ test("the hero's digits roll after the user's own change, and only cross-fade af
     1000,
   );
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  await expectHero(page, "772,45 €");
+  await expect(homeForecast(page)).toContainText("494,65 €");
+  await expectAvailable(page, "772,45 €");
   expect((await sync()).kinds).toEqual(["fade"]);
   expect((await sync()).rolled).toBe(0);
   await expect(page.locator("[data-motion]")).toHaveCount(0);
@@ -670,7 +693,8 @@ test("the hero's digits roll after the user's own change, and only cross-fade af
     .getByRole("listbox", { name: "C’était quoi ?" })
     .getByRole("option", { name: /^Sans nom, hors plan/ })
     .click();
-  await expectHero(page, "762,45 €");
+  await expect(homeForecast(page)).toContainText("484,65 €");
+  await expectAvailable(page, "762,45 €");
   expect((await reduced()).kinds).toEqual(["fade"]);
 });
 
@@ -678,7 +702,7 @@ test("a roll cut short by leaving Home is over when Home shows again", async ({
   page,
 }) => {
   await page.goto("/");
-  await expectHero(page, "785,65 €");
+  await expectAvailable(page, "785,65 €");
   // Still rolling when the person leaves, whatever the machine's speed.
   await page.addStyleTag({
     content: ".m-hero-digit { animation-duration: 60s !important; }",
@@ -700,7 +724,7 @@ test("a roll cut short by leaving Home is over when Home shows again", async ({
     .getByRole("link", { name: "Accueil", exact: true })
     .filter({ visible: true })
     .click();
-  await expectHero(page, "782,45 €");
+  await expectAvailable(page, "782,45 €");
   await expect(page.locator("[data-motion]")).toHaveCount(0);
 });
 
@@ -722,13 +746,52 @@ async function expectSettingsOnSwitcherRow(page: Page) {
 
 test("D’où vient ce chiffre", async ({ page }) => {
   await page.goto("/");
-  await toRecap(page);
-  await page.getByRole("button", { name: /^Reste à dépenser/ }).click();
+  await homeForecast(page).click();
   const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
   await expect(detail).toBeVisible();
+  const part = (name: string) =>
+    detail.getByRole("listitem").filter({ hasText: name });
+  await expect(part("Déjà dépensé")).toContainText("−294,70 €");
+  await expect(part("Reste à dépenser")).toContainText("785,65 €");
+  await expect(part("Dépenses encore prévues")).toContainText("−277,80 €");
+  await expect(part("Reste prévu au 4 janvier")).toContainText("507,85 €");
+  await detail
+    .getByRole("button", { name: /^Dépenses à date fixe et épargne/ })
+    .click();
+  await expect(
+    detail.getByRole("link", { name: /^Déjà payées ou versées/ }),
+  ).toHaveAttribute("href", "/activity?month=2026-12");
+  await expect(
+    detail.getByRole("link", { name: /^Électricité/ }),
+  ).toHaveAttribute("href", "/plan?month=2026-12");
+  const remaining = detail.getByRole("button", {
+    name: /^Dépenses encore prévues/,
+  });
+  await expect(remaining).toHaveAttribute("aria-expanded", "false");
+  await remaining.click();
+  await expect(remaining).toHaveAttribute("aria-expanded", "true");
+  await expect(detail.getByRole("button", { name: /^Cadeaux/ })).toBeVisible();
+  // Sorties is already over budget, so there is no more to reserve.
+  await expect(detail.getByRole("button", { name: /^Sorties/ })).toHaveCount(0);
   await expectAccessible(page, "Home, breakdown");
   await page.keyboard.press("Escape");
   await expect(detail).toBeHidden();
+});
+
+test("the pace explains how to spread the available budget over the remaining days", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await hero(page)
+    .getByRole("button", { name: /30 euros 21 par jour/ })
+    .click();
+  const pace = page.getByRole("dialog", { name: "Ton rythme de dépense" });
+  await expect(pace).toContainText("785,65 €");
+  await expect(pace).toContainText("26 jours");
+  await expect(pace).toContainText("30,21 €");
+  await expect(pace).toContainText("4 jours");
+  await expect(pace).toContainText("120,86 €");
+  await expectAccessible(page, "Home, spending pace");
 });
 
 // 10-accessibility § Text size and zoom: a 390px phone at 200 % text lays out
@@ -739,8 +802,7 @@ test("D’où vient ce chiffre: no figure over its label, down to 188px", async 
   page,
 }) => {
   await page.goto("/");
-  await toRecap(page);
-  await page.getByRole("button", { name: /^Reste à dépenser/ }).click();
+  await homeForecast(page).click();
   const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
   await expect(detail).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
@@ -763,7 +825,7 @@ test("D’où vient ce chiffre: no figure over its label, down to 188px", async 
           item.getBoundingClientRect(),
         ];
         return {
-          label: label.textContent,
+          label: label.firstChild?.textContent,
           beside: l.right <= f.left,
           under: l.bottom <= f.top + 0.5,
           inRow:
@@ -798,12 +860,12 @@ test("validate Électricité at 71,20 €, then Annuler", async ({ page }) => {
   await dialog.getByRole("button", { name: "Valider" }).click();
   await expect(dialog).toBeHidden();
   await expect(snackbar(page)).toContainText("Électricité validée : 71,20 €");
-  await expectHero(page, "782,45 €");
+  await expectAvailable(page, "782,45 €");
   await expect(row(page, "À venir ce mois-ci", "Électricité")).toHaveCount(0);
   await expectAccessible(page, "Home, validated");
 
   await snackbar(page).getByRole("button", { name: "Annuler" }).click();
-  await expectHero(page, "785,65 €");
+  await expectAvailable(page, "785,65 €");
   await expect(row(page, "À venir ce mois-ci", "Électricité")).toBeVisible();
 });
 
@@ -820,14 +882,14 @@ test("a validation reaches the relay once, and Annuler takes it back", async ({
   await dialog.getByRole("button", { name: "Valider" }).click();
   await expect(dialog).toBeHidden();
   await expect(snackbar(page)).toContainText("Électricité validée : 71,20 €");
-  await expectHero(page, "782,45 €");
+  await expectAvailable(page, "782,45 €");
   await expect
     .poll(() => dueAmounts(account.pocketId, "Électricité", "2026-12"))
     .toEqual([7120]);
 
   // Annuler removes the one transaction there is, here and on the relay.
   await snackbar(page).getByRole("button", { name: "Annuler" }).click();
-  await expectHero(page, "785,65 €");
+  await expectAvailable(page, "785,65 €");
   await expect
     .poll(() => dueAmounts(account.pocketId, "Électricité", "2026-12"))
     .toEqual([]);
@@ -844,7 +906,7 @@ test("a validated row stays collapsed only in its own month", async ({
     const dialog = page.getByRole("dialog", { name: /Valider/ });
     await dialog.getByRole("button", { name: "Valider" }).click();
     await expect(dialog).toBeHidden();
-    await expectHero(page, "785,65 €");
+    await expectAvailable(page, "785,65 €");
     await expect(row(page, "À venir ce mois-ci", "Électricité")).toHaveCount(0);
 
     // The same page, another month: janvier's Électricité is still due.
@@ -866,12 +928,12 @@ test("skip Provision assurance auto, then Annuler", async ({ page }) => {
   await expect(snackbar(page)).toContainText(
     "Provision assurance auto : pas ce mois-ci",
   );
-  await expectHero(page, "814,82 €");
+  await expectAvailable(page, "814,82 €");
   await expect(provision).toHaveCount(0);
   await expectAccessible(page, "Home, skipped");
 
   await snackbar(page).getByRole("button", { name: "Annuler" }).click();
-  await expectHero(page, "785,65 €");
+  await expectAvailable(page, "785,65 €");
   await expect(provision).toBeVisible();
 });
 
@@ -895,11 +957,13 @@ test("move 20 € from Cadeaux to Sorties, then Annuler", async ({ page }) => {
   await expect(row(page, "Dépenses au fil du mois", "Cadeaux")).toContainText(
     "sur 130 €",
   );
-  await expectHero(page, "785,65 €");
+  await expectAvailable(page, "785,65 €");
+  await expect(homeForecast(page)).toContainText("527,85 €");
   await expectAccessible(page, "Home, moved");
 
   await snackbar(page).getByRole("button", { name: "Annuler" }).click();
   await expect(sorties).toContainText("sur 60 €");
+  await expect(homeForecast(page)).toContainText("507,85 €");
   await expect(row(page, "Dépenses au fil du mois", "Cadeaux")).toContainText(
     "sur 150 €",
   );
@@ -937,14 +1001,14 @@ test("offline, a skip and a move still land, and reach the relay once back onlin
   account,
 }) => {
   await page.goto("/");
-  await expectHero(page, "785,65 €");
+  await expectAvailable(page, "785,65 €");
   await page.context().setOffline(true);
 
   const provision = row(page, "À venir ce mois-ci", "Provision assurance auto");
   await provision.getByRole("button", { name: "Plus d’actions" }).click();
   await page.getByRole("menuitem", { name: "Pas ce mois-ci" }).click();
   await expect(provision).toHaveCount(0);
-  await expectHero(page, "814,82 €");
+  await expectAvailable(page, "814,82 €");
 
   const sorties = row(page, "Dépenses au fil du mois", "Sorties");
   await sorties
@@ -1097,16 +1161,64 @@ test("a closed month and a future one", async ({ page }) => {
   await shoot(page, "future");
 });
 
-test("zero and negative", async ({ page, account }) => {
-  const id = "0000e2e0-0000-4000-8000-000000000001";
-  // Hors plan takes it all: exactly nothing left.
-  await spendElsewhere(account.pocketId, id, 78565);
+test("a forecast deficit opens the remaining lines and a December-only override", async ({
+  page,
+  account,
+}) => {
+  await spendElsewhere(
+    account.pocketId,
+    "0000e2e0-0000-4000-8000-000000000003",
+    60000,
+  );
   await page.goto("/");
-  await expectHero(page, "0 €");
-  // The sentence, then the figures at 0,00 € (Hero amount, zero).
+  const card = hero(page);
+  await expect(homeForecast(page)).toContainText("−92,15 €");
+  await expect(card).toContainText("Il manque 92,15 € pour tenir le plan.");
+  await expectAvailable(page, "185,65 €");
+  await expect(
+    card.getByRole("button", { name: "Prendre sur une autre ligne" }),
+  ).toHaveCount(0);
+  const adjust = card.getByRole("button", { name: "Ajuster le plan" });
+  await adjust.click();
+  const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
+  await expect(
+    detail.getByRole("button", { name: /^Dépenses encore prévues/ }),
+  ).toHaveAttribute("aria-expanded", "true");
+  await detail.getByRole("button", { name: /^Cadeaux/ }).click();
+  const editor = page.getByRole("dialog", {
+    name: "Changer pour ce mois seulement",
+  });
+  await expect(editor.getByLabel("Mois")).toBeDisabled();
+  await expect(editor.getByLabel("Mois")).toHaveValue("2026-12");
+  // 20 € plus 30 € brought forward, of which 45 € is spent. The 5 €
+  // left on this line replaces 105 €, freeing 100 € in the forecast.
+  await editor.getByLabel("Montant").fill("20");
+  await editor.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(editor).toBeHidden();
+  await expect(detail).toBeHidden();
+  await expect(homeForecast(page)).toContainText("7,85 €");
+  await expectAvailable(page, "185,65 €");
+  await expect(card).toContainText("dont 177,80 € encore prévus");
+  await expect(adjust).toHaveCount(0);
+  await expect(row(page, "Dépenses au fil du mois", "Cadeaux")).toContainText(
+    "sur 50 €",
+  );
+  await page.reload();
+  await expect(homeForecast(page)).toContainText("7,85 €");
+});
+
+test("zero forecast, then zero and negative available budget", async ({
+  page,
+  account,
+}) => {
+  const id = "0000e2e0-0000-4000-8000-000000000001";
+  await spendElsewhere(account.pocketId, id, 50785);
+  await page.goto("/");
+  await expect(homeForecast(page)).toContainText("0,00 €");
+  await expectAvailable(page, "277,80 €");
   const card = hero(page);
   const sentence = await card
-    .locator("p", { hasText: "Plus rien à dépenser" })
+    .locator("p", { hasText: "Ton plan utilise tout le budget." })
     .boundingBox();
   const perDay = await card
     .getByText("par jour", { exact: true })
@@ -1115,16 +1227,38 @@ test("zero and negative", async ({ page, account }) => {
   await expectAccessible(page, "Home, zero");
   await shoot(page, "zero");
 
-  // 100 € more than the plan: the hero offers to take it from a line.
-  await spendElsewhere(account.pocketId, id, 88565);
+  await spendElsewhere(account.pocketId, id, 78565);
   await page.reload();
-  await expectHero(page, "100 €");
-  const take = page.getByRole("button", {
+  await expect(homeForecast(page)).toContainText("−277,80 €");
+  await expectAvailable(page, "0,00 €");
+  for (const label of ["par jour", "jusqu’à dimanche"]) {
+    await expect(
+      card.getByText(label, { exact: true }).locator("xpath=.."),
+    ).toContainText("0,00 €");
+  }
+
+  // The available budget itself is negative: a move covers that amount.
+  await spendElsewhere(account.pocketId, id, 79565);
+  await page.reload();
+  await expect(homeForecast(page)).toContainText("−287,80 €");
+  const take = card.getByRole("button", {
     name: "Prendre sur une autre ligne",
   });
-  await expect(take.first()).toBeVisible();
+  await expect(take).toBeVisible();
   await expectAccessible(page, "Home, negative");
   await shoot(page, "negative");
+  await take.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Montant")).toHaveValue("10");
+  await dialog.getByLabel("Montant").fill("25");
+  await expect(dialog).toContainText(
+    "10 € au maximum pour couvrir le dépassement",
+  );
+  await dialog
+    .getByRole("button", { name: "Prendre 10 € sur la provision" })
+    .click();
+  await expect(homeForecast(page)).toContainText("−277,80 €");
+  await expectAvailable(page, "0,00 €");
 });
 
 // Audit round, lane web-months, Task WM2 (M1): the negative hero names its
@@ -1141,22 +1275,22 @@ test("negative: the hero names hors plan and links to it", async ({
     90000,
   );
   await page.goto("/");
-  await toRecap(page);
-  await expectHero(page, "114,35 €");
+  await expect(homeForecast(page)).toContainText("−392,15 €");
   const card = hero(page);
   // The drawn words (the link's spoken words follow them in the text).
   await expect(
-    card.locator("p", { hasText: "de plus que le plan ce mois-ci" }),
+    card.locator("p", { hasText: "Il manque 392,15" }),
   ).toContainText(
-    "114,35 € de plus que le plan ce mois-ci, dont 942,50 € hors plan",
+    "Il manque 392,15 € pour tenir le plan. Tu as dépensé 942,50 € hors plan",
   );
+  await expect(card).toContainText("Budget dépassé de 114,35 €");
   // The named part: its own focus stop, spoken as the shared words say.
   const link = card.getByRole("link", {
-    name: "dont 942 euros 50 hors plan",
+    name: "Tu as dépensé 942 euros 50 hors plan",
   });
   await expect(link).toBeVisible();
   await expect(link.locator('[aria-hidden="true"]')).toHaveText(
-    "dont 942,50 € hors plan",
+    "Tu as dépensé 942,50 € hors plan",
   );
   await expectAccessible(page, "Home, negative with its cause");
   await shoot(page, "home-negative", "audit-web-months");
@@ -1200,8 +1334,9 @@ test("a past month not closed yet", async ({ page, account }) => {
     TODAY,
   );
   await page.goto("/?month=2026-11");
-  const card = hero(page);
+  const card = hero(page, "Reste à dépenser");
   await expect(card).toBeVisible();
+  await expect(homeForecast(page)).toHaveCount(0);
   // Not the closed month's _Reste du mois_.
   await expect(hero(page, "Reste du mois")).toHaveCount(0);
   // A passed due date isn't late: _Prévu le 5, à valider_, no `schedule`.
@@ -1248,7 +1383,7 @@ test("nothing scrolls sideways at 390", async ({ page }) => {
         url === "/?month=2026-11"
           ? "Reste du mois"
           : url === "/"
-            ? "Reste à dépenser"
+            ? "Reste prévu au 4 janvier"
             : "Marge prévue",
       ),
     ).toBeVisible();
@@ -1290,5 +1425,5 @@ test("an empty browser whose first pull fails: the section error, not a new budg
   failing = false;
   await page.getByRole("button", { name: "Réessayer" }).click();
   await expect(error).toBeHidden();
-  await expectHero(page, "785,65 €");
+  await expectAvailable(page, "785,65 €");
 });

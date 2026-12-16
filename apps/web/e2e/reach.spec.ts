@@ -6,7 +6,7 @@
 import { readdirSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, homeForecast, test } from "./fixtures";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -74,6 +74,21 @@ test("every page can be reached by clicks from Accueil at 390 px", async ({
     await expect(page.locator("[data-skeleton]:visible")).toHaveCount(0);
     await expect(page.getByText("Chargement…")).toHaveCount(0);
     const led = await links(page);
+    // A report opens its source close from the budget breakdown.
+    if (url === "/") {
+      await homeForecast(page).click();
+      const detail = page.getByRole("dialog", {
+        name: "D’où vient ce chiffre",
+      });
+      await detail
+        .getByRole("button", { name: /^Reporté de novembre/ })
+        .click();
+      await expect(
+        detail.getByRole("link", { name: /^Report de ligne/ }),
+      ).toHaveAttribute("href", "/close/2026-11");
+      led.push(...(await links(page)));
+      await page.keyboard.press("Escape");
+    }
     // Its two views are segmented buttons, not links (ahead.md).
     if (url === "/ahead") {
       await page.getByRole("radio", { name: "Vue année" }).click();

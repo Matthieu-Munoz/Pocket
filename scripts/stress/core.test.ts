@@ -346,7 +346,7 @@ describe("the figures the apps show, read to the cent", () => {
     "Livret A, épargne, 2 poches, solde 1234 euros 10.",
     "Poche Voyage, 850 euros, objectif 1200 euros en juin.",
     "Prêt auto, reste à payer 3240 euros, 216 euros par mois, fin en mars 2028.",
-    "Reste à dépenser : 785 euros 65, jusqu’au 4 janvier.",
+    "Reste prévu au 4 janvier : 507 euros 85. Si tu suis ton plan.",
   ];
 
   it("reads each balance from its own row, never from another row's figure", () => {
@@ -385,7 +385,20 @@ describe("the figures the apps show, read to the cent", () => {
   });
 
   it("reads the hero of the month shown to the cent, and only that month's", () => {
-    assert.equal(heroFigure(labels, null), 78_565);
+    assert.equal(
+      heroFigure(
+        [
+          ...labels,
+          "Compte courant, solde : 1482 euros 35. Prévu au 4 janvier : 1253 euros 60.",
+        ],
+        null,
+      ),
+      50_785,
+    );
+    assert.equal(
+      heroFigure(["Reste prévu au 1er août : moins 92 euros 15."], null),
+      -9215,
+    );
     const october = [
       "Reste à dépenser en octobre : 412 euros 37.",
       "Mois précédent",

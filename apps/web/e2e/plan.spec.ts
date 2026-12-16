@@ -16,6 +16,7 @@ import {
   expect,
   expectAccessible,
   expectNoSidewaysScroll,
+  homeAvailable,
   shotsDir,
   skipShots,
   test,
@@ -594,11 +595,7 @@ test.describe
       await page.getByRole("button", { name: "Commencer" }).click();
       // _Commencer_ lands on Home, on the same figure.
       await expect(page).toHaveURL("/");
-      await expect(
-        page
-          .getByRole("heading", { name: "Reste à dépenser", exact: true })
-          .locator("xpath=.."),
-      ).toContainText("2 688,20 €");
+      await expect(homeAvailable(page)).toContainText("2 688,20 €");
     });
 
     test("Plan for décembre 2026 matches the fixture", async ({

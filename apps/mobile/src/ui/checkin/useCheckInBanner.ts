@@ -5,6 +5,7 @@
 // done (the cache changes).
 import type { CheckInBanner } from "@pocket/shared";
 import { useEffect, useMemo, useState } from "react";
+import { AppState } from "react-native";
 import { correctedNow } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { homeCheckInAt } from "./checkin-model";
@@ -23,13 +24,23 @@ export function useMinuteClock(): Date {
       timer = setTimeout(tick, 60_000 - (at.getTime() % 60_000) + 50);
     };
     timer = setTimeout(tick, 60_000 - (correctedNow().getTime() % 60_000) + 50);
-    return () => clearTimeout(timer);
+    const resume = AppState.addEventListener("change", (status) => {
+      if (status !== "active") return;
+      clearTimeout(timer);
+      tick();
+    });
+    return () => {
+      clearTimeout(timer);
+      resume.remove();
+    };
   }, []);
   return now;
 }
 
-export function useCheckInBanner(data: LocalData): CheckInBanner | null {
-  const now = useMinuteClock();
+export function useCheckInBanner(
+  data: LocalData,
+  now: Date,
+): CheckInBanner | null {
   const minute = Math.floor(now.getTime() / 60_000);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `minute` stands for `now`
   return useMemo(() => homeCheckInAt(data, now), [data, minute]);

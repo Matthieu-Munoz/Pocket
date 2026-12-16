@@ -3,6 +3,7 @@ import type {
   CalendarContext,
   Cents,
   Group,
+  HomeForecast,
   HomeMonthKind,
   HomePages,
   Id,
@@ -67,7 +68,8 @@ export type HomeMonth = {
   /** The earliest past month not closed: the banner _Novembre est terminé_. */
   monthToClose: MonthKey | null;
   defaultAccountId: Id | null;
-  /** The hero's account pages and recap (home.md § Account pages); null: the one card. */
+  forecast: HomeForecast | null;
+  /** Main and starred accounts, with a separate everyday recap. */
   accountPages: HomePages | null;
   /** Savings lines that fill a provision (_la provision_ in a long button). */
   provisions: Id[];

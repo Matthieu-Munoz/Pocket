@@ -2,44 +2,45 @@
 
 import {
   accountBreakdown,
-  accountHeroView,
+  accountsBreakdown,
   breakdownRows,
   type DueItem,
   dueSkippedMessage,
   dueValidatedMessage,
   FIRST_MONTH_COPY,
   HOME_COPY,
-  HOME_PAGES_COPY,
   heroView,
   type Id,
   type Line,
   lineProgressView,
   type MonthKey,
   mayHaveLanded,
-  recapRows,
   unplannedView,
   upcomingView,
 } from "@pocket/shared";
 import Link from "next/link";
-import { type ReactNode, useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { lineActivityHref, unplannedActivityHref } from "@/ui/activity/links";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
 import { HomeHeader } from "@/ui/bars/month-header";
 import { closeHeroLink } from "@/ui/close/close-view";
 import { useRun } from "@/ui/plan/local-data";
+import { OverrideDialog } from "@/ui/plan/overrides-section";
 import { EmptyState } from "@/ui/pocket/empty-state";
-import { useOwnApi } from "@/ui/pocket/own-change";
+import { ownChangeNow, useOwnApi } from "@/ui/pocket/own-change";
 import { Button } from "@/ui/system/button";
 import { CrossFade } from "@/ui/system/cross-fade";
+import { Dialog } from "@/ui/system/dialog";
 import { IconButton } from "@/ui/system/icon-button";
 import type { MenuItem } from "@/ui/system/menu";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { HeroCard } from "./hero-card";
+import { BreakdownRows } from "./breakdown";
+import { type ForecastDetail, HeroCard } from "./hero-card";
 import { HomeBanner } from "./home-banner";
 import { HERO_MOVE, type HomeMonth } from "./home-data";
 import { HomeLineRow, ROW_TARGET } from "./home-line-row";
-import { HomePages, RecapRows } from "./home-pages";
+import { HomePages } from "./home-pages";
 import {
   heroContributorHref,
   heroVoice,
@@ -129,12 +130,15 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   // contributor (`summary.lines` and `summary.unplanned` come with it, M1).
   const lineHref = (line: Line, of: MonthKey) =>
     lineActivityHref(line.id as Id, of);
-  const hero = heroView({
-    ...summary,
-    kind,
-    pots: data.pots,
-    lineNames: data.lines,
-  });
+  const { forecast, accountPages } = data;
+  const hero =
+    forecast?.hero ??
+    heroView({
+      ...summary,
+      kind,
+      pots: data.pots,
+      lineNames: data.lines,
+    });
   const named = hero.contributor?.target;
   const namedLine =
     named && named !== "unplanned" ? lineOf(named as Id) : undefined;
@@ -143,21 +147,19 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     : named
       ? heroContributorHref(named, month)
       : null;
-  // The hero's pages (home.md § Account pages): the accounts', then the recap.
-  const { accountPages } = data;
-  const [pageIndex, setPageIndex] = useState(0);
-  const pageAccount = accountPages?.pages[pageIndex];
-  const spoken = pageAccount
-    ? accountHeroView(pageAccount).spoken
-    : hero.spoken;
-  // The hero's live region: the new figure after the user's own change only,
-  // of the page shown.
+  // A planned purchase can leave the forecast unchanged and still reduce
+  // today's available amount. Include the pace in the live announcement.
+  const spoken =
+    forecast && hero.summary
+      ? `${hero.spoken} ${hero.summary.spoken}`
+      : hero.spoken;
   const [voice, hear] = useReducer(heroVoice, heroVoiceStart(month, spoken));
   // Before each write: the store's new figures may land before the write's
   // promise settles. A refused write takes it back (`unchanged`).
   const changed = () => hear({ kind: "changed" });
   const unchanged = () => hear({ kind: "answered" });
   useEffect(() => {
+    if (ownChangeNow()) hear({ kind: "changed" });
     hear({ kind: "shown", month, text: spoken });
   }, [month, spoken]);
   // Each server answer (a new `summary`), after `shown` above has seen it.
@@ -191,26 +193,39 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   };
 
   const breakdown =
-    kind === "current" || kind === "pastOpen"
+    forecast?.breakdown ??
+    (kind === "pastOpen"
       ? breakdownRows(summary.figures, month, { kind, rules: data.rules })
+      : null);
+  const [detail, setDetail] = useState<
+    ForecastDetail | "accounts" | { accountId: Id } | null
+  >(null);
+  const [override, setOverride] = useState<{
+    line: Line;
+    month: MonthKey;
+  } | null>(null);
+  // The forecast follows the budget month, even if a line below it has
+  // already switched to its account's next month. Include any rollover in
+  // the editor's comparison, as Plan does.
+  const progress =
+    override &&
+    (summary.monthLines ?? summary.lines).find(
+      (row) => row.lineId === override.line.id && row.month === override.month,
+    );
+  const account =
+    detail && typeof detail === "object"
+      ? accountPages?.pages.find((a) => a.id === detail.accountId)
       : null;
-  /** The month's card, whole or as the recap with its rows. */
-  const heroCard = (rows?: ReactNode) => (
-    <HeroCard
-      view={hero}
-      breakdown={breakdown}
-      month={month}
-      live={!pageAccount}
-      announcement={pageAccount ? "" : voice.said}
-      answer={summary}
-      onMove={() => openMove(HERO_MOVE)}
-      link={closeHeroLink(kind, month, data.monthOver)}
-      aheadLink={kind === "future"}
-      contributorHref={contributorHref}
-    >
-      {rows}
-    </HeroCard>
-  );
+  const detailView = account
+    ? accountBreakdown(account)
+    : detail === "accounts" && accountPages
+      ? accountsBreakdown(accountPages)
+      : detail === "pace"
+        ? forecast?.pace
+        : detail === "figure" || detail === "adjust"
+          ? forecast?.breakdown
+          : null;
+  const closeDetail = () => setDetail(null);
   const upcoming = kind === "closed" ? [] : upcomingItems(summary.due);
   const unplanned = unplannedView(summary.unplanned);
 
@@ -377,39 +392,28 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
 
       <div className="mt-2 flex flex-col gap-8 medium:mt-0 min-[68.75rem]:grid min-[68.75rem]:grid-cols-[minmax(0,40rem)_22.5rem] min-[68.75rem]:items-start large:grid-cols-[minmax(0,40rem)_25rem]">
         <div className="@container/main flex min-w-0 flex-col gap-8">
-          {accountPages ? (
-            <HomePages
-              index={pageIndex}
-              onIndex={setPageIndex}
-              pages={[
-                ...accountPages.pages.map((account, i) => ({
-                  key: account.id,
-                  name: account.name,
-                  content: (
-                    <HeroCard
-                      view={accountHeroView(account)}
-                      breakdown={accountBreakdown(account)}
-                      month={month}
-                      card={account.id}
-                      live={i === pageIndex}
-                      announcement={i === pageIndex ? voice.said : ""}
-                      answer={summary}
-                      onMove={() => {}}
-                    />
-                  ),
-                })),
-                {
-                  key: "recap",
-                  name: HOME_PAGES_COPY.recap,
-                  content: heroCard(
-                    <RecapRows rows={recapRows(accountPages)} />,
-                  ),
-                },
-              ]}
+          <div className="flex flex-col gap-3">
+            <HeroCard
+              view={hero}
+              forecast={forecast}
+              breakdown={breakdown}
+              month={month}
+              announcement={voice.said}
+              answer={summary}
+              onDetail={setDetail}
+              onMove={() => openMove(HERO_MOVE)}
+              link={closeHeroLink(kind, month, data.monthOver)}
+              aheadLink={kind === "future"}
+              contributorHref={contributorHref}
             />
-          ) : (
-            heroCard()
-          )}
+            {accountPages ? (
+              <HomePages
+                pages={accountPages.pages}
+                onOpen={(accountId) => setDetail({ accountId })}
+                onRecap={() => setDetail("accounts")}
+              />
+            ) : null}
+          </div>
 
           <section aria-labelledby={linesId}>
             <SectionTitle id={linesId}>{HOME_COPY.sections.lines}</SectionTitle>
@@ -531,6 +535,55 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         </div>
       </div>
 
+      <Dialog
+        open={Boolean(detailView)}
+        title={detailView?.title ?? ""}
+        onClose={closeDetail}
+        actions={
+          <Button variant="text" onClick={closeDetail}>
+            Fermer
+          </Button>
+        }
+      >
+        {detailView ? (
+          <BreakdownRows
+            view={detailView}
+            month={month}
+            adjust={detail === "adjust"}
+            onOverride={(lineId, month) => {
+              const line = lineOf(lineId);
+              if (line) setOverride({ line, month });
+            }}
+          />
+        ) : null}
+      </Dialog>
+      {override ? (
+        <OverrideDialog
+          open
+          fixed
+          line={override.line}
+          month={override.month}
+          current={current}
+          plannedIn={progress ? () => progress.planned : undefined}
+          carriedIn={progress ? () => progress.carried : undefined}
+          rules={data.rules}
+          onClose={() => setOverride(null)}
+          onSave={async (month, amount) => {
+            changed();
+            try {
+              await api.lineOverridesPut({
+                params: { id: override.line.id, month },
+                body: { amount },
+              });
+              setOverride(null);
+              closeDetail();
+            } catch (error) {
+              if (!mayHaveLanded(error)) unchanged();
+              throw error;
+            }
+          }}
+        />
+      ) : null}
       <ValidateDialog
         target={validating}
         today={today}

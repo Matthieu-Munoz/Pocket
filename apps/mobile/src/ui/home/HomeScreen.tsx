@@ -17,27 +17,25 @@ import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
 import {
   type HomePages as AccountPages,
   accountBreakdown,
-  accountHeroView,
+  accountsBreakdown,
   type BreakdownRow,
   backToNowLabel,
   dueSkippedMessage,
   dueValidatedMessage,
   ERROR_MESSAGES,
   HOME_COPY,
-  HOME_PAGES_COPY,
+  type HomeForecast,
   homeBundle,
   type Id,
   type IsoDate,
   type LocalState,
   type MonthKey,
   movedMessage,
-  recapRows,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import {
   type ReactElement,
-  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -66,8 +64,9 @@ import { useRequestedMonth } from "../ahead/open-month";
 import { useBackToNow } from "../bars/chrome";
 import { HomeHeader } from "../bars/Headers";
 import { closedMonths } from "../bars/month-list";
-import { useCheckInBanner } from "../checkin/useCheckInBanner";
+import { useCheckInBanner, useMinuteClock } from "../checkin/useCheckInBanner";
 import { OverflowMenu } from "../plan/OverflowMenu";
+import { OverrideSheet } from "../plan/OverrideSheet";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
 import { useSessionStore } from "../session-store";
@@ -86,7 +85,7 @@ import { withOpacity } from "../theme-map";
 import { bannerSlot } from "./banner-order";
 import { HomeBannerRow } from "./HomeChrome";
 import { HomeHero } from "./HomeHero";
-import { HomePages, RecapRows } from "./HomePages";
+import { AccountSection } from "./HomePages";
 import {
   BreakdownSheet,
   MoveSheetHost,
@@ -118,6 +117,9 @@ import { writes } from "./writes";
 
 export function HomeScreen() {
   const { data, loading, error } = useStoreData();
+  // The same clock drives the banner, the month bounds, the local data
+  // and the daily pace, even when midnight brings no store writes.
+  const now = useMinuteClock();
   const today = deviceToday();
   const [ready, setReady] = useSessionStore(homeReady);
   // Home has something to show (figures, the empty state or an error): the
@@ -164,10 +166,20 @@ export function HomeScreen() {
       </Screen>
     );
   }
-  return <HomeMonth data={data} today={today} />;
+  return <HomeMonth data={data} today={today} now={now} />;
 }
 
-function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
+type Detail = "figure" | "division" | "adjustPlan" | "accounts" | Id;
+
+function HomeMonth({
+  data,
+  today,
+  now,
+}: {
+  data: LocalData;
+  today: IsoDate;
+  now: Date;
+}) {
   const snackbar = useSnackbar();
   const status = useRelaySync();
   const rules = useMemo(
@@ -180,7 +192,13 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   );
   const [picked, setPicked] = useState<MonthKey | null>(null);
   // A coming month row (Plan, À venir) opens its month here.
-  useRequestedMonth(setPicked);
+  const selectMonth = useCallback(
+    (month: MonthKey) => {
+      setPicked(month === bounds.current ? null : month);
+    },
+    [bounds.current],
+  );
+  useRequestedMonth(selectMonth);
   const month =
     picked && picked >= bounds.first && picked <= bounds.last
       ? picked
@@ -206,19 +224,27 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   // cross-fades on a sync.
   const writeKey = String(useBundle(ownWritesOf) ?? 0);
 
-  /** The figure whose detail is open: the month's, or an account page's. */
-  const [breakdown, setBreakdown] = useState<"month" | Id | null>(null);
-  const accountPages =
-    bundle?.kind === "month" && bundle.info.month === month
-      ? bundle.accountPages
-      : null;
+  const [breakdown, setBreakdown] = useState<Detail | null>(null);
+  const [override, setOverride] = useState<{
+    lineId: Id;
+    month: MonthKey;
+  } | null>(null);
+  const overrideLine =
+    override && data.lines.find((line) => line.id === override.lineId);
+  const currentBundle =
+    bundle?.kind === "month" && bundle.info.month === month ? bundle : null;
+  const accountPages = currentBundle?.accountPages ?? null;
+  const forecast = currentBundle?.forecast ?? null;
   const detailed = accountPages?.pages.find((a) => a.id === breakdown);
-  const breakdownView =
-    breakdown === "month"
-      ? (model?.breakdown ?? null)
-      : detailed
-        ? accountBreakdown(detailed)
-        : null;
+  const breakdownView = (() => {
+    if (!breakdown) return null;
+    if (breakdown === "figure" || breakdown === "adjustPlan")
+      return forecast?.breakdown ?? model?.breakdown;
+    if (breakdown === "division") return forecast?.pace ?? model?.breakdown;
+    if (breakdown === "accounts" && accountPages)
+      return accountsBreakdown(accountPages);
+    return detailed ? accountBreakdown(detailed) : null;
+  })();
   const [validating, setValidating] = useState<HomeUpcomingRow | null>(null);
   const [menu, setMenu] = useState<HomeUpcomingRow | null>(null);
   const [moving, setMoving] = useState<
@@ -229,7 +255,7 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   const { pots } = useMemo(() => accountsFrom(data, true), [data]);
 
   const failed = relayFailed(status);
-  const checkIn = useCheckInBanner(data);
+  const checkIn = useCheckInBanner(data, now);
   const shown = homeBanner(data, ctx, {
     failed,
     dismissed: bannerDismissed,
@@ -337,13 +363,21 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   };
 
   const onBreakdownRow = (row: BreakdownRow) => {
-    sharedMonth.set(month);
-    if (row.target === "plan") router.navigate("/plan");
-    else if (row.target === "activity") router.navigate("/activity");
+    const targetMonth = row.month ?? month;
+    if (row.target === "plan" || row.target === "activity") {
+      sharedMonth.set(targetMonth);
+      router.navigate(row.target === "plan" ? "/plan" : "/activity");
+    } else if (row.target === "close" && row.month) openClose(row.month);
+    else if (row.target === "account" && row.accountId)
+      openAccount(row.accountId);
+    else if (row.target === "line" && row.lineId)
+      openLine(row.lineId, targetMonth);
+    else if (row.target === "override" && row.lineId)
+      setOverride({ lineId: row.lineId, month: targetMonth });
   };
 
   const another = month !== bounds.current;
-  const backToNow = () => setPicked(bounds.current);
+  const backToNow = () => setPicked(null);
   useBackToNow(
     "index",
     another ? backToNowLabel(today, rules) : null,
@@ -370,7 +404,7 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
               rules,
               bounds,
               closed,
-              onChange: setPicked,
+              onChange: selectMonth,
               sync: data,
             }}
             actions={<SettingsAction />}
@@ -426,12 +460,12 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
                 model={model}
                 writeKey={writeKey}
                 accountPages={accountPages}
-                onDetails={() => model.breakdown && setBreakdown("month")}
-                onAccountDetails={setBreakdown}
+                forecast={forecast}
+                onDetails={setBreakdown}
                 onMoveHero={() =>
                   setMoving({
                     lineId: null,
-                    amount: model.hero.shortfall,
+                    amount: (forecast?.hero ?? model.hero).shortfall,
                     month,
                   })
                 }
@@ -454,8 +488,26 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
       {breakdownView ? (
         <BreakdownSheet
           view={breakdownView}
+          adjust={breakdown === "adjustPlan"}
           onRow={onBreakdownRow}
           onClose={() => setBreakdown(null)}
+        />
+      ) : null}
+      {override && overrideLine ? (
+        <OverrideSheet
+          line={overrideLine}
+          month={override.month}
+          current={bounds.current}
+          fixed
+          onClose={() => setOverride(null)}
+          onSave={async (targetMonth, amount) => {
+            await writes.run({
+              type: "lineOverride.put",
+              lineId: override.lineId,
+              month: targetMonth,
+              body: { amount },
+            });
+          }}
         />
       ) : null}
       {validating ? (
@@ -523,88 +575,51 @@ function MonthContent({
   accountPages,
   writeKey,
   onDetails,
-  onAccountDetails,
+  forecast,
   onMoveHero,
   onHeroAction,
   ...rows
 }: {
   model: HomeModel;
-  /** The hero's account pages and recap; null: the one card. */
+  forecast: HomeForecast | null;
   accountPages: AccountPages | null;
   writeKey: string;
-  onDetails: () => void;
-  onAccountDetails: (id: Id) => void;
+  onDetails: (detail: Detail) => void;
   onMoveHero: () => void;
   onHeroAction: (target: HeroAction["target"]) => void;
 } & MonthRowsActions) {
   const heroButton = heroAction(model.kind, model.month, model.over);
-  /** The month's card, whole or as the recap with its rows. */
-  const heroCard = (recap?: { shown: boolean; rows: ReactNode }) => (
-    <HomeHero
-      hero={model.hero}
-      month={model.month}
-      writeKey={writeKey}
-      onDetails={onDetails}
-      onMove={onMoveHero}
-      action={heroButton?.label ?? null}
-      onAction={() => heroButton && onHeroAction(heroButton.target)}
-      // M1: the same Activity as the line's or Hors plan's row.
-      onContributor={(target) =>
-        target === "unplanned"
-          ? rows.onUnplanned()
-          : rows.onLine(target, model.month)
-      }
-      splashTarget={recap ? null : model.kind === "current"}
-      shown={recap?.shown}
-    >
-      {recap?.rows}
-    </HomeHero>
-  );
   return (
     <MonthFade>
       <View style={styles.heroGap} />
+      <HomeHero
+        hero={forecast?.hero ?? model.hero}
+        forecast={forecast}
+        month={model.month}
+        writeKey={writeKey}
+        onDetails={(part) => {
+          if (forecast || model.breakdown) onDetails(part);
+        }}
+        onMove={onMoveHero}
+        action={forecast?.adjust ? "Ajuster le plan" : heroButton?.label}
+        onAction={() => {
+          if (forecast?.adjust) onDetails("adjustPlan");
+          else if (heroButton) onHeroAction(heroButton.target);
+        }}
+        onContributor={(target) =>
+          target === "unplanned"
+            ? rows.onUnplanned()
+            : rows.onLine(target, model.month)
+        }
+        splashTarget={model.kind === "current"}
+      />
       {accountPages ? (
-        <HomePages
-          pages={[
-            ...accountPages.pages.map((account, i) => ({
-              key: account.id,
-              name: account.name,
-              content: (shown: boolean) => (
-                <HomeHero
-                  hero={accountHeroView(account)}
-                  month={model.month}
-                  writeKey={writeKey}
-                  // A savings account has no sum to show: its page opens it.
-                  onDetails={() =>
-                    account.kind === "savings"
-                      ? openAccount(account.id)
-                      : onAccountDetails(account.id)
-                  }
-                  onMove={onMoveHero}
-                  splashTarget={i === 0 ? true : null}
-                  shown={shown}
-                />
-              ),
-            })),
-            {
-              key: "recap",
-              name: HOME_PAGES_COPY.recap,
-              content: (shown: boolean) =>
-                heroCard({
-                  shown,
-                  rows: (
-                    <RecapRows
-                      rows={recapRows(accountPages)}
-                      onOpen={openAccount}
-                    />
-                  ),
-                }),
-            },
-          ]}
+        <AccountSection
+          pages={accountPages}
+          onAccount={onDetails}
+          onAll={() => onDetails("accounts")}
         />
-      ) : (
-        heroCard()
-      )}
+      ) : null}
       <MonthRows model={model} {...rows} />
     </MonthFade>
   );

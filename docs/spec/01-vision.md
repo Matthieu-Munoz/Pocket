@@ -34,7 +34,7 @@ Pocket keeps what worked (lines, planned amounts, recurring things, a year view)
 These break ties when a design question comes up.
 
 1. **Logging an expense takes under 5 seconds.** Amount first, likely lines on top, today's date, the default account. Anything slower than that is a bug.
-2. **One number first.** The home screen leads with _left to spend this month_. Categories and charts come second.
+2. **One number first.** Home leads with what will remain if you follow the plan. The money available for everyday spending and its daily and weekly pace sit directly below.
 3. **Plan and actual never share a cell.** Every number is planned, real, or a stated mix of both (_left to spend_ counts what is still due at its planned amount), and the app always shows which.
 4. **Never force a choice at the till.** An expense can be logged without a line ("unplanned"); it still counts.
 5. **Fixed things happen by themselves.** Rent, loans and subscriptions show up on their day without being typed again.

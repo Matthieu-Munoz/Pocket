@@ -95,3 +95,47 @@ describe("BreakdownSheet", () => {
     expect(label?.flexBasis).toBeUndefined();
   });
 });
+
+it("exposes the remaining lines on adjustment and links to the previous close", () => {
+  const row = view.rows[0];
+  if (!row) throw Error("missing fixture row");
+  const child = {
+    ...row,
+    label: "Courses",
+    spoken: "Courses",
+    target: "override" as const,
+    lineId: "food",
+  };
+  const sheet = {
+    ...view,
+    note: "Tu peux modifier ces montants.",
+    rows: [
+      { ...row, key: "remaining", subtotal: true, children: [child] },
+      {
+        ...row,
+        key: "carried",
+        target: "close",
+        month: "2026-11",
+        spoken: "Report",
+      },
+    ],
+  } as BreakdownView;
+  const draw = (adjust: boolean) =>
+    render(
+      <BreakdownSheet
+        view={sheet}
+        adjust={adjust}
+        onRow={() => {}}
+        onClose={() => {}}
+      />,
+    );
+  expect(draw(false).nodes.some((n) => n.text === "Courses")).toBe(false);
+  const expanded = draw(true);
+  for (const label of ["Courses", "Report"]) {
+    expect(
+      expanded.nodes.find((n) => n.props.accessibilityLabel === label)?.props
+        .accessibilityRole,
+    ).toBe("button");
+  }
+  expect(expanded.nodes.some((n) => n.text === sheet.note)).toBe(true);
+});

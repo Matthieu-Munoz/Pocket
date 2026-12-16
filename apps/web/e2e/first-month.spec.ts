@@ -6,7 +6,7 @@
 // 780 € the 5th, Téléphone 16 € the 20th, Épargne 100 € the 28th, Courses
 // 300 € a month. Each test's day is its tag (playwright.config.ts).
 // Screenshots with E2E_SHOTS set: 390 and 1280 px, light and dark.
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import type { Id, IsoDate, MonthKey } from "@pocket/shared";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { firstMonthWorld } from "../src/ui/first-month/first-month.testing";
@@ -14,10 +14,11 @@ import {
   expect,
   expectAccessible,
   expectNoSidewaysScroll,
+  homeAvailable,
+  homeForecast,
   shotsDir,
   skipShots,
   test,
-  toRecap,
 } from "./fixtures";
 import {
   pocketOf,
@@ -39,10 +40,6 @@ const pinned = (page: Page) =>
     .filter({ hasText: "Reste à dépenser aujourd’hui" });
 const line = (page: Page, name: string) =>
   page.getByRole("checkbox", { name: new RegExp(`^${name}, `) });
-const hero = (page: Page): Locator =>
-  page
-    .getByRole("heading", { name: "Reste à dépenser", exact: true })
-    .locator("xpath=..");
 const snackbar = (page: Page) =>
   page.getByRole("status").filter({ hasText: "Ton mois part d’aujourd’hui" });
 
@@ -61,7 +58,7 @@ async function begin(page: Page, figure: string) {
   await expect(pinned(page)).toContainText(figure);
   await page.getByRole("button", { name: "Commencer" }).click();
   await expect(page).toHaveURL("/");
-  await expect(hero(page)).toContainText(figure);
+  await expect(homeAvailable(page)).toContainText(figure);
 }
 
 async function shoot(page: Page, name: string) {
@@ -135,9 +132,10 @@ test.describe("setup's last step", () => {
     await shoot(page, "setup-step-6-balance");
     await begin(page, "1 084,00 €");
 
+    // The forecast also reserves 203 € of Courses for the remaining days.
+    await expect(homeForecast(page)).toContainText("881,00 €");
     // Home: the opening leads the breakdown.
-    await toRecap(page);
-    await page.getByRole("button", { name: /^Reste à dépenser/ }).click();
+    await homeForecast(page).click();
     const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
     await expect(detail).toContainText("Sur tes comptes au 15 décembre");
     await expect(detail).not.toContainText("Revenus attendus");
@@ -197,7 +195,7 @@ test.describe("setup's last step", () => {
     await page.getByRole("button", { name: "Enregistrer" }).first().click();
     await expect(page).not.toHaveURL(/\/add/);
     await page.goto("/");
-    await expect(hero(page)).toContainText("1 084,00 €");
+    await expect(homeAvailable(page)).toContainText("1 084,00 €");
     // Listed, as from before Pocket; not in its line's list.
     await page.goto("/activity");
     await expect(main(page)).toContainText("Avant Pocket");
@@ -238,7 +236,7 @@ test.describe("setup's last step", () => {
     await page.getByRole("button", { name: "Enregistrer" }).first().click();
     await expect(page).not.toHaveURL(/\/add/);
     await page.goto("/");
-    await expect(hero(page)).toContainText("1 100,00 €");
+    await expect(homeAvailable(page)).toContainText("1 100,00 €");
     await waitForPush(page);
     const [row] = (await relayState(pocketOf(page)))
       .all("transaction")
@@ -341,7 +339,7 @@ test.describe("setup's last step", () => {
       "2026-12-31" as IsoDate,
     );
     await page.goto("/");
-    await expect(hero(page)).toContainText("1 200,00 €");
+    await expect(homeAvailable(page)).toContainText("1 200,00 €");
   });
 });
 
@@ -372,7 +370,7 @@ test.describe("the restart of a first month under way", () => {
   }) => {
     await page.goto("/");
     await expect(offer(page)).toBeVisible();
-    await expect(hero(page)).toContainText("1 462,00 €");
+    await expect(homeAvailable(page)).toContainText("1 462,00 €");
     await expectAccessible(page, "Home, the restart's offer");
     await expectNoSidewaysScroll(page, "Home, the restart's offer", 195);
     await shoot(page, "restart-offer");
@@ -389,7 +387,7 @@ test.describe("the restart of a first month under way", () => {
     await shoot(page, "restart-step");
     await page.getByRole("button", { name: "Repartir d’aujourd’hui" }).click();
     await expect(page).toHaveURL("/");
-    await expect(hero(page)).toContainText("1 084,00 €");
+    await expect(homeAvailable(page)).toContainText("1 084,00 €");
     await expect(page.getByText("Ton mois part d’aujourd’hui")).toBeVisible();
     await expect(offer(page)).toHaveCount(0);
     await shoot(page, "restart-done");
@@ -401,7 +399,7 @@ test.describe("the restart of a first month under way", () => {
     await shoot(page, "restart-activity");
     await page.goBack();
     await page.getByRole("button", { name: "Annuler" }).click();
-    await expect(hero(page)).toContainText("1 462,00 €");
+    await expect(homeAvailable(page)).toContainText("1 462,00 €");
     await expect(offer(page)).toBeVisible();
     await waitForPush(page);
     const state = await relayState(pocketOf(page));
@@ -415,7 +413,7 @@ test.describe("the restart of a first month under way", () => {
     await offer(page).getByRole("button", { name: "Plus tard" }).click();
     await expect(offer(page)).toHaveCount(0);
     await page.reload();
-    await expect(hero(page)).toContainText("1 462,00 €");
+    await expect(homeAvailable(page)).toContainText("1 462,00 €");
     await expect(offer(page)).toHaveCount(0);
     await page.goto("/settings");
     await expect(page.getByText("Possible jusqu’au 4 janvier")).toBeVisible();
@@ -450,7 +448,7 @@ test.describe("the restart of a first month under way", () => {
     await expect(pinned(page)).toContainText(figure);
     await page.getByRole("button", { name: "Repartir d’aujourd’hui" }).click();
     await expect(page).toHaveURL("/");
-    await expect(hero(page)).toContainText(figure);
+    await expect(homeAvailable(page)).toContainText(figure);
   };
 
   test("an expense added after leaving the step is taken once @2026-12-15", async ({
@@ -537,7 +535,7 @@ test.describe("the restart of a first month under way", () => {
       window.dispatchEvent(new Event("online"));
     });
     await expect(page).toHaveURL("/", { timeout: 90_000 });
-    await expect(hero(page)).toContainText("784,00 €");
+    await expect(homeAvailable(page)).toContainText("784,00 €");
     await expect(offer(page)).toHaveCount(0);
     await expect(snackbar(page)).toHaveCount(0);
     await page.goto("/settings");

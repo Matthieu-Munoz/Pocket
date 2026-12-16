@@ -6,6 +6,7 @@
 import type { HeroView, MonthKey } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mount } from "@/test/live-render";
 import { device, render } from "@/test/native-host";
 
 vi.mock("react-native", () =>
@@ -51,7 +52,8 @@ vi.mock("react-native-svg", async () => {
     Rect: part("Rect"),
   };
 });
-vi.mock("expo-router", () => ({ useIsFocused: () => true }));
+const focus = vi.hoisted(() => ({ active: true }));
+vi.mock("expo-router", () => ({ useIsFocused: () => focus.active }));
 vi.mock("../splash/target", () => ({ useSplashTarget: () => {} }));
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => false,
@@ -445,4 +447,83 @@ describe("the hero's thousands separator", () => {
     const sep = tree.nodes.find((n) => n.text === NNBSP);
     expect(sep?.style.letterSpacing).toBeCloseTo(separatorSpacing(56, -0.5));
   });
+});
+
+it("keeps the forecast and the pace separate, including the amount still planned", () => {
+  const details: string[] = [];
+  const forecast = {
+    availableText: "785,65 € à répartir sur 26 jours",
+    remainingText: "dont 277,80 € encore prévus",
+    dayLabel: "par jour",
+    weekLabel: "jusqu’à dimanche",
+    adjust: false,
+  };
+  const tree = render(
+    <HomeHero
+      hero={{
+        ...hero,
+        label: "Reste prévu au 4 janvier",
+        text: "507,85 €",
+        amount: 50785,
+      }}
+      forecast={forecast}
+      month={"2026-12" as MonthKey}
+      writeKey="k"
+      onDetails={(part) => details.push(part)}
+      onMove={() => {}}
+      splashTarget
+    />,
+  );
+  expect(tree.nodes.map((n) => n.text)).toEqual(
+    expect.arrayContaining([
+      "Si tu suis ton plan",
+      forecast.availableText,
+      forecast.remainingText,
+      forecast.weekLabel,
+    ]),
+  );
+  for (const spoken of [hero.spoken, hero.summary?.spoken]) {
+    const button = tree.nodes.find(
+      (n) => n.props.accessibilityLabel === spoken,
+    );
+    if (!button) throw Error("missing hero button");
+    (button.props.onPress as () => void)();
+  }
+  expect(details).toEqual(["figure", "division"]);
+});
+
+it("on returning from a planned purchase announces the changed budget when the forecast stayed flat", async () => {
+  const { AccessibilityInfo } = await import("react-native");
+  const announce = vi.spyOn(AccessibilityInfo, "announceForAccessibility");
+  const draw = (available: string) => (
+    <HomeHero
+      hero={{
+        ...hero,
+        summary: { perDay: "30,21 €", week: null, spoken: available },
+      }}
+      month={"2026-12" as MonthKey}
+      forecast={{
+        availableText: available,
+        remainingText: "dont 267,80 € encore prévus",
+        weekLabel: "jusqu’à dimanche",
+        dayLabel: "par jour",
+      }}
+      writeKey={available}
+      onDetails={() => {}}
+      onMove={() => {}}
+      splashTarget
+    />
+  );
+  const root = await mount(draw("785 euros 65 à répartir"));
+  try {
+    focus.active = false;
+    await root.rerender(draw("775 euros 65 à répartir"));
+    focus.active = true;
+    await root.rerender(draw("775 euros 65 à répartir"));
+    expect(announce.mock.calls).toEqual([["775 euros 65 à répartir"]]);
+  } finally {
+    focus.active = true;
+    await root.unmount();
+    announce.mockRestore();
+  }
 });

@@ -1,14 +1,18 @@
-// Home's account pages (home.md § Account pages): the hero card as pages, the
-// main account, the starred ones, the recap. A paging scroller with its dots;
-// the pages take the height of the one shown, so the lines under an account's
-// page don't start below the taller recap. Only the page shown is read.
-import { HOME_PAGES_COPY, type Id, type RecapRow } from "@pocket/shared";
+// Only the account strip pages horizontally. The budget above stays put.
+import {
+  type HomePages as AccountPages,
+  accountHeroView,
+  formatMoney,
+  HOME_PAGES_COPY,
+  type HomeAccount,
+  type Id,
+} from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
-import { useIsFocused } from "expo-router";
 import {
   type ComponentRef,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -31,7 +35,6 @@ import { Pressable, ScrollPress } from "../system/Pressable";
 import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
-import { withOpacity } from "../theme-map";
 
 const HEIGHT = springFor(motion.standard.spatialDefault);
 
@@ -48,13 +51,33 @@ export function pageAt(x: number, width: number, count: number): number {
   return Math.min(Math.max(Math.round(x / width), 0), count - 1);
 }
 
-export function HomePages({ pages }: { pages: readonly HomePage[] }) {
+export function HomePages({
+  pages,
+  children,
+}: {
+  pages: readonly HomePage[];
+  children?: ReactNode;
+}) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
-  const { width } = useWindowDimensions();
+  const window = useWindowDimensions();
+  const [width, setWidth] = useState(window.width - 2 * space[4]);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [index, setIndex] = useState(0);
-  const at = Math.min(index, pages.length - 1);
+  const [selected, setSelected] = useState(pages[0]?.key);
+  const at = Math.max(
+    0,
+    pages.findIndex((page) => page.key === selected),
+  );
+  const current = pages[at]?.key;
+  const animate = useRef(false);
+  useLayoutEffect(() => {
+    if (current !== selected) setSelected(current);
+    scroller.current?.scrollTo({
+      x: at * width,
+      animated: animate.current && !reduced,
+    });
+    animate.current = false;
+  }, [width, at, current, selected, reduced]);
   const [heights, setHeights] = useState<Record<string, number>>({});
 
   const target = heights[pages[at]?.key ?? ""];
@@ -72,24 +95,19 @@ export function HomePages({ pages }: { pages: readonly HomePage[] }) {
   });
 
   const go = (to: number) => {
-    if (to < 0 || to >= pages.length) return;
-    scroller.current?.scrollTo({ x: to * width, animated: !reduced });
-    setIndex(to);
+    const next = pages[to];
+    if (!next || next.key === current) return;
+    animate.current = true;
+    setSelected(next.key);
   };
 
-  // Home left (another tab, an account, Add): back on the main account, unseen.
-  const focused = useIsFocused();
-  useEffect(() => {
-    if (focused) return;
-    scroller.current?.scrollTo({ x: 0, animated: false });
-    setIndex(0);
-  }, [focused]);
-
-  // Another width (a fold, a rotation) or an account gone: still on the page.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only those two move it
-  useEffect(() => {
-    scroller.current?.scrollTo({ x: at * width, animated: false });
-  }, [width, pages.length]);
+  if (pages.length <= 1)
+    return (
+      <>
+        {pages[0]?.content(true)}
+        {children}
+      </>
+    );
 
   return (
     <View>
@@ -97,6 +115,7 @@ export function HomePages({ pages }: { pages: readonly HomePage[] }) {
         <ScrollPress>
           <ScrollView
             ref={scroller}
+            onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
             horizontal
             pagingEnabled
             nestedScrollEnabled
@@ -104,8 +123,10 @@ export function HomePages({ pages }: { pages: readonly HomePage[] }) {
             overScrollMode="never"
             contentContainerStyle={styles.pages}
             onMomentumScrollEnd={(e) =>
-              setIndex(
-                pageAt(e.nativeEvent.contentOffset.x, width, pages.length),
+              setSelected(
+                pages[
+                  pageAt(e.nativeEvent.contentOffset.x, width, pages.length)
+                ]?.key,
               )
             }
           >
@@ -129,96 +150,153 @@ export function HomePages({ pages }: { pages: readonly HomePage[] }) {
           </ScrollView>
         </ScrollPress>
       </Animated.View>
-      {/* One stop for TalkBack, moved by its up and down; a tap on a dot for
+      <View style={styles.footer}>
+        {/* One stop for TalkBack, moved by its up and down; a tap on a dot for
           the eyes. */}
-      <View
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel={HOME_PAGES_COPY.pages}
-        accessibilityValue={{
-          text: `${pages[at]?.name}, page ${at + 1} sur ${pages.length}`,
-        }}
-        accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-        onAccessibilityAction={(e) =>
-          go(at + (e.nativeEvent.actionName === "increment" ? 1 : -1))
-        }
-        style={styles.dots}
-      >
-        {pages.map((page, i) => (
-          <Pressable
-            key={page.key}
-            testID={`home-page-${i}`}
-            onPress={() => go(i)}
-            style={styles.dotTarget}
-          >
-            <View
-              style={[
-                styles.dot,
-                i === at
-                  ? [styles.dotOn, { backgroundColor: colors.primary }]
-                  : { backgroundColor: colors.outline },
-              ]}
-            />
-          </Pressable>
-        ))}
+        <View
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel={HOME_PAGES_COPY.pages}
+          accessibilityValue={{
+            text: `${pages[at]?.name}, page ${at + 1} sur ${pages.length}`,
+          }}
+          accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+          onAccessibilityAction={(e) =>
+            go(at + (e.nativeEvent.actionName === "increment" ? 1 : -1))
+          }
+          style={styles.dots}
+        >
+          {pages.map((page, i) => (
+            <Pressable
+              key={page.key}
+              testID={`home-page-${i}`}
+              onPress={() => go(i)}
+              style={styles.dotTarget}
+            >
+              <View
+                style={[
+                  styles.dot,
+                  i === at
+                    ? [styles.dotOn, { backgroundColor: colors.primary }]
+                    : { backgroundColor: colors.outline },
+                ]}
+              />
+            </Pressable>
+          ))}
+        </View>
+        {children}
       </View>
     </View>
   );
 }
 
-/** The recap's rows, on the hero card: what is left on each everyday account. */
-export function RecapRows({
-  rows,
-  onOpen,
+export function AccountSection({
+  pages,
+  onAccount,
+  onAll,
 }: {
-  rows: readonly RecapRow[];
-  onOpen: (id: Id) => void;
+  pages: AccountPages;
+  onAccount: (id: Id) => void;
+  onAll: () => void;
 }) {
-  const { pocket } = useTheme();
-  const amount = amountTextStyle("body", "real");
+  const { colors } = useTheme();
   return (
     <View
-      style={[
-        styles.recap,
-        { borderTopColor: withOpacity(pocket.onBrand, 0.24) },
-      ]}
+      style={[styles.section, { backgroundColor: colors.surfaceContainerLow }]}
     >
-      <Text
-        accessibilityRole="header"
-        style={[textStyle("labelLarge"), { color: pocket.brandPencil }]}
+      <HomePages
+        pages={pages.pages.map((account) => ({
+          key: account.id,
+          name: account.name,
+          content: () => (
+            <AccountCard
+              account={account}
+              onPress={() => onAccount(account.id)}
+            />
+          ),
+        }))}
       >
-        {HOME_PAGES_COPY.recapRows}
-      </Text>
-      {rows.map((row) => (
         <RingPressable
-          key={row.id}
-          ring={{ radius: corner.medium, color: pocket.onBrand }}
           accessibilityRole="button"
-          accessibilityLabel={row.spoken}
-          onPress={() => onOpen(row.id)}
-          style={styles.recapRow}
+          ring={{ radius: corner.medium, color: colors.primary }}
+          onPress={onAll}
+          style={styles.all}
         >
           <Text
             style={[
-              textStyle("bodyLarge"),
-              styles.recapName,
-              { color: pocket.onBrand },
+              textStyle("labelLarge"),
+              styles.centered,
+              { color: colors.primary },
             ]}
           >
-            {row.name}
-          </Text>
-          <Text style={[amount, styles.recapAmount, { color: pocket.onBrand }]}>
-            {widenSeparators(row.text, amount)}
+            Voir tous les comptes
           </Text>
         </RingPressable>
-      ))}
+      </HomePages>
     </View>
+  );
+}
+
+function AccountCard({
+  account,
+  onPress,
+}: {
+  account: HomeAccount;
+  onPress: () => void;
+}) {
+  const { colors, pocket } = useTheme();
+  const projected = accountHeroView(account);
+  const amount = amountTextStyle("body", "real");
+  const values = [
+    {
+      label: HOME_PAGES_COPY.balance,
+      text: formatMoney(account.figures.balance, { centsMode: "always" }),
+    },
+    { label: projected.label, text: projected.text },
+  ];
+  return (
+    <RingPressable
+      accessibilityRole="button"
+      accessibilityLabel={projected.spoken}
+      accessibilityHint={projected.hint}
+      ring={{ radius: corner.large, color: colors.primary }}
+      onPress={onPress}
+      style={styles.card}
+    >
+      <Text style={[textStyle("titleMedium"), { color: colors.onSurface }]}>
+        {account.name}
+      </Text>
+      <View style={styles.values}>
+        {values.map(({ label, text }) => (
+          <View key={label} style={styles.value}>
+            <Text
+              style={[
+                textStyle("bodyMedium"),
+                { color: colors.onSurfaceVariant },
+              ]}
+            >
+              {label}
+            </Text>
+            <Text style={[amount, { color: pocket.ink }]}>
+              {widenSeparators(text, amount)}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </RingPressable>
   );
 }
 
 const styles = StyleSheet.create({
   clip: { overflow: "hidden" },
   pages: { alignItems: "flex-start" },
+  footer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-around",
+    paddingHorizontal: space[2],
+  },
   dots: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -233,19 +311,29 @@ const styles = StyleSheet.create({
   },
   dot: { width: 8, height: 8, borderRadius: 4 },
   dotOn: { width: 20 },
-  recap: {
-    alignSelf: "stretch",
-    marginTop: space[4],
-    paddingTop: space[3],
-    borderTopWidth: 1,
+  section: {
+    marginHorizontal: space[4],
+    marginTop: space[3],
+    borderRadius: corner.large,
   },
-  recapRow: {
+  card: {
+    paddingHorizontal: space[4],
+    paddingTop: space[3],
+    paddingBottom: space[1],
+    gap: space[2],
+  },
+  values: {
     flexDirection: "row",
     flexWrap: "wrap",
-    alignItems: "center",
-    columnGap: space[4],
-    minHeight: size.touchTarget,
+    justifyContent: "space-between",
+    gap: space[2],
   },
-  recapName: { flexGrow: 1, flexShrink: 1 },
-  recapAmount: { marginStart: "auto" },
+  value: { maxWidth: "100%" },
+  all: {
+    maxWidth: "100%",
+    minHeight: size.touchTarget,
+    justifyContent: "center",
+    paddingHorizontal: space[3],
+  },
+  centered: { textAlign: "center" },
 });

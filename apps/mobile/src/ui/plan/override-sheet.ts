@@ -5,6 +5,7 @@ import {
   type CalendarContext,
   type Cents,
   capitalize,
+  countedRange,
   formatMonth,
   type IsoDate,
   type Line,
@@ -12,7 +13,6 @@ import {
   type MonthKey,
   overrideMonths,
   overrideResult,
-  ownRange,
   plannedIn,
   weeklyBase,
 } from "@pocket/shared";
@@ -93,7 +93,7 @@ export function overrideStripSentence({
     line.frequency === "weekly"
       ? weeklyBase(
           { amount: line.amount, weekDay: line.weekDay ?? null },
-          ownRange(line, month, calendar),
+          countedRange(line, month, calendar),
         )
       : line.amount;
   const carried = monthPlan?.carried ?? 0;

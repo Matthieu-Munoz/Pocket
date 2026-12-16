@@ -127,6 +127,28 @@ describe("overrideStripSentence (P15)", () => {
     }
   });
 
+  it("counts only days since setup when previewing a weekly change from Home", () => {
+    const start = {
+      at: "2026-12-15T12:00:00Z",
+      day: "2026-12-15" as IsoDate,
+      opening: 0,
+      passed: [],
+      later: [],
+      held: [],
+    };
+    expect(
+      overrideStripSentence({
+        line: line("Courses"),
+        month: m("2026-12"),
+        amount: 2000,
+        calendar: {
+          accounts: W.accounts,
+          rules: [{ fromMonth: m("2026-12"), startDay: 5, start }],
+        },
+        monthPlan: { planned: 10500, carried: 0 },
+      }),
+    ).toBe(`Courses${NBSP}: 125${NBSP}€ en décembre au lieu de 105${NBSP}€`);
+  });
   it("a weekly line: the extra on top of its month base", () => {
     expect(
       overrideStripSentence({

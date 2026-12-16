@@ -29,20 +29,14 @@
 import {
   type HeroView,
   HOME_COPY,
+  type HomeForecast,
   type Id,
   type MonthKey,
   OVER_HERO_HATCH,
-  RECAP_DEPTH,
 } from "@pocket/shared";
 import { corner, motion, space, type } from "@pocket/tokens";
 import { useIsFocused } from "expo-router";
-import {
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   StyleSheet,
@@ -139,8 +133,7 @@ export function HomeHero({
   onAction,
   onContributor,
   splashTarget,
-  shown: onScreen = true,
-  children,
+  forecast,
 }: {
   hero: HeroView;
   month: MonthKey;
@@ -161,10 +154,10 @@ export function HomeHero({
   onContributor?: (target: Id | "unplanned") => void;
   /** Register the card as the splash's exit target; null: another page's card is. */
   splashTarget: boolean | null;
-  /** Among Home's pages, the one on screen: only it says its new value. */
-  shown?: boolean;
-  /** Last on the card: the recap's rows. */
-  children?: ReactNode;
+  forecast?: Pick<
+    HomeForecast,
+    "availableText" | "remainingText" | "dayLabel" | "weekLabel"
+  > | null;
 }) {
   const theme = useTheme();
   const { pocket } = theme;
@@ -178,7 +171,14 @@ export function HomeHero({
 
   // ---- what changed ----
   const state: HeroState = { month, amount: hero.amount, key: writeKey };
-  const shown = useRef<{ state: HeroState; text: string } | null>(null);
+  const shown = useRef<{
+    state: HeroState;
+    text: string;
+    available?: string;
+  } | null>(null);
+  const available = forecast?.availableText;
+  const [paceId, setPaceId] = useState(0);
+  const pendingPace = useRef(false);
   const [motionState, setMotion] = useState<{
     kind: "roll" | "fade" | "none";
     from: string;
@@ -193,9 +193,16 @@ export function HomeHero({
     const before = shown.current;
     const change = heroChange(before?.state ?? null, state);
     const from = before?.text ?? hero.text;
-    shown.current = { state, text: hero.text };
-    if (change === "none") return;
-    if (onScreen && before && before.state.amount !== hero.amount)
+    shown.current = { state, text: hero.text, available };
+    // A planned purchase reduces both available and remaining amounts.
+    // Play their fade on return from Add, even if the forecast stayed flat.
+    if (change === "none") {
+      if (!focused && before && available && before.available !== available)
+        pendingPace.current = true;
+      return;
+    }
+    pendingPace.current = false;
+    if (before && before.state.amount !== hero.amount)
       AccessibilityInfo.announceForAccessibility(hero.spoken);
     const kind = change === "roll" && !reduced ? "roll" : "fade";
     if (!focused) {
@@ -205,14 +212,20 @@ export function HomeHero({
       return;
     }
     setMotion((m) => ({ kind, from, id: m.id + 1 }));
-  }, [hero.text, hero.amount, month, writeKey]);
+  }, [hero.text, hero.amount, month, writeKey, available]);
 
   useEffect(() => {
+    if (focused && pendingPace.current) {
+      pendingPace.current = false;
+      if (hero.summary)
+        AccessibilityInfo.announceForAccessibility(hero.summary.spoken);
+      setPaceId((id) => id + 1);
+    }
     if (!focused || pending.current === null) return;
     const kind = pending.current;
     pending.current = null;
     setMotion((m) => ({ kind, from: m.from, id: m.id + 1 }));
-  }, [focused]);
+  }, [focused, hero.summary]);
 
   useEffect(() => {
     if (motionState.kind !== "roll") return;
@@ -363,13 +376,13 @@ export function HomeHero({
     <PocketShape
       tone="brand"
       topRadius={corner.large}
-      depth={children ? RECAP_DEPTH : undefined}
+      depth={forecast ? space[12] : undefined}
       style={styles.card}
     >
       <View
         ref={card}
         collapsable={false}
-        style={styles.content}
+        style={[styles.content, forecast && styles.forecastContent]}
         onLayout={(e) => setContent(e.nativeEvent.layout.width - 2 * space[4])}
       >
         {/* Measures the figure at its size, unseen, for shrink-to-fit: on
@@ -434,7 +447,7 @@ export function HomeHero({
                 : springLayout(LinearTransition, motion.standard.spatialFast)
             }
             onLayout={(e) => setFigureWidth(e.nativeEvent.layout.width)}
-            style={styles.figure}
+            style={[styles.figure, forecast && styles.forecastFigure]}
           >
             <Animated.View
               style={[
@@ -467,6 +480,11 @@ export function HomeHero({
             {figure}
           </Animated.View>
         </RingPressable>
+        {forecast && hero.amount >= 0 ? (
+          <Text importantForAccessibility="no" style={brandText("bodyMedium")}>
+            Si tu suis ton plan
+          </Text>
+        ) : null}
         {hero.sentence ? (
           <Text
             // The figure's label says the plain sentence (MT-A1); one with
@@ -509,26 +527,56 @@ export function HomeHero({
             {hero.lateChange}
           </Text>
         ) : null}
-        {hero.summary ? (
+        {hero.summary || forecast ? (
           <RingPressable
             ring={{ radius: corner.medium, color: pocket.onBrand }}
             accessibilityRole="button"
-            accessibilityLabel={hero.summary.spoken}
+            accessibilityLabel={
+              hero.summary?.spoken ??
+              [available, forecast?.remainingText].join(". ")
+            }
+            accessibilityLiveRegion={forecast && focused ? "polite" : "none"}
             accessibilityHint={hero.hint}
             onPress={() => onDetails("division")}
-            style={styles.summary}
+            style={forecast ? styles.pace : undefined}
           >
-            <SummaryFigure
-              figure={hero.summary.perDay}
-              label={HOME_COPY.perDay}
-              id={motionState.id}
-            />
-            {hero.summary.week ? (
-              <SummaryFigure
-                figure={hero.summary.week}
-                label={HOME_COPY.thisWeek}
-                id={motionState.id}
-              />
+            {forecast ? (
+              <Animated.View
+                key={`${available}-${forecast.remainingText}-${paceId}`}
+                entering={FADE_IN}
+              >
+                <Text
+                  style={[
+                    brandText("bodyLarge"),
+                    styles.semiBold,
+                    { color: pocket.onBrand },
+                  ]}
+                >
+                  {widenSeparators(forecast.availableText, sentenceStyle)}
+                </Text>
+                <Text style={brandText("bodyMedium")}>
+                  {widenSeparators(
+                    forecast.remainingText,
+                    textStyle("bodyMedium"),
+                  )}
+                </Text>
+              </Animated.View>
+            ) : null}
+            {hero.summary ? (
+              <View style={styles.summary}>
+                <SummaryFigure
+                  figure={hero.summary.perDay}
+                  label={forecast?.dayLabel ?? HOME_COPY.perDay}
+                  id={motionState.id + paceId}
+                />
+                {hero.summary.week ? (
+                  <SummaryFigure
+                    figure={hero.summary.week}
+                    label={forecast?.weekLabel ?? HOME_COPY.thisWeek}
+                    id={motionState.id + paceId}
+                  />
+                ) : null}
+              </View>
             ) : null}
           </RingPressable>
         ) : null}
@@ -542,7 +590,8 @@ export function HomeHero({
               style={styles.buttonSelf}
             />
           </View>
-        ) : action ? (
+        ) : null}
+        {action ? (
           <View style={styles.button}>
             <Button
               variant="text"
@@ -553,7 +602,6 @@ export function HomeHero({
             />
           </View>
         ) : null}
-        {children}
       </View>
     </PocketShape>
   );
@@ -711,6 +759,14 @@ const styles = StyleSheet.create({
     paddingTop: space[6],
     paddingBottom: space[12],
     paddingHorizontal: space[4],
+  },
+  forecastContent: { paddingTop: space[4], paddingBottom: space[10] },
+  forecastFigure: { marginBottom: space[2] },
+  pace: {
+    marginTop: space[3],
+    gap: space[3],
+    alignSelf: "stretch",
+    minHeight: 48,
   },
   figureButton: { alignItems: "center", minHeight: 48 },
   figure: {

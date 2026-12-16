@@ -63,89 +63,150 @@ import {
 
 export function BreakdownSheet({
   view,
+  adjust = false,
   onRow,
   onClose,
 }: {
   view: BreakdownView;
+  adjust?: boolean;
   onRow: (row: BreakdownRow) => void;
   onClose: () => void;
 }) {
-  const theme = useTheme();
-  // From 130 % the amount goes under its label, as every amount row's does.
+  const { colors } = useTheme();
   const stacked = stacksAt(useWindowDimensions().fontScale);
-  const rowStyle = [styles.row, stacked && styles.stacked];
-  const muted = theme.colors.onSurfaceVariant;
   return (
     <InfoSheet title={view.title} onClose={onClose}>
       {(close) => (
         <>
-          {view.rows.map((row) => {
-            const total = row.key === "left";
-            const content = (
-              <>
-                <Text
-                  style={[
-                    textStyle(total ? "titleMedium" : "bodyLarge"),
-                    stacked ? null : styles.rowLabel,
-                    { color: theme.colors.onSurface },
-                  ]}
-                >
-                  {row.label}
-                </Text>
-                <Text
-                  style={[
-                    amountTextStyle(total ? "title" : "body", "real"),
-                    { color: theme.pocket.ink },
-                  ]}
-                >
-                  {widenSeparators(
-                    row.text,
-                    amountTextStyle(total ? "title" : "body", "real"),
-                  )}
-                </Text>
-              </>
-            );
-            return row.target && row.target !== "close" ? (
-              <Pressable
-                key={row.key}
-                accessibilityRole="button"
-                accessibilityLabel={row.spoken}
-                onPress={() => close(() => onRow(row))}
-                android_ripple={{
-                  color: withOpacity(theme.colors.onSurface, 0.1),
-                }}
-                style={rowStyle}
+          {view.rows.map((row, index) => (
+            <BreakdownItem
+              key={rowKey(row, index)}
+              row={row}
+              stacked={stacked}
+              initial={adjust && row.key === "remaining"}
+              onSelect={(selected) =>
+                close(() => {
+                  onClose();
+                  onRow(selected);
+                })
+              }
+            />
+          ))}
+          {[view.perDay, view.week, view.note].map((note) =>
+            note ? (
+              <Text
+                key={note}
+                style={[
+                  textStyle("bodyMedium"),
+                  styles.note,
+                  { color: colors.onSurfaceVariant },
+                ]}
               >
-                {content}
-              </Pressable>
-            ) : (
-              <View
-                key={row.key}
-                accessible
-                accessibilityLabel={row.spoken}
-                style={[rowStyle, total && styles.total]}
-              >
-                {content}
-              </View>
-            );
-          })}
-          {view.perDay ? (
-            <Text
-              style={[textStyle("bodyMedium"), styles.note, { color: muted }]}
-            >
-              {view.perDay}
-            </Text>
-          ) : null}
-          {view.week ? (
-            <Text
-              style={[textStyle("bodyMedium"), styles.note, { color: muted }]}
-            >
-              {view.week}
-            </Text>
-          ) : null}
+                {widenSeparators(note, textStyle("bodyMedium"))}
+              </Text>
+            ) : null,
+          )}
         </>
       )}
     </InfoSheet>
+  );
+}
+
+function rowKey(row: BreakdownRow, index: number) {
+  return `${row.key}:${index}:${row.lineId ?? row.accountId ?? ""}`;
+}
+
+function BreakdownItem({
+  row,
+  stacked,
+  initial = false,
+  nested = false,
+  onSelect,
+}: {
+  row: BreakdownRow;
+  stacked: boolean;
+  initial?: boolean;
+  nested?: boolean;
+  onSelect: (row: BreakdownRow) => void;
+}) {
+  const { colors, pocket } = useTheme();
+  const [expanded, setExpanded] = useState(initial);
+  const group = Boolean(row.children?.length);
+  const link = row.target && (row.target !== "close" || row.month);
+  const total = row.key === "left";
+  const amount = amountTextStyle(total ? "title" : "body", "real");
+  const style = [
+    styles.row,
+    stacked && styles.stacked,
+    total && styles.total,
+    (nested || row.detail) && styles.detail,
+  ];
+  const content = (
+    <>
+      <Text
+        style={[
+          textStyle(total || row.subtotal ? "titleMedium" : "bodyLarge"),
+          !stacked && styles.rowLabel,
+          { color: link ? colors.primary : colors.onSurface },
+        ]}
+      >
+        {row.label}
+      </Text>
+      <View style={styles.rowAmount}>
+        <Text style={[amount, styles.shrink, { color: pocket.ink }]}>
+          {widenSeparators(row.text, amount)}
+        </Text>
+        {group || link ? (
+          <Icon
+            name={
+              group
+                ? expanded
+                  ? "expand_less"
+                  : "expand_more"
+                : "chevron_right"
+            }
+            size={size.iconInline}
+            color={colors.onSurfaceVariant}
+          />
+        ) : null}
+      </View>
+    </>
+  );
+  if (!group && !link)
+    return (
+      <View accessible accessibilityLabel={row.spoken} style={style}>
+        {content}
+      </View>
+    );
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={row.spoken}
+        accessibilityState={group ? { expanded } : undefined}
+        accessibilityHint={
+          row.target === "override"
+            ? "Changer pour ce mois seulement"
+            : undefined
+        }
+        onPress={() => (group ? setExpanded((value) => !value) : onSelect(row))}
+        android_ripple={{ color: withOpacity(colors.onSurface, 0.1) }}
+        style={style}
+      >
+        {content}
+      </Pressable>
+      {expanded
+        ? row.children?.map((child, index) => (
+            <BreakdownItem
+              key={rowKey(child, index)}
+              nested
+              row={child}
+              stacked={stacked}
+              onSelect={onSelect}
+            />
+          ))
+        : null}
+    </>
   );
 }
 
@@ -504,6 +565,14 @@ const styles = StyleSheet.create({
     gap: space.half,
   },
   total: { marginTop: space[2] },
+  detail: { paddingStart: space[10], minHeight: size.touchTarget },
+  rowAmount: {
+    flexDirection: "row",
+    alignItems: "center",
+    maxWidth: "100%",
+    gap: space[1],
+  },
+  shrink: { flexShrink: 1 },
   // Wraps beside its figure (_Dépenses à date fixe et épargne_ at 360 dp).
   // A bare `flex: 1` keeps a long label on one line inside a sheet and pushes
   // the figure off the screen.

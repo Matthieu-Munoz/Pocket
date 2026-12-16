@@ -506,7 +506,7 @@ export function rowFigures(
 
 /**
  * Home's hero figure from its spoken label, for the month shown: the
- * current month's _Reste à dépenser : 785 euros 65, …_ (`month` null), a
+ * current month's _Reste prévu au 4 janvier : 507 euros 85._ (`month` null), a
  * past month's _Reste à dépenser en octobre : …_ or a closed one's _Reste du
  * mois de novembre : …_. Exact to the cent; null when the screen shows no
  * hero for that month; NaN when two disagree.
@@ -518,7 +518,7 @@ export function heroFigure(
   const values: number[] = [];
   for (const label of labels) {
     const m =
-      /^Reste (?:à dépenser(?: en (\S+))?|du mois (?:de |d’)(\S+)) ?: (.*)$/.exec(
+      /^Reste (?:prévu au [^:]+|à dépenser en (\S+)|du mois (?:de |d’)(\S+)) ?: (.*)$/.exec(
         flat(label),
       );
     if (!m) continue;

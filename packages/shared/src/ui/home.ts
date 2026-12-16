@@ -238,9 +238,10 @@ export type HeroView = {
  * hors plan, or without `lineNames` (the caller hasn't opted in). A line
  * with no name given can't be named, so it isn't a candidate.
  */
-function biggestContributor(
+export function biggestContributor(
   input: HeroInput,
   lead: string,
+  prefix = "dont",
 ): HeroContributor | null {
   const names = input.lineNames;
   if (names === undefined) return null;
@@ -255,16 +256,16 @@ function biggestContributor(
     return {
       target: "unplanned",
       lead,
-      text: `dont ${formatMoney(unplanned, MONEY_ALWAYS)} hors plan`,
-      spoken: `dont ${spokenMoney(unplanned)} hors plan`,
+      text: `${prefix} ${formatMoney(unplanned, MONEY_ALWAYS)} hors plan`,
+      spoken: `${prefix} ${spokenMoney(unplanned)} hors plan`,
     };
   }
   if (top === null) return null;
   return {
     target: top.lineId,
     lead,
-    text: `dont ${formatMoney(top.over)} de plus que prévu sur ${top.name}`,
-    spoken: `dont ${spokenMoney(top.over)} de plus que prévu sur ${top.name}`,
+    text: `${prefix} ${formatMoney(top.over)} de plus que prévu sur ${top.name}`,
+    spoken: `${prefix} ${spokenMoney(top.over)} de plus que prévu sur ${top.name}`,
   };
 }
 
@@ -426,6 +427,9 @@ function summaryFigures(f: LeftToSpend): SummaryFiguresView {
 
 export type BreakdownRowKey =
   // An account page's own (`accountBreakdown`).
+  | "available"
+  | "remaining"
+  | "entry"
   | "balance"
   | "transfersIn"
   | "transfersOut"
@@ -445,10 +449,24 @@ export type BreakdownRow = {
   text: string;
   spoken: string;
   /** Where a tap goes: Plan, Activity, the previous month's close summary. */
-  target: "plan" | "activity" | "close" | null;
+  target:
+    | "plan"
+    | "activity"
+    | "close"
+    | "override"
+    | "account"
+    | "line"
+    | null;
+  month?: MonthKey;
+  lineId?: Id;
+  accountId?: Id;
+  subtotal?: boolean;
+  detail?: boolean;
+  children?: BreakdownRow[];
 };
 
 export type BreakdownView = {
+  note?: string;
   title: string;
   rows: BreakdownRow[];
   /** _785,65 € pour 26 jours_; null when per day isn't shown. */
@@ -509,15 +527,16 @@ export function breakdownRows(
   }
   if (figures.carriedIn !== 0) {
     const previous = monthOnly(addMonths(month, -1));
-    rows.push(
-      row(
+    rows.push({
+      ...row(
         "carried",
         `Reporté ${withDe(previous)}`,
         figures.carriedIn,
         "ledger",
         "close",
       ),
-    );
+      month: addMonths(month, -1),
+    });
   }
   rows.push(
     row(
@@ -817,7 +836,8 @@ export function upcomingView(
       : item.dueDate === addDays(today, 1)
         ? "demain"
         : `le ${dayWords(item.dueDate)}`;
-  const amount = spokenMoney(item.planned, { planned: true });
+  const sign = item.kind === "income" ? "ledger" : "negativeOnly";
+  const amount = spokenMoney(item.planned, { planned: true, sign });
 
   let metaStart: string;
   let metaEnd = "";
@@ -844,7 +864,7 @@ export function upcomingView(
 
   return {
     name,
-    amount: formatMoney(item.planned),
+    amount: formatMoney(item.planned, { sign }),
     meta: metaStart + metaEnd,
     metaStart,
     metaEnd,
@@ -866,19 +886,22 @@ export type UnplannedView = {
   /** _3 dépenses_. */
   meta: string;
   spoken: string;
-  /** The row is hidden when there is no hors plan expense. */
+  /** A refund alone still changes the available amount. */
   visible: boolean;
 };
 
 export function unplannedView(summary: UnplannedSummary): UnplannedView {
   const label = HOME_COPY.sections.unplanned;
-  const meta = plural(summary.count, "dépense", "dépenses");
+  const meta =
+    summary.count === 0 && summary.amount < 0
+      ? "Remboursement"
+      : plural(summary.count, "dépense", "dépenses");
   return {
     label,
     amount: formatMoney(summary.amount, MONEY_ALWAYS),
     meta,
     spoken: `${label}, ${spokenMoney(summary.amount)}, ${meta}.`,
-    visible: summary.count > 0,
+    visible: summary.count > 0 || summary.amount !== 0,
   };
 }
 
@@ -1152,13 +1175,15 @@ export function moveSheetView(input: MoveSheetInput): MoveSheetView {
   const wanted = input.selected ?? input.sources.preselected;
   const source = rows.find((r) => r.lineId === wanted) ?? null;
   const asked = input.amount !== null && input.amount > 0 ? input.amount : null;
-  const capped = source !== null && asked !== null && asked > source.room;
+  const limit =
+    source && fromHero ? Math.min(input.over, source.room) : source?.room;
+  const capped = limit !== undefined && asked !== null && asked > limit;
   const amount =
     asked === null
       ? null
-      : source === null
+      : limit === undefined
         ? asked
-        : Math.min(asked, source.room);
+        : Math.min(asked, limit);
 
   const title =
     input.kind === "current"
@@ -1166,7 +1191,7 @@ export function moveSheetView(input: MoveSheetInput): MoveSheetView {
       : `${HOME_COPY.move} en ${monthOnly(input.month)}`;
   const subtitle = input.target
     ? `${input.target.name}${NBSP}: ${formatMoney(input.over)} de plus que prévu.`
-    : `${formatMoney(input.over)} de plus que le plan ce mois-ci.`;
+    : `Budget déjà dépassé de ${formatMoney(input.over)}.`;
 
   return {
     title,
@@ -1179,7 +1204,9 @@ export function moveSheetView(input: MoveSheetInput): MoveSheetView {
     capped,
     helper:
       capped && source
-        ? `${formatMoney(source.room)} au maximum sur ${source.name}`
+        ? limit < source.room
+          ? `${formatMoney(limit)} au maximum pour couvrir le dépassement`
+          : `${formatMoney(source.room)} au maximum sur ${source.name}`
         : null,
     button:
       source && amount !== null

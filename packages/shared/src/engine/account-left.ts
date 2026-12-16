@@ -1,78 +1,202 @@
-// What is left on each account until its month ends (Home's account pages;
-// docs/superpowers/specs/2026-12-16-home-account-pages-design.md § The figure).
-// _Reste à dépenser_ is the budget's one pool and belongs to no account; this
-// reads one account's own balance and what is still to come on it.
-import type { Cents, Id, IsoDate } from "../domain/primitives";
-import { dueToday, planOrder } from "./month";
-import { potAvailable } from "./pots";
-import type { MonthInput } from "./types";
+// Home forecasts are derived, never written back to the plan or the ledger.
+import type { Line } from "../domain/lines";
+import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
+import { accountRules } from "./account-months";
+import { addMonths, budgetMonthOf, budgetMonthRange } from "./calendar";
+import { dueItems, inputOfMonth, lineProgress, planOrder } from "./month";
+import { potAvailable, spendFromPot } from "./pots";
+import type { DueItem, LineProgress, MonthInput } from "./types";
 
+export type ForecastItem = {
+  line: Line;
+  month: MonthKey;
+  amount: Cents;
+  due?: DueItem;
+  covered?: Cents;
+};
 export type AccountLeft = {
   balance: Cents;
-  /** Income lines still to come on it this month. */
   incomeToCome: Cents;
-  /** Pending transfers into it: not in the balance yet. */
   transfersIn: Cents;
-  /** Bills and savings lines still to come on it, less what a pot pays. */
   committedToCome: Cents;
-  /** Pending transfers out of it: still in the balance. */
   transfersOut: Cents;
-  /** balance + incomeToCome + transfersIn − committedToCome − transfersOut. */
+  remaining: Cents;
   left: Cents;
+  items: ForecastItem[];
+  transfers: { amount: Cents; account?: string; item?: ForecastItem }[];
 };
 
-/**
- * Each given account's `AccountLeft`, by id. `input` is today's budget month.
- * Still to come: `dueToday`'s unsettled items, so a line whose account has its
- * own month is read in that month. A line with no account is on the main one
- * (`mainId`). Spending lines are not subtracted, as in `leftToSpend`; a bill
- * paid from a pot counts only for what the pot can't cover, the bills drawing
- * on it in plan order whichever account pays.
- */
+/** A completed or over-budget line cannot offset another line's plan. */
+export function remainingPlan(
+  lines: Map<string, Line>,
+  progress: readonly LineProgress[],
+): ForecastItem[] {
+  return progress.flatMap((p) => {
+    const line = lines.get(p.lineId);
+    const amount = Math.max(0, p.planned - p.spent);
+    return line && amount > 0 ? [{ line, amount, month: p.month }] : [];
+  });
+}
+
+/** Allocate a shared pot once, in the same order as leftToSpend. */
+export function forecastDues(
+  input: MonthInput,
+  items: DueItem[],
+): (ForecastItem & { due: DueItem })[] {
+  const available = new Map(input.pots.map((p) => [p.id, potAvailable(p)]));
+  const lines = new Map(input.lines.map((l) => [l.id, l]));
+  const order = planOrder(input);
+  return items
+    .filter((d) => d.status === "due" || d.status === "upcoming")
+    .sort((a, b) =>
+      a.month === b.month ? order(a, b) : a.month < b.month ? -1 : 1,
+    )
+    .flatMap((due) => {
+      const line = lines.get(due.lineId);
+      if (!line) return [];
+      const id = line.kind === "bill" ? line.paidFromPotId : null;
+      const room = id ? (available.get(id) ?? 0) : 0;
+      const { fromPot, fromBudget } = spendFromPot(room, due.planned);
+      if (id) available.set(id, room - fromPot);
+      return [
+        { line, due, month: due.month, amount: fromBudget, covered: fromPot },
+      ];
+    });
+}
+
 export function accountsLeft(
   input: MonthInput,
   accounts: readonly { id: Id; balance: Cents }[],
   mainId: Id | null,
-  today: IsoDate,
+  summary: {
+    today: IsoDate;
+    due: DueItem[];
+    lines: LineProgress[];
+    monthLines?: LineProgress[];
+  },
 ): Map<Id, AccountLeft> {
-  const result = new Map<Id, AccountLeft>(
-    accounts.map(({ id, balance }) => [
-      id,
-      {
-        balance,
-        incomeToCome: 0,
-        transfersIn: 0,
-        committedToCome: 0,
-        transfersOut: 0,
-        left: balance,
-      },
-    ]),
-  );
+  const { today } = summary;
+  const result = new Map<Id, AccountLeft>();
+  const cycles = new Map<Id, ReturnType<typeof budgetMonthRange>>();
+  const byId = new Map(input.accounts.map((a) => [a.id, a]));
+  for (const { id, balance } of accounts) {
+    if (byId.get(id)?.kind === "loan") continue;
+    const rules = accountRules(byId.get(id), input.rules);
+    cycles.set(id, budgetMonthRange(budgetMonthOf(today, rules), rules));
+    result.set(id, {
+      balance,
+      incomeToCome: 0,
+      transfersIn: 0,
+      committedToCome: 0,
+      transfersOut: 0,
+      remaining: 0,
+      left: balance,
+      items: [],
+      transfers: [],
+    });
+  }
   const lines = new Map(input.lines.map((l) => [l.id, l]));
-  const available = new Map(input.pots.map((p) => [p.id, potAvailable(p)]));
-  for (const item of dueToday(input, today).sort(planOrder(input))) {
-    if (item.status !== "due" && item.status !== "upcoming") continue;
-    const line = lines.get(item.lineId);
-    if (!line) continue;
-    let amount = item.planned;
-    if (line.kind === "bill" && line.paidFromPotId !== null) {
-      const inPot = available.get(line.paidFromPotId) ?? 0;
-      const fromPot = Math.min(Math.max(inPot, 0), amount);
-      available.set(line.paidFromPotId, inPot - fromPot);
-      amount -= fromPot;
+  const potAccounts = new Map(input.pots.map((p) => [p.id, p.accountId]));
+  const payer = (line: Line) => line.defaultAccountId ?? mainId;
+  // A receiving account may run past the paying account's month. Include
+  // each outstanding occurrence only once, through each endpoint's own date.
+  const due = [...summary.due];
+  const latest = [...cycles.values()].reduce(
+    (end, r) => (r.end > end ? r.end : end),
+    today,
+  );
+  if (summary.monthLines) {
+    const seen = new Set(due.map((d) => d.lineId + d.month));
+    for (
+      let month = addMonths(input.month, -1);
+      month <= addMonths(budgetMonthOf(latest, input.rules), 1);
+      month = addMonths(month, 1)
+    ) {
+      if (!input.rules[0] || month < input.rules[0].fromMonth) continue;
+      for (const d of dueItems(inputOfMonth(input, month), today)) {
+        if (
+          d.dueDate >= today &&
+          d.dueDate <= latest &&
+          !seen.has(d.lineId + d.month)
+        )
+          due.push(d);
+      }
     }
-    const accountId = line.defaultAccountId ?? mainId;
-    const of = accountId === null ? undefined : result.get(accountId);
-    if (!of) continue;
-    if (line.kind === "income") of.incomeToCome += amount;
-    else of.committedToCome += amount;
+  }
+  const within = (id: Id | null | undefined, day: IsoDate) =>
+    id && day <= (cycles.get(id)?.end ?? "") ? result.get(id) : undefined;
+  for (const item of forecastDues(
+    input,
+    due.filter((d) => d.dueDate <= latest),
+  )) {
+    const { line, amount, covered } = item;
+    const date = item.due.dueDate;
+    const a = within(payer(line), date);
+    if (a) {
+      if (line.kind === "income") a.incomeToCome += amount;
+      else a.committedToCome += amount;
+      a.items.push(item);
+    }
+    if (line.kind === "savings" && line.potId) {
+      const target = within(potAccounts.get(line.potId), date);
+      if (target) {
+        target.transfersIn += amount;
+        target.transfers.push({ amount, item });
+      }
+    }
+    if (covered && line.paidFromPotId) {
+      const source = within(potAccounts.get(line.paidFromPotId), date);
+      if (source) {
+        source.transfersOut += covered;
+        source.transfers.push({ amount: -covered, item });
+      }
+    }
+  }
+  // The full unspent plan for the account's own month. A transaction
+  // already moved the actual paying account, whichever line it used.
+  const months = new Set(
+    [...result.keys()].map((id) =>
+      budgetMonthOf(today, accountRules(byId.get(id), input.rules)),
+    ),
+  );
+  for (const month of months) {
+    for (const item of remainingPlan(
+      lines,
+      month === input.month
+        ? (summary.monthLines ?? summary.lines)
+        : lineProgress(inputOfMonth(input, month), today),
+    )) {
+      const id = payer(item.line);
+      if (
+        !id ||
+        budgetMonthOf(today, accountRules(byId.get(id), input.rules)) !== month
+      )
+        continue;
+      const a = result.get(id);
+      if (a) {
+        a.remaining += item.amount;
+        a.items.push(item);
+      }
+    }
   }
   for (const t of input.pendingTransfers) {
     if (t.doneAt !== null || t.deletedAt !== null) continue;
     const from = result.get(t.fromAccountId);
     const to = result.get(t.toAccountId);
-    if (from) from.transfersOut += t.amount;
-    if (to) to.transfersIn += t.amount;
+    if (from) {
+      from.transfersOut += t.amount;
+      from.transfers.push({
+        amount: -t.amount,
+        account: byId.get(t.toAccountId)?.name,
+      });
+    }
+    if (to) {
+      to.transfersIn += t.amount;
+      to.transfers.push({
+        amount: t.amount,
+        account: byId.get(t.fromAccountId)?.name,
+      });
+    }
   }
   for (const a of result.values()) {
     a.left =
@@ -80,7 +204,8 @@ export function accountsLeft(
       a.incomeToCome +
       a.transfersIn -
       a.committedToCome -
-      a.transfersOut;
+      a.transfersOut -
+      a.remaining;
   }
   return result;
 }

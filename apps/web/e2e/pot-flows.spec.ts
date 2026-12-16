@@ -6,8 +6,10 @@
 import type { Locator, Page } from "@playwright/test";
 import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import {
+  availableCents,
   expect,
   expectAccessible,
+  homeAvailable,
   shotsDir,
   skipShots,
   test,
@@ -44,22 +46,6 @@ async function shoot(page: Page, name: string) {
   }
   await page.emulateMedia({ colorScheme: "light" });
   await page.setViewportSize({ width: 1280, height: 900 });
-}
-
-function hero(page: Page): Locator {
-  return page
-    .getByRole("heading", { name: "Reste à dépenser", exact: true })
-    .locator("xpath=..");
-}
-
-/** The hero's figure in cents (_785,65 €_). */
-async function heroCents(page: Page): Promise<number> {
-  const label = await hero(page)
-    .getByText(/^Reste à dépenser\s?: /)
-    .textContent();
-  const match = label?.match(/: (\d+) euros?(?: (\d+))?/);
-  if (!match) throw new Error(`No hero figure in ${label}`);
-  return Number(match[1]) * 100 + Number(match[2] ?? 0);
 }
 
 function row(page: Page, section: string, name: string): Locator {
@@ -133,7 +119,7 @@ test("✕ closes the banner until the pending transfers change", async ({
   await banner(page).getByRole("button", { name: "Fermer" }).click();
   await expect(banner(page)).toHaveCount(0);
   await page.reload();
-  await expect(hero(page)).toBeVisible();
+  await expect(homeAvailable(page)).toBeVisible();
   await expect(banner(page)).toHaveCount(0);
 });
 
@@ -141,7 +127,7 @@ test("pay 150 € from Provision assurance auto: the shortfall counts in the mon
   page,
 }) => {
   await page.goto("/");
-  const before = await heroCents(page);
+  const before = await availableCents(page);
 
   await page.goto(`/add?pot=${exampleIds.pots.provision}`);
   const amount = page.getByRole("textbox", { name: /^Montant/ });
@@ -166,9 +152,9 @@ test("pay 150 € from Provision assurance auto: the shortfall counts in the mon
   await expect(page).not.toHaveURL(/\/add/);
 
   // Only what the pot didn't cover counts: 33,32 €. (Plan's specs ran
-  // before and set money aside this month: the hero moves from where it is.)
+  // before and set money aside this month: measure the change in available money.)
   await page.goto("/");
-  await expect.poll(() => heroCents(page)).toBe(before - 3332);
+  await expect.poll(() => availableCents(page)).toBe(before - 3332);
   await expect(row(page, "Dépenses au fil du mois", "Hors plan")).toContainText(
     "75,82 €",
   );

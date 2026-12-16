@@ -10,6 +10,7 @@ import {
   type CommandType,
   ERROR_MESSAGES,
   ERROR_STATUS,
+  type IsoDate,
   type ResultOf,
 } from "@pocket/shared";
 import { useEffect, useMemo, useRef } from "react";
@@ -111,13 +112,14 @@ export function useLocalApi(): LocalApi {
  * (`automatic.materialize`, what the services' summary read did first):
  * repeatable, and a device's materialization merges with another's.
  */
-export function useAutomaticEntries(): void {
+export function useAutomaticEntries(today?: IsoDate): void {
   const actions = useStoreActions();
   const run = useRef(actions.run);
   run.current = actions.run;
   const ready = useStoreSelect((s) => s.phase === "ready");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Home stays open across midnight
   useEffect(() => {
     if (!ready) return;
     run.current({ type: "automatic.materialize" }).catch(() => undefined);
-  }, [ready]);
+  }, [ready, today]);
 }

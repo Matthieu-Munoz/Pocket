@@ -13,9 +13,9 @@ import { ownMonthWorld } from "../fixtures/own-month";
 import {
   accountBreakdown,
   accountHeroView,
+  accountsBreakdown,
   type HomeAccount,
   homePageAccounts,
-  recapRows,
 } from "../ui/home-pages";
 import { homeBundle } from "./home";
 import { TestStore } from "./testing";
@@ -87,35 +87,38 @@ describe("the pages", () => {
     expect(pagesOf(s, TODAY, "2027-01" as MonthKey)).toBeNull();
   });
 
-  it("none without a main account, or with nothing but it to show", () => {
+  it("a single account is visible, even without a main one", () => {
     const [main, livret, , cash] = W.accounts;
     if (!main || !livret || !cash) throw new Error("world");
-    expect(homePageAccounts(W.accounts, null)).toBeNull();
-    expect(homePageAccounts([main, livret], main.id)).toBeNull();
+    expect(homePageAccounts(W.accounts, null)?.pages).toEqual([main]);
+    expect(homePageAccounts([main, livret], main.id)?.pages).toEqual([main]);
     expect(
       homePageAccounts([main, { ...livret, starred: true }], main.id)?.pages,
     ).toHaveLength(2);
     // Archived: no page and no row, its star kept for later.
     const gone = { ...cash, starred: true, archivedAt: "2026-12-01T00:00:00Z" };
-    expect(homePageAccounts([main, gone as typeof cash], main.id)).toBeNull();
+    expect(
+      homePageAccounts([main, gone as typeof cash], main.id)?.recap,
+    ).toEqual([main]);
   });
 });
 
 describe("what is left on an account", () => {
-  it("balance + transfers in − the bills and savings still to come", () => {
+  it("balance plus transfers less bills, savings and remaining flexible spending", () => {
     const { figures } = of(
       pagesOf(new TestStore(W, TODAY))?.pages,
       A.compteCourant,
     );
     // Électricité 68, Téléphone 15,99, Netflix 13,49, Prêt étudiant 95,
     // Provision 29,17; the Voyage pot owes 180 back.
-    expect(figures).toEqual({
+    expect(figures).toMatchObject({
       balance: 148235,
       incomeToCome: 0,
       transfersIn: 18000,
       committedToCome: 22165,
       transfersOut: 0,
-      left: 144070,
+      remaining: 18710,
+      left: 125360,
     });
   });
 
@@ -124,12 +127,12 @@ describe("what is left on an account", () => {
     expect(
       of(pagesOf(new TestStore(none, TODAY))?.pages, A.compteCourant).figures
         .left,
-    ).toBe(144070);
+    ).toBe(125360);
     const onCash = withLine(W, X.lines.electricite, {
       defaultAccountId: A.especes,
     });
     const pages = pagesOf(new TestStore(onCash, TODAY));
-    expect(of(pages?.recap, A.compteCourant).figures.left).toBe(150870);
+    expect(of(pages?.recap, A.compteCourant).figures.left).toBe(132160);
     expect(of(pages?.recap, A.especes).figures.left).toBe(-2800);
   });
 
@@ -152,75 +155,86 @@ describe("what is left on an account", () => {
 });
 
 describe("the words", () => {
-  const NB = " ";
-  const page = (left: number, kind: HomeAccount["kind"] = "current") =>
-    ({
-      id: A.compteCourant,
-      name: "Compte courant",
-      kind,
-      until: "2027-01-04",
-      figures: {
-        balance: 148235,
-        incomeToCome: 0,
-        transfersIn: 18000,
-        committedToCome: 22165,
-        transfersOut: 0,
-        left,
-      },
-    }) as HomeAccount;
-
-  it("a page: name, what is left on the swipe, the balance", () => {
-    const view = accountHeroView(page(144070));
+  it("only the budget gets the yellow highlight, accounts name their own date", () => {
+    const a = of(pagesOf(new TestStore(W, TODAY))?.pages, A.compteCourant);
+    const view = accountHeroView(a);
     expect(view).toMatchObject({
       title: "Compte courant",
-      label: "Reste sur ce compte",
-      look: "swipe",
-      sentence: null,
-      button: null,
-      summary: null,
-    });
-    expect(view.text).toMatch(/^1.440,70.€$/);
-    expect(view.status).toMatch(/^Solde 1.482,35.€$/);
-    expect(view.spoken).toContain("d’ici le 4 janvier");
-  });
-
-  it("short: hatched, with what is missing; zero: on the card", () => {
-    const short = accountHeroView(page(-2800));
-    expect(short.look).toBe("over");
-    expect(short.sentence).toBe(
-      `Il manque 28${NB}€ sur ce compte d’ici le 4 janvier.`,
-    );
-    expect(accountHeroView(page(0))).toMatchObject({
+      label: "Prévu au 4 janvier",
       look: "ink",
-      sentence: "Plus rien de libre sur ce compte d’ici le 4 janvier.",
+      amount: 125360,
+    });
+    expect(view.status).toMatch(/^Solde 1.482,35.€$/);
+    expect(view.spoken).toContain("Prévu au 4 janvier");
+    expect(
+      accountHeroView({ ...a, figures: { ...a.figures, left: -2800 } }).text,
+    ).toMatch(/^−28,00.€$/);
+  });
+  it("savings include receipts into pots and repayments", () => {
+    const s = new TestStore(W, TODAY);
+    star(s, A.livretA);
+    const a = of(pagesOf(s)?.pages, A.livretA);
+    expect(a.figures).toMatchObject({
+      balance: 620000,
+      transfersIn: 2917,
+      transfersOut: 18000,
+      left: 604917,
+    });
+    const rows = accountBreakdown(a).rows;
+    expect(rows.find((r) => r.key === "transfersIn")?.children).toMatchObject([
+      { amount: 2917, label: expect.stringContaining("Provision") },
+    ]);
+    expect(rows.find((r) => r.key === "transfersOut")?.children).toMatchObject([
+      { amount: -18000, label: expect.stringContaining("Compte courant") },
+    ]);
+    expect(accountBreakdown(a).rows.map((r) => r.key)).toEqual([
+      "balance",
+      "transfersIn",
+      "transfersOut",
+      "left",
+    ]);
+  });
+  it("settling a repayment moves both balances and neither projection", () => {
+    const s = new TestStore(W, TODAY);
+    star(s, A.livretA);
+    const b = homeBundle(s.state, { today: TODAY });
+    if (b.kind !== "month" || !b.pendingTransfers[0])
+      throw Error("missing transfer");
+    s.ok({
+      type: "transfer.done",
+      id: b.pendingTransfers[0].id,
+      body: { date: TODAY },
+    });
+    const pages = pagesOf(s)?.pages;
+    expect(of(pages, A.livretA).figures).toMatchObject({
+      balance: 602000,
+      transfersOut: 0,
+      left: 604917,
+    });
+    expect(of(pages, A.compteCourant).figures).toMatchObject({
+      balance: 166235,
+      transfersIn: 0,
+      left: 125360,
     });
   });
-
-  it("savings: the balance, and no breakdown", () => {
-    const view = accountHeroView(page(144070, "savings"));
-    expect(view).toMatchObject({
-      label: "Solde",
-      amount: 148235,
-      status: null,
-    });
-    expect(accountBreakdown(page(144070, "savings"))).toBeNull();
-  });
-
-  it("the breakdown leaves out what is 0 and adds up", () => {
-    const rows = accountBreakdown(page(144070))?.rows ?? [];
+  it("the breakdown leaves out zeros and names the default payer", () => {
+    const a = of(pagesOf(new TestStore(W, TODAY))?.pages, A.compteCourant);
+    const rows = accountBreakdown(a).rows;
     expect(rows.map((r) => r.key)).toEqual([
       "balance",
       "transfersIn",
       "committed",
+      "remaining",
       "left",
     ]);
-    const parts = rows.slice(0, -1).reduce((sum, r) => sum + r.amount, 0);
-    expect(parts).toBe(rows.at(-1)?.amount);
-  });
-
-  it("the recap's rows say what is left on each", () => {
-    const rows = recapRows({ pages: [], recap: [page(144070)] });
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ name: "Compte courant", amount: 144070 });
+    expect(
+      rows.find((r) => r.key === "remaining")?.children?.[0]?.label,
+    ).toMatch(/par défaut/);
+    expect(rows.slice(0, -1).reduce((sum, r) => sum + r.amount, 0)).toBe(
+      rows.at(-1)?.amount,
+    );
+    expect(accountsBreakdown({ pages: [], recap: [a] }).rows[0]?.amount).toBe(
+      125360,
+    );
   });
 });

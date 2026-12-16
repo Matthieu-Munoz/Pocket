@@ -1,13 +1,31 @@
 // Home's pages (home.md § Account pages): which one a scroll rests on, the
 // one that is read, and the dots' single stop.
+import type { HomeAccount, Id, IsoDate } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
 import { render } from "@/test/native-host";
 
+const scroll = vi.hoisted(() => ({
+  end: (_event: unknown) => {},
+  layout: (_event: unknown) => {},
+}));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => ({
     ...m.reactNative,
-    ScrollView: m.View,
+    ScrollView: ({
+      children,
+      onMomentumScrollEnd,
+      onLayout,
+    }: {
+      children: ReactNode;
+      onMomentumScrollEnd: typeof scroll.end;
+      onLayout?: typeof scroll.layout;
+    }) => {
+      scroll.end = onMomentumScrollEnd;
+      if (onLayout) scroll.layout = onLayout;
+      return children;
+    },
   })),
 );
 vi.mock("react-native-reanimated", async () => {
@@ -40,7 +58,7 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { HomePages, pageAt } = await import("./HomePages");
+const { AccountSection, HomePages, pageAt } = await import("./HomePages");
 
 describe("pageAt", () => {
   it("is the nearest page, inside the list", () => {
@@ -66,5 +84,106 @@ describe("HomePages", () => {
     });
     render(<HomePages pages={[page("Compte courant"), page("Récap")]} />);
     expect(shown).toEqual({ "Compte courant": true, Récap: false });
+  });
+});
+
+it("a single account has no paging controls", () => {
+  const tree = render(
+    <HomePages pages={[{ key: "a", name: "Compte", content: () => null }]} />,
+  );
+  expect(
+    tree.nodes.some((n) => n.props.accessibilityRole === "adjustable"),
+  ).toBe(false);
+});
+
+it("uses the scroller width and keeps the selected account across reordering", async () => {
+  let selected = "";
+  const draw = (...ids: string[]) => (
+    <HomePages
+      pages={ids.map((key) => ({
+        key,
+        name: key,
+        content: (shown: boolean) => {
+          if (shown) selected = key;
+          return null;
+        },
+      }))}
+    />
+  );
+  const root = await mount(draw("a", "b", "c"));
+  try {
+    await live(() =>
+      scroll.layout({ nativeEvent: { layout: { width: 240 } } }),
+    );
+    await live(() =>
+      scroll.end({ nativeEvent: { contentOffset: { x: 480 } } }),
+    );
+    expect(selected).toBe("c");
+    await root.rerender(draw("a", "c", "b"));
+    expect(selected).toBe("c");
+    await root.rerender(draw("a", "b"));
+    expect(selected).toBe("a");
+  } finally {
+    await root.unmount();
+  }
+});
+
+it("keeps the recap and pager on one wrapping row, with the account opening its own amounts", () => {
+  const account: HomeAccount = {
+    id: "a" as Id,
+    name: "Courant",
+    kind: "current",
+    until: "2027-01-04" as IsoDate,
+    figures: {
+      balance: 22000,
+      remaining: 1000,
+      committedToCome: 5000,
+      incomeToCome: 0,
+      transfersIn: 0,
+      transfersOut: 0,
+      items: [],
+      transfers: [],
+      left: 16000,
+    },
+  };
+  let target = "";
+  const tree = render(
+    <AccountSection
+      pages={{
+        pages: [
+          account,
+          { ...account, id: "b" as Id, name: "Épargne", kind: "savings" },
+        ],
+        recap: [account],
+      }}
+      onAccount={(id) => {
+        target = id;
+      }}
+      onAll={() => {
+        target = "all";
+      }}
+    />,
+  );
+  const card = tree.parentOf(tree.text("Courant"));
+  (card.props.onPress as () => void)();
+  expect(target).toBe("a");
+  expect(tree.nodes.map((n) => n.text)).toEqual(
+    expect.arrayContaining([
+      "Solde",
+      "220,00 €",
+      "Prévu au 4 janvier",
+      "160,00 €",
+    ]),
+  );
+  const all = tree.text("Voir tous les comptes");
+  (tree.parentOf(all).props.onPress as () => void)();
+  expect(target).toBe("all");
+  const pager = tree.nodes.find(
+    (n) => n.props.accessibilityRole === "adjustable",
+  );
+  if (!pager) throw Error("missing account pager");
+  expect(tree.commonParent(pager, all).style).toMatchObject({
+    flexDirection: "row",
+    flexWrap: "wrap",
   });
 });

@@ -4,19 +4,19 @@ import {
   type BreakdownView,
   type HeroView,
   HOME_COPY,
+  type HomeForecast,
   type MonthKey,
   OVER_HERO_HATCH,
-  RECAP_DEPTH,
 } from "@pocket/shared";
 import Link from "next/link";
 import { type CSSProperties, type ReactNode, useId, useRef } from "react";
 import { afterCloseHref } from "@/ui/activity/query";
-import { heroBreakdownHref } from "@/ui/close/close-view";
-import { MoneyInText } from "@/ui/pocket/money-text";
+import { MoneyInText, moneyInTextParts } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { PocketShape } from "@/ui/system/pocket-shape";
+import { BreakdownRows } from "./breakdown";
 import { RollingDigits, useHeroMotion } from "./hero-motion";
 import { lastToRest, rollColumns } from "./hero-motion-logic";
 
@@ -136,14 +136,10 @@ function Figure({
   view,
   month,
   answer,
-  card,
-  live,
 }: {
   view: HeroView;
   month: MonthKey;
   answer: unknown;
-  card: string;
-  live: boolean;
 }) {
   const pencil = view.look === "pencil";
   const box = useRef<HTMLSpanElement>(null);
@@ -152,8 +148,8 @@ function Figure({
     text: view.text,
     rolls: !pencil,
     answer,
-    card,
-    live,
+    card: "month",
+    live: true,
   });
   const swipe = motion?.kind === "roll" ? motion.swipe : null;
   return (
@@ -261,21 +257,25 @@ function SummaryFigure({
 /** Home on a future month (09-content § Buttons and actions). */
 const AHEAD_LINK = "Voir les mois à venir";
 
-/** A breakdown row's destination (rows tap through to Plan or Activity). */
-function rowHref(
-  target: "plan" | "activity" | "close" | null,
-  month: MonthKey,
-): string | null {
-  if (target === "plan") return `/plan?month=${month}`;
-  if (target === "activity") return `/activity?month=${month}`;
-  if (target === "close") return heroBreakdownHref(month);
-  return null;
+/** Fade the amount alone so the surrounding phrase can still wrap at 200%. */
+function SettlingPhrase({ text }: { text: string }) {
+  return moneyInTextParts(text).map((part) =>
+    part.money ? (
+      <span key="amount" className="num-ink whitespace-nowrap">
+        <CrossFade text={part.text} quiet align="start" />
+      </span>
+    ) : (
+      part.text
+    ),
+  );
 }
+
+export type ForecastDetail = "figure" | "pace" | "adjust";
 
 /**
  * The hero card (pocket-components § Hero amount, § Summary figures): the
  * screen's one brand surface, its label, the figure (a button that opens
- * _D’où vient ce chiffre_, a popover anchored to it), per day and this
+ * _D’où vient ce chiffre_), per day and this
  * week, or the state's sentence, status line and one on-brand text button.
  * A polite live region says `announcement` (Home decides when: `heroVoice`).
  */
@@ -287,16 +287,13 @@ export function HeroCard({
   onMove,
   link = null,
   aheadLink = false,
-  children,
+  forecast,
+  onDetail,
   contributorHref = null,
   answer = null,
-  card = "month",
-  live = true,
 }: {
-  /** Whose figure it is, among Home's pages: the month's or an account's id. */
-  card?: string;
-  /** The page on screen: only its figure moves. */
-  live?: boolean;
+  forecast?: HomeForecast | null;
+  onDetail?: (detail: ForecastDetail) => void;
   /** The month's reading the view comes from: a new one ends the wait for an own change. */
   answer?: unknown;
   view: HeroView;
@@ -319,24 +316,26 @@ export function HeroCard({
   onMove: () => void;
   /** A future month: _Voir les mois à venir_ under the figure (home.md § States). */
   aheadLink?: boolean;
-  /** Last on the card: the recap's rows. */
-  children?: ReactNode;
 }) {
   const id = useId();
   const popoverId = `${id}-detail`;
   const titleId = `${id}-detail-title`;
   const anchor = `--hero${id.replace(/[^a-zA-Z0-9]/g, "")}`;
 
-  const figure = (
-    <Figure view={view} month={month} answer={answer} card={card} live={live} />
-  );
-  const trigger = (content: ReactNode, label: string, className?: string) =>
+  const figure = <Figure view={view} month={month} answer={answer} />;
+  const trigger = (
+    detail: ForecastDetail,
+    content: ReactNode,
+    label: string,
+    className?: string,
+  ) =>
     breakdown ? (
       // Named by its spoken text (the drawn figure is hidden from it), so the
       // name says the amount the way it is read, not "785,65 €".
       <button
         type="button"
-        popoverTarget={popoverId}
+        popoverTarget={forecast ? undefined : popoverId}
+        onClick={forecast ? () => onDetail?.(detail) : undefined}
         aria-description={HOME_COPY.details}
         aria-haspopup="dialog"
         className={cx(
@@ -358,23 +357,23 @@ export function HeroCard({
     <PocketShape
       tone="brand"
       topRadius={16}
-      depth={children ? RECAP_DEPTH : undefined}
+      depth={forecast ? 44 : undefined}
       // Centered on compact, as on Android (audit M6); from 600px it starts at
       // the page's edge, like a page title.
-      className="flex flex-col items-center px-4 pt-6 pb-14 text-center [container-type:inline-size] medium:items-start medium:px-6 medium:text-start"
-    >
-      {view.title ? (
-        // An account's page: its name, then what the figure is.
-        <>
-          <h2 className="text-title-medium text-on-brand">{view.title}</h2>
-          <p className="text-label-large text-brand-pencil">{view.label}</p>
-        </>
-      ) : (
-        <h2 className="text-label-large text-on-brand">{view.label}</h2>
+      className={cx(
+        "flex flex-col items-center px-4 pt-6 text-center [container-type:inline-size] medium:items-start medium:px-6 medium:text-start",
+        forecast ? "pb-12" : "pb-14",
       )}
+    >
+      <h2 className="text-label-large text-on-brand">{view.label}</h2>
       <div className="mt-2" style={{ anchorName: anchor } as CSSProperties}>
-        {trigger(figure, view.spoken)}
+        {trigger("figure", figure, view.spoken)}
       </div>
+      {forecast && view.amount > 0 ? (
+        <p aria-hidden className="mt-2 text-body-medium text-brand-pencil">
+          Si tu suis ton plan
+        </p>
+      ) : null}
       {/* The state's sentence, then the figures under it (Hero amount, zero). */}
       {view.sentence ? (
         <p
@@ -412,27 +411,42 @@ export function HeroCard({
         // figure above its label, centered; from 600px, one line.
         <div
           className={cx(
-            view.sentence ? "mt-2" : "mt-5",
+            view.sentence || forecast ? "mt-2" : "mt-5",
             "self-stretch medium:self-auto",
           )}
         >
           {trigger(
-            <span
-              aria-hidden
-              className="grid grid-cols-2 gap-x-4 max-[18.75rem]:grid-cols-1 max-[18.75rem]:gap-y-2 medium:flex medium:flex-wrap medium:items-baseline medium:gap-x-6 medium:gap-y-1"
-            >
-              <SummaryFigure
-                figure={view.summary.perDay}
-                label={HOME_COPY.perDay}
-                month={month}
-              />
-              {view.summary.week ? (
+            "pace",
+            <span aria-hidden>
+              {forecast ? (
+                <span className="mb-2 flex flex-col gap-0.5">
+                  <span className="text-body-large font-medium text-on-brand">
+                    <SettlingPhrase text={forecast.availableText} />
+                  </span>
+                  <span className="text-body-medium text-brand-pencil">
+                    <SettlingPhrase text={forecast.remainingText} />
+                  </span>
+                </span>
+              ) : null}
+              <span
+                className={cx(
+                  "grid gap-x-4 max-[18.75rem]:grid-cols-1 max-[18.75rem]:gap-y-2 medium:flex medium:flex-wrap medium:items-baseline medium:gap-x-6 medium:gap-y-1",
+                  view.summary.week && "grid-cols-2",
+                )}
+              >
                 <SummaryFigure
-                  figure={view.summary.week}
-                  label={HOME_COPY.thisWeek}
+                  figure={view.summary.perDay}
+                  label={forecast?.dayLabel ?? HOME_COPY.perDay}
                   month={month}
                 />
-              ) : null}
+                {view.summary.week ? (
+                  <SummaryFigure
+                    figure={view.summary.week}
+                    label={forecast?.weekLabel ?? HOME_COPY.thisWeek}
+                    month={month}
+                  />
+                ) : null}
+              </span>
             </span>,
             view.summary.spoken,
             // As wide as the card's content at compact, its two columns too.
@@ -462,6 +476,18 @@ export function HeroCard({
           className="medium:-ms-3 mt-1"
         >
           {view.lateChange}
+        </Button>
+      ) : null}
+      {forecast?.adjust ? (
+        <Button
+          variant="text"
+          tone="onBrand"
+          icon="edit_calendar"
+          aria-haspopup="dialog"
+          className="medium:-ms-3 mt-1"
+          onClick={() => onDetail?.("adjust")}
+        >
+          Ajuster le plan
         </Button>
       ) : null}
       {view.button === "move" ? (
@@ -497,11 +523,10 @@ export function HeroCard({
           {AHEAD_LINK}
         </Button>
       ) : null}
-      {children}
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>
-      {breakdown ? (
+      {breakdown && !forecast ? (
         <div
           id={popoverId}
           popover="auto"
@@ -513,59 +538,7 @@ export function HeroCard({
           <h2 id={titleId} className="mb-2 text-title-medium">
             {breakdown.title}
           </h2>
-          <ul className="flex flex-col">
-            {breakdown.rows.map((row) => {
-              const href = rowHref(row.target, month);
-              const last = row.key === "left";
-              return (
-                // The label's words wrap beside the figure; where its longest
-                // word has no room left (200 %), the figure goes under it.
-                <li
-                  key={row.key}
-                  className={cx(
-                    "relative flex min-h-12 flex-wrap items-center gap-x-4 rounded-small px-2 py-1",
-                    last && "mt-1 border-t border-divider",
-                    row.key === "beforePocket" &&
-                      "ps-6 text-on-surface-variant",
-                  )}
-                >
-                  {href ? (
-                    <Link
-                      href={href}
-                      aria-label={row.spoken}
-                      className="state-layer absolute inset-0 rounded-small"
-                    />
-                  ) : (
-                    <span className="sr-only">{row.spoken}</span>
-                  )}
-                  <span
-                    aria-hidden
-                    className={cx(
-                      "grow basis-[min-content] text-start",
-                      last ? "text-title-small" : "text-body-medium",
-                    )}
-                  >
-                    {row.label}
-                  </span>
-                  <span
-                    aria-hidden
-                    className={cx(
-                      "num-ink ms-auto text-ink whitespace-nowrap",
-                      last ? "text-amount-body" : "text-amount-small",
-                    )}
-                  >
-                    {row.text}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          {breakdown.perDay || breakdown.week ? (
-            <div className="mt-2 flex flex-col gap-1 px-2 text-body-medium text-on-surface-variant">
-              {breakdown.perDay ? <p>{breakdown.perDay}</p> : null}
-              {breakdown.week ? <p>{breakdown.week}</p> : null}
-            </div>
-          ) : null}
+          <BreakdownRows view={breakdown} month={month} />
         </div>
       ) : null}
     </PocketShape>

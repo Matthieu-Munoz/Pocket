@@ -14,6 +14,7 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
+import { parseMoney } from "@pocket/shared";
 import type { ExampleWorld } from "@pocket/shared/fixtures/example-world";
 import {
   createE2eAccount,
@@ -288,11 +289,22 @@ export async function checkByKeys(
   await expect(radio).toBeChecked();
 }
 
-/** Home's last page: the month's card, with _Reste à dépenser_ (home.md § Account pages). */
-export async function toRecap(page: Page) {
-  const dot = page.getByRole("button", { name: /^Récap, page / });
-  await dot.click();
-  await expect(
-    page.getByTestId("home-pages").locator(":scope > :last-child"),
-  ).not.toHaveAttribute("inert");
+/** Current Home keeps the forecast above the accounts. */
+export function homeForecast(page: Page): Locator {
+  return page.getByRole("button", { name: /^Reste prévu au / });
+}
+
+/** The amount available before reserving what's still planned on each line. */
+export function homeAvailable(page: Page): Locator {
+  return page
+    .getByRole("heading", { name: /^Reste prévu au / })
+    .locator("xpath=..")
+    .getByText(/€\s+à répartir/);
+}
+
+export async function availableCents(page: Page): Promise<number> {
+  const text = await homeAvailable(page).textContent();
+  const amount = parseMoney(text?.split("€")[0] ?? "");
+  if (amount === null) throw new Error(`No available amount in ${text}`);
+  return amount;
 }

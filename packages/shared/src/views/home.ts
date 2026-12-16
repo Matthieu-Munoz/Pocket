@@ -24,10 +24,17 @@ import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
 import { monthToClose } from "../ui/close";
 import type { HomeMonthKind } from "../ui/home";
+import { type HomeForecast, homeForecast } from "../ui/home-forecast";
 import { type HomePages, homePageAccounts } from "../ui/home-pages";
 import { checkInBannerOf } from "./checkin";
 import { monthInputWithRules } from "./month-input";
-import { lineKindsOf, type MoveOffer, movesOf, shownMonth } from "./months";
+import {
+  HERO_MOVE,
+  lineKindsOf,
+  type MoveOffer,
+  movesOf,
+  shownMonth,
+} from "./months";
 import { inReadScope } from "./read-scope";
 import { closesOf } from "./rows";
 import {
@@ -77,7 +84,8 @@ export type HomeBundle =
       pendingSource: Transaction | null;
       monthToClose: MonthKey | null;
       defaultAccountId: Id | null;
-      /** The hero's account pages and recap; null: the one card. */
+      /** The budget forecast and account strip are current-month only. */
+      forecast: HomeForecast | null;
       accountPages: HomePages | null;
       /** Savings lines filling a pot a bill is paid from (_Provision_). */
       provisions: Id[];
@@ -147,8 +155,21 @@ function homeBundleOnce(
   const provisionPots = new Set(
     lines.flatMap((l) => (l.paidFromPotId ? [l.paidFromPotId] : [])),
   );
+  const moves = movesOf(state, shown, summary, lines, potNames, today);
+  const input =
+    shown.kind === "current"
+      ? monthInputWithRules(state, rules, shown.info.month)
+      : null;
   return {
     kind: "month",
+    forecast: input
+      ? homeForecast(
+          input,
+          summary,
+          settings.defaultAccountId,
+          !!moves[HERO_MOVE]?.sources.savings.length,
+        )
+      : null,
     today,
     rules,
     settings,
@@ -168,17 +189,9 @@ function homeBundleOnce(
     pendingSource,
     monthToClose: monthToClose(closesOf(state), calendar, today),
     defaultAccountId: settings.defaultAccountId,
-    accountPages:
-      shown.kind === "current"
-        ? accountPagesOf(
-            state,
-            rules,
-            shown.info.month,
-            accounts,
-            settings.defaultAccountId,
-            today,
-          )
-        : null,
+    accountPages: input
+      ? accountPagesOf(input, accounts, settings.defaultAccountId, summary)
+      : null,
     provisions: lines
       .filter(
         (l) =>
@@ -187,7 +200,7 @@ function homeBundleOnce(
           provisionPots.has(l.potId),
       )
       .map((l) => l.id),
-    moves: movesOf(state, shown, summary, lines, potNames, today),
+    moves,
     potNames: pots.map((p) => ({
       id: p.id,
       name: p.name,
@@ -199,17 +212,16 @@ function homeBundleOnce(
 
 /** `homePageAccounts` with what is left on each, for today's budget month. */
 function accountPagesOf(
-  state: LocalState,
-  rules: MonthStartRule[],
-  month: MonthKey,
+  input: ReturnType<typeof monthInputWithRules>,
   accounts: AccountWithBalance[],
   mainId: Id | null,
-  today: IsoDate,
+  summary: ShownMonthSummary,
 ): HomePages | null {
   const shown = homePageAccounts(accounts, mainId);
   if (!shown) return null;
-  const input = monthInputWithRules(state, rules, month);
-  const left = accountsLeft(input, accounts, mainId, today);
+  const { rules } = input;
+  const { today } = summary;
+  const left = accountsLeft(input, accounts, mainId, summary);
   const read = (account: AccountWithBalance) => {
     const figures = left.get(account.id);
     if (!figures) return [];

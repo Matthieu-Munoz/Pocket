@@ -1,7 +1,7 @@
 // Home's data from the browser's store (plan, Task WT1): the shared bundle
 // (`homeBundle`) in the shapes the screen reads, the golden figures of the
 // example world included.
-import { heroView, homeBundle, type IsoDate } from "@pocket/shared";
+import { homeBundle, type IsoDate } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
@@ -11,18 +11,16 @@ const today = "2026-12-10" as IsoDate;
 const state = stateFromWorld(exampleWorld);
 
 describe("homeDataFrom", () => {
-  it("décembre on the example world: 785,65 € left to spend", () => {
+  it("décembre on the example world: 507,85 € forecast from 785,65 € available", () => {
     const data = homeDataFrom(homeBundle(state, { today }));
     if (data.kind !== "month") throw new Error("expected a month");
     expect(data.info.month).toBe("2026-12");
     expect(data.current).toBe("2026-12");
-    const hero = heroView({
-      ...data.summary,
-      kind: data.monthKind,
-      pots: data.pots,
-      lineNames: data.lines,
-    });
-    expect(hero.spoken).toContain("785 euros 65");
+    expect(data.forecast?.hero.amount).toBe(50785);
+    expect(data.forecast?.availableText).toMatch(
+      /785,65.€ à répartir sur 26 jours/,
+    );
+    expect(data.forecast?.remainingText).toMatch(/277,80.€ encore prévus/);
     // No loan takes a validated item.
     const kinds = new Map(exampleWorld.accounts.map((a) => [a.id, a.kind]));
     expect(data.accounts.length).toBeGreaterThan(0);
@@ -38,6 +36,7 @@ describe("homeDataFrom", () => {
       homeBundle(state, { today, month: homeMonthParam("2026-11") }),
     );
     expect(nov.kind === "month" && nov.info.month).toBe("2026-11");
+    expect(nov.kind === "month" && nov.forecast).toBeNull();
     const bad = homeDataFrom(
       homeBundle(state, { today, month: homeMonthParam(["nope"]) }),
     );

@@ -12,9 +12,11 @@ import {
   ownMonthWorld,
 } from "@pocket/shared/fixtures/own-month";
 import {
+  availableCents,
   expect,
   expectAccessible,
   expectNoSidewaysScroll,
+  homeForecast,
   shotsDir,
   skipShots,
   test,
@@ -102,10 +104,8 @@ test("an expense on Courses: Compte pour janvier, then janvier's figures everywh
   page,
 }) => {
   await page.goto("/");
-  const hero = await main(page)
-    .getByText(/jusqu’au 4 janvier/)
-    .first()
-    .textContent();
+  await expect(homeForecast(page)).toContainText("487,85 €");
+  const available = await availableCents(page);
   await page.goto(`/add?line=${X.lines.courses}`);
   await page.getByRole("textbox", { name: /^Montant/ }).fill("12,30");
   await page.getByText("Plus d’options").first().click();
@@ -123,14 +123,9 @@ test("an expense on Courses: Compte pour janvier, then janvier's figures everywh
       name: /^Courses, janvier, cette semaine 12 euros 30 dépensés sur 35 prévus, reste 22 euros 70\. Ce mois-ci 12 euros 30 sur 140 prévus\.$/,
     }),
   ).toBeVisible();
-  // Décembre's figure doesn't move.
-  expect(
-    await main(page)
-      .getByText(/jusqu’au 4 janvier/)
-      .first()
-      .textContent(),
-  ).toBe(hero);
-
+  // Neither December's forecast nor its available amount moves.
+  await expect(homeForecast(page)).toContainText("487,85 €");
+  expect(await availableCents(page)).toBe(available);
   await page.goto("/activity?month=2027-01");
   const row = main(page).getByRole("option", {
     name: /^Courses, 12 euros 30, .*compte pour janvier\.$/,

@@ -479,6 +479,7 @@ describe("breakdownRows (D’où vient ce chiffre)", () => {
     });
     expect(none.rows.some((r) => r.key === "carried")).toBe(false);
     const nov = breakdownRows(figures, NOV, { kind: "pastOpen" });
+    expect(nov.rows.find((r) => r.key === "carried")?.month).toBe("2026-10");
     expect(nov.rows[1]?.label).toBe("Reporté d’octobre");
   });
 
@@ -1136,7 +1137,7 @@ describe("moveSheetView (Move money sheet)", () => {
       selected: null,
       amount: 4800,
     });
-    expect(v.subtitle).toBe(`48${NB}€ de plus que le plan ce mois-ci.`);
+    expect(v.subtitle).toBe(`Budget déjà dépassé de 48${NB}€.`);
     expect(v.spending).toBeNull();
     expect(v.helper).toBe(
       `29,17${NB}€ au maximum sur Provision assurance auto`,
@@ -1145,6 +1146,21 @@ describe("moveSheetView (Move money sheet)", () => {
     expect(v.button?.length).toBeLessThanOrEqual(40);
   });
 
+  it("caps a hero move at the real shortfall even if more was typed", () => {
+    const v = moveSheetView({
+      kind: "current",
+      month: DEC,
+      target: null,
+      over: 1000,
+      sources: moveSources(input, TODAY, { lineId: null, amount: 1000 }),
+      lines: names,
+      selected: null,
+      amount: 2500,
+    });
+    expect(v.amount).toBe(1000);
+    expect(v.capped).toBe(true);
+    expect(v.helper).toBe(`10${NB}€ au maximum pour couvrir le dépassement`);
+  });
   it("from a negative hero with no savings to shift: the closing sentence", () => {
     const v = moveSheetView({
       kind: "current",

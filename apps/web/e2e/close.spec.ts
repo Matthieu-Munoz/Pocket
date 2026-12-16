@@ -34,7 +34,7 @@ import {
   expectStackedRows,
   shoot,
 } from "./close-kit";
-import { checkByKeys, pressTo, tabTo } from "./fixtures";
+import { availableCents, checkByKeys, pressTo, tabTo } from "./fixtures";
 import {
   expect,
   expectAccessible,
@@ -57,22 +57,15 @@ test.use({
   },
 });
 
-function hero(page: Page, label = "Reste à dépenser"): Locator {
+function hero(page: Page, label: string): Locator {
   return page
     .getByRole("heading", { name: label, exact: true })
     .locator("xpath=..");
 }
 
-/** Décembre's _Reste à dépenser_ on Home, in cents (its spoken label). */
-async function heroCents(page: Page): Promise<number> {
+async function decemberAvailable(page: Page): Promise<number> {
   await page.goto("/");
-  const label = await hero(page)
-    .getByText(/^Reste à dépenser\s?: /)
-    .textContent();
-  const match = label?.match(/: (moins )?(\d+) euros?(?: (\d+))?/);
-  if (!match) throw new Error(`No hero figure in ${label}`);
-  const cents = Number(match[2]) * 100 + Number(match[3] ?? 0);
-  return match[1] ? -cents : cents;
+  return availableCents(page);
 }
 
 function snackbar(page: Page): Locator {
@@ -483,7 +476,7 @@ test("reopen and close again: the undone transfer goes, only the difference is c
   store,
 }) => {
   const pending = await pendingCount(page, store.pocketId);
-  const before = await heroCents(page);
+  const before = await decemberAvailable(page);
 
   await page.goto(NOV);
   await reopen(page, undefined, true);
@@ -574,7 +567,7 @@ test("reopen and close again: the undone transfer goes, only the difference is c
   await expect(page).toHaveURL(/\/$/);
   expect(await pendingCount(page, store.pocketId)).toBe(pending - 1);
   // Kept for décembre: Reste à dépenser rises by the difference.
-  expect(await heroCents(page)).toBe(before + 225040);
+  expect(await decemberAvailable(page)).toBe(before + 225040);
 
   await page.goto(NOV);
   await expect(
@@ -586,7 +579,7 @@ test("a 12 € expense dated 3 décembre, added after the close", async ({
   page,
   store,
 }) => {
-  const before = await heroCents(page);
+  const before = await decemberAvailable(page);
   // Added on another device.
   await runOnRelay(
     store.pocketId,
@@ -614,5 +607,5 @@ test("a 12 € expense dated 3 décembre, added after the close", async ({
   await shoot(page, "summary-late-change");
 
   // Carried into décembre: its Reste à dépenser moves by −12 €.
-  expect(await heroCents(page)).toBe(before - 1200);
+  expect(await decemberAvailable(page)).toBe(before - 1200);
 });

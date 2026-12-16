@@ -14,7 +14,7 @@ import {
   exampleWorld,
   exampleIds as X,
 } from "@pocket/shared/fixtures/example-world";
-import { expect, expectNoSidewaysScroll, test, toRecap } from "./fixtures";
+import { expect, expectNoSidewaysScroll, homeForecast, test } from "./fixtures";
 import { expectNothingCut, NARROW } from "./narrow";
 import { test as storeTest, synced } from "./store-world";
 
@@ -305,8 +305,7 @@ test.describe("at 200 % zoom", () => {
       name: "home-breakdown",
       url: "/",
       open: async (page) => {
-        await toRecap(page);
-        await page.getByRole("button", { name: /^Reste à dépenser/ }).click();
+        await homeForecast(page).click();
       },
     },
     {

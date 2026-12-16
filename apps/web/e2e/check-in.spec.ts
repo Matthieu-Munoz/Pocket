@@ -514,7 +514,10 @@ test("Terminer marks the week done: back to Home, the banner gone; Fermer once d
   await page.getByRole("button", { name: "Terminer" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(
-    page.getByRole("heading", { name: "Reste à dépenser", exact: true }),
+    page.getByRole("heading", {
+      name: "Reste prévu au 4 janvier",
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(homeBanner(page)).toHaveCount(0);
 

@@ -85,6 +85,20 @@ const rowOf = (html: string, label: string) => {
 describe("Home, still décembre", () => {
   const html = home(2);
 
+  it("keeps the forecast above accounts with one highlight and a separate recap", () => {
+    const budget = html.indexOf("Reste prévu au 4 janvier");
+    const accounts = html.indexOf("Comptes de l’accueil");
+    expect(budget).toBeGreaterThan(-1);
+    expect(accounts).toBeGreaterThan(budget);
+    expect(html).toContain("Si tu suis ton plan");
+    expect(html).toContain("à répartir sur");
+    expect(html).toContain("encore prévus");
+    expect(html.slice(accounts)).toContain("Solde");
+    expect(html.slice(accounts)).toContain("Prévu au");
+    expect(html.slice(accounts)).toContain("Voir tous les comptes");
+    expect(html.match(/bg-hero-swipe/g)).toHaveLength(1);
+  });
+
   it("Courses has janvier's figures, and says janvier, seen and heard", () => {
     const row = rowOf(html, "Courses, janvier, cette semaine");
     expect(row).toContain("Cette semaine · janvier");

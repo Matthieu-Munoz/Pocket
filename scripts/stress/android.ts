@@ -8,7 +8,7 @@
 // saw saved is there exactly once, an unknown one (killed or offline before
 // the run could tell) at most once, none twice, each with the amount typed
 // and on the real day (this computer's, never the phone's); and each figure the relay's
-// records give (every month's _Reste à dépenser_ on Home, every account,
+// records give (every month's headline on Home, every account,
 // loan and pot on Comptes) is the one the web and the phone show, read from
 // each figure's own spoken label and equal to the cent; and no live
 // transaction is dated after today (the clock jump's writes: R4).
@@ -610,8 +610,8 @@ type MonthToRead = { month: string; key: string; name: string | null };
 /**
  * What the relay's records say each app must show, to the cent: Home's
  * hero for every budget month from the first to the current one (a closed
- * month's _Reste du mois_ is its close's leftover, an open one's _Reste à
- * dépenser_), and on Comptes every live account's balance, every live
+ * month's leftover, a past open month's pool or today's forecast),
+ * and on Comptes every live account's balance, every live
  * loan's _reste à payer_ (unsigned, as shown) and every live pot's balance.
  */
 function truthOf(
@@ -631,10 +631,18 @@ function truthOf(
     const s = shared.monthSummaryOf(state, m.month, today);
     if (!s) continue;
     const key = `month ${m.month}`;
+    // Reconcile the current forecast independently of the Home view.
+    const remaining = m.current
+      ? (s.monthLines ?? s.lines).reduce(
+          (sum: number, line: { planned: number; spent: number }) =>
+            sum + Math.max(0, line.planned - line.spent),
+          0,
+        )
+      : 0;
     truth[key] =
       m.status === "closed" && s.close
         ? s.close.snapshot.leftover
-        : s.figures.leftToSpend;
+        : s.figures.leftToSpend - remaining;
     months.push({
       month: m.month,
       key,
