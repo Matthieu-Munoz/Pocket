@@ -180,17 +180,32 @@ describe("the sync icon on Accueil's compact header", () => {
   });
 });
 
-it("lets Ajouter wrap below the Comptes title instead of ellipsizing it at large text", () => {
-  const tree = render(
-    <TitleHeader
-      title="Comptes"
-      subtitle="Soldes au 10 déc."
-      actions={<Text>Ajouter</Text>}
-    />,
-  );
-  const title = tree.text("Comptes");
-  expect(tree.commonParent(title, tree.text("Ajouter")).style.flexWrap).toBe(
-    "wrap",
-  );
-  expect(title.props.numberOfLines).toBeUndefined();
-});
+it.each([
+  { width: 320, fontScale: 2, ownRow: true },
+  { width: 390, fontScale: 1, ownRow: false },
+])(
+  "makes room for Comptes at $width dp with font scale $fontScale",
+  ({ width, fontScale, ownRow }) => {
+    const before = { width: device.width, fontScale: device.fontScale };
+    try {
+      Object.assign(device, { width, fontScale });
+      const tree = render(
+        <TitleHeader
+          title="Comptes"
+          subtitle="Soldes au 10 déc."
+          actions={<Text>Ajouter</Text>}
+        />,
+      );
+      const title = tree.text("Comptes");
+      expect(
+        tree.commonParent(title, tree.text("Ajouter")).style.flexWrap,
+      ).toBe("wrap");
+      expect(title.props.numberOfLines).toBeUndefined();
+      expect(
+        tree.commonParent(title, tree.text("Ajouter")).style.flexDirection,
+      ).toBe(ownRow ? "column" : "row");
+    } finally {
+      Object.assign(device, before);
+    }
+  },
+);

@@ -730,9 +730,9 @@
     "decision": "reuse",
     "ids": ["navigation.header.keep-the-page-colour"],
     "reason": "The header keeps the page's colour; a toggled 18 fade on effects.default, at once under reduced motion",
-    "evidence": "The 320 dp 200% emulator run showed truncation. All eight header tests passed after allowing the Comptes action to wrap. Existing Review of the quiet header on scroll stands. No new movement. Physical device and TalkBack pending.",
+    "evidence": "Android 17 emulator, header2-320-large and header2-390. Title, date and action fit at 200% and 320 dp. Regular 390 dp retains the original row. Header tests include both cases. No change to the on-scroll fade. TalkBack and physical hardware pending.",
     "area": "navigation",
-    "digest": "94526f0255a5f079b8630786820b015bf16776cae9c254b9c98d103faf77116d"
+    "digest": "a734b3582ec7004801004fcc9b98ebf39de039bedfc4ab91ca6c1dfa4114abdf"
   },
   "apps/mobile/src/ui/bars/MonthCapsule.tsx": {
     "decision": "reuse",

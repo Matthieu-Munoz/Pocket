@@ -327,10 +327,20 @@ export function TitleHeader({
   actions?: ReactNode;
 }) {
   const { colors } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  // Let the action use its own line before the word Comptes would split.
+  const stacked = width / fontScale < 280;
   const status = useRelayRangeSync(Boolean(sync));
   return (
-    <View style={[styles.row, styles.homeRow, styles.titleOnly]}>
-      <View style={styles.grow}>
+    <View
+      style={[
+        styles.row,
+        styles.homeRow,
+        styles.titleOnly,
+        stacked && styles.titleStack,
+      ]}
+    >
+      <View style={!stacked && styles.grow}>
         <Text
           accessibilityRole="header"
           style={[textStyle("headlineSmall"), { color: colors.onSurface }]}
@@ -363,6 +373,7 @@ const styles = StyleSheet.create({
     gap: space["1half"],
   },
   titleOnly: { minHeight: size.monthHeader, flexWrap: "wrap" },
+  titleStack: { flexDirection: "column", alignItems: "stretch" },
   titleActions: { marginStart: "auto" },
   noActions: { paddingEnd: space[4] },
   bigHeader: { paddingBottom: space[2] },
