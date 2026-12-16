@@ -42,7 +42,7 @@ Rules:
 | Three-line list row                 | min 88dp                                                                                                                                                                                                                                                             | M3 list                |
 | Web table row                       | 40px (`size.webTableRow`); the year grid's two-figure rows (real over planned) are 48px (`size.yearGridRow`)                                                                                                                                                         |                        |
 | Small top app bar                   | 64dp: detail screens, full-screen flows and forms                                                                                                                                                                                                                    | M3                     |
-| Top-level header (Accueil, Comptes) | 66dp at rest (`size.monthHeader`), 56dp once content scrolls under it (`size.topAppBarCompact`); two rows above 1.15 font scale. See the [bars spec](../superpowers/specs/2026-12-09-bars-design.md#anatomy)                                                         | Pocket                 |
+| Top-level header (Accueil, Comptes) | 66dp at rest (`size.monthHeader`); Accueil 58dp once content scrolls under it (`size.monthHeaderCompact`), with an 18dp fade below (`size.headerFade`); two rows above 1.15 font scale. See [Top app bars](components/system-components.md#top-app-bars) | Pocket |
 | Title row and month strip           | Activité and Plan: a 56dp title row (`size.topAppBarCompact`) that collapses on scroll, then a sticky month strip, min 54dp (`size.monthStrip`)                                                                                                                      | Pocket                 |
 | Month keys                          | two separate keys, 44 × 38dp each (`size.monthCapsuleButtonWidth` × `size.monthCapsuleButtonHeight`), `space.1half` apart, on a 3dp press base (41dp tall in all), 48dp targets with the hit slop ([Month switcher](components/pocket-components.md#month-switcher)) | Pocket                 |
 | Navigation dock                     | 64dp (`size.dock`), floating: `space.4` side margins, bottom edge `space.4` above the bottom inset, `space.1` inner padding; selected pill 40dp (`size.dockIndicator`); other tabs never under 48dp wide                                                             | Pocket                 |
@@ -72,7 +72,25 @@ Rules:
 | Dialog                              | 280 to 560dp wide (`size.dialogMinWidth`, `size.dialogMaxWidth`)                                                                                                                                                                                                     | M3                     |
 | Menu                                | items 48dp (M3); 40px (`size.menuItemDense`) on mouse-first web menus; 112 to 280dp wide (`size.menuMinWidth`, `size.menuMaxWidth`)                                                                                                                                  | M3                     |
 | Year grid                           | label column 240px (`size.yearGridLabelColumn`), month columns min 96px (`size.yearGridColumn`), rows 48px (`size.yearGridRow`)                                                                                                                                      | Pocket                 |
-| Hero card and swipe                 | see [components/pocket-components.md](components/pocket-components.md#hero-amount)                                                                                                                                                                                   | Pocket                 |
+| Home's pocket, slips, bars, tickets, cards | [Object sizes](#object-sizes) | Pocket |
+
+### Object sizes
+
+For [Pocket objects](components/pocket-objects.md). Heights are minimums; they grow with the text.
+
+| Object               | Size                                                                                                   | Token                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| Pocket               | Top corners 18, arc 42 deep, text 20 from the edge, 40 under the last row                              | `corner.pocket`, `size.pocketArc`, `size.pocketInset`                |
+| Slip                 | Front 62 visible (tip 82), behind 30, corners 14, 8 inside the pocket, then 6 more each                | `size.slip`, `size.slipTip`, `size.slipBehind`                       |
+| Pager dots           | 8, the current one 20; target 40 × 44                                                                  | `size.pagerDot`, `size.pagerDotCurrent`                              |
+| Account row (pocket) | 53                                                                                                     | `size.pocketRow`                                                     |
+| Spending bar         | 46, 7 apart, corners 8, end slanted by 5                                                               | `size.spendingBar`, `size.spendingBarGap`, `size.barSlant`           |
+| Ticket               | 134 wide (124 wrapped), stub 56, perforation radius 5, corners 12, 9 apart                             | `size.ticket`, `size.ticketWrapped`, `size.ticketStub`               |
+| Account path         | 176, its drawing 112, corners 16                                                                       | `size.pathCard`, `size.pathLine`                                     |
+| Level card           | 118, its level 12, corners 16, 9 apart                                                                 | `size.levelCard`, `size.level`                                       |
+| Filled pocket        | 82 × 64, three columns, 9 apart                                                                        | `size.potPocketWidth`, `size.potPocketHeight`                        |
+| Second action        | 52, corners 14, 20 above Add or 22 beside it                                                           | `size.secondAction`                                                  |
+| Section              | 22 above its title, the title row 40                                                                   | `size.sectionGap`                                                    |
 
 ## Android (compact window)
 
@@ -80,7 +98,7 @@ Pocket on Android is portrait only (`app.json`), one compact layout.
 
 ```
 ┌──────────────────────────────┐ ← status bar (drawn behind, edge-to-edge)
-│ Header 66dp (56dp scrolled)  │  month heading + capsule, or title row + month strip
+│ Header 66dp (58dp scrolled)  │  month heading + capsule, or title row + month strip
 │                              │
 │ ←16→ content          ←16→   │  page margin space.4
 │                              │
@@ -94,7 +112,7 @@ Pocket on Android is portrait only (`app.json`), one compact layout.
 - **Edge-to-edge** (mandatory from Android 15): the app draws behind the status bar and the gesture bar; content is padded by the system insets. The header extends its color behind the status bar. Content scrolls under the dock, which floats over it with the [scroll-edge fade](components/system-components.md#scroll-edge-fade) behind it.
 - **Bottom padding**: a top-level screen's scroll content ends with the bottom inset + `space.4` + `size.dock` + `space.6`, so its last row clears the dock by 24dp; while the back-to-now accessory shows, add `space.3` + 40dp. Pushed screens have no dock and keep their own padding. See the [bars spec](../superpowers/specs/2026-12-09-bars-design.md#content-padding).
 - **Keyboard**: the Add screen uses Pocket's keypad, so the system keyboard only appears for description and tag fields. Forms resize with the IME inset (`imePadding`) so the focused field and the primary button stay visible.
-- **One column**. Nothing sits side by side except a label and its amount, or two short figures (_par jour_ | _cette semaine_).
+- **One column**. Nothing sits side by side except a label and its amount, or two short figures (_par jour_ | _jusqu’à dimanche_), level cards and pots.
 - **Bottom-heavy actions**: primary actions on Android sit within thumb reach: the Add button beside the dock, sheet buttons at the bottom of the sheet, the keypad's save button bottom right.
 
 ## Web (adaptive)
@@ -125,21 +143,21 @@ Page padding: 24px on medium, 32px on expanded and up. Page top margin: 40px (`s
 
 ```
 ┌────────┬───────────────────────────────────────────────────────────┐
-│Sidebar │  Décembre                               ( ‹ │ › )   ⚙   │
+│Sidebar │  Décembre                                        [‹] [›]  │
 │248px   │  5 déc. → 4 janv.                                         │
-│        │  ┌───────── main 1fr (max 640) ────────┐ ┌─ side 400 ───┐ │
-│        │  │ Reste à dépenser                     │ │ À venir      │ │
-│        │  │ 785,65 €  (hero)                     │ │ Électricité  │ │
-│        │  │ 30,21 € par jour  120,86 € cette sem.│ │ 68 €  Valider│ │
-│        │  │                                      │ │ …            │ │
-│        │  │ Dépenses au fil du mois              │ │ Hors plan    │ │
-│        │  │ Courses ▓▓▓▓▓▓░░░ 22,00 € sur 35 €   │ │ 3 dépenses   │ │
-│        │  │ …                                    │ │              │ │
-│        │  └──────────────────────────────────────┘ └──────────────┘ │
+│        │  ┌────────── 1.3fr ─────────────┐ ┌─────── 1fr ────────┐  │
+│        │  │ slips                        │ │ À venir            │  │
+│        │  │ the pocket: 507,85 €         │ │ [12] [15┊  ] [28]  │  │
+│        │  │ 19,53 € par jour             │ │                    │  │
+│        │  │                              │ │ Comptes            │  │
+│        │  │ Dépenses au fil du mois      │ │ the account's path │  │
+│        │  │ Courses   ██░░░░░░░░░░░░░    │ │ [card] [card]      │  │
+│        │  │ …                            │ │ pots               │  │
+│        │  └──────────────────────────────┘ └────────────────────┘  │
 └────────┴───────────────────────────────────────────────────────────┘
 ```
 
-The page header is the month heading (`headlineLarge` name, `bodyMedium` range under it) with the month capsule at the end of its row, before the actions ([bars spec](../superpowers/specs/2026-12-09-bars-design.md#web)). Two panes, 32px gap. The side pane is 400px from 1200px (large, as drawn) and 360px from 1100 to 1199px; below 1100px it moves under the main one. Line rows put their bar inline between the name and the amounts (min 120px); when the main column is narrower than 600px, the bar moves under the name (a two-line row) instead of shrinking further. At 1280px with the side pane the main column is 536px (1280 − 248 − 64 padding − 32 gap − 400), so the bar is under the name there.
+The page is at most 1 056 wide with the month heading as its header, the keys at the end of its row. From 840 of content it has two columns, 1.3 : 1, 44 apart; below, the second goes under the first. Bars keep their 46 height at every width. Another month has one column, 540 at most.
 
 ### List-detail on web
 
@@ -176,7 +194,7 @@ Selected item: the yellow `pocket.navIndicator` pill, filled icon. Hover: 8% sta
 ## Alignment
 
 - Text is left aligned; amounts are right aligned and line up on the decimal comma (tabular figures make this automatic when they share a right edge).
-- The hero block is centered on Android and on the web under 600px, left aligned on the web from 600px (it sits at the top-left of a page, like a Notion page title).
+- Home's figure is start aligned at every width: label, digits, pace and slips share one edge, 20 inside the pocket, and the stroke comes in from outside it (D42).
 - Icons in rows align to the first line of text, not to the row's vertical center, when the row has more than two lines.
 - In forms, labels sit above fields: Pocket's fields always put the label above, never inside. No side-by-side label columns, except on web settings where a two-column form is acceptable at expanded width, and the web Add dialog's options rows.
 

@@ -21,7 +21,7 @@ Routes:
 ## Entry points
 
 - The dock's _Comptes_ tab (Android, web compact), sidebar or rail _Comptes_ (web).
-- Home banner _Voir_ for pending transfers → this page, scrolled to _Virements à faire_.
+- The dock's badge, and a transfer slip's detail on Home → this page, scrolled to _Virements à faire_.
 - Weekly check-in balance step → Correct balance for the main account.
 - Month close _Mettre dans une poche_ / _Couvrir avec une poche_ creates pending transfers listed here.
 - Transaction detail of a pot-paid expense → its pending transfer.
@@ -102,7 +102,7 @@ Routes:
 
 ## The star
 
-A pocket with a star, on each account's row (before its menu and balance) and in the account's page header. It puts the account on [Home's pages](home.md#account-pages).
+A pocket with a star, on each account's row (before its menu and balance) and in the account's page header. It puts the account first on Home: in one of the pocket's three account rows, and among its cards ([home.md](home.md#accounts-in-the-pocket)).
 
 - **On:** the pocket in `primary`, its bar and star in `pocket.heroSwipe`. **Off:** its outline and star in `onSurfaceVariant`. The shape changes too, so color isn't the only sign.
 - The main account's is always on. On the web it is `aria-disabled` and its tooltip says _[compte] est toujours à l’accueil_; on Android a press says it in a snackbar.
@@ -215,8 +215,8 @@ A pending transfer is not in the history until it's confirmed with _C’est fait
 
 | Kind            | Created by                           | Title (direction)                                                                                                                   | Why line                                      |
 | --------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `potRepay`      | Spending from a pot                  | _Poche Voyage vers Compte courant_ (pot row and Home banner: _180 € à reprendre de la poche Voyage_)                                | _Pour Billets de train, payé avec la poche_   |
-| `leftoverToPot` | Month close _Mettre dans une poche_  | _Compte courant vers Poche Voyage_ (novembre's 126,40 €, done on 7 décembre; Home banner: _126,40 € à mettre dans la poche Voyage_) | _Reste de novembre, mis de côté à la clôture_ |
+| `potRepay`      | Spending from a pot                  | _Poche Voyage vers Compte courant_ (pot row: _180 € à reprendre de la poche Voyage_; Home's slip: _Reprendre 180 €_)                                | _Pour Billets de train, payé avec la poche_   |
+| `leftoverToPot` | Month close _Mettre dans une poche_  | _Compte courant vers Poche Voyage_ (novembre's 126,40 €, done on 7 décembre; Home's slip: _Mettre 126,40 €_, _dans la poche Voyage_) | _Reste de novembre, mis de côté à la clôture_ |
 | `coverFromPot`  | Month close _Couvrir avec une poche_ | _Poche Voyage vers Compte courant_                                                                                                  | _Pour couvrir novembre_                       |
 
 Each row shows the source and destination avatars with an arrow, the amount in pencil (`amount.title`), the direction as its title, the why line with its age (_ · depuis le 1er déc._), then _Ignorer_ and _C’est fait_. _C’est fait_ records the transfer (dated today, editable in its detail), removes the row, snackbar _Virement noté_ with _Annuler_. The amount is pencil and the outline dashed until then.

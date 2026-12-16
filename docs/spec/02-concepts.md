@@ -126,6 +126,7 @@ projected balance = current balance
 - Actual spending moves the account that paid. It also reduces what the line still needs, even if another account is assigned to that line.
 - Each outstanding transfer affects its two accounts once. A pot pays its part of a bill from the holding account. Only the uncovered part reduces the paying account's projection. A savings deposit to a pot is also a receipt on its holding account.
 - Account projections can include earlier balances and cover different dates. They have no combined total. The budget's spending pace excludes savings balances.
+- Home also draws the main account's way there: dated items and income on their day, what has no day spread evenly, something overdue today, a transfer to make tomorrow. The last day equals the projection to the cent.
 
 The current account projects **€1,253.60** from €1,482.35 + €180 awaiting repayment − €221.65 outstanding commitments − €187.10 remaining flexible plan. Livret A projects **€6,049.17** from €6,200 − €180 + €29.17 still due into savings.
 
@@ -150,7 +151,7 @@ All amounts are integer cents (`@pocket/shared` money helpers). "Actual" means "
 
 ### Left to spend this month (one pool)
 
-The budget month has one spending pool, independent of the selected account.
+The budget month has one spending pool, independent of the selected account. **Left to spend** is what will remain of it on the month's last day if you follow the plan. It is the app's one headline, and the only figure called _Reste à dépenser_ (owner's decision, 16 December 2026).
 
 ```
 expected income  = Σ income lines:  actual if settled, else planned
@@ -163,22 +164,24 @@ spent            = Σ expenses − refunds in this budget month on spending line
 carried in       = carried entries into this month: rollover carries, a leftover
                    kept for this month at the last close, changes after close
 
-left to spend    = expected income + carried in − committed − spent
+available        = expected income + carried in − committed − spent
 still planned    = Σ max(0, planned including override and carry − net spent)
                    for each flexible spending line in the budget month
-forecast         = left to spend − still planned
-per day          = max(0, left to spend) ÷ days left in the budget month (today included)
-left this week   = per day × days left in this week (today included, Monday–Sunday),
-                   counting only days that are in the current budget month
+left to spend    = available − still planned
+per day          = floor(max(0, left to spend) ÷ days left in the budget month, today included)
+left this week   = floor(max(0, left to spend) × days left in this week ÷ days left in the month),
+                   this week's days that are in the budget month, today included, Monday–Sunday
 ```
+
+_Available_ is a step of the calculation. It has no name in the app and no place on a screen. On the last day, what the lines didn't use is free: a closed month's **leftover** is its available amount (less the rollovers), so it can be higher than the last _left to spend_.
 
 The first month also starts with what was on the accounts, the _opening_: see [First month after setup](#first-month-after-setup).
 
-Home leads with the dated forecast. €800 available for everyday spending with €300 still planned gives €500 forecast. With ten days left and four through Sunday, that allows €80 per day and €320 through Sunday, including those planned purchases. The pace spends the whole pool. Following the plan preserves the projected remainder.
+With €800 available and €300 still planned on the lines, €500 is left to spend. With ten days left and four through Sunday, that is €50 a day and €200 until Sunday, on top of the plan. Spend exactly that and the month ends at zero; spend nothing more than the plan and it ends at €500. The figure and its pace always lead to the same place.
 
-A planned €10 purchase reduces both the pool and the remaining line by €10. The forecast holds until the purchase exceeds the line's remainder. A €10 unplanned expense lowers the forecast by €10. An overspent line cannot cancel another line's remaining plan. Use each line's full month in this calculation, including weekly lines. Weekly lines also show their own week in the line list (_Groceries: this week €22 of €35_).
+A €10 purchase its line had planned lowers the available amount and what is still planned by €10 each: left to spend doesn't move, until the line runs out. A €10 unplanned expense lowers it by €10. One line's overspend isn't absorbed by another's plan, unless you move planned money between them. Each line counts for its full month here, weekly lines included; on Home a weekly line shows its week.
 
-Spending lines don't lock money away: their planned amounts are a guide shown as progress (_Groceries €92 of €155_, or _this week €22 of €35_). Transfers and adjustments never change this number, except transfers that settle a savings line.
+Transfers and adjustments never change this number, except transfers that settle a savings line.
 
 A bill paid from a pot (set-aside) settles its line but doesn't reduce _left to spend_, up to what the pot covered. Bill and savings transactions are counted once, in _committed_, never again in _spent_. Income with no line still adds to expected income.
 

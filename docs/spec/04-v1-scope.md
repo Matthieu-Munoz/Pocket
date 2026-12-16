@@ -92,7 +92,7 @@ _Usable result:_ v1 done.
 
 ## Out of v1, on purpose
 
-Everything marked **Later** in [03-features.md](03-features.md), notably: envelope mode, bank-file import, projected daily balance, what-if, money owed to people, trends and comparisons, net worth, widget, 2FA. The fingerprint lock moved into v1 with local-first, as an option.
+Everything marked **Later** in [03-features.md](03-features.md), notably: envelope mode, bank-file import, a projected balance beyond the current month, money owed to people, trends and comparisons, net worth, widget, 2FA. The fingerprint lock moved into v1 with local-first, as an option.
 
 The password was removed on 8 December 2026. Google sign-in, with one Pocket per person, came into v1 with local-first ([design](../superpowers/specs/2026-12-11-local-first-e2ee-design.md#85-signing-out-switching-users-deleting-the-account), absorbing the [Google accounts design](../superpowers/specs/2026-12-08-google-accounts-design.md)); sign-up stays limited to the owner until ANSSI answers whether a declaration is needed. A session is needed to sync, not to use the budget.
 

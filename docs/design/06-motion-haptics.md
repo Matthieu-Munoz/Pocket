@@ -303,14 +303,21 @@ Each card links to its design section and playable examples. [All interactions, 
 | [SyncStatus](components/pocket-components.md#sync-status) | [Sync status](#other-changes) | [Sync status](motion-library.html#sample-sync), [Background update](motion-library.html#sample-quiet), [Offline to synced](motion-library.html#sample-offlineFlow) |
 | [TextFields](components/pocket-controls.md#text-field-family) | [Text field](#touch-reactions) (focus border and halo) | [Field focus](motion-library.html#sample-field), [Inline validation](motion-library.html#sample-validate) |
 | [Tooltips](components/system-components.md#tooltips) | [Tooltip](#containers) | [Tooltip](motion-library.html#sample-tooltip) |
-| [TopAppBars](components/system-components.md#top-app-bars) | [Top-level header](#transitions-between-screens), [month switching](#transitions-between-screens) | [Scrolling header](motion-library.html#sample-header) |
+| [TopAppBars](components/system-components.md#top-app-bars) | [Top-level header](#transitions-between-screens), [month switching](#transitions-between-screens) | [Scrolling header](motion-library.html#sample-header), [Quiet header](motion-library.html#sample-headerQuiet) |
 | [TransactionRow](components/pocket-components.md#transaction-row) | [Swipe to delete](#other-changes), [auto-logged](#other-changes), [delete with undo](#other-changes) | [List to detail](motion-library.html#sample-detail), [New row](motion-library.html#sample-insert), [Swipe to delete](motion-library.html#sample-swipe), [Return to a row](motion-library.html#sample-highlight), [Activity and undo](motion-library.html#sample-activityFlow) |
 | [UpcomingRow](components/pocket-components.md#upcoming-row) | [Pencil → ink](#other-changes), [auto-logged](#other-changes) | [List to detail](motion-library.html#sample-detail), [Pencil to ink](motion-library.html#sample-ink), [Automatic entry](motion-library.html#sample-auto), [Upcoming payment](motion-library.html#sample-paymentFlow) |
 | [WebSidebar](components/system-components.md#web-sidebar) | [Selected indicator](#touch-reactions), [focus ring](#touch-reactions) | [Desktop sidebar](motion-library.html#sample-rail), [List to detail](motion-library.html#sample-detail) |
 | [YearGrid](components/pocket-components.md#year-grid) | [Quiet cross-fade](#other-changes), [view switch](#transitions-between-screens) | [Year grid](motion-library.html#sample-year) |
 | [TotalRow](components/pocket-components.md#total-row) | Parent disclosure and menu only. The label and total stay still. | [Disclosure](motion-library.html#sample-expand) |
 | [ResultStrip](components/pocket-components.md#result-strip) | Computed value fades. Polite speech after typing pauses. No roll or highlighter. | [Background update](motion-library.html#sample-quiet) |
-| [HomePages](screens/home.md#account-pages) | Only the account strip pages. Keep the budget and lists fixed. | [Account pages](motion-library.html#sample-pager), [Bottom sheet](motion-library.html#sample-sheet) |
+| [HomePages](screens/home.md#accounts-in-the-pocket) | Only the account strip pages. Keep the budget and lists fixed. | [Account pages](motion-library.html#sample-pager), [Bottom sheet](motion-library.html#sample-sheet) |
+| [PocketPager](components/pocket-objects.md#pocket-with-pages) | Today's pocket. The shared `ui/objects` owner joins when it is built. | [Pocket pages](motion-library.html#sample-pocketPages) |
+| [FigureButton](components/pocket-objects.md#figure-button) | [Signature](#the-signature-moment-the-number-settles). The shared `ui/objects` owner joins when it is built. | [Pressing an object](motion-library.html#sample-objectPress) |
+| [SlipStack](components/pocket-objects.md#slip) | Today's banner. The shared `ui/objects` owner joins when it is built. | [Slip into the pocket](motion-library.html#sample-slip) |
+| [SpendingBar](components/pocket-objects.md#spending-bar) | Today's line rows. The shared `ui/objects` owner joins when it is built. | [Open a spending line](motion-library.html#sample-lineOpen) |
+| [Ticket](components/pocket-objects.md#ticket) | Today's upcoming rows. The shared `ui/objects` owner joins when it is built. | [Pressing an object](motion-library.html#sample-objectPress) |
+| [FilledPocket](components/pocket-objects.md#filled-pocket) | New on Home. The shared `ui/objects` owner joins when it is built. | [Pressing an object](motion-library.html#sample-objectPress) |
+| [AddSecondAction](components/pocket-objects.md#second-action) | Today's Add and its tooltip. | [Second action behind Add](motion-library.html#sample-holdAdd) |
 
 ## Playable references
 
@@ -363,6 +370,22 @@ Preserve the label width. Reveal a rotating arc only after 300 ms, then replace 
 Remove the base and dim the label. An unavailable action stays still, even under a pointer.
 
 **Reduced motion** — Dim the label and remove the base immediately. No press feedback. **Android feedback** — none.
+
+### Second action behind Add
+
+[holdAdd](motion-library.html#sample-holdAdd) · proposed · spatial-fast · [Uses](motion/coverage.md#sample-holdAdd)
+
+The second action rises 16 px out of Add while its yellow rim lifts. Slide onto it and let go, or let go and tap it. A short tap still adds an expense. The rest of the page dims under the action on touch only.
+
+**Reduced motion** — The second action appears and leaves at once. The rim stays still. **Android feedback** — LONG_PRESS.
+
+### Pressing an object
+
+[objectPress](motion-library.html#sample-objectPress) · proposed · spatial-fast · [Uses](motion/coverage.md#sample-objectPress)
+
+The stroke slides 5 px towards the edge it came from. A ticket or a pot lifts 3 px under a mouse and comes back down when pressed. Android has no hover: a ticket and a pot show their ripple. Scrolling cancels the press.
+
+**Reduced motion** — No travel. The pressed colour shows. **Android feedback** — none.
 
 ### Checkmark
 
@@ -604,6 +627,22 @@ The pages follow the drag inside the pocket. Release to settle on an account as 
 
 **Reduced motion** — Keep direct scrolling. Snap programmatic page changes and update the dot immediately. **Android feedback** — none.
 
+### Pocket pages
+
+[pocketPages](motion-library.html#sample-pocketPages) · proposed · spatial-default · [Uses](motion/coverage.md#sample-pocketPages)
+
+The whole page follows the finger inside the blue pocket and lands. The pocket keeps its size, its dots stay in place and nothing under it moves. Replaces Account pages once approved. Both pages take the height of the taller one.
+
+**Reduced motion** — The page changes at once, without travel. A finger still drags it. **Android feedback** — none.
+
+### Quiet header
+
+[headerQuiet](motion-library.html#sample-headerQuiet) · proposed · effects-default · [Uses](motion/coverage.md#sample-headerQuiet)
+
+The range fades and the name shrinks with the scroll, as today. The header keeps the page's colour. A short fade under it lets the content pass. Replaces Scrolling header once approved. No grey bar, shadow or line, on every screen.
+
+**Reduced motion** — Set the final height and the fade at the scroll threshold. **Android feedback** — none.
+
 ### Confirmation dialog
 
 [dialog](motion-library.html#sample-dialog) · approved · spatial-default · [Uses](motion/coverage.md#sample-dialog)
@@ -723,6 +762,14 @@ Draw columns from the baseline. Focus or hover reveals exact values. Selecting a
 Move focus between cells. The selected cell identifies its destination in Plan or Activité.
 
 **Reduced motion** — Move keyboard focus immediately. Change the selected cell tint only. **Android feedback** — none.
+
+### Open a spending line
+
+[lineOpen](motion-library.html#sample-lineOpen) · proposed · standard-spatial-default · [Uses](motion/coverage.md#sample-lineOpen)
+
+The bar stays in place. Its details open under it, then what they say fades in. Opening another line closes the first. The bar never changes height, place or length by opening. The page keeps its scroll position.
+
+**Reduced motion** — The details appear and leave at final height. **Android feedback** — none.
 
 ### New row
 
@@ -883,6 +930,14 @@ Preserve the error until a retry starts. Fade through progress to the recovered 
 Hold the locked state through the system prompt. Release the lock only on success. Illustration of a native handoff. Preserve platform presentation and settings. An in-page simulation stands in for the Android system prompt. No device access.
 
 **Reduced motion** — Keep the cover opaque. Let Android own the prompt. Reveal only after success. **Android feedback** — native.
+
+### Slip into the pocket
+
+[slip](motion-library.html#sample-slip) · proposed · spatial-default · [Uses](motion/coverage.md#sample-slip)
+
+Once saved, the front slip goes down behind the pocket and the next one takes its place. Choosing a slip behind brings it to the front. Only after the save succeeds. Tips have no tick. Undo brings the slip back without travel.
+
+**Reduced motion** — The slip is replaced at once. **Android feedback** — CONFIRM.
 
 ### Quick Add
 

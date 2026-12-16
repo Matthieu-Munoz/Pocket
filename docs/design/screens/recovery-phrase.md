@@ -15,7 +15,7 @@ Routes: Android `/phrase`; web `/phrase`, `/phrase/kit` (the printable kit). `/p
 | From                                                                                        | Variant                                                                                                                                            |
 | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Android first run, sync on, after _Continuer_ ([sign-in.md](sign-in.md))                    | With _Plus tard_, which goes on to _Premiers pas_                                                                                                  |
-| Home's banner _Note tes 12 mots de récupération_ / _Les noter_ ([home.md](home.md#banners)) | No _Plus tard_ (back is the way out)                                                                                                               |
+| Home's slip _Note tes 12 mots_ / _Les noter_ ([home.md](home.md#what-waits)) | No _Plus tard_ (back is the way out)                                                                                                               |
 | _Réglages › Synchronisation › Mots de récupération_ ([sync.md](sync.md))                    | No _Plus tard_                                                                                                                                     |
 | The owner's migration, after _Continuer_                                                    | With _Plus tard_, as the first run                                                                                                                 |
 | Turning sync on without words, or the first backup with sync off ([backup.md](backup.md))   | Turning sync on: with _Plus tard_. The backup: no _Plus tard_, and it says why first: _Une sauvegarde s’ouvre avec tes 12 mots. Note-les d’abord._ |
@@ -61,7 +61,7 @@ A plain A4 page, printed in black on white whatever the theme: the wordmark, _Ki
 
 - Web: `/phrase/kit` opens the browser's print dialog.
 - Android: the same page goes to Android's print dialog, which prints it or saves it as a PDF.
-- Printing the kit counts as noting the words: the banner leaves and the status reads _Notés_.
+- Printing the kit counts as noting the words: the slip leaves and the status reads _Notés_.
 
 ## States
 
@@ -69,11 +69,11 @@ A plain A4 page, printed in black on white whatever the theme: the wordmark, _Ki
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Shown**                    | The grid, at once. While the words are read, its place holds a skeleton (web) and _C’est noté_ waits.                                                                                                                                                                                                          |
 | **First run**                | _Plus tard_ beside _C’est noté_, no top bar.                                                                                                                                                                                                                                                                   |
-| **Not noted yet**            | Home's banner (first, no close); _Réglages_ row _Mots de récupération_ · _Pas encore notés_, in ink at weight 500, not a warning color.                                                                                                                                                                        |
-| **Noted**                    | No banner; the row reads _Notés_ in the usual meta color and opens the words again, the same screen.                                                                                                                                                                                                           |
-| **Can’t be marked noted**    | The screen goes on all the same; Home's banner stays and asks again. From _Sauvegarder maintenant_, it goes back and no save starts: the next one asks for the words again.                                                                                                                                    |
+| **Not noted yet**            | Home's slip (first, never put off); _Réglages_ row _Mots de récupération_ · _Pas encore notés_, in ink at weight 500, not a warning color.                                                                                                                                                                        |
+| **Noted**                    | No slip; the row reads _Notés_ in the usual meta color and opens the words again, the same screen.                                                                                                                                                                                                           |
+| **Can’t be marked noted**    | The screen goes on all the same; Home's slip stays and asks again. From _Sauvegarder maintenant_, it goes back and no save starts: the next one asks for the words again.                                                                                                                                    |
 | **Changing them**            | _Changer mes mots de récupération_ asks _Changer tes 12 mots ?_ / _Les anciens n’ouvriront plus ton budget. Ils ouvrent encore les sauvegardes faites avant aujourd’hui._ / _Changer_, _Annuler_; then the new words on this screen. Offline: _Disponible en ligne_ (the envelope is rewrapped on the server). |
-| **Sync off, no words yet**   | No banner and no row: the words are made the first time sync is turned on or a backup is saved.                                                                                                                                                                                                                |
+| **Sync off, no words yet**   | No slip and no row: the words are made the first time sync is turned on or a backup is saved.                                                                                                                                                                                                                |
 | **No words on this browser** | `/phrase` and the kit have nothing to show: once the budget is open and the browser still holds no words, they give way to _Réglages_ (Phase 7, G-1). No row leads there then.                                                                                                                                 |
 
 ## Interactions
@@ -82,7 +82,7 @@ A plain A4 page, printed in black on white whatever the theme: the wordmark, _Ki
 | --------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | _C’est noté_                      | Tap     | Notes the words, once, and goes on: Home (_Premiers pas_ when setup hasn't begun), or back to the backup that asked for them, whose save starts. |
 | _Imprimer le kit de récupération_ | Tap     | The kit in the print dialog.                                                                                                                     |
-| _Plus tard_ (first run)           | Tap     | _Premiers pas_; the banner waits on Home.                                                                                                        |
+| _Plus tard_ (first run)           | Tap     | _Premiers pas_; the slip waits on Home.                                                                                                        |
 | Back                              | Gesture | Where it came from; the words aren't noted.                                                                                                      |
 
 ## Accessibility
@@ -93,4 +93,4 @@ A plain A4 page, printed in black on white whatever the theme: the wordmark, _Ki
 
 ## Copy
 
-From [09-content.md](../09-content.md): [Keys](../09-content.md#keys-the-12-words-adding-a-device-unlocking), [Home banners](../09-content.md#home-banners), [Confirmation dialogs](../09-content.md#confirmation-dialogs).
+From [09-content.md](../09-content.md): [Keys](../09-content.md#keys-the-12-words-adding-a-device-unlocking), [Home](../09-content.md#home), [Confirmation dialogs](../09-content.md#confirmation-dialogs).

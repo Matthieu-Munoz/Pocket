@@ -8,7 +8,10 @@ Pocket has few charts on purpose (spec: _one number first_, _fewer features, fin
 
 | Visual                            | Where                       | Form                                               | Why this form                                                                                                                    |
 | --------------------------------- | --------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Line progress                     | Home, Plan, check-in        | Single horizontal bar per line                     | Part of a list row; see [components/pocket-components.md#line-progress](components/pocket-components.md#line-progress)           |
+| What is left on a line            | Home                        | [Spending bar](components/pocket-objects.md#spending-bar) | Compares lines at a glance; the amount is one press away |
+| Six months of a line              | Home, inside an opened bar  | Six columns with their amounts | _Is this month unusual?_ |
+| An account until the month's end  | Home                        | [Account path](components/pocket-objects.md#account-path) | When the money leaves, not only how much |
+| Line progress                     | Plan, Activité, check-in    | Single horizontal bar per line | What is spent, part of a dense list row; see [components/pocket-components.md#line-progress](components/pocket-components.md#line-progress) |
 | Pot target progress               | Accounts, pot detail        | Single bar                                         | Same reading as line progress                                                                                                    |
 | Loan paid progress                | Accounts, loan detail       | Single bar                                         | Same                                                                                                                             |
 | Coming months margin              | À venir                     | One horizontal bar per month in a list             | Reads as a list on a phone; months are rows, not an x-axis                                                                       |
@@ -16,7 +19,13 @@ Pocket has few charts on purpose (spec: _one number first_, _fewer features, fin
 | Spending by group                 | Rapports (web), month close | Horizontal bars sorted by amount, with a plan mark | Ranking; names stay readable                                                                                                     |
 | Year grid                         | À venir (web)               | Table                                              | Exact numbers matter more than shape; see [components/pocket-components.md#year-grid](components/pocket-components.md#year-grid) |
 
-Not used: pie and donut charts (hard to compare, and a ring around the hero would compete with it), line charts of balances (projected balance is _Later_), sparklines in rows (noise next to exact numbers), stacked area, 3D anything.
+Not used: pie and donut charts (hard to compare, and a ring around the hero would compete with it), line charts of past balances or of several accounts (the [account path](components/pocket-objects.md#account-path) shows one, forward), sparklines in rows (noise next to exact numbers), stacked area, 3D anything.
+
+## Objects that show an amount
+
+Some parts draw an amount without being charts: a [spending bar](components/pocket-objects.md#spending-bar)'s level, a [filled pocket](components/pocket-objects.md#filled-pocket), a [level card](components/pocket-objects.md#level-card), an [account path](components/pocket-objects.md#account-path). They follow three rules instead of the ones below: they are pressable and open the exact figures, their accessible name says the amounts, and they carry no axis, scale or legend. The account path is the one line the app draws: a single account, from today to the end of the month, in steps.
+
+The small columns in an opened bar are a chart: six months from zero, each with its amount, this one outlined, months without data left out.
 
 ## Encoding rules
 

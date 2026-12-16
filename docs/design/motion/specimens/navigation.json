@@ -147,6 +147,36 @@
       "reduced": "Keep direct scrolling. Snap programmatic page changes and update the dot immediately.",
       "timing": "40 px swipe threshold",
       "note": "Only the account strip pages. Fixed budget and lists. Native scroll settling wins over preview distances."
+    },
+    {
+      "id": "pocketPages",
+      "title": "Pocket pages",
+      "trigger": "Swipe or choose a dot",
+      "scope": "",
+      "status": "proposed",
+      "curve": "medium",
+      "proposal": "The whole page follows the finger inside the blue pocket and lands. The pocket keeps its size, its dots stay in place and nothing under it moves.",
+      "states": ["The month", "The accounts", "Return"],
+      "components": ["PocketPager"],
+      "haptic": "none",
+      "reduced": "The page changes at once, without travel. A finger still drags it.",
+      "timing": "40 px swipe threshold",
+      "note": "Replaces Account pages once approved. Both pages take the height of the taller one."
+    },
+    {
+      "id": "headerQuiet",
+      "title": "Quiet header",
+      "trigger": "Scroll up and down",
+      "scope": "",
+      "status": "proposed",
+      "curve": "fade",
+      "proposal": "The range fades and the name shrinks with the scroll, as today. The header keeps the page's colour. A short fade under it lets the content pass.",
+      "states": ["At top", "Compact", "Restored"],
+      "components": ["TopAppBars"],
+      "haptic": "none",
+      "reduced": "Set the final height and the fade at the scroll threshold.",
+      "timing": "Scroll-linked · 66 to 58 px",
+      "note": "Replaces Scrolling header once approved. No grey bar, shadow or line, on every screen."
     }
   ]
 }

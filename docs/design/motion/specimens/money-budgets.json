@@ -118,6 +118,20 @@
       "components": ["YearGrid"],
       "haptic": "none",
       "reduced": "Move keyboard focus immediately. Change the selected cell tint only."
+    },
+    {
+      "id": "lineOpen",
+      "title": "Open a spending line",
+      "trigger": "Tap the bar",
+      "scope": "",
+      "status": "proposed",
+      "curve": "standard",
+      "proposal": "The bar stays in place. Its details open under it, then what they say fades in. Opening another line closes the first.",
+      "states": ["Closed", "Open", "Another line", "Closed"],
+      "components": ["SpendingBar"],
+      "haptic": "none",
+      "reduced": "The details appear and leave at final height.",
+      "note": "The bar never changes height, place or length by opening. The page keeps its scroll position."
     }
   ]
 }

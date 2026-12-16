@@ -14,7 +14,7 @@ Routes: web `/connexion` (public, with `?next=<path>` and `?expired=1`) and `/co
 
 - Web: any page without a live session goes to `/connexion?next=<path>`; a sign-out lands here.
 - Android: launch without a session token; a sign-out lands here.
-- _Se reconnecter_ on Home's session-expired banner ([home.md](home.md#banners)), with sync on.
+- _Se reconnecter_ on Home's session-expired slip ([home.md](home.md#what-waits)), with sync on.
 
 Where sign-in leads:
 
@@ -106,7 +106,7 @@ The first launch of the local-first APK over the Phase 6 one, signed in as the o
 | State            | What shows                                                                                                                                                                                                                                                        |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **In progress**  | The steps tick one by one; the bar under them is determinate. Nothing to tap.                                                                                                                                                                                     |
-| **Check passed** | All three ticked; a note with `verified`: _Tout est là : 785,65 € à dépenser jusqu’au 4 janvier, comme avant._ (the hero figure before and after, to the cent); _Continuer_ → the 12 words, _C’est noté_ or _Plus tard_, then Home.                               |
+| **Check passed** | All three ticked; a note with `verified`: _Tout est là : 507,85 € à dépenser jusqu’au 4 janvier, comme avant._ (the hero figure before and after, to the cent); _Continuer_ → the 12 words, _C’est noté_ or _Plus tard_, then Home.                               |
 | **Check failed** | The third step shows `info` instead of a tick; an outlined neutral note with `info`: _Les chiffres ne correspondent pas. Rien n’a été changé : Pocket fonctionne comme avant._; _Réessayer_ starts again from step one. No red. The Phase 6 data stays as it was. |
 
 ## States
@@ -120,7 +120,7 @@ The first launch of the local-first APK over the Phase 6 one, signed in as the o
 | **No Google account** (Android)       | Note _Aucun compte Google sur ce téléphone. Ajoute-en un dans les réglages d’Android, puis réessaie._ (proposed, [09-content § Sign-in](../09-content.md#sign-in)), when Credential Manager answers that the phone has none (`ERR_NO_CREDENTIAL`).               |
 | **Sign-up closed** (allowlist)        | Note _Pocket n’accepte pas encore de nouveaux comptes._ The allowlist refuses everyone but the owner (`POCKET_SIGNUP_ALLOWLIST`).                                                                                                                                |
 | **Account closed**                    | Note _Ce compte est suspendu ou en cours de suppression._ The owner suspended it in the admin console, or its 30 days are over and the purge hasn't run yet.                                                                                                     |
-| **Session expired, sync on**          | Note _Ta session a expiré. Reconnecte-toi pour envoyer tes modifications._ Signing back in as the same account sends the outbox. Until then the app keeps working on its local data; Home shows _Reconnecte-toi pour synchroniser_ ([home.md](home.md#banners)). |
+| **Session expired, sync on**          | Note _Ta session a expiré. Reconnecte-toi pour envoyer tes modifications._ Signing back in as the same account sends the outbox. Until then the app keeps working on its local data; Home shows the slip _Reconnecte-toi_ ([home.md](home.md#what-waits)). |
 | **Deletion cancelled**                | Signing back in within 30 days of _Supprimer mon compte_ cancels it: snackbar _Ta demande de suppression est annulée._ on the next screen.                                                                                                                       |
 | **Dev sign-in** (never in production) | With `POCKET_DEV_SIGN_IN`, an email field above the button for test accounts (accounts design § Dev and test sign-in). Not Pocket copy.                                                                                                                          |
 

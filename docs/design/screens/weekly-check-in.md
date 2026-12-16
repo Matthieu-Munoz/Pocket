@@ -13,7 +13,7 @@ Routes: Android `/check-in` (optionally `/check-in?week=2026-12-07`), web `/chec
 | From                                                                                                          | When                                                                                                     |
 | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | Notification _Le point de la semaine_ / _Fais le point sur ta semaine. Des dépenses hors plan sont à ranger._ | At the reminder time (default dimanche 19:00, set in [Settings](settings.md))                            |
-| Home banner _Le point de la semaine_ / _189 € dépensés cette semaine._, action _Faire le point_               | From the reminder time until the end of Monday, if not done (priority 3, see [home.md](home.md#banners)) |
+| Home's slip _Point de la semaine_ / _2 dépenses à ranger_, _Commencer_                                        | From the reminder time until the end of Monday, if not done ([home.md](home.md#what-waits))              |
 | Activity overflow _Faire le point_ (Android), Activity page header text button (web)                          | Any time                                                                                                 |
 
 **Which week:** the week that ended most recently if its check-in isn't done and it ended less than two days ago (so Monday still reviews last week); otherwise the current week so far. Weeks are Monday to Sunday.
@@ -25,7 +25,7 @@ Dimanche 13 décembre, 19:05. Week _Semaine du 7 déc._ (7 → 13 décembre), al
 - Spent this week: 189,00 € (expenses − refunds, lines and hors plan, bills and savings excluded): 172,30 € from Monday to Thursday as in [Activity](activity.md) (Resto 42,00 and Courses 22,00 on Tuesday; Ciné 38,00, Carburant 50,00 and Pharmacie 7,40 on Wednesday; Croquettes 12,90 on Thursday; the Prêt auto bill doesn't count), then Courses 12,50 € on Friday and a _Boulangerie_ 4,20 € on Saturday, paid in Espèces.
 - Weekly line: _Courses_ 34,50 € sur 35 € (22,00 + 12,50).
 - Hors plan this week: _Pharmacie_ 7,40 € (mercredi), _Boulangerie_ 4,20 € (samedi, Espèces).
-- Month reminder: _Reste à dépenser_ 765,75 € = Home's 785,65 € on Thursday − 3,20 € (Électricité validated at 71,20 € instead of 68 €) − 16,70 € (Friday's and Saturday's expenses); 33,29 € par jour over the 23 days from 13 décembre to 4 janvier (765,75 ÷ 23 = 33,293…).
+- Month reminder: _Reste à dépenser_ 500,45 € = Home's 507,85 € on Thursday − 3,20 € (Électricité validated at 71,20 € instead of 68 €) − 4,20 € (Boulangerie, hors plan; Friday's Courses were planned and move nothing); 21,75 € par jour over the 23 days from 13 décembre to 4 janvier (500,45 ÷ 23 = 21,758…).
 - Due next week (14 → 20 déc.): _Netflix_ 13,49 € le 15, _Prêt étudiant_ 95 € le 15, both automatic.
 - Compte courant in Pocket: 1 395,16 € (Thursday's 1 482,35 € − Électricité 71,20 € − Téléphone 15,99 € on the 12th; the week's other expenses were on the meal-voucher card and in cash).
 
@@ -48,8 +48,8 @@ One scrolling page with four short sections, not a wizard: the whole check-in is
 │                             sur 35 €     │
 │      ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░             │
 │                                          │
-│  Reste à dépenser en décembre  765,75 €  │ bodyMedium + amount.body, ink
-│  33,29 € par jour jusqu’au 4 janvier     │ bodySmall
+│  Reste à dépenser en décembre  500,45 €  │ bodyMedium + amount.body, ink
+│  21,75 € par jour jusqu’au 4 janvier     │ bodySmall
 │                                          │
 │  Hors plan à ranger                      │ titleMedium
 │  Donne-leur une ligne si tu veux.        │ bodySmall, pencil
@@ -83,7 +83,7 @@ One scrolling page with four short sections, not a wizard: the whole check-in is
 - _Hors plan à ranger_ lists only this week's hors plan expenses. Tapping a chip assigns the line immediately (the row shows _Rangée dans Courses_ with _Annuler_ inline, then collapses after 2s). Rows not assigned stay hors plan; that's fine, and the copy says so.
 - _La semaine prochaine_ lists bills, income and savings due Monday to Sunday of next week, including those in the next budget month when the week straddles two.
 - _Solde du compte courant_ is the default account. Typing a value shows the live preview _Ajustement de −12,40 €_ and the field's own _Corriger_ button; _C’est le même solde_ records the check without an adjustment. Both are optional.
-- _Terminer_ marks the week's check-in as done (the banner disappears) and returns to where the check-in was opened. Closing with `✕` doesn't mark it done; the assignments and the balance check already made are kept.
+- _Terminer_ marks the week's check-in as done (the slip disappears) and returns to where the check-in was opened. Closing with `✕` doesn't mark it done; the assignments and the balance check already made are kept.
 
 ## Web layout
 
@@ -97,7 +97,7 @@ Reading page, 720px. Same four sections in the same order. At expanded width the
 │              │   Cette semaine                                              │
 │              │   189,00 € dépensés du lundi 7 au dimanche 13 décembre       │
 │              │   Courses   ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░   34,50 € sur 35 €           │
-│              │   Reste à dépenser en décembre : 765,75 €, 33,29 € par jour  │
+│              │   Reste à dépenser en décembre : 500,45 €, 21,75 € par jour  │
 │              │                                                              │
 │              │   Hors plan à ranger                                         │
 │              │   Pharmacie    9 déc.   7,40 €   [Courses] [Animaux] [Autre…]│
@@ -193,4 +193,4 @@ Assigned hors plan rows collapse after their inline undo window, as a deleted ro
 
 From [09-content.md](../09-content.md): _Point de la semaine_, _Le point de la semaine_, _Faire le point_, _Semaine du 7 déc._, _Hors plan_, _Reste à dépenser_, _par jour_, _8 € de plus cette semaine_, _Solde affiché par ta banque_, _Solde corrigé : ajustement de −12,40 €_, _Annuler_.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Fais le point sur ta semaine. Des dépenses hors plan sont à ranger._ (the notification, no figures), _189 € dépensés cette semaine._ (banner supporting line), _Cette semaine_, _dépensés du lundi 7 au dimanche 13 décembre_, _Reste à dépenser en décembre_, _33,29 € par jour jusqu’au 4 janvier_, _Hors plan à ranger_, _Donne-leur une ligne si tu veux._, _Rangée dans Courses_, _La semaine prochaine_, _Solde du compte courant_, _Solde dans Pocket_, _C’est le même solde_, _Corriger_, _Solde vérifié_, _Vérifié le 13 déc._, _Terminer_, _Fermer_, _Rien dépensé cette semaine._, _Rien à ranger cette semaine._, _Rien de prévu la semaine prochaine._, _Du 1er au 4 janvier en décembre, du 5 au 7 en janvier._, _Décembre est terminé._, _Clôturer décembre_, _Depuis tes premiers pas, mercredi 9._, _Fait dimanche à 19:05_, _Ranger dans_.
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Fais le point sur ta semaine. Des dépenses hors plan sont à ranger._ (the notification, no figures), _189 € dépensés cette semaine._ (Home's slip, when nothing is to sort), _Cette semaine_, _dépensés du lundi 7 au dimanche 13 décembre_, _Reste à dépenser en décembre_, _33,29 € par jour jusqu’au 4 janvier_, _Hors plan à ranger_, _Donne-leur une ligne si tu veux._, _Rangée dans Courses_, _La semaine prochaine_, _Solde du compte courant_, _Solde dans Pocket_, _C’est le même solde_, _Corriger_, _Solde vérifié_, _Vérifié le 13 déc._, _Terminer_, _Fermer_, _Rien dépensé cette semaine._, _Rien à ranger cette semaine._, _Rien de prévu la semaine prochaine._, _Du 1er au 4 janvier en décembre, du 5 au 7 en janvier._, _Décembre est terminé._, _Clôturer décembre_, _Depuis tes premiers pas, mercredi 9._, _Fait dimanche à 19:05_, _Ranger dans_.

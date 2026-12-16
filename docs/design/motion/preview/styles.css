@@ -2579,3 +2579,301 @@ html {
   outline: 2px solid var(--action);
   outline-offset: 2px;
 }
+
+/* Home redesign proposals, 16 December 2026. */
+.compactHead.quietHead:before {
+  box-shadow: none;
+}
+.compactHead.quietHead:after {
+  content: "";
+  position: absolute;
+  inset: 68px 0 auto;
+  height: 18px;
+  background: linear-gradient(var(--card), transparent);
+  opacity: var(--fold);
+  transform: translateY(calc(-23px * var(--fold)));
+}
+.demo .pocketCard {
+  padding: 0;
+  text-align: left;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y;
+}
+.demo .pocketCard:active {
+  cursor: grabbing;
+}
+.pocketTrack {
+  display: flex;
+  will-change: transform;
+}
+.pocketPage {
+  flex: 0 0 100%;
+  min-width: 0;
+  min-height: 168px;
+  padding: 14px 12px 24px 16px;
+}
+.pocketPage small,
+.mouthPocket small {
+  color: #e0e0ff;
+  margin: 0;
+}
+.demo .pocketStroke {
+  display: block;
+  width: max-content;
+  margin: 6px 0 10px -16px;
+  padding: 3px 18px 3px 16px;
+  border: 0;
+  border-radius: 0 9px 13px 0;
+  background: var(--yellow);
+  color: #211b00;
+  font:
+    650 clamp(24px, 12cqi, 36px) / 1.15 Hero,
+    Pocket,
+    sans-serif;
+}
+.pocketStroke.pressed {
+  background: #f4d235;
+}
+.pocketPace {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 6px;
+  font-weight: 600;
+}
+.pocketPace small,
+.pocketRow small {
+  display: block;
+  font-weight: 400;
+}
+.pocketRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+}
+.pocketRow b {
+  flex: 1;
+  font-weight: 500;
+}
+.pocketRow .num {
+  text-align: right;
+}
+.addAlt {
+  position: relative;
+  display: grid;
+  justify-items: end;
+  width: 190px;
+  padding-top: 76px;
+  touch-action: none;
+}
+.demo .altAction {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 16px 0 13px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--action);
+  box-shadow: 0 8px 24px -6px #1a27d04d;
+  font-weight: 550;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(16px);
+}
+.altAction.hot {
+  background: var(--action);
+  color: var(--on);
+}
+.mouth {
+  position: relative;
+  height: calc(62px + var(--n, 0) * 28px);
+}
+.demo.stack:has(.mouth) {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0;
+  min-height: 218px;
+}
+.demo .slip {
+  --paper: light-dark(#fff, #252746);
+  position: absolute;
+  inset: auto 12px -14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  min-height: 74px;
+  padding: 8px 8px 20px 14px;
+  border: 0;
+  border-radius: 12px 12px 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+}
+.slip small {
+  color: var(--pencil);
+  margin: 0;
+}
+.slipText {
+  flex: 1;
+  min-width: 0;
+}
+.demo .slip.behind {
+  --paper: light-dark(#e7e5f8, #191c3a);
+  inset-inline: calc(12px + var(--i) * 6px);
+  bottom: calc(-14px + var(--i) * 28px);
+  width: calc(100% - 24px - var(--i) * 12px);
+  align-items: start;
+  outline: 1.5px solid light-dark(#c9c6e4, #3a3f66);
+  outline-offset: -1.5px;
+}
+.slipDo {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--primary);
+  color: var(--on);
+  font-weight: 600;
+}
+.demo .slipAgain {
+  position: absolute;
+  inset: auto 0 12px;
+}
+.demo .mouthPocket {
+  position: relative;
+  z-index: 1;
+  padding: 14px 12px 14px 16px;
+  text-align: left;
+}
+.objectDemo {
+  overflow: hidden;
+  padding: 8px 0;
+}
+.objectDemo .pocketStroke {
+  margin-left: 0;
+}
+.objectRow {
+  align-items: stretch;
+  gap: 18px;
+}
+.ticket {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: light-dark(#fff, #252746);
+  color: var(--ink);
+  text-align: left;
+}
+.ticket small {
+  color: var(--pencil);
+  margin: 0;
+}
+.ticket.pressed {
+  background: light-dark(#e7e5f8, #191c3a);
+}
+.filled {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+}
+.potShape {
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 58px;
+  margin-bottom: 6px;
+  border-radius: 10px 10px 50% 50% / 10px 10px 28px 28px;
+  background: linear-gradient(#fff0bf 40%, #f5cc55 40%);
+  color: #4a3900;
+}
+.filled.pressed .potShape {
+  background: linear-gradient(#f5e2a3 40%, #e6bb3e 40%);
+}
+.spendDemo {
+  gap: 8px;
+  align-content: start;
+  min-height: 252px;
+}
+.spendBar {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  overflow: hidden;
+  background: var(--track);
+  color: var(--ink);
+  text-align: left;
+}
+.spendBar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 11px;
+  background: #bfe8cd;
+}
+.spendBar > i.purple {
+  background: #dccbff;
+}
+.spendBar > i.blue {
+  background: #c3d8ff;
+}
+:root.dark .spendBar > i {
+  background: #1f5c3a;
+}
+:root.dark .spendBar > i.purple {
+  background: #4c3a86;
+}
+:root.dark .spendBar > i.blue {
+  background: #27497f;
+}
+.spendBar span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+.spendBar span > span {
+  padding: 0;
+}
+.spendBar b {
+  white-space: nowrap;
+}
+.spendMore {
+  height: 0;
+  overflow: hidden;
+}
+.spendMore > div {
+  padding: 8px 12px 10px;
+}
+.miniMonths {
+  display: flex;
+  align-items: end;
+  gap: 5px;
+  height: 34px;
+  margin-top: 6px;
+}
+.miniMonths i {
+  width: 18px;
+  border-radius: 3px 3px 0 0;
+  background: var(--sub);
+}

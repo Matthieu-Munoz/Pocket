@@ -19,7 +19,7 @@ All examples use the same data as the screen specs: **Thursday 10 December 2026*
 
 | Thing                                                      | Values                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home                                                       | _Reste à dépenser_ 785,65 €, 30,21 € par jour, 120,86 € cette semaine: 2 580 (income) + 18 (carried from November: Cadeaux +30, late change −12) − 1 517,65 (bills 1 188,48 + savings 329,17) − 294,70 (spent)                                                                                                                                                                                                                  |
+| Home                                                       | _Reste à dépenser_ 507,85 €, 19,53 € par jour, 78,13 € jusqu’à dimanche: 785,65 available − 277,80 still planned on the lines. Available, never shown: 2 580 (income) + 18 (carried from November: Cadeaux +30, late change −12) − 1 517,65 (bills 1 188,48 + savings 329,17) − 294,70 (spent)                                                                                                                                                                                                                  |
 | Groups (color, icon)                                       | Logement (Ardoise, `cottage`), Courses (Menthe, `shopping_cart`), Transport (Bleuet, `directions_car`), Abonnements (Lilas, `subscriptions`), Sorties (Abricot, `local_bar`), Santé (Lagon, `medical_services`), Animaux (Cacao, `pets`), Cadeaux (Pivoine, `redeem`), Épargne (Mimosa, `savings`), Revenus (Olive, `payments`), Prêts (Ardoise shared, an 11th group, `request_quote`). A line's avatar shows its group's icon |
 | Courses (group Courses, Menthe)                            | weekly, 35 € a week, no day, so 155 € in December (35 × 31 ÷ 7); 22,00 € this week, 64,30 € this month; default account Carte titres-restaurant                                                                                                                                                                                                                                                                                 |
 | Sorties (Sorties, Abricot)                                 | 60 € a month, 80,00 € spent: 20 € over                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -45,16 +45,16 @@ All examples use the same data as the screen specs: **Thursday 10 December 2026*
 | Component                                     | Used on                                                                                                                                  |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | [Money](#money)                               | Everywhere an amount appears                                                                                                             |
-| [Hero amount](#hero-amount)                   | Home                                                                                                                                     |
-| [Summary figures](#summary-figures)           | Home                                                                                                                                     |
-| [Line progress](#line-progress)               | Home, Activity (line filter header), weekly check-in, Plan (line detail)                                                                 |
-| [Line row](#line-row)                         | Home, Plan, weekly check-in                                                                                                              |
+| [Hero amount](#hero-amount)                   | Home (as a [figure button](pocket-objects.md#figure-button))                                                                             |
+| [Summary figures](#summary-figures)           | Setup, the plan summary                                                                                                                  |
+| [Line progress](#line-progress)               | Activity (line filter header), weekly check-in, Plan (line detail)                                                                       |
+| [Line row](#line-row)                         | Plan, weekly check-in, Activity                                                                                                          |
 | [Group header](#group-header)                 | Plan, weekly check-in, line picker sheet, year grid (as subtotal row)                                                                    |
 | [Total row](#total-row)                       | Plan, month close, year grid                                                                                                             |
 | [Avatars](#avatars)                           | Every row; line picker chips                                                                                                             |
 | [Transaction row](#transaction-row)           | Activity, line and account detail, search results, weekly check-in                                                                       |
 | [Day header](#day-header)                     | Activity, account detail                                                                                                                 |
-| [Upcoming row](#upcoming-row)                 | Home (À venir ce mois-ci), weekly check-in (next week)                                                                                   |
+| [Upcoming row](#upcoming-row)                 | Weekly check-in (next week), month close                                                                                                 |
 | [Keypad](#keypad)                             | Add (Android, compact web), _Valider_ sheet, balance correction (Android)                                                                |
 | [Amount entry](#amount-entry)                 | Add, _Valider_ sheet, balance correction (the move money sheet uses the [amount field](pocket-controls.md#text-field-family) instead)    |
 | [Line picker](#line-picker)                   | Add, transaction edit, weekly check-in (giving a line to hors plan expenses)                                                             |
@@ -65,7 +65,7 @@ All examples use the same data as the screen specs: **Thursday 10 December 2026*
 | [Pending transfer row](#pending-transfer-row) | Comptes, pot detail, transaction detail, month close                                                                                     |
 | [Month switcher](#month-switcher)             | The top-level header: Home's month heading, Activity's and Plan's month strip (D38); Rapports (web)                                      |
 | [Sync status](#sync-status)                   | Android header range line (Home, Activity) and Comptes' subtitle; web sidebar, rail or banner, and the compact range line (offline only) |
-| [Home banner](#home-banner)                   | Home                                                                                                                                     |
+| [Home banner](#home-banner)                   | Retired: [Slip](pocket-objects.md#slip)                                                                                                  |
 | [Coming month row](#coming-month-row)         | À venir (Les mois à venir)                                                                                                               |
 | [Year grid](#year-grid)                       | À venir, Vue année (web)                                                                                                                 |
 | [Close line row](#close-line-row)             | Month close                                                                                                                              |
@@ -163,124 +163,32 @@ Rules: digits without a group separator (a narrow no-break space makes TalkBack 
 
 ## Hero amount
 
-**Purpose.** _Reste à dépenser_ on Home: the one number the app exists to answer, in ink on a yellow swipe inside the blue pocket.
+Since 16 December 2026 (D42, D43) the main figure is the [Figure button](pocket-objects.md#figure-button) in a [Pocket with pages](pocket-objects.md#pocket-with-pages): left aligned, its stroke coming in from the pocket's edge, and the stroke is the button. Their sections replace the centred hero card, its _Voir le détail_, its subtraction and the buttons on the card.
 
-**Why custom.** It's the app's signature image, the app icon restated with the number in it (blue pocket, yellow mark, ink figure): a pocket-shaped brand card, oversized variable-axis numerals on a hand-drawn swipe, an odometer roll and shrink-to-fit; no M3 component does any of this.
+What stays true of the figure wherever _Reste à dépenser_ is the hero of a step (the check-in's last step, setup's last step):
 
-**Anatomy.**
+- **Type.** `amount.hero` and `amount.heroCents`, `pocket.onHeroSwipe` on `pocket.heroSwipe`, the same yellow in light and dark. No part of a digit ever leaves the stroke.
+- **Below zero.** The hatched stroke in `pocket.onBrand`, no yellow, no red. The label says _Il manque_ and the amount is positive.
+- **The number settles** after a change you made: digit columns roll, rightmost first, `stagger-digit` apart ([the signature moment](../06-motion-haptics.md#the-signature-moment-the-number-settles)). A synced change cross-fades. It doesn't move when the value doesn't.
+- **Shrink to fit.** Font scaling first, then 2 at a time down to the floor; then the cents go under the euros. Never truncated.
+- **High contrast.** An olive stroke with white digits in light (9.0:1), the yellow with black digits in dark (16.3:1); the pocket falls back to the high-contrast `primary`.
+- **Spoken.** One button and one polite announcement after a change, never one per digit. The stroke is decoration.
 
-```
- ╭──────────────────────────────────────────────╮   the hero card: an Encre pocket (pocket.brand),
- │               Reste à dépenser               │   label: labelLarge, pocket.onBrand
- │      ╱▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔╲       │   the swipe: pocket.heroSwipe behind the whole number,
- │     ▕      785,65 €                   ▏      │   tilted about −2°, irregular corners
- │      ╲▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁╱       │   digits: amount.hero + amount.heroCents, pocket.onHeroSwipe
- │      30,21 €            120,86 €             │   summary figures: pocket.onBrand
- │      par jour           cette semaine        │   labels: pocket.brandPencil
-  ╲                                            ╱
-    ╲________________________________________╱      the pocket's shallow bottom arc
-```
-
-Parts, top to bottom, all inside the card: label, figure on its swipe (euros in `amount.hero`, the `,65 €` part in `amount.heroCents`, baseline-aligned, both `pocket.onHeroSwipe`), then [Summary figures](#summary-figures) or the state sentence. Nothing sits in the arc's corners.
-
-**The card.** The _Encre_ pocket (`pocket.brand`), the screen's one brand surface ([../02-color.md](../02-color.md#brand-surfaces)): never a pill, never on a press base, no shadow. Drawn with `pocketPath` in the pocket card proportion ([../05-shape-elevation.md](../05-shape-elevation.md#drawing-it)): `topRadius` `corner.large` (16dp), straight sides, a shallow bottom arc about a quarter of the card's height that leaves room for the three lines of content above it; the exact curve is the builder's, from these rules. Full content width (Android `space.4` margins; web the hero column's width), height from its content: `space.6` inside the top, `space.4` at the sides, and the arc's depth under the last line.
-
-**The swipe, exactly.** A full highlighter block behind the whole number, measured from the rendered digits (not the text box) so it stays right at any size and font scale.
-
-| Property     | Value                                                                                                                                                                                                       |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Extent       | From the left ink edge of the first digit to the right ink edge of `€`, plus `space.3` (12dp) past each side; from the top of the digits (cap height) to the baseline, plus `space.2` (8dp) above and below |
-| Rotation     | About **−2°** around its center (the right end rises slightly)                                                                                                                                              |
-| Corners      | Slightly irregular, so it reads as drawn by hand: about `corner.small` (8dp) on the start corners and `corner.medium` (12dp) on the end corners, the two ends cut at slightly different angles              |
-| Color        | `pocket.heroSwipe` (`tertiaryFixed`): the same _Surligneur_ yellow in light and dark, never the dark scheme's olive `tertiaryContainer`                                                                     |
-| Digits on it | `pocket.onHeroSwipe` (`onTertiaryFixed`), 13.3:1; upright, the hero type style                                                                                                                              |
-| Rule         | No part of a digit ever sits on the blue: the swipe is always wider and taller than the number, at the largest text size and for the longest amount in the example world                                    |
-
-On a wrapped hero (see shrink-to-fit) the swipe covers both lines as one block.
-
-**High contrast.** The same layout, from the high-contrast fixed roles: an olive swipe with white digits in light (9.0:1), the yellow swipe with black digits in dark (16.3:1). The card falls back to the high-contrast `primary` with `onPrimary` text ([../02-color.md](../02-color.md#the-pocket-layer)).
-
-**Variants (states of the figure).**
-
-| State                  | Figure                                                                                                                  | Swipe                       | Below the figure                                                                                                                                                                                                                                                                                                                                                        |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Positive               | `785,65 €` in `pocket.onHeroSwipe`                                                                                      | yes                         | [Summary figures](#summary-figures)                                                                                                                                                                                                                                                                                                                                     |
-| Zero                   | `0,00 €` in `pocket.onBrand`, on the card                                                                               | none                        | _Plus rien à dépenser jusqu’au 4 janvier._ then summary figures at `0,00 €`                                                                                                                                                                                                                                                                                             |
-| Negative               | `−48,00 €` (real minus) in `pocket.onBrand`, on the hatched swipe                                                       | hatched                     | _48 € de plus que le plan ce mois-ci._ (`pocket.onBrand`, weight 600), naming its biggest contributor as a link (_114,35 € de plus que le plan ce mois-ci, dont 942,50 € hors plan._, [home.md](../screens/home.md#states)), and the text button _Prendre sur une autre ligne_ (`pocket.onBrand` label) ([Move money sheet](#move-money-sheet)); summary figures hidden |
-| Closed past month      | label _Reste du mois_, the snapshot leftover in `pocket.onBrand`                                                        | none                        | status line _Clôturé, envoyé à la poche Voyage_, then the text button _Voir la clôture_ (`pocket.onBrand` label)                                                                                                                                                                                                                                                        |
-| Past month, not closed | label _Reste à dépenser_, the figure as of the month's last day in `pocket.onBrand`                                     | none; hatched when negative | the text button _Clôturer novembre_ (`pocket.onBrand` label) in place of the summary figures. Negative: the figure on the hatched swipe, the state sentence _48 € de plus que le plan en novembre._ (`pocket.onBrand`, weight 600) above the button, and no _Prendre sur une autre ligne_ (closing the month is where it gets covered)                                  |
-| Future month           | label _Marge prévue_, figure in **pencil** on the card (slanted, `pocket.brandPencil`, weight −50 on the hero instance) | none                        | the text button _Voir les mois à venir_ (`pocket.onBrand` label)                                                                                                                                                                                                                                                                                                        |
-| Loading, no cache      | the card, with a skeleton block the size of the figure in `pocket.onBrand` at 12%, `corner.small`                       | none                        | skeleton                                                                                                                                                                                                                                                                                                                                                                |
-
-**The hatched swipe (negative).** Below zero the yellow swipe is replaced by a hatched swipe of the same shape, extent, corners and −2° tilt, measured from the digits the same way: `pocket.onBrand` stripes at 38% opacity, 2.5dp wide every 7dp, 45° (bottom-left to top-right), straight on the blue card, inside a 2dp `pocket.onBrand` outline at 55%. The figure `−48,00 €` sits on it in `pocket.onBrand`. It is the overspend hatch of [Line progress](#line-progress) redrawn for the brand surface, so a negative hero reads as over at arm's length and in greyscale, and the yellow keeps meaning money left. No red, no warm accent, no icon ([../02-color.md](../02-color.md#the-highlighter-where-its-allowed)). Zero keeps no swipe at all: nothing is over. A past month that isn't closed and is negative gets the same hatched swipe; positive, it has none (the yellow marks the current month only). High contrast: the hatch and outline use the high-contrast `onPrimary` at the same opacities.
-
-**Buttons on the card.** The card is a brand surface, so the only button it holds is a text button with its label, icon and state layer in `pocket.onBrand` (6.5:1 light, 7.2:1 dark), the web focus ring in `pocket.onBrand` too ([pocket-controls.md](pocket-controls.md#on-a-brand-surface)): _Prendre sur une autre ligne_, _Voir la clôture_, _Clôturer novembre_, _Voir les mois à venir_. Never a primary, secondary or tonal button: an _Encre_ pill on the _Encre_ card is 1:1 and invisible, and a pill on the brand surface is the "blue everywhere" the rebrand rules out (D24). At most one button on the card, under the figure or the state sentence, aligned like them (centered on Android, start on web).
-
-**Tokens.** Card `pocket.brand`. Label `labelLarge`, `pocket.onBrand`. Figure `amount.hero` (Android 64/68, web 88/92, wght 600, `wdth 110`, `ROND 100`, `opsz 144`, tracking −1.5%), cents `amount.heroCents` (50%, wght 500). Space: `space.10` above the card (measured from the [Home banner](#home-banner)'s bottom when one shows), `space.2` label to swipe, `space.5` swipe to summary figures or to the state sentence. The zero sentence and the closed-month status line: `bodyLarge`, `pocket.brandPencil`; the negative sentences (_48 € de plus que le plan ce mois-ci._, _… en novembre._): `bodyLarge` at weight 600 in `pocket.onBrand`. All centered on Android and on the web under 600px, left aligned on the web from 600px. Android uses `PocketHero-SemiBold` and `PocketHero-Medium`.
-
-**Shrink-to-fit.** Measure at full size. If the figure plus the swipe's overhang is wider than the card's content width, step the size down 2sp at a time to the floor (22sp Android, reached at large text only; 56px web). If it still doesn't fit, the `,cents €` part moves to a second line, right-aligned under the euros, keeping its half size. Never truncate, never ellipsize. Font scaling applies first (nonlinear, the hero is already large), then shrink-to-fit; the card grows taller rather than letting a digit leave the swipe. On Android the figure is measured out of sight before it shows, in another month too; until its size is known it keeps the one of the figure before, on one line, so it changes size once at most and nothing jumps under it.
-
-**Alignment.** Centered on Android (label, swipe and summary figures share the card's center axis). Left aligned on web: the label, the swipe's start and the summary figures share the card's content start edge, like a page title.
-
-**Behavior and motion.**
-
-- **The number settles** after you log, edit, delete or validate something: digit columns roll like an odometer inside the swipe, rightmost first, `stagger-digit` apart, on `spring.spatial.default` (the one number allowed a small overshoot); the swipe follows the number's width with `spring.standard.spatial.fast` (no overshoot) and is never redrawn. A sync that changes the figure cross-fades it instead. Full choreography in [06-motion-haptics.md](../06-motion-haptics.md#the-signature-moment-the-number-settles).
-- Crossing to zero: the swipe fades out (`spring.effects.slow`) and the digits turn `pocket.onBrand`; the sentence fades in. Crossing below zero: the yellow swipe cross-fades into the hatched one (`spring.effects.slow`), same shape, nothing redrawn. Crossing back above zero: the yellow swipe draws in left to right.
-- Changing month: the figure cross-fades, it does not roll. The swipe appears only on the current month.
-- Arrival (opening Home): the swipe draws in left to right once, as a clip growing from its start edge, never a horizontal scale ([Screen arrival](../06-motion-haptics.md#screen-arrival)); the digits don't roll; values refreshed afterwards cross-fade in place.
-- Tap: opens the breakdown sheet _D’où vient ce chiffre_ (web: a popover anchored to the figure). The label and figure are a button for that reason, with a 48dp minimum target. The card itself doesn't press down: it is a surface, not a button.
-- Reduced motion: the roll becomes a cross-fade, the swipe appears without drawing in.
-
-**Platform notes.** Android: React Native; the card is a `PocketShape` (`tone: "brand"`, `react-native-svg`); the swipe is a `View` or an SVG path positioned from `onTextLayout` metrics, with its rotation; the roll is one Reanimated column per digit. Web: `PocketShape` behind the card's content; the swipe is an absolutely positioned element sized in `cap` units; the roll uses per-digit columns with `translateY` and the web spring approximations.
-
-**Accessibility.**
-
-- One focusable element with role _button_ and the heading level from the screen spec. Label: _Reste à dépenser : 785 euros 65, jusqu’au 4 janvier._ Hint: _Voir le détail_.
-- Negative: _Reste à dépenser : moins 48 euros. 48 euros de plus que le plan ce mois-ci._ (with its contributor: _…, dont 942 euros 50 hors plan._, the link its own focus stop) Zero: _Reste à dépenser : 0 euro. Plus rien à dépenser jusqu’au 4 janvier._ Future: _Marge prévue pour janvier : 582 euros 35, prévu._
-- A polite live region announces the new value once after a change, not each digit of the roll.
-- The card and the swipe, yellow or hatched, are decorative: hidden from accessibility services. The swipe's meaning (positive or over) is also in the number, its minus sign and the overspend sentence.
-- Contrast: digits on the swipe 13.3:1 in light and dark; `pocket.onBrand` on the card 6.5:1 / 7.2:1; `pocket.brandPencil` 5.0:1 / 5.5:1 ([../10-accessibility.md](../10-accessibility.md#color-and-contrast)).
-
-**Do.** Keep exactly one hero in the app, and the card the screen's only brand surface. Keep the cents visible even at `,00` so the width doesn't jump as you spend.
-
-**Don't.** Add a ring, chart, or trend arrow around the hero ([08-data-viz.md](../08-data-viz.md#inventory) rules out a ring). Let a digit touch the blue (the hatched swipe follows the same rule). Tint the hatched swipe red or warm. Use the dark olive highlighter for the swipe. Put the card on a base or give it a shadow. Animate the hero when nothing changed.
+**Don't.** Show two figures of this size on a screen. Use the dark olive highlighter for the stroke. Give the pocket a base or a shadow.
 
 ---
 
 ## Summary figures
 
-**Purpose.** _par jour_ and _cette semaine_ under the hero, inside the hero card: "can I afford this today, this week?"
+Replaced on Home by the [Pace row](pocket-objects.md#pace-row). Setup's last step and the plan summary keep the plain pair: figures `amount.title`, labels `bodyMedium`, two equal columns, no highlighter, not pressable.
 
-**Why custom.** A pair of derived figures tied to the hero's states and motion; a list item or card would make them heavier than they are.
-
-**Anatomy.**
-
-```
-Android (centered, two columns, space.6 between)     Web from 600px (left aligned, one line)
-
-      30,21 €          120,86 €                      30,21 € par jour     120,86 € cette semaine
-      par jour         cette semaine
-```
-
-**Tokens.** Figures `amount.title` in `pocket.onBrand`, the ink of a brand surface (they're computed from real data, not planned). Labels `bodyMedium`, `pocket.brandPencil`. Android: two equal columns, figure above label, `space.1` between them, `space.6` between columns, no divider. Web under 600px: the same. Web from 600px: inline, label after figure with `space.1`, `space.6` between the two pairs.
-
-**Rules.**
-
-- Computed from unrounded values, displayed **rounded down to the cent**, so they never promise more than the hero holds.
-- _cette semaine_ counts only days of the current week that are in this budget month.
-- Hidden when the hero is negative (a negative daily figure means nothing). At zero they show `0,00 €`.
-- On the last day of the week or the month, when _cette semaine_ would equal _par jour_, only _par jour_ shows.
-- Not shown on past or future months.
-
-**Behavior.** Cross-fade to new values (`spring.effects.default`) during the settle; they never roll. Tap opens the same breakdown as the hero, scrolled to the division line (_785,65 € pour 26 jours_, _4 jours restants cette semaine_). No `info` icon: the breakdown sheet is where the division is explained.
-
-**Accessibility.** One focus stop for the pair, read after the hero: _30 euros 21 par jour, 120 euros 86 cette semaine._ Button role, hint _Voir le détail_. Touch target covers both columns, min 48dp tall.
-
-**Don't.** Highlight them (the card's one yellow is the hero swipe), slant them, move them out of the card, or add a third figure.
+The figures are computed as the pace row's everywhere: from _Reste à dépenser_, rounded down to the cent, hidden when it is zero or below.
 
 ---
 
 ## Line progress
+
+_Home shows [Spending bars](pocket-objects.md#spending-bar) instead, which show what is **left**. This thin bar shows what is **spent**, in dense lists (Plan, Activité, the check-in, the close). Never both on one screen._
 
 **Purpose.** The bar under a spending line: how much of the plan is used, and by how much it went over.
 
@@ -340,6 +248,8 @@ Zero plan, none   ░░░░░░░░░░░░░░░░░░░░�
 ---
 
 ## Line row
+
+_Not on Home since 16 December 2026 ([Spending bar](pocket-objects.md#spending-bar)). It stays on Activité, the check-in and the close._
 
 **Purpose.** One budget line in a list: what it is, how much is spent or due against the plan, and what to do about it.
 
@@ -626,6 +536,8 @@ Avant Pocket                                 [total]      ← first month only: 
 ---
 
 ## Upcoming row
+
+_Not on Home since 16 December 2026: there, payments to come are [Tickets](pocket-objects.md#ticket) and a bill to confirm today is a [Slip](pocket-objects.md#slip). The row stays for dense lists: the weekly check-in, the close and the months to come._
 
 **Purpose.** A bill, income or savings line still due this month: when, how much, and whether it will log itself or needs a tap.
 
@@ -1128,7 +1040,7 @@ The current month's swipe is a state, not an arrival: it doesn't draw in, and it
 | Offline, queue empty     | `cloud_off` _hors ligne_                                                                                                                    | app-level banner _Pas de connexion. Les modifications sont gardées dans ce navigateur et seront envoyées plus tard._; expanded: sidebar item _Synchronisation_ with `cloud_off`, accessible name _Synchronisation, pas de connexion_; medium: the rail's status icon, same name; compact: the banner, and _· hors ligne_ in the header's range line |
 | Offline, queue not empty | `cloud_off` _hors ligne · 2 en attente_                                                                                                     | as above; the item's accessible name adds the queue, _Synchronisation, pas de connexion, 2 opérations pas encore envoyées_ (no visible count)                                                                                                                                                                                                       |
 | Sending (over 300ms)     | `sync` _envoi…_, the icon turning slowly (one turn per second, linear; a progress indicator, the only icon allowed to move)                 | sidebar item and rail icon `sync`, turning the same way, accessible name _Synchronisation…_                                                                                                                                                                                                                                                         |
-| Failed after retries     | `sync_problem` _3 non envoyées_ (_1 non envoyée_), icon in `error`; Home banner _3 opérations n’ont pas pu être envoyées._ with _Réessayer_ | sidebar item and rail icon `sync_problem` in `error`, accessible name _Synchronisation, 3 opérations n’ont pas pu être envoyées._ (_Synchronisation, en échec_ when nothing is left to count)                                                                                                                                                       |
+| Failed after retries     | `sync_problem` _3 non envoyées_ (_1 non envoyée_), icon in `error`; Home's slip _3 opérations pas envoyées_ with _Réessayer_ | sidebar item and rail icon `sync_problem` in `error`, accessible name _Synchronisation, 3 opérations n’ont pas pu être envoyées._ (_Synchronisation, en échec_ when nothing is left to count)                                                                                                                                                       |
 
 Web offline includes the API not answering for more than 10 s. The web item never shows a count: its visible label stays _Synchronisation_. With Cloud Sync off, or once the session is gone, neither app shows it: the data-home screen and the sign-in say what matters. (Before local-first the web had no queue, and offline was its only state.)
 
@@ -1144,36 +1056,9 @@ Web offline includes the API not answering for more than 10 s. The web item neve
 
 ## Home banner
 
-**Purpose.** One short, time-bound prompt above the hero on Home: something needs doing (a sync failure, a month to close, the weekly check-in, pending transfers). Which banner wins and its copy are in [../screens/home.md](../screens/home.md#banners).
+Retired on 16 December 2026 (D44). Home has no banner: what waits is a [Slip](pocket-objects.md#slip), one per thing, all of them at once. The order and the words are in [../screens/home.md](../screens/home.md#what-waits).
 
-**Why custom.** Material 3 has no banner component in Compose or Expo UI. It's a quiet list row on a tinted page: a [list row](system-components.md#lists) with a leading icon, two lines of text, a [text button](pocket-controls.md#buttons) and a close button, set on `surfaceContainerLow`.
-
-**Anatomy.**
-
-```
-Android (360dp)                                       Web (content width)
-╭──────────────────────────────────────╮              ╭──────────────────────────────────────────────────────╮
-│ ⌘   Novembre est terminé           ✕ │              │ ⌘   Novembre est terminé  Clôture-le en…  Clôturer  ✕│
-│     Clôture-le en 10 secondes.       │              ╰──────────────────────────────────────────────────────╯
-│                           Clôturer   │   surfaceContainerLow, corner.large
-╰──────────────────────────────────────╯
-```
-
-**Parts.** Leading icon 24dp `onSurfaceVariant` (`sync_problem`, `event_available`, `checklist` or `pending`, [../07-iconography.md](../07-iconography.md#states-and-actions)); headline `bodyLarge` `onSurface`, no final period (like the notification title); supporting line `bodyMedium` `onSurfaceVariant` (optional); `close` icon button 40dp, `onSurfaceVariant`, trailing on the headline's first line; the action, a text button in `primary`. The action sits on the same line, before `close`; on Android and under 600px on the web the headline takes two lines at most and the supporting line is left to screen readers (audit M4). On Android a headline that needs more than two lines beside its action isn't cut: the action goes under it, end-aligned, as in an M3 banner, and the headline takes the lines it needs. From 130 % text that is always so, with the supporting line shown.
-
-**Tokens.** Container `surfaceContainerLow`, `corner.large`, padding `space.4` start, `space.2` end, `space.3` top and bottom; margin `space.4` from the screen edges and `space.2` below the header; the hero's `space.10` top spacing is measured from the banner's bottom ([Hero amount](#hero-amount)). Minimum height 72dp (two lines). No highlighter, no group color, no error red: even a sync failure keeps the neutral container and the icon carries the meaning ([../02-color.md](../02-color.md#rules-of-thumb)).
-
-**States.** Shown; pressed (the action button's own states; the row itself isn't a target); dismissed (removed). Only one at a time.
-
-**Motion.** Arrives with Home; when it opens on screen its height grows and pushes the hero down while it fades in; closing (its button or a swipe, which follows the finger) collapses it within 150ms ([Home banner](../06-motion-haptics.md#containers)). Reduced motion: fade only.
-
-**Behavior.** Dismiss with a horizontal swipe or `close`; it stays hidden until the next app start (month close, check-in) or until its state changes (sync, transfers). Dismissing never hides the item elsewhere. When one banner is resolved, the next in priority appears on the following visit to Home, not immediately.
-
-**Platform notes.** Android: React Native row inside Home's scroll content (not a fixed overlay). Web: the same row, full content width above the hero; the `close` button replaces the swipe.
-
-**Accessibility.** A `region` labelled by its headline, read before the hero. The action button names the whole action (_Clôturer novembre_, _Faire le point_). Swipe-to-dismiss has the `close` button as its alternative ([../10-accessibility.md](../10-accessibility.md)).
-
-**Don't.** Stack banners. Use a banner for offline (the range line's sync segment and the web app-level banner cover it). Use it for marketing or tips.
+Plan and Activité keep one line for a past month that isn't closed, _Novembre est terminé_ with _Clôturer_, as a plain list row under the month strip.
 
 ---
 
@@ -1405,53 +1290,40 @@ The title is _Que faire des [montant] ?_ for a positive leftover and _Comment co
 
 ## Move money sheet
 
-**Purpose.** Cover an overspend by taking planned money from another line this month: _Prendre sur une autre ligne_.
+**Purpose.** Put planned money back where it's missing this month: _Rattraper_ an overspent line, or _Trouver_ what the month lacks.
 
-**Why custom.** It's the "way to fix it" that makes overspending calm (spec principle 8): a list of lines with room, an amount, and a clear statement of what it changes. No native component expresses sources with remaining room and their effect.
+**Why custom.** It's the "way to fix it" that makes overspending calm (spec principle 8): the lines that still have money, drawn as they are on Home.
 
 **Anatomy.**
 
 ```
-Prendre sur une autre ligne                         headlineSmall
-Sorties : 20 € de plus que prévu.                   bodyMedium (from a negative hero: 48 € de plus que le plan ce mois-ci.)
+Rattraper 20 €                                  ✕    the sheet's title carries the amount
+Sur quelle ligne les prendre ?                       14, pencil
 
-Montant          [ 20 €                    ]        text field, amount variant, decimal keyboard
-
-Dépenses au fil du mois                              titleSmall
-Ne change pas le reste à dépenser.                  bodySmall, onSurfaceVariant
- ◉ (◎) Cadeaux                    105 € disponibles
- ○ (◎) Courses                  90,70 € disponibles
- ○ (◎) Carburant                   30 € disponibles
- ○ (◎) Animaux                  27,10 € disponibles
- ○ (◎) Coiffeur                    25 € disponibles
-
-Épargne pas encore versée                            titleSmall
-Augmente le reste à dépenser d’autant.              bodySmall
- ○ (◎) Provision assurance auto  29,17 € prévus      savings line: group circle
-
-                       [ Prendre 20 € sur Cadeaux ]  primary button, full width
+▐█ Cadeaux ████████████████░░░░░░░░░░░    105 €▌    spending bars, with their amount
+▐█ Courses ██████████████░░░░░░░░░░░░░  90,70 €▌
+▐█ Carburant ████████░░░░░░░░░░░░░░░░░     30 €▌
+▐█ Animaux …                           27,10 €▌
+▐█ Coiffeur …                              25 €▌
+Épargne pas encore versée                            a title only when there is one
+▐█ Provision assurance auto            29,17 €▌
 ```
 
-**Content rules.**
+**Rules.**
 
-- Opened from an over line, the amount is prefilled with the overspend (20 €) and the subtitle names it (_Sorties : 20 € de plus que prévu._). Opened from a negative hero, it's prefilled with the shortfall (48 €) and the subtitle is the hero's sentence (_48 € de plus que le plan ce mois-ci._).
-- **Dépenses au fil du mois**: spending lines with room this month (planned − spent > 0), sorted by room, largest first. Room is shown in pencil (it's what's left of a plan). Weekly lines are offered: their room is this month's plan (the month base, weekly × the times its day falls in the month, or × days ÷ 7 with no day, plus any extra) minus spent, and a move writes an extra amount for this month, shown on the current week's bar.
-- **Épargne pas encore versée**: savings lines due this month and not yet settled. Taking from them lowers this month's savings, which raises _Reste à dépenser_.
-- From a negative hero, only the savings section is shown (moving between spending lines doesn't change the one pool). If there's no unsettled savings line: _Aucune épargne à décaler ce mois-ci. Tu choisiras quoi faire du reste à la clôture._
-- If the chosen source has less room than the amount, the amount field shows the capped amount, its helper says why (_25 € au maximum sur Coiffeur_) and the button names it (30 € asked, Coiffeur chosen: _Prendre 25 € sur Coiffeur_).
-- The button label stays within 40 characters ([09-content.md](../09-content.md#writing-checklist)). When _sur [ligne]_ would pass it, the button names the source by its shortest form: a provision's savings line is _la provision_ (48 € asked from a negative hero, capped: _Prendre 29,17 € sur la provision_, helper _29,17 € au maximum sur Provision assurance auto_).
+- The amount is what is missing: the line's overspend (_Rattraper 20 €_), or the month's (_Trouver 52,15 €_). From the line's detail in Plan, where nothing is missing, the title is _Prendre sur une autre ligne_ and an amount field comes first.
+- Sources: spending lines with room this month, largest first, drawn as [spending bars](pocket-objects.md#spending-bar) with the amount at the end (the one place a closed bar has it: here it is the choice); then savings lines not settled yet. Bills are never sources: someone else sets them.
+- **One tap takes it**, what is missing or as much as the line has; the sheet closes, with _20 € pris sur Cadeaux_ and _Annuler_. If something is still missing, the slip or the bar says how much is left to find.
+- Both kinds **raise _Reste à dépenser_** by the amount taken, because an overspent line had already eaten into it. Between two lines that both have room, it doesn't move.
+- No source: _Aucune ligne n’a de reste ce mois-ci. Tu choisiras quoi faire à la clôture._
 
-**Result.** One tap creates two month overrides for this budget month: the over line's plan goes up by the amount (Sorties 60 € → 80 €), the source's goes down (Cadeaux 150 € → 130 €). Nothing else changes: no transaction, no account. Snackbar _20 € pris sur Cadeaux pour Sorties_ with _Annuler_. The Sorties row then reads _Tout est dépensé_; its stripes slide back into the plan mark (standard spring).
+**Result.** Month overrides for this budget month only: the source's plan goes down, the target's goes up (no target when the month itself is short). No transaction, no account.
 
-**Tokens.** M3 modal bottom sheet ([system-components.md](system-components.md#bottom-sheets)); rows are one-line list rows (56dp, padding `space.2` vertical) with a Pocket radio ([Selection controls](pocket-controls.md#selection-controls)), the 40dp avatar and the room right-aligned in `amount.small` pencil. Sections `space.6` apart. Button pinned at the bottom of the sheet, above the inset.
+**Platform notes.** Android: `InfoSheet`; web: the dialog, at the bottom under 600.
 
-**States.** Default (first source pre-selected: the one with the most room); no sources at all (_Aucune ligne n’a de reste ce mois-ci._ and only the savings section or the closing sentence); amount invalid (field error _Indique un montant_); offline web (button disabled).
+**Accessibility.** Each source is a button: _Prendre 20 euros sur Cadeaux, 105 euros disponibles_.
 
-**Platform notes.** Android: Expo UI modal bottom sheet hosting React Native rows. Web compact: bottom sheet; medium and up: a centered dialog (560px).
-
-**Accessibility.** Sheet title announced on open. Sources are a radio group per section, each labelled _Cadeaux, 105 euros disponibles, ne change pas le reste à dépenser_ / _Provision assurance auto, 29 euros 17 prévus, augmente le reste à dépenser_. The button label carries the full action.
-
-**Don't.** Offer bill lines (their amount is fixed by someone else). Move money silently or automatically. Use the words _dette_, _déficit_ or _rattraper_.
+**Don't.** Offer bill lines. Move money silently. Use the words _dette_ or _déficit_.
 
 ---
 
@@ -1718,7 +1590,7 @@ Resolved while reconciling the docs:
 - Coming months: the bar follows 08 (length = margin); the label is _Dépenses prévues_ in both files.
 - ~~Hero digits stay `pocket.ink`; the exception is written into 02-color.~~ Superseded by the rebrand: the digits are `pocket.onHeroSwipe` on the full swipe inside the brand card.
 - Loan start months: the month picker allows a past _À partir de_ on bill lines with an end month ([../patterns.md](../patterns.md#pickers)).
-- Home banner: specified above ([Home banner](#home-banner)); headline without a final period, `space.2` below the header, the hero's `space.10` measured from the banner's bottom. The action stays inline, before `close`; on Android it goes under the text, end-aligned, when the headline doesn't fit two lines beside it, and from 130 % text.
+- Home banner: retired on 16 December 2026 for [slips](pocket-objects.md#slip) (D44).
 - Month picking: one month list everywhere (bottom sheet on Android and web compact, popover listbox on web medium+), not an M3 menu or a 3×4 grid: it carries each month's dates, its pencil or highlighter, and _Clôturé_, _À venir_ or _En cours_ (no status dot since D38), which a menu item can't hold. Used by the month heading and every month field.
 - Month switcher (Android): _Modifié après clôture_ is the first line of the content under the header, not a third line inside it.
 - Account picking: from Add's account chip and transaction edit, a bottom sheet (Android, web compact) or popover listbox (medium+) of [Account row](#account-row) picker rows; in forms (line editor, transfer _De_ / _Vers_), the Pocket select trigger opening a menu with the same rows. The selected picker row is marked by `check` in the avatar, not a filled row (a `secondaryContainer` row would swallow the `secondaryContainer` avatar).
@@ -1753,7 +1625,7 @@ Resolved while reconciling the docs:
 Settled by the owner, December 2026:
 
 1. **Weekly lines in move money** are offered as sources and targets; a move writes an extra amount for this month ([../../spec/02-concepts.md](../../spec/02-concepts.md#weekly-lines)).
-2. **From a negative hero**, the move money sheet offers only unsettled savings lines, the only sources that raise _Reste à dépenser_.
+2. **When the month is short**, the move money sheet offers spending lines with room first, then unsettled savings lines: both raise _Reste à dépenser_, now that it counts what the lines still plan (D42).
 3. **A pot shows the bank's figure** (Voyage 1 800 €) with _180 € à reprendre_ under it; the bar fills to the available part and projections use it (_à ce rythme 2 820 € en juin_).
 4. **Day header totals** count spending only, bills included; income is added as _… entrés_.
 

@@ -265,6 +265,7 @@ It is not a brand surface (D24): it is on a base and acts. The Home hero card ab
 - **Open Add:** container transform, the button grows into the Add screen (`spring.spatial.slow`); saving reverses it ([../06-motion-haptics.md](../06-motion-haptics.md#transitions-between-screens)). Web: Add opens as a dialog at medium and up, a full-screen page at compact.
 - **Snackbar:** snackbars stack above the back-to-now accessory, or above the dock when the accessory is hidden; the Add button stays where it is.
 - **Hidden:** on pushed screens (Android: the tabs sit under the root stack), while the IME is open, while Activity's full-screen search is open, and while a sheet or dialog covers the screen.
+- **Hold, hover, arrow up:** _Tester un achat_ comes out of the button ([Second action](pocket-objects.md#second-action), D48). A plain tap is never delayed by it.
 - **Press:** press-down onto its base; `VIRTUAL_KEY` on press-in; the screen opens on release ([Press base](#press-base)).
 
 ### States
@@ -274,7 +275,7 @@ Hover 8% (web, mouse), focus 10% + focus ring (2px `primary`, 2px offset, follow
 ### Accessibility
 
 - The accessible name is always _Ajouter une dépense_ (09-content), beside the dock, on the rail or in the sidebar: _Ajouter_ alone is too short out of context, and the name starts with the visible label's meaning.
-- Beside the dock and on the rail: tooltip _Ajouter une dépense_ on long-press (Android) and hover/focus (web), above the button beside the dock and after the rail's button. The sidebar button has its visible label and no tooltip.
+- Beside the dock, on the rail and in the sidebar, a hold (touch), a hover (mouse) or arrow up (keyboard) shows its [second action](pocket-objects.md#second-action), _Tester un achat_. There is no tooltip: it would repeat the name. TalkBack finds _Tester un achat_ in the button's actions.
 - Focus order: beside the dock (Android, web compact) it comes after the main content and the dock's tabs; in the web rail and sidebar it is first in the navigation landmark, before the destinations ([Structure](../10-accessibility.md#structure)).
 - Target 56dp (48px in the sidebar), at or above the 48dp minimum.
 

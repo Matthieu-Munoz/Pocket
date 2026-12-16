@@ -1,0 +1,223 @@
+# Home redesign Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: in this repo, the phase's own session runs this plan with the `pocket-wave` workflow, one `pocket-lane` agent per lane ([phase-sessions.md](../phase-sessions.md)). Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Status:** waiting for the owner's review. No wave has started.
+
+**Goal:** Home as locked on 16 December, live on web and in the published APK, built from parts the next screens reuse.
+
+**Architecture:** every figure, order, sentence and spoken name comes from `packages/shared`, as view objects. Each platform draws them with one set of parts in `ui/objects`. Home only places those parts. The month's figure has one source, read by every screen that shows _Reste à dépenser_.
+
+**Tech Stack:** as today. No new library, no database migration, no new record kind.
+
+**Spec:** [2026-12-16-home-redesign-design.md](../specs/2026-12-16-home-redesign-design.md). Every lane reads it, [12-composition.md](../../design/12-composition.md), [pocket-objects.md](../../design/components/pocket-objects.md) and [home.md](../../design/screens/home.md) in full, and opens the [prototype](../../design/prototypes/README.md).
+
+## What this phase takes from earlier ones, and hands on
+
+- **Home forecast and account pages** (`807578b0`, in production): `homeForecast`, `remainingPlan`, `accountsLeft`. The forecast exists; this phase makes it the only figure and splits the pace from it.
+- **Owner round 4:** the first month's opening, restart, accounts with their own month. Every date here reads the line's or the account's own month.
+- **Production motion** (`codex/production-motion`): approved entries, `pnpm motion:*`, the review protocol.
+- **Backlog:** "Home's banner above the hero" is solved by the slips.
+- **Hands on:** the parts, the composition rules and a direction for each next screen. Clôture's redesign must say why _Il restait_ can be higher than the last _Reste à dépenser_.
+
+## Global Constraints
+
+- The roadmap's [Global Constraints](2026-12-08-v1-roadmap.md#global-constraints) hold. Money is integer cents; the pace rounds down.
+- **Order of authority:** the docs, then the prototype. A part that can't match either is reported, not adjusted silently.
+- French strings come from [09-content.md](../../design/09-content.md#home) through `@pocket/shared`. A missing string goes there first.
+- No motion is built while its entry is _proposed_. The owner's approval changes the status in one commit before wave a.
+- Read `apps/web/AGENTS.md` before web code and `apps/mobile/AGENTS.md` before Expo code.
+- **Before a grep, a search or a source-file read for a codebase question, run `graphify query "<question>"`.**
+- CI is local. In a lane: `scripts/swarm/check.sh`. Between waves: `pnpm verify` in a clean worktree. At the gate: `pnpm verify --docker`.
+- The emulator is used under `mkdir /private/tmp/pocket-emulator.lock`, removed after.
+- Nothing is pushed, merged into `main`, deployed or published without the owner's word. Production data is never touched.
+
+## Review Focus
+
+1. **The figure and its explanation disagree by a cent.** _D’où vient ton reste_ must add up for any month: overrides, rollover, refunds, a first month with an opening, an account with its own month. Lane figure, property test.
+2. **The pace on an edge day:** the month's last day, a Sunday, a week that the month's end cuts, a figure of 0,10 €. Lane figure.
+3. **The same name with two amounts.** Home, check-in, setup, restart and the year view on the same data. Lanes figure and consumers.
+4. **A slip that goes away before its save succeeds,** or two fast taps on _Valider_ that log twice. Lanes web-home and android-home.
+5. **The hold on + steals a tap, a scroll or a screen reader's double tap.** Lanes web-parts and android-parts.
+6. **A pocket that resizes** when the page turns, when text is at 200 %, or when an account syncs in. Lanes web-parts and android-parts.
+
+## Waves
+
+| Wave | Lanes | Why together |
+| ---- | ----- | ------------ |
+| Ha | **figure**, **objects**, **tokens** | Independent: the month's figure; the new view objects, in new files; tokens, font, icons and the quiet header |
+| Hb | **web-parts**, **android-parts** | Need Ha's tokens and view types. One platform each |
+| Hc | **web-home**, **android-home**, **consumers** | Need the parts. consumers changes the other screens that show the figure |
+| Gate | this session | One commit, both platforms, with the motion branch |
+
+Branches: the integration branch is `claude/home-redesign-3ef9ec`. The swarm's round name is `home-redesign`, so lanes start from `home-redesign-round`, a ref kept equal to the integration branch after each merge. Before wave Ha, the last commits of `codex/production-motion` are merged in and `pnpm verify` runs once as the baseline.
+
+| Lane | Owns |
+| ---- | ---- |
+| **figure** | `packages/shared/src/engine/{month,account-left,projection}.ts`, `ui/{home,home-forecast,home-pages,checkin,first-month}.ts`, `commands/{move,first-month}.ts`, `views/home.ts`, their tests |
+| **objects** | New files only: `packages/shared/src/engine/{line-history,account-path,purchase}.ts`, `packages/shared/src/ui/objects/**`, `packages/shared/src/views/home-objects.ts`, their tests |
+| **tokens** | `docs/design/tokens.json`, `packages/tokens/**`, the brand font build, both icon subsets, `apps/web/src/ui/bars/**`, the sticky rules in `globals.css`, `apps/mobile/src/ui/bars/**`, `ui/system/Screen.tsx` |
+| **web-parts** | `apps/web/src/ui/objects/**`, `ui/system/add-button*`, `app/kit/**`, the parts' styles |
+| **android-parts** | `apps/mobile/src/ui/objects/**`, `ui/system/AddButton*`, `app/kit.tsx` |
+| **web-home** | `apps/web/src/ui/home/**`, Home's e2e specs and fixtures |
+| **android-home** | `apps/mobile/src/ui/home/**` |
+| **consumers** | Both apps' `ui/{checkin,setup,first-month,ahead}/**`, `app/setup/**`, `ui/pocket/**`, `scripts/stress/**`, the other e2e specs |
+
+The motion catalogue belongs to this session. Each lane reports its evidence; the session records it and regenerates the outputs once per wave.
+
+## Decisions
+
+**Checked in the code before planning:**
+
+- `homeForecast` already computes the forecast from the same read as Home. The pace (`engine/month.ts`), the check-in, setup's preview and the year grid still read `leftToSpend`.
+- `moveSources` gives savings only when no line is the target. Its reason ("moving between spending lines can't change the pool") is true of the pool and false of the forecast.
+- `comingMonths` gives the next two margins _Tester un achat_ needs. `instalmentSchedule` gives the payments.
+- The year grid already reads a line's past months. Only a narrow function is missing for the six bars.
+- The grey header is a rule in `globals.css`, asserted by `globals.test.ts`, and a colour in Android's `Screen.tsx`.
+- Dismissed banners are already kept per device. Tips use the same place.
+
+**Decided, for the owner's agreement with the spec:** the six open points and the eight differences listed there.
+
+**Decided for the lanes:**
+
+- `leftToSpend` keeps its name and meaning in the engine: it is the available amount. A new `forecast` field carries _Reste à dépenser_. Renaming the old field would touch every stored fixture for no visible gain. Its comment says it is never shown under that name.
+- A closed month keeps its snapshot. No past figure changes.
+- View objects hold text already formatted, spoken names and an action as data. A component never formats money or decides an order.
+- `ui/objects` parts take no Home type. The kit page shows each one in every state in its doc.
+- The path is drawn by each platform from the same list of points: `{ day, balance }`, one per day.
+- The old Home parts are deleted in wave Hc, not kept beside the new ones.
+
+---
+
+## Lane figure (wave Ha)
+
+### Task F1: one figure, one pace
+
+**Interfaces, produced:**
+
+```ts
+// engine/month.ts, on MonthSummary
+forecast: Cents; // leftToSpend − Σ max(0, planned − net spent) over spending lines
+perDay: Cents | null; // floor(forecast ÷ days left); null when forecast ≤ 0 or on the last day
+untilSunday: Cents | null; // floor(forecast × days left in the week ÷ days left); null on a Sunday too
+```
+
+- [ ] **Failing tests:** the example gives 507,85, 19,53 and 78,13. A planned purchase leaves the three unchanged; an unplanned one of 10 € takes 10 € off. Last day, Sunday, a week cut by the month's end, 0, negative, 0,10 €. Property: `perDay × days left ≤ forecast`.
+- [ ] Implement, then make `homeForecast`, the check-in, setup's preview, restart and the year grid's current month read `forecast`. Update the tests that pinned the old amounts, one by one, each with its sum in the test's name or comment.
+
+### Task F2: _D’où vient ton reste_
+
+- [ ] **Failing tests:** the rows of home.md's table for the example; each extra row alone; a first month; and a property test over the generated budgets: the rows add up to `forecast` exactly, and no row of 0 € is listed.
+- [ ] Implement as `breakdownView`, with each row's details. Add `paceView` for _Ton rythme_.
+
+### Task F3: cover a short month
+
+- [ ] **Failing tests:** with no target, `moveSources` lists spending lines with room, largest first, then unsettled savings; `plan.move` accepts it, raises `forecast` by the amount and is undone exactly; a bill is refused; a closed month is refused; a move between two lines with room leaves `forecast` unchanged.
+- [ ] Implement, with `moveSheetView`'s new titles and no "ne change pas" sentence.
+
+## Lane objects (wave Ha)
+
+### Task O1: what waits
+
+```ts
+type SlipKey = "words" | "unsent" | "session" | "restart" | "tip" | "short" | "due" | "close" | "checkin" | "transfer";
+type SlipView = { id: string; key: SlipKey; title: string; detail: string; button: string; spoken: string; more: SlipMore | null };
+function slipsView(input: SlipInput): { front: SlipView | null; behind: SlipView[]; rest: number; all: SlipView[] };
+```
+
+- [ ] **Failing tests:** home.md's order with everything waiting at once; the oldest bill first; one tip at a time, before bills; none for a future or closed month; only the close slip for a past open one; `rest` from the fourth; _Plus tard_ hides only those that allow it.
+
+### Task O2: lines and their months
+
+```ts
+function lineHistory(input, lineId, today): { month: MonthKey; spent: Cents; partial: boolean }[]; // oldest first, at most 6, unknown months absent
+function spendingBars(input): { bars: BarView[]; unplanned: UnplannedView };
+```
+
+- [ ] **Failing tests:** levels for a monthly line, a weekly line (the smaller of the week's and the month's room), over for the month, over for the week only, plan 0, a refund past zero, a future month, a closed one. _D’habitude_ absent at two complete months, present at three, the partial month excluded.
+
+### Task O3: tickets, path, cards, pots
+
+- [ ] **Failing tests:** no item is both a slip and a ticket; items to the month's end in order, income with its sign, _Plus rien à venir_. The path has one point per day, starts on today's balance and ends on `accountsLeft` to the cent (property test), puts overdue items today and a pending transfer tomorrow, and names the first day below zero. Cards: order, limits, an account with its own month. Pots: no goal, goal reached, empty, the link past six.
+
+### Task O4: test a purchase
+
+```ts
+function testPurchase(input, { amount, when: "now" | "three" | "next" }): { verdict: string; ok: boolean; months: { label: string; left: Cents }[] };
+```
+
+- [ ] **Failing tests:** every sentence of home.md's table; exactly zero left is yes; the three payments equal `instalmentSchedule`'s; two months fail and the first is named; an amount of 0 gives no verdict.
+
+## Lane tokens (wave Ha)
+
+### Task T1: tokens, font, icons
+
+- [ ] Add the object colours, sizes and type of 02, 03 and 04 to `tokens.json`; run `pnpm tokens`. The contrast test covers each text pair, in light, dark and high contrast. Build the `PocketHero-Pencil` instance with `pnpm brand`. Add `shopping_bag` to both icon subsets.
+
+### Task T2: the quiet header, everywhere
+
+- [ ] **Failing tests:** under scroll, every header keeps its page's colour, with the 18 fade, at 58; `globals.test.ts` asserts the new rule and no grey. The month keys don't change colour. With the range hidden, the sync icon stays, with its spoken name.
+- [ ] Implement once per platform (the sticky rule; `Screen.tsx`). Check every screen with a header in light and dark, at the top and scrolled.
+
+## Lanes web-parts and android-parts (wave Hb)
+
+One task per part, in this order, the same list on both platforms. Each task: a failing test for its states, roles and spoken names, the part, its kit page entry, then shots in light, dark, high contrast and text at 200 %.
+
+- [ ] **P1** Pocket with pages, figure button, pace row, account rows. Test: both pages one height; a vertical scroll that starts on the pocket scrolls the page; the hidden page is out of the reading order; blank blue has no handler.
+- [ ] **P2** Slip stack. Test: put away only after the save resolves; a failed save leaves the slip with its error; a second tap while saving does nothing; focus goes to the next slip.
+- [ ] **P3** Spending bars, with the open state and the six months. Test: one open at a time; the bar doesn't move when it opens; the level is in the spoken name.
+- [ ] **P4** Tickets, account path, level cards, filled pockets.
+- [ ] **P5** Second action on +. Test: a tap adds; a hold of 380 ms opens; a scroll or a second finger cancels; slide and lift chooses; hover, leave, arrow up, Escape; TalkBack's action; it exists everywhere + does.
+- [ ] **P6** Sheet rows, and the account, payment, pace and purchase sheets' bodies.
+
+Native behaviour is kept where it exists: `<dialog>` and popover on web, `InfoSheet` and `FormSheet` on Android.
+
+## Lanes web-home and android-home (wave Hc)
+
+- [ ] **H1** Compose Home from the parts for the current month, at 320 to 1440 on web and on the phone. Compare side by side with the prototype in light and dark; list every difference.
+- [ ] **H2** Every row of home.md's _States_, each with a test: nothing waiting, several, short, zero, first use, before setup, no line, last day, future, past open, past closed, loading, failed, offline, large text.
+- [ ] **H3** Every row of home.md's _Interactions_. _Tester un achat_: _Ajouter au plan_ opens the line form filled in; _C’est déjà acheté_ logs and can be undone.
+- [ ] **H4** Delete the old hero, pager, banner, upcoming and side pane code, its strings and its tests. No unused export is left.
+- [ ] **H5** e2e (web): home, home-pages, bars, first-load; a full day: confirm a bill, catch up a line, test a purchase, offline then back.
+
+## Lane consumers (wave Hc)
+
+- [ ] **C1** Check-in, setup's last step, restart and the year view show the figure from lane figure. Test: on one budget, Home, the check-in and the year view give the same amount; setup's preview equals Home's after the save.
+- [ ] **C2** Setup's last step lists _Dépenses au fil du mois, encore prévues_ when there are spending lines, so its rows add up.
+- [ ] **C3** The stress script compares the new figure on both apps. Update every e2e spec that names the old amounts.
+
+## Gate
+
+On the exact commit to ship, in a clean worktree:
+
+- [ ] `pnpm verify --docker`, `pnpm motion:check`, `pnpm motion:test`, `pnpm motion:impact --base main`.
+- [ ] Every state shot on web (phone, desktop) and Android, light and dark, beside the prototype. Accessibility checks on each.
+- [ ] Chromium, WebKit and Firefox through Playwright; Safari itself by hand.
+- [ ] Emulator: TalkBack's reading order, text at 130 %, 160 % and 200 %, reduced motion, offline, hold on +, swipe against scroll. A release build, not a debug one.
+- [ ] The owner's phone, with a build installed beside their own app: haptics, the hold, the swipe, predictive back, TalkBack, and the motion branch's open checks.
+- [ ] A copy of realistic data at the size of a year: Home's first paint within today's budget on both platforms.
+
+What can't be checked is written here by name.
+
+## Ship
+
+Each step waits for the owner's word: push; merge into `main`; back up production; deploy; publish the APK; check production. The web and the APK go out together. Going back means deploying the previous commit: there is no migration to undo.
+
+## Motion report
+
+| Interaction | Decision | Web | Android |
+| ----------- | -------- | --- | ------- |
+| `home.pocket.turn-the-page` | New, waiting for approval; retires `home.accounts.swipe`, `select`, `keyboard`, `reorder`, `recap` | not built | not built |
+| `navigation.header.keep-the-page-colour` | Change, waiting for approval; retires `navigation.header.scroll-under-a-top-bar-and-back` | not built | not built |
+| `navigation.add.second-action` | New, waiting for approval | not built | not built |
+| `home.slips.put-away`, `home.slips.bring-forward` | New, waiting for approval; retires `home.banner.*` | not built | not built |
+| `home.objects.press` | New, waiting for approval | not built | not built |
+| `home.lines.open` | New, waiting for approval | not built | not built |
+| `home.balance.*`, `home.bar.*`, `navigation.month.*` | Reused as approved | partial, as recorded | partial, as recorded |
+
+**Checks so far:** `pnpm motion:build`, `motion:check` and `motion:test` pass with the six previews, normal and reduced, light and dark. No device evidence: nothing is built.
+
+## Follow-ups, not in this phase
+
+- Clôture's redesign: explain the difference between the last _Reste à dépenser_ and _Il restait_.
+- Comptes, Plan, Activité and À venir with these parts, starting from the directions in [12-composition.md](../../design/12-composition.md).

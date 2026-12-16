@@ -441,5 +441,97 @@
       "android": "partial"
     },
     "gap": "Verify consecutive saves and sign changes in slow motion and TalkBack on hardware."
+  },
+  {
+    "id": "home.pocket.turn-the-page",
+    "preview": "pocketPages",
+    "action": "Swipe the pocket, choose a dot or use the arrow keys on it",
+    "outcome": "The other page replaces the whole page. The pocket, the dots and everything under it stay fixed",
+    "origin": "own",
+    "web": "custom",
+    "android": "custom",
+    "status": "proposed",
+    "implementation": {
+      "web": "missing",
+      "android": "missing"
+    },
+    "components": ["PocketPager"],
+    "context": "Two pages: the month, then the accounts. A vertical scroll that starts on the pocket scrolls the page. Replaces home.accounts.swipe, select and keyboard on approval.",
+    "access": "The hidden page is out of the reading order. A page change says its name and position.",
+    "interrupt": "A new drag takes the page where it is.",
+    "gap": "Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built."
+  },
+  {
+    "id": "home.slips.put-away",
+    "preview": "slip",
+    "action": "Do what the front slip asks, or press Compris",
+    "outcome": "The slip goes into the pocket and the next one is in front",
+    "origin": "own",
+    "web": "custom",
+    "android": "custom",
+    "status": "proposed",
+    "implementation": {
+      "web": "missing",
+      "android": "missing"
+    },
+    "components": ["SlipStack"],
+    "context": "After the save succeeds. The last slip leaves an empty mouth and the page moves up by its height once it is gone.",
+    "access": "Focus goes to the next slip, or to the figure when none is left. The result is said once.",
+    "interrupt": "Undo puts the slip back in its place, still.",
+    "gap": "Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built."
+  },
+  {
+    "id": "home.slips.bring-forward",
+    "preview": "slip",
+    "action": "Choose a slip behind the front one",
+    "outcome": "It comes to the front and the former one goes behind",
+    "origin": "own",
+    "web": "custom",
+    "android": "custom",
+    "status": "proposed",
+    "implementation": {
+      "web": "missing",
+      "android": "missing"
+    },
+    "components": ["SlipStack"],
+    "haptic": "none",
+    "access": "Focus stays on the chosen slip.",
+    "context": "Nothing is done or lost. The order comes back on the next visit.",
+    "gap": "Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built."
+  },
+  {
+    "id": "home.objects.press",
+    "preview": "objectPress",
+    "action": "Press the figure, a ticket, a path, a level card or a pot",
+    "outcome": "Its sheet or its page opens",
+    "origin": "own",
+    "web": "custom",
+    "android": "custom",
+    "status": "proposed",
+    "implementation": {
+      "web": "missing",
+      "android": "missing"
+    },
+    "components": ["FigureButton", "Ticket", "FilledPocket"],
+    "context": "The response belongs to the object itself. Pace and account rows keep the shared pressed fill.",
+    "gap": "Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built."
+  },
+  {
+    "id": "home.lines.open",
+    "preview": "lineOpen",
+    "action": "Tap a spending line",
+    "outcome": "Its exact figures, last months and two actions open under its bar",
+    "origin": "own",
+    "web": "custom",
+    "android": "custom",
+    "status": "proposed",
+    "implementation": {
+      "web": "missing",
+      "android": "missing"
+    },
+    "components": ["SpendingBar"],
+    "access": "The bar says whether it is open. Focus stays on it.",
+    "interrupt": "A second tap closes from the current height.",
+    "gap": "Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built."
   }
 ]

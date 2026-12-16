@@ -70,6 +70,21 @@
       "haptic": "native",
       "reduced": "Keep the cover opaque. Let Android own the prompt. Reveal only after success.",
       "note": "Illustration of a native handoff. Preserve platform presentation and settings. An in-page simulation stands in for the Android system prompt. No device access."
+    },
+    {
+      "id": "slip",
+      "title": "Slip into the pocket",
+      "trigger": "Do what the slip asks, or choose one behind",
+      "scope": "",
+      "status": "proposed",
+      "curve": "medium",
+      "proposal": "Once saved, the front slip goes down behind the pocket and the next one takes its place. Choosing a slip behind brings it to the front.",
+      "states": ["Waiting", "Saved", "Put away", "Next slip"],
+      "components": ["SlipStack"],
+      "haptic": "CONFIRM",
+      "reduced": "The slip is replaced at once.",
+      "timing": "Down with medium, the next one up with fast",
+      "note": "Only after the save succeeds. Tips have no tick. Undo brings the slip back without travel."
     }
   ]
 }

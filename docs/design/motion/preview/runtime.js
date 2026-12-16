@@ -139,7 +139,7 @@ let reduced = matchMedia("(prefers-reduced-motion: reduce)").matches,
 const active = new Set(),
   widgets = new Set();
 const seconds = (s) =>
-  s.id === "header"
+  s.id === "header" || s.id === "headerQuiet"
     ? "Scroll-linked"
     : s.curve === "spin"
       ? "1 s / turn"
@@ -673,7 +673,7 @@ function drag(ctx, n, axis, move, end) {
 
 /* EXAMPLES */
 const tall = new Set(
-  "expand pager radio keypad validate search select months menu sheet dialog rail header arrival detail balance ink bar over chart year insert remove filter auto highlight reorder skeleton progress code unlock".split(
+  "expand pager radio keypad validate search select months menu sheet dialog rail header arrival detail balance ink bar over chart year insert remove filter auto highlight reorder skeleton progress code unlock pocketPages headerQuiet holdAdd slip objectPress lineOpen".split(
     " ",
   ),
 );

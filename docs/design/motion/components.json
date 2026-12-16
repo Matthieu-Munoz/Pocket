@@ -498,7 +498,7 @@
     ]
   },
   "HomePages": {
-    "guide": "screens/home.md#account-pages",
+    "guide": "screens/home.md#accounts-in-the-pocket",
     "owners": {
       "web": "apps/web/src/ui/home/home-pages.tsx",
       "android": "apps/mobile/src/ui/home/HomePages.tsx"
@@ -508,5 +508,61 @@
       "apps/web/e2e/home-pages.spec.ts",
       "apps/mobile/src/ui/home/HomePages.test.tsx"
     ]
+  },
+  "PocketPager": {
+    "guide": "components/pocket-objects.md#pocket-with-pages",
+    "owners": {
+      "web": "apps/web/src/ui/home/hero-card.tsx",
+      "android": "apps/mobile/src/ui/home/HomeHero.tsx"
+    },
+    "rules": "Today's pocket. The shared `ui/objects` owner joins when it is built."
+  },
+  "FigureButton": {
+    "guide": "components/pocket-objects.md#figure-button",
+    "owners": {
+      "web": "apps/web/src/ui/home/hero-motion.tsx",
+      "android": "apps/mobile/src/ui/home/HomeHero.tsx"
+    },
+    "rules": "[Signature](#the-signature-moment-the-number-settles). The shared `ui/objects` owner joins when it is built."
+  },
+  "SlipStack": {
+    "guide": "components/pocket-objects.md#slip",
+    "owners": {
+      "web": "apps/web/src/ui/home/home-banner.tsx",
+      "android": "apps/mobile/src/ui/home/HomeChrome.tsx"
+    },
+    "rules": "Today's banner. The shared `ui/objects` owner joins when it is built."
+  },
+  "SpendingBar": {
+    "guide": "components/pocket-objects.md#spending-bar",
+    "owners": {
+      "web": "apps/web/src/ui/home/home-screen.tsx",
+      "android": "apps/mobile/src/ui/home/HomeRows.tsx"
+    },
+    "rules": "Today's line rows. The shared `ui/objects` owner joins when it is built."
+  },
+  "Ticket": {
+    "guide": "components/pocket-objects.md#ticket",
+    "owners": {
+      "web": "apps/web/src/ui/home/upcoming-row.tsx",
+      "android": "apps/mobile/src/ui/home/HomeRows.tsx"
+    },
+    "rules": "Today's upcoming rows. The shared `ui/objects` owner joins when it is built."
+  },
+  "FilledPocket": {
+    "guide": "components/pocket-objects.md#filled-pocket",
+    "owners": {
+      "web": "apps/web/src/ui/home/home-screen.tsx",
+      "android": "apps/mobile/src/ui/home/HomeScreen.tsx"
+    },
+    "rules": "New on Home. The shared `ui/objects` owner joins when it is built."
+  },
+  "AddSecondAction": {
+    "guide": "components/pocket-objects.md#second-action",
+    "owners": {
+      "web": "apps/web/src/ui/system/add-button.tsx",
+      "android": "apps/mobile/src/ui/system/AddButton.tsx"
+    },
+    "rules": "Today's Add and its tooltip."
   }
 }

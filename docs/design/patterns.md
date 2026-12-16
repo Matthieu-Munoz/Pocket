@@ -262,7 +262,7 @@ Saving keeps nothing on Add. The next open starts empty with fresh defaults; no 
 
 - The amount area is announced as _Montant, 12 euros 40_ (not "12 virgule 40"). Each key has a label (_Virgule_, _Effacer_; long-press action _Tout effacer_).
 - The line chips are a single-select group; selection is announced (_Courses, sélectionnée_).
-- After saving on Home, a polite announcement reads the new figure: _Reste à dépenser : 773 euros 25_ (785,65 € before the 12,40 € expense) (Home's live region, see [Hero amount](components/pocket-components.md#hero-amount)).
+- After saving on Home, a polite announcement reads the new figure when it moved: _Reste à dépenser, 495 euros 45_ (507,85 € before a 12,40 € expense with no line). An expense its line had planned doesn't move it: only _Dépense enregistrée_ is said ([home.md](screens/home.md#accessibility)).
 
 ---
 
@@ -378,7 +378,7 @@ Thresholds from [06-motion-haptics.md](06-motion-haptics.md#loading):
 
 - Skeletons are static `surfaceContainerHigh` blocks shaped like the real component: for a [Transaction row](components/pocket-components.md#transaction-row), a 40dp circle, two text bars (60% and 35% of the text width, `corner.small`) and a right-aligned amount bar. Never shimmer, never pulse.
 - Show as many skeleton rows as fit the viewport, at most eight.
-- **Never skeleton a number with a fake value.** The hero never shows `0,00 €` while loading: it shows a block the height of `amount.hero` and the label _Reste à dépenser_ above it. A wrong number for 400 ms is worse than no number.
+- **Never skeleton a number with a fake value.** The hero never shows `0,00 €` while loading: it shows a block the size of the figure under its label. A wrong number for 400 ms is worse than no number.
 - Both apps read the device's store, so a sync never shows a skeleton: figures change in place. Skeletons appear only while the store opens (at launch, and on the web until the browser has its key) and on a new device until its first sync has brought the budget.
 - Day headers, section titles and the header (or the top app bar on a pushed screen) are real from the first frame; only the data is skeleton.
 
@@ -442,7 +442,7 @@ What works offline:
 
 **When it sends.** After each write (if online), when connectivity returns, when the app comes to the foreground, and on pull to refresh (Android). Several writes to one record before a send go as one. A record is sent with its id and clock, so a resend is never a duplicate. Each send also pulls what the other devices wrote since the last one and merges it.
 
-**Retries.** Network failures retry with backoff (about 5 s, 30 s, 2 min) and then wait for the next trigger. They don't count as failures: the status stays _hors ligne_, with the count. The server refusing a record is a failure: that record stops, the others continue. An expired session stops sending until the person signs in again, with Home's banner _Reconnecte-toi pour synchroniser_ ([sign-in.md](screens/sign-in.md)); sync turned off on another device shows that device's screen ([sync.md](screens/sync.md#the-other-phones-afterwards)).
+**Retries.** Network failures retry with backoff (about 5 s, 30 s, 2 min) and then wait for the next trigger. They don't count as failures: the status stays _hors ligne_, with the count. The server refusing a record is a failure: that record stops, the others continue. An expired session stops sending until the person signs in again, with Home's slip _Reconnecte-toi_ ([sign-in.md](screens/sign-in.md)); sync turned off on another device shows that device's screen ([sync.md](screens/sync.md#the-other-phones-afterwards)).
 
 ### Pending markers on rows
 
@@ -465,7 +465,7 @@ The [Sync status](components/pocket-components.md#sync-status) component (_Synch
 | Sending (over 300 ms)   | `sync` _envoi…_                         | _Synchronisation…_                                   | Nothing                                                    |
 | Failed                  | `sync_problem` _3 non envoyées_         | _3 opérations n’ont pas pu être envoyées._           | Sheet _Pas encore envoyées_ listing them, with _Réessayer_ |
 
-Failures use `error` color on the icon only; the words stay `onSurfaceVariant`. Failed also keeps the Home banner. There's no notification for sync state.
+Failures use `error` color on the icon only; the words stay `onSurfaceVariant`. Failed also keeps its slip on Home. There's no notification for sync state.
 
 **Records this device can't read.** A record another device wrote with a newer version of the app, or one of an older key that a restored copy brought back, is kept aside (quarantine), never shown and never lost. The status sheet says so above _Réessayer_, `info` _3 éléments ne peuvent pas être lus sur cet appareil. Ils sont gardés de côté._ A newer one applies after the update; an older key's can't be opened by any update, so the line promises none.
 
@@ -657,7 +657,7 @@ When Home, Activité or Plan shows a month other than the current one, the [back
 | Month                                                      | Looks                                                                                                                                                                                                                                                                                                                    | Can do                                                                                                                                                                                                    |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Current** (open)                                         | Ink for actuals, pencil for plan, as everywhere                                                                                                                                                                                                                                                                          | Everything                                                                                                                                                                                                |
-| **Past, not closed** (the previous month before its close) | Like current, plus the banner _Novembre est terminé_ / _Clôture-le en 10 secondes._ with _Clôturer_                                                                                                                                                                                                                      | Everything, plus close                                                                                                                                                                                    |
+| **Past, not closed** (the previous month before its close) | Its own night pocket, plus the slip _Novembre est terminé_ / _Clôture-le en 10 secondes._ with _Clôturer_                                                                                                                                                                                                                      | Everything, plus close                                                                                                                                                                                    |
 | **Closed**                                                 | The name is followed by a filled `task_alt`; no _Clôturé_ line in the header (the month list and the spoken label say _clôturé_). Plan amounts are read-only (from the snapshot). Actuals are ink.                                                                                                                       | Edit and add transactions (they carry, see [Editing in a closed month](#editing-in-a-closed-month)). _Rouvrir_ in the overflow menu (only the most recently closed month; see [Month close](#reopening)). |
 | **Future**                                                 | The month name in pencil; everything in pencil: planned amounts only, slanted, no actual column. The note _Mois à venir : seulement le plan._ is the first line of the content (Android) or sits under the dates (web), like _Modifié après clôture_ ([Month switcher](components/pocket-components.md#month-switcher)). | Change plan amounts for this month (overrides), edit lines                                                                                                                                                |
 
@@ -685,7 +685,7 @@ The rules that keep principle 3 true on every screen: _plan and actual never sha
 | A closed month's snapshot actuals                              | Future months, coming months, projections of pots and loans              |
 |                                                                | _Marge prévue_                                                           |
 
-**Mixed figures.** _Reste à dépenser_, _par jour_ and _cette semaine_ combine actuals with the plan of what's still due. They describe the present state, so they are ink. Coming months' margins are entirely planned, so they are pencil.
+**Mixed figures.** _Reste à dépenser_, _par jour_ and _jusqu’à dimanche_ combine actuals with the plan of what's still due. They describe the present state, so they are ink. Coming months' margins are entirely planned, so they are pencil.
 
 ### Rules
 
@@ -706,7 +706,7 @@ Slant and color are invisible to screen readers, so the words carry it:
 - Due row: _Électricité, 68 euros prévus, à valider aujourd’hui._
 - Year grid cell, current month: _Décembre, Sorties, réel 80 euros, prévu 60 euros._
 - Coming month: _Février 2027, marge prévue 597 euros 35._
-- Hero: _Reste à dépenser : 785 euros 65, jusqu’au 4 janvier._
+- Home's figure: _Reste à dépenser, 507 euros 85._
 
 These descriptions are built from the same data as the visible text, not maintained separately. See [10-accessibility.md](10-accessibility.md).
 
@@ -723,47 +723,46 @@ Principle 8: overspending is information, not an alarm. Uses [Line progress](com
 | Line over its monthly plan          | Progress bar full in the group accent up to a taller plan mark, then the overspend segment beyond it: the ink hatch (`pocket.over` on `pocket.overTrack`), taller than the bar; the tag `+20 €` before _sur 60 €_ | _20 € de plus que prévu_ under the bar, in ink at weight 600 after a hatch swatch                                                                             |
 | Weekly line over this week's amount | Same, on the weekly bar; the tag `+8 €` before _sur 35 €_                                                                                                                                                         | _8 € de plus cette semaine_                                                                                                                                   |
 | Line exactly on plan                | Full bar, no hatch, no tag                                                                                                                                                                                        | _Tout est dépensé_                                                                                                                                            |
-| _Reste à dépenser_ at zero          | The highlighter fades out; figure in ink                                                                                                                                                                          | _Plus rien à dépenser jusqu’au 4 janvier._                                                                                                                    |
-| _Reste à dépenser_ negative         | A hatched swipe (`pocket.onBrand` stripes and outline) replaces the yellow one; figure in `pocket.onBrand` with `−`                                                                                               | _48 € de plus que le plan ce mois-ci._ (weight 600), naming its biggest contributor as a link (_…, dont 942,50 € hors plan._) + _Prendre sur une autre ligne_ |
+| _Reste à dépenser_ at zero          | No stroke; the figure in `pocket.onBrand` | _Ton plan utilise tout le budget._ |
+| The month falls short               | A hatched stroke replaces the yellow one; the amount is positive, the label says what it is | _Il manque_ _52,15 €_, _pour tenir ton plan jusqu’au 4 janvier_, and the slip _Le mois est trop juste_ with _Choisir_ |
+| A line on Home                      | Its bar loses its colour: ink hatching and an outline | _dépassé_; open: _20 € de trop, 80 € sur 60 €_ and _Rattraper_ |
 
 Never: red, the `warning` icon, a dialog, a notification, a badge, a shake, the group color changing. The line's position in the list doesn't change either.
 
 ### Where the action is
 
-_Prendre sur une autre ligne_ (`swap_vert`) appears:
+- On Home, in an overspent line's open bar (_Rattraper_), and on the slip _Le mois est trop juste_ (_Choisir_).
+- In the line detail of any spending line, always, as _Prendre sur une autre ligne_ (`swap_vert`); in an over line's overflow on web and its long-press menu on Android, in the lists that keep [line rows](components/pocket-components.md#line-row).
 
-- in the line detail of any spending line, always (not only when over);
-- on Home, as a text button under the hero when _Reste à dépenser_ is zero or negative;
-- in a line row's overflow on web and its long-press menu on Android, for spending lines that are over.
+### What a move changes
 
-### One pool, so be exact about what moves
+_Reste à dépenser_ is what remains once every line has used its plan ([../spec/02-concepts.md](../spec/02-concepts.md#left-to-spend-this-month-one-pool)). So:
 
-_Reste à dépenser_ is one pool: spending lines' plans are a guide and don't lock money ([../spec/02-concepts.md#left-to-spend-this-month-one-pool](../spec/02-concepts.md#left-to-spend-this-month-one-pool)). So moving money between two spending lines **rebalances the guides but doesn't change _Reste à dépenser_**. Only taking from a savings line that isn't settled yet (saving less this month) raises it. The sheet says which, so the action never promises more than it does.
+| Taken from                          | Given to                   | _Reste à dépenser_                              |
+| ----------------------------------- | -------------------------- | ----------------------------------------------- |
+| A line with room                    | An overspent line          | Goes up by the amount that covers the overspend |
+| A line with room                    | Nothing: the month is short | Goes up by the amount                           |
+| A line with room                    | Another line with room     | Doesn't move                                    |
+| A savings line not settled yet      | Any of them                | Goes up by the amount                           |
 
 ### The move-money flow
 
-1. Open _Prendre sur une autre ligne_. The [Move money sheet](components/pocket-components.md#move-money-sheet) opens (Android: modal bottom sheet; web: dialog at medium and up).
-2. The target is the line the action came from (from the hero: the shortfall itself, no target line). The amount is prefilled with the overspend (_20 €_) or, from a negative hero, the shortfall (_48 €_).
-3. Sources come in two sections, each with a sentence that says what it does: _Dépenses au fil du mois_ (_Ne change pas le reste à dépenser._), spending lines with room this month, largest room first, shown as _105 € disponibles_ in pencil; then _Épargne pas encore versée_ (_Augmente le reste à dépenser d’autant._), savings lines due this month and not settled. Bill lines are not sources (someone else sets their amount). A weekly line can be a source or a target: its room is this month's plan (its month base, weekly × the times its day falls in the month, or × days ÷ 7 with no day, plus any extra already moved) minus what's spent this month. From a negative hero only the savings section shows, because moving between spending lines can't change the one pool.
-4. The source with the most room is preselected. If it has less room than the amount, the amount is capped to that room and the button says so.
-
-   Example, Sorties 20 € over on 10 December: _Cadeaux_ 105 € disponibles (preselected), _Courses_ 90,70 € (155 € this month minus 64,30 €), _Carburant_ 30 €, _Animaux_ 27,10 €, _Coiffeur_ 25 €; then, under _Épargne pas encore versée_, _Provision assurance auto_ 29,17 €.
-
-5. The button carries the whole action: _Prendre 20 € sur Cadeaux_.
-6. Pocket writes two **month overrides** for the current budget month: the source's planned amount minus the amount, the target's plus the amount. If either line already has an override this month, it's adjusted rather than duplicated.
-7. The sheet closes; the bars animate to their new lengths (standard spring, no overshoot); snackbar _20 € pris sur Cadeaux pour Sorties_ with _Annuler_ (removes both overrides, or restores their previous values).
+1. _Rattraper_ or _Choisir_ opens the [Move money sheet](components/pocket-components.md#move-money-sheet), its title naming what is missing: _Rattraper 20 €_, _Trouver 52,15 €_.
+2. It lists the spending lines with room this month, largest first (Sorties 20 € over on 10 December: _Cadeaux_ 105 €, _Courses_ 90,70 €, _Carburant_ 30 €, _Animaux_ 27,10 €, _Coiffeur_ 25 €), then savings not settled yet (_Provision assurance auto_ 29,17 €). A weekly line's room is this month's plan minus what was spent this month.
+3. One tap takes what is missing, or what the line has. Pocket writes **month overrides** for this budget month: the source minus the amount, the target plus the amount. An existing override is adjusted, not doubled.
+4. The sheet closes, the bars take their new lengths, the figure settles; snackbar _20 € pris sur Cadeaux_ with _Annuler_, which puts the previous values back.
 
 Edge cases:
 
-- A move can't push the source into overspend: its room is planned minus spent, and the amount is capped at that.
-- A weekly line as source or target: the move writes an **extra amount for this month** on the line ([../spec/02-concepts.md](../spec/02-concepts.md#weekly-lines)); the weekly amount itself doesn't change. The extra shows on the current week's bar (_8 € de plus cette semaine_ becomes _Tout est dépensé_), and later weeks keep their usual figure.
-- A closed month can't move money: the plan is a snapshot. Future months can (it's a plan edit), with the same sheet and the month in its title: _Prendre sur une autre ligne en janvier_.
-- Offline it works as any write, on both apps: saved in the device's store and sent later.
-- If _Reste à dépenser_ is negative and no savings line is unsettled, the sheet says _Aucune épargne à décaler ce mois-ci. Tu choisiras quoi faire du reste à la clôture._ The month close offers _Couvrir avec une poche_ later.
+- A move can't push the source into overspend: it stops at the line's room.
+- A weekly line as source or target: the move writes an **extra amount for this month** on the line ([../spec/02-concepts.md](../spec/02-concepts.md#weekly-lines)); the weekly amount itself doesn't change.
+- A closed month can't move money: the plan is a snapshot. Future months can (it's a plan edit), from the line's detail, with the month in the title: _Prendre sur une autre ligne en janvier_.
+- Offline it works as any write, on both apps.
+- Nothing to take from: _Aucune ligne n’a de reste ce mois-ci. Tu choisiras quoi faire à la clôture._ The month close offers _Couvrir avec une poche_ later.
 
 ### Accessibility
 
-Overspend is stated in the line's description (_Sorties, 80 euros dépensés sur 60 prévus, 20 euros de plus que prévu._), never conveyed by the hatch alone. Each source's spoken label says what it does (_ne change pas le reste à dépenser_ / _augmente le reste à dépenser_), and the button label carries the full action.
+Overspend is stated in the line's description (_Sorties, 80 euros dépensés sur 60 prévus, 20 euros de plus que prévu._), never conveyed by the hatch alone. Each source's name carries the full action: _Prendre 20 euros sur Cadeaux, 105 euros disponibles_.
 
 ---
 
@@ -773,7 +772,7 @@ Dated lines (bills, income, savings) on their day ([../spec/02-concepts.md#lines
 
 ### Before the due day
 
-Every unsettled dated line of the month appears in Home's _À venir ce mois-ci_ (Android: Home section; web: Home side pane) as an Upcoming row: pencil amount, dashed outline, relative date (_Demain_, _Le 15_), and `bolt` (automatic) or `schedule` (_À valider_). It counts at its planned amount in _Reste à dépenser_ until settled.
+Every unsettled dated line of the month is a [Ticket](components/pocket-objects.md#ticket) in Home's _À venir_: its day, pencil amount, and _automatique_ with `bolt` or _à valider_ with `schedule`. Dense lists (check-in, close) use the [Upcoming row](components/pocket-components.md#upcoming-row). It counts at its planned amount in _Reste à dépenser_ until settled.
 
 ### Automatic: logs itself
 
@@ -784,18 +783,18 @@ Every unsettled dated line of the month appears in Home's _À venir ce mois-ci_ 
 
 ### À valider: waits for one tap
 
-1. On the due day, the Upcoming row's relative date becomes _Aujourd’hui_ and its trailing action reads _Valider_ (text button, [Upcoming row](components/pocket-components.md#upcoming-row)). Before the due day, _Valider_ is in the row's menu (validating early is allowed: the salary that came on the 3rd).
-2. Tap _Valider_. A sheet (Android) or popover (web) opens with:
+1. On the due day, the ticket leaves _À venir_ and the item becomes a [Slip](components/pocket-objects.md#slip) on the pocket, with _Valider_. Before the due day, _Valider_ is in the ticket's sheet (validating early is allowed: the salary that came on the 3rd).
+2. Tap _Valider_. The sheet _Montant de la facture_ opens (income: _Montant reçu_; savings: _Montant versé_) with:
    - _Montant réel_, prefilled with the planned amount, focused, the keyboard up (Android: the decimal keyboard);
    - _Prévu : 68 €_ in pencil under it;
    - _Date_: the due date if it's today or past, today if validating early;
    - _Compte_: the line's default account;
    - _Compte pour_, shown only when the counts-for rule applies or the date is in another month (see below);
    - _Valider_ (primary button) and _Annuler_.
-3. _Valider_ with the amount unchanged is the common case: one more tap. `CONFIRM` haptic, the sheet closes, the row turns from dashed pencil to solid ink with the [due-confirmed motion](06-motion-haptics.md#other-changes), then leaves _À venir_ (the row collapses). Snackbar: _Électricité validée : 71,20 €_ with _Annuler_.
-4. The row's menu also has _Pas ce mois-ci_: the occurrence is skipped (a month override to zero), with undo.
+3. _Valider_ with the amount unchanged is the common case: one more tap. `CONFIRM` haptic, the sheet closes, the slip goes down into the pocket (elsewhere the row turns from pencil to ink with the [due-confirmed motion](06-motion-haptics.md#other-changes) and collapses). Snackbar: _Électricité validée : 71,20 €_ with _Annuler_.
+4. The slip's detail, the ticket's sheet and the row's menu also have _Pas ce mois-ci_: the occurrence is skipped (a month override to zero), with undo.
 
-Past due and still not validated: the row stays in _À venir_ with the date in plain words (_Le 5_), sorted first. No "late" label, no color change, no reminder in v1. It keeps counting at the planned amount. The month close asks about it (see [Month close](#month-close)).
+Past due and still not validated: the slip stays, the oldest first, with the date in plain words (_68 € prévus le 5_). No "late" label, no color change, no reminder in v1. It keeps counting at the planned amount. The month close asks about it (see [Month close](#month-close)).
 
 ### Income early or late, and the counts-for rule
 
@@ -842,7 +841,7 @@ From Add with _Payé avec la poche…_ (see [Adding an expense](#paid-from-a-pot
 ### Where pending transfers live
 
 - **Comptes**: a section _Virements à faire_ at the top when there are any, with their count, one row per transfer: the source and destination avatars with an arrow, the amount in pencil, the direction as the title (_Poche Voyage vers Compte courant_ or the reverse), why it exists and since when (_Pour Billets de train, payé avec la poche · depuis le 1er déc._), then _Ignorer_ and _C’est fait_ ([Pending transfer row](components/pocket-components.md#pending-transfer-row)).
-- **Home**: the pending-transfers banner; with one transfer it carries the row's two buttons, so it can be settled without leaving Home ([../screens/home.md](screens/home.md#banners)).
+- **Home**: one slip per transfer, _Reprendre 180 €_ with _C’est fait_; _Ignorer_ is in its detail ([screens/home.md](screens/home.md#what-waits)).
 - **The pot's detail**: its _à reprendre_ line, with the rows.
 - **Navigation**: a numeric badge on _Comptes_ while any are pending, on the dock's _Comptes_ tab, the rail and the web sidebar ([components/system-components.md#badges](components/system-components.md#badges)). No notification.
 
@@ -888,10 +887,10 @@ The monthly habit that makes the plan real. Target: about 10 seconds when nothin
 ### Entry
 
 - The month-close notification on the first day of the next budget month (see [Notifications](#notifications)): _Novembre est terminé_ / _Clôture-le en 10 secondes._
-- On Home, at the top of the page until it's done: the banner _Novembre est terminé_ / _Clôture-le en 10 secondes._ with _Clôturer_ (accessible name _Clôturer novembre_). Calm: no badge, no color, and Home works normally around it.
-- In Plan or Activity on that month: the same banner as the first line of the content, under the month strip.
+- On Home until it's done: the slip _Novembre est terminé_ / _Clôture-le en 10 secondes._ with _Clôturer_ (accessible name _Clôturer novembre_). Calm: no badge, no color, and Home works normally around it.
+- In Plan or Activity on that month: the same words and button as the first row of the content, under the month strip.
 
-A month can be closed once its last day has passed. Months close in order: if two months are waiting (a missed close), the older one is offered first, and the newer one's banner says _Clôture d’abord octobre._
+A month can be closed once its last day has passed. Months close in order: if two months are waiting (a missed close), the older one is offered first, and the newer one's slip says _Clôture d’abord octobre._
 
 ### The flow
 
@@ -965,7 +964,7 @@ _Point de la semaine_: a short weekly review that replaces envelope rituals ([..
 ### Entry
 
 - The weekly notification (default Sunday 19:00, set in _Réglages_): _Le point de la semaine_ / _Fais le point sur ta semaine. Des dépenses hors plan sont à ranger._
-- Home's banner _Le point de la semaine_ / _189 € dépensés cette semaine._ with _Faire le point_, from the reminder time until the end of Monday if not done.
+- Home's slip _Point de la semaine_ / _3 dépenses à ranger_ (or _189 € dépensés_) with _Commencer_, from the reminder time until the end of Monday if not done.
 - _Faire le point_ in Activité's `more_vert` menu (Android) and its page header (web), any day.
 - Nothing nags if it's skipped. No streaks, no "you missed last week".
 
@@ -973,13 +972,13 @@ _Point de la semaine_: a short weekly review that replaces envelope rituals ([..
 
 One scrolling page, not a wizard: every section is optional and can be done in any order. Android: full screen pushed over Home. Web: reading page (720px). Sections with nothing to show are omitted. Figures below are the example's, dimanche 13 décembre at 19:05, week of 7 → 13 décembre.
 
-1. **Cette semaine**. Total spent this week (Monday to today) in `amount.title`, ink: 189,00 €. Then each weekly line with its week bar ([Line progress](components/pocket-components.md#line-progress)): _Courses_ 34,50 € sur 35 €. Then the month in one line: _Reste à dépenser en décembre_ 765,75 €, _33,29 € par jour jusqu’au 4 janvier_. The week can straddle two budget months; this section shows the whole week, as Home does.
+1. **Cette semaine**. Total spent this week (Monday to today) in `amount.title`, ink: 189,00 €. Then each weekly line with its week bar ([Line progress](components/pocket-components.md#line-progress)): _Courses_ 34,50 € sur 35 €. Then the month in one line: _Reste à dépenser en décembre_ 500,45 €, _21,75 € par jour jusqu’au 4 janvier_. The week can straddle two budget months; this section shows the whole week, as Home does.
 2. **Hors plan à ranger**. Unplanned expenses from this week (_Pharmacie_ 7,40 €, _Boulangerie_ 4,20 €). Each row has suggestion chips, the two most used spending lines by name then _Autre…_ (the [Line picker](components/pocket-components.md#line-picker)), as [weekly-check-in.md](screens/weekly-check-in.md) shows; tapping one assigns the line at once (works offline on Android, queued): the row shows _Rangée dans Courses_ with _Annuler_ inline, then collapses. Leaving them unplanned is fine; there's no "skip" button to press.
 3. **La semaine prochaine**. Bills and income due from next Monday to Sunday, as Upcoming rows (pencil, dashed), with _Valider_ on items that are already due (_Netflix_ 13,49 € and _Prêt étudiant_ 95 €, le 15).
 4. **Solde du compte courant**. Optional balance check: Pocket's balance in ink (_Solde dans Pocket_ 1 395,16 €), and _Corriger le solde_ which expands an amount field _Solde affiché par ta banque_ in place. Saving records the adjustment with the 09 snackbar. Needs a connection on Android (_Disponible en ligne_ offline).
 5. A one-line note if a closed month was modified after close this week (see [Month close](#late-transactions-after-close)).
 
-Bottom of the page: _Terminer_ marks the week's check-in as done (Home's banner goes away) and returns to where it was opened. Opening it again is harmless.
+Bottom of the page: _Terminer_ marks the week's check-in as done (Home's slip goes away) and returns to where it was opened. Opening it again is harmless.
 
 ### Accessibility
 
@@ -1016,7 +1015,7 @@ _Premiers pas_: from nothing to a working month in about ten minutes ([../spec/0
 5. **Lignes**: the plan, with a running _Marge prévue_ ([§ Step 5](screens/setup.md#step-5-lines)).
 6. **À venir**: what is still to come this month, from today's balances ([§ Step 6](screens/setup.md#step-6-what-is-still-to-come)).
 
-**Finish: _Commencer_.** Home opens with its [screen arrival](06-motion-haptics.md#screen-arrival), which swipes the hero's highlighter in for the first time (no roll). On Android, the notification explanation follows (see [Notifications](#permission)).
+**Finish: _Commencer_.** Home opens with its [screen arrival](06-motion-haptics.md#screen-arrival), which draws the figure's stroke in for the first time (no roll), and its three [first-use tips](screens/home.md#first-use). On Android, the notification explanation follows (see [Notifications](#permission)).
 
 ### Rules
 

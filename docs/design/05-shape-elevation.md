@@ -10,7 +10,7 @@ Material 3 Expressive corner tokens, used as they are.
 | `corner.extraSmall`          | 4      | Tooltips, the text-box highlighter on small text, chart bars (top corners only)                                                                                                                                                                   |
 | `corner.small`               | 8      | Chips, menu items, web table selection, snackbar, skeleton text lines                                                                                                                                                                             |
 | `corner.medium`              | 12     | Text fields and the whole field family except search (select, date, amount, notes), menu containers, the pending transfer row, the month keys                                                                                                     |
-| `corner.large`               | 16     | Keypad keys (squares that read as keys under a press base), the top corners of the pocket cards (hero card, pot tiles), Home banners, leftover choice cards, grouped settings blocks                                                              |
+| `corner.large`               | 16     | Keypad keys (squares that read as keys under a press base), the top corners of the pocket cards (hero card, pot tiles), leftover choice cards, grouped settings blocks                                                              |
 | `corner.largeIncreased`      | 20     | Unused since the rebrand (it was the pressed shape of medium buttons and the save key), reserved                                                                                                                                                  |
 | `corner.extraLarge`          | 28     | Dialogs, bottom sheet top corners, the Add screen's keypad panel top corners                                                                                                                                                                      |
 | `corner.extraLargeIncreased` | 32     | Unused, reserved                                                                                                                                                                                                                                  |
@@ -28,7 +28,7 @@ Rules:
 
 Pocket's signature shape: an **arch turned upside down**, flat at the top with rounded corners, straight sides, and a rounded bottom, like a pocket. Since the rebrand it is used boldly, on everything that holds money or puts money in (D27):
 
-1. **The Home hero card**: an _Encre_ pocket (`pocket.brand`), the screen's one brand surface ([Hero amount](components/pocket-components.md#hero-amount)).
+1. **Home's pocket**: an _Encre_ pocket (`pocket.brand`), the screen's one brand surface, holding the figure and its pages ([Pocket with pages](components/pocket-objects.md#pocket-with-pages)). Dashed for a month ahead, night blue for a past one.
 2. **Pot tiles and pot avatars**: the tile is a white pocket card (`pocket.object`); the avatar is a brand pocket in the group's `fill` at every size (40dp, 32dp `size.avatarDense`, 24dp `size.avatarChip`).
 3. **The Add button**: the 56dp brand pocket beside the navigation dock on Android and web compact (on all four tabs), the rail's button at web medium, the sidebar button at expanded: an _Encre_ pocket with the _Surligneur_ bar across its top, the app icon as a button ([Add button](components/pocket-controls.md#add-button)).
 4. **Empty states**: a large pocket in the context's color (a group `fill`, or `pocket.brand`) with one Material Symbol inside ([Empty state](components/pocket-components.md#empty-state)).
@@ -43,9 +43,11 @@ One function draws every pocket on both platforms: `pocketPath({ width, height, 
 | Proportion       | Where                                                 | Values                                                                                                                                                                                                                                                                               |
 | ---------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | The brand pocket | Avatars, the Add button, empty states, the mark       | A square with `depth = width / 2` and `topRadius ≈ 0.14 × width`: on a 100 box, `topRadius` 14.142 and `depth` 50 (the shared test's reference path)                                                                                                                                 |
-| The pocket card  | The hero card, pot tiles, the wide sidebar Add button | `topRadius` `corner.large` (16dp; 12 on the 48px sidebar button), and a shallow arc: about a quarter of the card's height (the shared test's 300 × 160 card has `depth` 40). The curve must leave room for three lines of content above it; content never sits in the arc's corners. |
+| The pocket card  | Pot tiles, the wide sidebar Add button | `topRadius` `corner.large` (16dp; 12 on the 48px sidebar button), and a shallow arc: about a quarter of the card's height (the shared test's 300 × 160 card has `depth` 40). The curve must leave room for three lines of content above it; content never sits in the arc's corners. |
 
-The exact curve of the hero card is the builder's, from these rules, not a literal half-circle.
+Home's pocket has its own proportion: `topRadius` 18 and `depth` 42 whatever its height, so it doesn't change shape when its content does. A [filled pocket](components/pocket-objects.md#filled-pocket) is 82 × 64 with `topRadius` 10 and `depth` 30. Nothing is drawn along the arc: no line, no stitching, no border (a month ahead's dashed outline excepted).
+
+Two more shapes belong to objects only: the **ticket** (two half-circles of 5 cut where the stub meets the body) and the **slanted end** of a level (5, bottom to top), a highlighter lifted off the paper.
 
 ## Press base
 

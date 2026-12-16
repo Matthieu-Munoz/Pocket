@@ -5,14 +5,27 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-319 approved interactions across 18 areas. 62 registered components.
+319 approved interactions across 18 areas. 69 registered components.
 
 - web — 0 verified, 39 partial, 0 missing, 238 unverified.
 - android — 0 verified, 39 partial, 0 missing, 249 unverified.
 
 ## Outside the backlog
 
+- holdAdd · proposed · A short tap still adds an expense. The rest of the page dims under the action on touch only.
+- objectPress · proposed · Android has no hover: a ticket and a pot show their ripple. Scrolling cancels the press.
 - visibility · study · A standalone symbol study. The shipped recovery grid displays the words immediately.
+- pocketPages · proposed · Replaces Account pages once approved. Both pages take the height of the taller one.
+- headerQuiet · proposed · Replaces Scrolling header once approved. No grey bar, shadow or line, on every screen.
+- lineOpen · proposed · The bar never changes height, place or length by opening. The page keeps its scroll position.
+- slip · proposed · Only after the save succeeds. Tips have no tick. Undo brings the slip back without travel.
+- navigation.header.keep-the-page-colour · proposed · Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built.
+- navigation.add.second-action · proposed · Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built.
+- home.pocket.turn-the-page · proposed · Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built.
+- home.slips.put-away · proposed · Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built.
+- home.slips.bring-forward · proposed · Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built.
+- home.objects.press · proposed · Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built.
+- home.lines.open · proposed · Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built.
 
 ## Screen index
 
@@ -520,6 +533,22 @@ The control stays flat and explains availability
 - Android feedback — none
 - Interruption — Keep the final state. Do not start a timeline.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
+
+<a id="sample-holdAdd"></a>
+
+## Second action behind Add
+
+[Play holdAdd](../motion-library.html#sample-holdAdd) · proposed · spatial-fast · Add → Held → On the second action → Closed
+
+A short tap still adds an expense. The rest of the page dims under the action on touch only.
+
+<a id="sample-objectPress"></a>
+
+## Pressing an object
+
+[Play objectPress](../motion-library.html#sample-objectPress) · proposed · spatial-fast · Rest → Hover → Press → Release or cancel
+
+Android has no hover: a ticket and a pot show their ripple. Scrolling cancels the press.
 
 <a id="sample-tick"></a>
 
@@ -3330,6 +3359,22 @@ Retain selection by ID. With one page omit controls. No budget or list animation
 - Interruption — Keep the final state. Do not start a timeline.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>) · [home-pages.spec.ts](<../../../apps/web/e2e/home-pages.spec.ts>) · [HomePages.test.tsx](<../../../apps/mobile/src/ui/home/HomePages.test.tsx>)
 
+<a id="sample-pocketPages"></a>
+
+## Pocket pages
+
+[Play pocketPages](../motion-library.html#sample-pocketPages) · proposed · spatial-default · The month → The accounts → Return
+
+Replaces Account pages once approved. Both pages take the height of the taller one.
+
+<a id="sample-headerQuiet"></a>
+
+## Quiet header
+
+[Play headerQuiet](../motion-library.html#sample-headerQuiet) · proposed · effects-default · At top → Compact → Restored
+
+Replaces Scrolling header once approved. No grey bar, shadow or line, on every screen.
+
 <a id="sample-dialog"></a>
 
 ## Confirmation dialog
@@ -4717,6 +4762,14 @@ Move focus between cells. The selected cell identifies its destination in Plan o
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+
+<a id="sample-lineOpen"></a>
+
+## Open a spending line
+
+[Play lineOpen](../motion-library.html#sample-lineOpen) · proposed · standard-spatial-default · Closed → Open → Another line → Closed
+
+The bar never changes height, place or length by opening. The page keeps its scroll position.
 
 <a id="sample-insert"></a>
 
@@ -6115,6 +6168,14 @@ Keep the cover opaque. Never reveal underlying content or change the switch.
 - Android feedback — none
 - Interruption — The platform handles cancellation. Restore the trigger, with no synthetic completion.
 - Tests — [LockScreens.test.tsx](<../../../apps/mobile/src/safety/LockScreens.test.tsx>) · [BackupScreens.test.tsx](<../../../apps/mobile/src/safety/BackupScreens.test.tsx>)
+
+<a id="sample-slip"></a>
+
+## Slip into the pocket
+
+[Play slip](../motion-library.html#sample-slip) · proposed · spatial-default · Waiting → Saved → Put away → Next slip
+
+Only after the save succeeds. Tips have no tick. Undo brings the slip back without travel.
 
 <a id="sample-quickFlow"></a>
 

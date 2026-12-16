@@ -280,5 +280,41 @@
     "implementation": {
       "android": "unverified"
     }
+  },
+  {
+    "id": "navigation.header.keep-the-page-colour",
+    "preview": "headerQuiet",
+    "action": "Scroll a page under its header and back",
+    "outcome": "The heading compacts, the header keeps the page's colour and the content fades under it",
+    "origin": "own",
+    "web": "custom",
+    "android": "custom",
+    "status": "proposed",
+    "implementation": {
+      "web": "missing",
+      "android": "missing"
+    },
+    "components": ["TopAppBars"],
+    "context": "Every header of the app, web and Android. Replaces navigation.header.scroll-under-a-top-bar-and-back on approval.",
+    "gap": "Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built."
+  },
+  {
+    "id": "navigation.add.second-action",
+    "preview": "holdAdd",
+    "action": "Hold Add, hover it with a mouse, or press arrow up on it",
+    "outcome": "Tester un achat appears over Add and can be chosen",
+    "origin": "own",
+    "web": "custom",
+    "android": "custom",
+    "status": "proposed",
+    "implementation": {
+      "web": "missing",
+      "android": "missing"
+    },
+    "components": ["AddSecondAction"],
+    "context": "Everywhere Add is. It replaces the Add tooltip. A tap on Add is unchanged.",
+    "access": "TalkBack offers it among the actions of Add. On web, Add says that arrow up shows it.",
+    "interrupt": "Sliding away and lifting closes it without any choice.",
+    "gap": "Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built."
   }
 ]

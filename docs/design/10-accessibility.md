@@ -80,18 +80,22 @@ Screen readers must hear amounts the way a person would say them. Every amount c
 | Line row _Carburant 50,00 € sur 80 €_ | _Carburant, 50 euros dépensés sur 80 prévus, reste 30 euros_                                                     |
 | Over line                             | _Sorties, 80 euros dépensés sur 60 prévus, 20 euros de plus que prévu_                                           |
 | Weekly line (Courses)                 | _Courses, cette semaine 22 euros dépensés sur 35 prévus, reste 13 euros. Ce mois-ci 64 euros 30 sur 155 prévus._ |
-| Home banner, transfers to make        | _2 virements à faire, 306 euros 40 prévus_ (with one transfer, the pending row's own label)                      |
+| Transfer slip on Home                 | _À faire : reprendre 180 euros de la poche Voyage_, then its button _C’est fait_ |
 
 The visual slant of planned figures is invisible to a screen reader, so the word _prévus_ is always spoken for planned amounts.
 
 ### The home number
 
-- The hero is the screen's first heading (`heading` role on Android, `<h1>` on web) with the label _Reste à dépenser : 785 euros 65, jusqu’au 4 janvier._ The summary figures are the next stop: _30 euros 21 par jour, 120 euros 86 cette semaine._ ([Hero amount](components/pocket-components.md#hero-amount)).
-- When it changes while the screen is open (an auto-logged bill, a sync), it's announced once through a **polite** live region. Not on every digit of the roll animation.
+- It is the first stop after the month and the front slip, under a level-2 heading _Reste à dépenser_: _Reste à dépenser, 507 euros 85. Voir le calcul._ Short: _Il manque 52 euros 15._ The pace is the next stop: _19 euros 53 par jour, 78 euros 13 jusqu’à dimanche. Voir ton rythme._ ([Figure button](components/pocket-objects.md#figure-button))
+- When it changes while the screen is open (an auto-logged bill, a sync), it's announced once through a **polite** live region. Not on every digit of the roll animation, and not when it didn't change.
+
+### Amounts that are only drawn
+
+Home's bars, paths and pockets draw amounts instead of writing them ([composition rule 6](12-composition.md#6-draw-the-amount-when-a-comparison-is-the-point)). Each one is a button whose name says the amount in full, and whose state has a word on screen when it matters (_dépassé_). The drawing is hidden from assistive technology.
 
 ### Structure
 
-- Each screen has one level-1 heading; sections (_Dépenses au fil du mois_, _À venir ce mois-ci_) are level-2 headings so TalkBack users can jump between them.
+- Each screen has one level-1 heading; sections (_Dépenses au fil du mois_, _À venir_) are level-2 headings so TalkBack users can jump between them.
 - Rows are single focusable items with one combined description, not a stop for each text fragment. Actions inside a row (e.g. _Valider_ on a due bill) are exposed as TalkBack custom actions and as separate tab stops on web.
 - Reading order follows visual order. The bottom chrome (Android, web compact) comes after the main content in focus order: the back-to-now accessory when shown, then the dock's tabs, then the Add button; it is reachable directly (TalkBack's tab list, a landmark on web). The dock is a tab list: _Activité, onglet, 2 sur 4_ ([Navigation dock](components/system-components.md#navigation-dock)). The web sidebar's and rail's Add button is first in the navigation landmark, before the destinations, as drawn; the skip link _Aller au contenu_ jumps past it.
 - Decorative icons (next to a labelled text) are hidden from screen readers. Icon-only buttons have labels (_Mois précédent_, _Réglages_, _Supprimer_).
@@ -104,7 +108,7 @@ The visual slant of planned figures is invisible to a screen reader, so the word
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
 | Snackbar                 | Read automatically (polite). With TalkBack on, snackbars with an action stay until dismissed instead of timing out. |
 | Validation error on save | Focus moves to the first invalid field; its error is read.                                                          |
-| Expense saved on Home    | _Dépense enregistrée, reste à dépenser 743 euros 15_ (after a 42,50 € expense)                                      |
+| Expense saved on Home    | _Dépense enregistrée, reste à dépenser 465 euros 35_ (after a 42,50 € expense with no line; one that was planned says only _Dépense enregistrée_)                                      |
 | Offline save             | _Enregistrée sur le téléphone. Envoi dès que possible._                                                             |
 | Month closed             | _Novembre clôturé. Virement à faire : 126,40 €._ (the close snackbar)                                               |
 

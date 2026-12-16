@@ -787,6 +787,18 @@ function example(c) {
       build();
       return twice(1300);
     }
+    case "pocketPages":
+      return pocketPages(c);
+    case "headerQuiet":
+      return compactHeader(c, true);
+    case "holdAdd":
+      return secondAction(c);
+    case "slip":
+      return slipStack(c);
+    case "objectPress":
+      return objectPress(c);
+    case "lineOpen":
+      return spendingLine(c);
     case "pager":
     case "dock":
     case "rail":
@@ -1470,11 +1482,418 @@ function accountPager(c) {
   );
 }
 
-function compactHeader(c) {
+function pocketPages(c) {
+  const { show, q, all, el, motion, script } = c;
+  const row = (icon, name, now, then) =>
+    '<div class="pocketRow">' +
+    I(icon, 18) +
+    "<b>" +
+    name +
+    '</b><span class="num">' +
+    now +
+    "<small>" +
+    then +
+    "</small></span></div>";
+  show(
+    '<div class="hero pocketCard"><div class="pocketTrack"><div class="pocketPage"><small>Reste à dépenser</small><b class="pocketStroke num">507,85 €</b><div class="pocketPace"><span class="num">19,53 €<small>par jour</small></span><span class="num">78,13 €<small>jusqu’à dimanche</small></span></div></div><div class="pocketPage"><small>Comptes</small>' +
+      row("account_balance", "Compte courant", "1 482,35 €", "706,10 €") +
+      row("payments", "Espèces", "40,00 €", "40,00 €") +
+      '</div></div></div><div class="row pagerControls"><div class="pagerDots">' +
+      ["Reste à dépenser", "Comptes"]
+        .map((n, i) =>
+          btn(
+            "<i></i>",
+            "pageDot",
+            'aria-label="' + n + ", page " + (i + 1) + ' sur 2"',
+          ),
+        )
+        .join("") +
+      '<i class="positionInk"></i></div></div>',
+    "stack",
+  );
+  const card = q(".pocketCard"),
+    track = q(".pocketTrack"),
+    marker = q(".positionInk"),
+    dots = all(".pageDot"),
+    pages = all(".pocketPage");
+  let index = 0,
+    from = null;
+  function place(n, transform, animate) {
+    const start = getComputedStyle(n).transform;
+    n.getAnimations().forEach((a) => a.cancel());
+    n.style.transform = transform;
+    if (animate && !reduced)
+      motion(n, [{ transform: start }, { transform }], "medium");
+  }
+  function move(value, animate) {
+    place(track, "translateX(" + -100 * value + "%)", animate);
+    place(marker, "translateX(" + 32 * value + "px)", animate);
+  }
+  function select(target, animate = true) {
+    index = Math.min(1, Math.max(0, target));
+    from = null;
+    move(index, animate);
+    dots.forEach((b, i) => {
+      b.setAttribute("aria-pressed", i === index);
+      pages[i].setAttribute("aria-hidden", i !== index);
+    });
+  }
+  select(0, false);
+  dots.forEach((b, i) => (b.onclick = () => select(i)));
+  el.onkeydown = (e) => {
+    if (!["ArrowRight", "ArrowLeft"].includes(e.key)) return;
+    e.preventDefault();
+    select(index + (e.key === "ArrowRight" ? 1 : -1));
+    dots[index].focus({ preventScroll: true });
+  };
+  drag(
+    c,
+    card,
+    "x",
+    (d) => {
+      const width = card.getBoundingClientRect().width;
+      if (from === null)
+        from = -new DOMMatrix(getComputedStyle(track).transform).m41 / width;
+      const value = from - d / width;
+      move(
+        value < 0 ? value * 0.14 : value > 1 ? 1 + (value - 1) * 0.14 : value,
+        false,
+      );
+    },
+    (d) => select(index + (Math.abs(d) >= 40 ? Math.sign(-d) : 0)),
+  );
+  return script(
+    () => select(1),
+    1400,
+    () => select(0),
+    900,
+  );
+}
+
+function secondAction(c) {
+  const { show, q, on, settle, script } = c;
+  show(
+    '<div class="addAlt">' +
+      btn(
+        I("shopping_cart", 19) + "<span>Tester un achat</span>",
+        "altAction",
+        'tabindex="-1"',
+      ) +
+      fab() +
+      "</div>",
+    "center",
+  );
+  const wrap = q(".addAlt"),
+    add = q(".fab"),
+    alt = q(".altAction"),
+    rim = q(".rim");
+  let open = false,
+    held = false,
+    clock;
+  alt.inert = true;
+  function set(next) {
+    clock?.cancel();
+    if (open === next) return;
+    open = next;
+    alt.inert = !open;
+    settle(
+      alt,
+      {
+        opacity: open ? "1" : "0",
+        transform: open ? "translateY(0px)" : "translateY(16px)",
+      },
+      open ? "fast" : "exit",
+    );
+    settle(rim, { translate: open ? "0px -4px" : "0px 0px" }, "fast");
+  }
+  function later(ms, next) {
+    clock?.cancel();
+    clock = wrap.animate([], ms);
+    clock.onfinish = () => {
+      if (next) held = true;
+      set(next);
+    };
+  }
+  c.cleanup(() => clock?.cancel());
+  const over = (e) => {
+    const r = alt.getBoundingClientRect();
+    return (
+      open &&
+      e.clientX >= r.left &&
+      e.clientX <= r.right &&
+      e.clientY >= r.top &&
+      e.clientY <= r.bottom
+    );
+  };
+  on(add, "pointerdown", (e) => {
+    if (e.pointerType === "mouse") return;
+    held = false;
+    later(380, true);
+  });
+  on(wrap, "pointermove", (e) => alt.classList.toggle("hot", over(e)));
+  on(wrap, "pointerup", (e) => {
+    if (held && over(e)) set(false);
+    else if (!held) clock?.cancel();
+  });
+  on(wrap, "pointerenter", (e) => {
+    if (e.pointerType === "mouse") later(140, true);
+  });
+  on(wrap, "pointerleave", (e) => {
+    if (e.pointerType === "mouse") later(260, false);
+  });
+  on(add, "keydown", (e) => {
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      set(true);
+      alt.focus({ preventScroll: true });
+    }
+  });
+  on(wrap, "keydown", (e) => {
+    if (e.key === "Escape" && open) {
+      e.stopPropagation();
+      set(false);
+      add.focus({ preventScroll: true });
+    }
+  });
+  alt.onclick = () => set(false);
+  add.onclick = (e) => {
+    if (held) e.preventDefault();
+    held = false;
+  };
+  return script(
+    380,
+    () => set(true),
+    1300,
+    () => alt.classList.add("hot"),
+    450,
+    () => {
+      alt.classList.remove("hot");
+      set(false);
+    },
+    600,
+  );
+}
+
+function slipStack(c) {
+  const { show, q, all, motion, depart, fade, after, script } = c;
+  const start = [
+    ["Électricité", "68 € aujourd’hui", "Valider"],
+    ["Reprendre 180 €", "de la poche Voyage", "C’est fait"],
+    ["Point de la semaine", "3 dépenses à ranger", "Commencer"],
+  ];
+  let slips = [...start],
+    busy = false;
+  const slipBody = ([title, sub, action], front) =>
+    '<span class="slipText"><b>' +
+    title +
+    "</b>" +
+    (front ? "<small>" + sub + "</small>" : "") +
+    "</span>" +
+    (front ? btn(action, "slipDo") : "");
+  function draw() {
+    show(
+      '<div class="mouth">' +
+        slips
+          .map((s, i) =>
+            i
+              ? btn(
+                  slipBody(s, false),
+                  "slip behind",
+                  'style="--i:' + i + '" aria-label="' + s[0] + '"',
+                )
+              : '<div class="slip front">' + slipBody(s, true) + "</div>",
+          )
+          .reverse()
+          .join("") +
+        (slips.length ? "" : btn("Recommencer", "text slipAgain")) +
+        '</div><div class="hero mouthPocket"><small>Reste à dépenser</small><b class="pocketStroke num">507,85 €</b></div>',
+      "stack",
+    );
+    q(".mouth").style.setProperty("--n", Math.max(0, slips.length - 1));
+    busy = false;
+    if (q(".slipDo")) q(".slipDo").onclick = putAway;
+    if (q(".slipAgain"))
+      q(".slipAgain").onclick = () => {
+        slips = [...start];
+        draw();
+        fade(q(".mouth"));
+      };
+    all(".behind").forEach((b) => {
+      b.onclick = () => bring(slips.findIndex((s) => s[0] === b.ariaLabel));
+    });
+  }
+  function rise(y) {
+    const front = q(".slip.front");
+    if (front)
+      motion(
+        front,
+        [
+          { transform: "translateY(" + y + "px)" },
+          { transform: "translateY(0)" },
+        ],
+        "fast",
+      );
+  }
+  function putAway() {
+    if (busy || !slips.length) return;
+    busy = true;
+    const front = q(".slip.front");
+    const done = () => {
+      slips = slips.slice(1);
+      draw();
+      rise(-6);
+    };
+    if (reduced) return done();
+    const leave = depart(front, { transform: "translateY(86px)" }, 300);
+    leave?.effect.setKeyframes([
+      { transform: "translateY(0)", opacity: 1 },
+      { transform: "translateY(86px)", opacity: 1 },
+    ]);
+    after(290, done);
+  }
+  function bring(i) {
+    if (busy || i < 1) return;
+    slips = [slips[i], ...slips.filter((_, j) => j !== i)];
+    draw();
+    rise(-18);
+  }
+  draw();
+  return script(putAway, 1100, () => bring(1), 1000, putAway, 1000);
+}
+
+function objectPress(c) {
+  const { show, q, all, settle, script } = c;
+  show(
+    btn(
+      "507,85 €",
+      "pocketStroke num",
+      'aria-label="Reste à dépenser, 507,85 €"',
+    ) +
+      '<div class="row objectRow">' +
+      btn(
+        '<small>mar. 15</small><b>Netflix</b><span class="num">13,49 €</span>',
+        "ticket",
+      ) +
+      btn(
+        '<span class="potShape">' +
+          I("beach_access", 22) +
+          '</span><b>Voyage</b><span class="num">1 800 €</span>',
+        "filled",
+      ) +
+      "</div>",
+    "stack objectDemo",
+  );
+  const parts = [
+    [q(".pocketStroke"), q(".pocketStroke"), "-5px 0px", null],
+    [q(".ticket"), q(".ticket"), "0px 0px", "0px -3px"],
+    [q(".filled"), q(".potShape"), "0px 0px", "0px -3px"],
+  ];
+  const set = (n, translate) => {
+    if (!reduced) settle(n, { translate }, "fast");
+  };
+  for (const [b, n, press, hover] of parts) {
+    const pressed = (on) => b.classList.toggle("pressed", on);
+    b.onpointerenter = (e) => {
+      if (hover && e.pointerType === "mouse") set(n, hover);
+    };
+    b.onpointerdown = () => {
+      pressed(true);
+      set(n, press);
+    };
+    b.onpointerup = (e) => {
+      pressed(false);
+      set(n, hover && e.pointerType === "mouse" ? hover : "0px 0px");
+    };
+    b.onpointerleave = b.onpointercancel = () => {
+      pressed(false);
+      set(n, "0px 0px");
+    };
+  }
+  const tap = (i) => () => {
+    const [b, n, press, hover] = parts[i];
+    if (hover) set(n, hover);
+    c.after(hover ? 260 : 0, () => {
+      b.classList.add("pressed");
+      set(n, press);
+    });
+    c.after(hover ? 420 : 150, () => {
+      b.classList.remove("pressed");
+      set(n, "0px 0px");
+    });
+  };
+  all("button").forEach((b) => b.classList.remove("pressed"));
+  return script(tap(0), 800, tap(1), 900, tap(2), 900);
+}
+
+function spendingLine(c) {
+  const { show, all, settle, fade, script } = c;
+  const lines = [
+    ["shopping_cart", "Courses", 37, "green", "Il reste 13 € jusqu’à dimanche"],
+    ["redeem", "Cadeaux", 70, "purple", "Il reste 105 € sur 150 €"],
+    ["directions_car", "Carburant", 38, "blue", "Il reste 30 € sur 80 €"],
+  ];
+  show(
+    lines
+      .map(
+        ([icon, name, fill, color, text], i) =>
+          '<div class="spend">' +
+          btn(
+            '<i class="' +
+              color +
+              '" style="width:' +
+              fill +
+              '%"></i><span>' +
+              I(icon, 20) +
+              "<b>" +
+              name +
+              "</b></span>",
+            "spendBar",
+            'aria-expanded="false" aria-controls="spend-' + i + '"',
+          ) +
+          '<div class="spendMore" id="spend-' +
+          i +
+          '"><div><b>' +
+          text +
+          '</b><small>D’habitude 75 € par mois</small><div class="miniMonths"><i style="height:55%"></i><i style="height:80%"></i><i style="height:38%"></i><i style="height:64%"></i><i style="height:48%"></i></div></div></div></div>',
+      )
+      .join(""),
+    "stack spendDemo",
+  );
+  const bars = all(".spendBar"),
+    more = all(".spendMore");
+  let open = -1;
+  function toggle(i) {
+    open = open === i ? -1 : i;
+    bars.forEach((b, j) => {
+      const on = j === open,
+        was = b.ariaExpanded === "true";
+      b.ariaExpanded = String(on);
+      more[j].inert = !on;
+      if (on === was) return;
+      const height = more[j].firstElementChild.offsetHeight;
+      settle(more[j], { height: on ? height + "px" : "0px" });
+      if (on) fade(more[j].firstElementChild);
+    });
+  }
+  more.forEach((m) => (m.inert = true));
+  bars.forEach((b, i) => (b.onclick = () => toggle(i)));
+  return script(
+    () => toggle(0),
+    1200,
+    () => toggle(1),
+    1200,
+    () => toggle(1),
+    800,
+  );
+}
+
+function compactHeader(c, quiet = false) {
   const { show, q, on, motion, script } = c;
   show(
     box(
-      '<div class="compactHead"><b>Accueil</b><small>5 déc. – 4 janv.</small></div><div class="stack">' +
+      '<div class="compactHead' +
+        (quiet ? " quietHead" : "") +
+        '"><b>Accueil</b><small>5 déc. – 4 janv.</small></div><div class="stack">' +
         ["Courses", "Sorties", "Cadeaux", "Carburant", "Coiffeur", "Animaux"]
           .map((v, i) =>
             line(

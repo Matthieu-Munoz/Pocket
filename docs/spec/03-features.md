@@ -84,8 +84,8 @@ Every feature commonly found in budget apps, and what Pocket does with it. Sorte
 | ----------------- | ---------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------- |
 | The next months   | For each coming month: expected income, planned spending and savings, and what should be left. | **In v1** | You asked for it explicitly.                       |
 | Year grid         | Lines down, months across, planned and actual side by side. Your Notion table, done right.     | **In v1** | Your familiar view, without the mixing.            |
-| Projected balance | Main account balance day by day for the next 30–60 days, from bills and paydays.               | Later     | Needs accounts to be reliable first.               |
-| What-if           | “If I buy a €900 PC in March, what do the next months look like?”                              | Later     | A one-off planned item already answers it roughly. |
+| Projected balance | Main account balance day by day, from bills and paydays.                                       | **In v1** to the month's end (Home), longer Later | Brought forward by the Home redesign, 16 December 2026. |
+| What-if           | “If I buy this now, in three payments or next month, does it fit?”                             | **In v1** for one purchase (_Tester un achat_) | Checking before a purchase is a success criterion. |
 
 ## Accounts
 
@@ -138,7 +138,7 @@ Every feature commonly found in budget apps, and what Pocket does with it. Sorte
 | Income, spending, saved per month | Did I save money this month? A simple bar per month. | **In v1** | The one chart that matters most.          |
 | Spending by group                 | Where this month's money went, by group.             | **In v1** | Table stakes.                             |
 | Trends over 12 months             | Each group or line month by month.                   | Later     | The year grid covers most of it at first. |
-| This month vs usual               | Groceries are 20% above your 6-month average.        | Later     | Needs history.                            |
+| This month vs usual               | Six months of a line, and what it usually costs.     | **In v1** in an opened line on Home | Rest Later: needs history. |
 | Net worth                         | Accounts and pots minus loans, over time.            | Later     | Falls out of accounts + loans later.      |
 | Year in review                    | An end-of-year summary.                              | Later     | Fun, not essential.                       |
 | Custom reports                    | Build your own charts and queries.                   | Never     | Power-user territory.                     |

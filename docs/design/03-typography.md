@@ -56,8 +56,8 @@ Money has its own styles. All of them: `tnum`, `lnum`, `ROND 60` (soft numerals)
 
 | Style              | Size / line                               | Weight | Axes                                               | Where                                                                                   |
 | ------------------ | ----------------------------------------- | ------ | -------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `amount.hero`      | Android 64 / 68, web 88 / 92              | 600    | `wdth 110`, `ROND 100`, `opsz 144`, tracking −1.5% | _Reste à dépenser_ on Home, ink on the yellow swipe inside the brand card. One per app. |
-| `amount.heroCents` | 50% of hero: Android 32 / 68, web 44 / 92 | 500    | `wdth 110`, `ROND 100`, `opsz 72`                  | The `,65 €` part of the hero, baseline-aligned on the hero's line                       |
+| `amount.hero`      | Home 80 / 58 (64 from 1 000 €, 70 under 350 wide); the close's and setup's hero: Android 64 / 68, web 88 / 92 | 600 | `wdth 110`, `ROND 100`, `opsz 144`, tracking −2.5% on Home, −1.5% elsewhere | _Reste à dépenser_, ink on the yellow stroke in the pocket. One per screen. |
+| `amount.heroCents` | Home 36 (30 from 1 000 €); elsewhere 50% of the hero | 550 | `wdth 110`, `ROND 100`, `opsz 72` | The `,85 €` part, baseline-aligned on the hero's line |
 | `amount.display`   | 36 / 44                                   | 600    | `ROND 60`                                          | Month close leftover, pot balance, loan remaining on detail screens                     |
 | `amount.title`     | 22 / 28                                   | 600    | `ROND 60`                                          | Per day / this week beside the hero, account balances, totals in section headers        |
 | `amount.body`      | 16 / 24                                   | 500    | `ROND 60`                                          | Amounts in list rows (transactions, lines)                                              |
@@ -65,6 +65,10 @@ Money has its own styles. All of them: `tnum`, `lnum`, `ROND 60` (soft numerals)
 | `amount.caption`   | 12 / 16                                   | 500    | `ROND 60`                                          | Chart labels, inline notes                                                              |
 | `amount.key`       | 28 / 32                                   | 500    | `ROND 100`                                         | Keypad digits                                                                           |
 | `amount.entry`     | 56 / 60                                   | 600    | `wdth 110`, `ROND 100`                             | The amount being typed on Add                                                           |
+
+**On [objects](components/pocket-objects.md)** the same axes (`ROND 60`, tabular) at the object's own size: 30 / 36 on the account path, 26 / 30 in an opened bar, 24 / 30 on a level card, 23 / 28 in the pace row, 18 / 23 or 18 / 24 in an account row or on a ticket, 17 / 23 under a pot, weight 600. A ticket's date is 34 / 40, `wdth 108`, `ROND 100`.
+
+Home's hero in a future month is round, wide **and** slanted. The web sets the axes; Android needs the instance `PocketHero-Pencil` ([Font files](#font-files)).
 
 **Amounts in fields** use the amount styles, not `bodyLarge`: the main amount of a form (_Montant_ in the line editor, the move money sheet, _Solde affiché par ta banque_) is `amount.display`'s axes at `headlineSmall` size (24 / 32, wght 600, `ROND 60`, tabular); every other amount field is at `titleLarge` size (22 / 28). Values typed into a field are upright and ink even when they are planned amounts (slanted text under a caret is hard to edit); the `€` suffix is in pencil color, upright. See [Text field family](components/pocket-controls.md#text-field-family).
 

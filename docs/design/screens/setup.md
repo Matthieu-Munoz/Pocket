@@ -212,7 +212,8 @@ Owner round 4, [design § 1.3](../../superpowers/specs/2026-12-15-owner-round-4-
 - `✎` on a line (_Modifier le montant de [ligne]_) opens the sheet _[ligne], ce mois-ci_: the amount changes for this month only, never the line's.
 - **The month's last five days** add _Déjà reçu pour janvier ?_: the income due in the next month's first five days, unticked. Ticked, its amount (editable, to what was really received) leaves the figure and counts as January's, moving no balance.
 - **Nothing left to come:** _Rien d’autre n’est prévu ce mois-ci._ in place of the help, the balances and _Commencer_.
-- **The pinned figure** is the save itself run in memory, so it follows every tick, balance and amount, and is exactly what Home shows next.
+- **What the lines still plan**, when there are any, is one more row under the dated ones: _Dépenses au fil du mois, encore prévues_, pencil, signed, not tickable and without `✎`. It is what Home takes off too, so the rows add up to the pinned figure. (The example above has no such line.)
+- **The pinned figure** is the save itself run in memory, so it follows every tick, balance and amount, and is exactly what Home shows next. Below zero it reads _Il manque_ and a positive amount, as on Home.
 - Nothing is stored before _Commencer_, which records the start (the moment, the opening, the lines unticked) in one write and finishes setup.
 - From 130 % text each figure goes under its name.
 
@@ -281,7 +282,7 @@ One step, one question, one title. The live preview of steps 1, 5 and 6 (month r
 - Account balance = the typed balance as the starting balance, dated today.
 - Savings account: Σ pots ≤ account balance; the rest is _non attribué_. A pot total above the account's balance is an error: _Les poches dépassent le solde du Livret A de 120 €._ On step 3 the list shows it as its last row (_Les poches dépassent le solde de 120 €._, the account being the list's header), with no second visible sentence; _Continuer_ announces the account-named one (_Phase 7, settled at the merge of wave 7b_).
 - Margin preview: [Coming months](../../spec/02-concepts.md#coming-months) formula for the current month.
-- The first month runs from the start: the opening (the balances of step 6), plus what is still to come, less what is spent since ([First month after setup](../../spec/02-concepts.md#first-month-after-setup)).
+- The first month runs from the start: the opening (the balances of step 6), plus what is still to come, less what is spent since and what the lines still plan ([First month after setup](../../spec/02-concepts.md#first-month-after-setup)).
 - Example (setup done on 15 décembre): 1 200 € on the accounts − Téléphone 16 € − Épargne 100 € = 1 084 €, the figure Home shows next. Salaire and Loyer, due on the 5th, are ignored this month. On the 5th itself nothing changes but the list: both are there, unticked.
 
 ## States

@@ -87,6 +87,36 @@
       "components": ["Buttons"],
       "haptic": "none",
       "reduced": "Dim the label and remove the base immediately. No press feedback."
+    },
+    {
+      "id": "holdAdd",
+      "title": "Second action behind Add",
+      "trigger": "Hold with a finger, hover with a mouse, arrow up",
+      "scope": "",
+      "status": "proposed",
+      "curve": "fast",
+      "proposal": "The second action rises 16 px out of Add while its yellow rim lifts. Slide onto it and let go, or let go and tap it.",
+      "states": ["Add", "Held", "On the second action", "Closed"],
+      "components": ["AddSecondAction"],
+      "haptic": "LONG_PRESS",
+      "reduced": "The second action appears and leaves at once. The rim stays still.",
+      "timing": "Hold 380 ms, hover 140 ms, leave 260 ms",
+      "note": "A short tap still adds an expense. The rest of the page dims under the action on touch only."
+    },
+    {
+      "id": "objectPress",
+      "title": "Pressing an object",
+      "trigger": "Press the figure, a ticket or a pot",
+      "scope": "",
+      "status": "proposed",
+      "curve": "fast",
+      "proposal": "The stroke slides 5 px towards the edge it came from. A ticket or a pot lifts 3 px under a mouse and comes back down when pressed.",
+      "states": ["Rest", "Hover", "Press", "Release or cancel"],
+      "components": ["FigureButton", "Ticket", "FilledPocket"],
+      "haptic": "none",
+      "reduced": "No travel. The pressed colour shows.",
+      "note": "Android has no hover: a ticket and a pot show their ripple. Scrolling cancels the press.",
+      "timing": "5 px, 3 px"
     }
   ]
 }

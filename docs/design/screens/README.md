@@ -46,7 +46,7 @@ Launch ─► Setup (first run, resumable) ──► Home
  Accueil         Activité                    Plan                       Comptes
  │               │                           [Lignes | À venir]         │
  ├ ✻ Réglages    ├ row ► Transaction detail  ├ Lignes                   ├ Virements à faire
- ├ banner ►      │   └ Modifier ► Add (edit) │  ├ line ► Line editor    │  └ C’est fait
+ ├ slip ►        │   └ Modifier ► Add (edit) │  ├ line ► Line editor    │  └ C’est fait
  │  Clôture      ├ swipe ► delete + undo     │  │   └ Changer pour un   ├ account ► Account detail
  │  Point de la  ├ search, filters           │  │     mois (sheet)      │  ├ Corriger le solde
  │  semaine      └ ⋮ Faire le point          │  ├ group ► Group editor  │  └ Virement ► Add (virement)
@@ -79,7 +79,7 @@ Detail screens push on the stack with predictive back; Add is a modal route that
 │ ⌓ pocket         │   mark + wordmark in Encre
 │ [ + Ajouter ]    │ ► the Add button (wide pocket): Add dialog (medium and up); compact uses the pocket beside the dock, full page
 │                  │
-│ Accueil          │ ► Home: banner, hero, lines, side pane (À venir, Hors plan)
+│ Accueil          │ ► Home: slips, pocket, lines │ À venir, Comptes
 │ Activité         │ ► list-detail: list │ transaction detail (inline edit)
 │ Plan             │ ► list-detail: groups and lines │ line editor
 │ À venir          │ ► [Les mois à venir | Vue année]
@@ -91,22 +91,13 @@ Detail screens push on the stack with predictive back; Add is a modal route that
 │ App Android      │ ► downloads the APK (/pocket.apk)
 │ Réglages         │ ► reading page (pinned to the bottom)
 └──────────────────┘
-Month close and weekly check-in open from Home banners and from links; they keep the sidebar.
+Month close and weekly check-in open from Home's slips and from links; they keep the sidebar.
 Setup hides it.
 ```
 
-## Home banners
+## What waits on Home
 
-Home shows at most one banner, above the hero. Priority, highest first (details and copy in [home.md](home.md#banners)):
-
-1. **The 12 words** (sync on, local-first): until they're checked; no close.
-2. **Sync failed**: operations not sent after retries.
-3. **Session expired** (sync on, local-first): only sending waits.
-4. **Month to close**: a past budget month isn't closed.
-5. **Check-in due**: from the reminder time (Sunday 19:00 by default) to the end of Monday, if not done.
-6. **Pending transfers**: one or more _virements à faire_.
-
-Offline on Android is never a banner (the header's range line says _hors ligne_); the web works offline the same way ([Offline and sync](../patterns.md#offline-and-sync)), with no Home banner.
+Home shows everything that waits for you as slips in the pocket's mouth, one per thing, the first one with its button. Order and copy: [home.md](home.md#what-waits). Offline is never one of them: the header's range line says _hors ligne_ ([Offline and sync](../patterns.md#offline-and-sync)).
 
 ## Main flows
 
@@ -114,9 +105,9 @@ Offline on Android is never a banner (the header's range line says _hors ligne_)
 
 ```
 Home ──tap  + ──► Add ──type 42,50──► tap Courses (optional) ──tap ✓──► Home
-                   │                   account switches to                 number rolls,
-                   │                   Carte titres-restaurant             swipe follows width, 
-                   │                                                       Courses bar grows
+                   │                   account switches to                 Courses' bar shortens;
+                   │                   Carte titres-restaurant             the figure rolls only
+                   │                                                       if the plan is passed
                    └─ no line tapped ► saved as Hors plan (never forced)
 Offline: same path; queued; snackbar « Enregistrée sur le téléphone… »
 ```
@@ -124,10 +115,11 @@ Offline: same path; queued; snackbar « Enregistrée sur le téléphone… »
 ### A bill that waits for a tap
 
 ```
-10 déc.: Électricité (automatique off) appears in « À venir ce mois-ci » as « À valider »
-Home ──Valider──► sheet: 68 € pre-filled, type 71,20 ──Valider──► row leaves À venir,
-                                                                hero settles (−3,20 €),
-                                                                snackbar « Électricité validée : 71,20 € »
+Before the day: Électricité is a ticket in « À venir », à valider
+10 déc.: it is a slip on the pocket, « Électricité, 68 € aujourd’hui »
+Home ──Valider──► sheet: 68 filled in, type 71,20 ──Valider──► the slip goes into the pocket,
+                                                                the figure settles (−3,20 €),
+                                                                snackbar « Électricité validée, 71,20 € »
 Rent, loans, subscriptions (automatique on) log themselves; highlighted once in Activité.
 ```
 
@@ -138,23 +130,31 @@ Add ──Payé avec la poche Voyage──► save 180 €
    ├─ expense on Compte courant, not counted in Reste à dépenser
    └─ pending transfer Livret A → Compte courant « 180 € à reprendre »
           │
-Home banner (priority 4) / Comptes « Virements à faire »
+Slip « Reprendre 180 € » on Home / Comptes « Virements à faire »
           └──C’est fait (after moving it at the bank)──► transfer recorded, « Virement noté »
 ```
 
 ### Overspending, calmly
 
 ```
-Home: Sorties 80,00 € sur 60 € « 20 € de plus que prévu »
-   └──Prendre sur une autre ligne──► Move money sheet: 20 €, from Cadeaux (105 € left, pre-selected)
-          └──► month overrides: Sorties 80 €, Cadeaux 130 € (décembre only); hero unchanged
-Negative hero: the same sheet offers only unsettled savings lines, which do raise the hero.
+Home: Sorties, hatched, « dépassé » ──tap──► « 20 € de trop, 80 € sur 60 € »
+   └──Rattraper──► « Rattraper 20 € »: Cadeaux 105 €, Courses 90,70 €… ──tap Cadeaux──►
+          month overrides: Sorties 80 €, Cadeaux 130 € (décembre only); Reste +20 €
+A short month: « Il manque 52,15 € », slip « Le mois est trop juste » ──Choisir──► « Trouver 52,15 € »
+```
+
+### Before buying something
+
+```
+Hold or hover + ──► Tester un achat ──type 600──► « Pas ce mois-ci, il manquerait 92,15 €. En janvier, oui. »
+   ├─ Ajouter au plan ──► the line form, filled in ──► Plan
+   └─ C’est déjà acheté ──► hors plan, with Annuler
 ```
 
 ### Weekly check-in
 
 ```
-Sunday 19:00 notification / Home banner (Sun 19:00 → end of Monday)
+Sunday 19:00 notification / slip on Home (Sun 19:00 → end of Monday)
    └──► Check-in: week total, weekly lines ─► hors plan to tidy (tap a line chip)
         ─► next week's bills ─► optional balance check ─► Terminer ─► back
 ```
@@ -162,7 +162,7 @@ Sunday 19:00 notification / Home banner (Sun 19:00 → end of Monday)
 ### Month close
 
 ```
-5 déc. notification « Novembre est terminé » / Home banner (priority 2)
+5 déc. notification « Novembre est terminé » / slip on Home
    └──► [0. À régler] ─► 1. Novembre en chiffres ─► 2. Reste du mois 126,40 €
         ─► choose: Mettre dans une poche (Voyage, pending transfer) │ Garder pour décembre
         ─► 3. Clôturer novembre ─► « Novembre clôturé. Virement à faire : 126,40 €. »
@@ -197,7 +197,7 @@ Every wireframe uses one consistent set of figures so the screens can be checked
 - **Spending lines:** Courses 35 € a week (155 € in décembre) on the meal-voucher card, Carburant 80 €, Sorties 60 €, Coiffeur 25 €, Cadeaux 120 € with rollover (30 € carried from novembre, so 150 € in décembre), Animaux 40 €.
 - **Spent so far in décembre (294,70 €):** Courses 64,30 € (22,00 € this week), Sorties 80,00 € (20 € over), Carburant 50,00 €, Cadeaux 45,00 €, Animaux 12,90 €, Coiffeur nothing, Hors plan 42,50 € (3 expenses).
 - **Carried into décembre (+18 €):** Cadeaux rollover +30 €, novembre's change after close −12 €.
-- **Home:** _Reste à dépenser_ 2 580 + 18 − 1 517,65 − 294,70 = **785,65 €** (committed = 1 188,48 + 329,17 = 1 517,65), _30,21 € par jour_ (785,65 ÷ 26 = 30,2173, rounded down), _120,86 € cette semaine_ (30,2173 × 4 = 120,869, rounded down).
+- **Home:** available 2 580 + 18 − 1 517,65 − 294,70 = 785,65 € (committed = 1 188,48 + 329,17 = 1 517,65; never shown), still planned on the lines 277,80 € (Courses 90,70, Carburant 30, Coiffeur 25, Cadeaux 105, Animaux 27,10), _Reste à dépenser_ = **507,85 €**, _19,53 € par jour_ (÷ 26, rounded down), _78,13 € jusqu’à dimanche_ (× 4 ÷ 26, rounded down).
 - **Accounts:** Compte courant 1 482,35 € (default); Livret A 6 200,00 € holding three pots, Voyage 1 800,00 € (objective 3 000 € in juin; 180 € _à reprendre_), Épargne générale 4 080,00 €, Provision assurance auto 116,68 €, and 203,32 € unassigned; Carte titres-restaurant 143,50 €; Espèces 40,00 €. Loans: Prêt auto 3 240 € left (fin mars 2028), Prêt étudiant 1 235 € (fin décembre 2027).
 - **Pending:** one transfer, _180 € à reprendre de la poche Voyage_ (train tickets paid with the pot on 1er décembre).
 
@@ -228,7 +228,7 @@ Every string these screens use is in [09-content.md](../09-content.md#copy-libra
 
 Settled by the owner in December 2026; the screen files follow them.
 
-1. **Home banner** is a component: [Home banner](../components/pocket-components.md#home-banner), icons in 07.
+1. **What waits on Home** is a stack of slips, one per thing ([Slip](../components/pocket-objects.md#slip)). It replaced the single banner on 16 December 2026 (D44).
 2. **Due items at close:** the first step, _Toujours à valider_, lists them; _Continuer_ is always enabled and anything left counts as _Pas ce mois-ci_ ([month-close.md](month-close.md#step-1-toujours-à-valider-only-when-needed)).
 3. **Leftover:** one choice for the whole amount in v1 (one pot, or kept for next month).
 4. **Pot balance while money is owed back:** the pot shows the bank's figure with _à reprendre_ under it; the savings account shows what the bank shows.
@@ -239,12 +239,12 @@ Settled by the owner in December 2026; the screen files follow them.
 9. **Before-Pocket day-to-day total** (_replaced by owner round 4: the month starts from today’s balances, [setup.md § Step 6](setup.md#step-6-what-is-still-to-come)_)**:** one amount is enough (it counts as hors plan in the first month); _Détailler par ligne_ stays optional.
 10. **Activity day totals:** spending only, bills included (expenses − refunds that day), income added as _… entrés_, transfers excluded.
 11. **Plan's adds.** The Add button beside the dock always adds an expense, on Plan too (D38). Every expanded group in Plan ends with a visible text button _Ajouter une ligne_ for that group (also in the group header's overflow), in a quiet style: icon and label in `onSurfaceVariant`, not `primary`. Each group sits in its own container, and the containers, not the add buttons, separate the groups (owner's decision on the [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), P6; setup's step 5 uses the same style); the adds that belong to no one group (_Nouvelle ligne_, _Paiement en plusieurs fois_, _Provision_, _Nouveau groupe_) open from its `more_vert` menu ([plan.md](plan.md#android-layout-lines)).
-12. **Home on another month:** the way back is the back-to-now accessory _Revenir à décembre_ above the dock (Android, web compact); on web medium+ the month row ends with the text button _Revenir à décembre_ (D38, [home.md](home.md#android-layout)).
-13. **Home side pane on web:** 400px from 1200px, 360px from 1100 to 1199px; at 1280px the main column is 536px, so line rows put the bar under the name ([home.md](home.md#web-layout)).
+12. **Home on another month:** the way back is the back-to-now accessory _Revenir à décembre_ above the dock (Android, web compact); on web medium+ the month row ends with the text button _Revenir à décembre_ (D38, [home.md](home.md#interactions)).
+13. **Home's second column on web:** from 840 of content, 1.3 : 1 ([home.md](home.md#wide-layout-web), D42 to D46; it replaced the 400px side pane).
 14. **Start day sheet:** one full-width _Enregistrer_ on Android, no _Annuler_; a dialog with _Annuler_ on web medium+ ([settings.md](settings.md#start-day)).
 15. **Month close buttons on Android:** _Continuer_ and _Clôturer [mois]_ are Medium, full width, always enabled (except offline); no split of the leftover in v1 ([month-close.md](month-close.md)).
 16. **Year grid cells** open Activity (real) or the line editor (planned) directly, with no popover; closed months show current figures ([ahead.md](ahead.md#web-layout-year-grid)).
-17. **Ordinateur is illustration only.** The instalment example (4 × 300 €, 2 paid) shows the instalment components and the creation form; it stays out of every example figure (hero 785,65 €, Activity, margins, reports) ([Example data](#example-data)).
+17. **Ordinateur is illustration only.** The instalment example (4 × 300 €, 2 paid) shows the instalment components and the creation form; it stays out of every example figure (_Reste à dépenser_ 507,85 €, Activity, margins, reports) ([Example data](#example-data)).
 18. **Year grid example figures** that come from no single source (septembre's _Marge prévue_ 587; _Sorties_ 52 and _Hors plan_ 37 in septembre, 55 and 41 in octobre) are illustrative and stay as drawn ([ahead.md](ahead.md#web-layout-year-grid)).
 19. **One word for saving a form.** The set-aside form, like every full-screen form, ends with _Enregistrer_, not _Créer_ ([plan.md](plan.md#set-aside-provision)).
 20. **Month close has three steps** (_Toujours à valider_, _Lignes_, _Reste du mois_) and no summary step: step 3 shows the leftover and the close button, and the close snackbar says what happened ([month-close.md](month-close.md)).
