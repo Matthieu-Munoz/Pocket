@@ -15,6 +15,7 @@ import {
   todayIn,
 } from "@pocket/shared";
 import type { IconName } from "@/ui/system/icon-names";
+import { transferHref } from "../accounts/comptes-links";
 import { BEFORE_POCKET, monthTitle, relativeDay } from "./days";
 import {
   type ActivityWorld,
@@ -164,7 +165,7 @@ export function detailRows(tx: Transaction, world: ActivityWorld): DetailRow[] {
 }
 
 /** Where Comptes lists the pending transfers (Home's _Voir_ goes there too). */
-export const PENDING_HREF = "/accounts#virements";
+export const PENDING_HREF = transferHref();
 
 export type PendingNote = {
   /** The pending transfer. */
@@ -207,7 +208,7 @@ export function pendingNote(
   return {
     id: repay.id,
     text: line.text,
-    href: PENDING_HREF,
+    href: transferHref(repay.id),
     action: ACCOUNTS_COPY.viewPending,
   };
 }
