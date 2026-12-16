@@ -34,7 +34,19 @@ No interaction is marked verified. See the [generated totals](../coverage.md) fo
 - Keypad recording runs reported 32 ms median frame time before and 36 ms after, with 477 versus 247 frames. The headless emulator, recording overhead and concurrent workloads make these unsuitable for a performance sign-off. Repeat on a physical release-equivalent device. No physical haptic or screen-reader result is inferred.
 - Android Quick Add displayed the first saved-offline notice and the subsequent save stayed silent. Activity preserved the row on a short swipe and on retreat below threshold, then deleted and restored the seeded expense on Undo. For Électricité, system back cancelled the sheet, the original 68 € payment was confirmed and undone, and confirming 71,20 € after the grocery expense left 778,25 € available and 504,65 € forecast. The Android emulator was deliberately offline throughout. Real reconnect and failure recovery were exercised on web only.
 
-The last documentation pass ran `pnpm motion:build` without changes to generated files, `pnpm motion:impact --base f7ff492e --require-evidence`, `pnpm motion:check` and `pnpm motion:test` (18 Node tests plus offline Chromium). The app verification above used the last production and test revision. The remaining commit adds this report and its index link only.
+The batch 15 documentation pass ran `pnpm motion:build` without changes to generated files, `pnpm motion:impact --base f7ff492e --require-evidence`, `pnpm motion:check` and `pnpm motion:test` (18 Node tests plus offline Chromium). The app verification above used the last production and test revision. Later results appear below.
+
+## Release checks for batches 16–23
+
+The last full run used `e605c080`. Batches 16–23 touch 40 tracked motion surfaces since `f2904e60` (25 web, 14 Android and the shared token source). The evidence checks passed for those files and for the integration base `f7ff492e`. The online service, signing configuration, customer data and admin interface were outside this work.
+
+- **Clean checkout.** At `e605c080`, `pnpm verify --docker` passed the Android Metro bundle, production web build, unit and integration suites and Docker smoke checks. Browser results were 408 passed, one skipped and one recovery contrast failure. Batch 24 addresses that failure. The full `scripts/swarm/check.sh` run at `32cf4fc1` passed 8,608 tests with two skips. At `e605c080`, `scripts/swarm/check.sh mobile` passed 3,380 tests with two skips, plus motion, lint and typecheck.
+- **Shared workspace.** Unfiltered `pnpm verify` still reports 60 Biome findings in the unrelated untracked skills and design audit. They were left untouched. No lint rules, limits or timeouts were relaxed. A previous concurrent run hit a 30-second legacy sync test timeout.
+- **Catalogue.** `pnpm motion:check` and `pnpm motion:test` passed. The 19 Node tests and offline Chromium checks cover all 71 examples and 319 links, both themes, full and reduced motion, Axe and four simulated flows on both platforms. Those counts describe the reference library. Production remains at 51 partial and 226 unverified decisions on web, 44 partial and 244 unverified on Android. No verified claims.
+- **Production web.** Playwright covered local balance roll versus background cross-fade, Undo from Activity, the 71,20 € electricity confirmation and reversal, quick correction, month navigation, focused picker dismissal, compact widths, 200% zoom, rapid dialog reopening, report timing and route budgets. The Quick Add fixture still leaves the in-plan forecast at 507,85 €. Review of expanded emoji picker and edit captures found different scroll offsets. The account captures include different sticky control positions. The stills alone cannot establish whether these differences are visible jumps.
+- **Android.** Before the final transfer refinements, 40 gesture cases across the non-setup screens and eight step-five cases on a separate test-only setup fixture left the stored records, clocks and active screens intact. This includes a successful repeat of the earlier intermittent Activity case. The test-only routing changes stayed in a disposable checkout. A later arm64 recording captured 4,20 € → 4,2 € → 0 → 4,20 €, suggestions and return in the normal and enlarged 150% reduced runs. Batch 23 records a separate final transfer replay. The recorded keypad sample reported 118 janky frames of 399 and 30 ms median frame time. Emulator load and recording overhead preclude a performance sign-off.
+- **Scope.** The [locked prototypes](../../prototypes/README.md) show full pocket pages and a Comptes menu for Home visibility. This integration preserves the shipped account strip, stationary budget and star control. Reconcile those layouts separately when adopting the new screen designs.
+- **Open review.** Recheck large text, rapid interruption, screen-reader announcement cadence, route-specific transitions, physical haptics, predictive back and real-device frame pacing. The release recordings and visual comparisons sample selected states. They do not cover every interaction in every configuration. The release uses the focused rerun in batch 24. A second full run was intentionally omitted.
 
 ## Batch index
 
@@ -530,3 +542,103 @@ On Android the static total is label and money text. On web the containing headi
 
 - Check device interruption, keyboard focus, tap arbitration and physical cues across button variants.
 - Arc delay covered. Use the actual committed result or existing navigation for success. Check speech, large text and physical feedback.
+
+## Motion · 20 · Web delivery budgets
+
+### Coverage
+
+`a70962a3` · [web-motion.ts](../../../../apps/web/src/ui/system/web-motion.ts) · [use-value-motion.ts](../../../../apps/web/src/ui/system/use-value-motion.ts) · [globals.css](../../../../apps/web/src/app/globals.css) · [button.tsx](../../../../apps/web/src/ui/system/button.tsx) · [snackbar.tsx](../../../../apps/web/src/ui/system/snackbar.tsx) · [star-button.tsx](../../../../apps/web/src/ui/accounts/star-button.tsx) · [dock.tsx](../../../../apps/web/src/ui/bars/dock.tsx) · [report-motion.ts](../../../../apps/web/src/ui/reports/report-motion.ts) · [checkin-screen.tsx](../../../../apps/web/src/ui/checkin/checkin-screen.tsx) · [close-loading.tsx](../../../../apps/web/src/ui/close/close-loading.tsx)
+
+[controls.result.update](../coverage.md#interaction-controls.result.update) · [controls.button.cancel](../coverage.md#interaction-controls.button.cancel) · [controls.button.press](../coverage.md#interaction-controls.button.press) · [controls.pending.submit-a-slow-request](../coverage.md#interaction-controls.pending.submit-a-slow-request) · [controls.disabled.try-an-unavailable-action](../coverage.md#interaction-controls.disabled.try-an-unavailable-action) · [controls.snack.undo-a-recent-change](../coverage.md#interaction-controls.snack.undo-a-recent-change) · [accounts.star.toggle](../coverage.md#interaction-accounts.star.toggle) · [navigation.dock.switch-between-accueil-activite-plan-and-comptes](../coverage.md#interaction-navigation.dock.switch-between-accueil-activite-plan-and-comptes) · [reports.chart.open-the-report](../coverage.md#interaction-reports.chart.open-the-report) · [reports.chart.select-a-month](../coverage.md#interaction-reports.chart.select-a-month) · [reports.chart.hover-or-focus-a-month](../coverage.md#interaction-reports.chart.hover-or-focus-a-month) · [reports.month.change-the-breakdown-month](../coverage.md#interaction-reports.month.change-the-breakdown-month) · [reports.segment.switch-between-six-and-twelve-months](../coverage.md#interaction-reports.segment.switch-between-six-and-twelve-months) · [check-in.chip.assign-a-line-to-an-unplanned-transaction](../coverage.md#interaction-check-in.chip.assign-a-line-to-an-unplanned-transaction) · [check-in.finish.terminer-the-weekly-review](../coverage.md#interaction-check-in.finish.terminer-the-weekly-review) · [controls.retry.retry-a-failed-request](../coverage.md#interaction-controls.retry.retry-a-failed-request) · [close.loading](../coverage.md#interaction-close.loading)
+
+### Decisions and implementation
+
+Reuse the generated browser curves for value changes, busy buttons, snackbar dismissal, the account star, dock, chart, weekly review and close loader. Reading CSS at animation start keeps the native theme out of these bundles. Preserve queue lifetime, press cancellation, reduced behavior and the existing Android token source. Batch 22 corrects units in optimized output.
+
+### Verification
+
+Reproduced the first-load regression. All eight route budgets passed after the change, along with 544 web and 47 shared token tests. Chromium exercised fast edge release and the stationary busy slot. The budget check measures delivered JavaScript, separate from runtime frame pacing.
+
+### Catalogue
+
+Existing designs and platform dispositions retained. Review live preference changes across placements and screen-reader timing.
+
+## Motion · 21 · Confirm pending transfers on web and Android
+
+### Coverage
+
+`53ad6478` · [usePendingDone.ts](../../../../apps/mobile/src/ui/accounts/usePendingDone.ts) · [ComptesScreen.tsx](../../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx) · [parts.tsx](../../../../apps/mobile/src/ui/accounts/parts.tsx) · [accounts-screen.tsx](../../../../apps/web/src/ui/accounts/accounts-screen.tsx) · [pending.tsx](../../../../apps/web/src/ui/accounts/pending.tsx) · [home-banner.tsx](../../../../apps/web/src/ui/home/home-banner.tsx) · [HomeScreen.tsx](../../../../apps/mobile/src/ui/home/HomeScreen.tsx)
+
+[accounts.ink.cest-fait](../coverage.md#interaction-accounts.ink.cest-fait) · [accounts.remove.ignorer-and-undo-a-transfer](../coverage.md#interaction-accounts.remove.ignorer-and-undo-a-transfer)
+
+### Decisions and implementation
+
+Reuse the committed ink treatment on Comptes and the existing Home action. Dispatch immediately, guard the transfer against a second confirmation or Ignore and retain a noninteractive row at its index. Ink and the existing Android confirmation cue require a successful write. Undo and unmount clear the hold. Keep the existing snackbar, actual figures and reduced fade. Batch 23 revises the Android exit.
+
+### Verification
+
+346 Android tests passed with one skip and 192 web tests passed. Both typechecks and 17 targeted Playwright cases passed. Tests include rejection, competing actions and cleanup. The next emulator recording exposed an overlap as the last retained row exited.
+
+### Catalogue
+
+Updated the two transfer gaps and regenerated references. Verify the Home banner separately, especially rapid competing actions, speech and physical feedback.
+
+## Motion · 22 · Web production timing
+
+### Coverage
+
+`32cf4fc1` · [web-motion.ts](../../../../apps/web/src/ui/system/web-motion.ts) · [motion-clock.ts](../../../../apps/web/src/ui/system/motion-clock.ts) · [button.tsx](../../../../apps/web/src/ui/system/button.tsx) · [snackbar.tsx](../../../../apps/web/src/ui/system/snackbar.tsx) · [report-motion.ts](../../../../apps/web/src/ui/reports/report-motion.ts) · [checkin-screen.tsx](../../../../apps/web/src/ui/checkin/checkin-screen.tsx) · [close-loading.tsx](../../../../apps/web/src/ui/close/close-loading.tsx) · [row-fades.tsx](../../../../apps/web/src/ui/system/row-fades.tsx) · [pending.tsx](../../../../apps/web/src/ui/accounts/pending.tsx)
+
+[controls.result.update](../coverage.md#interaction-controls.result.update) · [controls.button.cancel](../coverage.md#interaction-controls.button.cancel) · [controls.button.press](../coverage.md#interaction-controls.button.press) · [controls.pending.submit-a-slow-request](../coverage.md#interaction-controls.pending.submit-a-slow-request) · [controls.disabled.try-an-unavailable-action](../coverage.md#interaction-controls.disabled.try-an-unavailable-action) · [controls.snack.undo-a-recent-change](../coverage.md#interaction-controls.snack.undo-a-recent-change) · [reports.chart.open-the-report](../coverage.md#interaction-reports.chart.open-the-report) · [reports.chart.select-a-month](../coverage.md#interaction-reports.chart.select-a-month) · [reports.chart.hover-or-focus-a-month](../coverage.md#interaction-reports.chart.hover-or-focus-a-month) · [reports.month.change-the-breakdown-month](../coverage.md#interaction-reports.month.change-the-breakdown-month) · [reports.segment.switch-between-six-and-twelve-months](../coverage.md#interaction-reports.segment.switch-between-six-and-twelve-months) · [check-in.chip.assign-a-line-to-an-unplanned-transaction](../coverage.md#interaction-check-in.chip.assign-a-line-to-an-unplanned-transaction) · [check-in.finish.terminer-the-weekly-review](../coverage.md#interaction-check-in.finish.terminer-the-weekly-review) · [controls.retry.retry-a-failed-request](../coverage.md#interaction-controls.retry.retry-a-failed-request) · [close.loading](../coverage.md#interaction-close.loading) · [sync.quiet.receive-an-automatic-date-or-list-change](../coverage.md#interaction-sync.quiet.receive-an-automatic-date-or-list-change) · [accounts.ink.cest-fait](../coverage.md#interaction-accounts.ink.cest-fait) · [accounts.remove.ignorer-and-undo-a-transfer](../coverage.md#interaction-accounts.remove.ignorer-and-undo-a-transfer)
+
+### Decisions and implementation
+
+Reuse the token values in both CSS serializations. Convert seconds and milliseconds at the shared browser clock before passing durations to timers or the Web Animations API. Maintain interruption and reduced behavior for computed values, snackbar, pending indicators, report changes, check-in, close, remote rows and transfer confirmation. Android reads numeric tokens directly.
+
+### Verification
+
+Production minification turned 193 ms into .193s. The chart previously completed at 140.193 ms including stagger. Five conversion tests and 12 targeted production Chromium cases passed. The last bar completed at 333 ms, reduced motion started zero bar animations, rapid Quick Add corrections cleared the decorative layer, and all eight route budgets passed.
+
+### Catalogue
+
+Same designs and durations. Remaining checks include remote updates during local edits, large text and spoken timing.
+
+## Motion · 23 · Android transfer exit
+
+### Coverage
+
+`e605c080` · [parts.tsx](../../../../apps/mobile/src/ui/accounts/parts.tsx) · [usePendingDone.ts](../../../../apps/mobile/src/ui/accounts/usePendingDone.ts) · [SwipeRow.tsx](../../../../apps/mobile/src/ui/activity/SwipeRow.tsx)
+
+[accounts.ink.cest-fait](../coverage.md#interaction-accounts.ink.cest-fait) · [accounts.remove.ignorer-and-undo-a-transfer](../coverage.md#interaction-accounts.remove.ignorer-and-undo-a-transfer) · [activity.swipe.swipe-left-and-release-below-threshold](../coverage.md#interaction-activity.swipe.swipe-left-and-release-below-threshold) · [activity.activityflow.swipe-past-the-threshold-and-release](../coverage.md#interaction-activity.activityflow.swipe-past-the-threshold-and-release) · [accounts.swipe.swipe-a-pending-transfer-to-ignore-it](../coverage.md#interaction-accounts.swipe.swipe-a-pending-transfer-to-ignore-it)
+
+### Decisions and implementation
+
+Reuse the quiet exit within the row's reserved space. After confirmation, omit only the hidden swipe panel during the fade so its label cannot bleed through. Keep the child mounted and the underlying balances unobscured. Undo cancels the hold. Reduced motion retains opacity only. Ignore and Activity retain their original swipe threshold, cancellation, haptic mapping and restoration.
+
+### Verification
+
+524 Android tests passed with one skip and typecheck passed. Frame review first showed the last row covering balances, then the hidden Ignorer label showing through its face. A fresh arm64 release-equivalent recording showed the corrected exit. Light/full and dark/reduced runs confirmed 180 € from Voyage to Compte courant. Voyage changed from 1 800 € to 1 620 € and the current account from 1 357,87 € to 1 537,87 €. Annuler restored both original amounts and the pending row.
+
+### Catalogue
+
+Retain partial status. Repeat with TalkBack, physical cues, large text and more than one pending transfer. No new gesture or web behavior.
+
+## Motion · 24 · Recovery action contrast
+
+### Coverage
+
+`88e7d5b5` · Web · [PhraseScreen](../../../../apps/web/src/keys/phrase.tsx) · [screen arrival](../../../../apps/web/src/app/globals.css)
+
+[recovery.skeleton.open-tes-12-mots](../coverage.md#interaction-recovery.skeleton.open-tes-12-mots) · [recovery.next.cest-note](../coverage.md#interaction-recovery.next.cest-note) · [recovery.download.imprimer-le-kit-de-recuperation](../coverage.md#interaction-recovery.download.imprimer-le-kit-de-recuperation) · [controls.arrival.open-a-new-destination](../coverage.md#interaction-controls.arrival.open-a-new-destination)
+
+### Decisions and implementation
+
+Reuse the screen arrival on the grid. The two available recovery actions must retain their contrast during a late skeleton swap. Keep the existing rise without fading on the action row, and keep it still with reduced motion. No change to Android, haptics, completion, focus, recovery data or navigation.
+
+### Verification
+
+Axe measured 2.85 to 1 on the two buttons during arrival. The focused production Playwright run `pnpm --filter @pocket/web e2e keys.spec.ts:222` passed eight cases including the setup prerequisites. Retained the original contrast test and checked first-frame opacity in normal and reduced modes, heading focus and onward routing.
+
+### Catalogue
+
+Current web receipts include the recovery actions. Full assistive technology and interruption review remain open.
