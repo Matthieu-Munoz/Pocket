@@ -26,7 +26,10 @@ export * from "./ui/checkin";
 export * from "./ui/close";
 export { COMPTES_COPY } from "./ui/comptes/copy";
 export type { Selection as ComptesSelection } from "./ui/comptes/overview";
-export { potView as comptesPotView } from "./ui/comptes/pot";
+export {
+  type PotView as ComptesPot,
+  potView as comptesPotView,
+} from "./ui/comptes/pot";
 export { readingAt } from "./ui/comptes/reader";
 export {
   allocationSheet,

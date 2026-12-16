@@ -161,6 +161,7 @@ export function potView(
     name,
     icon,
     balance: pocket.amount,
+    exactBalance: formatMoney(balance, { centsMode: "always" }),
     tile: { ...pocket, goal: fact, spoken },
     goal,
     fact,
