@@ -26,6 +26,7 @@ import {
 } from "./account-sheet";
 import { PENDING_ANCHOR } from "./accounts-view";
 import { ComptesDetail } from "./comptes-detail";
+import { useComptesReturn } from "./comptes-return";
 import styles from "./comptes-screen.module.css";
 import { type ComptesBarProps, ComptesSections } from "./comptes-sections";
 import { useRequiredWrite } from "./comptes-write";
@@ -87,11 +88,7 @@ export function ComptesScreen({
     bar.show(missing);
     router.replace("/accounts");
   }, [bar, missing, router]);
-  useEffect(() => {
-    if (detail)
-      document.getElementById(headingId)?.focus({ preventScroll: true });
-  }, [detail, headingId]);
-
+  const navigation = useComptesReturn(detail, headingId);
   function edit(choice: ComptesSelection) {
     if (choice.kind === "pot") {
       const pot = bundle.pots.find((p) => p.id === choice.id && !p.archivedAt);
@@ -160,7 +157,12 @@ export function ComptesScreen({
     },
   ];
   return (
-    <div className={styles.page} data-detail={detail || undefined}>
+    <div
+      ref={navigation.root}
+      onClickCapture={navigation.remember}
+      className={styles.page}
+      data-detail={detail || undefined}
+    >
       {detail ? <h1 className="sr-only large:hidden">{copy.title}</h1> : null}
       <div className={styles.head}>
         <TitleHeader
@@ -204,14 +206,14 @@ export function ComptesScreen({
           ) : null}
         </div>
         {view.detail && view.detail.kind !== "gone" ? (
-          <div className={styles.detail}>
+          <div ref={navigation.pane} className={styles.detail}>
             <ComptesDetail
               page={page}
               headingId={headingId}
               onSheet={setSheet}
               onEdit={edit}
               onArchive={({ kind, id }) => ask(kind, id)}
-              onBack={() => router.replace("/accounts")}
+              onBack={navigation.back}
               onCreateLine={(id) =>
                 router.push(`/plan?line=new&kind=savings&pot=${id}`)
               }

@@ -2949,9 +2949,9 @@
       "controls.menu.open-more-actions"
     ],
     "reason": "Keep dated rows still. Reuse press, result, detail navigation and the More menu. Projected level belongs to the filled pocket.",
-    "evidence": "Web component and command tests. Offline Chromium with example data checked focus, correction retry, trial and undo, 320–1440 light and dark at 100% and 200%. Home drawings pending.",
+    "evidence": "Web tests exercise nested return, history and loan URLs. Offline Chrome layout and stepper checks at 320–1440, app navigation and screen reader pending.",
     "area": "accounts",
-    "digest": "ec02f6ed25ffdb937ff425537de5ba8dc588ff02d73f090b9f1a79f44875e3ae"
+    "digest": "0ab10a51d92838589b81277cfa6358aea74efd41a555072a5f321a08a4a9021f"
   },
   "apps/web/src/ui/accounts/comptes-detail.tsx": {
     "decision": "reuse",
@@ -2965,9 +2965,9 @@
       "controls.menu.open-more-actions"
     ],
     "reason": "Keep dated rows still. Reuse press, result, detail navigation and the More menu. Projected level belongs to the filled pocket.",
-    "evidence": "Web component and command tests. Offline Chromium with example data checked focus, correction retry, trial and undo, 320–1440 light and dark at 100% and 200%. Home drawings pending.",
+    "evidence": "Web tests exercise nested return, history and loan URLs. Offline Chrome layout and stepper checks at 320–1440, app navigation and screen reader pending.",
     "area": "accounts",
-    "digest": "7a8b9b4bf9afb6847ad94468ff077f0281f53e1291a4130ad02193c22b0121d0"
+    "digest": "75e078760e046267b56e59193d1a7ff7261c79fabf7e05b3a1d87eabe2267091"
   },
   "apps/mobile/src/ui/accounts/AccountSheet.tsx": {
     "decision": "reuse",
@@ -3073,9 +3073,9 @@
       "controls.button.cancel"
     ],
     "reason": "Keep the header menu, dialogs and existing undo. Select details without moving the default address.",
-    "evidence": "Web component and command tests. Offline Chromium with example data checked focus, correction retry, trial and undo, 320–1440 light and dark at 100% and 200%. Home drawings pending.",
+    "evidence": "Web tests exercise nested return, history and loan URLs. Offline Chrome layout and stepper checks at 320–1440, app navigation and screen reader pending.",
     "area": "accounts",
-    "digest": "f5e74a1064639c380eaafbbc166ec6a44b221b895c99ea01bfc3c80100d204f8"
+    "digest": "a09296425d7546d6c19ef89239e496528aeca4fe5f1d486f3d6601c6b413f45c"
   },
   "apps/mobile/src/ui/accounts/DatedRows.tsx": {
     "decision": "native",

@@ -22,9 +22,11 @@
   z-index: 3;
   min-height: 3.75rem;
   background: var(--color-surface);
-  gap: 0.25rem;
+  gap: 0.5rem;
 }
 .header h2 {
+  /* The destination heading receives reading focus, never a press. */
+  outline: 0;
   flex: 1;
   min-width: 0;
   font-size: 1.375rem;
@@ -33,12 +35,12 @@
   font-variation-settings: "ROND" 100;
 }
 .back {
-  margin-inline-start: -0.75rem;
+  margin-inline-start: -0.5rem;
 }
 .balance {
   display: block;
   margin-block-start: 0.25rem;
-  font-size: min(var(--text-amount-balance), 12cqi);
+  font-size: min(var(--text-amount-balance), 15cqi);
   line-height: var(--text-amount-balance--line-height);
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -71,7 +73,7 @@
 .section {
   margin-block-start: var(--spacing-section-gap);
   min-height: 2.75rem;
-  font-weight: 550;
+  font-weight: 600;
   line-height: 1.5rem;
 }
 .section b {
@@ -194,7 +196,7 @@ a.row {
 }
 @media (max-width: 349px) {
   .balance {
-    font-size: min(var(--text-amount-balance-narrow), 12cqi);
+    font-size: min(var(--text-amount-balance-narrow), 15cqi);
   }
 }
 @container (max-width: 20rem) {

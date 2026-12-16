@@ -138,7 +138,7 @@ function DetailHeader({
       <h2 id={headingId} tabIndex={-1}>
         {title}
       </h2>
-      <Menu label={copy.actions} items={items} className="-me-3" />
+      <Menu label={copy.actions} items={items} className="-me-2" />
     </header>
   );
 }
