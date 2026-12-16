@@ -410,7 +410,7 @@ const HOME: Opening[] = [
     open: async (page) => {
       await homeForecast(page).click();
       const dialog = page.getByRole("dialog", {
-        name: "D’où vient ce chiffre",
+        name: /^D’où vient /,
       });
       await dialog
         .getByRole("button", { name: /^Dépenses encore prévues/ })

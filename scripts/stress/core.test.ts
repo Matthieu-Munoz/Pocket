@@ -266,13 +266,13 @@ describe("the verdict", () => {
   it("lists the figures that differ, to the cent", () => {
     assert.deepEqual(
       differences(
-        { "leftToSpend 2026-12": 78_565, "account a": 100 },
-        { "leftToSpend 2026-12": 78_564, "account b": 5 },
+        { "month 2026-12": 78_565, "account a": 100 },
+        { "month 2026-12": 78_564, "account b": 5 },
       ),
       [
         { name: "account a", truth: 100, seen: null },
         { name: "account b", truth: null, seen: 5 },
-        { name: "leftToSpend 2026-12", truth: 78_565, seen: 78_564 },
+        { name: "month 2026-12", truth: 78_565, seen: 78_564 },
       ],
     );
   });
@@ -346,7 +346,7 @@ describe("the figures the apps show, read to the cent", () => {
     "Livret A, épargne, 2 poches, solde 1234 euros 10.",
     "Poche Voyage, 850 euros, objectif 1200 euros en juin.",
     "Prêt auto, reste à payer 3240 euros, 216 euros par mois, fin en mars 2028.",
-    "Reste prévu au 4 janvier : 507 euros 85. Si tu suis ton plan.",
+    "Reste à dépenser 507 euros 85. Voir le calcul.",
   ];
 
   it("reads each balance from its own row, never from another row's figure", () => {
@@ -384,27 +384,42 @@ describe("the figures the apps show, read to the cent", () => {
     );
   });
 
-  it("reads the hero of the month shown to the cent, and only that month's", () => {
+  it("reads Home's figure for the month on screen, to the cent, and only that month's", () => {
+    const december =
+      "Décembre, du 5 décembre au 4 janvier, mois en cours. Choisir un mois.";
+    const shows = (heading: string, ...said: string[]) => [
+      "Mois précédent",
+      heading,
+      ...said,
+    ];
     assert.equal(
       heroFigure(
-        [
-          ...labels,
-          "Compte courant, solde : 1482 euros 35. Prévu au 4 janvier : 1253 euros 60.",
-        ],
+        shows(
+          december,
+          "Reste à dépenser",
+          "Reste à dépenser 507 euros 85. Voir le calcul.",
+          "19 euros 53 par jour, 78 euros 13 jusqu’à dimanche. Voir ton rythme.",
+        ),
         null,
       ),
       50_785,
     );
+    // Short: the label carries the minus.
     assert.equal(
-      heroFigure(["Reste prévu au 1er août : moins 92 euros 15."], null),
-      -9215,
+      heroFigure(
+        shows(december, "Il manque 52 euros 15. Voir le calcul."),
+        null,
+      ),
+      -5215,
     );
-    const october = [
-      "Reste à dépenser en octobre : 412 euros 37.",
-      "Mois précédent",
-    ];
+    const october = shows(
+      "Octobre, du 5 octobre au 4 novembre. Choisir un mois.",
+      "Il restait 412 euros 37.",
+    );
     assert.equal(heroFigure(october, "octobre"), 41_237);
+    // Still on October: neither November's figure nor the current month's.
     assert.equal(heroFigure(october, "novembre"), null);
+    assert.equal(heroFigure(october, null), null);
     // 49 cents off is off: no rounding to the euro.
     assert.deepEqual(
       differences(
@@ -415,16 +430,29 @@ describe("the figures the apps show, read to the cent", () => {
     );
     assert.equal(
       heroFigure(
-        [
-          "Reste du mois de novembre : 120 euros 04. Clôturé, envoyé à la poche Voyage.",
-        ],
+        shows(
+          "Novembre, du 5 novembre au 4 décembre, clôturé, modifié après clôture : moins 12 euros. Choisir un mois.",
+          "Il restait 120 euros 04. Envoyé à la poche Voyage.",
+        ),
         "novembre",
       ),
       12_004,
     );
     assert.equal(
-      heroFigure(["Reste du mois d’août : moins 3 euros 50. Clôturé."], "août"),
+      heroFigure(
+        shows(
+          "Août 2025, clôturé. Choisir un mois.",
+          "Il a manqué 3 euros 50.",
+        ),
+        "août",
+      ),
       -350,
+    );
+    // Two figures on the screen that disagree: no figure.
+    assert.ok(
+      Number.isNaN(
+        heroFigure([...october, "Il restait 12 euros."], "octobre") as number,
+      ),
     );
   });
 });
