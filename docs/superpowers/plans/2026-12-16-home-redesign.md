@@ -86,8 +86,21 @@ The motion catalogue belongs to this session. Each lane reports its evidence; th
 - A closed month keeps its snapshot. No past figure changes.
 - View objects hold text already formatted, spoken names and an action as data. A component never formats money or decides an order.
 - `ui/objects` parts take no Home type. The kit page shows each one in every state in its doc.
-- The path is drawn by each platform from the same list of points: `{ day, balance, real }`, one per day. `real` is true up to today.
-- **Room for Comptes** (its redesign builds on these parts, in its own session). The path accepts days before today and an optional `onReadDay(day)`; without it the path stays one button. A pot accepts an optional `laterLevel`. Home passes none of them, so its look and behaviour don't change. The lanes build and test the types, the drawing scale and the default. Comptes builds the past's data, the day reader and the later level.
+- The path is drawn by each platform from the same list of points, through one shared scale function (points and a size in, x and y out):
+
+  ```ts
+  type PathItem = { id: string; label: string; amount: Cents };
+  type PathPoint = { day: IsoDate; balance: Cents; real: boolean; items: PathItem[]; undated: Cents };
+  function accountPath(input, accountId): { points: PathPoint[]; undated: Cents; belowZero: IsoDate | null };
+  ```
+
+  One point per day, for any account. Today has its real point, then a second one with `real: false` when something lands today, or when today is the month's last day. Each planned point's balance is the one before it, plus its items and its share of the undated money. The last point equals `accountsLeft` to the cent.
+- **Room for Comptes** (its redesign builds on these parts, in its own session). The path accepts days before today and an optional `onReadDay(day)`; without it the path stays one button. A pot accepts an optional `laterLevel`. The other parts stay open in the same way:
+  - Spending bar: `level` from 0 to 1 or none, an optional text at the end, the opened panel as content. Overspent is a separate state, not a level.
+  - Pocket: a page holds any content. With one page there are no dots, and their place takes an optional line of text. An account row's planned amount is optional.
+  - Slip stack: it takes any list of `SlipView` and never reads `key`. `SlipKey` has one more member, `low`, that `slipsView` never returns.
+
+  Home uses none of these options, so its look and behaviour don't change. The lanes build and test the types, the drawing scale and the default. Comptes builds the past's data, the day reader and the later level.
 - The old Home parts are deleted in wave Hc, not kept beside the new ones.
 
 ---
@@ -138,7 +151,8 @@ type SlipKey =
   | "due"
   | "close"
   | "checkin"
-  | "transfer";
+  | "transfer"
+  | "low"; // Comptes only
 type SlipView = {
   id: string;
   key: SlipKey;
@@ -173,7 +187,7 @@ function spendingBars(input): { bars: BarView[]; unplanned: UnplannedView };
 
 ### Task O3: tickets, path, cards, pots
 
-- [ ] **Failing tests:** no item is both a slip and a ticket; items to the month's end in order, income with its sign, _Plus rien à venir_. The path has one point per day, starts by default on today's balance and ends on `accountsLeft` to the cent (property test), puts overdue items today and a pending transfer tomorrow, and names the first day below zero. Cards: order, limits, an account with its own month. Pots: no goal, goal reached, empty, the link past six.
+- [ ] **Failing tests:** no item is both a slip and a ticket; items to the month's end in order, income with its sign, _Plus rien à venir_. The path, for any account, starts by default on today's balance and ends on `accountsLeft` to the cent, each point adding up from the one before (property tests, the month's last day included). What is due today or overdue is on today's second point, a pending transfer is tomorrow. It names the first day below zero. Cards: order, limits, an account with its own month. Pots: no goal, goal reached, empty, the link past six.
 
 ### Task O4: test a purchase
 
