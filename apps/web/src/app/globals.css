@@ -291,18 +291,17 @@
     }
   }
 
-  &:active:hover,
-  &:active:focus-visible,
+  &:not([aria-busy="true"]):active:hover,
+  &:not([aria-busy="true"]):active:focus-visible,
   &.press-down {
     translate: 0 var(--spacing-press-depth);
     box-shadow: 0 0 0 0 var(--press-base, var(--color-press-base-primary));
   }
 
-  &:active:hover::after,
-  &:active:focus-visible::after,
+  &:not([aria-busy="true"]):active:hover::after,
+  &:not([aria-busy="true"]):active:focus-visible::after,
   &.press-down::after {
-    top: calc(-1 * var(--spacing-press-depth));
-    bottom: 0;
+    translate: 0 calc(-1 * var(--spacing-press-depth));
   }
 
   /* Writes are disabled offline: flat, like any disabled button. */
@@ -310,6 +309,34 @@
     translate: none;
     box-shadow: none;
   }
+}
+
+/* Busy is immediate. Delay only the visual swap, including the spin.
+   Keep the real label and the original icon slot in layout throughout. */
+@keyframes pending-hide {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pending-show {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.pending-content,
+.pending-slot > :first-child {
+  animation: pending-hide 0s var(--budget-pending) forwards;
+}
+.pending-content + span,
+.pending-slot > :last-child {
+  animation: pending-show 0s var(--budget-pending) both;
+}
+.pending-content + span > span,
+.pending-slot > :last-child > span {
+  animation-delay: var(--budget-pending);
 }
 
 @utility press-base-primary {
@@ -350,6 +377,11 @@
 /* Down and back up with the fast spatial spring, standard scheme (no overshoot). */
 @utility press-animate {
   @media (prefers-reduced-motion: no-preference) {
+    &::after {
+      /* Counter the face continuously, including on an interrupted release. */
+      transition: translate var(--duration-standard-spatial-fast)
+        var(--easing-standard-spatial-fast);
+    }
     transition-property: translate, box-shadow;
     transition-duration: var(--duration-standard-spatial-fast);
     transition-timing-function: var(--easing-standard-spatial-fast);

@@ -7,8 +7,8 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 319 approved interactions across 18 areas. 62 registered components.
 
-- web — 0 verified, 46 partial, 0 missing, 231 unverified.
-- android — 0 verified, 39 partial, 0 missing, 249 unverified.
+- web — 0 verified, 49 partial, 0 missing, 228 unverified.
+- android — 0 verified, 42 partial, 0 missing, 246 unverified.
 
 ## Outside the backlog
 
@@ -106,13 +106,14 @@ The raised face travels 3 px and fires on release
 
 The face travels 3 px onto a stationary base. A thin gleam follows release. Sliding away cancels it.
 
-- web — custom · unverified · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — custom · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [PressBase.tsx](<../../../apps/mobile/src/ui/system/PressBase.tsx>)
+- web — custom · partial · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
+- android — custom · partial · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [PressBase.tsx](<../../../apps/mobile/src/ui/system/PressBase.tsx>)
 - Reduced — Snap to the held position and back. Cancel immediately on drag off.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — VIRTUAL_KEY
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
+- Gap — Check device interruption, keyboard focus, tap arbitration and physical cues across button variants.
 
 <a id="interaction-controls.button.cancel"></a>
 
@@ -124,13 +125,14 @@ The action cancels without a second press
 
 Lift the face on drag-off or scroll takeover. No release gleam, action or second cue. A press-in already felt is never repeated.
 
-- web — custom · unverified · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — custom · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [PressBase.tsx](<../../../apps/mobile/src/ui/system/PressBase.tsx>)
+- web — custom · partial · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
+- android — custom · partial · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [PressBase.tsx](<../../../apps/mobile/src/ui/system/PressBase.tsx>)
 - Reduced — Restore the face instantly. Keep scrolling uninterrupted.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
+- Gap — Check device interruption, keyboard focus, tap arbitration and physical cues across button variants.
 
 <a id="interaction-controls.state.layer"></a>
 
@@ -474,13 +476,14 @@ An arc replaces the leading icon after 300 ms
 
 Preserve the label width. Reveal a rotating arc only after 300 ms, then replace it with a check.
 
-- web — custom · unverified · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>) · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>)
-- android — custom · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — custom · partial · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>) · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>)
+- android — custom · partial · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
 - Reduced — After the delay show a still arc with status, then swap icon.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
+- Gap — Arc delay covered. Use the actual committed result or existing navigation for success. Check speech, large text and physical feedback.
 
 <a id="interaction-add.save.interrupt"></a>
 

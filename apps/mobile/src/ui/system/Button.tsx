@@ -6,7 +6,8 @@
 // Loading: the progress indicator takes the icon's place and the label stays;
 // without an icon it takes the label's place at the same width (as on web).
 // Under Remove animations it is a static arc (06-motion § Button progress).
-import { size } from "@pocket/tokens";
+import { motion, size } from "@pocket/tokens";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   type StyleProp,
@@ -65,6 +66,16 @@ export function Button({
   const look = buttonLook(variant, theme, disabled, tone);
   const labelStyle = textStyle("labelLarge");
   const reduced = useReducedMotion();
+  const [delayed, setDelayed] = useState(false);
+  useEffect(() => {
+    if (!loading) {
+      setDelayed(false);
+      return;
+    }
+    const timer = setTimeout(() => setDelayed(true), motion.budget.pending);
+    return () => clearTimeout(timer);
+  }, [loading]);
+  const pending = loading && delayed;
   const progress = reduced ? (
     <StaticArc color={look.content} />
   ) : (
@@ -96,7 +107,7 @@ export function Button({
       <View style={styles.row}>
         {icon ? (
           <View style={styles.icon}>
-            {loading ? (
+            {pending ? (
               progress
             ) : (
               <Icon
@@ -112,13 +123,13 @@ export function Button({
             labelStyle,
             styles.label,
             { color: look.content },
-            loading && !icon ? styles.hidden : null,
+            pending && !icon ? styles.hidden : null,
           ]}
         >
           {label}
         </Text>
       </View>
-      {loading && !icon ? (
+      {pending && !icon ? (
         <View style={styles.progress}>{progress}</View>
       ) : null}
     </PressBase>

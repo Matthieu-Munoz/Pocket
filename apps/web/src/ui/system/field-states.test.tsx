@@ -141,6 +141,21 @@ describe("Button saving state (patterns § Saving states)", () => {
     expect(busy).toMatch(/aria-live="polite"[^>]*>Enregistrement…<\/span>/);
   });
 
+  it("keeps the name and the medium icon slot while busy", () => {
+    const busy = renderToStaticMarkup(
+      <Button size="medium" icon="add" loading>
+        Ajouter
+      </Button>,
+    );
+    expect(busy).toContain('aria-busy="true"');
+    expect(busy).toContain('aria-disabled="true"');
+    expect(busy).toContain("pending-slot");
+    expect(busy).toContain("Ajouter");
+    const plain = renderToStaticMarkup(<Button loading>Enregistrer</Button>);
+    expect(plain).not.toContain("invisible");
+    expect(plain).toContain("pending-content");
+  });
+
   it("adds no live region to buttons that never save", () => {
     expect(renderToStaticMarkup(<Button>Continuer</Button>)).not.toContain(
       "aria-live",

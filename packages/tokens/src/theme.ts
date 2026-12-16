@@ -1212,6 +1212,7 @@ export const motion = {
     },
   },
   budget: {
+    pending: 300,
     arrival: 400,
     balance: 700,
   },

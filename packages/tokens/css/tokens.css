@@ -432,6 +432,7 @@
   --default-transition-duration: 165ms;
   --default-transition-timing-function: linear(0, 0.024, 0.082, 0.158, 0.243, 0.33, 0.413, 0.491, 0.562, 0.626, 0.682, 0.731, 0.774, 0.81, 0.841, 0.868, 0.89, 0.909, 0.925, 0.938, 0.949, 0.958, 0.965, 0.972, 0.977, 0.981, 0.984, 0.987, 1);
   --animate-spin: spin 1000ms linear infinite;
+  --budget-pending: 300ms;
   --budget-arrival: 400ms;
   --budget-balance: 700ms;
   --stagger-list: 20ms;

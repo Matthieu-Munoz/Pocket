@@ -1112,9 +1112,17 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/Button.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.button.press",
+      "controls.button.cancel",
+      "controls.disabled.try-an-unavailable-action",
+      "controls.pending.submit-a-slow-request"
+    ],
+    "reason": "Guard busy activation and haptics, keep the 3 dp face on a fixed target, and show the rim only after activation. Clear superseded timers. Remove animations keeps the static arc and no gleam.",
+    "evidence": "361 mobile control and kit tests passed, including rapid restart, scrolling cancellation, haptic dispatch and release only on accepted presses. Physical feedback and TalkBack pending.",
     "area": "controls",
-    "digest": "5b2d5836066676e4aec6c99799897e362d20593b18f72137d74516331147c190",
-    "baseline": true
+    "digest": "2513eb048765d2bfebdf40463e4a9754e2f183f70a3b274c2e99b42593c4a51f"
   },
   "apps/mobile/src/ui/system/Checkbox.tsx": {
     "area": "controls",
@@ -1173,11 +1181,16 @@
   },
   "apps/mobile/src/ui/system/PressBase.tsx": {
     "decision": "reuse",
-    "ids": ["controls.button.press", "controls.button.cancel"],
-    "reason": "Reuse stationary press target, spring and cancellation. The Add face shares travel without a second event handler.",
-    "evidence": "Android press and Add tests passed including half-travel and reduced motion. Verify haptic feel on hardware.",
+    "ids": [
+      "controls.button.press",
+      "controls.button.cancel",
+      "controls.disabled.try-an-unavailable-action",
+      "controls.pending.submit-a-slow-request"
+    ],
+    "reason": "Guard busy activation and haptics, keep the 3 dp face on a fixed target, and show the rim only after activation. Clear superseded timers. Remove animations keeps the static arc and no gleam.",
+    "evidence": "361 mobile control and kit tests passed, including rapid restart, scrolling cancellation, haptic dispatch and release only on accepted presses. Physical feedback and TalkBack pending.",
     "area": "controls",
-    "digest": "18f5fc0963f933645bda483d12ce2b5f0510614e1ce77acd1bdb881adef288ab"
+    "digest": "c60d5a445971c7020db5fcd588e005acc58aa6e33343e15c61315c037df33d40"
   },
   "apps/mobile/src/ui/system/Pressable.tsx": {
     "area": "controls",
@@ -1554,12 +1567,17 @@
     "baseline": true
   },
   "apps/web/src/app/globals.css": {
-    "decision": "extend",
-    "ids": ["navigation.badge.receive-a-pending-transfer-count"],
-    "reason": "Enter only on empty to positive after hydration. The shared CSS spring owns scale and fades in place under reduced motion. Clean up when the count changes.",
-    "evidence": "Production Activity exceeded the 437 kB limit by 32 bytes. Moving entry to CSS restored compliance. All eight first-load tests, badge restore and failed offline resend passed.",
-    "area": "navigation",
-    "digest": "c8968eafb11738a23aa3b5ba66cf08eed396db9a4413974de3ef15325b507b4f",
+    "decision": "reuse",
+    "ids": [
+      "controls.button.press",
+      "controls.button.cancel",
+      "controls.disabled.try-an-unavailable-action",
+      "controls.pending.submit-a-slow-request"
+    ],
+    "reason": "Counter face travel on the target using the same spring. Light the edge only on activation. Keep busy announcements immediate and reveal progress in the reserved slot at the shared threshold.",
+    "evidence": "253 web tests passed. Chromium exercised edge release, drag away, Enter and Space at 390 and 1280 in light, dark and reduced settings. Width stayed 109 px at 0, 299, 301 and 600 ms. The reduced arc stayed static.",
+    "area": "controls",
+    "digest": "247d3f14125b3bb20056be5414541b46e48ba003cb106738e0f33a983a14e61c",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -2410,9 +2428,17 @@
     "baseline": true
   },
   "apps/web/src/ui/system/button.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.button.press",
+      "controls.button.cancel",
+      "controls.disabled.try-an-unavailable-action",
+      "controls.pending.submit-a-slow-request"
+    ],
+    "reason": "Counter face travel on the target using the same spring. Light the edge only on activation. Keep busy announcements immediate and reveal progress in the reserved slot at the shared threshold.",
+    "evidence": "253 web tests passed. Chromium exercised edge release, drag away, Enter and Space at 390 and 1280 in light, dark and reduced settings. Width stayed 109 px at 0, 299, 301 and 600 ms. The reduced arc stayed static.",
     "area": "controls",
-    "digest": "a8e2a24663bd82fb87680a2e8c6b04a1c5fd2c91b0559f28c4e23cd026a07af4",
-    "baseline": true
+    "digest": "48e45391f745e9a120970577b8c776fa009826e05a037a4209cf79468d73606d"
   },
   "apps/web/src/ui/system/checkbox.tsx": {
     "area": "controls",
@@ -2593,11 +2619,11 @@
   },
   "docs/design/tokens.json": {
     "decision": "extend",
-    "ids": ["home.arrival", "home.balance.local"],
-    "reason": "Share the existing arrival and balance ceilings between the reference checks, web and Android. Include the dismissal in the budget.",
-    "evidence": "19 token, 29 web and 57 Android unit tests passed. Playwright checked own, remote, reduced, interrupted and unchanged forecast paths (3 passed).",
-    "area": "home",
-    "digest": "d6217be3d8f73fc53ae2e1a5f7efbe0827b6ede2a222b2fd4629ac02db47ecad"
+    "ids": ["controls.pending.submit-a-slow-request"],
+    "reason": "Share the documented 300 ms threshold across CSS and Android. The threshold affects only the visual arc.",
+    "evidence": "Regenerated token outputs and 47 token tests passed.",
+    "area": "controls",
+    "digest": "469e751b4e7cb4a060f4bbd49cbf36d9a936f61560dd298e274efcf3b26d35a8"
   },
   "apps/web/src/ui/system/use-value-motion.ts": {
     "decision": "reuse",

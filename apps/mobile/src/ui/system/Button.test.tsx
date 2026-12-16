@@ -5,11 +5,13 @@
 // lines at the start, off the centered sentence above it.
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
 import { render } from "@/test/native-host";
 
+const spinner = vi.hoisted(() => vi.fn(() => null));
 vi.mock("react-native", async () => {
   const m = await import("@/test/native-host");
-  return { ...m.reactNative, ActivityIndicator: m.View };
+  return { ...m.reactNative, ActivityIndicator: spinner };
 });
 vi.mock("react-native-svg", () => ({ default: () => null, Path: () => null }));
 vi.mock("./PressBase", async () => {
@@ -61,4 +63,32 @@ describe("Button's error tone", () => {
       tree.text("Supprimer les données de cet appareil").style,
     ).toMatchObject({ color: colors.light.error });
   });
+});
+
+it("keeps fast saves still and clears the old delay on interruption", async () => {
+  const button = (loading: boolean) => (
+    <Button
+      variant="primary"
+      label="Enregistrer"
+      loading={loading}
+      onPress={() => {}}
+    />
+  );
+  vi.useFakeTimers();
+  const root = await mount(button(true));
+  try {
+    await live(() => vi.advanceTimersByTime(299));
+    expect(spinner).not.toHaveBeenCalled();
+    await root.rerender(button(false));
+    await root.rerender(button(true));
+    await live(() => vi.advanceTimersByTime(299));
+    expect(spinner).not.toHaveBeenCalled();
+    await live(() => vi.advanceTimersByTime(1));
+    expect(spinner).toHaveBeenCalledTimes(1);
+    await root.rerender(button(false));
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    await root.unmount();
+    vi.useRealTimers();
+  }
 });
