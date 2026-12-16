@@ -9,7 +9,14 @@ import {
   pressLook,
   type TransferDraft,
 } from "@pocket/shared";
-import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
 import { NoLeaderError } from "@/local";
@@ -522,8 +529,25 @@ function NumberKeys({
   disabled: boolean;
   onKey: (key: string) => void;
 }) {
+  // A wrapped hint can move a different digit under the next tap. Keep
+  // the pad anchored through this edit only, leaving normal scrolling alone.
+  const pad = useRef<HTMLDivElement>(null);
+  const position = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const node = pad.current;
+    const before = position.current;
+    position.current = null;
+    if (!node || before === null) return;
+    const body = node.closest<HTMLElement>("[data-scroller]");
+    const scroller =
+      body && body.scrollHeight > body.clientHeight
+        ? body
+        : node.closest("dialog");
+    if (scroller)
+      scroller.scrollTop += node.getBoundingClientRect().top - before;
+  });
   return (
-    <div className={styles.keys}>
+    <div ref={pad} className={styles.keys}>
       {keys.map((key) => (
         <button
           type="button"
@@ -531,7 +555,10 @@ function NumberKeys({
           key={key}
           disabled={disabled}
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => onKey(key)}
+          onClick={() => {
+            position.current = pad.current?.getBoundingClientRect().top ?? null;
+            onKey(key);
+          }}
           aria-label={
             key === "back" ? copy.erase : key === "," ? copy.comma : undefined
           }

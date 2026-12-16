@@ -2946,9 +2946,9 @@
       "controls.select.choose-an-item-from-a-picker"
     ],
     "reason": "Reuse the sheet, calculator keys, result and saved command feedback. The list owns the departure.",
-    "evidence": "22 web correction, detail and composition tests. Isolated Chromium on the example showed the local digit roll after closing, only a fade on sync, and neither under reduced motion.",
+    "evidence": "157 web tests. Chrome with local fixtures at 320, 360 and 390 px, 100% and 200% text entered eight identical digits without any key displacement after clearing, including wrapped feedback. Safari and phone pending.",
     "area": "accounts",
-    "digest": "76d1bc1655449b5cb06de13f1c22610ac4d5df62eec12a06cfa8b2dd2d60f18f"
+    "digest": "0f4c60de9900b6fd73bb2b4b70fad3cc49e532aaaf505de3254b67430fb37080"
   },
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
     "decision": "reuse",
@@ -3314,9 +3314,9 @@
     "decision": "reuse",
     "ids": ["home.balance.local", "sync.remote.edit"],
     "reason": "Reuse the hero digit roll and handoff after this account’s saved adjustment. Keep sync quiet and skip both under reduced motion.",
-    "evidence": "22 web correction, detail and composition tests. Isolated Chromium on the example showed the local digit roll after closing, only a fade on sync, and neither under reduced motion.",
+    "evidence": "157 web tests including corrections to and across zero. Chromium full and reduced for correction and remote sync on a synthetic store. Hardware and assistive speech pending.",
     "area": "accounts",
-    "digest": "023ec2967c1b98d9381d7e10ca618725eed1b5f0b4cf23878281c9834f845a87"
+    "digest": "6d0f0a0d604c75f3a607ef1e418f2af7a6fd529a02d8225ba629ac93235cec38"
   },
   "apps/mobile/src/ui/accounts/AccountBalance.tsx": {
     "decision": "reuse",

@@ -28,3 +28,13 @@ it("draws the exact still amount when mounted, even with a prior receipt", () =>
   expect(html).toContain("1 481<small>,35 €</small>");
   expect(html).not.toContain("m-hero-digit");
 });
+it("uses the quiet change for corrections crossing zero, even when digits change", () => {
+  for (const [a, b] of [
+    [from, `−${to}`],
+    [`−${to}`, from],
+    ["0,00 €", to],
+    [to, "0,00 €"],
+  ] as const) {
+    expect(accountMotion(month, a, b, b, false)?.kind).toBe("fade");
+  }
+});

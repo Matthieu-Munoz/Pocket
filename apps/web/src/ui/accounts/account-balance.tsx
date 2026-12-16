@@ -14,6 +14,11 @@ import styles from "./comptes-detail.module.css";
 
 // Share Home's decision and strips. Do not consume the next local change
 // meant for Home's forecast. A correction has its own receipt.
+function sign(text: string) {
+  if (!/[1-9]/.test(text)) return 0;
+  return /^[−-]/.test(text) ? -1 : 1;
+}
+
 export function accountMotion(
   month: MonthKey,
   from: string,
@@ -25,7 +30,13 @@ export function accountMotion(
   const box = { month, start: 0, width: 0 };
   return heroMotion(
     { ...box, text: from },
-    { ...box, text: to, rolls: true, reduced, own: confirmed === to },
+    {
+      ...box,
+      text: to,
+      rolls: sign(from) === sign(to),
+      reduced,
+      own: confirmed === to,
+    },
   );
 }
 
