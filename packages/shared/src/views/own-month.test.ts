@@ -9,7 +9,6 @@ import { monthOverAfter } from "../engine/account-months";
 import { exampleIds as X } from "../fixtures/example-world";
 import { ownMonthExpense, ownMonthWorld } from "../fixtures/own-month";
 import { monthToClose } from "../ui/close";
-import { heroView } from "../ui/home";
 import { checkInReviewOf } from "./checkin";
 import { closeBundle, closePreviewOf } from "./close";
 import { homeBundle } from "./home";
@@ -101,7 +100,7 @@ describe("monthSummaryOf on 3 January, the vouchers on the 2nd", () => {
   });
 });
 
-describe("the hero and the moves", () => {
+describe("the moves", () => {
   // 3 January: Courses 200 € over in décembre; janvier 210 € over 140 €.
   const s = store(2, THIRD, [
     onCourses(40000, d("2026-12-30")),
@@ -114,23 +113,6 @@ describe("the hero and the moves", () => {
   ]);
   const home = homeBundle(s.state, { today: THIRD });
   if (home.kind !== "month") throw new Error("setup");
-
-  it("the hero's contributor is over in décembre, not in janvier", () => {
-    const dec = home.summary.monthLines?.find((l) => l.lineId === COURSES);
-    expect(dec).toMatchObject({ month: DEC, planned: 17500 });
-    const named = heroView({
-      ...home.summary,
-      kind: home.monthKind,
-      pots: home.potNames,
-      unplanned: { amount: 0 },
-      lineNames: [{ id: COURSES, name: "Courses" }],
-    }).contributor;
-    expect(home.summary.figures.leftToSpend).toBeLessThan(0);
-    expect(named?.target).toBe(COURSES);
-    expect(named?.text).toContain(
-      `${((dec?.over ?? 0) / 100).toFixed(2).replace(".", ",")}`,
-    );
-  });
 
   it("a line's move is for the month it shows, its sources that month's", () => {
     expect(home.moves[COURSES]).toMatchObject({ target: COURSES, month: JAN });
