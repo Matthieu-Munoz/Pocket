@@ -24,7 +24,14 @@ import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
 import { monthToClose } from "../ui/close";
 import type { HomeMonthKind } from "../ui/home";
-import { type HomeForecast, homeForecast } from "../ui/home-forecast";
+import {
+  breakdownView,
+  type HomeForecast,
+  homeForecast,
+  type PaceView,
+  paceView,
+  type RestBreakdown,
+} from "../ui/home-forecast";
 import { type HomePages, homePageAccounts } from "../ui/home-pages";
 import { checkInBannerOf } from "./checkin";
 import { monthInputWithRules } from "./month-input";
@@ -84,12 +91,16 @@ export type HomeBundle =
       pendingSource: Transaction | null;
       monthToClose: MonthKey | null;
       defaultAccountId: Id | null;
+      /** Under the figure: the current month's, and a month ahead's, which has no week. */
+      pace: PaceView | null;
+      /** _D’où vient ton reste_: the current month only. */
+      breakdown: RestBreakdown | null;
       /** The budget forecast and account strip are current-month only. */
       forecast: HomeForecast | null;
       accountPages: HomePages | null;
       /** Savings lines filling a pot a bill is paid from (_Provision_). */
       provisions: Id[];
-      /** By target line id, and `HERO_MOVE` for the negative hero. */
+      /** By target line id, and `HERO_MOVE` for the short month. */
       moves: Record<string, MoveOffer>;
       /** Each pot's name and what it can give, for the hero and the move sheet. */
       potNames: { id: Id; name: string; available: Cents }[];
@@ -169,6 +180,8 @@ function homeBundleOnce(
           moves[HERO_MOVE]?.sources.preselected != null,
         )
       : null,
+    pace: paceOf(shown.kind, summary.figures),
+    breakdown: input ? breakdownView(input, summary.figures) : null,
     today,
     rules,
     settings,
@@ -207,6 +220,16 @@ function homeBundleOnce(
     })),
     restart: canRestart(state, today),
   };
+}
+
+/** The month's pace: none once it is over. */
+function paceOf(
+  kind: HomeMonthKind,
+  figures: ShownMonthSummary["figures"],
+): PaceView | null {
+  if (kind === "current") return paceView(figures);
+  // Its first week may hold today's: ahead of the month it means nothing.
+  return kind === "future" ? paceView({ ...figures, daysLeftInWeek: 0 }) : null;
 }
 
 /** `homePageAccounts` with what is left on each, for today's budget month. */

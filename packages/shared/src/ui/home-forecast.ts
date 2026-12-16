@@ -2,17 +2,27 @@
 // Neither a close preview (unresolved bills would disappear) nor Plan's
 // original margin (which wouldn't reflect actual spending).
 import type { LeftToSpend, LineProgress, MonthSummary } from "../api/months";
-import type { Cents, Id, IsoDate } from "../domain/primitives";
+import type { Line } from "../domain/lines";
+import type { CarriedEntry } from "../domain/months";
+import {
+  type Cents,
+  type Id,
+  type IsoDate,
+  parseMonthKey,
+} from "../domain/primitives";
+import type { Transaction } from "../domain/transactions";
 import {
   type ForecastItem,
   forecastDues,
   remainingPlan,
 } from "../engine/account-left";
 import { addMonths, weekOf } from "../engine/calendar";
-import { dueItems } from "../engine/month";
+import { openingOf } from "../engine/first-month";
+import { dueItems, monthParts } from "../engine/month";
 import type { MonthInput } from "../engine/types";
-import { formatMonth } from "../format/dates";
+import { capitalize, formatMonth, monthName } from "../format/dates";
 import { formatMoney, NBSP, spokenMoney } from "../format/money";
+import { openingLabelOf } from "./first-month";
 import {
   type BreakdownRow,
   type BreakdownView,
@@ -23,6 +33,7 @@ import {
   HOME_COPY,
   heroView,
 } from "./home";
+import { withDe } from "./schedule";
 
 const always = { centsMode: "always" } as const;
 
@@ -111,6 +122,214 @@ export function paceView(
     dayLabel: `Par jour, pendant ${daysLeft} jours`,
     weekLabel: hasWeek ? `Jusqu’à dimanche, ${daysLeftInWeek} jours` : null,
     spoken: `${spokenMoney(perDay)} ${PACE_COPY.day}${spokenWeek}. Voir ton rythme.`,
+  };
+}
+
+// ---- D’où vient ton reste ----
+
+/** 09-content § Home, _D’où vient ton reste_. */
+const REST_COPY = {
+  title: "D’où vient ton reste",
+  margin: "Marge prévue",
+  unplanned: "Hors plan",
+  over: "Dépassements",
+  bills: "Écart sur les factures",
+  income: "Écart sur les revenus",
+  savings: "Écart sur l’épargne",
+  short: "Il manque",
+  note: "Un achat prévu ne le fait pas bouger. Tes comptes montrent plus, car ils gardent aussi l’argent des mois passés.",
+  /** The margin's own rows, Plan's words. */
+  plan: {
+    income: "Revenus prévus",
+    bill: "Dépenses à date fixe",
+    savings: "Épargne",
+    spending: HOME_COPY.sections.lines,
+  },
+} as const;
+
+export type RestDetail = {
+  label: string;
+  /** Signed: what it adds to the figure. */
+  amount: Cents;
+  text: string;
+  spoken: string;
+  /** In pencil: planned, not real yet. */
+  planned: boolean;
+  /** The line it is about, if one. */
+  lineId: Id | null;
+};
+
+export type RestRow = Omit<RestDetail, "lineId"> & {
+  key:
+    | "margin"
+    | "carried"
+    | "unplanned"
+    | "over"
+    | "bills"
+    | "income"
+    | "savings";
+  /** What the row opens on; they add up to it. */
+  details: RestDetail[];
+};
+
+export type RestBreakdown = {
+  title: string;
+  /** What made the figure, never a row of 0 €: they add up to `total` exactly. */
+  rows: RestRow[];
+  /** _Reste à dépenser_, or _Il manque_ with the amount and no minus. `amount` is the forecast, signed. */
+  total: Pick<RestRow, "label" | "amount" | "text" | "spoken">;
+  note: string;
+};
+
+/** A row's amount with its sign (+18 €), the margin's with its minus only. */
+function signedText(
+  label: string,
+  amount: Cents,
+  sign: "ledger" | "negativeOnly" = "ledger",
+) {
+  return {
+    label,
+    amount,
+    text: formatMoney(amount, { sign }),
+    spoken: `${label}, ${spokenMoney(amount, { sign })}.`,
+  };
+}
+
+const detail = (
+  label: string,
+  amount: Cents,
+  extra: Partial<RestDetail> = {},
+): RestDetail => ({
+  ...signedText(label, amount),
+  planned: false,
+  lineId: null,
+  ...extra,
+});
+
+const sumOf = (list: readonly { amount: Cents }[]): Cents =>
+  list.reduce((sum, { amount }) => sum + amount, 0);
+
+/** _Cadeaux, reporté de novembre_; _Novembre, modifié après clôture_; _Le reste de novembre_. */
+function carriedLabel(entry: CarriedEntry, lines: readonly Line[]): string {
+  const month = monthName(parseMonthKey(entry.fromMonth)[1], "long");
+  if (entry.reason === "lateChange")
+    return `${capitalize(month)}, modifié après clôture`;
+  const line = lines.find((l) => l.id === entry.lineId);
+  return entry.reason === "rollover" && line
+    ? `${line.name}, reporté ${withDe(month)}`
+    : `Le reste ${withDe(month)}`;
+}
+
+/** What a row on no line is called: its name, else its note, else what it is. */
+function looseLabel(tx: Transaction): string {
+  const own = tx.name?.trim() || tx.description?.trim();
+  if (own) return own;
+  if (tx.type === "income") return "Revenu";
+  return tx.type === "refund" ? "Remboursement" : REST_COPY.unplanned;
+}
+
+/**
+ * _D’où vient ton reste_ (home.md): Plan's _Marge prévue_, then only what
+ * moved it. Read from the same `monthParts` as the figure: each line adds
+ * `planned` to the margin and what it counts beyond it to a difference, so
+ * the rows add up to `figures.forecast` whatever the month.
+ *
+ * An overspent line is a _Dépassement_, one the month doesn't plan too; money
+ * given back on such a line is _hors plan_, as no plan will use it.
+ */
+export function breakdownView(
+  input: MonthInput,
+  figures: Pick<LeftToSpend, "forecast">,
+): RestBreakdown {
+  const { lines, loose } = monthParts(input);
+  const opening = openingOf(input.month, input.rules);
+
+  const margin: RestDetail[] = [];
+  if (opening !== undefined)
+    margin.push(detail(openingLabelOf(input.rules), opening));
+  for (const kind of ["income", "bill", "savings", "spending"] as const) {
+    const planned = lines
+      .filter((p) => p.line.kind === kind)
+      .reduce((sum, p) => sum + p.planned, 0);
+    margin.push(
+      detail(REST_COPY.plan[kind], kind === "income" ? planned : 0 - planned, {
+        planned: true,
+      }),
+    );
+  }
+
+  const carries = input.carried.filter((c) => c.intoMonth === input.month);
+  const previous = addMonths(input.month, -1);
+  const carriedFrom = carries.every((c) => c.fromMonth === previous)
+    ? `Reporté ${withDe(monthName(parseMonthKey(previous)[1], "long"))}`
+    : "Reports";
+
+  const unplanned: RestDetail[] = [];
+  const over: RestDetail[] = [];
+  const differences: Record<"bill" | "income" | "savings", RestDetail[]> = {
+    bill: [],
+    income: [],
+    savings: [],
+  };
+  for (const { tx, amount } of loose) {
+    (tx.type === "income" ? differences.income : unplanned).push(
+      detail(looseLabel(tx), amount),
+    );
+  }
+  for (const { line, planned, counted, remaining } of lines) {
+    const extra = { lineId: line.id };
+    if (line.kind === "spending") {
+      const amount = planned - counted - remaining;
+      (amount > 0 ? unplanned : over).push(detail(line.name, amount, extra));
+    } else {
+      const amount =
+        line.kind === "income" ? counted - planned : planned - counted;
+      differences[line.kind].push(detail(line.name, amount, extra));
+    }
+  }
+
+  const row = (
+    key: RestRow["key"],
+    label: string,
+    all: RestDetail[],
+  ): RestRow[] => {
+    const details = all.filter((d) => d.amount !== 0);
+    const amount = sumOf(details);
+    if (amount === 0) return [];
+    const planned = key === "margin";
+    const sign = planned ? "negativeOnly" : "ledger";
+    return [{ key, ...signedText(label, amount, sign), planned, details }];
+  };
+  const { forecast } = figures;
+  const short = forecast < 0;
+  const label = short ? REST_COPY.short : HOME_COPY.heroLabel;
+  const shown = Math.abs(forecast);
+  return {
+    title: REST_COPY.title,
+    rows: [
+      ...row("margin", REST_COPY.margin, margin),
+      ...row(
+        "carried",
+        carriedFrom,
+        carries.map((c) =>
+          detail(carriedLabel(c, input.lines), c.amount, { lineId: c.lineId }),
+        ),
+      ),
+      ...row("unplanned", REST_COPY.unplanned, unplanned),
+      ...row("over", REST_COPY.over, over),
+      ...row("bills", REST_COPY.bills, differences.bill),
+      ...row("income", REST_COPY.income, differences.income),
+      ...row("savings", REST_COPY.savings, differences.savings),
+    ],
+    total: {
+      label,
+      amount: forecast,
+      text: formatMoney(shown, always),
+      spoken: short
+        ? `${label} ${spokenMoney(shown)}.`
+        : `${label}, ${spokenMoney(shown)}.`,
+    },
+    note: REST_COPY.note,
   };
 }
 

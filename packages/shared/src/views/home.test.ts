@@ -87,6 +87,51 @@ describe("homeBundle", () => {
     );
     // The short month offers a move covering what is missing:
     // 507,85 − 900 = −392,15.
-    expect(b.moves[HERO_MOVE]).toMatchObject({ target: null, over: 39215 });
+    expect(b.moves[HERO_MOVE]).toMatchObject({
+      target: null,
+      over: 39215,
+    });
+  });
+
+  it("a month that has money but not enough for its plan is short too", () => {
+    const s = new TestStore(W, today);
+    s.put(
+      "transaction",
+      txRow({
+        id: "0193a5b2-7c00-7000-8000-0000000e0001" as Id,
+        accountId: X.accounts.compteCourant,
+        amount: 56000,
+        date: today,
+      }),
+    );
+    const b = homeBundle(s.state, { today });
+    if (b.kind !== "month") throw new Error("setup");
+    expect(b.summary.figures).toMatchObject({
+      leftToSpend: 22565,
+      forecast: -5215,
+    });
+    expect(b.moves[HERO_MOVE]).toMatchObject({ target: null, over: 5215 });
+    expect(b.pace).toBeNull();
+    expect(b.breakdown?.total.label).toBe("Il manque");
+  });
+
+  it("gives Home its pace and its calculation: both now, the pace alone ahead, nothing behind", () => {
+    const at = (month: string) => {
+      const b = homeBundle(stateFromWorld(W), {
+        today,
+        month: month as MonthKey,
+      });
+      if (b.kind !== "month") throw new Error("setup");
+      return b;
+    };
+    const dec = at("2026-12");
+    expect(dec.pace?.day).toBe(`19,53${NB}€`);
+    expect(dec.pace?.week).toBe(`78,13${NB}€`);
+    expect(dec.breakdown?.total.amount).toBe(50785);
+    const jan = at("2027-01");
+    // 582,35 ÷ 31
+    expect(jan.pace).toMatchObject({ day: `18,78${NB}€`, week: null });
+    expect(jan.breakdown).toBeNull();
+    expect(at("2026-11")).toMatchObject({ pace: null, breakdown: null });
   });
 });
