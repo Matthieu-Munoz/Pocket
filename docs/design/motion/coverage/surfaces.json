@@ -2972,5 +2972,37 @@
     "evidence": "Android sheet tests cover save callbacks and undo. Slip integration pending.",
     "area": "accounts",
     "digest": "e4bbf98d9ecf5bf9f49aec86251526c96e9f5b30df4f18ad9380bba7442cf989"
+  },
+  "apps/web/src/ui/accounts/comptes-sections.module.css": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.loan.open-in-place",
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "controls.result.update",
+      "controls.menu.open-more-actions",
+      "controls.button.press",
+      "controls.button.cancel",
+      "controls.state.layer"
+    ],
+    "reason": "The controlled loan body uses the approved result and menu. Its actual reveal and tile press belong to Home’s parts.",
+    "evidence": "11 focused web tests cover totals, savings, split payments, loan trials and linked rows. Pending real bar, hover and device checks.",
+    "area": "accounts",
+    "digest": "a31c895e73e4a1241fb60c3f0b9c08f0f46cd014d40ab9df8f65456b40577983"
+  },
+  "apps/web/src/ui/accounts/comptes-sections.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.loan.open-in-place",
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "controls.result.update",
+      "controls.menu.open-more-actions",
+      "controls.button.press",
+      "controls.button.cancel",
+      "controls.state.layer"
+    ],
+    "reason": "The controlled loan body uses the approved result and menu. Its actual reveal and tile press belong to Home’s parts.",
+    "evidence": "11 focused web tests cover totals, savings, split payments, loan trials and linked rows. Pending real bar, hover and device checks.",
+    "area": "accounts",
+    "digest": "c29fd473673a66c06d0aa965d707ae91f6bf8cb651f1242d7fae3600b85f18fe"
   }
 }

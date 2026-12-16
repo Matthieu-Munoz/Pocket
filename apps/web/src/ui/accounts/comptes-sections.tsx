@@ -1,0 +1,396 @@
+"use client";
+
+import {
+  type ComptesView,
+  COMPTES_COPY as copy,
+  type Id,
+} from "@pocket/shared";
+import Link from "next/link";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { MoneyInText, moneyInTextParts } from "@/ui/pocket/money-text";
+import { ResultStrip } from "@/ui/pocket/result-strip";
+import { Button } from "@/ui/system/button";
+import { cx } from "@/ui/system/cx";
+import { Icon } from "@/ui/system/icon";
+import type { IconName } from "@/ui/system/icon-names";
+import { Menu, type MenuItem } from "@/ui/system/menu";
+import { SegmentedButtons } from "@/ui/system/segmented-buttons";
+import type { AccountSheetRequest } from "./account-sheet";
+import { accountHref, potHref } from "./accounts-view";
+import { accountActivity } from "./comptes-links";
+import styles from "./comptes-sections.module.css";
+
+type Savings = ComptesView["savings"];
+type Account = Savings["accounts"][number];
+type Debt = NonNullable<ComptesView["debts"]>["rows"][number];
+
+export type ComptesBarProps = {
+  row: Debt;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+};
+
+export type ComptesSectionsProps = {
+  view: ComptesView;
+  openLoan: Id | null;
+  /** Only a direct loan link should move focus and bring the bar into view. */
+  focusLoan?: Id | null;
+  onToggleLoan: (id: Id) => void;
+  onEditLoan: (id: Id) => void;
+  onDeleteLoan: (id: Id) => void;
+  onCreatePot: (accountId?: Id) => void;
+  onSheet: (request: AccountSheetRequest) => void;
+  drawPot: (pot: Account["pots"][number]) => ReactNode;
+  renderBar: (bar: ComptesBarProps) => ReactNode;
+};
+
+function TotalHeading({
+  id,
+  title,
+  total,
+}: {
+  id: string;
+  title: string;
+  total: Savings["total"] | null;
+}) {
+  return (
+    <h2 id={id} className={styles.heading}>
+      {title}
+      {total && (
+        <>
+          <span className="sr-only">, {total.spoken}</span>
+          <span aria-hidden className={styles.sum}>
+            <MoneyInText text={total.text} />
+          </span>
+        </>
+      )}
+    </h2>
+  );
+}
+
+function SavingsLink({
+  account,
+  total,
+  current,
+}: {
+  account: Account;
+  total?: string;
+  current: boolean;
+}) {
+  return (
+    <Link
+      href={accountHref(account.id)}
+      aria-current={current ? "page" : undefined}
+      aria-label={total ? `${copy.savings}, ${account.spoken}` : account.spoken}
+      className={cx(total ? styles.heading : styles.row, "state-layer")}
+    >
+      {total ? (
+        <span>{copy.savings}</span>
+      ) : (
+        <Icon name={account.icon as IconName} size={20} />
+      )}
+      <span className={styles.name}>{account.name}</span>
+      <span className={styles.sum}>
+        <MoneyInText text={total ?? account.amount} />
+      </span>
+      <Icon name="chevron_right" size={20} className={styles.chevron} />
+    </Link>
+  );
+}
+
+function EmptyPocket({ onCreate }: { onCreate: () => void }) {
+  return (
+    <button
+      type="button"
+      className={cx(styles.empty, "state-layer")}
+      onClick={onCreate}
+    >
+      <span className={styles.dashed}>
+        <Icon name="add" />
+      </span>
+      <span>
+        <b>{copy.createPot}</b>
+        {copy.noPots}
+      </span>
+    </button>
+  );
+}
+
+/** Keep the shared sentence intact while giving its monetary figure more weight. */
+function WithFigure({ text }: { text: string }) {
+  return moneyInTextParts(text).map((part) =>
+    part.money ? (
+      <b key={part.text}>
+        <MoneyInText text={part.text} />
+      </b>
+    ) : (
+      part.text
+    ),
+  );
+}
+
+function SavingsSection({
+  view: {
+    savings: { accounts, total },
+    detail,
+  },
+  drawPot,
+  onCreatePot,
+  onSheet,
+}: Pick<ComptesSectionsProps, "view" | "drawPot" | "onCreatePot" | "onSheet">) {
+  const title = useId();
+  const only = accounts.length === 1 ? accounts[0] : null;
+  const current = detail?.kind === "account" ? detail.account.id : null;
+  return (
+    <section aria-labelledby={title} className={styles.section}>
+      {only ? (
+        <h2 id={title}>
+          <SavingsLink
+            account={only}
+            total={total.text}
+            current={only.id === current}
+          />
+        </h2>
+      ) : (
+        <TotalHeading
+          id={title}
+          title={copy.savings}
+          total={accounts.length ? total : null}
+        />
+      )}
+      {!accounts.length && <EmptyPocket onCreate={() => onCreatePot()} />}
+      {accounts.map((account) => (
+        <div key={account.id} className={styles.group}>
+          {!only && (
+            <SavingsLink account={account} current={account.id === current} />
+          )}
+          {!account.pots.length ? (
+            <EmptyPocket onCreate={() => onCreatePot(account.id)} />
+          ) : (
+            <div className={styles.pots}>
+              {account.pots.map((pot) => (
+                <Link
+                  key={pot.id}
+                  href={potHref(pot.id)}
+                  aria-current={
+                    detail?.kind === "pot" && detail.pot.id === pot.id
+                      ? "page"
+                      : undefined
+                  }
+                  aria-label={pot.spoken}
+                  className={cx(styles.pot, "state-layer")}
+                >
+                  <span className={styles.graphic} aria-hidden>
+                    {drawPot(pot)}
+                  </span>
+                  <span className={styles.potName}>{pot.name}</span>
+                  <b>
+                    <MoneyInText text={pot.balance} />
+                  </b>
+                  <span className={styles.fact}>
+                    <MoneyInText text={pot.fact} />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+          {(account.allocate || account.loose < 0) && (
+            <div className={styles.loose}>
+              <span>
+                <span aria-hidden>
+                  <WithFigure text={account.looseText} />
+                </span>
+                <span className="sr-only">{account.looseSpoken}</span>
+              </span>
+              {account.allocate && (
+                <Button
+                  variant="tonal"
+                  onClick={() => onSheet({ kind: "allocate", id: account.id })}
+                >
+                  {copy.allocate}
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+export function LoanTrial({
+  row,
+  selected,
+  onChange,
+}: {
+  row: Debt;
+  selected: string;
+  onChange: (value: string) => void;
+}) {
+  const [first, second] = row.trials;
+  const trial = row.trials.find((t) => String(t.payment) === selected);
+  const sentence = trial?.result ?? row.result;
+  return (
+    <>
+      {row.trialPrompt &&
+        row.paymentLabel &&
+        first?.paymentLabel &&
+        second?.paymentLabel && (
+          <>
+            <p className={styles.prompt}>{row.trialPrompt}</p>
+            <SegmentedButtons
+              label={row.trialPrompt}
+              value={trial ? selected : ""}
+              onChange={onChange}
+              className={styles.choices}
+              options={[
+                { label: row.paymentLabel, value: "" },
+                { label: first.paymentLabel, value: String(first.payment) },
+                { label: second.paymentLabel, value: String(second.payment) },
+              ]}
+            />
+          </>
+        )}
+      {sentence && (
+        <ResultStrip
+          kind="planned"
+          sentence={sentence}
+          spoken={trial?.spoken ?? row.resultSpoken ?? sentence}
+        />
+      )}
+      {trial && (
+        <p aria-hidden className={styles.note}>
+          {trial.note}
+        </p>
+      )}
+    </>
+  );
+}
+
+type LoanActions = Pick<
+  ComptesSectionsProps,
+  "onEditLoan" | "onDeleteLoan" | "onSheet"
+>;
+
+function DebtPanel({
+  row,
+  onEditLoan,
+  onDeleteLoan,
+  onSheet,
+}: LoanActions & { row: Debt }) {
+  const [selected, setSelected] = useState("");
+  const items = row.menu.map<MenuItem>(({ kind, id, label }) => {
+    if (kind === "editPayment")
+      return { label, icon: "edit_note", href: `/plan?line=${id}` };
+    if (kind === "delete")
+      return {
+        label,
+        icon: "delete",
+        destructive: true,
+        onSelect: () => onDeleteLoan(id),
+      };
+    return { label, icon: "edit", onSelect: () => onEditLoan(id) };
+  });
+  return (
+    <div className={styles.panel}>
+      {row.remainingLabel && (
+        <p className={styles.remaining}>
+          <WithFigure text={row.remainingLabel} />
+        </p>
+      )}
+      {row.countLabel && <p>{row.countLabel}</p>}
+      {row.kind === "loan" && (
+        <LoanTrial row={row} selected={selected} onChange={setSelected} />
+      )}
+      {row.discrepancyLabel && (
+        <p className={styles.note}>{row.discrepancyLabel}</p>
+      )}
+      <div className={styles.actions}>
+        {row.actions.map(({ kind, label, id }) =>
+          kind === "correct" ? (
+            <Button
+              key={kind}
+              variant="tonal"
+              onClick={() => onSheet({ kind: "correct", id })}
+            >
+              {label}
+            </Button>
+          ) : (
+            <Button
+              key={kind}
+              variant="text"
+              href={
+                kind === "payments"
+                  ? accountActivity({ kind: "line", id })
+                  : `/plan?line=${id}`
+              }
+            >
+              {label}
+            </Button>
+          ),
+        )}
+        {row.menuLabel && <Menu items={items} label={row.menuLabel} />}
+      </div>
+    </div>
+  );
+}
+
+export function ComptesSections(props: ComptesSectionsProps) {
+  const {
+    view: { debts },
+    openLoan,
+    focusLoan,
+    onToggleLoan,
+    renderBar,
+  } = props;
+  const title = useId();
+  const linked = useRef<HTMLLIElement>(null);
+  const target =
+    focusLoan === openLoan &&
+    debts?.rows.some((row) => row.kind === "loan" && row.id === focusLoan)
+      ? focusLoan
+      : null;
+  useEffect(() => {
+    if (!target) return;
+    const bar = linked.current?.querySelector<HTMLButtonElement>(
+      "button[aria-expanded=true]",
+    );
+    bar?.focus({ preventScroll: true });
+    bar?.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [target]);
+  return (
+    <>
+      <SavingsSection
+        view={props.view}
+        onCreatePot={props.onCreatePot}
+        onSheet={props.onSheet}
+        drawPot={props.drawPot}
+      />
+      {debts && (
+        <section aria-labelledby={title} className={styles.section}>
+          <TotalHeading id={title} title={copy.loans} total={debts.total} />
+          <ul className={styles.bars}>
+            {debts.rows.map((row) => (
+              <li key={row.id} ref={target === row.id ? linked : undefined}>
+                {renderBar({
+                  row,
+                  open: openLoan === row.id,
+                  onToggle: () => onToggleLoan(row.id),
+                  children: (
+                    <DebtPanel
+                      row={row}
+                      onEditLoan={props.onEditLoan}
+                      onDeleteLoan={props.onDeleteLoan}
+                      onSheet={props.onSheet}
+                    />
+                  ),
+                })}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
