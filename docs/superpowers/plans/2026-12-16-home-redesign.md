@@ -18,7 +18,7 @@
 - **Owner round 4:** the first month's opening, restart, accounts with their own month. Every date here reads the line's or the account's own month.
 - **Production motion** (`codex/production-motion`): approved entries, `pnpm motion:*`, the review protocol.
 - **Backlog:** "Home's banner above the hero" is solved by the slips.
-- **Hands on:** the parts, the composition rules and a direction for each next screen. Clôture's redesign must say why _Il restait_ can be higher than the last _Reste à dépenser_.
+- **Hands on:** to Comptes, the parts once merged; it merges this branch into its own, commits nothing here, and rewrites `accounts.md`. To the others, the parts, the composition rules and a direction for each next screen. Clôture's redesign must say why _Il restait_ can be higher than the last _Reste à dépenser_.
 
 ## Global Constraints
 
@@ -43,25 +43,25 @@
 
 ## Waves
 
-| Wave | Lanes | Why together |
-| ---- | ----- | ------------ |
-| Ha | **figure**, **objects**, **tokens** | Independent: the month's figure; the new view objects, in new files; tokens, font, icons and the quiet header |
-| Hb | **web-parts**, **android-parts** | Need Ha's tokens and view types. One platform each |
-| Hc | **web-home**, **android-home**, **consumers** | Need the parts. consumers changes the other screens that show the figure |
-| Gate | this session | One commit, both platforms, with the motion branch |
+| Wave | Lanes                                         | Why together                                                                                                  |
+| ---- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Ha   | **figure**, **objects**, **tokens**           | Independent: the month's figure; the new view objects, in new files; tokens, font, icons and the quiet header |
+| Hb   | **web-parts**, **android-parts**              | Need Ha's tokens and view types. One platform each                                                            |
+| Hc   | **web-home**, **android-home**, **consumers** | Need the parts. consumers changes the other screens that show the figure                                      |
+| Gate | this session                                  | One commit, both platforms, with the motion branch                                                            |
 
 Branches: the integration branch is `claude/home-redesign-3ef9ec`. The swarm's round name is `home-redesign`, so lanes start from `home-redesign-round`, a ref kept equal to the integration branch after each merge. Before wave Ha, the last commits of `codex/production-motion` are merged in and `pnpm verify` runs once as the baseline.
 
-| Lane | Owns |
-| ---- | ---- |
-| **figure** | `packages/shared/src/engine/{month,account-left,projection}.ts`, `ui/{home,home-forecast,home-pages,checkin,first-month}.ts`, `commands/{move,first-month}.ts`, `views/home.ts`, their tests |
-| **objects** | New files only: `packages/shared/src/engine/{line-history,account-path,purchase}.ts`, `packages/shared/src/ui/objects/**`, `packages/shared/src/views/home-objects.ts`, their tests |
-| **tokens** | `docs/design/tokens.json`, `packages/tokens/**`, the brand font build, both icon subsets, `apps/web/src/ui/bars/**`, the sticky rules in `globals.css`, `apps/mobile/src/ui/bars/**`, `ui/system/Screen.tsx` |
-| **web-parts** | `apps/web/src/ui/objects/**`, `ui/system/add-button*`, `app/kit/**`, the parts' styles |
-| **android-parts** | `apps/mobile/src/ui/objects/**`, `ui/system/AddButton*`, `app/kit.tsx` |
-| **web-home** | `apps/web/src/ui/home/**`, Home's e2e specs and fixtures |
-| **android-home** | `apps/mobile/src/ui/home/**` |
-| **consumers** | Both apps' `ui/{checkin,setup,first-month,ahead}/**`, `app/setup/**`, `ui/pocket/**`, `scripts/stress/**`, the other e2e specs |
+| Lane              | Owns                                                                                                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **figure**        | `packages/shared/src/engine/{month,account-left,projection}.ts`, `ui/{home,home-forecast,home-pages,checkin,first-month}.ts`, `commands/{move,first-month}.ts`, `views/home.ts`, their tests                 |
+| **objects**       | New files only: `packages/shared/src/engine/{line-history,account-path,purchase}.ts`, `packages/shared/src/ui/objects/**`, `packages/shared/src/views/home-objects.ts`, their tests                          |
+| **tokens**        | `docs/design/tokens.json`, `packages/tokens/**`, the brand font build, both icon subsets, `apps/web/src/ui/bars/**`, the sticky rules in `globals.css`, `apps/mobile/src/ui/bars/**`, `ui/system/Screen.tsx` |
+| **web-parts**     | `apps/web/src/ui/objects/**`, `ui/system/add-button*`, `app/kit/**`, the parts' styles                                                                                                                       |
+| **android-parts** | `apps/mobile/src/ui/objects/**`, `ui/system/AddButton*`, `app/kit.tsx`                                                                                                                                       |
+| **web-home**      | `apps/web/src/ui/home/**`, Home's e2e specs and fixtures                                                                                                                                                     |
+| **android-home**  | `apps/mobile/src/ui/home/**`                                                                                                                                                                                 |
+| **consumers**     | Both apps' `ui/{checkin,setup,first-month,ahead}/**`, `app/setup/**`, `ui/pocket/**`, `scripts/stress/**`, the other e2e specs                                                                               |
 
 The motion catalogue belongs to this session. Each lane reports its evidence; the session records it and regenerates the outputs once per wave.
 
@@ -74,7 +74,7 @@ The motion catalogue belongs to this session. Each lane reports its evidence; th
 - `comingMonths` gives the next two margins _Tester un achat_ needs. `instalmentSchedule` gives the payments.
 - The year grid already reads a line's past months. Only a narrow function is missing for the six bars.
 - The grey header is a rule in `globals.css`, asserted by `globals.test.ts`, and a colour in Android's `Screen.tsx`.
-- Dismissed banners are already kept per device. Tips use the same place.
+- What the owner puts off is kept in the browser's storage on the web (`home-banner.tsx`). On Android, only the restart offer is kept on the device (`restart-offer.ts`); the other banners forget at the next launch. Tips use those two places.
 
 **Decided, for the owner's agreement with the spec:** the six open points and the eight differences listed there.
 
@@ -84,7 +84,8 @@ The motion catalogue belongs to this session. Each lane reports its evidence; th
 - A closed month keeps its snapshot. No past figure changes.
 - View objects hold text already formatted, spoken names and an action as data. A component never formats money or decides an order.
 - `ui/objects` parts take no Home type. The kit page shows each one in every state in its doc.
-- The path is drawn by each platform from the same list of points: `{ day, balance }`, one per day.
+- The path is drawn by each platform from the same list of points: `{ day, balance, real }`, one per day. `real` is true up to today.
+- **Room for Comptes** (its redesign builds on these parts, in its own session). The path accepts days before today and an optional `onReadDay(day)`; without it the path stays one button. A pot accepts an optional `laterLevel`. Home passes none of them, so its look and behaviour don't change. The lanes build and test the types, the drawing scale and the default. Comptes builds the past's data, the day reader and the later level.
 - The old Home parts are deleted in wave Hc, not kept beside the new ones.
 
 ---
@@ -120,9 +121,32 @@ untilSunday: Cents | null; // floor(forecast × days left in the week ÷ days le
 ### Task O1: what waits
 
 ```ts
-type SlipKey = "words" | "unsent" | "session" | "restart" | "tip" | "short" | "due" | "close" | "checkin" | "transfer";
-type SlipView = { id: string; key: SlipKey; title: string; detail: string; button: string; spoken: string; more: SlipMore | null };
-function slipsView(input: SlipInput): { front: SlipView | null; behind: SlipView[]; rest: number; all: SlipView[] };
+type SlipKey =
+  | "words"
+  | "unsent"
+  | "session"
+  | "restart"
+  | "tip"
+  | "short"
+  | "due"
+  | "close"
+  | "checkin"
+  | "transfer";
+type SlipView = {
+  id: string;
+  key: SlipKey;
+  title: string;
+  detail: string;
+  button: string;
+  spoken: string;
+  more: SlipMore | null;
+};
+function slipsView(input: SlipInput): {
+  front: SlipView | null;
+  behind: SlipView[];
+  rest: number;
+  all: SlipView[];
+};
 ```
 
 - [ ] **Failing tests:** home.md's order with everything waiting at once; the oldest bill first; one tip at a time, before bills; none for a future or closed month; only the close slip for a past open one; `rest` from the fourth; _Plus tard_ hides only those that allow it.
@@ -130,7 +154,11 @@ function slipsView(input: SlipInput): { front: SlipView | null; behind: SlipView
 ### Task O2: lines and their months
 
 ```ts
-function lineHistory(input, lineId, today): { month: MonthKey; spent: Cents; partial: boolean }[]; // oldest first, at most 6, unknown months absent
+function lineHistory(
+  input,
+  lineId,
+  today,
+): { month: MonthKey; spent: Cents; partial: boolean }[]; // oldest first, at most 6, unknown months absent
 function spendingBars(input): { bars: BarView[]; unplanned: UnplannedView };
 ```
 
@@ -138,7 +166,7 @@ function spendingBars(input): { bars: BarView[]; unplanned: UnplannedView };
 
 ### Task O3: tickets, path, cards, pots
 
-- [ ] **Failing tests:** no item is both a slip and a ticket; items to the month's end in order, income with its sign, _Plus rien à venir_. The path has one point per day, starts on today's balance and ends on `accountsLeft` to the cent (property test), puts overdue items today and a pending transfer tomorrow, and names the first day below zero. Cards: order, limits, an account with its own month. Pots: no goal, goal reached, empty, the link past six.
+- [ ] **Failing tests:** no item is both a slip and a ticket; items to the month's end in order, income with its sign, _Plus rien à venir_. The path has one point per day, starts by default on today's balance and ends on `accountsLeft` to the cent (property test), puts overdue items today and a pending transfer tomorrow, and names the first day below zero. Cards: order, limits, an account with its own month. Pots: no goal, goal reached, empty, the link past six.
 
 ### Task O4: test a purchase
 
@@ -205,19 +233,19 @@ Each step waits for the owner's word: push; merge into `main`; back up productio
 
 ## Motion report
 
-| Interaction | Decision | Web | Android |
-| ----------- | -------- | --- | ------- |
-| `home.pocket.turn-the-page` | New, waiting for approval; retires `home.accounts.swipe`, `select`, `keyboard`, `reorder`, `recap` | not built | not built |
-| `navigation.header.keep-the-page-colour` | Change, waiting for approval; retires `navigation.header.scroll-under-a-top-bar-and-back` | not built | not built |
-| `navigation.add.second-action` | New, waiting for approval | not built | not built |
-| `home.slips.put-away`, `home.slips.bring-forward` | New, waiting for approval; retires `home.banner.*` | not built | not built |
-| `home.objects.press` | New, waiting for approval | not built | not built |
-| `home.lines.open` | New, waiting for approval | not built | not built |
-| `home.balance.*`, `home.bar.*`, `navigation.month.*` | Reused as approved | partial, as recorded | partial, as recorded |
+| Interaction                                          | Decision                                                                                           | Web                  | Android              |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------- | -------------------- |
+| `home.pocket.turn-the-page`                          | New, waiting for approval; retires `home.accounts.swipe`, `select`, `keyboard`, `reorder`, `recap` | not built            | not built            |
+| `navigation.header.keep-the-page-colour`             | Change, waiting for approval; retires `navigation.header.scroll-under-a-top-bar-and-back`          | not built            | not built            |
+| `navigation.add.second-action`                       | New, waiting for approval                                                                          | not built            | not built            |
+| `home.slips.put-away`, `home.slips.bring-forward`    | New, waiting for approval; retires `home.banner.*`                                                 | not built            | not built            |
+| `home.objects.press`                                 | New, waiting for approval                                                                          | not built            | not built            |
+| `home.lines.open`                                    | New, waiting for approval                                                                          | not built            | not built            |
+| `home.balance.*`, `home.bar.*`, `navigation.month.*` | Reused as approved                                                                                 | partial, as recorded | partial, as recorded |
 
 **Checks so far:** `pnpm motion:build`, `motion:check` and `motion:test` pass with the six previews, normal and reduced, light and dark. No device evidence: nothing is built.
 
 ## Follow-ups, not in this phase
 
 - Clôture's redesign: explain the difference between the last _Reste à dépenser_ and _Il restait_.
-- Comptes, Plan, Activité and À venir with these parts, starting from the directions in [12-composition.md](../../design/12-composition.md).
+- Plan, Activité and À venir with these parts, starting from the directions in [12-composition.md](../../design/12-composition.md).

@@ -34,11 +34,11 @@ The owner asked for a Home that answers one question, and for a design language 
 
 ## Approaches
 
-| | What | Trade-off |
-| --- | --- | --- |
-| **A. Shared objects, then Home (chosen)** | One set of parts per platform in `ui/objects`, with their logic and words in `packages/shared`. Home is assembled from them | More work first. The next screens reuse the parts as they are |
-| B. Rebuild Home in place | Change today's Home files | Faster for this screen. The parts would have to be extracted later |
-| C. Ship it piece by piece | Header first, then the bars, then the pocket | Smaller releases, but for a while Home would mix two meanings of the pace and two visual languages |
+|                                           | What                                                                                                                        | Trade-off                                                                                          |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **A. Shared objects, then Home (chosen)** | One set of parts per platform in `ui/objects`, with their logic and words in `packages/shared`. Home is assembled from them | More work first. The next screens reuse the parts as they are                                      |
+| B. Rebuild Home in place                  | Change today's Home files                                                                                                   | Faster for this screen. The parts would have to be extracted later                                 |
+| C. Ship it piece by piece                 | Header first, then the bars, then the pocket                                                                                | Smaller releases, but for a while Home would mix two meanings of the pace and two visual languages |
 
 ## Open points, each with a recommendation
 
@@ -54,36 +54,36 @@ _Reste à dépenser_ also appears in the weekly check-in, the last step of setup
 
 ### 3. The accounts
 
-| Place | What it shows |
-| --- | --- |
-| The pocket's second page | Three rows at most: the main account, then starred accounts, then other everyday accounts |
-| _Comptes_, further down | The main account's path, up to four cards (other everyday accounts, then starred savings), up to six pots, then a link to all of them |
+| Place                    | What it shows                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| The pocket's second page | Three rows at most: the main account, then starred accounts, then other everyday accounts                                             |
+| _Comptes_, further down  | The main account's path, up to four cards (other everyday accounts, then starred savings), up to six pots, then a link to all of them |
 
 The star keeps its job: it decides who gets a row. The account's own page in the pocket goes away. Tapping an account opens its sheet, with what is still to come and the planned balance. The alternative is to list every account in the pocket: past three it would make the first page taller too, since both pages share one size.
 
 ### 4. What the prototype invented
 
-| Drawn | Does Pocket know it? | What will be built |
-| --- | --- | --- |
-| Six months of a spending line | Partly: only the months lived in Pocket | Up to five past months and this one. A month Pocket doesn't know isn't drawn, never shown as zero. No history at all: no chart |
-| _D’habitude 75 € par mois_ | Only with history | Shown from three complete months on. The first, partial month is drawn but not counted |
-| The path of an account | Yes, from dated items | What has no day goes down evenly. The last day equals the planned balance to the cent |
-| The next two months in _Tester un achat_ | Yes, the same margins as _À venir_ | As drawn |
-| _D’où vient ton reste_ | Yes | Extra rows appear when a bill, an income or a saving differs from its plan. The rows always add up exactly |
-| A pot's level | Yes, when it has a goal | Without a goal it is drawn full, with _sans objectif_ |
+| Drawn                                    | Does Pocket know it?                    | What will be built                                                                                                             |
+| ---------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Six months of a spending line            | Partly: only the months lived in Pocket | Up to five past months and this one. A month Pocket doesn't know isn't drawn, never shown as zero. No history at all: no chart |
+| _D’habitude 75 € par mois_               | Only with history                       | Shown from three complete months on. The first, partial month is drawn but not counted                                         |
+| The path of an account                   | Yes, from dated items                   | What has no day goes down evenly. The last day equals the planned balance to the cent                                          |
+| The next two months in _Tester un achat_ | Yes, the same margins as _À venir_      | As drawn                                                                                                                       |
+| _D’où vient ton reste_                   | Yes                                     | Extra rows appear when a bill, an income or a saving differs from its plan. The rows always add up exactly                     |
+| A pot's level                            | Yes, when it has a goal                 | Without a goal it is drawn full, with _sans objectif_                                                                          |
 
 ### 5. Motion
 
 Seven interactions, six previews, all marked _proposed_. They play in the [motion library](../../design/motion-library.html). None is built before the owner approves it.
 
-| Preview | Interaction | What it does |
-| --- | --- | --- |
-| Pocket pages | `home.pocket.turn-the-page` | The whole page follows the finger; the pocket keeps its size. Replaces today's account strip |
-| Quiet header | `navigation.header.keep-the-page-colour` | Today's shrink, without the grey. Replaces today's entry |
-| Second action behind Add | `navigation.add.second-action` | _Tester un achat_ rises out of + |
-| Slip into the pocket | `home.slips.put-away`, `home.slips.bring-forward` | A done slip goes down into the pocket; a slip behind comes forward |
-| Pressing an object | `home.objects.press` | The stroke slides 5 px; tickets and pots lift 3 px under a mouse |
-| Open a spending line | `home.lines.open` | The details open under the bar, which doesn't move |
+| Preview                  | Interaction                                       | What it does                                                                                 |
+| ------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Pocket pages             | `home.pocket.turn-the-page`                       | The whole page follows the finger; the pocket keeps its size. Replaces today's account strip |
+| Quiet header             | `navigation.header.keep-the-page-colour`          | Today's shrink, without the grey. Replaces today's entry                                     |
+| Second action behind Add | `navigation.add.second-action`                    | _Tester un achat_ rises out of +                                                             |
+| Slip into the pocket     | `home.slips.put-away`, `home.slips.bring-forward` | A done slip goes down into the pocket; a slip behind comes forward                           |
+| Pressing an object       | `home.objects.press`                              | The stroke slides 5 px; tickets and pots lift 3 px under a mouse                             |
+| Open a spending line     | `home.lines.open`                                 | The details open under the bar, which doesn't move                                           |
 
 ### 6. The motion branch
 

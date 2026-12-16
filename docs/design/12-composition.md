@@ -55,21 +55,21 @@ Payments are tickets, pots are small pockets, an account is a path or a level, a
 
 ## Which part for which question
 
-| The screen must say…                                | Use                                                                        | Not                                  |
-| --------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------ |
-| The one figure                                      | [Figure button](components/pocket-objects.md#figure-button) in a [pocket](components/pocket-objects.md#pocket-with-pages) | A card of several totals |
-| A second view of the same money                     | A [page](components/pocket-objects.md#pocket-with-pages) of the pocket      | A second big card                    |
-| That figure, per day or week                        | [Pace row](components/pocket-objects.md#pace-row)                           | A sentence with a division           |
-| Something to do                                     | [Slip](components/pocket-objects.md#slip)                                   | A banner, a badge, a button in a list |
-| Something to know once                              | A tip [slip](components/pocket-objects.md#slip)                             | A tour, a help line                  |
-| What is left, line by line                          | [Spending bar](components/pocket-objects.md#spending-bar)                   | Rows with five amounts               |
-| What falls on a day                                 | [Ticket](components/pocket-objects.md#ticket)                               | Rows with a date column              |
-| What falls on a day, over many months or in a sheet | Rows: date, name, amount                                                    | Tickets: past a dozen they tire      |
-| How a balance moves until a date                    | [Account path](components/pocket-objects.md#account-path)                   | Two balances side by side            |
-| How much of a balance stays                         | [Level card](components/pocket-objects.md#level-card)                       | A percentage                         |
-| How far from a goal                                 | [Filled pocket](components/pocket-objects.md#filled-pocket)                 | A thin bar under a name              |
-| Where a figure comes from                           | [Sheet rows](components/pocket-objects.md#sheet-rows) that add up           | A paragraph                          |
-| A long list of facts                                | The existing [rows](components/pocket-components.md), dense and plain       | Any of the above                     |
+| The screen must say…                                | Use                                                                                                                       | Not                                   |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| The one figure                                      | [Figure button](components/pocket-objects.md#figure-button) in a [pocket](components/pocket-objects.md#pocket-with-pages) | A card of several totals              |
+| A second view of the same money                     | A [page](components/pocket-objects.md#pocket-with-pages) of the pocket                                                    | A second big card                     |
+| That figure, per day or week                        | [Pace row](components/pocket-objects.md#pace-row)                                                                         | A sentence with a division            |
+| Something to do                                     | [Slip](components/pocket-objects.md#slip)                                                                                 | A banner, a badge, a button in a list |
+| Something to know once                              | A tip [slip](components/pocket-objects.md#slip)                                                                           | A tour, a help line                   |
+| What is left, line by line                          | [Spending bar](components/pocket-objects.md#spending-bar)                                                                 | Rows with five amounts                |
+| What falls on a day                                 | [Ticket](components/pocket-objects.md#ticket)                                                                             | Rows with a date column               |
+| What falls on a day, over many months or in a sheet | Rows: date, name, amount                                                                                                  | Tickets: past a dozen they tire       |
+| How a balance moves until a date                    | [Account path](components/pocket-objects.md#account-path)                                                                 | Two balances side by side             |
+| How much of a balance stays                         | [Level card](components/pocket-objects.md#level-card)                                                                     | A percentage                          |
+| How far from a goal                                 | [Filled pocket](components/pocket-objects.md#filled-pocket)                                                               | A thin bar under a name               |
+| Where a figure comes from                           | [Sheet rows](components/pocket-objects.md#sheet-rows) that add up                                                         | A paragraph                           |
+| A long list of facts                                | The existing [rows](components/pocket-components.md), dense and plain                                                     | Any of the above                      |
 
 ## Order on the page
 
@@ -85,28 +85,28 @@ Sections are separated by 22 and a title at 18/24 weight 600: no card around a s
 
 ## How loud a part may be
 
-| Level | What                                                       | How many on a screen |
-| ----- | ---------------------------------------------------------- | -------------------- |
-| 1     | The brand pocket and its yellow stroke                     | One                  |
-| 2     | Colour-filled objects: bars, ticket stubs, filled pockets  | One kind per section |
-| 3     | Paper: slips, ticket bodies, opened bars                   | As needed            |
-| 4     | Text rows on the page                                      | As needed            |
+| Level | What                                                      | How many on a screen |
+| ----- | --------------------------------------------------------- | -------------------- |
+| 1     | The brand pocket and its yellow stroke                    | One                  |
+| 2     | Colour-filled objects: bars, ticket stubs, filled pockets | One kind per section |
+| 3     | Paper: slips, ticket bodies, opened bars                  | As needed            |
+| 4     | Text rows on the page                                     | As needed            |
 
 If two sections shout at the same level, the second drops one level. Objects are for a handful of things; a list longer than about ten goes back to rows.
 
 ## States every screen draws
 
-| State                  | Rule                                                                                                                                    |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Normal                 | The example day, 10 December                                                                                                            |
-| Nothing waiting        | No slips, no message about it                                                                                                           |
-| Several things waiting | Three slips at most, then a count                                                                                                       |
-| Short                  | Same layout, hatching, a word, one offer to fix it                                                                                      |
-| First use              | Tips one at a time; empty sections are left out rather than explained                                                                   |
-| Other month            | A pencil pocket ahead, a night pocket behind. Only what is true of that month                                                            |
-| Loading                | The real parts' shapes, still. Nothing moves when the data arrives                                                                       |
-| Offline                | Everything works. The header's range line says _Hors ligne_; nothing else changes                                                        |
-| Large text             | Heights grow, amounts go under names, nothing is cut. Checked at 200 %                                                                   |
+| State                  | Rule                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| Normal                 | The example day, 10 December                                                      |
+| Nothing waiting        | No slips, no message about it                                                     |
+| Several things waiting | Three slips at most, then a count                                                 |
+| Short                  | Same layout, hatching, a word, one offer to fix it                                |
+| First use              | Tips one at a time; empty sections are left out rather than explained             |
+| Other month            | A pencil pocket ahead, a night pocket behind. Only what is true of that month     |
+| Loading                | The real parts' shapes, still. Nothing moves when the data arrives                |
+| Offline                | Everything works. The header's range line says _Hors ligne_; nothing else changes |
+| Large text             | Heights grow, amounts go under names, nothing is cut. Checked at 200 %            |
 
 ## Copy
 
@@ -128,12 +128,12 @@ If two sections shout at the same level, the second drops one level. Objects are
 
 Starting points already agreed, from the critique of 16 December:
 
-| Screen          | Direction                                                                                                       |
-| --------------- | --------------------------------------------------------------------------------------------------------------- |
-| Comptes         | The same filled pockets and account path, with history; everyday money, savings and loans each with a subtotal  |
-| Plan            | Lines as pencil strokes sized by amount, one add button, an editor that stays in view                           |
-| Activité        | What was bought first, its line as a colour; days group the list                                                |
-| À venir         | Tickets for the next month, then what changes: a yearly bill, a loan that ends                                  |
-| Rapports        | One sentence that concludes, then the chart that proves it                                                      |
-| Abonnements     | A view inside Plan, by next payment                                                                             |
-| Check-in, close | The same slips, one at a time, until the pocket closes                                                          |
+| Screen          | Direction                                                                                                      |
+| --------------- | -------------------------------------------------------------------------------------------------------------- |
+| Comptes         | The same filled pockets and account path, with history; everyday money, savings and loans each with a subtotal |
+| Plan            | Lines as pencil strokes sized by amount, one add button, an editor that stays in view                          |
+| Activité        | What was bought first, its line as a colour; days group the list                                               |
+| À venir         | Tickets for the next month, then what changes: a yearly bill, a loan that ends                                 |
+| Rapports        | One sentence that concludes, then the chart that proves it                                                     |
+| Abonnements     | A view inside Plan, by next payment                                                                            |
+| Check-in, close | The same slips, one at a time, until the pocket closes                                                         |

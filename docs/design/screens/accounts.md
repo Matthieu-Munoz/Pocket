@@ -213,11 +213,11 @@ A pending transfer is not in the history until it's confirmed with _C’est fait
 
 [Pending transfer row](../components/pocket-components.md#pending-transfer-row), pattern in [Pots and pending transfers](../patterns.md#pots-and-pending-transfers). The section's heading _Virements à faire_ ends with the count (`bodySmall`, `onSurfaceVariant`, a plain number); rows are `space.2` apart. Three kinds:
 
-| Kind            | Created by                           | Title (direction)                                                                                                                   | Why line                                      |
-| --------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `potRepay`      | Spending from a pot                  | _Poche Voyage vers Compte courant_ (pot row: _180 € à reprendre de la poche Voyage_; Home's slip: _Reprendre 180 €_)                                | _Pour Billets de train, payé avec la poche_   |
+| Kind            | Created by                           | Title (direction)                                                                                                                    | Why line                                      |
+| --------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
+| `potRepay`      | Spending from a pot                  | _Poche Voyage vers Compte courant_ (pot row: _180 € à reprendre de la poche Voyage_; Home's slip: _Reprendre 180 €_)                 | _Pour Billets de train, payé avec la poche_   |
 | `leftoverToPot` | Month close _Mettre dans une poche_  | _Compte courant vers Poche Voyage_ (novembre's 126,40 €, done on 7 décembre; Home's slip: _Mettre 126,40 €_, _dans la poche Voyage_) | _Reste de novembre, mis de côté à la clôture_ |
-| `coverFromPot`  | Month close _Couvrir avec une poche_ | _Poche Voyage vers Compte courant_                                                                                                  | _Pour couvrir novembre_                       |
+| `coverFromPot`  | Month close _Couvrir avec une poche_ | _Poche Voyage vers Compte courant_                                                                                                   | _Pour couvrir novembre_                       |
 
 Each row shows the source and destination avatars with an arrow, the amount in pencil (`amount.title`), the direction as its title, the why line with its age (_ · depuis le 1er déc._), then _Ignorer_ and _C’est fait_. _C’est fait_ records the transfer (dated today, editable in its detail), removes the row, snackbar _Virement noté_ with _Annuler_. The amount is pencil and the outline dashed until then.
 

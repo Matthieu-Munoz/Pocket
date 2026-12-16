@@ -80,7 +80,7 @@ Screen readers must hear amounts the way a person would say them. Every amount c
 | Line row _Carburant 50,00 € sur 80 €_ | _Carburant, 50 euros dépensés sur 80 prévus, reste 30 euros_                                                     |
 | Over line                             | _Sorties, 80 euros dépensés sur 60 prévus, 20 euros de plus que prévu_                                           |
 | Weekly line (Courses)                 | _Courses, cette semaine 22 euros dépensés sur 35 prévus, reste 13 euros. Ce mois-ci 64 euros 30 sur 155 prévus._ |
-| Transfer slip on Home                 | _À faire : reprendre 180 euros de la poche Voyage_, then its button _C’est fait_ |
+| Transfer slip on Home                 | _À faire : reprendre 180 euros de la poche Voyage_, then its button _C’est fait_                                 |
 
 The visual slant of planned figures is invisible to a screen reader, so the word _prévus_ is always spoken for planned amounts.
 
@@ -104,13 +104,13 @@ Home's bars, paths and pockets draw amounts instead of writing them ([compositio
 
 ### Announcements
 
-| Event                    | Announcement                                                                                                        |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Snackbar                 | Read automatically (polite). With TalkBack on, snackbars with an action stay until dismissed instead of timing out. |
-| Validation error on save | Focus moves to the first invalid field; its error is read.                                                          |
-| Expense saved on Home    | _Dépense enregistrée, reste à dépenser 465 euros 35_ (after a 42,50 € expense with no line; one that was planned says only _Dépense enregistrée_)                                      |
-| Offline save             | _Enregistrée sur le téléphone. Envoi dès que possible._                                                             |
-| Month closed             | _Novembre clôturé. Virement à faire : 126,40 €._ (the close snackbar)                                               |
+| Event                    | Announcement                                                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Snackbar                 | Read automatically (polite). With TalkBack on, snackbars with an action stay until dismissed instead of timing out.                               |
+| Validation error on save | Focus moves to the first invalid field; its error is read.                                                                                        |
+| Expense saved on Home    | _Dépense enregistrée, reste à dépenser 465 euros 35_ (after a 42,50 € expense with no line; one that was planned says only _Dépense enregistrée_) |
+| Offline save             | _Enregistrée sur le téléphone. Envoi dès que possible._                                                                                           |
+| Month closed             | _Novembre clôturé. Virement à faire : 126,40 €._ (the close snackbar)                                                                             |
 
 ## Keyboard (Android)
 

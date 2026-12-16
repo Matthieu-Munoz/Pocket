@@ -65,35 +65,35 @@ From 600 to 839 it is the phone's single column, 540 at most. Another month has 
 
 ## Parts
 
-| Part                       | Component                                                                                                                                                                                                       |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Header                     | [Top app bars](../components/system-components.md#top-app-bars), [Month switcher](../components/pocket-components.md#month-switcher), [Month navigation](../patterns.md#month-navigation)                       |
-| What waits                 | [Slip](../components/pocket-objects.md#slip)                                                                                                                                                                    |
+| Part                       | Component                                                                                                                                                                                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Header                     | [Top app bars](../components/system-components.md#top-app-bars), [Month switcher](../components/pocket-components.md#month-switcher), [Month navigation](../patterns.md#month-navigation)                                                                                |
+| What waits                 | [Slip](../components/pocket-objects.md#slip)                                                                                                                                                                                                                             |
 | The pocket                 | [Pocket with pages](../components/pocket-objects.md#pocket-with-pages), [Figure button](../components/pocket-objects.md#figure-button), [Pace row](../components/pocket-objects.md#pace-row), [Account rows](../components/pocket-objects.md#account-rows-in-the-pocket) |
-| _Dépenses au fil du mois_  | [Spending bar](../components/pocket-objects.md#spending-bar)                                                                                                                                                    |
-| _À venir_                  | [Ticket](../components/pocket-objects.md#ticket)                                                                                                                                                                |
-| _Comptes_                  | [Account path](../components/pocket-objects.md#account-path), [Level card](../components/pocket-objects.md#level-card), [Filled pocket](../components/pocket-objects.md#filled-pocket)                           |
-| Add, and _Tester un achat_ | [Add button](../components/pocket-controls.md#add-button), [Second action](../components/pocket-objects.md#second-action)                                                                                       |
-| Sheets                     | [Sheet rows](../components/pocket-objects.md#sheet-rows), [Bottom sheets](../components/system-components.md#bottom-sheets), [Move money sheet](../components/pocket-components.md#move-money-sheet)            |
-| Bottom chrome              | [Navigation dock](../components/system-components.md#navigation-dock), [Back-to-now accessory](../components/system-components.md#back-to-now-accessory), [Web sidebar](../components/system-components.md#web-sidebar) |
+| _Dépenses au fil du mois_  | [Spending bar](../components/pocket-objects.md#spending-bar)                                                                                                                                                                                                             |
+| _À venir_                  | [Ticket](../components/pocket-objects.md#ticket)                                                                                                                                                                                                                         |
+| _Comptes_                  | [Account path](../components/pocket-objects.md#account-path), [Level card](../components/pocket-objects.md#level-card), [Filled pocket](../components/pocket-objects.md#filled-pocket)                                                                                   |
+| Add, and _Tester un achat_ | [Add button](../components/pocket-controls.md#add-button), [Second action](../components/pocket-objects.md#second-action)                                                                                                                                                |
+| Sheets                     | [Sheet rows](../components/pocket-objects.md#sheet-rows), [Bottom sheets](../components/system-components.md#bottom-sheets), [Move money sheet](../components/pocket-components.md#move-money-sheet)                                                                     |
+| Bottom chrome              | [Navigation dock](../components/system-components.md#navigation-dock), [Back-to-now accessory](../components/system-components.md#back-to-now-accessory), [Web sidebar](../components/system-components.md#web-sidebar)                                                  |
 
 ## Data and formulas
 
 For the budget month shown. Definitions: [02-concepts.md](../../spec/02-concepts.md#left-to-spend-this-month-one-pool).
 
-| Figure                     | Formula                                                                                                                                  | Example                                                    |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| **Reste à dépenser**       | what the month still has available − what each spending line still plans                                                                 | 785,65 − 277,80 = **507,85 €**                             |
-| available (never shown)    | expected income + carried entries − committed − spent                                                                                    | 2 580 + 18 − 1 517,65 − 294,70 = 785,65 €                  |
-| still planned by lines     | Σ max(0, this month's plan with changes and rollover − spent)                                                                            | 90,70 + 30 + 0 + 25 + 105 + 27,10 = 277,80 €               |
-| _par jour_                 | Reste ÷ days left, today included, rounded down                                                                                          | 507,85 ÷ 26 = **19,53 €**                                  |
-| _jusqu’à dimanche_         | Reste × days left in the week ÷ days left, rounded down; the week stops with the budget month                                            | 507,85 × 4 ÷ 26 = **78,13 €**                              |
-| Bar level, monthly line    | (plan − spent) ÷ plan                                                                                                                    | Cadeaux 105 ÷ 150                                          |
-| Bar level, weekly line     | min(left this week, left this month) ÷ the week's plan                                                                                   | Courses 13 ÷ 35                                            |
-| An account, planned        | today's balance ± dated items, transfers and income still to come − what its lines still plan                                            | Compte courant 1 482,35 → **1 253,60 €**                   |
-| Account path               | the same items on their day; what has no day runs down evenly                                                                            | ends on 1 253,60 €                                         |
-| _D’habitude_               | mean of the complete months known, at least three, at most five                                                                          | Carburant 75,40, shown _75 €_                              |
-| _Hors plan_                | Σ expenses − refunds with no line this month                                                                                             | 42,50 €, 3 dépenses                                        |
+| Figure                  | Formula                                                                                       | Example                                      |
+| ----------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Reste à dépenser**    | what the month still has available − what each spending line still plans                      | 785,65 − 277,80 = **507,85 €**               |
+| available (never shown) | expected income + carried entries − committed − spent                                         | 2 580 + 18 − 1 517,65 − 294,70 = 785,65 €    |
+| still planned by lines  | Σ max(0, this month's plan with changes and rollover − spent)                                 | 90,70 + 30 + 0 + 25 + 105 + 27,10 = 277,80 € |
+| _par jour_              | Reste ÷ days left, today included, rounded down                                               | 507,85 ÷ 26 = **19,53 €**                    |
+| _jusqu’à dimanche_      | Reste × days left in the week ÷ days left, rounded down; the week stops with the budget month | 507,85 × 4 ÷ 26 = **78,13 €**                |
+| Bar level, monthly line | (plan − spent) ÷ plan                                                                         | Cadeaux 105 ÷ 150                            |
+| Bar level, weekly line  | min(left this week, left this month) ÷ the week's plan                                        | Courses 13 ÷ 35                              |
+| An account, planned     | today's balance ± dated items, transfers and income still to come − what its lines still plan | Compte courant 1 482,35 → **1 253,60 €**     |
+| Account path            | the same items on their day; what has no day runs down evenly                                 | ends on 1 253,60 €                           |
+| _D’habitude_            | mean of the complete months known, at least three, at most five                               | Carburant 75,40, shown _75 €_                |
+| _Hors plan_             | Σ expenses − refunds with no line this month                                                  | 42,50 €, 3 dépenses                          |
 
 A purchase that was planned doesn't move _Reste à dépenser_: its money had already left it. Only what wasn't planned does: hors plan, an overspend, a bill that comes in different, a changed plan.
 
@@ -101,15 +101,15 @@ A purchase that was planned doesn't move _Reste à dépenser_: its money had alr
 
 Opened by the figure. It starts from the margin and lists only what moved it, each row opening on its details:
 
-| Row                              | What                                                                                                 | Example     |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------- |
-| _Marge prévue_                   | planned income − bills − savings − spending lines, before this month's changes (pencil)              | 552,35 €    |
-| _Montants changés pour décembre_ | this month's overrides                                                                               | none        |
-| _Reporté de novembre_            | rollovers and changes after the close                                                                | +18 €       |
-| _Hors plan_                      | expenses with no line                                                                                | −42,50 €    |
-| _Dépassements_                   | what lines spent above their plan                                                                    | −20 €       |
-| _Écart sur les factures_, _… sur les revenus_, _… sur l’épargne_ | real minus planned, once settled                                     | none yet    |
-| **Reste à dépenser**             | the sum, exactly                                                                                     | **507,85 €** |
+| Row                                                              | What                                                                                    | Example      |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------ |
+| _Marge prévue_                                                   | planned income − bills − savings − spending lines, before this month's changes (pencil) | 552,35 €     |
+| _Montants changés pour décembre_                                 | this month's overrides                                                                  | none         |
+| _Reporté de novembre_                                            | rollovers and changes after the close                                                   | +18 €        |
+| _Hors plan_                                                      | expenses with no line                                                                   | −42,50 €     |
+| _Dépassements_                                                   | what lines spent above their plan                                                       | −20 €        |
+| _Écart sur les factures_, _… sur les revenus_, _… sur l’épargne_ | real minus planned, once settled                                                        | none yet     |
+| **Reste à dépenser**                                             | the sum, exactly                                                                        | **507,85 €** |
 
 The first month starts with _Sur tes comptes au 15 décembre_ instead of the margin ([setup.md § Step 6](setup.md#step-6-what-is-still-to-come)). Under the rows: _Un achat prévu ne le fait pas bouger. Tes comptes montrent plus, car ils gardent aussi l’argent des mois passés._
 
@@ -117,18 +117,18 @@ The first month starts with _Sur tes comptes au 15 décembre_ instead of the mar
 
 Every item below is one [slip](../components/pocket-objects.md#slip), in this order. All of them wait at once; the front one shows its button.
 
-| Order | Slip                                 | When                                                                                                    | Detail                                      | Button → result                                                                                          | In its detail                        |
-| ----- | ------------------------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| 1     | _Note tes 12 mots_                   | Sync on, until noted or the kit is printed ([recovery-phrase.md](recovery-phrase.md))                   | _Ils ouvrent ton budget ailleurs_           | _Les noter_ → the 12 words                                                                               | Why they matter                      |
-| 2     | _3 opérations pas envoyées_          | Still unsent after the retries                                                                          | _Elles sont gardées ici_                    | _Réessayer_, in place                                                                                    | The list in [sync.md](sync.md)       |
-| 3     | _Reconnecte-toi_                     | Sync on, session expired                                                                                | _pour synchroniser_                         | _Se reconnecter_ → [sign-in.md](sign-in.md)                                                              | —                                    |
-| 4     | _Repartir d’aujourd’hui ?_           | First month, while it can start again ([below](#starting-again-from-todays-balances))                   | _Ton mois part de tes soldes_               | _Repartir_ → setup's last step                                                                           | _Plus tard_                          |
-| 5     | Tips, one after another              | First use, when nothing above waits                                                                     | See [First use](#first-use)                 | _Compris_                                                                                                | —                                    |
-| 6     | _Le mois est trop juste_             | _Reste à dépenser_ is below zero                                                                        | _Prends sur une autre ligne_                | _Choisir_ → _Trouver 52,15 €_ ([Move money sheet](../components/pocket-components.md#move-money-sheet))  | —                                    |
-| 7     | The bill's name, _Électricité_       | An item to confirm, due today or before; the oldest first                                               | _68 € aujourd’hui_, _68 € prévus le 10_     | _Valider_ → _Montant de la facture_, 68 filled in                                                        | _Modifier_, _Pas ce mois-ci_         |
-| 8     | _Novembre est terminé_               | A past month isn't closed                                                                               | _Clôture-le en 10 secondes_                 | _Clôturer_ → [month-close.md](month-close.md)                                                            | _Plus tard_, until the next launch   |
-| 9     | _Point de la semaine_                | From the reminder time (Sunday 19:00) to the end of Monday, if not done                                 | _3 dépenses à ranger_, or _189 € dépensés_  | _Commencer_ → [weekly-check-in.md](weekly-check-in.md)                                                   | _Plus tard_, until the next launch   |
-| 10    | _Reprendre 180 €_, _Mettre 126,40 €_ | One per pending transfer                                                                                | _de la poche Voyage_, _dans la poche Voyage_ | _C’est fait_, in place, with _Annuler_                                                                  | Why, since when, _Ignorer_           |
+| Order | Slip                                 | When                                                                                  | Detail                                       | Button → result                                                                                         | In its detail                      |
+| ----- | ------------------------------------ | ------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| 1     | _Note tes 12 mots_                   | Sync on, until noted or the kit is printed ([recovery-phrase.md](recovery-phrase.md)) | _Ils ouvrent ton budget ailleurs_            | _Les noter_ → the 12 words                                                                              | Why they matter                    |
+| 2     | _3 opérations pas envoyées_          | Still unsent after the retries                                                        | _Elles sont gardées ici_                     | _Réessayer_, in place                                                                                   | The list in [sync.md](sync.md)     |
+| 3     | _Reconnecte-toi_                     | Sync on, session expired                                                              | _pour synchroniser_                          | _Se reconnecter_ → [sign-in.md](sign-in.md)                                                             | —                                  |
+| 4     | _Repartir d’aujourd’hui ?_           | First month, while it can start again ([below](#starting-again-from-todays-balances)) | _Ton mois part de tes soldes_                | _Repartir_ → setup's last step                                                                          | _Plus tard_                        |
+| 5     | Tips, one after another              | First use, when nothing above waits                                                   | See [First use](#first-use)                  | _Compris_                                                                                               | —                                  |
+| 6     | _Le mois est trop juste_             | _Reste à dépenser_ is below zero                                                      | _Prends sur une autre ligne_                 | _Choisir_ → _Trouver 52,15 €_ ([Move money sheet](../components/pocket-components.md#move-money-sheet)) | —                                  |
+| 7     | The bill's name, _Électricité_       | An item to confirm, due today or before; the oldest first                             | _68 € aujourd’hui_, _68 € prévus le 10_      | _Valider_ → _Montant de la facture_, 68 filled in                                                       | _Modifier_, _Pas ce mois-ci_       |
+| 8     | _Novembre est terminé_               | A past month isn't closed                                                             | _Clôture-le en 10 secondes_                  | _Clôturer_ → [month-close.md](month-close.md)                                                           | _Plus tard_, until the next launch |
+| 9     | _Point de la semaine_                | From the reminder time (Sunday 19:00) to the end of Monday, if not done               | _3 dépenses à ranger_, or _189 € dépensés_   | _Commencer_ → [weekly-check-in.md](weekly-check-in.md)                                                  | _Plus tard_, until the next launch |
+| 10    | _Reprendre 180 €_, _Mettre 126,40 €_ | One per pending transfer                                                              | _de la poche Voyage_, _dans la poche Voyage_ | _C’est fait_, in place, with _Annuler_                                                                  | Why, since when, _Ignorer_         |
 
 - Offline is never a slip: the header's range line says it. With sync off, slips 1 to 3 don't exist.
 - _Plus tard_ hides a slip on this device until the next launch; the thing itself stays where it lives. Nothing hides slips 1, 2, 3 and 6.
@@ -166,11 +166,11 @@ _Comptes_, further down, shows the main account's path, then up to four [level c
 
 _Tester un achat_, behind [+](../components/pocket-objects.md#second-action). Type a price; the sheet answers in one sentence, then shows what would be left in this month and the two after.
 
-| Choice       | Yes                    | No                                                                                              |
-| ------------ | ---------------------- | ----------------------------------------------------------------------------------------------- |
-| _Maintenant_ | _Oui, ça passe._       | _Pas ce mois-ci, il manquerait 92,15 €. En janvier, oui._ · _Pas d’un coup, … En 3 fois, oui._ · _Non, il manquerait 92,15 € en décembre._ |
-| _En 3 fois_  | _Oui, en 3 fois._      | _Non, il manquerait 12 € en février._                                                           |
-| _En janvier_ | _Oui, en janvier._     | _Non, il manquerait 12 € en janvier._                                                           |
+| Choice       | Yes                | No                                                                                                                                         |
+| ------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| _Maintenant_ | _Oui, ça passe._   | _Pas ce mois-ci, il manquerait 92,15 €. En janvier, oui._ · _Pas d’un coup, … En 3 fois, oui._ · _Non, il manquerait 92,15 € en décembre._ |
+| _En 3 fois_  | _Oui, en 3 fois._  | _Non, il manquerait 12 € en février._                                                                                                      |
+| _En janvier_ | _Oui, en janvier._ | _Non, il manquerait 12 € en janvier._                                                                                                      |
 
 - This month is _Reste à dépenser_; the next two are the margins [À venir](ahead.md) shows. Yes means none of the three goes below zero. Three payments are rounded as [an instalment purchase](plan.md#instalment-purchase) is.
 - _Ajouter au plan_ opens the line form with the amount, the month and the payments filled in: a name and a group are all it asks. _C’est déjà acheté_ (_Maintenant_ only) logs it _hors plan_ at once, with _Annuler_.
@@ -178,62 +178,62 @@ _Tester un achat_, behind [+](../components/pocket-objects.md#second-action). Ty
 
 ## States
 
-| State                         | What changes                                                                                                                                                                      |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Nothing waiting**           | No slips. The pocket is closed and moves up. No sentence about it.                                                                                                                |
-| **Three things or more**      | The front slip, two behind. Four or more: the last one says _et 2 autres_ and opens _À faire_.                                                                                    |
-| **Short month**               | _Il manque_ **52,15 €** on the hatched stroke, no pace row, _pour tenir ton plan jusqu’au 4 janvier_, and slip 6.                                                                 |
-| **Zero**                      | **0,00 €** without a stroke, _Ton plan utilise tout le budget._ No pace row.                                                                                                      |
-| **First use**                 | The tips. Empty sections aren't drawn.                                                                                                                                            |
-| **Before setup**              | The full-page empty state: _Prépare ton premier mois_, _Commencer_ → [setup.md](setup.md), or _Reprendre les premiers pas_. No Add, no month keys.                                |
-| **No spending line**          | _Aucune dépense au fil du mois prévue._ and _Ajouter une ligne_ in place of the bars.                                                                                             |
-| **Nothing left to come**      | _Plus rien à venir avant le 4 janvier_ and the last ticket.                                                                                                                       |
-| **Last day of the month**     | No pace row: it would repeat the figure. On a Sunday, only _par jour_ shows.                                                                                                      |
-| **Future month**              | The pencil pocket: _Reste prévu_, the margin, _par jour_. Bars full at half strength, names in pencil; open, a line says _155 € prévus_. No slips, no À venir, no Comptes.         |
-| **Past month, closed**        | The night pocket: _Il restait_, the leftover at the close, _Partis dans la poche Voyage_ or _Gardés pour décembre_; changed since: _Modifié après clôture : −12 €_. The figure opens the close summary. Bars at their final level; no slips, no À venir, no Comptes. |
-| **Past month, open**          | The night pocket with one slip: _Novembre est terminé_, _Clôturer_. Below zero: _Il a manqué_ and the amount.                                                                    |
-| **Loading** (no local data)   | The pocket with skeleton blocks for the figure and the pace, then five bar tracks. Still. With local data, the normal case, it isn't seen.                                        |
-| **Failed to load**            | `cloud_off`, _Le serveur ne répond pas. Réessaie dans un moment._, _Réessayer_.                                                                                                   |
-| **Offline**                   | Everything works and is sent later. The range line ends with `cloud_off` _hors ligne_; when the header is scrolled and hides the range, the icon alone stays beside the name.     |
-| **Large text**                | From 130 %: slip buttons go under their text, account amounts under their name, one level card per row. From 160 %: two pots per row. Nothing is cut at 200 %.                    |
+| State                       | What changes                                                                                                                                                                                                                                                         |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Nothing waiting**         | No slips. The pocket is closed and moves up. No sentence about it.                                                                                                                                                                                                   |
+| **Three things or more**    | The front slip, two behind. Four or more: the last one says _et 2 autres_ and opens _À faire_.                                                                                                                                                                       |
+| **Short month**             | _Il manque_ **52,15 €** on the hatched stroke, no pace row, _pour tenir ton plan jusqu’au 4 janvier_, and slip 6.                                                                                                                                                    |
+| **Zero**                    | **0,00 €** without a stroke, _Ton plan utilise tout le budget._ No pace row.                                                                                                                                                                                         |
+| **First use**               | The tips. Empty sections aren't drawn.                                                                                                                                                                                                                               |
+| **Before setup**            | The full-page empty state: _Prépare ton premier mois_, _Commencer_ → [setup.md](setup.md), or _Reprendre les premiers pas_. No Add, no month keys.                                                                                                                   |
+| **No spending line**        | _Aucune dépense au fil du mois prévue._ and _Ajouter une ligne_ in place of the bars.                                                                                                                                                                                |
+| **Nothing left to come**    | _Plus rien à venir avant le 4 janvier_ and the last ticket.                                                                                                                                                                                                          |
+| **Last day of the month**   | No pace row: it would repeat the figure. On a Sunday, only _par jour_ shows.                                                                                                                                                                                         |
+| **Future month**            | The pencil pocket: _Reste prévu_, the margin, _par jour_. Bars full at half strength, names in pencil; open, a line says _155 € prévus_. No slips, no À venir, no Comptes.                                                                                           |
+| **Past month, closed**      | The night pocket: _Il restait_, the leftover at the close, _Partis dans la poche Voyage_ or _Gardés pour décembre_; changed since: _Modifié après clôture : −12 €_. The figure opens the close summary. Bars at their final level; no slips, no À venir, no Comptes. |
+| **Past month, open**        | The night pocket with one slip: _Novembre est terminé_, _Clôturer_. Below zero: _Il a manqué_ and the amount.                                                                                                                                                        |
+| **Loading** (no local data) | The pocket with skeleton blocks for the figure and the pace, then five bar tracks. Still. With local data, the normal case, it isn't seen.                                                                                                                           |
+| **Failed to load**          | `cloud_off`, _Le serveur ne répond pas. Réessaie dans un moment._, _Réessayer_.                                                                                                                                                                                      |
+| **Offline**                 | Everything works and is sent later. The range line ends with `cloud_off` _hors ligne_; when the header is scrolled and hides the range, the icon alone stays beside the name.                                                                                        |
+| **Large text**              | From 130 %: slip buttons go under their text, account amounts under their name, one level card per row. From 160 %: two pots per row. Nothing is cut at 200 %.                                                                                                       |
 
 ## Interactions
 
-| Target                                | Gesture                        | Result                                                                                                                                  |
-| ------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| The figure                            | Tap                            | _D’où vient ton reste_                                                                                                                  |
-| The pace row                          | Tap                            | _Ton rythme_: the two figures with their days, then what would remain on 4 January at 0 €, about half the pace and the pace               |
-| The pocket                            | Swipe, drag, dots, arrow keys  | The other page. Blank blue: nothing else                                                                                                |
-| An account row, the path, a card      | Tap                            | The account's sheet                                                                                                                     |
-| A slip's button, its text, one behind | Tap                            | Does it, its detail, brings it forward                                                                                                  |
-| A bar                                 | Tap                            | Opens or closes it. One open at a time                                                                                                  |
-| In an open bar                        | _Rattraper_                    | _Rattraper 20 €_: lines with room, as bars with their amount; a tap takes what is needed, with _Annuler_                                |
-|                                       | _Ajouter_, _Opérations_        | Add on that line; Activité filtered on it for the month, where _Modifier la ligne_ is                                                   |
-| A ticket                              | Tap                            | Its sheet: day, amount, account; _Valider_ if it waits, _Modifier_, _Pas ce mois-ci_                                                    |
-| _Voir les mois à venir_               | Tap                            | [À venir](ahead.md)                                                                                                                     |
-| A pot                                 | Tap                            | The pot                                                                                                                                 |
-| Add                                   | Tap                            | [Add](add.md) for a new expense                                                                                                         |
-| Add                                   | Hold, hover, arrow up          | _Tester un achat_                                                                                                                       |
-| Month heading                         | Tap, or swipe at least 40      | _Choisir un mois_; the next or previous month                                                                                           |
-| Month keys                            | Tap                            | Previous, next month: from the first month to 12 months ahead                                                                           |
-| _Revenir à décembre_                  | Tap                            | The current month: the accessory above the dock, or a text button at the end of the month row on wide screens                           |
-| _Accueil_ in the dock, selected       | Tap                            | To the top; at the top, the current month                                                                                               |
-| The page                              | Pull down (Android)            | Syncs now                                                                                                                               |
+| Target                                | Gesture                       | Result                                                                                                                      |
+| ------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| The figure                            | Tap                           | _D’où vient ton reste_                                                                                                      |
+| The pace row                          | Tap                           | _Ton rythme_: the two figures with their days, then what would remain on 4 January at 0 €, about half the pace and the pace |
+| The pocket                            | Swipe, drag, dots, arrow keys | The other page. Blank blue: nothing else                                                                                    |
+| An account row, the path, a card      | Tap                           | The account's sheet                                                                                                         |
+| A slip's button, its text, one behind | Tap                           | Does it, its detail, brings it forward                                                                                      |
+| A bar                                 | Tap                           | Opens or closes it. One open at a time                                                                                      |
+| In an open bar                        | _Rattraper_                   | _Rattraper 20 €_: lines with room, as bars with their amount; a tap takes what is needed, with _Annuler_                    |
+|                                       | _Ajouter_, _Opérations_       | Add on that line; Activité filtered on it for the month, where _Modifier la ligne_ is                                       |
+| A ticket                              | Tap                           | Its sheet: day, amount, account; _Valider_ if it waits, _Modifier_, _Pas ce mois-ci_                                        |
+| _Voir les mois à venir_               | Tap                           | [À venir](ahead.md)                                                                                                         |
+| A pot                                 | Tap                           | The pot                                                                                                                     |
+| Add                                   | Tap                           | [Add](add.md) for a new expense                                                                                             |
+| Add                                   | Hold, hover, arrow up         | _Tester un achat_                                                                                                           |
+| Month heading                         | Tap, or swipe at least 40     | _Choisir un mois_; the next or previous month                                                                               |
+| Month keys                            | Tap                           | Previous, next month: from the first month to 12 months ahead                                                               |
+| _Revenir à décembre_                  | Tap                           | The current month: the accessory above the dock, or a text button at the end of the month row on wide screens               |
+| _Accueil_ in the dock, selected       | Tap                           | To the top; at the top, the current month                                                                                   |
+| The page                              | Pull down (Android)           | Syncs now                                                                                                                   |
 
 ## Motion
 
-| What moves                              | Interaction                                        | Status                          |
-| --------------------------------------- | -------------------------------------------------- | ------------------------------- |
-| The figure, after a change of yours     | `home.balance.local`                               | Approved. Only when it changes  |
-| The figure, after a sync                | `home.balance.sync`                                | Approved                        |
-| A level, after an expense               | `home.bar.record-spending-against-a-line`          | Approved                        |
-| Month to month                          | `navigation.month.press-previous-or-next-month`    | Approved                        |
-| The pocket's page                       | `home.pocket.turn-the-page`                        | Proposed, replaces `home.accounts.swipe` |
-| The header on scroll                    | `navigation.header.keep-the-page-colour`           | Proposed, replaces `navigation.header.scroll-under-a-top-bar-and-back` |
-| Add's second action                     | `navigation.add.second-action`                     | Proposed                        |
-| A slip put away, brought forward        | `home.slips.put-away`, `home.slips.bring-forward`  | Proposed                        |
-| Touching the figure, a ticket, a pot    | `home.objects.press`                               | Proposed                        |
-| Opening a line                          | `home.lines.open`                                  | Proposed                        |
+| What moves                           | Interaction                                       | Status                                                                 |
+| ------------------------------------ | ------------------------------------------------- | ---------------------------------------------------------------------- |
+| The figure, after a change of yours  | `home.balance.local`                              | Approved. Only when it changes                                         |
+| The figure, after a sync             | `home.balance.sync`                               | Approved                                                               |
+| A level, after an expense            | `home.bar.record-spending-against-a-line`         | Approved                                                               |
+| Month to month                       | `navigation.month.press-previous-or-next-month`   | Approved                                                               |
+| The pocket's page                    | `home.pocket.turn-the-page`                       | Proposed, replaces `home.accounts.swipe`                               |
+| The header on scroll                 | `navigation.header.keep-the-page-colour`          | Proposed, replaces `navigation.header.scroll-under-a-top-bar-and-back` |
+| Add's second action                  | `navigation.add.second-action`                    | Proposed                                                               |
+| A slip put away, brought forward     | `home.slips.put-away`, `home.slips.bring-forward` | Proposed                                                               |
+| Touching the figure, a ticket, a pot | `home.objects.press`                              | Proposed                                                               |
+| Opening a line                       | `home.lines.open`                                 | Proposed                                                               |
 
 Proposed entries aren't built until the owner approves them. With reduced motion every change is immediate.
 
