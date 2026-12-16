@@ -98,6 +98,16 @@ Routes:
 - The Add button beside the dock adds an expense here too, as on every tab (D38, [bars spec](../../superpowers/specs/2026-12-09-bars-design.md), B3); transfers start from an account's detail.
 - Offline, the subtitle reads _Soldes au 10 déc. · hors ligne_ ([bars spec](../../superpowers/specs/2026-12-09-bars-design.md#header-comptes)).
 
+## The star
+
+A pocket with a star, on each account's row (before its menu and balance) and in the account's page header. It puts the account on [Home's pages](home.md#account-pages).
+
+- **On:** the pocket in `primary`, its bar and star in `pocket.heroSwipe`. **Off:** its outline and star in `onSurfaceVariant`. The shape changes too, so color isn't the only sign.
+- The main account's is always on. On the web it is `aria-disabled` and its tooltip says _[compte] est toujours à l’accueil_; on Android a press says it in a snackbar.
+- A loan and an archived account have none. An archived account keeps its star for when it comes back.
+- When the main account changes, the former one stays on Home only if it has a star of its own.
+- Android: TalkBack has it as an action of the row. Web: at 200 % on a phone it is on the account's page only.
+
 ## Account detail
 
 ```

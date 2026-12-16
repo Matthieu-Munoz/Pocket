@@ -216,6 +216,10 @@ Lines have no icon of their own: a line's avatar is its group's icon (Loyer and 
 | Unplanned expense          | circle with 1.5dp dashed `pocket.pencilLine` border                                              | 40dp                                                                                  | `more_horiz`, `onSurfaceVariant` on `surface` (`pocket.onUnplanned` on `pocket.unplannedContainer`, all four modes)                                                                            |
 | Transfer / adjustment rows | circle                                                                                           | 40dp                                                                                  | type icon, `onSurfaceVariant` on `surfaceContainerHigh`                                                                                                                                        |
 
+## The star
+
+Home's star is drawn, not a Material symbol: the pocket glyph with a five-pointed star on its body (`POCKET_STAR` in `@pocket/shared`, cut from `POCKET_GLYPH`), 24 in a 48 target. Its two states are in [accounts.md](screens/accounts.md#the-star).
+
 ## App icon
 
 Android adaptive icon (108 × 108dp canvas, 66dp safe circle in the middle).

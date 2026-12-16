@@ -199,6 +199,24 @@ Planned figures (_sur 35 €_, upcoming amounts) are pencil; real figures (_22,0
 | Refresh            | [Pull to refresh](../components/system-components.md#pull-to-refresh)                                                                                                                                                   |
 | Navigation         | [Navigation dock](../components/system-components.md#navigation-dock), [Back-to-now accessory](../components/system-components.md#back-to-now-accessory), [Web sidebar](../components/system-components.md#web-sidebar) |
 
+## Account pages
+
+On the current month the hero card is pages (owner, 16 December 2026; [design](../../superpowers/specs/2026-12-16-home-account-pages-design.md)):
+
+1. **The main account** (the default one), always first. Home opens on it.
+2. **Each starred account**, in Comptes' order ([The star](accounts.md#the-star)).
+3. **The recap:** the hero card as described above, then _Reste par compte_ and one row for each active current, cash and meal-voucher account, starred or not. A row opens the account. Savings and loans are never in it.
+
+**An account's page** has the account's name (`titleMedium`, `pocket.onBrand`), _Reste sur ce compte_ (`labelLarge`, `pocket.brandPencil`), the figure and _Solde [montant]_. The figure is the [left on an account](../../spec/02-concepts.md#left-on-an-account); it opens _D’où vient ce chiffre_ with its own rows, the ones at 0 left out. Below zero it takes the hatched swipe and _Il manque [montant] sur ce compte d’ici le [date]._; at zero, _Plus rien de libre sur ce compte d’ici le [date]._ A **savings account** shows its balance, labelled _Solde_, and no breakdown; on Android the figure opens the account.
+
+**One card, as before,** on a past or future month, with no main account, or with no starred account and at most one everyday account.
+
+- The rows don't add up to _Reste à dépenser_: balances hold money from earlier months. So the recap never shows a total of them.
+- **Moving:** a swipe or the dots (32 × 48, the current one a 20 × 8 pill in `primary`); on the web also arrows from 600px and the left and right keys on the dots. The pages take the height of the one shown (standard spatial spring; at once under reduced motion).
+- The recap's curve is 64 deep, not a quarter of its height: its rows stay clear of it.
+- **Spoken:** only the page shown is reached and only it announces a change. On Android the dots are one adjustable stop, _Comptes de l’accueil, Compte courant, page 1 sur 3_; on the web each is a button, _Compte courant, page 1 sur 3_.
+- The splash shrinks into the main account's card.
+
 ## Data and formulas
 
 All from [02-concepts.md](../../spec/02-concepts.md#left-to-spend-this-month-one-pool), for the budget month shown.

@@ -111,6 +111,25 @@ A place money sits, with a balance: **current account**, **savings**, **meal-vou
 
 A **loan** account holds what you still owe. Payments on the loan's bill line are expenses from the account that pays them (the current account), and each one also lowers the loan's remaining by the full payment: _remaining = starting remaining − payments on the bill line + adjustments_. No transaction is recorded on the loan account itself. Pocket doesn't model interest. The _remaining_ figure is what's left to pay in total, interest included, which is what a fixed-payment French consumer loan shows anyway. A balance fix corrects it if needed. The end date is the bill line's end month.
 
+### Left on an account
+
+What is free on one account until its month ends. Home shows it on the account's page; it isn't a share of [left to spend](#left-to-spend-this-month-one-pool), which is one pool for every account.
+
+```
+left on the account = balance
+                    + income lines still to come on it
+                    + pending transfers into it
+                    − bills and savings lines still to come on it
+                    − pending transfers out of it
+```
+
+- A line is on its default account, or on the main account when it has none. An account with its own month counts what is still to come in that month.
+- A bill paid from a pot counts only for what the pot can't cover.
+- Spending lines are not subtracted, as in _left to spend_.
+- The accounts don't add up to _left to spend_: their balances hold money from earlier months.
+
+Example: €1,482.35 on the current account, €180 the Trip pot owes it, €221.65 of bills and savings still to come: 1,482.35 + 180 − 221.65 = **€1,440.70**.
+
 ### Pot
 
 A savings goal with a balance, optionally a target amount and date (_Trip fund: €1,800 of €3,000 by June_). Pots live inside a savings account; several pots can share one account, and the account balance is the sum of its pots plus anything unassigned. Money gets into a pot through a savings line (a transfer from the current account into the pot).
