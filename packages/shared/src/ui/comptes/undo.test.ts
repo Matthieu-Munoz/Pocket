@@ -5,7 +5,7 @@ import {
 } from "../../fixtures/example-world";
 import { TestStore } from "../../views/testing";
 import { COMPTES_COPY as copy } from "./copy";
-import { accountUndoCheck } from "./undo";
+import { accountUndoCheck, pendingGuard } from "./undo";
 
 const id = X.pendingTransfers.voyageBilletsDeTrain;
 it("guards both halves of a confirmed transfer, including a change back to the same amount", () => {
@@ -88,3 +88,27 @@ it("checks again when the local queue reaches Undo", () => {
   });
   expect(store.get("transaction", transactionId)?.description).toBe("modifié");
 });
+it.each(["transfer.done", "transfer.delete"] as const)(
+  "refuses queued %s after the pending amount changed",
+  (type) => {
+    const store = new TestStore(W, W.today);
+    const command = {
+      type,
+      id,
+      ...pendingGuard(store.state, id),
+      body: { transactionId: store.ctx.newId(), date: W.today },
+    };
+    store.put("pendingTransfer", {
+      ...store.get("pendingTransfer", id),
+      amount: 15600,
+    });
+    expect(store.run(command)).toMatchObject({
+      error: "conflict",
+      message: copy.changedTransfer,
+    });
+    expect(store.get("pendingTransfer", id)).toMatchObject({
+      amount: 15600,
+      doneAt: null,
+    });
+  },
+);

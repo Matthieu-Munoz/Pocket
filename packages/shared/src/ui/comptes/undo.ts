@@ -47,3 +47,16 @@ export function accountUndoCheck(
   };
   return Object.assign(check, { guard: { ifUnchanged: targets } });
 }
+
+/** The confirmation or dismissal must still refer to the displayed slip. */
+export function pendingGuard(state: LocalState, id: Id) {
+  return {
+    ifUnchanged: [
+      {
+        kind: "pendingTransfer" as const,
+        id,
+        revision: state.record("pendingTransfer", id)?.hlc ?? "",
+      },
+    ],
+  };
+}

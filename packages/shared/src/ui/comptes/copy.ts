@@ -38,6 +38,7 @@ export const COMPTES_COPY = {
   decrease: "Diminuer le montant mensuel",
   increase: "Augmenter le montant mensuel",
   changedLine: "Cette ligne a changé sur un autre appareil",
+  changedTransfer: CONFLICT_MESSAGES.changedTransfer,
   changedRecord: CONFLICT_MESSAGES.changedRecord,
   monthsAhead: "Les mois à venir",
   goneLine: "Cette ligne n’existe plus",

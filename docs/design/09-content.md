@@ -362,7 +362,7 @@ Locked with the owner on 16 December 2026; behaviour in [screens/accounts.md](sc
 
 For a loan, _Supprimer le prêt [nom] ?_, _Le prêt sera archivé._ and, with a live payment line, _Sa mensualité reste dans ton plan._ The action archives the loan and preserves its history and payment schedule.
 
-For confirmation, _Archiver le compte [nom] ?_, _Archiver la poche [nom] ?_, then _Poche archivée_. Spoken states include _Visible à l’accueil_ and _Masqué à l’accueil_. At a limit, the disabled buttons are _Diminuer le montant mensuel_ and _Augmenter le montant mensuel_. The menu links to _Les mois à venir_. If the selected line was removed, _Cette ligne n’existe plus_. An obsolete save or undo says _Cette ligne a changé sur un autre appareil_. For an undo that would overwrite a newer record, _Impossible d’annuler, les données ont changé._
+For confirmation, _Archiver le compte [nom] ?_, _Archiver la poche [nom] ?_, then _Poche archivée_. Spoken states include _Visible à l’accueil_ and _Masqué à l’accueil_. At a limit, the disabled buttons are _Diminuer le montant mensuel_ and _Augmenter le montant mensuel_. The menu links to _Les mois à venir_. If the selected line was removed, _Cette ligne n’existe plus_. An obsolete save or undo says _Cette ligne a changé sur un autre appareil_. If a transfer changes while saving, _Ce virement a changé. Vérifie-le avant de continuer._ For an undo that would overwrite a newer record, _Impossible d’annuler, les données ont changé._
 
 **Sheets**
 

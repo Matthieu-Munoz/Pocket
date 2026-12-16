@@ -89,9 +89,9 @@ const command = <T extends string, S extends z.ZodRawShape>(
 ) => z.object({ type: z.literal(type), ...shape });
 
 const id = { id: idSchema };
-// Optional preconditions for Undo. These travel with the local command
+// Optional preconditions for a pending transfer or Undo. These travel with the local command
 // across tabs, never with a stored record or a relay write.
-const reversible = {
+const conditionalId = {
   ...id,
   ifUnchanged: z
     .array(
@@ -124,14 +124,14 @@ export const commandSchema = z.discriminatedUnion("type", [
   command("account.create", { body: accountCreateSchema }),
   command("account.patch", { ...id, body: accountPatchSchema }),
   command("account.archive", id),
-  command("account.unarchive", reversible),
+  command("account.unarchive", conditionalId),
   command("account.correct", { ...id, body: accountCorrectRequestSchema }),
 
   // pots (pots.ts)
   command("pot.create", { body: potCreateSchema }),
   command("pot.patch", { ...id, body: potPatchSchema }),
   command("pot.archive", id),
-  command("pot.unarchive", reversible),
+  command("pot.unarchive", conditionalId),
 
   // groups (groups.ts)
   command("group.create", { body: groupCreateSchema }),
@@ -142,7 +142,7 @@ export const commandSchema = z.discriminatedUnion("type", [
 
   // lines and month overrides (lines.ts, overrides.ts, instalment.ts, set-aside.ts)
   command("line.create", { body: lineCreateSchema }),
-  command("line.patch", { ...reversible, body: linePatchSchema }),
+  command("line.patch", { ...conditionalId, body: linePatchSchema }),
   command("line.delete", id),
   command("line.archive", id),
   command("line.unarchive", id),
@@ -157,17 +157,20 @@ export const commandSchema = z.discriminatedUnion("type", [
 
   // transactions (transactions.ts), due items (due.ts), move money (move.ts)
   command("transaction.upsert", { ...id, body: transactionUpsertSchema }),
-  command("transaction.delete", reversible),
+  command("transaction.delete", conditionalId),
   command("transaction.restore", id),
   command("due.validate", { body: dueValidateRequestSchema }),
   command("due.skip", { body: dueSkipRequestSchema }),
   command("plan.move", { body: planMoveRequestSchema }),
 
   // pending transfers (transfers.ts)
-  command("transfer.done", { ...id, body: pendingTransferDoneSchema }),
+  command("transfer.done", {
+    ...conditionalId,
+    body: pendingTransferDoneSchema,
+  }),
   command("transfer.update", { ...id, body: pendingTransferPatchSchema }),
-  command("transfer.delete", id),
-  command("transfer.restore", reversible),
+  command("transfer.delete", conditionalId),
+  command("transfer.restore", conditionalId),
 
   // close (close.ts)
   command("month.close", { month: monthKeySchema, body: closeRequestSchema }),
@@ -185,7 +188,7 @@ export const commandSchema = z.discriminatedUnion("type", [
 
   /** The star: the account's page on Home (accounts.ts). */
   command("account.star", {
-    ...reversible,
+    ...conditionalId,
     body: z.object({ starred: z.boolean() }),
   }),
 

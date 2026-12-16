@@ -82,14 +82,21 @@ export function runCommand<T extends CommandType>(
     };
   }
   // Check under the same queue as the write. A prior queued edit may have
-  // landed since the snackbar checked its snapshot.
+  // landed since the screen checked its snapshot.
   if (
     "ifUnchanged" in parsed.data &&
     parsed.data.ifUnchanged?.some(
       ({ kind, id, revision }) => state.record(kind, id)?.hlc !== revision,
     )
   )
-    return { error: "conflict", message: CONFLICT_MESSAGES.changedRecord };
+    return {
+      error: "conflict",
+      message:
+        parsed.data.type === "transfer.done" ||
+        parsed.data.type === "transfer.delete"
+          ? CONFLICT_MESSAGES.changedTransfer
+          : CONFLICT_MESSAGES.changedRecord,
+    };
   // The parsed type is T: the schema keeps the discriminant as given.
   const handler = COMMAND_HANDLERS[
     parsed.data.type

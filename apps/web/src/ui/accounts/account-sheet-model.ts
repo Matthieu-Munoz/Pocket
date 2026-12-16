@@ -13,6 +13,7 @@ import {
   MINUS,
   newId,
   type PendingShown,
+  pendingGuard,
   pendingReview,
   SCHEMA_MESSAGES,
   type TransferDraft,
@@ -237,19 +238,24 @@ export async function savePending(
   shown?: PendingShown,
 ) {
   const tx = newId();
+  const state = writer.latest();
   const review = pendingReview(
-    accountsBundle(writer.latest(), { today: writer.today }),
+    accountsBundle(state, { today: writer.today }),
     id,
     tx,
     shown,
   );
   if (!review) throw conflict(copy.goneTransfer);
+  const guard = pendingGuard(state, id);
   if (action === "done") {
-    const done = await writer.run<"transfer.done">(review.done.command);
+    const done = await writer.run<"transfer.done">({
+      ...review.done.command,
+      ...guard,
+    });
     // transfer.done also answers a confirmation made on another device.
     if (done.transaction.id !== tx) throw conflict(copy.goneTransfer);
   } else {
-    await writer.ignore(review.ignore.command);
+    await writer.ignore({ ...review.ignore.command, ...guard });
   }
   saved(
     writer,
