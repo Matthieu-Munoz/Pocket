@@ -31,7 +31,14 @@ export {
   type PotView as ComptesPot,
   potView as comptesPotView,
 } from "./ui/comptes/pot";
-export { readingAt } from "./ui/comptes/reader";
+export {
+  beginReading,
+  endReading,
+  moveReading,
+  type ReadingGesture,
+  readDirection,
+  readingAt,
+} from "./ui/comptes/reader";
 export {
   allocationSheet,
   correctionSaved,

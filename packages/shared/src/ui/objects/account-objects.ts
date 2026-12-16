@@ -215,6 +215,8 @@ export function accountPathView(
 }
 
 export type PathSize = {
+  /** Keep zero in range for the everyday account. A card fits the values. */
+  includeZero?: boolean;
   width: number;
   height: number;
   /** Kept clear above the highest balance and under the lowest. */
@@ -241,7 +243,7 @@ export function pathScale(
   const balances = points.map((p) => p.balance);
   const below = balances.some((b) => b < 0);
   const high = Math.max(...balances, ...(below ? [0] : []));
-  const low = Math.min(...balances);
+  const low = Math.min(...balances, ...(size.includeZero ? [0] : []));
   const y = (balance: Cents) =>
     top + ((high - balance) / (high - low || 1)) * (height - top - bottom);
   return {
