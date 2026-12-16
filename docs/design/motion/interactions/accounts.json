@@ -257,9 +257,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Confirm actual ink and cancellation on device, including TalkBack, large text and the Home banner."
   },
   {
     "id": "accounts.remove.ignorer-and-undo-a-transfer",
@@ -270,9 +271,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Review simultaneous confirmation and ignore attempts plus physical swipe cues. Existing Undo workflow retained."
   },
   {
     "id": "accounts.swipe.swipe-a-pending-transfer-to-ignore-it",

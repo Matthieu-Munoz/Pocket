@@ -7,7 +7,7 @@ import {
   type PendingTransfer,
   SCHEMA_MESSAGES,
 } from "@pocket/shared";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { showPendingBadge } from "@/ui/bars/pending-badge";
 import { useRun } from "@/ui/plan/local-data";
@@ -18,18 +18,12 @@ import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { MoneyField } from "@/ui/system/money-field";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { clockValue } from "@/ui/system/web-motion";
 import type { PendingAvatar, PendingItem, PendingLook } from "./accounts-view";
 import { AccountAvatar, PotAvatar } from "./parts";
 
-/** The row turns ink, then collapses (06-motion-haptics § Other changes). */
-const INK_HOLD_MS = 300;
-
-const reducedMotion = () =>
-  typeof matchMedia === "function" &&
-  matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 /** `done`: solid and ink for a moment; `gone`: collapsed (settled, or ignored). */
-export type PendingState = "done" | "gone";
+export type PendingState = "writing" | "done" | "gone";
 
 const without = <T,>(record: Record<string, T>, key: string) => {
   const { [key]: _, ...rest } = record;
@@ -48,11 +42,14 @@ const without = <T,>(record: Record<string, T>, key: string) => {
 export function usePendingActions({
   today,
   pending,
+  items = [],
 }: {
   today: IsoDate;
   /** Live and undone, for the badge. */
   pending: readonly PendingTransfer[];
+  items?: readonly PendingItem[];
 }): {
+  rows: readonly PendingItem[];
   states: Readonly<Record<string, PendingState>>;
   done: (item: PendingLook) => Promise<void>;
   /** Resolves true once deleted. */
@@ -62,13 +59,41 @@ export function usePendingActions({
   const snackbar = useSnackbar();
   const [states, setStates] = useState<Record<string, PendingState>>({});
 
+  // The store can remove a row before the command resolves. Keep only
+  // its inert presentation until the confirmation finishes or is undone.
+  const [held, setHeld] = useState<{ row: PendingItem; index: number }[]>([]);
+  const rows = [...items];
+  for (const { row, index } of held) {
+    if (!items.some((item) => item.transfer.id === row.transfer.id))
+      rows.splice(index, 0, row);
+  }
+  const jobs = useRef(
+    new Map<string, ReturnType<typeof setTimeout> | undefined>(),
+  );
+  useEffect(() => {
+    const all = jobs.current;
+    return () => {
+      for (const timer of all.values()) clearTimeout(timer);
+      all.clear();
+    };
+  }, []);
+  const release = (id: string) => {
+    clearTimeout(jobs.current.get(id));
+    jobs.current.delete(id);
+    setHeld((list) => list.filter(({ row }) => row.transfer.id !== id));
+    setStates((s) => without(s, id));
+  };
   const stillPending = (gone: string): PendingTransfer[] =>
     pending.filter((p) => p.id !== gone && states[p.id] !== "gone");
-  const restore = (id: string) => setStates((s) => without(s, id));
 
   const done = async (item: PendingLook) => {
     const id = item.transfer.id;
-    setStates((s) => ({ ...s, [id]: "done" }));
+    if (jobs.current.has(id)) return;
+    jobs.current.set(id, undefined);
+    const index = items.findIndex((row) => row.transfer.id === id);
+    const row = items[index];
+    if (row) setHeld((list) => [...list, { row, index }]);
+    setStates((s) => ({ ...s, [id]: "writing" }));
     const transactionId = newId();
     try {
       await run({
@@ -77,22 +102,25 @@ export function usePendingActions({
         body: { date: today, transactionId },
       });
     } catch (error) {
-      restore(id);
+      release(id);
       snackbar.show(apiErrorMessage(error));
       return;
     }
     showPendingBadge(stillPending(id));
-    setTimeout(
-      () => setStates((s) => ({ ...s, [id]: "gone" })),
-      reducedMotion() ? 0 : INK_HOLD_MS,
-    );
+    if (jobs.current.has(id)) {
+      setStates((s) => ({ ...s, [id]: "done" }));
+      jobs.current.set(
+        id,
+        setTimeout(() => release(id), clockValue("--duration-effects-default")),
+      );
+    }
     snackbar.show(item.view.doneMessage, {
       label: "Annuler",
       // Undoing _C’est fait_ deletes its transfer: the row reopens.
       onAction: async () => {
         try {
           await run({ type: "transaction.delete", id: transactionId });
-          restore(id);
+          release(id);
         } catch (error) {
           snackbar.show(apiErrorMessage(error));
         }
@@ -102,12 +130,16 @@ export function usePendingActions({
 
   const remove = async (item: PendingLook, message: string) => {
     const id = item.transfer.id;
+    if (jobs.current.has(id)) return false;
+    jobs.current.set(id, undefined);
     try {
       await run({ type: "transfer.delete", id });
     } catch (error) {
+      jobs.current.delete(id);
       snackbar.show(apiErrorMessage(error));
       return false;
     }
+    jobs.current.delete(id);
     setStates((s) => ({ ...s, [id]: "gone" }));
     showPendingBadge(stillPending(id));
     snackbar.show(message, {
@@ -115,7 +147,7 @@ export function usePendingActions({
       onAction: async () => {
         try {
           await run({ type: "transfer.restore", id });
-          restore(id);
+          release(id);
         } catch (error) {
           snackbar.show(apiErrorMessage(error));
         }
@@ -124,7 +156,7 @@ export function usePendingActions({
     return true;
   };
 
-  return { states, done, remove };
+  return { rows, states, done, remove };
 }
 
 /** A pending transfer's source or destination, dense (32dp). */
@@ -153,16 +185,16 @@ export function PendingRow({
   onOpen,
 }: {
   item: PendingItem;
-  state?: "idle" | "done" | "gone";
+  state?: "idle" | PendingState;
   onDone: () => void;
   onIgnore: () => void;
   onOpen: () => void;
 }) {
   const v = item.view;
-  const done = state !== "idle";
+  const done = state === "done" || state === "gone";
   return (
     <li
-      inert={state === "gone"}
+      inert={state !== "idle"}
       className={cx(
         "grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-(--duration-exit) motion-safe:ease-exit",
         state === "gone" ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
@@ -193,7 +225,7 @@ export function PendingRow({
               style={done ? "plain" : "pencil"}
               centsMode={done ? "always" : undefined}
               inRow
-              className="ms-auto"
+              className="ms-auto transition-[font-variation-settings,color] duration-(--duration-effects-default) motion-reduce:transition-colors"
             />
           </div>
           {/* The row's tap target: a button stretched over the row, under

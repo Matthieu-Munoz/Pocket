@@ -417,9 +417,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/accounts/ComptesScreen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer"
+    ],
+    "reason": "Guard each transfer before the write. Keep an inert card at its old index, reveal ink and CONFIRM only on success and clean up on undo or unmount. No travel in the reduced fade.",
+    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
     "area": "accounts",
-    "digest": "587724b2f987b18bb7c5f412f5b7c32603fe217f8f2c511dddad6d7773001091",
-    "baseline": true
+    "digest": "7267d3dc4c2c8bdc6ce0128530da196e527b857a320668bf2efeac9d20315f1b"
   },
   "apps/mobile/src/ui/accounts/StarButton.tsx": {
     "decision": "extend",
@@ -430,14 +436,26 @@
     "digest": "cf83d9394f1a60777c083fb1e173c592c8b0a276e0f0d5f04c271f94c33d2cd7"
   },
   "apps/mobile/src/ui/accounts/parts.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer"
+    ],
+    "reason": "Guard each transfer before the write. Keep an inert card at its old index, reveal ink and CONFIRM only on success and clean up on undo or unmount. No travel in the reduced fade.",
+    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
     "area": "accounts",
-    "digest": "40c3b9376aa88946bc9d1a6dec76e12d698704b540d5bcbb8832f2073628feb0",
-    "baseline": true
+    "digest": "4c18ffbfdda756a47406b0fd8efb7c9c259b12d6700e88bda17d9db00a4dba6e"
   },
   "apps/mobile/src/ui/accounts/usePendingDone.ts": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer"
+    ],
+    "reason": "Guard each transfer before the write. Keep an inert card at its old index, reveal ink and CONFIRM only on success and clean up on undo or unmount. No travel in the reduced fade.",
+    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
     "area": "accounts",
-    "digest": "a4d508303ce5813c6b4d8154e1d3d59aa808fbf5c58fb5ddf2cf7ed8f434a406",
-    "baseline": true
+    "digest": "a8fe305e09fe7ef22371922750f25f1a2253acdbf1bc6a2597c6248b6b9bf004"
   },
   "apps/mobile/src/ui/activity/ActivityAvatar.tsx": {
     "area": "activity",
@@ -732,9 +750,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/home/HomeScreen.tsx": {
-    "area": "home",
-    "digest": "521edd2a68d7c660b3c7984e312c9caafa04027b39662ab2fcfb5907eba24d0f",
-    "baseline": true
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer"
+    ],
+    "reason": "Share the Accounts guard with the Home banner. Block competing Ignore on the same transfer. Preserve actual notice and Undo behavior.",
+    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
+    "area": "accounts",
+    "digest": "beb6c2ef9ee76961571923c67b70fab68233f1cfe40576ce079b82d657c5deb6"
   },
   "apps/mobile/src/ui/home/HomeSheets.tsx": {
     "area": "home",
@@ -1811,12 +1835,15 @@
     "baseline": true
   },
   "apps/web/src/ui/accounts/accounts-screen.tsx": {
-    "decision": "extend",
-    "ids": ["accounts.star.toggle"],
-    "reason": "Scale only after a successful local toggle, including the Android accessible action. Keep remote updates and reduced motion to a color fade.",
-    "evidence": "Remote-star Playwright failed with an unexpected reward. Now the remote fill is quiet and a keyboard toggle rewards once. Physical Android review remains open.",
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer"
+    ],
+    "reason": "Keep the inert row while saving, commit ink after success and clear the token-timed hold on undo. Keep actions and live data independent of presentation.",
+    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
     "area": "accounts",
-    "digest": "c8b65e4785f316272b8e59a5fc1a6e68e6e9bced9478eda6481d42bfc5327251"
+    "digest": "2770e1385f48901b8029c7e0be9def31f6434fce0be1b61754b5cf38d92a8c58"
   },
   "apps/web/src/ui/accounts/details.tsx": {
     "area": "accounts",
@@ -1834,9 +1861,15 @@
     "baseline": true
   },
   "apps/web/src/ui/accounts/pending.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer"
+    ],
+    "reason": "Keep the inert row while saving, commit ink after success and clear the token-timed hold on undo. Keep actions and live data independent of presentation.",
+    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
     "area": "accounts",
-    "digest": "9df625c50584692f8c7c669001218c602dfc4132b7996e51d43894b874607e42",
-    "baseline": true
+    "digest": "99be2f01593475b887eac481bcce8d81bcc2025bfd4d6001b3e3d4e2d29134f7"
   },
   "apps/web/src/ui/accounts/star-button.tsx": {
     "decision": "reuse",
@@ -2121,9 +2154,15 @@
     "digest": "0048495bd401cf1b7c765ecfff5e4a4cbe753c09490ba2867568ce79429b53ec"
   },
   "apps/web/src/ui/home/home-banner.tsx": {
-    "area": "home",
-    "digest": "8774a539f016d2f1760b1e93e810ced1f11013c115d0a25138cee152ba85f229",
-    "baseline": true,
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer"
+    ],
+    "reason": "Share the Accounts guard with the Home banner. Block competing Ignore on the same transfer. Preserve actual notice and Undo behavior.",
+    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
+    "area": "accounts",
+    "digest": "97cbbe017fd116d35f50e18ae92dfb65ab34f01177fd3cb190bd2ff3ac5b8259",
     "legacy": ["duration-150"]
   },
   "apps/web/src/ui/home/home-line-row.tsx": {

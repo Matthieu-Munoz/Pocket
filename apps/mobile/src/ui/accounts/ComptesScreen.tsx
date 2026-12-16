@@ -94,7 +94,7 @@ export function ComptesScreen() {
     () => (data ? comptesModel(data, acc, today) : null),
     [data, acc, today],
   );
-  const { confirming, done } = usePendingDone();
+  const { confirming, busy, done, rows } = usePendingDone(model?.pending);
   const { ignore, generation } = usePendingIgnore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [addMenu, setAddMenu] = useState<{ top: number; left: number } | null>(
@@ -174,7 +174,7 @@ export function ComptesScreen() {
             }}
             contentContainerStyle={styles.content}
           >
-            {model.pending.length > 0 ? (
+            {rows.length > 0 ? (
               <View
                 onLayout={(e) => {
                   pendingY.current = e.nativeEvent.layout.y;
@@ -185,10 +185,11 @@ export function ComptesScreen() {
                   {ACCOUNTS_COPY.sections.pending}
                 </SectionTitle>
                 <View style={styles.pendingList}>
-                  {model.pending.map((item) => (
+                  {rows.map((item) => (
                     <PendingRow
                       key={`${item.id}:${generation(item.id)}`}
                       item={item}
+                      busy={busy.has(item.id)}
                       confirming={confirming.has(item.id)}
                       onDone={() => done(item.id)}
                       onIgnore={() => ignore(item)}

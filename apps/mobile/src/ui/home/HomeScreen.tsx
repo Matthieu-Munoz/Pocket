@@ -386,7 +386,11 @@ function HomeMonth({
           bannerRow !== null && pendingDone.confirming.has(bannerRow.id)
         }
         onDone={() => bannerRow && pendingDone.done(bannerRow.id)}
-        onIgnore={() => bannerRow && pendingIgnore.ignore(bannerRow)}
+        onIgnore={() =>
+          bannerRow &&
+          !pendingDone.busy.has(bannerRow.id) &&
+          pendingIgnore.ignore(bannerRow)
+        }
         onAction={openPendingTransfers}
         onClose={() => {
           if (shown) setBannerDismissed((d) => dismissBanner(d, shown));

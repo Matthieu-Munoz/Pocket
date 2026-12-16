@@ -18,6 +18,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import Animated, {
+  FadeIn,
   FadeOut,
   LinearTransition,
   useAnimatedStyle,
@@ -858,12 +859,14 @@ export function LoanRowItem({
  */
 export function PendingRow({
   item,
+  busy = false,
   confirming,
   onDone,
   onIgnore,
   onOpen,
 }: {
   item: PendingItem;
+  busy?: boolean;
   confirming: boolean;
   onDone: () => void;
   onIgnore: () => void;
@@ -880,11 +883,13 @@ export function PendingRow({
           ? undefined
           : springLayout(LinearTransition, motion.standard.spatialDefault)
       }
+      pointerEvents={busy ? "none" : "auto"}
+      importantForAccessibility={busy ? "no-hide-descendants" : "auto"}
       style={styles.pendingOuter}
     >
       <SwipeAction
         onAction={onIgnore}
-        enabled={!confirming}
+        enabled={!busy && !confirming}
         panel={{
           tone: "neutral",
           icon: "do_not_disturb_on",
@@ -950,14 +955,29 @@ function PendingCard({
           <Icon name="arrow_forward" size={size.iconInline} color={muted} />
           <SourceAvatar look={item.target} box={size.avatarDense} />
         </View>
-        <Money
-          text={view.amount}
-          style={[
-            amountTextStyle("title", confirming ? "real" : "planned"),
-            styles.trailingAmount,
-            { color: confirming ? theme.pocket.ink : theme.pocket.pencil },
-          ]}
-        />
+        {confirming ? (
+          <Animated.Text
+            entering={FadeIn.duration(
+              motion.web.effectsDefault.duration,
+            ).withInitialValues({ opacity: 0.65 })}
+            style={[
+              amountTextStyle("title", "real"),
+              styles.trailingAmount,
+              { color: theme.pocket.ink },
+            ]}
+          >
+            {widenSeparators(view.amount, amountTextStyle("title", "real"))}
+          </Animated.Text>
+        ) : (
+          <Money
+            text={view.amount}
+            style={[
+              amountTextStyle("title", "planned"),
+              styles.trailingAmount,
+              { color: theme.pocket.pencil },
+            ]}
+          />
+        )}
       </View>
       <Text style={[textStyle("bodyLarge"), { color: theme.colors.onSurface }]}>
         {view.heading}

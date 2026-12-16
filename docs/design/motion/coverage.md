@@ -7,8 +7,8 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 319 approved interactions across 18 areas. 62 registered components.
 
-- web — 0 verified, 49 partial, 0 missing, 228 unverified.
-- android — 0 verified, 42 partial, 0 missing, 246 unverified.
+- web — 0 verified, 51 partial, 0 missing, 226 unverified.
+- android — 0 verified, 44 partial, 0 missing, 244 unverified.
 
 ## Outside the backlog
 
@@ -4371,13 +4371,14 @@ The pending transfer settles and the count changes
 
 Close the dashed ring and straighten the figure as a plan becomes a real payment.
 
-- web — custom · unverified · [pending.tsx](<../../../apps/web/src/ui/accounts/pending.tsx>) · [upcoming-row.tsx](<../../../apps/web/src/ui/home/upcoming-row.tsx>) · [instalment-progress.tsx](<../../../apps/web/src/ui/plan/instalment-progress.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · unverified · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>) · [HomeRows.tsx](<../../../apps/mobile/src/ui/home/HomeRows.tsx>) · [InstalmentProgress.tsx](<../../../apps/mobile/src/ui/plan/InstalmentProgress.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>)
+- web — custom · partial · [pending.tsx](<../../../apps/web/src/ui/accounts/pending.tsx>) · [upcoming-row.tsx](<../../../apps/web/src/ui/home/upcoming-row.tsx>) · [instalment-progress.tsx](<../../../apps/web/src/ui/plan/instalment-progress.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- android — custom · partial · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>) · [HomeRows.tsx](<../../../apps/mobile/src/ui/home/HomeRows.tsx>) · [InstalmentProgress.tsx](<../../../apps/mobile/src/ui/plan/InstalmentProgress.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>)
 - Reduced — Cross-fade planned and actual treatments. Fade the row away.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — CONFIRM
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>) · [usePendingDone.test.tsx](<../../../apps/mobile/src/ui/accounts/usePendingDone.test.tsx>) · [parts.test.tsx](<../../../apps/mobile/src/ui/accounts/parts.test.tsx>)
+- Gap — Confirm actual ink and cancellation on device, including TalkBack, large text and the Home banner.
 
 <a id="sample-amount"></a>
 
@@ -4984,13 +4985,14 @@ The transfer leaves or returns to the list
 
 Fade the row as its height closes. Undo restores the original position.
 
-- web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · unverified · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · partial · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- android — custom · partial · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
 - Reduced — Fade out and back on Undo. Collapse space in one step.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Gap — Review simultaneous confirmation and ignore attempts plus physical swipe cues. Existing Undo workflow retained.
 
 <a id="sample-swipe"></a>
 
@@ -5014,7 +5016,7 @@ Track a horizontal drag and enlarge the bin at 40%. Only a release beyond the th
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — TOGGLE_ON / TOGGLE_OFF
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>) · [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [usePendingDone.test.tsx](<../../../apps/mobile/src/ui/accounts/usePendingDone.test.tsx>) · [parts.test.tsx](<../../../apps/mobile/src/ui/accounts/parts.test.tsx>)
 - Gap — Recheck threshold crossings, TalkBack and haptic substitutions on hardware.
 
 <a id="interaction-accounts.swipe.swipe-a-pending-transfer-to-ignore-it"></a>
@@ -5033,7 +5035,7 @@ Track a horizontal drag and enlarge the bin at 40%. Only a release beyond the th
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — TOGGLE_ON / TOGGLE_OFF
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>) · [usePendingDone.test.tsx](<../../../apps/mobile/src/ui/accounts/usePendingDone.test.tsx>) · [parts.test.tsx](<../../../apps/mobile/src/ui/accounts/parts.test.tsx>)
 - Gap — Recheck threshold crossings, TalkBack and haptic substitutions on hardware.
 
 <a id="sample-reorder"></a>

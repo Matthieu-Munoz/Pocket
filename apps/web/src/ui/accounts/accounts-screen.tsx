@@ -115,10 +115,15 @@ export function AccountsScreen({
   const [opened, setOpened] = useState<PendingItem | null>(null);
   const view = useMemo(() => comptesView(data), [data]);
   const {
+    rows: displayedPending,
     states: rowStates,
     done: markDone,
     remove,
-  } = usePendingActions({ today: data.today, pending: data.pending });
+  } = usePendingActions({
+    today: data.today,
+    pending: data.pending,
+    items: view.pending,
+  });
 
   // The shell's badge counts the store's transfers to make, after its own
   // read on each navigation (a later count wins).
@@ -165,7 +170,7 @@ export function AccountsScreen({
     </ul>
   );
   // Rows collapse while the server data catches up; the section goes once empty.
-  const livePending = view.pending.filter(
+  const livePending = displayedPending.filter(
     (p) => rowStates[p.transfer.id] !== "gone",
   );
 
@@ -394,7 +399,7 @@ export function AccountsScreen({
               <SectionHeading id={pendingId} count={livePending.length}>
                 {ACCOUNTS_COPY.sections.pending}
               </SectionHeading>
-              {pendingRows(view.pending)}
+              {pendingRows(displayedPending)}
             </section>
           ) : null}
 

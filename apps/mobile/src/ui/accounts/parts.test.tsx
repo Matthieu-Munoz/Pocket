@@ -18,16 +18,18 @@ vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
 vi.mock("react-native-reanimated", async () => {
-  const { View } = await import("@/test/native-host");
+  const { View, Text } = await import("@/test/native-host");
   const chain = {
     duration: () => chain,
+    withInitialValues: () => chain,
     springify: () => chain,
     damping: () => chain,
     stiffness: () => chain,
     mass: () => chain,
   };
   return {
-    default: { View },
+    default: { View, Text },
+    FadeIn: chain,
     FadeOut: chain,
     LinearTransition: chain,
     useAnimatedStyle: () => ({}),
