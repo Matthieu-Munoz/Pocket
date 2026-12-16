@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Comptes" };
 // a detail renders per request, so this route may block (no static shell).
 export const instant = false;
 
-/** A loan's detail (accounts.md § Loan detail): the pane from large, a page below. */
+/** A saved loan URL opens the bar in place at every width. */
 export default function Page({ params }: PageProps<"/accounts/loans/[id]">) {
   return <AccountsRoute kind="loan" params={params} />;
 }

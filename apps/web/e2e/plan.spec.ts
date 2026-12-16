@@ -482,7 +482,8 @@ test.describe
       await expect(livret).toContainText("Compte épargne, 3 poches");
       await expect(livret).toContainText("6 200,00 €");
       await expect(
-        livret.getByRole("listitem").filter({ hasText: "Poche " }),
+        // Keep the capital P. A case-insensitive match also counts Sans poche.
+        livret.getByRole("listitem").filter({ hasText: /Poche / }),
       ).toHaveCount(3);
       await expect(livret.getByRole("listitem").last()).toContainText(
         "Sans poche",

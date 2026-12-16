@@ -9,9 +9,9 @@ type Kind = NonNullable<Selection>["kind"];
 
 /**
  * Comptes and its details (accounts.md § Routes, web): `/accounts`,
- * `/accounts/[id]`, `/accounts/pots/[id]`, `/accounts/loans/[id]`, each the
- * same list with the selected one in the detail pane from large (a page
- * below). A malformed id is a 404. A valid id that has gone from the
+ * `/accounts/[id]` and `/accounts/pots/[id]` show a page or the detail
+ * pane on wide screens. `/accounts/loans/[id]` opens its bar in the list.
+ * A malformed id is a 404. A valid id that has gone from the
  * local store returns to the list with the relevant message.
  */
 export function AccountsRoute({

@@ -6,6 +6,7 @@
 import { readdirSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 import type { Page } from "@playwright/test";
+import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { expect, homePocket, test } from "./fixtures";
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -84,6 +85,21 @@ test("every page can be reached by clicks from Accueil at 390 px", async ({
       await homePocket(page, "Il restait").getByRole("button").first().click();
       await page.waitForURL("/close/2026-11");
       led.push("/close/2026-11");
+    }
+    // A loan now opens under its bar. A saved loan URL must still open
+    // the same panel, with the same payment selected.
+    if (url === "/accounts") {
+      const car = page.getByRole("button", { name: /^Prêt auto, reste/ });
+      const payment = page
+        .getByRole("group", { name: "Prêt auto" })
+        .getByRole("radio", { name: "216 €" });
+      await car.click();
+      await expect(payment).toBeChecked();
+      const saved = `/accounts/loans/${exampleIds.accounts.pretAuto}`;
+      await page.goto(saved);
+      await expect(car).toHaveAttribute("aria-expanded", "true");
+      await expect(payment).toBeChecked();
+      led.push(saved);
     }
     // Its two views are segmented buttons, not links (ahead.md).
     if (url === "/ahead") {

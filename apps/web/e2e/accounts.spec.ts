@@ -850,3 +850,33 @@ test("empty pots, no loans and a reached target", async ({ page }) => {
     });
   }
 });
+
+test("a debit due today puts the account below zero and proposes a transfer", async ({
+  page,
+}) => {
+  // €50 now, then the €68 electricity bill today. The deepest shortfall
+  // is €178.75, so offer €200 from the first pot that covers it.
+  await relayRun(page, {
+    type: "account.correct",
+    id: exampleIds.accounts.compteCourant,
+    body: { balance: 5000 },
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/accounts");
+  const screen = main(page);
+  await expect(screen).toContainText("Compte courant trop juste");
+  await expect(screen).toContainText("dès aujourd’hui");
+  await expect(
+    screen.getByRole("slider", { name: "Compte courant, jour par jour" }),
+  ).toHaveAttribute("aria-valuetext", /^Aujourd’hui, 50 euros/);
+  await expect(comptesLink(page, 1)).toBeVisible();
+  await screen.getByRole("button", { name: /^Virer/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Virement" });
+  await expect(amount(dialog)).toHaveValue("200");
+  await expect(
+    dialog.locator("select").first().locator("option:checked"),
+  ).toHaveText("Poche Épargne générale");
+  await expect(dialog).toContainText("Fais-le à ta banque");
+  await expect(dialog).toContainText("21,25 €");
+  await expectAccessible(page, "Comptes, debit due today");
+});

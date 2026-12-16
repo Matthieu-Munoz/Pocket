@@ -1529,18 +1529,15 @@
     "baseline": true
   },
   "apps/web/src/app/(app)/accounts/accounts-route.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
-      "accounts.detail.open-an-account-savings-pocket-or-loan",
-      "accounts.line.read-a-day",
       "accounts.loan.open-in-place",
-      "accounts.ink.cest-fait",
-      "accounts.pot.change-the-monthly-amount"
+      "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
-    "reason": "Use approved list and detail controls, a still loading shell and native routes.",
-    "evidence": "220 web tests, 12 signed-in Chromium scenarios including the Voyage estimate, reached goal and Undo. Shared artwork and reduced-motion CSS checked. Timed reversal, Safari and physical phone pending.",
+    "reason": "Document the existing route behavior. Loan links open the approved inline panel and other detail routes keep their normal transition.",
+    "evidence": "Comment only. The seeded loan actions, deep link into À venir and full and reduced motion captures exercise the existing route.",
     "area": "accounts",
-    "digest": "6a0c9de08ce8bcce609d6a404a33e9faac70313eda25f47ae02cb8658854093f"
+    "digest": "8418d4afc898d42de09920ea2de2a4229402e9829a6cfc970c1cf2ba6bdaa3a0"
   },
   "apps/web/src/app/(app)/accounts/accounts-skeleton.tsx": {
     "decision": "reuse",
@@ -1565,9 +1562,15 @@
     "digest": "5f6f532cbf221efb2be53fb7299d540d185cdd550015fe950c3627ee30130274"
   },
   "apps/web/src/app/(app)/accounts/loans/[id]/page.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "accounts.loan.open-in-place",
+      "accounts.detail.open-an-account-savings-pocket-or-loan"
+    ],
+    "reason": "Document the existing route behavior. Loan links open the approved inline panel and other detail routes keep their normal transition.",
+    "evidence": "Comment only. The seeded loan actions, deep link into À venir and full and reduced motion captures exercise the existing route.",
     "area": "accounts",
-    "digest": "8814d48ba039f3ad090327a31c66a6d6a8e6aa07df654a289321c3dae71088b4",
-    "baseline": true
+    "digest": "c5da503d8b55e1d8f43c8a5a5f9f564c54a90f9985788201076e3eb38acec687"
   },
   "apps/web/src/app/(app)/accounts/page.tsx": {
     "area": "accounts",
