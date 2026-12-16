@@ -37,8 +37,8 @@ const { figureType, fitFigure } = await import("./figure-fit");
 const pace = {
   day: "19,53 €",
   week: "78,13 €",
-  dayLabel: "par jour",
-  weekLabel: "jusqu’à dimanche",
+  dayLabel: "Par jour, pendant 26 jours",
+  weekLabel: "Jusqu’à dimanche, 4 jours",
   rows: [],
   spoken:
     "19 euros 53 par jour, 78 euros 13 jusqu’à dimanche. Voir ton rythme.",

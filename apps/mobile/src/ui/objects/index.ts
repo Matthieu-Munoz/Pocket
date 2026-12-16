@@ -7,4 +7,11 @@ export {
   PocketAccountRows,
   type PocketAccountRowsProps,
 } from "./PocketAccountRows";
+export { SlipStack, type SlipStackProps } from "./SlipStack";
+export {
+  SpendingBar,
+  type SpendingBarProps,
+  SpendingBars,
+  type SpendingBarsProps,
+} from "./SpendingBar";
 export type { PocketMonth } from "./tone";

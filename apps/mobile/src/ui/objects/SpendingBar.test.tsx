@@ -1,0 +1,168 @@
+// The spending lines as levels, open one at a time (home redesign P3).
+import type { BarView, Id, UnplannedBarView } from "@pocket/shared";
+import { size } from "@pocket/tokens";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
+import { flatten, render } from "@/test/native-host";
+import { drawn, motionOff, named, press } from "./testing";
+
+vi.mock("react-native", () => import("./testing").then((m) => m.reactNative));
+vi.mock("react-native-reanimated", () =>
+  import("./testing").then((m) => m.reanimated()),
+);
+vi.mock("react-native-svg", () => import("./testing").then((m) => m.svg));
+vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../system/Button", async () => {
+  const { reactNative } = await import("./testing");
+  return {
+    Button: (props: Record<string, unknown>) => (
+      <reactNative.Pressable {...props} />
+    ),
+  };
+});
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => motionOff.current,
+}));
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+
+const { SpendingBars } = await import("./SpendingBar");
+const { levelOffset } = await import("./SlantedLevel");
+
+const bar = (id: string, over: Partial<BarView> = {}): BarView => ({
+  id: id as Id,
+  name: id,
+  icon: "shopping_cart",
+  color: "menthe",
+  level: 0.37,
+  over: false,
+  outline: false,
+  planned: false,
+  end: null,
+  spoken: `${id}, reste 13 euros cette semaine`,
+  panel: {
+    sentence: [
+      { text: "Il reste ", look: "text" },
+      { text: "13 €", look: "amount" },
+      { text: " jusqu’à dimanche", look: "text" },
+    ],
+    second: null,
+    history: {
+      columns: [
+        { label: "nov.", amount: "141", level: 1, current: false },
+        { label: "déc.", amount: "64", level: 0.45, current: true },
+      ],
+      usual: "D’habitude 147 € par mois",
+      spoken: "novembre 141 euros, décembre 64 euros",
+    },
+    actions: [
+      { kind: "add", label: "Ajouter" },
+      { kind: "operations", label: "Opérations" },
+    ],
+  },
+  ...over,
+});
+const unplanned: UnplannedBarView = {
+  visible: true,
+  name: "Hors plan",
+  end: "3 dépenses",
+  spoken: "Hors plan, 42 euros 50, 3 dépenses",
+  sentence: [
+    { text: "42,50 €", look: "amount" },
+    { text: " dépensés", look: "text" },
+  ],
+  rows: [{ id: "q" as Id, name: "Quincaillerie", amount: "21,10 €" }],
+};
+const list = (onAction = vi.fn()) => (
+  <SpendingBars
+    bars={[
+      bar("Courses"),
+      bar("Cadeaux", { spoken: "Cadeaux, reste 105 euros" }),
+    ]}
+    unplanned={unplanned}
+    onAction={onAction}
+  />
+);
+const isOpen = (label: string | RegExp) =>
+  (named(label).accessibilityState as { expanded: boolean }).expanded;
+
+beforeEach(() => {
+  drawn.length = 0;
+  motionOff.current = true;
+});
+
+describe("the spending bars", () => {
+  it("say what the colour says, and show no amount closed", () => {
+    const tree = render(list());
+    expect(named("Courses, reste 13 euros cette semaine")).toBeDefined();
+    expect(tree.nodes.some((n) => n.text.includes("€"))).toBe(false);
+  });
+
+  it("open one at a time, and close at a second tap", async () => {
+    const root = await mount(list());
+    await live(() => press(named(/^Courses, reste/)));
+    expect(isOpen(/^Courses, reste/)).toBe(true);
+    await live(() => press(named("Cadeaux, reste 105 euros")));
+    expect(isOpen(/^Courses, reste/)).toBe(false);
+    expect(isOpen("Cadeaux, reste 105 euros")).toBe(true);
+    await live(() => press(named(unplanned.spoken)));
+    expect(isOpen("Cadeaux, reste 105 euros")).toBe(false);
+    await live(() => press(named(unplanned.spoken)));
+    expect(isOpen(unplanned.spoken)).toBe(false);
+    await root.unmount();
+  });
+
+  it("the bar itself doesn't move or change when its panel opens", async () => {
+    const root = await mount(list());
+    const look = () => flatten(named(/^Courses, reste/).style);
+    const before = look();
+    await live(() => press(named(/^Courses, reste/)));
+    expect(look()).toEqual(before);
+    expect(before.paddingVertical).toBe(size.spendingBarGap / 2);
+    await root.unmount();
+  });
+
+  it("the panel has the amount, six months as one image, and the actions", async () => {
+    const onAction = vi.fn();
+    const root = await mount(list(onAction));
+    await live(() => press(named(/^Courses, reste/)));
+    expect(named("novembre 141 euros, décembre 64 euros")).toMatchObject({
+      accessible: true,
+      accessibilityRole: "image",
+    });
+    press(named("Ajouter, Courses"));
+    expect(onAction).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Courses" }),
+      { kind: "add", label: "Ajouter" },
+    );
+    await root.unmount();
+  });
+
+  it("overspent: no level, the hatch and the word; covering comes first", async () => {
+    const over = bar("Sorties", {
+      level: null,
+      over: true,
+      outline: true,
+      end: "dépassé",
+      spoken: "Sorties, 20 euros de trop",
+    });
+    over.panel.actions = [
+      { kind: "cover", label: "Rattraper", amount: 2000 },
+      ...over.panel.actions,
+    ];
+    const root = await mount(<SpendingBars bars={[over]} onAction={vi.fn()} />);
+    expect(drawn.some((d) => d.type === "Pattern")).toBe(true);
+    await live(() => press(named("Sorties, 20 euros de trop")));
+    expect(named("Rattraper, Sorties").variant).toBe("tonal");
+    expect(named("Ajouter, Sorties").variant).toBe("text");
+    await root.unmount();
+  });
+
+  it("the level is as wide as what is left, square when full", () => {
+    expect(levelOffset(1, 300, 5)).toBe(0);
+    expect(levelOffset(0.5, 300, 5)).toBe(-155);
+    expect(levelOffset(0, 300, 5)).toBe(-305);
+  });
+});

@@ -1,7 +1,7 @@
 // The pace (pocket-objects § Pace row): the figure as a day's and a week's
 // worth, under its stroke. One button for the row, that opens _Ton rythme_;
 // in a month to come, pencil words and no button.
-import type { PaceView } from "@pocket/shared";
+import { PACE_COPY, type PaceView } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
@@ -24,9 +24,9 @@ export function PaceRow({
   const { fontScale } = useWindowDimensions();
   const inside = (
     <View style={[styles.columns, stacksAt(fontScale) && styles.stacked]}>
-      <Worth amount={pace.day} label={pace.dayLabel} ink={ink} />
-      {pace.week && pace.weekLabel ? (
-        <Worth amount={pace.week} label={pace.weekLabel} ink={ink} wide />
+      <Worth amount={pace.day} label={PACE_COPY.day} ink={ink} />
+      {pace.week ? (
+        <Worth amount={pace.week} label={PACE_COPY.week} ink={ink} wide />
       ) : null}
     </View>
   );
