@@ -77,13 +77,16 @@ describe("leftToSpend", () => {
       spent: 29470,
       beforePocketSpent: 0,
       leftToSpend: 78565,
-      perDay: 3021,
-      leftThisWeek: 12086,
+      forecast: 50785,
+      perDay: 1953,
+      leftThisWeek: 7813,
       daysLeft: 26,
       daysLeftInWeek: 4,
     };
     expect(leftToSpendSchema.parse(figures)).toEqual(figures);
     const { beforePocketSpent: _, ...without } = figures;
     expect(leftToSpendSchema.safeParse(without).success).toBe(false);
+    const { forecast: _forecast, ...noForecast } = figures;
+    expect(leftToSpendSchema.safeParse(noForecast).success).toBe(false);
   });
 });

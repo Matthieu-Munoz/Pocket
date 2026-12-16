@@ -15,6 +15,7 @@ import {
   checkInMonthTitle,
   checkInPerDayText,
   checkInRangeText,
+  checkInShortText,
   checkInStraddleText,
   checkInTotalSpoken,
   checkInUnplannedMeta,
@@ -80,15 +81,19 @@ describe("the check-in's words", () => {
     );
   });
 
-  it("the month in one line: _Reste à dépenser en décembre_, _33,29 € par jour jusqu’au 4 janvier_", () => {
+  it("the month in one line: _Reste à dépenser en décembre_, _21,75 € par jour jusqu’au 4 janvier_", () => {
     expect(checkInMonthTitle(m("2026-12"))).toBe(
       "Reste à dépenser en décembre",
     );
-    expect(checkInPerDayText(3329, d("2027-01-04"))).toBe(
-      eur("33,29 € par jour jusqu’au 4 janvier"),
+    expect(checkInPerDayText(2175, d("2027-01-04"))).toBe(
+      eur("21,75 € par jour jusqu’au 4 janvier"),
     );
     expect(checkInPerDayText(3300, d("2027-02-01"))).toBe(
       eur("33 € par jour jusqu’au 1er février"),
+    );
+    // Below zero, that line alone.
+    expect(checkInShortText(-5215, m("2026-12"))).toBe(
+      eur("Il manque 52,15 € en décembre"),
     );
   });
 

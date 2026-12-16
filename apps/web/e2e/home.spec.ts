@@ -132,11 +132,12 @@ test("the golden figures for décembre", async ({ page }) => {
     "785,65 € disponibles − 277,80 € prévus",
   );
   const pace = hero(page).getByRole("button", {
-    name: /En utilisant tout le budget sur 26 jours.*30 euros 21 par jour/,
+    name: /Par jour, pendant 26 jours.*19 euros 53 par jour/,
   });
-  await expect(pace).toContainText("En utilisant tout le budget sur 26 jours");
-  await expect(pace).toContainText("30,21 €");
-  await expect(pace).toContainText("120,86 €");
+  await expect(pace).toContainText("Par jour, pendant 26 jours");
+  // 507,85 ÷ 26, then × 4 up to Sunday.
+  await expect(pace).toContainText("19,53 €");
+  await expect(pace).toContainText("78,13 €");
   await expect(
     page.getByRole("heading", { name: "Dépenses au fil du mois" }),
   ).toBeVisible();
@@ -579,9 +580,9 @@ test("daily and weekly pace share a row, below the forecast on phones, beside it
   const cardBox = await card.boundingBox();
   const calculation = await homeForecast(page).boundingBox();
   const [perDay, perDayLabel, week, weekLabel] = await Promise.all([
-    box("30,21 €"),
+    box("19,53 €"),
     box("par jour"),
-    box("120,86 €"),
+    box("78,13 €"),
     box("jusqu’à dimanche"),
   ]);
   expect(perDay.y).toBeGreaterThanOrEqual(
@@ -606,9 +607,9 @@ test("daily and weekly pace share a row, below the forecast on phones, beside it
 
   await page.setViewportSize({ width: 1440, height: 900 });
   const [wideDay, wideDayLabel, wideWeek] = await Promise.all([
-    box("30,21 €"),
+    box("19,53 €"),
     box("par jour"),
-    box("120,86 €"),
+    box("78,13 €"),
   ]);
   const forecast = await homeForecast(page).boundingBox();
   expect(wideDay.x).toBeGreaterThan(
@@ -829,7 +830,7 @@ test("D’où vient ce chiffre", async ({ page }) => {
   const part = (name: string) =>
     detail.getByRole("listitem").filter({ hasText: name });
   await expect(part("Déjà dépensé")).toContainText("−294,70 €");
-  await expect(part("Reste à dépenser")).toContainText("785,65 €");
+  await expect(part("Disponible")).toContainText("785,65 €");
   await expect(part("Dépenses encore prévues")).toContainText("−277,80 €");
   await expect(part("Reste prévu au 4 janvier")).toContainText("507,85 €");
   await detail
@@ -855,19 +856,19 @@ test("D’où vient ce chiffre", async ({ page }) => {
   await expect(detail).toBeHidden();
 });
 
-test("the pace explains how to spread the available budget over the remaining days", async ({
+test("the pace spreads the forecast over the remaining days: 507,85 ÷ 26, × 4 up to Sunday", async ({
   page,
 }) => {
   await page.goto("/");
   await hero(page)
-    .getByRole("button", { name: /30 euros 21 par jour/ })
+    .getByRole("button", { name: /19 euros 53 par jour/ })
     .click();
-  const pace = page.getByRole("dialog", { name: "Ton rythme de dépense" });
-  await expect(pace).toContainText("785,65 €");
+  const pace = page.getByRole("dialog", { name: "Ton rythme" });
+  await expect(pace).toContainText("507,85 €");
   await expect(pace).toContainText("26 jours");
-  await expect(pace).toContainText("30,21 €");
+  await expect(pace).toContainText("19,53 €");
   await expect(pace).toContainText("4 jours");
-  await expect(pace).toContainText("120,86 €");
+  await expect(pace).toContainText("78,13 €");
   await expectAccessible(page, "Home, spending pace");
 });
 
@@ -1297,13 +1298,11 @@ test("zero forecast, then zero and negative available budget", async ({
   await expectAvailable(page, "277,80 €");
   const card = hero(page, "Reste prévu au 4 janvier");
   await page.setViewportSize({ width: 390, height: 844 });
-  const sentence = await card
-    .locator("p", { hasText: "Ton plan utilise tout le budget." })
-    .boundingBox();
-  const perDay = await card
-    .getByText("par jour", { exact: true })
-    .boundingBox();
-  expect(sentence?.y ?? Infinity).toBeLessThan(perDay?.y ?? -Infinity);
+  await expect(
+    card.locator("p", { hasText: "Ton plan utilise tout le budget." }),
+  ).toBeVisible();
+  // Nothing left to spread: no pace, even with 277,80 € still reserved.
+  await expect(card.getByText(/^(par jour|jusqu’à dimanche)$/)).toHaveCount(0);
   await expectAccessible(page, "Home, zero");
   await shoot(page, "zero");
 
@@ -1314,7 +1313,8 @@ test("zero forecast, then zero and negative available budget", async ({
   await expect(card).toContainText("Il ne reste rien à dépenser.");
   await expect(card.getByText(/^(par jour|jusqu’à dimanche)$/)).toHaveCount(0);
 
-  // The available budget itself is negative: a move covers that amount.
+  // The available budget itself is negative: a move covers the whole
+  // shortfall, 10 € overspent and the 277,80 € the plan still needs.
   await spendElsewhere(account.pocketId, id, 79565);
   await page.reload();
   await expect(homeForecast(page)).toContainText("−287,80 €");
@@ -1333,20 +1333,19 @@ test("zero forecast, then zero and negative available budget", async ({
     });
   await expect(take).toBeVisible();
   await take.click();
-  const dialog = page.getByRole("dialog", {
-    name: "Prendre sur une autre ligne",
-  });
-  await expect(dialog.getByLabel("Montant")).toHaveValue("10");
-  await dialog.getByLabel("Montant").fill("25");
-  await expect(dialog).toContainText(
-    "10 € au maximum pour couvrir le dépassement",
-  );
+  const dialog = page.getByRole("dialog", { name: "Trouver 287,80 €" });
+  await expect(dialog.getByLabel("Montant")).toHaveValue("287,80");
+  // The line with the most room is chosen; it gives its 105 € at most.
+  await expect(dialog.getByRole("radio", { name: /^Cadeaux/ })).toBeChecked();
+  await expect(dialog).toContainText("105 € au maximum sur Cadeaux");
+  await expectAccessible(page, "Home, find the missing money");
+  await shoot(page, "find-money");
   await dialog
-    .getByRole("button", { name: "Prendre 10 € sur la provision" })
+    .getByRole("button", { name: "Prendre 105 € sur Cadeaux" })
     .click();
-  await expect(homeForecast(page)).toContainText("−277,80 €");
+  await expect(homeForecast(page)).toContainText("−182,80 €");
   await expect(card).toContainText("Il ne reste rien à dépenser.");
-  await expectAvailable(page, "277,80 € encore prévus");
+  await expectAvailable(page, "172,80 € encore prévus");
 });
 
 test("negative: the forecast detail names hors plan and links to it", async ({

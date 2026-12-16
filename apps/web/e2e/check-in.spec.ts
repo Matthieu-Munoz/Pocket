@@ -232,8 +232,9 @@ test("Home's banner opens the example week, to the cent", async ({
   await expect(week).toContainText("34,50 €");
   await expect(week).toContainText("sur 35 €");
   await expect(week).toContainText("Reste à dépenser en décembre");
-  await expect(week).toContainText("765,75 €");
-  await expect(week).toContainText("33,29 € par jour jusqu’au 4 janvier");
+  await expect(week).toContainText("500,45 €");
+  // 500,45 = 765,75 − 265,30 still planned; ÷ 23.
+  await expect(week).toContainText("21,75 € par jour jusqu’au 4 janvier");
 
   await expect(unplannedRow(page, "Pharmacie")).toContainText(
     "Mercredi 9 décembre",

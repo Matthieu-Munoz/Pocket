@@ -271,9 +271,12 @@
     "baseline": true
   },
   "apps/mobile/src/keys/screens/MigrationScreen.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.button.press"],
+    "reason": "Only the amount in the closing sentence changes (the forecast); the screen keeps its inherited button press, its progress list and its timings",
+    "evidence": "packages/shared/src/keys/copy.test.ts and migrate.test.ts; Android device check pending",
     "area": "devices",
-    "digest": "4da578120729f333163ef426dfe9722d59142fc7fdb1aa005c10339a939ea7c3",
-    "baseline": true
+    "digest": "c634b68d1601eb94426cac8a76949f86a66a375bce6276dfaac1854457cc3772"
   },
   "apps/mobile/src/keys/screens/PairScreen.tsx": {
     "area": "devices",
@@ -684,9 +687,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/checkin/CheckInParts.tsx": {
+    "decision": "unchanged",
+    "ids": ["check-in.finish.terminer-the-weekly-review"],
+    "reason": "The month line reads the forecast instead of the available amount; no trigger, timing or layout changes",
+    "evidence": "apps/web/e2e/check-in.spec.ts, checkin-screen.test.tsx and CheckInScreen.test.tsx; Android device check pending",
     "area": "check-in",
-    "digest": "3803487b1fb8ca27f508a3aaef9d57a1beb59589d4d9c61be032e0fd266169c6",
-    "baseline": true
+    "digest": "8828c96351b02670ab1cab3dc1db8fb12a98b79c751917177921ba31a90e089f"
   },
   "apps/mobile/src/ui/checkin/CheckInScreen.tsx": {
     "decision": "reuse",
@@ -762,9 +768,12 @@
     "digest": "beb6c2ef9ee76961571923c67b70fab68233f1cfe40576ce079b82d657c5deb6"
   },
   "apps/mobile/src/ui/home/HomeSheets.tsx": {
+    "decision": "reuse",
+    "ids": ["home.sheet.prendre-sur-une-autre-ligne"],
+    "reason": "The move sheet loses its section sentence and takes new titles; its opening, dismissal and controls are untouched",
+    "evidence": "apps/web/e2e/home.spec.ts (zero forecast, then zero and negative available budget; move 20 € from Cadeaux to Sorties) and packages/shared/src/ui/home.test.ts; web captures reviewed light 390 and dark 1440; Android device check pending",
     "area": "home",
-    "digest": "610985289a4b107d90c53a7e9bad95fd339ec601d4cc6a9fae31f6ba805e61a7",
-    "baseline": true
+    "digest": "bf3d838dee26cd474d07689e16b2d2ba9046adbd000004f93a5a00a24611f6fc"
   },
   "apps/mobile/src/ui/home/LineBar.tsx": {
     "decision": "extend",
@@ -2084,16 +2093,12 @@
     "baseline": true
   },
   "apps/web/src/ui/checkin/checkin-screen.tsx": {
-    "decision": "reuse",
-    "ids": [
-      "check-in.chip.assign-a-line-to-an-unplanned-transaction",
-      "check-in.finish.terminer-the-weekly-review",
-      "controls.retry.retry-a-failed-request"
-    ],
-    "reason": "Keep the assignment undo window and read the row collapse duration when it starts. Convert CSS seconds and milliseconds to JS milliseconds.",
-    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
+    "decision": "unchanged",
+    "ids": ["check-in.finish.terminer-the-weekly-review"],
+    "reason": "The month line reads the forecast instead of the available amount; no trigger, timing or layout changes",
+    "evidence": "apps/web/e2e/check-in.spec.ts, checkin-screen.test.tsx and CheckInScreen.test.tsx; Android device check pending",
     "area": "check-in",
-    "digest": "bcbef8b466fa09c73cd3bc8c90c4921db2901d628707dfff233db389bccec006"
+    "digest": "c288550e2604865387efbc69a87717c8a1c13c60647d97fbf60a502498f8981a"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",
@@ -2215,9 +2220,12 @@
     "baseline": true
   },
   "apps/web/src/ui/home/move-dialog.tsx": {
+    "decision": "reuse",
+    "ids": ["home.sheet.prendre-sur-une-autre-ligne"],
+    "reason": "The move sheet loses its section sentence and takes new titles; its opening, dismissal and controls are untouched",
+    "evidence": "apps/web/e2e/home.spec.ts (zero forecast, then zero and negative available budget; move 20 € from Cadeaux to Sorties) and packages/shared/src/ui/home.test.ts; web captures reviewed light 390 and dark 1440; Android device check pending",
     "area": "home",
-    "digest": "61525aeb5350bd2c874ef330a6b20b689a72ab3ef991d7268481130b4425f253",
-    "baseline": true
+    "digest": "d7bd3bd8a0216b2c12ec3cfb89fce2274cd81749105544e48267ed88d70b98ca"
   },
   "apps/web/src/ui/home/upcoming-row.tsx": {
     "area": "home",

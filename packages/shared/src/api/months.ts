@@ -45,10 +45,13 @@ export const leftToSpendSchema = z.object({
   beforePocketSpent: centsSchema,
   /** The first month only: the balances it started from, part of `leftToSpend`. */
   opening: centsSchema.optional(),
+  /** What the month still has available. Never shown under _Reste à dépenser_: that is `forecast`. */
   leftToSpend: centsSchema,
-  /** floor(leftToSpend ÷ daysLeft); 0 when leftToSpend ≤ 0. */
+  /** _Reste à dépenser_: leftToSpend − Σ max(0, planned − net spent) over the month's spending lines. */
+  forecast: centsSchema,
+  /** floor(max(0, forecast) ÷ daysLeft). */
   perDay: centsSchema,
-  /** floor(leftToSpend × daysLeftInWeek ÷ daysLeft). */
+  /** floor(max(0, forecast) × daysLeftInWeek ÷ daysLeft). */
   leftThisWeek: centsSchema,
   daysLeft: z.int().min(0),
   daysLeftInWeek: z.int().min(0),
@@ -180,7 +183,7 @@ export const planMoveRequestSchema = z.object({
   id: idSchema.optional(),
   month: monthKeySchema,
   fromLineId: idSchema,
-  /** Null: the move from a negative hero (the shortfall itself), which only lowers the source's plan. */
+  /** Null: a short month takes it (_Trouver 52,15 €_), which only lowers the source's plan. */
   toLineId: idSchema.nullable(),
   amount: positiveCentsSchema,
 });

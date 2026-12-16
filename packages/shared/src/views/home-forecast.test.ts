@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
-import { leftToSpend } from "../engine/month";
+import { leftToSpend, lineProgress } from "../engine/month";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
 import { ownMonthWorld } from "../fixtures/own-month";
@@ -34,7 +34,7 @@ function spend(lineId: Id | null, amount = 1000, accountId = main) {
   return read(s);
 }
 describe("Home's current plan", () => {
-  it("spreads the full 800 € over ten days, with four days through Sunday", () => {
+  it("spreads what the plan leaves of 800 € over ten days: 552,20 ÷ 10, × 4 through Sunday", () => {
     const { summary } = read();
     const input = buildMonthInput(W, summary.month);
     input.range = { ...input.range, end: "2026-12-19" as IsoDate, days: 15 };
@@ -49,24 +49,23 @@ describe("Home's current plan", () => {
       },
     ];
     const figures = leftToSpend(input, day);
-    const groceries = summary.lines.find((l) => l.lineId === X.lines.courses);
-    if (!groceries) throw Error("missing groceries");
     const f = homeForecast(
       input,
       {
         ...summary,
         range: input.range,
         figures,
-        monthLines: [{ ...groceries, planned: groceries.spent + 30000 }],
+        monthLines: lineProgress(input, day),
       },
       main,
       false,
     );
     expect(f).toMatchObject({
       available: 80000,
-      remaining: 30000,
-      hero: { amount: 50000, summary: { perDay: "80,00 €", week: "320,00 €" } },
-      paceLabel: "En utilisant tout le budget sur 10 jours",
+      // 277,80 planned for the whole month, less Courses' 30 € of the cut days.
+      remaining: 24780,
+      hero: { amount: 55220, summary: { perDay: "55,22 €", week: "220,88 €" } },
+      paceLabel: "Par jour, pendant 10 jours",
     });
   });
   it("shows all three distinct amounts, and reconciles every breakdown", () => {
@@ -75,11 +74,11 @@ describe("Home's current plan", () => {
       available: 78565,
       remaining: 27780,
       calculation: "785,65 € disponibles − 277,80 € prévus",
-      paceLabel: "En utilisant tout le budget sur 26 jours",
+      paceLabel: "Par jour, pendant 26 jours",
       hero: {
         amount: 50785,
         label: "Au 4 janvier si tu suis le plan",
-        summary: { perDay: "30,21 €", week: "120,86 €" },
+        summary: { perDay: "19,53 €", week: "78,13 €" },
       },
       adjust: false,
     });
@@ -108,7 +107,7 @@ describe("Home's current plan", () => {
           );
     }
   });
-  it("keeps the subtraction on the forecast and explains the full-pool pace separately", () => {
+  it("keeps the subtraction on the forecast and explains the pace separately", () => {
     const f = read().forecast;
     expect(f.hero.spoken).toContain(
       "785 euros 65 disponibles moins 277 euros 80 prévus",
@@ -122,7 +121,9 @@ describe("Home's current plan", () => {
     const f = spend(null, 50785).forecast;
     expect(f.hero.sentence).toBe("Ton plan utilise tout le budget.");
     expect(f.calculation.match(/277,80/g)).toHaveLength(1);
-    expect(f.hero.summary?.perDay).toBe("10,68 €");
+    // Nothing left to spend: no pace, though 277,80 € are still available.
+    expect(f.hero.summary).toBeNull();
+    expect(f.paceLabel).toBe("Il ne reste rien à dépenser.");
     const empty = spend(null, 78565).forecast;
     expect(empty.hero.summary).toBeNull();
     expect(empty.paceLabel).toBe("Il ne reste rien à dépenser.");
@@ -178,11 +179,12 @@ describe("Home's current plan", () => {
       hero: {
         amount: -9215,
         look: "over",
-        shortfall: 0,
+        shortfall: 9215,
         button: null,
         sentence: "Il manque 92,15 € pour tenir le plan.",
       },
     });
+    expect(f.breakdown.move).toBe(9215);
     expect(
       f.breakdown.rows
         .find((r) => r.key === "remaining")
@@ -195,14 +197,14 @@ describe("Home's current plan", () => {
     expect(over.paceLabel).toBe("Il ne reste rien à dépenser.");
     expect(over.breakdown).toMatchObject({
       contributor: { spoken: "Tu as dépensé 942 euros 50 hors plan" },
-      move: 11435,
+      move: 39215,
     });
     expect(over.hero).toMatchObject({
       amount: -39215,
       sentence: "Il manque 392,15 € pour tenir le plan.",
       contributor: null,
       button: null,
-      shortfall: 11435,
+      shortfall: 39215,
       summary: null,
     });
   });

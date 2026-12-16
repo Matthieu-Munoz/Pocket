@@ -34,7 +34,10 @@ export const weekReviewSchema = z.object({
    */
   monthReminder: z.object({
     month: monthKeySchema,
+    /** Available, never shown (`LeftToSpend`). */
     leftToSpend: centsSchema,
+    /** _Reste à dépenser_, the same amount as Home's. */
+    forecast: centsSchema,
     perDay: centsSchema,
     /** The budget month's last day. */
     monthEnd: isoDateSchema,

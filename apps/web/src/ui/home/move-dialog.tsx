@@ -139,11 +139,8 @@ function SourceSection({
 }) {
   return (
     <div className="flex flex-col">
-      <p aria-hidden className="text-title-small text-on-surface">
+      <p aria-hidden className="mb-1 text-title-small text-on-surface">
         {section.title}
-      </p>
-      <p className="mb-1 text-body-small text-on-surface-variant">
-        {section.helper}
       </p>
       <RadioGroup
         legend={section.title}

@@ -8,6 +8,7 @@ import type { Group } from "../domain/groups";
 import type { Pot } from "../domain/pots";
 import {
   addDays,
+  type Cents,
   diffDays,
   type Id,
   type MonthKey,
@@ -153,16 +154,19 @@ const typed = (courant: number, especes = 5000) => ({
   ],
 });
 
+/** What the month has available: the tests follow the money, whatever _Courses_ still plans. */
 const left = (s: Ledger, month: MonthKey = DEC) =>
   monthSummaryOf(s.state, month, s.today)?.figures.leftToSpend;
 
-/** Confirms, checks the step's figure is Home's, and gives it. */
+/** Confirms, checks the step's figure (`shown`) is Home's, and gives what is available. */
 function begin(s: Ledger, over: Partial<MonthBegin> = {}) {
   const body = draft(s, over);
   const preview = beginResult(s.state, body, s.fork(s.deviceId).ctx());
   const { start } = s.ok({ type: "month.begin", body });
-  expect(left(s)).toBe(preview.left);
-  return { start, left: preview.left };
+  expect(monthSummaryOf(s.state, DEC, s.today)?.figures.forecast).toBe(
+    preview.left,
+  );
+  return { start, left: left(s) as Cents, shown: preview.left };
 }
 
 const item = (s: Ledger, lineId: Id, month: MonthKey = DEC) =>
@@ -219,8 +223,10 @@ describe("month.begin at the end of setup", () => {
       alreadyCounted: 0,
     });
 
-    const { start, left: figure } = begin(s);
+    const { start, left: figure, shown } = begin(s);
     expect(figure).toBe(108400);
+    // − Courses, 300 € × 21 ÷ 31 days from the 15th: 203 €.
+    expect(shown).toBe(88100);
     expect(start).toMatchObject({
       day: "2026-12-15",
       opening: 120000,

@@ -2,7 +2,7 @@
 // week it reviews, Home's banner from the cache (Review Focus 1), and the
 // page's figures and words on the example week (Review Focus 2: 189,00 €,
 // Courses 34,50 € sur 35 €, Pharmacie and Boulangerie, Netflix and Prêt
-// étudiant, 765,75 €, 33,29 € par jour, Compte courant from the bootstrap's
+// étudiant, 500,45 €, 21,75 € par jour, Compte courant from the bootstrap's
 // default account).
 import {
   type BootstrapResponse,
@@ -320,13 +320,13 @@ describe("checkInView (the example week, Sunday 13 December 19:05)", () => {
     expect(courses?.view.spoken).not.toContain("Ce mois-ci");
   });
 
-  it("the month in one line: Reste à dépenser en décembre 765,75 €, 33,29 € par jour jusqu’au 4 janvier", () => {
+  it("the month in one line: Reste à dépenser en décembre 500,45 € (765,75 − 265,30 encore prévus), ÷ 23 = 21,75 € par jour jusqu’au 4 janvier", () => {
     expect(view.month).toEqual({
       title: "Reste à dépenser en décembre",
-      leftToSpend: 76575,
-      perDay: "33,29 € par jour jusqu’au 4 janvier",
+      leftToSpend: 50045,
+      perDay: "21,75 € par jour jusqu’au 4 janvier",
       // TalkBack hears the figure in words (10-accessibility § Money).
-      perDaySpoken: "33 euros 29 par jour jusqu’au 4 janvier",
+      perDaySpoken: "21 euros 75 par jour jusqu’au 4 janvier",
     });
   });
 

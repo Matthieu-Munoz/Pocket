@@ -405,14 +405,14 @@ describe("the example week", () => {
     expect(hasText(tree, "34,50 €")).toBe(true);
     expect(hasText(tree, "sur 35 €")).toBe(true);
     expect(hasText(tree, "Reste à dépenser en décembre")).toBe(true);
-    expect(hasText(tree, "765,75 €")).toBe(true);
-    expect(hasText(tree, "33,29 € par jour jusqu’au 4 janvier")).toBe(true);
+    expect(hasText(tree, "500,45 €")).toBe(true);
+    expect(hasText(tree, "21,75 € par jour jusqu’au 4 janvier")).toBe(true);
     // TalkBack reads the figure in words (10-accessibility § Money), as the
     // other rows do, not the formatted amount.
     expect(
       plain(String(byId(tree, "checkin-month")[0]?.props.accessibilityLabel)),
     ).toBe(
-      "Reste à dépenser en décembre, 765 euros 75. 33 euros 29 par jour jusqu’au 4 janvier.",
+      "Reste à dépenser en décembre, 500 euros 45. 21 euros 75 par jour jusqu’au 4 janvier.",
     );
   });
 

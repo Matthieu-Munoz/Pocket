@@ -123,8 +123,9 @@ const GOLDEN = {
   spent: 29470,
   beforePocketSpent: 0,
   leftToSpend: 78565,
-  perDay: 3021,
-  leftThisWeek: 12086,
+  forecast: 50785, // 78565 − 27780 still planned
+  perDay: 1953,
+  leftThisWeek: 7813,
   daysLeft: 26,
   daysLeftInWeek: 4,
 };
@@ -138,7 +139,7 @@ describe("month: the golden test (roadmap §2.3, example world, today 2026-12-10
     });
   });
 
-  it("left to spend is 785,65 €, 30,21 € a day, 120,86 € this week", () => {
+  it("785,65 € available, 277,80 € still planned: 507,85 € left to spend, 19,53 € a day, 78,13 € this week", () => {
     expect(leftToSpend(input, today)).toEqual({
       expectedIncome: 258000, // Salaire 2 400 + Titres-restaurant 180
       carriedIn: 1800, // Cadeaux rollover +30, late change −12
@@ -146,8 +147,10 @@ describe("month: the golden test (roadmap §2.3, example world, today 2026-12-10
       spent: 29470,
       beforePocketSpent: 0,
       leftToSpend: 78565,
-      perDay: 3021, // floor(78565 ÷ 26)
-      leftThisWeek: 12086, // floor(78565 × 4 ÷ 26)
+      // − Courses 90,70, Carburant 30, Coiffeur 25, Cadeaux 105, Animaux 27,10
+      forecast: 50785,
+      perDay: 1953, // floor(50785 ÷ 26)
+      leftThisWeek: 7813, // floor(50785 × 4 ÷ 26)
       daysLeft: 26,
       daysLeftInWeek: 4,
     });
@@ -219,8 +222,8 @@ describe("month: leftToSpend (phase 3 plan Task E1)", () => {
       leftToSpend: 78565,
       daysLeft: 1,
       daysLeftInWeek: 1,
-      perDay: 78565,
-      leftThisWeek: 78565,
+      perDay: 50785,
+      leftThisWeek: 50785,
     });
   });
 
@@ -1124,9 +1127,14 @@ describe("month: moving money (Phase 3, phase 3 plan Task E4)", () => {
     ]);
   });
 
-  it("between spending lines, left to spend doesn't change", () => {
+  it("from a line with room to one that is over: what is available stays, the forecast gains what the move covers", () => {
     const moved = apply(input, moveMoney(input, L.coiffeur, L.sorties, 2000));
-    expect(leftToSpend(moved, today)).toEqual(GOLDEN);
+    expect(leftToSpend(moved, today)).toEqual({
+      ...GOLDEN,
+      forecast: 50785 + 2000,
+      perDay: 2030, // 52785 ÷ 26
+      leftThisWeek: 8120, // × 4
+    });
     expect(progressOf(moved, L.sorties)).toMatchObject({
       planned: 8000,
       over: 0,
@@ -1299,19 +1307,39 @@ describe("month: moving money (Phase 3, phase 3 plan Task E4)", () => {
     ]);
   });
 
-  it("moveSources with lineId null (negative hero) offers only unsettled savings lines due this month", () => {
-    expect(moveSources(input, today, { lineId: null, amount: 4800 })).toEqual({
-      spending: [],
+  it("moveSources with no target (a short month) offers the spending lines with room, largest first, then the unsettled savings", () => {
+    expect(moveSources(input, today, { lineId: null, amount: 5215 })).toEqual({
+      // Sorties is over: no room. Bills never.
+      spending: [
+        { lineId: L.cadeaux, room: 10500 },
+        { lineId: L.courses, room: 9070 },
+        { lineId: L.carburant, room: 3000 },
+        { lineId: L.animaux, room: 2710 },
+        { lineId: L.coiffeur, room: 2500 },
+      ],
       savings: [{ lineId: L.provision, room: 2917 }],
-      preselected: L.provision,
+      preselected: L.cadeaux,
     });
   });
 
-  it("moveSources has nothing to offer from a negative hero once every savings line is settled or skipped", () => {
+  it("moveSources has no savings for a short month once every one is settled or skipped", () => {
     const skipped = withData({ overrides: [override(L.provision, 0)] });
-    expect(moveSources(skipped, today, { lineId: null, amount: 4800 })).toEqual(
-      { spending: [], savings: [], preselected: null },
-    );
+    const sources = moveSources(skipped, today, { lineId: null, amount: 5215 });
+    expect(sources.savings).toEqual([]);
+    expect(sources.spending).toHaveLength(5);
+  });
+
+  it("every source raises a short month's forecast by what is taken, up to its room", () => {
+    const sources = moveSources(input, today, { lineId: null, amount: 5215 });
+    for (const { lineId, room } of [...sources.spending, ...sources.savings]) {
+      const moved = apply(input, moveMoney(input, lineId, null, room));
+      expect(leftToSpend(moved, today).forecast, lineId).toBe(50785 + room);
+    }
+  });
+
+  it("between two lines with room the forecast doesn't move", () => {
+    const moved = apply(input, moveMoney(input, L.cadeaux, L.carburant, 10500));
+    expect(leftToSpend(moved, today)).toEqual(leftToSpend(input, today));
   });
 
   it("moveSources preselects the source with the most room, savings included", () => {

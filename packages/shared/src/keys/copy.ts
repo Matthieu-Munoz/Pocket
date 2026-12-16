@@ -185,9 +185,9 @@ export const percentText = (fraction: number): string =>
 /** _Plus d’actions pour Pixel 8_ */
 export const moreActionsFor = (label: string): string =>
   `Plus d’actions pour ${label}`;
-/** _Tout est là : 785,65 € à dépenser jusqu’au 4 janvier, comme avant._ */
-export function migrationPassed(leftToSpend: Cents, until: IsoDate): string {
-  return `Tout est là : ${formatMoney(leftToSpend)} à dépenser jusqu’au ${dayMonth(until)}, comme avant.`;
+/** _Tout est là : 507,85 € à dépenser jusqu’au 4 janvier, comme avant._ */
+export function migrationPassed(forecast: Cents, until: IsoDate): string {
+  return `Tout est là : ${formatMoney(forecast)} à dépenser jusqu’au ${dayMonth(until)}, comme avant.`;
 }
 
 /** _4 janvier_, _1er décembre_. */

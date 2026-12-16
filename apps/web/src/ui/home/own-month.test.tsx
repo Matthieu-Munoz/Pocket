@@ -95,7 +95,7 @@ describe("Home, still décembre", () => {
     expect(accounts).toBeGreaterThan(budget);
     expect(html).not.toContain(">Si tu suis ton plan<");
     expect(html).toContain(">Voir le détail<");
-    expect(html).toContain("En utilisant tout le budget");
+    expect(html).toContain("Par jour, pendant");
     expect(html).toContain(HOME_COPY.upcomingNote);
     const pocket = html.slice(budget, html.indexOf("Dépenses au fil du mois"));
     expect(pocket).toContain("Solde prévu au");

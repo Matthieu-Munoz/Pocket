@@ -122,9 +122,10 @@ describe("heroView (home.md § States, pocket-components § Hero amount)", () =>
       hint: "Voir le détail",
     });
     expect(v.summary).toEqual({
-      perDay: `30,21${NB}€`,
-      week: `120,86${NB}€`,
-      spoken: "30 euros 21 par jour, 120 euros 86 cette semaine.",
+      // 507,85 ÷ 26, × 4 ÷ 26
+      perDay: `19,53${NB}€`,
+      week: `78,13${NB}€`,
+      spoken: "19 euros 53 par jour, 78 euros 13 cette semaine.",
     });
     expect(v.spoken).toBe(
       `Reste à dépenser${NB}: 785 euros 65, jusqu’au 4 janvier.`,
@@ -169,12 +170,12 @@ describe("heroView (home.md § States, pocket-components § Hero amount)", () =>
     );
   });
 
-  it("last day of the month: per day equals the hero, this week hidden", () => {
+  it("last day of the month: per day is the whole forecast, this week hidden", () => {
     const last = d("2027-01-04");
     const v = hero({}, leftToSpend(input, last));
-    expect(v.summary?.perDay).toBe(v.text);
+    expect(v.summary?.perDay).toBe(`507,85${NB}€`);
     expect(v.summary?.week).toBeNull();
-    expect(v.summary?.spoken).toBe("785 euros 65 par jour.");
+    expect(v.summary?.spoken).toBe("507 euros 85 par jour.");
   });
 
   it("last day of the week (a Sunday): this week hidden too", () => {
@@ -1130,7 +1131,7 @@ describe("moveSheetView (Move money sheet)", () => {
     amount: 2000,
   });
 
-  it("from an over line: both sections, the most room preselected", () => {
+  it("from an over line: Rattraper 20 €, both sections, the most room preselected", () => {
     const v = moveSheetView({
       kind: "current",
       month: DEC,
@@ -1141,32 +1142,35 @@ describe("moveSheetView (Move money sheet)", () => {
       selected: null,
       amount: 2000,
     });
-    expect(v.title).toBe("Prendre sur une autre ligne");
-    expect(v.subtitle).toBe(`Sorties${NB}: 20${NB}€ de plus que prévu.`);
+    expect(v.title).toBe(`Rattraper 20${NB}€`);
+    expect(v.subtitle).toBe(`Sur quelle ligne les prendre${NN}?`);
     expect(v.spending?.title).toBe("Dépenses au fil du mois");
-    expect(v.spending?.helper).toBe("Ne change pas le reste à dépenser.");
-    expect(v.spending?.rows.map((r) => [r.name, r.text])).toEqual([
-      ["Cadeaux", `105${NB}€ disponibles`],
-      ["Courses", `90,70${NB}€ disponibles`],
-      ["Carburant", `30${NB}€ disponibles`],
-      ["Animaux", `27,10${NB}€ disponibles`],
-      ["Coiffeur", `25${NB}€ disponibles`],
+    expect(v.spending?.rows.map((r) => [r.name, r.text, r.take])).toEqual([
+      ["Cadeaux", `105${NB}€ disponibles`, 2000],
+      ["Courses", `90,70${NB}€ disponibles`, 2000],
+      ["Carburant", `30${NB}€ disponibles`, 2000],
+      ["Animaux", `27,10${NB}€ disponibles`, 2000],
+      ["Coiffeur", `25${NB}€ disponibles`, 2000],
     ]);
     expect(v.spending?.rows[0]?.spoken).toBe(
-      "Cadeaux, 105 euros disponibles, ne change pas le reste à dépenser",
+      "Prendre 20 euros sur Cadeaux, 105 euros disponibles",
     );
-    expect(v.savings?.title).toBe("Épargne pas encore versée");
-    expect(v.savings?.helper).toBe("Augmente le reste à dépenser d’autant.");
-    expect(v.savings?.rows).toEqual([
-      {
-        lineId: L.provision,
-        name: "Provision assurance auto",
-        room: 2917,
-        text: `29,17${NB}€ prévus`,
-        spoken:
-          "Provision assurance auto, 29 euros 17 prévus, augmente le reste à dépenser",
-      },
-    ]);
+    expect(v.savings).toEqual({
+      title: "Épargne pas encore versée",
+      rows: [
+        {
+          lineId: L.provision,
+          name: "Provision assurance auto",
+          room: 2917,
+          take: 2000,
+          text: `29,17${NB}€ prévus`,
+          spoken:
+            "Prendre 20 euros sur Provision assurance auto, 29 euros 17 prévus",
+        },
+      ],
+    });
+    // Covering an overspend changes the figure: no sentence says it doesn't.
+    expect(JSON.stringify(v)).not.toMatch(/change pas|Augmente/i);
     expect(v).toMatchObject({
       selected: L.cadeaux,
       note: null,
@@ -1194,24 +1198,37 @@ describe("moveSheetView (Move money sheet)", () => {
     expect(v.button).toBe(`Prendre 25${NB}€ sur Coiffeur`);
   });
 
-  it("from a negative hero: savings only, a provision named by its short form", () => {
-    const v = moveSheetView({
-      kind: "current",
+  it("from a short month: Trouver 52,15 €, the same sources, each taking what it can", () => {
+    const short = {
+      kind: "current" as const,
       month: DEC,
       target: null,
-      over: 4800,
-      sources: moveSources(input, TODAY, { lineId: null, amount: 4800 }),
+      over: 5215,
+      sources: moveSources(input, TODAY, { lineId: null, amount: 5215 }),
       lines: names,
       selected: null,
-      amount: 4800,
-    });
-    expect(v.subtitle).toBe(`Budget déjà dépassé de 48${NB}€.`);
-    expect(v.spending).toBeNull();
-    expect(v.helper).toBe(
+      amount: 5215,
+    };
+    const v = moveSheetView(short);
+    expect(v.title).toBe(`Trouver 52,15${NB}€`);
+    expect(v.spending?.rows.map((r) => [r.name, r.take])).toEqual([
+      ["Cadeaux", 5215],
+      ["Courses", 5215],
+      ["Carburant", 3000],
+      ["Animaux", 2710],
+      ["Coiffeur", 2500],
+    ]);
+    expect(v.spending?.rows[2]?.spoken).toBe(
+      "Prendre 30 euros sur Carburant, 30 euros disponibles",
+    );
+    expect(v.button).toBe(`Prendre 52,15${NB}€ sur Cadeaux`);
+    // A provision is named by its short form past 40 characters.
+    const saved = moveSheetView({ ...short, selected: L.provision });
+    expect(saved.helper).toBe(
       `29,17${NB}€ au maximum sur Provision assurance auto`,
     );
-    expect(v.button).toBe(`Prendre 29,17${NB}€ sur la provision`);
-    expect(v.button?.length).toBeLessThanOrEqual(40);
+    expect(saved.button).toBe(`Prendre 29,17${NB}€ sur la provision`);
+    expect(saved.button?.length).toBeLessThanOrEqual(40);
   });
 
   it("caps a hero move at the real shortfall even if more was typed", () => {
@@ -1229,9 +1246,9 @@ describe("moveSheetView (Move money sheet)", () => {
     expect(v.capped).toBe(true);
     expect(v.helper).toBe(`10${NB}€ au maximum pour couvrir le dépassement`);
   });
-  it("from a negative hero with no savings to shift: the closing sentence", () => {
-    const v = moveSheetView({
-      kind: "current",
+  it("no source at all: the closing sentence; savings alone are still offered", () => {
+    const none = {
+      kind: "current" as const,
       month: DEC,
       target: null,
       over: 4800,
@@ -1239,43 +1256,53 @@ describe("moveSheetView (Move money sheet)", () => {
       lines: names,
       selected: null,
       amount: 4800,
+    };
+    const note =
+      "Aucune ligne n’a de reste ce mois-ci. Tu choisiras quoi faire à la clôture.";
+    expect(moveSheetView(none)).toMatchObject({
+      spending: null,
+      savings: null,
+      note,
+      button: null,
     });
-    expect(v.savings).toBeNull();
-    expect(v.note).toBe(
-      "Aucune épargne à décaler ce mois-ci. Tu choisiras quoi faire du reste à la clôture.",
+    expect(moveSheetView({ ...none, target: { name: "Sorties" } }).note).toBe(
+      note,
     );
-    expect(v.button).toBeNull();
-  });
-
-  it("no spending line with room: the sentence, then the savings section", () => {
-    const v = moveSheetView({
-      kind: "current",
-      month: DEC,
-      target: { name: "Sorties" },
-      over: 2000,
+    const savings = moveSheetView({
+      ...none,
       sources: { ...fromSorties, spending: [], preselected: L.provision },
-      lines: names,
-      selected: null,
-      amount: 2000,
     });
-    expect(v.spending).toBeNull();
-    expect(v.note).toBe("Aucune ligne n’a de reste ce mois-ci.");
-    expect(v.savings?.rows).toHaveLength(1);
+    expect(savings).toMatchObject({ spending: null, note: null });
+    expect(savings.savings?.rows).toHaveLength(1);
   });
 
-  it("names the month in the title away from the current month; no button without an amount", () => {
-    const v = moveSheetView({
-      kind: "future",
-      month: JAN,
-      target: { name: "Sorties" },
-      over: 2000,
+  it("from a line in Plan, where nothing is missing: Prendre sur une autre ligne, with the month away from this one", () => {
+    const plan = {
+      kind: "current" as const,
+      month: DEC,
+      target: { name: "Carburant" },
+      over: 0,
       sources: fromSorties,
       lines: names,
       selected: null,
       amount: null,
-    });
-    expect(v.title).toBe("Prendre sur une autre ligne en janvier");
+    };
+    const v = moveSheetView(plan);
+    expect(v.title).toBe("Prendre sur une autre ligne");
     expect(v.button).toBeNull();
+    expect(v.spending?.rows[0]).toMatchObject({
+      take: 0,
+      spoken: "Cadeaux, 105 euros disponibles",
+    });
+    // The amount typed is what a source gives.
+    expect(
+      moveSheetView({ ...plan, amount: 4000 }).spending?.rows.map(
+        (r) => r.take,
+      ),
+    ).toEqual([4000, 4000, 3000, 2710, 2500]);
+    expect(moveSheetView({ ...plan, kind: "future", month: JAN }).title).toBe(
+      "Prendre sur une autre ligne en janvier",
+    );
   });
 });
 

@@ -27,7 +27,7 @@
 //    sync runner; the outbox survives a kill).
 //
 // The screens get each step as it starts (`onStep`) and the hero figure the
-// check passed with (`onChecked`: _Tout est là : 785,65 € à dépenser
+// check passed with (`onChecked`: _Tout est là : 507,85 € à dépenser
 // jusqu’au 4 janvier, comme avant._), recomputed from the store on a resume.
 // A legacy budget nobody set up (no start day yet: no month on either side)
 // checks its balances alone and passes with no hero: setup follows.
@@ -82,7 +82,8 @@ export type MigrationStore = {
 };
 
 /** The check passed with: today's month's left to spend and its last day. */
-export type MigrationHero = { leftToSpend: Cents; until: IsoDate };
+/** _Reste à dépenser_ and the month's last day. */
+export type MigrationHero = { forecast: Cents; until: IsoDate };
 
 /** The first figure that differs, for the logs (the screen says only that they differ). */
 export type FigureDifference =
@@ -133,6 +134,11 @@ export type MigrationDeps = {
   onChecked?(hero: MigrationHero): void;
 };
 
+/**
+ * What both servers work out the same way. Not `forecast`, `perDay` and
+ * `leftThisWeek`: an older server has no forecast and divides the available
+ * amount.
+ */
 const FIGURES: (keyof LeftToSpend)[] = [
   "expectedIncome",
   "carriedIn",
@@ -140,8 +146,6 @@ const FIGURES: (keyof LeftToSpend)[] = [
   "spent",
   "beforePocketSpent",
   "leftToSpend",
-  "perDay",
-  "leftThisWeek",
   "daysLeft",
   "daysLeftInWeek",
 ];
@@ -151,7 +155,7 @@ function heroOf(state: LocalState, today: IsoDate): MigrationHero | null {
   return rulesOf(state).length === 0 ? null : migrationHero(state, today);
 }
 
-/** Today's month's left to spend and last day, from the store. */
+/** Today's month's _Reste à dépenser_ and last day, from the store. */
 export function migrationHero(
   state: LocalState,
   today: IsoDate,
@@ -161,7 +165,7 @@ export function migrationHero(
   const summary = monthSummaryOf(state, budgetMonthOf(today, rules), today);
   if (!summary) throw new Error("migration: no summary for today's month");
   return {
-    leftToSpend: summary.figures.leftToSpend,
+    forecast: summary.figures.forecast,
     until: summary.range.end,
   };
 }
@@ -185,7 +189,7 @@ function balancesDiffer(
 
 /**
  * The store's figures against the legacy server's: each month the app lists,
- * in order (its status and every figure of `leftToSpend`, computed for the
+ * in order (its status and the figures of `leftToSpend` in `FIGURES`, computed for the
  * server's today), then every account's balance, then every pot's. The first
  * difference, or null. A store with no plan came from an export with no
  * month start rule: the legacy server has no month either (its summary

@@ -200,8 +200,10 @@ describe("monthInputFor", () => {
       committed: 151765,
       spent: 29470,
       leftToSpend: 78565,
-      perDay: 3021,
-      leftThisWeek: 12086,
+      // − 27780 still planned; ÷ 26; × 4 ÷ 26
+      forecast: 50785,
+      perDay: 1953,
+      leftThisWeek: 7813,
     });
   });
 

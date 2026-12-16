@@ -96,7 +96,7 @@ export function WeekTotal({
   );
 }
 
-/** _Reste à dépenser en décembre 765,75 €_ / _33,29 € par jour jusqu’au 4 janvier_. */
+/** _Reste à dépenser en décembre 500,45 €_ / _21,75 € par jour jusqu’au 4 janvier_. */
 export function MonthLine({
   title,
   leftToSpend,

@@ -16,7 +16,6 @@ import type { Cents } from "../format/money";
 import type { LocalState } from "../local/types";
 import {
   type HomeMonthKind,
-  heroView,
   homeMonthKind,
   lineProgressView,
 } from "../ui/home";
@@ -25,7 +24,7 @@ import { scoped } from "./read-scope";
 import { listMonthsOf, type ShownMonthSummary } from "./services";
 import { rulesOf } from "./support";
 
-/** The key of the negative hero's move in `moves` (`HERO_MOVE` on the web). */
+/** The key of the short month's move in `moves` (`HERO_MOVE` on the web). */
 export const HERO_MOVE = "hero";
 
 /** A move a screen offers: its target, the amount to prefill, its sources. */
@@ -118,7 +117,6 @@ export function movesOf(
   shown: ShownMonth,
   summary: ShownMonthSummary,
   lines: readonly Line[],
-  pots: { id: Id; name: string }[],
   today: IsoDate,
 ): Record<string, MoveOffer> {
   if (shown.kind === "closed") return {};
@@ -133,9 +131,9 @@ export function movesOf(
       line && kind ? lineMoveOf(state, progress, line, kind, today) : null;
     if (offer) moves[progress.lineId] = offer;
   }
-  const hero = heroView({ ...summary, kind: shown.kind, pots });
-  if (hero.button === "move") {
-    moves[HERO_MOVE] = offerOf(state, month, null, hero.shortfall, today);
+  const { forecast } = summary.figures;
+  if (shown.kind === "current" && forecast < 0) {
+    moves[HERO_MOVE] = offerOf(state, month, null, -forecast, today);
   }
   return moves;
 }
