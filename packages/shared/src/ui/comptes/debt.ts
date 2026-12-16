@@ -1,0 +1,108 @@
+// The same words, amounts and action targets for Comptes on both platforms.
+import type { Cents, Id } from "../../domain/primitives";
+import {
+  type DebtRow,
+  type DebtTrial,
+  debtRows,
+} from "../../engine/comptes-debt";
+import type { MonthInput } from "../../engine/types";
+import { formatMonth } from "../../format/dates";
+import { formatMoney, spokenMoney } from "../../format/money";
+import type { AccountsBundle } from "../../views/accounts";
+
+const labels = {
+  correct: "Corriger le reste",
+  payments: "Paiements",
+  editPayment: "Modifier la mensualité",
+  edit: "Modifier",
+  delete: "Supprimer",
+  line: "Voir la ligne",
+};
+
+function action(kind: keyof typeof labels, id: Id) {
+  return { kind, id, label: labels[kind] };
+}
+
+function actions({ kind, id, lineId, payment }: DebtRow) {
+  if (kind === "instalment") {
+    return { actions: [action("line", id)], menu: [] };
+  }
+  const actions = [action("correct", id)];
+  const menu = [action("edit", id), action("delete", id)];
+  if (lineId !== null) {
+    actions.push(action("payments", lineId));
+    if (payment !== null) menu.unshift(action("editPayment", lineId));
+  }
+  return { actions, menu };
+}
+
+function monthly(payment: Cents | null) {
+  return {
+    paymentLabel: payment === null ? null : formatMoney(payment),
+    paymentSpoken: payment === null ? null : `${spokenMoney(payment)} par mois`,
+  };
+}
+
+function trialView(trial: DebtTrial) {
+  const { end, monthsEarlier } = trial;
+  const gain = monthsEarlier > 0 ? `, ${monthsEarlier} mois plus tôt` : "";
+  const result = (style: "short" | "long") =>
+    `Fini vers ${formatMonth(end, style)}${gain}`;
+  const note = "Calcul sans les intérêts";
+  return {
+    ...trial,
+    ...monthly(trial.payment),
+    result: result("short"),
+    note,
+    spoken: `${result("long")}. ${note}`,
+  };
+}
+
+function debtView(row: DebtRow) {
+  const { name, remaining, kind, paidOff, end, made, total, planEnd } = row;
+  const loan = kind === "loan";
+  const amount = formatMoney(remaining);
+  const endLabel =
+    loan && paidOff ? "remboursé" : end && formatMonth(end, "short");
+  const spoken =
+    loan && paidOff
+      ? `${name}, remboursé`
+      : `${name}, reste ${spokenMoney(remaining)} à payer${end ? `, fini en ${formatMonth(end, "long")}` : ""}`;
+  const countLabel =
+    !loan && made !== null
+      ? `${made} paiement${made > 1 ? "s" : ""} sur ${total}`
+      : null;
+  const result = (style: "short" | "long") =>
+    loan && end ? `Fini en ${formatMonth(end, style)}` : null;
+  return {
+    ...row,
+    ...actions(row),
+    ...monthly(row.payment),
+    menuLabel: loan ? `Plus d’actions pour ${name}` : null,
+    endLabel,
+    spoken,
+    amount,
+    remainingLabel:
+      loan && paidOff
+        ? null
+        : `Il reste ${amount} à ${loan ? "rembourser" : "payer"}`,
+    countLabel,
+    discrepancyLabel:
+      row.discrepancy && planEnd
+        ? `Dans ton plan, il s’arrête en ${formatMonth(planEnd, "long")}.`
+        : null,
+    trialPrompt: row.trials.length > 0 ? "Et si tu payais chaque mois" : null,
+    result: result("short"),
+    resultSpoken: result("long"),
+    trials: row.trials.map(trialView),
+  };
+}
+
+export type DebtView = ReturnType<typeof debtView>;
+
+export function debtViews(
+  bundle: AccountsBundle,
+  input: MonthInput,
+): DebtView[] {
+  return debtRows(bundle, input).map(debtView);
+}
