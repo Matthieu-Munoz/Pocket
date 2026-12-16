@@ -136,10 +136,14 @@ function Figure({
   view,
   month,
   answer,
+  card,
+  live,
 }: {
   view: HeroView;
   month: MonthKey;
   answer: unknown;
+  card: string;
+  live: boolean;
 }) {
   const pencil = view.look === "pencil";
   const box = useRef<HTMLSpanElement>(null);
@@ -148,6 +152,8 @@ function Figure({
     text: view.text,
     rolls: !pencil,
     answer,
+    card,
+    live,
   });
   const swipe = motion?.kind === "roll" ? motion.swipe : null;
   return (
@@ -284,7 +290,13 @@ export function HeroCard({
   children,
   contributorHref = null,
   answer = null,
+  card = "month",
+  live = true,
 }: {
+  /** Whose figure it is, among Home's pages: the month's or an account's id. */
+  card?: string;
+  /** The page on screen: only its figure moves. */
+  live?: boolean;
   /** The month's reading the view comes from: a new one ends the wait for an own change. */
   answer?: unknown;
   view: HeroView;
@@ -315,7 +327,9 @@ export function HeroCard({
   const titleId = `${id}-detail-title`;
   const anchor = `--hero${id.replace(/[^a-zA-Z0-9]/g, "")}`;
 
-  const figure = <Figure view={view} month={month} answer={answer} />;
+  const figure = (
+    <Figure view={view} month={month} answer={answer} card={card} live={live} />
+  );
   const trigger = (content: ReactNode, label: string, className?: string) =>
     breakdown ? (
       // Named by its spoken text (the drawn figure is hidden from it), so the

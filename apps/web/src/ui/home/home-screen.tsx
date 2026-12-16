@@ -200,6 +200,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
       view={hero}
       breakdown={breakdown}
       month={month}
+      live={!pageAccount}
       announcement={pageAccount ? "" : voice.said}
       answer={summary}
       onMove={() => openMove(HERO_MOVE)}
@@ -389,6 +390,8 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                       view={accountHeroView(account)}
                       breakdown={accountBreakdown(account)}
                       month={month}
+                      card={account.id}
+                      live={i === pageIndex}
                       announcement={i === pageIndex ? voice.said : ""}
                       answer={summary}
                       onMove={() => {}}

@@ -22,6 +22,7 @@ import {
   shotsDir,
   skipShots,
   test,
+  toRecap,
 } from "./fixtures";
 import { movesDone, relayState, runOnRelay } from "./store";
 
@@ -550,6 +551,7 @@ test("the hero speaks after the user's change, never on a month switch", async (
 }) => {
   {
     await page.goto("/");
+    await toRecap(page);
     const voice = hero(page).getByRole("status");
     await expect(voice).toHaveText("");
     await row(page, "À venir ce mois-ci", "Électricité")
@@ -621,7 +623,10 @@ test("the hero's digits roll after the user's own change, and only cross-fade af
   account,
 }) => {
   await page.goto("/");
+  await toRecap(page);
   await expectHero(page, "785,65 €");
+  // The page shown only: the account's page, beside it, takes its new figure
+  // at rest.
   const own = await watchHero(page);
   await row(page, "À venir ce mois-ci", "Électricité")
     .getByRole("button", { name: /^Valider/ })
@@ -717,6 +722,7 @@ async function expectSettingsOnSwitcherRow(page: Page) {
 
 test("D’où vient ce chiffre", async ({ page }) => {
   await page.goto("/");
+  await toRecap(page);
   await page.getByRole("button", { name: /^Reste à dépenser/ }).click();
   const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
   await expect(detail).toBeVisible();
@@ -733,6 +739,7 @@ test("D’où vient ce chiffre: no figure over its label, down to 188px", async 
   page,
 }) => {
   await page.goto("/");
+  await toRecap(page);
   await page.getByRole("button", { name: /^Reste à dépenser/ }).click();
   const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
   await expect(detail).toBeVisible();
@@ -1134,6 +1141,7 @@ test("negative: the hero names hors plan and links to it", async ({
     90000,
   );
   await page.goto("/");
+  await toRecap(page);
   await expectHero(page, "114,35 €");
   const card = hero(page);
   // The drawn words (the link's spoken words follow them in the text).

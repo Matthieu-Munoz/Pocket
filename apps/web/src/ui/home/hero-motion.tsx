@@ -16,8 +16,11 @@ import {
   type ShownHero,
 } from "./hero-motion-logic";
 
-/** The figure Home showed last, kept when Home leaves the screen (Add, another tab). */
-let shown: ShownHero | null = null;
+/**
+ * The figure each card showed last (the month's, an account page's), kept when
+ * Home leaves the screen (Add, another tab).
+ */
+const shown = new Map<string, ShownHero>();
 
 const DIGITS = "0123456789";
 
@@ -28,14 +31,23 @@ const DIGITS = "0123456789";
  */
 export function useHeroMotion(
   box: RefObject<HTMLElement | null>,
-  figure: { month: MonthKey; text: string; rolls: boolean; answer: unknown },
+  figure: {
+    month: MonthKey;
+    text: string;
+    rolls: boolean;
+    answer: unknown;
+    /** Whose figure: the month's or an account's. */
+    card: string;
+    /** On screen: another of Home's pages takes its new figure silently. */
+    live: boolean;
+  },
 ): {
   motion: HeroMotion | null;
   /** A dialog (Add, _Valider_) is leaving over Home: after its exit. */
   waits: boolean;
   end: () => void;
 } {
-  const { month, text, rolls, answer } = figure;
+  const { month, text, rolls, answer, card, live } = figure;
   const [played, setPlayed] = useState<{
     month: MonthKey;
     text: string;
@@ -46,13 +58,15 @@ export function useHeroMotion(
   useLayoutEffect(() => {
     const at = box.current?.getBoundingClientRect();
     const now = { month, text, start: at?.left ?? 0, width: at?.width ?? 0 };
-    const motion = heroMotion(shown, {
-      ...now,
-      own: takeOwnChange(),
-      rolls,
-      reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
-    });
-    shown = now;
+    const motion = live
+      ? heroMotion(shown.get(card) ?? null, {
+          ...now,
+          own: takeOwnChange(),
+          rolls,
+          reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+        })
+      : null;
+    shown.set(card, now);
     // Before the paint: the new figure never shows ahead of its motion.
     if (motion) {
       const waits = document.querySelector("dialog[open]") !== null;

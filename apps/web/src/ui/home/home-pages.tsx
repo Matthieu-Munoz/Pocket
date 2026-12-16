@@ -186,11 +186,16 @@ export function RecapRows({ rows }: { rows: readonly RecapRow[] }) {
           <li key={row.id}>
             <Link
               href={accountHref(row.id)}
-              aria-label={row.spoken}
               className="state-layer -mx-2 flex min-h-touch-target flex-wrap items-center gap-x-4 rounded-medium px-2 text-on-brand focus-visible:outline-2 focus-visible:outline-on-brand"
             >
-              <span className="min-w-0 flex-1 text-body-large">{row.name}</span>
-              <span className="num-ink ms-auto whitespace-nowrap text-amount-body">
+              <span className="sr-only">{row.spoken}</span>
+              <span aria-hidden className="min-w-0 flex-1 text-body-large">
+                {row.name}
+              </span>
+              <span
+                aria-hidden
+                className="num-ink ms-auto whitespace-nowrap text-amount-body"
+              >
                 <MoneyInText text={row.text} />
               </span>
             </Link>

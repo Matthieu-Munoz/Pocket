@@ -17,7 +17,7 @@ import {
   exampleWorld,
 } from "@pocket/shared/fixtures/example-world";
 import { fileDb } from "./db";
-import { expect, shotsDir, test } from "./fixtures";
+import { expect, shotsDir, test, toRecap } from "./fixtures";
 import { runOnRelay } from "./store";
 
 const PHONE = { width: 390, height: 844 };
@@ -418,6 +418,7 @@ const HOME: Opening[] = [
     url: "/",
     follows: true,
     open: async (page) => {
+      await toRecap(page);
       await button(page, /^Reste à dépenser/).click();
       return page.getByRole("dialog", { name: "D’où vient ce chiffre" });
     },

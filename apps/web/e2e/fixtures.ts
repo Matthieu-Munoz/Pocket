@@ -287,3 +287,12 @@ export async function checkByKeys(
   }
   await expect(radio).toBeChecked();
 }
+
+/** Home's last page: the month's card, with _Reste à dépenser_ (home.md § Account pages). */
+export async function toRecap(page: Page) {
+  const dot = page.getByRole("button", { name: /^Récap, page / });
+  await dot.click();
+  await expect(
+    page.getByTestId("home-pages").locator(":scope > :last-child"),
+  ).not.toHaveAttribute("inert");
+}

@@ -17,6 +17,7 @@ import {
   shotsDir,
   skipShots,
   test,
+  toRecap,
 } from "./fixtures";
 import {
   pocketOf,
@@ -135,6 +136,7 @@ test.describe("setup's last step", () => {
     await begin(page, "1 084,00 €");
 
     // Home: the opening leads the breakdown.
+    await toRecap(page);
     await page.getByRole("button", { name: /^Reste à dépenser/ }).click();
     const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
     await expect(detail).toContainText("Sur tes comptes au 15 décembre");
