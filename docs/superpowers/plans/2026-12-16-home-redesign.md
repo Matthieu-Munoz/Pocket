@@ -270,14 +270,12 @@ Native behaviour is kept where it exists: `<dialog>` and popover on web, `InfoSh
 
 On the exact commit to ship, in a clean worktree:
 
-- [ ] `pnpm verify --docker`, `pnpm motion:check`, `pnpm motion:test`, `pnpm motion:impact --base main`.
-- [ ] Every state shot on web (phone, desktop) and Android, light and dark, beside the prototype. Accessibility checks on each.
-- [ ] Chromium, WebKit and Firefox through Playwright; Safari itself by hand.
-- [ ] Emulator: TalkBack's reading order, text at 130 %, 160 % and 200 %, reduced motion, offline, hold on +, swipe against scroll. A release build, not a debug one.
-- [ ] The owner's phone, with a build installed beside their own app: haptics, the hold, the swipe, predictive back, TalkBack, and the motion branch's open checks.
-- [ ] A copy of realistic data at the size of a year: Home's first paint within today's budget on both platforms.
-
-What can't be checked is written here by name.
+- [x] `pnpm verify --docker`, in parts, on `36b86221` (16 December 2026). Quick checks, typecheck, web build, motion (`motion:check`, `motion:test`), the Android bundle and the Docker images passed in one run. Its unit tests hit three timeouts, on a Mac busy with another session's build; alone, afterwards, every package passed. The browser tests then gave 410 passed, 1 skipped, 1 failed: `/unlock` in `early-click.spec.ts`, its connection cut. That file then passed three times out of three. No single run was green from end to end.
+- [x] Web states shot on a phone and on a desktop, Android's on an emulator, light and dark, beside the prototype; axe on the web's. The web's shots predate its last fixes.
+- [ ] Chromium only. WebKit, Firefox and Safari were not checked: Playwright's two other browsers aren't installed here.
+- [x] Emulator, release build: text at 130 % and 200 %, reduced motion, offline, the hold on +. TalkBack's order was read from the accessibility tree, not by ear. The TalkBack fix to the pocket's pages came after that build: tests only.
+- [ ] The owner's phone: haptics, the hold, the swipe, predictive back, TalkBack.
+- [ ] A year of data: not measured. With the example data, Android opens in 0.3 to 0.7 s on the emulator.
 
 ## Ship
 
@@ -305,5 +303,7 @@ _Partial_: built and covered by tests, with device evidence still missing, as th
 
 ## Follow-ups, not in this phase
 
+- TalkBack: after Back from _Ton rythme_, focus restarted at the month (seen once); the focus on the last lines sits under the dock.
+- `/phrase`: its arrival can play again for two seconds after the page loads, so the contrast check of `keys.spec.ts` can sample a fade on a busy machine.
 - Clôture's redesign: explain the difference between the last _Reste à dépenser_ and _Il restait_.
 - Plan, Activité and À venir with these parts, starting from the directions in [12-composition.md](../../design/12-composition.md).
