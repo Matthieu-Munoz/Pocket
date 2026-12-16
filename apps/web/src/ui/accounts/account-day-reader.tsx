@@ -249,7 +249,11 @@ function Reader({ lead, line, focusNext }: Props) {
         {!reading ? (
           <span
             className={cx(styles.forecast, "num-pencil")}
-            style={{ top: `${(diagram.labelY / diagram.height) * 100}%` }}
+            style={
+              {
+                "--planned-top": `${(diagram.labelY / diagram.height) * 100}%`,
+              } as CSSProperties
+            }
           >
             {axis.planned}
           </span>

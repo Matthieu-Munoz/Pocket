@@ -47,7 +47,7 @@
 }
 .chart {
   position: relative;
-  height: var(--spacing-account-line);
+  height: min(116px, var(--spacing-account-line));
   margin-top: 0.125rem;
   touch-action: pan-y pinch-zoom;
   cursor: ew-resize;
@@ -55,7 +55,7 @@
   -webkit-user-select: none;
 }
 .chart[data-short] {
-  height: var(--spacing-account-line-short);
+  height: min(64px, var(--spacing-account-line-short));
 }
 .chart > svg,
 .chart > input {
@@ -101,6 +101,7 @@
 }
 .forecast {
   position: absolute;
+  top: var(--planned-top);
   right: var(--spacing-pocket-inset);
   max-width: calc(100% - 2 * var(--spacing-pocket-inset));
   font-size: 1rem;
@@ -148,7 +149,16 @@
   color: var(--color-on-brand);
 }
 
-@container pocket (width < 17.5rem) {
+@container (width < 17.5rem) {
+  .chart {
+    margin-bottom: 1.75rem;
+  }
+  .forecast {
+    top: 100%;
+    right: 1rem;
+    max-width: calc(100% - 2rem);
+    line-height: 1.75rem;
+  }
   .axis {
     display: grid;
     grid-template-columns: 1fr 1fr;

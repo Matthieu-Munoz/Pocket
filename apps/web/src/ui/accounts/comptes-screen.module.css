@@ -12,6 +12,26 @@
   z-index: 4;
   background: var(--color-surface);
 }
+/* Let the deployed title and the Add action use separate lines when
+   they cannot both fit. The status must stay readable at large type. */
+.head > header {
+  flex-wrap: wrap;
+  padding-inline-end: min(1rem, 16px);
+}
+.head > header > div:first-child {
+  flex: 1 1 8rem;
+}
+.head > header :is(h1, p) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.head > header > div:nth-child(2) {
+  margin-inline-start: auto;
+  max-width: 100%;
+}
+.head > header button {
+  max-width: 100%;
+}
 .anchor {
   scroll-margin-block-start: var(--spacing-month-header);
 }

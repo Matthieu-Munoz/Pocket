@@ -48,7 +48,7 @@
   font-weight: 500;
 }
 
-.row > :first-child,
+.row > :nth-child(2),
 .chevron {
   color: var(--color-pencil);
 }
@@ -62,7 +62,7 @@
   font-weight: 600;
 }
 
-.heading[aria-current] > :first-child,
+.heading[aria-current] > span:nth-child(2),
 .row[aria-current] .name {
   color: var(--color-action);
 }
@@ -196,6 +196,7 @@
 }
 
 .panel {
+  position: relative;
   overflow-wrap: anywhere;
 }
 
@@ -248,6 +249,15 @@
     margin-inline-start: 0;
   }
 
+  .actions button,
+  .actions a {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    padding-inline: min(1rem, 12px);
+    height: auto;
+    min-height: var(--spacing-button);
+  }
   .choices {
     flex-direction: column;
     border-radius: 1rem;

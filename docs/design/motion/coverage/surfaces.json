@@ -3036,9 +3036,9 @@
       "controls.state.layer"
     ],
     "reason": "The controlled loan body uses the approved result and menu. Its actual reveal and tile press belong to Home’s parts.",
-    "evidence": "15 web screen and section tests. Hb SpendingBar renders the selected loan open, other loans collapsed, with dates, spoken balance and linked actions. Browser positioning still under review.",
+    "evidence": "Isolated Chromium widths 320–1440, light/100% and dark/200%. Fixed header wrapping, stacked forecast labels and loan action overflow at 320. Recheck with the deployed shell and completed pot drawings.",
     "area": "accounts",
-    "digest": "f077c46fecb2f361c8897e25217ef3156664476314818d6a28bc109e937e3c92"
+    "digest": "84dc7377412babafd45c72aa5583795d0ad8d1ab24155a12e45cb4089d8b4012"
   },
   "apps/web/src/ui/accounts/comptes-sections.tsx": {
     "decision": "reuse",
@@ -3069,9 +3069,9 @@
       "controls.button.cancel"
     ],
     "reason": "Keep the header menu, dialogs and existing undo. Select details without moving the default address.",
-    "evidence": "Web screen tests exercise narrow and wide markup, offline subtitle and linked loan bar. Browser and integrated movement checks pending.",
+    "evidence": "Isolated Chromium widths 320–1440, light/100% and dark/200%. Fixed header wrapping, stacked forecast labels and loan action overflow at 320. Recheck with the deployed shell and completed pot drawings.",
     "area": "accounts",
-    "digest": "07047aef0fdf916641bbaa1077d9e03e0d284265739a7e4407ed87c9cf1a4739"
+    "digest": "59c9a454004bcd6b2fa3141d4e474201bd3f3f8adfb0b8a48744164cbed4e340"
   },
   "apps/web/src/ui/accounts/comptes-screen.tsx": {
     "decision": "reuse",
@@ -3210,9 +3210,9 @@
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
     "reason": "Extend the shared path with a direct slider, pin and immediate release. No interpolated frames.",
-    "evidence": "Web 16 reader, pocket and screen tests and isolated Chromium. Hb rows still need link semantics and label alignment, and the sheet needs a completion hook.",
+    "evidence": "Isolated Chromium widths 320–1440, light/100% and dark/200%. Fixed header wrapping, stacked forecast labels and loan action overflow at 320. Recheck with the deployed shell and completed pot drawings.",
     "area": "accounts",
-    "digest": "c111de16715c98faa72a1836de6bc72865d1422fcbed0668aaf264707ecf12ef"
+    "digest": "04c2d296c746808938f9577d1c1a2e304c2c5cfd43a63b3f650cb7ec4aa846d3"
   },
   "apps/web/src/ui/accounts/account-day-reader.tsx": {
     "decision": "extend",
@@ -3221,9 +3221,9 @@
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
     "reason": "Extend the shared path with a direct slider, pin and immediate release. No interpolated frames.",
-    "evidence": "Web 16 reader, pocket and screen tests and isolated Chromium. Hb rows still need link semantics and label alignment, and the sheet needs a completion hook.",
+    "evidence": "Isolated Chromium widths 320–1440, light/100% and dark/200%. Fixed header wrapping, stacked forecast labels and loan action overflow at 320. Recheck with the deployed shell and completed pot drawings.",
     "area": "accounts",
-    "digest": "717419494b67fab13affd5da2fa3147c7c9a568bc3ef6790b81f2e74f737f3d0"
+    "digest": "c5b33086a54bec8764cdec7dceef27ad29030c5714cf1704069afc67ca28f2ee"
   },
   "apps/web/src/ui/accounts/comptes-pocket.module.css": {
     "decision": "reuse",
