@@ -180,7 +180,7 @@ function homeBundleOnce(
           moves[HERO_MOVE]?.sources.preselected != null,
         )
       : null,
-    pace: paceOf(shown.kind, summary.figures),
+    pace: paceOf(shown.kind, summary),
     breakdown: input ? breakdownView(input, summary.figures) : null,
     today,
     rules,
@@ -222,14 +222,21 @@ function homeBundleOnce(
   };
 }
 
-/** The month's pace: none once it is over. */
+/** The month's pace, from the figure `heroView` shows: none once it is over. */
 function paceOf(
   kind: HomeMonthKind,
-  figures: ShownMonthSummary["figures"],
+  { figures, plannedMargin }: ShownMonthSummary,
 ): PaceView | null {
   if (kind === "current") return paceView(figures);
-  // Its first week may hold today's: ahead of the month it means nothing.
-  return kind === "future" ? paceView({ ...figures, daysLeftInWeek: 0 }) : null;
+  if (kind !== "future") return null;
+  // Ahead, the figure is the margin: what already counts there doesn't move
+  // it. No week: its first one may hold today's.
+  return paceView({
+    ...figures,
+    forecast: plannedMargin,
+    perDay: Math.floor(plannedMargin / figures.daysLeft),
+    daysLeftInWeek: 0,
+  });
 }
 
 /** `homePageAccounts` with what is left on each, for today's budget month. */

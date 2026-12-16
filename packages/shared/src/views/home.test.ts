@@ -135,4 +135,50 @@ describe("homeBundle", () => {
     expect(jan.breakdown).toBeNull();
     expect(at("2026-11")).toMatchObject({ pace: null, breakdown: null });
   });
+
+  it("a month ahead's pace divides the figure it shows, whatever already counts there", () => {
+    const eve = "2026-12-31" as IsoDate;
+    const ahead = (row: Parameters<typeof txRow>[0]) => {
+      const s = new TestStore(W, eve);
+      s.put("transaction", txRow(row));
+      const b = homeBundle(s.state, {
+        today: eve,
+        month: "2027-01" as MonthKey,
+      });
+      if (b.kind !== "month") throw new Error("setup");
+      const v = heroView({
+        ...b.summary,
+        kind: b.monthKind,
+        pots: b.potNames,
+        lineNames: b.lines.map((l) => ({ id: l.id, name: l.name })),
+      });
+      return { figure: v.amount, live: b.summary.figures.forecast, ...b.pace };
+    };
+    const row = {
+      id: "0193a5b2-7c00-7000-8000-0000000e0002" as Id,
+      accountId: X.accounts.compteCourant,
+      date: eve,
+      countsFor: "2027-01" as MonthKey,
+    };
+    // January's salary, in early: 2 550 € for 2 400 € planned. Still 582,35 ÷ 31.
+    expect(
+      ahead({
+        ...row,
+        amount: 255000,
+        type: "income",
+        lineId: X.lines.salaire,
+      }),
+    ).toMatchObject({
+      figure: 58235,
+      live: 73235,
+      day: `18,78${NB}€`,
+      week: null,
+    });
+    // 50 € hors plan, counted for January.
+    expect(ahead({ ...row, amount: 5000 })).toMatchObject({
+      figure: 58235,
+      live: 53235,
+      day: `18,78${NB}€`,
+    });
+  });
 });
