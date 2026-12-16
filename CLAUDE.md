@@ -20,3 +20,9 @@ The repo has a knowledge graph of the code and the docs (spec, design, plans) in
 - `graphify-out/GRAPH_REPORT.md` is for broad architecture review only (god nodes, communities, surprising links).
 - The git hooks (`graphify hook install`, local to this machine) rebuild the code part of the graph after every commit, checkout or merge in the main checkout; linked worktrees skip it. After you change docs, or code outside a commit, run `graphify update .` from the main checkout (AST only, free). A doc change needs `/graphify --update` to re-extract its concepts.
 - Missing graph (fresh clone): run `/graphify .` from the main checkout, then `graphify hook install`.
+
+## Pocket motion requirement
+
+For every Pocket UI task or review, follow [pocket-motion](.agents/skills/pocket-motion/SKILL.md) before edits and [pocket-motion-authoring](.agents/skills/pocket-motion-authoring/SKILL.md) for missing or changed interactions. Run `graphify query` before source exploration. Identify approved IDs, inspect the offline previews and check both platform owners, including native or still cases. Preserve resting UI, outcomes, reduced motion and accessibility.
+
+Follow the [review protocol](docs/design/motion/references/review.md). Run `pnpm motion:impact --base <base>`, record affected files, then `pnpm motion:check` and `pnpm motion:test`. Include a Motion report with IDs, decisions, checks, visual and device evidence and outstanding gaps. Treat missing decisions, unapproved designs or unsupported verification claims as important findings. For a lane outside UI scope report “No Pocket UI changes”.

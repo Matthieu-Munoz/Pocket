@@ -75,11 +75,12 @@ const LANE_REPORT = {
         required: ['command', 'passed', 'output'],
       },
     },
+    motion: { type: 'string', description: 'Interaction IDs, decisions, checks, evidence and gaps, or No Pocket UI changes' },
     screenshots: { type: 'array', items: { type: 'string' } },
     contractRequests: { type: 'array', items: { type: 'string' } },
     questions: { type: 'array', items: { type: 'string' } },
   },
-  required: ['status', 'branch', 'worktree', 'commit', 'summary', 'checks', 'contractRequests', 'questions'],
+  required: ['status', 'branch', 'worktree', 'commit', 'summary', 'checks', 'motion', 'contractRequests', 'questions'],
 }
 
 const REVIEW = {
@@ -127,6 +128,7 @@ Repo: "${A.repo}" (quote it). Worktree: "${report.worktree || laneDir(lane)}", b
 Plan: ${A.plan}, tasks: ${lane.tasks}.
 Checks: cd "${report.worktree || laneDir(lane)}" && bash "${A.repo}/scripts/swarm/check.sh" [packages].
 The lane reported (${report.status}): ${report.summary}
+Motion report: ${report.motion}. Check the affected IDs and evidence independently against ${base}.
 Contract change requests it raised: ${report.contractRequests && report.contractRequests.length ? report.contractRequests.join(' | ') : 'none'}.
 ${lane.note ? `Orchestrator note given to the lane (its decisions win over the plan sections they name): ${lane.note}\n` : ''}${
   previous

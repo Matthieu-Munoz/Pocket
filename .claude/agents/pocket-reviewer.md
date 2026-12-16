@@ -34,3 +34,9 @@ The whole lane is still under review: a second full pass regularly finds importa
 ## Output
 
 Findings ranked most severe first. Each: severity (`important` = must fix before merge, `nit` = optional), file and line, what is wrong, the concrete input that breaks it, and what the spec says. Then the check results: for each check that failed, the command and the lines that failed. If nothing is wrong, say so and say what you checked.
+
+## Pocket motion requirement
+
+For every Pocket UI task or review, follow [pocket-motion](../../.agents/skills/pocket-motion/SKILL.md) before edits and [pocket-motion-authoring](../../.agents/skills/pocket-motion-authoring/SKILL.md) for missing or changed interactions. Run `graphify query` before source exploration. Identify approved IDs, inspect the offline previews and check both platform owners, including native or still cases. Preserve resting UI, outcomes, reduced motion and accessibility.
+
+Follow the [review protocol](../../docs/design/motion/references/review.md). Run `pnpm motion:impact --base <base>`, record affected files, then `pnpm motion:check` and `pnpm motion:test`. Include a Motion report with IDs, decisions, checks, visual and device evidence and outstanding gaps. Treat missing decisions, unapproved designs or unsupported verification claims as important findings. For a lane outside UI scope report “No Pocket UI changes”. Read the reported evidence and independently run impact with --require-evidence against the lane base. Review only. Do not write receipts for the implementer.

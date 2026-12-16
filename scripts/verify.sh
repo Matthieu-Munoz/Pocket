@@ -34,6 +34,9 @@ if ! git diff --exit-code -- packages/tokens docs/design/tokens.json ||
   exit 1
 fi
 
+step "Motion catalogue, tracked UI decisions and generated previews"
+pnpm motion:check
+
 step "Schema matches the committed migrations (drizzle-kit generate)"
 # Generate into a copy of packages/db/drizzle: a schema.ts change without its
 # migration (pnpm db:generate) shows up as a new file there. drizzle-kit exits
@@ -205,9 +208,11 @@ trap 'stop_jobs; exit 130' INT TERM
 
 e2e() { pnpm --filter @pocket/web e2e; }
 unit_tests() { pnpm test; }
+motion_tests() { pnpm motion:test; }
 
-step "Side by side: E2E (shown live), unit tests, Android bundle${docker_mode:+, Docker images}"
+step "Side by side: E2E (shown live), offline motion previews, unit tests, Android bundle${docker_mode:+, Docker images}"
 start_job "E2E" e2e
+start_job "Motion documentation and offline previews" motion_tests
 start_job "Unit and integration tests" unit_tests
 start_job "Android bundle (Metro)" android_bundle
 [[ -n "$docker_mode" ]] && start_job "Docker images + smoke test" docker_images

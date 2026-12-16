@@ -51,6 +51,7 @@ run() {
   fi
 }
 
+run motion pnpm motion:check
 run lint pnpm lint
 run typecheck pnpm exec turbo run typecheck --output-logs=errors-only "${filters[@]+"${filters[@]}"}"
 run tests pnpm exec turbo run test --output-logs=full "${filters[@]+"${filters[@]}"}"
