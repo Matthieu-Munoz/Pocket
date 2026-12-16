@@ -21,7 +21,6 @@ import {
   homeForecast,
   homePocket,
   shotsDir,
-  skipShots,
   test,
 } from "./fixtures";
 import { movesDone, relayState, runOnRelay } from "./store";
@@ -86,7 +85,8 @@ async function settle(page: Page) {
 /** The page at the owner's five widths, or a phone and a desktop. */
 async function shoot(page: Page, name: string, widths = [390, 1440]) {
   const dir = shotsDir("home-web");
-  if (!dir) return skipShots(page, { width: 1280, height: 900 });
+  // Not `skipShots`: it reduces motion, and what follows may watch some.
+  if (!dir) return page.setViewportSize({ width: 1280, height: 900 });
   for (const width of widths) {
     await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
     for (const scheme of ["light", "dark"] as const) {
@@ -391,7 +391,8 @@ test("a bill's real amount: the figure rolls and says itself once, then Annuler"
   await expect(voice).toContainText("504 euros 65");
   // 507,85 → 504,65: the euros' last digit and the cents' first.
   expect((await own()).kinds).toEqual(["roll"]);
-  expect((await own()).rolled).toBe(2);
+  // Each place starts after the one on its right.
+  await expect.poll(async () => (await own()).rolled).toBe(2);
   await expect(page.locator("[data-motion]")).toHaveCount(0);
   // The next slip is in front, and has the focus.
   await expect(front(page)).toContainText("Reprendre 180 €");
