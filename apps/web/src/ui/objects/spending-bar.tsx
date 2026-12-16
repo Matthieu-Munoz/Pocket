@@ -89,7 +89,7 @@ export function SpendingBar({
               "min-w-0 flex-1 text-[1rem]/[1.5rem] wrap-anywhere",
               planned
                 ? "font-normal text-pencil [font-variation-settings:var(--pencil-amount-body-font-variation-settings)]"
-                : "font-medium",
+                : "font-[550]",
             )}
           >
             {bar.name}

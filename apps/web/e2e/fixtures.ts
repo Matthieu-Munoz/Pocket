@@ -57,6 +57,11 @@ export type WorldOptions = {
 export type StoreOptions = {
   seed: ExampleWorld | null;
   pocket: "test" | "world";
+  /**
+   * Home's first-use tips: `"seen"` (the default) in every browser, so they
+   * don't wait in front of what a spec looks for; `"first"`, as on a new one.
+   */
+  tips: "seen" | "first";
 };
 
 export const test = base.extend<
@@ -71,6 +76,7 @@ export const test = base.extend<
   today: [undefined, { option: true, scope: "worker" }],
   seed: [null, { option: true }],
   pocket: ["test", { option: true }],
+  tips: ["seen", { option: true }],
   // The last file's server and database go when the worker ends.
   stopServers: [
     // biome-ignore lint/correctness/noEmptyPattern: Playwright reads a fixture's dependencies from this pattern.
@@ -107,7 +113,13 @@ export const test = base.extend<
   storageState: async ({ server, account }, use) => {
     await use(sessionState(server.url, account.token));
   },
-  page: async ({ page, seed, account, pocket }, use) => {
+  page: async ({ page, seed, account, pocket, tips }, use) => {
+    if (tips === "seen")
+      await page.addInitScript(() => {
+        try {
+          localStorage.setItem("pocket.home.tips", "figure colour purchase");
+        } catch {}
+      });
     notePocket(page, account.pocketId);
     if (seed || pocket === "world") await unlockStore(page, account.pocketId);
     await use(page);
@@ -289,22 +301,26 @@ export async function checkByKeys(
   await expect(radio).toBeChecked();
 }
 
-/** Current Home has a forecast and pace. Other months keep their single card. */
+/** Home's pocket (home.md); `label` is what its figure is called (_Reste à dépenser_, _Il restait_). */
 export function homePocket(page: Page, label?: string): Locator {
-  const card = page.getByTestId("home-hero").locator("..");
+  const pocket = page.locator(".obj-pocket");
   return label
-    ? card.filter({
+    ? pocket.filter({
         has: page.getByRole("heading", { name: label, exact: true }),
       })
-    : card;
+    : pocket;
 }
 
-/** Current Home keeps the forecast above the accounts. */
+/** This month's figure, the button that opens _D’où vient ton reste_. */
 export function homeForecast(page: Page): Locator {
-  return page.getByRole("button", { name: /^Reste prévu au / });
+  return page.getByRole("button", { name: /^(Reste à dépenser|Il manque)/ });
 }
 
-/** The amount available before reserving what's still planned on each line. */
+/**
+ * What the old Home showed before taking off each line's plan. The new one
+ * doesn't show it: nothing matches, and the specs that still read it read the
+ * figure instead once their lane has moved them.
+ */
 export function homeAvailable(page: Page): Locator {
   return page.getByTestId("home-calculation");
 }

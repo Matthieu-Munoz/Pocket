@@ -3,15 +3,26 @@
 import type { SlipView } from "@pocket/shared";
 
 /**
- * The slips waiting, the chosen one first. `done`: the ones put away, not
- * drawn again while their list still has them.
+ * The slips saved here that their list hasn't heard of yet: `done` holds each
+ * as it was read when pressed, and it stays away while the list gives that
+ * same object. A new reading with the same id is something still to do (a
+ * month still short after a move): it is drawn again.
+ */
+export const stillDone = <T extends object>(
+  done: readonly T[],
+  slips: readonly T[],
+): T[] => done.filter((slip) => slips.includes(slip));
+
+/**
+ * The slips waiting, the chosen one first. `done`: the ones put away
+ * (`stillDone`).
  */
 export function orderSlips<T extends Pick<SlipView, "id">>(
   slips: readonly T[],
   first: string | null,
-  done: readonly string[],
+  done: readonly T[],
 ): T[] {
-  const waiting = slips.filter((s) => !done.includes(s.id));
+  const waiting = slips.filter((s) => !done.includes(s));
   const chosen = waiting.find((s) => s.id === first);
   return chosen ? [chosen, ...waiting.filter((s) => s !== chosen)] : waiting;
 }

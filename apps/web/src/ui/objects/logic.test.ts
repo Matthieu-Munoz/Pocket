@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { stepsOf } from "./account-path";
 import { figureParts } from "./figure";
 import { draggedTo, keyPage, pageAt } from "./pager-logic";
-import { orderSlips, slipAfter } from "./slip-logic";
+import { orderSlips, slipAfter, stillDone } from "./slip-logic";
 import { daysInTwoRows } from "./ticket-rows";
 
 describe("the pocket's pages", () => {
@@ -29,7 +29,11 @@ describe("the pocket's pages", () => {
 describe("the slips' order", () => {
   const all = [{ id: "a" }, { id: "b" }, { id: "c" }];
   const ids = (first: string | null, ...done: string[]) =>
-    orderSlips(all, first, done).map((s) => s.id);
+    orderSlips(
+      all,
+      first,
+      all.filter((s) => done.includes(s.id)),
+    ).map((s) => s.id);
   it("the one brought forward leads, the rest keep theirs", () => {
     expect(ids(null)).toEqual(["a", "b", "c"]);
     expect(ids("c")).toEqual(["c", "a", "b"]);
@@ -38,6 +42,19 @@ describe("the slips' order", () => {
   it("the ones put away aren't drawn again", () => {
     expect(ids("c", "c")).toEqual(["a", "b"]);
     expect(ids(null, "a", "b")).toEqual(["c"]);
+  });
+  it("done until the list reads it again: a month still short comes back", () => {
+    const [a, b, c] = all;
+    if (!a || !b || !c) throw new Error("no slip");
+    expect(stillDone([a, b], all)).toEqual([a, b]);
+    expect(stillDone([a, b], [b, c])).toEqual([b]);
+    const again = [{ ...a }, b, c];
+    expect(stillDone([a], again)).toEqual([]);
+    expect(orderSlips(again, null, [a]).map((s) => s.id)).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
   });
   it("the focus goes to the one that followed, else the one before", () => {
     const order = ["a", "b", "c"];

@@ -1,70 +1,33 @@
-// What the Home page hands its client screen (load-home.ts builds it).
-import type {
-  CalendarContext,
-  Group,
-  HomeForecast,
-  HomeMonthKind,
-  HomePages,
-  Id,
-  IsoDate,
-  Line,
-  MonthInfo,
-  MonthKey,
-  MonthStartRule,
-  PendingTransfer,
-  ShownMonthSummary,
+// What Home draws, from the browser's store: the shared bundle and its
+// objects, plus the few things only the web's forms need. Pure.
+import {
+  type Cents,
+  getTransactionOf,
+  type HomeBundle,
+  type HomeObjects,
+  homeBundle,
+  homeObjects,
+  type Id,
+  type IsoDate,
+  type IsoDateTime,
+  type LocalState,
+  type MonthKey,
+  monthKeySchema,
+  monthSummaryOf,
 } from "@pocket/shared";
-import type { PendingLook } from "@/ui/accounts/accounts-view";
+import { pendingLook } from "@/ui/accounts/accounts-view";
 import type { HomePot } from "@/ui/pocket/budget-rows";
-import type { MoveOffer } from "@/ui/pocket/move-dialog";
 
-/** The key of the move from a negative hero in `HomeMonth.moves`. */
-export const HERO_MOVE = "hero";
+type MonthBundle = Extract<HomeBundle, { kind: "month" }>;
 
-export type HomeMonth = {
-  kind: "month";
-  today: IsoDate;
-  rules: MonthStartRule[];
-  /** The months' dates: the budget's, and each account's own (`ownRange`). */
-  calendar: CalendarContext;
-  current: MonthKey;
-  months: MonthInfo[];
-  info: MonthInfo;
-  monthKind: HomeMonthKind;
-  /** The month shown is over for every active account too: it can be closed. */
-  monthOver: boolean;
-  /** Each line in the month its figures are for, by line id. */
-  lineKinds: Record<Id, HomeMonthKind>;
-  summary: ShownMonthSummary;
-  /** Every line, archived ones too (an old month still names them). */
-  lines: Line[];
-  groups: Group[];
+export type HomeMonth = MonthBundle & {
+  objects: HomeObjects;
   /** Accounts a validated item can land on (no loans). */
-  accounts: { id: Id; name: string }[];
+  payers: { id: Id; name: string }[];
   /** Archived ones too (an old month names them), with what each can still cover. */
-  pots: HomePot[];
-  /** Live and undone (`GET transfers/pending`): the banner. */
-  pendingTransfers: PendingTransfer[];
-  /**
-   * When exactly one is pending, how its row reads (avatar, why, spoken
-   * label): the banner settles it on Home (owner round 2, item 9).
-   */
-  pendingOne: PendingLook | null;
-  /**
-   * _Repartir de tes soldes d’aujourd’hui ?_ can be offered, for this first
-   * month (`canRestart`); null otherwise.
-   */
-  restart: MonthKey | null;
-  /** The earliest past month not closed: the banner _Novembre est terminé_. */
-  monthToClose: MonthKey | null;
-  defaultAccountId: Id | null;
-  forecast: HomeForecast | null;
-  /** Main and starred accounts, with a separate everyday recap. */
-  accountPages: HomePages | null;
-  /** Savings lines that fill a provision (_la provision_ in a long button). */
-  provisions: Id[];
-  /** By target line id, and `HERO_MOVE` for the negative hero. */
-  moves: Record<string, MoveOffer>;
+  potsLeft: HomePot[];
+  /** What _Ignorer_ says once done, by transfer. */
+  ignored: Record<Id, string>;
 };
 
 export type HomeData =
@@ -75,3 +38,55 @@ export type HomeData =
       href: string;
     }
   | HomeMonth;
+
+/** `?month=`'s month, or null (today's month). */
+export function homeMonthParam(
+  param: string | string[] | undefined,
+): MonthKey | null {
+  const raw = Array.isArray(param) ? param[0] : param;
+  const parsed = monthKeySchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+export function homeData(
+  state: LocalState,
+  options: { today: IsoDate; month?: MonthKey | null; now?: IsoDateTime },
+): HomeData {
+  const bundle = homeBundle(state, options);
+  if (bundle.kind === "setup") {
+    return {
+      kind: "setup",
+      resume: bundle.step !== "start-day",
+      href: `/setup/${bundle.step ?? "start-day"}`,
+    };
+  }
+  // Whichever month is shown, _Tester un achat_ is on today's.
+  const now =
+    bundle.monthKind === "current"
+      ? bundle.summary
+      : monthSummaryOf(state, bundle.current, options.today);
+  return {
+    ...bundle,
+    objects: homeObjects(state, bundle, now?.figures.forecast ?? (0 as Cents)),
+    payers: bundle.accounts
+      .filter((a) => a.kind !== "loan")
+      .map((a) => ({ id: a.id, name: a.name })),
+    potsLeft: bundle.potNames,
+    ignored: Object.fromEntries(
+      bundle.pendingTransfers.map((transfer) => {
+        const from =
+          transfer.sourceTransactionId === null
+            ? null
+            : getTransactionOf(state, transfer.sourceTransactionId);
+        return [
+          transfer.id,
+          pendingLook(transfer, {
+            ...bundle,
+            accounts: bundle.allAccounts,
+            expenses: from ? { [from.id]: from } : {},
+          }).view.ignoredMessage,
+        ];
+      }),
+    ),
+  };
+}

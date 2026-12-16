@@ -51,7 +51,15 @@ export function PaceRow({
       ) : null}
     </>
   );
-  if (!onOpen) return <div className={row}>{content}</div>;
+  if (!onOpen)
+    return (
+      <div className={row}>
+        <span className="sr-only">{view.spokenPlain}</span>
+        <span aria-hidden className="contents">
+          {content}
+        </span>
+      </div>
+    );
   return (
     <button
       type="button"

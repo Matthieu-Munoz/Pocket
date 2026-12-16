@@ -4,8 +4,8 @@ import { FirstRunGate } from "@/app/setup/first-run-gate";
 import { StreamedPages } from "@/app/streamed-pages";
 import { KeyRoot } from "@/keys/root";
 import { PendingBadgeFeed } from "@/ui/bars/pending-badge-feed";
+import { AppNavigation } from "@/ui/home/app-navigation";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
-import { NavigationShell } from "@/ui/system/navigation-shell";
 import { ScreenArrival } from "@/ui/system/screen-arrival";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 
@@ -19,6 +19,7 @@ import { SnackbarProvider } from "@/ui/system/snackbar";
  * holds Add opened over the current page (`@modal/(.)add`): it reads that
  * store too, outside the page's Suspense (in it, a soft navigation to /add
  * would wait on the boundary and hold back the store's updates).
+ * `AppNavigation` puts _Tester un achat_ behind Add.
  */
 export default function AppLayout({
   children,
@@ -32,7 +33,7 @@ export default function AppLayout({
       <DeletionCancelledSnackbar />
       {/* The navigation's Comptes badge, from the store. */}
       <PendingBadgeFeed />
-      <NavigationShell banner={<OfflineBanner />} addHref="/add">
+      <AppNavigation banner={<OfflineBanner />} addHref="/add">
         {/* Nothing shows while the gate waits, but the marker keeps the
           shell's APK link hidden until the page lands, so it never jumps. */}
         <StreamedPages fallback={<div hidden data-skeleton="" />}>
@@ -46,7 +47,7 @@ export default function AppLayout({
           </KeyRoot>
         </StreamedPages>
         {modal}
-      </NavigationShell>
+      </AppNavigation>
     </SnackbarProvider>
   );
 }

@@ -7,6 +7,7 @@ import {
   type PointerEvent,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -121,6 +122,20 @@ function Pages({ pages }: { pages: readonly PocketPage[] }) {
   useEffect(() => {
     current.current = page;
   }, [page]);
+  // The first page every time the screen opens. Next keeps a left screen
+  // mounted and hidden, its effects cleaned up; shown again, the browser has
+  // put its row back at the start, and the rest must say the same.
+  useLayoutEffect(() => {
+    const first = () => {
+      going.current = null;
+      current.current = 0;
+      setShown(0);
+      setSaid("");
+      row.current?.scrollTo({ left: 0, behavior: "instant" });
+    };
+    first();
+    return first;
+  }, []);
   useEffect(() => {
     const el = row.current;
     if (!el) return;

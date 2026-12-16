@@ -1,357 +1,320 @@
 "use client";
 
 import {
-  accountBreakdown,
-  accountsBreakdown,
-  breakdownRows,
-  type DueItem,
-  dueSkippedMessage,
-  dueValidatedMessage,
-  FIRST_MONTH_COPY,
+  type BarAction,
+  HERO_MOVE,
   HOME_COPY,
-  heroView,
+  type HomeSlip,
   type Id,
-  type Line,
-  lineProgressView,
-  type MonthKey,
-  mayHaveLanded,
-  unplannedView,
-  upcomingView,
+  OBJECTS_COPY,
+  type SlipChoice,
+  slipsView,
+  type TicketChoice,
+  type TicketView,
 } from "@pocket/shared";
-import Link from "next/link";
-import { useEffect, useReducer, useState } from "react";
-import { apiErrorMessage } from "@/lib/api";
-import { lineActivityHref, unplannedActivityHref } from "@/ui/activity/links";
-import { RowAvatarView } from "@/ui/activity/row-avatar";
+import { useRouter } from "next/navigation";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useReducer,
+  useRef,
+} from "react";
+import { accountHref, potHref } from "@/ui/accounts/accounts-view";
+import { lineActivityHref } from "@/ui/activity/links";
 import { HomeHeader } from "@/ui/bars/month-header";
-import { closeHeroLink } from "@/ui/close/close-view";
-import { useRun } from "@/ui/plan/local-data";
-import { OverrideDialog } from "@/ui/plan/overrides-section";
+import { checkInBannerTarget } from "@/ui/checkin/checkin-view";
+import { closeHref } from "@/ui/close/close-view";
 import {
-  planLineHref,
-  upcomingPot,
-  validateCorrection,
-} from "@/ui/pocket/budget-rows";
+  AccountPath,
+  FigureButton,
+  FilledPockets,
+  LevelCards,
+  PaceRow,
+  Pocket,
+  PocketAccountRows,
+  type PocketPage,
+  SlipStack,
+  SpendingBars,
+  Tickets,
+} from "@/ui/objects";
+import { planLineHref } from "@/ui/pocket/budget-rows";
 import { EmptyState } from "@/ui/pocket/empty-state";
-import { HomeLineRow, ROW_TARGET } from "@/ui/pocket/home-line-row";
-import { useMoveMoney } from "@/ui/pocket/move-dialog";
-import { ownChangeNow, useOwnApi } from "@/ui/pocket/own-change";
+import { ownChangeNow } from "@/ui/pocket/own-change";
 import { takeRestarted } from "@/ui/pocket/restarted";
-import { restoreOverrides } from "@/ui/pocket/undo";
-import { UpcomingRow } from "@/ui/pocket/upcoming-row";
-import {
-  type ValidateBody,
-  ValidateDialog,
-  type ValidateTarget,
-} from "@/ui/pocket/validate-dialog";
 import { Button } from "@/ui/system/button";
-import { CrossFade } from "@/ui/system/cross-fade";
-import { Dialog } from "@/ui/system/dialog";
+import { cx } from "@/ui/system/cx";
 import { IconButton } from "@/ui/system/icon-button";
-import type { MenuItem } from "@/ui/system/menu";
-import { useSnackbar } from "@/ui/system/snackbar";
-import { BreakdownRows } from "./breakdown";
-import { type ForecastDetail, HeroCard } from "./hero-card";
-import { HomeBanner } from "./home-banner";
-import { HERO_MOVE, type HomeMonth } from "./home-data";
-import { HomePages } from "./home-pages";
+import type { HomeMonth } from "./home-data";
+import { useHomeDevice } from "./home-device";
 import {
-  heroVoice,
-  heroVoiceStart,
-  homeHref,
-  upcomingItems,
-} from "./home-view";
+  type AskSheet,
+  HomeSheets,
+  type ReadSheet,
+  useSheet,
+} from "./home-sheets";
+import { coverView, heroVoice, heroVoiceStart, homeHref } from "./home-view";
+import { useHomeWrites } from "./use-home-writes";
 
-/** Section titles: `titleMedium`, h2 (home.md § Accessibility). */
-function SectionTitle({ id, children }: { id: string; children: string }) {
-  return (
-    <h2 id={id} className="px-0 pb-2 text-title-medium text-on-surface">
-      {children}
-    </h2>
-  );
-}
-
-/** _Hors plan_, the last row of _Dépenses au fil du mois_: it is spending, and it counts in the hero (audit M3). */
-export function UnplannedRow({
-  view,
-  href,
+/** A section (pocket-objects § Home's sections): its title, and a word beside it. */
+function Section({
+  title,
+  note,
+  className,
+  children,
 }: {
-  view: ReturnType<typeof unplannedView>;
-  href: string;
+  title: string;
+  /** _au 4 janvier_, in pencil. */
+  note?: string | null;
+  className?: string;
+  children: ReactNode;
 }) {
+  const id = useId();
   return (
-    <li className="relative flex items-center gap-4 rounded-small px-4 py-3 max-[18.75rem]:flex-wrap max-[18.75rem]:gap-y-0">
-      <Link href={href} aria-label={view.spoken} className={ROW_TARGET} />
-      <RowAvatarView avatar={{ kind: "unplanned" }} size="row" />
-      {/* A phone at 200 %: the amount under the words, on their edge. */}
-      <span
-        aria-hidden
-        className="flex min-w-0 flex-1 flex-col max-[18.75rem]:basis-[calc(100%-3.5rem)]"
-      >
-        <span className="text-body-large text-on-surface">{view.label}</span>
-        <span className="text-body-medium text-on-surface-variant">
-          {view.meta}
-        </span>
-      </span>
-      <span
-        aria-hidden
-        className="text-amount-body num-ink text-ink whitespace-nowrap max-[18.75rem]:ms-14"
-      >
-        <CrossFade text={view.amount} />
-      </span>
-    </li>
+    <section
+      aria-labelledby={id}
+      className={cx("mt-5.5 expanded:mt-6", className)}
+    >
+      <div className="mb-0.5 flex min-h-10 flex-wrap items-center justify-between gap-x-3">
+        <h2
+          id={id}
+          className="text-[1.125rem]/[1.5rem] font-semibold text-on-surface"
+        >
+          {title}
+        </h2>
+        {note ? (
+          <span className="text-[0.875rem]/[1.25rem] num-pencil text-pencil">
+            {note}
+          </span>
+        ) : null}
+      </div>
+      {children}
+    </section>
   );
 }
+
+const asks = (slip: HomeSlip) =>
+  slip.action.kind === "validate" || slip.action.kind === "cover";
+const isTip = (slip: HomeSlip) => slip.key === "tip";
 
 /**
- * Home on the web (home.md § Web layout): the month header (bars spec) as the page
- * header, the hero card, _Dépenses au fil du mois_ closed by _Hors plan_ (audit
- * M3); _À venir ce mois-ci_ in the side pane from 1100px, under the main
- * column below.
- * Validate, skip and move money end with a snackbar offering _Annuler_.
+ * Home (home.md): the pocket and its slips, then the month's spending lines;
+ * this month also has what is coming and the accounts, under them on a phone
+ * and beside them from 840. Every part draws a view from @pocket/shared; what
+ * they open is in `HomeSheets`, what they write in `useHomeWrites`.
  */
 export function HomeScreen({ data }: { data: HomeMonth }) {
-  const { summary, monthKind: kind, info, current, today } = data;
+  const { objects, summary, info, current, monthKind: kind } = data;
   const month = info.month;
-  // Writes go to the browser's store; the bundle above re-reads it.
-  const api = useOwnApi();
-  const run = useRun();
-  const snackbar = useSnackbar();
-  const [validating, setValidating] = useState<ValidateTarget | null>(null);
-  // Validated rows, by line and month: Next keeps this state across `?month=`,
-  // so a line's row in another month must not read as validated.
-  const [confirmed, setConfirmed] = useState<ReadonlySet<string>>(new Set());
-  const dueKey = (item: DueItem) => `${item.lineId}-${item.month}`;
+  const router = useRouter();
+  const figure = useRef<HTMLButtonElement>(null);
 
-  const lineOf = (id: Id) => data.lines.find((l) => l.id === id);
-  const groupOf = (groupId: Id | undefined) =>
-    data.groups.find((g) => g.id === groupId);
-  const provisions = new Set(data.provisions);
-  const lineHref = (line: Line, of: MonthKey) =>
-    lineActivityHref(line.id as Id, of);
-  const { forecast, accountPages } = data;
-  const hero =
-    forecast?.hero ??
-    heroView({
-      ...summary,
-      kind,
-      pots: data.pots,
-      lineNames: data.lines,
-    });
-  // A planned purchase can leave the forecast unchanged and still reduce
-  // today's available amount. Include the pace in the live announcement.
-  const spoken =
-    forecast && hero.summary
-      ? `${hero.spoken} ${hero.summary.spoken}`
-      : hero.spoken;
+  // The figure says itself once, after the person's own change.
+  const spoken = objects.figure.announced;
   const [voice, hear] = useReducer(heroVoice, heroVoiceStart(month, spoken));
-  // Before each write: the store's new figures may land before the write's
-  // promise settles. A refused write takes it back (`unchanged`).
-  const changed = () => hear({ kind: "changed" });
-  const unchanged = () => hear({ kind: "answered" });
+  const onChanged = () => hear({ kind: "changed" });
+  const onUnchanged = () => hear({ kind: "answered" });
   useEffect(() => {
     if (ownChangeNow()) hear({ kind: "changed" });
     hear({ kind: "shown", month, text: spoken });
   }, [month, spoken]);
-  // Each server answer (a new `summary`), after `shown` above has seen it.
+  // Each reading (a new `summary`), after `shown` above has seen it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: fires per answer
   useEffect(() => {
     hear({ kind: "answered" });
   }, [summary]);
 
-  const move = useMoveMoney({
-    month,
-    kind,
-    lines: data.lines.map((l) => ({
-      id: l.id as Id,
-      name: l.name,
-      provision: provisions.has(l.id as Id),
-    })),
-    onChanged: changed,
-    onUnchanged: unchanged,
-  });
-  const openMove = (key: string) => {
-    const offer = data.moves[key];
-    if (!offer) return;
-    const target = offer.target ? lineOf(offer.target) : undefined;
-    move.open({
-      target: target ? { id: target.id as Id, name: target.name } : null,
-      month: offer.month,
-      kind: offer.target ? data.lineKinds[offer.target] : kind,
-      over: offer.over,
-      sources: offer.sources,
-    });
-  };
-
-  const breakdown =
-    forecast?.breakdown ??
-    (kind === "pastOpen"
-      ? breakdownRows(summary.figures, month, { kind, rules: data.rules })
-      : null);
-  const [detail, setDetail] = useState<
-    ForecastDetail | "accounts" | { accountId: Id } | null
-  >(null);
-  const [override, setOverride] = useState<{
-    line: Line;
-    month: MonthKey;
-  } | null>(null);
-  // The forecast follows the budget month, even if a line below it has
-  // already switched to its account's next month. Include any rollover in
-  // the editor's comparison, as Plan does.
-  const progress =
-    override &&
-    (summary.monthLines ?? summary.lines).find(
-      (row) => row.lineId === override.line.id && row.month === override.month,
-    );
-  const account =
-    detail && typeof detail === "object"
-      ? accountPages?.pages.find((a) => a.id === detail.accountId)
-      : null;
-  const detailView = account
-    ? accountBreakdown(account)
-    : detail === "accounts" && accountPages
-      ? accountsBreakdown(accountPages)
-      : detail === "pace"
-        ? forecast?.pace
-        : detail === "figure" || detail === "adjust"
-          ? forecast?.breakdown
-          : null;
-  const closeDetail = () => setDetail(null);
-  const upcoming = kind === "closed" ? [] : upcomingItems(summary.due);
-  const unplanned = unplannedView(summary.unplanned);
-
-  // ---- validate and skip ----
-
-  const validate = async (item: DueItem, body: ValidateBody) => {
-    const line = lineOf(item.lineId as Id);
-    changed();
-    const validated = await api
-      .dueValidate({
-        body: {
-          lineId: item.lineId,
-          month: item.month,
-          amount: body.amount,
-          date: body.date as DueItem["dueDate"],
-          accountId: body.accountId,
-          // One id per _Valider_ form: a retry after a lost answer gets the
-          // transaction the first call made, not a second one.
-          transactionId: body.transactionId,
-        },
-      })
-      .catch((error: unknown) => {
-        if (!mayHaveLanded(error)) unchanged();
-        throw error;
-      });
-    // A retry may find the first try's row: rewrite it with the form's
-    // values if the user changed them in between (wave 3c decision).
-    const correction = validateCorrection(validated.transaction, body);
-    const { transaction } = correction
-      ? await api.transactionsUpsert({
-          params: { id: validated.transaction.id },
-          body: correction,
-        })
-      : validated;
-    setValidating(null);
-    setConfirmed((s) => new Set(s).add(dueKey(item)));
-    snackbar.show(dueValidatedMessage(line?.name ?? "", transaction.amount), {
-      label: HOME_COPY.undo,
-      onAction: () => {
-        changed();
-        void api.transactionsDelete({ params: { id: transaction.id } }).then(
-          () => {
-            setConfirmed((s) => {
-              const next = new Set(s);
-              next.delete(dueKey(item));
-              return next;
-            });
-          },
-          (error) => {
-            unchanged();
-            snackbar.show(apiErrorMessage(error));
-          },
-        );
-      },
-    });
-  };
-
-  const skip = async (item: DueItem) => {
-    const line = lineOf(item.lineId as Id);
-    changed();
-    try {
-      const { previous } = await api.dueSkip({
-        body: { lineId: item.lineId, month: item.month },
-      });
-      snackbar.show(dueSkippedMessage(line?.name ?? ""), {
-        label: HOME_COPY.undo,
-        onAction: () => {
-          changed();
-          void restoreOverrides(api, [
-            { lineId: item.lineId, month: item.month, amount: previous },
-          ]).catch((error) => {
-            unchanged();
-            snackbar.show(apiErrorMessage(error));
-          });
-        },
-      });
-    } catch (error) {
-      // The skip may have landed with its leader tab gone: the row leaves
-      // with the store's next change, so the hero still speaks it then.
-      if (!mayHaveLanded(error)) unchanged();
-      snackbar.show(apiErrorMessage(error));
-    }
-  };
-
-  // The restart confirmed on its step, said here with _Annuler_ (owner round
-  // 4, design §1.5): undone, the month has its old figure back.
-  const undoRestart = async () => {
-    changed();
-    try {
-      await run({ type: "month.undoRestart" });
-    } catch (error) {
-      if (!mayHaveLanded(error)) unchanged();
-      snackbar.show(apiErrorMessage(error));
-    }
-  };
+  const writes = useHomeWrites(data, { onChanged, onUnchanged });
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, as Home opens
   useEffect(() => {
-    if (!takeRestarted()) return;
-    snackbar.show(FIRST_MONTH_COPY.restarted, {
-      label: FIRST_MONTH_COPY.undo,
-      onAction: () => void undoRestart(),
-    });
+    if (takeRestarted()) writes.sayRestarted();
   }, []);
 
-  const openValidate = (item: DueItem) => {
-    const line = lineOf(item.lineId as Id);
-    if (!line) return;
-    const view = upcomingView(item, line, today);
-    setValidating({
-      item,
-      line: {
-        id: line.id as Id,
-        name: line.name,
-        defaultAccountId: (line.defaultAccountId ?? null) as Id | null,
-      },
-      title: view.validateSpoken,
-      // A pot-paid bill: the server pays it from the line's pot.
-      pot: data.pots.find((p) => p.id === line.paidFromPotId) ?? null,
+  // ---- what waits ----
+
+  const { device, tipSeen, putOff } = useHomeDevice(month);
+  // One object per slip and per reading: a slip saved stays away until the
+  // list is read again (`stillDone`).
+  const slips = useMemo(
+    () => slipsView({ ...objects.slips, ...device }).all,
+    [objects.slips, device],
+  );
+  const read = useSheet<ReadSheet>();
+  const ask = useSheet<AskSheet>();
+  // Who waits for what the second sheet asks: `true` once saved, `false`
+  // when it was closed.
+  const answer = useRef<((saved: boolean) => void) | null>(null);
+  const answered = (saved: boolean) => {
+    answer.current?.(saved);
+    answer.current = null;
+    ask.close();
+  };
+  const askFor = (sheet: AskSheet) =>
+    new Promise<boolean>((resolve) => {
+      answer.current = resolve;
+      ask.show(sheet);
     });
+  const cover = (key: string): Promise<boolean> | undefined => {
+    const offer = data.moves[key];
+    return offer && askFor({ kind: "cover", view: coverView(offer, data) });
+  };
+  const validate = (id: Id, of: string): Promise<boolean> | undefined => {
+    const item = summary.due.find((d) => d.lineId === id && d.month === of);
+    return item && askFor({ kind: "bill", item });
+  };
+  const transferOf = (id: Id) =>
+    data.pendingTransfers.find((transfer) => transfer.id === id);
+
+  const act = (slip: HomeSlip): Promise<boolean> | undefined => {
+    const { action } = slip;
+    switch (action.kind) {
+      case "validate":
+        return validate(action.lineId, action.month);
+      case "cover":
+        return cover(HERO_MOVE);
+      case "tip":
+        tipSeen(action.tip);
+        return Promise.resolve(true);
+      case "transfer": {
+        const transfer = transferOf(action.id);
+        return transfer && writes.transferDone(transfer).then(() => true);
+      }
+      case "restart":
+        router.push("/setup/already");
+        break;
+      case "close":
+        router.push(closeHref(action.month));
+        break;
+      case "checkIn":
+        router.push(checkInBannerTarget(action.week).href);
+        break;
+    }
+    return undefined;
+  };
+
+  // The last one saved from _À faire_: the list closes, and the focus goes to
+  // the figure, as it does from the stack.
+  const { open: readOpen, shown: reading, close: closeRead } = read;
+  const emptied = readOpen && reading?.kind === "todo" && slips.length === 0;
+  const toFigure = useRef(false);
+  useEffect(() => {
+    if (!emptied) return;
+    toFigure.current = true;
+    closeRead();
+  }, [emptied, closeRead]);
+  // A closing sheet gives the focus back to what opened it (its own effect
+  // runs before this one); gone with what was saved, the figure takes it.
+  useEffect(() => {
+    if (readOpen || ask.open || reading === null) return;
+    const lost = document.activeElement === document.body;
+    if (toFigure.current || lost) figure.current?.focus();
+    toFigure.current = false;
+  }, [readOpen, ask.open, reading]);
+
+  /** Out of a sheet: closed first, so Back finds Home without it. */
+  const leave = (href: string) => {
+    read.close();
+    router.push(href);
+  };
+  const quietly = (write: Promise<unknown>) => void write.catch(writes.say);
+
+  const onTicket = (ticket: TicketView, choice: TicketChoice) => {
+    if (!read.close()) return;
+    const { lineId, month: of } = ticket;
+    if (choice.kind === "edit") router.push(planLineHref(lineId, of, current));
+    else if (choice.kind === "skip")
+      quietly(writes.skip({ lineId, month: of }));
+    else void validate(lineId, of);
+  };
+  const onSlip = (slip: HomeSlip, choice: SlipChoice) => {
+    if (!read.close()) return;
+    const { action } = slip;
+    if (choice.kind === "later") putOff(slip.id, choice.forGood === true);
+    else if (action.kind === "validate") {
+      const { lineId, month: of } = action;
+      if (choice.kind === "edit")
+        router.push(planLineHref(lineId, of, current));
+      else quietly(writes.skip({ lineId, month: of }));
+    } else if (action.kind === "transfer") {
+      const transfer = transferOf(action.id);
+      if (transfer)
+        quietly(
+          writes.transferIgnore(transfer, data.ignored[transfer.id] ?? ""),
+        );
+    }
+  };
+  const onBar = (id: Id, action: BarAction) => {
+    if (action.kind === "cover") void cover(id);
+    else if (action.kind === "add") router.push(`/add?line=${id}`);
+    else {
+      const of = summary.lines.find((p) => p.lineId === id)?.month ?? month;
+      router.push(lineActivityHref(id, of));
+    }
+  };
+  const openAccount = (id: Id) => {
+    const view = objects.accounts?.sheets[id];
+    if (view) read.show({ kind: "account", id, view });
   };
 
   // ---- render ----
 
-  const linesId = "home-lines";
-  const upcomingId = "home-upcoming";
+  const { accounts, tickets, pots, lines } = objects;
+  const { pace, opens } = objects.figure;
+  const pages: PocketPage[] = [
+    {
+      id: "rest",
+      name: objects.figure.label,
+      content: (
+        <>
+          <FigureButton
+            view={objects.figure}
+            month={month}
+            answer={summary}
+            announcement={voice.said}
+            buttonRef={figure}
+            onOpen={
+              opens === "close"
+                ? () => router.push(closeHref(month))
+                : () => read.show({ kind: "rest" })
+            }
+          />
+          {pace ? (
+            <PaceRow
+              view={pace}
+              onOpen={
+                kind === "current"
+                  ? () => read.show({ kind: "pace" })
+                  : undefined
+              }
+            />
+          ) : null}
+        </>
+      ),
+    },
+  ];
+  if (accounts)
+    pages.push({
+      id: "accounts",
+      name: OBJECTS_COPY.accounts,
+      content: (
+        <PocketAccountRows
+          rows={accounts.rows}
+          note={accounts.rowsNote}
+          onOpen={openAccount}
+        />
+      ),
+    });
+  const aside = tickets !== null || accounts !== null || pots !== null;
 
   return (
-    <div className="mx-auto w-full px-4 medium:max-w-160 medium:pb-24 medium:px-6 expanded:px-8 min-[68.75rem]:max-w-none">
-      {/* No `lateChange`: Home says _Modifié après clôture_ once, in the
-          hero's status line (wave 3c); Plan and Activity keep the note. */}
+    <div className="mx-auto w-full max-w-143 px-4 medium:px-4 medium:pb-12 expanded:max-w-264 expanded:px-8">
+      {/* No `lateChange`: the pocket says _Modifié après clôture_ itself. */}
       <HomeHeader
         nav={{
           month,
           current,
-          today,
+          today: data.today,
           rules: data.rules,
           min: data.months[0]?.month ?? month,
           max: data.months.at(-1)?.month ?? month,
@@ -371,80 +334,42 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         }
       />
 
-      <div className="mt-2 flex flex-col gap-8 medium:mt-0 min-[68.75rem]:grid min-[68.75rem]:grid-cols-[minmax(0,40rem)_22.5rem] min-[68.75rem]:items-start large:grid-cols-[minmax(0,40rem)_25rem]">
-        <div className="@container/main min-w-0">
-          <HomeBanner
-            restart={data.restart}
-            pending={data.pendingTransfers}
-            pots={data.pots}
-            monthToClose={data.monthToClose}
-            checkIn={summary.checkIn}
-            one={data.pendingOne}
-            today={data.today}
-          >
-            <HeroCard
-              view={hero}
-              forecast={forecast}
-              breakdown={breakdown}
-              month={month}
-              announcement={voice.said}
-              answer={summary}
-              onDetail={setDetail}
-              link={closeHeroLink(kind, month, data.monthOver)}
-              aheadLink={kind === "future"}
-              accounts={
-                accountPages ? (
-                  <HomePages
-                    pages={accountPages.pages}
-                    onOpen={(accountId) => setDetail({ accountId })}
-                    onRecap={() => setDetail("accounts")}
-                  />
-                ) : null
-              }
-            />
-          </HomeBanner>
+      <div
+        className={cx(
+          aside
+            ? "expanded:grid expanded:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] expanded:gap-x-11"
+            : "expanded:max-w-135",
+        )}
+      >
+        <div className="min-w-0">
+          <Pocket
+            look={
+              kind === "current"
+                ? "current"
+                : kind === "future"
+                  ? "future"
+                  : "past"
+            }
+            slips={
+              <SlipStack
+                slips={slips}
+                onAct={act}
+                asks={asks}
+                tall={isTip}
+                onMore={(slip) => read.show({ kind: "slip", slip })}
+                onAll={() => read.show({ kind: "todo" })}
+                focusNext={figure}
+              />
+            }
+            pages={pages}
+          />
 
-          <section aria-labelledby={linesId} className="mt-5">
-            <SectionTitle id={linesId}>{HOME_COPY.sections.lines}</SectionTitle>
-            {summary.lines.length > 0 || unplanned.visible ? (
-              <ul className="-mx-4 flex flex-col gap-2">
-                {summary.lines.map((progress) => {
-                  const line = lineOf(progress.lineId as Id);
-                  if (!line) return null;
-                  const view = lineProgressView(progress, line, {
-                    home: true,
-                    kind: data.lineKinds[progress.lineId as Id] ?? kind,
-                    month: progress.month,
-                    shown: month,
-                  });
-                  return (
-                    <HomeLineRow
-                      key={progress.lineId}
-                      line={line}
-                      group={groupOf(line.groupId as Id)}
-                      view={view}
-                      month={progress.month}
-                      href={lineHref(line, progress.month)}
-                      onMove={
-                        view.move !== null && data.moves[progress.lineId]
-                          ? () => openMove(progress.lineId)
-                          : null
-                      }
-                    />
-                  );
-                })}
-                {unplanned.visible ? (
-                  <UnplannedRow
-                    view={unplanned}
-                    href={unplannedActivityHref(month)}
-                  />
-                ) : null}
-              </ul>
-            ) : null}
-            {summary.lines.length > 0 ? null : (
+          <Section title={OBJECTS_COPY.lines}>
+            {lines.bars.length === 0 ? (
               <EmptyState
                 variant="section"
-                title={HOME_COPY.noLines}
+                title={OBJECTS_COPY.noLines}
+                className="mb-2"
                 action={
                   <Button
                     variant="text"
@@ -452,149 +377,79 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                     href="/plan?line=new"
                     className="-ms-3"
                   >
-                    {HOME_COPY.addLine}
+                    {OBJECTS_COPY.addLine}
                   </Button>
                 }
               />
-            )}
-          </section>
+            ) : null}
+            <SpendingBars
+              // Another month has its own bars: none of them starts open.
+              key={month}
+              bars={lines.bars}
+              unplanned={lines.unplanned}
+              onAction={onBar}
+            />
+          </Section>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-8">
-          {kind === "closed" ? null : (
-            <section aria-labelledby={upcomingId}>
-              <SectionTitle id={upcomingId}>
-                {HOME_COPY.sections.upcoming}
-              </SectionTitle>
-              {kind === "current" && upcoming.length > 0 ? (
-                <p className="pb-2 text-body-medium text-on-surface-variant">
-                  {HOME_COPY.upcomingNote}
-                </p>
-              ) : null}
-              {upcoming.length > 0 ? (
-                <ul className="-mx-4 flex flex-col">
-                  {upcoming.map((item) => {
-                    const line = lineOf(item.lineId as Id);
-                    if (!line) return null;
-                    const view = upcomingView(item, line, today, month);
-                    const editHref = planLineHref(
-                      line.id as Id,
-                      item.month,
-                      current,
-                    );
-                    const menu: MenuItem[] = [
-                      ...(view.validate && kind !== "future"
-                        ? [
-                            {
-                              label: HOME_COPY.validate,
-                              icon: "check" as const,
-                              onSelect: () => openValidate(item),
-                            },
-                          ]
-                        : []),
-                      {
-                        label: HOME_COPY.skip,
-                        icon: "event_busy",
-                        onSelect: () => void skip(item),
-                      },
-                      {
-                        label: HOME_COPY.editLine,
-                        icon: "edit",
-                        href: editHref,
-                      },
-                    ];
-                    return (
-                      <UpcomingRow
-                        key={`${item.lineId}-${item.month}`}
-                        line={line}
-                        group={groupOf(line.groupId as Id)}
-                        view={view}
-                        pot={upcomingPot(line, data.pots)}
-                        href={editHref}
-                        showValidate={kind !== "future"}
-                        confirmed={confirmed.has(dueKey(item))}
-                        anchor={`--due${item.lineId.replace(/-/g, "")}`}
-                        onValidate={() => openValidate(item)}
-                        menu={menu}
-                      />
-                    );
-                  })}
-                </ul>
-              ) : (
-                <p className="text-body-medium text-on-surface-variant">
-                  {HOME_COPY.nothingDue}
-                </p>
-              )}
-            </section>
-          )}
-        </div>
+        {aside ? (
+          <div className="min-w-0 expanded:[&>section:first-child]:-mt-1.5">
+            {tickets ? (
+              <Section title={OBJECTS_COPY.upcoming}>
+                <Tickets
+                  view={tickets}
+                  allHref="/ahead"
+                  onOpen={(ticket) => read.show({ kind: "ticket", ticket })}
+                />
+              </Section>
+            ) : null}
+            {accounts || pots ? (
+              <Section
+                title={OBJECTS_COPY.accounts}
+                note={accounts?.sectionNote}
+              >
+                {accounts ? (
+                  <div className="flex flex-col gap-(--spacing-object-gap)">
+                    <AccountPath
+                      view={accounts.path}
+                      onOpen={() => openAccount(accounts.path.id)}
+                    />
+                    {accounts.cards.length > 0 ? (
+                      <LevelCards cards={accounts.cards} onOpen={openAccount} />
+                    ) : null}
+                  </div>
+                ) : null}
+                {pots ? (
+                  <div className={accounts ? "mt-5" : undefined}>
+                    <FilledPockets
+                      pots={pots.pots}
+                      all={pots.all}
+                      allHref="/accounts"
+                      hrefOf={(pot) => potHref(pot.id)}
+                    />
+                  </div>
+                ) : null}
+              </Section>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
-      <Dialog
-        open={Boolean(detailView)}
-        title={detailView?.title ?? ""}
-        onClose={closeDetail}
-        actions={
-          <Button variant="text" onClick={closeDetail}>
-            Fermer
-          </Button>
-        }
-      >
-        {detailView ? (
-          <BreakdownRows
-            view={detailView}
-            month={month}
-            adjust={detail === "adjust"}
-            onMove={() => {
-              closeDetail();
-              openMove(HERO_MOVE);
-            }}
-            onOverride={(lineId, month) => {
-              const line = lineOf(lineId);
-              if (line) setOverride({ line, month });
-            }}
-          />
-        ) : null}
-      </Dialog>
-      {override ? (
-        <OverrideDialog
-          open
-          fixed
-          line={override.line}
-          month={override.month}
-          current={current}
-          plannedIn={progress ? () => progress.planned : undefined}
-          carriedIn={progress ? () => progress.carried : undefined}
-          rules={data.rules}
-          onClose={() => setOverride(null)}
-          onSave={async (month, amount) => {
-            changed();
-            try {
-              await api.lineOverridesPut({
-                params: { id: override.line.id, month },
-                body: { amount },
-              });
-              setOverride(null);
-              closeDetail();
-            } catch (error) {
-              if (!mayHaveLanded(error)) unchanged();
-              throw error;
-            }
-          }}
-        />
-      ) : null}
-      <ValidateDialog
-        target={validating}
-        today={today}
-        rules={data.rules}
-        accounts={data.accounts}
-        defaultAccountId={data.defaultAccountId}
-        onClose={() => setValidating(null)}
-        onValidate={(body) =>
-          validating ? validate(validating.item, body) : Promise.resolve()
-        }
+      <HomeSheets
+        data={data}
+        slips={slips}
+        read={read}
+        ask={ask}
+        writes={writes}
+        act={act}
+        asks={asks}
+        onReadClosed={read.close}
+        onAskClosed={() => answered(false)}
+        onSaved={() => answered(true)}
+        onAccount={(id) => leave(accountHref(id))}
+        onTicket={onTicket}
+        onSlip={onSlip}
       />
-      {move.dialog}
     </div>
   );
 }

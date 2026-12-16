@@ -19,7 +19,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { Button } from "@/ui/system/button";
 import { clockValue } from "@/ui/system/motion-clock";
 import { webSpring } from "@/ui/system/web-motion";
-import { orderSlips, slipAfter } from "./slip-logic";
+import { orderSlips, slipAfter, stillDone } from "./slip-logic";
 
 /**
  * What a slip's button does. A promise: the slip waits for it, `true` puts
@@ -62,15 +62,16 @@ function useSlipAct<T extends SlipView>(onAct: SlipAct<T>) {
 }
 
 /**
- * The slips saved here that their list still has: they are never drawn, nor
- * pressed, a second time. Gone from the list, one is forgotten: an _Annuler_
- * may bring it back.
+ * The slips saved here that their list still has as they were: they are never
+ * drawn, nor pressed, a second time. Gone from the list, or read again, one is
+ * forgotten: an _Annuler_ may bring it back, and `short` or `unsent` may still
+ * be true (`stillDone`).
  */
-function useDone(slips: readonly SlipView[]) {
-  const [done, setDone] = useState<readonly string[]>([]);
-  const kept = done.filter((id) => slips.some((s) => s.id === id));
+function useDone<T extends SlipView>(slips: readonly T[]) {
+  const [done, setDone] = useState<readonly T[]>([]);
+  const kept = stillDone(done, slips);
   if (kept.length < done.length) setDone(kept);
-  return [kept, (id: string) => setDone((ids) => [...ids, id])] as const;
+  return [kept, (slip: T) => setDone((all) => [...all, slip])] as const;
 }
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -119,12 +120,17 @@ export function SlipStack<T extends SlipView>({
   // What the next front slip does once it is drawn: rise from `from` px, and
   // take the focus.
   const next = useRef<{ from: number } | null>(null);
+  // The way down of the one put away: over once the next front one is drawn,
+  // which may be the same slip, still to do.
+  const went = useRef<Animation | null>(null);
   const frontId = front?.id ?? null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: each new front slip
   useLayoutEffect(() => {
     const move = next.current;
     if (!move || held) return;
     next.current = null;
+    went.current?.cancel();
+    went.current = null;
     const slip = root.current?.querySelector<HTMLElement>("[data-slip-front]");
     const target =
       slip?.querySelector<HTMLElement>("[data-slip-do]") ?? focusNext?.current;
@@ -148,10 +154,11 @@ export function SlipStack<T extends SlipView>({
           fill: "forwards",
         },
       );
+      went.current = down;
       await down.finished.catch(() => {});
     }
     next.current = { from: -6 };
-    setDone(slip.id);
+    setDone(slip);
     setHeld(null);
   };
   const press = async (slip: T) => {
@@ -276,7 +283,15 @@ export function SlipList<T extends SlipView>({
   const left = useRef<{ id: string; order: string[] } | null>(null);
   useLayoutEffect(() => {
     const from = left.current;
-    if (!from || ids.includes(from.id)) return;
+    if (!from || ids.includes(from.id)) {
+      // Still to do: its own button is there again, and kept the focus.
+      if (
+        from &&
+        slips.some((slip) => slip.id === from.id && !done.includes(slip))
+      )
+        left.current = null;
+      return;
+    }
     left.current = null;
     // Already on another slip: it stays there.
     if (root.current?.contains(document.activeElement)) return;
@@ -289,7 +304,7 @@ export function SlipList<T extends SlipView>({
   const press = (slip: T) =>
     act(slip, () => {
       left.current = { id: slip.id, order: ids };
-      setDone(slip.id);
+      setDone(slip);
     });
 
   return (

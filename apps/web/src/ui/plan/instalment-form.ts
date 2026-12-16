@@ -56,24 +56,29 @@ function loansGroup(groups: readonly Group[]): Group | undefined {
   return live.find((g) => key(g.name) === "prets") ?? live[0];
 }
 
+/** A purchase already tested: its price, how many payments, on which day. */
+export type InstalmentPrefill = { total: Cents; count: number; dueDay: number };
+
 export function emptyInstalmentForm({
   current,
   groups,
   defaultAccountId,
+  prefill,
 }: {
   current: MonthKey;
   groups: readonly Group[];
   defaultAccountId: string | null;
+  prefill?: InstalmentPrefill;
 }): InstalmentForm {
   return {
     name: "",
-    total: null,
+    total: prefill?.total ?? null,
     totalError: null,
     mode: "count",
-    count: "",
+    count: prefill ? String(prefill.count) : "",
     payments: [],
     firstMonth: current,
-    dueDay: "",
+    dueDay: prefill ? String(prefill.dueDay) : "",
     groupId: loansGroup(groups)?.id ?? "",
     accountId: defaultAccountId,
   };

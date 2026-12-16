@@ -168,7 +168,7 @@ export function AddButton({
   // What a screen reader and a keyboard learn of it: arrow up.
   const hint = second
     ? ({
-        "aria-description": OBJECTS_COPY.test,
+        "aria-description": OBJECTS_COPY.testHint,
         "aria-keyshortcuts": "ArrowUp",
       } as const)
     : undefined;

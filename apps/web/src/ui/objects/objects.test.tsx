@@ -94,7 +94,9 @@ it("PaceRow: one button, or text ahead", () => {
   expect(out.match(/<button/g)).toHaveLength(1);
   expect(out).toContain("19,53 €");
   expect(out).toContain("jusqu’à dimanche");
-  expect(html(<PaceRow view={ahead} />)).not.toContain("<button");
+  const text = html(<PaceRow view={ahead} />);
+  expect(text).not.toContain("<button");
+  expect(text).toContain(`>${ahead.spokenPlain.replace(SPACES, " ")}</span>`);
 });
 
 it("PocketAccountRows: every account is a button with its two amounts", () => {
@@ -146,6 +148,9 @@ describe("SpendingBars", () => {
     for (const bar of data.lines.bars)
       expect(out).toContain(`aria-label="${bar.spoken.replace(SPACES, " ")}"`);
   });
+  it("the name is 550", () => {
+    expect(out).toMatch(/font-\[550\][^>]*>Courses</);
+  });
   it("over: hatched, never red", () => {
     expect(out.match(/obj-hatch/g)).toHaveLength(1);
     expect(out).not.toMatch(/(bg|text)-error/);
@@ -166,6 +171,9 @@ describe("Tickets", () => {
   it("the last one leads to the months ahead", () => {
     expect(out).toContain('href="/ahead"');
     expect(out).toContain("Voir les mois à venir");
+    // It isn't a day: two rows are measured without it.
+    expect(out.match(/data-day=/g)).toHaveLength(tickets.days.length);
+    expect(out).not.toMatch(/<a [^>]*data-ticket/);
   });
 });
 

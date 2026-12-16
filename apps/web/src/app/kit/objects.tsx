@@ -56,8 +56,8 @@ type Open =
 
 const later = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-/** The kit's own names for the three answers a save can give. */
-type Save = "saves" | "slow" | "fails";
+/** The kit's own names for the answers a save can give; `stays`: saved, and still to do. */
+type Save = "saves" | "slow" | "fails" | "stays";
 
 export function ObjectsSections({ data }: { data: ObjectsData }) {
   const { month, accounts, tickets, lines, pots } = data;
@@ -78,11 +78,18 @@ export function ObjectsSections({ data }: { data: ObjectsData }) {
     const view = accounts?.sheets[id as keyof typeof accounts.sheets];
     if (view) show({ kind: "account", view });
   };
+  // Saved, and the list reads it again: a month still short.
+  const readAgain = (slip: SlipView) => (all: SlipView[]) =>
+    all.map((s) => (s.id === slip.id ? { ...s } : s));
   const act = async (slip: SlipView) => {
     setSaves((n) => n + 1);
     await later(save === "slow" ? 900 : 120);
     if (save === "fails") throw new Error("kit");
-    setSlips((all) => all.filter((s) => s.id !== slip.id));
+    setSlips(
+      save === "stays"
+        ? readAgain(slip)
+        : (all) => all.filter((s) => s.id !== slip.id),
+    );
     return true;
   };
   // A list that hears of the save a moment after it succeeded.
@@ -90,7 +97,12 @@ export function ObjectsSections({ data }: { data: ObjectsData }) {
     setSaves((n) => n + 1);
     await later(20);
     setTimeout(
-      () => setTodo((all) => all.filter((s) => s.id !== slip.id)),
+      () =>
+        setTodo(
+          save === "stays"
+            ? readAgain(slip)
+            : (all) => all.filter((s) => s.id !== slip.id),
+        ),
       600,
     );
     return true;
@@ -144,7 +156,7 @@ export function ObjectsSections({ data }: { data: ObjectsData }) {
           pages={pages(pace)}
         />
         <div className="mt-3 flex flex-wrap gap-2">
-          {(["saves", "slow", "fails"] as const).map((way) => (
+          {(["saves", "slow", "fails", "stays"] as const).map((way) => (
             <Button
               key={way}
               variant="text"

@@ -1,6 +1,7 @@
 // The Pocket objects on the web (docs/design/components/pocket-objects.md):
 // each draws a view from @pocket/shared and decides nothing of its own.
 export { AccountPath } from "./account-path";
+export { AmountEntry } from "./amount-entry";
 export { FigureButton } from "./figure";
 export { FilledPocket, FilledPockets } from "./filled-pocket";
 export { LevelCard, LevelCards } from "./level-card";

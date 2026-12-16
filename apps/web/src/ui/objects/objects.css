@@ -585,6 +585,12 @@
     font-feature-settings: var(--text-amount-entry--font-feature-settings);
   }
 
+  /* A bill's amount, in ink: it is. */
+  [data-ink] .obj-entry {
+    font-weight: var(--text-amount-entry--font-weight);
+    font-variation-settings: var(--text-amount-entry--font-variation-settings);
+  }
+
   /* What a month had (the dashes), and what would stay of it. */
   .obj-month {
     position: relative;

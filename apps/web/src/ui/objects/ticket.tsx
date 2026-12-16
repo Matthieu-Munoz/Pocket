@@ -178,12 +178,9 @@ export function Tickets({
             </ul>
           </li>
         ))}
-        <li data-day="" hidden={clipped} className="flex snap-start">
-          <Link
-            href={allHref}
-            data-ticket=""
-            className="obj-object flex rounded-medium"
-          >
+        {/* Not a day: two rows are measured without it. */}
+        <li hidden={clipped} className="flex snap-start">
+          <Link href={allHref} className="obj-object flex rounded-medium">
             <span className="obj-lift state-layer flex min-h-40 w-ticket flex-col items-center justify-center gap-1.5 rounded-medium p-3 text-center text-[0.9375rem]/[1.25rem] font-medium text-primary ring-[1.5px] ring-outline-variant ring-inset expanded:w-ticket-wrapped">
               <Icon name="calendar_view_month" />
               {OBJECTS_COPY.allMonths}

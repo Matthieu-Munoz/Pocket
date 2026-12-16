@@ -2,24 +2,34 @@
 // Home on the browser's store (local-first plan, Task WT1): the skeleton
 // until the store opens, then `homeBundle` for the month asked, recomputed
 // on every change of the records (a write here, another tab's, a pull).
-import { homeBundle, type IsoDateTime } from "@pocket/shared";
+import type { IsoDateTime } from "@pocket/shared";
 import { useEffect, useMemo, useState } from "react";
-import { StoreGated } from "@/local/gate";
+import { StoreGated, storeGate } from "@/local/gate";
 import {
   useBundle,
   useClockOffset,
   usePinnedToday,
+  useStoreActions,
+  useStoreSelect,
   useToday,
 } from "@/local/react";
 import { useAutomaticEntries } from "@/local/run";
 import { SettlingAmounts } from "@/ui/system/cross-fade";
 import { RowFades } from "@/ui/system/row-fades";
 import { watchHomeDay } from "./home-clock";
-import { homeDataFrom, homeMonthParam } from "./home-local";
+import { homeData, homeMonthParam } from "./home-data";
 import { HomeBeforeSetup, HomeScreen } from "./home-screen";
-import { HomeSkeleton } from "./home-skeleton";
+import { HomeFailed, HomeSkeleton } from "./home-skeleton";
 
 export function HomeRoute({ month }: { month: string | string[] | undefined }) {
+  // This browser holds nothing yet and the server doesn't answer: Home has
+  // its own words for it (home.md § States). A store that can't open keeps
+  // the gate's.
+  const unreachable = useStoreSelect(
+    (s) => storeGate(s.phase, s.sync) === "unreachable",
+  );
+  const { syncNow } = useStoreActions();
+  if (unreachable) return <HomeFailed onRetry={syncNow} />;
   return (
     <StoreGated fallback={<HomeSkeleton />}>
       {() => <HomeOnStore month={month} />}
@@ -45,7 +55,7 @@ function HomeOnStore({ month }: { month: string | string[] | undefined }) {
   const asked = homeMonthParam(month);
   useAutomaticEntries(today);
   const data = useBundle(
-    (state) => homeDataFrom(homeBundle(state, { today, month: asked, now })),
+    (state) => homeData(state, { today, month: asked, now }),
     [today, asked, now],
   );
   if (!data) return <HomeSkeleton />;

@@ -32,6 +32,7 @@ import {
   type InstalmentField,
   type InstalmentForm,
   type InstalmentMode,
+  type InstalmentPrefill,
   instalmentFormPreview,
   setInstalmentCount,
   setInstalmentMode,
@@ -54,6 +55,8 @@ export type InstalmentDialogProps = {
   groups: readonly Group[];
   accounts: readonly Account[];
   defaultAccountId: Id | null;
+  /** What _Tester un achat_ already knows of it. */
+  prefill?: InstalmentPrefill;
   onClose: () => void;
   /** The line made: the screen refreshes and selects it. */
   onSaved: (line: Line) => void;
@@ -79,6 +82,7 @@ function InstalmentDialogForm({
   groups,
   accounts,
   defaultAccountId,
+  prefill,
   onClose,
   onSaved,
 }: InstalmentDialogProps) {
@@ -88,7 +92,7 @@ function InstalmentDialogForm({
   // Once per dialog: a retry after a lost answer finds the same line.
   const [lineId] = useState<Id>(newId);
   const [initial] = useState(() =>
-    emptyInstalmentForm({ current, groups, defaultAccountId }),
+    emptyInstalmentForm({ current, groups, defaultAccountId, prefill }),
   );
   const [form, setForm] = useState<InstalmentForm>(initial);
   const [errors, setErrors] = useState<InstalmentErrors>({});

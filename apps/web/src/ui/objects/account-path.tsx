@@ -100,7 +100,13 @@ export function AccountPath({
     "obj-path flex w-full flex-col justify-between text-start text-on-surface";
   if (onReadDay)
     return (
-      <div className={box}>
+      <div
+        className={cx(
+          box,
+          // The slider is the whole drawing: the card shows its focus.
+          "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
+        )}
+      >
         {card}
         <input
           type="range"
