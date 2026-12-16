@@ -55,6 +55,8 @@ export function slipActions(
 export function ComptesPocket(props: ComptesPocketProps) {
   const { view, onCreateAccount } = props;
   const { lead, others, total, conclusion } = view.everyday;
+  const current =
+    view.detail?.kind === "account" ? view.detail.account.id : null;
   const { focusId, all } = view.slips;
   const router = useRouter();
   const [showAll, setShowAll] = useState(false);
@@ -98,11 +100,17 @@ export function ComptesPocket(props: ComptesPocketProps) {
     <>
       {lead ? (
         view.line ? (
-          <AccountDayReader lead={lead} line={view.line} focusNext={account} />
+          <AccountDayReader
+            lead={lead}
+            line={view.line}
+            focusNext={account}
+            chosen={current === lead.id}
+          />
         ) : (
           <Link
             href={accountHref(lead.id)}
             className={styles.fallback}
+            aria-current={current === lead.id ? "page" : undefined}
             ref={account}
           >
             <span className="sr-only">{lead.spoken}</span>

@@ -7,6 +7,9 @@
   color: inherit;
 }
 
+.lead[aria-current] {
+  background-color: color-mix(in srgb, var(--color-on-brand) 11%, transparent);
+}
 .name {
   display: grid;
   padding-inline-end: 1.5rem;

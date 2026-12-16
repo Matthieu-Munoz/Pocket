@@ -11,7 +11,14 @@ import {
   type PotWithBalance,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { ComptesRequest } from "@/app/(app)/accounts/comptes-request";
 import { apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
@@ -55,9 +62,23 @@ type Props = {
 
 type Archive = NonNullable<ReturnType<typeof archiveChoice>>;
 
+const wide = () => window.matchMedia("(min-width:1200px)");
+function subscribeWidth(notify: () => void) {
+  const width = wide();
+  width.addEventListener("change", notify);
+  return () => width.removeEventListener("change", notify);
+}
+
 export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
   const { page, loan, detail, missing } = request;
   const { view, bundle } = page;
+  // The list marks a selection only when the matching pane is visible.
+  const paired = useSyncExternalStore(
+    subscribeWidth,
+    () => wide().matches,
+    () => false,
+  );
+  const list = detail || paired ? view : { ...view, detail: null };
   const router = useRouter();
   const bar = useSnackbar();
   const { run, state } = useStoreWriter();
@@ -182,14 +203,14 @@ export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
         <div className={styles.list}>
           <div id={PENDING_ANCHOR} className={styles.anchor}>
             {renderPocket({
-              view,
+              view: list,
               onSheet: openSheet,
               onCreateAccount: newAccount,
               onPending: pending,
             })}
           </div>
           <ComptesSections
-            view={view}
+            view={list}
             openLoan={openLoan}
             focusLoan={loan}
             onToggleLoan={(id) => setLoan((open) => (open === id ? null : id))}

@@ -3086,9 +3086,9 @@
       "controls.button.cancel"
     ],
     "reason": "Keep the header menu, dialogs and existing undo. Select details without moving the default address.",
-    "evidence": "159 web tests plus 636 shared tests for commands and Comptes including a queued revision change. Offline Chrome confirmed retry, Undo, focus and immediate reduced changes on fixture ledger. Real router and VoiceOver pending.",
+    "evidence": "160 web tests. Chrome with fixture ledger marked the lead on resize at 1200 and 1440, cleared below 1200. Full and reduced slip checks and high contrast endpoints on previous build. Selection is still. Navigation, Safari and VoiceOver pending.",
     "area": "accounts",
-    "digest": "057187e86ca7a6d69103c23700f5ca2043161b79226ce8eaabb972289ad7c057"
+    "digest": "d75f036b2eeb2651f3d7108db029df75160643861a46511a3b8130f220c181eb"
   },
   "apps/mobile/src/ui/accounts/DatedRows.tsx": {
     "decision": "native",
@@ -3210,9 +3210,9 @@
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
     "reason": "Extend the shared path with a direct slider, pin and immediate release. No interpolated frames.",
-    "evidence": "8 reader tests. Chromium on a fixture ledger with high contrast showed an uncut 2 px ring at both ends and a full-strength dotted line at 320 (100% and 200%), 390 and 1440. Physical input, VoiceOver pending.",
+    "evidence": "160 web tests. Chrome with fixture ledger marked the lead on resize at 1200 and 1440, cleared below 1200. Full and reduced slip checks and high contrast endpoints on previous build. Selection is still. Navigation, Safari and VoiceOver pending.",
     "area": "accounts",
-    "digest": "c55659e78460631b2d3fcfe0e4d075497cd30e373f025ea6d3a6787906506ac3"
+    "digest": "3759939889eb8d03bcca573fc49216bca21f2f00b0a32ef20ce6890e14b49c9d"
   },
   "apps/web/src/ui/accounts/account-day-reader.tsx": {
     "decision": "extend",
@@ -3221,9 +3221,9 @@
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
     "reason": "Extend the shared path with a direct slider, pin and immediate release. No interpolated frames.",
-    "evidence": "8 reader tests. Chromium on a fixture ledger with high contrast showed an uncut 2 px ring at both ends and a full-strength dotted line at 320 (100% and 200%), 390 and 1440. Physical input, VoiceOver pending.",
+    "evidence": "160 web tests. Chrome with fixture ledger marked the lead on resize at 1200 and 1440, cleared below 1200. Full and reduced slip checks and high contrast endpoints on previous build. Selection is still. Navigation, Safari and VoiceOver pending.",
     "area": "accounts",
-    "digest": "ce0ed0f01f96425387fc720623dc0b9f1cea75e220fb5723d9991cc1ac7f6da3"
+    "digest": "e60ffe915bfe714ff6dccdbdc0372de8fc24967ef06e37ebaaba58799767d90c"
   },
   "apps/web/src/ui/accounts/comptes-pocket.module.css": {
     "decision": "reuse",
@@ -3236,9 +3236,9 @@
       "controls.button.cancel"
     ],
     "reason": "Use home.slips.put-away and home.slips.bring-forward inside the Hb stack. No travel before confirmation.",
-    "evidence": "Web 16 reader, pocket and screen tests and isolated Chromium. Hb rows still need link semantics and label alignment, and the sheet needs a completion hook.",
+    "evidence": "160 web tests. Chrome with fixture ledger marked the lead on resize at 1200 and 1440, cleared below 1200. Full and reduced slip checks and high contrast endpoints on previous build. Selection is still. Navigation, Safari and VoiceOver pending.",
     "area": "accounts",
-    "digest": "59c97cf665796679108f9a662316d31f58aaf0e2d55773c17a4a5bc87e6d2c29"
+    "digest": "cd1eff13235bede25e38d8a43fe7a4c800fbc3ec0b57e7ecadbf93cd2f280773"
   },
   "apps/web/src/ui/accounts/comptes-pocket.tsx": {
     "decision": "reuse",
@@ -3251,9 +3251,9 @@
       "controls.button.cancel"
     ],
     "reason": "Use home.slips.put-away and home.slips.bring-forward inside the Hb stack. No travel before confirmation.",
-    "evidence": "Web 16 reader, pocket and screen tests and isolated Chromium. Hb rows still need link semantics and label alignment, and the sheet needs a completion hook.",
+    "evidence": "160 web tests. Chrome with fixture ledger marked the lead on resize at 1200 and 1440, cleared below 1200. Full and reduced slip checks and high contrast endpoints on previous build. Selection is still. Navigation, Safari and VoiceOver pending.",
     "area": "accounts",
-    "digest": "052efb71dc879f1eb15e6cc8a22115b614934fde4a92bf8d3d3ba65d89e5c6d2"
+    "digest": "15972f44ec67afaee24162f72f3eb229176181a144213b7397d14dffbc4a6858"
   },
   "apps/mobile/src/ui/accounts/AccountDayReader.tsx": {
     "decision": "extend",

@@ -29,6 +29,7 @@ import { accountHref } from "./accounts-view";
 type Lead = NonNullable<ComptesView["everyday"]["lead"]>;
 type Props = {
   lead: Lead;
+  chosen?: boolean;
   line: DayLine;
   focusNext: RefObject<HTMLAnchorElement | null>;
 };
@@ -47,7 +48,7 @@ export function AccountDayReader(props: Props) {
   return <Reader key={range} {...props} />;
 }
 
-function Reader({ lead, line, focusNext }: Props) {
+function Reader({ lead, line, focusNext, chosen }: Props) {
   const gradient = useId();
   const diagram = useMemo(() => dayDrawing(line), [line]);
   const input = useRef<HTMLInputElement>(null);
@@ -156,6 +157,7 @@ function Reader({ lead, line, focusNext }: Props) {
       <Link
         href={accountHref(lead.id)}
         ref={focusNext}
+        aria-current={chosen ? "page" : undefined}
         className={cx(styles.lead, "state-layer focus-inset")}
       >
         <span className="sr-only">{lead.spoken}</span>

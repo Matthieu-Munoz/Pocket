@@ -94,3 +94,14 @@ it("opens a warning's account from the title, its suggested transfer from Virer 
   expect(p.onPending).not.toHaveBeenCalled();
   expect(render(low)).toContain(warning.title);
 });
+it("marks the lead only when it is also in the visible pane", () => {
+  const withPane = comptesRead(stateFromWorld(W), W.today, "lead");
+  const lead = withPane.everyday.lead;
+  if (!lead) throw Error("missing lead");
+  const selected = render(withPane).match(/<a [^>]*aria-current="page"[^>]*>/g);
+  expect(selected).toHaveLength(1);
+  expect(selected?.[0]).toContain(accountHref(lead.id));
+  expect(render({ ...withPane, detail: null })).not.toContain(
+    'aria-current="page"',
+  );
+});

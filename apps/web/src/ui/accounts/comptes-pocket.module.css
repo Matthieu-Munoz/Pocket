@@ -20,3 +20,14 @@
   overflow-wrap: anywhere;
   padding: 1.25rem var(--spacing-pocket-inset) 0.25rem;
 }
+
+@media (min-width: 1200px) {
+  .fallback[aria-current],
+  .rows a[aria-current] {
+    background-color: color-mix(
+      in srgb,
+      var(--color-on-brand) 11%,
+      transparent
+    );
+  }
+}
