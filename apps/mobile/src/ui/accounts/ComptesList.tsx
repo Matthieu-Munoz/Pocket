@@ -1,0 +1,241 @@
+import {
+  ACCOUNT_KIND_LABELS,
+  ApiError,
+  archiveChoice,
+  balancesAsOf,
+  type ComptesView,
+  comptesPage,
+  COMPTES_COPY as copy,
+  type Id,
+  type LocalState,
+} from "@pocket/shared";
+import { size, space } from "@pocket/tokens";
+import { type ReactNode, useCallback, useRef, useState } from "react";
+import { type ScrollViewInstance, StyleSheet, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useBundle } from "@/data/local-store";
+import { deviceToday } from "@/data/today";
+import { TitleHeader } from "../bars/Headers";
+import { PLAN_COPY } from "../plan/copy";
+import { FormError } from "../plan/FormError";
+import {
+  BAR_MENU_ANCHOR,
+  type MenuItem,
+  OverflowMenu,
+} from "../plan/OverflowMenu";
+import { ConfirmDialog } from "../plan/PlanDialogs";
+import { retryOpen, usePocketData } from "../plan/pocket-store";
+import { EmptyState } from "../pocket/EmptyState";
+import { Button } from "../system/Button";
+import { Screen, ScreenScrollView } from "../system/Screen";
+import { AccountSheet, type AccountSheetRequest } from "./AccountSheet";
+import { type PendingSaved, useAccountSave } from "./account-sheet-save";
+import { ComptesSections, type ComptesSectionsProps } from "./ComptesSections";
+import {
+  openArchived,
+  openEditAccount,
+  openNewAccount,
+  openNewPot,
+} from "./routes";
+import { useComptesRequest, useLoanBack } from "./useComptesRequest";
+
+export type ListPocketProps = {
+  view: ComptesView;
+  onSheet: (sheet: AccountSheetRequest) => void;
+  onCreateAccount: () => void;
+  onSaved: PendingSaved;
+  saved: { id: Id; action: "done" | "ignore" } | null;
+};
+type ListProps = Pick<ComptesSectionsProps, "renderPot" | "renderBar"> & {
+  renderPocket: (p: ListPocketProps) => ReactNode;
+  loading: ReactNode;
+};
+type Archive = NonNullable<ReturnType<typeof archiveChoice>>;
+
+export function ComptesList({
+  renderPot,
+  renderBar,
+  renderPocket,
+  loading,
+}: ListProps) {
+  const { top } = useSafeAreaInsets();
+  const today = deviceToday();
+  const { data, failed } = usePocketData(today);
+  const scroll = useRef<ScrollViewInstance | null>(null);
+  const [pending, setPending] = useState<Id>();
+  const [open, setOpen] = useState<Id | null>(null);
+  const [focus, setFocus] = useState<Id | null>(null);
+  const [menu, setMenu] = useState<"add" | "kinds" | null>(null);
+  const [sheet, setSheet] = useState<AccountSheetRequest | null>(null);
+  const [saved, setSaved] = useState<ListPocketProps["saved"]>(null);
+  const [ask, setAsk] = useState<Archive | null>(null);
+  const read = useCallback(
+    (state: LocalState) => comptesPage(state, today, undefined, pending),
+    [today, pending],
+  );
+  const page = useBundle(read);
+  const view = page?.view;
+  const remove = useAccountSave<Archive>(
+    async (store, choice) => {
+      const answer = await store.run(choice.save);
+      if ("error" in answer)
+        throw new ApiError(400, answer.error, answer.message);
+      if (!answer.writes.length) return null;
+      return { message: choice.saved, undo: choice.undo, quiet: true };
+    },
+    () => {
+      setOpen(null);
+      setFocus(null);
+    },
+  );
+  const ids = view
+    ? (view.debts?.rows.filter((d) => d.kind === "loan").map((d) => d.id) ?? [])
+    : null;
+  useComptesRequest(ids, (request) => {
+    const loan = request.kind === "loan" ? request.id : null;
+    setFocus(loan);
+    setOpen(loan);
+    setPending(request.kind === "pending" ? request.id : undefined);
+    if (!loan) scroll.current?.scrollTo({ y: 0, animated: false });
+  });
+  useLoanBack(!!open && !sheet && !ask && !menu, () => {
+    setOpen(null);
+    setFocus(null);
+  });
+  const onSaved = useCallback<PendingSaved>(
+    (id, action) => setSaved({ id, action }),
+    [],
+  );
+  const kinds = () => setMenu("kinds");
+  const add: MenuItem[] = [
+    { label: copy.newAccount, onPress: kinds },
+    { label: copy.newPot, onPress: () => openNewPot() },
+    { label: copy.newLoan, onPress: () => openNewAccount("loan") },
+  ];
+  const types = (["current", "savings", "mealVoucher", "cash"] as const).map(
+    (kind) => ({
+      label: ACCOUNT_KIND_LABELS[kind],
+      onPress: () => openNewAccount(kind),
+    }),
+  );
+  const header = (
+    <TitleHeader
+      title={copy.title}
+      subtitle={balancesAsOf(today)}
+      sync={data}
+      actions={
+        <View style={styles.add}>
+          <Button
+            label={copy.add}
+            icon="add"
+            variant="tonal"
+            onPress={() => setMenu("add")}
+            disabled={!view}
+          />
+        </View>
+      }
+    />
+  );
+  return (
+    <GestureHandlerRootView style={styles.screen}>
+      <Screen header={header} tab="accounts">
+        {page && view ? (
+          <ScreenScrollView
+            ref={(node) => {
+              scroll.current = node;
+            }}
+            contentContainerStyle={styles.content}
+          >
+            {renderPocket({
+              view,
+              onSheet: setSheet,
+              onSaved,
+              saved,
+              onCreateAccount: kinds,
+            })}
+            <ComptesSections
+              view={view}
+              openLoan={open}
+              focusLoan={focus}
+              onToggleLoan={(id) => {
+                setFocus(null);
+                setOpen((active) => (active === id ? null : id));
+              }}
+              onCreatePot={openNewPot}
+              onSheet={setSheet}
+              onEditLoan={openEditAccount}
+              onDeleteLoan={(id) =>
+                setAsk(archiveChoice(page.bundle, "loan", id))
+              }
+              renderPot={renderPot}
+              renderBar={renderBar}
+            />
+            {remove.error ? (
+              <FormError
+                message={remove.error.message}
+                onRetry={remove.retry}
+              />
+            ) : null}
+            {view.archives ? (
+              <View style={styles.archive}>
+                <Button
+                  label={copy.archived}
+                  variant="text"
+                  tone="muted"
+                  onPress={openArchived}
+                />
+              </View>
+            ) : null}
+          </ScreenScrollView>
+        ) : failed ? (
+          <EmptyState
+            icon="error"
+            title={PLAN_COPY.storeFailed}
+            action={
+              <Button
+                variant="text"
+                label={PLAN_COPY.retry}
+                onPress={retryOpen}
+              />
+            }
+          />
+        ) : (
+          loading
+        )}
+      </Screen>
+      <OverflowMenu
+        key={menu}
+        open={!!menu}
+        anchor={[BAR_MENU_ANCHOR, { top: top + size.monthHeader }]}
+        onClose={() => setMenu(null)}
+        groups={[menu === "kinds" ? types : add]}
+      />
+      {ask ? (
+        <ConfirmDialog
+          title={[ask.question, ask.detail].filter(Boolean).join(" ")}
+          confirm={ask.confirm}
+          cancel={copy.undo}
+          onClose={() => setAsk(null)}
+          onConfirm={() => {
+            setAsk(null);
+            void remove.submit(ask);
+          }}
+        />
+      ) : null}
+      {sheet ? (
+        <AccountSheet
+          request={sheet}
+          onClose={() => setSheet(null)}
+          onPendingSaved={onSaved}
+        />
+      ) : null}
+    </GestureHandlerRootView>
+  );
+}
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  content: { paddingHorizontal: space[4], paddingBottom: space[8] },
+  add: { marginEnd: space[3] },
+  archive: { alignSelf: "flex-start", marginTop: space[4] },
+});

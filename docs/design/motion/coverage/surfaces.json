@@ -3092,5 +3092,22 @@
     "evidence": "20 new detail and dated row tests pass including stepper, retry and stale line. Pending integrated level and device review.",
     "area": "accounts",
     "digest": "0dedaff96ff5fba8c23f17f7221a28ac67e3e2f72bed864b43a4e52f62800f0a"
+  },
+  "apps/mobile/src/ui/accounts/ComptesList.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.menu.choose-account-pocket-or-loan-from-ajouter",
+      "accounts.loan.open-in-place",
+      "accounts.dialog.archive-an-account-or-pocket",
+      "accounts.insert.restore-from-comptes-archives",
+      "controls.button.press",
+      "controls.button.cancel",
+      "controls.snack.undo-a-recent-change",
+      "controls.retry.retry-a-failed-request"
+    ],
+    "reason": "Use the native menu and confirmation. A loan captures Back only when the page is focused and no dialog is open.",
+    "evidence": "Four live Android list tests cover failed store, retry, confirmation and list requests. Physical Back and visual checks pending.",
+    "area": "accounts",
+    "digest": "3ec7f7de7537968653c2fbe9527920361399cb5c9b4ee44529653c80b0649be6"
   }
 }
