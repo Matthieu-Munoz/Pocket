@@ -24,6 +24,7 @@ export * from "./ui/accounts";
 export * from "./ui/checkin";
 // Lane close-shared (phase 5): the wording of a month close and of the months ahead.
 export * from "./ui/close";
+export { archiveChoice } from "./ui/comptes/archive";
 export { COMPTES_COPY } from "./ui/comptes/copy";
 export type { Selection as ComptesSelection } from "./ui/comptes/overview";
 export {

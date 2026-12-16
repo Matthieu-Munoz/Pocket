@@ -358,6 +358,8 @@ Locked with the owner on 16 December 2026; behaviour in [screens/accounts.md](sc
 | A goal month that passed | _Il manquait 300 € en juin_, _Objectif de juin dépassé de 120 €_                                                                |
 | Gone elsewhere           | _Ce compte n’existe plus_, _Cette poche n’existe plus_, _Ce virement n’est plus à faire_                                        |
 
+For a loan, _Supprimer le prêt [nom] ?_, _Le prêt sera archivé._ and, with a live payment line, _Sa mensualité reste dans ton plan._ The action archives the loan and preserves its history and payment schedule.
+
 For confirmation, _Archiver le compte [nom] ?_, _Archiver la poche [nom] ?_, then _Poche archivée_. Spoken states include _Visible à l’accueil_ and _Masqué à l’accueil_. At a limit, the disabled buttons are _Diminuer le montant mensuel_ and _Augmenter le montant mensuel_. If the selected line was removed, _Cette ligne n’existe plus_.
 
 **Sheets**
