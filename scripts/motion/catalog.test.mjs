@@ -120,7 +120,7 @@ test("month calculation uses the large loader and keeps Compose ownership", () =
 
 test("Comptes shares Home's saved slip and inline bar, keeping detail for accounts and pots", () => {
   const catalogue = load();
-  const entry = (id) => resolve(catalogue, "accounts." + id);
+  const entry = (id) => resolve(catalogue, `accounts.${id}`);
   for (const [id, preview] of [
     ["ink.cest-fait", "slip"],
     ["loan.open-in-place", "lineOpen"],

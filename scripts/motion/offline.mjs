@@ -78,18 +78,34 @@ try {
     assert.equal(await slider.getAttribute("aria-valuenow"), "0");
     await page.mouse.move(0, 0);
     assert.equal(await slider.getAttribute("aria-valuenow"), "0");
-    const pot = page.locator("#sample-laterLevel .trialText");
-    await pot.getByRole("button", { name: "Augmenter" }).click();
+    await slider.click({ position: { x: 8, y: 20 } });
     assert.equal(await slider.getAttribute("aria-valuenow"), "1");
-    assert.match(await pot.innerText(), /2.880 € en juin/);
-    const durations = await page
-      .locator("#sample-laterLevel .trialPot div")
-      .evaluate((node) =>
-        node.getAnimations().map((a) => a.effect.getTiming().duration),
-      );
+    const box = await slider.boundingBox();
+    assert(box);
+    await page.mouse.move(box.x + 8, box.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 10, box.y + 20, { steps: 5 });
+    assert.equal(await slider.getAttribute("aria-valuenow"), "3");
+    await page.mouse.up();
+    assert.equal(await slider.getAttribute("aria-valuenow"), "1");
+    await slider.click({ position: { x: 8, y: 20 } });
+    const pot = page.locator("#sample-laterLevel .trialText");
+    await pot.locator("button").first().focus();
+    const durations = await pot
+      .getByRole("button", { name: "Augmenter" })
+      .evaluate((button) => {
+        button.click();
+        return button
+          .closest(".trial")
+          .querySelector(".trialPot div")
+          .getAnimations()
+          .map((a) => a.effect.getTiming().duration);
+      });
+    assert.equal(await slider.getAttribute("aria-valuenow"), "1");
+    assert.match(await pot.textContent(), /2.880 € en juin/);
     assert.deepEqual(durations, reduced ? [] : [250]);
     await pot.getByRole("button", { name: "Réduire" }).click();
-    assert.match(await pot.innerText(), /2.820 € en juin/);
+    assert.match(await pot.textContent(), /2.820 € en juin/);
   }
   await checkAccounts(false);
   assert.deepEqual(await replay(), expected);
