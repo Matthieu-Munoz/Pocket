@@ -25,6 +25,7 @@ import { newestFirst } from "../../views/rows";
 import { type HistorySubject, transferHistoryText } from "../history";
 import { dayWords } from "../home";
 import { rowName } from "../row-name";
+import { withDe } from "../schedule";
 
 function short(day: IsoDate, today: IsoDate) {
   if (day === today) return "aujourd’hui";
@@ -126,7 +127,7 @@ export function movementName(
   if (tx.type === "transfer") {
     const month = b.leftovers[tx.id];
     const leftover = month
-      ? `reste de ${monthName(parseMonthKey(month)[1], "long")}`
+      ? `reste ${withDe(monthName(parseMonthKey(month)[1], "long"))}`
       : null;
     const into =
       subject.kind === "pot"

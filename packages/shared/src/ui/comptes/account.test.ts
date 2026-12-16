@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { addDays, type IsoDate } from "../../domain/primitives";
+import { addDays, type IsoDate, type MonthKey } from "../../domain/primitives";
 import {
   exampleWorld as W,
   exampleIds as X,
@@ -125,4 +125,19 @@ it("distinguishes leftover money from an ordinary deposit on both sides", () => 
   expect(
     savings.rows.find((r) => r.id === X.transactions.virementVoyage)?.label,
   ).toBe("Voyage");
+});
+
+it("elides de before août in leftover history", () => {
+  const august = {
+    ...b,
+    leftovers: {
+      [X.transactions.virementResteNovembre]: "2026-08" as MonthKey,
+    },
+  };
+  const history = datedHistory(
+    { kind: "pot", id: X.pots.voyage },
+    transactionsOf(state),
+    august,
+  );
+  expect(history.rows[0]?.label).toBe("Reste d’août");
 });
