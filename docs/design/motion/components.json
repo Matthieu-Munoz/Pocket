@@ -569,5 +569,13 @@
       "android": "apps/mobile/src/ui/system/AddButton.tsx"
     },
     "rules": "Today's Add and its tooltip."
+  },
+  "AccountLine": {
+    "guide": "components/pocket-objects.md#account-line",
+    "owners": {
+      "web": "apps/web/src/ui/accounts/accounts-screen.tsx",
+      "android": "apps/mobile/src/ui/accounts/ComptesScreen.tsx"
+    },
+    "rules": "Comptes hosts the reader. Register the shared path owners when the parts land."
   }
 }

@@ -26,7 +26,8 @@
     {
       "id": "ink",
       "title": "Pencil to ink",
-      "trigger": "Confirm the transfer",
+      "trigger": "Confirm a planned payment",
+      "note": "Step in the payment flow. Comptes puts its transfer slip away instead.",
       "scope": "",
       "status": "approved",
       "curve": "standard",
@@ -132,6 +133,34 @@
       "haptic": "none",
       "reduced": "The details appear and leave at final height.",
       "note": "The bar never changes height, place or length by opening. The page keeps its scroll position."
+    },
+    {
+      "id": "readDay",
+      "title": "Read a day",
+      "trigger": "Drag horizontally, tap or use the keyboard",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "durationMs": 0,
+      "proposal": "The marker follows the chosen point without delay. Release a drag to return to today. Tap to keep a reading.",
+      "states": ["Today", "Reading", "Pinned", "Today"],
+      "components": ["AccountLine"],
+      "haptic": "none",
+      "reduced": "Track directly and return immediately. No interpolation."
+    },
+    {
+      "id": "laterLevel",
+      "title": "A pot’s later level",
+      "trigger": "Change the monthly amount",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "durationMs": 250,
+      "proposal": "Only the pale projected level rises or falls over 250 ms, behind the actual fill. The estimate changes immediately.",
+      "states": ["Saved amount", "Trial", "Another trial"],
+      "components": ["FilledPocket"],
+      "haptic": "none",
+      "reduced": "Set the projected level immediately."
     }
   ]
 }

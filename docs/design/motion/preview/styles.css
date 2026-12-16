@@ -2877,3 +2877,78 @@ html {
   border-radius: 3px 3px 0 0;
   background: var(--sub);
 }
+
+.readPocket {
+  padding: 16px 14px 22px;
+  color: white;
+  background: #3947e6;
+  border-radius: 16px 16px 50% 50% / 16px 16px 26px 26px;
+}
+.readPocket strong {
+  display: block;
+  font-size: 30px;
+}
+.readPocket [role="slider"] {
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.readPocket [role="slider"]:focus-visible {
+  outline: 2px solid white;
+}
+.readPocket svg {
+  width: 100%;
+  overflow: visible;
+  display: block;
+}
+.demo.trial {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.trialPot {
+  flex: 1 1 85px;
+  max-width: 128px;
+  position: relative;
+  height: 116px;
+  overflow: hidden;
+  color: #473709;
+  background: #fceec9;
+  border-radius: 16px 16px 50% 50% / 16px 16px 44px 44px;
+}
+.trialPot > * {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  text-align: center;
+}
+.trialPot div {
+  height: 94%;
+  background: #f1d27a73;
+}
+.trialPot i {
+  height: 60%;
+  background: #f1d27a;
+}
+.trialPot > :last-child {
+  bottom: 12px;
+  left: 0;
+}
+.trialText div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+.trialText .base {
+  width: 44px;
+  height: 44px;
+}
+.trialText strong {
+  min-width: 48px;
+  text-align: center;
+}
+.demo .readPocket small {
+  color: inherit;
+}

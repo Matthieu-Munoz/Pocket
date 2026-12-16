@@ -5,10 +5,10 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-326 approved interactions across 18 areas. 69 registered components.
+329 approved interactions across 18 areas. 70 registered components.
 
-- web — 0 verified, 51 partial, 7 missing, 226 unverified.
-- android — 0 verified, 44 partial, 7 missing, 244 unverified.
+- web — 0 verified, 50 partial, 11 missing, 226 unverified.
+- android — 0 verified, 43 partial, 11 missing, 244 unverified.
 
 ## Outside the backlog
 
@@ -58,7 +58,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Comptes · Poches · Prêts
 
-[accounts.star.toggle](#interaction-accounts.star.toggle) · [accounts.tooltip.inspect-the-main-account-star](#interaction-accounts.tooltip.inspect-the-main-account-star) · [accounts.snack.press-the-main-account-star](#interaction-accounts.snack.press-the-main-account-star) · [accounts.detail.open-an-account-savings-pocket-or-loan](#interaction-accounts.detail.open-an-account-savings-pocket-or-loan) · [accounts.menu.choose-account-pocket-or-loan-from-ajouter](#interaction-accounts.menu.choose-account-pocket-or-loan-from-ajouter) · [accounts.field.name-and-edit-an-account-or-pocket](#interaction-accounts.field.name-and-edit-an-account-or-pocket) · [accounts.radio.pick-an-account-type](#interaction-accounts.radio.pick-an-account-type) · [accounts.select.choose-a-parent-account-or-goal-month](#interaction-accounts.select.choose-a-parent-account-or-goal-month) · [accounts.toggle.set-the-default-account](#interaction-accounts.toggle.set-the-default-account) · [accounts.dialog.archive-an-account-or-pocket](#interaction-accounts.dialog.archive-an-account-or-pocket) · [accounts.insert.restore-from-comptes-archives](#interaction-accounts.insert.restore-from-comptes-archives) · [accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer](#interaction-accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer) · [accounts.add.start-virement-from-an-account](#interaction-accounts.add.start-virement-from-an-account) · [accounts.bar.review-a-pockets-savings-target](#interaction-accounts.bar.review-a-pockets-savings-target) · [accounts.add.payer-avec-cette-poche](#interaction-accounts.add.payer-avec-cette-poche) · [accounts.detail.changer-lepargne-or-modifier-la-mensualite](#interaction-accounts.detail.changer-lepargne-or-modifier-la-mensualite) · [accounts.detail.open-a-payment-or-history-row](#interaction-accounts.detail.open-a-payment-or-history-row) · [accounts.sheet.review-a-pending-transfer](#interaction-accounts.sheet.review-a-pending-transfer) · [accounts.ink.cest-fait](#interaction-accounts.ink.cest-fait) · [accounts.remove.ignorer-and-undo-a-transfer](#interaction-accounts.remove.ignorer-and-undo-a-transfer) · [accounts.swipe.swipe-a-pending-transfer-to-ignore-it](#interaction-accounts.swipe.swipe-a-pending-transfer-to-ignore-it)
+[accounts.star.toggle](#interaction-accounts.star.toggle) · [accounts.tooltip.inspect-the-main-account-star](#interaction-accounts.tooltip.inspect-the-main-account-star) · [accounts.snack.press-the-main-account-star](#interaction-accounts.snack.press-the-main-account-star) · [accounts.detail.open-an-account-savings-pocket-or-loan](#interaction-accounts.detail.open-an-account-savings-pocket-or-loan) · [accounts.loan.open-in-place](#interaction-accounts.loan.open-in-place) · [accounts.line.read-a-day](#interaction-accounts.line.read-a-day) · [accounts.pot.change-the-monthly-amount](#interaction-accounts.pot.change-the-monthly-amount) · [accounts.menu.choose-account-pocket-or-loan-from-ajouter](#interaction-accounts.menu.choose-account-pocket-or-loan-from-ajouter) · [accounts.field.name-and-edit-an-account-or-pocket](#interaction-accounts.field.name-and-edit-an-account-or-pocket) · [accounts.radio.pick-an-account-type](#interaction-accounts.radio.pick-an-account-type) · [accounts.select.choose-a-parent-account-or-goal-month](#interaction-accounts.select.choose-a-parent-account-or-goal-month) · [accounts.toggle.set-the-default-account](#interaction-accounts.toggle.set-the-default-account) · [accounts.dialog.archive-an-account-or-pocket](#interaction-accounts.dialog.archive-an-account-or-pocket) · [accounts.insert.restore-from-comptes-archives](#interaction-accounts.insert.restore-from-comptes-archives) · [accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer](#interaction-accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer) · [accounts.add.start-virement-from-an-account](#interaction-accounts.add.start-virement-from-an-account) · [accounts.bar.review-a-pockets-savings-target](#interaction-accounts.bar.review-a-pockets-savings-target) · [accounts.add.payer-avec-cette-poche](#interaction-accounts.add.payer-avec-cette-poche) · [accounts.detail.changer-lepargne-or-modifier-la-mensualite](#interaction-accounts.detail.changer-lepargne-or-modifier-la-mensualite) · [accounts.detail.open-a-payment-or-history-row](#interaction-accounts.detail.open-a-payment-or-history-row) · [accounts.sheet.review-a-pending-transfer](#interaction-accounts.sheet.review-a-pending-transfer) · [accounts.ink.cest-fait](#interaction-accounts.ink.cest-fait) · [accounts.remove.ignorer-and-undo-a-transfer](#interaction-accounts.remove.ignorer-and-undo-a-transfer) · [accounts.swipe.swipe-a-pending-transfer-to-ignore-it](#interaction-accounts.swipe.swipe-a-pending-transfer-to-ignore-it)
 
 ### Point de la semaine
 
@@ -2982,14 +2982,14 @@ Carry the selected report filter into Activity. Restore chart selection.
 
 ### accounts.detail.open-an-account-savings-pocket-or-loan
 
-[Open an account, savings pocket or loan](../motion-library.html#interaction-accounts.detail.open-an-account-savings-pocket-or-loan) · [Comptes · Poches · Prêts](../screens/accounts.md) · navigation · AccountRow, PotTile, LoanRow
+[Open an account or savings pocket](../motion-library.html#interaction-accounts.detail.open-an-account-savings-pocket-or-loan) · [Comptes · Poches · Prêts](../screens/accounts.md) · navigation · AccountRow, PotTile
 
 Details and history open
 
-Retain account, pot or loan identity. Respect the existing detail route.
+Retain account or pot identity and the existing detail route. Loans now open in place.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
@@ -4469,24 +4469,7 @@ Remove yellow at zero. Preserve the negative hatch and exact signed result. Anno
 
 [Play ink](../motion-library.html#sample-ink) · approved · standard-spatial-default · Planned → Confirmed → Undo
 
-<a id="interaction-accounts.ink.cest-fait"></a>
-
-### accounts.ink.cest-fait
-
-[C’est fait](../motion-library.html#interaction-accounts.ink.cest-fait) · [Comptes · Poches · Prêts](../screens/accounts.md) · own · PendingTransferRow, UpcomingRow, InstalmentProgress, LoanRow
-
-The pending transfer settles and the count changes
-
-Close the dashed ring and straighten the figure as a plan becomes a real payment.
-
-- web — custom · partial · [pending.tsx](<../../../apps/web/src/ui/accounts/pending.tsx>) · [upcoming-row.tsx](<../../../apps/web/src/ui/home/upcoming-row.tsx>) · [instalment-progress.tsx](<../../../apps/web/src/ui/plan/instalment-progress.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · partial · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>) · [HomeRows.tsx](<../../../apps/mobile/src/ui/home/HomeRows.tsx>) · [InstalmentProgress.tsx](<../../../apps/mobile/src/ui/plan/InstalmentProgress.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>)
-- Reduced — Cross-fade planned and actual treatments. Fade the row away.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — CONFIRM
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>) · [usePendingDone.test.tsx](<../../../apps/mobile/src/ui/accounts/usePendingDone.test.tsx>) · [parts.test.tsx](<../../../apps/mobile/src/ui/accounts/parts.test.tsx>)
-- Gap — Confirm actual ink and cancellation on device, including TalkBack, large text and the Home banner.
+Step in the payment flow. Comptes puts its transfer slip away instead.
 
 <a id="sample-amount"></a>
 
@@ -4863,6 +4846,75 @@ The bar stays in place. Its details open under it, then what they say fades in. 
 - Interruption — A second tap closes from the current height.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>)
 - Gap — Approved by the owner on 16 December 2026 (Home redesign). Not built yet.
+
+<a id="interaction-accounts.loan.open-in-place"></a>
+
+### accounts.loan.open-in-place
+
+[Open a loan or split purchase](../motion-library.html#interaction-accounts.loan.open-in-place) · [Comptes · Poches · Prêts](../screens/accounts.md) · own · SpendingBar
+
+Show its details under the bar and close any other open loan
+
+Use home.lines.open. Keep the bar fixed and reveal the content under it without changing scroll.
+
+- web — custom · missing · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- android — custom · missing · [HomeRows.tsx](<../../../apps/mobile/src/ui/home/HomeRows.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- Reduced — The details appear and leave at final height.
+- Access — Keep focus on the bar with its expanded state. Announce a trial result politely.
+- Android feedback — none
+- Interruption — Reverse from the current height. Back closes the panel and restores its bar.
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Gap — Approved by the owner on 16 December 2026 for the locked Comptes redesign. Awaiting both screens.
+
+<a id="sample-readDay"></a>
+
+## Read a day
+
+[Play readDay](../motion-library.html#sample-readDay) · approved · standard-spatial-default · Today → Reading → Pinned → Today
+
+<a id="interaction-accounts.line.read-a-day"></a>
+
+### accounts.line.read-a-day
+
+[Read the balance on a day](../motion-library.html#interaction-accounts.line.read-a-day) · [Comptes · Poches · Prêts](../screens/accounts.md) · own · AccountLine
+
+Read the day, balance and movements with a marker on the account path
+
+The marker follows the chosen point without delay. Release a drag to return to today. Tap to keep a reading.
+
+- web — custom · missing · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- android — custom · missing · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- Reduced — Track directly and return immediately. No interpolation.
+- Access — One slider. Arrows or Android adjustable actions move by a day, Page by a week, Home and End to the ends. Speak real and planned today separately.
+- Android feedback — none
+- Interruption — Yield vertical movement to scroll. Release a drag or cancel to return to today. A tap stays until the same point, an outside press, blur or Escape.
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Gap — Approved by the owner on 16 December 2026 for the locked Comptes redesign. Awaiting both screens.
+
+<a id="sample-laterLevel"></a>
+
+## A pot’s later level
+
+[Play laterLevel](../motion-library.html#sample-laterLevel) · approved · standard-spatial-default · Saved amount → Trial → Another trial
+
+<a id="interaction-accounts.pot.change-the-monthly-amount"></a>
+
+### accounts.pot.change-the-monthly-amount
+
+[Try another monthly saving or choose Viser](../motion-library.html#interaction-accounts.pot.change-the-monthly-amount) · [Comptes · Poches · Prêts](../screens/accounts.md) · own · FilledPocket
+
+Only the projected amount changes. Garder saves the draft.
+
+Only the pale projected level rises or falls over 250 ms, behind the actual fill. The estimate changes immediately.
+
+- web — custom · missing · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- android — custom · missing · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- Reduced — Set the projected level immediately.
+- Access — Keep focus on the control. Announce the final estimate after a pause. The level is decorative.
+- Android feedback — none
+- Interruption — Retarget from the painted height. Cancel restores the original amount. A failed save keeps the draft. Give one Android CONFIRM only on a successful save.
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Gap — Approved by the owner on 16 December 2026 for the locked Comptes redesign. Awaiting both screens.
 
 <a id="sample-insert"></a>
 
@@ -6308,6 +6360,25 @@ Nothing is done or lost. The order comes back on the next visit.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>)
 - Gap — Approved by the owner on 16 December 2026 (Home redesign). Not built yet.
+
+<a id="interaction-accounts.ink.cest-fait"></a>
+
+### accounts.ink.cest-fait
+
+[C’est fait](../motion-library.html#interaction-accounts.ink.cest-fait) · [Comptes · Poches · Prêts](../screens/accounts.md) · own · SlipStack
+
+Confirm the transfer once, dated today, and put away its slip
+
+Use home.slips.put-away after a successful local save. Ignore repeated taps. Only then give one Android confirmation.
+
+- web — custom · missing · [home-banner.tsx](<../../../apps/web/src/ui/home/home-banner.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
+- android — custom · missing · [HomeChrome.tsx](<../../../apps/mobile/src/ui/home/HomeChrome.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- Reduced — The slip is replaced at once.
+- Access — Announce once and focus the next slip or the leading account.
+- Android feedback — CONFIRM
+- Interruption — Keep the slip through a pending or failed save. Undo restores it in place without travel.
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Gap — Approved by the owner on 16 December 2026 for the locked Comptes redesign. Awaiting both screens.
 
 <a id="sample-quickFlow"></a>
 

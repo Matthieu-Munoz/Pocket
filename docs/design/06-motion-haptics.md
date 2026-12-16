@@ -316,8 +316,9 @@ Each card links to its design section and playable examples. [All interactions, 
 | [SlipStack](components/pocket-objects.md#slip) | Today's banner. The shared `ui/objects` owner joins when it is built. | [Slip into the pocket](motion-library.html#sample-slip) |
 | [SpendingBar](components/pocket-objects.md#spending-bar) | Today's line rows. The shared `ui/objects` owner joins when it is built. | [Open a spending line](motion-library.html#sample-lineOpen) |
 | [Ticket](components/pocket-objects.md#ticket) | Today's upcoming rows. The shared `ui/objects` owner joins when it is built. | [Pressing an object](motion-library.html#sample-objectPress) |
-| [FilledPocket](components/pocket-objects.md#filled-pocket) | New on Home. The shared `ui/objects` owner joins when it is built. | [Pressing an object](motion-library.html#sample-objectPress) |
+| [FilledPocket](components/pocket-objects.md#filled-pocket) | New on Home. The shared `ui/objects` owner joins when it is built. | [Pressing an object](motion-library.html#sample-objectPress), [A pot’s later level](motion-library.html#sample-laterLevel) |
 | [AddSecondAction](components/pocket-objects.md#second-action) | Today's Add and its tooltip. | [Second action behind Add](motion-library.html#sample-holdAdd) |
+| [AccountLine](components/pocket-objects.md#account-line) | Comptes hosts the reader. Register the shared path owners when the parts land. | [Read a day](motion-library.html#sample-readDay) |
 
 ## Playable references
 
@@ -711,7 +712,7 @@ Only changed digits roll, rightmost first at 30 ms intervals. The highlighter fo
 
 [ink](motion-library.html#sample-ink) · approved · standard-spatial-default · [Uses](motion/coverage.md#sample-ink)
 
-Close the dashed ring and straighten the figure as a plan becomes a real payment.
+Close the dashed ring and straighten the figure as a plan becomes a real payment. Step in the payment flow. Comptes puts its transfer slip away instead.
 
 **Reduced motion** — Cross-fade planned and actual treatments. Fade the row away. **Android feedback** — CONFIRM.
 
@@ -770,6 +771,22 @@ Move focus between cells. The selected cell identifies its destination in Plan o
 The bar stays in place. Its details open under it, then what they say fades in. Opening another line closes the first. The bar never changes height, place or length by opening. The page keeps its scroll position.
 
 **Reduced motion** — The details appear and leave at final height. **Android feedback** — none.
+
+### Read a day
+
+[readDay](motion-library.html#sample-readDay) · approved · standard-spatial-default · [Uses](motion/coverage.md#sample-readDay)
+
+The marker follows the chosen point without delay. Release a drag to return to today. Tap to keep a reading.
+
+**Reduced motion** — Track directly and return immediately. No interpolation. **Android feedback** — none.
+
+### A pot’s later level
+
+[laterLevel](motion-library.html#sample-laterLevel) · approved · standard-spatial-default · [Uses](motion/coverage.md#sample-laterLevel)
+
+Only the pale projected level rises or falls over 250 ms, behind the actual fill. The estimate changes immediately.
+
+**Reduced motion** — Set the projected level immediately. **Android feedback** — none.
 
 ### New row
 

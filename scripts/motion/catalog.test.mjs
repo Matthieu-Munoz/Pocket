@@ -117,3 +117,35 @@ test("month calculation uses the large loader and keeps Compose ownership", () =
   assert.equal(row.android, "native");
   assert(row.owners.web.includes("apps/web/src/ui/close/close-loading.tsx"));
 });
+
+test("Comptes shares Home's saved slip and inline bar, keeping detail for accounts and pots", () => {
+  const catalogue = load();
+  const entry = (id) => resolve(catalogue, "accounts." + id);
+  for (const [id, preview] of [
+    ["ink.cest-fait", "slip"],
+    ["loan.open-in-place", "lineOpen"],
+    ["line.read-a-day", "readDay"],
+    ["pot.change-the-monthly-amount", "laterLevel"],
+  ]) {
+    const row = entry(id);
+    assert.equal(row.preview, preview);
+    assert.equal(row.status, "approved");
+    assert.equal(row.haptic, preview === "slip" ? "CONFIRM" : "none");
+    assert.match(row.reduced, /immediate|at once|instant|final height/i);
+  }
+  const detail = entry("detail.open-an-account-savings-pocket-or-loan");
+  assert.equal(detail.android, "native");
+  assert.doesNotMatch(detail.action, /loan/);
+  assert.equal(
+    catalogue.samples.find((s) => s.id === "laterLevel").durationMs,
+    250,
+  );
+});
+
+test("ink still belongs to the approved payment flow and cannot become an orphan", () => {
+  const catalogue = load();
+  validate(catalogue);
+  const payment = catalogue.samples.find((s) => s.id === "paymentFlow");
+  payment.sequence = payment.sequence.filter((id) => id !== "ink");
+  assert.throws(() => validate(catalogue), /orphan ink/);
+});

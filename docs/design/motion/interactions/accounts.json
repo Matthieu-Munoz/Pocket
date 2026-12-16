@@ -44,17 +44,69 @@
   {
     "id": "accounts.detail.open-an-account-savings-pocket-or-loan",
     "preview": "detail",
-    "action": "Open an account, savings pocket or loan",
+    "action": "Open an account or savings pocket",
     "outcome": "Details and history open",
     "web": "custom",
     "android": "native",
     "origin": "navigation",
-    "context": "Retain account, pot or loan identity. Respect the existing detail route.",
+    "context": "Retain account or pot identity and the existing detail route. Loans now open in place.",
     "implementation": {
       "web": "unverified",
       "android": "unverified"
     },
-    "components": ["AccountRow", "PotTile", "LoanRow"]
+    "components": ["AccountRow", "PotTile"]
+  },
+  {
+    "id": "accounts.loan.open-in-place",
+    "preview": "lineOpen",
+    "action": "Open a loan or split purchase",
+    "outcome": "Show its details under the bar and close any other open loan",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "status": "approved",
+    "implementation": {
+      "web": "missing",
+      "android": "missing"
+    },
+    "access": "Keep focus on the bar with its expanded state. Announce a trial result politely.",
+    "interrupt": "Reverse from the current height. Back closes the panel and restores its bar.",
+    "gap": "Approved by the owner on 16 December 2026 for the locked Comptes redesign. Awaiting both screens.",
+    "context": "Use home.lines.open. Keep the bar fixed and reveal the content under it without changing scroll."
+  },
+  {
+    "id": "accounts.line.read-a-day",
+    "preview": "readDay",
+    "action": "Read the balance on a day",
+    "outcome": "Read the day, balance and movements with a marker on the account path",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "status": "approved",
+    "implementation": {
+      "web": "missing",
+      "android": "missing"
+    },
+    "access": "One slider. Arrows or Android adjustable actions move by a day, Page by a week, Home and End to the ends. Speak real and planned today separately.",
+    "interrupt": "Yield vertical movement to scroll. Release a drag or cancel to return to today. A tap stays until the same point, an outside press, blur or Escape.",
+    "gap": "Approved by the owner on 16 December 2026 for the locked Comptes redesign. Awaiting both screens."
+  },
+  {
+    "id": "accounts.pot.change-the-monthly-amount",
+    "preview": "laterLevel",
+    "action": "Try another monthly saving or choose Viser",
+    "outcome": "Only the projected amount changes. Garder saves the draft.",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "status": "approved",
+    "implementation": {
+      "web": "missing",
+      "android": "missing"
+    },
+    "access": "Keep focus on the control. Announce the final estimate after a pause. The level is decorative.",
+    "interrupt": "Retarget from the painted height. Cancel restores the original amount. A failed save keeps the draft. Give one Android CONFIRM only on a successful save.",
+    "gap": "Approved by the owner on 16 December 2026 for the locked Comptes redesign. Awaiting both screens."
   },
   {
     "id": "accounts.menu.choose-account-pocket-or-loan-from-ajouter",
@@ -250,17 +302,21 @@
   },
   {
     "id": "accounts.ink.cest-fait",
-    "preview": "ink",
+    "preview": "slip",
     "action": "C’est fait",
-    "outcome": "The pending transfer settles and the count changes",
+    "outcome": "Confirm the transfer once, dated today, and put away its slip",
     "web": "custom",
     "android": "custom",
     "origin": "own",
+    "status": "approved",
     "implementation": {
-      "web": "partial",
-      "android": "partial"
+      "web": "missing",
+      "android": "missing"
     },
-    "gap": "Confirm actual ink and cancellation on device, including TalkBack, large text and the Home banner."
+    "access": "Announce once and focus the next slip or the leading account.",
+    "interrupt": "Keep the slip through a pending or failed save. Undo restores it in place without travel.",
+    "gap": "Approved by the owner on 16 December 2026 for the locked Comptes redesign. Awaiting both screens.",
+    "context": "Use home.slips.put-away after a successful local save. Ignore repeated taps. Only then give one Android confirmation."
   },
   {
     "id": "accounts.remove.ignorer-and-undo-a-transfer",

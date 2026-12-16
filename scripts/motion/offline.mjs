@@ -68,12 +68,37 @@ try {
     assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   }
   const expected = a.samples.filter((s) => !s.flow).map((s) => s.id);
+  async function checkAccounts(reduced) {
+    const slider = page.locator('#sample-readDay [role="slider"]');
+    await slider.press("End");
+    assert.equal(await slider.getAttribute("aria-valuenow"), "3");
+    await slider.press("Escape");
+    assert.equal(await slider.getAttribute("aria-valuenow"), "1");
+    await slider.click({ position: { x: 8, y: 20 } });
+    assert.equal(await slider.getAttribute("aria-valuenow"), "0");
+    await page.mouse.move(0, 0);
+    assert.equal(await slider.getAttribute("aria-valuenow"), "0");
+    const pot = page.locator("#sample-laterLevel .trialText");
+    await pot.getByRole("button", { name: "Augmenter" }).click();
+    assert.equal(await slider.getAttribute("aria-valuenow"), "1");
+    assert.match(await pot.innerText(), /2.880 € en juin/);
+    const durations = await page
+      .locator("#sample-laterLevel .trialPot div")
+      .evaluate((node) =>
+        node.getAnimations().map((a) => a.effect.getTiming().duration),
+      );
+    assert.deepEqual(durations, reduced ? [] : [250]);
+    await pot.getByRole("button", { name: "Réduire" }).click();
+    assert.match(await pot.innerText(), /2.820 € en juin/);
+  }
+  await checkAccounts(false);
   assert.deepEqual(await replay(), expected);
   await page.click("#theme");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.waitForFunction(
     () => document.querySelector("#reduce").ariaChecked === "true",
   );
+  await checkAccounts(true);
   assert.deepEqual(await replay(), expected);
   await audit();
   await page.click('[data-view="1"]');
