@@ -15,7 +15,9 @@ const BUDGETS = [
   { route: "/subscriptions", kB: 393, signedIn: true },
   { route: "/reports", kB: 394, signedIn: true },
   { route: "/settings", kB: 392, signedIn: true },
-  { route: "/accounts", kB: 424, signedIn: true },
+  // 453 kB with both panes, the reader and the local editors. After the
+  // page loads, opening a form must work even if the device goes offline.
+  { route: "/accounts", kB: 455, signedIn: true },
   { route: "/activity", kB: 437, signedIn: true },
 ];
 

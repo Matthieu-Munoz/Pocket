@@ -65,7 +65,8 @@ it("keeps the real fill, the projection, the amount due and the live stepper sep
   expect(html).toContain("Chaque mois");
   expect(html).toContain(`/ahead#pot-${X.pots.voyage}`);
   expect(html).toContain("/plan?line=");
-  expect(html).toContain("Viser 3");
+  expect(html).toContain('Viser 3<span class="money-sep"');
+  expect(html).toContain('sur 3<span class="money-sep"');
   expect(html).toContain("Payer avec cette poche");
   expect(html).toContain('<span class="sr-only">Viser 3000 euros</span>');
   expect(html).not.toContain("Garder ");

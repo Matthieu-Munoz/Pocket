@@ -47,7 +47,7 @@ async function shoot(page: Page, name: string) {
     await page.mouse.move(0, 0);
     return skipShots(page, { width: 1280, height: 900 });
   }
-  for (const width of [320, 390, 840, 1200, 1440]) {
+  for (const width of [320, 360, 390, 600, 720, 840, 1024, 1199, 1200, 1440]) {
     await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
@@ -552,7 +552,7 @@ test("Ignorer the 180 € repay, then Annuler restores it (round 2, item 9)", as
   await expectAccessible(page, "Comptes, ignore undone");
 });
 
-test("correct and undo a balance, then confirm the original amount", async ({
+test("offline: correct and undo a balance, then sync the original amount as checked", async ({
   page,
 }) => {
   await page.goto("/accounts");
@@ -563,6 +563,7 @@ test("correct and undo a balance, then confirm the original amount", async ({
   const detail = section(page, "Compte courant");
   const correct = detail.getByRole("button", { name: "Corriger le solde" });
   await shoot(page, "current");
+  await page.context().setOffline(true);
   await correct.click();
   const dialog = correction(page);
   await expect(amount(dialog)).toHaveValue("1482,35");
@@ -584,10 +585,16 @@ test("correct and undo a balance, then confirm the original amount", async ({
   await dialog.getByRole("button", { name: "C’est le bon" }).click();
   await expect(dialog).toBeHidden();
   await expect(detail).toContainText("vérifié aujourd’hui");
-  expect(
-    (await relayState(page)).get("account", exampleIds.accounts.compteCourant)
-      ?.checkedOn,
-  ).toBe(exampleWorld.today);
+  await page.context().setOffline(false);
+  await expect
+    .poll(
+      async () =>
+        (await relayState(page)).get(
+          "account",
+          exampleIds.accounts.compteCourant,
+        )?.checkedOn,
+    )
+    .toBe(exampleWorld.today);
   await expectAccessible(page, "Compte courant, checked");
 });
 

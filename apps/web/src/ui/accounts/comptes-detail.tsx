@@ -18,6 +18,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useLatestStore } from "@/lib/latest-store";
 import { useStoreWriter } from "@/ui/plan/local-data";
+import { MoneyInText } from "@/ui/pocket/money-text";
 import { ResultStrip } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
@@ -352,7 +353,7 @@ function PotBody({
           {[pot.goal, pot.owed, pot.bill].map((t) =>
             t ? (
               <p key={t} className={styles.note}>
-                {t}
+                <MoneyInText text={t} />
               </p>
             ) : null,
           )}
@@ -392,14 +393,18 @@ function PotBody({
               }}
             >
               <span className="sr-only">{editor.aim.spoken}</span>
-              <span aria-hidden>{editor.aim.label}</span>
+              <span aria-hidden>
+                <MoneyInText text={editor.aim.label} />
+              </span>
             </Button>
           ) : null}
         </div>
       ) : null}
       {change ? (
         <>
-          <p className={styles.note}>{change.effect}</p>
+          <p className={styles.note}>
+            <MoneyInText text={change.effect} />
+          </p>
           {error ? (
             <p role="alert" className="text-error">
               {error}
@@ -407,7 +412,7 @@ function PotBody({
           ) : null}
           <div className={styles.actions}>
             <Button loading={saving} onClick={() => void keep()}>
-              {error ? copy.retry : change.keep}
+              <MoneyInText text={error ? copy.retry : change.keep} />
             </Button>
             <Button
               variant="text"

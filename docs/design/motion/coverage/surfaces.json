@@ -3228,9 +3228,9 @@
       "controls.menu.open-more-actions"
     ],
     "reason": "Keep dated rows still. Reuse press, result, detail navigation and the More menu. Projected level belongs to the filled pocket.",
-    "evidence": "159 web tests plus 636 shared tests for commands and Comptes including a queued revision change. Offline Chrome confirmed retry, Undo, focus and immediate reduced changes on fixture ledger. Real router and VoiceOver pending.",
+    "evidence": "Shared MoneyInText widens separators with no movement. Three pot and account detail tests passed.",
     "area": "accounts",
-    "digest": "43f06c477ae4023d53108634a6d2cb000e817b34817a586d61d00f4349d85e6e"
+    "digest": "66fd3c224aa34504668981de2a2c83e91d2e9f77ee3ddd1969ad0aae62ac50d5"
   },
   "apps/mobile/src/ui/accounts/AccountSheet.tsx": {
     "decision": "reuse",
