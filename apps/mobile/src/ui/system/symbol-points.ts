@@ -146,6 +146,8 @@ export const SYMBOL_POINTS: Readonly<Record<string, number>> = {
   settings: 0xe8b8,
   settings_backup_restore: 0xe8ba,
   shadow: 0xe9df,
+  shopping_bag: 0xf1cc,
+  shopping_basket: 0xe8cb,
   shopping_cart: 0xe8cc,
   shortcut: 0xf060,
   smartphone: 0xe32c,
