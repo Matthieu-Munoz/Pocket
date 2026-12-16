@@ -204,6 +204,15 @@ describe("another month", () => {
     expect(home.lines.bars[0]?.panel.history).toBeNull();
     expect(slipsView({ ...home.slips, ...device }).all).toEqual([]);
   });
+
+  it("closed: each line as its close froze it, whatever changed since", () => {
+    // The seed has the close, not November's expenses.
+    const courses = read(undefined, { month: "2026-11" }).lines.bars[0];
+    expect(courses?.panel.sentence.map((p) => plain(p.text)).join("")).toBe(
+      "Il restait 8,70 € sur 150 €",
+    );
+    expect(courses?.level).toBeCloseTo(870 / 15000);
+  });
 });
 
 describe("what is left out", () => {

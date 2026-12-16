@@ -87,7 +87,9 @@
       "web": "partial",
       "android": "unverified"
     },
-    "gap": "Check slow reversal, zoom and hover after resizing. Android equivalents have separate native and device coverage."
+    "gap": "Retired on 16 December 2026 with the Home redesign: the header keeps the page’s colour.",
+    "status": "retired",
+    "replacement": "navigation.header.keep-the-page-colour"
   },
   {
     "id": "navigation.month.press-previous-or-next-month",
@@ -308,13 +310,13 @@
     "android": "custom",
     "status": "approved",
     "implementation": {
-      "web": "missing",
-      "android": "missing"
+      "web": "partial",
+      "android": "partial"
     },
     "components": ["AddSecondAction"],
     "context": "Everywhere Add is. It replaces the Add tooltip. A tap on Add is unchanged.",
     "access": "TalkBack offers it among the actions of Add. On web, Add says that arrow up shows it.",
     "interrupt": "Sliding away and lifting closes it without any choice.",
-    "gap": "Approved by the owner on 16 December 2026 (Home redesign). Not built yet."
+    "gap": "Built on 16 December 2026 and covered by component tests; seen on the web in Chromium and on the emulator. Not checked: a physical phone, TalkBack, Safari. On Android the second action answers a hold and its accessibility action only: hover, arrow up and Escape need events React Native has off."
   }
 ]
