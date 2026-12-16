@@ -149,6 +149,8 @@ it("keeps movement direct, yields vertical scrolling and uses both height tokens
   expect(css).toContain("var(--spacing-account-line-short)");
   expect(css).toContain("var(--spacing-line-axis)");
   expect(css).toContain("var(--spacing-line-dot)");
+  expect(css).toContain("prefers-contrast: more");
+  expect(css).toContain("clamp(var(--marker-edge)");
   expect(css).toContain("forced-colors");
   expect(css).not.toMatch(/transition:|animation:/);
 });

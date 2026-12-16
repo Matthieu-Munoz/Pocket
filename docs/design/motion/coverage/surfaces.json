@@ -3210,9 +3210,9 @@
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
     "reason": "Extend the shared path with a direct slider, pin and immediate release. No interpolated frames.",
-    "evidence": "Isolated Chromium widths 320–1440, light/100% and dark/200%. Fixed header wrapping, stacked forecast labels and loan action overflow at 320. Recheck with the deployed shell and completed pot drawings.",
+    "evidence": "8 reader tests. Chromium on a fixture ledger with high contrast showed an uncut 2 px ring at both ends and a full-strength dotted line at 320 (100% and 200%), 390 and 1440. Physical input, VoiceOver pending.",
     "area": "accounts",
-    "digest": "04c2d296c746808938f9577d1c1a2e304c2c5cfd43a63b3f650cb7ec4aa846d3"
+    "digest": "c55659e78460631b2d3fcfe0e4d075497cd30e373f025ea6d3a6787906506ac3"
   },
   "apps/web/src/ui/accounts/account-day-reader.tsx": {
     "decision": "extend",
@@ -3221,9 +3221,9 @@
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
     "reason": "Extend the shared path with a direct slider, pin and immediate release. No interpolated frames.",
-    "evidence": "Isolated Chromium widths 320–1440, light/100% and dark/200%. Fixed header wrapping, stacked forecast labels and loan action overflow at 320. Recheck with the deployed shell and completed pot drawings.",
+    "evidence": "8 reader tests. Chromium on a fixture ledger with high contrast showed an uncut 2 px ring at both ends and a full-strength dotted line at 320 (100% and 200%), 390 and 1440. Physical input, VoiceOver pending.",
     "area": "accounts",
-    "digest": "c5b33086a54bec8764cdec7dceef27ad29030c5714cf1704069afc67ca28f2ee"
+    "digest": "ce0ed0f01f96425387fc720623dc0b9f1cea75e220fb5723d9991cc1ac7f6da3"
   },
   "apps/web/src/ui/accounts/comptes-pocket.module.css": {
     "decision": "reuse",

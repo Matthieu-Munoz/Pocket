@@ -130,10 +130,11 @@ function Reader({ lead, line, focusNext }: Props) {
       reset();
   };
 
-  const position = ({ x, y }: { x: number; y: number }) => ({
-    left: `${(x / diagram.width) * 100}%`,
-    top: `${(y / diagram.height) * 100}%`,
-  });
+  const position = ({ x, y }: { x: number; y: number }) =>
+    ({
+      "--marker-x": `${(x / diagram.width) * 100}%`,
+      top: `${(y / diagram.height) * 100}%`,
+    }) as CSSProperties;
   const amount = reading?.amount ?? lead.amount;
   const split = amount.indexOf(",");
   const title = reading?.title ?? lead.name;

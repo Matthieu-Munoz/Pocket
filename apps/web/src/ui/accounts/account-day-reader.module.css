@@ -87,6 +87,9 @@
 .today,
 .marker {
   position: absolute;
+  /* Leave the stroke full bleed. Only inset the resting dot at each edge. */
+  --marker-edge: calc(var(--spacing-line-dot) / 2 + 2px);
+  left: clamp(var(--marker-edge), var(--marker-x), 100% - var(--marker-edge));
   translate: -50% -50%;
   width: var(--spacing-line-dot);
   height: var(--spacing-line-dot);
@@ -183,6 +186,16 @@
   }
   .forecast {
     font-size: 0.875rem;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .plan {
+    stroke: currentColor;
+  }
+  .today,
+  .marker {
+    outline: 2px solid var(--color-brand);
   }
 }
 
