@@ -5,6 +5,7 @@ import { COPY } from "../copy";
 import { drawn, motionOff } from "../objects/testing";
 import { ComptesSkeleton } from "./ComptesSkeleton";
 
+vi.mock("expo-router", () => ({ useIsFocused: () => true }));
 vi.mock("react-native", () =>
   import("../objects/testing").then((m) => m.reactNative),
 );

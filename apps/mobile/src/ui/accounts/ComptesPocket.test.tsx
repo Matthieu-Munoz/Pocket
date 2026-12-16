@@ -33,7 +33,10 @@ const ui = vi.hoisted(() => ({
 vi.mock("react-native", () =>
   import("../objects/testing").then((m) => m.reactNative),
 );
-vi.mock("expo-router", () => ({ useFocusEffect: () => {} }));
+vi.mock("expo-router", () => ({
+  useFocusEffect: () => {},
+  useIsFocused: () => true,
+}));
 vi.mock("react-native-reanimated", () =>
   import("../objects/testing").then((m) => m.reanimated()),
 );

@@ -60,14 +60,16 @@ it("keeps a default wide detail and orders the pocket, savings, loans and detail
 it("links an old loan address to an expanded bar without replacing the lead detail", () => {
   const html = render({ kind: "loan", id: X.accounts.pretAuto });
   expect(html).toMatch(
-    /aria-expanded="true"[^>]+aria-label="Prêt auto, reste 3240 euros/,
+    /aria-expanded="true"[^>]*><span class="sr-only">Prêt auto, reste 3240 euros/,
   );
   expect(html).toContain("obj-bar");
   expect(html).toContain('data-bar-level=""');
   expect(html).toContain("mars 2028");
   expect(html).toContain('class="obj-panel" data-open="true"');
   expect(html).toContain(`/ahead#loan-${X.accounts.pretAuto}`);
-  expect(html).toMatch(/aria-expanded="false"[^>]+aria-label="Prêt étudiant/);
+  expect(html).toMatch(
+    /aria-expanded="false"[^>]*><span class="sr-only">Prêt étudiant/,
+  );
   expect(html).toContain("Corriger le solde");
   expect(html).not.toContain('data-detail="true"');
 });
