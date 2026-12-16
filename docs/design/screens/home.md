@@ -222,20 +222,20 @@ _Tester un achat_, behind [+](../components/pocket-objects.md#second-action). Ty
 
 ## Motion
 
-| What moves                           | Interaction                                       | Status                                                                 |
-| ------------------------------------ | ------------------------------------------------- | ---------------------------------------------------------------------- |
-| The figure, after a change of yours  | `home.balance.local`                              | Approved. Only when it changes                                         |
-| The figure, after a sync             | `sync.remote.edit`                                | Approved                                                               |
-| A level, after an expense            | `home.bar.record-spending-against-a-line`         | Approved                                                               |
-| Month to month                       | `navigation.month.press-previous-or-next-month`   | Approved                                                               |
-| The pocket's page                    | `home.pocket.turn-the-page`                       | Proposed, replaces `home.accounts.swipe`                               |
-| The header on scroll                 | `navigation.header.keep-the-page-colour`          | Proposed, replaces `navigation.header.scroll-under-a-top-bar-and-back` |
-| Add's second action                  | `navigation.add.second-action`                    | Proposed                                                               |
-| A slip put away, brought forward     | `home.slips.put-away`, `home.slips.bring-forward` | Proposed                                                               |
-| Touching the figure, a ticket, a pot | `home.objects.press`                              | Proposed                                                               |
-| Opening a line                       | `home.lines.open`                                 | Proposed                                                               |
+| What moves                           | Interaction                                       | Status                                                                             |
+| ------------------------------------ | ------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| The figure, after a change of yours  | `home.balance.local`                              | Approved. Only when it changes                                                     |
+| The figure, after a sync             | `sync.remote.edit`                                | Approved                                                                           |
+| A level, after an expense            | `home.bar.record-spending-against-a-line`         | Approved                                                                           |
+| Month to month                       | `navigation.month.press-previous-or-next-month`   | Approved                                                                           |
+| The pocket's page                    | `home.pocket.turn-the-page`                       | Approved 16 December, replaces `home.accounts.swipe`                               |
+| The header on scroll                 | `navigation.header.keep-the-page-colour`          | Approved 16 December, replaces `navigation.header.scroll-under-a-top-bar-and-back` |
+| Add's second action                  | `navigation.add.second-action`                    | Approved 16 December                                                               |
+| A slip put away, brought forward     | `home.slips.put-away`, `home.slips.bring-forward` | Approved 16 December                                                               |
+| Touching the figure, a ticket, a pot | `home.objects.press`                              | Approved 16 December                                                               |
+| Opening a line                       | `home.lines.open`                                 | Approved 16 December                                                               |
 
-Proposed entries aren't built until the owner approves them. With reduced motion every change is immediate.
+The new ones were approved on 16 December 2026. With reduced motion every change is immediate.
 
 Haptics: `CONFIRM` on _Valider_ and _C’est fait_, `SEGMENT_TICK` on a month change, `LONG_PRESS` when the second action appears.
 

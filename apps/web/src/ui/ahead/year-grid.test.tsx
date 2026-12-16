@@ -128,3 +128,16 @@ describe("the totals (audit Y1)", () => {
     );
   });
 });
+
+describe("YearGrid roving focus", () => {
+  it("keeps a single tab stop when a shorter timeline replaces the selected month", () => {
+    const short = {
+      ...view,
+      columns: view.columns.slice(0, 2),
+      rows: view.rows.map((row) => ({ ...row, cells: row.cells.slice(0, 2) })),
+    };
+    const grid = renderToStaticMarkup(<YearGrid view={short} />);
+    expect(grid.match(/tabindex="0"/g)).toHaveLength(1);
+    expect(grid).toContain('aria-colindex="3" tabindex="0"');
+  });
+});

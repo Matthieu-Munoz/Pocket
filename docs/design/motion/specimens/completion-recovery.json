@@ -76,7 +76,7 @@
       "title": "Slip into the pocket",
       "trigger": "Do what the slip asks, or choose one behind",
       "scope": "",
-      "status": "proposed",
+      "status": "approved",
       "curve": "medium",
       "proposal": "Once saved, the front slip goes down behind the pocket and the next one takes its place. Choosing a slip behind brings it to the front.",
       "states": ["Waiting", "Saved", "Put away", "Next slip"],

@@ -1,7 +1,7 @@
 import {open} from './open.mjs';
-const dark=process.argv[2]=='d',n=dark?'d':'l';
+const dark=process.argv[2]=='d',n=dark?'d':'l',D='';
 const {b,p,errs}=await open({dark,h:1000});
-const ph=p.locator('#phone'),snap=k=>ph.screenshot({path:`${n}_${k}.png`});
+const ph=p.locator('#phone'),snap=k=>ph.screenshot({path:`${D}${n}_${k}.png`});
 await snap('1');
 await p.evaluate(()=>phone.sc.scrollTop=9999);await p.waitForTimeout(150);await snap('2');
 await p.evaluate(()=>{phone.act('open','auto');phone.act('plus','5000');phone.sc.scrollTop=9999});await p.waitForTimeout(350);await snap('3');
@@ -14,6 +14,6 @@ await p.evaluate(()=>{phone.load('today');phone.act('sort')});await snap('c');
 await p.evaluate(()=>{phone.load('short');phone.act('cover')});await snap('d');
 await p.evaluate(()=>{phone.load('today');phone.act('fix','cc')});await snap('e');
 await p.evaluate(()=>phone.load('today'));await p.locator('#phone .top [data-a=menu]').click();await snap('f');
-await p.locator('#desk').screenshot({path:`${n}_desk.png`});
-await p.evaluate(()=>{desk.act('sel','v')});await p.locator('#desk').screenshot({path:`${n}_desk2.png`});
+await p.locator('#desk').screenshot({path:`${D}${n}_desk.png`});
+await p.evaluate(()=>{desk.act('sel','v')});await p.locator('#desk').screenshot({path:`${D}${n}_desk2.png`});
 console.log(errs);await b.close();

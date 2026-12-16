@@ -18,17 +18,21 @@ vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
 vi.mock("react-native-reanimated", async () => {
-  const { View } = await import("@/test/native-host");
+  const { View, Text } = await import("@/test/native-host");
   const chain = {
     duration: () => chain,
+    withInitialValues: () => chain,
     springify: () => chain,
     damping: () => chain,
     stiffness: () => chain,
     mass: () => chain,
   };
   return {
-    default: { View },
-    FadeOut: chain,
+    default: { View, Text },
+    FadeIn: chain,
+    ReduceMotion: { Never: "never" },
+    withTiming: (n: number) => n,
+    withDelay: (_: number, n: number) => n,
     LinearTransition: chain,
     useAnimatedStyle: () => ({}),
     useSharedValue: (value: unknown) => ({ value }),
@@ -490,6 +494,18 @@ describe("the pending transfer row (owner round 2, item 9)", () => {
     });
     expect(amount.style.marginStart).toBe("auto");
     expect(amount.style.flexShrink ?? 0).toBe(0);
+  });
+
+  it("keeps the confirmation inside the list while it fades, with no floating exit", () => {
+    const card = row({ busy: true, confirming: true }).nodes.find(
+      (n) =>
+        n.props.importantForAccessibility === "no-hide-descendants" &&
+        n.props.pointerEvents === "none",
+    );
+    expect(card).toBeDefined();
+    expect(card?.props.exiting).toBeUndefined();
+    expect(swipe.props.panel).toBeNull();
+    expect(swipe.props.enabled).toBe(false);
   });
 
   it("the amount is amount.title, pencil until C’est fait", () => {

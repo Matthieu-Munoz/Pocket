@@ -13,6 +13,7 @@ import { type Live, live, mount } from "@/test/live-render";
 type Props = Record<string, unknown>;
 const pressable = vi.hoisted(() => ({ last: {} as Record<string, unknown> }));
 const layers = vi.hoisted(() => ({ drawn: [] as unknown[] }));
+const glow = vi.hoisted(() => vi.fn((...steps: number[]) => steps.at(-1)));
 const haptics = vi.hoisted(() => ({ played: [] as string[] }));
 
 vi.mock("react-native", async () => {
@@ -35,6 +36,7 @@ vi.mock("react-native-reanimated", async () => {
     default: { View },
     useAnimatedStyle: () => ({}),
     useSharedValue: (value: unknown) => ({ value }),
+    withSequence: glow,
     withSpring: (value: unknown) => value,
   };
 });
@@ -80,6 +82,7 @@ const looksPressed = async () => {
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  glow.mockClear();
   haptics.played = [];
   onPress.mockClear();
   onLongPress.mockClear();
@@ -101,6 +104,7 @@ describe("a button in a scroll container", () => {
     expect(haptics.played).toEqual(["virtualKey"]);
     expect(await looksPressed()).toBe(true);
     await live(finger.up);
+    expect(glow).toHaveBeenCalledTimes(1);
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(haptics.played).toEqual(["virtualKey"]);
   });
@@ -127,6 +131,7 @@ describe("a button in a scroll container", () => {
     await wait(1_000);
     await live(finger.up);
     expect(haptics.played).toEqual([]);
+    expect(glow).not.toHaveBeenCalled();
     expect(onPress).not.toHaveBeenCalled();
     expect(onLongPress).not.toHaveBeenCalled();
     expect(await looksPressed()).toBe(false);
@@ -140,6 +145,7 @@ describe("a button in a scroll container", () => {
     expect(await looksPressed()).toBe(false);
     await wait(1_000);
     await live(finger.up);
+    expect(glow).not.toHaveBeenCalled();
     expect(onPress).not.toHaveBeenCalled();
     expect(onLongPress).not.toHaveBeenCalled();
   });

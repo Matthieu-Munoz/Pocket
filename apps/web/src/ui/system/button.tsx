@@ -7,6 +7,7 @@ import { useOnline } from "@/ui/pocket/use-online";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 import type { IconName } from "./icon-names";
+import { clockValue } from "./motion-clock";
 import { pressClasses } from "./press";
 import { usePressKey } from "./press-key";
 import { ButtonProgress } from "./progress";
@@ -167,23 +168,28 @@ export function Button({
     destructive,
     fullWidth,
     disabled: href ? Boolean(disabled) : flat,
-    pressed: keys.pressed,
+    pressed: !loading && keys.pressed,
     className,
   });
   const iconSize = size === "medium" ? 24 : 20;
   const lead =
     loading && icon ? (
-      <ButtonProgress />
+      <span className="pending-slot">
+        <Icon name={icon} size={iconSize} />
+        <span className="pending-cover">
+          <ButtonProgress />
+        </span>
+      </span>
     ) : icon ? (
       <Icon name={icon} size={iconSize} />
     ) : null;
   // Without an icon the progress replaces the label, which stays in the
-  // layout (invisible) so the width doesn't change.
+  // layout and accessible name even when the arc covers it.
   const label =
     loading && !icon ? (
       <>
-        <span className="invisible">{children}</span>
-        <span className="absolute inset-0 grid place-items-center">
+        <span className="pending-content">{children}</span>
+        <span className="pending-cover">
           <ButtonProgress />
         </span>
       </>
@@ -215,7 +221,32 @@ export function Button({
       aria-busy={loading || undefined}
       aria-disabled={loading || undefined}
       // A loading submit button must not submit again.
-      onClick={loading ? (event) => event.preventDefault() : onClick}
+      onClick={(event) => {
+        if (loading) return event.preventDefault();
+        const face = event.currentTarget;
+        onClick?.(event);
+        // Only a completed activation earns the edge light. Leave the base,
+        // focus outline and hover layer under their existing owners.
+        if (
+          variant === "primary" &&
+          !event.defaultPrevented &&
+          window.matchMedia("(prefers-reduced-motion: no-preference)").matches
+        ) {
+          face.animate?.(
+            {
+              boxShadow: [
+                "none",
+                "inset 0 1px 0 color-mix(in srgb, currentColor 24%, transparent)",
+                "none",
+              ],
+            },
+            {
+              pseudoElement: "::after",
+              duration: clockValue("--duration-effects-default"),
+            },
+          );
+        }
+      }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
         keys.onKeyDown(event);

@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, memo, useEffect, useRef, useState } from "react";
 import { OverBand } from "@/ui/home/line-bar";
 import { GroupAvatar } from "@/ui/plan/group-avatar";
 import { HIGHLIGHTED } from "@/ui/pocket/month-parts";
 import { TOTAL_AMOUNT, TOTAL_LABEL } from "@/ui/pocket/total-row";
+import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { PlainTooltip, TOOLTIP_TRIGGER } from "@/ui/system/tooltip";
@@ -43,9 +44,17 @@ export function YearGrid({ view }: { view: YearGridView }) {
   const router = useRouter();
   const scroller = useRef<HTMLDivElement>(null);
   const cells = useRef(new Map<string, HTMLTableCellElement>());
-  const [pos, setPos] = useState<GridPos>({ row: 0, column: view.current });
+  const [selected, setPos] = useState<GridPos>({
+    row: 0,
+    column: view.current,
+  });
   const [tipHidden, setTipHidden] = useState(false);
   const size = { rows: view.rows.length, columns: view.columns.length };
+
+  const pos = {
+    row: Math.min(selected.row, size.rows - 1),
+    column: Math.min(selected.column, size.columns - 1),
+  };
 
   useEffect(() => {
     const box = scroller.current;
@@ -149,7 +158,10 @@ export function YearGrid({ view }: { view: YearGridView }) {
               setPos({ row: r, column: c });
               open(cell);
             }}
-            onFocus={() => setPos({ row: r, column: c })}
+            onFocus={() => {
+              setTipHidden(false);
+              setPos({ row: r, column: c });
+            }}
             onKeyDown={(e) => onKeyDown(e, cell)}
             className={cx(
               "min-w-year-grid-column border-e border-outline-variant px-2 py-1 text-end whitespace-nowrap",
@@ -193,7 +205,7 @@ export function YearGrid({ view }: { view: YearGridView }) {
           role="grid"
           aria-rowcount={view.rows.length + 2}
           aria-colcount={view.columns.length + 1}
-          className="border-separate border-spacing-0 text-body-medium"
+          className="border-separate border-spacing-0 text-body-medium has-[:focus-visible]:[&_td:not(:focus-visible)_.pocket-tooltip]:hidden"
         >
           <caption className="sr-only">{GRID_COPY.caption}</caption>
           <thead className="sticky top-0 z-30 bg-surface">
@@ -291,7 +303,13 @@ export function YearGrid({ view }: { view: YearGridView }) {
  * month one pencil figure. A group's row and _Fin du mois_ are totals: their
  * main figure takes the shared total row's look (audit Y1).
  */
-function CellFigures({ cell, total }: { cell: GridCell; total: boolean }) {
+const CellFigures = memo(function CellFigures({
+  cell,
+  total,
+}: {
+  cell: GridCell;
+  total: boolean;
+}) {
   const pencil = cx(
     "num-pencil text-pencil",
     total
@@ -314,14 +332,14 @@ function CellFigures({ cell, total }: { cell: GridCell; total: boolean }) {
           pencil,
         )}
       >
-        {cell.planned}
+        <CrossFade text={cell.planned ?? ""} scope={cell.month} quiet />
       </span>
     );
   }
   if (cell.future) {
     return cell.planned === null ? null : (
       <span aria-hidden className={pencil}>
-        {cell.planned}
+        <CrossFade text={cell.planned ?? ""} scope={cell.month} quiet />
       </span>
     );
   }
@@ -337,7 +355,7 @@ function CellFigures({ cell, total }: { cell: GridCell; total: boolean }) {
           cell.over && !total && "font-semibold",
         )}
       >
-        {cell.actual ?? ""}
+        <CrossFade text={cell.actual ?? ""} scope={cell.month} quiet />
         {cell.changed ? (
           <Icon
             name="edit_calendar"
@@ -348,7 +366,7 @@ function CellFigures({ cell, total }: { cell: GridCell; total: boolean }) {
       </span>
       {cell.planned !== null ? (
         <span className="text-amount-caption font-(--pencil-amount-caption-font-weight) num-pencil text-pencil">
-          {cell.planned}
+          <CrossFade text={cell.planned ?? ""} scope={cell.month} quiet />
         </span>
       ) : null}
       {cell.over ? (
@@ -358,4 +376,4 @@ function CellFigures({ cell, total }: { cell: GridCell; total: boolean }) {
       ) : null}
     </span>
   );
-}
+});

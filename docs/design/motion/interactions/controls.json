@@ -8,9 +8,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Check device interruption, keyboard focus, tap arbitration and physical cues across button variants."
   },
   {
     "id": "controls.button.cancel",
@@ -21,12 +22,13 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
+      "web": "partial",
+      "android": "partial"
     },
     "haptic": "none",
     "context": "Lift the face on drag-off or scroll takeover. No release gleam, action or second cue. A press-in already felt is never repeated.",
-    "reduced": "Restore the face instantly. Keep scrolling uninterrupted."
+    "reduced": "Restore the face instantly. Keep scrolling uninterrupted.",
+    "gap": "Check device interruption, keyboard focus, tap arbitration and physical cues across button variants."
   },
   {
     "id": "controls.next.continue-or-move-forward",
@@ -51,9 +53,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Arc delay covered. Use the actual committed result or existing navigation for success. Check speech, large text and physical feedback."
   },
   {
     "id": "controls.disabled.try-an-unavailable-action",

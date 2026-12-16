@@ -289,14 +289,14 @@
     "origin": "own",
     "web": "custom",
     "android": "custom",
-    "status": "proposed",
+    "status": "approved",
     "implementation": {
       "web": "missing",
       "android": "missing"
     },
     "components": ["TopAppBars"],
     "context": "Every header of the app, web and Android. Replaces navigation.header.scroll-under-a-top-bar-and-back on approval.",
-    "gap": "Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built."
+    "gap": "Approved by the owner on 16 December 2026 (Home redesign). Not built yet."
   },
   {
     "id": "navigation.add.second-action",
@@ -306,7 +306,7 @@
     "origin": "own",
     "web": "custom",
     "android": "custom",
-    "status": "proposed",
+    "status": "approved",
     "implementation": {
       "web": "missing",
       "android": "missing"
@@ -315,6 +315,6 @@
     "context": "Everywhere Add is. It replaces the Add tooltip. A tap on Add is unchanged.",
     "access": "TalkBack offers it among the actions of Add. On web, Add says that arrow up shows it.",
     "interrupt": "Sliding away and lifting closes it without any choice.",
-    "gap": "Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built."
+    "gap": "Approved by the owner on 16 December 2026 (Home redesign). Not built yet."
   }
 ]

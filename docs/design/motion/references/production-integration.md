@@ -6,12 +6,12 @@ This is an implementation checkpoint on `codex/production-motion`, based on `f7f
 
 These revisions address selected owners in each family. Each interaction link below gives the responsible components, screen contract, production paths, platform differences, reduced behavior, haptic and playable sample. The commit for each batch contains the reviewed revisions. Later fixes supersede earlier measurements.
 
-No interaction is marked verified. The current platform totals are 35 partial on web and 35 partial on Android. A preview, an isolated test or an emulator recording cannot supply physical device evidence. Desktop and Android screen readers, physical haptics, predictive back and the complete theme, size and interruption matrix remain open. No admin UI or preview runtime entered the apps.
+No interaction is marked verified. See the [generated totals](../coverage.md) for the latest platform breakdown. A preview, an isolated test or an emulator recording cannot supply physical device evidence. Desktop and Android screen readers, physical haptics, predictive back and the complete theme, size and interruption matrix remain open. No admin UI or preview runtime entered the apps.
 
 ### Remaining production work
 
-- The catalogue still carries 242 unverified web and 253 unverified Android decisions. These include native, inherited and intentionally static cases. Use the individual disposition and owner in the [backlog](../coverage.md) before changing any of them.
-- Outstanding visual work includes checking in-bounds confirmation feedback at successful saves, independent amount entry and deletion, route-specific detail transitions, the full report and chart family, and setup and recovery acknowledgements. This pass preserved the shipped owners where the new choreography has yet to be reconciled.
+- Open decisions include native, inherited and intentionally static cases. Use the individual disposition and owner in the [backlog](../coverage.md) before changing any of them.
+- Outstanding visual work includes checking in-bounds confirmation feedback at successful saves, grouping during rapid amount entry, route-specific detail transitions, report history and range reversal, and setup and recovery acknowledgements. This pass preserved the shipped owners where the new choreography has yet to be reconciled.
 - The [review protocol](review.md) requires per-platform evidence. Review dynamic type, switch and star reversal, cancellation during a live transfer, predictive back, screen-reader cadence and physical haptics before promoting any record.
 
 ## Connected flows
@@ -435,3 +435,98 @@ On Android the static total is label and money text. On web the containing headi
 ### Catalogue
 
 [expand](../../motion-library.html#sample-expand) · [add](../../motion-library.html#sample-add) · [next](../../motion-library.html#sample-next) · [detail](../../motion-library.html#sample-detail) · [quickFlow](../../motion-library.html#sample-quickFlow) · [save](../../motion-library.html#sample-save) · [offlineFlow](../../motion-library.html#sample-offlineFlow) · [pending](../../motion-library.html#sample-pending) · [retry](../../motion-library.html#sample-retry) · [validate](../../motion-library.html#sample-validate). See linked platform records for outstanding evidence.
+
+## Motion · 16 · Confirmation, check-in and setup
+
+### Coverage
+
+`a2ba416b` · Web and Android · CloseScreen, CheckInScreen, StepFrame
+
+[close.close.cloturer-the-budget-month](../coverage.md#interaction-close.close.cloturer-the-budget-month) · [check-in.finish.terminer-the-weekly-review](../coverage.md#interaction-check-in.finish.terminer-the-weekly-review) · [controls.retry.retry-a-failed-request](../coverage.md#interaction-controls.retry.retry-a-failed-request) · [setup.finish.commencer](../coverage.md#interaction-setup.finish.commencer)
+
+### Decisions and implementation
+
+- Reuse · Reveal the existing mark after local success, with reduced fade and no navigation delay or extra haptic.
+- Reuse · Guard confirmation synchronously until failure or exit. Keep immediate navigation in both modes.
+- Reuse · Share the synchronous guard with earlier retry callbacks, release on failure and preserve the original route and announcement.
+
+### Verification
+
+- Close, setup and check-in passed 165 web and 261 mobile tests and both typechecks. Offline references reviewed in both modes. Physical and screen reader evidence pending.
+- Check-in duplicate submission reproduced then covered in both suites. Hardware and spoken review pending.
+- Setup overlapping retry reproduced and tested in both suites. Screen reader and physical checks pending.
+
+### Catalogue
+
+- Verify mark visibility before immediate navigation, reduced settings and device announcement.
+- Immediate exit retained. Review route acknowledgement and speech on device, including retry.
+
+## Motion · 17 · Amount editing
+
+### Coverage
+
+`3451cba8` · Web and Android · AddScreen, AmountEntry and Keypad
+
+[add.keypad.enter-digits-comma-or-double-zero](../coverage.md#interaction-add.keypad.enter-digits-comma-or-double-zero) · [add.keypad.press-backspace](../coverage.md#interaction-add.keypad.press-backspace) · [add.keypad.hold-backspace](../coverage.md#interaction-add.keypad.hold-backspace) · [add.paste.accept](../coverage.md#interaction-add.paste.accept) · [controls.next.continue-or-move-forward](../coverage.md#interaction-controls.next.continue-or-move-forward) · [add.step.continue](../coverage.md#interaction-add.step.continue)
+
+### Decisions and implementation
+
+- Reuse · Move the accepted suffix in a decorative layer. Retain the native draft, focus and accessible text. Paste and prefill bypass travel. Reduced motion fades.
+- Reuse · Keep key targets and hold semantics, with directional feedback on the forward key. No extra haptic.
+
+### Verification
+
+- 163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.
+
+### Catalogue
+
+- Review rapid replacement and grouping boundaries with large text, physical held deletion and spoken feedback.
+- Keypad direction implemented. Check remaining placements and release interruption on device.
+
+## Motion · 18 · Reports and year grid
+
+### Coverage
+
+`5f8b95d8` · Web only · Report bars and YearGrid
+
+[reports.chart.open-the-report](../coverage.md#interaction-reports.chart.open-the-report) · [reports.chart.select-a-month](../coverage.md#interaction-reports.chart.select-a-month) · [reports.chart.hover-or-focus-a-month](../coverage.md#interaction-reports.chart.hover-or-focus-a-month) · [reports.month.change-the-breakdown-month](../coverage.md#interaction-reports.month.change-the-breakdown-month) · [reports.segment.switch-between-six-and-twelve-months](../coverage.md#interaction-reports.segment.switch-between-six-and-twelve-months) · [ahead.year.navigate-vue-annee-with-arrow-keys](../coverage.md#interaction-ahead.year.navigate-vue-annee-with-arrow-keys) · [ahead.year.open-a-real-or-planned-cell-with-enter](../coverage.md#interaction-ahead.year.open-a-real-or-planned-cell-with-enter) · [ahead.month.select-a-year-grid-month-heading](../coverage.md#interaction-ahead.month.select-a-year-grid-month-heading)
+
+### Decisions and implementation
+
+- Reuse · Retarget report geometry from the painted frame, cap entry stagger and keep history and reduced motion quiet. Web only.
+- Reuse · Move selection with actual grid focus and preserve cell destinations. The column heading stays still and has no navigation action. Web only.
+
+### Verification
+
+- 60 web tests passed. Chromium hook exercise measured 333 ms to last arrival and reversals within 0.02 px, with live reduced cancellation. Full page, large text and screen reader checks pending.
+- Year grid tests passed. Corrected the heading disposition and added a catalogue regression. Keyboard and spoken review pending.
+
+### Catalogue
+
+- Review production geometry across range reversal, themes, large text and history.
+- Verify keyboard continuity and destination announcement with enlarged text.
+
+## Motion · 19 · Button feedback
+
+### Coverage
+
+`63d7a4fb` · Web and Android · Button, PressBase and pending budget
+
+[controls.button.press](../coverage.md#interaction-controls.button.press) · [controls.button.cancel](../coverage.md#interaction-controls.button.cancel) · [controls.disabled.try-an-unavailable-action](../coverage.md#interaction-controls.disabled.try-an-unavailable-action) · [controls.pending.submit-a-slow-request](../coverage.md#interaction-controls.pending.submit-a-slow-request)
+
+### Decisions and implementation
+
+- Reuse · Counter face travel on the target using the same spring. Light the edge only on activation. Keep busy announcements immediate and reveal progress in the reserved slot at the shared threshold.
+- Reuse · Guard busy activation and haptics, keep the 3 dp face on a fixed target, and show the rim only after activation. Clear superseded timers. Remove animations keeps the static arc and no gleam.
+- Extend · Share the documented 300 ms threshold across CSS and Android. The threshold affects only the visual arc.
+
+### Verification
+
+- 253 web tests passed. Chromium exercised edge release, drag away, Enter and Space at 390 and 1280 in light, dark and reduced settings. Width stayed 109 px at 0, 299, 301 and 600 ms. The reduced arc stayed static.
+- 361 mobile control and kit tests passed, including rapid restart, scrolling cancellation, haptic dispatch and release only on accepted presses. Physical feedback and TalkBack pending.
+- Regenerated token outputs and 47 token tests passed.
+
+### Catalogue
+
+- Check device interruption, keyboard focus, tap arbitration and physical cues across button variants.
+- Arc delay covered. Use the actual committed result or existing navigation for success. Check speech, large text and physical feedback.

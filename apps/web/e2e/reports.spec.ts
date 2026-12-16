@@ -4,7 +4,9 @@
 // reports.md § The example, report 2 on décembre (real so far, from the
 // rows) and on novembre (closed: from its snapshot, wave 5d decision 3),
 // with axe and the screenshots.
+
 import type { Locator, Page } from "@playwright/test";
+import { motion } from "@pocket/tokens";
 import {
   expect,
   expectAccessible,
@@ -323,3 +325,53 @@ test("report 2 on novembre, closed: its snapshot, the late 12 € in Hors plan",
   await page.setViewportSize({ width: 1280, height: 900 });
   await shoot(page, "reports-november");
 });
+
+for (const reduced of [false, true])
+  test(`report bars respect the entry stagger, reduced motion ${reduced}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({
+      reducedMotion: reduced ? "reduce" : "no-preference",
+      colorScheme: reduced ? "dark" : "light",
+    });
+    await page.addInitScript(() => {
+      const original = Element.prototype.animate;
+      const events: number[] = [];
+      Object.assign(window, { barEvents: events });
+      Element.prototype.animate = function (...args) {
+        const animation = original.apply(this, args);
+        if (this.hasAttribute("data-bar"))
+          events.push(Number(animation.effect?.getComputedTiming().endTime));
+        return animation;
+      };
+    });
+    await page.goto("/reports");
+    await expect(
+      report(page, MONTHLY).getByRole("heading", { level: 2, name: MONTHLY }),
+    ).toBeVisible();
+    await expect(page.locator("[data-bar]").first()).toBeAttached();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            document
+              .getAnimations()
+              .filter((a) =>
+                (a.effect as KeyframeEffect)?.target?.hasAttribute("data-bar"),
+              ).length,
+        ),
+      )
+      .toBe(0);
+    const events = await page.evaluate(
+      () => (window as unknown as { barEvents: number[] }).barEvents,
+    );
+
+    if (reduced) expect(events).toHaveLength(0);
+    else {
+      expect(events.length).toBeGreaterThan(0);
+      expect(Math.max(...events)).toBe(
+        motion.webStandard.spatialDefault.duration +
+          (motion.stagger.cap - 1) * motion.stagger.list,
+      );
+    }
+  });

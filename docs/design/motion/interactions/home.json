@@ -450,7 +450,7 @@
     "origin": "own",
     "web": "custom",
     "android": "custom",
-    "status": "proposed",
+    "status": "approved",
     "implementation": {
       "web": "missing",
       "android": "missing"
@@ -459,7 +459,7 @@
     "context": "Two pages: the month, then the accounts. A vertical scroll that starts on the pocket scrolls the page. Replaces home.accounts.swipe, select and keyboard on approval.",
     "access": "The hidden page is out of the reading order. A page change says its name and position.",
     "interrupt": "A new drag takes the page where it is.",
-    "gap": "Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built."
+    "gap": "Approved by the owner on 16 December 2026 (Home redesign). Not built yet."
   },
   {
     "id": "home.slips.put-away",
@@ -469,7 +469,7 @@
     "origin": "own",
     "web": "custom",
     "android": "custom",
-    "status": "proposed",
+    "status": "approved",
     "implementation": {
       "web": "missing",
       "android": "missing"
@@ -478,7 +478,7 @@
     "context": "After the save succeeds. The last slip leaves an empty mouth and the page moves up by its height once it is gone.",
     "access": "Focus goes to the next slip, or to the figure when none is left. The result is said once.",
     "interrupt": "Undo puts the slip back in its place, still.",
-    "gap": "Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built."
+    "gap": "Approved by the owner on 16 December 2026 (Home redesign). Not built yet."
   },
   {
     "id": "home.slips.bring-forward",
@@ -488,7 +488,7 @@
     "origin": "own",
     "web": "custom",
     "android": "custom",
-    "status": "proposed",
+    "status": "approved",
     "implementation": {
       "web": "missing",
       "android": "missing"
@@ -497,7 +497,7 @@
     "haptic": "none",
     "access": "Focus stays on the chosen slip.",
     "context": "Nothing is done or lost. The order comes back on the next visit.",
-    "gap": "Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built."
+    "gap": "Approved by the owner on 16 December 2026 (Home redesign). Not built yet."
   },
   {
     "id": "home.objects.press",
@@ -507,14 +507,14 @@
     "origin": "own",
     "web": "custom",
     "android": "custom",
-    "status": "proposed",
+    "status": "approved",
     "implementation": {
       "web": "missing",
       "android": "missing"
     },
     "components": ["FigureButton", "Ticket", "FilledPocket"],
     "context": "The response belongs to the object itself. Pace and account rows keep the shared pressed fill.",
-    "gap": "Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built."
+    "gap": "Approved by the owner on 16 December 2026 (Home redesign). Not built yet."
   },
   {
     "id": "home.lines.open",
@@ -524,7 +524,7 @@
     "origin": "own",
     "web": "custom",
     "android": "custom",
-    "status": "proposed",
+    "status": "approved",
     "implementation": {
       "web": "missing",
       "android": "missing"
@@ -532,6 +532,6 @@
     "components": ["SpendingBar"],
     "access": "The bar says whether it is open. Focus stays on it.",
     "interrupt": "A second tap closes from the current height.",
-    "gap": "Design awaiting the owner's approval (Home redesign, 16 December 2026). Not built."
+    "gap": "Approved by the owner on 16 December 2026 (Home redesign). Not built yet."
   }
 ]

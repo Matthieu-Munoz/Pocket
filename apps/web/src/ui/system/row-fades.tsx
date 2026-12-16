@@ -2,25 +2,18 @@
 
 import { Component, createRef, type ReactNode } from "react";
 import { ownChangeNow } from "@/ui/pocket/own-change";
+import { webSpring } from "./web-motion";
 
 type Was = { rect: DOMRect; parents: Element[] };
 /** The rows before a change; those out of the window have no place to fade from. */
 type Before = Map<Element, Was | null>;
-
-/** A duration token (`165ms`), and its curve. */
-function token(name: string): string {
-  return getComputedStyle(document.documentElement)
-    .getPropertyValue(name)
-    .trim();
-}
 
 function fade(row: Element, id: "row-in" | "row-out"): Animation {
   return row.animate(
     id === "row-in" ? [{ opacity: 0 }, {}] : [{}, { opacity: 0 }],
     {
       id,
-      duration: Number.parseFloat(token("--duration-effects-default")),
-      easing: token("--easing-effects-default"),
+      ...webSpring("effects-default"),
       fill: id === "row-out" ? "forwards" : "none",
     },
   );

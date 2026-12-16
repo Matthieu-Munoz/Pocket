@@ -1,6 +1,6 @@
 "use client";
-import { motion } from "@pocket/tokens";
 import { useLayoutEffect, useRef } from "react";
+import { webSpring } from "@/ui/system/web-motion";
 // Only the new value is present. A burst of edits shares one opacity
 // envelope so the value never repeatedly blanks out as the person types.
 export function useValueFade<T extends HTMLElement>(
@@ -19,7 +19,7 @@ export function useValueFade<T extends HTMLElement>(
       return;
     }
     if (!changed || running.current?.playState === "running") return;
-    const { duration, easing } = motion.web.effectsDefault;
+    const { duration, easing } = webSpring("effects-default");
     running.current = node.animate([{ opacity: 0.75 }, { opacity: 1 }], {
       duration,
       easing,

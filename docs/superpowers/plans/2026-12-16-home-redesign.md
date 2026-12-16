@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: in this repo, the phase's own session runs this plan with the `pocket-wave` workflow, one `pocket-lane` agent per lane ([phase-sessions.md](../phase-sessions.md)). Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** waiting for the owner's review. No wave has started.
+**Status:** approved by the owner on 16 December 2026: the plan, every recommendation, the twelve differences and the seven motions. Pushing, merging, deploying and publishing still need the owner's word, one by one.
 
 **Goal:** Home as locked on 16 December, live on web and in the published APK, built from parts the next screens reuse.
 
@@ -65,6 +65,20 @@ Branches: the integration branch is `claude/home-redesign-3ef9ec`. The swarm's r
 
 The motion catalogue belongs to this session. Each lane reports its evidence; the session records it and regenerates the outputs once per wave.
 
+## Wave status
+
+For anyone building on this branch, Comptes first (`claude/comptes-redesign-f83f1e`, continued in Codex). A wave counts as merged only when this table says so and gives its commit on `claude/home-redesign-3ef9ec`. Until then, leave its lanes' files alone.
+
+| Wave | State                     | Commit | What others can use |
+| ---- | ------------------------- | ------ | ------------------- |
+| Ha   | Running since 16 December | —      | Nothing yet         |
+| Hb   | Waiting for Ha            | —      | Nothing yet         |
+| Hc   | Waiting for Hb            | —      | Nothing yet         |
+
+The interfaces under _Decisions_ (the path's types, _Room for Comptes_) are what the lanes are building. If a merged wave differs from them, it is written here.
+
+The yellow lid of a pot that reached its goal is an option, off by default. Home doesn't turn it on without the owner's word.
+
 ## Decisions
 
 **Checked in the code before planning:**
@@ -78,7 +92,7 @@ The motion catalogue belongs to this session. Each lane reports its evidence; th
 - Other screens import parts from `ui/home`: the close, the check-in, a line's activity, Add, the year view. They are moved out before Home is rebuilt.
 - What the owner puts off is kept in the browser's storage on the web (`home-banner.tsx`). On Android, only the restart offer is kept on the device (`restart-offer.ts`); the other banners forget at the next launch. Tips use those two places.
 
-**Decided, for the owner's agreement with the spec:** the six open points and the twelve differences listed there.
+**Decided by the owner with the spec:** the six open points and the twelve differences listed there.
 
 **Decided for the lanes:**
 
@@ -257,12 +271,12 @@ Each step waits for the owner's word: push; merge into `main`; back up productio
 
 | Interaction                                          | Decision                                                                                           | Web                  | Android              |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------- | -------------------- |
-| `home.pocket.turn-the-page`                          | New, waiting for approval; retires `home.accounts.swipe`, `select`, `keyboard`, `reorder`, `recap` | not built            | not built            |
-| `navigation.header.keep-the-page-colour`             | Change, waiting for approval; retires `navigation.header.scroll-under-a-top-bar-and-back`          | not built            | not built            |
-| `navigation.add.second-action`                       | New, waiting for approval                                                                          | not built            | not built            |
-| `home.slips.put-away`, `home.slips.bring-forward`    | New, waiting for approval; retires `home.banner.*`                                                 | not built            | not built            |
-| `home.objects.press`                                 | New, waiting for approval                                                                          | not built            | not built            |
-| `home.lines.open`                                    | New, waiting for approval                                                                          | not built            | not built            |
+| `home.pocket.turn-the-page`                          | New, approved 16 December; retires `home.accounts.swipe`, `select`, `keyboard`, `reorder`, `recap` | not built            | not built            |
+| `navigation.header.keep-the-page-colour`             | Change, approved 16 December; retires `navigation.header.scroll-under-a-top-bar-and-back`          | not built            | not built            |
+| `navigation.add.second-action`                       | New, approved 16 December                                                                          | not built            | not built            |
+| `home.slips.put-away`, `home.slips.bring-forward`    | New, approved 16 December; retires `home.banner.*`                                                 | not built            | not built            |
+| `home.objects.press`                                 | New, approved 16 December                                                                          | not built            | not built            |
+| `home.lines.open`                                    | New, approved 16 December                                                                          | not built            | not built            |
 | `home.balance.*`, `home.bar.*`, `navigation.month.*` | Reused as approved                                                                                 | partial, as recorded | partial, as recorded |
 
 **Checks so far:** `pnpm motion:build`, `motion:check` and `motion:test` pass with the six previews, normal and reduced, light and dark. No device evidence: nothing is built.

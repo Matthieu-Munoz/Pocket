@@ -1,6 +1,6 @@
 "use client";
-import { motion } from "@pocket/tokens";
 import { useEffect, useRef } from "react";
+import { clockValue } from "@/ui/system/motion-clock";
 import { CLOSE_TEXT } from "./close-copy";
 
 // All silhouettes share the same vertices so the browser can interpolate
@@ -30,7 +30,8 @@ function LoadingMark() {
       play?.cancel();
       if (preference.matches || document.hidden) return;
       play = el.animate(shapes, {
-        duration: (motion.loader.spin * (shapes.length - 1)) / 2,
+        duration:
+          (clockValue("--duration-loader-spin") * (shapes.length - 1)) / 2,
         iterations: Infinity,
       });
     };

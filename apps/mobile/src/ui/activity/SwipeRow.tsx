@@ -85,7 +85,7 @@ export function SwipeAction({
   children,
 }: {
   onAction: (restore: () => void) => void;
-  panel?: SwipePanel;
+  panel?: SwipePanel | null;
   enabled?: boolean;
   children: (remove: () => void) => ReactNode;
 }) {
@@ -207,12 +207,14 @@ export function SwipeAction({
       <GestureDetector gesture={pan}>
         <View style={styles.swiped}>
           <View pointerEvents="none" style={styles.under}>
-            <ActionPanel
-              translation={offset}
-              width={width}
-              reducedMotion={reducedMotion}
-              panel={panel}
-            />
+            {panel && (
+              <ActionPanel
+                translation={offset}
+                width={width}
+                reducedMotion={reducedMotion}
+                panel={panel}
+              />
+            )}
           </View>
           <Animated.View style={moving}>{children(remove)}</Animated.View>
         </View>
