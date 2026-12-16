@@ -1,0 +1,503 @@
+import {
+  type CommandInput,
+  type LocalState,
+  newId,
+  runCommand,
+  type TransferDraft,
+} from "@pocket/shared";
+import {
+  exampleWorld as W,
+  exampleIds as X,
+} from "@pocket/shared/fixtures/example-world";
+import {
+  FIXTURE_DEVICE_ID,
+  stateFromWorld,
+} from "@pocket/shared/fixtures/state-from-world";
+import type { ReactNode } from "react";
+import { beforeEach, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
+import { AccountSheet, type AccountSheetRequest } from "./AccountSheet";
+import { usePendingTransfer } from "./account-sheet-save";
+
+// The native shell and Pocket controls forward presses. Reads and the command
+// under the local store use the same example ledger as the app, offline.
+type Props = {
+  onPress: () => void;
+  disabled?: boolean;
+  onDismissRequest: () => void;
+  properties: { shouldDismissOnBackPress: boolean };
+  onRetry: () => void;
+  onDiscard: () => void;
+  onKeep: () => void;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+  value: string;
+  children?: ReactNode;
+  label?: string;
+  message?: string;
+  accessibilityLabel?: string;
+  sentence?: string;
+};
+const ui = vi.hoisted(() => {
+  const controls = new Map<string, Props>();
+  const record = (key?: string) => (props: Props) => {
+    controls.set(key ?? props.label ?? props.accessibilityLabel ?? "", props);
+    return props.children;
+  };
+  return {
+    controls,
+    words: new Set<string>(),
+    spoken: new Set<string>(),
+    record,
+    run: vi.fn(),
+    show: vi.fn(),
+    cue: vi.fn(),
+    close: vi.fn(),
+    saved: vi.fn(),
+    state: null as LocalState | null,
+    get current() {
+      if (!this.state) throw Error("missing fixture");
+      return this.state;
+    },
+  };
+});
+vi.mock("react-native", async () => {
+  const { reactNative } = await import("@/test/native-host");
+  return {
+    ...reactNative,
+    View: ({ children, accessibilityLabel }: Props) => {
+      if (accessibilityLabel) ui.spoken.add(accessibilityLabel);
+      return children;
+    },
+    Text: ({ children }: Props) => {
+      if (typeof children === "string") ui.words.add(children);
+      return children;
+    },
+  };
+});
+vi.mock("@expo/ui/jetpack-compose", () => ({
+  ModalBottomSheet: ui.record("sheet"),
+  RNHostView: ui.record("host"),
+}));
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0 }),
+}));
+vi.mock("@/data/local-store", () => ({
+  useLocalStore: () => ({
+    get state() {
+      return ui.state;
+    },
+    run: ui.run,
+  }),
+  useBundle: (read: (state: LocalState) => unknown) => read(ui.current),
+}));
+vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+vi.mock("../system/PocketHost", () => ({ PocketHost: ui.record("pocket") }));
+vi.mock("../system/Pressable", () => ({ ScrollPress: ui.record("scroll") }));
+vi.mock("../system/PressBase", () => ({ PressBase: ui.record() }));
+vi.mock("../system/Button", () => ({ Button: ui.record() }));
+vi.mock("../system/RingPressable", () => ({ RingPressable: ui.record() }));
+vi.mock("../system/SelectField", () => ({ SelectField: ui.record() }));
+vi.mock("../system/IconButton", () => ({ IconButton: ui.record() }));
+vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../system/haptics", () => ({ haptic: ui.cue }));
+vi.mock("../system/snackbar", () => ({
+  useSnackbar: () => ({ show: ui.show }),
+}));
+vi.mock("../pocket/ResultStrip", () => ({ ResultStrip: ui.record("result") }));
+vi.mock("../plan/FormError", () => ({ FormError: ui.record("error") }));
+vi.mock("../add/sheets", () => ({ DiscardDialog: ui.record("discard") }));
+vi.mock("../plan/useOnline", async () => ({
+  writeErrorMessage: (e: Error) => e.message,
+}));
+vi.mock("@/data/close", () => ({ QUEUED_AT_CLOSE: "queued" }));
+
+const { compteCourant: main, livretA: bank, pretAuto: loan } = X.accounts;
+const id = X.pendingTransfers.voyageBilletsDeTrain;
+const draft: TransferDraft = {
+  accountId: bank,
+  potId: X.pots.voyage,
+  toAccountId: main,
+  toPotId: null,
+  origin: "ordinary",
+  amount: 0,
+};
+const ctx = {
+  today: W.today,
+  now: "2026-12-10T12:00:00.000Z",
+  deviceId: FIXTURE_DEVICE_ID,
+  newId,
+};
+function write(cmd: CommandInput) {
+  return runCommand(ui.current, cmd, ctx);
+}
+beforeEach(() => {
+  vi.clearAllMocks();
+  ui.controls.clear();
+  ui.words.clear();
+  ui.spoken.clear();
+  ui.state = stateFromWorld(W);
+  ui.run.mockImplementation(async (cmd: CommandInput) => write(cmd));
+});
+function control(name: string) {
+  const value = ui.controls.get(name);
+  if (!value) throw Error(`Missing ${name} in ${[...ui.controls.keys()]}`);
+  return value;
+}
+function press(name: string) {
+  control(name).onPress();
+}
+function sheet(request: AccountSheetRequest) {
+  return (
+    <AccountSheet
+      request={request}
+      onClose={ui.close}
+      onPendingSaved={ui.saved}
+    />
+  );
+}
+
+it.each<[AccountSheetRequest, string, string, string]>([
+  [
+    { kind: "correct", id: main },
+    "Corriger le solde",
+    "account.correct",
+    "transaction.delete",
+  ],
+  [
+    { kind: "allocate", id: bank },
+    "Voyage",
+    "transaction.upsert",
+    "transaction.delete",
+  ],
+  [
+    { kind: "transfer", draft },
+    "Noter le virement",
+    "transaction.upsert",
+    "transaction.delete",
+  ],
+  [
+    { kind: "pending", id },
+    "C’est fait",
+    "transfer.done",
+    "transaction.delete",
+  ],
+  [{ kind: "pending", id }, "Ignorer", "transfer.delete", "transfer.restore"],
+])(
+  "guards %j through a refusal, retry, success and undo",
+  async (request, action, command, undo) => {
+    const wait = Promise.withResolvers<unknown>();
+    ui.run.mockReturnValueOnce(wait.promise);
+    const view = await mount(sheet(request));
+    try {
+      if (request.kind !== "pending") await live(() => press("2"));
+      await live(() => {
+        press(action);
+        press(request.kind === "pending" ? "Ignorer" : action);
+      });
+      expect(ui.run).toHaveBeenCalledTimes(1);
+      const first = ui.run.mock.calls[0]?.[0];
+      expect(first.type).toBe(command);
+      if (command === "transaction.upsert")
+        expect(first.body).toMatchObject({ amount: 200, date: W.today });
+      expect(control("sheet").properties.shouldDismissOnBackPress).toBe(false);
+      await live(() => control("sheet").onDismissRequest());
+      expect(ui.close).not.toHaveBeenCalled();
+      await live(() => wait.resolve({ error: "invalid", message: "Refus" }));
+      expect(control("error").message).toBe("Refus");
+      expect(ui.close).not.toHaveBeenCalled();
+      expect(ui.saved).not.toHaveBeenCalled();
+      expect(ui.cue).not.toHaveBeenCalledWith("confirm");
+      await live(() => control("error").onRetry());
+      if (first.body && command !== "transfer.done")
+        expect(ui.run.mock.calls[1]?.[0].body).toMatchObject(first.body);
+      expect(ui.close).toHaveBeenCalledOnce();
+      expect(ui.show).toHaveBeenCalledOnce();
+      if (action !== "Ignorer") expect(ui.cue).toHaveBeenCalledWith("confirm");
+      if (request.kind === "pending")
+        expect(ui.saved).toHaveBeenCalledWith(
+          id,
+          action === "Ignorer" ? "ignore" : "done",
+        );
+      const snackbar = ui.show.mock.calls[0]?.[0];
+      ui.run.mockResolvedValueOnce({ result: {} });
+      await live(() => snackbar.action.onPress());
+      expect(ui.run.mock.calls[2]?.[0]).toMatchObject({ type: undo });
+    } finally {
+      await view.unmount();
+    }
+  },
+);
+
+it("checks an unchanged loan and never offers undo for a verification", async () => {
+  const view = await mount(sheet({ kind: "correct", id: loan }));
+  await live(() => press("C’est le bon"));
+  expect(ui.run.mock.calls[0]?.[0]).toMatchObject({
+    type: "account.correct",
+    id: loan,
+    body: { balance: 324000 },
+  });
+  expect(ui.show.mock.calls[0]?.[0].action).toBeUndefined();
+  await view.unmount();
+});
+
+it("clears a prefilled balance without making it zero, and reads all rapid keys before saving", async () => {
+  const view = await mount(sheet({ kind: "correct", id: main }));
+  await live(() => press("Effacer"));
+  expect(control("Corriger le solde").disabled).toBe(true);
+  await live(() => {
+    for (const key of ["1", "2", "Virgule", "0", "3", "Changer de signe"])
+      press(key);
+    press("Corriger le solde");
+  });
+  expect(ui.run.mock.calls[0]?.[0].body.balance).toBe(-1203);
+  await view.unmount();
+});
+
+it("doesn't replace a typed allocation when the available amount changes", async () => {
+  const request = { kind: "allocate" as const, id: bank };
+  const view = await mount(sheet(request));
+  await live(() => {
+    for (const key of ["2", "0", "3"]) press(key);
+  });
+  expect(control("Voyage").disabled).toBeFalsy();
+  ui.state = stateFromWorld({
+    ...W,
+    accounts: W.accounts.map((a) =>
+      a.id === bank ? { ...a, startingBalance: a.startingBalance - 100 } : a,
+    ),
+  });
+  await view.rerender(sheet(request));
+  expect(control("Voyage").disabled).toBe(true);
+  await live(() => press("Voyage"));
+  expect(ui.run).not.toHaveBeenCalled();
+  await view.unmount();
+});
+
+it("keeps the warning reminder across endpoint changes and clears it on a fresh transfer", async () => {
+  const view = await mount(
+    sheet({
+      kind: "transfer",
+      draft: { ...draft, origin: "warning", amount: 100 },
+    }),
+  );
+  expect(ui.words.has("Fais-le à ta banque, puis note-le ici.")).toBe(true);
+  ui.words.clear();
+  const from = control("De");
+  expect(control("Vers").options).toEqual(from.options);
+  await live(() => control("Vers").onChange(from.value));
+  expect(control("Noter le virement").disabled).toBe(true);
+  expect(control("result").sentence).toContain("deux endroits");
+  expect(ui.words.has("Fais-le à ta banque, puis note-le ici.")).toBe(true);
+  await view.unmount();
+  ui.words.clear();
+  const ordinary = await mount(sheet({ kind: "transfer", draft }));
+  expect(ui.words.has("Fais-le à ta banque, puis note-le ici.")).toBe(false);
+  await ordinary.unmount();
+});
+
+it.each<[AccountSheetRequest, string]>([
+  [{ kind: "correct", id: main }, "C’est le bon"],
+  [{ kind: "allocate", id: bank }, "Voyage"],
+  [{ kind: "transfer", draft: { ...draft, amount: 200 } }, "Noter le virement"],
+  [{ kind: "pending", id }, "C’est fait"],
+])(
+  "rechecks an obsolete %j against the store before committing",
+  async (request, action) => {
+    const view = await mount(sheet(request));
+    const handler = control(action).onPress;
+    ui.state = stateFromWorld({
+      ...W,
+      accounts: [],
+      pots: [],
+      pendingTransfers: [],
+    });
+    await live(() => handler());
+    expect(ui.run).not.toHaveBeenCalled();
+    expect(ui.cue).not.toHaveBeenCalledWith("confirm");
+    await view.unmount();
+  },
+);
+
+let pending!: ReturnType<typeof usePendingTransfer>;
+function Stack() {
+  pending = usePendingTransfer(ui.saved);
+  return null;
+}
+it("does not undo a concurrent confirmation from another device", async () => {
+  const view = await mount(<Stack />);
+  ui.run.mockResolvedValueOnce({
+    writes: [],
+    result: { transaction: { id: newId() } },
+  });
+  await live(() => pending.submit(id, "done"));
+  expect(ui.show).not.toHaveBeenCalled();
+  expect(ui.saved).not.toHaveBeenCalled();
+  expect(ui.cue).not.toHaveBeenCalled();
+  await view.unmount();
+});
+
+it("keeps a changed amount after native Back and dismisses only on discard", async () => {
+  const view = await mount(sheet({ kind: "correct", id: main }));
+  await live(() => press("0"));
+  expect(control("Corriger le solde").disabled).toBe(false);
+  await live(() => control("sheet").onDismissRequest());
+  expect(ui.close).not.toHaveBeenCalled();
+  await live(() => control("discard").onKeep());
+  expect(control("result").sentence).toContain("hors budget");
+  await live(() => control("sheet").onDismissRequest());
+  await live(() => control("discard").onDiscard());
+  expect(ui.close).toHaveBeenCalledOnce();
+  expect(ui.run).not.toHaveBeenCalled();
+  await view.unmount();
+});
+
+it("never allocates an unseen increase in loose money arriving before the tap", async () => {
+  const request = { kind: "allocate" as const, id: bank };
+  const view = await mount(sheet(request));
+  ui.state = stateFromWorld({
+    ...W,
+    accounts: W.accounts.map((a) =>
+      a.id === bank ? { ...a, startingBalance: a.startingBalance + 10000 } : a,
+    ),
+  });
+  await live(() => press("Voyage"));
+  expect(ui.run).not.toHaveBeenCalled();
+  await view.rerender(sheet(request));
+  await live(() => press("Voyage"));
+  expect(ui.run.mock.calls[0]?.[0].body.amount).toBe(30332);
+  await view.unmount();
+});
+
+it("doesn't lose the entered transfer when the original recommendation changes", async () => {
+  const view = await mount(
+    sheet({
+      kind: "transfer",
+      draft: { ...draft, origin: "warning", amount: 100 },
+    }),
+  );
+  await live(() => press("5"));
+  await view.rerender(
+    sheet({
+      kind: "transfer",
+      draft: { ...draft, origin: "warning", amount: 200 },
+    }),
+  );
+  await live(() => press("Noter le virement"));
+  expect(ui.run.mock.calls[0]?.[0]?.body.amount).toBe(500);
+  await view.unmount();
+});
+
+it("recovers a transfer from a deleted pot using a newly chosen source", async () => {
+  const request = {
+    kind: "transfer" as const,
+    draft: { ...draft, amount: 300 },
+  };
+  const view = await mount(sheet(request));
+  ui.state = stateFromWorld({
+    ...W,
+    pots: W.pots.filter((p) => p.id !== X.pots.voyage),
+  });
+  await view.rerender(sheet(request));
+  expect(control("Noter le virement").disabled).toBe(true);
+  expect(control("result").sentence).toContain("poche");
+  const cash = control("De").options.find((p) => p.label === "Espèces");
+  if (!cash) throw Error("missing cash account");
+  await live(() => control("De").onChange(cash.value));
+  await live(() => press("Noter le virement"));
+  expect(ui.run.mock.calls[0]?.[0].body).toMatchObject({
+    amount: 300,
+    accountId: X.accounts.especes,
+    potId: null,
+    toAccountId: main,
+  });
+  await view.unmount();
+});
+
+it("never marks a revised pending amount done before the sheet has shown it", async () => {
+  const request = { kind: "pending" as const, id };
+  const view = await mount(sheet(request));
+  ui.state = stateFromWorld({
+    ...W,
+    pendingTransfers: W.pendingTransfers.map((p) =>
+      p.id === id ? { ...p, amount: 9000 } : p,
+    ),
+  });
+  await live(() => press("C’est fait"));
+  expect(ui.run).not.toHaveBeenCalled();
+  await view.rerender(sheet(request));
+  expect(ui.words.has("90 €")).toBe(true);
+  await live(() => press("C’est fait"));
+  expect(ui.run.mock.calls[0]?.[0].type).toBe("transfer.done");
+  await view.unmount();
+});
+
+it("shows a committed write once and keeps its undo on the exact accepted id", async () => {
+  const wait = Promise.withResolvers<unknown>();
+  ui.run.mockReturnValueOnce(wait.promise);
+  const view = await mount(<Stack />);
+  await live(() => {
+    void pending.submit(id, "done");
+    void pending.submit(id, "ignore");
+  });
+  expect(pending.busy).toBe(id);
+  const command = ui.run.mock.calls[0]?.[0];
+  expect(command.type).toBe("transfer.done");
+  expect(ui.run).toHaveBeenCalledOnce();
+  await live(() => wait.resolve(write(command)));
+  expect(ui.cue).toHaveBeenCalledOnce();
+  expect(ui.saved).toHaveBeenCalledWith(id, "done");
+  const undo = ui.show.mock.calls[0]?.[0].action;
+  ui.run.mockResolvedValueOnce({ result: {} });
+  await live(() => Promise.all([undo.onPress(), undo.onPress()]));
+  expect(ui.run).toHaveBeenCalledTimes(2);
+  expect(ui.run.mock.calls[1]?.[0]).toEqual({
+    type: "transaction.delete",
+    id: command.body.transactionId,
+  });
+  await view.unmount();
+});
+
+it("waits for the last key before offering one signed amount to TalkBack", async () => {
+  vi.useFakeTimers();
+  const view = await mount(sheet({ kind: "correct", id: main }));
+  try {
+    ui.spoken.clear();
+    await live(() => {
+      for (const key of ["2", "1", "Virgule", "0", "2", "Changer de signe"])
+        press(key);
+    });
+    expect([...ui.spoken].some((label) => label.includes("21 euros"))).toBe(
+      false,
+    );
+    await live(() => vi.advanceTimersByTime(600));
+    expect(
+      [...ui.spoken].some((label) => label.includes("moins 21 euros")),
+    ).toBe(true);
+  } finally {
+    await view.unmount();
+    vi.useRealTimers();
+  }
+});
+
+it("reports exhausted loose savings as unavailable funds without saying the account disappeared", async () => {
+  const request = {
+    kind: "transfer" as const,
+    draft: { ...draft, potId: null, amount: 200 },
+  };
+  const view = await mount(sheet(request));
+  ui.state = stateFromWorld({
+    ...W,
+    accounts: W.accounts.map((a) =>
+      a.id === bank ? { ...a, startingBalance: a.startingBalance - 20332 } : a,
+    ),
+  });
+  await view.rerender(sheet(request));
+  expect(control("Noter le virement").disabled).toBe(true);
+  expect(control("result").sentence).toBe("Il n’y a que 0 €");
+  await view.unmount();
+});

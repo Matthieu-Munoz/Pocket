@@ -2930,5 +2930,47 @@
     "evidence": "Web tests exercise detail actions, visibility, trial, retry and undo. Visual motion pending integration.",
     "area": "accounts",
     "digest": "6b6d1ebbe9d88be9adf53e3f8b1b21a4d65028c13e993aac1d7cc13112888cd7"
+  },
+  "apps/mobile/src/ui/accounts/AccountSheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer",
+      "accounts.add.start-virement-from-an-account",
+      "accounts.sheet.review-a-pending-transfer",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.select.choose-an-item-from-a-picker",
+      "controls.result.update",
+      "controls.state.layer",
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
+    "reason": "Reuse sheets, field selection and computed feedback. Confirm haptics only after save.",
+    "evidence": "22 Android sheet tests including current amounts, failed save and pending action. Device review pending.",
+    "area": "accounts",
+    "digest": "6190851a6d754ccac9f3627a4cfa336ad799e7dd0fc41d8b5e39cf2fa0a0a1e4"
+  },
+  "apps/mobile/src/ui/accounts/AccountSheetKeys.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.button.press",
+      "controls.button.cancel",
+      "controls.state.layer"
+    ],
+    "reason": "Use the common key press treatment for the three column calculator.",
+    "evidence": "Android sheet tests exercise digits, comma, sign and deletion. Device review pending.",
+    "area": "accounts",
+    "digest": "abeb21cca62e4b956611f13860defd353965f1fdaf916691707940b73c6fb6ff"
+  },
+  "apps/mobile/src/ui/accounts/account-sheet-save.ts": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.remove.ignorer-and-undo-a-transfer",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "Only a successful write calls back to the slip owner. Ignore is quiet.",
+    "evidence": "Android sheet tests cover save callbacks and undo. Slip integration pending.",
+    "area": "accounts",
+    "digest": "e4bbf98d9ecf5bf9f49aec86251526c96e9f5b30df4f18ad9380bba7442cf989"
   }
 }

@@ -1,0 +1,144 @@
+import {
+  accountsBundle,
+  allocationSheet,
+  COMPTES_COPY as copy,
+  correctionSheet,
+  type Id,
+  type IsoDate,
+  type LocalState,
+  MAX_CENTS,
+  parseMoney,
+  pendingReview,
+  type TransferDraft,
+  transferPlaces,
+  transferPreview,
+} from "@pocket/shared";
+import type { Digit } from "../add/keypad-input";
+import { amountInputText } from "../system/amount";
+
+export type AccountSheetRequest =
+  | { kind: "correct" | "allocate" | "pending"; id: Id }
+  | { kind: "transfer"; draft: TransferDraft };
+
+export type SheetDraft = {
+  request: AccountSheetRequest;
+  /** Undefined follows the live prefill. Empty means the user cleared it. */
+  text?: string;
+  endpointEdited?: boolean;
+};
+export type SheetKey = Digit | "," | "back" | "clear" | "sign";
+
+/** The first digit replaces the suggested figure. Unlike Quick Add a bank
+ * balance can be zero, signed and larger than a single purchase. */
+export function editAmount(
+  input: string | undefined,
+  shown: string,
+  key: SheetKey,
+) {
+  const text = input ?? "";
+  if (key === "sign")
+    return shown.startsWith("-") ? shown.slice(1) : `-${shown}`;
+  if (key === "clear") return "";
+  if (key === "back") return text.slice(0, -1);
+  if (key === ",") {
+    if (text.includes(",")) return null;
+    return `${!text || text === "-" ? `${text}0` : text},`;
+  }
+  const next = (text + key).replace(/^(-?)0(?=\d)/, "$1");
+  const cents = parseMoney(next);
+  return cents === null || Math.abs(cents) > MAX_CENTS ? null : next;
+}
+
+type Endpoints = Pick<TransferDraft, "accountId" | "potId">;
+export function placeKey({ accountId, potId }: Endpoints) {
+  return `${accountId}/${potId ?? ""}`;
+}
+
+export function sheetRead(
+  state: LocalState,
+  today: IsoDate,
+  transactionId: Id,
+  { request, text }: SheetDraft,
+) {
+  const b = accountsBundle(state, { today });
+  const amount = text === undefined ? undefined : parseMoney(text);
+  switch (request.kind) {
+    case "pending": {
+      const review = pendingReview(b, request.id, transactionId);
+      return review
+        ? { kind: "pending" as const, ...review, id: request.id }
+        : null;
+    }
+    case "correct": {
+      const view = correctionSheet(b, request.id, amount);
+      if (!view) return null;
+      const signed =
+        b.accounts.find((a) => a.id === request.id)?.kind !== "loan";
+      return {
+        kind: "correct" as const,
+        ...view,
+        text: text ?? amountInputText(view.amount),
+        signed,
+      };
+    }
+    case "allocate": {
+      const view = allocationSheet(b, request.id, transactionId, amount);
+      return view
+        ? {
+            kind: "allocate" as const,
+            ...view,
+            text: text ?? amountInputText(view.amount),
+          }
+        : null;
+    }
+    case "transfer": {
+      const draft = {
+        ...request.draft,
+        amount: amount === undefined ? request.draft.amount : (amount ?? 0),
+      };
+      const places = transferPlaces(b).map((p) => ({
+        ...p,
+        value: placeKey(p),
+      }));
+      const from = placeKey(draft);
+      const to = draft.toAccountId
+        ? placeKey({ accountId: draft.toAccountId, potId: draft.toPotId })
+        : null;
+      // Never silently substitute the first pot in the picker. A removed
+      // endpoint can be replaced explicitly without losing the typed sum.
+      const sourceMissing = !places.some((p) => p.value === from);
+      const destinationMissing = !places.some((p) => p.value === to);
+      const preview =
+        draft.amount > 0
+          ? transferPreview(state, today, transactionId, draft)
+          : null;
+      const valid =
+        preview?.ok && !sourceMissing && !destinationMissing ? preview : null;
+      let hint: string | null = null;
+      if (valid)
+        hint = [valid.endText, valid.shortage].filter(Boolean).join("\n");
+      else if (preview && !preview.ok) hint = preview.message;
+      else if (from === to) hint = copy.samePlace;
+      else if (sourceMissing || destinationMissing) {
+        const pot = sourceMissing ? draft.potId : draft.toPotId;
+        const id = sourceMissing ? draft.accountId : draft.toAccountId;
+        if (pot) hint = copy.gonePot;
+        else if (!b.accounts.some((a) => a.id === id && !a.archivedAt))
+          hint = copy.goneAccount;
+      }
+      return {
+        kind: "transfer" as const,
+        title: copy.transfer,
+        text: text ?? amountInputText(draft.amount || null),
+        from,
+        to,
+        places,
+        warning: draft.origin === "warning",
+        hint,
+        valid,
+      };
+    }
+  }
+}
+
+export type SheetView = NonNullable<ReturnType<typeof sheetRead>>;
