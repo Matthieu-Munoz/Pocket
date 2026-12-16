@@ -10,7 +10,7 @@ export function groupVars(color: GroupColor): CSSProperties {
     "--on-fill": of("on-fill"),
     "--track": of("track"),
     "--box": of("container"),
-    "--accent": of("accent"),
+    "--edge": of("edge"),
   } as CSSProperties;
 }
 

@@ -20,6 +20,7 @@ import {
 import { useValueFade } from "@/ui/system/use-value-motion";
 import { AmountEntry } from "./amount-entry";
 import { percent } from "./look";
+import { SheetKeypad, useSheetAmount } from "./sheet-keypad";
 import { SheetActions } from "./sheet-rows";
 
 export type PurchaseTest = { amount: Cents; when: PurchaseWhen };
@@ -43,7 +44,7 @@ export function PurchaseSheet({
   /** _C’est déjà acheté_: logged at once. Without an account to log on, none. */
   onBought?: (test: PurchaseTest) => void;
 }) {
-  const [raw, setRaw] = useState("");
+  const { raw, onRaw, onKey } = useSheetAmount("");
   const [when, setWhen] = useState<PurchaseWhen>(start);
   const test = { amount: rawCents(raw) ?? 0, when };
   const view = purchaseView(input, test);
@@ -57,7 +58,7 @@ export function PurchaseSheet({
 
   return (
     <div className="text-on-surface">
-      <AmountEntry raw={raw} onRaw={setRaw} />
+      <AmountEntry raw={raw} onRaw={onRaw} />
       <p
         ref={verdict}
         className={cx(
@@ -74,8 +75,9 @@ export function PurchaseSheet({
       <p aria-live="polite" className="sr-only">
         {said}
       </p>
-      <div className="my-3 flex justify-center">
+      <div className="my-3">
         <SegmentedButtons
+          plain
           label={OBJECTS_COPY.test}
           options={
             view.choices.map((choice) => ({
@@ -118,11 +120,16 @@ export function PurchaseSheet({
         ))}
       </ul>
       <SheetActions>
-        <Button disabled={!view.ready} onClick={() => onAdd(test)}>
+        <Button
+          size="object"
+          disabled={!view.ready}
+          onClick={() => onAdd(test)}
+        >
           {OBJECTS_COPY.addToPlan}
         </Button>
         {view.canBeBought && onBought ? (
           <Button
+            size="object"
             variant="text"
             disabled={!view.ready}
             onClick={() => onBought(test)}
@@ -131,6 +138,7 @@ export function PurchaseSheet({
           </Button>
         ) : null}
       </SheetActions>
+      <SheetKeypad onKey={onKey} />
     </div>
   );
 }

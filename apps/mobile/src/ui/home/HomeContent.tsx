@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
     marginBottom: space.half,
   },
   title: {
-    fontFamily: "PocketDisplay-Round",
+    fontFamily: "PocketNum-SemiBold",
     fontSize: 18,
     lineHeight: 24,
     flexShrink: 1,

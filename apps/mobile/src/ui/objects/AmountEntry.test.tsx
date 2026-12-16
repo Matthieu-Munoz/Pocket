@@ -1,87 +1,93 @@
-// The sheets' one amount: read as every amount field, and never wider than
+// The sheets' one amount: typed on Pocket's own keys, and never wider than
 // its sheet.
-import { type ReactNode, useState } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
-import { flatten } from "@/test/native-host";
-import { drawn, named } from "./testing";
+import { render } from "@/test/native-host";
+import { drawn, motionOff, named } from "./testing";
 
-vi.mock("react-native", async () => {
-  const { reactNative } = await import("./testing");
-  const Input = ({ ref: _, ...p }: { ref?: unknown; children?: ReactNode }) => (
-    <reactNative.View {...p} />
-  );
-  return { ...reactNative, TextInput: Input };
-});
+vi.mock("react-native", () => import("./testing").then((m) => m.reactNative));
+vi.mock("react-native-reanimated", () =>
+  import("./testing").then((m) => m.reanimated()),
+);
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../system/haptics", () => ({
+  haptic: (kind: string) => felt.push(kind),
+}));
+const felt = vi.hoisted(() => [] as string[]);
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => motionOff.current,
+}));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
 });
 
 const { AmountEntry, entrySize } = await import("./AmountEntry");
+const { SheetKeypad, useKeypadAmount } = await import("./SheetKeypad");
 
-const field = () => named("Montant");
-type Change = (cents: number | null, error: string | null) => void;
-function Entry({ ink, onChange }: { ink: boolean; onChange: Change }) {
-  const [cents, setCents] = useState<number | null>(6800);
+let at: ReturnType<typeof useKeypadAmount>;
+function Sheet({ filled, ink }: { filled: number | null; ink: boolean }) {
+  at = useKeypadAmount(filled);
   return (
-    <AmountEntry
-      label="Montant"
-      ink={ink}
-      value={cents}
-      onChange={(next, error) => {
-        setCents(next);
-        onChange(next, error);
-      }}
-    />
+    <>
+      <AmountEntry label="Montant" ink={ink} text={at.text} />
+      <SheetKeypad onKey={at.press} bottomInset={0} />
+    </>
   );
 }
-const entry = (ink: boolean, onChange: Change = () => {}) => (
-  <Entry ink={ink} onChange={onChange} />
-);
+const type = async (...keys: string[]) => {
+  for (const key of keys)
+    await live(() => {
+      if (key === "Effacer") {
+        const back = named(key);
+        (back.onAccessibilityAction as (e: unknown) => void)({
+          nativeEvent: { actionName: "activate" },
+        });
+      } else (named(key).onPress as () => void)();
+    });
+};
 beforeEach(() => {
   drawn.length = 0;
+  felt.length = 0;
 });
 
-it("a filled amount is selected on focus, and typing gives its cents or why not", async () => {
-  const onChange = vi.fn();
-  const root = await mount(entry(true, onChange));
-  expect(field()).toMatchObject({ value: "68", selectTextOnFocus: true });
-  const typed = (text: string) =>
-    live(() => (field().onChangeText as (t: string) => void)(text));
-  await typed("71,20");
-  expect(onChange).toHaveBeenLastCalledWith(7120, null);
-  expect(field().value).toBe("71,20");
-  await typed("71,205");
-  expect(onChange).toHaveBeenLastCalledWith(null, expect.any(String));
+it("the first key replaces an amount filled in, the next ones add to it", async () => {
+  const root = await mount(<Sheet ink filled={6800} />);
+  expect(at.cents).toBe(6800);
+  expect(String(named(/^Montant/).accessibilityLabel)).toContain("68 euros");
+  await type("7", "1", "Virgule", "2");
+  expect(at).toMatchObject({ text: "71,2", cents: 7120 });
+  await type("0", "5");
+  expect(at.text).toBe("71,20");
+  expect(felt).toContain("reject");
   await root.unmount();
 });
 
-it("selects only until it has the focus: a second digit never replaces the first", async () => {
-  const root = await mount(entry(true));
-  await live(() => (field().onFocus as () => void)());
-  expect(field().selectTextOnFocus).toBe(false);
-  await live(() => (field().onBlur as () => void)());
-  expect(field().selectTextOnFocus).toBe(true);
+it("_Effacer_ erases an amount filled in, then one digit at a time", async () => {
+  const root = await mount(<Sheet ink filled={6800} />);
+  await type("Effacer");
+  expect(at.cents).toBeNull();
+  await type("5", "5", "Effacer");
+  expect(at.text).toBe("5");
   await root.unmount();
 });
 
-it("is slanted while only tried, upright once real", async () => {
-  const font = async (ink: boolean) => {
-    const root = await mount(entry(ink));
-    const { fontFamily } = flatten(field().style);
-    await root.unmount();
-    return fontFamily;
-  };
-  expect(await font(false)).toBe("PocketHero-Pencil");
-  expect(await font(true)).toBe("PocketHero-SemiBold");
+it("no text field: the system's keyboard has nothing to come up for", () => {
+  render(<Sheet ink={false} filled={null} />);
+  expect(drawn.some((d) => d.type === "TextInput")).toBe(false);
+});
+
+it("is slanted while only tried, upright once real", () => {
+  const font = (ink: boolean) =>
+    render(<Sheet ink={ink} filled={6800} />).text("68").style.fontFamily;
+  expect(font(false)).toBe("PocketHero-Pencil");
+  expect(font(true)).toBe("PocketHero-SemiBold");
 });
 
 it("fits a narrow phone's sheet at 200 % text", () => {
   for (const chars of [1, 6, 9]) {
-    const size = entrySize(chars, 312, 2);
-    expect((chars + 1) * 0.703 * size * 2 + 8).toBeLessThanOrEqual(312);
+    const size = entrySize(chars, 328, 2);
+    expect((chars + 1) * 0.74 * size * 2 + 8).toBeLessThanOrEqual(328);
   }
-  expect(entrySize(6, 312, 1)).toBe(56);
+  expect(entrySize(6, 328, 1)).toBe(54);
 });

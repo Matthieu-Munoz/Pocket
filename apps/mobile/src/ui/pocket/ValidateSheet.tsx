@@ -1,8 +1,7 @@
 // The _Valider_ sheet (patterns § À valider): _Montant de la facture_, filled
-// in with the plan on the decimal keyboard, _Prévu : 68 €_ under it or what
-// it differs by; one row for the date and the account, which opens them, and
+// in with the plan over Pocket's own keys, what it differs by under it; one row for the date and the account, which opens them, and
 // is open already when the date falls in another month (_Compte pour …_), and
-// stays open once it has been; one full-width _Valider_ (D31). Works offline
+// stays open once it has been; one _Valider_, in the middle. Works offline
 // (queued). A pot-paid bill shows its pot (the line's, not changed here) and,
 // as the amount changes, what the pot covers or the shortfall (Phase 4).
 import {
@@ -30,6 +29,7 @@ import {
   validateDefaults,
 } from "../home/home-model";
 import { AmountEntry } from "../objects/AmountEntry";
+import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
 import { FormError } from "../plan/FormError";
 import { FormSheet, SheetButton } from "../plan/FormSheet";
 import { writeErrorMessage } from "../plan/useOnline";
@@ -51,6 +51,7 @@ export function ValidateSheet({
   ctx,
   accounts,
   pots,
+  named = false,
   onClose,
   onValidate,
 }: {
@@ -59,12 +60,14 @@ export function ValidateSheet({
   accounts: Account[];
   /** What each pot can still cover (`potLookup`), for a pot-paid bill's line. */
   pots: PotLookup;
+  /** Says the bill's name: where what was pressed doesn't stay in sight. */
+  named?: boolean;
   onClose: () => void;
   onValidate: (result: ValidateResult) => Promise<void>;
 }) {
   const defaults = validateDefaults(row.item, ctx);
-  const [amount, setAmount] = useState<Cents | null>(defaults.amount);
-  const [parseError, setParseError] = useState<string | null>(null);
+  const entry = useKeypadAmount(defaults.amount);
+  const amount = entry.cents;
   const [error, setError] = useState<string | null>(null);
   const [date, setDate] = useState<IsoDate>(defaults.date);
   const open = accounts.filter(
@@ -96,7 +99,7 @@ export function ValidateSheet({
     lastClose.current = close;
     setFormError(null);
     if (amount === null || amount <= 0) {
-      setError(parseError ?? SCHEMA_MESSAGES.amountMissing);
+      setError(SCHEMA_MESSAGES.amountMissing);
       return;
     }
     if (accountId === null) return;
@@ -117,11 +120,22 @@ export function ValidateSheet({
   return (
     <FormSheet
       title={realAmountTitle(row.line.kind)}
-      subtitle={row.view.name}
+      subtitle={named ? row.view.name : undefined}
+      cross
       dirty={dirty && !saving}
+      keypad={(bottomInset) => (
+        <SheetKeypad
+          onKey={(key) => {
+            entry.press(key);
+            setError(null);
+          }}
+          bottomInset={bottomInset}
+        />
+      )}
       onClose={onClose}
       action={(close) => (
         <SheetButton
+          object
           label={row.view.validateLabel}
           loading={saving}
           onPress={() => void save(close)}
@@ -135,15 +149,10 @@ export function ValidateSheet({
       <AmountEntry
         ink
         label={HOME_COPY.realAmount}
-        value={amount}
-        onChange={(cents, err) => {
-          setAmount(cents);
-          setParseError(err);
-          setError(null);
-        }}
+        text={entry.text}
         errorText={error}
         supportingText={
-          againstPlan(amount, row.item.planned)?.text ?? defaults.planned
+          entry.helper ?? againstPlan(amount, row.item.planned)?.text ?? null
         }
       />
       {defaults.pot ? (
@@ -183,7 +192,7 @@ export function ValidateSheet({
   );
 }
 
-/** _Date et compte_, with what they are: opens the two fields. */
+/** _Date et compte_: opens the two fields. TalkBack says what they hold. */
 function Details({ text, onPress }: { text: string; onPress: () => void }) {
   const { colors } = useTheme();
   return (
@@ -193,19 +202,18 @@ function Details({ text, onPress }: { text: string; onPress: () => void }) {
       accessibilityLabel={`${OBJECTS_COPY.dateAndAccount}, ${text}`}
       accessibilityState={{ expanded: false }}
       onPress={onPress}
-      style={styles.details}
+      style={[styles.details, { borderColor: colors.outlineVariant }]}
     >
+      <Icon
+        name="expand_more"
+        size={size.iconInline}
+        color={colors.onSurfaceVariant}
+      />
       <View style={styles.detailsText}>
-        <Text
-          style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
-        >
+        <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
           {OBJECTS_COPY.dateAndAccount}
         </Text>
-        <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
-          {text}
-        </Text>
       </View>
-      <Icon name="expand_more" color={colors.onSurfaceVariant} />
     </RingPressable>
   );
 }
@@ -276,9 +284,11 @@ const styles = StyleSheet.create({
   details: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space[3],
+    gap: space[1],
     minHeight: size.touchTarget,
     paddingVertical: space[1],
+    borderTopWidth: size.hairline,
+    borderBottomWidth: size.hairline,
   },
   detailsText: { flex: 1 },
   potNote: { gap: space[1], paddingVertical: space[1] },

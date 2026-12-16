@@ -15,6 +15,8 @@ import { useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { rawCents, rawFromCents } from "@/ui/add/amount";
 import { AmountEntry } from "@/ui/objects/amount-entry";
+import { SheetKeypad, useSheetAmount } from "@/ui/objects/sheet-keypad";
+import { SheetActions } from "@/ui/objects/sheet-rows";
 import { Spoken } from "@/ui/objects/spoken";
 import {
   countsForNote,
@@ -57,7 +59,7 @@ export function BillSheet({
 }) {
   const uid = useId();
   const start = validateDefaults(item, line, today, { defaultAccountId });
-  const [raw, setRaw] = useState(() => rawFromCents(start.amount));
+  const { raw, onRaw, onKey } = useSheetAmount(rawFromCents(start.amount));
   const [date, setDate] = useState<IsoDate>(start.date);
   const [accountId, setAccountId] = useState<Id | null>(
     start.accountId ?? accounts[0]?.id ?? null,
@@ -100,7 +102,7 @@ export function BillSheet({
       <AmountEntry
         ink
         raw={raw}
-        onRaw={setRaw}
+        onRaw={onRaw}
         readOnly={saving}
         error={error ? `${uid}-error` : undefined}
       />
@@ -155,14 +157,16 @@ export function BillSheet({
           />
         </div>
       </details>
-      <Button
-        type="submit"
-        className="mt-5 w-full"
-        disabled={!ready}
-        loading={saving}
-      >
-        {HOME_COPY.validate}
-      </Button>
+      <SheetActions>
+        <Button type="submit" size="object" disabled={!ready} loading={saving}>
+          {HOME_COPY.validate}
+        </Button>
+      </SheetActions>
+      <SheetKeypad
+        onKey={(key) => {
+          if (!saving) onKey(key);
+        }}
+      />
     </form>
   );
 }

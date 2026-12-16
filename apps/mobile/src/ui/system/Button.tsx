@@ -6,7 +6,7 @@
 // Loading: the progress indicator takes the icon's place and the label stays;
 // without an icon it takes the label's place at the same width (as on web).
 // Under Remove animations it is a static arc (06-motion § Button progress).
-import { motion, size } from "@pocket/tokens";
+import { motion, size, space } from "@pocket/tokens";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -43,6 +43,11 @@ export type ButtonProps = {
   tone?: ButtonTone;
   /** Full width (Android forms and sheets). Default false. */
   fullWidth?: boolean;
+  /**
+   * On a Pocket object or in its sheet (a slip, a line's panel): the label at
+   * 15/550, more room at its sides.
+   */
+  object?: boolean;
   /** When the visible label isn't enough (_Ajouter une ligne dans Logement_). */
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -58,13 +63,14 @@ export function Button({
   loading = false,
   tone = "default",
   fullWidth = false,
+  object = false,
   accessibilityLabel,
   style,
   testID,
 }: ButtonProps) {
   const theme = useTheme();
   const look = buttonLook(variant, theme, disabled, tone);
-  const labelStyle = textStyle("labelLarge");
+  const labelStyle = [textStyle("labelLarge"), object && styles.objectLabel];
   const reduced = useReducedMotion();
   const [delayed, setDelayed] = useState(false);
   useEffect(() => {
@@ -97,6 +103,9 @@ export function Button({
       style={[fullWidth ? styles.full : styles.hug, style]}
       objectStyle={[
         styles.object,
+        object && {
+          paddingHorizontal: variant === "text" ? space[2] + space.half : 18,
+        },
         {
           backgroundColor: look.container ?? undefined,
           borderColor: look.border ?? undefined,
@@ -145,6 +154,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: BUTTON_METRICS.paddingHorizontal,
   },
+  objectLabel: { fontFamily: "PocketText-Strong", fontSize: 15 },
   row: {
     flexDirection: "row",
     alignItems: "center",

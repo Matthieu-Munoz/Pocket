@@ -28,6 +28,8 @@ export type SheetRow = {
   spoken?: string;
   /** The start or the end of the sum: bigger. */
   end?: boolean;
+  /** Its amount is what the sheet is about (_Ton rythme_). */
+  strong?: boolean;
 };
 
 /**
@@ -56,7 +58,8 @@ export function SheetRows({ rows }: { rows: readonly SheetRow[] }) {
             aria-hidden={row.spoken ? true : undefined}
             className={cx(
               "ms-auto",
-              row.end && "text-[1.375rem]/[1.875rem]",
+              row.end && "text-[1.375rem]/[1.875rem] font-black",
+              row.strong && "font-bold",
               row.planned ? "num-pencil text-pencil" : "num-ink",
             )}
           >
@@ -71,7 +74,9 @@ export function SheetRows({ rows }: { rows: readonly SheetRow[] }) {
 /** A sheet's buttons, centred under its rows. */
 export function SheetActions({ children }: { children: ReactNode }) {
   return (
-    <div className="mt-3 flex flex-wrap justify-center gap-2">{children}</div>
+    <div className="mt-3 flex flex-wrap items-start justify-center gap-2">
+      {children}
+    </div>
   );
 }
 
@@ -91,7 +96,7 @@ export function RestSheet({ view }: { view: RestBreakdown }) {
         <span
           aria-hidden
           className={cx(
-            "ms-auto text-[1.5rem]/[1.875rem] num-ink",
+            "ms-auto text-[1.5rem]/[1.875rem] font-[650] num-ink",
             !short &&
               "rounded-small bg-hero-swipe px-2.5 py-0.75 text-on-hero-swipe",
           )}
@@ -150,9 +155,16 @@ export function PaceSheet({ view, end }: { view: PaceView; end: IsoDate }) {
       <p className={cx(NOTE, "mb-2.5")}>{PACE_COPY.note}</p>
       <SheetRows
         rows={[
-          { id: "day", label: view.dayLabel, text: view.day },
+          { id: "day", label: view.dayLabel, text: view.day, strong: true },
           ...(view.week !== null && view.weekLabel !== null
-            ? [{ id: "week", label: view.weekLabel, text: view.week }]
+            ? [
+                {
+                  id: "week",
+                  label: view.weekLabel,
+                  text: view.week,
+                  strong: true,
+                },
+              ]
             : []),
         ]}
       />
@@ -212,7 +224,7 @@ export function AccountSheet({
         </p>
       ) : null}
       <SheetActions>
-        <Button variant="tonal" onClick={onOperations}>
+        <Button size="object" variant="tonal" onClick={onOperations}>
           {OBJECTS_COPY.operations}
         </Button>
       </SheetActions>
@@ -234,7 +246,7 @@ export function PaymentSheet({
       <ul className="divide-y divide-outline-variant text-[1rem]/[1.5rem] text-on-surface">
         <li className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 py-1 font-semibold">
           <span>{day}</span>
-          <span className="ms-auto text-[1.375rem]/[1.875rem] num-pencil text-pencil">
+          <span className="ms-auto text-[1.375rem]/[1.875rem] font-black num-pencil text-pencil">
             {ticket.amount}
           </span>
         </li>
@@ -247,6 +259,7 @@ export function PaymentSheet({
         {choices.map((choice, i) => (
           <Button
             key={choice.kind}
+            size="object"
             variant={i === 0 ? "tonal" : "text"}
             onClick={() => onChoose(choice)}
           >

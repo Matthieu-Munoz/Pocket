@@ -110,6 +110,8 @@ type TypeStyle = {
   fontSize?: number;
   lineHeight?: number;
   fontWeight?: number;
+  /** In pencil, where the modifier's delta doesn't apply. */
+  pencilFontWeight?: number;
   letterSpacing?: number;
   fontVariationSettings?: string;
   fontFeatureSettings?: string;
@@ -212,6 +214,12 @@ function readModel(root: Node) {
       native.lineHeight = num(v.lineHeight as Json, "sp", `${path}.lineHeight`);
     if ("fontWeight" in v)
       native.fontWeight = num(v.fontWeight as Json, "", `${path}.fontWeight`);
+    if ("pencilFontWeight" in v)
+      native.pencilFontWeight = num(
+        v.pencilFontWeight as Json,
+        "",
+        `${path}.pencilFontWeight`,
+      );
     if ("letterSpacing" in v)
       native.letterSpacing = num(
         v.letterSpacing as Json,
@@ -702,7 +710,8 @@ function tokensCss(m: Model): string {
     theme.push([`--spacing-${kebab(k)}`, rem(v)]);
   for (const [k, v] of Object.entries(m.type))
     theme.push(...textDecls(`--text-${kebab(k)}`, v.web));
-  // Planned amounts (pencil): each style's weight with the modifier's delta
+  // Planned amounts (pencil): each style's own pencil weight (the objects',
+  // pocket-objects), else its weight with the modifier's delta,
   // and its axes with the modifier's slant, ready to use.
   const pencil = m.amount.pencilModifier?.web;
   for (const [k, v] of Object.entries(m.amount)) {
@@ -710,7 +719,9 @@ function tokensCss(m: Model): string {
     if (v.web.fontWeight !== undefined && pencil.fontWeightDelta !== undefined)
       theme.push([
         `--pencil-amount-${kebab(k)}-font-weight`,
-        String(v.web.fontWeight + pencil.fontWeightDelta),
+        String(
+          v.web.pencilFontWeight ?? v.web.fontWeight + pencil.fontWeightDelta,
+        ),
       ]);
     if (pencil.fontVariationSettings)
       theme.push([

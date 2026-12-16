@@ -15,6 +15,7 @@ const at = vi.hoisted(() => ({
   closed: 0,
   body: null as Props | null,
   actions: null as Props | null,
+  keys: null as Props | null,
   /** Every answer drawn. */
   views: [] as unknown[],
 }));
@@ -44,13 +45,21 @@ vi.mock("../objects", () => ({
     return null;
   },
 }));
+vi.mock("../add/Keypad", () => ({ KeyFace: () => null, BackKey: () => null }));
+vi.mock("../system/useReducedMotion", () => ({ useReducedMotion: () => true }));
+vi.mock("../theme", () => ({ useTheme: () => ({}) }));
+vi.mock("../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../plan/FormError", () => ({ FormError: () => null }));
 vi.mock("../plan/FormSheet", () => ({
   FormSheet: (p: {
     onClose: () => void;
     action: (close: () => void) => ReactNode;
+    keypad: (bottom: number) => { props: Props };
     children: ReactNode;
-  }) => [p.children, p.action(p.onClose)],
+  }) => {
+    at.keys = p.keypad(0).props;
+    return [p.children, p.action(p.onClose)];
+  },
 }));
 vi.mock("../system/AddButtonSecond", async () => {
   const { sessionStore } = await import("../session-store");
@@ -90,10 +99,16 @@ const run = (name: string, ...args: unknown[]) =>
   });
 const settled = () => live(() => new Promise((r) => setTimeout(r, 40)));
 
+const type = (key: string) =>
+  live(() => {
+    const onKey = at.keys?.onKey as ((k: string) => void) | undefined;
+    onKey?.(key);
+  });
+
 async function opened(amount: number) {
   const root = await mount(<PurchaseHost />);
   await live(() => testPurchase.get()?.());
-  await run("onAmount", amount);
+  for (const digit of String(amount / 100)) await type(digit);
   return root;
 }
 

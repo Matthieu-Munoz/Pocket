@@ -94,7 +94,7 @@ describe("amountTextStyle", () => {
     });
   });
 
-  it("draws the objects' amounts at weight 600, 550 in pencil", () => {
+  it("draws the objects' amounts at weight 600, in pencil too", () => {
     for (const style of [
       "path",
       "opened",
@@ -108,7 +108,7 @@ describe("amountTextStyle", () => {
         "PocketNum-SemiBold",
       );
       expect(amountTextStyle(style, "planned").fontFamily, style).toBe(
-        "PocketNum-PencilLarge",
+        "PocketNum-PencilSemiBold",
       );
     }
     expect(amountTextStyle("pace", "real")).toMatchObject({

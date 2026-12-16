@@ -20,6 +20,10 @@ vi.mock("../plan/FormSheet", () => ({
   FormSheet: (p: { children: ReactNode }) => p.children,
   SheetButton: () => null,
 }));
+vi.mock("../objects/SheetKeypad", () => ({
+  SheetKeypad: () => null,
+  useKeypadAmount: (cents: number) => ({ text: "", cents, helper: null }),
+}));
 vi.mock("../plan/useOnline", () => ({ writeErrorMessage: () => "" }));
 vi.mock("../objects/AmountEntry", () => ({ AmountEntry: () => null }));
 vi.mock("../system/DateField", () => ({

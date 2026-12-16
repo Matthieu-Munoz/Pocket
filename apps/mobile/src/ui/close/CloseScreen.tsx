@@ -512,6 +512,7 @@ function CloseFlow({
       </Screen>
       {validating ? (
         <ValidateSheet
+          named
           row={validating}
           ctx={ctx}
           accounts={data.accounts}

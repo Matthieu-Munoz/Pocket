@@ -54,8 +54,11 @@ export type ButtonProps = Omit<
   variant?: ButtonVariant;
   /** `onBrand`: a text button on the hero card. */
   tone?: ButtonTone;
-  /** Medium (56dp): the single bottom action of a full-screen flow. */
-  size?: "small" | "medium";
+  /**
+   * Medium (56dp): the single bottom action of a full-screen flow. `object`:
+   * on a slip, in an opened bar or in an object's sheet (pocket-objects).
+   */
+  size?: "small" | "medium" | "object";
   icon?: IconName;
   children: ReactNode;
   /** Shows the progress in place of the icon, or of the label when there is
@@ -102,10 +105,13 @@ export function buttonClasses({
     pressLook({ variant, pressed, disabled, reducedMotion: false }),
   );
   return cx(
-    "state-layer inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap",
+    "state-layer inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-full whitespace-nowrap",
     size === "medium"
-      ? "h-button-medium px-6 text-title-medium in-[.pocket-dialog]:min-h-button-medium"
-      : "h-button px-4 text-label-large in-[.pocket-dialog]:min-h-button",
+      ? "h-button-medium px-6 text-title-medium font-medium in-[.pocket-dialog]:min-h-button-medium"
+      : "h-button in-[.pocket-dialog]:min-h-button",
+    size === "small" && "px-4 text-label-large font-medium",
+    size === "object" &&
+      cx("text-object-label", variant === "text" ? "px-2.5" : "px-4.5"),
     // In a dialog a label too long for the row wraps, and the pill grows
     // (_Prendre 20 € sur_ a long line name; system-components § Dialogs).
     "in-[.pocket-dialog]:h-auto in-[.pocket-dialog]:max-w-full in-[.pocket-dialog]:py-2 in-[.pocket-dialog]:whitespace-normal",
@@ -122,7 +128,12 @@ export function buttonClasses({
             destructive && variant === "text"
               ? "text-error"
               : VARIANTS[variant],
-            DISABLED[variant],
+            size === "object" ? "disabled:opacity-42" : DISABLED[variant],
+            // Its base's room stays, so nothing moves as it comes alive.
+            size === "object" &&
+              disabled &&
+              variant === "primary" &&
+              "mb-press-depth",
           ),
     // The press base carries the 48px touch target; the rest get their own.
     press || "touch-target",

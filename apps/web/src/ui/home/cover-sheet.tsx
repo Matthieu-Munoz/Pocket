@@ -65,7 +65,7 @@ export function CoverSheet({
                 <span className="min-w-0 flex-1 text-[1rem]/[1.5rem] font-[550] wrap-anywhere">
                   {row.name}
                 </span>
-                <span className="text-[0.9375rem]/[1.5rem] num-ink">
+                <span className="text-[1.0625rem]/[1.5rem] font-semibold num-ink">
                   {row.amount}
                 </span>
               </span>

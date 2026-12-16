@@ -97,13 +97,19 @@ export function FilledPocket({
             {view.level > 0 ? (
               <Rect y={top} width={W} height={H} fill={group.fill} />
             ) : null}
-            {view.level > 0 && view.level < 1 ? (
-              <Rect y={top} width={W} height={space.half} fill={group.accent} />
+            {/* On the level, not in it: a full pot's is out of its body. */}
+            {view.level > 0 ? (
+              <Rect
+                y={top - space.half}
+                width={W}
+                height={space.half}
+                fill={group.edge}
+              />
             ) : null}
             {later === null ? null : (
               <Path
                 d={`M0 ${later}H${W}`}
-                stroke={group.accent}
+                stroke={group.edge}
                 strokeWidth={size.fieldBorder}
                 strokeDasharray={[3, 3]}
               />
@@ -132,7 +138,7 @@ export function FilledPocket({
       >
         {view.name}
       </Text>
-      <Text style={[amount, styles.name, { color: colors.onSurface }]}>
+      <Text style={[amount, styles.amount, { color: colors.onSurface }]}>
         {widenSeparators(view.amount, amount)}
       </Text>
       <Text
@@ -170,5 +176,6 @@ const styles = StyleSheet.create({
     transform: [{ rotate: "-2deg" }],
   },
   name: { lineHeight: 18, textAlign: "center" },
+  amount: { textAlign: "center" },
   goal: { fontSize: 13, lineHeight: 17, textAlign: "center" },
 });

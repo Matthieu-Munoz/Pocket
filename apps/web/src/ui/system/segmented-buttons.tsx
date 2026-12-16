@@ -26,6 +26,11 @@ export type SegmentedButtonsProps<V extends string> = {
   options: SegmentedOptions<V>;
   value: V;
   onChange: (value: V) => void;
+  /**
+   * One strip across its column, equal parts, no check and no lines between
+   * them: in an object's sheet (pocket-objects § Sheet rows).
+   */
+  plain?: boolean;
   className?: string;
 };
 
@@ -56,6 +61,7 @@ export function SegmentedButtons<V extends string>({
   options,
   value,
   onChange,
+  plain = false,
   className,
 }: SegmentedButtonsProps<V>) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -93,7 +99,9 @@ export function SegmentedButtons<V extends string>({
       aria-label={label}
       className={cx(
         // No overflow clip: it would cut each segment's 48px touch target.
-        "inline-flex min-h-button border-(length:--spacing-field-border) border-outline-variant bg-field",
+        plain
+          ? "grid auto-cols-fr grid-flow-col ring-[1.5px] ring-outline-variant ring-inset"
+          : "inline-flex min-h-button border-(length:--spacing-field-border) border-outline-variant bg-field",
         // Stacked in a column that scrolls (Add), it keeps its height.
         stacked ? "shrink-0 flex-col rounded-large" : "rounded-full",
         className,
@@ -122,15 +130,20 @@ export function SegmentedButtons<V extends string>({
               buttons.current[next]?.focus();
             }}
             className={cx(
-              "state-layer touch-target focus-inset inline-flex items-center justify-center text-label-large font-medium whitespace-nowrap",
+              "state-layer touch-target focus-inset inline-flex items-center justify-center",
+              plain
+                ? "min-h-11 px-2 py-1 text-center text-[0.9375rem]/[1.25rem]"
+                : "text-label-large font-medium whitespace-nowrap",
+              plain && (checked ? "font-semibold" : "font-medium"),
               "transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
-              close ? "min-w-touch-target px-2" : "min-w-24 px-4",
+              !plain && (close ? "min-w-touch-target px-2" : "min-w-24 px-4"),
               stacked && "min-h-touch-target",
               i === 0 && (stacked ? "rounded-t-large" : "rounded-s-full"),
               i === options.length - 1 &&
                 (stacked ? "rounded-b-large" : "rounded-e-full"),
-              i > 0 && "border-outline-variant",
-              i > 0 &&
+              !plain && i > 0 && "border-outline-variant",
+              !plain &&
+                i > 0 &&
                 (stacked
                   ? "border-t-(length:--spacing-field-border)"
                   : "border-s-(length:--spacing-field-border)"),
@@ -142,10 +155,11 @@ export function SegmentedButtons<V extends string>({
               // loudest thing on Plan; dark draws the selection tonal, as
               // Android does (selection-look). High contrast keeps it.
               checked &&
+                !plain &&
                 "dark:not-contrast-more:bg-secondary-container dark:not-contrast-more:text-on-secondary-container dark:not-contrast-more:focus-visible:outline-on-secondary-container",
             )}
           >
-            {option.icon ? (
+            {plain ? null : option.icon ? (
               // An icon segment keeps its width: the icon cross-fades to the check.
               <span className="me-2 grid size-[1.125rem] [&>*]:col-start-1 [&>*]:row-start-1">
                 <Icon

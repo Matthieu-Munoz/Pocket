@@ -7,15 +7,22 @@ import { type AmountStyle, type TypeRole, type } from "@pocket/tokens";
 export const FONT_FILES = [
   "PocketText-Regular",
   "PocketText-Medium",
+  "PocketText-Strong",
   "PocketText-SemiBold",
+  "PocketText-Pencil",
   "PocketDisplay-Round",
   "PocketNum-Medium",
   "PocketNum-SemiBold",
   "PocketNum-Pencil",
   "PocketNum-PencilLarge",
+  "PocketNum-PencilSemiBold",
+  "PocketNum-Bold",
+  "PocketNum-Black",
+  "PocketNum-PencilBlack",
   "PocketHero-SemiBold",
   "PocketHero-Medium",
   "PocketHero-Pencil",
+  "PocketHero-PencilMedium",
   "PocketKey-Medium",
 ] as const;
 export type FontFile = (typeof FONT_FILES)[number];
@@ -50,7 +57,7 @@ export function textStyle(role: TypeRole): TextRoleStyle {
 /** A role's planned words, slanted as the planned amounts are. */
 export const pencilTextStyle = (role: TypeRole): TextRoleStyle => ({
   ...textStyle(role),
-  fontFamily: "PocketNum-Pencil",
+  fontFamily: "PocketText-Pencil",
 });
 
 /** Real amounts are ink, planned ones pencil (03-typography § Pencil and ink). */
@@ -80,7 +87,7 @@ export type AmountRoleStyle = TextRoleStyle & {
   fontVariant: ["tabular-nums"];
 };
 
-/** Weight 600 (550 in pencil); the others are 500 (450). */
+/** Weight 600; the others are 500. */
 const LARGE: ReadonlySet<MoneyStyle> = new Set([
   "display",
   "title",
@@ -99,6 +106,10 @@ function amountFont(
   strong: boolean,
 ): FontFile {
   const large = strong || LARGE.has(style);
+  // A Pocket object's planned amount keeps its style's weight; everywhere
+  // else pencil is 50 lighter.
+  if (kind === "planned" && "pencilFontWeight" in type.amount[style])
+    return "PocketNum-PencilSemiBold";
   if (kind === "planned")
     return large ? "PocketNum-PencilLarge" : "PocketNum-Pencil";
   return large ? "PocketNum-SemiBold" : "PocketNum-Medium";
@@ -106,7 +117,7 @@ function amountFont(
 
 /**
  * `strong`: a total (`TotalRow`), the style's size at weight 600; in pencil
- * 550, as every planned figure is 50 lighter than its style.
+ * 550, as a planned figure is 50 lighter than its style (the objects' aside).
  */
 export function amountTextStyle(
   style: MoneyStyle,
@@ -121,4 +132,27 @@ export function amountTextStyle(
     letterSpacing: t.letterSpacing,
     fontVariant: ["tabular-nums"],
   };
+}
+
+/**
+ * An amount a sheet adds up to (pocket-objects § Sheet rows): `bold` for a
+ * pace, `black` for the first and the last row.
+ */
+export function sheetAmountStyle(
+  style: MoneyStyle,
+  kind: AmountKind,
+  weight: "semiBold" | "bold" | "black",
+): AmountRoleStyle {
+  const planned = kind === "planned";
+  const fontFamily: FontFile =
+    weight === "black"
+      ? planned
+        ? "PocketNum-PencilBlack"
+        : "PocketNum-Black"
+      : planned
+        ? "PocketNum-PencilSemiBold"
+        : weight === "bold"
+          ? "PocketNum-Bold"
+          : "PocketNum-SemiBold";
+  return { ...amountTextStyle(style, kind), fontFamily };
 }

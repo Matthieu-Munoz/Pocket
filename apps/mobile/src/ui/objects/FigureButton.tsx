@@ -41,6 +41,7 @@ import { textStyle } from "../fonts";
 import { boxNow } from "../layout-now";
 import { springFor, springLayout } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
+import { NNBSP } from "../pocket/separator";
 import type { ViewInstance } from "../splash/target";
 import { useKeyboardFocus } from "../system/FocusRing";
 import { Icon } from "../system/Icon";
@@ -49,7 +50,8 @@ import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { figureParts, figureType, fitFigure } from "./figure-fit";
-import { Odometer, ROLL_MS } from "./Odometer";
+import { figureGlyphs } from "./figure-glyphs";
+import { type FigureStyle, Odometer, ROLL_MS } from "./Odometer";
 import { type HeroState, heroChange } from "./roll";
 import { usePocketInk } from "./tone";
 
@@ -200,20 +202,26 @@ export function FigureButton({
       lineHeight: base.euros.lineHeight * ratio,
       letterSpacing: base.euros.letterSpacing * ratio,
       color,
-      fontVariant: ["tabular-nums" as const],
+      fontVariant: ["proportional-nums" as const],
     };
     const cents = {
-      fontFamily: pencil ? "PocketHero-Pencil" : "PocketHero-Medium",
+      ...euros,
+      fontFamily: pencil ? "PocketHero-PencilMedium" : "PocketHero-Medium",
       fontSize: base.cents.fontSize * ratio,
-      lineHeight: euros.lineHeight,
       letterSpacing: 0,
     };
     return { euros, cents };
   };
   const at = typeAt(fit.size);
-  // A digit is taller than its line: its text and its rolling column get
-  // room around it, which the stroke doesn't count.
+  // A digit and a comma are taller than their line, and Android cuts a text at
+  // its line: both figures get room around it, which the stroke doesn't count.
   const roomy = { lineHeight: at.euros.lineHeight + 2 * OVERDRAW };
+  const still = {
+    euros: { ...at.euros, ...roomy },
+    cents: { ...at.cents, ...roomy },
+  };
+  // A slanted € leans out of its width, where it is cut too.
+  const slanted = pencil ? <Text style={still.cents}>{NNBSP}</Text> : null;
   const measure = typeAt(trying);
   const parts = figureParts(view.text);
 
@@ -239,7 +247,6 @@ export function FigureButton({
             ...at.cents,
             lineHeight: at.cents.fontSize * CENTS_LINE,
           }}
-          euroLength={figureParts(move.to).euros.length}
         />
       </View>
     ) : (
@@ -249,14 +256,15 @@ export function FigureButton({
       >
         <Text
           {...(fit.wrap ? {} : { numberOfLines: 1, ellipsizeMode: "clip" })}
-          style={[at.euros, styles.room, styles.roomy]}
+          style={[at.euros, roomy, styles.roomy]}
         >
-          {widenSeparators(parts.euros, at.euros)}
-          {fit.wrap ? null : <Text style={at.cents}>{parts.cents}</Text>}
+          <Digits text={fit.wrap ? parts.euros : view.text} {...still} />
+          {slanted}
         </Text>
         {fit.wrap ? (
-          <Text style={[at.euros, at.cents, styles.room, styles.roomy]}>
-            {parts.cents}
+          <Text style={[at.cents, roomy, styles.roomy]}>
+            <Digits text={parts.cents} {...still} />
+            {slanted}
           </Text>
         ) : null}
       </Animated.View>
@@ -307,8 +315,7 @@ export function FigureButton({
             )
           }
         >
-          {widenSeparators(parts.euros, measure.euros)}
-          <Text style={measure.cents}>{parts.cents}</Text>
+          <Digits text={view.text} {...measure} />
         </Text>
       </View>
       {opens ? (
@@ -355,6 +362,30 @@ export function FigureButton({
       ))}
     </View>
   );
+}
+
+/**
+ * The figure's characters, each in a span of its own: Android kerns inside a
+ * span only, and the rolling digits, one by one, can't be.
+ */
+function Digits({
+  text,
+  euros,
+  cents,
+}: {
+  text: string;
+  euros: FigureStyle;
+  cents: FigureStyle;
+}) {
+  return figureGlyphs(text, euros, cents).map((glyph, i) => (
+    <Text
+      // biome-ignore lint/suspicious/noArrayIndexKey: characters are positions
+      key={i}
+      style={[glyph.cents ? cents : null, { letterSpacing: glyph.after }]}
+    >
+      {glyph.char}
+    </Text>
+  ));
 }
 
 /**
@@ -459,7 +490,6 @@ const styles = StyleSheet.create({
     paddingLeft: space[5] - space[1],
     paddingRight: space[5],
   },
-  room: { paddingVertical: OVERDRAW },
   roomy: { marginVertical: -OVERDRAW },
   chevron: { marginRight: -GAP, opacity: 0.7 },
   ring: {

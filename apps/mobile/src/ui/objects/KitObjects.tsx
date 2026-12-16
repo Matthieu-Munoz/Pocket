@@ -5,7 +5,6 @@ import {
   type AccountPathView,
   type AccountSheetView,
   type BarView,
-  type Cents,
   type FigureView,
   type FilledPocketView,
   type Id,
@@ -55,6 +54,7 @@ import {
   SpendingBars,
   Tickets,
 } from ".";
+import { SheetKeypad, useKeypadAmount } from "./SheetKeypad";
 
 const noop = () => {};
 
@@ -677,7 +677,7 @@ const NETFLIX: TicketView = {
 
 function SheetsEntry() {
   const [open, setOpen] = useState<"account" | "purchase" | null>(null);
-  const [amount, setAmount] = useState<Cents | null>(55000);
+  const price = useKeypadAmount(55000);
   const close = () => setOpen(null);
   return (
     <Entry title="SheetRows">
@@ -697,14 +697,18 @@ function SheetsEntry() {
         />
       </View>
       {open === "account" ? (
-        <InfoSheet title={SHEET.title} onClose={close}>
+        <InfoSheet cross title={SHEET.title} onClose={close}>
           {() => <AccountBody view={SHEET} onOperations={noop} />}
         </InfoSheet>
       ) : null}
       {open === "purchase" ? (
         <FormSheet
           title={OBJECTS_COPY.test}
+          cross
           dirty={false}
+          keypad={(bottomInset) => (
+            <SheetKeypad onKey={price.press} bottomInset={bottomInset} />
+          )}
           onClose={close}
           action={(done) => (
             <PurchaseActions view={PURCHASE} onAdd={done} onBought={done} />
@@ -712,8 +716,8 @@ function SheetsEntry() {
         >
           <PurchaseBody
             view={PURCHASE}
-            amount={amount}
-            onAmount={setAmount}
+            text={price.text}
+            helper={price.helper}
             onWhen={noop}
           />
         </FormSheet>

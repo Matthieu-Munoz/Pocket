@@ -124,6 +124,7 @@ describe("the example's current account", () => {
         id: X.pendingTransfers.voyageBilletsDeTrain,
         label: "À reprendre de la poche Voyage",
         amount: 18000,
+        transfer: true,
       },
     ]);
   });

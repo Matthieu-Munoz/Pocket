@@ -4,12 +4,14 @@ import { HOME_COPY } from "@pocket/shared";
 import { type CSSProperties, useId } from "react";
 import { displayAmount, typeAmount } from "@/ui/add/amount";
 import { cx } from "@/ui/system/cx";
+import { useSheetKeys } from "./sheet-keypad";
 
 /**
  * The one amount a sheet asks for, big and in the middle: in pencil while it
  * is only tried (_Tester un achat_), in ink once it is real (a bill). The
  * sheet focuses it as it opens; an amount filled in is selected, so typing
- * replaces it.
+ * replaces it. On a phone Pocket's keys write in it (`SheetKeypad`), not the
+ * system's keyboard.
  */
 export function AmountEntry({
   raw,
@@ -26,6 +28,7 @@ export function AmountEntry({
   error?: string;
 }) {
   const id = useId();
+  const keys = useSheetKeys();
   const shown = displayAmount(raw);
   const chars = Math.max(1, shown.length);
   return (
@@ -42,7 +45,7 @@ export function AmountEntry({
       <input
         id={id}
         data-sheet-focus=""
-        inputMode="decimal"
+        inputMode={keys ? "none" : "decimal"}
         autoComplete="off"
         placeholder="0"
         size={chars}

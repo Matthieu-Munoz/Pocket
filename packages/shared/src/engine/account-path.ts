@@ -14,7 +14,13 @@ import { budgetMonthOf, budgetMonthRange } from "./calendar";
 import type { MonthInput } from "./types";
 
 /** Money on a known day, signed: in above zero, out below. */
-export type PathItem = { id: string; label: string; amount: Cents };
+export type PathItem = {
+  id: string;
+  label: string;
+  amount: Cents;
+  /** A transfer to make: counted tomorrow, but its day is the person's. */
+  transfer?: true;
+};
 
 /**
  * A day's balance. `real`: it happened, or it is today's; else planned: the
@@ -144,12 +150,14 @@ function moves(
     if (t.fromAccountId !== accountId && t.toAccountId !== accountId) continue;
     const out = t.fromPotId !== null;
     const pot = pots.get((out ? t.fromPotId : t.toPotId) as Id) ?? "";
-    add(
-      "tomorrow",
-      t.id,
-      `${out ? "À reprendre de" : "À mettre dans"} la poche ${pot}`.trimEnd(),
-      t.toAccountId === accountId ? t.amount : -t.amount,
-    );
+    const label =
+      `${out ? "À reprendre de" : "À mettre dans"} la poche ${pot}`.trimEnd();
+    const amount = t.toAccountId === accountId ? t.amount : -t.amount;
+    if (amount !== 0)
+      dated.push({
+        day: "tomorrow",
+        item: { id: t.id, label, amount, transfer: true },
+      });
   }
   return { dated, undated };
 }

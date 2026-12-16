@@ -16,7 +16,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { MoneyInText } from "@/ui/pocket/money-text";
+import { MoneyInText, moneyInTextParts } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
@@ -80,23 +80,20 @@ export function SpendingBar({
               style={{ inlineSize: percent(level) }}
             />
           ) : null}
-          <Icon
-            name={iconOf(bar.icon)}
-            className={cx("[--icon-size:1.375rem]!", planned && "text-pencil")}
-          />
+          <Icon name={iconOf(bar.icon)} className="[--icon-size:1.375rem]!" />
           <span className="flex min-w-0 flex-1 flex-col gap-x-3 @min-[17.5rem]/bars:flex-row @min-[17.5rem]/bars:items-center">
             <span
               className={cx(
                 "min-w-0 flex-1 text-[1rem]/[1.5rem] wrap-anywhere",
                 planned
-                  ? "font-normal text-pencil [font-variation-settings:var(--pencil-amount-body-font-variation-settings)]"
+                  ? "font-[450] [font-variation-settings:var(--pencil-font-variation-settings)]"
                   : "font-[550]",
               )}
             >
               {bar.name}
             </span>
             {bar.end ? (
-              <span className="text-[0.9375rem]/[1.5rem] text-pencil">
+              <span className="text-[0.9375rem]/[1.5rem] font-[450] text-pencil">
                 {bar.end}
               </span>
             ) : null}
@@ -127,13 +124,23 @@ export function BarSentence({ parts }: { parts: BarText }) {
   const alone = !parts.some((p) => p.look === "amount");
   return parts.map(({ text, look }, i) => {
     const key = i;
-    if (look === "text") return <MoneyInText key={key} text={text} />;
+    if (look === "text")
+      return moneyInTextParts(text).map((part, at) =>
+        part.money ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a sentence's parts keep their place
+          <span key={`${key}-${at}`} className="num-ink">
+            {part.text}
+          </span>
+        ) : (
+          part.text
+        ),
+      );
     return (
       <span
         key={key}
         className={
           look === "amount"
-            ? "text-amount-opened num-ink text-on-surface"
+            ? "me-0.75 text-amount-opened num-ink text-on-surface"
             : alone
               ? PENCIL.opened
               : "num-pencil"
@@ -159,7 +166,7 @@ function History({ view }: { view: BarHistory }) {
             key={label}
             className={cx(
               "flex min-w-0 flex-col gap-0.75",
-              current && "font-semibold text-on-surface",
+              current && "font-[550]",
             )}
           >
             <span className="num-ink">{amount}</span>
@@ -172,7 +179,9 @@ function History({ view }: { view: BarHistory }) {
                   : undefined,
               }}
             />
-            <span>{label}</span>
+            <span className={current ? "text-on-surface" : undefined}>
+              {label}
+            </span>
           </span>
         ))}
       </div>
@@ -195,7 +204,7 @@ export function BarPanel({
 }) {
   return (
     <>
-      <p className="text-[0.9375rem]/[1.875rem] text-pencil wrap-anywhere">
+      <p className="text-[0.9375rem]/[1.375rem] text-pencil wrap-anywhere">
         <BarSentence parts={view.sentence} />
       </p>
       {view.second ? (
@@ -209,6 +218,7 @@ export function BarPanel({
           {view.actions.map((action, i) => (
             <Button
               key={action.kind}
+              size="object"
               variant={i === 0 ? "tonal" : "text"}
               onClick={() => onAction(action)}
             >
@@ -315,7 +325,7 @@ export function SpendingBars({
             still={still === UNPLANNED}
             onToggle={() => toggle(UNPLANNED)}
           >
-            <p className="text-[0.9375rem]/[1.875rem] text-pencil">
+            <p className="text-[0.9375rem]/[1.375rem] text-pencil">
               <BarSentence parts={unplanned.sentence} />
             </p>
             {unplanned.rows.length > 0 ? (

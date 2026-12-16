@@ -138,15 +138,10 @@
     font-feature-settings: var(--text-amount-figure--font-feature-settings);
   }
 
-  .obj-figure-comma {
-    font-feature-settings: "lnum", "pnum";
-  }
-
   .obj-figure-cents {
     margin-inline-start: -0.083em;
     font-size: calc(var(--figure) * var(--cents-ratio));
     font-weight: var(--text-amount-figure-cents--font-weight);
-    letter-spacing: -0.01em;
     font-variation-settings: var(
       --text-amount-figure-cents--font-variation-settings
     );
@@ -227,6 +222,8 @@
   .obj-slip-behind {
     position: relative;
     z-index: 2;
+    display: flex;
+    align-items: flex-start;
     min-block-size: calc(var(--spacing-slip-behind) + 2.5rem);
     margin: 0 0.375rem -2.5rem;
     padding: 0.3125rem 0.75rem 2.5rem 0.375rem;
@@ -288,7 +285,14 @@
 
   .obj-bar[data-outline] {
     box-shadow: inset 0 0 0 1.5px
-      color-mix(in srgb, var(--color-on-surface) 37%, transparent);
+      color-mix(in srgb, var(--color-on-surface) 33%, transparent);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .obj-bar[data-outline] {
+      box-shadow: inset 0 0 0 1.5px
+        color-mix(in srgb, var(--color-on-surface) 40%, transparent);
+    }
   }
 
   .obj-hatch {
@@ -477,7 +481,9 @@
     position: absolute;
     z-index: -1;
     inset: auto 0 0;
-    border-block-start: 2px solid var(--accent);
+    /* Above the level: a full pot's is cut off by its top edge. */
+    box-sizing: content-box;
+    border-block-start: 2px solid var(--edge);
     background-color: var(--fill);
   }
 
@@ -485,7 +491,7 @@
     position: absolute;
     z-index: -2;
     inset: auto 0 0;
-    border-block-start: 2px dashed var(--accent);
+    border-block-start: 2px dashed var(--edge);
     background-color: color-mix(in srgb, var(--fill) 45%, transparent);
   }
 
@@ -507,7 +513,7 @@
     max-inline-size: calc(100vw - 2rem);
     border: none;
     border-radius: var(--radius-slip);
-    background-color: var(--color-object);
+    background-color: var(--color-slip);
     color: var(--color-primary);
     box-shadow: var(--elevation-shadow-level3);
     opacity: 0;
@@ -574,20 +580,15 @@
 
   /* The price typed, in pencil: it isn't spent. */
   .obj-entry {
-    font-size: min(
-      var(--text-amount-entry),
-      (100vw - 3rem) /
-      (var(--chars) * 0.62)
-    );
-    font-weight: var(--pencil-amount-entry-font-weight);
-    line-height: var(--text-amount-entry--line-height);
+    font-size: min(3.375rem, (100vw - 3rem) / (var(--chars) * 0.62));
+    font-weight: var(--text-amount-entry--font-weight);
+    line-height: 4rem;
     font-variation-settings: var(--pencil-amount-entry-font-variation-settings);
     font-feature-settings: var(--text-amount-entry--font-feature-settings);
   }
 
   /* A bill's amount, in ink: it is. */
   [data-ink] .obj-entry {
-    font-weight: var(--text-amount-entry--font-weight);
     font-variation-settings: var(--text-amount-entry--font-variation-settings);
   }
 
@@ -615,9 +616,17 @@
     border-radius: inherit;
     background-color: color-mix(
       in srgb,
-      var(--color-path-line) 45%,
-      var(--color-surface)
+      var(--color-path-line) 42%,
+      var(--color-slip)
     );
+
+    @media (prefers-color-scheme: dark) {
+      background-color: color-mix(
+        in srgb,
+        var(--color-path-line) 25%,
+        var(--color-primary-container)
+      );
+    }
   }
 
   /* ---- Movement (approved entries only) ---- */

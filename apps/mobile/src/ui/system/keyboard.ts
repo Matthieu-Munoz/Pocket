@@ -58,9 +58,11 @@ export function sheetChrome(p: {
   title: number;
   action: number;
   padding: number;
+  /** 0 for a sheet with a cross in place of the handle. */
+  handle?: number;
 }): number {
   if (p.title === 0 || p.action === 0) return SHEET_CHROME;
-  return SHEET_HANDLE + p.title + p.action + p.padding;
+  return (p.handle ?? SHEET_HANDLE) + p.title + p.action + p.padding;
 }
 
 /**
@@ -255,6 +257,7 @@ export function infoSheetCap(p: {
   title: number;
   footer: number | null;
   keyboard?: number;
+  handle?: number;
 }): number {
   const measured = p.title > 0 && p.footer !== 0;
   return sheetMaxHeight({
@@ -263,7 +266,7 @@ export function infoSheetCap(p: {
     bottom: p.bottom,
     keyboard: p.keyboard ?? 0,
     chrome: measured
-      ? SHEET_HANDLE + p.title + (p.footer ?? 0) + SHEET_BOTTOM
+      ? (p.handle ?? SHEET_HANDLE) + p.title + (p.footer ?? 0) + SHEET_BOTTOM
       : SHEET_CHROME,
   });
 }

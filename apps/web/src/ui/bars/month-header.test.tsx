@@ -177,10 +177,8 @@ describe("HomeHeader (bars spec § Header, Accueil)", () => {
     expect(html).not.toContain("cloud_off");
   });
 
-  it("notes a future month as the first line of the content", () => {
-    expect(home({ month: m("2027-01") })).toContain(
-      "Mois à venir : seulement le plan.",
-    );
+  it("has no note: Home's pocket says what month it is", () => {
+    expect(home({ month: m("2027-01") })).not.toContain("seulement");
   });
 });
 

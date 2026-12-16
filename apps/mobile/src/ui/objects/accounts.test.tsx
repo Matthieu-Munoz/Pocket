@@ -136,7 +136,9 @@ describe("the tickets", () => {
     );
     expect(tree.nodes.filter((n) => n.text === "15")).toHaveLength(1);
     expect(tree.text("janv.")).toBeDefined();
-    expect(tree.text("13,49 €").style.fontFamily).toBe("PocketNum-PencilLarge");
+    expect(tree.text("13,49 €").style.fontFamily).toBe(
+      "PocketNum-PencilSemiBold",
+    );
   });
 
   it("with nothing left, say so over the last one alone", () => {

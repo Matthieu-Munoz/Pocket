@@ -285,6 +285,10 @@ Each step waits for the owner's word: push; merge into `main`; back up productio
 
 `98b19e3b`, on the owner's word, 16 December 2026: pushed to `main`, production backed up (`pocket-20261216-191448.sql.gz`), web deployed, APK published (`versionCode` 2098). `/api/health` reports the commit, and the APK downloaded from production matches its record. Home was not opened in production with a real account.
 
+### Second version: the build against the prototype
+
+The owner found the shipped Home too far from the prototype, and it was: the parts had been compared by eye. Every text's size, weight, position and colour was then measured in both, on the web, in sixteen states, phone and desktop, light and dark. Fixed on web and Android: the big figure's width and tracking, Pocket's keypad in the sheets that ask for an amount, centred buttons and their size, the plain option strip, weights in sheets and opened bars, the slip behind, the pots' surface line, ticket names cut too early, today's spike on the account path, next month's sentence under the header, Android's sheet headers. What still differs: the approved list in the spec, the deployed header and dock, and the person's own names, icons and order.
+
 ## Motion report
 
 | Interaction                                          | Decision                                                                                           | Web                  | Android              |

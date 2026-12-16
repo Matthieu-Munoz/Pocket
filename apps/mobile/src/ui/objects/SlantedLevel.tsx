@@ -22,9 +22,14 @@ const SHORTEN = {
 };
 
 /** How far the drawing sits from its place: 0 is a full, square level. */
-export function levelOffset(level: number, width: number, slant: number) {
+export function levelOffset(
+  level: number,
+  width: number,
+  slant: number,
+  cut = false,
+) {
   const at = Math.min(1, Math.max(0, level));
-  return at >= 1 ? 0 : at * width - (width + slant);
+  return at >= 1 && !cut ? 0 : at * width - (width + slant);
 }
 
 export function SlantedLevel({
@@ -32,6 +37,7 @@ export function SlantedLevel({
   color,
   slant = size.barSlant,
   faded = false,
+  cut = false,
 }: {
   /** 0 to 1. */
   level: number;
@@ -39,12 +45,14 @@ export function SlantedLevel({
   slant?: number;
   /** Half strength: a month to come. */
   faded?: boolean;
+  /** Full, its end is still at a slant (a card's thin level). */
+  cut?: boolean;
 }) {
   const { colors, highContrast } = useTheme();
   const reduced = useReducedMotion();
   const [box, setBox] = useState({ width: 0, height: 0 });
   const { width, height } = box;
-  const to = levelOffset(level, width, slant);
+  const to = levelOffset(level, width, slant, cut);
   const x = useSharedValue<number | null>(null);
   useEffect(() => {
     if (width === 0) return;
@@ -69,12 +77,12 @@ export function SlantedLevel({
       {/* Nothing left is a level too: it slides to its edge and stays there. */}
       {width > 0 ? (
         <Animated.View style={[{ width: end + 1, height }, slide]}>
-          <Svg
-            width={end + 1}
-            height={height}
-            style={faded ? { opacity: 0.5 } : undefined}
-          >
-            <Path d={`M0 0H${end}L${width} ${height}H0Z`} fill={color} />
+          <Svg width={end + 1} height={height}>
+            <Path
+              d={`M0 0H${end}L${width} ${height}H0Z`}
+              fill={color}
+              fillOpacity={faded ? 0.5 : 1}
+            />
             {highContrast ? (
               <Path
                 d={`M${end - 1} 0L${width - 1} ${height}`}

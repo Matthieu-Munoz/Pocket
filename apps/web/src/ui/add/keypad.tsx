@@ -14,7 +14,7 @@ import { pressClasses } from "@/ui/system/press";
 import type { Key } from "./amount";
 
 /** Spoken key labels (09-content § Add). */
-const LABELS: Partial<Record<Key, string>> = {
+export const LABELS: Partial<Record<Key, string>> = {
   ",": "Virgule",
   "00": "Double zéro",
   back: "Effacer",
@@ -78,7 +78,7 @@ export function Keypad({
           row.map((key, c) => (
             <KeyButton
               key={key}
-              className={cx(keyLook, "col-start-auto")}
+              className={cx(keyLook, "col-start-auto rounded-large bg-field")}
               style={{ gridRow: r + 1, gridColumn: c + 1 }}
               onPress={() => onKey(key)}
             >
@@ -98,7 +98,7 @@ export function Keypad({
         )}
         <KeyButton
           label={LABELS.back}
-          className={keyLook}
+          className={cx(keyLook, "rounded-large bg-field")}
           style={{ gridRow: 1, gridColumn: 4 }}
           onPress={() => onKey("back")}
           onLongPress={() => onKey("clear")}
@@ -138,7 +138,8 @@ export function Keypad({
   );
 }
 
-function KeyButton({
+/** One key: input on release, a long press does its own thing once. */
+export function KeyButton({
   label,
   className,
   style,
@@ -216,7 +217,7 @@ function KeyButton({
         onPress();
       }}
       className={cx(
-        "group/key state-layer flex items-center justify-center rounded-large bg-field text-on-surface",
+        "group/key state-layer flex items-center justify-center text-on-surface",
         className,
       )}
     >

@@ -4,7 +4,6 @@
 // the title its view gives. What is planned is in pencil.
 import {
   type AccountSheetView,
-  type Cents,
   type IsoDate,
   OBJECTS_COPY,
   PACE_COPY,
@@ -20,17 +19,21 @@ import { corner, size, space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
-import { type AmountRoleStyle, amountTextStyle, textStyle } from "../fonts";
+import {
+  type AmountRoleStyle,
+  amountTextStyle,
+  sheetAmountStyle,
+  textStyle,
+} from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
-import {
-  SegmentedButtons,
-  type SegmentOptions,
-} from "../system/SegmentedButtons";
 import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
 import { AmountEntry } from "./AmountEntry";
+import { ChoiceStrip } from "./ChoiceStrip";
+import { Dashes } from "./Dashes";
 import { FadedHatch } from "./FadedHatch";
 import { Unfold } from "./Unfold";
 
@@ -51,7 +54,7 @@ export function SheetRows({ rows }: { rows: readonly SheetRow[] }) {
         <Row
           key={row.id}
           row={row}
-          big={i === 0 || i === rows.length - 1}
+          weight={i === 0 || i === rows.length - 1 ? "black" : undefined}
           first={i === 0}
         />
       ))}
@@ -59,16 +62,25 @@ export function SheetRows({ rows }: { rows: readonly SheetRow[] }) {
   );
 }
 
+/** The line between two rows, quieter than a section's. */
+function useRule() {
+  const { colors, dark, highContrast } = useTheme();
+  return highContrast
+    ? colors.outlineVariant
+    : withOpacity(colors.outlineVariant, dark ? 0.45 : 0.4);
+}
+
 function Row({
   row,
-  big = false,
+  weight,
   first = false,
 }: {
   row: SheetRow;
-  big?: boolean;
+  weight?: AmountWeight;
   first?: boolean;
 }) {
   const { colors } = useTheme();
+  const rule = useRule();
   return (
     <View
       accessible
@@ -77,38 +89,44 @@ function Row({
         styles.row,
         !first && {
           borderTopWidth: size.hairline,
-          borderTopColor: colors.outlineVariant,
+          borderTopColor: rule,
         },
       ]}
     >
       <Text
         style={[
-          textStyle(big ? "titleMedium" : "bodyLarge"),
+          textStyle(weight === "black" ? "titleMedium" : "bodyLarge"),
           styles.label,
           { color: colors.onSurface },
         ]}
       >
         {row.label}
       </Text>
-      <Amount text={row.text} planned={row.planned} big={big} />
+      <Amount text={row.text} planned={row.planned} weight={weight} />
     </View>
   );
 }
 
+/**
+ * `black`: the start and the end of a sum, in the title's size; `bold` and
+ * `semiBold` at the row's. None: a step of the sum.
+ */
+type AmountWeight = "semiBold" | "bold" | "black";
+
 function Amount({
   text,
   planned,
-  big = false,
+  weight,
 }: {
   text: string;
   planned: boolean;
-  big?: boolean;
+  weight?: AmountWeight;
 }) {
   const { colors, pocket } = useTheme();
-  const style: AmountRoleStyle = amountTextStyle(
-    big ? "title" : "body",
-    planned ? "planned" : "real",
-  );
+  const kind = planned ? "planned" : "real";
+  const style: AmountRoleStyle = weight
+    ? sheetAmountStyle(weight === "black" ? "title" : "body", kind, weight)
+    : amountTextStyle("body", kind);
   return (
     <Text
       style={[
@@ -118,6 +136,17 @@ function Amount({
       ]}
     >
       {widenSeparators(text, style)}
+    </Text>
+  );
+}
+
+/** What a sheet is about, over its rows. */
+export function Caption({ children }: { children: string }) {
+  const { pocket } = useTheme();
+  const style = textStyle("bodyMedium");
+  return (
+    <Text style={[style, styles.caption, { color: pocket.pencil }]}>
+      {widenSeparators(children, style)}
     </Text>
   );
 }
@@ -144,7 +173,11 @@ export function RestBody({
   onDetail?: (detail: RestDetail) => void;
 }) {
   const { colors, pocket } = useTheme();
-  const total = amountTextStyle("title", "real");
+  const total = {
+    ...sheetAmountStyle("title", "real", "bold"),
+    fontSize: 24,
+    lineHeight: 26,
+  };
   return (
     <View style={styles.inset}>
       {view.rows.map((row) => (
@@ -199,7 +232,7 @@ function RestLine({
       >
         {row.label}
       </Text>
-      <Amount text={row.text} planned={row.planned} />
+      <Amount text={row.text} planned={row.planned} weight="semiBold" />
     </>
   );
   if (row.details.length === 0)
@@ -256,19 +289,27 @@ function Detail({
   detail: RestDetail;
   onPress?: () => void;
 }) {
-  const { colors } = useTheme();
+  const { pocket } = useTheme();
+  const amount = {
+    ...amountTextStyle("body", detail.planned ? "planned" : "real"),
+    fontSize: 15,
+    lineHeight: 22,
+  };
   const inside = (
     <>
       <Text
         style={[
-          textStyle("bodyMedium"),
+          textStyle("bodyLarge"),
           styles.label,
-          { color: colors.onSurfaceVariant },
+          styles.detailText,
+          { color: pocket.pencil },
         ]}
       >
         {detail.label}
       </Text>
-      <Amount text={detail.text} planned={detail.planned} />
+      <Text style={[amount, styles.amount, { color: pocket.pencil }]}>
+        {widenSeparators(detail.text, amount)}
+      </Text>
     </>
   );
   if (!onPress)
@@ -302,18 +343,27 @@ export function AccountBody({
 }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.body, styles.inset]}>
+    <View style={styles.inset}>
       <SheetRows rows={view.rows} />
       {view.belowZero ? (
-        <Text style={[textStyle("titleSmall"), { color: colors.onSurface }]}>
+        <Text
+          style={[
+            textStyle("titleSmall"),
+            styles.below,
+            { color: colors.onSurface },
+          ]}
+        >
           {view.belowZero}
         </Text>
       ) : null}
-      <Button
-        variant="tonal"
-        label={OBJECTS_COPY.operations}
-        onPress={onOperations}
-      />
+      <Pair>
+        <Button
+          object
+          variant="tonal"
+          label={OBJECTS_COPY.operations}
+          onPress={onOperations}
+        />
+      </Pair>
     </View>
   );
 }
@@ -328,56 +378,48 @@ export function PaymentBody({
   ticket: TicketView;
   onChoice: (choice: TicketChoice) => void;
 }) {
-  const { colors, pocket } = useTheme();
+  const { colors } = useTheme();
+  const rule = useRule();
   const { day, account, choices } = ticket.sheet;
   const words = [textStyle("bodyLarge"), { color: colors.onSurface }];
   return (
-    <View style={[styles.body, styles.inset]}>
-      <View>
-        <View style={styles.row}>
-          <Text style={[words, styles.label]}>{day}</Text>
-          <Amount text={ticket.amount} planned big />
-        </View>
-        <View
-          style={[
-            styles.row,
-            {
-              borderTopWidth: size.hairline,
-              borderTopColor: colors.outlineVariant,
-            },
-          ]}
-        >
-          {account ? (
-            <Text style={[words, styles.label]}>{account}</Text>
-          ) : null}
-          <View style={styles.status}>
-            <Icon
-              name={ticket.statusIcon}
-              size={size.iconInline}
-              color={pocket.pencil}
-            />
-            <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
-              {ticket.status}
-            </Text>
-          </View>
-        </View>
+    <View style={styles.inset}>
+      <View style={styles.row}>
+        <Text style={[words, textStyle("titleMedium"), styles.label]}>
+          {day}
+        </Text>
+        <Amount text={ticket.amount} planned weight="black" />
       </View>
-      <Actions>
+      <View
+        style={[
+          styles.row,
+          {
+            borderTopWidth: size.hairline,
+            borderTopColor: rule,
+          },
+        ]}
+      >
+        {account ? <Text style={[words, styles.label]}>{account}</Text> : null}
+        <Text style={[words, styles.amount]}>{ticket.status}</Text>
+      </View>
+      <Pair>
         {choices.map((choice, i) => (
           <Button
             key={choice.kind}
+            object
             variant={i === 0 ? "tonal" : "text"}
             label={choice.label}
             onPress={() => onChoice(choice)}
           />
         ))}
-      </Actions>
+      </Pair>
     </View>
   );
 }
 
-function Actions({ children }: { children: ReactNode }) {
-  return <View style={styles.actions}>{children}</View>;
+/** A sheet's buttons, in its middle: side by side while they fit. */
+function Pair({ children }: { children: ReactNode }) {
+  return <View style={styles.pair}>{children}</View>;
 }
 
 // ---- Ton rythme ----
@@ -392,18 +434,26 @@ export function PaceBody({ pace, end }: { pace: PaceView; end: IsoDate }) {
       : []),
   ];
   return (
-    <View style={[styles.body, styles.inset]}>
+    <View style={styles.inset}>
+      <Caption>{PACE_COPY.note}</Caption>
       <View>
         {lines.map((line, i) => (
           <Row
             key={line.id}
             row={{ ...line, planned: false }}
+            weight="bold"
             first={i === 0}
           />
         ))}
       </View>
       <View>
-        <Text style={[textStyle("titleMedium"), { color: colors.onSurface }]}>
+        <Text
+          style={[
+            textStyle("titleMedium"),
+            styles.leftOn,
+            { color: colors.onSurface },
+          ]}
+        >
           {PACE_COPY.leftOn(end)}
         </Text>
         {pace.rows.map((row) => (
@@ -412,6 +462,7 @@ export function PaceBody({ pace, end }: { pace: PaceView; end: IsoDate }) {
             label={row.label}
             text={row.text}
             spoken={row.spoken}
+            look="pace"
           >
             <View
               style={[
@@ -432,7 +483,6 @@ export function PaceBody({ pace, end }: { pace: PaceView; end: IsoDate }) {
           </Measure>
         ))}
       </View>
-      <Note>{PACE_COPY.note}</Note>
     </View>
   );
 }
@@ -442,27 +492,40 @@ function Measure({
   label,
   text,
   spoken,
+  look,
   children,
 }: {
   label: string;
   text: string;
   spoken: string;
+  /** The two sheets' own columns. */
+  look: "pace" | "month";
   children: ReactNode;
 }) {
   const { colors, pocket } = useTheme();
   const large = stacksAt(useWindowDimensions().fontScale);
-  const amount = amountTextStyle("body", "planned", true);
+  const amount = {
+    ...(look === "pace"
+      ? sheetAmountStyle("body", "planned", "semiBold")
+      : amountTextStyle("body", "planned", true)),
+    fontSize: 15,
+  };
   const bar = <View style={large ? styles.under : styles.bar}>{children}</View>;
   return (
     <View
       accessible
       accessibilityLabel={spoken}
-      style={[styles.measure, large && styles.wraps]}
+      style={[
+        styles.measure,
+        look === "month" && styles.month,
+        large && styles.wraps,
+      ]}
     >
       <Text
         style={[
           textStyle("bodyLarge"),
-          large ? styles.label : styles.measured,
+          styles.measureText,
+          large ? styles.label : { width: look === "pace" ? 92 : 76 },
           { color: colors.onSurface },
         ]}
       >
@@ -473,7 +536,7 @@ function Measure({
         style={[
           amount,
           styles.amount,
-          !large && styles.result,
+          !large && { width: look === "pace" ? 78 : 86 },
           { color: pocket.pencil },
         ]}
       >
@@ -490,50 +553,49 @@ export type PurchaseWhen = PurchaseView["choices"][number]["when"];
 
 /**
  * A price, now, in three or next month, and what each month would have left.
- * Goes in a `FormSheet`, with `PurchaseActions` as its action.
+ * Goes in a `FormSheet`, with `PurchaseActions` as its action and
+ * `SheetKeypad` as its keys.
  */
 export function PurchaseBody({
   view,
-  amount,
-  onAmount,
+  text,
+  helper = null,
   onWhen,
 }: {
   view: PurchaseView;
-  amount: Cents | null;
-  onAmount: (cents: Cents | null) => void;
+  /** The price as typed (`useKeypadAmount`). */
+  text: string;
+  helper?: string | null;
   onWhen: (when: PurchaseWhen) => void;
 }) {
-  const { colors, pocket } = useTheme();
+  const { colors, pocket, dark } = useTheme();
   const selected = view.choices.find((c) => c.selected) ?? view.choices[0];
+  const answer = view.ready
+    ? { ...textStyle("titleMedium"), fontSize: 19, lineHeight: 25 }
+    : textStyle("bodyLarge");
   return (
-    <View style={styles.body}>
+    <View>
       <AmountEntry
         label={OBJECTS_COPY.askPrice}
-        value={amount}
-        onChange={onAmount}
+        text={text}
+        supportingText={helper}
       />
       <View style={styles.verdict}>
         {/* Without a price, it asks for it. */}
         <Text
           accessibilityLiveRegion="polite"
           style={[
-            textStyle("titleMedium"),
+            answer,
             styles.answer,
-            { color: colors.onSurface },
+            { color: view.ready ? colors.onSurface : pocket.pencil },
           ]}
         >
-          {widenSeparators(view.verdict, textStyle("titleMedium"))}
+          {widenSeparators(view.verdict, answer)}
         </Text>
       </View>
       {selected ? (
-        <SegmentedButtons
-          // Always three: now, in three times, next month.
-          options={
-            view.choices.map((c) => ({
-              value: c.when,
-              label: c.label,
-            })) as unknown as SegmentOptions<PurchaseWhen>
-          }
+        <ChoiceStrip
+          options={view.choices.map((c) => ({ value: c.when, label: c.label }))}
           value={selected.when}
           onChange={onWhen}
         />
@@ -545,28 +607,40 @@ export function PurchaseBody({
             label={month.label}
             text={month.left}
             spoken={month.spoken}
+            look="month"
           >
-            <View
-              style={[
-                styles.had,
-                {
-                  width: `${month.width * 100}%`,
-                  borderColor: pocket.pencilLine,
-                },
-              ]}
-            >
-              {month.short ? (
-                <FadedHatch ground={colors.surface} whole />
-              ) : (
+            <View style={[styles.had, { width: `${month.width * 100}%` }]}>
+              <View style={styles.dashes}>
+                {month.short ? (
+                  <FadedHatch ground={colors.surface} whole strong />
+                ) : null}
+                <Dashes color={pocket.pencilLine} radius={space[1]} />
+              </View>
+              {month.short ? null : (
                 <View
                   style={[
                     styles.fill,
+                    styles.clipped,
                     {
                       width: `${month.level * 100}%`,
-                      backgroundColor: colors.inversePrimary,
+                      backgroundColor: dark
+                        ? colors.primaryContainer
+                        : pocket.slip,
                     },
                   ]}
-                />
+                >
+                  <View
+                    style={[
+                      StyleSheet.absoluteFill,
+                      {
+                        backgroundColor: withOpacity(
+                          pocket.pathLine,
+                          dark ? 0.25 : 0.42,
+                        ),
+                      },
+                    ]}
+                  />
+                </View>
               )}
             </View>
           </Measure>
@@ -576,7 +650,7 @@ export function PurchaseBody({
   );
 }
 
-/** The sheet's one primary button, and _C’est déjà acheté_ over it. */
+/** _Ajouter au plan_ and, for now only, _C’est déjà acheté_ beside it. */
 export function PurchaseActions({
   view,
   saving = false,
@@ -589,32 +663,31 @@ export function PurchaseActions({
   onBought: () => void;
 }) {
   return (
-    <View style={styles.ends}>
-      {view.canBeBought ? (
-        <Button
-          variant="text"
-          label={OBJECTS_COPY.alreadyBought}
-          disabled={!view.ready || saving}
-          onPress={onBought}
-          style={styles.centered}
-        />
-      ) : null}
+    <>
       <Button
+        object
         variant="primary"
-        fullWidth
         label={OBJECTS_COPY.addToPlan}
         disabled={!view.ready}
         loading={saving}
         onPress={onAdd}
       />
-    </View>
+      {view.canBeBought ? (
+        <Button
+          object
+          variant="text"
+          label={OBJECTS_COPY.alreadyBought}
+          disabled={!view.ready || saving}
+          onPress={onBought}
+        />
+      ) : null}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { gap: space[4] },
   // `InfoSheet` leaves its sides to what it holds: the title's edge.
-  inset: { paddingHorizontal: space[6] },
+  inset: { paddingHorizontal: space[4] },
   row: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -628,7 +701,10 @@ const styles = StyleSheet.create({
   },
   label: { flexGrow: 1, flexShrink: 1 },
   amount: { marginLeft: "auto", textAlign: "right" },
-  note: { marginTop: space[2] },
+  note: { marginTop: space[3] },
+  caption: { marginBottom: 10 },
+  below: { marginTop: space[2] },
+  leftOn: { marginTop: 18, marginBottom: space[1] },
   opens: { minHeight: 50, columnGap: space["1half"] },
   turned: { transform: [{ rotate: "180deg" }] },
   details: { paddingLeft: 26, paddingBottom: space[2] },
@@ -640,24 +716,26 @@ const styles = StyleSheet.create({
     columnGap: space[3],
     paddingBottom: space[2],
   },
+  detailText: { fontSize: 15, lineHeight: 22 },
   pressed: { minHeight: size.touchTarget, paddingBottom: 0 },
   total: { minHeight: 64 },
   highlight: {
     marginLeft: "auto",
-    paddingVertical: space[1],
-    paddingHorizontal: space[2],
-    borderTopLeftRadius: space[1],
+    paddingVertical: space.half,
+    paddingHorizontal: 10,
+    borderTopLeftRadius: 3,
+    borderTopRightRadius: corner.small,
+    borderBottomRightRadius: 5,
     borderBottomLeftRadius: space[1],
-    borderTopRightRadius: corner.medium,
-    borderBottomRightRadius: corner.small,
   },
-  status: {
+  // The buttons' own 48dp target takes the rest of the 12 over them.
+  pair: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: space[1],
-    marginLeft: "auto",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: space[2],
+    marginTop: space[2],
   },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
   measure: {
     flexDirection: "row",
     alignItems: "center",
@@ -665,22 +743,21 @@ const styles = StyleSheet.create({
     minHeight: space[10],
   },
   wraps: { flexWrap: "wrap", paddingVertical: space[1] },
-  measured: { width: 92 },
+  month: { minHeight: 36 },
+  measureText: { fontSize: 15 },
   bar: { flex: 1 },
   // Under the label and the amount, the whole width.
   under: { flexBasis: "100%" },
-  result: { width: 86 },
   track: { height: space[5], borderRadius: space[1], overflow: "hidden" },
   fill: { height: "100%", borderRadius: space[1] },
-  had: {
-    height: space[5],
+  clipped: { overflow: "hidden" },
+  // What the purchase leaves covers what there was, its dashes too.
+  had: { height: space[5] },
+  dashes: {
+    ...StyleSheet.absoluteFill,
     borderRadius: space[1],
-    borderWidth: size.fieldBorder,
-    borderStyle: "dashed",
     overflow: "hidden",
   },
   verdict: { minHeight: 50, justifyContent: "center" },
-  answer: { fontSize: 19, lineHeight: 25, textAlign: "center" },
-  ends: { gap: space[2] },
-  centered: { alignSelf: "center" },
+  answer: { textAlign: "center" },
 });

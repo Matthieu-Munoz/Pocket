@@ -149,7 +149,7 @@ function TakeSheet({
     </View>
   );
   return (
-    <InfoSheet title={view.title} onClose={onClose}>
+    <InfoSheet cross title={view.title} onClose={onClose}>
       {(close) => (
         <View style={styles.take}>
           <FormError message={error} />
@@ -251,11 +251,13 @@ function AskSheet({
   return (
     <FormSheet
       title={view.title}
+      cross
       dirty={false}
       onClose={onClose}
       action={(close) =>
         view.button ? (
           <SheetButton
+            object
             label={view.button}
             loading={saving}
             onPress={() => void save(close)}
@@ -307,7 +309,7 @@ function Subtitle({ text }: { text: string }) {
 }
 
 const styles = StyleSheet.create({
-  take: { paddingHorizontal: space[6], gap: space[3] },
+  take: { paddingHorizontal: space[4], gap: space[3] },
   bars: { marginVertical: -size.spendingBarGap / 2 },
   savings: { marginTop: space[2] },
 });

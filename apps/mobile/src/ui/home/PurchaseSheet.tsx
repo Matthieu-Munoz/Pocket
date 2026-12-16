@@ -6,7 +6,6 @@
 import {
   addMonths,
   boughtMessage,
-  type Cents,
   HOME_COPY,
   newId,
   OBJECTS_COPY,
@@ -17,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { deviceToday } from "@/data/today";
 import { focusedTab } from "../bars/chrome-store";
 import { PurchaseActions, PurchaseBody, type PurchaseWhen } from "../objects";
+import { SheetKeypad, useKeypadAmount } from "../objects/SheetKeypad";
 import { FormError } from "../plan/FormError";
 import { FormSheet } from "../plan/FormSheet";
 import { useStoreView } from "../plan/pocket-store";
@@ -70,7 +70,8 @@ export function PurchaseSheet({
   const { input, rules, accountId } = data;
   const snackbar = useSnackbar();
   const next = input.coming[0]?.month ?? addMonths(input.month, 1);
-  const [amount, setAmount] = useState<Cents | null>(null);
+  const price = useKeypadAmount(null);
+  const amount = price.cents;
   const [when, setWhen] = useState<PurchaseWhen>(() =>
     focusedTab.get() === "index" && homeMonth.get() === next ? "next" : "now",
   );
@@ -126,7 +127,11 @@ export function PurchaseSheet({
   return (
     <FormSheet
       title={OBJECTS_COPY.test}
+      cross
       dirty={false}
+      keypad={(bottomInset) => (
+        <SheetKeypad onKey={price.press} bottomInset={bottomInset} />
+      )}
       onClose={() => {
         onClose();
         if (form.current) openPrefilled(form.current);
@@ -143,8 +148,8 @@ export function PurchaseSheet({
       <FormError message={error} />
       <PurchaseBody
         view={view}
-        amount={amount}
-        onAmount={setAmount}
+        text={price.text}
+        helper={price.helper}
         onWhen={setWhen}
       />
     </FormSheet>

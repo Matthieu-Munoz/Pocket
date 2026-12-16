@@ -76,7 +76,7 @@ export function Ticket({
             />
           </span>
           <span className="flex min-h-26 flex-1 flex-col p-3 text-on-surface">
-            <span className="line-clamp-2 flex-1 text-[0.9375rem]/[1.1875rem] wrap-anywhere">
+            <span className="line-clamp-3 flex-1 text-[0.9375rem]/[1.1875rem] wrap-anywhere">
               {ticket.name}
             </span>
             <span className={cx(PENCIL.ticket, "whitespace-normal")}>
@@ -186,7 +186,7 @@ export function Tickets({
         {/* Not a day: two rows are measured without it. */}
         <li hidden={clipped} className="flex snap-start">
           <Link href={allHref} className="obj-object flex rounded-medium">
-            <span className="obj-lift state-layer flex min-h-40 w-ticket flex-col items-center justify-center gap-1.5 rounded-medium p-3 text-center text-[0.9375rem]/[1.25rem] font-medium text-primary ring-[1.5px] ring-outline-variant ring-inset expanded:w-ticket-wrapped">
+            <span className="obj-lift state-layer flex min-h-40 w-ticket flex-col items-center justify-center gap-1.5 rounded-medium p-3 text-center text-[0.9375rem]/[1.25rem] font-[550] text-primary ring-[1.5px] ring-outline-variant ring-inset expanded:w-ticket-wrapped">
               <Icon name="calendar_view_month" />
               {OBJECTS_COPY.allMonths}
             </span>

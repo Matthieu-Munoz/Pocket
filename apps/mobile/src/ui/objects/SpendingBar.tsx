@@ -10,6 +10,7 @@ import type {
   GroupColor,
   UnplannedBarView,
 } from "@pocket/shared";
+import { NBSP } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -120,6 +121,7 @@ export function SpendingBar({
               {actions.map((action) => (
                 <Button
                   key={action.kind}
+                  object
                   variant={
                     action.kind === "cover" ||
                     (action.kind === "add" && !covers)
@@ -224,6 +226,9 @@ function UnplannedBar({
   );
 }
 
+/** An amount at a bar's end, where it is the choice. */
+const SOURCE = { ...amountTextStyle("pot", "real") };
+
 /** One line: the bar, never moving, and what is open under it. */
 function Bar({
   name,
@@ -256,7 +261,7 @@ function Bar({
   pencil?: boolean;
   children?: ReactNode;
 }) {
-  const { colors, pocket, highContrast } = useTheme();
+  const { colors, pocket, dark, highContrast } = useTheme();
   const large = stacksAt(useWindowDimensions().fontScale);
   const [pressed, setPressed] = useState(false);
   return (
@@ -285,7 +290,7 @@ function Bar({
                 {
                   borderColor: highContrast
                     ? colors.onSurface
-                    : withOpacity(colors.onSurface, 0.36),
+                    : withOpacity(colors.onSurface, dark ? 0.4 : 0.33),
                 },
               ]}
             />
@@ -316,8 +321,9 @@ function Bar({
                   ? pencilTextStyle("titleMedium")
                   : textStyle("titleMedium"),
                 styles.name,
+                !pencil && styles.strong,
                 large && styles.nameAbove,
-                { color: pencil ? pocket.pencil : colors.onSurface },
+                { color: colors.onSurface },
               ]}
             >
               {name}
@@ -325,16 +331,13 @@ function Bar({
             {end ? (
               <Text
                 style={[
-                  money
-                    ? amountTextStyle("body", "real")
-                    : textStyle("bodyLarge"),
+                  money ? SOURCE : textStyle("bodyLarge"),
                   large ? styles.endUnder : styles.end,
+                  money && styles.money,
                   { color: money ? colors.onSurface : pocket.pencil },
                 ]}
               >
-                {money
-                  ? widenSeparators(end, amountTextStyle("body", "real"))
-                  : end}
+                {money ? widenSeparators(end, SOURCE) : end}
               </Text>
             ) : null}
           </View>
@@ -364,18 +367,32 @@ function Sentence({
   const { colors, pocket } = useTheme();
   const words = [textStyle(second ? "bodyMedium" : "bodyLarge"), styles.words];
   return (
-    <Text style={[words, second && styles.second, { color: pocket.pencil }]}>
+    <Text
+      style={[
+        words,
+        second ? styles.second : styles.first,
+        { color: pocket.pencil },
+      ]}
+    >
       {parts.map((part, i) => {
         const key = `${i}-${part.text}`;
-        if (part.look === "text") return <Text key={key}>{part.text}</Text>;
+        const next = parts[i + 1];
+        if (part.look === "text")
+          return (
+            <Text key={key}>
+              {part.text}
+              {!second && next?.look === "amount" ? <Gap /> : null}
+            </Text>
+          );
         // The amount the sentence is about, planned in a month to come.
         const big = !second && (part.look === "amount" || i === 0);
         const kind = part.look === "planned" ? "planned" : "real";
         const style = big
           ? amountTextStyle("opened", kind)
           : {
-              fontFamily: amountTextStyle("body", kind).fontFamily,
+              ...amountTextStyle("body", kind),
               fontSize: second ? 14 : 15,
+              lineHeight: second ? 20 : 22,
             };
         return (
           <Text
@@ -386,12 +403,19 @@ function Sentence({
             ]}
           >
             {widenSeparators(part.text, style)}
+            {big && next ? <Gap /> : null}
           </Text>
         );
       })}
     </Text>
   );
 }
+
+/**
+ * A little room beside the big amount: a small space of its own, since Android
+ * drops a lone character's letter spacing.
+ */
+const Gap = () => <Text style={styles.gap}>{NBSP}</Text>;
 
 /** Six months of what was spent, as one image. */
 function History({ history, color }: { history: BarHistory; color: string }) {
@@ -413,7 +437,8 @@ function History({ history, color }: { history: BarHistory; color: string }) {
                 style={[
                   amountTextStyle("small", "real"),
                   styles.figure,
-                  { color: ink },
+                  !column.current && styles.past,
+                  { color: pocket.pencil },
                 ]}
               >
                 {column.amount}
@@ -434,8 +459,9 @@ function History({ history, color }: { history: BarHistory; color: string }) {
               <Text
                 maxFontSizeMultiplier={CAPTION_CAP}
                 style={[
-                  textStyle(column.current ? "titleSmall" : "bodyMedium"),
+                  textStyle("bodyMedium"),
                   styles.figure,
+                  column.current && styles.strong,
                   { color: ink },
                 ]}
               >
@@ -480,6 +506,8 @@ const styles = StyleSheet.create({
     borderRadius: corner.small,
   },
   name: { flexGrow: 1, flexShrink: 1, lineHeight: 22 },
+  strong: { fontFamily: "PocketText-Strong" },
+  money: { fontSize: SOURCE.fontSize, lineHeight: SOURCE.lineHeight },
   line: { flex: 1, flexDirection: "row", alignItems: "center", gap: 11 },
   // From 130 % text the state goes under the name, so neither breaks a word.
   lines: { flex: 1 },
@@ -504,7 +532,10 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: corner.medium,
     borderBottomRightRadius: corner.medium,
   },
+  gap: { fontSize: space[3] },
   words: { fontSize: 15, lineHeight: 22 },
+  // The amount's line is 30 high, and Android gives it the words' 22.
+  first: { paddingVertical: space[1] },
   second: { fontSize: 14, lineHeight: 20, marginTop: space.half },
   history: {
     flexDirection: "row",
@@ -519,6 +550,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: space[1],
   },
   figure: { fontSize: 13, lineHeight: 16, textAlign: "center" },
+  past: { fontFamily: "PocketText-Regular" },
   usual: { marginTop: space[2] },
   actions: {
     flexDirection: "row",
