@@ -75,14 +75,32 @@
 
 .place {
   display: grid;
-  grid-template-columns: 3.375rem minmax(0, 1fr) 1.5rem;
+  grid-template-columns: min(3.375rem, 30%) minmax(0, 1fr) 1.5rem;
   min-height: 3.25rem;
   align-items: center;
   border-top: 1px solid var(--color-outline-variant);
   font-size: var(--text-body-large);
 }
+/* Let long names wrap. The native picker owns the whole row. */
+.place > span:first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+.placeName {
+  grid-column: 2;
+  grid-row: 1;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  color: var(--color-on-surface);
+  padding-block: 0.5rem;
+}
+.place:has(select:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
 .place select {
-  grid-column: 2 / 4;
+  grid-column: 1 / 4;
+  opacity: 0;
   grid-row: 1;
   background: transparent;
   border: 0;
@@ -105,25 +123,61 @@
   }
   .dialog > h1 {
     padding-block: 1.125rem 0.75rem;
+    padding-inline-end: min(4rem, 76px);
+    font-size: min(1.3125rem, 10vw);
+    line-height: 1.25;
   }
   .dialog [data-actions] {
     inset-block-start: 0.75rem;
-    inset-inline-end: 0.75rem;
+    inset-inline-end: min(0.75rem, 12px);
+  }
+  .dialog [data-actions] :where(button) {
+    width: min(3rem, 48px);
+    min-width: 44px;
+    height: min(3rem, 48px);
+  }
+  .entry:has(.sign) {
+    --sign-space: min(3rem, 48px);
   }
   .entry .sign {
+    width: var(--sign-space);
+    min-width: 44px;
+    padding-inline: 0;
     position: absolute;
     inset-inline-start: 0;
     align-self: center;
     display: inline-flex;
-    width: 3rem;
+
     font-size: var(--text-title-large);
   }
   .entry:has(.sign) > input,
   .entry:has(.sign) > span {
     font-size: min(
       3.375rem,
-      calc((100cqi - 6rem) / ((var(--amount-chars) + 2) * 0.7))
+      max(
+        16px,
+        calc(
+          (100cqi - 2 * var(--sign-space)) /
+          ((var(--amount-chars) + 2) * 0.7)
+        )
+      )
     );
+  }
+  @container (max-width: 13rem) {
+    .entry:has(.sign) > input {
+      margin-inline-start: var(--sign-space);
+      max-inline-size: calc(100% - var(--sign-space) - 1.5em);
+    }
+    .entry:has(.sign) > input,
+    .entry:has(.sign) > span {
+      font-size: max(
+        16px,
+        min(
+          2rem,
+          calc((100cqi - var(--sign-space)) / ((var(--amount-chars) + 2) * 0.7))
+        )
+      );
+    }
   }
   .keys {
     display: grid;

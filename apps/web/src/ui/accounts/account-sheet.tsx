@@ -373,6 +373,12 @@ function Places({
     return (
       <label className={styles.place}>
         <span>{from ? copy.from : copy.to}</span>
+        <span aria-hidden className={styles.placeName}>
+          {
+            places.find((p) => (p.potId ?? p.accountId) === (pot ?? account))
+              ?.label
+          }
+        </span>
         <select
           value={pot ?? account ?? ""}
           disabled={disabled}

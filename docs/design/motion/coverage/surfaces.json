@@ -2909,12 +2909,13 @@
       "controls.button.press",
       "controls.button.cancel",
       "controls.pending.submit-a-slow-request",
-      "controls.retry.retry-a-failed-request"
+      "controls.retry.retry-a-failed-request",
+      "controls.select.choose-an-item-from-a-picker"
     ],
     "reason": "Reuse the sheet, calculator keys, result and saved command feedback. The list owns the departure.",
-    "evidence": "Web sheet tests cover duplicate submit, refusal, retry, fresh balances, undo and stale transfers. Visual checks pending.",
+    "evidence": "138 web account tests. Offline Chromium exercised all four sheets at 320–1440 with Escape, including 200% and dark. Physical devices pending.",
     "area": "accounts",
-    "digest": "5e7abf81b5322a1d6c4e21177e0c17e12afa1f64a32ee9a524c6b1433595b3e7"
+    "digest": "64b8ad668262a97a9f741082d71665ea29c157a345391f8565ca56f807f14aed"
   },
   "apps/web/src/ui/accounts/account-sheet.tsx": {
     "decision": "reuse",
@@ -2928,12 +2929,13 @@
       "controls.button.press",
       "controls.button.cancel",
       "controls.pending.submit-a-slow-request",
-      "controls.retry.retry-a-failed-request"
+      "controls.retry.retry-a-failed-request",
+      "controls.select.choose-an-item-from-a-picker"
     ],
     "reason": "Reuse the sheet, calculator keys, result and saved command feedback. The list owns the departure.",
-    "evidence": "Web component and command tests. Offline Chromium with example data checked focus, correction retry, trial and undo, 320–1440 light and dark at 100% and 200%. Home drawings pending.",
+    "evidence": "138 web account tests. Offline Chromium exercised all four sheets at 320–1440 with Escape, including 200% and dark. Physical devices pending.",
     "area": "accounts",
-    "digest": "994a5751d4d594709e5b430e963a1b0b4b32e133caae9a017b8e45b6f459b2e3"
+    "digest": "e8ccc02f85f98f47d98f7831085632c23064f475f04c6957d21fde8d499b78d5"
   },
   "apps/web/src/ui/accounts/comptes-detail.module.css": {
     "decision": "reuse",
