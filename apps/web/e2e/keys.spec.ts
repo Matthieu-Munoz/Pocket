@@ -242,6 +242,22 @@ test.describe("the 12 words", () => {
       page.getByRole("list", { name: "Tes 12 mots" }).getByRole("listitem"),
     ).toHaveCount(12);
     await expectAccessible(page, "the words");
+    // A late skeleton swap can start after Axe has sampled the page.
+    // Exercise that exact arrival at its first frame in both modes.
+    const actions = page.locator("[data-recovery-actions]");
+    for (const reducedMotion of ["no-preference", "reduce"] as const) {
+      await page.emulateMedia({ reducedMotion });
+      const opacity = await actions.evaluate((row) => {
+        row.classList.add("pocket-arrive");
+        try {
+          return getComputedStyle(row).opacity;
+        } finally {
+          row.classList.remove("pocket-arrive");
+        }
+      });
+      expect(opacity).toBe("1");
+    }
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await showTestWords(page);
     await shoot(page, "phrase");
 

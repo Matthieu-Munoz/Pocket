@@ -109,7 +109,10 @@ export function PhraseScreen() {
       <Warning />
       <p className="text-body-small text-on-surface-variant">{C.phraseHint}</p>
       {kept ? (
-        <div className="flex flex-wrap justify-end gap-2">
+        <div
+          data-recovery-actions=""
+          className="flex flex-wrap justify-end gap-2"
+        >
           <Button variant="secondary" icon="download" href="/phrase/kit">
             {C.printKit}
           </Button>

@@ -867,6 +867,16 @@ dialog::backdrop {
     both;
 }
 
+/* The word grid resolves asynchronously. Its two live actions must be
+   legible throughout the arrival, even when the skeleton swaps late. */
+.pocket-arrive[data-recovery-actions] {
+  animation-name: none;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation-name: pocket-rise;
+  }
+}
+
 /* Add's two steps (quick add § Screen 1 → 2; add.md § Screen 2): a shared
    axis along x, the new step coming in from the side it lies on; reduced
    motion, a fade. */
