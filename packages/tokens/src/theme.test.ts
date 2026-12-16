@@ -436,3 +436,36 @@ describe("google", () => {
     expect(css).not.toContain("--color-google");
   });
 });
+
+it("keeps the approved Comptes measures identical on the two platforms", () => {
+  const theme = declarations(block("@theme static"));
+  const sizes = {
+    accountLine: 116,
+    accountLineShort: 64,
+    lineAxis: 26,
+    lineDot: 14,
+    potPage: 116,
+    potLid: 7,
+    datedRow: 42,
+    datedRowSameDay: 34,
+    dayColumn: 76,
+    accountsList: 420,
+  };
+  expect(size).toMatchObject(sizes);
+  for (const [key, n] of Object.entries(sizes)) {
+    const name = key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+    expect(theme.get(`--spacing-${name}`)).toBe(`${n / 16}rem`);
+  }
+  for (const [name, n, h] of [
+    ["balance", 48, 54],
+    ["balanceCents", 26, 54],
+    ["balanceNarrow", 42, 54],
+    ["balancePane", 36, 44],
+    ["balancePaneCents", 22, 44],
+  ] as const) {
+    expect(type.amount[name]).toMatchObject({ fontSize: n, lineHeight: h });
+  }
+  expect(theme.get("--text-amount-balance--letter-spacing")).toBe("-0.02em");
+  expect(motion.duration.potProjection).toBe(250);
+  expect(theme.get("--duration-pot-projection")).toBe("250ms");
+});

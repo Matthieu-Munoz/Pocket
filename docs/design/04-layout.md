@@ -94,16 +94,16 @@ For [Pocket objects](components/pocket-objects.md). Heights are minimums; they g
 
 ### Sizes Comptes added
 
-The names below are proposed until Home’s tokens merge. Reuse matching tokens first.
+These use Home’s section spacing, pocket insets and palette. The projected fill uses `motion.duration.potProjection` (250 ms), immediate with reduced motion.
 
-| Object                     | Size                                                            | Token                                                                        |
-| -------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Account line               | 116, 64 with no past; its axis 26; today's dot 14 with a 4 ring | `size.accountLine`, `size.accountLineShort`, `size.lineAxis`, `size.lineDot` |
-| A balance that leads       | 48/54, cents 26; 42 under 350 wide; 36/44, cents 22, in a pane  | `type.balance`, `type.balancePane`                                           |
-| Section heading with total | 44                                                              | `size.sectionGap` above it                                                   |
-| Filled pocket, page size   | 116 high, icon 28; the lid 7, 2 above the mouth                 | `size.potPage`, `size.potLid`                                                |
-| Dated row                  | 42, 34 when it shares its day; day column 76                    | `size.datedRow`, `size.dayColumn`                                            |
-| Comptes on a wide screen   | List 420, 64, then the detail                                   | `size.accountsList`                                                          |
+| Object                     | Size                                                            | Token                                                                                     |
+| -------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Account line               | 116, 64 with no past; its axis 26; today's dot 14 with a 4 ring | `size.accountLine`, `size.accountLineShort`, `size.lineAxis`, `size.lineDot`              |
+| A balance that leads       | 48/54, cents 26; 42 under 350 wide; 36/44, cents 22, in a pane  | `type.amount.balance`, `balanceNarrow`, `balanceCents`, `balancePane`, `balancePaneCents` |
+| Section heading with total | 44                                                              | `size.sectionGap` above it                                                                |
+| Filled pocket, page size   | 116 high, icon 28; the lid 7, 2 above the mouth                 | `size.potPage`, `size.potLid`                                                             |
+| Dated row                  | 42, 34 when it shares its day; day column 76                    | `size.datedRow`, `size.datedRowSameDay`, `size.dayColumn`                                 |
+| Comptes on a wide screen   | List 420, 64, then the detail                                   | `size.accountsList`                                                                       |
 
 ## Android (compact window)
 

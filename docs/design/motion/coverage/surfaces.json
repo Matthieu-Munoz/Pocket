@@ -2736,12 +2736,14 @@
     "decision": "extend",
     "ids": [
       "navigation.header.keep-the-page-colour",
-      "controls.pending.submit-a-slow-request"
+      "controls.pending.submit-a-slow-request",
+      "accounts.pot.change-the-monthly-amount",
+      "accounts.line.read-a-day"
     ],
-    "reason": "Adds the header's height, fade and compact type, and the objects' colours and sizes; no duration, spring or easing changed",
-    "evidence": "Token tests pass after pnpm tokens",
+    "reason": "Keep Home’s header and pending budgets intact. Add the approved 250 ms projection and fixed day reader dimensions.",
+    "evidence": "62 token tests passed, including generated CSS and Android values. Both offline previews inspected in full and reduced modes. Platform components pending Hb.",
     "area": "controls",
-    "digest": "c62c0d3904ecd859eb81a58a491d4f3a8f076816c38beb60f2227dbf872790f9"
+    "digest": "fe9b984adc68bbe1dc162c82368a4e8a7a4413f7cf53c1862c9b140c3ce50867"
   },
   "apps/web/src/ui/system/use-value-motion.ts": {
     "decision": "reuse",
