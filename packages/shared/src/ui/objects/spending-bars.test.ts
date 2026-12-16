@@ -2,7 +2,7 @@
 // Spending bar; home.md § Data and formulas).
 import { describe, expect, it } from "vitest";
 import type { LineProgress } from "../../api/months";
-import type { Id, IsoDate, MonthKey } from "../../domain/primitives";
+import type { IsoDate, MonthKey } from "../../domain/primitives";
 import type { LineMonth } from "../../engine/line-history";
 import {
   exampleWorld as W,
