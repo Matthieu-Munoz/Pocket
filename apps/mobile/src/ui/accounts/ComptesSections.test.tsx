@@ -1,0 +1,378 @@
+import {
+  type ComptesPot,
+  type ComptesView,
+  comptesRead,
+  type Id,
+  type MonthKey,
+  newId,
+} from "@pocket/shared";
+import {
+  exampleWorld as W,
+  exampleIds as X,
+} from "@pocket/shared/fixtures/example-world";
+import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
+import type { ReactNode } from "react";
+import { beforeEach, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
+import { device, render } from "@/test/native-host";
+import { type ComptesBar, ComptesSections } from "./ComptesSections";
+
+type Button = {
+  label?: string;
+  accessibilityLabel?: string;
+  onPress: () => void;
+  children?: ReactNode;
+};
+type Menu = { open: boolean; groups: Button[][]; onClose: () => void };
+type Choices = {
+  value: string;
+  options: { label: string; value: string }[];
+  onChange: (value: string) => void;
+};
+const ui = vi.hoisted(() => {
+  const buttons = new Map<string, Button>();
+  const button = (props: Button) => {
+    buttons.set(props.accessibilityLabel ?? props.label ?? "", props);
+    return props.children;
+  };
+  return {
+    buttons,
+    button,
+    choices: null as Choices | null,
+    menu: null as Menu | null,
+    result: "",
+    account: vi.fn(),
+    pot: vi.fn(),
+    activity: vi.fn(),
+    line: vi.fn(),
+    toggle: vi.fn(),
+    sheet: vi.fn(),
+    create: vi.fn(),
+    edit: vi.fn(),
+    remove: vi.fn(),
+  };
+});
+vi.mock("react-native", async () => {
+  const { reactNative } = await import("@/test/native-host");
+  return {
+    ...reactNative,
+    View: (p: Parameters<typeof reactNative.View>[0]) => {
+      if (p.accessibilityLiveRegion === "polite")
+        ui.result = String(p.accessibilityLabel);
+      return <reactNative.View {...p} />;
+    },
+  };
+});
+vi.mock("react-native-svg", () => ({ default: () => null, Path: () => null }));
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../system/RingPressable", () => ({ RingPressable: ui.button }));
+vi.mock("../system/Button", () => ({ Button: ui.button }));
+vi.mock("../system/IconButton", () => ({ IconButton: ui.button }));
+vi.mock("../system/SegmentedButtons", () => ({
+  SegmentedButtons: (p: Choices) => {
+    ui.choices = p;
+    return null;
+  },
+}));
+vi.mock("../plan/OverflowMenu", () => ({
+  OverflowMenu: (p: Menu) => {
+    ui.menu = p;
+    return null;
+  },
+}));
+vi.mock("./routes", () => ({
+  openAccount: ui.account,
+  openPot: ui.pot,
+  openLineEditor: ui.line,
+  openActivityHistory: ui.activity,
+}));
+
+const view = comptesRead(stateFromWorld(W), W.today);
+const { pretAuto: car, pretEtudiant: student, livretA: bank } = X.accounts;
+const first = view.savings.accounts[0];
+if (!first) throw Error("missing savings");
+const pot = first.pots[0];
+if (!pot) throw Error("missing pot");
+const bars: ComptesBar[] = [];
+const pots: ComptesPot[] = [];
+function sections(
+  openLoan: Id | null = null,
+  state: ComptesView = view,
+  focusLoan?: Id,
+  keepMounted?: Id,
+) {
+  bars.length = 0;
+  pots.length = 0;
+  return (
+    <ComptesSections
+      view={state}
+      openLoan={openLoan}
+      focusLoan={focusLoan}
+      onToggleLoan={ui.toggle}
+      onCreatePot={ui.create}
+      onEditLoan={ui.edit}
+      onDeleteLoan={ui.remove}
+      onSheet={ui.sheet}
+      renderBar={(bar) => {
+        bars.push(bar);
+        return bar.open || keepMounted === bar.row.id ? bar.children : null;
+      }}
+      renderPot={(p) => {
+        pots.push(p);
+        return null;
+      }}
+    />
+  );
+}
+function press(label: string) {
+  const button = ui.buttons.get(label);
+  if (!button) throw Error(`Missing ${label} in ${[...ui.buttons.keys()]}`);
+  button.onPress();
+}
+beforeEach(() => {
+  vi.clearAllMocks();
+  ui.buttons.clear();
+  ui.choices = null;
+  ui.menu = null;
+  ui.result = "";
+  device.width = 390;
+  device.fontScale = 1;
+});
+
+it("shows both exact totals once, opens the single account from the heading and dates each loan through the shared bar", () => {
+  const tree = render(sections());
+  expect(tree.nodes.filter((n) => n.text === "6 200 €")).toHaveLength(1);
+  expect(tree.nodes.filter((n) => n.text === "4 475 €")).toHaveLength(1);
+  expect(pots.map((p) => p.id)).toEqual(first.pots.map((p) => p.id));
+  expect(bars.map((b) => b.row)).toEqual(view.debts?.rows);
+  expect(bars.every((b) => !b.open)).toBe(true);
+  press(`Épargne, ${first.spoken}`);
+  expect(ui.account).toHaveBeenCalledWith(bank);
+  press(pot.spoken);
+  expect(ui.pot).toHaveBeenCalledWith(pot.id);
+  press("Répartir");
+  expect(ui.sheet).toHaveBeenCalledWith({ kind: "allocate", id: bank });
+  bars[0]?.onToggle();
+  expect(ui.toggle).toHaveBeenCalledWith(car);
+});
+
+it.each([
+  [1, 3],
+  [1.3, 2],
+  [2, 1],
+])("keeps every pot, in order, at font scale %s", (scale, count) => {
+  device.fontScale = scale;
+  const many = Array.from({ length: 7 }, (_, i) => ({
+    ...pot,
+    id: newId(),
+    name: `Voyage ${i}`,
+  }));
+  const state = {
+    ...view,
+    savings: { ...view.savings, accounts: [{ ...first, pots: many }] },
+  };
+  const tree = render(sections(null, state));
+  expect(pots).toEqual(many);
+  const a = tree.text("Voyage 0");
+  if (count > 1)
+    expect(
+      tree.commonParent(a, tree.text("Voyage 1")).style.flexDirection,
+    ).toBe("row");
+  expect(
+    tree.commonParent(a, tree.text(`Voyage ${count}`)).style.flexDirection,
+  ).not.toBe("row");
+  expect(a.props.numberOfLines).toBe(2);
+});
+
+it("keeps the empty state attached to the right account and excludes overspent pots from Répartir", () => {
+  const other = {
+    ...first,
+    id: newId(),
+    name: "Autre",
+    spoken: "Autre compte",
+    pots: [],
+    allocate: false,
+  };
+  const over = {
+    ...first,
+    allocate: false,
+    loose: -100,
+    looseText: "Les poches dépassent le solde de 1 €.",
+  };
+  const tree = render(
+    sections(null, {
+      ...view,
+      savings: { ...view.savings, accounts: [over, other] },
+    }),
+  );
+  tree.text(over.looseText);
+  expect(ui.buttons.has("Répartir")).toBe(false);
+  press(other.spoken);
+  expect(ui.account).toHaveBeenCalledWith(other.id);
+  press("Créer une poche");
+  expect(ui.create).toHaveBeenCalledWith(other.id);
+});
+
+it("keeps Épargne without a zero total and omits Prêts when starting", () => {
+  const tree = render(
+    sections(null, {
+      ...view,
+      savings: {
+        accounts: [],
+        total: { text: "0 €", amount: 0, spoken: "0 euro" },
+      },
+      debts: null,
+    }),
+  );
+  tree.text("Épargne");
+  tree.text("Mets de côté, projet par projet.");
+  expect(tree.nodes.some((n) => n.text === "Prêts" || n.text === "0 €")).toBe(
+    false,
+  );
+  expect(bars).toHaveLength(0);
+  press("Créer une poche");
+  expect(ui.create).toHaveBeenCalledWith(undefined);
+});
+
+it("passes the deep link to one bar and only shows the interest note for an active trial", async () => {
+  const app = await mount(sections(car, view, car));
+  expect(bars.filter((b) => b.focus && b.open).map((b) => b.row.id)).toEqual([
+    car,
+  ]);
+  expect(ui.choices?.options.map((o) => o.label)).toEqual([
+    "216 €",
+    "266 €",
+    "316 €",
+  ]);
+  expect(ui.result).toBe("Fini en mars 2028");
+  const option = ui.choices?.options[1];
+  if (!option) throw Error("missing trial");
+  await live(() => ui.choices?.onChange(option.value));
+  expect(ui.result).toBe(
+    "Fini vers janvier 2028, 2 mois plus tôt. Calcul sans les intérêts",
+  );
+  expect(ui.sheet).not.toHaveBeenCalled();
+  await app.rerender(sections(student));
+  expect(bars.filter((b) => b.open).map((b) => b.row.id)).toEqual([student]);
+  await app.rerender(sections(car));
+  expect(ui.result).toBe("Fini en mars 2028");
+  await app.unmount();
+});
+
+it("links payments and the three menu actions to the correct account or line", async () => {
+  const app = await mount(sections(car));
+  press("Corriger le reste");
+  expect(ui.sheet).toHaveBeenCalledWith({ kind: "correct", id: car });
+  press("Paiements");
+  expect(ui.activity).toHaveBeenCalledWith({
+    kind: "line",
+    id: X.lines.pretAuto,
+  });
+  await live(() => press("Plus d’actions pour Prêt auto"));
+  expect(ui.menu?.open).toBe(true);
+  const actions = ui.menu?.groups.flat() ?? [];
+  expect(actions.map((a) => a.label)).toEqual([
+    "Modifier la mensualité",
+    "Modifier",
+    "Supprimer",
+  ]);
+  for (const action of actions) action.onPress();
+  expect(ui.line).toHaveBeenCalledWith(X.lines.pretAuto);
+  expect(ui.edit).toHaveBeenCalledWith(car);
+  expect(ui.remove).toHaveBeenCalledWith(car);
+  await app.unmount();
+});
+
+it("includes a split purchase in the total without a correction, trial or destructive menu", () => {
+  const state = comptesRead(
+    stateFromWorld({ ...W, baselineExcludes: [] }),
+    W.today,
+  );
+  const tree = render(sections(X.lines.ordinateur, state));
+  tree.text("5 075 €");
+  tree.text("2 paiements sur 4");
+  expect(ui.choices).toBeNull();
+  expect(ui.menu).toBeNull();
+  expect(ui.buttons.has("Corriger le reste")).toBe(false);
+  press("Voir la ligne");
+  expect(ui.line).toHaveBeenCalledWith(X.lines.ordinateur);
+});
+
+it("resets a trial when the shared bar keeps its measuring content mounted through a close", async () => {
+  const app = await mount(sections(car, view, undefined, car));
+  const price = ui.choices?.options[2];
+  if (!price) throw Error("missing loan price");
+  await live(() => ui.choices?.onChange(price.value));
+  expect(ui.result).toContain("4 mois plus tôt");
+  await app.rerender(sections(null, view, undefined, car));
+  await app.rerender(sections(car, view, undefined, car));
+  expect(ui.result).toBe("Fini en mars 2028");
+  await app.unmount();
+});
+
+it("drops a trial and its note after sync removes the linked payment line", async () => {
+  const app = await mount(sections(car));
+  const option = ui.choices?.options[1];
+  if (!option) throw Error("missing loan price");
+  await live(() => ui.choices?.onChange(option.value));
+  const next = comptesRead(
+    stateFromWorld({
+      ...W,
+      lines: W.lines.filter((l) => l.id !== X.lines.pretAuto),
+    }),
+    W.today,
+  );
+  ui.choices = null;
+  ui.result = "";
+  ui.buttons.clear();
+  await app.rerender(sections(car, next));
+  expect(ui.choices).toBeNull();
+  expect(ui.result).toBe("");
+  expect(ui.buttons.has("Paiements")).toBe(false);
+  expect(bars.find((b) => b.row.id === car)?.row.level).toBeNull();
+  await app.unmount();
+});
+
+it("leaves a paid debt to the shared bar without a trial", () => {
+  const paid = comptesRead(
+    stateFromWorld({
+      ...W,
+      accounts: W.accounts.map((a) =>
+        a.id === car ? { ...a, startingBalance: 21600 } : a,
+      ),
+    }),
+    W.today,
+  );
+  render(sections(car, paid));
+  expect(bars.find((b) => b.row.id === car)?.row).toMatchObject({
+    level: 1,
+    endLabel: "remboursé",
+  });
+  expect(ui.choices).toBeNull();
+  expect(ui.result).toBe("");
+});
+
+it("renders a plan discrepancy once, alongside the computed payoff", () => {
+  const state = comptesRead(
+    stateFromWorld({
+      ...W,
+      lines: W.lines.map((l) =>
+        l.id === X.lines.pretAuto
+          ? { ...l, endMonth: "2028-05" as MonthKey }
+          : l,
+      ),
+    }),
+    W.today,
+  );
+  const tree = render(sections(car, state));
+  expect(
+    tree.nodes.filter(
+      (n) => n.text === "Dans ton plan, il s’arrête en mai 2028.",
+    ),
+  ).toHaveLength(1);
+  expect(ui.result).toBe("Fini en mars 2028");
+});

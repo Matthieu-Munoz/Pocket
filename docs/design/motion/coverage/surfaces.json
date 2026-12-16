@@ -3109,5 +3109,46 @@
     "evidence": "Four live Android list tests cover failed store, retry, confirmation and list requests. Physical Back and visual checks pending.",
     "area": "accounts",
     "digest": "3ec7f7de7537968653c2fbe9527920361399cb5c9b4ee44529653c80b0649be6"
+  },
+  "apps/mobile/src/ui/accounts/ComptesSavings.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "controls.state.layer",
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
+    "reason": "Use the current object press handling on one accessible target per savings account and pot.",
+    "evidence": "13 Android section tests cover savings, totals and trial states. Pending shared artwork and physical focus.",
+    "area": "accounts",
+    "digest": "8b748faa2118988455f154aabbfa8c4fa6e53e5c21d5dccc3fb1c6136509a5e1"
+  },
+  "apps/mobile/src/ui/accounts/ComptesSections.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "controls.state.layer",
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
+    "reason": "Use the current object press handling on one accessible target per savings account and pot.",
+    "evidence": "13 Android section tests cover savings, totals and trial states. Pending shared artwork and physical focus.",
+    "area": "accounts",
+    "digest": "fab1af15d9202e965c3d8c9a7933b8d5625545db3facfef7b074ce5fbf714971"
+  },
+  "apps/mobile/src/ui/accounts/ComptesDebts.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.loan.open-in-place",
+      "controls.menu.open-more-actions",
+      "accounts.detail.open-a-payment-or-history-row",
+      "controls.button.press",
+      "controls.button.cancel",
+      "controls.result.update"
+    ],
+    "reason": "Keep a trial with its payment. Use the existing segmented controls, result, menu and history. The caller supplies the expanding bar.",
+    "evidence": "13 Android section tests include collapsed trial reset, removed payment and split purchases. Integrated motion still open.",
+    "area": "accounts",
+    "digest": "7cb275b7f6f4f9d8209994f275824bcff1985a77bfe02b15147001a665cea6cc"
   }
 }
