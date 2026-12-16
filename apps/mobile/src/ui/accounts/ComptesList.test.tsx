@@ -11,7 +11,7 @@ import { ComptesList, type ListPocketProps } from "./ComptesList";
 import type { ComptesSectionsProps } from "./ComptesSections";
 import type { ComptesRequest } from "./useComptesRequest";
 
-const state = stateFromWorld(W);
+let state = stateFromWorld(W);
 const host = vi.hoisted(() => ({
   pick: null as null | ((request: ComptesRequest) => void),
   close: null as null | (() => void),
@@ -135,6 +135,7 @@ vi.mock("./routes", () => ({
 let root: Live;
 let pocket: ListPocketProps;
 beforeEach(() => {
+  state = stateFromWorld(W);
   vi.clearAllMocks();
   host.view = null;
   host.buttons.clear();
@@ -214,4 +215,24 @@ it("keeps loading still and exposes retry after a failed open", async () => {
   await render();
   await live(() => host.buttons.get("Retry")?.());
   expect(host.retry).toHaveBeenCalledOnce();
+});
+
+it("releases Back when sync removes the expanded loan", async () => {
+  await render();
+  await live(() => host.view?.onToggleLoan(X.accounts.pretAuto));
+  expect(host.close).not.toBeNull();
+  state = stateFromWorld({
+    ...W,
+    accounts: W.accounts.filter((a) => a.id !== X.accounts.pretAuto),
+  });
+  await root.rerender(
+    <ComptesList
+      renderPot={() => null}
+      renderBar={() => null}
+      renderPocket={() => null}
+      loading={null}
+    />,
+  );
+  expect(host.close).toBeNull();
+  expect(host.view?.openLoan).toBeNull();
 });

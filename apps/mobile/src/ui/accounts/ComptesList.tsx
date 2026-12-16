@@ -10,7 +10,13 @@ import {
   type LocalState,
 } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
-import { type ReactNode, useCallback, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { type ScrollViewInstance, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -99,7 +105,15 @@ export function ComptesList({
     setPending(request.kind === "pending" ? request.id : undefined);
     if (!loan) scroll.current?.scrollTo({ y: 0, animated: false });
   });
-  useLoanBack(!!open && !sheet && !ask && !menu, () => {
+  const active =
+    open && view?.debts?.rows.some((d) => d.id === open) ? open : null;
+  useEffect(() => {
+    if (view && open && !active) {
+      setOpen(null);
+      setFocus(null);
+    }
+  }, [active, open, view]);
+  useLoanBack(!!active && !sheet && !ask && !menu, () => {
     setOpen(null);
     setFocus(null);
   });
@@ -156,8 +170,8 @@ export function ComptesList({
             })}
             <ComptesSections
               view={view}
-              openLoan={open}
-              focusLoan={focus}
+              openLoan={active}
+              focusLoan={active === focus ? focus : null}
               onToggleLoan={(id) => {
                 setFocus(null);
                 setOpen((active) => (active === id ? null : id));

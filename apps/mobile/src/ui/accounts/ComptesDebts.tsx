@@ -1,7 +1,8 @@
-import { formatMoney, formatMonth } from "@pocket/shared";
+import { COMPTES_COPY as copy, formatMoney, formatMonth } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { Fragment, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { openProjection } from "../ahead/open-month";
 import { amountTextStyle, textStyle } from "../fonts";
 import { OverflowMenu } from "../plan/OverflowMenu";
 import { Button } from "../system/Button";
@@ -123,10 +124,13 @@ function PaymentPanel({
                 onClose={() => setMenu(false)}
                 anchor={styles.anchor}
                 groups={[
-                  row.menu.map((action) => ({
-                    label: action.label,
-                    onPress: () => act(action),
-                  })),
+                  [
+                    { label: copy.monthsAhead, onPress: openProjection },
+                    ...row.menu.map((action) => ({
+                      label: action.label,
+                      onPress: () => act(action),
+                    })),
+                  ],
                 ]}
               />
             ) : null}

@@ -44,6 +44,7 @@ const ui = vi.hoisted(() => {
     account: vi.fn(),
     pot: vi.fn(),
     activity: vi.fn(),
+    ahead: vi.fn(),
     line: vi.fn(),
     toggle: vi.fn(),
     sheet: vi.fn(),
@@ -52,6 +53,7 @@ const ui = vi.hoisted(() => {
     remove: vi.fn(),
   };
 });
+vi.mock("../ahead/open-month", () => ({ openProjection: ui.ahead }));
 vi.mock("react-native", async () => {
   const { reactNative } = await import("@/test/native-host");
   return {
@@ -276,12 +278,14 @@ it("links payments and the three menu actions to the correct account or line", a
   expect(ui.menu?.open).toBe(true);
   const actions = ui.menu?.groups.flat() ?? [];
   expect(actions.map((a) => a.label)).toEqual([
+    "Les mois à venir",
     "Modifier la mensualité",
     "Modifier",
     "Supprimer",
   ]);
   for (const action of actions) action.onPress();
   expect(ui.line).toHaveBeenCalledWith(X.lines.pretAuto);
+  expect(ui.ahead).toHaveBeenCalledOnce();
   expect(ui.edit).toHaveBeenCalledWith(car);
   expect(ui.remove).toHaveBeenCalledWith(car);
   await app.unmount();

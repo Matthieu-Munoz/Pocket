@@ -3134,9 +3134,9 @@
       "controls.retry.retry-a-failed-request"
     ],
     "reason": "Use the native menu and confirmation. A loan captures Back only when the page is focused and no dialog is open.",
-    "evidence": "Four live Android list tests cover failed store, retry, confirmation and list requests. Physical Back and visual checks pending.",
+    "evidence": "18 list and section tests include releasing Back when a remote archive removes the open loan. Physical Back unverified.",
     "area": "accounts",
-    "digest": "3ec7f7de7537968653c2fbe9527920361399cb5c9b4ee44529653c80b0649be6"
+    "digest": "701824db8aa895dda689a6cb2365d11d94dc8292273eb15f20d21e5370a60160"
   },
   "apps/mobile/src/ui/accounts/ComptesSavings.tsx": {
     "decision": "reuse",
@@ -3175,8 +3175,8 @@
       "controls.result.update"
     ],
     "reason": "Keep a trial with its payment. Use the existing segmented controls, result, menu and history. The caller supplies the expanding bar.",
-    "evidence": "13 Android section tests include collapsed trial reset, removed payment and split purchases. Integrated motion still open.",
+    "evidence": "18 section and list tests include the À venir handoff. Integrated movement and hardware pending.",
     "area": "accounts",
-    "digest": "7cb275b7f6f4f9d8209994f275824bcff1985a77bfe02b15147001a665cea6cc"
+    "digest": "a7a765537e8d3a3259143ddae04e01bbf8ed51c067a192afe212b8a0a536a441"
   }
 }
