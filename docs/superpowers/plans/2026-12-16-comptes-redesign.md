@@ -154,3 +154,10 @@ Home records Hc at `a5156512`. Merged the platform fixes through `64f03e7d` and 
 - **Verification before the gate** — At `a87b8d92`, `scripts/swarm/check.sh` passed motion, lint, typechecking and 9,092 tests with two skips. The enforced motion impact against main passed. Chromium confirmed a 250 ms preview, immediate reset in reduced motion and the preview returning to the saved level. The check of the actual colour change and physical haptics still needs hardware. The loaded accounts route measured 453 kB gzipped. Its new limit is 455 kB. Both panes and form code stay available when the connection drops.
 
 The gate report is kept outside the commit. It records the exact hash, checks, captures, any remaining limitations and the decision still needed before the joint release.
+
+## Joint review and gate
+
+- Home through `dd426ce4` brings the screen reader page controls and the first-digit fix on Android. Both branches fixed the development kit. The joint tree uses the conditional server import and rebuilds production before scanning. This keeps the fixture check effective after a browser test run.
+- The full gate passed on `c70dd75c` with 419 browser passes and the development-only sign-in form skipped. The 320 px web review caught a split _aujourd’hui_. The date column now keeps its width. System colours keep focus rings and leave the pocket arc bare.
+- The 390 dp Android review caught a large forecast and an axis that stacked too early. `24f3639c` uses the 16 dp planned amount, clamps the tag between the dates and aligns the pot balances. The retest showed a stable pocket while reading. `390fb815` lets the action wrap when the title needs room.
+- The final clean hash and gate results belong to the separate local report. This plan records the preceding passes. No release action is authorised by a test result.
