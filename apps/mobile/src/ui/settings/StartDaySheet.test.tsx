@@ -86,18 +86,10 @@ vi.mock("@expo/ui/jetpack-compose", async () => {
 });
 vi.mock("react-native-reanimated", async () => {
   const { View, Text } = await import("@/test/native-host");
-  const chain: Record<string, () => unknown> = {};
-  for (const name of [
-    "springify",
-    "damping",
-    "stiffness",
-    "mass",
-    "reduceMotion",
-  ])
-    chain[name] = () => chain;
   return {
     default: { View, Text },
-    FadeIn: chain,
+    useSharedValue: (value: number) => ({ value }),
+    useAnimatedStyle: () => ({}),
     ReduceMotion: { Never: "never" },
   };
 });

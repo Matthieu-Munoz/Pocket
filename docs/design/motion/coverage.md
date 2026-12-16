@@ -7,8 +7,8 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 319 approved interactions across 18 areas. 62 registered components.
 
-- web — 0 verified, 24 partial, 0 missing, 253 unverified.
-- android — 0 verified, 25 partial, 0 missing, 263 unverified.
+- web — 0 verified, 27 partial, 0 missing, 250 unverified.
+- android — 0 verified, 28 partial, 0 missing, 260 unverified.
 
 ## Outside the backlog
 
@@ -5673,13 +5673,14 @@ The saved step advances the six-step indicator
 
 Carry a highlighter mark to the next step. Reverse the direction on back.
 
-- web — custom · unverified · [setup-progress.tsx](<../../../apps/web/src/ui/plan/setup-progress.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · unverified · [SetupProgress.tsx](<../../../apps/mobile/src/ui/setup/SetupProgress.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- web — custom · partial · [setup-progress.tsx](<../../../apps/web/src/ui/plan/setup-progress.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — custom · partial · [SetupProgress.tsx](<../../../apps/mobile/src/ui/setup/SetupProgress.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
 - Reduced — Cross-fade step and marker at their final positions.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Gap — Check the highlighter across actual screen changes and skipped wells, including large text and spoken step ownership.
 
 <a id="interaction-setup.step.skip-an-optional-step"></a>
 
@@ -5691,13 +5692,14 @@ Setup advances without adding items
 
 Carry a highlighter mark to the next step. Reverse the direction on back.
 
-- web — custom · unverified · [setup-progress.tsx](<../../../apps/web/src/ui/plan/setup-progress.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · unverified · [SetupProgress.tsx](<../../../apps/mobile/src/ui/setup/SetupProgress.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- web — custom · partial · [setup-progress.tsx](<../../../apps/web/src/ui/plan/setup-progress.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — custom · partial · [SetupProgress.tsx](<../../../apps/mobile/src/ui/setup/SetupProgress.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
 - Reduced — Cross-fade step and marker at their final positions.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Gap — Check the highlighter across actual screen changes and skipped wells, including large text and spoken step ownership.
 
 <a id="interaction-setup.step.return-to-a-previous-step"></a>
 
@@ -5709,13 +5711,14 @@ Saved values are restored
 
 Carry a highlighter mark to the next step. Reverse the direction on back.
 
-- web — custom · unverified · [setup-progress.tsx](<../../../apps/web/src/ui/plan/setup-progress.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · unverified · [SetupProgress.tsx](<../../../apps/mobile/src/ui/setup/SetupProgress.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- web — custom · partial · [setup-progress.tsx](<../../../apps/web/src/ui/plan/setup-progress.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — custom · partial · [SetupProgress.tsx](<../../../apps/mobile/src/ui/setup/SetupProgress.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
 - Reduced — Cross-fade step and marker at their final positions.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Gap — Check the highlighter across actual screen changes and skipped wells, including large text and spoken step ownership.
 
 <a id="interaction-home.step.restart-with-current-balances"></a>
 

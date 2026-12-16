@@ -3,13 +3,43 @@
 // the current one on the highlighter (the screen's one highlight), skipped
 // ones dashed in pencil, the rest `surfaceContainerHigh`. Not a focus stop:
 // the step title's label carries the progress, except with `spoken`.
-import { corner, size, space } from "@pocket/tokens";
-import { StyleSheet, Text, View } from "react-native";
+import { corner, motion, size, space } from "@pocket/tokens";
+import { useLayoutEffect } from "react";
+import { StyleSheet, Text, View, type ViewStyle } from "react-native";
+import Animated, {
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import { textStyle } from "../fonts";
+import { springFor } from "../motion";
 import { useTheme } from "../theme";
 
 /** 6dp (pocket-components § Setup progress, Segments). */
 const SEGMENT_HEIGHT = space[1] + space.half;
+
+// Only color changes, including under Remove animations. The well, its
+// dashed skipped state and the spoken step change with the screen.
+const COLOR = {
+  ...springFor(motion.expressive.effectsDefault),
+  reduceMotion: ReduceMotion.Never,
+};
+
+function Segment({
+  backgroundColor,
+  ...outline
+}: { backgroundColor: string } & Pick<
+  ViewStyle,
+  "borderStyle" | "borderWidth" | "borderColor"
+>) {
+  const tint = useSharedValue(backgroundColor);
+  useLayoutEffect(() => {
+    tint.value = withSpring(backgroundColor, COLOR);
+  }, [backgroundColor, tint]);
+  const paint = useAnimatedStyle(() => ({ backgroundColor: tint.value }));
+  return <Animated.View style={[styles.segment, outline, paint]} />;
+}
 
 export function SetupProgress({
   label,
@@ -59,7 +89,7 @@ export function SetupProgress({
                 : n < current
                   ? { backgroundColor: pocket.ink }
                   : { backgroundColor: colors.surfaceContainerHigh };
-          return <View key={n} style={[styles.segment, look]} />;
+          return <Segment key={n} {...look} />;
         })}
       </View>
     </View>

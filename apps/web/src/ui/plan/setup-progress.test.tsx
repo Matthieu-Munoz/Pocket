@@ -35,11 +35,12 @@ describe("SetupProgress", () => {
     expect(html).not.toContain("border-dashed");
   });
 
-  it("transitions colour only with motion allowed, on the motion tokens", () => {
+  it("cross-fades color in place even with reduced motion", () => {
     const s = segments(
       renderToStaticMarkup(<SetupProgress current={2} total={5} />),
     );
-    expect(s[0]).toContain("motion-safe:transition-colors");
-    expect(s[0]).toContain("motion-safe:duration-(--duration-effects-default)");
+    expect(s[0]).not.toContain("motion-safe:");
+    expect(s[0]).toContain("transition-colors");
+    expect(s[0]).toContain("duration-(--duration-effects-default)");
   });
 });

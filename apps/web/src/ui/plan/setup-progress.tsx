@@ -35,7 +35,7 @@ export function SetupProgress({
             <span
               key={step}
               className={cx(
-                "h-1.5 flex-1 rounded-full motion-safe:transition-colors motion-safe:duration-(--duration-effects-default) motion-safe:ease-effects-default",
+                "h-1.5 flex-1 rounded-full transition-colors duration-(--duration-effects-default) ease-effects-default",
                 step === current
                   ? "bg-highlight"
                   : step < current

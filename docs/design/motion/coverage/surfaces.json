@@ -944,9 +944,16 @@
     "baseline": true
   },
   "apps/mobile/src/ui/setup/SetupProgress.tsx": {
+    "decision": "extend",
+    "ids": [
+      "setup.step.continue-to-the-next-setup-step",
+      "setup.step.skip-an-optional-step",
+      "setup.step.return-to-a-previous-step"
+    ],
+    "reason": "Retarget only the well color on the shared effects spring. Keep the dashed skip, current title, accessibility ownership and reduced cross-fade in place.",
+    "evidence": "285 web and 21 Android tests passed including setup, skip, reverse, ResultStrip and StartDaySheet. Physical review is open.",
     "area": "setup",
-    "digest": "75613c00eedd330a640cee36b837e1e4cd8d8ea48b7a2f6c0021dd2156b6b951",
-    "baseline": true
+    "digest": "c5efc21cf1d25ed018a57d44536f1496ab4037d8ae0e891a6b90eed660510488"
   },
   "apps/mobile/src/ui/setup/SetupScreen.tsx": {
     "area": "setup",
@@ -2150,9 +2157,16 @@
     "baseline": true
   },
   "apps/web/src/ui/plan/setup-progress.tsx": {
-    "area": "plan",
-    "digest": "c0c472c53aa39bf42ed2d03db3233bb94d761ce6c42a4ca90f5d0d42fac404d9",
-    "baseline": true
+    "decision": "extend",
+    "ids": [
+      "setup.step.continue-to-the-next-setup-step",
+      "setup.step.skip-an-optional-step",
+      "setup.step.return-to-a-previous-step"
+    ],
+    "reason": "Retarget only the well color on the shared effects spring. Keep the dashed skip, current title, accessibility ownership and reduced cross-fade in place.",
+    "evidence": "285 web and 21 Android tests passed including setup, skip, reverse, ResultStrip and StartDaySheet. Physical review is open.",
+    "area": "setup",
+    "digest": "dec98cde8812eb5c98260e68b89e18f60bedd084861de36353949d54eebaa7aa"
   },
   "apps/web/src/ui/pocket/empty-state.tsx": {
     "area": "controls",

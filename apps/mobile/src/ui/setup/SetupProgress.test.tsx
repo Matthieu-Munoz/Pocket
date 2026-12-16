@@ -3,6 +3,7 @@
 // there the progress speaks itself (the emulator walk: _Étape 1 sur 3_ was
 // never said).
 import { describe, expect, it, vi } from "vitest";
+import { mount } from "@/test/live-render";
 import { render } from "@/test/native-host";
 
 vi.mock("react-native", () =>
@@ -11,6 +12,50 @@ vi.mock("react-native", () =>
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
+});
+
+const spring = vi.hoisted(() =>
+  vi.fn((color: string, _config: unknown) => color),
+);
+vi.mock("react-native-reanimated", async () => {
+  const { View } = await import("@/test/native-host");
+  return {
+    default: { View },
+    ReduceMotion: { Never: "never" },
+    useSharedValue: (value: string) => ({ value }),
+    useAnimatedStyle: () => ({}),
+    withSpring: spring,
+  };
+});
+
+it("retargets the highlighted well on skip and back without moving its outline", async () => {
+  const { themeFor } = await import("../theme-map");
+  const { pocket, colors } = themeFor("light");
+  const at = (current: number) => (
+    <SetupProgress
+      label={String(current)}
+      current={current}
+      total={2}
+      skipped={[1]}
+    />
+  );
+  const tree = await mount(at(1));
+  try {
+    for (const [step, targets] of [
+      [2, [colors.surfaceContainerHigh, pocket.highlight]],
+      [1, [pocket.highlight, colors.surfaceContainerHigh]],
+    ] as const) {
+      spring.mockClear();
+      await tree.rerender(at(step));
+      expect(spring.mock.calls.map(([color]) => color)).toEqual(targets);
+      expect(spring).toHaveBeenCalledWith(
+        pocket.highlight,
+        expect.objectContaining({ mass: 1, reduceMotion: "never" }),
+      );
+    }
+  } finally {
+    await tree.unmount();
+  }
 });
 
 const { SetupProgress } = await import("./SetupProgress");

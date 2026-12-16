@@ -8,9 +8,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Check the highlighter across actual screen changes and skipped wells, including large text and spoken step ownership."
   },
   {
     "id": "setup.step.skip-an-optional-step",
@@ -21,9 +22,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Check the highlighter across actual screen changes and skipped wells, including large text and spoken step ownership."
   },
   {
     "id": "setup.step.return-to-a-previous-step",
@@ -34,9 +36,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Check the highlighter across actual screen changes and skipped wells, including large text and spoken step ownership."
   },
   {
     "id": "setup.dialog.finish-later-or-close-setup",
