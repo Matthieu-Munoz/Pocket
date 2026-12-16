@@ -436,7 +436,7 @@ describe("the example week", () => {
     expect(names.sort()).toEqual(["Netflix", "Prêt étudiant"]);
   });
 
-  it("the balance step: Solde dans Pocket 1 395,16 €, the field, _C’est le même solde_ and _Corriger_ (nothing typed: disabled)", () => {
+  it("the balance step: Solde dans Pocket 1 395,16 €, the field, _C’est le bon_ and _Corriger_ (nothing typed: disabled)", () => {
     expect(hasText(tree, "Solde dans Pocket")).toBe(true);
     expect(hasText(tree, "1 395,16 €")).toBe(true);
     expect(
@@ -447,6 +447,7 @@ describe("the example week", () => {
       )?.props.accessibilityLabel,
     ).toBe("Solde dans Pocket, 1395 euros 16");
     expect(hasText(tree, "Solde affiché par ta banque")).toBe(true);
+    expect(hasText(tree, "C’est le bon")).toBe(true);
     expect(byId(tree, "checkin-same")[0]?.props.disabled).toBe(false);
     expect(byId(tree, "checkin-correct")[0]?.props.disabled).toBe(true);
   });
@@ -503,7 +504,7 @@ describe("the actions", () => {
     expect(on.finish).toHaveBeenCalledTimes(1);
   });
 
-  it("_C’est le même solde_; a typed balance shows the adjustment and enables _Corriger_", () => {
+  it("_C’est le bon_; a typed balance shows the adjustment and enables _Corriger_", () => {
     const { tree, on } = page({ typed: 138276 });
     expect(hasText(tree, "Ajustement de −12,40 €")).toBe(true);
     const correct = byId(tree, "checkin-correct")[0];

@@ -13,7 +13,6 @@ import type { PendingTransfer } from "../domain/transfers";
 import { budgetMonthOf } from "../engine/calendar";
 import type {
   InstalmentProgress,
-  LoanProgress,
   PotPace,
   SetAsideProposal,
 } from "../engine/types";
@@ -22,13 +21,11 @@ import {
   ACCOUNT_KIND_LABELS,
   ACCOUNTS_COPY,
   accountRowView,
-  checkedNote,
   comptesBadge,
   correctedMessage,
   correctPreview,
   instalmentPreview,
   instalmentView,
-  loanRowView,
   nestedPotSpoken,
   pendingExpenseName,
   pendingRowView,
@@ -455,234 +452,6 @@ describe("accountRowView (pocket-components § Account row)", () => {
       cash: "Espèces",
       loan: "Prêt",
     });
-  });
-});
-
-describe("checkedNote", () => {
-  it("_Vérifié le 10 déc._, R23's 1er, nothing when never checked", () => {
-    expect(checkedNote(d("2026-12-10"))).toBe("Vérifié le 10 déc.");
-    expect(checkedNote(d("2026-12-01"))).toBe("Vérifié le 1er déc.");
-    expect(checkedNote(null)).toBeNull();
-  });
-});
-
-const PRET_AUTO: LoanProgress = {
-  lineId: L.pretAuto,
-  payment: 21600,
-  dueDay: 10,
-  endMonth: m("2028-03"),
-  made: 33,
-  total: 48,
-  remainingPayments: 15,
-  projectedEnd: m("2028-03"),
-  paidOff: false,
-};
-
-describe("loanRowView (pocket-components § Loan row, accounts.md § Loan detail)", () => {
-  it("Prêt auto on the seed", () => {
-    expect(
-      loanRowView(account(A.pretAuto, 324000), PRET_AUTO, CURRENT),
-    ).toEqual({
-      name: "Prêt auto",
-      meta: `216${NB}€ par mois`,
-      remainingLabel: "Reste à payer",
-      remaining: `3${NN}240,00${NB}€`,
-      bar: { made: 33, total: 48 },
-      count: "Encore 15 paiements, jusqu’en mars 2028",
-      rows: [
-        { label: "Mensualité", value: `216${NB}€ le 10` },
-        { label: "Fin", value: "Mars 2028" },
-        { label: "Restants", value: "15 paiements" },
-      ],
-      mismatch: null,
-      spoken:
-        "Prêt auto, reste à payer 3240 euros, 216 euros par mois, encore 15 paiements, jusqu’en mars 2028.",
-    });
-  });
-
-  it("Prêt étudiant on the seed", () => {
-    const view = loanRowView(
-      account(A.pretEtudiant, 123500),
-      {
-        lineId: L.pretEtudiant,
-        payment: 9500,
-        dueDay: 15,
-        endMonth: m("2027-12"),
-        made: 23,
-        total: 36,
-        remainingPayments: 13,
-        projectedEnd: m("2027-12"),
-        paidOff: false,
-      },
-      CURRENT,
-    );
-    expect(view.meta).toBe(`95${NB}€ par mois`);
-    expect(view.remaining).toBe(`1${NN}235,00${NB}€`);
-    expect(view.count).toBe("Encore 13 paiements, jusqu’en décembre 2027");
-    expect(view.rows[2]).toEqual({ label: "Restants", value: "13 paiements" });
-  });
-
-  it("start month unknown: no bar, the same count line", () => {
-    const view = loanRowView(
-      account(A.pretAuto, 324000),
-      { ...PRET_AUTO, made: null, total: null },
-      CURRENT,
-    );
-    expect(view.bar).toBeNull();
-    expect(view.count).toBe("Encore 15 paiements, jusqu’en mars 2028");
-    expect(view.spoken).toBe(
-      "Prêt auto, reste à payer 3240 euros, 216 euros par mois, encore 15 paiements, jusqu’en mars 2028.",
-    );
-    expect(
-      loanRowView(
-        account(A.pretAuto, 21600),
-        {
-          ...PRET_AUTO,
-          made: null,
-          total: null,
-          remainingPayments: 1,
-        },
-        CURRENT,
-      ).count,
-    ).toBe("Encore 1 paiement, jusqu’en mars 2028");
-  });
-
-  it("its last payment month: _Encore 1 paiement, jusqu’en décembre 2026_", () => {
-    const view = loanRowView(
-      account(A.pretAuto, 21600),
-      {
-        ...PRET_AUTO,
-        endMonth: m("2026-12"),
-        made: 47,
-        remainingPayments: 1,
-        projectedEnd: m("2026-12"),
-      },
-      CURRENT,
-    );
-    expect(view.meta).toBe(`216${NB}€ par mois`);
-    expect(view.count).toBe("Encore 1 paiement, jusqu’en décembre 2026");
-    expect(view.rows[2]).toEqual({ label: "Restants", value: "1 paiement" });
-  });
-
-  it("paid off: _Remboursé_, full bar, remaining 0,00 €", () => {
-    const view = loanRowView(
-      account(A.pretAuto, 0),
-      {
-        ...PRET_AUTO,
-        made: 48,
-        remainingPayments: 0,
-        paidOff: true,
-      },
-      CURRENT,
-    );
-    expect(view.remaining).toBe(`0,00${NB}€`);
-    expect(view.count).toBe("Remboursé");
-    expect(view.bar).toEqual({ made: 48, total: 48 });
-    expect(view.rows.map((r) => r.label)).toEqual(["Mensualité", "Fin"]);
-    expect(view.spoken).toBe(
-      "Prêt auto, reste à payer 0 euro, 216 euros par mois, remboursé.",
-    );
-  });
-
-  it("projected end more than a month off: the detail says so", () => {
-    expect(
-      loanRowView(
-        account(A.pretAuto, 367200),
-        { ...PRET_AUTO, remainingPayments: 17, projectedEnd: m("2028-05") },
-        CURRENT,
-      ).mismatch,
-    ).toBe("Au rythme actuel, le prêt finirait en mai 2028.");
-    expect(
-      loanRowView(
-        account(A.pretAuto, 345600),
-        { ...PRET_AUTO, remainingPayments: 16, projectedEnd: m("2028-04") },
-        CURRENT,
-      ).mismatch,
-    ).toBeNull();
-  });
-
-  it("a loan with no line: no meta, no rows", () => {
-    const view = loanRowView(
-      account(A.pretAuto, 324000),
-      {
-        lineId: null,
-        payment: null,
-        dueDay: null,
-        endMonth: null,
-        made: null,
-        total: null,
-        remainingPayments: null,
-        projectedEnd: null,
-        paidOff: false,
-      },
-      CURRENT,
-    );
-    expect(view.meta).toBeNull();
-    expect(view.rows).toEqual([]);
-    expect(view.count).toBeNull();
-    expect(view.bar).toBeNull();
-    expect(view.spoken).toBe("Prêt auto, reste à payer 3240 euros.");
-  });
-
-  it("the current month is the budget month, not the calendar one", () => {
-    // 2 March 2027 with months starting on the 5th: still février 2027.
-    const lastInFebruary = loanRowView(
-      account(A.pretAuto, 21600),
-      {
-        ...PRET_AUTO,
-        endMonth: m("2027-02"),
-        made: 47,
-        remainingPayments: 1,
-        projectedEnd: m("2027-02"),
-      },
-      budgetMonthOf(d("2027-03-02"), W.rules),
-    );
-    expect(lastInFebruary.meta).toBe(`216${NB}€ par mois`);
-    expect(lastInFebruary.count).toBe(
-      "Encore 1 paiement, jusqu’en février 2027",
-    );
-    const endsInMarch = loanRowView(
-      account(A.pretAuto, 43200),
-      {
-        ...PRET_AUTO,
-        endMonth: m("2027-03"),
-        made: 46,
-        remainingPayments: 2,
-        projectedEnd: m("2027-03"),
-      },
-      budgetMonthOf(d("2027-03-02"), W.rules),
-    );
-    expect(endsInMarch.count).toBe("Encore 2 paiements, jusqu’en mars 2027");
-  });
-
-  it("one payment made: what's left is counted", () => {
-    const view = loanRowView(
-      account(A.pretAuto, 1015200),
-      { ...PRET_AUTO, made: 1, remainingPayments: 47 },
-      CURRENT,
-    );
-    expect(view.count).toBe("Encore 47 paiements, jusqu’en mars 2028");
-    expect(view.bar).toEqual({ made: 1, total: 48 });
-    expect(view.spoken).toBe(
-      "Prêt auto, reste à payer 10152 euros, 216 euros par mois, encore 47 paiements, jusqu’en mars 2028.",
-    );
-    expect(
-      loanRowView(
-        account(A.pretAuto, 1036800),
-        { ...PRET_AUTO, made: 0, remainingPayments: 48 },
-        CURRENT,
-      ).count,
-    ).toBe("Encore 48 paiements, jusqu’en mars 2028");
-  });
-
-  it("a due day of 1: _le 1er_", () => {
-    expect(
-      loanRowView(
-        account(A.pretAuto, 324000),
-        { ...PRET_AUTO, dueDay: 1 },
-        CURRENT,
-      ).rows[0],
-    ).toEqual({ label: "Mensualité", value: `216${NB}€ le 1er` });
   });
 });
 
@@ -1319,11 +1088,11 @@ describe("correct balance (accounts.md § Correct balance)", () => {
     );
   });
 
-  it("the same balance: _C’est le même solde_, no adjustment", () => {
+  it("the same balance: _C’est le bon_, no adjustment", () => {
     expect(correctPreview(148235, 148235)).toEqual({
       gap: 0,
       adjustment: null,
-      button: "C’est le même solde",
+      button: "C’est le bon",
       helper: "Ne compte pas dans le budget.",
     });
   });
@@ -1337,9 +1106,6 @@ describe("correct balance (accounts.md § Correct balance)", () => {
   it("the sheet's labels", () => {
     expect(ACCOUNTS_COPY.correct).toEqual({
       title: "Corriger le solde",
-      loanTitle: "Corriger le reste à payer",
-      pocketBalance: "Solde dans Pocket",
-      bankBalance: "Solde affiché par ta banque",
       loanBankBalance: "Reste à payer affiché par ta banque",
     });
   });
@@ -1403,8 +1169,8 @@ describe("a pot nested under its account (pocket-components § Account row, Nest
     expect(nestedPotSpoken(loose)).toBe(voyage.spoken);
   });
 
-  it("_Non attribué_ spoken", () => {
-    expect(unassignedSpoken(20332)).toBe("Non attribué, 203 euros 32.");
-    expect(unassignedSpoken(-5000)).toBe("Non attribué, moins 50 euros.");
+  it("_Sans poche_ spoken", () => {
+    expect(unassignedSpoken(20332)).toBe("Sans poche, 203 euros 32.");
+    expect(unassignedSpoken(-5000)).toBe("Sans poche, moins 50 euros.");
   });
 });

@@ -89,7 +89,7 @@ describe("potsCheck (setup.md § Step 3, Data)", () => {
       [180000, 408000, 11668],
     );
     expect(plain(check.text)).toBe(
-      "Livret A : 6 200,00 €, dont 203,32 € non attribués",
+      "Livret A : 6 200,00 €, dont 203,32 € sans poche",
     );
     expect(check.over).toBe(false);
     // R1: a no-break space before the colon.

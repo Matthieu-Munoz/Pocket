@@ -38,7 +38,7 @@ describe("accountsBundle", () => {
     });
   });
 
-  it("fed to Comptes: Livret A 620000 = Voyage 180000 + Épargne générale 408000 + Provision assurance auto 11668 + Non attribué 20332", () => {
+  it("fed to Comptes: Livret A 620000 = Voyage 180000 + Épargne générale 408000 + Provision assurance auto 11668 + Sans poche 20332", () => {
     const livret = b.accounts.find((a) => a.id === X.accounts.livretA);
     expect(livret?.balance).toBe(620000);
     const pots = b.pots.filter(

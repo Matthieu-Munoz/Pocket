@@ -57,7 +57,7 @@ export const CHECKIN_COPY = {
   /** The balance field's label. */
   bankBalance: "Solde affiché par ta banque",
   correct: "Corriger",
-  sameBalance: "C’est le même solde",
+  sameBalance: "C’est le bon",
   /** The balance section once checked. */
   balanceChecked: "Solde vérifié",
   /** The balance step offline on Android. */

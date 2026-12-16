@@ -258,10 +258,10 @@
   "LoanRow": {
     "guide": "components/pocket-components.md#loan-row",
     "owners": {
-      "web": "apps/web/src/ui/accounts/details.tsx",
-      "android": "apps/mobile/src/ui/accounts/AccountDetails.tsx"
+      "web": "apps/web/src/ui/accounts/comptes-sections.tsx",
+      "android": "apps/mobile/src/ui/accounts/RepaymentBar.tsx"
     },
-    "rules": "[Pencil → ink](#other-changes), [quiet cross-fade](#other-changes)"
+    "rules": "[Insert, delete, reorder](#other-changes) · one repayment bar opens in place"
   },
   "Menus": {
     "guide": "components/system-components.md#menus-and-selects",
@@ -313,14 +313,15 @@
   "PendingTransferRow": {
     "guide": "components/pocket-components.md#pending-transfer-row",
     "owners": {
-      "web": "apps/web/src/ui/accounts/pending.tsx",
-      "android": "apps/mobile/src/ui/accounts/ComptesScreen.tsx"
+      "web": "apps/web/src/ui/objects/slip-stack.tsx",
+      "android": "apps/mobile/src/ui/objects/SlipStack.tsx"
     },
-    "rules": "[Pencil → ink](#other-changes)",
+    "rules": "[Pencil → ink](#other-changes) · put away only after save",
     "tests": [
       "apps/web/e2e/accounts.spec.ts",
-      "apps/mobile/src/ui/accounts/usePendingDone.test.tsx",
-      "apps/mobile/src/ui/accounts/parts.test.tsx"
+      "apps/web/src/ui/objects/slip-stack.test.tsx",
+      "apps/mobile/src/ui/objects/SlipStack.test.tsx",
+      "apps/mobile/src/ui/accounts/ComptesPocket.test.tsx"
     ]
   },
   "PressBase": {

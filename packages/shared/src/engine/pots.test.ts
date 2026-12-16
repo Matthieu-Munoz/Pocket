@@ -7,7 +7,9 @@ import type { Cents, Id, IsoDate, MonthKey } from "../domain/primitives";
 import type { Transaction } from "../domain/transactions";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
 import { buildMonthInput } from "../fixtures/month-input";
-import { loanRowView } from "../ui/accounts";
+import { stateFromWorld } from "../fixtures/state-from-world";
+import { accountsBundle } from "../views/accounts";
+import { debtRows } from "./comptes-debt";
 import {
   instalmentProgress,
   loanProgress,
@@ -600,9 +602,21 @@ describe("a loan added after setup (pocket-components § Loan row)", () => {
       total: null,
       remainingPayments: 125,
     });
-    const row = loanRowView({ ...loan, balance: left }, progress, DEC);
-    expect(row.bar).toBeNull();
-    expect(row.count).toBe("Encore 125 paiements, jusqu’en décembre 2040");
+    const bundle = accountsBundle(
+      stateFromWorld({
+        ...W,
+        accounts: [...W.accounts, loan],
+        lines: [...W.lines, line],
+      }),
+      { today: W.today },
+    );
+    const row = debtRows(bundle, inputWith(line)).find((r) => r.id === loan.id);
+    expect(row).toMatchObject({
+      level: null,
+      remaining: left,
+      planEnd: "2040-12",
+      discrepancy: true,
+    });
   });
 
   it("the seed's loans (lines from 2024-04 and 2025-01, met 2026-12) keep known starts: 33 sur 48, 23 sur 36", () => {

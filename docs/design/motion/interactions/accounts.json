@@ -2,10 +2,6 @@
   {
     "id": "accounts.star.toggle",
     "preview": "star",
-    "owners": {
-      "web": "apps/web/src/ui/accounts/star-button.tsx",
-      "android": "apps/mobile/src/ui/accounts/StarButton.tsx"
-    },
     "action": "Star or unstar an eligible account",
     "outcome": "The account is included on Home or removed",
     "web": "custom",
@@ -15,7 +11,8 @@
       "web": "partial",
       "android": "partial"
     },
-    "gap": "Remote updates are covered on web. Check rapid reversal and TalkBack on a physical device."
+    "gap": "Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible.",
+    "status": "retired"
   },
   {
     "id": "accounts.tooltip.inspect-the-main-account-star",
@@ -27,7 +24,9 @@
     "origin": "own",
     "implementation": {
       "web": "unverified"
-    }
+    },
+    "status": "retired",
+    "gap": "Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible."
   },
   {
     "id": "accounts.snack.press-the-main-account-star",
@@ -39,7 +38,9 @@
     "origin": "own",
     "implementation": {
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "gap": "Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible."
   },
   {
     "id": "accounts.detail.open-an-account-savings-pocket-or-loan",
@@ -75,7 +76,7 @@
     },
     "access": "Keep focus on the bar with its expanded state. Announce a trial result politely.",
     "interrupt": "Reverse from the current height. Back closes the panel and restores its bar.",
-    "gap": "Owner approved on 16 December 2026. Shared spending bars in the new lists. Verify linked focus, scroll anchoring and Back after activation.",
+    "gap": "Owner approved on 16 December 2026. Check scroll and focus with screen readers and Android predictive Back.",
     "context": "Use home.lines.open. Keep the bar fixed and reveal the content under it without changing scroll."
   },
   {
@@ -105,12 +106,16 @@
     "origin": "own",
     "status": "approved",
     "implementation": {
-      "web": "missing",
-      "android": "missing"
+      "web": "partial",
+      "android": "partial"
     },
     "access": "Keep focus on the control. Announce the final estimate after a pause. The level is decorative.",
     "interrupt": "Retarget from the painted height. Cancel restores the original amount. A failed save keeps the draft. Give one Android CONFIRM only on a successful save.",
-    "gap": "Approved by the owner on 16 December 2026 for the locked Comptes redesign. Awaiting both screens."
+    "gap": "Approved by the owner on 16 December 2026. Check mid-transition reversals on a phone and reduced motion in Safari.",
+    "owners": {
+      "web": "apps/web/src/ui/objects/filled-pocket.tsx",
+      "android": "apps/mobile/src/ui/objects/FilledPocket.tsx"
+    }
   },
   {
     "id": "accounts.menu.choose-account-pocket-or-loan-from-ajouter",
@@ -245,7 +250,10 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "replacement": "accounts.pot.change-the-monthly-amount",
+    "gap": "Retired with both Comptes screens on 16 December 2026. The shared pot drawing shows progress. Savings change in place and the payment editor opens from the loan menu."
   },
   {
     "id": "accounts.add.payer-avec-cette-poche",
@@ -274,7 +282,10 @@
       "web": "unverified",
       "android": "unverified"
     },
-    "components": ["PotTile", "LoanRow"]
+    "components": ["PotTile", "LoanRow"],
+    "status": "retired",
+    "replacement": "accounts.pot.change-the-monthly-amount",
+    "gap": "Retired with both Comptes screens on 16 December 2026. The shared pot drawing shows progress. Savings change in place and the payment editor opens from the loan menu."
   },
   {
     "id": "accounts.detail.open-a-payment-or-history-row",
@@ -323,7 +334,7 @@
     },
     "access": "Announce once and focus the next slip or the leading account.",
     "interrupt": "Keep the slip through a pending or failed save. Undo restores it in place without travel.",
-    "gap": "Owner approved on 16 December 2026. The front action uses the shared stack. Complete and check the same departure from the sheet after the shared hook lands.",
+    "gap": "Owner approved on 16 December 2026. Both direct and reviewed transfers use the same stack. Check confirmation and focus on hardware.",
     "context": "Use home.slips.put-away after a successful local save. Ignore repeated taps. Only then give one Android confirmation."
   },
   {
@@ -338,7 +349,7 @@
       "web": "partial",
       "android": "partial"
     },
-    "gap": "Review simultaneous confirmation and ignore attempts plus physical swipe cues. Existing Undo workflow retained."
+    "gap": "Undo retained. Verify focus after simultaneous changes on a phone."
   },
   {
     "id": "accounts.swipe.swipe-a-pending-transfer-to-ignore-it",
@@ -348,12 +359,11 @@
     "web": "n/a",
     "android": "custom",
     "origin": "own",
-    "owners": {
-      "android": "apps/mobile/src/ui/activity/SwipeRow.tsx"
-    },
     "implementation": {
       "android": "partial"
     },
-    "gap": "Recheck threshold crossings, TalkBack and haptic substitutions on hardware."
+    "gap": "Retired with both Comptes screens on 16 December 2026. Ignore is an explicit action on the reviewed transfer.",
+    "status": "retired",
+    "replacement": "accounts.remove.ignorer-and-undo-a-transfer"
   }
 ]

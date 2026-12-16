@@ -185,7 +185,7 @@ export function startDayPreview(
 
 /**
  * Step 3, under a savings account's pots: _Livret A : 6 200,00 €, dont
- * 203,32 € non attribués_, or the error when the pots hold more than the
+ * 203,32 € sans poche_, or the error when the pots hold more than the
  * account (setup.md § Data).
  */
 export function potsCheck(
@@ -201,7 +201,7 @@ export function potsCheck(
     };
   }
   return {
-    text: `${account.name}\u00a0: ${formatMoney(account.balance, { centsMode: "always" })}, dont ${formatMoney(rest, { centsMode: "always" })} non attribués`,
+    text: `${account.name}\u00a0: ${formatMoney(account.balance, { centsMode: "always" })}, dont ${formatMoney(rest, { centsMode: "always" })} sans poche`,
     over: false,
   };
 }

@@ -57,9 +57,15 @@
     "digest": "4f52fd641945f8343f9b2235249d030c40bc1375309f79d1e1d7d419b61c0e39"
   },
   "apps/mobile/src/app/accounts/archived.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.insert.restore-from-comptes-archives",
+      "controls.button.press"
+    ],
+    "reason": "Route directly to the existing archive screen.",
+    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "accounts",
-    "digest": "d180e9a39bc52de548e79efc649a78bdd617cf0e4b595c6b8c6453ecaf45e1f4",
-    "baseline": true
+    "digest": "04b9ea66d6bc29504e945c5fb091271ee2db907f00ed23f6fa4b90e3ef079fa3"
   },
   "apps/mobile/src/app/accounts/new.tsx": {
     "area": "accounts",
@@ -424,16 +430,16 @@
     "baseline": true
   },
   "apps/mobile/src/ui/accounts/AccountDetails.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
-      "accounts.detail.changer-lepargne-or-modifier-la-mensualite",
-      "sync.remote.edit",
-      "sync.quiet.receive-an-automatic-date-or-list-change"
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "accounts.loan.open-in-place",
+      "accounts.ink.cest-fait"
     ],
-    "reason": "Only pot, loan and archived screens remain here. Their existing presentation is unchanged.",
-    "evidence": "Android archived row and setup coverage among 114 focused tests. Physical Back and TalkBack pending.",
+    "reason": "Removed the former screens and panes. Use shared account paths, savings drawing and the inline loan.",
+    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "accounts",
-    "digest": "481154bdf42cbcf5d65942e0a2750d0b95d13ea6b78c28d61fef1c0ada251f96"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/accounts/AccountForms.tsx": {
     "decision": "reuse",
@@ -452,9 +458,15 @@
     "digest": "0351ac5336cd781dc55055ebc5e7e7fb7550fd5f2447fc7fd0ae937f87f38369"
   },
   "apps/mobile/src/ui/accounts/AccountSheets.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer",
+      "accounts.sheet.review-a-pending-transfer"
+    ],
+    "reason": "Removed the old sheets in favour of dedicated Comptes sheets.",
+    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "accounts",
-    "digest": "70f1859562f17edd8ed0fce848b9cc9e9081161ab0a4b2ad23f167996f9bffc7",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/accounts/ArchivedPots.tsx": {
     "area": "accounts",
@@ -464,43 +476,42 @@
   "apps/mobile/src/ui/accounts/ComptesScreen.tsx": {
     "decision": "reuse",
     "ids": [
-      "accounts.ink.cest-fait",
-      "accounts.remove.ignorer-and-undo-a-transfer"
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "accounts.loan.open-in-place",
+      "accounts.ink.cest-fait"
     ],
-    "reason": "Guard each transfer before the write. Keep an inert card at its old index, reveal ink and CONFIRM only on success and clean up on undo or unmount. No travel in the reduced fade.",
-    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
+    "reason": "Removed the former screens and panes. Use shared account paths, savings drawing and the inline loan.",
+    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "accounts",
-    "digest": "7267d3dc4c2c8bdc6ce0128530da196e527b857a320668bf2efeac9d20315f1b"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/accounts/StarButton.tsx": {
-    "decision": "extend",
-    "ids": ["accounts.star.toggle"],
-    "reason": "Scale only after a successful local toggle, including the Android accessible action. Keep remote updates and reduced motion to a color fade.",
-    "evidence": "Remote-star Playwright failed with an unexpected reward. Now the remote fill is quiet and a keyboard toggle rewards once. Physical Android review remains open.",
+    "decision": "reuse",
+    "ids": ["controls.menu.open-more-actions"],
+    "reason": "Removed the star. Home visibility is a menu item with standard feedback.",
+    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "accounts",
-    "digest": "cf83d9394f1a60777c083fb1e173c592c8b0a276e0f0d5f04c271f94c33d2cd7"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/accounts/parts.tsx": {
     "decision": "reuse",
-    "ids": [
-      "accounts.ink.cest-fait",
-      "accounts.remove.ignorer-and-undo-a-transfer"
-    ],
-    "reason": "Keep the committed card in its slot through the tokenized fade in both modes. Hide the swipe panel during confirmation. Ignore retains its swipe exit. Undo releases the hold immediately without touching the write.",
-    "evidence": "524 Android account, Activity and Home tests passed, one skipped. Typecheck passed. Emulator recording reproduced overlap. Release-equivalent review covered 180 euro confirmation, restored figures and reduced mode. Hardware and spoken review pending.",
+    "ids": ["controls.state.layer", "controls.button.press"],
+    "reason": "Keep existing setup rows and pot track. Remove Comptes-only row actions and swipes.",
+    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "accounts",
-    "digest": "ec5242614fd3a6981641bc56a143b00461376af8c4f5c99af0ccd68df3fac671"
+    "digest": "1867ac2a0f587a8a9c231ff25de10ca0685703b04859ae14c03e7f793bcb69ae"
   },
   "apps/mobile/src/ui/accounts/usePendingDone.ts": {
     "decision": "reuse",
     "ids": [
       "accounts.ink.cest-fait",
-      "accounts.remove.ignorer-and-undo-a-transfer"
+      "accounts.remove.ignorer-and-undo-a-transfer",
+      "accounts.sheet.review-a-pending-transfer"
     ],
-    "reason": "Keep the committed card in its slot through the tokenized fade in both modes. Hide the swipe panel during confirmation. Ignore retains its swipe exit. Undo releases the hold immediately without touching the write.",
-    "evidence": "524 Android account, Activity and Home tests passed, one skipped. Typecheck passed. Emulator recording reproduced overlap. Release-equivalent review covered 180 euro confirmation, restored figures and reduced mode. Hardware and spoken review pending.",
+    "reason": "Removed the old transfer rows and save hook. The shared stack handles confirmation and removal after success.",
+    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "accounts",
-    "digest": "e180832a73a783609db026c5093907903be21eaa544343c76473142df694696d"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/activity/ActivityAvatar.tsx": {
     "area": "activity",
@@ -551,14 +562,12 @@
     "decision": "reuse",
     "ids": [
       "activity.swipe.swipe-left-and-release-below-threshold",
-      "activity.activityflow.swipe-past-the-threshold-and-release",
-      "accounts.swipe.swipe-a-pending-transfer-to-ignore-it",
-      "accounts.ink.cest-fait"
+      "activity.activityflow.swipe-past-the-threshold-and-release"
     ],
-    "reason": "Omit the underlying swipe panel while a committed transfer fades. Keep the moving child mounted, preserve default Activity panel, activation thresholds, haptics and write refusal recovery.",
-    "evidence": "524 Android tests passed and one skipped. Reproduced the underlay bleed in emulator frames, inspected correction with normal motion and checked reduced confirmation and undo. Physical checks pending.",
+    "reason": "Only Activity deletion uses swipe. Remove the obsolete neutral transfer panel and its interaction mapping.",
+    "evidence": "3,543 Android tests passed with two skips. Delete-only swipe regression, setup and check-in covered. TalkBack still open.",
     "area": "controls",
-    "digest": "cae4ecbbc82607d58d0a8f696758174f6e90b02388ef14d04ee9c7aacdf6af13"
+    "digest": "b8d0bfab615aabc9eace296041ffab302c14792e66f9efa0a592bbd2f5e1cc51"
   },
   "apps/mobile/src/ui/activity/TransactionRow.tsx": {
     "area": "activity",
@@ -571,14 +580,13 @@
     "baseline": true
   },
   "apps/mobile/src/ui/activity/list-items.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "activity.swipe.swipe-left-and-release-below-threshold",
-      "activity.activityflow.swipe-past-the-threshold-and-release",
-      "accounts.swipe.swipe-a-pending-transfer-to-ignore-it"
+      "activity.activityflow.swipe-past-the-threshold-and-release"
     ],
-    "reason": "Keep the threshold and existing haptics. Restore the same keyed row after write refusal, including reduced and TalkBack actions. Ignore retains its existing recovery.",
-    "evidence": "Rejection test failed with disabled gesture before restoration. All 328 Activity and accounts tests passed.",
+    "reason": "Only Activity deletion uses swipe. Remove the obsolete neutral transfer panel and its interaction mapping.",
+    "evidence": "3,543 Android tests passed with two skips. Delete-only swipe regression, setup and check-in covered. TalkBack still open.",
     "area": "controls",
     "digest": "4001ab78a493faaff694335cff2aef8e5210d972fd89cddafcecc60123491768"
   },
@@ -1124,9 +1132,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/setup/steps/PotsStep.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.state.layer", "controls.button.press"],
+    "reason": "Setup keeps nested rows, with the same wording as Comptes for the amount outside pots.",
+    "evidence": "3,543 Android tests passed with two skips. Delete-only swipe regression, setup and check-in covered. TalkBack still open.",
     "area": "accounts",
-    "digest": "6c69b30e43195096bd91e27572693309859aa0892dcf2abfdf57c608036432c5",
-    "baseline": true
+    "digest": "e834b2158b1a3fab3579784af0615ee0205aa8e26a918a912bf573909b9e1762"
   },
   "apps/mobile/src/ui/setup/steps/StartDayStep.tsx": {
     "area": "setup",
@@ -1839,9 +1850,12 @@
     "baseline": true
   },
   "apps/web/src/app/setup/steps/pots-step.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.state.layer", "controls.button.press"],
+    "reason": "Setup keeps nested rows, with the same wording as Comptes for the amount outside pots.",
+    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "accounts",
-    "digest": "68b87ad99dd85aa8a163547f9c74e15723c698feff31274ab66cd227a7f05563",
-    "baseline": true
+    "digest": "285199305c226c88a7ab6ce64b3b113675d2b2207e95c860b9b87059d5229d23"
   },
   "apps/web/src/app/setup/steps/start-day-step.tsx": {
     "area": "setup",
@@ -1974,18 +1988,26 @@
   "apps/web/src/ui/accounts/accounts-screen.tsx": {
     "decision": "reuse",
     "ids": [
-      "accounts.ink.cest-fait",
-      "accounts.remove.ignorer-and-undo-a-transfer"
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "accounts.loan.open-in-place",
+      "accounts.ink.cest-fait"
     ],
-    "reason": "Keep the inert row while saving, commit ink after success and clear the token-timed hold on undo. Keep actions and live data independent of presentation.",
-    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
+    "reason": "Removed the former screens and panes. Use shared account paths, savings drawing and the inline loan.",
+    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "accounts",
-    "digest": "2770e1385f48901b8029c7e0be9def31f6434fce0be1b61754b5cf38d92a8c58"
+    "digest": "removed"
   },
   "apps/web/src/ui/accounts/details.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "accounts.loan.open-in-place",
+      "accounts.ink.cest-fait"
+    ],
+    "reason": "Removed the former screens and panes. Use shared account paths, savings drawing and the inline loan.",
+    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "accounts",
-    "digest": "903f45b8bbd7b3546fd64cbf645cdfab8122227c891c3518b523ff594dc7f935",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/web/src/ui/accounts/dialogs.tsx": {
     "decision": "reuse",
@@ -2000,33 +2022,37 @@
       "controls.validate.submit-missing-or-invalid-values"
     ],
     "reason": "Reuse account and pot forms in one existing dialog for the first savings account. Preserve discard and retry.",
-    "evidence": "Web form tests cover invalid optional figures, cleared goals, edited amounts and stale parents. Real browser navigation pending.",
+    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "accounts",
-    "digest": "009b881532cf2d822c621176d3df31b481c7fc09fa0051ed4901d433030fd6f0"
+    "digest": "8c94bd2a427b21ec481eb181c2d4b3881efe6079ca01d00b309c67244124eb8e"
   },
   "apps/web/src/ui/accounts/parts.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.state.layer", "controls.button.press"],
+    "reason": "Keep existing setup rows and pot track. Remove Comptes-only row actions and swipes.",
+    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "accounts",
-    "digest": "9b6474d644a2e1665e642ee1b42cbb3e687c91362579859b6acfd3f5e7519618",
-    "baseline": true
+    "digest": "2c04255fb127092dfa6f7e8d5bd87c4fcdc66147e88b1b4b7170b0cb513d5bed"
   },
   "apps/web/src/ui/accounts/pending.tsx": {
     "decision": "reuse",
     "ids": [
       "accounts.ink.cest-fait",
-      "accounts.remove.ignorer-and-undo-a-transfer"
+      "accounts.remove.ignorer-and-undo-a-transfer",
+      "accounts.sheet.review-a-pending-transfer"
     ],
-    "reason": "Keep the committed row visible for the full quiet fade and clear it immediately on Undo. Convert CSS seconds and milliseconds to JS milliseconds.",
-    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
+    "reason": "Removed the old transfer rows and save hook. The shared stack handles confirmation and removal after success.",
+    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "accounts",
-    "digest": "f49bd5c219081ad78cc23b455d47041df4d0ca687a934e90d82d8d79af2969ac"
+    "digest": "removed"
   },
   "apps/web/src/ui/accounts/star-button.tsx": {
     "decision": "reuse",
-    "ids": ["accounts.star.toggle"],
-    "reason": "Use the CSS spring for the star reward. Preserve cancellation and reduced state.",
-    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
+    "ids": ["controls.menu.open-more-actions"],
+    "reason": "Removed the star. Home visibility is a menu item with standard feedback.",
+    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "accounts",
-    "digest": "18e1beed85dedd8d169708c51104bc9567bd6cf4dcdd1221dab93b5c6716a8f5"
+    "digest": "removed"
   },
   "apps/web/src/ui/activity/activity-skeleton.tsx": {
     "area": "activity",
@@ -2252,9 +2278,9 @@
       "controls.retry.retry-a-failed-request"
     ],
     "reason": "The month line reads the forecast instead of the available amount; no trigger, timing or layout changes",
-    "evidence": "checkin-screen.test.tsx passes; earlier chart and undo evidence still applies. Spoken review and Android device check pending",
+    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "check-in",
-    "digest": "c288550e2604865387efbc69a87717c8a1c13c60647d97fbf60a502498f8981a"
+    "digest": "46f739a816b25702ebe7c160dd4297b3645b8489929878226846906213a8b2a7"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",
@@ -2470,9 +2496,12 @@
     "baseline": true
   },
   "apps/web/src/ui/plan/pot-tile.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.state.layer", "controls.button.press"],
+    "reason": "Setup keeps nested rows, with the same wording as Comptes for the amount outside pots.",
+    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
     "area": "plan",
-    "digest": "55994a5ab954d765128654f7436e5c1f7a6a09dca763a9d83cbcb34c0305e508",
-    "baseline": true
+    "digest": "a181586d5af2709bb9795b7248bc66135e76d887a31f291228762a33ad6c0e72"
   },
   "apps/web/src/ui/plan/set-aside-dialog.tsx": {
     "area": "plan",
@@ -3097,9 +3126,9 @@
       "controls.state.layer"
     ],
     "reason": "The controlled loan body uses the approved result and menu. Its actual reveal and tile press belong to Home’s parts.",
-    "evidence": "Isolated Chromium widths 320–1440, light/100% and dark/200%. Fixed header wrapping, stacked forecast labels and loan action overflow at 320. Recheck with the deployed shell and completed pot drawings.",
+    "evidence": "Compact browser run exposed a clipped name. Allow two wide columns before falling back to one at extreme zoom. Rerun compact cases.",
     "area": "accounts",
-    "digest": "84dc7377412babafd45c72aa5583795d0ad8d1ab24155a12e45cb4089d8b4012"
+    "digest": "9b7d65a50d14ff68421c8dbd12bd7960457ca07331d563ad2f0bdba10e04f219"
   },
   "apps/web/src/ui/accounts/comptes-sections.tsx": {
     "decision": "reuse",
@@ -3402,9 +3431,9 @@
     "decision": "reuse",
     "ids": ["home.objects.press", "accounts.pot.change-the-monthly-amount"],
     "reason": "Use the shared pocket drawing for Home and Comptes. The yellow lid is static and opt-in. Only a higher projected level shows.",
-    "evidence": "220 web tests, 12 signed-in Chromium scenarios including the Voyage estimate, reached goal and Undo. Shared artwork and reduced-motion CSS checked. Timed reversal, Safari and physical phone pending.",
+    "evidence": "FilledPocket and object tests passed. Group separators in the goal use standard running-text spacing.",
     "area": "controls",
-    "digest": "e8cce2c98b98797f63c98c4718bb2b24963935c391d11ed73aa098c9cff73602"
+    "digest": "699909d4501301321b5cc1fe0c15b74617221b7812db3e25a17ecb7e74b9e1cc"
   },
   "apps/web/src/ui/objects/objects.css": {
     "decision": "reuse",
@@ -3416,9 +3445,9 @@
       "accounts.pot.change-the-monthly-amount"
     ],
     "reason": "Keep existing object treatments and gate only the detail level transition on full motion.",
-    "evidence": "220 web tests, 12 signed-in Chromium scenarios including the Voyage estimate, reached goal and Undo. Shared artwork and reduced-motion CSS checked. Timed reversal, Safari and physical phone pending.",
+    "evidence": "No change to the treatments. Prevent a comma collision on neighbouring months at 320px. Browser review of the pot projection in progress.",
     "area": "controls",
-    "digest": "d805e2e1a7dfe7acb6b9b693d5059ba0e9e37c583564b5bec41438fef9bce6d9"
+    "digest": "8e14224ee4c7a17a327af04968b5e3fbabd533261a19ed8a9873ddcaa767bf8b"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "reuse",

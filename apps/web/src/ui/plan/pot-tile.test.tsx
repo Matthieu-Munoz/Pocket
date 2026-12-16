@@ -1,5 +1,5 @@
 // Setup step 3's pots (setup.md § Step 3): shown the way Comptes does, the
-// savings account as the header, its pots nested, _Non attribué_ last.
+// savings account as the header, its pots nested, _Sans poche_ last.
 import type { AccountWithBalance, Cents } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -27,7 +27,7 @@ describe("setupPots", () => {
     expect(plain(rows.account.view.balance)).toBe("6 200,00 €");
   });
 
-  it("its pots in their order, closed by Non attribué 203,32 €", () => {
+  it("its pots in their order, closed by Sans poche 203,32 €", () => {
     expect(rows.pots.map((p) => p.pot.name)).toEqual([
       "Voyage",
       "Épargne générale",
@@ -43,7 +43,7 @@ describe("setupPots", () => {
     expect(rows.pots[1]?.view.bar).toBeNull();
   });
 
-  it("pots over the balance: the last row carries Comptes' sentence, no Non attribué figure (decided at the merge of 7b)", () => {
+  it("pots over the balance: the last row carries Comptes' sentence, no Sans poche figure (decided at the merge of 7b)", () => {
     const account = { ...livret, balance: 500000 as Cents };
     const over = setupPots(account, world);
     const inside = world.pots.filter(
@@ -56,7 +56,7 @@ describe("setupPots", () => {
     );
     const flat = text(html);
     expect(flat).toContain(plain(over.unassigned?.excess));
-    expect(flat).not.toContain("Non attribué");
+    expect(flat).not.toContain("Sans poche");
     expect(flat.lastIndexOf(plain(over.unassigned?.excess))).toBeGreaterThan(
       flat.lastIndexOf("Provision assurance auto"),
     );
@@ -86,10 +86,10 @@ describe("SavingsPots", () => {
     for (const [, cls] of amounts) expect(cls).toContain("text-amount-body");
   });
 
-  it("ends with Non attribué", () => {
+  it("ends with Sans poche", () => {
     const flat = text(html);
-    expect(flat).toContain("Non attribué 203,32 €");
-    expect(flat.lastIndexOf("Non attribué")).toBeGreaterThan(
+    expect(flat).toContain("Sans poche 203,32 €");
+    expect(flat.lastIndexOf("Sans poche")).toBeGreaterThan(
       flat.lastIndexOf("Provision assurance auto"),
     );
   });

@@ -47,7 +47,7 @@ describe("the check-in's words", () => {
       balanceInPocket: "Solde dans Pocket",
       bankBalance: "Solde affiché par ta banque",
       correct: "Corriger",
-      sameBalance: "C’est le même solde",
+      sameBalance: "C’est le bon",
       balanceChecked: "Solde vérifié",
       onlineOnly: "Disponible en ligne",
       finish: "Terminer",

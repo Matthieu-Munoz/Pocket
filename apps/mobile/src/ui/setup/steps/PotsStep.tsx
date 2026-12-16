@@ -1,13 +1,6 @@
-// Step 3, _Poches_ (setup.md § Step 3): the pots shown the way Comptes shows
-// them (audit A1, S6), with Comptes' own rows: each savings account as the
-// header with its balance, its pots nested under it in the same balance
-// style, and _Non attribué_ as the last row, so the list itself is the check
-// this step asks for. Pots over the balance close the list with the sentence
-// _Les poches dépassent le solde de 20 €._ instead (in ink: no red near
-// money; audit item 14), and _Continuer_ reads out the error naming the
-// account. _Créer une poche_ opens the pot sheet; a pot's row
-// opens it to edit. Optional (_Passer_); without a savings account there is
-// nothing to create yet.
+// Step 3 nests pockets under their savings account. The last row shows
+// _Sans poche_ or the excess when their total exceeds the balance.
+// _Continuer_ names the account in its error. Tapping a pocket edits it.
 import {
   type AccountWithBalance,
   type Cents,
@@ -21,7 +14,7 @@ import { space } from "@pocket/tokens";
 import { useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
 import { accountsFrom } from "@/data/accounts-data";
-import { comptesModel } from "../../accounts/comptes-model";
+import { nestedAccountRows } from "../../accounts/comptes-model";
 import {
   AccountRowItem,
   PotRowItem,
@@ -62,10 +55,9 @@ export function PotsStep() {
     ),
   );
   const over = checks.find((c) => c.over);
-  // Comptes' rows for the savings accounts: the same nesting, the same words.
   const rows = useMemo(
     () =>
-      comptesModel(data, accountsFrom(data, true), today).accounts.filter(
+      nestedAccountRows(data, accountsFrom(data, true), today).filter(
         (a) => a.account.kind === "savings",
       ),
     [data, today],
@@ -122,7 +114,7 @@ export function PotsStep() {
                       onPress={() => setSheet({ pot: pot.pot })}
                     />
                   ))}
-                  {/* Over the balance: the sentence, as on Comptes (item 14). */}
+                  {/* Read the excess once when pockets exceed the balance. */}
                   {/* A live region (MP-P4): a pot saved over the balance is said at once. */}
                   {unassigned ? (
                     <UnassignedRowItem
@@ -305,7 +297,7 @@ function PotSheet({
 
 const styles = StyleSheet.create({
   section: { gap: space[2] },
-  // Comptes' rows, edge to edge as in the other steps' lists.
+  // Rows go edge to edge as in the other steps' lists.
   list: { marginHorizontal: -space[4] },
   textButton: { alignItems: "flex-start", marginStart: -space[4] },
 });

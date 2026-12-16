@@ -5,10 +5,10 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-318 approved interactions across 18 areas. 70 registered components.
+312 approved interactions across 18 areas. 70 registered components.
 
-- web — 0 verified, 56 partial, 1 missing, 219 unverified.
-- android — 0 verified, 51 partial, 1 missing, 236 unverified.
+- web — 0 verified, 56 partial, 0 missing, 216 unverified.
+- android — 0 verified, 50 partial, 0 missing, 233 unverified.
 
 ## Outside the backlog
 
@@ -24,6 +24,12 @@ The backlog contains approved interactions only. Owners link to reusable compone
 - home.menu.hold-an-upcoming-bill-or-use-its-overflow · retired · Retired on 16 December 2026 with the Home redesign: the ticket’s sheet holds the three actions.
 - home.accounts.reorder · retired · Retired on 16 December 2026 with the Home redesign: starring an account no longer adds or removes a page.
 - home.accounts.recap · retired · Retired on 16 December 2026 with the Home redesign: the second page lists the accounts.
+- accounts.star.toggle · retired · Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible.
+- accounts.tooltip.inspect-the-main-account-star · retired · Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible.
+- accounts.snack.press-the-main-account-star · retired · Retired with both Comptes screens on 16 December 2026. Visibility moved to the account menu. The main account is always visible.
+- accounts.bar.review-a-pockets-savings-target · retired · Retired with both Comptes screens on 16 December 2026. The shared pot drawing shows progress. Savings change in place and the payment editor opens from the loan menu.
+- accounts.detail.changer-lepargne-or-modifier-la-mensualite · retired · Retired with both Comptes screens on 16 December 2026. The shared pot drawing shows progress. Savings change in place and the payment editor opens from the loan menu.
+- accounts.swipe.swipe-a-pending-transfer-to-ignore-it · retired · Retired with both Comptes screens on 16 December 2026. Ignore is an explicit action on the reviewed transfer.
 
 ## Screen index
 
@@ -69,7 +75,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Comptes · Poches · Prêts
 
-[accounts.star.toggle](#interaction-accounts.star.toggle) · [accounts.tooltip.inspect-the-main-account-star](#interaction-accounts.tooltip.inspect-the-main-account-star) · [accounts.snack.press-the-main-account-star](#interaction-accounts.snack.press-the-main-account-star) · [accounts.detail.open-an-account-savings-pocket-or-loan](#interaction-accounts.detail.open-an-account-savings-pocket-or-loan) · [accounts.loan.open-in-place](#interaction-accounts.loan.open-in-place) · [accounts.line.read-a-day](#interaction-accounts.line.read-a-day) · [accounts.pot.change-the-monthly-amount](#interaction-accounts.pot.change-the-monthly-amount) · [accounts.menu.choose-account-pocket-or-loan-from-ajouter](#interaction-accounts.menu.choose-account-pocket-or-loan-from-ajouter) · [accounts.field.name-and-edit-an-account-or-pocket](#interaction-accounts.field.name-and-edit-an-account-or-pocket) · [accounts.radio.pick-an-account-type](#interaction-accounts.radio.pick-an-account-type) · [accounts.select.choose-a-parent-account-or-goal-month](#interaction-accounts.select.choose-a-parent-account-or-goal-month) · [accounts.toggle.set-the-default-account](#interaction-accounts.toggle.set-the-default-account) · [accounts.dialog.archive-an-account-or-pocket](#interaction-accounts.dialog.archive-an-account-or-pocket) · [accounts.insert.restore-from-comptes-archives](#interaction-accounts.insert.restore-from-comptes-archives) · [accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer](#interaction-accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer) · [accounts.add.start-virement-from-an-account](#interaction-accounts.add.start-virement-from-an-account) · [accounts.bar.review-a-pockets-savings-target](#interaction-accounts.bar.review-a-pockets-savings-target) · [accounts.add.payer-avec-cette-poche](#interaction-accounts.add.payer-avec-cette-poche) · [accounts.detail.changer-lepargne-or-modifier-la-mensualite](#interaction-accounts.detail.changer-lepargne-or-modifier-la-mensualite) · [accounts.detail.open-a-payment-or-history-row](#interaction-accounts.detail.open-a-payment-or-history-row) · [accounts.sheet.review-a-pending-transfer](#interaction-accounts.sheet.review-a-pending-transfer) · [accounts.ink.cest-fait](#interaction-accounts.ink.cest-fait) · [accounts.remove.ignorer-and-undo-a-transfer](#interaction-accounts.remove.ignorer-and-undo-a-transfer) · [accounts.swipe.swipe-a-pending-transfer-to-ignore-it](#interaction-accounts.swipe.swipe-a-pending-transfer-to-ignore-it)
+[accounts.detail.open-an-account-savings-pocket-or-loan](#interaction-accounts.detail.open-an-account-savings-pocket-or-loan) · [accounts.loan.open-in-place](#interaction-accounts.loan.open-in-place) · [accounts.line.read-a-day](#interaction-accounts.line.read-a-day) · [accounts.pot.change-the-monthly-amount](#interaction-accounts.pot.change-the-monthly-amount) · [accounts.menu.choose-account-pocket-or-loan-from-ajouter](#interaction-accounts.menu.choose-account-pocket-or-loan-from-ajouter) · [accounts.field.name-and-edit-an-account-or-pocket](#interaction-accounts.field.name-and-edit-an-account-or-pocket) · [accounts.radio.pick-an-account-type](#interaction-accounts.radio.pick-an-account-type) · [accounts.select.choose-a-parent-account-or-goal-month](#interaction-accounts.select.choose-a-parent-account-or-goal-month) · [accounts.toggle.set-the-default-account](#interaction-accounts.toggle.set-the-default-account) · [accounts.dialog.archive-an-account-or-pocket](#interaction-accounts.dialog.archive-an-account-or-pocket) · [accounts.insert.restore-from-comptes-archives](#interaction-accounts.insert.restore-from-comptes-archives) · [accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer](#interaction-accounts.amount.corriger-le-solde-or-corriger-le-reste-a-payer) · [accounts.add.start-virement-from-an-account](#interaction-accounts.add.start-virement-from-an-account) · [accounts.add.payer-avec-cette-poche](#interaction-accounts.add.payer-avec-cette-poche) · [accounts.detail.open-a-payment-or-history-row](#interaction-accounts.detail.open-a-payment-or-history-row) · [accounts.sheet.review-a-pending-transfer](#interaction-accounts.sheet.review-a-pending-transfer) · [accounts.ink.cest-fait](#interaction-accounts.ink.cest-fait) · [accounts.remove.ignorer-and-undo-a-transfer](#interaction-accounts.remove.ignorer-and-undo-a-transfer)
 
 ### Point de la semaine
 
@@ -234,13 +240,13 @@ The source is prefilled
 
 Lift the yellow lip as the plus turns, then let both settle back onto the base.
 
-- web — custom · unverified · [add-button.tsx](<../../../apps/web/src/ui/system/add-button.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · unverified · [AddButton.tsx](<../../../apps/mobile/src/ui/system/AddButton.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · unverified · [add-button.tsx](<../../../apps/web/src/ui/system/add-button.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- android — custom · unverified · [AddButton.tsx](<../../../apps/mobile/src/ui/system/AddButton.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Show the pressed face instantly. Cross-fade to entry without lip lift or turn.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
 
 <a id="interaction-accounts.add.payer-avec-cette-poche"></a>
 
@@ -252,13 +258,13 @@ The pocket is preselected for the expense
 
 Lift the yellow lip as the plus turns, then let both settle back onto the base.
 
-- web — custom · unverified · [add-button.tsx](<../../../apps/web/src/ui/system/add-button.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · unverified · [AddButton.tsx](<../../../apps/mobile/src/ui/system/AddButton.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · unverified · [add-button.tsx](<../../../apps/web/src/ui/system/add-button.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- android — custom · unverified · [AddButton.tsx](<../../../apps/mobile/src/ui/system/AddButton.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Show the pressed face instantly. Cross-fade to entry without lip lift or turn.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
 
 <a id="interaction-settings.add.tap-an-expense-reminder"></a>
 
@@ -867,25 +873,6 @@ Grow a 2 px outline outward with a clear gap. The hit area does not change.
 
 [Play star](../motion-library.html#sample-star) · approved · spatial-fast · Outline → Starred → Outline
 
-<a id="interaction-accounts.star.toggle"></a>
-
-### accounts.star.toggle
-
-[Star or unstar an eligible account](../motion-library.html#interaction-accounts.star.toggle) · [Comptes · Poches · Prêts](../screens/accounts.md) · own · AccountRow
-
-The account is included on Home or removed
-
-The outline fills with ink. The gold star settles inside the pocket as it joins Home.
-
-- web — custom · partial · [star-button.tsx](<../../../apps/web/src/ui/accounts/star-button.tsx>) · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · partial · [StarButton.tsx](<../../../apps/mobile/src/ui/accounts/StarButton.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
-- Reduced — Cross-fade the fill inside the unchanged star bounds.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
-- Gap — Remote updates are covered on web. Check rapid reversal and TalkBack on a physical device.
-
 <a id="sample-toggle"></a>
 
 ## Switch
@@ -940,13 +927,13 @@ The selected account becomes the default
 
 Stretch the thumb during contact. A short spring carries the thumb to its new side.
 
-- web — custom · unverified · [switch.tsx](<../../../apps/web/src/ui/system/switch.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · unverified · [Switch.tsx](<../../../apps/mobile/src/ui/system/Switch.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · unverified · [switch.tsx](<../../../apps/web/src/ui/system/switch.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- android — custom · unverified · [Switch.tsx](<../../../apps/mobile/src/ui/system/Switch.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Jump the thumb, cross-fade the track and icon.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — TOGGLE_ON / TOGGLE_OFF
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
 
 <a id="interaction-settings.toggle.enable-or-disable-a-reminder"></a>
 
@@ -1150,13 +1137,13 @@ The applicable fields appear
 
 A selection dot pops into the new ring as the old one empties.
 
-- web — custom · unverified · [radio-group.tsx](<../../../apps/web/src/ui/system/radio-group.tsx>) · [switch.tsx](<../../../apps/web/src/ui/system/switch.tsx>) · [leftover-choice.tsx](<../../../apps/web/src/ui/close/leftover-choice.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · unverified · [RadioGroup.tsx](<../../../apps/mobile/src/ui/system/RadioGroup.tsx>) · [Switch.tsx](<../../../apps/mobile/src/ui/system/Switch.tsx>) · [CloseParts.tsx](<../../../apps/mobile/src/ui/close/CloseParts.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · unverified · [radio-group.tsx](<../../../apps/web/src/ui/system/radio-group.tsx>) · [switch.tsx](<../../../apps/web/src/ui/system/switch.tsx>) · [leftover-choice.tsx](<../../../apps/web/src/ui/close/leftover-choice.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- android — custom · unverified · [RadioGroup.tsx](<../../../apps/mobile/src/ui/system/RadioGroup.tsx>) · [Switch.tsx](<../../../apps/mobile/src/ui/system/Switch.tsx>) · [CloseParts.tsx](<../../../apps/mobile/src/ui/close/CloseParts.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Fade the dot in the stationary ring.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
 
 <a id="interaction-close.radio.choose-what-happens-to-the-leftover"></a>
 
@@ -1521,13 +1508,13 @@ The populated fields reflect the draft
 
 Tint the fixed label and fade in the outside halo without shifting the text.
 
-- web — custom · unverified · [text-field.tsx](<../../../apps/web/src/ui/system/text-field.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · unverified · [TextField.tsx](<../../../apps/mobile/src/ui/system/TextField.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · unverified · [text-field.tsx](<../../../apps/web/src/ui/system/text-field.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- android — custom · unverified · [TextField.tsx](<../../../apps/mobile/src/ui/system/TextField.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Retain the border and halo color transition with the label fixed.
 - Access — Keep the target, field value and error association stable. Announce validation through existing channels.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
 
 <a id="interaction-devices.field.rename-the-selected-device"></a>
 
@@ -2067,13 +2054,13 @@ The pocket reflects the chosen destination
 
 Expand the options from the field and replace its value on selection.
 
-- web — custom · unverified · [line-picker.tsx](<../../../apps/web/src/ui/add/line-picker.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · unverified · [WhatStep.tsx](<../../../apps/mobile/src/ui/add/WhatStep.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · unverified · [line-picker.tsx](<../../../apps/web/src/ui/add/line-picker.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- android — custom · unverified · [WhatStep.tsx](<../../../apps/mobile/src/ui/add/WhatStep.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Fade the custom choices in place. Leave native pickers to the system.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
 
 <a id="interaction-check-in.select.choose-autre"></a>
 
@@ -2944,31 +2931,13 @@ Details and history open
 
 Retain account or pot identity and the existing detail route. Loans now open in place.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
-
-<a id="interaction-accounts.detail.changer-lepargne-or-modifier-la-mensualite"></a>
-
-### accounts.detail.changer-lepargne-or-modifier-la-mensualite
-
-[Changer l’épargne or Modifier la mensualité](../motion-library.html#interaction-accounts.detail.changer-lepargne-or-modifier-la-mensualite) · [Comptes · Poches · Prêts](../screens/accounts.md) · navigation · PotTile, LoanRow
-
-The linked line editor opens
-
-Use the existing editor. Returning restores the loan or savings detail.
-
-- web — custom · unverified · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
-- Reduced — Cross-fade the destination. Restore the source on return without stagger.
-- Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
 
 <a id="interaction-accounts.detail.open-a-payment-or-history-row"></a>
 
@@ -2980,13 +2949,13 @@ The transaction detail opens
 
 Open the specific transaction and restore the history position on back.
 
-- web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — native · unverified · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- android — native · unverified · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
 
 <a id="interaction-check-in.detail.open-a-weekly-line-or-upcoming-bill"></a>
 
@@ -3430,13 +3399,13 @@ Confirmation moves it out of the active list
 
 Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- android — native · unverified · [PlanDialogs.tsx](<../../../apps/mobile/src/ui/plan/PlanDialogs.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — 150 ms cross-fade at final scale, preserve focus trapping.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>) · [motion-classes.test.tsx](<../../../apps/web/src/ui/system/motion-classes.test.tsx>)
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>) · [motion-classes.test.tsx](<../../../apps/web/src/ui/system/motion-classes.test.tsx>)
 
 <a id="interaction-close.dialog.rouvrir-a-closed-month"></a>
 
@@ -3832,13 +3801,13 @@ Source, destination and amount appear
 
 The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 
-- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · unverified · [dialog.tsx](<../../../apps/web/src/ui/system/dialog.tsx>) · [move-dialog.tsx](<../../../apps/web/src/ui/pocket/move-dialog.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- android — native · unverified · [InfoSheet.tsx](<../../../apps/mobile/src/ui/system/InfoSheet.tsx>) · [HomeSheets.tsx](<../../../apps/mobile/src/ui/home/HomeSheets.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Keep direct drag. Fade the sheet and scrim at release.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
 
 <a id="interaction-devices.sheet.tap-a-device"></a>
 
@@ -3984,13 +3953,13 @@ The corresponding form opens
 
 Expand from the anchor at 80% height. Reveal each option 15 ms after the last.
 
-- web — custom · unverified · [menu.tsx](<../../../apps/web/src/ui/system/menu.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/plan/OverflowMenu.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · unverified · [menu.tsx](<../../../apps/web/src/ui/system/menu.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- android — native · unverified · [OverflowMenu.tsx](<../../../apps/mobile/src/ui/plan/OverflowMenu.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Fade all items together. Skip scaling and stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
 
 <a id="interaction-close.menu.skip-the-current-occurrence"></a>
 
@@ -4072,24 +4041,6 @@ Fade and scale the hint from the center of the button. Dismiss on leave or Escap
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
 - Gap — Check edge anchors with enlarged French text. Compose interaction still needs device review.
 
-<a id="interaction-accounts.tooltip.inspect-the-main-account-star"></a>
-
-### accounts.tooltip.inspect-the-main-account-star
-
-[Inspect the main account star](../motion-library.html#interaction-accounts.tooltip.inspect-the-main-account-star) · [Comptes · Poches · Prêts](../screens/accounts.md) · own · Tooltips
-
-A hint explains why this account is always on Home
-
-Fade and scale the hint from the center of the button. Dismiss on leave or Escape.
-
-- web — custom · unverified · [tooltip.tsx](<../../../apps/web/src/ui/system/tooltip.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — not applicable
-- Reduced — Fade the hint at full size with the same focus behavior.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
-
 <a id="sample-snack"></a>
 
 ## Undo snackbar
@@ -4149,24 +4100,6 @@ Raise the message 16 px. Leave the action available immediately and fade on dism
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
-
-<a id="interaction-accounts.snack.press-the-main-account-star"></a>
-
-### accounts.snack.press-the-main-account-star
-
-[Press the main account star](../motion-library.html#interaction-accounts.snack.press-the-main-account-star) · [Comptes · Poches · Prêts](../screens/accounts.md) · own · Snackbars
-
-A message explains that the main account stays on Home
-
-Raise the message 16 px. Leave the action available immediately and fade on dismissal.
-
-- web — not applicable
-- android — custom · unverified · [SnackbarHost.tsx](<../../../apps/mobile/src/ui/system/snackbar/SnackbarHost.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
-- Reduced — Fade in place with unchanged action lifetime.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
 
 <a id="sample-banner"></a>
 
@@ -4372,13 +4305,13 @@ The balance and history update
 
 Lift increases 4 px and lower decreases. A brief highlighter stroke marks the updated figure.
 
-- web — custom · unverified · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [subscriptions-screen.tsx](<../../../apps/web/src/ui/subscriptions/subscriptions-screen.tsx>) · [line-editor.tsx](<../../../apps/web/src/ui/plan/line-editor.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · unverified · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [SubscriptionsScreen.tsx](<../../../apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx>) · [LineFields.tsx](<../../../apps/mobile/src/ui/plan/LineFields.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · unverified · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [subscriptions-screen.tsx](<../../../apps/web/src/ui/subscriptions/subscriptions-screen.tsx>) · [line-editor.tsx](<../../../apps/web/src/ui/plan/line-editor.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- android — custom · unverified · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [SubscriptionsScreen.tsx](<../../../apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx>) · [LineFields.tsx](<../../../apps/mobile/src/ui/plan/LineFields.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Cross-fade values without travel. Retain the highlight fade where allowed.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
 
 <a id="interaction-check-in.amount.corriger-the-bank-balance"></a>
 
@@ -4440,24 +4373,6 @@ Ease the fill between the two real values without passing the target.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [ahead.spec.ts](<../../../apps/web/e2e/ahead.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
-
-<a id="interaction-accounts.bar.review-a-pockets-savings-target"></a>
-
-### accounts.bar.review-a-pockets-savings-target
-
-[Review a pocket’s savings target](../motion-library.html#interaction-accounts.bar.review-a-pockets-savings-target) · [Comptes · Poches · Prêts](../screens/accounts.md) · own · LineProgress, LineRow, PotTile, ComingMonthRow
-
-Funding is shown relative to the goal
-
-Ease the fill between the two real values without passing the target.
-
-- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [coming-months.tsx](<../../../apps/web/src/ui/ahead/coming-months.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · unverified · [LineBar.tsx](<../../../apps/mobile/src/ui/pocket/LineBar.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComingMonthRow.tsx](<../../../apps/mobile/src/ui/ahead/ComingMonthRow.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
-- Reduced — Jump to the exact final fill.
-- Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
 
 <a id="sample-over"></a>
 
@@ -4670,14 +4585,14 @@ Show its details under the bar and close any other open loan
 
 Use home.lines.open. Keep the bar fixed and reveal the content under it without changing scroll.
 
-- web — custom · partial · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>) · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · partial · [RepaymentBar.tsx](<../../../apps/mobile/src/ui/accounts/RepaymentBar.tsx>) · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · partial · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>) · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>)
+- android — custom · partial · [RepaymentBar.tsx](<../../../apps/mobile/src/ui/accounts/RepaymentBar.tsx>) · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — The details appear and leave at final height.
 - Access — Keep focus on the bar with its expanded state. Announce a trial result politely.
 - Android feedback — none
 - Interruption — Reverse from the current height. Back closes the panel and restores its bar.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
-- Gap — Owner approved on 16 December 2026. Shared spending bars in the new lists. Verify linked focus, scroll anchoring and Back after activation.
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
+- Gap — Owner approved on 16 December 2026. Check scroll and focus with screen readers and Android predictive Back.
 
 <a id="sample-readDay"></a>
 
@@ -4695,13 +4610,13 @@ Read the day, balance and movements with a marker on the account path
 
 The marker follows the chosen point without delay. Release a drag to return to today. Tap to keep a reading.
 
-- web — custom · partial · [account-day-reader.tsx](<../../../apps/web/src/ui/accounts/account-day-reader.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · partial · [AccountDayReader.tsx](<../../../apps/mobile/src/ui/accounts/AccountDayReader.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · partial · [account-day-reader.tsx](<../../../apps/web/src/ui/accounts/account-day-reader.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- android — custom · partial · [AccountDayReader.tsx](<../../../apps/mobile/src/ui/accounts/AccountDayReader.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Track directly and return immediately. No interpolation.
 - Access — One slider. Arrows or Android adjustable actions move by a day, Page by a week, Home and End to the ends. Speak real and planned today separately.
 - Android feedback — none
 - Interruption — Yield vertical movement to scroll. Release a drag or cancel to return to today. A tap stays until the same point, an outside press, blur or Escape.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>) · [account-day-reader.test.tsx](<../../../apps/web/src/ui/accounts/account-day-reader.test.tsx>) · [AccountDayReader.test.tsx](<../../../apps/mobile/src/ui/accounts/AccountDayReader.test.tsx>)
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>) · [account-day-reader.test.tsx](<../../../apps/web/src/ui/accounts/account-day-reader.test.tsx>) · [AccountDayReader.test.tsx](<../../../apps/mobile/src/ui/accounts/AccountDayReader.test.tsx>)
 - Gap — Owner approved on 16 December 2026. Verify vertical scroll, enlarged labels, keyboard, touch and accessibility on the activated lists.
 
 <a id="sample-laterLevel"></a>
@@ -4720,14 +4635,14 @@ Only the projected amount changes. Garder saves the draft.
 
 Only the pale projected level rises or falls over 250 ms, behind the actual fill. The estimate changes immediately.
 
-- web — custom · missing · [filled-pocket.tsx](<../../../apps/web/src/ui/objects/filled-pocket.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · missing · [FilledPocket.tsx](<../../../apps/mobile/src/ui/objects/FilledPocket.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · partial · [filled-pocket.tsx](<../../../apps/web/src/ui/objects/filled-pocket.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- android — custom · partial · [FilledPocket.tsx](<../../../apps/mobile/src/ui/objects/FilledPocket.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Set the projected level immediately.
 - Access — Keep focus on the control. Announce the final estimate after a pause. The level is decorative.
 - Android feedback — none
 - Interruption — Retarget from the painted height. Cancel restores the original amount. A failed save keeps the draft. Give one Android CONFIRM only on a successful save.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
-- Gap — Approved by the owner on 16 December 2026 for the locked Comptes redesign. Awaiting both screens.
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
+- Gap — Approved by the owner on 16 December 2026. Check mid-transition reversals on a phone and reduced motion in Safari.
 
 <a id="sample-insert"></a>
 
@@ -4907,13 +4822,13 @@ The item rejoins the active list
 
 Open space for the row first and fade in its content as it settles.
 
-- web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · unverified · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- android — custom · unverified · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Fade the row into its final space.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
 
 <a id="sample-remove"></a>
 
@@ -4985,14 +4900,14 @@ The transfer leaves or returns to the list
 
 Fade the row as its height closes. Undo restores the original position.
 
-- web — custom · partial · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · partial · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · partial · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- android — custom · partial · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Fade out and back on Undo. Collapse space in one step.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
-- Gap — Review simultaneous confirmation and ignore attempts plus physical swipe cues. Existing Undo workflow retained.
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
+- Gap — Undo retained. Verify focus after simultaneous changes on a phone.
 
 <a id="sample-swipe"></a>
 
@@ -5011,31 +4926,12 @@ The operation returns intact
 Track a horizontal drag and enlarge the bin at 40%. Only a release beyond the threshold commits.
 
 - web — not applicable
-- android — custom · partial · [SwipeRow.tsx](<../../../apps/mobile/src/ui/activity/SwipeRow.tsx>) · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
+- android — custom · partial · [SwipeRow.tsx](<../../../apps/mobile/src/ui/activity/SwipeRow.tsx>) · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [ActivityScreen.tsx](<../../../apps/mobile/src/ui/activity/ActivityScreen.tsx>)
 - Reduced — Follow the finger. Use a threshold state change without a spring. Snap on cancellation.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — TOGGLE_ON / TOGGLE_OFF
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>) · [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [usePendingDone.test.tsx](<../../../apps/mobile/src/ui/accounts/usePendingDone.test.tsx>) · [parts.test.tsx](<../../../apps/mobile/src/ui/accounts/parts.test.tsx>)
-- Gap — Recheck threshold crossings, TalkBack and haptic substitutions on hardware.
-
-<a id="interaction-accounts.swipe.swipe-a-pending-transfer-to-ignore-it"></a>
-
-### accounts.swipe.swipe-a-pending-transfer-to-ignore-it
-
-[Swipe a pending transfer to ignore it](../motion-library.html#interaction-accounts.swipe.swipe-a-pending-transfer-to-ignore-it) · [Comptes · Poches · Prêts](../screens/accounts.md) · own · TransactionRow, PendingTransferRow
-
-A completed swipe removes the reminder
-
-Track a horizontal drag and enlarge the bin at 40%. Only a release beyond the threshold commits.
-
-- web — not applicable
-- android — custom · partial · [SwipeRow.tsx](<../../../apps/mobile/src/ui/activity/SwipeRow.tsx>) · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
-- Reduced — Follow the finger. Use a threshold state change without a spring. Snap on cancellation.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — TOGGLE_ON / TOGGLE_OFF
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>) · [usePendingDone.test.tsx](<../../../apps/mobile/src/ui/accounts/usePendingDone.test.tsx>) · [parts.test.tsx](<../../../apps/mobile/src/ui/accounts/parts.test.tsx>)
+- Tests — [activity.spec.ts](<../../../apps/web/e2e/activity.spec.ts>) · [ActivityAvatar.test.tsx](<../../../apps/mobile/src/ui/activity/ActivityAvatar.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>) · [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [slip-stack.test.tsx](<../../../apps/web/src/ui/objects/slip-stack.test.tsx>) · [SlipStack.test.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.test.tsx>) · [ComptesPocket.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesPocket.test.tsx>)
 - Gap — Recheck threshold crossings, TalkBack and haptic substitutions on hardware.
 
 <a id="sample-reorder"></a>
@@ -5440,8 +5336,8 @@ The affected amount updates in place
 
 Cross-fade changed figures in place. Background changes never roll digits or replay arrival.
 
-- web — custom · unverified · [account-balance.tsx](<../../../apps/web/src/ui/accounts/account-balance.tsx>) · [month-header.tsx](<../../../apps/web/src/ui/bars/month-header.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [result-strip.tsx](<../../../apps/web/src/ui/pocket/result-strip.tsx>) · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
-- android — custom · unverified · [AccountBalance.tsx](<../../../apps/mobile/src/ui/accounts/AccountBalance.tsx>) · [useRelayRangeSync.tsx](<../../../apps/mobile/src/ui/sync/useRelayRangeSync.tsx>) · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [ResultStrip.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
+- web — custom · unverified · [account-balance.tsx](<../../../apps/web/src/ui/accounts/account-balance.tsx>) · [month-header.tsx](<../../../apps/web/src/ui/bars/month-header.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [result-strip.tsx](<../../../apps/web/src/ui/pocket/result-strip.tsx>) · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [comptes-sections.tsx](<../../../apps/web/src/ui/accounts/comptes-sections.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
+- android — custom · unverified · [AccountBalance.tsx](<../../../apps/mobile/src/ui/accounts/AccountBalance.tsx>) · [useRelayRangeSync.tsx](<../../../apps/mobile/src/ui/sync/useRelayRangeSync.tsx>) · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [ResultStrip.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>) · [RepaymentBar.tsx](<../../../apps/mobile/src/ui/accounts/RepaymentBar.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
 - Reduced — Keep the in-place opacity fade only. No arrival or reward.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
@@ -5458,8 +5354,8 @@ Only the affected content updates
 
 Cross-fade changed figures in place. Background changes never roll digits or replay arrival.
 
-- web — custom · partial · [month-header.tsx](<../../../apps/web/src/ui/bars/month-header.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [result-strip.tsx](<../../../apps/web/src/ui/pocket/result-strip.tsx>) · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
-- android — custom · unverified · [useRelayRangeSync.tsx](<../../../apps/mobile/src/ui/sync/useRelayRangeSync.tsx>) · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [ResultStrip.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
+- web — custom · partial · [month-header.tsx](<../../../apps/web/src/ui/bars/month-header.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [result-strip.tsx](<../../../apps/web/src/ui/pocket/result-strip.tsx>) · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [comptes-sections.tsx](<../../../apps/web/src/ui/accounts/comptes-sections.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
+- android — custom · unverified · [useRelayRangeSync.tsx](<../../../apps/mobile/src/ui/sync/useRelayRangeSync.tsx>) · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [ResultStrip.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>) · [RepaymentBar.tsx](<../../../apps/mobile/src/ui/accounts/RepaymentBar.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
 - Reduced — Keep the in-place opacity fade only. No arrival or reward.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
@@ -6184,14 +6080,14 @@ Confirm the transfer once, dated today, and put away its slip
 
 Use home.slips.put-away after a successful local save. Ignore repeated taps. Only then give one Android confirmation.
 
-- web — custom · partial · [comptes-pocket.tsx](<../../../apps/web/src/ui/accounts/comptes-pocket.tsx>) · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [accounts-screen.tsx](<../../../apps/web/src/ui/accounts/accounts-screen.tsx>)
-- android — custom · partial · [ComptesPocket.tsx](<../../../apps/mobile/src/ui/accounts/ComptesPocket.tsx>) · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [ComptesScreen.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.tsx>)
+- web — custom · partial · [comptes-pocket.tsx](<../../../apps/web/src/ui/accounts/comptes-pocket.tsx>) · [slip-stack.tsx](<../../../apps/web/src/ui/objects/slip-stack.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- android — custom · partial · [ComptesPocket.tsx](<../../../apps/mobile/src/ui/accounts/ComptesPocket.tsx>) · [SlipStack.tsx](<../../../apps/mobile/src/ui/objects/SlipStack.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — The slip is replaced at once.
 - Access — Announce once and focus the next slip or the leading account.
 - Android feedback — CONFIRM
 - Interruption — Keep the slip through a pending or failed save. Undo restores it in place without travel.
-- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesScreen.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesScreen.test.tsx>)
-- Gap — Owner approved on 16 December 2026. The front action uses the shared stack. Complete and check the same departure from the sheet after the shared hook lands.
+- Tests — [accounts.spec.ts](<../../../apps/web/e2e/accounts.spec.ts>) · [ComptesList.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.test.tsx>) · [ComptesRoutes.test.tsx](<../../../apps/mobile/src/ui/accounts/ComptesRoutes.test.tsx>)
+- Gap — Owner approved on 16 December 2026. Both direct and reviewed transfers use the same stack. Check confirmation and focus on hardware.
 
 <a id="sample-quickFlow"></a>
 

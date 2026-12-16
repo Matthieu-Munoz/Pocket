@@ -663,7 +663,7 @@ describe("correct balance", () => {
     expect(account(store, PRET_AUTO).balance).toBe(320000);
   });
 
-  it("offline, the same balance throws (C’est le même solde is online only) and queues nothing", async () => {
+  it("offline, the same balance throws (C’est le bon is online only) and queues nothing", async () => {
     const store = await seededStore(false);
     await expect(
       store.correctBalance({

@@ -23,7 +23,7 @@
 //   a pot-paid expense carries the id of its repay. Editing, deleting and
 //   restoring a pending transfer, and correcting a balance online, go through
 //   the API and patch the cache the same way. Offline, a corrected balance is
-//   queued as an adjustment; _C’est le même solde_ is online only.
+//   queued as an adjustment; _C’est le bon_ is online only.
 // - Habits (Phase 6 plan, Decisions): _Terminer_ on the check-in and the
 //   reminders are queued (`checkIn.done`, `settings.reminders`) and show at
 //   once; a line given from the check-in's chips is a transaction upsert.
@@ -1258,7 +1258,7 @@ export function createDataStore(deps: DataStoreDeps): DataStore {
       if (!account || (potId !== undefined && !pot))
         throw new ApiError(404, "not_found", ERROR_MESSAGES.not_found);
       const gap = balance - (pot ? pot.balance : account.balance);
-      // _C’est le même solde_ writes only _Vérifié le_: the route's job.
+      // _C’est le bon_ writes only _Vérifié le_: the route's job.
       if (gap === 0) throw offlineError();
       const transactionId = newId();
       // Balances count from the account's starting date (as the route).

@@ -73,7 +73,7 @@ One scrolling page with four short sections, not a wizard: the whole check-in is
 │  │ Solde affiché par ta │                │ optional field
 │  │ banque               │                │
 │  └──────────────────────┘                │
-│  C’est le même solde                     │ text button
+│  C’est le bon                     │ text button
 │                                          │
 │                          [ Terminer ]    │ primary button
 └──────────────────────────────────────────┘
@@ -82,7 +82,7 @@ One scrolling page with four short sections, not a wizard: the whole check-in is
 - _Cette semaine_ gives the week's total as the one figure, then each weekly line's progress, then a one-line reminder of the month (_Reste à dépenser_ and per day) so the week is seen against the month.
 - _Hors plan à ranger_ lists only this week's hors plan expenses. Tapping a chip assigns the line immediately (the row shows _Rangée dans Courses_ with _Annuler_ inline, then collapses after 2s). Rows not assigned stay hors plan; that's fine, and the copy says so.
 - _La semaine prochaine_ lists bills, income and savings due Monday to Sunday of next week, including those in the next budget month when the week straddles two.
-- _Solde du compte courant_ is the default account. Typing a value shows the live preview _Ajustement de −12,40 €_ and the field's own _Corriger_ button; _C’est le même solde_ records the check without an adjustment. Both are optional.
+- _Solde du compte courant_ is the default account. Typing a value shows the live preview _Ajustement de −12,40 €_ and the field's own _Corriger_ button; _C’est le bon_ records the check without an adjustment. Both are optional.
 - _Terminer_ marks the week's check-in as done (the slip disappears) and returns to where the check-in was opened. Closing with `✕` doesn't mark it done; the assignments and the balance check already made are kept.
 
 ## Web layout
@@ -110,7 +110,7 @@ Reading page, 720px. Same four sections in the same order. At expanded width the
 │              │   Solde du compte courant                                    │
 │              │   Solde dans Pocket 1 395,16 €                               │
 │              │   [Solde affiché par ta banque        €]  [Corriger]         │ dense field, label inline
-│              │   C’est le même solde                                        │
+│              │   C’est le bon                                        │
 │              │                                                  [Terminer]  │
 └──────────────┴──────────────────────────────────────────────────────────────┘
 ```
@@ -171,7 +171,7 @@ No highlighter on this screen: nothing needs pointing at.
 | Weekly line row               | Tap           | Activity filtered by that line.                                                                           |
 | Upcoming row                  | Tap           | Line editor.                                                                                              |
 | _Corriger_                    | Tap           | Saves the adjustment, snackbar _Solde corrigé : ajustement de −12,40 €_ with _Annuler_.                   |
-| _C’est le même solde_         | Tap           | Records the check (_Vérifié le 13 déc._ in the account detail), the section collapses to _Solde vérifié_. |
+| _C’est le bon_                | Tap           | Records the check (_Vérifié le 13 déc._ in the account detail), the section collapses to _Solde vérifié_. |
 | _Terminer_                    | Tap           | Marks done, `CONFIRM`, returns.                                                                           |
 | `✕` / back                    | Tap / gesture | Leaves without marking done; nothing to discard (every action was saved as it happened).                  |
 
@@ -193,4 +193,4 @@ Assigned hors plan rows collapse after their inline undo window, as a deleted ro
 
 From [09-content.md](../09-content.md): _Point de la semaine_, _Le point de la semaine_, _Faire le point_, _Semaine du 7 déc._, _Hors plan_, _Reste à dépenser_, _par jour_, _8 € de plus cette semaine_, _Solde affiché par ta banque_, _Solde corrigé : ajustement de −12,40 €_, _Annuler_.
 
-Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Fais le point sur ta semaine. Des dépenses hors plan sont à ranger._ (the notification, no figures), _189 € dépensés cette semaine._ (Home's slip, when nothing is to sort), _Cette semaine_, _dépensés du lundi 7 au dimanche 13 décembre_, _Reste à dépenser en décembre_, _21,75 € par jour jusqu’au 4 janvier_, _Hors plan à ranger_, _Donne-leur une ligne si tu veux._, _Rangée dans Courses_, _La semaine prochaine_, _Solde du compte courant_, _Solde dans Pocket_, _C’est le même solde_, _Corriger_, _Solde vérifié_, _Vérifié le 13 déc._, _Terminer_, _Fermer_, _Rien dépensé cette semaine._, _Rien à ranger cette semaine._, _Rien de prévu la semaine prochaine._, _Du 1er au 4 janvier en décembre, du 5 au 7 en janvier._, _Décembre est terminé._, _Clôturer décembre_, _Depuis tes premiers pas, mercredi 9._, _Fait dimanche à 19:05_, _Ranger dans_.
+Screen-specific strings (in [09-content.md](../09-content.md#screen-copy)): _Fais le point sur ta semaine. Des dépenses hors plan sont à ranger._ (the notification, no figures), _189 € dépensés cette semaine._ (Home's slip, when nothing is to sort), _Cette semaine_, _dépensés du lundi 7 au dimanche 13 décembre_, _Reste à dépenser en décembre_, _21,75 € par jour jusqu’au 4 janvier_, _Hors plan à ranger_, _Donne-leur une ligne si tu veux._, _Rangée dans Courses_, _La semaine prochaine_, _Solde du compte courant_, _Solde dans Pocket_, _C’est le bon_, _Corriger_, _Solde vérifié_, _Vérifié le 13 déc._, _Terminer_, _Fermer_, _Rien dépensé cette semaine._, _Rien à ranger cette semaine._, _Rien de prévu la semaine prochaine._, _Du 1er au 4 janvier en décembre, du 5 au 7 en janvier._, _Décembre est terminé._, _Clôturer décembre_, _Depuis tes premiers pas, mercredi 9._, _Fait dimanche à 19:05_, _Ranger dans_.

@@ -1,7 +1,5 @@
-// Setup step 3 shows pots the way Comptes does (setup.md § Step 3; visual
-// hierarchy audit A1, S6): Comptes' own rows, each savings account as the
-// header with its balance, its pots nested under it, _Non attribué_ last, so
-// the list is the check; a sentence only when the pots go over the balance.
+// Setup step 3 nests pockets under their savings account. The last row
+// shows _Sans poche_ or the excess when their total exceeds the balance.
 
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -77,7 +75,7 @@ vi.mock("../../accounts/parts", async () => {
       row: { label: string; balance: string | null };
       live?: boolean;
     }) => (
-      <Text>{`unassigned:${row.balance ?? row.label}${live ? ":live" : ""}`}</Text>
+      <Text>{`unassigned:${row.label}${row.balance ? `:${row.balance}` : ""}${live ? ":live" : ""}`}</Text>
     ),
   };
 });
@@ -97,22 +95,22 @@ function texts(change?: (b: ReturnType<typeof bootstrapFixture>) => void) {
 }
 
 describe("setup step 3 (setup.md § Step 3)", () => {
-  it("Livret A leads with its balance, its pots nested under it, Non attribué last", () => {
+  it("Livret A leads with its balance, its pots nested under it, Sans poche last", () => {
     const all = texts();
     expect(all.slice(0, 6)).toEqual([
       "account:Livret A",
       "pot:Voyage:Modifier la poche",
       "pot:Épargne générale:Modifier la poche",
       "pot:Provision assurance auto:Modifier la poche",
-      "unassigned:203,32 €",
+      "unassigned:Sans poche:203,32 €",
       "button:Créer une poche",
     ]);
     // The list is the check: no sentence repeating it.
-    expect(all.some((t) => t.includes("non attribués"))).toBe(false);
+    expect(all.some((t) => t.includes("sans poche"))).toBe(false);
   });
 
   // Audit item 14 (decided 15 December): the list closes with the sentence
-  // in place of a negative Non attribué, as Comptes does; it says it once.
+  // in place of a negative Sans poche. The sentence appears only once.
   it("pots over the balance: the list closes with the sentence, said once", () => {
     const all = texts((b) => {
       b.pots = b.pots.map((p) =>

@@ -221,6 +221,7 @@ it("FilledPockets: links, filled to their level; later and lid are options", () 
   );
   expect(out.match(/<a /g)?.length).toBeGreaterThanOrEqual(3);
   expect(out).not.toMatch(/obj-pot-(later|lid)/);
+  expect(out).toContain('sur 3<span class="money-sep"');
   const [pot] = pots.pots;
   if (!pot) throw new Error("no pot");
   const more = html(

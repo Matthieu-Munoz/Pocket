@@ -1,8 +1,5 @@
-// The swipe's panel (patterns § Deleting; owner round 2, item 9): Activity's
-// delete keeps `delete` on `surfaceContainerHighest`; a pending transfer's
-// _Ignorer_ is neutral, `do_not_disturb_on` and its label in `onSurface` on
-// `surfaceContainerHigh`, never red. Same gesture, threshold and haptics.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+// Activity's swipe deletes a transaction. The row owns the TalkBack action.
+import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { render, Text } from "@/test/native-host";
 import { themeFor } from "../theme-map";
@@ -131,34 +128,17 @@ describe("SwipeAction's panel", () => {
     ).toEqual(["row"]);
   });
 
-  it("neutral: its icon and label in onSurface on surfaceContainerHigh", () => {
-    const tree = render(
-      <SwipeAction
-        onAction={() => {}}
-        panel={{ tone: "neutral", icon: "do_not_disturb_on", label: "Ignorer" }}
-      >
-        {() => <Text>row</Text>}
-      </SwipeAction>,
+  it("accepts no alternate transfer panel on the deletion gesture", () => {
+    expectTypeOf<Parameters<typeof SwipeAction>[0]>().not.toHaveProperty(
+      "panel",
     );
-    expect(panelOf(tree).style.backgroundColor).toBe(
-      colors.surfaceContainerHigh,
-    );
-    expect(icons.drawn).toEqual([
-      { name: "do_not_disturb_on", color: colors.onSurface },
-    ]);
-    expect(tree.text("Ignorer").style.color).toBe(colors.onSurface);
   });
 });
 
 describe("SwipeAction's panel and TalkBack (MP-P3)", () => {
-  it("is hidden from TalkBack: the row's own custom action says it once", () => {
+  it("keeps the delete glyph hidden so only the row supplies the action", () => {
     const tree = render(
-      <SwipeAction
-        onAction={() => {}}
-        panel={{ tone: "neutral", icon: "do_not_disturb_on", label: "Ignorer" }}
-      >
-        {() => <Text>row</Text>}
-      </SwipeAction>,
+      <SwipeAction onAction={() => {}}>{() => <Text>row</Text>}</SwipeAction>,
     );
     const panel = panelOf(tree);
     expect(panel.props.importantForAccessibility).toBe("no-hide-descendants");
@@ -227,10 +207,12 @@ describe("SwipeAction's gesture", () => {
       await row.unmount();
     }
   });
-  it("gives the row `remove`, which runs the action (at once under reduced motion)", () => {
+  it("runs the row’s TalkBack action immediately under reduced motion", async () => {
     const onAction = vi.fn();
-    let remove: (() => void) | null = null;
-    render(
+    let remove: () => void = () => {
+      throw new Error("Missing row action");
+    };
+    const row = await mount(
       <SwipeAction onAction={onAction}>
         {(r) => {
           remove = r;
@@ -238,7 +220,13 @@ describe("SwipeAction's gesture", () => {
         }}
       </SwipeAction>,
     );
-    expect(remove).toBeTypeOf("function");
+    try {
+      await live(remove);
+      expect(onAction).toHaveBeenCalledOnce();
+      expect(onAction).toHaveBeenCalledWith(expect.any(Function));
+    } finally {
+      await row.unmount();
+    }
   });
 
   it("is off until the row is measured, and while `enabled` is false", async () => {

@@ -13,15 +13,11 @@
 // acts only where the finger is at release, whatever its speed. Another
 // finger, or the list taking the touch, puts the row back.
 //
-// `SwipeAction` is that gesture for any row: a pending transfer's _Ignorer_
-// (owner round 2, item 9) uses it with a neutral panel, `do_not_disturb_on`
-// and its label in `onSurface` on `surfaceContainerHigh`, never red.
-//
 // Haptics: expo-haptics has no `GESTURE_THRESHOLD_ACTIVATE` / `_DEACTIVATE`,
 // so the crossing uses `toggleOn` / `toggleOff`, the nearest semantic pair.
 import { motion, space } from "@pocket/tokens";
 import { type ReactNode, useCallback, useRef, useState } from "react";
-import { type LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
+import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import {
   GestureDetector,
   GestureStateManager,
@@ -38,10 +34,9 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { textStyle } from "../fonts";
 import { springFor } from "../motion";
 import { haptic } from "../system/haptics";
-import { Icon, type SymbolName } from "../system/Icon";
+import { Icon } from "../system/Icon";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { cubicBezier, swipeCrossing } from "./detail";
@@ -63,29 +58,16 @@ function crossed(kind: "activate" | "deactivate") {
 }
 
 /**
- * What the swipe uncovers. `delete` (Activity): `delete` in
- * `onSurfaceVariant` on `surfaceContainerHighest`. `neutral`: the icon and
- * its label in `onSurface` on `surfaceContainerHigh`.
- */
-export type SwipePanel =
-  | { tone: "delete" }
-  | { tone: "neutral"; icon: SymbolName; label: string };
-
-const DELETE_PANEL: SwipePanel = { tone: "delete" };
-
-/**
  * A row swiped end to start past the threshold runs `onAction` after its
  * exit. `children` gets `remove`, the same exit then `onAction`, for the
  * row's custom action. `enabled: false` turns the gesture off (offline).
  */
 export function SwipeAction({
   onAction,
-  panel = DELETE_PANEL,
   enabled = true,
   children,
 }: {
   onAction: (restore: () => void) => void;
-  panel?: SwipePanel | null;
   enabled?: boolean;
   children: (remove: () => void) => ReactNode;
 }) {
@@ -207,14 +189,11 @@ export function SwipeAction({
       <GestureDetector gesture={pan}>
         <View style={styles.swiped}>
           <View pointerEvents="none" style={styles.under}>
-            {panel && (
-              <ActionPanel
-                translation={offset}
-                width={width}
-                reducedMotion={reducedMotion}
-                panel={panel}
-              />
-            )}
+            <DeletePanel
+              translation={offset}
+              width={width}
+              reducedMotion={reducedMotion}
+            />
           </View>
           <Animated.View style={moving}>{children(remove)}</Animated.View>
         </View>
@@ -236,17 +215,14 @@ export function SwipeRow({
   );
 }
 
-/** The panel the swipe uncovers: full width, its icon (and label) at the trailing edge. */
-export function ActionPanel({
+function DeletePanel({
   translation,
   width,
   reducedMotion,
-  panel,
 }: {
   translation: SharedValue<number>;
   width: number;
   reducedMotion: boolean;
-  panel: SwipePanel;
 }) {
   const { colors } = useTheme();
   const armed = useSharedValue(0);
@@ -269,34 +245,19 @@ export function ActionPanel({
       ],
     };
   });
-  const neutral = panel.tone === "neutral";
-  const content = neutral ? colors.onSurface : colors.onSurfaceVariant;
   return (
-    // Out of TalkBack (MP-P3): the row's custom action says _Ignorer_ or
-    // _Supprimer_ once; the uncovered panel would be a stray stop.
+    // TalkBack offers _Supprimer_ on the row, once.
     <View
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
       style={[
         styles.panel,
-        {
-          width,
-          backgroundColor: neutral
-            ? colors.surfaceContainerHigh
-            : colors.surfaceContainerHighest,
-        },
+        { width, backgroundColor: colors.surfaceContainerHighest },
       ]}
     >
-      <View style={styles.content}>
-        <Animated.View style={icon}>
-          <Icon name={neutral ? panel.icon : "delete"} color={content} />
-        </Animated.View>
-        {neutral ? (
-          <Text style={[textStyle("labelLarge"), { color: content }]}>
-            {panel.label}
-          </Text>
-        ) : null}
-      </View>
+      <Animated.View style={icon}>
+        <Icon name="delete" color={colors.onSurfaceVariant} />
+      </Animated.View>
     </View>
   );
 }
@@ -313,5 +274,4 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     paddingRight: space[6],
   },
-  content: { flexDirection: "row", alignItems: "center", gap: space[2] },
 });
