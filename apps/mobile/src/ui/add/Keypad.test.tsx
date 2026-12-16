@@ -8,16 +8,17 @@ import { type HostNode, render, type Tree } from "@/test/native-host";
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
+const device = vi.hoisted(() => ({ reduced: false, travel: 0 }));
 vi.mock("../system/useReducedMotion", () => ({
-  useReducedMotion: () => false,
+  useReducedMotion: () => device.reduced,
 }));
 vi.mock("react-native-reanimated", async () => ({
   default: {
     View: (await import("@/test/native-host")).View,
     Text: (await import("@/test/native-host")).Text,
   },
-  useSharedValue: (value: number) => ({ value }),
-  useAnimatedStyle: () => ({}),
+  useSharedValue: () => ({ value: device.travel }),
+  useAnimatedStyle: (read: () => unknown) => read(),
 }));
 vi.mock("../system/PressBase", async () => {
   const { View } = await import("@/test/native-host");
@@ -80,4 +81,24 @@ describe("The keypad's erase key", () => {
     if (!inner) throw new Error("no pressable");
     expect(hidden(tree, inner)).toBe(true);
   });
+});
+
+it("leans only the forward arrow during a press and leaves it still under reduced motion", () => {
+  function glyph(reduced: boolean) {
+    device.reduced = reduced;
+    device.travel = 3;
+    const tree = render(
+      <Keypad
+        onKey={() => {}}
+        onSave={() => {}}
+        saveIcon="arrow_forward"
+        saveLabel="Suivant"
+        bottomInset={0}
+      />,
+    );
+    const save = tree.nodes.find((n) => n.props.testID === "key-save");
+    return tree.nodes.find((n) => n.parent === save?.id)?.style.transform;
+  }
+  expect(glyph(false)).toContainEqual({ translateX: 4 });
+  expect(glyph(true)).toContainEqual({ translateX: 0 });
 });

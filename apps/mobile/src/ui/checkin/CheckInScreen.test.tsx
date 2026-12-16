@@ -185,7 +185,7 @@ vi.mock("../home/HomeRows", async () => {
   };
 });
 vi.mock("../home/store-data", () => ({
-  useStoreData: () => ({ data: null, loading: true, error: null }),
+  useStoreData: () => ({ data: phone(), loading: false, error: null }),
 }));
 vi.mock("../home/writes", () => ({
   writes: {
@@ -204,7 +204,7 @@ vi.mock("@/data/today", async () => {
   };
 });
 vi.mock("../system/snackbar", () => ({ useSnackbar: () => ({ show() {} }) }));
-vi.mock("../system/haptics", () => ({ haptic: () => {} }));
+vi.mock("../system/haptics", () => ({ haptic: vi.fn() }));
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => false,
 }));
@@ -228,7 +228,7 @@ vi.mock("../pocket/MoneyText", async () => {
   };
 });
 
-const { CheckInPage } = await import("./CheckInScreen");
+const { CheckInPage, CheckInScreen } = await import("./CheckInScreen");
 const { balanceStep, checkInView, unplannedRow } = await import(
   "./checkin-model"
 );
@@ -581,4 +581,34 @@ describe("the states", () => {
     expect(byId(tree, "line-row")).toHaveLength(0);
     expect(byId(tree, "checkin-total")).toHaveLength(1);
   });
+});
+
+it("allows retry after failure and confirms and leaves only once for a rapid double tap", async () => {
+  const { router } = await import("expo-router");
+  const { writes } = await import("../home/writes");
+  const { haptic } = await import("../system/haptics");
+  const write = vi.mocked(writes.markCheckInDone);
+  write
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue({ queuedOffline: true });
+  const finish = byId(
+    render(<CheckInScreen week={SUNDAY} />),
+    "checkin-finish",
+  )[0];
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    press(finish);
+    press(finish);
+    await Promise.resolve();
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(haptic).not.toHaveBeenCalled();
+    expect(router.back).not.toHaveBeenCalled();
+    press(finish);
+    await Promise.resolve();
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(haptic).toHaveBeenCalledExactlyOnceWith("confirm");
+    expect(router.back).toHaveBeenCalledTimes(1);
+  } finally {
+    log.mockRestore();
+  }
 });

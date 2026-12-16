@@ -7,8 +7,8 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 319 approved interactions across 18 areas. 62 registered components.
 
-- web — 0 verified, 35 partial, 0 missing, 242 unverified.
-- android — 0 verified, 35 partial, 0 missing, 253 unverified.
+- web — 0 verified, 39 partial, 0 missing, 238 unverified.
+- android — 0 verified, 39 partial, 0 missing, 249 unverified.
 
 ## Outside the backlog
 
@@ -342,13 +342,14 @@ A raised secondary action advances the form
 
 The arrow leans toward the next step on hover and springs into place on release.
 
-- web — custom · unverified · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
-- android — custom · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- web — custom · partial · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>)
+- android — custom · partial · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
 - Reduced — Keep the arrow fixed. Fade to the next step.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — VIRTUAL_KEY
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
+- Gap — Keypad direction implemented. Check remaining placements and release interruption on device.
 
 <a id="interaction-sign-in.next.continue-first-run"></a>
 
@@ -1518,7 +1519,7 @@ Raise the newest digit 8 px into place. Delete lifts it out. A long backspace cl
 - Android feedback — KEYBOARD_TAP / LONG_PRESS
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
-- Gap — Feedback follows the pressed glyph. Separate moving digit layers remain open for caret, font shrinking and text selection review.
+- Gap — Review rapid replacement and grouping boundaries with large text, physical held deletion and spoken feedback.
 
 <a id="interaction-add.keypad.press-backspace"></a>
 
@@ -1537,7 +1538,7 @@ Raise the newest digit 8 px into place. Delete lifts it out. A long backspace cl
 - Android feedback — KEYBOARD_TAP / LONG_PRESS
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
-- Gap — Feedback follows the pressed glyph. Separate moving digit layers remain open for caret, font shrinking and text selection review.
+- Gap — Review rapid replacement and grouping boundaries with large text, physical held deletion and spoken feedback.
 
 <a id="interaction-add.keypad.hold-backspace"></a>
 
@@ -1556,7 +1557,7 @@ Raise the newest digit 8 px into place. Delete lifts it out. A long backspace cl
 - Android feedback — KEYBOARD_TAP / LONG_PRESS
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
-- Gap — Feedback follows the pressed glyph. Separate moving digit layers remain open for caret, font shrinking and text selection review.
+- Gap — Review rapid replacement and grouping boundaries with large text, physical held deletion and spoken feedback.
 
 <a id="interaction-add.paste.accept"></a>
 
@@ -5833,13 +5834,14 @@ Home opens at the amount just reviewed
 
 Draw the acknowledgement as the action completes, then reveal the destination.
 
-- web — custom · unverified · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- web — custom · partial · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — custom · partial · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
 - Reduced — Show the acknowledgement intact, then fade to the destination.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — CONFIRM
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
+- Gap — Immediate exit retained. Review route acknowledgement and speech on device, including retry.
 
 <a id="interaction-check-in.finish.terminer-the-weekly-review"></a>
 
@@ -5851,13 +5853,14 @@ The review is marked complete
 
 Draw the acknowledgement as the action completes, then reveal the destination.
 
-- web — custom · unverified · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
-- android — custom · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
+- web — custom · partial · [button.tsx](<../../../apps/web/src/ui/system/button.tsx>) · [checkin-screen.tsx](<../../../apps/web/src/ui/checkin/checkin-screen.tsx>)
+- android — custom · partial · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [CheckInScreen.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.tsx>)
 - Reduced — Show the acknowledgement intact, then fade to the destination.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — CONFIRM
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [check-in.spec.ts](<../../../apps/web/e2e/check-in.spec.ts>) · [CheckInScreen.test.tsx](<../../../apps/mobile/src/ui/checkin/CheckInScreen.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
+- Gap — Immediate exit retained. Review route acknowledgement and speech on device, including retry.
 
 <a id="sample-close"></a>
 
@@ -5877,13 +5880,14 @@ A closed mark and outcome appear
 
 Draw a closed mark next to the month after confirmation. The outcome appears beneath it.
 
-- web — custom · unverified · [close-table.tsx](<../../../apps/web/src/ui/close/close-table.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
-- android — custom · unverified · [CloseParts.tsx](<../../../apps/mobile/src/ui/close/CloseParts.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
+- web — custom · partial · [close-table.tsx](<../../../apps/web/src/ui/close/close-table.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
+- android — custom · partial · [CloseParts.tsx](<../../../apps/mobile/src/ui/close/CloseParts.tsx>) · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>)
 - Reduced — Fade the final mark in place. Skip the step slide.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — CONFIRM
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>)
+- Gap — Verify mark visibility before immediate navigation, reduced settings and device announcement.
 
 <a id="sample-retry"></a>
 

@@ -49,6 +49,8 @@ export function useSetupNav(step: SetupPhaseStep) {
   const [busy, setBusy] = useState<"continue" | "skip" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const last = useRef<() => void>(() => {});
+  // Retry holds an earlier render’s callback. Guard the write synchronously.
+  const advancing = useRef(false);
 
   const fail = useCallback((failure: unknown) => {
     setError(apiErrorMessage(failure));
@@ -56,7 +58,8 @@ export function useSetupNav(step: SetupPhaseStep) {
 
   const advance = useCallback(
     async (kind: "continue" | "skip", save?: () => Promise<unknown>) => {
-      if (busy) return;
+      if (advancing.current) return;
+      advancing.current = true;
       last.current = () => void advance(kind, save);
       setBusy(kind);
       setError(null);
@@ -70,10 +73,11 @@ export function useSetupNav(step: SetupPhaseStep) {
       } catch (error) {
         fail(error);
       } finally {
+        advancing.current = false;
         setBusy(null);
       }
     },
-    [busy, step, router, run, fail],
+    [step, router, run, fail],
   );
 
   const errorBox = <FormError message={error} onRetry={() => last.current()} />;

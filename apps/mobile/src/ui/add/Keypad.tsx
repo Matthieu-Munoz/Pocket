@@ -63,21 +63,23 @@ export type KeypadProps = {
 // and no reformatting the live amount while a key is being held.
 function KeyFace({
   digitStyle,
+  forward = false,
   reduced,
   children,
   ...props
 }: ComponentProps<typeof PressBase> & {
   digitStyle?: TextStyle;
+  forward?: boolean;
   reduced: boolean;
 }) {
-  const erase = !digitStyle;
+  const direction = digitStyle ? 0 : forward ? 1 : -1;
   const travel = useSharedValue(0);
   const glyph = useAnimatedStyle(() => {
     const progress = reduced ? 0 : travel.value / size.pressDepth;
     return {
       transform: [
-        { translateX: erase ? -motion.offset.change * progress : 0 },
-        { scale: erase ? 1 : 1 - 0.1 * progress },
+        { translateX: direction * motion.offset.change * progress },
+        { scale: direction ? 1 : 1 - 0.1 * progress },
       ],
     };
   });
@@ -87,6 +89,8 @@ function KeyFace({
         <Animated.Text style={[digitStyle, glyph]} allowFontScaling={false}>
           {children}
         </Animated.Text>
+      ) : props.variant === "keySave" && !forward ? (
+        children
       ) : (
         <Animated.View pointerEvents="none" style={glyph}>
           {children}
@@ -192,7 +196,9 @@ export function Keypad({
               </KeyFace>
             </View>
           </View>
-          <PressBase
+          <KeyFace
+            reduced={reduced}
+            forward={saveIcon === "arrow_forward"}
             variant="keySave"
             radius={corner.large}
             stateLayer={theme.colors.onPrimary}
@@ -211,7 +217,7 @@ export function Keypad({
             testID="key-save"
           >
             <Icon name={saveIcon} color={theme.colors.onPrimary} />
-          </PressBase>
+          </KeyFace>
         </View>
       </View>
     </View>

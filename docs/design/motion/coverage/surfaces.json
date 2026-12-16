@@ -526,25 +526,28 @@
   "apps/mobile/src/ui/add/AddScreen.tsx": {
     "decision": "reuse",
     "ids": [
-      "add.open",
-      "add.step.continue",
-      "add.edit.open",
-      "add.expense.save-suggestion",
-      "add.save.explicit",
-      "add.save.offline",
-      "add.save.interrupt",
-      "add.save.failure",
-      "add.validate.continue-with-zero-or-no-amount"
+      "add.keypad.enter-digits-comma-or-double-zero",
+      "add.keypad.press-backspace",
+      "add.keypad.hold-backspace",
+      "add.paste.accept"
     ],
-    "reason": "Preserve current modal and step motion, including Android native editing. Keep the validation fade within the helper slot. Only successful writes close the form. Undo, offline notice and silence retain their shipped branches.",
-    "evidence": "Quick Add Playwright covered invalid entry, cancellation, draft, suggestion, save, offline failure, retry and Undo. Android AddScreen tests and emulator entry, back and dark 150 percent captures were reviewed. On-device save and haptics remain open.",
+    "reason": "Move the accepted suffix in a decorative layer. Retain the native draft, focus and accessible text. Paste and prefill bypass travel. Reduced motion fades.",
+    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
     "area": "add",
-    "digest": "25347e4bf906e8b09c7d37f00e48d46ff95321f6664c30efd25dcf619647e2e1"
+    "digest": "61f3ee6cd037f3fc6d3e0f59353a81b5c0e45b4d2dc263bb470c41d314081529"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "add.keypad.enter-digits-comma-or-double-zero",
+      "add.keypad.press-backspace",
+      "add.keypad.hold-backspace",
+      "add.paste.accept"
+    ],
+    "reason": "Move the accepted suffix in a decorative layer. Retain the native draft, focus and accessible text. Paste and prefill bypass travel. Reduced motion fades.",
+    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
     "area": "add",
-    "digest": "fa33e60b3d8f8377501c2509f675a7e94e54a6b6b3a94141b1b69c81eed20a80",
-    "baseline": true
+    "digest": "8a661a0e43e0a59faf3468d1a014e43bbf10380c488e51170114d554f874e02a"
   },
   "apps/mobile/src/ui/add/EmojiSheet.tsx": {
     "area": "add",
@@ -552,16 +555,18 @@
     "baseline": true
   },
   "apps/mobile/src/ui/add/Keypad.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
+      "controls.next.continue-or-move-forward",
+      "add.step.continue",
       "add.keypad.enter-digits-comma-or-double-zero",
       "add.keypad.press-backspace",
       "add.keypad.hold-backspace"
     ],
-    "reason": "Animate the original text directly. Avoid rounding its position twice through an extra layer. Keep erase, press feedback and TalkBack actions intact.",
-    "evidence": "Resting captures exposed a one physical pixel change. New parent test failed before the correction. 37 keypad and Add tests passed. Repeat release capture pending.",
+    "reason": "Keep key targets and hold semantics, with directional feedback on the forward key. No extra haptic.",
+    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
     "area": "add",
-    "digest": "dda17abe7e9059d0d7c13e1d36f317a4a7747e21f241ee597059320203647dc7"
+    "digest": "fefea283753b3d7a3196a40c6a03b6ff5a2f2ace90155cd7493fad0b9e16522b"
   },
   "apps/mobile/src/ui/add/OptionsRow.tsx": {
     "area": "add",
@@ -665,19 +670,31 @@
     "baseline": true
   },
   "apps/mobile/src/ui/checkin/CheckInScreen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "check-in.finish.terminer-the-weekly-review",
+      "controls.retry.retry-a-failed-request"
+    ],
+    "reason": "Guard confirmation synchronously until failure or exit. Keep immediate navigation in both modes.",
+    "evidence": "Check-in duplicate submission reproduced then covered in both suites. Hardware and spoken review pending.",
     "area": "check-in",
-    "digest": "f1d58c977bb9deb3faa7e45b15ef5115234ea66b481c121a9b8efaf0cca3f8d1",
-    "baseline": true
+    "digest": "71f1c4bdad08f03fcbc94cfe932ed0c3423074b7e4b0653d3a52ce8c4bceb9b8"
   },
   "apps/mobile/src/ui/close/CloseParts.tsx": {
+    "decision": "reuse",
+    "ids": ["close.close.cloturer-the-budget-month"],
+    "reason": "Reveal the existing mark after local success, with reduced fade and no navigation delay or extra haptic.",
+    "evidence": "Close, setup and check-in passed 165 web and 261 mobile tests and both typechecks. Offline references reviewed in both modes. Physical and screen reader evidence pending.",
     "area": "close",
-    "digest": "8511128b231bfe02eea758b7ae67cad4dbfecd7f168e359d47e9de996979dbd2",
-    "baseline": true
+    "digest": "69d98315e296d885b7c6ae05b415ffa35922783977b8b44731bce61e8e6b5a7c"
   },
   "apps/mobile/src/ui/close/CloseScreen.tsx": {
+    "decision": "reuse",
+    "ids": ["close.close.cloturer-the-budget-month"],
+    "reason": "Reveal the existing mark after local success, with reduced fade and no navigation delay or extra haptic.",
+    "evidence": "Close, setup and check-in passed 165 web and 261 mobile tests and both typechecks. Offline references reviewed in both modes. Physical and screen reader evidence pending.",
     "area": "close",
-    "digest": "60ae543ca1d9c3490c441c36533fe644f0645d03c5ac6efa845a23d5f2535e86",
-    "baseline": true
+    "digest": "44442ff96d77af58e1e4cc5328e49bfb4605c3520d8a18eb5ecef67f7d7c3a55"
   },
   "apps/mobile/src/ui/emoji/Emoji.tsx": {
     "area": "controls",
@@ -984,9 +1001,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/setup/frame.tsx": {
+    "decision": "reuse",
+    "ids": ["setup.finish.commencer", "controls.retry.retry-a-failed-request"],
+    "reason": "Share the synchronous guard with earlier retry callbacks, release on failure and preserve the original route and announcement.",
+    "evidence": "Setup overlapping retry reproduced and tested in both suites. Screen reader and physical checks pending.",
     "area": "setup",
-    "digest": "ebed3d1555425c7f6434d8dc8edbb90744c8b0ac06451e654d96c891bfab8160",
-    "baseline": true
+    "digest": "d525d7a5f5a97343a7b5050193a2f72ea13127e5dd339ba235b108e5df727da2"
   },
   "apps/mobile/src/ui/setup/steps/AccountsStep.tsx": {
     "area": "accounts",
@@ -1658,9 +1678,12 @@
     "baseline": true
   },
   "apps/web/src/app/setup/steps/step-frame.tsx": {
+    "decision": "reuse",
+    "ids": ["setup.finish.commencer", "controls.retry.retry-a-failed-request"],
+    "reason": "Share the synchronous guard with earlier retry callbacks, release on failure and preserve the original route and announcement.",
+    "evidence": "Setup overlapping retry reproduced and tested in both suites. Screen reader and physical checks pending.",
     "area": "setup",
-    "digest": "68eb410547debdc93115adcf3831e116364ffa7933825bdfc98264d2dc278ee9",
-    "baseline": true
+    "digest": "8a242bf9afd61dfbc5e05fb1a0159bdbaf3e8b9afe4fa37e543c1d5742ae5600"
   },
   "apps/web/src/app/streamed-pages.tsx": {
     "area": "controls",
@@ -1853,20 +1876,15 @@
   "apps/web/src/ui/add/add-screen.tsx": {
     "decision": "reuse",
     "ids": [
-      "add.open",
-      "add.step.continue",
-      "add.edit.open",
-      "add.expense.save-suggestion",
-      "add.save.explicit",
-      "add.save.offline",
-      "add.save.interrupt",
-      "add.save.failure",
-      "add.validate.continue-with-zero-or-no-amount"
+      "add.keypad.enter-digits-comma-or-double-zero",
+      "add.keypad.press-backspace",
+      "add.keypad.hold-backspace",
+      "add.paste.accept"
     ],
-    "reason": "Preserve current modal and step motion, including Android native editing. Keep the validation fade within the helper slot. Only successful writes close the form. Undo, offline notice and silence retain their shipped branches.",
-    "evidence": "Quick Add Playwright covered invalid entry, cancellation, draft, suggestion, save, offline failure, retry and Undo. Android AddScreen tests and emulator entry, back and dark 150 percent captures were reviewed. On-device save and haptics remain open.",
+    "reason": "Move the accepted suffix in a decorative layer. Retain the native draft, focus and accessible text. Paste and prefill bypass travel. Reduced motion fades.",
+    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
     "area": "add",
-    "digest": "d68b277ed6c79ee2c183b9b3247e4b757207ca38ff712329628420b9c89dbbb4"
+    "digest": "462b956c142d57000a362fa58ef6621ff6b80c351964b3a073d119d17ed04da0"
   },
   "apps/web/src/ui/add/emoji-picker.tsx": {
     "area": "add",
@@ -1874,16 +1892,18 @@
     "baseline": true
   },
   "apps/web/src/ui/add/keypad.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
+      "controls.next.continue-or-move-forward",
+      "add.step.continue",
       "add.keypad.enter-digits-comma-or-double-zero",
       "add.keypad.press-backspace",
       "add.keypad.hold-backspace"
     ],
-    "reason": "Touch escape uses the painted stationary hit area, including the depth extension. Keep cancellation, long hold and caret rules.",
-    "evidence": "Playwright held one pixel inside the moving key and verified clear, cancellation and draft accuracy.",
+    "reason": "Keep key targets and hold semantics, with directional feedback on the forward key. No extra haptic.",
+    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
     "area": "add",
-    "digest": "70062011d31da069b36f0faca8d253da0956cc397c1c991dedf6fc2f85cc5d2d"
+    "digest": "80d254dfdade91c4d77f76b012fa36243144996126a34a98acd32d536fd1f2d4"
   },
   "apps/web/src/ui/add/line-picker.tsx": {
     "area": "add",
@@ -1995,9 +2015,15 @@
     "baseline": true
   },
   "apps/web/src/ui/checkin/checkin-screen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "check-in.finish.terminer-the-weekly-review",
+      "controls.retry.retry-a-failed-request"
+    ],
+    "reason": "Guard confirmation synchronously until failure or exit. Keep immediate navigation in both modes.",
+    "evidence": "Check-in duplicate submission reproduced then covered in both suites. Hardware and spoken review pending.",
     "area": "check-in",
-    "digest": "b0a0c8bf1c60c6588eb405898dd9984883a96c2845f81ccf2d7edd644ab8b1fc",
-    "baseline": true
+    "digest": "e2f9a27603e1cd88b5c59e4109324e9f16f828677820f8c79ee5519f89bd5280"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "extend",
@@ -2009,9 +2035,12 @@
     "legacy": ["animation-delay:2s"]
   },
   "apps/web/src/ui/close/close-screen.tsx": {
+    "decision": "reuse",
+    "ids": ["close.close.cloturer-the-budget-month"],
+    "reason": "Reveal the existing mark after local success, with reduced fade and no navigation delay or extra haptic.",
+    "evidence": "Close, setup and check-in passed 165 web and 261 mobile tests and both typechecks. Offline references reviewed in both modes. Physical and screen reader evidence pending.",
     "area": "close",
-    "digest": "44b183259868fb953c01fead1e8194358faa64da3ac090d39ff28bb27a65045b",
-    "baseline": true
+    "digest": "604e0069c18a9cb00e738d3396371c487aa9020338562ededae2a6bec2d535bc"
   },
   "apps/web/src/ui/close/close-table.tsx": {
     "area": "close",
@@ -2565,5 +2594,39 @@
     "evidence": "219 web and 533 Android tests passed, including progress retargeting, snap, reduced motion and semantic value tests.",
     "area": "controls",
     "digest": "4538fc17ffe2c1929fc94110f61fe29ab1c9b67d357de412f5645478192ef586"
+  },
+  "apps/web/src/ui/close/close-screen.module.css": {
+    "decision": "reuse",
+    "ids": ["close.close.cloturer-the-budget-month"],
+    "reason": "Reveal the existing mark after local success, with reduced fade and no navigation delay or extra haptic.",
+    "evidence": "Close, setup and check-in passed 165 web and 261 mobile tests and both typechecks. Offline references reviewed in both modes. Physical and screen reader evidence pending.",
+    "area": "close",
+    "digest": "6298fd3acf01103671480982f26f22d5eb9d4d00e406930c8efb60604c3b6d3a"
+  },
+  "apps/web/src/ui/add/amount-motion.module.css": {
+    "decision": "reuse",
+    "ids": [
+      "add.keypad.enter-digits-comma-or-double-zero",
+      "add.keypad.press-backspace",
+      "add.keypad.hold-backspace",
+      "add.paste.accept"
+    ],
+    "reason": "Move the accepted suffix in a decorative layer. Retain the native draft, focus and accessible text. Paste and prefill bypass travel. Reduced motion fades.",
+    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
+    "area": "add",
+    "digest": "4e66eabecabadf078050df41139074daa25666b6a9456f730241f9d3773d49dd"
+  },
+  "apps/web/src/ui/add/amount-motion.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "add.keypad.enter-digits-comma-or-double-zero",
+      "add.keypad.press-backspace",
+      "add.keypad.hold-backspace",
+      "add.paste.accept"
+    ],
+    "reason": "Move the accepted suffix in a decorative layer. Retain the native draft, focus and accessible text. Paste and prefill bypass travel. Reduced motion fades.",
+    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
+    "area": "add",
+    "digest": "8e1e1d655a2d21ecbfea7a92051c319e732525a55cc8d3cdcc8377d03e35ae96"
   }
 }

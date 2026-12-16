@@ -78,6 +78,7 @@ import {
   readAddAmount,
   typeAmount,
 } from "./amount";
+import { AmountLayer, amountEdit, figureClass } from "./amount-motion";
 import {
   type AddDraft,
   type AddErrors,
@@ -302,7 +303,9 @@ function AddForm({
         draft.tags.length > 0);
   useLeaveGuard(dirty);
 
+  const [ink, setInk] = useState<ReturnType<typeof amountEdit>>(null);
   const goTo = (next: Step) => {
+    setInk(null);
     setStepDir(next === "what" ? "forward" : "back");
     setStep(next);
   };
@@ -425,9 +428,10 @@ function AddForm({
     return m === "transfer" ? [] : frozen.likely[m];
   };
 
-  const onAmountText = (text: string) => {
+  const onAmountText = (text: string, inputType: string) => {
     const step = typeAmount(text);
     if ("raw" in step) {
+      setInk(amountEdit(draft.amountText, step.raw, inputType));
       update(setAmountText(draft, step.raw));
       return;
     }
@@ -436,8 +440,10 @@ function AddForm({
 
   const onKey = (key: Key) => {
     const step = pressKey(draft.amountText, key);
-    if ("raw" in step) update(setAmountText(draft, step.raw));
-    else refused(step.reject);
+    if ("raw" in step) {
+      setInk(amountEdit(draft.amountText, step.raw));
+      update(setAmountText(draft, step.raw));
+    } else refused(step.reject);
   };
 
   const refused = (why: "max" | "format") => {
@@ -655,7 +661,7 @@ function AddForm({
       </label>
       {/* Under 390px a long amount steps down to fit, never cut. */}
       <span
-        className="flex max-[24.375rem]:max-w-full items-baseline justify-center gap-2"
+        className="relative flex max-[24.375rem]:max-w-full items-baseline justify-center gap-2"
         style={{ "--amount-chars": amountChars } as CSSProperties}
       >
         <input
@@ -679,7 +685,24 @@ function AddForm({
           aria-describedby={
             amountError ? `${fieldId("amount")}-error` : undefined
           }
-          onChange={(event) => onAmountText(event.target.value)}
+          onChange={(event) => {
+            const field = event.currentTarget;
+            const input = event.nativeEvent as InputEvent;
+            onAmountText(
+              field.value,
+              !input.isComposing && field.selectionStart === field.value.length
+                ? (input.inputType ?? "")
+                : "",
+            );
+          }}
+          onPointerDown={() => setInk(null)}
+          onSelect={(event) => {
+            if (
+              event.currentTarget.selectionStart !==
+              event.currentTarget.selectionEnd
+            )
+              setInk(null);
+          }}
           onKeyDown={(event) => {
             // Enter: on to _C’était quoi ?_; it saves where there is
             // nothing to answer there (a transfer, an edit, a known line).
@@ -690,18 +713,28 @@ function AddForm({
           }}
           size={amountChars}
           className={cx(
-            "min-w-[1ch] max-w-full bg-transparent text-end text-amount-entry max-[24.375rem]:text-[length:min(var(--text-amount-entry),calc((100vw-3rem)/((var(--amount-chars)+2)*0.62)))] text-on-surface caret-primary outline-none [field-sizing:content]",
-            "[font-variation-settings:var(--text-amount-entry--font-variation-settings)] tabular",
+            "min-w-[1ch] max-w-full bg-transparent text-end text-on-surface caret-primary outline-none [field-sizing:content] tabular",
+            figureClass,
+            ink && !ink.leaving && "[-webkit-text-fill-color:transparent]",
             "placeholder:text-pencil placeholder:[font-variation-settings:var(--pencil-amount-entry-font-variation-settings)]",
             "rounded-small focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary",
           )}
         />
         <span
           aria-hidden
-          className="text-amount-entry max-[24.375rem]:text-[length:min(var(--text-amount-entry),calc((100vw-3rem)/((var(--amount-chars)+2)*0.62)))] text-on-surface-variant [font-variation-settings:var(--text-amount-entry--font-variation-settings)]"
+          className={cx(figureClass, "text-on-surface-variant")}
         >
           €
         </span>
+        {ink && (
+          <AmountLayer
+            key={draft.amountText}
+            edit={ink}
+            finish={() =>
+              setInk((current) => (current === ink ? null : current))
+            }
+          />
+        )}
       </span>
       <p
         ref={messageRef}

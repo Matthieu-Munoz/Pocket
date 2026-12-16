@@ -37,9 +37,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Keypad direction implemented. Check remaining placements and release interruption on device."
   },
   {
     "id": "controls.pending.submit-a-slow-request",

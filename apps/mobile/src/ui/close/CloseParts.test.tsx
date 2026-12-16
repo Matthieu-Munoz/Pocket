@@ -6,7 +6,7 @@
 // width: on a 360dp screen at 200 % Android once broke _Dép/ense/s_.
 
 import type { Id, LineKind } from "@pocket/shared";
-import { type } from "@pocket/tokens";
+import { size, type } from "@pocket/tokens";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
 import type { CloseLinesView } from "./close-model";
@@ -14,7 +14,8 @@ import type { CloseLinesView } from "./close-model";
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
-vi.mock("react-native-reanimated", () => ({
+vi.mock("react-native-reanimated", async () => ({
+  default: { View: (await import("@/test/native-host")).View },
   ReduceMotion: { Never: "never" },
   withSpring: (value: unknown) => value,
 }));
@@ -329,6 +330,37 @@ describe("step 2's rows, Hors plan and the equation (C3)", () => {
 describe("the bar's title at font scale 2", () => {
   beforeEach(() => {
     device.fontScale = 2;
+  });
+
+  it("reveals the confirmed mark inside its fixed slot, fading only when reduced", () => {
+    function mark(done: boolean, reduced: boolean) {
+      const tree = render(
+        <CloseBarTitle
+          title="Novembre"
+          subtitle=""
+          spoken="Clôture"
+          done={done}
+          reduced={reduced}
+        />,
+      );
+      return tree.nodes.find((n) => n.props.testID === "close-mark");
+    }
+    expect(mark(false, false)).toBeUndefined();
+    const enter = (reduced: boolean) => {
+      const node = mark(true, reduced);
+      const entering = node?.props.entering;
+      if (typeof entering !== "function")
+        throw new Error("Missing close confirmation");
+      return entering();
+    };
+    expect(enter(false)).toMatchObject({
+      initialValues: { width: 0 },
+      animations: { width: size.iconInline },
+    });
+    expect(enter(true)).toEqual({
+      initialValues: { opacity: 0 },
+      animations: { opacity: 1 },
+    });
   });
 
   it("wraps to two lines, never cut on the first", () => {

@@ -11,7 +11,7 @@ import type {
   EntryAnimationsValues,
   SharedValue,
 } from "react-native-reanimated";
-import { ReduceMotion, withSpring } from "react-native-reanimated";
+import Animated, { ReduceMotion, withSpring } from "react-native-reanimated";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { OverTag } from "../home/Overspend";
@@ -41,12 +41,14 @@ export function CloseBarTitle({
   subtitle,
   spoken,
   done = false,
+  reduced = false,
 }: {
   title: string;
   subtitle: string;
   spoken: string;
   /** Closed: `task_alt` after the month's name. */
   done?: boolean;
+  reduced?: boolean;
 }) {
   const { colors } = useTheme();
   return (
@@ -70,11 +72,19 @@ export function CloseBarTitle({
           {title}
         </Text>
         {done ? (
-          <Icon
-            name="task_alt"
-            size={size.iconInline}
-            color={colors.onSurface}
-          />
+          <View style={styles.markSlot}>
+            <Animated.View
+              testID="close-mark"
+              entering={reduced ? fadeMark : drawMark}
+              style={styles.mark}
+            >
+              <Icon
+                name="task_alt"
+                size={size.iconInline}
+                color={colors.onSurface}
+              />
+            </Animated.View>
+          </View>
         ) : null}
       </View>
       <Text
@@ -617,6 +627,24 @@ const SPATIAL = springFor(motion.expressive.spatialDefault);
 const EFFECTS = springFor(motion.expressive.effectsDefault);
 const REDUCED_EFFECTS = { ...EFFECTS, reduceMotion: ReduceMotion.Never };
 
+// Only the inner clip changes width. Keep the title and glyph at their
+// final sizes throughout the existing pause after a successful close.
+function drawMark() {
+  "worklet";
+  return {
+    initialValues: { width: 0 },
+    animations: { width: withSpring(size.iconInline, SPATIAL) },
+  };
+}
+
+function fadeMark() {
+  "worklet";
+  return {
+    initialValues: { opacity: 0 },
+    animations: { opacity: withSpring(1, REDUCED_EFFECTS) },
+  };
+}
+
 /**
  * Shared axis X between the steps (month-close.md § Motion): forward comes
  * in from the right, back from the left, fading. `direction` is +1 / −1 for
@@ -651,6 +679,8 @@ const styles = StyleSheet.create({
   barTitle: { flex: 1, justifyContent: "center" },
   barTitleRow: { flexDirection: "row", alignItems: "center", gap: space[1] },
   barTitleText: { flexShrink: 1 },
+  markSlot: { width: size.iconInline, height: size.iconInline },
+  mark: { overflow: "hidden" },
   lines: { gap: space[1] },
   kindHeader: { gap: space[1], paddingTop: space[4], paddingBottom: space[1] },
   row: {

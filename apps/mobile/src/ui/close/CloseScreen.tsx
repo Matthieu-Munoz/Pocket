@@ -448,6 +448,7 @@ function CloseFlow({
             subtitle={stepText(index, steps.length)}
             spoken={spoken}
             done={done}
+            reduced={reduced}
           />
         }
       >

@@ -105,9 +105,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Verify mark visibility before immediate navigation, reduced settings and device announcement."
   },
   {
     "id": "close.detail.view-changes-after-closing",

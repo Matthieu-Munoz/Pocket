@@ -53,6 +53,7 @@ import {
   summaryTitle,
 } from "./close-copy";
 import { CloseLoading } from "./close-loading";
+import styles from "./close-screen.module.css";
 import { CloseTable } from "./close-table";
 import {
   type CloseData,
@@ -217,7 +218,13 @@ function NextStep({ onClick }: { onClick: () => void }) {
  * offline it is disabled, _Disponible en ligne_. After the close: the
  * snackbar, then Home.
  */
-export function CloseScreen({ data }: { data: OpenData }) {
+export function CloseScreen({
+  data,
+  onClosed,
+}: {
+  data: OpenData;
+  onClosed?: (id: Id) => void;
+}) {
   const { month, preview } = data;
   const router = useRouter();
   const snackbar = useSnackbar();
@@ -329,6 +336,7 @@ export function CloseScreen({ data }: { data: OpenData }) {
         month,
         body: { leftoverChoice },
       });
+      onClosed?.(result.close.id);
       snackbar.show(
         closeSnackbar(month, result.pendingTransfer?.amount ?? null),
       );
@@ -690,7 +698,13 @@ function DueSection({
  * item reads _Rouvre d’abord décembre._ and leads there), the late-change
  * note first, _Reste du mois_ with where it went, then the table.
  */
-export function ClosedSummary({ data }: { data: ClosedData }) {
+export function ClosedSummary({
+  data,
+  confirmedId,
+}: {
+  data: ClosedData;
+  confirmedId?: Id;
+}) {
   const { month, close } = data;
   const snackbar = useSnackbar();
   const run = useRun();
@@ -765,7 +779,14 @@ export function ClosedSummary({ data }: { data: ClosedData }) {
           title={
             <>
               {summaryTitle(month)}
-              <Icon name="task_alt" filled className="text-on-surface" />
+              <Icon
+                name="task_alt"
+                filled
+                className={cx(
+                  "text-on-surface",
+                  confirmedId === close.id && styles.closedMark,
+                )}
+              />
             </>
           }
           sub={closedOnText(close)}
@@ -876,6 +897,9 @@ function CloseSyncNote({
  * is open. A month before the first goes to the app's not-found page.
  */
 export function CloseRoute({ month }: { month: MonthKey }) {
+  // The store swaps the steps for the summary before navigation. Only the
+  // matching command result can animate that mark, never a sync or revisit.
+  const [confirmedId, setConfirmedId] = useState<Id>();
   const today = useToday();
   const bundle = useMonthsBundle(
     (s) => closeBundle(s, { today, month }),
@@ -894,8 +918,8 @@ export function CloseRoute({ month }: { month: MonthKey }) {
     case "closeFirst":
       return <CloseBlocked {...closeFirstProps(data.month, data.first)} />;
     case "open":
-      return <CloseScreen data={data} />;
+      return <CloseScreen data={data} onClosed={setConfirmedId} />;
     case "closed":
-      return <ClosedSummary data={data} />;
+      return <ClosedSummary data={data} confirmedId={confirmedId} />;
   }
 }

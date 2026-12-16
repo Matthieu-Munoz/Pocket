@@ -90,9 +90,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Immediate exit retained. Review route acknowledgement and speech on device, including retry."
   },
   {
     "id": "check-in.detail.close-or-leave-the-review",
