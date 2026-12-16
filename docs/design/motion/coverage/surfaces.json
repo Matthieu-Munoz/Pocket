@@ -545,10 +545,10 @@
       "add.keypad.press-backspace",
       "add.keypad.hold-backspace"
     ],
-    "reason": "Keep the live number and caret intact. React at the active glyph using key travel. Cancel web holds on blur, hidden tab, unmount and touch escape. Keep native clear semantics.",
-    "evidence": "204 amount, draft and keypad tests passed. Home Playwright reproduced a late clear on blur before the fix and passed afterward.",
+    "reason": "Animate the original text directly. Avoid rounding its position twice through an extra layer. Keep erase, press feedback and TalkBack actions intact.",
+    "evidence": "Resting captures exposed a one physical pixel change. New parent test failed before the correction. 37 keypad and Add tests passed. Repeat release capture pending.",
     "area": "add",
-    "digest": "eb940f04909950201818d2f0c140e5b89561ba72fe3afc529dffcd07fafc8aaf"
+    "digest": "dda17abe7e9059d0d7c13e1d36f317a4a7747e21f241ee597059320203647dc7"
   },
   "apps/mobile/src/ui/add/OptionsRow.tsx": {
     "area": "add",

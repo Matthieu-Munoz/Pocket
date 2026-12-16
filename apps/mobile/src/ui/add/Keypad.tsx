@@ -10,7 +10,7 @@ import type { ComponentProps } from "react";
 import {
   type LayoutChangeEvent,
   StyleSheet,
-  Text,
+  type TextStyle,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -62,11 +62,15 @@ export type KeypadProps = {
 // The glyph follows the accepted press. No parallel timer or mutation,
 // and no reformatting the live amount while a key is being held.
 function KeyFace({
-  erase,
+  digitStyle,
   reduced,
   children,
   ...props
-}: ComponentProps<typeof PressBase> & { erase?: boolean; reduced: boolean }) {
+}: ComponentProps<typeof PressBase> & {
+  digitStyle?: TextStyle;
+  reduced: boolean;
+}) {
+  const erase = !digitStyle;
   const travel = useSharedValue(0);
   const glyph = useAnimatedStyle(() => {
     const progress = reduced ? 0 : travel.value / size.pressDepth;
@@ -79,9 +83,15 @@ function KeyFace({
   });
   return (
     <PressBase {...props} faceTravel={travel}>
-      <Animated.View pointerEvents="none" style={glyph}>
-        {children}
-      </Animated.View>
+      {digitStyle ? (
+        <Animated.Text style={[digitStyle, glyph]} allowFontScaling={false}>
+          {children}
+        </Animated.Text>
+      ) : (
+        <Animated.View pointerEvents="none" style={glyph}>
+          {children}
+        </Animated.View>
+      )}
     </PressBase>
   );
 }
@@ -133,6 +143,7 @@ export function Keypad({
               {row.map((key) => (
                 <KeyFace
                   reduced={reduced}
+                  digitStyle={keyText}
                   key={key}
                   variant="key"
                   radius={corner.large}
@@ -143,9 +154,7 @@ export function Keypad({
                   objectStyle={keyFace}
                   testID={`key-${key}`}
                 >
-                  <Text style={keyText} allowFontScaling={false}>
-                    {key}
-                  </Text>
+                  {key}
                 </KeyFace>
               ))}
             </View>
@@ -169,7 +178,6 @@ export function Keypad({
             {/* The pressable inside is no second, nameless node (the 7c walk). */}
             <View importantForAccessibility="no-hide-descendants">
               <KeyFace
-                erase
                 reduced={reduced}
                 variant="key"
                 radius={corner.large}

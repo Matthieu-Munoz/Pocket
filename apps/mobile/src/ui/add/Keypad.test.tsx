@@ -12,7 +12,10 @@ vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => false,
 }));
 vi.mock("react-native-reanimated", async () => ({
-  default: { View: (await import("@/test/native-host")).View },
+  default: {
+    View: (await import("@/test/native-host")).View,
+    Text: (await import("@/test/native-host")).Text,
+  },
   useSharedValue: (value: number) => ({ value }),
   useAnimatedStyle: () => ({}),
 }));
@@ -59,6 +62,12 @@ describe("The keypad's erase key", () => {
       n.props.accessible === true && n.props.accessibilityLabel === "Effacer",
   );
   const inner = tree.nodes.find((n) => n.props.testID === "key-back");
+
+  it("keeps a digit directly on the face so resting text rounds only once", () => {
+    const digit = tree.nodes.find((n) => n.type === "Text" && n.text === "4");
+    const parent = tree.nodes.find((n) => n.id === digit?.parent);
+    expect(parent?.props.testID).toBe("key-4");
+  });
 
   it("is one node, named, with Tout effacer", () => {
     if (!outer) throw new Error("no erase key");
