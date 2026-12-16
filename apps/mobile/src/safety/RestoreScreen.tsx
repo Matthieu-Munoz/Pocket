@@ -4,6 +4,7 @@
 // mots), then _Restaurer_: _Restauration… 42 %_ with a determinate bar and
 // nothing to tap (no `close`, and back, the key or the gesture, held), then
 // Home with the backup's budget. `close` goes back with nothing changed.
+
 import { resolveWord, wordEntryErrors, wordLabel } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router, usePreventRemove } from "expo-router";
@@ -20,6 +21,7 @@ import { FormError } from "@/ui/plan/FormError";
 import { SettingsBlock, SettingsRow } from "@/ui/settings/SettingsBlock";
 import { BottomBar } from "@/ui/system/BottomBar";
 import { Button } from "@/ui/system/Button";
+import { ProgressFill } from "@/ui/system/ProgressFill";
 import { Screen, ScreenScrollView } from "@/ui/system/Screen";
 import { TextField } from "@/ui/system/TextField";
 import { useTheme } from "@/ui/theme";
@@ -254,12 +256,7 @@ function RestoreProgress({ fraction }: { fraction: number }) {
           { backgroundColor: colors.surfaceContainerHighest },
         ]}
       >
-        <View
-          style={[
-            styles.bar,
-            { width: `${now}%`, backgroundColor: colors.primary },
-          ]}
-        />
+        <ProgressFill percent={now} color={colors.primary} />
       </View>
     </View>
   );
@@ -271,5 +268,4 @@ const styles = StyleSheet.create({
   step: { gap: space[3] },
   progress: { gap: space[3], paddingVertical: space[2] },
   track: { height: space[1], borderRadius: space[1], overflow: "hidden" },
-  bar: { height: "100%" },
 });

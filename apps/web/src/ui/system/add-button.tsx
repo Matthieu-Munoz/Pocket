@@ -107,7 +107,9 @@ export function AddButton({
       <span
         aria-hidden
         className={cx(
-          "pointer-events-none motion-safe:transition-[translate] motion-safe:duration-(--duration-standard-spatial-fast) motion-safe:ease-(--easing-standard-spatial-fast) motion-safe:group-active/add:-translate-y-press-depth motion-safe:group-[.press-down]/add:-translate-y-press-depth absolute inset-x-[6%] -top-3 h-2 rounded-full",
+          "pointer-events-none absolute inset-x-[6%] -top-3 h-2 rounded-full",
+          !flat &&
+            "motion-safe:transition-[translate] motion-safe:duration-(--duration-standard-spatial-fast) motion-safe:ease-(--easing-standard-spatial-fast) motion-safe:group-active/add:-translate-y-press-depth motion-safe:group-[.press-down]/add:-translate-y-press-depth",
           fab ? "-rotate-4" : "-rotate-1",
           flat ? "bg-on-surface/12" : "bg-hero-swipe",
         )}
@@ -115,7 +117,11 @@ export function AddButton({
       <Icon
         name="add"
         weight="navigation"
-        className="motion-safe:rotate-0 motion-safe:transition-[rotate] motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-(--easing-spatial-fast) motion-safe:group-active/add:rotate-12 motion-safe:group-[.press-down]/add:rotate-12"
+        className={
+          flat
+            ? undefined
+            : "motion-safe:rotate-0 motion-safe:transition-[rotate] motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-(--easing-spatial-fast) motion-safe:group-active/add:rotate-12 motion-safe:group-[.press-down]/add:rotate-12"
+        }
       />
       {fab && extended ? (
         // The label folds away with the width (spatial-default) and fades

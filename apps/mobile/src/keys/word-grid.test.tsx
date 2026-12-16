@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@/test/native-host";
 
+vi.mock("@/ui/system/ProgressFill", () => ({ ProgressFill: () => null }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );

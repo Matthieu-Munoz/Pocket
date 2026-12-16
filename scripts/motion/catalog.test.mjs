@@ -99,3 +99,9 @@ test("context links to the affected component or screen rather than unrelated sa
   assert.deepEqual(detail.components, ["TransactionRow"]);
   assert(!detail.owners.android.some((path) => path.includes("AccountRow")));
 });
+test("month calculation uses the large loader and keeps Compose ownership", () => {
+  const row = resolve(load(), "close.loading");
+  assert.equal(row.preview, "loader");
+  assert.equal(row.android, "native");
+  assert(row.owners.web.includes("apps/web/src/ui/close/close-loading.tsx"));
+});

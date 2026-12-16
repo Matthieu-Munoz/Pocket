@@ -6,6 +6,7 @@
 // it runs: back, the key or the gesture, does nothing until it is done or
 // has failed (the 7c walk: back left mid-upload, then its end pulled the
 // person onto the new words from wherever they had gone).
+
 import { space } from "@pocket/tokens";
 import { useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -19,6 +20,7 @@ import {
 import { Page, Para } from "@/keys/parts";
 import { textStyle } from "@/ui/fonts";
 import { Button } from "@/ui/system/Button";
+import { ProgressFill } from "@/ui/system/ProgressFill";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useTheme } from "@/ui/theme";
 import { appNav } from "./app-nav";
@@ -111,12 +113,7 @@ export function UploadScreen() {
             { backgroundColor: colors.surfaceContainerHighest },
           ]}
         >
-          <View
-            style={[
-              styles.bar,
-              { width: `${width}%`, backgroundColor: colors.primary },
-            ]}
-          />
+          <ProgressFill percent={width} color={colors.primary} />
         </View>
       </View>
       {failed ? <Para live>{C.failed}</Para> : null}
@@ -127,5 +124,4 @@ export function UploadScreen() {
 const styles = StyleSheet.create({
   progress: { gap: space[3] },
   track: { height: space[1], borderRadius: space[1], overflow: "hidden" },
-  bar: { height: "100%" },
 });

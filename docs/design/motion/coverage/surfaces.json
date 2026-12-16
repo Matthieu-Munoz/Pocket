@@ -245,9 +245,12 @@
     "baseline": true
   },
   "apps/mobile/src/keys/parts.tsx": {
+    "decision": "extend",
+    "ids": ["devices.progress.wait-for-initial-synchronization"],
+    "reason": "Interpolate only reported progress with the non-overshooting standard spring. Keep actual values, callbacks and native ownership.",
+    "evidence": "219 web and 533 Android tests passed, including progress retargeting, snap, reduced motion and semantic value tests.",
     "area": "devices",
-    "digest": "7589af1c321b5af8c2925b5599d59f904d9e8a98e1ee0e834c8cc1a37abc1899",
-    "baseline": true
+    "digest": "0bd75ad3984041ad1146dca87e518da21c675711b6bf68053358b17f896bd4dd"
   },
   "apps/mobile/src/keys/screens/DevPairScreen.tsx": {
     "area": "devices",
@@ -255,9 +258,12 @@
     "baseline": true
   },
   "apps/mobile/src/keys/screens/DevicesScreen.tsx": {
+    "decision": "extend",
+    "ids": ["devices.progress.rotate-keys-after-removal"],
+    "reason": "Interpolate only reported progress with the non-overshooting standard spring. Keep actual values, callbacks and native ownership.",
+    "evidence": "219 web and 533 Android tests passed, including progress retargeting, snap, reduced motion and semantic value tests.",
     "area": "devices",
-    "digest": "de42b1f52fa982139337a5cce256605d80fd070bfceb49cd54ad8fd57ee2d4e3",
-    "baseline": true
+    "digest": "42988f316ada9d40fe1d242ab03b2c1d4bf8d5c9582d48a29515c0827ce2351c"
   },
   "apps/mobile/src/keys/screens/FirstRunScreen.tsx": {
     "area": "devices",
@@ -325,9 +331,12 @@
     "baseline": true
   },
   "apps/mobile/src/safety/RestoreScreen.tsx": {
+    "decision": "extend",
+    "ids": ["safety.progress.restore-with-the-recovery-phrase"],
+    "reason": "Interpolate only reported progress with the non-overshooting standard spring. Keep actual values, callbacks and native ownership.",
+    "evidence": "219 web and 533 Android tests passed, including progress retargeting, snap, reduced motion and semantic value tests.",
     "area": "safety",
-    "digest": "cfac68a296416b794e9167b193b6b8ef977a1e8816443c1ee9a8448413d8c9d5",
-    "baseline": true
+    "digest": "a64f350a78ec53baaf9284f891e43d47205202923588f8b69359d6ac6342911f"
   },
   "apps/mobile/src/safety/index.tsx": {
     "area": "safety",
@@ -350,9 +359,12 @@
     "baseline": true
   },
   "apps/mobile/src/sync-mode/UploadScreen.tsx": {
+    "decision": "extend",
+    "ids": ["sync.progress.activer-and-upload-the-local-budget"],
+    "reason": "Interpolate only reported progress with the non-overshooting standard spring. Keep actual values, callbacks and native ownership.",
+    "evidence": "219 web and 533 Android tests passed, including progress retargeting, snap, reduced motion and semantic value tests.",
     "area": "sync",
-    "digest": "52bcdbf72cd7be995603009cccd3f463cff08df59d8e73750acec2c68c269c6e",
-    "baseline": true
+    "digest": "c0107db55093ba8c86d0c4a79eb963c7eabe4895a6bcf32b2d2b8d961f066aae"
   },
   "apps/mobile/src/sync-mode/dialogs.tsx": {
     "area": "sync",
@@ -1631,9 +1643,12 @@
     "baseline": true
   },
   "apps/web/src/keys/devices-section.tsx": {
+    "decision": "extend",
+    "ids": ["devices.progress.rotate-keys-after-removal"],
+    "reason": "Interpolate only reported progress with the non-overshooting standard spring. Keep actual values, callbacks and native ownership.",
+    "evidence": "219 web and 533 Android tests passed, including progress retargeting, snap, reduced motion and semantic value tests.",
     "area": "devices",
-    "digest": "823ab214cb0887439d93571d8b26778a1b5105de043574c38d2240f510e34886",
-    "baseline": true
+    "digest": "05bae76c83b9077c648fe0dce214b29ce2c8c3b6bf959f536881390200efc520"
   },
   "apps/web/src/keys/gate.tsx": {
     "area": "devices",
@@ -1671,9 +1686,12 @@
     "baseline": true
   },
   "apps/web/src/keys/unlock.tsx": {
+    "decision": "extend",
+    "ids": ["devices.progress.wait-for-initial-synchronization"],
+    "reason": "Interpolate only reported progress with the non-overshooting standard spring. Keep actual values, callbacks and native ownership.",
+    "evidence": "219 web and 533 Android tests passed, including progress retargeting, snap, reduced motion and semantic value tests.",
     "area": "devices",
-    "digest": "6e96ecd9de4f48156ea061e3346f5b18d642cb91df8d5b61e334b20cd661966f",
-    "baseline": true
+    "digest": "15652d9eab0264487bc270b762fb7435579a4a2e68a1afd1f403879ce9b78881"
   },
   "apps/web/src/local/gate.tsx": {
     "area": "controls",
@@ -1933,9 +1951,12 @@
     "baseline": true
   },
   "apps/web/src/ui/close/close-loading.tsx": {
+    "decision": "extend",
+    "ids": ["close.loading"],
+    "reason": "Morph only the full-size busy indicator. Cancel when hidden, reduced or unmounted. Preserve the delayed label and native Android Compose indicator.",
+    "evidence": "219 web and 533 Android tests passed, including progress retargeting, snap, reduced motion and semantic value tests.",
     "area": "close",
-    "digest": "5c5d1456a84d9bc241e84d6b0bee9b9219d49fc894707c7f8d2bfec49f179f6d",
-    "baseline": true,
+    "digest": "82a06e45cd3ac9d89542de150a098398a799dc5fa676dcb8844d9d75fea06863",
     "legacy": ["animation-delay:2s"]
   },
   "apps/web/src/ui/close/close-screen.tsx": {
@@ -2245,12 +2266,12 @@
     "baseline": true
   },
   "apps/web/src/ui/system/add-button.tsx": {
-    "decision": "extend",
-    "ids": ["add.open"],
-    "reason": "Lift the lip relative to the pressing face and turn the plus inside its box. Release, blur and drag off reverse the same transition. Reduced motion keeps the original press.",
-    "evidence": "Press, button and motion Vitest suites passed. Compare press.spec.ts with kit captures.",
+    "decision": "unchanged",
+    "ids": ["controls.disabled.try-an-unavailable-action"],
+    "reason": "Keep disabled face free of press utilities, including decorative selectors.",
+    "evidence": "Disabled button test failed with active selectors in static markup and passed after their removal.",
     "area": "add",
-    "digest": "9f702b755e680fdc566eab734fb55b5ff60a3d3933be94aeee796993eb97a826"
+    "digest": "2e22c78c00f0545ffe9761d292e8ae4e7295f603876cf9985589018c1e8eb0b1"
   },
   "apps/web/src/ui/system/app-bar-flag.tsx": {
     "area": "controls",
@@ -2454,5 +2475,18 @@
     "evidence": "ResultStrip and pending badge tests passed.",
     "area": "controls",
     "digest": "ccd47c566eddfcc1db7cb092dd96241aac322da95f639aa60bed86c7c6b6d927"
+  },
+  "apps/mobile/src/ui/system/ProgressFill.tsx": {
+    "decision": "extend",
+    "ids": [
+      "devices.progress.wait-for-initial-synchronization",
+      "devices.progress.rotate-keys-after-removal",
+      "safety.progress.restore-with-the-recovery-phrase",
+      "sync.progress.activer-and-upload-the-local-budget"
+    ],
+    "reason": "Interpolate only reported progress with the non-overshooting standard spring. Keep actual values, callbacks and native ownership.",
+    "evidence": "219 web and 533 Android tests passed, including progress retargeting, snap, reduced motion and semantic value tests.",
+    "area": "controls",
+    "digest": "4538fc17ffe2c1929fc94110f61fe29ab1c9b67d357de412f5645478192ef586"
   }
 }

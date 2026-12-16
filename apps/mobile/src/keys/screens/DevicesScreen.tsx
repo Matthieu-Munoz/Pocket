@@ -3,6 +3,7 @@
 // appareil_); _Ajouter un appareil_ opens the scanner. _Il a été perdu ou
 // volé_ changes the key, with its progress above the list; it resumes when
 // the screen opens again.
+
 import {
   KEYS_COPY as C,
   type DeviceRow,
@@ -28,6 +29,7 @@ import {
 } from "@/ui/settings/SettingsBlock";
 import { Button } from "@/ui/system/Button";
 import { InfoSheet } from "@/ui/system/InfoSheet";
+import { ProgressFill } from "@/ui/system/ProgressFill";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useTheme } from "@/ui/theme";
 import { RenameDialog, RevokeDialog } from "../dialogs";
@@ -195,12 +197,7 @@ function RotationProgress({ fraction }: { fraction: number }) {
       <View
         style={[styles.track, { backgroundColor: colors.secondaryContainer }]}
       >
-        <View
-          style={[
-            styles.bar,
-            { width: `${percent}%`, backgroundColor: colors.primary },
-          ]}
-        />
+        <ProgressFill percent={percent} color={colors.primary} />
       </View>
     </View>
   );
@@ -255,7 +252,6 @@ function RowSheet({
 const styles = StyleSheet.create({
   progress: { gap: space[2] },
   track: { height: space[1], borderRadius: space[1], overflow: "hidden" },
-  bar: { height: "100%" },
   sheet: { paddingHorizontal: space[4], gap: space[2] },
   // On the title's edge.
   meta: { paddingHorizontal: space[2] },

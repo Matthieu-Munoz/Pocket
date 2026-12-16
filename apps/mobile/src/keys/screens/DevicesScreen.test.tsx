@@ -22,6 +22,7 @@ const device = (
   revokedAt: null,
 });
 
+vi.mock("@/ui/system/ProgressFill", () => ({ ProgressFill: () => null }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );

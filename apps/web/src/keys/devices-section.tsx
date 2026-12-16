@@ -150,7 +150,7 @@ export function DevicesSection() {
             className="h-1 overflow-hidden rounded-full bg-surface-container-highest"
           >
             <div
-              className="h-full rounded-full bg-primary"
+              className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-(--duration-standard-spatial-default) motion-safe:ease-standard-spatial-default"
               style={{ width: `${Math.floor(rotating * 100)}%` }}
             />
           </div>

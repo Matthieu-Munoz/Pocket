@@ -88,8 +88,9 @@
     "origin": "own",
     "guide": "screens/backup.md",
     "implementation": {
-      "android": "unverified"
-    }
+      "android": "partial"
+    },
+    "gap": "Operation timing, interrupted cancellation and reduced motion require in-context review with a slow local fixture."
   },
   {
     "id": "safety.retry.retry-a-failed-restoration",

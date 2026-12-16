@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { type HostNode, render, type Tree } from "@/test/native-host";
 
+vi.mock("@/ui/system/ProgressFill", () => ({ ProgressFill: () => null }));
 vi.mock("react-native", async () => {
   const m = await import("@/test/native-host");
   return {

@@ -72,9 +72,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Operation timing, interrupted cancellation and reduced motion require in-context review with a slow local fixture."
   },
   {
     "id": "devices.detail.reconnect-after-device-removal",
@@ -186,9 +187,10 @@
     "origin": "own",
     "guide": "screens/pairing.md",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Operation timing, interrupted cancellation and reduced motion require in-context review with a slow local fixture."
   },
   {
     "id": "devices.next.ouvrir-mon-budget",

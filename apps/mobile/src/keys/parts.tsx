@@ -1,6 +1,7 @@
 // The keys screens' shared pieces: the page frame, paragraphs, the 12-word
 // grid, the pairing code drawn as a QR (react-native-svg, one path) and the
 // first sync's progress.
+
 import {
   KEYS_COPY as C,
   percentText,
@@ -21,6 +22,7 @@ import {
 import Svg, { Path, Rect } from "react-native-svg";
 import { textStyle } from "@/ui/fonts";
 import { BottomBar } from "@/ui/system/BottomBar";
+import { ProgressFill } from "@/ui/system/ProgressFill";
 import { Screen, ScreenScrollView } from "@/ui/system/Screen";
 import { useTheme } from "@/ui/theme";
 
@@ -212,12 +214,7 @@ export function FirstSyncProgress({ progress }: { progress: number | null }) {
           { backgroundColor: colors.surfaceContainerHighest },
         ]}
       >
-        <View
-          style={[
-            styles.bar,
-            { width: `${width}%`, backgroundColor: colors.primary },
-          ]}
-        />
+        <ProgressFill percent={width} color={colors.primary} />
       </View>
     </View>
   );
@@ -244,5 +241,4 @@ const styles = StyleSheet.create({
     gap: space[4],
   },
   track: { height: space[1], borderRadius: space[1], overflow: "hidden" },
-  bar: { height: "100%" },
 });

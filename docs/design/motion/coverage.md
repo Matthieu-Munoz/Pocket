@@ -5,10 +5,10 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-318 approved interactions across 18 areas. 62 registered components.
+319 approved interactions across 18 areas. 62 registered components.
 
-- web — 0 verified, 21 partial, 0 missing, 255 unverified.
-- android — 0 verified, 21 partial, 0 missing, 266 unverified.
+- web — 0 verified, 24 partial, 0 missing, 253 unverified.
+- android — 0 verified, 25 partial, 0 missing, 263 unverified.
 
 ## Outside the backlog
 
@@ -66,7 +66,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Clôture
 
-[close.paymentflow.review-an-unconfirmed-bill](#interaction-close.paymentflow.review-an-unconfirmed-bill) · [close.menu.skip-the-current-occurrence](#interaction-close.menu.skip-the-current-occurrence) · [close.step.continue-or-return-through-the-review](#interaction-close.step.continue-or-return-through-the-review) · [close.expand.afficher-toutes-les-lignes](#interaction-close.expand.afficher-toutes-les-lignes) · [close.detail.inspect-a-line-or-hors-plan](#interaction-close.detail.inspect-a-line-or-hors-plan) · [close.radio.choose-what-happens-to-the-leftover](#interaction-close.radio.choose-what-happens-to-the-leftover) · [close.select.pick-a-destination-pocket](#interaction-close.select.pick-a-destination-pocket) · [close.close.cloturer-the-budget-month](#interaction-close.close.cloturer-the-budget-month) · [close.detail.view-changes-after-closing](#interaction-close.detail.view-changes-after-closing) · [close.dialog.rouvrir-a-closed-month](#interaction-close.dialog.rouvrir-a-closed-month)
+[close.paymentflow.review-an-unconfirmed-bill](#interaction-close.paymentflow.review-an-unconfirmed-bill) · [close.menu.skip-the-current-occurrence](#interaction-close.menu.skip-the-current-occurrence) · [close.step.continue-or-return-through-the-review](#interaction-close.step.continue-or-return-through-the-review) · [close.expand.afficher-toutes-les-lignes](#interaction-close.expand.afficher-toutes-les-lignes) · [close.detail.inspect-a-line-or-hors-plan](#interaction-close.detail.inspect-a-line-or-hors-plan) · [close.radio.choose-what-happens-to-the-leftover](#interaction-close.radio.choose-what-happens-to-the-leftover) · [close.select.pick-a-destination-pocket](#interaction-close.select.pick-a-destination-pocket) · [close.close.cloturer-the-budget-month](#interaction-close.close.cloturer-the-budget-month) · [close.detail.view-changes-after-closing](#interaction-close.detail.view-changes-after-closing) · [close.dialog.rouvrir-a-closed-month](#interaction-close.dialog.rouvrir-a-closed-month) · [close.loading](#interaction-close.loading)
 
 ### Réglages & rappels
 
@@ -5158,6 +5158,25 @@ Morph through seven soft shapes during a simulated wait. Stop on completion.
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
 
+<a id="interaction-close.loading"></a>
+
+### close.loading
+
+[Wait for the month calculation](../motion-library.html#interaction-close.loading) · [Clôture](../screens/month-close.md) · loading · Progress
+
+A centred indicator gives way to the month review or the existing error.
+
+Use the large indicator only during loading. Preserve the two-second label threshold and native Compose indicator on Android. Buttons keep their circular arc.
+
+- web — custom · partial · [close-loading.tsx](<../../../apps/web/src/ui/close/close-loading.tsx>) · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>) · [close-screen.tsx](<../../../apps/web/src/ui/close/close-screen.tsx>)
+- android — native · unverified · [CloseScreen.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.tsx>) · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>)
+- Reduced — Use a stationary mark on web. Respect Android motion settings through Compose.
+- Access — Keep the existing loading announcement. Hide the decorative shape from assistive technology.
+- Android feedback — none
+- Interruption — Stop immediately on completion, failure or leaving the month. Cancel the previous label timer.
+- Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>)
+- Gap — Operation timing, interrupted cancellation and reduced motion require in-context review with a slow local fixture.
+
 <a id="sample-splash"></a>
 
 ## Pocket splash
@@ -5260,13 +5279,14 @@ A determinate update completes
 
 Advance the bar between reported percentages. End at 100% after the final update.
 
-- web — custom · unverified · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>) · [devices-section.tsx](<../../../apps/web/src/keys/devices-section.tsx>)
-- android — custom · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
+- web — custom · partial · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>) · [devices-section.tsx](<../../../apps/web/src/keys/devices-section.tsx>)
+- android — custom · partial · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
 - Reduced — Jump between reported values. Announce real progress only.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [keys.spec.ts](<../../../apps/web/e2e/keys.spec.ts>) · [DevicesScreen.test.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.test.tsx>)
+- Gap — Operation timing, interrupted cancellation and reduced motion require in-context review with a slow local fixture.
 
 <a id="interaction-devices.progress.wait-for-initial-synchronization"></a>
 
@@ -5278,13 +5298,14 @@ The first budget becomes available
 
 Advance the bar between reported percentages. End at 100% after the final update.
 
-- web — custom · unverified · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>) · [devices-section.tsx](<../../../apps/web/src/keys/devices-section.tsx>)
-- android — custom · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
+- web — custom · partial · [progress.tsx](<../../../apps/web/src/ui/system/progress.tsx>) · [devices-section.tsx](<../../../apps/web/src/keys/devices-section.tsx>)
+- android — custom · partial · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [DevicesScreen.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.tsx>)
 - Reduced — Jump between reported values. Announce real progress only.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [keys.spec.ts](<../../../apps/web/e2e/keys.spec.ts>) · [DevicesScreen.test.tsx](<../../../apps/mobile/src/keys/screens/DevicesScreen.test.tsx>)
+- Gap — Operation timing, interrupted cancellation and reduced motion require in-context review with a slow local fixture.
 
 <a id="interaction-sync.progress.activer-and-upload-the-local-budget"></a>
 
@@ -5297,12 +5318,13 @@ Encrypted upload progresses to completion
 Advance the bar between reported percentages. End at 100% after the final update.
 
 - web — not applicable
-- android — custom · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
+- android — custom · partial · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
 - Reduced — Jump between reported values. Announce real progress only.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [sync-mode.spec.ts](<../../../apps/web/e2e/sync-mode.spec.ts>) · [MoveSheet.sync.test.tsx](<../../../apps/mobile/src/ui/home/MoveSheet.sync.test.tsx>)
+- Gap — Operation timing, interrupted cancellation and reduced motion require in-context review with a slow local fixture.
 
 <a id="interaction-safety.progress.restore-with-the-recovery-phrase"></a>
 
@@ -5315,12 +5337,13 @@ The restored budget replaces the loading view
 Advance the bar between reported percentages. End at 100% after the final update.
 
 - web — not applicable
-- android — custom · unverified · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [LockParts.tsx](<../../../apps/mobile/src/safety/LockParts.tsx>)
+- android — custom · partial · [Button.tsx](<../../../apps/mobile/src/ui/system/Button.tsx>) · [LockParts.tsx](<../../../apps/mobile/src/safety/LockParts.tsx>)
 - Reduced — Jump between reported values. Announce real progress only.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [LockScreens.test.tsx](<../../../apps/mobile/src/safety/LockScreens.test.tsx>) · [BackupScreens.test.tsx](<../../../apps/mobile/src/safety/BackupScreens.test.tsx>)
+- Gap — Operation timing, interrupted cancellation and reduced motion require in-context review with a slow local fixture.
 
 <a id="sample-refresh"></a>
 

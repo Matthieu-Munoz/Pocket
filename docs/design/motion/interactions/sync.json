@@ -99,8 +99,9 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "android": "unverified"
-    }
+      "android": "partial"
+    },
+    "gap": "Operation timing, interrupted cancellation and reduced motion require in-context review with a slow local fixture."
   },
   {
     "id": "sync.step.begin-switching-synchronization-off",

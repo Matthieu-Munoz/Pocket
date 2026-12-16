@@ -135,5 +135,28 @@
       "web": "unverified",
       "android": "unverified"
     }
+  },
+  {
+    "id": "close.loading",
+    "preview": "loader",
+    "action": "Wait for the month calculation",
+    "outcome": "A centred indicator gives way to the month review or the existing error.",
+    "web": "custom",
+    "android": "native",
+    "origin": "loading",
+    "implementation": {
+      "web": "partial",
+      "android": "unverified"
+    },
+    "components": ["Progress"],
+    "owners": {
+      "web": "apps/web/src/ui/close/close-loading.tsx",
+      "android": "apps/mobile/src/ui/close/CloseScreen.tsx"
+    },
+    "context": "Use the large indicator only during loading. Preserve the two-second label threshold and native Compose indicator on Android. Buttons keep their circular arc.",
+    "reduced": "Use a stationary mark on web. Respect Android motion settings through Compose.",
+    "interrupt": "Stop immediately on completion, failure or leaving the month. Cancel the previous label timer.",
+    "access": "Keep the existing loading announcement. Hide the decorative shape from assistive technology.",
+    "gap": "Operation timing, interrupted cancellation and reduced motion require in-context review with a slow local fixture."
   }
 ]
