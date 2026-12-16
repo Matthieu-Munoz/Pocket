@@ -195,6 +195,29 @@ beforeEach(async () => {
 });
 
 describe("Add under a sync (Y11)", () => {
+  it("only sends accepted keypad edits to the moving figure, clearing on paste", async () => {
+    const root = await mount(<AddScreen params={{}} />);
+    expect(props("amount").edit).toBeFalsy();
+    await call("keypad", "onKey", "4");
+    await call("keypad", "onKey", "00");
+    const edit = props("amount").edit;
+    expect(edit).toMatchObject({ from: "4", to: "400" });
+    await pull();
+    expect(props("amount").edit).toBe(edit);
+    await call("keypad", "onKey", "back");
+    // A completion queued on the UI thread before backspace can't erase
+    // the newer transition (or write its previous value back to the draft).
+    await call("amount", "onSettled", edit);
+    expect(props("amount").text).toBe("40");
+    expect(props("amount").edit).toMatchObject({ from: "400", to: "40" });
+    await call("amount", "onPaste", 4200);
+    expect(props("amount").text).toBe("42");
+    expect(props("amount").edit).toBeFalsy();
+    await call("keypad", "onKey", "clear");
+    expect(props("amount").edit).toMatchObject({ from: "42", to: "" });
+    await root.unmount();
+  });
+
   it("keeps the typed amount on screen 1 and stays", async () => {
     const root = await mount(<AddScreen params={{}} />);
     await call("keypad", "onKey", "4");

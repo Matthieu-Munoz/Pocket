@@ -526,25 +526,28 @@
   "apps/mobile/src/ui/add/AddScreen.tsx": {
     "decision": "reuse",
     "ids": [
-      "add.open",
-      "add.step.continue",
-      "add.edit.open",
-      "add.expense.save-suggestion",
-      "add.save.explicit",
-      "add.save.offline",
-      "add.save.interrupt",
-      "add.save.failure",
-      "add.validate.continue-with-zero-or-no-amount"
+      "add.keypad.enter-digits-comma-or-double-zero",
+      "add.keypad.press-backspace",
+      "add.keypad.hold-backspace",
+      "add.paste.accept"
     ],
-    "reason": "Preserve current modal and step motion, including Android native editing. Keep the validation fade within the helper slot. Only successful writes close the form. Undo, offline notice and silence retain their shipped branches.",
-    "evidence": "Quick Add Playwright covered invalid entry, cancellation, draft, suggestion, save, offline failure, retry and Undo. Android AddScreen tests and emulator entry, back and dark 150 percent captures were reviewed. On-device save and haptics remain open.",
+    "reason": "Move the accepted suffix in a decorative layer. Retain the native draft, focus and accessible text. Paste and prefill bypass travel. Reduced motion fades.",
+    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
     "area": "add",
-    "digest": "25347e4bf906e8b09c7d37f00e48d46ff95321f6664c30efd25dcf619647e2e1"
+    "digest": "61f3ee6cd037f3fc6d3e0f59353a81b5c0e45b4d2dc263bb470c41d314081529"
   },
   "apps/mobile/src/ui/add/AmountEntry.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "add.keypad.enter-digits-comma-or-double-zero",
+      "add.keypad.press-backspace",
+      "add.keypad.hold-backspace",
+      "add.paste.accept"
+    ],
+    "reason": "Move the accepted suffix in a decorative layer. Retain the native draft, focus and accessible text. Paste and prefill bypass travel. Reduced motion fades.",
+    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
     "area": "add",
-    "digest": "fa33e60b3d8f8377501c2509f675a7e94e54a6b6b3a94141b1b69c81eed20a80",
-    "baseline": true
+    "digest": "8a661a0e43e0a59faf3468d1a014e43bbf10380c488e51170114d554f874e02a"
   },
   "apps/mobile/src/ui/add/EmojiSheet.tsx": {
     "area": "add",
@@ -552,16 +555,18 @@
     "baseline": true
   },
   "apps/mobile/src/ui/add/Keypad.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
+      "controls.next.continue-or-move-forward",
+      "add.step.continue",
       "add.keypad.enter-digits-comma-or-double-zero",
       "add.keypad.press-backspace",
       "add.keypad.hold-backspace"
     ],
-    "reason": "Animate the original text directly. Avoid rounding its position twice through an extra layer. Keep erase, press feedback and TalkBack actions intact.",
-    "evidence": "Resting captures exposed a one physical pixel change. New parent test failed before the correction. 37 keypad and Add tests passed. Repeat release capture pending.",
+    "reason": "Keep key targets and hold semantics, with directional feedback on the forward key. No extra haptic.",
+    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
     "area": "add",
-    "digest": "dda17abe7e9059d0d7c13e1d36f317a4a7747e21f241ee597059320203647dc7"
+    "digest": "fefea283753b3d7a3196a40c6a03b6ff5a2f2ace90155cd7493fad0b9e16522b"
   },
   "apps/mobile/src/ui/add/OptionsRow.tsx": {
     "area": "add",
@@ -1871,20 +1876,15 @@
   "apps/web/src/ui/add/add-screen.tsx": {
     "decision": "reuse",
     "ids": [
-      "add.open",
-      "add.step.continue",
-      "add.edit.open",
-      "add.expense.save-suggestion",
-      "add.save.explicit",
-      "add.save.offline",
-      "add.save.interrupt",
-      "add.save.failure",
-      "add.validate.continue-with-zero-or-no-amount"
+      "add.keypad.enter-digits-comma-or-double-zero",
+      "add.keypad.press-backspace",
+      "add.keypad.hold-backspace",
+      "add.paste.accept"
     ],
-    "reason": "Preserve current modal and step motion, including Android native editing. Keep the validation fade within the helper slot. Only successful writes close the form. Undo, offline notice and silence retain their shipped branches.",
-    "evidence": "Quick Add Playwright covered invalid entry, cancellation, draft, suggestion, save, offline failure, retry and Undo. Android AddScreen tests and emulator entry, back and dark 150 percent captures were reviewed. On-device save and haptics remain open.",
+    "reason": "Move the accepted suffix in a decorative layer. Retain the native draft, focus and accessible text. Paste and prefill bypass travel. Reduced motion fades.",
+    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
     "area": "add",
-    "digest": "d68b277ed6c79ee2c183b9b3247e4b757207ca38ff712329628420b9c89dbbb4"
+    "digest": "462b956c142d57000a362fa58ef6621ff6b80c351964b3a073d119d17ed04da0"
   },
   "apps/web/src/ui/add/emoji-picker.tsx": {
     "area": "add",
@@ -1892,16 +1892,18 @@
     "baseline": true
   },
   "apps/web/src/ui/add/keypad.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
+      "controls.next.continue-or-move-forward",
+      "add.step.continue",
       "add.keypad.enter-digits-comma-or-double-zero",
       "add.keypad.press-backspace",
       "add.keypad.hold-backspace"
     ],
-    "reason": "Touch escape uses the painted stationary hit area, including the depth extension. Keep cancellation, long hold and caret rules.",
-    "evidence": "Playwright held one pixel inside the moving key and verified clear, cancellation and draft accuracy.",
+    "reason": "Keep key targets and hold semantics, with directional feedback on the forward key. No extra haptic.",
+    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
     "area": "add",
-    "digest": "70062011d31da069b36f0faca8d253da0956cc397c1c991dedf6fc2f85cc5d2d"
+    "digest": "80d254dfdade91c4d77f76b012fa36243144996126a34a98acd32d536fd1f2d4"
   },
   "apps/web/src/ui/add/line-picker.tsx": {
     "area": "add",
@@ -2600,5 +2602,31 @@
     "evidence": "Close, setup and check-in passed 165 web and 261 mobile tests and both typechecks. Offline references reviewed in both modes. Physical and screen reader evidence pending.",
     "area": "close",
     "digest": "6298fd3acf01103671480982f26f22d5eb9d4d00e406930c8efb60604c3b6d3a"
+  },
+  "apps/web/src/ui/add/amount-motion.module.css": {
+    "decision": "reuse",
+    "ids": [
+      "add.keypad.enter-digits-comma-or-double-zero",
+      "add.keypad.press-backspace",
+      "add.keypad.hold-backspace",
+      "add.paste.accept"
+    ],
+    "reason": "Move the accepted suffix in a decorative layer. Retain the native draft, focus and accessible text. Paste and prefill bypass travel. Reduced motion fades.",
+    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
+    "area": "add",
+    "digest": "4e66eabecabadf078050df41139074daa25666b6a9456f730241f9d3773d49dd"
+  },
+  "apps/web/src/ui/add/amount-motion.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "add.keypad.enter-digits-comma-or-double-zero",
+      "add.keypad.press-backspace",
+      "add.keypad.hold-backspace",
+      "add.paste.accept"
+    ],
+    "reason": "Move the accepted suffix in a decorative layer. Retain the native draft, focus and accessible text. Paste and prefill bypass travel. Reduced motion fades.",
+    "evidence": "163 web and 262 Android tests and both typechecks passed. Offline previews exercised in both modes. Large text, rapid visual interruption and hardware speech checks pending.",
+    "area": "add",
+    "digest": "8e1e1d655a2d21ecbfea7a92051c319e732525a55cc8d3cdcc8377d03e35ae96"
   }
 }

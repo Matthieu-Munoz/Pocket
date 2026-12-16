@@ -87,7 +87,7 @@ import { useSnackbar, useSnackbarHeight } from "../system/snackbar";
 import { useSnackbarPanel } from "../system/snackbar/panel";
 import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
-import { AmountEntry } from "./AmountEntry";
+import { type AmountEdit, AmountEntry } from "./AmountEntry";
 import { ADD_COPY } from "./copy";
 import {
   type AddType,
@@ -348,6 +348,10 @@ export function AddScreen({ params }: { params: AddParams }) {
   // Plan); only a change of step slides.
   const slid = useRef(false);
   const stepNow = useRef(step);
+  const [amountEdit, setAmountEdit] = useState<AmountEdit | null>(null);
+  const finishEdit = useCallback((edit: AmountEdit) => {
+    setAmountEdit((current) => (current === edit ? null : current));
+  }, []);
   // The keypad's height is known before it is laid out, so the snackbar gets
   // it with Add's first frame: until then it lies over the dock, with
   // _Annuler_ on the Add button (G-34). The time between the route's change
@@ -368,6 +372,7 @@ export function AddScreen({ params }: { params: AddParams }) {
   }, [onPanelLayout, windowHeight, insets.bottom]);
   const setStep = useCallback(
     (next: Step) => {
+      setAmountEdit(null);
       stepNow.current = next;
       axis.value = next === "what" ? 1 : -1;
       slid.current = true;
@@ -569,9 +574,13 @@ export function AddScreen({ params }: { params: AddParams }) {
   const onKey = (key: KeypadKey) => {
     // _Suivant_ closes the amount: a digit still on its way isn't part of it.
     if (savingNow.current || stepNow.current !== "amount") return;
-    const r = keyPress(latestDraft(), key);
+    const before = latestDraft();
+    const r = keyPress(before, key);
     if (r.outcome === "ok") {
       if (key === "clear") haptic("longPress");
+      const from = before.amount;
+      const to = r.draft.amount;
+      setAmountEdit(from === to ? null : { from, to });
       setDraft(r.draft);
       setAmountErr(null);
       return;
@@ -1055,6 +1064,9 @@ export function AddScreen({ params }: { params: AddParams }) {
           >
             <AmountEntry
               text={draft.amount}
+              edit={amountEdit}
+              reduced={reduced}
+              onSettled={finishEdit}
               prefill={draft.prefill}
               error={amountErr}
               helper={helper}
@@ -1069,6 +1081,7 @@ export function AddScreen({ params }: { params: AddParams }) {
                   rest === 0
                     ? String(euros)
                     : `${euros},${String(rest).padStart(2, "0")}`;
+                setAmountEdit(null);
                 setDraft((d) => ({ ...d, amount: text, prefill: null }));
                 setAmountErr(null);
               }}

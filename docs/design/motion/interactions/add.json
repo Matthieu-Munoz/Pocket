@@ -54,7 +54,7 @@
       "web": "partial",
       "android": "partial"
     },
-    "gap": "Feedback follows the pressed glyph. Separate moving digit layers remain open for caret, font shrinking and text selection review."
+    "gap": "Review rapid replacement and grouping boundaries with large text, physical held deletion and spoken feedback."
   },
   {
     "id": "add.keypad.press-backspace",
@@ -68,7 +68,7 @@
       "web": "partial",
       "android": "partial"
     },
-    "gap": "Feedback follows the pressed glyph. Separate moving digit layers remain open for caret, font shrinking and text selection review."
+    "gap": "Review rapid replacement and grouping boundaries with large text, physical held deletion and spoken feedback."
   },
   {
     "id": "add.keypad.hold-backspace",
@@ -82,7 +82,7 @@
       "web": "partial",
       "android": "partial"
     },
-    "gap": "Feedback follows the pressed glyph. Separate moving digit layers remain open for caret, font shrinking and text selection review."
+    "gap": "Review rapid replacement and grouping boundaries with large text, physical held deletion and spoken feedback."
   },
   {
     "id": "add.validate.continue-with-zero-or-no-amount",

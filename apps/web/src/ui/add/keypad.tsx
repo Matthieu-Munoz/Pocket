@@ -116,14 +116,22 @@ export function Keypad({
           onClick={saving ? undefined : onSave}
           style={{ gridRow: "2 / span 3", gridColumn: 4 }}
           className={cx(
-            "state-layer flex items-center justify-center rounded-large",
+            "group/save state-layer flex items-center justify-center rounded-large",
             saveDisabled
               ? "bg-on-surface/12 text-on-surface/38"
               : "bg-primary text-on-primary",
             saveLook,
           )}
         >
-          <Icon name={saveIcon} filled={saving} />
+          <Icon
+            name={saveIcon}
+            filled={saving}
+            className={
+              saveIcon === "arrow_forward"
+                ? "motion-safe:transition-[translate] motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-(--easing-spatial-fast) motion-safe:group-hover/save:translate-x-(--offset-change) motion-safe:group-active/save:translate-x-(--offset-arrive)"
+                : undefined
+            }
+          />
         </button>
       </div>
     </div>
