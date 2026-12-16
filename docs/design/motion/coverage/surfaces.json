@@ -103,9 +103,12 @@
     "baseline": true
   },
   "apps/mobile/src/app/kit.tsx": {
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Draws or lists the parts; moves nothing itself",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "controls",
-    "digest": "fd21d14a656969fabfc6536b2fcc3d6b2c50b2a60f372e6f0e5ab893a76003dc",
-    "baseline": true
+    "digest": "2bf09da218e0ae417dc2756b7cceb1b3979c3d7458420a38afd0abb9d4d89d37"
   },
   "apps/mobile/src/app/line/[id].tsx": {
     "area": "controls",
@@ -270,9 +273,12 @@
     "baseline": true
   },
   "apps/mobile/src/keys/index.tsx": {
-    "area": "devices",
-    "digest": "cf513911a8531bb715d2e346b4c29de38418338b7d43c12623a059bce443b7a5",
-    "baseline": true
+    "decision": "extend",
+    "ids": ["navigation.header.keep-the-page-colour"],
+    "reason": "The header keeps the page’s colour; the content fades under it",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "001e15f4077e49f4a2c2fd43995a558fe04d1467b39b9174398ffc8f60817881"
   },
   "apps/mobile/src/keys/parts.tsx": {
     "decision": "extend",
@@ -544,9 +550,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/activity/LineActivityScreen.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.state.layer"],
+    "reason": "Imports, words or shared helpers only; no motion changed",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "activity",
-    "digest": "54a6bc056fdb67a192e86178eecb95939f6547909871e64429880bea07199ae3",
-    "baseline": true
+    "digest": "b6b1a9b84d2bc7d1a8a587594eec76f1325f1ee13ded4614aecc3b4133381a53"
   },
   "apps/mobile/src/ui/activity/ReadRow.tsx": {
     "area": "activity",
@@ -651,9 +660,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/add/WhatStep.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.state.layer"],
+    "reason": "Imports, words or shared helpers only; no motion changed",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "add",
-    "digest": "7a605b66ef48730ea488688171a37bc12d847b39f7b7f3cd83b61e7d3e68aad7",
-    "baseline": true
+    "digest": "4c2dbae6d2fd1cf65805cea56dcee42cc32e76136566aae4afc980cd88c7c2bc"
   },
   "apps/mobile/src/ui/add/sheets.tsx": {
     "area": "add",
@@ -686,9 +698,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/bars/BottomChrome.tsx": {
-    "area": "navigation",
-    "digest": "76cff995fdf8d1b03586197c46ec9e0019fcc5e5b4c4ce20e000dc61071cedb9",
-    "baseline": true
+    "decision": "extend",
+    "ids": ["add.open", "navigation.add.second-action"],
+    "reason": "Add keeps its press; holding it shows the second action over a faded page",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "7565ed73bd97a65dfb12b9e791c0f71545d47ad0ac67d621dc4bfd16b19ae2c5"
   },
   "apps/mobile/src/ui/bars/CountBadge.tsx": {
     "decision": "extend",
@@ -755,37 +770,43 @@
   "apps/mobile/src/ui/checkin/CheckInParts.tsx": {
     "decision": "unchanged",
     "ids": ["check-in.finish.terminer-the-weekly-review"],
-    "reason": "The month line reads the forecast instead of the available amount; no trigger, timing or layout changes",
-    "evidence": "apps/web/e2e/check-in.spec.ts, checkin-screen.test.tsx and CheckInScreen.test.tsx; Android device check pending",
+    "reason": "Figure, words and one line shown or not; no motion changed",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "check-in",
-    "digest": "8828c96351b02670ab1cab3dc1db8fb12a98b79c751917177921ba31a90e089f"
+    "digest": "3e01f0d320e7a96da8453387985dd81aa5bd149a1340125ba76b325282a194ac"
   },
   "apps/mobile/src/ui/checkin/CheckInScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "check-in.finish.terminer-the-weekly-review",
       "controls.retry.retry-a-failed-request"
     ],
-    "reason": "Guard confirmation synchronously until failure or exit. Keep immediate navigation in both modes.",
-    "evidence": "Check-in duplicate submission reproduced then covered in both suites. Hardware and spoken review pending.",
+    "reason": "Figure, words and one line shown or not; no motion changed",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "check-in",
-    "digest": "71f1c4bdad08f03fcbc94cfe932ed0c3423074b7e4b0653d3a52ce8c4bceb9b8"
+    "digest": "836b8de5fea0c8acc7606400ef3d011fcf6f4096eef485e9fcae0f4c8913e1de"
   },
   "apps/mobile/src/ui/close/CloseParts.tsx": {
-    "decision": "reuse",
-    "ids": ["close.close.cloturer-the-budget-month"],
-    "reason": "Reveal the existing mark after local success, with reduced fade and no navigation delay or extra haptic.",
-    "evidence": "Close, setup and check-in passed 165 web and 261 mobile tests and both typechecks. Offline references reviewed in both modes. Physical and screen reader evidence pending.",
+    "decision": "unchanged",
+    "ids": [
+      "close.detail.inspect-a-line-or-hors-plan",
+      "close.close.cloturer-the-budget-month"
+    ],
+    "reason": "Words and shared rows only; no motion changed",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "close",
-    "digest": "69d98315e296d885b7c6ae05b415ffa35922783977b8b44731bce61e8e6b5a7c"
+    "digest": "93380d62abc013f7e34f4d01c289e7a2c4c9da21c36adbbf32156dc1b04f9b1f"
   },
   "apps/mobile/src/ui/close/CloseScreen.tsx": {
-    "decision": "reuse",
-    "ids": ["close.close.cloturer-the-budget-month"],
-    "reason": "Reveal the existing mark after local success, with reduced fade and no navigation delay or extra haptic.",
-    "evidence": "Close, setup and check-in passed 165 web and 261 mobile tests and both typechecks. Offline references reviewed in both modes. Physical and screen reader evidence pending.",
+    "decision": "unchanged",
+    "ids": [
+      "close.detail.inspect-a-line-or-hors-plan",
+      "close.close.cloturer-the-budget-month"
+    ],
+    "reason": "Words and shared rows only; no motion changed",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "close",
-    "digest": "44442ff96d77af58e1e4cc5328e49bfb4605c3520d8a18eb5ecef67f7d7c3a55"
+    "digest": "98f4e8843849b82d730f19f36ca53f751482257d051d0532d07121105aeeca70"
   },
   "apps/mobile/src/ui/emoji/Emoji.tsx": {
     "area": "controls",
@@ -793,64 +814,78 @@
     "baseline": true
   },
   "apps/mobile/src/ui/home/HomeChrome.tsx": {
+    "decision": "extend",
+    "ids": ["home.slips.put-away"],
+    "reason": "Removed: what waits is a slip",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "home",
-    "digest": "55b0b53a939cd531b897f11c7ead3357021ee90dfcbdbaa50b267e9ff6237bb6",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/home/HomeHero.tsx": {
     "decision": "extend",
     "ids": ["home.balance.local", "home.balance.zero"],
-    "reason": "End after every staggered strip finishes. Keep Android endpoints paired through layout so Undo can reverse the same running columns.",
-    "evidence": "28 Android hero and 36 web tests passed. Playwright checked own, remote, reduced, interrupted and flat forecasts. Hardware interruption review remains open.",
+    "reason": "Removed: the shared figure and its sheet carry the approved count",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "home",
-    "digest": "93df64313b0247f610839481953f03e114362195a93b4074d71f0f8e221611fc"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/home/HomePages.tsx": {
     "decision": "extend",
-    "ids": [
-      "home.accounts.select",
-      "home.accounts.swipe",
-      "home.accounts.reorder"
-    ],
-    "reason": "Keep scrolling within the account strip. Retarget each marker inside a fixed button and ignore height-only resizes. Snap on reduced motion.",
-    "evidence": "HomePages.test.tsx passed with red to green spring assertions. home-pages.spec.ts exercises keyboard, swipes and stable target bounds. Device review pending.",
+    "ids": ["home.pocket.turn-the-page"],
+    "reason": "Removed: the pocket has two pages",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "home",
-    "digest": "e7506c438c3bd62cac62cfa6b63ad4372f570c20f16a519b053fef49eb14a483"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/pocket/BudgetRows.tsx": {
+    "decision": "unchanged",
+    "ids": ["home.bar.record-spending-against-a-line"],
+    "reason": "Home-only parts removed; what check-in and Plan show moves as before",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "home",
-    "digest": "01e35054f61f6e6906e78d22d0008eac8b4189264804d6f60b402c04d423b116",
-    "baseline": true
+    "digest": "d6bede49f9a8c550415fc227f587735c127cdc71fc7e3ffd2d87d6c5af8d6681"
   },
   "apps/mobile/src/ui/home/HomeScreen.tsx": {
     "decision": "reuse",
     "ids": [
+      "home.arrival",
+      "home.pocket.turn-the-page",
+      "home.slips.put-away",
+      "home.slips.bring-forward",
+      "home.lines.open",
+      "home.objects.press",
       "accounts.ink.cest-fait",
       "accounts.remove.ignorer-and-undo-a-transfer"
     ],
-    "reason": "Share the Accounts guard with the Home banner. Block competing Ignore on the same transfer. Preserve actual notice and Undo behavior.",
-    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
+    "reason": "Places the approved parts; adds no motion of its own",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "accounts",
-    "digest": "beb6c2ef9ee76961571923c67b70fab68233f1cfe40576ce079b82d657c5deb6"
+    "digest": "50171ff579c8926679f070e24029d4a088eed57809f4839dee27b8068c25d281"
   },
   "apps/mobile/src/ui/home/HomeSheets.tsx": {
     "decision": "reuse",
-    "ids": ["home.sheet.prendre-sur-une-autre-ligne"],
-    "reason": "The move sheet loses its section sentence and takes new titles; its opening, dismissal and controls are untouched",
-    "evidence": "apps/web/e2e/home.spec.ts (zero forecast, then zero and negative available budget; move 20 € from Cadeaux to Sorties) and packages/shared/src/ui/home.test.ts; web captures reviewed light 390 and dark 1440; Android device check pending",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.snack.undo-a-recent-change",
+      "home.balance.local",
+      "home.balance.zero",
+      "home.sheet.prendre-sur-une-autre-ligne"
+    ],
+    "reason": "Opens the approved sheets and hands their result to the figure and the snackbar",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "home",
-    "digest": "bf3d838dee26cd474d07689e16b2d2ba9046adbd000004f93a5a00a24611f6fc"
+    "digest": "deb99cfa27e067c02cea1d13bf4a915bc6e4e902033ced29979fff6cb4d8a0de"
   },
   "apps/mobile/src/ui/pocket/LineBar.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "home.bar.record-spending-against-a-line",
       "home.over.spend-beyond-a-lines-plan"
     ],
-    "reason": "Clamp the existing standard fill spring on reversals without changing the model or overspending boundary.",
-    "evidence": "19 token, 29 web and 57 Android unit tests passed. Playwright checked own, remote, reduced, interrupted and unchanged forecast paths (3 passed).",
+    "reason": "Home-only parts removed; what check-in and Plan show moves as before",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "home",
-    "digest": "294a2a6ade9984cdaf5df62cc6ca45ee64e572b6f7b037b76e162088f040bc71"
+    "digest": "5767e721b6a27784d3da945c6d2d7a2047e776a633740c6e4b92a8b3f5a9eca6"
   },
   "apps/mobile/src/ui/home/MonthFade.tsx": {
     "area": "home",
@@ -858,24 +893,36 @@
     "baseline": true
   },
   "apps/mobile/src/ui/home/MonthRows.tsx": {
+    "decision": "extend",
+    "ids": ["home.lines.open"],
+    "reason": "Removed: the shared spending bars replace the rows",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "home",
-    "digest": "fd98d57e12f1a742249238cd9b7514ced45469c1c097baa9262bb8c98751eb66",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/pocket/Overspend.tsx": {
+    "decision": "unchanged",
+    "ids": ["home.bar.record-spending-against-a-line"],
+    "reason": "Home-only parts removed; what check-in and Plan show moves as before",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "home",
-    "digest": "cdb2cc20f532fc2c5bcf93268a24ced6ea711bc03b2d4ba2cf6148588a8783ff",
-    "baseline": true
+    "digest": "a65b410a283ebbb098029000d065821e3429abb478bdd65e68da12ab04c8c12b"
   },
   "apps/mobile/src/ui/home/RestartOffer.tsx": {
+    "decision": "extend",
+    "ids": ["home.slips.put-away"],
+    "reason": "Removed: what waits is a slip",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "home",
-    "digest": "841d738c20ca6a878b9bfd2f58a80c8a322f2cb6ee4c5c7efd633b1b2f3da3fb",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/home/tall-words.tsx": {
+    "decision": "extend",
+    "ids": ["home.lines.open"],
+    "reason": "Removed: the shared spending bars replace the rows",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "home",
-    "digest": "33ccb7e87a1fd117d69b773078c34f09d95693c9ba3c155a4700e8d223572d75",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/motion.ts": {
     "area": "controls",
@@ -958,9 +1005,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/plan/InstalmentScreen.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.snack.undo-a-recent-change"],
+    "reason": "Words and entry points only; no motion changed",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "plan",
-    "digest": "a146ea4b537250943b72df67fd5ad4b5e4018c32dbf22692ce3ff9980f36a4ab",
-    "baseline": true
+    "digest": "243ba0b18762904db01bfeffba5a75d1340cf88241c5b65c01dcd9569b7669c6"
   },
   "apps/mobile/src/ui/plan/LineEditorScreen.tsx": {
     "decision": "native",
@@ -1026,9 +1076,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/pocket/HeroCard.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.state.layer"],
+    "reason": "Removed: no screen used it",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "controls",
-    "digest": "521fd0d7cf18a384737487ada83235c9f334a92e848b51cf137b452f95e65a32",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/mobile/src/ui/pocket/LabelAmountRow.tsx": {
     "area": "controls",
@@ -1104,12 +1157,16 @@
     "baseline": true
   },
   "apps/mobile/src/ui/setup/frame.tsx": {
-    "decision": "reuse",
-    "ids": ["setup.finish.commencer", "controls.retry.retry-a-failed-request"],
-    "reason": "Share the synchronous guard with earlier retry callbacks, release on failure and preserve the original route and announcement.",
-    "evidence": "Setup overlapping retry reproduced and tested in both suites. Screen reader and physical checks pending.",
+    "decision": "unchanged",
+    "ids": [
+      "setup.step.continue-to-the-next-setup-step",
+      "setup.finish.commencer",
+      "controls.retry.retry-a-failed-request"
+    ],
+    "reason": "The strip says the new figure; nothing moves differently",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "setup",
-    "digest": "d525d7a5f5a97343a7b5050193a2f72ea13127e5dd339ba235b108e5df727da2"
+    "digest": "9c577825685a0c087f904e44c112ae37feea2f41beccdb315f5d1c65bfb22da6"
   },
   "apps/mobile/src/ui/setup/steps/AccountsStep.tsx": {
     "area": "accounts",
@@ -1117,9 +1174,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/setup/steps/BeginStep.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.result.update"],
+    "reason": "The pinned figure keeps its quiet fade; the rows under the lines are still",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "setup",
-    "digest": "c55df075bdd34021e01ac9cfcfdf9c7be0c0e7e2f001114433352b5321ac05ef",
-    "baseline": true
+    "digest": "5349afd5299ef7d78aec1ded0873c702d2bdfa5f7785668c343417951b5ab8cc"
   },
   "apps/mobile/src/ui/setup/steps/GroupsStep.tsx": {
     "area": "setup",
@@ -1201,11 +1261,11 @@
   },
   "apps/mobile/src/ui/system/AddButton.tsx": {
     "decision": "extend",
-    "ids": ["add.open"],
-    "reason": "Lift the lip relative to the pressing face and turn the plus inside its box. Release, blur and drag off reverse the same transition. Reduced motion keeps the original press.",
-    "evidence": "Press, button and motion Vitest suites passed. Compare press.spec.ts with kit captures.",
-    "area": "add",
-    "digest": "d1db498df7e5d33cebabc1fd0df10edad83dde2dc7f8e59daeefe5bec619c98c"
+    "ids": ["add.open", "navigation.add.second-action"],
+    "reason": "Add keeps its press; holding it shows the second action over a faded page",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "e2587098acbfc9b725f9dcc0619ff9c3268fcbcab5eab9264d4389d03b1151e2"
   },
   "apps/mobile/src/ui/system/AmountField.tsx": {
     "decision": "reuse",
@@ -1299,17 +1359,17 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/PressBase.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.button.press",
       "controls.button.cancel",
       "controls.disabled.try-an-unavailable-action",
       "controls.pending.submit-a-slow-request"
     ],
-    "reason": "Guard busy activation and haptics, keep the 3 dp face on a fixed target, and show the rim only after activation. Clear superseded timers. Remove animations keeps the static arc and no gleam.",
-    "evidence": "361 mobile control and kit tests passed, including rapid restart, scrolling cancellation, haptic dispatch and release only on accepted presses. Physical feedback and TalkBack pending.",
+    "reason": "Internals shared with new parts, or a clean-up on leaving; the motion is the same",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "controls",
-    "digest": "c60d5a445971c7020db5fcd588e005acc58aa6e33343e15c61315c037df33d40"
+    "digest": "5021661f14cc74536983d8e5b205708f5fa70e0d6aa993039d7fa9ac87235893"
   },
   "apps/mobile/src/ui/system/Pressable.tsx": {
     "area": "controls",
@@ -1595,9 +1655,12 @@
     "baseline": true
   },
   "apps/web/src/app/(app)/layout.tsx": {
+    "decision": "extend",
+    "ids": ["navigation.header.keep-the-page-colour"],
+    "reason": "The header keeps the page’s colour; the content fades under it",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "navigation",
-    "digest": "ddf52cfe85cf60c2badcfe3c7130f1e05fe62ac804bd63eb7df8c4f9cea29899",
-    "baseline": true
+    "digest": "617154de492718c980081a79c5a2a08999b1feaa779d7d7ab2928f3e12b3a8a4"
   },
   "apps/web/src/app/(app)/page.tsx": {
     "area": "controls",
@@ -1640,10 +1703,11 @@
     "decision": "reuse",
     "ids": [
       "plan.sheet.ajouter-une-ligne",
-      "plan.select.assign-a-saving-or-payment-pocket"
+      "plan.select.assign-a-saving-or-payment-pocket",
+      "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Resolve the chosen pot before opening the existing Plan editor.",
-    "evidence": "Existing Plan form opens with the chosen pot. Retained the merged title and setup rules, with native route transitions.",
+    "reason": "Resolve the chosen pot before opening the existing Plan editor. Words and entry points only; no motion changed",
+    "evidence": "Existing Plan form opens with the chosen pot. Retained the merged title and setup rules, with native route transitions. Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "plan",
     "digest": "e4fb86380323ccdac446dfd3b86786ce069df8487e85cccc4f5d9000e566ca75"
   },
@@ -1728,7 +1792,7 @@
     "baseline": true
   },
   "apps/web/src/app/globals.css": {
-    "decision": "reuse",
+    "decision": "extend",
     "ids": [
       "navigation.header.keep-the-page-colour",
       "recovery.skeleton.open-tes-12-mots",
@@ -1738,21 +1802,27 @@
       "controls.pending.submit-a-slow-request",
       "controls.disabled.try-an-unavailable-action"
     ],
-    "reason": "The quiet header's fade replaces the grey background transition. The pending slot and the recovery action arrival are untouched",
-    "evidence": "globals.test.ts asserts the fade, reduced motion and no grey; the recovery cases passed on main before this merge",
+    "reason": "The header keeps the page’s colour; the content fades under it",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "controls",
-    "digest": "3176c95d975539e607865bb4b36f9278a55e1c99f925512f8f27c8d4fd54bbe2",
+    "digest": "d5ab8603a0e9f988b3a87cce62bde04c4def3e13e151daf216bfabb4fdaa4a83",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Draws or lists the parts; moves nothing itself",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "controls",
-    "digest": "97e513a6c01b20298a729f9f15f17ba743b2d7db0b765ef56cbaa980f5218ae2",
-    "baseline": true
+    "digest": "900b0aae7c3400f9c7e79e2159c376cdbb0427dd5516b95555db9f60ad1ee61b"
   },
   "apps/web/src/app/kit/page.tsx": {
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Draws or lists the parts; moves nothing itself",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "controls",
-    "digest": "c280f0d15a36962305e27b0df0551fd47aeba0b5d27b11723b0a392272aebb56",
-    "baseline": true
+    "digest": "49224cd6bbbb60a331f5292e190dc97e74d724463584741267a3d5d41138ebbc"
   },
   "apps/web/src/app/layout.tsx": {
     "area": "navigation",
@@ -1835,9 +1905,12 @@
     "baseline": true
   },
   "apps/web/src/app/setup/steps/begin-step.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.result.update"],
+    "reason": "The pinned figure keeps its quiet fade; the rows under the lines are still",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "setup",
-    "digest": "c24b04f69f11a5c6f207994f33a58c5974a23fe2f553f6e9e21514d4dc2356fb",
-    "baseline": true
+    "digest": "86d3fd08543900c8d57607b903d2550cd951f9c5486b55726ae2aa75a679e0bd"
   },
   "apps/web/src/app/setup/steps/groups-step.tsx": {
     "area": "setup",
@@ -1845,9 +1918,12 @@
     "baseline": true
   },
   "apps/web/src/app/setup/steps/lines-step.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.snack.undo-a-recent-change"],
+    "reason": "Words and entry points only; no motion changed",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "setup",
-    "digest": "c3fcaf1cb62056f9c8b837e4dd85cbc898dfc1f81bae1b79aa56d82ae1136446",
-    "baseline": true
+    "digest": "09c2de87666561ab81c45af459dd74fed265fc675c5a2f46640438b8db1730bb"
   },
   "apps/web/src/app/setup/steps/pots-step.tsx": {
     "decision": "reuse",
@@ -2075,9 +2151,12 @@
     "baseline": true
   },
   "apps/web/src/ui/activity/line-header.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.state.layer"],
+    "reason": "Imports, words or shared helpers only; no motion changed",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "activity",
-    "digest": "16ffdae9492b7cfec8c5040b6e787af661e8069e19df3c572746576df1fd680c",
-    "baseline": true
+    "digest": "3c3f8a84dc2c4b67f8cdb6287e2b376ca11a6a336b833b761e8dfb19e547e505"
   },
   "apps/web/src/ui/activity/row-avatar.tsx": {
     "area": "activity",
@@ -2152,9 +2231,12 @@
     "baseline": true
   },
   "apps/web/src/ui/add/what-list.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.state.layer"],
+    "reason": "Imports, words or shared helpers only; no motion changed",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "add",
-    "digest": "66eefb36a1ff3aa887658fe98107b74b9619317b5f534d3dccfcadf7771d66d8",
-    "baseline": true
+    "digest": "0a819682c9bc87aa1ce0e5063573cf1309a59c814265708eba03b1267383a21d"
   },
   "apps/web/src/ui/ahead/ahead-content.tsx": {
     "area": "ahead",
@@ -2177,16 +2259,16 @@
     "baseline": true
   },
   "apps/web/src/ui/ahead/year-grid.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "ahead.year.navigate-vue-annee-with-arrow-keys",
       "ahead.year.open-a-real-or-planned-cell-with-enter",
       "ahead.month.select-a-year-grid-month-heading"
     ],
-    "reason": "Move selection with actual grid focus and preserve cell destinations. The column heading stays still and has no navigation action. Web only.",
-    "evidence": "Year grid tests passed. Corrected the heading disposition and added a catalogue regression. Keyboard and spoken review pending.",
+    "reason": "Figures and words only; no motion changed",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "ahead",
-    "digest": "feb4daf95f51db7433b65dc3c96f2b21f6637c51aa900032bdab8db84f57b744"
+    "digest": "e9e85406fcf1df627a54153bf1f41ef86575ac8e553d96990aa7f8f14f929b0e"
   },
   "apps/web/src/ui/bars/back-to-now.tsx": {
     "area": "navigation",
@@ -2194,12 +2276,16 @@
     "baseline": true
   },
   "apps/web/src/ui/bars/dock.tsx": {
-    "decision": "reuse",
-    "ids": ["navigation.dock.switch-between-accueil-activite-plan-and-comptes"],
-    "reason": "Keep existing marker interruption and reduce handling with the same generated browser spring.",
-    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
-    "area": "navigation",
-    "digest": "8c9e1556ce2932f0464e2f247e9bcf91841a4fa237d17133e5f04d22ea5d6988"
+    "decision": "extend",
+    "ids": [
+      "add.open",
+      "navigation.add.second-action",
+      "navigation.dock.switch-between-accueil-activite-plan-and-comptes"
+    ],
+    "reason": "Add keeps its press; holding it shows the second action over a faded page",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "2d25acab5f9c13588091b6ed0eac1c6ca194e0b3fe2e1fa1f2ebb8635cb5ede5"
   },
   "apps/web/src/ui/bars/month-capsule.tsx": {
     "decision": "reuse",
@@ -2292,17 +2378,23 @@
     "legacy": ["animation-delay:2s"]
   },
   "apps/web/src/ui/close/close-screen.tsx": {
-    "decision": "reuse",
-    "ids": ["close.close.cloturer-the-budget-month"],
-    "reason": "Reveal the existing mark after local success, with reduced fade and no navigation delay or extra haptic.",
-    "evidence": "Close, setup and check-in passed 165 web and 261 mobile tests and both typechecks. Offline references reviewed in both modes. Physical and screen reader evidence pending.",
+    "decision": "unchanged",
+    "ids": [
+      "close.detail.inspect-a-line-or-hors-plan",
+      "close.close.cloturer-the-budget-month"
+    ],
+    "reason": "Words and shared rows only; no motion changed",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "close",
-    "digest": "604e0069c18a9cb00e738d3396371c487aa9020338562ededae2a6bec2d535bc"
+    "digest": "3e151b76b9724778c7db5080675056488f1a178c736e0eee958534cca56a944e"
   },
   "apps/web/src/ui/close/close-table.tsx": {
+    "decision": "unchanged",
+    "ids": ["close.detail.inspect-a-line-or-hors-plan"],
+    "reason": "Words and shared rows only; no motion changed",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "close",
-    "digest": "8ed089c0a0d533861a40b16128b66157f500a9fb58bde0315d9b82353921d3ae",
-    "baseline": true
+    "digest": "c953ce35782723efc62402ba7400431e0b811ecc3f71866b0b538b069f3972e7"
   },
   "apps/web/src/ui/close/leftover-choice.tsx": {
     "area": "close",
@@ -2326,98 +2418,148 @@
     "baseline": true
   },
   "apps/web/src/ui/home/breakdown.tsx": {
+    "decision": "extend",
+    "ids": ["home.balance.local", "home.balance.zero"],
+    "reason": "Removed: the shared figure and its sheet carry the approved count",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "home",
-    "digest": "5f2d78bdc3b9956247062a052be1c813815f85ccfd6bda4fcbee625dec7989a7",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/web/src/ui/home/hero-card.tsx": {
     "decision": "extend",
     "ids": ["home.balance.local", "home.balance.zero"],
-    "reason": "End after every staggered strip finishes. Keep Android endpoints paired through layout so Undo can reverse the same running columns.",
-    "evidence": "28 Android hero and 36 web tests passed. Playwright checked own, remote, reduced, interrupted and flat forecasts. Hardware interruption review remains open.",
+    "reason": "Removed: the shared figure and its sheet carry the approved count",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "home",
-    "digest": "6eae58df4b5e151d032bd919c1c4dafc6b4cb16a021ccb88b35fc3f66b8fae67"
+    "digest": "removed"
   },
   "apps/web/src/ui/objects/figure-motion-logic.ts": {
-    "area": "home",
-    "digest": "4b22a5bdfde3be3a8f85534363ecc8f1c794b51d3c404f0b4a04890fb5aa58da",
-    "baseline": true
+    "decision": "extend",
+    "ids": ["home.balance.local", "home.balance.zero"],
+    "reason": "The approved count and highlighter, moved to the shared figure; sizes and masks follow the new figure",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "b46d42418d5f9f8aa1646b4933e264314568430b1edf586b987d9397342a9f9d"
   },
   "apps/web/src/ui/objects/figure-motion.tsx": {
     "decision": "extend",
     "ids": ["home.balance.local", "home.balance.zero"],
-    "reason": "Keep only committed figures selectable. Retarget running columns by place. End motion when hidden or reduced. Include stagger in the shared ceiling.",
-    "evidence": "19 token, 29 web and 57 Android unit tests passed. Playwright checked own, remote, reduced, interrupted and unchanged forecast paths (3 passed).",
-    "area": "home",
-    "digest": "0048495bd401cf1b7c765ecfff5e4a4cbe753c09490ba2867568ce79429b53ec"
+    "reason": "The approved count and highlighter, moved to the shared figure; sizes and masks follow the new figure",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "86c6b3a196f45ef7e46e5d44ff992d59d434d8f874f9c45f4ee607e4abef7a4f"
   },
   "apps/web/src/ui/home/home-banner.tsx": {
-    "decision": "reuse",
+    "decision": "extend",
     "ids": [
+      "home.slips.put-away",
       "accounts.ink.cest-fait",
       "accounts.remove.ignorer-and-undo-a-transfer"
     ],
-    "reason": "Share the Accounts guard with the Home banner. Block competing Ignore on the same transfer. Preserve actual notice and Undo behavior.",
-    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
-    "area": "accounts",
-    "digest": "97cbbe017fd116d35f50e18ae92dfb65ab34f01177fd3cb190bd2ff3ac5b8259",
-    "legacy": ["duration-150"]
+    "reason": "Removed: what waits is a slip",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "removed"
   },
   "apps/web/src/ui/pocket/home-line-row.tsx": {
+    "decision": "unchanged",
+    "ids": ["home.bar.record-spending-against-a-line"],
+    "reason": "Home-only parts removed; what check-in and Plan show moves as before",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "home",
-    "digest": "d709836caa94dfeb7842d0ab02654b50cc946b39c1a1b917d3c0f0093e33e31a",
-    "baseline": true
+    "digest": "cbae7f3371e3beaa139f82fe330d140bf1caa8b63afe5d34517aa7ff3d3913a5"
   },
   "apps/web/src/ui/home/home-pages.tsx": {
     "decision": "extend",
-    "ids": [
-      "home.accounts.select",
-      "home.accounts.swipe",
-      "home.accounts.keyboard",
-      "home.accounts.reorder"
-    ],
-    "reason": "Keep scrolling within the account strip. Retarget each marker inside a fixed button and ignore height-only resizes. Snap on reduced motion.",
-    "evidence": "HomePages.test.tsx passed with red to green spring assertions. home-pages.spec.ts exercises keyboard, swipes and stable target bounds. Device review pending.",
+    "ids": ["home.pocket.turn-the-page"],
+    "reason": "Removed: the pocket has two pages",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "home",
-    "digest": "2655f9093c309fc6862fb987c3146c045a7afb74a5cc55a56d0e39387d5df9c5"
+    "digest": "removed"
   },
   "apps/web/src/ui/home/home-route.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "home.arrival",
+      "home.pocket.turn-the-page",
+      "home.slips.put-away",
+      "home.slips.bring-forward",
+      "home.lines.open",
+      "home.objects.press"
+    ],
+    "reason": "Places the approved parts; adds no motion of its own",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "home",
-    "digest": "f213decc28cb7c49638ca6cacd6381928fa5cf425fd547b1c08b8cc6ab83eb0c",
-    "baseline": true
+    "digest": "1be78237bd1eb92dab15dd71ded730bce1515b259caf12392e8b7dc8832e98af"
   },
   "apps/web/src/ui/home/home-screen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "home.arrival",
+      "home.pocket.turn-the-page",
+      "home.slips.put-away",
+      "home.slips.bring-forward",
+      "home.lines.open",
+      "home.objects.press"
+    ],
+    "reason": "Places the approved parts; adds no motion of its own",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "home",
-    "digest": "0be628abe68627f47e00000e6a1704611583b1ce09a8fcfb9b767992da175517",
-    "baseline": true
+    "digest": "4114ad5108a3d81fd0550308e3269aa73b564f3b646c6f498a0fd87dd245272f"
   },
   "apps/web/src/ui/home/home-skeleton.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "home.arrival",
+      "home.pocket.turn-the-page",
+      "home.slips.put-away",
+      "home.slips.bring-forward",
+      "home.lines.open",
+      "home.objects.press"
+    ],
+    "reason": "Places the approved parts; adds no motion of its own",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "home",
-    "digest": "ace3eaa3c4d8ea43671e17b7fdff0fecf185c0bab1078d6c46559a311344442d",
-    "baseline": true
+    "digest": "0d33dc57b0039010c143683831b7cbd816653bcd3df4d5097d441a1b2ba4f819"
   },
   "apps/web/src/ui/pocket/line-bar.tsx": {
+    "decision": "unchanged",
+    "ids": ["home.bar.record-spending-against-a-line"],
+    "reason": "Home-only parts removed; what check-in and Plan show moves as before",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "home",
-    "digest": "8f6641b903919d740fa4ebd3f9de1ead13b123f9d4e97e1cd36bf85feeb4d9a5",
-    "baseline": true
+    "digest": "5bc9b9d95baa1e1306341722a7a479cc25166d4cce4b4bbd8ab7699e97d23ebd"
   },
   "apps/web/src/ui/pocket/move-dialog.tsx": {
     "decision": "reuse",
-    "ids": ["home.sheet.prendre-sur-une-autre-ligne"],
-    "reason": "The move sheet loses its section sentence and takes new titles; its opening, dismissal and controls are untouched",
-    "evidence": "apps/web/e2e/home.spec.ts (zero forecast, then zero and negative available budget; move 20 € from Cadeaux to Sorties) and packages/shared/src/ui/home.test.ts; web captures reviewed light 390 and dark 1440; Android device check pending",
+    "ids": [
+      "home.sheet.prendre-sur-une-autre-ligne",
+      "home.amount.confirm-a-move-between-two-lines",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+    ],
+    "reason": "The approved move between lines; the choice is one tap",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "home",
-    "digest": "d7bd3bd8a0216b2c12ec3cfb89fce2274cd81749105544e48267ed88d70b98ca"
+    "digest": "63293159b868063aac5f76b29b8aaa1d386142f64591f40f1ab83ae56613424a"
   },
   "apps/web/src/ui/pocket/upcoming-row.tsx": {
+    "decision": "extend",
+    "ids": ["home.objects.press"],
+    "reason": "Removed: a ticket opens its sheet",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "home",
-    "digest": "97b6c788b5ac0a8e08584845ff2a8986b5baebe9f0c7ca94730d0bf372110c24",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/web/src/ui/pocket/validate-dialog.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "home.paymentflow.valider-an-upcoming-payment",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+    ],
+    "reason": "The approved payment sheet with fewer fields at first",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "home",
-    "digest": "930174f573180ff4d797c03572dd0618b4f5eeeac3e04905049c9bf8996374b5",
-    "baseline": true
+    "digest": "1dd240fff1a8d6ee4f7541086bcbae9fad6a40575bcf332b115d5e42ea5647e1"
   },
   "apps/web/src/ui/plan/discard-dialog.tsx": {
     "area": "plan",
@@ -2450,9 +2592,12 @@
     "baseline": true
   },
   "apps/web/src/ui/plan/instalment-dialog.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.snack.undo-a-recent-change"],
+    "reason": "Words and entry points only; no motion changed",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "plan",
-    "digest": "f5655bdbbf165d319ea76b241cce9e995e65c97b26ac7809ed4c2a746a148327",
-    "baseline": true
+    "digest": "d2c5b9a6de2dce04229d14d9e861f227a5321c406e7c9aaafa8ce1c8b97e68cd"
   },
   "apps/web/src/ui/plan/instalment-progress.tsx": {
     "area": "plan",
@@ -2486,9 +2631,12 @@
     "baseline": true
   },
   "apps/web/src/ui/plan/plan-band.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.snack.undo-a-recent-change"],
+    "reason": "Words and entry points only; no motion changed",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "plan",
-    "digest": "5c9a56a58258e83a67662cf9cfcbdf6222e49ac5d7a081b282a10fec05ae6efb",
-    "baseline": true
+    "digest": "8d787fee410d6b305a4ddb81de4bef51040eb173fba4dda4f89ffbe46c9933d7"
   },
   "apps/web/src/ui/plan/plan-summary.tsx": {
     "area": "plan",
@@ -2549,9 +2697,12 @@
     "baseline": true
   },
   "apps/web/src/ui/pocket/offline-banner.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.state.layer"],
+    "reason": "Hidden over Home and over Add opened from it; shown and removed as before",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "controls",
-    "digest": "c9016ed32cecda69dc767b0cf097c79efa1022239099c2d14c470dd04f4d3227",
-    "baseline": true
+    "digest": "5e9522cdfbdaa1f06ac052c88fae807b954fbd52a90981a9eaffaee973201f70"
   },
   "apps/web/src/ui/pocket/own-change.ts": {
     "decision": "extend",
@@ -2659,12 +2810,16 @@
     "baseline": true
   },
   "apps/web/src/ui/system/add-button.tsx": {
-    "decision": "reuse",
-    "ids": ["add.open", "controls.disabled.try-an-unavailable-action"],
-    "reason": "Retain the Add lip and plus on enabled press. Disabled faces carry no active-state selectors.",
-    "evidence": "Held Add traces show fixed target geometry in both modes. Disabled markup and press coverage passed.",
-    "area": "add",
-    "digest": "2e22c78c00f0545ffe9761d292e8ae4e7295f603876cf9985589018c1e8eb0b1"
+    "decision": "extend",
+    "ids": [
+      "add.open",
+      "navigation.add.second-action",
+      "controls.disabled.try-an-unavailable-action"
+    ],
+    "reason": "Add keeps its press; holding it shows the second action over a faded page",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "a9fa4958b2a37c1c4559ac21eb88ebe0f8ab6d4c314268fbcd4cf2bc9c407c5d"
   },
   "apps/web/src/ui/system/app-bar-flag.tsx": {
     "decision": "reuse",
@@ -2718,9 +2873,12 @@
     "baseline": true
   },
   "apps/web/src/ui/system/dialog.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"],
+    "reason": "Internals shared with new parts, or a clean-up on leaving; the motion is the same",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "controls",
-    "digest": "1352d0ee361fbcb1347c33624fb90523763a1d12a6817ac401f4647cec36c217",
-    "baseline": true
+    "digest": "b9a54e6987e27cb1c90a13a1f083024c02d3952be42dc2cc18c5b4d0338c9d42"
   },
   "apps/web/src/ui/system/field-frame.tsx": {
     "area": "controls",
@@ -2756,9 +2914,12 @@
     "baseline": true
   },
   "apps/web/src/ui/system/navigation-shell.tsx": {
-    "area": "navigation",
-    "digest": "4e4dec91cf5c3ff24c9ed334145b9838ff6a6b894107bf57cb05c66be3ab90d6",
-    "baseline": true
+    "decision": "extend",
+    "ids": ["add.open", "navigation.add.second-action"],
+    "reason": "Add keeps its press; holding it shows the second action over a faded page",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "25cdc9175f93644fcd3d350eeb9055d41279be32d1c02ad85594bd70c40fe650"
   },
   "apps/web/src/ui/system/notes-field.tsx": {
     "area": "controls",
@@ -3442,10 +3603,13 @@
       "home.lines.open",
       "home.slips.put-away",
       "home.slips.bring-forward",
-      "accounts.pot.change-the-monthly-amount"
+      "accounts.pot.change-the-monthly-amount",
+      "home.pocket.turn-the-page",
+      "home.balance.local",
+      "home.balance.zero"
     ],
-    "reason": "Keep existing object treatments and gate only the detail level transition on full motion.",
-    "evidence": "No change to the treatments. Prevent a comma collision on neighbouring months at 320px. Browser review of the pot projection in progress.",
+    "reason": "Keep existing object treatments and gate only the detail level transition on full motion. The approved Home samples in CSS, from the motion tokens, with their reduced forms",
+    "evidence": "No change to the treatments. Prevent a comma collision on neighbouring months at 320px. Browser review of the pot projection in progress. Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "controls",
     "digest": "8e14224ee4c7a17a327af04968b5e3fbabd533261a19ed8a9873ddcaa767bf8b"
   },
@@ -3518,5 +3682,390 @@
     "evidence": "Web tests and offline Chromium at narrow and desktop widths with direct and sheet saves, failure and retry, focus after removal, Undo and reduced motion.",
     "area": "controls",
     "digest": "f8b739ec885d6718e204cfe6deb16e82a028f9ac9687a2d8a3ff8f42e822105c"
+  },
+  "apps/mobile/src/ui/home/HomeContent.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "home.arrival",
+      "home.pocket.turn-the-page",
+      "home.slips.put-away",
+      "home.slips.bring-forward",
+      "home.lines.open",
+      "home.objects.press"
+    ],
+    "reason": "Places the approved parts; adds no motion of its own",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "home",
+    "digest": "93f6865db4696e4fb802d517bcaa7d10733a4ce4fbea26b0e49e1bdd59f4b9ef"
+  },
+  "apps/mobile/src/ui/home/PurchaseSheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.result.update",
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
+    "reason": "The approved sheet, field and result fade",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "home",
+    "digest": "af6255187c89eb9ed9f7170d2653b2c84a78bf50ad58b29bca029e510c50d6de"
+  },
+  "apps/mobile/src/ui/home/use-home-writes.ts": {
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.snack.undo-a-recent-change",
+      "home.balance.local",
+      "home.balance.zero"
+    ],
+    "reason": "Opens the approved sheets and hands their result to the figure and the snackbar",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "home",
+    "digest": "b0d03e0c9f332c75583840792d9aead72bc2d0cdd2afaed3aa7ae94be5862b6b"
+  },
+  "apps/mobile/src/ui/objects/AccountPath.tsx": {
+    "decision": "extend",
+    "ids": ["home.objects.press"],
+    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "c4d3941e55965f1664082bd3beaca1912bbc3cc0c05cd0021cc1863e4d4d2d26"
+  },
+  "apps/mobile/src/ui/objects/AmountEntry.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.validate.submit-missing-or-invalid-values"
+    ],
+    "reason": "A text field without a box: the focus line shows at once, typing is still",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "2a036fe6d30988c5ccb314cb98ac3b1ca1e178ca01915b78eba76f32267e2205"
+  },
+  "apps/mobile/src/ui/objects/FadedHatch.tsx": {
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Draws or lists the parts; moves nothing itself",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "5aa03ffc61dd0d214a335b4abad2f82bc016e58082be51ce854582d0d4a9fe94"
+  },
+  "apps/mobile/src/ui/objects/FigureButton.tsx": {
+    "decision": "extend",
+    "ids": ["home.objects.press"],
+    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "c629abf18898403fd67e3559ac1631272fd81c0aa4df5d7c2a577394a49a90d6"
+  },
+  "apps/mobile/src/ui/objects/HiddenHeading.tsx": {
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Draws or lists the parts; moves nothing itself",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "14bb0fc62006a9427d74588fd874c3b55c79558ea8ddf9b8490b58e22d6bb421"
+  },
+  "apps/mobile/src/ui/objects/KitObjects.tsx": {
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Draws or lists the parts; moves nothing itself",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "41b8e9eed1f9892b530c7d3e35b28df8cda7cb52a75b3e68dd378c1cf096d49f"
+  },
+  "apps/mobile/src/ui/objects/LevelCard.tsx": {
+    "decision": "extend",
+    "ids": ["home.objects.press"],
+    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "2ab112a5eb94147f1c26d006d6c33e59d7c1210517def3780e047a452c5f9512"
+  },
+  "apps/mobile/src/ui/objects/Odometer.tsx": {
+    "decision": "extend",
+    "ids": ["home.balance.local", "home.balance.zero"],
+    "reason": "The approved count and highlighter, moved to the shared figure; sizes and masks follow the new figure",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "6348b57bb74d13cde436986fb99f1ab18abd94aa46e9c94f0252696a24d927f3"
+  },
+  "apps/mobile/src/ui/objects/PaceRow.tsx": {
+    "decision": "extend",
+    "ids": ["home.objects.press"],
+    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "e442ee52e92691386b55c38d9a8b19f9f962e71839b5074fd89d2ad7d7f47d32"
+  },
+  "apps/mobile/src/ui/objects/SheetRows.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.result.update"
+    ],
+    "reason": "The approved sheet; its rows disclose and its results cross-fade as elsewhere",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "edca128a063f6106dc82864f9325b8258d6f89ea4d0821441af8880eed562a45"
+  },
+  "apps/mobile/src/ui/objects/SlantedLevel.tsx": {
+    "decision": "extend",
+    "ids": ["home.objects.press"],
+    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "b0bda24b10c6051737abd84010fe28b33e746dac5e9e6f3e0bf9e486b49f103e"
+  },
+  "apps/mobile/src/ui/objects/SpendingBar.tsx": {
+    "decision": "extend",
+    "ids": ["home.lines.open", "home.bar.record-spending-against-a-line"],
+    "reason": "The approved opening under its bar; the level keeps its spring",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "abfba104128ad68a16808c588009eb414090ce16acc1eeb10dd68f68c32d15b9"
+  },
+  "apps/mobile/src/ui/objects/Ticket.tsx": {
+    "decision": "extend",
+    "ids": ["home.objects.press"],
+    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "6a2cf5c3cde7702471ca1d7ab5eea66f2524516ef4f46a6458a91395599560ec"
+  },
+  "apps/mobile/src/ui/objects/Unfold.tsx": {
+    "decision": "extend",
+    "ids": ["home.lines.open", "home.bar.record-spending-against-a-line"],
+    "reason": "The approved opening under its bar; the level keeps its spring",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "77af5c4752d896cc017b5c59511ea4bed29532552ab20dfea80488df346fc013"
+  },
+  "apps/mobile/src/ui/objects/testing.tsx": {
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Draws or lists the parts; moves nothing itself",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "df261c8c74b6347ade6cf537a3dfb2ffa9ba65544608975d33696da8adbff472"
+  },
+  "apps/mobile/src/ui/objects/tone.tsx": {
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Draws or lists the parts; moves nothing itself",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "1bdff863dca121755a4d34513e8f341135d6a88e6207a16861ebe4f24308f553"
+  },
+  "apps/mobile/src/ui/pocket/MoveSheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "home.sheet.prendre-sur-une-autre-ligne",
+      "home.amount.confirm-a-move-between-two-lines",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+    ],
+    "reason": "The approved move between lines; the choice is one tap",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "8c2a6a4ec5f13536676682856b73dd54988a4872f52f153273de993fd9229623"
+  },
+  "apps/mobile/src/ui/pocket/ValidateSheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "home.paymentflow.valider-an-upcoming-payment",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+    ],
+    "reason": "The approved payment sheet with fewer fields at first",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "8a4ba9f82226d542a0363bfd2cdfb09b12ab9f107199e412554cb2ded4288be7"
+  },
+  "apps/mobile/src/ui/system/AddButtonSecond.tsx": {
+    "decision": "extend",
+    "ids": ["navigation.add.second-action"],
+    "reason": "The approved second action; on Android a hold and the accessibility action only",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "area": "controls",
+    "digest": "6188f636e84daea7dfcac84c91fa3fbcb43ab35a96c5e44887bd1ef06c6c43e1"
+  },
+  "apps/web/src/app/kit/objects.tsx": {
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Draws or lists the parts; moves nothing itself",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "beddc717f45d16ba01101c41eb06626edc8414ced10007cac3bc84a38b5965cf"
+  },
+  "apps/web/src/ui/home/app-navigation.tsx": {
+    "decision": "extend",
+    "ids": ["add.open", "navigation.add.second-action"],
+    "reason": "Add keeps its press; holding it shows the second action over a faded page",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "1a9cfa87a7a593cd959c6f4ac1a59891651668acb7a2b5b6699660357f0e8fc0"
+  },
+  "apps/web/src/ui/home/bill-sheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "home.paymentflow.valider-an-upcoming-payment",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+    ],
+    "reason": "The approved payment sheet with fewer fields at first",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "home",
+    "digest": "e6b283f35965925e00266199e8cbac7b3efb4345fa150646b559271a5b84eea1"
+  },
+  "apps/web/src/ui/home/cover-sheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "home.sheet.prendre-sur-une-autre-ligne",
+      "home.amount.confirm-a-move-between-two-lines",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
+    ],
+    "reason": "The approved move between lines; the choice is one tap",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "home",
+    "digest": "f2cf062c79a592743da39fcff3a174af32840f6b51cc94fce4547ce40631dcd2"
+  },
+  "apps/web/src/ui/home/home-sheets.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.snack.undo-a-recent-change",
+      "home.balance.local",
+      "home.balance.zero"
+    ],
+    "reason": "Opens the approved sheets and hands their result to the figure and the snackbar",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "home",
+    "digest": "3fa438d78b223a41d503f97b08d536e8dc3da0c18997f1238a03f296c45de63b"
+  },
+  "apps/web/src/ui/home/purchase-test.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.result.update",
+      "controls.field.focus-type-in-or-clear-a-text-field"
+    ],
+    "reason": "The approved sheet, field and result fade",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "home",
+    "digest": "f7af5bbc33ed39e7d45899b4279027fcfe0b4bb2d4db1e7556a7f64ae646da00"
+  },
+  "apps/web/src/ui/objects/account-path.tsx": {
+    "decision": "extend",
+    "ids": ["home.objects.press"],
+    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "6abf8bd4bacb01c80723f417ebe91c6503c289a7f5553fa2d52ab07660c473c7"
+  },
+  "apps/web/src/ui/objects/amount-entry.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.validate.submit-missing-or-invalid-values"
+    ],
+    "reason": "A text field without a box: the focus line shows at once, typing is still",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "c401ea8067ed64eb6063dabcdc6dd084fd6ffcbc92da22d9427453293be2075b"
+  },
+  "apps/web/src/ui/objects/figure.tsx": {
+    "decision": "extend",
+    "ids": ["home.balance.local", "home.balance.zero"],
+    "reason": "The approved count and highlighter, moved to the shared figure; sizes and masks follow the new figure",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "471ecb4fa6502239ea8e465e235528a5f83b65ffcc58b82a40f49547e02faa67"
+  },
+  "apps/web/src/ui/objects/level-card.tsx": {
+    "decision": "extend",
+    "ids": ["home.objects.press"],
+    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "97678a0d091e928e73b9597ee6eca2aa1f6f1b6603d6e567862c0f4d7ab448f7"
+  },
+  "apps/web/src/ui/objects/pace-row.tsx": {
+    "decision": "extend",
+    "ids": ["home.objects.press"],
+    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "26a5f95031611e4f578f89c87f5cdffd4f54c4af77a7ab975d15710e2cce3f50"
+  },
+  "apps/web/src/ui/objects/pocket-pager.tsx": {
+    "decision": "extend",
+    "ids": ["home.pocket.turn-the-page"],
+    "reason": "The approved page turn: drag, dots and arrow keys; the pocket and what is under it stay still",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "b43504cd915e565200a1785d07239439576fe5c846bf1d8eb1b552ae969f9148"
+  },
+  "apps/web/src/ui/objects/purchase-sheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.result.update"
+    ],
+    "reason": "The approved sheet; its rows disclose and its results cross-fade as elsewhere",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "3bb22e973ff894649af80c512c327e066045b917e3ec615562e81af2a0fcbfc8"
+  },
+  "apps/web/src/ui/objects/sheet-rows.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.result.update"
+    ],
+    "reason": "The approved sheet; its rows disclose and its results cross-fade as elsewhere",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "37dd27e70e010f6cdd7e6ae11c251b3448e9f809d3aead2c685266df96e5328a"
+  },
+  "apps/web/src/ui/objects/sheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.result.update"
+    ],
+    "reason": "The approved sheet; its rows disclose and its results cross-fade as elsewhere",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "dff863e508bbe1cbf4957450e9d53b3e85574974ac3610789804c1c7d275619e"
+  },
+  "apps/web/src/ui/objects/spending-bar.tsx": {
+    "decision": "extend",
+    "ids": ["home.lines.open", "home.bar.record-spending-against-a-line"],
+    "reason": "The approved opening under its bar; the level keeps its spring",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "5d5cb4a52472f79b666cf2494c66f798b0372c6629c831ce504fd5200587c4b1"
+  },
+  "apps/web/src/ui/objects/spoken.tsx": {
+    "decision": "unchanged",
+    "ids": ["home.objects.press"],
+    "reason": "Draws or lists the parts; moves nothing itself",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "b4fa237bbed88562f12ffda05a97ba25ef347f2a5dd01ba78c2f1872515a5b57"
+  },
+  "apps/web/src/ui/objects/ticket.tsx": {
+    "decision": "extend",
+    "ids": ["home.objects.press"],
+    "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "aa5f3143bf6b9cb8e9b5da0447a05ea5298a0796a37682ddc73918bd3a6b86a6"
+  },
+  "apps/web/src/ui/system/add-button-second.tsx": {
+    "decision": "extend",
+    "ids": ["navigation.add.second-action"],
+    "reason": "The approved second action; on Android a hold and the accessibility action only",
+    "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "area": "controls",
+    "digest": "948d886f5c385a48a5940b49565d07680160be3e847dce0fdcd8e9634d458ab1"
   }
 }
