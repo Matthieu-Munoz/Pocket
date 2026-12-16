@@ -1725,7 +1725,7 @@
     "reason": "Draws or lists the parts; moves nothing itself",
     "evidence": "Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
     "area": "controls",
-    "digest": "49224cd6bbbb60a331f5292e190dc97e74d724463584741267a3d5d41138ebbc"
+    "digest": "87cd328dea2bd6ebb72e5d4c2a84e12acf4728ce5f0c07e18756851f4abb10fd"
   },
   "apps/web/src/app/layout.tsx": {
     "area": "navigation",
