@@ -4,20 +4,31 @@
 import type { FilledPocketView, Id } from "@pocket/shared";
 import { pocketPath } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedProps,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import Svg, { ClipPath, Defs, G, Path, Rect } from "react-native-svg";
 import { amountTextStyle, textStyle } from "../fonts";
 import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { RingPressable } from "../system/RingPressable";
+import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 
 const W = size.potPocketWidth;
 const H = size.potPocketHeight;
-const BODY = pocketPath({ width: W, height: H, topRadius: 10, depth: 30 });
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
+const PROJECTION = {
+  duration: motion.duration.potProjection,
+  easing: Easing.bezier(0.2, 0, 0, 1),
+};
 const TWO_A_ROW_AT = 1.6;
 
 export type FilledPocketsProps = {
@@ -66,14 +77,8 @@ export function FilledPocket({
   onPress,
   lid = false,
 }: FilledPocketProps) {
-  const theme = useTheme();
-  const { colors, pocket, highContrast } = theme;
-  const group = theme.group(view.color);
-  const id = `pot${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const { colors, pocket } = useTheme();
   const amount = amountTextStyle("pot", "real");
-  const top = H * (1 - view.level);
-  const later =
-    view.laterLevel === undefined ? null : H * (1 - view.laterLevel);
   return (
     <RingPressable
       ring={{ radius: corner.slip, inside: true }}
@@ -85,44 +90,11 @@ export function FilledPocket({
       onPress={onPress}
       style={styles.pot}
     >
-      <View style={styles.pocket}>
-        <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
-          <Defs>
-            <ClipPath id={id}>
-              <Path d={BODY} />
-            </ClipPath>
-          </Defs>
-          <G clipPath={`url(#${id})`}>
-            <Rect width={W} height={H} fill={group.container} />
-            {view.level > 0 ? (
-              <Rect y={top} width={W} height={H} fill={group.fill} />
-            ) : null}
-            {view.level > 0 && view.level < 1 ? (
-              <Rect y={top} width={W} height={space.half} fill={group.accent} />
-            ) : null}
-            {later === null ? null : (
-              <Path
-                d={`M0 ${later}H${W}`}
-                stroke={group.accent}
-                strokeWidth={size.fieldBorder}
-                strokeDasharray={[3, 3]}
-              />
-            )}
-          </G>
-          {highContrast ? (
-            <Path
-              d={BODY}
-              fill="none"
-              stroke={pocket.pencilLine}
-              strokeWidth={size.fieldBorder}
-            />
-          ) : null}
-        </Svg>
-        {lid && view.level >= 1 ? (
-          <View style={[styles.lid, { backgroundColor: pocket.heroSwipe }]} />
-        ) : null}
-        <Icon name={view.icon as SymbolName} color={group.onContainer} />
-      </View>
+      <FilledPocketArt
+        variant="home"
+        view={view}
+        lid={lid && view.level >= 1}
+      />
       <Text
         style={[
           textStyle("bodyMedium"),
@@ -144,6 +116,192 @@ export function FilledPocket({
   );
 }
 
+type ArtProps = {
+  view: FilledPocketView;
+  variant: "home" | "list" | "detail";
+  /** A full pot may have no goal. Comptes supplies its actual reached flag. */
+  lid?: boolean;
+  laterLevel?: number | null;
+};
+
+const shapes = {
+  home: { width: W, height: H, topRadius: 10, depth: 30, icon: size.icon },
+  list: {
+    width: 113,
+    height: 84,
+    topRadius: corner.medium,
+    depth: 30,
+    icon: 22,
+  },
+  detail: {
+    width: 150,
+    height: size.potPage,
+    topRadius: corner.large,
+    depth: 40,
+    icon: 28,
+  },
+};
+
+/** Decorative only. The caller owns the label, touch target and pressed state. */
+export function FilledPocketArt({
+  view,
+  variant,
+  lid = false,
+  laterLevel,
+}: ArtProps) {
+  const theme = useTheme();
+  const { pocket, highContrast } = theme;
+  const group = theme.group(view.color);
+  const id = `pot${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const home = variant === "home";
+  const shape = shapes[variant];
+  const { height } = shape;
+  const [width, setWidth] = useState<number>(shape.width);
+  const body = pocketPath({ ...shape, width });
+  const top = height * (1 - view.level);
+  const icon = (
+    <Icon
+      name={view.icon as SymbolName}
+      size={shape.icon}
+      color={group.onContainer}
+    />
+  );
+  return (
+    <View
+      pointerEvents="none"
+      importantForAccessibility="no-hide-descendants"
+      onLayout={home ? undefined : (e) => setWidth(e.nativeEvent.layout.width)}
+      style={[
+        styles.pocket,
+        { width: home ? W : "100%", height },
+        home && styles.home,
+      ]}
+    >
+      <Svg
+        width={home ? W : "100%"}
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="none"
+        style={StyleSheet.absoluteFill}
+      >
+        <Defs>
+          <ClipPath id={id}>
+            <Path d={body} />
+          </ClipPath>
+        </Defs>
+        <G clipPath={`url(#${id})`}>
+          <Rect width={width} height={height} fill={group.container} />
+          {/* A new real balance starts a new baseline. A sync is never a trial. */}
+          {variant === "detail" && (
+            <Projection
+              key={`${view.id}:${view.level}`}
+              width={width}
+              actual={top}
+              target={height * (1 - (laterLevel ?? view.level))}
+              fill={group.fill}
+              edge={highContrast ? pocket.ink : undefined}
+            />
+          )}
+          {view.level > 0 ? (
+            <Rect y={top} width={width} height={height} fill={group.fill} />
+          ) : null}
+          {home && view.level > 0 && view.level < 1 ? (
+            <Rect
+              y={top}
+              width={width}
+              height={space.half}
+              fill={group.accent}
+            />
+          ) : null}
+          {home && view.laterLevel !== undefined ? (
+            <Path
+              d={`M0 ${height * (1 - view.laterLevel)}H${width}`}
+              stroke={group.accent}
+              strokeWidth={size.fieldBorder}
+              strokeDasharray={[3, 3]}
+            />
+          ) : null}
+        </G>
+        {highContrast ? (
+          <Path
+            d={body}
+            fill="none"
+            stroke={pocket.pencilLine}
+            strokeWidth={size.fieldBorder}
+          />
+        ) : null}
+      </Svg>
+      {lid && (
+        <View
+          style={[
+            styles.lid,
+            home ? styles.homeLid : styles.reached,
+            { backgroundColor: pocket.heroSwipe },
+          ]}
+        />
+      )}
+      {home ? (
+        icon
+      ) : (
+        <View
+          style={{
+            position: "absolute",
+            bottom: variant === "list" ? space[1] : 9,
+          }}
+        >
+          {icon}
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** accounts.pot.change-the-monthly-amount. Retarget the same painted top even
+ * when a new trial lands mid-flight. Only the area above the real fill shows. */
+function Projection({
+  width,
+  actual,
+  target,
+  fill,
+  edge,
+}: {
+  width: number;
+  actual: number;
+  target: number;
+  fill: string;
+  edge?: string;
+}) {
+  const reduced = useReducedMotion();
+  const top = Math.min(actual, target);
+  const previous = useRef(top);
+  const painted = useSharedValue(top);
+  useEffect(() => {
+    if (reduced) painted.value = top;
+    else if (previous.current !== top)
+      painted.value = withTiming(top, PROJECTION);
+    previous.current = top;
+  }, [painted, reduced, top]);
+  const area = useAnimatedProps(() => ({
+    y: painted.value,
+    height: Math.max(0, actual - painted.value),
+  }));
+  const rule = useAnimatedProps(() => ({
+    y: painted.value,
+    height: Math.min(size.fieldBorder, Math.max(0, actual - painted.value)),
+  }));
+  return (
+    <>
+      <AnimatedRect
+        width={width}
+        fill={fill}
+        fillOpacity={0.45}
+        animatedProps={area}
+      />
+      {edge && <AnimatedRect width={width} fill={edge} animatedProps={rule} />}
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
   pots: { gap: space[2] },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: space[3] },
@@ -154,20 +312,22 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   pocket: {
-    width: W,
-    height: H,
-    marginBottom: space[2],
     alignItems: "center",
     justifyContent: "center",
   },
+  home: { marginBottom: space[2] },
   lid: {
     position: "absolute",
+    borderRadius: corner.extraSmall,
+    transform: [{ rotate: "-2deg" }],
+  },
+  reached: { top: -9, left: "4%", right: "4%", height: size.potLid },
+  homeLid: {
     top: 0,
     left: space["1half"],
     right: space["1half"],
     height: space["1half"],
     borderRadius: corner.full,
-    transform: [{ rotate: "-2deg" }],
   },
   name: { lineHeight: 18, textAlign: "center" },
   goal: { fontSize: 13, lineHeight: 17, textAlign: "center" },

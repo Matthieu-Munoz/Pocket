@@ -98,9 +98,12 @@
     "baseline": true
   },
   "apps/mobile/src/app/loans/[id].tsx": {
+    "decision": "reuse",
+    "ids": ["accounts.loan.open-in-place"],
+    "reason": "Translate the old loan link to inline expansion.",
+    "evidence": "Android routes, list, detail, shared drawing and pot editor tests passed including sync reset, reduced motion and opt-in goal lid. Device review pending.",
     "area": "accounts",
-    "digest": "8c839c0f83171dfc05f34f21ac28220afb4e8b3788db1a5ed313c6031d2c500c",
-    "baseline": true
+    "digest": "abe3600989e01cd3f4b6ac75a49aeaefcf01b5135ce6706f396cf62984ca94f4"
   },
   "apps/mobile/src/app/migration.tsx": {
     "area": "sign-in",
@@ -171,9 +174,15 @@
     "baseline": true
   },
   "apps/mobile/src/app/pots/[id]/index.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "accounts.pot.change-the-monthly-amount"
+    ],
+    "reason": "Show the same approved detail and projected level when a plan exists.",
+    "evidence": "Android routes, list, detail, shared drawing and pot editor tests passed including sync reset, reduced motion and opt-in goal lid. Device review pending.",
     "area": "accounts",
-    "digest": "7e09a3af9b590298503758d3cdda9a769dc3a8b6ec7eb8971fb0ecc1b9dcafaa",
-    "baseline": true
+    "digest": "30f0a80a4b70216e2ab2306fb98fbb64849b2c847335b6eb89e7d676c967cb3c"
   },
   "apps/mobile/src/app/pots/new.tsx": {
     "area": "accounts",
@@ -3182,9 +3191,9 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "Keep trials local and announce the saved value only after success. Level motion belongs to Home’s filled pocket.",
-    "evidence": "20 new detail and dated row tests pass including stepper, retry and stale line. Pending integrated level and device review.",
+    "evidence": "Android routes, list, detail, shared drawing and pot editor tests passed including sync reset, reduced motion and opt-in goal lid. Device review pending.",
     "area": "accounts",
-    "digest": "0dedaff96ff5fba8c23f17f7221a28ac67e3e2f72bed864b43a4e52f62800f0a"
+    "digest": "a23b0fe373a510e39a18fa4373d983735d1d658d886db6e7c9071631f9a04b6b"
   },
   "apps/mobile/src/ui/accounts/ComptesList.tsx": {
     "decision": "reuse",
@@ -3389,5 +3398,13 @@
     "evidence": "220 web tests, 12 signed-in Chromium scenarios including the Voyage estimate, reached goal and Undo. Shared artwork and reduced-motion CSS checked. Timed reversal, Safari and physical phone pending.",
     "area": "controls",
     "digest": "d805e2e1a7dfe7acb6b9b693d5059ba0e9e37c583564b5bec41438fef9bce6d9"
+  },
+  "apps/mobile/src/ui/objects/FilledPocket.tsx": {
+    "decision": "reuse",
+    "ids": ["home.objects.press", "accounts.pot.change-the-monthly-amount"],
+    "reason": "Keep Home sizes, opt in to the later savings level and the still lid on Comptes.",
+    "evidence": "Android routes, list, detail, shared drawing and pot editor tests passed including sync reset, reduced motion and opt-in goal lid. Device review pending.",
+    "area": "controls",
+    "digest": "77230c860836c4ca810a12e01a0fe901138f4ecc74a6227b280c4fab676c676b"
   }
 }

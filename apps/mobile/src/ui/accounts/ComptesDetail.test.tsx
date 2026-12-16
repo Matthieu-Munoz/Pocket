@@ -20,13 +20,13 @@ import {
   stateFromWorld,
 } from "@pocket/shared/fixtures/state-from-world";
 import { TestStore } from "@pocket/shared/views/testing";
-import { motion } from "@pocket/tokens";
+import { motion, size } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import AccountRoute from "@/app/accounts/[id]/index";
 import { type Live, live, mount } from "@/test/live-render";
 import { device, flatten } from "@/test/native-host";
-import { drawn, motionOff } from "../objects/testing";
+import { drawn, motionOff, reactNative } from "../objects/testing";
 import type { AccountSheetRequest } from "./AccountSheet";
 import { ComptesDetail } from "./ComptesDetail";
 
@@ -96,9 +96,11 @@ vi.mock("../objects/Odometer", async (importOriginal) => {
 vi.mock("react-native", async () => ({
   ...(await import("@/test/native-host")).reactNative,
   View: (p: Control) =>
-    p.accessibilityLabel === ACCOUNTS_COPY.potsOverSpoken(2000)
-      ? ui.record()(p)
-      : p.children,
+    p.accessibilityLabel === ACCOUNTS_COPY.potsOverSpoken(2000) ? (
+      ui.record()(p)
+    ) : (
+      <reactNative.View {...p} />
+    ),
   AccessibilityInfo: { announceForAccessibility: ui.say },
   BackHandler: {
     addEventListener: (_: string, handle: () => boolean) => {
@@ -832,4 +834,23 @@ it("uncovers the exact static text by the end of the balance budget", async () =
   await live(() => vi.advanceTimersByTime(motion.budget.balance));
   expect(hidden()).toBeUndefined();
   expect(ui.say).toHaveBeenCalledExactlyOnceWith(spokenMoney(150000));
+});
+
+it.each([
+  [320, 118],
+  [390, 150],
+])("sizes the detail art for a %i dp screen", async (width, expected) => {
+  const previous = device.width;
+  try {
+    device.width = width;
+    view = await mount(potPage());
+    const drawing = drawn.find(
+      ({ props }) =>
+        props.importantForAccessibility === "no-hide-descendants" &&
+        flatten(props.style).height === size.potPage,
+    );
+    expect(flatten(drawing?.props.style).width).toBe(expected);
+  } finally {
+    device.width = previous;
+  }
 });

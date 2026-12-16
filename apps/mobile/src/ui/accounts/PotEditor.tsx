@@ -151,8 +151,9 @@ export function PotEditor({
   error,
 }: Props) {
   const { pocket } = useTheme();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width } = useWindowDimensions();
   const stacked = stacksAt(fontScale);
+  const narrow = width < 350;
   const { editor, result, pay, create } = pot;
   const change = editor?.change;
   const fact = [textStyle("bodyMedium"), { color: pocket.pencil }];
@@ -162,14 +163,18 @@ export function PotEditor({
   return (
     <>
       <View
-        style={[styles.hero, !stacked && styles.heroRow]}
+        style={[
+          styles.hero,
+          !stacked && styles.heroRow,
+          { gap: narrow ? 14 : 18 },
+        ]}
         accessible
         accessibilityLabel={[pot.spoken, pot.owedSpoken, pot.billSpoken]
           .filter(Boolean)
           .join(". ")}
       >
         <View
-          style={styles.pocket}
+          style={{ width: narrow ? 118 : 150, height: size.potPage }}
           importantForAccessibility="no-hide-descendants"
         >
           {renderPot(pot)}
@@ -313,12 +318,8 @@ export function PotEditor({
 }
 
 const styles = StyleSheet.create({
-  hero: { gap: space[4], paddingTop: space[2] },
+  hero: { paddingTop: 10 },
   heroRow: { flexDirection: "row", alignItems: "center" },
-  pocket: {
-    width: (size.potPage * size.potPocketWidth) / size.potPocketHeight,
-    height: size.potPage,
-  },
   summary: { flexShrink: 1 },
   row: {
     flexDirection: "row",
