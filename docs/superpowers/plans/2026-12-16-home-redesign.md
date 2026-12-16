@@ -65,6 +65,20 @@ Branches: the integration branch is `claude/home-redesign-3ef9ec`. The swarm's r
 
 The motion catalogue belongs to this session. Each lane reports its evidence; the session records it and regenerates the outputs once per wave.
 
+## Wave status
+
+For anyone building on this branch, Comptes first (`claude/comptes-redesign-f83f1e`, continued in Codex). A wave counts as merged only when this table says so and gives its commit on `claude/home-redesign-3ef9ec`. Until then, leave its lanes' files alone.
+
+| Wave | State                     | Commit | What others can use |
+| ---- | ------------------------- | ------ | ------------------- |
+| Ha   | Running since 16 December | —      | Nothing yet         |
+| Hb   | Waiting for Ha            | —      | Nothing yet         |
+| Hc   | Waiting for Hb            | —      | Nothing yet         |
+
+The interfaces under _Decisions_ (the path's types, _Room for Comptes_) are what the lanes are building. If a merged wave differs from them, it is written here.
+
+The yellow lid of a pot that reached its goal is an option, off by default. Home doesn't turn it on without the owner's word.
+
 ## Decisions
 
 **Checked in the code before planning:**
