@@ -1,0 +1,28 @@
+// objects.css draws with the tokens only.
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { expect, it } from "vitest";
+
+const css = readFileSync(new URL("./objects.css", import.meta.url), "utf8");
+const tokens = readFileSync(
+  createRequire(import.meta.url).resolve("@pocket/tokens/css"),
+  "utf8",
+);
+
+it("no raw color, no raw duration", () => {
+  expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|oklch\(/i);
+  expect(css).not.toMatch(/\b[1-9]\d*m?s\b/);
+});
+
+it("every var is a token or one the parts set", () => {
+  const set = new Set([
+    // On the element, by the part (look.ts and each component).
+    ...["euros", "cents", "fill", "on-fill", "track", "box", "accent"],
+    ...["chars", "level", "keyboard-inset"],
+  ]);
+  const declared = new Set(
+    [...`${tokens}${css}`.matchAll(/--([\w-]+):/g)].map((m) => m[1]),
+  );
+  const read = [...css.matchAll(/var\(\s*--([\w-]+)/g)].map((m) => m[1] ?? "");
+  expect(read.filter((v) => !declared.has(v) && !set.has(v))).toEqual([]);
+});

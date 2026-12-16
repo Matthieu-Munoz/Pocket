@@ -1,0 +1,789 @@
+/*
+ * The Pocket objects' drawing (docs/design/components/pocket-objects.md):
+ * the shapes utilities can't say. Sizes, colours and timings come from
+ * @pocket/tokens. Reduced motion is the default; travel opts in.
+ */
+@layer components {
+  /* ---- Pocket with pages ---- */
+  .obj-pocket {
+    position: relative;
+    isolation: isolate;
+    container: pocket / inline-size;
+  }
+
+  .obj-front {
+    position: relative;
+    z-index: 4;
+    overflow: hidden;
+    padding-block-end: 2.5rem;
+    border-radius:
+      var(--radius-pocket) var(--radius-pocket) 50% 50% / var(--radius-pocket)
+      var(--radius-pocket) var(--spacing-pocket-arc) var(--spacing-pocket-arc);
+    background-color: var(--color-brand);
+    color: var(--color-on-brand);
+
+    & :focus-visible {
+      outline-color: currentColor;
+    }
+  }
+
+  .obj-front[data-look="future"] {
+    border: 1.5px dashed var(--color-pencil-line);
+    background: none;
+    color: var(--color-on-surface);
+  }
+
+  .obj-front[data-look="past"] {
+    background-color: var(--color-past);
+    color: var(--color-on-past);
+  }
+
+  /* The pencil inside the pocket follows what it is written on. */
+  .obj-note {
+    color: var(--color-brand-pencil);
+
+    [data-look="future"] & {
+      color: var(--color-pencil);
+    }
+
+    [data-look="past"] & {
+      color: color-mix(in srgb, var(--color-on-past) 80%, transparent);
+    }
+  }
+
+  .obj-pages {
+    display: flex;
+    overflow: auto hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+
+    & > * {
+      flex: 0 0 100%;
+      min-inline-size: 0;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+  }
+
+  .obj-dot::before {
+    content: "";
+    inline-size: var(--spacing-pager-dot);
+    block-size: var(--spacing-pager-dot);
+    border-radius: var(--radius-full);
+    background-color: currentColor;
+    opacity: 0.5;
+  }
+
+  .obj-dot[aria-current]::before {
+    inline-size: var(--spacing-pager-dot-current);
+    opacity: 1;
+  }
+
+  /* ---- Figure button ---- */
+
+  /* The figure's size (--figure) steps down until the stroke fits the
+     pocket: the whole text while it can, the euros alone at the floor (the
+     cents then go under them). --euros and --cents are their widths in em. */
+  .obj-sized {
+    --room: calc(100cqi - 4.875rem);
+    --cents-ratio: 0.45;
+    --full: var(--text-amount-figure);
+    --figure: max(
+      min(
+        var(--full),
+        var(--room) /
+        (var(--euros) + var(--cents) * var(--cents-ratio))
+      ),
+      min(
+        var(--text-amount-figure--min-font-size),
+        var(--room) /
+        max(var(--euros), var(--cents) * var(--cents-ratio))
+      )
+    );
+  }
+
+  .obj-swipe {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    inline-size: max-content;
+    max-inline-size: 100%;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 1.0625rem 1.25rem;
+  }
+
+  .obj-sized[data-long] {
+    --cents-ratio: 0.469;
+    --full: var(--text-amount-figure-long);
+  }
+
+  @container pocket (width < 19.875rem) {
+    .obj-sized:not([data-long]) {
+      --cents-ratio: 0.443;
+      --full: var(--text-amount-figure-narrow);
+    }
+  }
+
+  .obj-figure-text {
+    /* Only where the cents go under the euros. */
+    row-gap: 0.3em;
+    margin: 0.02em 0 -0.02em -0.05em;
+    font-size: var(--figure);
+    font-weight: var(--text-amount-figure--font-weight);
+    line-height: 0.725;
+    letter-spacing: var(--text-amount-figure--letter-spacing);
+    font-variation-settings: var(--text-amount-figure--font-variation-settings);
+    font-feature-settings: var(--text-amount-figure--font-feature-settings);
+  }
+
+  .obj-figure-comma {
+    font-feature-settings: "lnum", "pnum";
+  }
+
+  .obj-figure-cents {
+    margin-inline-start: -0.083em;
+    font-size: calc(var(--figure) * var(--cents-ratio));
+    font-weight: var(--text-amount-figure-cents--font-weight);
+    letter-spacing: -0.01em;
+    font-variation-settings: var(
+      --text-amount-figure-cents--font-variation-settings
+    );
+  }
+
+  [data-figure="pencil"] .obj-figure-text {
+    font-weight: var(--pencil-amount-figure-font-weight);
+    font-variation-settings: var(
+      --pencil-amount-figure-font-variation-settings
+    );
+  }
+
+  [data-figure="pencil"] .obj-figure-cents {
+    font-weight: var(--pencil-amount-figure-cents-font-weight);
+    font-variation-settings: var(
+      --pencil-amount-figure-cents-font-variation-settings
+    );
+  }
+
+  /* A highlighter that came in from the margin: it starts outside the
+     pocket, which cuts it. */
+  .obj-stroke {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0.1875rem 0 -1.875rem;
+    border-radius: 0 0.875rem 0.75rem 0 / 0 1.0625rem 0.8125rem 0;
+    background-color: var(--color-hero-swipe);
+    transform: skewX(-4deg) rotate(-0.45deg);
+  }
+
+  [data-figure="short"] .obj-stroke {
+    border: 1.5px solid
+      color-mix(in srgb, var(--color-on-brand) 50%, transparent);
+    background: repeating-linear-gradient(
+      -52deg,
+      color-mix(in srgb, var(--color-on-brand) 19%, transparent) 0 1.5px,
+      transparent 1.5px 9px
+    );
+  }
+
+  .obj-figure:hover .obj-stroke {
+    filter: brightness(0.97);
+  }
+
+  .obj-figure:active .obj-stroke {
+    filter: brightness(0.94);
+  }
+
+  /* The ring is drawn inside the stroke (or around the bare figure). */
+  .obj-figure:focus-visible {
+    outline: none;
+
+    & .obj-swipe::after {
+      content: "";
+      position: absolute;
+      inset: 0.3125rem 0.625rem 0.3125rem 0.375rem;
+      border: 2px solid currentColor;
+      border-radius: 0.625rem;
+    }
+  }
+
+  /* ---- Slip ---- */
+  .obj-slip {
+    position: relative;
+    z-index: 3;
+    min-block-size: calc(var(--spacing-slip) + 2.375rem);
+    margin-block-end: -2.375rem;
+    padding: 0.5rem 0.625rem 2.875rem 0.75rem;
+    border-radius: var(--radius-slip) var(--radius-slip) 0 0;
+    background-color: var(--color-slip);
+    color: var(--color-on-surface);
+  }
+
+  .obj-slip[data-tip] {
+    min-block-size: calc(var(--spacing-slip-tip) + 2.375rem);
+  }
+
+  .obj-slip-behind {
+    position: relative;
+    z-index: 2;
+    min-block-size: calc(var(--spacing-slip-behind) + 2.5rem);
+    margin: 0 0.375rem -2.5rem;
+    padding: 0.3125rem 0.75rem 2.5rem 0.375rem;
+    border-radius: 0.75rem 0.75rem 0 0;
+    background-color: var(--color-slip-behind);
+    color: var(--color-pencil);
+  }
+
+  .obj-slip-behind + .obj-slip-behind {
+    z-index: 1;
+    margin-inline: 0.75rem;
+    padding-inline-start: 0;
+    background-color: var(--color-slip-far);
+  }
+
+  /* ---- Spending bar, level ---- */
+
+  /* Cut at a slant, like a highlighter lifted; square when full. */
+  .obj-level {
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-radius: inherit;
+    background-color: var(--fill);
+    clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+  }
+
+  .obj-level[data-full] {
+    clip-path: none;
+  }
+
+  .obj-bar {
+    --slant: var(--spacing-bar-slant);
+    position: relative;
+    isolation: isolate;
+    min-block-size: var(--spacing-spending-bar);
+    border-radius: var(--radius-small);
+
+    /* Its target reaches half the gap above and below. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: calc(var(--spacing-spending-bar-gap) / -2) 0;
+    }
+
+    &:hover {
+      filter: brightness(0.985);
+    }
+
+    &:active {
+      filter: brightness(0.95);
+    }
+  }
+
+  .obj-bar[data-track] {
+    background-color: var(--track);
+  }
+
+  .obj-bar[data-outline] {
+    box-shadow: inset 0 0 0 1.5px
+      color-mix(in srgb, var(--color-on-surface) 37%, transparent);
+  }
+
+  .obj-hatch {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: repeating-linear-gradient(
+      -52deg,
+      color-mix(in srgb, var(--color-on-surface) 18%, transparent) 0 1.5px,
+      transparent 1.5px 8px
+    );
+    mask-image: linear-gradient(90deg, transparent 42%, black 80%);
+  }
+
+  .obj-hatch[data-whole] {
+    mask-image: none;
+  }
+
+  /* What opens under a bar: its height, then what it says. */
+  .obj-panel {
+    display: grid;
+    visibility: hidden;
+    grid-template-rows: 0fr;
+
+    & > * {
+      min-block-size: 0;
+      overflow: hidden;
+      opacity: 0;
+    }
+  }
+
+  .obj-panel[data-open] {
+    visibility: visible;
+    grid-template-rows: 1fr;
+
+    & > * {
+      opacity: 1;
+    }
+  }
+
+  /* ---- Ticket ---- */
+  .obj-ticket {
+    position: relative;
+    inline-size: var(--spacing-ticket);
+    border-radius: var(--radius-medium);
+    background-color: var(--color-slip);
+
+    @variant expanded {
+      inline-size: var(--spacing-ticket-wrapped);
+    }
+  }
+
+  .obj-ticket[data-joined="first"] {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .obj-ticket[data-joined="middle"] {
+    border-radius: 0;
+  }
+
+  .obj-ticket[data-joined="last"] {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  .obj-ticket:is([data-joined="middle"], [data-joined="last"])::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset-block: 0.625rem;
+    inset-inline-start: 0;
+    border-inline-start: 2px dashed var(--color-surface);
+  }
+
+  /* Two half-circles in the page's colour, where the stub tears off. */
+  .obj-stub {
+    position: relative;
+    min-block-size: var(--spacing-ticket-stub);
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+    background-color: var(--fill);
+
+    &::after {
+      --hole: var(--spacing-ticket-perforation);
+      content: "";
+      position: absolute;
+      inset: auto 0 calc(-1 * var(--hole));
+      block-size: calc(2 * var(--hole));
+      background:
+        radial-gradient(
+          circle at 0 50%,
+          var(--color-surface) var(--hole),
+          transparent calc(var(--hole) + 0.5px)
+        ),
+        radial-gradient(
+          circle at 100% 50%,
+          var(--color-surface) var(--hole),
+          transparent calc(var(--hole) + 0.5px)
+        );
+    }
+
+    [data-joined="first"] &::after {
+      background: radial-gradient(
+        circle at 0 50%,
+        var(--color-surface) var(--hole),
+        transparent calc(var(--hole) + 0.5px)
+      );
+    }
+
+    [data-joined="middle"] &::after {
+      display: none;
+    }
+
+    [data-joined="last"] &::after {
+      background: radial-gradient(
+        circle at 100% 50%,
+        var(--color-surface) var(--hole),
+        transparent calc(var(--hole) + 0.5px)
+      );
+    }
+  }
+
+  /* ---- Account path ---- */
+  .obj-path {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    container: path / inline-size;
+    min-block-size: var(--spacing-path-card);
+    border-radius: var(--radius-large);
+    background-color: var(--color-path);
+
+    &:hover {
+      filter: brightness(0.985);
+    }
+
+    &:active {
+      filter: brightness(0.95);
+    }
+  }
+
+  /* ---- Level card ---- */
+  .obj-level-card {
+    --slant: 0.1875rem;
+    min-block-size: var(--spacing-level-card);
+    border-radius: var(--radius-large);
+    background-color: var(--box);
+
+    &:hover {
+      filter: brightness(0.985);
+    }
+
+    &:active {
+      filter: brightness(0.95);
+    }
+  }
+
+  .obj-level-track {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    block-size: var(--spacing-level);
+    border-radius: var(--radius-extra-small);
+    background-color: color-mix(in srgb, var(--color-slip) 65%, transparent);
+  }
+
+  /* ---- Filled pocket ---- */
+  .obj-pot {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    inline-size: var(--spacing-pot-pocket-width);
+    max-inline-size: 100%;
+    block-size: var(--spacing-pot-pocket-height);
+    border-radius:
+      0.625rem 0.625rem 50% 50% / 0.625rem 0.625rem 1.875rem 1.875rem;
+    background-color: var(--box);
+    color: var(--on-fill);
+  }
+
+  .obj-pot-level {
+    position: absolute;
+    z-index: -1;
+    inset: auto 0 0;
+    border-block-start: 2px solid var(--accent);
+    background-color: var(--fill);
+  }
+
+  .obj-pot-later {
+    position: absolute;
+    z-index: -2;
+    inset: auto 0 0;
+    border-block-start: 2px dashed var(--accent);
+    background-color: color-mix(in srgb, var(--fill) 45%, transparent);
+  }
+
+  .obj-pot-lid {
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: 0.5rem;
+    background-color: var(--color-hero-swipe);
+  }
+
+  /* ---- Second action ---- */
+  .obj-second {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    overflow: visible;
+    block-size: auto;
+    min-block-size: var(--spacing-second-action);
+    max-inline-size: calc(100vw - 2rem);
+    border: none;
+    border-radius: var(--radius-slip);
+    background-color: var(--color-object);
+    color: var(--color-primary);
+    box-shadow: var(--elevation-shadow-level3);
+    opacity: 0;
+
+    /* The gap between the two is part of the zone. */
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0 0 -1.75rem;
+    }
+
+    &:popover-open {
+      opacity: 1;
+    }
+
+    &:hover,
+    &:focus-visible,
+    &[data-hot] {
+      background-color: var(--color-primary);
+      color: var(--color-on-primary);
+    }
+  }
+
+  .obj-second[data-side="end"]::after {
+    inset: 0 0 0 -2rem;
+  }
+
+  .obj-veil {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    background-color: var(--color-surface);
+    opacity: 0;
+    pointer-events: none;
+
+    &[data-on] {
+      opacity: 0.74;
+      pointer-events: auto;
+    }
+  }
+
+  /* ---- Sheets ---- */
+  .obj-sheet {
+    inset: auto 0 var(--keyboard-inset, 0);
+    inline-size: 100%;
+    max-inline-size: 100%;
+    max-block-size: calc(94dvh - var(--keyboard-inset, 0px));
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--radius-extra-large) var(--radius-extra-large) 0 0;
+    background-color: var(--color-surface);
+    box-shadow: var(--elevation-shadow-level3);
+
+    @variant medium {
+      inset: 0;
+      inline-size: 26.875rem;
+      max-inline-size: calc(100% - 2rem);
+      max-block-size: calc(100dvh - 2rem);
+      margin: auto;
+      border-radius: var(--radius-extra-large);
+    }
+  }
+
+  /* The price typed, in pencil: it isn't spent. */
+  .obj-entry {
+    font-size: min(
+      var(--text-amount-entry),
+      (100vw - 3rem) /
+      (var(--chars) * 0.62)
+    );
+    font-weight: var(--pencil-amount-entry-font-weight);
+    line-height: var(--text-amount-entry--line-height);
+    font-variation-settings: var(--pencil-amount-entry-font-variation-settings);
+    font-feature-settings: var(--text-amount-entry--font-feature-settings);
+  }
+
+  /* What a month had (the dashes), and what would stay of it. */
+  .obj-month {
+    position: relative;
+    display: block;
+    block-size: 1.25rem;
+    border: 1.5px dashed var(--color-pencil-line);
+    border-radius: var(--radius-extra-small);
+
+    &[data-short] {
+      background: repeating-linear-gradient(
+        -52deg,
+        var(--color-pencil-line) 0 1.5px,
+        transparent 1.5px 7px
+      );
+    }
+  }
+
+  .obj-month-level {
+    position: absolute;
+    inset: -1.5px auto -1.5px -1.5px;
+    inline-size: calc(var(--level) * (100% + 3px));
+    border-radius: inherit;
+    background-color: color-mix(
+      in srgb,
+      var(--color-path-line) 45%,
+      var(--color-surface)
+    );
+  }
+
+  /* ---- Movement (approved entries only) ---- */
+  @media (prefers-reduced-motion: no-preference) {
+    /* home.pocket.turn-the-page: the current dot. */
+    .obj-dot::before {
+      transition:
+        inline-size var(--duration-standard-spatial-default)
+        var(--easing-standard-spatial-default),
+        opacity var(--duration-effects-default) var(--easing-effects-default);
+    }
+
+    /* home.objects.press: the base and the target stay still. */
+    .obj-swipe,
+    .obj-lift {
+      transition: translate var(--duration-spatial-fast)
+        var(--easing-spatial-fast);
+    }
+
+    .obj-figure:active .obj-swipe {
+      translate: -0.3125rem 0;
+    }
+
+    @media (hover: hover) {
+      .obj-object:hover .obj-lift {
+        translate: 0 -0.1875rem;
+      }
+    }
+
+    .obj-object:active .obj-lift {
+      translate: 0 0;
+    }
+
+    /* home.lines.open: the height, then the words. */
+    .obj-panel {
+      transition:
+        grid-template-rows var(--duration-standard-spatial-default)
+        var(--easing-standard-spatial-default),
+        visibility 0s var(--duration-standard-spatial-default);
+
+      & > * {
+        transition: opacity var(--duration-exit) var(--easing-exit);
+      }
+    }
+
+    .obj-panel[data-open] {
+      transition: grid-template-rows var(--duration-standard-spatial-default)
+        var(--easing-standard-spatial-default);
+
+      & > * {
+        transition: opacity var(--duration-effects-default)
+          var(--easing-effects-default) var(--duration-exit);
+      }
+    }
+
+    .obj-panel[data-still] {
+      transition: none;
+    }
+
+    /* home.bar.record-spending-against-a-line: never past its new length. */
+    .obj-level {
+      transition: inline-size var(--duration-standard-spatial-default)
+        var(--easing-standard-spatial-default);
+    }
+
+    /* A sheet slides up from the bottom; centred, it scales in. */
+    .obj-sheet[open] {
+      transition:
+        opacity var(--duration-effects-default) var(--easing-effects-default),
+        translate var(--duration-standard-spatial-default)
+        var(--easing-standard-spatial-default),
+        scale var(--duration-spatial-default) var(--easing-spatial-default),
+        display var(--duration-spatial-default) allow-discrete,
+        overlay var(--duration-spatial-default) allow-discrete;
+
+      @starting-style {
+        translate: 0 60%;
+
+        @variant medium {
+          translate: 0;
+          scale: var(--scale-dialog-enter);
+        }
+      }
+    }
+
+    /* navigation.add.second-action */
+    .obj-second {
+      translate: 0 1rem;
+      transition:
+        translate var(--duration-exit) var(--easing-exit),
+        opacity var(--duration-exit) var(--easing-exit),
+        display var(--duration-exit) allow-discrete,
+        overlay var(--duration-exit) allow-discrete;
+
+      &[data-side="end"] {
+        translate: -0.75rem 0;
+      }
+
+      &:popover-open {
+        translate: 0 0;
+        transition:
+          translate var(--duration-spatial-fast) var(--easing-spatial-fast),
+          opacity var(--duration-effects-fast) var(--easing-effects-fast),
+          display var(--duration-spatial-fast) allow-discrete,
+          overlay var(--duration-spatial-fast) allow-discrete;
+
+        @starting-style {
+          translate: 0 1rem;
+          opacity: 0;
+        }
+      }
+
+      &[data-side="end"]:popover-open {
+        @starting-style {
+          translate: -0.75rem 0;
+        }
+      }
+    }
+
+    .obj-veil {
+      transition: opacity var(--duration-effects-default)
+        var(--easing-effects-default);
+    }
+  }
+
+  /* ---- High contrast (02-color § Object colors) ---- */
+  @media (prefers-contrast: more) {
+    .obj-front[data-look="past"],
+    .obj-slip-behind,
+    .obj-path,
+    .obj-bar[data-track],
+    .obj-level-track {
+      box-shadow: inset 0 0 0 1.5px var(--color-outline);
+    }
+
+    /* The level's end, in ink. */
+    .obj-level:not([data-full])::after {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: calc(var(--slant) / 2);
+      inline-size: 2px;
+      background-color: var(--color-on-surface);
+      transform: skewX(calc(-1 * var(--slant-angle, 6.2deg)));
+    }
+
+    .obj-level-card {
+      --slant-angle: 14deg;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .obj-front,
+    .obj-slip,
+    .obj-slip-behind,
+    .obj-bar,
+    .obj-ticket,
+    .obj-path,
+    .obj-level-card,
+    .obj-pot,
+    .obj-second {
+      border: 1px solid;
+    }
+
+    .obj-level,
+    .obj-pot-level,
+    .obj-stroke {
+      forced-color-adjust: none;
+    }
+
+    [data-figure="swipe"] .obj-swipe {
+      forced-color-adjust: none;
+    }
+  }
+}

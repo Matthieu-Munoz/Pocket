@@ -4,10 +4,15 @@
 import { HOME_COPY, type Id, type MonthKey } from "@pocket/shared";
 import { router } from "expo-router";
 import type { ReactElement } from "react";
+import {
+  LineRow,
+  SectionTitle,
+  UnplannedRow,
+  UpcomingRow,
+} from "../pocket/BudgetRows";
 import { EmptyState } from "../pocket/EmptyState";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
-import { LineRow, SectionTitle, UnplannedRow, UpcomingRow } from "./HomeRows";
 import type { HomeModel, HomeUpcomingRow } from "./home-model";
 
 export type MonthRowsActions = {

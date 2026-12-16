@@ -10,6 +10,8 @@ import type { PressVariant } from "@pocket/shared";
 import { corner, motion, size } from "@pocket/tokens";
 import { type ReactNode, useEffect, useState } from "react";
 import {
+  type AccessibilityActionEvent,
+  type AccessibilityActionInfo,
   type AccessibilityRole,
   type AccessibilityState,
   type StyleProp,
@@ -54,6 +56,9 @@ export type PressBaseProps = {
   accessibilityRole?: AccessibilityRole;
   accessibilityState?: AccessibilityState;
   accessibilityHint?: string;
+  /** More than the press, in TalkBack's own menu (Add's second action). */
+  accessibilityActions?: readonly AccessibilityActionInfo[];
+  onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
   /** Corner radius of the object and its base. Default `corner.full` (pill). */
   radius?: number;
   /** The keyboard focus ring's colour; `primary` by default. */
@@ -90,6 +95,8 @@ export function PressBase({
   accessibilityRole = "button",
   accessibilityState,
   accessibilityHint,
+  accessibilityActions,
+  onAccessibilityAction,
   radius = corner.full,
   focusColor,
   focusCorners,
@@ -155,6 +162,8 @@ export function PressBase({
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
+      accessibilityActions={accessibilityActions}
+      onAccessibilityAction={onAccessibilityAction}
       accessibilityState={{ disabled, ...accessibilityState }}
       testID={testID}
       style={[

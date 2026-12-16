@@ -44,8 +44,6 @@ import { CloseBackupOffer } from "@/safety";
 import { openAfterClose } from "../activity/routes";
 import { potLookup } from "../add/pot-payment";
 import { textStyle } from "../fonts";
-import { UpcomingRow } from "../home/HomeRows";
-import { ValidateSheet } from "../home/HomeSheets";
 import {
   type HomeUpcomingRow,
   homeContext,
@@ -55,8 +53,10 @@ import { useStoreData, useTodayBundle } from "../home/store-data";
 import { writes } from "../home/writes";
 import { FormError } from "../plan/FormError";
 import { BAR_MENU_ANCHOR, OverflowMenu } from "../plan/OverflowMenu";
+import { UpcomingRow } from "../pocket/BudgetRows";
 import { EmptyState } from "../pocket/EmptyState";
 import { widenSeparators } from "../pocket/MoneyText";
+import { ValidateSheet } from "../pocket/ValidateSheet";
 import { settle } from "../settle";
 import { BottomBar } from "../system/BottomBar";
 import { Button } from "../system/Button";

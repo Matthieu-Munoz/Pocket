@@ -27,8 +27,23 @@ import { HomeHeader } from "@/ui/bars/month-header";
 import { closeHeroLink } from "@/ui/close/close-view";
 import { useRun } from "@/ui/plan/local-data";
 import { OverrideDialog } from "@/ui/plan/overrides-section";
+import {
+  planLineHref,
+  upcomingPot,
+  validateCorrection,
+} from "@/ui/pocket/budget-rows";
 import { EmptyState } from "@/ui/pocket/empty-state";
+import { HomeLineRow, ROW_TARGET } from "@/ui/pocket/home-line-row";
+import { useMoveMoney } from "@/ui/pocket/move-dialog";
 import { ownChangeNow, useOwnApi } from "@/ui/pocket/own-change";
+import { takeRestarted } from "@/ui/pocket/restarted";
+import { restoreOverrides } from "@/ui/pocket/undo";
+import { UpcomingRow } from "@/ui/pocket/upcoming-row";
+import {
+  type ValidateBody,
+  ValidateDialog,
+  type ValidateTarget,
+} from "@/ui/pocket/validate-dialog";
 import { Button } from "@/ui/system/button";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { Dialog } from "@/ui/system/dialog";
@@ -39,26 +54,13 @@ import { BreakdownRows } from "./breakdown";
 import { type ForecastDetail, HeroCard } from "./hero-card";
 import { HomeBanner } from "./home-banner";
 import { HERO_MOVE, type HomeMonth } from "./home-data";
-import { HomeLineRow, ROW_TARGET } from "./home-line-row";
 import { HomePages } from "./home-pages";
 import {
   heroVoice,
   heroVoiceStart,
   homeHref,
-  planLineHref,
   upcomingItems,
-  upcomingPot,
-  validateCorrection,
 } from "./home-view";
-import { useMoveMoney } from "./move-dialog";
-import { takeRestarted } from "./restarted";
-import { restoreOverrides } from "./undo";
-import { UpcomingRow } from "./upcoming-row";
-import {
-  type ValidateBody,
-  ValidateDialog,
-  type ValidateTarget,
-} from "./validate-dialog";
 
 /** Section titles: `titleMedium`, h2 (home.md § Accessibility). */
 function SectionTitle({ id, children }: { id: string; children: string }) {

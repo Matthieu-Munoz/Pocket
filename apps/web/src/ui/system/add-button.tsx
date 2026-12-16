@@ -1,7 +1,9 @@
 "use client";
 
-import { brandPocket, pressLook } from "@pocket/shared";
+import { brandPocket, OBJECTS_COPY, pressLook } from "@pocket/shared";
 import Link from "next/link";
+import { type ReactNode, useRef } from "react";
+import { SecondAction } from "./add-button-second";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 import { pocketRadius } from "./pocket-shape";
@@ -23,6 +25,11 @@ export type AddButtonProps = {
   label?: string;
   href?: string;
   onClick?: () => void;
+  /**
+   * _Tester un achat_, behind Add: a hold, a hover or arrow up shows it
+   * (pocket-objects § Second action). It takes the tooltip's place.
+   */
+  onTest?: () => void;
   /** `fab`: the 56px pocket (compact and rail); `sidebar`: the full-width 48px pocket with its label. */
   placement: "fab" | "sidebar";
   /**
@@ -62,6 +69,7 @@ export function AddButton({
   label = "Ajouter",
   href,
   onClick,
+  onTest,
   placement,
   extended = false,
   collapsed = false,
@@ -69,8 +77,10 @@ export function AddButton({
   className,
 }: AddButtonProps) {
   const keys = usePressKey();
+  const ref = useRef<HTMLAnchorElement & HTMLButtonElement>(null);
   const disabled = !href && !onClick;
   const flat = disabled;
+  const second = onTest !== undefined && !flat;
   const fab = placement === "fab";
   const wide = fab && extended && !collapsed;
   const iconOnly = fab && !wide;
@@ -94,6 +104,8 @@ export function AddButton({
     !fab && "h-touch-target w-full px-4 text-label-large",
     // Room for the bar above the pocket.
     "mt-3",
+    // The hold is ours: no callout, no page zoom, no link to drag.
+    second && "touch-manipulation [-webkit-touch-callout:none]",
     className,
   );
   const style = {
@@ -110,6 +122,8 @@ export function AddButton({
           "pointer-events-none absolute inset-x-[6%] -top-3 h-2 rounded-full",
           !flat &&
             "motion-safe:transition-[translate] motion-safe:duration-(--duration-standard-spatial-fast) motion-safe:ease-(--easing-standard-spatial-fast) motion-safe:group-active/add:-translate-y-press-depth motion-safe:group-[.press-down]/add:-translate-y-press-depth",
+          // It lifts while the second action shows.
+          "motion-safe:in-data-second-open:-translate-y-1",
           fab ? "-rotate-4" : "-rotate-1",
           flat ? "bg-on-surface/12" : "bg-hero-swipe",
         )}
@@ -145,18 +159,41 @@ export function AddButton({
       ) : fab ? null : (
         label
       )}
-      {iconOnly ? (
+      {iconOnly && !second ? (
         <PlainTooltip label={ADD_BUTTON_NAME} placement={tooltip} />
       ) : null}
     </>
   );
 
+  // What a screen reader and a keyboard learn of it: arrow up.
+  const hint = second
+    ? ({
+        "aria-description": OBJECTS_COPY.test,
+        "aria-keyshortcuts": "ArrowUp",
+      } as const)
+    : undefined;
+  const withSecond = (button: ReactNode) =>
+    second ? (
+      <SecondAction
+        side={fab && tooltip !== "end" ? "above" : "end"}
+        addRef={ref}
+        onChoose={onTest}
+      >
+        {button}
+      </SecondAction>
+    ) : (
+      button
+    );
+
   if (href && !flat) {
     // Add must open offline. Ask for the full dialog, even when the
     // surrounding page uses partial prefetching.
-    return (
+    return withSecond(
       <Link
+        ref={ref}
         href={href}
+        draggable={second ? false : undefined}
+        {...hint}
         prefetch={true}
         aria-label={ADD_BUTTON_NAME}
         data-add-button=""
@@ -167,11 +204,13 @@ export function AddButton({
         onBlur={keys.onBlur}
       >
         {content}
-      </Link>
+      </Link>,
     );
   }
-  return (
+  return withSecond(
     <button
+      ref={ref}
+      {...hint}
       type="button"
       aria-label={ADD_BUTTON_NAME}
       disabled={disabled}
@@ -184,6 +223,6 @@ export function AddButton({
       style={style}
     >
       {content}
-    </button>
+    </button>,
   );
 }

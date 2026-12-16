@@ -1,7 +1,6 @@
 // What the Home page hands its client screen (load-home.ts builds it).
 import type {
   CalendarContext,
-  Cents,
   Group,
   HomeForecast,
   HomeMonthKind,
@@ -12,24 +11,15 @@ import type {
   MonthInfo,
   MonthKey,
   MonthStartRule,
-  MoveSources,
   PendingTransfer,
   ShownMonthSummary,
 } from "@pocket/shared";
 import type { PendingLook } from "@/ui/accounts/accounts-view";
-import type { HomePot } from "./home-view";
+import type { HomePot } from "@/ui/pocket/budget-rows";
+import type { MoveOffer } from "@/ui/pocket/move-dialog";
 
 /** The key of the move from a negative hero in `HomeMonth.moves`. */
 export const HERO_MOVE = "hero";
-
-/** A move the page offers: its target, the amount to prefill, its sources. */
-export type MoveOffer = {
-  target: Id | null;
-  /** The month the money moves in: the line's own, else the one shown. */
-  month: MonthKey;
-  over: Cents;
-  sources: MoveSources;
-};
 
 export type HomeMonth = {
   kind: "month";

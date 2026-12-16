@@ -10,6 +10,12 @@ import {
 } from "@pocket/shared";
 import { type CSSProperties, type ReactNode, useId, useRef } from "react";
 import { afterCloseHref } from "@/ui/activity/query";
+import {
+  RollingDigits,
+  useDigitHandoff,
+  useHeroMotion,
+} from "@/ui/objects/figure-motion";
+import { lastToRest, rollColumns } from "@/ui/objects/figure-motion-logic";
 import { MoneyInText, moneyInTextParts } from "@/ui/pocket/money-text";
 import { Button } from "@/ui/system/button";
 import { CrossFade } from "@/ui/system/cross-fade";
@@ -17,8 +23,6 @@ import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { PocketShape } from "@/ui/system/pocket-shape";
 import { BreakdownRows } from "./breakdown";
-import { RollingDigits, useDigitHandoff, useHeroMotion } from "./hero-motion";
-import { lastToRest, rollColumns } from "./hero-motion-logic";
 
 /** `785` and `,65 €`: the cents take the half-size hero style. */
 export function heroParts(text: string): { euros: string; cents: string } {

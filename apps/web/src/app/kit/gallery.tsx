@@ -48,6 +48,8 @@ import { SnackbarProvider, useSnackbar } from "@/ui/system/snackbar";
 import { Switch } from "@/ui/system/switch";
 import { TextField } from "@/ui/system/text-field";
 import { TopAppBar } from "@/ui/system/top-app-bar";
+import { ObjectsSections, TestPurchase } from "./objects";
+import type { ObjectsData } from "./objects-data";
 
 const GENRE_ICONS = {
   income: "south_west",
@@ -65,10 +67,17 @@ const RULES: MonthStartRule[] = [
   { fromMonth: "2026-07" as MonthKey, startDay: 5 },
 ];
 
-export function Gallery() {
+export function Gallery({ objects }: { objects: ObjectsData }) {
+  const [adds, setAdds] = useState(0);
+  const [testing, setTesting] = useState(false);
   return (
     <SnackbarProvider>
-      <NavigationShell banner={<OfflineBanner />} onAdd={() => {}}>
+      <NavigationShell
+        banner={<OfflineBanner />}
+        onAdd={() => setAdds((n) => n + 1)}
+        onTest={() => setTesting(true)}
+      >
+        <div data-kit-adds={adds} />
         <div className="mx-auto w-full max-w-[45rem] px-4 pb-28 medium:px-6 expanded:px-8">
           <TopAppBar
             title="Plan"
@@ -90,8 +99,14 @@ export function Gallery() {
             }
           />
           <Sections />
+          <ObjectsSections data={objects} />
         </div>
       </NavigationShell>
+      <TestPurchase
+        data={objects}
+        open={testing}
+        onClose={() => setTesting(false)}
+      />
     </SnackbarProvider>
   );
 }

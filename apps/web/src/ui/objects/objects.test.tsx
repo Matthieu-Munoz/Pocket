@@ -1,0 +1,261 @@
+// What each object says and which control it is, on the example world's 10
+// December (the kit's data). Behaviour in a browser: e2e/objects.spec.ts.
+import { OBJECTS_COPY, type SlipView, toDoLabel } from "@pocket/shared";
+import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { objectsData } from "@/app/kit/objects-data";
+import {
+  AccountPath,
+  AccountSheet,
+  FigureButton,
+  FilledPocket,
+  FilledPockets,
+  LevelCards,
+  PaceRow,
+  PaceSheet,
+  PaymentSheet,
+  Pocket,
+  PocketAccountRows,
+  PurchaseSheet,
+  RestSheet,
+  SlipStack,
+  SpendingBars,
+  Tickets,
+} from ".";
+
+const data = objectsData();
+const none = () => {};
+const SPACES = /[\u00a0\u202f]/g;
+/** With plain spaces. */
+const html = (node: ReactElement) =>
+  renderToStaticMarkup(node)
+    .replace(SPACES, " ")
+    .replace(/&#x27;/g, "'");
+const accounts = data.accounts;
+if (!accounts || !data.tickets || !data.pots || !data.breakdown)
+  throw new Error("kit data");
+const { tickets, pots, breakdown } = data;
+
+describe("Pocket", () => {
+  const page = (id: string) => ({ id, name: `Page ${id}`, content: id });
+  it("the hidden page is out of the reading order, the dots name theirs", () => {
+    const out = html(<Pocket pages={[page("a"), page("b")]} />);
+    expect(out).toContain("<div>a</div>");
+    expect(out).toContain('<div inert="">b</div>');
+    expect(out).toContain(`aria-label="${OBJECTS_COPY.pages}"`);
+    expect(out).toMatch(
+      /aria-label="Page a, page 1 sur 2" aria-current="page"/,
+    );
+    expect(out).not.toMatch(/aria-label="Page b, page 2 sur 2" aria-current/);
+  });
+  it("one page: no dots, its line in their place", () => {
+    const out = html(<Pocket pages={[page("a")]} line="Total" />);
+    expect(out).not.toContain("<button");
+    expect(out).toContain("Total");
+  });
+});
+
+describe("FigureButton", () => {
+  const figure = (
+    view = data.figure,
+    onOpen: (() => void) | undefined = none,
+  ) => html(<FigureButton view={view} month={data.month} onOpen={onOpen} />);
+  it("one button, named with its amount; the stroke is drawing", () => {
+    const out = figure();
+    expect(out).toContain(
+      'aria-label="Reste à dépenser, 507 euros 85. Voir le calcul."',
+    );
+    expect(out).toContain('aria-haspopup="dialog"');
+    expect(out).toContain("obj-stroke");
+    expect(out).toMatch(/<h2[^>]*>Reste à dépenser<\/h2>/);
+  });
+  it("short: the label carries the sign, and what it is for is under it", () => {
+    const out = figure(data.short);
+    expect(out).toContain('data-figure="short"');
+    expect(out).toContain("Il manque");
+    expect(out).not.toContain("−");
+    expect(out).toContain("pour tenir ton plan jusqu’au 4 janvier");
+  });
+  it("zero and past: no stroke; ahead: no button at all", () => {
+    expect(figure(data.zero)).not.toContain("obj-stroke");
+    expect(figure(data.past.figure)).not.toContain("obj-stroke");
+    const ahead = figure(data.future.figure);
+    expect(ahead).not.toContain("<button");
+    expect(ahead).not.toContain("obj-stroke");
+  });
+});
+
+it("PaceRow: one button, or text ahead", () => {
+  const { pace } = data.figure;
+  const { pace: ahead } = data.future.figure;
+  if (!pace || !ahead) throw new Error("no pace");
+  const out = html(<PaceRow view={pace} onOpen={none} />);
+  expect(out.match(/<button/g)).toHaveLength(1);
+  expect(out).toContain("19,53 €");
+  expect(out).toContain("jusqu’à dimanche");
+  expect(html(<PaceRow view={ahead} />)).not.toContain("<button");
+});
+
+it("PocketAccountRows: every account is a button with its two amounts", () => {
+  const out = html(
+    <PocketAccountRows
+      rows={accounts.rows}
+      note={accounts.rowsNote}
+      onOpen={none}
+    />,
+  );
+  expect(out.match(/<button/g)).toHaveLength(3);
+  expect(out).toContain("1 482,35 €");
+  expect(out).toContain("1 253,60 €");
+  expect(out).toContain("aujourd’hui, puis au 4 janv.");
+});
+
+describe("SlipStack", () => {
+  const stack = (slips: readonly SlipView[]) =>
+    html(<SlipStack slips={slips} onAct={() => undefined} onAll={none} />);
+  it("named with its count; the front slip is read first", () => {
+    const out = stack(data.slips);
+    expect(out).toContain(`${toDoLabel(2)}</h2>`.replace(SPACES, " "));
+    expect(out.indexOf("Électricité")).toBeLessThan(
+      out.indexOf("Reprendre 180 €"),
+    );
+    expect(out).toContain(
+      `aria-label="${data.slips[0]?.spoken}"`.replace(SPACES, " "),
+    );
+  });
+  it("from four on, the last one behind counts the others", () => {
+    expect(stack(data.manySlips)).toMatch(/et \d autres/);
+  });
+  it("nothing waiting, nothing drawn", () => {
+    expect(stack([])).toBe("");
+  });
+});
+
+describe("SpendingBars", () => {
+  const out = html(
+    <SpendingBars
+      bars={data.lines.bars}
+      unplanned={data.lines.unplanned}
+      onAction={none}
+    />,
+  );
+  it("closed, their panels out of reach, the level in the spoken name", () => {
+    expect(out.match(/aria-expanded="false"/g)).toHaveLength(7);
+    expect(out.match(/inert=""/g)).toHaveLength(7);
+    for (const bar of data.lines.bars)
+      expect(out).toContain(`aria-label="${bar.spoken.replace(SPACES, " ")}"`);
+  });
+  it("over: hatched, never red", () => {
+    expect(out.match(/obj-hatch/g)).toHaveLength(1);
+    expect(out).not.toMatch(/(bg|text)-error/);
+  });
+  it("six months are one image", () => {
+    expect(out).toMatch(/role="img" aria-label="[^"]+"/);
+  });
+});
+
+describe("Tickets", () => {
+  const out = html(<Tickets view={tickets} allHref="/ahead" onOpen={none} />);
+  it("each is a button; a day's share one date", () => {
+    expect(out.match(/<button/g)).toHaveLength(4);
+    expect(out.match(/>15</g)).toHaveLength(1);
+    expect(out).toContain('data-joined="first"');
+    expect(out).toContain('data-joined="last"');
+  });
+  it("the last one leads to the months ahead", () => {
+    expect(out).toContain('href="/ahead"');
+    expect(out).toContain("Voir les mois à venir");
+  });
+});
+
+describe("accounts", () => {
+  it("AccountPath: a button; below zero it says the day and draws the line", () => {
+    const path = html(<AccountPath view={accounts.path} onOpen={none} />);
+    expect(path.match(/<button/g)).toHaveLength(1);
+    expect(path).not.toContain("stroke-on-surface");
+    if (!data.below) throw new Error("no path");
+    const below = html(<AccountPath view={data.below} onOpen={none} />);
+    expect(below).toContain("Sous zéro le 28 décembre");
+    expect(below).toContain("stroke-on-surface");
+  });
+  it("AccountPath reading a day: a slider, no button", () => {
+    const out = html(<AccountPath view={accounts.path} onReadDay={none} />);
+    expect(out).toContain('type="range"');
+    expect(out).not.toContain("<button");
+  });
+  it("LevelCards: below zero, the hatch and no level", () => {
+    const [card] = accounts.cards;
+    if (!card) throw new Error("no card");
+    expect(html(<LevelCards cards={[card]} onOpen={none} />)).toContain(
+      "obj-level",
+    );
+    const below = html(
+      <LevelCards
+        cards={[{ ...card, below: true, level: null }]}
+        onOpen={none}
+      />,
+    );
+    expect(below).toContain("obj-hatch");
+    expect(below).not.toContain('class="obj-level"');
+  });
+});
+
+it("FilledPockets: links, filled to their level; later and lid are options", () => {
+  const out = html(
+    <FilledPockets
+      pots={pots.pots}
+      all={pots.all}
+      allHref="/accounts"
+      hrefOf={(pot) => `/pots/${pot.id}`}
+    />,
+  );
+  expect(out.match(/<a /g)?.length).toBeGreaterThanOrEqual(3);
+  expect(out).not.toMatch(/obj-pot-(later|lid)/);
+  const [pot] = pots.pots;
+  if (!pot) throw new Error("no pot");
+  const more = html(
+    <FilledPocket pot={{ ...pot, laterLevel: 0.8 }} lid href="/" />,
+  );
+  expect(more).toMatch(/obj-pot-later" style="block-size:80%/);
+  expect(more).toContain("obj-pot-lid");
+});
+
+describe("the sheets' insides", () => {
+  it("the calculation: each row opens, the total last", () => {
+    const out = html(<RestSheet view={breakdown} />);
+    expect(out.match(/<details/g)).toHaveLength(breakdown.rows.length);
+    expect(out).toContain("507,85 €");
+  });
+  it("the pace: two figures, then three rates", () => {
+    const { pace } = data.figure;
+    if (!pace) throw new Error("no pace");
+    const out = html(<PaceSheet view={pace} end={data.monthEnd} />);
+    expect(out).toContain("Il te resterait le 4 janvier");
+    expect(out.match(/<li/g)).toHaveLength(5);
+  });
+  it("an account: its sum, then its operations", () => {
+    const view = accounts.sheets[accounts.mainId];
+    if (!view) throw new Error("no sheet");
+    const out = html(<AccountSheet view={view} onOperations={none} />);
+    expect(out.match(/<li/g)).toHaveLength(view.rows.length);
+    expect(out).toContain("Voir les opérations");
+  });
+  it("a payment: its day, its account, its choices", () => {
+    const ticket = tickets.days[0]?.tickets[0];
+    if (!ticket) throw new Error("no ticket");
+    const out = html(<PaymentSheet ticket={ticket} onChoose={none} />);
+    expect(out).toContain("samedi 12 décembre");
+    expect(out).toContain("Modifier");
+    expect(out).toContain("Pas ce mois-ci");
+  });
+  it("a purchase asks its price first", () => {
+    const out = html(
+      <PurchaseSheet input={data.purchase} onAdd={none} onBought={none} />,
+    );
+    expect(out).toContain("Combien coûte-t-il ?");
+    expect(out).toContain('inputMode="decimal"');
+    expect(out.match(/disabled=""/g)).toHaveLength(2);
+    expect(out.match(/role="radio"/g)).toHaveLength(3);
+  });
+});

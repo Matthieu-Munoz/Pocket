@@ -1,0 +1,251 @@
+// The insides of the objects' sheets (home redesign P6).
+import type {
+  AccountSheetView,
+  IsoDate,
+  PaceView,
+  PurchaseView,
+  RestBreakdown,
+  TicketView,
+} from "@pocket/shared";
+import { OBJECTS_COPY } from "@pocket/shared";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
+import { device, render } from "@/test/native-host";
+import { drawn, motionOff, named, press } from "./testing";
+
+vi.mock("react-native", () => import("./testing").then((m) => m.reactNative));
+vi.mock("react-native-reanimated", () =>
+  import("./testing").then((m) => m.reanimated()),
+);
+vi.mock("react-native-svg", () => import("./testing").then((m) => m.svg));
+vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../system/Button", async () => {
+  const { reactNative } = await import("./testing");
+  return {
+    Button: (props: Record<string, unknown>) => (
+      <reactNative.Pressable {...props} accessibilityLabel={props.label} />
+    ),
+  };
+});
+vi.mock("../system/AmountField", () => ({ AmountField: () => null }));
+vi.mock("../system/SegmentedButtons", () => ({
+  SegmentedButtons: ({ onChange }: { onChange: (v: string) => void }) => {
+    chosen.change = onChange;
+    return null;
+  },
+}));
+const chosen = vi.hoisted(() => ({ change: (_: string) => {} }));
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => motionOff.current,
+}));
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return { useTheme: () => themeFor("light") };
+});
+
+const {
+  AccountBody,
+  PaceBody,
+  PaymentBody,
+  PurchaseActions,
+  PurchaseBody,
+  RestBody,
+} = await import("./SheetRows");
+
+beforeEach(() => {
+  drawn.length = 0;
+  motionOff.current = true;
+  device.fontScale = 1;
+});
+
+const line = (label: string, text: string, planned = false) => ({
+  id: label,
+  label,
+  text,
+  amount: 0,
+  planned,
+  spoken: `${label}, ${text}.`,
+  lineId: null,
+});
+
+describe("an account's sheet", () => {
+  const view: AccountSheetView = {
+    title: "Compte courant",
+    rows: [
+      line("Aujourd’hui", "1 482,35 €"),
+      line("Électricité", "−68 €", true),
+      line("Prévu au 4 janvier", "1 253,60 €", true),
+    ],
+    belowZero: "Sous zéro le 28 décembre",
+  };
+
+  it("the start and the end are big, what is planned in pencil", () => {
+    const onOperations = vi.fn();
+    const tree = render(
+      <AccountBody view={view} onOperations={onOperations} />,
+    );
+    const look = (text: string) => {
+      const { fontSize, fontFamily } = tree.text(text).style;
+      return [fontSize, fontFamily];
+    };
+    expect(look("−68 €")).toEqual([16, "PocketNum-Pencil"]);
+    expect(named("Aujourd’hui, 1 482,35 €.").accessible).toBe(true);
+    const big = tree.nodes.filter((n) => n.style.fontSize === 22);
+    expect(big.length).toBeGreaterThanOrEqual(2);
+    expect(tree.text("Sous zéro le 28 décembre")).toBeDefined();
+    press(named(OBJECTS_COPY.operations));
+    expect(onOperations).toHaveBeenCalledOnce();
+  });
+});
+
+describe("where the figure comes from", () => {
+  const view: RestBreakdown = {
+    title: "D’où vient ton reste",
+    rows: [
+      {
+        ...line("Hors plan", "−42,50 €"),
+        key: "unplanned",
+        details: [line("Quincaillerie", "−21,10 €")],
+      },
+    ],
+    total: line("Reste à dépenser", "507,85 €"),
+    note: "Un achat prévu ne le fait pas bouger.",
+  };
+
+  it("each row opens on its details; the total closes it", async () => {
+    const root = await mount(<RestBody view={view} />);
+    const row = () => named("Hors plan, −42,50 €.");
+    expect(row().accessibilityState).toEqual({ expanded: false });
+    await live(() => press(row()));
+    expect(row().accessibilityState).toEqual({ expanded: true });
+    expect(named("Quincaillerie, −21,10 €.")).toBeDefined();
+    expect(named("Reste à dépenser, 507,85 €.").accessible).toBe(true);
+    await root.unmount();
+  });
+});
+
+describe("the pace's sheet", () => {
+  const pace = {
+    day: "19,53 €",
+    week: null,
+    dayLabel: "Par jour, pendant 26 jours",
+    weekLabel: null,
+    rows: [
+      {
+        rate: 0,
+        label: "à 0 €",
+        left: 50785,
+        text: "507,85 €",
+        level: 1,
+        spoken: "à 0 euro, 507 euros 85",
+      },
+    ],
+    spoken: "",
+  } satisfies PaceView;
+
+  it("says each bar, which goes under its words from 130 % text", () => {
+    const tree = render(<PaceBody pace={pace} end={"2027-01-04" as IsoDate} />);
+    expect(tree.text("Il te resterait le 4 janvier")).toBeDefined();
+    expect(named("à 0 euro, 507 euros 85").accessible).toBe(true);
+    const order = () => {
+      device.fontScale = 1.3;
+      const large = render(
+        <PaceBody pace={pace} end={"2027-01-04" as IsoDate} />,
+      );
+      const row = large.nodes.filter(
+        (n) => n.parent === large.parentOf(large.text("à 0 €")).id,
+      );
+      return row.map((n) => n.style.flexBasis);
+    };
+    expect(order()).toEqual([undefined, undefined, "100%"]);
+  });
+});
+
+describe("a payment's sheet", () => {
+  it("offers its choices, the first one first", () => {
+    const onChoice = vi.fn();
+    const choices = [
+      { kind: "validate" as const, label: "Valider" },
+      { kind: "skip" as const, label: "Pas ce mois-ci" },
+    ];
+    const tree = render(
+      <PaymentBody
+        ticket={
+          {
+            amount: "68 €",
+            status: "à valider",
+            statusIcon: "schedule",
+            sheet: {
+              title: "Électricité",
+              day: "jeudi 10",
+              account: null,
+              choices,
+            },
+          } as unknown as TicketView
+        }
+        onChoice={onChoice}
+      />,
+    );
+    expect(tree.text("à valider")).toBeDefined();
+    expect(named("Valider").variant).toBe("tonal");
+    press(named("Pas ce mois-ci"));
+    expect(onChoice).toHaveBeenCalledWith(choices[1]);
+  });
+});
+
+describe("testing a purchase", () => {
+  const view: PurchaseView = {
+    choices: [
+      { when: "now", label: "Maintenant", selected: true },
+      { when: "three", label: "En 3 fois", selected: false },
+      { when: "next", label: "En janvier", selected: false },
+    ],
+    verdict: "Oui, ça passe.",
+    ok: true,
+    ready: true,
+    months: [
+      {
+        label: "Décembre",
+        left: "−42,15 €",
+        width: 1,
+        level: 0,
+        short: true,
+        spoken: "Décembre, moins 42 euros 15 prévus",
+      },
+    ],
+    canBeBought: true,
+  };
+
+  it("answers, hatches a month that falls short, and changes when", () => {
+    const onWhen = vi.fn();
+    const tree = render(
+      <PurchaseBody
+        view={view}
+        amount={1000}
+        onAmount={vi.fn()}
+        onWhen={onWhen}
+      />,
+    );
+    expect(tree.text("Oui, ça passe.").props.accessibilityLiveRegion).toBe(
+      "polite",
+    );
+    expect(drawn.some((d) => d.type === "Pattern")).toBe(true);
+    chosen.change("three");
+    expect(onWhen).toHaveBeenCalledWith("three");
+  });
+
+  it("ends on one primary button; already bought only for now", () => {
+    const actions = (v: PurchaseView) =>
+      render(<PurchaseActions view={v} onAdd={vi.fn()} onBought={vi.fn()} />);
+    actions({ ...view, ready: false });
+    expect(named(OBJECTS_COPY.addToPlan)).toMatchObject({
+      variant: "primary",
+      fullWidth: true,
+      disabled: true,
+    });
+    expect(named(OBJECTS_COPY.alreadyBought).variant).toBe("text");
+    drawn.length = 0;
+    actions({ ...view, canBeBought: false });
+    expect(() => named(OBJECTS_COPY.alreadyBought)).toThrow();
+  });
+});

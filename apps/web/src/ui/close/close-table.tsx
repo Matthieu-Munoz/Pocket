@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { OverTag } from "@/ui/home/line-bar";
+import { OverTag } from "@/ui/pocket/line-bar";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { TOTAL_AMOUNT, TOTAL_LABEL } from "@/ui/pocket/total-row";
 import { cx } from "@/ui/system/cx";

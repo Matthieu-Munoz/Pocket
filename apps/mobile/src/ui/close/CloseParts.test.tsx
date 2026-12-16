@@ -28,7 +28,7 @@ vi.mock("../system/Button", () => ({ Button: () => null }));
 vi.mock("../system/RadioGroup", () => ({ RadioGroup: () => null }));
 vi.mock("../system/SelectField", () => ({ SelectField: () => null }));
 vi.mock("../plan/GroupAvatar", () => ({ GroupAvatar: () => null }));
-vi.mock("../home/Overspend", () => ({ OverTag: () => null }));
+vi.mock("../pocket/Overspend", () => ({ OverTag: () => null }));
 
 const { CloseBarTitle, LeftoverBlock, LinesContent } = await import(
   "./CloseParts"

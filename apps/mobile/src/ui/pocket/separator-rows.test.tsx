@@ -17,7 +17,7 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { OverSentence, OverTag } = await import("../home/Overspend");
+const { OverSentence, OverTag } = await import("./Overspend");
 const { DayHeader } = await import("../activity/DayHeader");
 const { NNBSP } = await import("./separator");
 

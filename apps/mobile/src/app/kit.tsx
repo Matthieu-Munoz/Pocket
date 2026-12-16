@@ -51,6 +51,14 @@ const GENRE_ICONS = {
   savings: "savings",
 } as const;
 
+// The Pocket objects and their example views stay out of a release bundle
+// (dev/pages.ts).
+const KitObjects = __DEV__
+  ? (
+      require("@/ui/objects/KitObjects") as typeof import("@/ui/objects/KitObjects")
+    ).KitObjects
+  : null;
+
 export default function Kit() {
   // Dev builds only.
   if (!__DEV__) return <Redirect href="/" />;
@@ -58,6 +66,7 @@ export default function Kit() {
     // A top-level bar, to show the medium flexible bar collapsing on scroll.
     <Screen title="Kit">
       <ScreenScrollView contentContainerStyle={styles.page}>
+        {KitObjects ? <KitObjects /> : null}
         <Gallery />
       </ScreenScrollView>
     </Screen>

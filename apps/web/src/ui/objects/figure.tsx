@@ -1,0 +1,234 @@
+"use client";
+
+import type { FigureView, MonthKey } from "@pocket/shared";
+import { type CSSProperties, type Ref, useRef } from "react";
+import { cx } from "@/ui/system/cx";
+import { Icon } from "@/ui/system/icon";
+import { RollingDigits, useDigitHandoff, useHeroMotion } from "./figure-motion";
+import { lastToRest, rollColumns } from "./figure-motion-logic";
+
+/** `507` and `,85 €`: the cents and `€` are smaller, on the same baseline. */
+export function figureParts(text: string): { euros: string; cents: string } {
+  const comma = text.lastIndexOf(",");
+  return comma < 0
+    ? { euros: text, cents: "" }
+    : { euros: text.slice(0, comma), cents: text.slice(comma) };
+}
+
+// The widths of `amount.figure`'s tabular glyphs and spacing, in em: what
+// the size is fitted with before the first paint.
+const widthOf = (text: string) =>
+  [...text].reduce(
+    (sum, c) => sum + (/[\d€]/.test(c) ? 0.715 : c === "\u202f" ? 0.18 : 0.24),
+    0,
+  );
+
+/** What a figure's size is computed from (`.obj-sized`): from 1 000 € up, one size down. */
+function sizedBy(text: string) {
+  const { euros, cents } = figureParts(text);
+  return {
+    "data-long": euros.replace(/\D/g, "").length > 3 || undefined,
+    style: {
+      "--euros": widthOf(euros).toFixed(2),
+      "--cents": widthOf(cents).toFixed(2),
+    } as CSSProperties,
+  };
+}
+
+function Digits({
+  text,
+  from = null,
+  handoff,
+}: {
+  text: string;
+  /** Rolling from this figure. */
+  from?: string | null;
+  handoff?: ReturnType<typeof useDigitHandoff>;
+}) {
+  const { euros, cents } = figureParts(text);
+  const columns = from === null ? null : rollColumns(from, text);
+  const last = columns ? lastToRest(columns) : -1;
+  const part = (start: number, end: number, plain: string) =>
+    columns ? (
+      <RollingDigits
+        handoff={handoff}
+        columns={columns.slice(start, end)}
+        last={last}
+      />
+    ) : (
+      plain
+    );
+  return (
+    <span className="obj-figure-text flex flex-wrap items-baseline whitespace-nowrap">
+      <span>{part(0, euros.length, euros)}</span>
+      {cents ? (
+        <span className="obj-figure-cents">
+          {/* The comma keeps its own width: a tabular one leaves a hole. */}
+          <span className="obj-figure-comma">
+            {part(euros.length, euros.length + 1, cents.slice(0, 1))}
+          </span>
+          {part(euros.length + 1, text.length, cents.slice(1))}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/**
+ * The one number the screen exists to answer (pocket-objects § Figure
+ * button), on a highlighter stroke you can press: the label above it, which
+ * is text, and what is under it when the pace isn't. After the person's own
+ * change its digits roll (`home.balance.local`); a sync cross-fades it
+ * (`sync.remote.edit`); the same figure stays still.
+ */
+export function FigureButton({
+  view,
+  month,
+  answer = null,
+  onOpen,
+  announcement = "",
+  buttonRef,
+}: {
+  view: FigureView;
+  month: MonthKey;
+  /** The month's reading the view comes from: a new one ends the wait for an own change. */
+  answer?: unknown;
+  /** Its calculation, or the month's close; without it the figure is text. */
+  onOpen?: () => void;
+  /** What the live region says: the new figure after the person's change. */
+  announcement?: string;
+  /** Where focus goes once no slip is left. */
+  buttonRef?: Ref<HTMLButtonElement>;
+}) {
+  const { look, text, label, under, spoken } = view;
+  const pressable = view.opens !== null && onOpen !== undefined;
+  const box = useRef<HTMLSpanElement>(null);
+  const { motion, waits, end } = useHeroMotion(box, {
+    month,
+    text,
+    rolls: look !== "pencil",
+    answer,
+    card: "figure",
+    live: true,
+  });
+  const handoff = useDigitHandoff();
+  const swipe = motion?.kind === "roll" ? motion.swipe : null;
+  const sized = sizedBy(text);
+  // Past: where it went is part of the spoken name.
+  const said = look === "past";
+
+  const figure = (
+    <span
+      ref={box}
+      aria-hidden
+      data-motion={motion?.kind}
+      data-long={sized["data-long"]}
+      className={cx(
+        "obj-swipe obj-sized",
+        look === "swipe" && "text-on-hero-swipe",
+        look === "pencil" && "text-pencil",
+      )}
+      style={
+        {
+          ...sized.style,
+          // Saved from a sheet over the page: the roll starts once it has left.
+          ...(motion && waits && { "--roll-delay": "var(--duration-exit)" }),
+        } as CSSProperties
+      }
+      onAnimationEnd={(event) => {
+        const { dataset } = event.target as HTMLElement;
+        if (event.animationName === "pocket-digit-roll") {
+          // A handed-off place can finish before a newly staggered one.
+          const moving = event.currentTarget
+            .getAnimations({ subtree: true })
+            .some(
+              (a) =>
+                a instanceof CSSAnimation &&
+                a.animationName === event.animationName &&
+                a.playState === "running",
+            );
+          if (!moving) end();
+        } else if (dataset.last !== undefined) end();
+      }}
+    >
+      {look === "swipe" || look === "short" ? (
+        <span
+          className={cx("obj-stroke", swipe && "m-swipe-follow")}
+          style={
+            swipe
+              ? ({
+                  "--swipe-start": `${swipe.start}px`,
+                  "--swipe-end": `${swipe.end}px`,
+                } as CSSProperties)
+              : undefined
+          }
+        />
+      ) : null}
+      {motion?.kind === "fade" ? (
+        <span className="relative min-w-0">
+          {/* Where it was and at its own size, whatever the new one's width:
+              always one line, so it never reaches what is under the stroke. */}
+          <span
+            {...sizedBy(motion.from)}
+            data-last=""
+            className="obj-sized m-crossfade-out absolute start-0 top-0 w-max *:flex-nowrap"
+          >
+            <Digits text={motion.from} />
+          </span>
+          <span className="m-crossfade block">
+            <Digits text={text} />
+          </span>
+        </span>
+      ) : (
+        <Digits
+          key={motion?.from}
+          text={text}
+          from={motion?.from}
+          handoff={handoff}
+        />
+      )}
+      {pressable ? (
+        <Icon name="chevron_right" className="-me-1.5 opacity-70" />
+      ) : null}
+    </span>
+  );
+
+  return (
+    <div>
+      <h2 className="px-pocket-inset pt-3.25 text-[1rem]/[1.375rem] font-medium">
+        {label}
+      </h2>
+      <div className="mt-2" data-figure={look}>
+        {pressable ? (
+          <button
+            ref={buttonRef}
+            type="button"
+            className="obj-figure block max-w-full text-start"
+            aria-label={spoken}
+            aria-haspopup={view.opens === "rest" ? "dialog" : undefined}
+            onClick={onOpen}
+          >
+            {figure}
+          </button>
+        ) : (
+          <>
+            {figure}
+            <span className="sr-only">{spoken}</span>
+          </>
+        )}
+      </div>
+      {under.map((sentence) => (
+        <p
+          key={sentence}
+          aria-hidden={said || undefined}
+          className="obj-note px-pocket-inset pt-2.5 text-[0.9375rem]/[1.3125rem] wrap-anywhere"
+        >
+          {sentence}
+        </p>
+      ))}
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+    </div>
+  );
+}
