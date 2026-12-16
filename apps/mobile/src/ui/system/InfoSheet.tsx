@@ -26,6 +26,7 @@ import { closeAfter } from "../settle";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { Icon, type SymbolName } from "./Icon";
+import { IconButton } from "./IconButton";
 import { infoSheetCap, SHEET_BOTTOM, sheetWidth } from "./keyboard";
 import { PocketHost } from "./PocketHost";
 import { ScrollPress } from "./Pressable";
@@ -35,6 +36,8 @@ export type CloseSheet = (then?: () => void) => void;
 
 export function InfoSheet({
   title,
+  closeLabel,
+  locked,
   icon,
   header,
   onClose,
@@ -43,6 +46,11 @@ export function InfoSheet({
   scrollRef,
 }: {
   title: string;
+  /** A labelled close button beside the title, when the sheet calls for one. */
+  closeLabel?: string;
+  /** "outside" keeps Back for a discard prompt. True also locks Back and
+   * the close button until the write finishes. The owner can still hide it. */
+  locked?: boolean | "outside";
   /** Above the title (_Activer la synchronisation ?_'s `sync_lock`). */
   icon?: SymbolName;
   /** Pinned under the title, above the content (_Revenir à ce mois-ci_). */
@@ -70,7 +78,18 @@ export function InfoSheet({
       <PocketHost style={styles.host} pointerEvents="none">
         <ModalBottomSheet
           ref={ref}
-          onDismissRequest={onClose}
+          onDismissRequest={() => {
+            if (locked !== true) onClose();
+          }}
+          sheetGesturesEnabled={locked ? false : undefined}
+          properties={
+            locked
+              ? {
+                  shouldDismissOnBackPress: locked !== true,
+                  shouldDismissOnClickOutside: false,
+                }
+              : undefined
+          }
           skipPartiallyExpanded
           containerColor={colors.surfaceContainerLow}
           scrimColor={withOpacity(colors.scrim, elevation.scrimOpacity)}
@@ -80,7 +99,7 @@ export function InfoSheet({
               <View
                 onLayout={(e) => setTitleHeight(e.nativeEvent.layout.height)}
               >
-                <View style={styles.title}>
+                <View style={closeLabel ? styles.titleWithClose : styles.title}>
                   {icon ? (
                     <Icon name={icon} color={colors.onSurfaceVariant} />
                   ) : null}
@@ -89,10 +108,21 @@ export function InfoSheet({
                     style={[
                       textStyle("headlineSmall"),
                       { color: colors.onSurface },
+                      closeLabel && styles.wrap,
                     ]}
                   >
                     {title}
                   </Text>
+                  {closeLabel ? (
+                    <IconButton
+                      icon="close"
+                      label={closeLabel}
+                      disabled={locked === true}
+                      onPress={() => {
+                        if (locked !== true) close();
+                      }}
+                    />
+                  ) : null}
                 </View>
                 {header?.(close)}
               </View>
@@ -137,5 +167,14 @@ const styles = StyleSheet.create({
     paddingBottom: space[4],
     gap: space[3],
   },
+  titleWithClose: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[2],
+    paddingStart: space[4],
+    paddingEnd: space[2],
+    paddingBottom: space[3],
+  },
+  wrap: { flex: 1 },
   footer: { paddingHorizontal: space[4], paddingTop: space[4] },
 });

@@ -11,6 +11,8 @@ import { SHEET_BOTTOM, SHEET_HANDLE, SHEET_TOP } from "./keyboard";
 const drawn = vi.hoisted(() => ({
   measured: [] as ((e: unknown) => void)[],
   cap: 0,
+  sheet: vi.fn(),
+  close: vi.fn(),
 }));
 vi.mock("react-native", async () => {
   const { flatten, reactNative, View } = await import("@/test/native-host");
@@ -31,7 +33,13 @@ vi.mock("@expo/ui/jetpack-compose", async () => {
   const Pass = ({ children }: { children?: ReactNode }) => (
     <View>{children}</View>
   );
-  return { ModalBottomSheet: Pass, RNHostView: Pass };
+  return {
+    ModalBottomSheet: (props: { children?: ReactNode }) => {
+      drawn.sheet(props);
+      return <Pass {...props} />;
+    },
+    RNHostView: Pass,
+  };
 });
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 24, bottom: 48, left: 0, right: 0 }),
@@ -40,6 +48,12 @@ vi.mock("./PocketHost", () => ({
   PocketHost: ({ children }: { children?: ReactNode }) => children,
 }));
 vi.mock("./Icon", () => ({ Icon: () => null }));
+vi.mock("./IconButton", () => ({
+  IconButton: (props: unknown) => {
+    drawn.close(props);
+    return null;
+  },
+}));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
@@ -131,5 +145,65 @@ describe("an info sheet's scroll area", () => {
 
   it("without a footer, what the title and the header leave", async () => {
     expect(await cap(undefined, [200])).toBe(rest - 200);
+  });
+});
+
+describe("the optional close button and dismissal guard", () => {
+  function sheet(locked?: boolean | "outside", closeLabel?: string) {
+    const onClose = vi.fn();
+    drawn.sheet.mockClear();
+    drawn.close.mockClear();
+    render(
+      <InfoSheet
+        title={TITLE}
+        locked={locked}
+        closeLabel={closeLabel}
+        onClose={onClose}
+      >
+        {() => <Text>Contenu</Text>}
+      </InfoSheet>,
+    );
+    return {
+      onClose,
+      modal: drawn.sheet.mock.calls.at(-1)?.[0],
+      button: drawn.close.mock.calls.at(-1)?.[0],
+    };
+  }
+  it("leaves existing sheets on the native defaults", () => {
+    const { modal, button, onClose } = sheet();
+    expect(modal.properties).toBeUndefined();
+    expect(modal.sheetGesturesEnabled).toBeUndefined();
+    expect(button).toBeUndefined();
+    modal.onDismissRequest();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+  it("keeps Back and the explicit close action available during editing", async () => {
+    const { modal, button, onClose } = sheet("outside", "Fermer");
+    expect(modal.sheetGesturesEnabled).toBe(false);
+    expect(modal.properties).toMatchObject({
+      shouldDismissOnBackPress: true,
+      shouldDismissOnClickOutside: false,
+    });
+    expect(button).toMatchObject({
+      label: "Fermer",
+      disabled: false,
+      icon: "close",
+    });
+    await live(() => button.onPress());
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+  it("cannot dismiss a write in progress by Back, outside press, gestures or the close button", async () => {
+    const { modal, button, onClose } = sheet(true, "Fermer");
+    expect(modal.sheetGesturesEnabled).toBe(false);
+    expect(modal.properties).toMatchObject({
+      shouldDismissOnBackPress: false,
+      shouldDismissOnClickOutside: false,
+    });
+    expect(button.disabled).toBe(true);
+    await live(() => {
+      modal.onDismissRequest();
+      button.onPress();
+    });
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

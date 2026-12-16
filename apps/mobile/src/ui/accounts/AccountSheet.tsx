@@ -1,46 +1,26 @@
 import {
-  ModalBottomSheet,
-  type ModalBottomSheetRef,
-  RNHostView,
-} from "@expo/ui/jetpack-compose";
-import {
   COMPTES_COPY as copy,
   correctionSaved,
   type Id,
   type LocalState,
   newId,
 } from "@pocket/shared";
-import { corner, elevation, motion, size, space } from "@pocket/tokens";
+import { breakpoint, corner, motion, size, space } from "@pocket/tokens";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useBundle } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
 import { DiscardDialog } from "../add/sheets";
 import { useLatestState } from "../add/useLatestState";
+import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
 import { FormError } from "../plan/FormError";
 import { runOn } from "../plan/local-api";
 import { ResultStrip } from "../pocket/ResultStrip";
-import { closeAfter } from "../settle";
 import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { Icon, type SymbolName } from "../system/Icon";
-import { IconButton } from "../system/IconButton";
-import {
-  SHEET_BOTTOM,
-  SHEET_HANDLE,
-  sheetMaxHeight,
-  sheetWidth,
-} from "../system/keyboard";
-import { PocketHost } from "../system/PocketHost";
-import { ScrollPress } from "../system/Pressable";
+import { type CloseSheet, InfoSheet } from "../system/InfoSheet";
 import { RingPressable } from "../system/RingPressable";
 import { SelectField } from "../system/SelectField";
 import { useSnackbar } from "../system/snackbar";
@@ -81,14 +61,15 @@ export function AccountSheet(props: Props) {
 function Editor({ request, onClose, onPendingSaved }: Props) {
   const { colors } = useTheme();
   const snackbar = useSnackbar();
-  const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const native = useRef<ModalBottomSheetRef>(null);
+  const { height, fontScale } = useWindowDimensions();
+  const leaveAfterSave = useRef<CloseSheet | null>(null);
   const leaving = useRef(false);
   const [closing, setClosing] = useState(false);
   const [asking, setAsking] = useState(false);
   const [transactionId] = useState(newId);
-  const [draft, setDraft, latest] = useLatestState<SheetDraft>(() => ({
+  const [draft, setDraft, latest] = useLatestState<
+    SheetDraft & { prefilled?: boolean }
+  >(() => ({
     request,
   }));
   const today = deviceToday();
@@ -104,8 +85,7 @@ function Editor({ request, onClose, onPendingSaved }: Props) {
     if (leaving.current) return;
     leaving.current = true;
     setClosing(true);
-    const sheet = native.current;
-    closeAfter(sheet ? () => sheet.hide() : undefined, onClose);
+    leaveAfterSave.current?.(onClose);
   }
 
   const pending = usePendingTransfer(
@@ -117,26 +97,37 @@ function Editor({ request, onClose, onPendingSaved }: Props) {
   );
   const save = useAccountSave<{ potId: Id | null }>(
     async (store, { potId }) => {
+      const attempt = latest();
       const current = sheetRead(
         store.state,
         deviceToday(),
         transactionId,
-        latest(),
+        attempt,
       );
       if (!current) return null;
       // Pressing a prefilled figure accepts what was actually shown. If
       // sync changed it before the next paint, let the user see it first.
       if (
-        latest().text === undefined &&
+        attempt.text === undefined &&
         (current.kind === "correct" || current.kind === "allocate") &&
         live &&
         "text" in live &&
         current.text !== live.text
       )
         return null;
-      setSubmitted(current);
+      // A refused write must keep the figure the user accepted, even
+      // when the live balance changes. A first digit still replaces it.
+      function accept(view: SheetView) {
+        setSubmitted(view);
+        if (
+          attempt.text === undefined &&
+          (view.kind === "correct" || view.kind === "allocate")
+        )
+          setDraft({ ...attempt, text: view.text, prefilled: true });
+      }
       if (current.kind === "correct") {
         if (!current.command) return null;
+        accept(current);
         const result = await runOn<"account.correct">(store, current.command);
         return correctionSaved(result);
       }
@@ -152,6 +143,7 @@ function Editor({ request, onClose, onPendingSaved }: Props) {
         store.state.record("transaction", transactionId)
       )
         return null;
+      accept(current);
       await runOn<"transaction.upsert">(store, choice.command);
       return { message: choice.saved, undo: choice.undo };
     },
@@ -176,11 +168,10 @@ function Editor({ request, onClose, onPendingSaved }: Props) {
   }, [live, busy, onClose, snackbar, request.kind]);
   if (!view) return null;
 
-  const dismiss = (nativeDismiss = false) => {
+  const dismiss = () => {
     if (locked()) return;
     if (dirty) setAsking(true);
-    else if (nativeDismiss) onClose();
-    else close();
+    else onClose();
   };
   if (asking)
     return (
@@ -189,13 +180,18 @@ function Editor({ request, onClose, onPendingSaved }: Props) {
 
   const onKey = (key: SheetKey) => {
     if (view.kind === "pending" || locked()) return;
-    const text = editAmount(latest().text, latest().text ?? view.text, key);
+    const { text: figure, prefilled } = latest();
+    const text = editAmount(
+      prefilled ? undefined : figure,
+      figure ?? view.text,
+      key,
+    );
     if (text === null) {
       haptic("reject");
       return;
     }
     save.clearError();
-    setDraft((before) => ({ ...before, text }));
+    setDraft((before) => ({ ...before, text, prefilled: false }));
   };
 
   const select = (source: boolean, value: string) => {
@@ -219,160 +215,136 @@ function Editor({ request, onClose, onPendingSaved }: Props) {
     });
   };
 
-  const submit = (potId: Id | null = null) => {
+  const submit = (leave: CloseSheet, potId: Id | null = null) => {
     if (locked()) return;
+    leaveAfterSave.current = leave;
     void save.submit({ potId });
   };
-  const submitPending = (action: "done" | "ignore") => {
+  const submitPending = (leave: CloseSheet, action: "done" | "ignore") => {
     if (view.kind !== "pending" || locked()) return;
+    leaveAfterSave.current = leave;
     setSubmitted(view);
     void pending.submit(view.id, action);
   };
-  const maximum = sheetMaxHeight({
-    window: height,
-    top: insets.top,
-    bottom: insets.bottom,
-    chrome: SHEET_HANDLE + SHEET_BOTTOM,
-    keyboard: 0,
-  });
+  // Keep the action in sight. On shorter windows or with enlarged type
+  // the keypad scrolls with the fields so it cannot consume their viewport.
+  const pinKeys = height >= breakpoint.medium && !stacksAt(fontScale);
+  const keys =
+    view.kind === "pending" ? null : (
+      <AccountSheetKeys disabled={busy} onKey={onKey} />
+    );
+  const footer = (leave: CloseSheet) => {
+    if (view.kind === "pending")
+      return (
+        <View style={styles.actions}>
+          <Button
+            variant="primary"
+            label={view.done.label}
+            disabled={busy}
+            onPress={() => submitPending(leave, "done")}
+          />
+          <Button
+            variant="text"
+            label={view.ignore.label}
+            disabled={busy}
+            onPress={() => submitPending(leave, "ignore")}
+          />
+        </View>
+      );
+    if (view.kind === "allocate") return pinKeys ? keys : null;
+    return (
+      <View style={styles.action}>
+        <Button
+          variant="primary"
+          fullWidth
+          label={view.kind === "transfer" ? copy.saveTransfer : view.button}
+          disabled={
+            busy || (view.kind === "transfer" ? !view.valid : !view.command)
+          }
+          loading={busy && !closing}
+          onPress={() => submit(leave)}
+        />
+        {pinKeys ? keys : null}
+      </View>
+    );
+  };
   return (
-    <ScrollPress on={false}>
-      <PocketHost style={styles.host} pointerEvents="none">
-        <ModalBottomSheet
-          ref={native}
-          skipPartiallyExpanded
-          onDismissRequest={() => dismiss(true)}
-          sheetGesturesEnabled={!dirty && !busy}
-          properties={{
-            shouldDismissOnBackPress: !busy,
-            shouldDismissOnClickOutside: !dirty && !busy,
-          }}
-          containerColor={colors.surfaceContainerLow}
-          scrimColor={withOpacity(colors.scrim, elevation.scrimOpacity)}
-        >
-          <RNHostView matchContents={{ vertical: true }}>
-            <ScrollPress>
-              <ScrollView
-                nestedScrollEnabled
-                style={{ width: sheetWidth(width), maxHeight: maximum }}
-                contentContainerStyle={styles.body}
-              >
-                <View style={styles.heading}>
-                  <Text
-                    accessibilityRole="header"
-                    style={[
-                      textStyle("headlineSmall"),
-                      styles.title,
-                      { color: colors.onSurface },
-                    ]}
-                  >
-                    {view.title}
-                  </Text>
-                  <IconButton
-                    icon="close"
-                    label={copy.close}
+    <InfoSheet
+      title={view.title}
+      closeLabel={copy.close}
+      locked={busy ? true : dirty ? "outside" : false}
+      onClose={dismiss}
+      footer={footer}
+    >
+      {(leave) => (
+        <View style={styles.body}>
+          <FormError
+            message={(save.error ?? pending.error)?.message ?? null}
+            onRetry={() => {
+              if (pending.error) submitPending(leave, pending.error.action);
+              else if (save.error) submit(leave, save.error.action.potId);
+            }}
+          />
+          {view.kind === "pending" ? (
+            <PendingDetails view={view} />
+          ) : (
+            <>
+              <AccountSheetAmount
+                text={view.text}
+                signed={view.kind === "correct" && view.signed}
+                onKey={onKey}
+                disabled={busy}
+              />
+              {view.kind === "transfer" ? (
+                <>
+                  <SelectField
+                    label={copy.from}
+                    options={view.places}
+                    value={view.from}
+                    onChange={(v) => select(true, v)}
                     disabled={busy}
-                    onPress={() => dismiss()}
                   />
-                </View>
-                <FormError
-                  message={(save.error ?? pending.error)?.message ?? null}
-                  onRetry={view.kind === "pending" ? pending.retry : save.retry}
+                  <SelectField
+                    label={copy.to}
+                    options={view.places}
+                    value={view.to}
+                    onChange={(v) => select(false, v)}
+                    disabled={busy}
+                  />
+                </>
+              ) : null}
+              {view.hint ? (
+                <ResultStrip
+                  kind={
+                    view.kind === "transfer" && view.valid ? "planned" : "real"
+                  }
+                  sentence={view.hint}
                 />
-                {view.kind === "pending" ? (
-                  <>
-                    <PendingDetails view={view} />
-                    <View style={styles.actions}>
-                      <Button
-                        variant="primary"
-                        label={view.done.label}
-                        disabled={busy}
-                        onPress={() => submitPending("done")}
-                      />
-                      <Button
-                        variant="text"
-                        label={view.ignore.label}
-                        disabled={busy}
-                        onPress={() => submitPending("ignore")}
-                      />
-                    </View>
-                  </>
-                ) : (
-                  <>
-                    <AccountSheetAmount
-                      text={view.text}
-                      signed={view.kind === "correct" && view.signed}
-                      onKey={onKey}
-                      disabled={busy}
-                    />
-                    {view.kind === "transfer" ? (
-                      <>
-                        <SelectField
-                          label={copy.from}
-                          options={view.places}
-                          value={view.from}
-                          onChange={(v) => select(true, v)}
-                          disabled={busy}
-                        />
-                        <SelectField
-                          label={copy.to}
-                          options={view.places}
-                          value={view.to}
-                          onChange={(v) => select(false, v)}
-                          disabled={busy}
-                        />
-                      </>
-                    ) : null}
-                    {view.hint ? (
-                      <ResultStrip
-                        kind={
-                          view.kind === "transfer" && view.valid
-                            ? "planned"
-                            : "real"
-                        }
-                        sentence={view.hint}
-                      />
-                    ) : null}
-                    {view.kind === "transfer" && view.warning ? (
-                      <Text
-                        style={[
-                          textStyle("bodyMedium"),
-                          { color: colors.onSurfaceVariant },
-                        ]}
-                      >
-                        {copy.bankReminder}
-                      </Text>
-                    ) : null}
-                    {view.kind === "allocate" ? (
-                      <PotChoices view={view} busy={busy} onChoose={submit} />
-                    ) : (
-                      <Button
-                        variant="primary"
-                        fullWidth
-                        label={
-                          view.kind === "transfer"
-                            ? copy.saveTransfer
-                            : view.button
-                        }
-                        disabled={
-                          busy ||
-                          (view.kind === "transfer"
-                            ? !view.valid
-                            : !view.command)
-                        }
-                        loading={busy && !closing}
-                        onPress={() => submit()}
-                      />
-                    )}
-                    <AccountSheetKeys disabled={busy} onKey={onKey} />
-                  </>
-                )}
-              </ScrollView>
-            </ScrollPress>
-          </RNHostView>
-        </ModalBottomSheet>
-      </PocketHost>
-    </ScrollPress>
+              ) : null}
+              {view.kind === "transfer" && view.warning ? (
+                <Text
+                  style={[
+                    textStyle("bodyMedium"),
+                    { color: colors.onSurfaceVariant },
+                  ]}
+                >
+                  {copy.bankReminder}
+                </Text>
+              ) : null}
+
+              {view.kind === "allocate" ? (
+                <PotChoices
+                  view={view}
+                  busy={busy}
+                  onChoose={(id) => submit(leave, id)}
+                />
+              ) : null}
+              {pinKeys ? null : keys}
+            </>
+          )}
+        </View>
+      )}
+    </InfoSheet>
   );
 }
 
@@ -479,13 +451,11 @@ function PendingDetails({
 }
 
 const styles = StyleSheet.create({
-  host: { position: "absolute", width: 1, height: 1 },
   body: {
     paddingHorizontal: space[4],
-    paddingBottom: SHEET_BOTTOM,
     gap: space[3],
   },
-  heading: { flexDirection: "row", alignItems: "center", gap: space[2] },
+  action: { gap: space[3] },
   title: { flex: 1 },
   under: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space[2] },
   row: {

@@ -16,6 +16,7 @@ import {
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
+import { device, render } from "@/test/native-host";
 import { AccountSheet, type AccountSheetRequest } from "./AccountSheet";
 import { usePendingTransfer } from "./account-sheet-save";
 
@@ -69,9 +70,9 @@ vi.mock("react-native", async () => {
       if (accessibilityLabel) ui.spoken.add(accessibilityLabel);
       return children;
     },
-    Text: ({ children }: Props) => {
+    Text: ({ children, ...props }: Props) => {
       if (typeof children === "string") ui.words.add(children);
-      return children;
+      return <reactNative.Text {...props}>{children}</reactNative.Text>;
     },
   };
 });
@@ -99,7 +100,16 @@ vi.mock("../theme", async () => {
 vi.mock("../system/PocketHost", () => ({ PocketHost: ui.record("pocket") }));
 vi.mock("../system/Pressable", () => ({ ScrollPress: ui.record("scroll") }));
 vi.mock("../system/PressBase", () => ({ PressBase: ui.record() }));
-vi.mock("../system/Button", () => ({ Button: ui.record() }));
+vi.mock("../system/Button", async () => {
+  const { Text } = await import("@/test/native-host");
+  const record = ui.record();
+  return {
+    Button: (props: Props) => {
+      record(props);
+      return <Text>{props.label}</Text>;
+    },
+  };
+});
 vi.mock("../system/RingPressable", () => ({ RingPressable: ui.record() }));
 vi.mock("../system/SelectField", () => ({ SelectField: ui.record() }));
 vi.mock("../system/IconButton", () => ({ IconButton: ui.record() }));
@@ -501,3 +511,109 @@ it("reports exhausted loose savings as unavailable funds without saying the acco
   expect(control("result").sentence).toBe("Il n’y a que 0 €");
   await view.unmount();
 });
+
+it.each([
+  {
+    kind: "allocate" as const,
+    id: bank,
+    label: "Voyage",
+    field: "amount",
+    expected: 20332,
+  },
+  {
+    kind: "correct" as const,
+    id: main,
+    label: "C’est le bon",
+    field: "balance",
+    expected: 148235,
+  },
+])(
+  "keeps the accepted $kind prefill when sync raises the balance before retry",
+  async ({ kind, id, label, field, expected }) => {
+    const request = { kind, id };
+    ui.run.mockResolvedValueOnce({ error: "invalid", message: "Refus" });
+    const app = await mount(sheet(request));
+    try {
+      await live(() => press(label));
+      expect(ui.run.mock.calls[0]?.[0].body[field]).toBe(expected);
+      ui.state = stateFromWorld({
+        ...W,
+        accounts: W.accounts.map((a) =>
+          a.id === id
+            ? { ...a, startingBalance: a.startingBalance + 10000 }
+            : a,
+        ),
+      });
+      await app.rerender(sheet(request));
+      expect(control("error").message).toBe("Refus");
+      await live(() => control("error").onRetry());
+      expect(ui.run.mock.calls[1]?.[0].body[field]).toBe(expected);
+      expect(ui.close).toHaveBeenCalledOnce();
+    } finally {
+      await app.unmount();
+    }
+  },
+);
+
+it("revalidates the refused allocation against lower loose funds without silently reducing the retry", async () => {
+  const request = { kind: "allocate" as const, id: bank };
+  ui.run.mockResolvedValueOnce({ error: "invalid", message: "Refus" });
+  const app = await mount(sheet(request));
+  try {
+    await live(() => press("Voyage"));
+    ui.state = stateFromWorld({
+      ...W,
+      accounts: W.accounts.map((a) =>
+        a.id === bank ? { ...a, startingBalance: a.startingBalance - 1 } : a,
+      ),
+    });
+    await app.rerender(sheet(request));
+    expect(control("Voyage").disabled).toBe(true);
+    await live(() => control("error").onRetry());
+    expect(ui.run).toHaveBeenCalledOnce();
+    expect(ui.close).not.toHaveBeenCalled();
+    expect(control("result").sentence).toBe("Il n’y a que 203,31 € à ranger");
+  } finally {
+    await app.unmount();
+  }
+});
+
+it("still lets the first digit replace an untouched amount after a refusal", async () => {
+  ui.run.mockResolvedValueOnce({ error: "invalid", message: "Refus" });
+  const app = await mount(sheet({ kind: "allocate", id: bank }));
+  try {
+    await live(() => press("Voyage"));
+    await live(() => press("1"));
+    await live(() => press("Voyage"));
+    expect(ui.run.mock.calls[1]?.[0].body.amount).toBe(100);
+  } finally {
+    await app.unmount();
+  }
+});
+
+it.each([
+  { height: 780, fontScale: 1, scrollKeys: false },
+  { height: 510, fontScale: 1, scrollKeys: true },
+  { height: 780, fontScale: 2, scrollKeys: true },
+])(
+  "keeps the save button reachable at height $height and font scale $fontScale",
+  ({ height, fontScale, scrollKeys }) => {
+    const before = { ...device };
+    try {
+      Object.assign(device, { height, fontScale });
+      const tree = render(sheet({ kind: "correct", id: main }));
+      function scrolls(text: string) {
+        let node = tree.text(text);
+        while (node.parent !== null) {
+          node = tree.parentOf(node);
+          if (node.props.nestedScrollEnabled) return true;
+        }
+        return false;
+      }
+      expect(scrolls("1")).toBe(scrollKeys);
+      expect(scrolls("C’est le bon")).toBe(false);
+    } finally {
+      Object.assign(device, before);
+    }
+  },
+);

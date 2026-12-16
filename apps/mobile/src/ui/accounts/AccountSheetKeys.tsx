@@ -60,8 +60,6 @@ export function AccountSheetAmount({
       >
         <Text
           importantForAccessibility="no"
-          adjustsFontSizeToFit
-          numberOfLines={1}
           style={[
             styles.amount,
             {

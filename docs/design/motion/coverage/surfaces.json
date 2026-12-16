@@ -1220,9 +1220,16 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/InfoSheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "accounts.sheet.review-a-pending-transfer",
+      "controls.state.layer"
+    ],
+    "reason": "Keep native sheet behavior by default. Allow an optional visible close button and prevent dismissal during a save.",
+    "evidence": "42 drawer, InfoSheet and AccountSheet tests cover the opt-in lock, 2× and short windows. Device drag and Back pending.",
     "area": "controls",
-    "digest": "79ff58c7a71f6090cedc8045b4917feb525b04149206fffe2eb5a6de05de52b3",
-    "baseline": true
+    "digest": "5480ba9aaeddb5369e9e76d7dbca4099422db3aac56a916a97a13f8b0f5b39e0"
   },
   "apps/mobile/src/ui/system/NotesField.tsx": {
     "area": "controls",
@@ -2966,9 +2973,9 @@
       "controls.button.cancel"
     ],
     "reason": "Reuse sheets, field selection and computed feedback. Confirm haptics only after save.",
-    "evidence": "22 Android sheet tests including current amounts, failed save and pending action. Device review pending.",
+    "evidence": "42 tests across drawers, sheet and InfoSheet cover large text, failed prefill and sync on retry. Device checks pending.",
     "area": "accounts",
-    "digest": "6190851a6d754ccac9f3627a4cfa336ad799e7dd0fc41d8b5e39cf2fa0a0a1e4"
+    "digest": "f35b86e1d763eac1328bbde1d6482ef9122a8e9e715b3470baec1c802f4df9e4"
   },
   "apps/mobile/src/ui/accounts/AccountSheetKeys.tsx": {
     "decision": "reuse",
@@ -2978,9 +2985,9 @@
       "controls.state.layer"
     ],
     "reason": "Use the common key press treatment for the three column calculator.",
-    "evidence": "Android sheet tests exercise digits, comma, sign and deletion. Device review pending.",
+    "evidence": "42 tests across drawers, InfoSheet and calculator check untruncated amounts. TalkBack still open.",
     "area": "accounts",
-    "digest": "abeb21cca62e4b956611f13860defd353965f1fdaf916691707940b73c6fb6ff"
+    "digest": "d53b30ad9d6372a962e43bfe68af605a3805d71a14d3ed09ff0aacf22f7ec1de"
   },
   "apps/mobile/src/ui/accounts/account-sheet-save.ts": {
     "decision": "reuse",
