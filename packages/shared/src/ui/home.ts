@@ -711,7 +711,9 @@ export function lineProgressView(
   const current = ctx.home && ctx.kind === "current";
   const exhausted =
     lead.planned === 0 && lead.spent === 0
-      ? "Rien de prévu ce mois-ci"
+      ? current && week
+        ? "Rien de prévu cette semaine"
+        : "Rien de prévu ce mois-ci"
       : "Tout est dépensé";
   let remaining: LineProgressView["remaining"];
   let sentence: LineProgressView["sentence"] = null;
@@ -731,7 +733,11 @@ export function lineProgressView(
         text: `Il reste ${formatMoney(-monthOver)} pour le mois`,
         tone: "calm",
       };
-    } else if (week && monthOver >= 0 && room > 0) {
+    } else if (
+      week &&
+      room >= 0 &&
+      (monthOver > 0 || (monthOver === 0 && room > 0))
+    ) {
       sentence = {
         text: monthOver
           ? `Budget du mois dépassé de ${formatMoney(monthOver)}`

@@ -668,6 +668,36 @@ describe("lineProgressView (Line row, Line progress)", () => {
     expect(v.sentence?.text).toBe(`Il reste 5${NB}€ pour le mois`);
     expect(v.spoken).toContain("Il reste 5 euros pour le mois");
   });
+  it("identifies a zero allowance for just the week", () => {
+    const base = progressOf(L.courses);
+    const v = lineProgressView(
+      {
+        ...base,
+        week: base.week && { ...base.week, planned: 0, spent: 0, over: 0 },
+      },
+      line(L.courses),
+      ctx,
+    );
+    expect(v.remaining?.text).toBe("Rien de prévu cette semaine");
+    expect(v.monthLine?.text).toContain("155");
+  });
+  it("keeps the monthly overage when the week is exactly spent", () => {
+    const base = progressOf(L.courses);
+    const v = lineProgressView(
+      {
+        ...base,
+        spent: base.planned + 300,
+        week: base.week && { ...base.week, spent: base.week.planned, over: 0 },
+      },
+      line(L.courses),
+      ctx,
+    );
+    expect(v.sentence?.text).toBe(`Budget du mois dépassé de 3${NB}€`);
+    expect(v.spoken.match(/Budget du mois dépassé de 3 euros/g)).toHaveLength(
+      1,
+    );
+    expect(v.move).toBe(300);
+  });
   it("flags a spent monthly allowance even if there is weekly room", () => {
     const base = progressOf(L.courses);
     const v = lineProgressView(
