@@ -23,6 +23,7 @@ export const motionOff = { current: false };
 export const reactNative = {
   ...host,
   View: recorded("View"),
+  Text: recorded("Text", host.Text as never),
   ScrollView: recorded("ScrollView"),
   Pressable: recorded("Pressable", host.Pressable as never),
   BackHandler: { addEventListener: () => ({ remove() {} }) },
