@@ -83,6 +83,21 @@ export type AccountObjects = {
 const ROWS = 3;
 const CARDS = 4;
 
+/** Comptes uses exactly the same two lists to explain a change of star. */
+export function homeAccountSelection<
+  T extends Pick<Account, "id" | "name" | "kind" | "starred" | "archivedAt">,
+>(accounts: readonly T[], mainId: Id | null) {
+  const shown = homePageAccounts(accounts, mainId);
+  const main = shown?.pages[0];
+  if (!shown || !main) return null;
+  const everyday = shown.recap;
+  const rows = [...new Set([...shown.pages, ...everyday])].slice(0, ROWS);
+  const cards = [...new Set([...everyday, ...shown.pages])]
+    .filter((a) => a !== main)
+    .slice(0, CARDS);
+  return { main, rows, cards };
+}
+
 /**
  * Which accounts Home shows, and where: in the pocket, the main one, the
  * starred ones, then the other everyday ones; as cards, the other everyday
@@ -96,14 +111,9 @@ export function accountObjects(input: {
   monthEnd: IsoDate;
 }): AccountObjects | null {
   const { monthEnd } = input;
-  const shown = homePageAccounts(input.accounts, input.mainId);
-  const main = shown?.pages[0];
-  if (!shown || !main) return null;
-  const everyday = shown.recap;
-  const rows = [...new Set([...shown.pages, ...everyday])].slice(0, ROWS);
-  const cards = [...new Set([...everyday, ...shown.pages])]
-    .filter((a) => a !== main)
-    .slice(0, CARDS);
+  const selection = homeAccountSelection(input.accounts, input.mainId);
+  if (!selection) return null;
+  const { main, rows, cards } = selection;
   return {
     mainId: main.id,
     rows: rows.map((a) => ({

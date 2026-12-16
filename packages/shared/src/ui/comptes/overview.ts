@@ -15,15 +15,18 @@ import { formatDayMonth } from "../../format/dates";
 import { formatMoney, spokenMoney } from "../../format/money";
 import type { AccountsBundle } from "../../views/accounts";
 import { ACCOUNTS_COPY, comptesBadge } from "../accounts";
+import { homeAccountSelection } from "../objects/account-objects";
 import {
   checkedDate,
   datedHistory,
   dayReading,
   movementName,
   upcomingView,
+  visibilityChange,
 } from "./account";
 import { debtViews } from "./debt";
 import { potView } from "./pot";
+import { comptesSlips } from "./slips";
 
 export type Selection = { kind: "account" | "pot"; id: Id };
 type Warning = ReturnType<typeof accountWarnings>[number];
@@ -104,6 +107,7 @@ export function comptesView(
   input: MonthInput,
   paths: ReadonlyMap<Id, AccountForecast>,
   selected?: Selection,
+  requestedTransfer?: string,
 ) {
   const active = b.accounts.filter((a) => a.archivedAt === null);
   const everyday = active.filter(
@@ -142,14 +146,33 @@ export function comptesView(
     if (!a)
       return { kind: "gone" as const, message: "Ce compte n’existe plus" };
     const path = paths.get(a.id);
+    const home = homeAccountSelection(
+      active.map((item) => (item === a ? { ...a, starred: !a.starred } : item)),
+      b.defaultAccountId,
+    );
+    const change =
+      home &&
+      visibilityChange(
+        a,
+        home.main.id,
+        [...home.rows, ...home.cards].map((row) => row.id),
+      );
     return {
       kind: "account" as const,
       account: accountRow(a),
       checked: checkedDate(a.checkedOn, b.today),
-      visibility:
-        a.id === b.defaultAccountId
-          ? null
-          : { label: "Visible à l’accueil", checked: a.starred },
+      visibility: change
+        ? {
+            label: "Visible à l’accueil",
+            checked: a.starred,
+            ...change,
+            undo: {
+              type: "account.star" as const,
+              id: a.id,
+              body: { starred: a.starred },
+            },
+          }
+        : null,
       savings: savings.find((s) => s.id === a.id) ?? null,
       upcoming: path ? upcomingView(path, b.today) : null,
       history: history(),
@@ -159,10 +182,13 @@ export function comptesView(
     everyday.length > 1
       ? total(everyday.reduce((sum, a) => sum + a.balance, 0))
       : null;
+  const warnings = accountWarnings(b, paths).map((w) =>
+    warningSlip(w, b.today),
+  );
   return {
     subtitle: ACCOUNTS_COPY.balancesAsOf(b.today),
-    warnings: accountWarnings(b, paths).map((w) => warningSlip(w, b.today)),
-    pending: b.pending,
+    warnings,
+    slips: comptesSlips(b, warnings, requestedTransfer),
     badge: comptesBadge(b.pending),
     everyday: {
       lead: lead ? accountRow(lead) : null,

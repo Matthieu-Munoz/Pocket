@@ -224,3 +224,46 @@ it("warns before a second point today without counting it as a pending transfer"
       .detail,
   ).toBe("32,10 € de découvert");
 });
+
+it("previews real Home selection for the star, including a card with no row and both lists full", () => {
+  const savings = b.accounts.find((a) => a.id === bank);
+  const current = b.accounts.find((a) => a.id === main);
+  if (!savings || !current) throw Error("missing accounts");
+  const off = { ...savings, starred: false };
+  const extras = Array.from({ length: 4 }, (_, i) => ({
+    ...current,
+    id: String(i) as Id,
+    starred: true,
+  }));
+  const visibility = (n: number, mainId: Id | null = main) => {
+    const result = comptesView(
+      {
+        ...b,
+        defaultAccountId: mainId,
+        accounts: [current, ...extras.slice(0, n), off],
+      },
+      input,
+      paths,
+      { kind: "account", id: bank },
+    );
+    if (result.detail?.kind !== "account") throw Error("no detail");
+    return result.detail.visibility;
+  };
+  expect(visibility(2)).toMatchObject({
+    label: "Visible à l’accueil",
+    checked: false,
+    message: "Ajouté à l’accueil",
+    command: { type: "account.star", id: bank, body: { starred: true } },
+    undo: { type: "account.star", id: bank, body: { starred: false } },
+  });
+  expect(visibility(4)).toMatchObject({
+    message: "L’accueil est plein : retire un compte d’abord",
+    command: { body: { starred: true } },
+  });
+  expect(visibility(4, bank)).toBeNull();
+  const fallback = comptesView({ ...b, defaultAccountId: null }, input, paths, {
+    kind: "account",
+    id: main,
+  });
+  expect(fallback.detail).toMatchObject({ visibility: null });
+});

@@ -11,12 +11,13 @@ export function comptesRead(
   state: LocalState,
   today: IsoDate,
   selected?: Selection,
+  requestedTransfer?: string,
 ) {
   return inReadScope(state, () => {
     const bundle = accountsBundle(state, { today });
     const input = monthInputWithRules(state, bundle.rules, bundle.current);
     const paths = comptesPaths(input, bundle);
-    return comptesView(bundle, input, paths, selected);
+    return comptesView(bundle, input, paths, selected, requestedTransfer);
   });
 }
 

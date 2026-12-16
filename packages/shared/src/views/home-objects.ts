@@ -8,7 +8,6 @@ import { accountPath } from "../engine/account-path";
 import { addMonths } from "../engine/calendar";
 import { lineHistory } from "../engine/line-history";
 import { rowsOfMonth } from "../engine/month";
-import { parisDayOf } from "../engine/paris-day";
 import { potCovered, potTargetPace } from "../engine/pots";
 import { comingMonths } from "../engine/projection";
 import type { PurchaseInput } from "../engine/purchase";
@@ -31,6 +30,7 @@ import {
   spendingBars,
   type TicketsView,
   ticketsView,
+  transferFact,
 } from "../ui/objects";
 import { checkInReviewOf } from "./checkin";
 import type { HomeBundle } from "./home";
@@ -162,16 +162,11 @@ function slipFacts(
           ? null
           : getTransactionOf(state, t.sourceTransactionId);
       const line = lines.find((l) => l.id === source?.lineId);
-      return {
-        id: t.id,
-        kind: t.kind,
-        amount: t.amount,
-        pot: potName(t.fromPotId ?? t.toPotId),
-        out: t.fromPotId !== null,
-        expense: pendingExpenseName(source, line?.name ?? null),
-        month: t.sourceMonth,
-        since: parisDayOf(t.createdAt),
-      };
+      return transferFact(
+        t,
+        potName(t.fromPotId ?? t.toPotId),
+        pendingExpenseName(source, line?.name ?? null),
+      );
     }),
   };
 }
