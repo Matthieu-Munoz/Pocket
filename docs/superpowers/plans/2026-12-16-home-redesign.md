@@ -72,7 +72,7 @@ For anyone building on this branch, Comptes first (`claude/comptes-redesign-f83f
 | Wave | State                     | Commit     | What others can use                                                                                                                                   |
 | ---- | ------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Ha   | Merged on 16 December     | `4eef8a1a` | Every view in `packages/shared/src/ui/objects` (with `figureView`), `accountPath` and `pathScale`, `homeObjects`, the object tokens, the quiet header |
-| Hb   | Merged on 16 December     | HBC        | The parts on both platforms, in each app's `ui/objects`, with their kit page; the second action on +                                                  |
+| Hb   | Merged on 16 December     | `fb8de3a5` | The parts on both platforms, in each app's `ui/objects`, with their kit page; the second action on +                                                  |
 | Hc   | Running since 16 December | —          | Home is being assembled; the home lanes also finish small points in `ui/objects`                                                                      |
 
 The interfaces under _Decisions_ (the path's types, _Room for Comptes_) are what the lanes are building. If a merged wave differs from them, it is written here.
