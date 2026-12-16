@@ -651,9 +651,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/home/HomeHero.tsx": {
+    "decision": "extend",
+    "ids": ["home.balance.local", "home.balance.zero"],
+    "reason": "Keep only committed figures selectable. Retarget running columns by place. End motion when hidden or reduced. Include stagger in the shared ceiling.",
+    "evidence": "19 token, 29 web and 57 Android unit tests passed. Playwright checked own, remote, reduced, interrupted and unchanged forecast paths (3 passed).",
     "area": "home",
-    "digest": "f43dbd453be6c34448b0dc79cb16b883b79b4af686c40ac32776e8d75135c028",
-    "baseline": true
+    "digest": "92cc96dd136fadaece23acffe14a615a9bf70a861e2646730b7dc2882058e47f"
   },
   "apps/mobile/src/ui/home/HomePages.tsx": {
     "decision": "extend",
@@ -683,9 +686,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/home/LineBar.tsx": {
+    "decision": "extend",
+    "ids": [
+      "home.bar.record-spending-against-a-line",
+      "home.over.spend-beyond-a-lines-plan"
+    ],
+    "reason": "Clamp the existing standard fill spring on reversals without changing the model or overspending boundary.",
+    "evidence": "19 token, 29 web and 57 Android unit tests passed. Playwright checked own, remote, reduced, interrupted and unchanged forecast paths (3 passed).",
     "area": "home",
-    "digest": "4a611762f94a636c507ba6da066a27b88f8f711cb2b9d7c82b399e45a1d89ad2",
-    "baseline": true
+    "digest": "294a2a6ade9984cdaf5df62cc6ca45ee64e572b6f7b037b76e162088f040bc71"
   },
   "apps/mobile/src/ui/home/MonthFade.tsx": {
     "area": "home",
@@ -1477,11 +1486,11 @@
   },
   "apps/web/src/app/globals.css": {
     "decision": "extend",
-    "ids": ["controls.tooltip.hover-or-focus-an-icon-button"],
-    "reason": "Keep the anchored spring on entry. Give exit its own shorter scale and display duration.",
-    "evidence": "114 container tests passed. Playwright sampled 15 frames of tooltip centering and measured the exit before and after the fix.",
-    "area": "controls",
-    "digest": "c9889f34192ead3120a2262ec18b6a1393f0ce1c22bf5431ff4b4330c2751d2b",
+    "ids": ["home.balance.local", "home.balance.zero"],
+    "reason": "Keep only committed figures selectable. Retarget running columns by place. End motion when hidden or reduced. Include stagger in the shared ceiling.",
+    "evidence": "19 token, 29 web and 57 Android unit tests passed. Playwright checked own, remote, reduced, interrupted and unchanged forecast paths (3 passed).",
+    "area": "home",
+    "digest": "ba33047a34ecaf98ed7dfef6132d98dbbb5db6cbc531a5483d7581550c27c1a9",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -1953,9 +1962,12 @@
     "baseline": true
   },
   "apps/web/src/ui/home/hero-card.tsx": {
+    "decision": "extend",
+    "ids": ["home.balance.local", "home.balance.zero"],
+    "reason": "Keep only committed figures selectable. Retarget running columns by place. End motion when hidden or reduced. Include stagger in the shared ceiling.",
+    "evidence": "19 token, 29 web and 57 Android unit tests passed. Playwright checked own, remote, reduced, interrupted and unchanged forecast paths (3 passed).",
     "area": "home",
-    "digest": "1cbfa78f8a6ffab2af565b2b710fd1503c7d8156ca58122a6b49296c676499f2",
-    "baseline": true
+    "digest": "9cb8e7d92030b45be575c5354ab49d0aecae22bd26a5a7dc1660a7929754f434"
   },
   "apps/web/src/ui/home/hero-motion-logic.ts": {
     "area": "home",
@@ -1963,9 +1975,12 @@
     "baseline": true
   },
   "apps/web/src/ui/home/hero-motion.tsx": {
+    "decision": "extend",
+    "ids": ["home.balance.local", "home.balance.zero"],
+    "reason": "Keep only committed figures selectable. Retarget running columns by place. End motion when hidden or reduced. Include stagger in the shared ceiling.",
+    "evidence": "19 token, 29 web and 57 Android unit tests passed. Playwright checked own, remote, reduced, interrupted and unchanged forecast paths (3 passed).",
     "area": "home",
-    "digest": "86e815e7d93acd7b51a461fd2e9420859cd0d0b5a728ca16e038049bcf46d6e5",
-    "baseline": true
+    "digest": "0048495bd401cf1b7c765ecfff5e4a4cbe753c09490ba2867568ce79429b53ec"
   },
   "apps/web/src/ui/home/home-banner.tsx": {
     "area": "home",
@@ -2415,9 +2430,12 @@
     "baseline": true
   },
   "docs/design/tokens.json": {
-    "area": "controls",
-    "digest": "e0dba6ffdde8be7f992de0adb25b521c845d94b33ce20292fcb9f7efba032b4c",
-    "baseline": true
+    "decision": "extend",
+    "ids": ["home.arrival", "home.balance.local"],
+    "reason": "Share the existing arrival and balance ceilings between the reference checks, web and Android. Include the dismissal in the budget.",
+    "evidence": "19 token, 29 web and 57 Android unit tests passed. Playwright checked own, remote, reduced, interrupted and unchanged forecast paths (3 passed).",
+    "area": "home",
+    "digest": "d6217be3d8f73fc53ae2e1a5f7efbe0827b6ede2a222b2fd4629ac02db47ecad"
   },
   "apps/web/src/ui/system/use-value-motion.ts": {
     "decision": "reuse",

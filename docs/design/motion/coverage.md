@@ -7,8 +7,8 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 318 approved interactions across 18 areas. 62 registered components.
 
-- web — 0 verified, 18 partial, 0 missing, 258 unverified.
-- android — 0 verified, 14 partial, 0 missing, 273 unverified.
+- web — 0 verified, 20 partial, 0 missing, 256 unverified.
+- android — 0 verified, 18 partial, 0 missing, 269 unverified.
 
 ## Outside the backlog
 
@@ -4336,13 +4336,14 @@ Available funds and the remaining plan both update. Only a changed forecast roll
 
 The in-plan Courses fixture keeps the forecast at 507,85 €. Preserve Undo on Home.
 
-- web — custom · unverified · [hero-motion.tsx](<../../../apps/web/src/ui/home/hero-motion.tsx>) · [hero-card.tsx](<../../../apps/web/src/ui/home/hero-card.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · unverified · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · partial · [hero-motion.tsx](<../../../apps/web/src/ui/home/hero-motion.tsx>) · [hero-card.tsx](<../../../apps/web/src/ui/home/hero-card.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · partial · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Cross-fade the amount. Set swipe and fill to final sizes immediately.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [hero-motion-logic.test.ts](<../../../apps/web/src/ui/home/hero-motion-logic.test.ts>)
+- Gap — Verify consecutive saves and sign changes in slow motion and TalkBack on hardware.
 
 <a id="interaction-home.balance.zero"></a>
 
@@ -4352,13 +4353,14 @@ The in-plan Courses fixture keeps the forecast at 507,85 €. Preserve Undo on H
 
 Remove yellow at zero. Preserve the negative hatch and exact signed result. Announce once.
 
-- web — custom · unverified · [hero-motion.tsx](<../../../apps/web/src/ui/home/hero-motion.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · unverified · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- web — custom · partial · [hero-motion.tsx](<../../../apps/web/src/ui/home/hero-motion.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- android — custom · partial · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Cross-fade the amount. Set swipe and fill to final sizes immediately.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [hero-motion-logic.test.ts](<../../../apps/web/src/ui/home/hero-motion-logic.test.ts>)
+- Gap — Verify consecutive saves and sign changes in slow motion and TalkBack on hardware.
 
 <a id="sample-ink"></a>
 
@@ -4515,12 +4517,13 @@ The fill changes up to the plan mark
 Ease the fill between the two real values without passing the target.
 
 - web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/home/line-bar.tsx>) · [line-row.tsx](<../../../apps/web/src/ui/plan/line-row.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [coming-months.tsx](<../../../apps/web/src/ui/ahead/coming-months.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · unverified · [LineBar.tsx](<../../../apps/mobile/src/ui/home/LineBar.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComingMonthRow.tsx](<../../../apps/mobile/src/ui/ahead/ComingMonthRow.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- android — custom · partial · [LineBar.tsx](<../../../apps/mobile/src/ui/home/LineBar.tsx>) · [PlanLineRow.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComingMonthRow.tsx](<../../../apps/mobile/src/ui/ahead/ComingMonthRow.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Jump to the exact final fill.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>)
+- Gap — Confirm no overshoot on a rapid reversal on hardware.
 
 <a id="interaction-ahead.bar.review-projected-spending-and-targets"></a>
 
@@ -4575,12 +4578,13 @@ Hatching identifies the excess
 Grow the striped excess from the plan boundary, keeping the planned part solid.
 
 - web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/home/line-bar.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · unverified · [LineBar.tsx](<../../../apps/mobile/src/ui/home/LineBar.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- android — custom · partial · [LineBar.tsx](<../../../apps/mobile/src/ui/home/LineBar.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Show the final hatch and plan mark immediately.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [home.spec.ts](<../../../apps/web/e2e/home.spec.ts>) · [HomeHero.test.tsx](<../../../apps/mobile/src/ui/home/HomeHero.test.tsx>)
+- Gap — Confirm no overshoot on a rapid reversal on hardware.
 
 <a id="sample-instalment"></a>
 

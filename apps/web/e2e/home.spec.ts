@@ -784,6 +784,13 @@ test("a roll cut short by leaving Home is over when Home shows again", async ({
   await dialog.getByLabel("Montant réel").fill("71,20");
   await dialog.getByRole("button", { name: "Valider" }).click();
   await expect(page.locator("[data-motion=roll]")).toBeVisible();
+  const roll = page.locator("[data-motion=roll]");
+  await expect(roll).toContainText("504,65 €");
+  await expect(roll.locator(".m-hero-digit").first()).toHaveCSS(
+    "user-select",
+    "none",
+  );
+  expect(await roll.textContent()).not.toContain("0123456789");
   const main = page.getByRole("navigation");
   await main
     .getByRole("link", { name: "Plan", exact: true })

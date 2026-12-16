@@ -32,7 +32,10 @@ const MARK_W = PLAN_MARK.width;
 const HALO = PLAN_MARK.halo;
 /** The rollover tick: 2dp × 10dp, centred on its gap. */
 const TICK_H = BAR + 4;
-const SPRING = springFor(motion.standard.spatialDefault);
+const SPRING = {
+  ...springFor(motion.standard.spatialDefault),
+  overshootClamping: true,
+};
 
 export function LineBar({
   values,

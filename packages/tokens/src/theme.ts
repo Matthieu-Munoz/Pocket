@@ -1211,6 +1211,10 @@ export const motion = {
       fallback: "cubic-bezier(0.2, 0, 0, 1)",
     },
   },
+  budget: {
+    arrival: 400,
+    balance: 700,
+  },
   stagger: {
     list: 20,
     digit: 30,

@@ -91,7 +91,7 @@ const SLOW = {
   reduceMotion: ReduceMotion.Never,
 };
 /** The roll's time budget (06 § The signature moment: 700 ms). */
-const ROLL_MS = 700;
+const ROLL_MS = motion.budget.balance;
 /**
  * The smallest the figure goes, when large text leaves no room for it on
  * one line: 22sp, `amount.title`, as the figures under it. Wider still, the
@@ -243,12 +243,15 @@ export function HomeHero({
 
   useEffect(() => {
     if (motionState.kind !== "roll") return;
-    const timer = setTimeout(
-      () => setMotion((m) => ({ ...m, kind: "none" })),
-      ROLL_MS + motion.stagger.digit * 8,
-    );
+    const finish = () =>
+      setMotion((m) => (m.id === motionState.id ? { ...m, kind: "none" } : m));
+    if (reduced || !focused) {
+      finish();
+      return;
+    }
+    const timer = setTimeout(finish, ROLL_MS);
     return () => clearTimeout(timer);
-  }, [motionState]);
+  }, [motionState, reduced, focused]);
 
   // ---- shrink to fit ----
   const { fontScale } = useWindowDimensions();
@@ -354,7 +357,6 @@ export function HomeHero({
   const figure =
     motionState.kind === "roll" ? (
       <Odometer
-        key={motionState.id}
         from={motionState.from}
         to={hero.text}
         euroStyle={euroStyle}
@@ -714,7 +716,7 @@ export function Odometer({
       {cols.map((col, i) => {
         const style =
           i < euroLength ? euroStyle : { ...euroStyle, ...centsStyle };
-        if (col.to === null || col.from === null)
+        if (col.to === null || col.from === null || col.from === col.to)
           return (
             <Text
               // biome-ignore lint/suspicious/noArrayIndexKey: columns are positions
@@ -736,8 +738,7 @@ export function Odometer({
           );
         return (
           <DigitColumn
-            // biome-ignore lint/suspicious/noArrayIndexKey: columns are positions
-            key={i}
+            key={`place-${col.order}`}
             from={col.from}
             to={col.to}
             order={col.order}
@@ -764,7 +765,10 @@ function DigitColumn({
   const y = useSharedValue(-from * h);
   useEffect(() => {
     y.value = withDelay(
-      order * motion.stagger.digit,
+      Math.min(
+        order * motion.stagger.digit,
+        ROLL_MS - motion.web.spatialDefault.duration,
+      ),
       withSpring(-to * h, ROLL),
     );
   }, [to, h, order, y]);

@@ -117,6 +117,7 @@ describe("mobile theme", () => {
       dampingRatio: 0.6,
       stiffness: 800,
     });
+    expect(motion.budget).toEqual({ arrival: 400, balance: 700 });
     expect(motion.stagger.list).toBe(20);
   });
 });

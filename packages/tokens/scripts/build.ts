@@ -445,6 +445,7 @@ function readModel(root: Node) {
     standard: springs("standard"),
     web: transitions("web"),
     webStandard: transitions("webStandard"),
+    budget: scalars("budget", unitFor),
     stagger: scalars("stagger", unitFor),
     offset: scalars("offset", unitFor),
     scale: scalars("scale", unitFor),
@@ -779,6 +780,8 @@ function tokensCss(m: Model): string {
   if (spin === undefined)
     throw new Error("tokens.json: motion.loader.spin is missing");
   theme.push(["--animate-spin", `spin ${spin}ms linear infinite`]);
+  for (const [k, v] of Object.entries(m.motion.budget))
+    theme.push([`--budget-${kebab(k)}`, `${v}ms`]);
   for (const [k, v] of Object.entries(m.motion.stagger))
     theme.push([`--stagger-${kebab(k)}`, k === "cap" ? String(v) : `${v}ms`]);
   for (const [k, v] of Object.entries(m.motion.offset))

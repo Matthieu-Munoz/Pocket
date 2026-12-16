@@ -22,9 +22,10 @@
     "origin": "own",
     "context": "The in-plan Courses fixture keeps the forecast at 507,85 €. Preserve Undo on Home.",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Verify consecutive saves and sign changes in slow motion and TalkBack on hardware."
   },
   {
     "id": "home.sheet.open-reste-a-depenser",
@@ -90,8 +91,9 @@
     "origin": "own",
     "implementation": {
       "web": "unverified",
-      "android": "unverified"
-    }
+      "android": "partial"
+    },
+    "gap": "Confirm no overshoot on a rapid reversal on hardware."
   },
   {
     "id": "home.over.spend-beyond-a-lines-plan",
@@ -103,8 +105,9 @@
     "origin": "own",
     "implementation": {
       "web": "unverified",
-      "android": "unverified"
-    }
+      "android": "partial"
+    },
+    "gap": "Confirm no overshoot on a rapid reversal on hardware."
   },
   {
     "id": "home.sheet.prendre-sur-une-autre-ligne",
@@ -434,8 +437,9 @@
     "context": "Remove yellow at zero. Preserve the negative hatch and exact signed result. Announce once.",
     "haptic": "none",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Verify consecutive saves and sign changes in slow motion and TalkBack on hardware."
   }
 ]

@@ -17,7 +17,7 @@ import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { PocketShape } from "@/ui/system/pocket-shape";
 import { BreakdownRows } from "./breakdown";
-import { RollingDigits, useHeroMotion } from "./hero-motion";
+import { RollingDigits, useDigitHandoff, useHeroMotion } from "./hero-motion";
 import { lastToRest, rollColumns } from "./hero-motion-logic";
 
 /** `785` and `,65 €`: the cents take the half-size hero style. */
@@ -66,11 +66,13 @@ function Digits({
   text,
   pencil,
   from = null,
+  handoff,
 }: {
   text: string;
   pencil: boolean;
   /** Rolling from this figure (06-motion § The signature moment). */
   from?: string | null;
+  handoff?: ReturnType<typeof useDigitHandoff>;
 }) {
   const { euros, cents } = heroParts(text);
   const sizes = heroSizes(euros);
@@ -87,7 +89,11 @@ function Digits({
         style={sizes.euros}
       >
         {columns ? (
-          <RollingDigits columns={columns.slice(0, euros.length)} last={last} />
+          <RollingDigits
+            handoff={handoff}
+            columns={columns.slice(0, euros.length)}
+            last={last}
+          />
         ) : (
           euros
         )}
@@ -102,7 +108,11 @@ function Digits({
           style={sizes.cents}
         >
           {columns ? (
-            <RollingDigits columns={columns.slice(euros.length)} last={last} />
+            <RollingDigits
+              handoff={handoff}
+              columns={columns.slice(euros.length)}
+              last={last}
+            />
           ) : (
             cents
           )}
@@ -137,6 +147,7 @@ function Figure({
     card: "month",
     live: true,
   });
+  const handoff = useDigitHandoff();
   const swipe = motion?.kind === "roll" ? motion.swipe : null;
   return (
     <span
@@ -209,6 +220,7 @@ function Figure({
           </>
         ) : (
           <Digits
+            handoff={handoff}
             key={motion?.from}
             text={view.text}
             pencil={pencil}

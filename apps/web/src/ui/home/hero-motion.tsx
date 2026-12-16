@@ -4,6 +4,7 @@ import type { MonthKey } from "@pocket/shared";
 import {
   type CSSProperties,
   type RefObject,
+  useCallback,
   useLayoutEffect,
   useRef,
   useState,
@@ -89,6 +90,15 @@ export function useHeroMotion(
       });
     };
   }, []);
+  useLayoutEffect(() => {
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    const stop = () => {
+      if (preference.matches)
+        setPlayed((p) => (p?.motion.kind === "roll" ? null : p));
+    };
+    preference.addEventListener("change", stop);
+    return () => preference.removeEventListener("change", stop);
+  }, []);
   const now = played?.month === month && played.text === text ? played : null;
   return {
     // A figure that changed again meanwhile starts its own.
@@ -96,6 +106,39 @@ export function useHeroMotion(
     waits: now?.waits ?? false,
     end: () => setPlayed(null),
   };
+}
+
+/**
+ * A second change can replace the strips before their spring ends.
+ * Pass only the painted position at each decimal place to the replacement
+ * in this commit. No frame loop, no retained values after leaving Home.
+ */
+export function useDigitHandoff() {
+  const positions = useRef(new Map<string, number>());
+  return useCallback((node: HTMLSpanElement | null) => {
+    const place = node?.dataset.place;
+    if (!node || place === undefined) return;
+    const pending = positions.current;
+    const current = pending.get(place);
+    if (current !== undefined) {
+      node.style.setProperty("--from", String(current));
+      node.style.animationDelay = "0ms";
+      pending.delete(place);
+    }
+    return () => {
+      if (!node.isConnected) return;
+      const running = node
+        .getAnimations()
+        .some((a) => a.playState === "running");
+      if (!running) return;
+      const y = getComputedStyle(node).translate.split(" ")[1];
+      if (!y?.endsWith("%")) return;
+      const offset = parseFloat(y) / -10;
+      if (!Number.isFinite(offset)) return;
+      pending.set(place, offset);
+      queueMicrotask(() => pending.delete(place));
+    };
+  }, []);
 }
 
 /**
@@ -107,8 +150,10 @@ export function useHeroMotion(
 export function RollingDigits({
   columns,
   last,
+  handoff,
 }: {
   columns: readonly RollColumn[];
+  handoff?: (node: HTMLSpanElement | null) => void;
   last: number;
 }) {
   return columns.map((column, index) => {
@@ -117,9 +162,14 @@ export function RollingDigits({
     if (column.from === null) return <span key={key}>{column.char}</span>;
     return (
       <span key={key} className="relative inline-block">
-        <span className="invisible">{column.char}</span>
-        <span className="absolute inset-0 overflow-y-clip">
+        <span className="opacity-0">{column.char}</span>
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 overflow-y-clip select-none"
+        >
           <span
+            ref={handoff}
+            data-place={column.i}
             data-last={column.i === last || undefined}
             className="m-hero-digit absolute inset-x-0 top-0 flex flex-col"
             style={
@@ -131,7 +181,11 @@ export function RollingDigits({
             }
           >
             {[...DIGITS].map((d) => (
-              <span key={d}>{d}</span>
+              <span
+                key={d}
+                data-digit={d}
+                className="before:content-[attr(data-digit)]"
+              />
             ))}
           </span>
         </span>

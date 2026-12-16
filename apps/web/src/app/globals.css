@@ -834,6 +834,7 @@ dialog::backdrop {
 
 .m-crossfade-out {
   pointer-events: none;
+  user-select: none;
   animation: pocket-fade-out var(--duration-effects-default)
     var(--easing-effects-default) var(--change-delay, 0ms) both;
 }
@@ -879,10 +880,9 @@ dialog::backdrop {
   translate: 0 calc(var(--to) * -10%);
   animation: pocket-digit-roll var(--duration-spatial-default)
     var(--easing-spatial-default) both;
-  animation-delay: calc(
-    var(--roll-delay, 0ms) +
-    var(--i) *
-    var(--stagger-digit)
+  animation-delay: min(
+    calc(var(--budget-balance) - var(--duration-spatial-default)),
+    calc(var(--roll-delay, 0ms) + var(--i) * var(--stagger-digit))
   );
 }
 

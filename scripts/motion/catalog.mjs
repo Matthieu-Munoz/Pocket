@@ -335,6 +335,8 @@ export function validate(a) {
   const { motion: m, size } = a.tokens;
   const ms = (t) => Number.parseInt(t.$value, 10);
   assert.equal(size.pressDepth.$value, "3dp");
+  assert.equal(ms(m.budget.arrival), 400);
+  assert.equal(ms(m.budget.balance), 700);
   assert.equal(m.stagger.cap.$value, 8);
   assert.equal(ms(m.stagger.list), 20);
   assert.equal(ms(m.stagger.digit), 30);
@@ -363,11 +365,12 @@ export function validate(a) {
   assert(
     Number.parseInt(m.webStandard.spatialDefault.$value.duration, 10) +
       ms(m.stagger.list) * (m.stagger.cap.$value - 1) <=
-      400,
+      ms(m.budget.arrival),
   );
   assert(
     Number.parseInt(m.web.spatialDefault.$value.duration, 10) +
+      Number.parseInt(m.web.exit.$value.duration, 10) +
       ms(m.stagger.digit) * 7 <=
-      700,
+      ms(m.budget.balance),
   );
 }
