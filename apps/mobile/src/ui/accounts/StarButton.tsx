@@ -1,7 +1,7 @@
 // The star that puts an account on Home (accounts.md § The star): a toggle,
 // the pocket with its star (07-iconography § The star). The main account's is
 // always on: a press says so instead.
-import { HOME_PAGES_COPY, type Id, POCKET_STAR } from "@pocket/shared";
+import { type Id, POCKET_STAR, STAR_COPY } from "@pocket/shared";
 import { motion, size } from "@pocket/tokens";
 import { type StyleProp, StyleSheet, type ViewStyle } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -21,12 +21,10 @@ export function useStar(
   const snackbar = useSnackbar();
   return {
     on: main || account.starred,
-    label: main
-      ? HOME_PAGES_COPY.starMain(account.name)
-      : HOME_PAGES_COPY.star(account.name),
+    label: main ? STAR_COPY.main(account.name) : STAR_COPY.star(account.name),
     toggle: () => {
       if (main) {
-        snackbar.show({ message: HOME_PAGES_COPY.starMain(account.name) });
+        snackbar.show({ message: STAR_COPY.main(account.name) });
         return;
       }
       settle(

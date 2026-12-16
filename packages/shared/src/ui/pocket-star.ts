@@ -26,3 +26,11 @@ export const POCKET_STAR = {
   /** The off state's outline, in the glyph's units (about 2 px at 24). */
   stroke: 3,
 } as const;
+
+/** Here, not with Home's words: Comptes loads the star without Home's pages. */
+export const STAR_COPY = {
+  /** A toggle, named by what it shows. */
+  star: (name: string) => `Afficher ${name} à l’accueil`,
+  /** The main account's: always on. */
+  main: (name: string) => `${name} est toujours à l’accueil`,
+} as const;

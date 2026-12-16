@@ -18,10 +18,6 @@ export const HOME_PAGES_COPY = {
   pages: "Comptes de l’accueil",
   previous: "Page précédente",
   next: "Page suivante",
-  /** The star, a toggle named by what it shows. */
-  star: (name: string) => `Afficher ${name} à l’accueil`,
-  /** The main account's star: always on. */
-  starMain: (name: string) => `${name} est toujours à l’accueil`,
 } as const;
 
 /**

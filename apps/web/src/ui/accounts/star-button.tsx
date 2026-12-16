@@ -1,6 +1,6 @@
 "use client";
 
-import { HOME_PAGES_COPY, POCKET_STAR } from "@pocket/shared";
+import { POCKET_STAR, STAR_COPY } from "@pocket/shared";
 import { iconButtonClasses } from "@/ui/system/icon-button";
 import { PlainTooltip } from "@/ui/system/tooltip";
 
@@ -48,9 +48,7 @@ export function StarButton({
   className?: string;
 }) {
   const on = main || starred;
-  const label = main
-    ? HOME_PAGES_COPY.starMain(name)
-    : HOME_PAGES_COPY.star(name);
+  const label = main ? STAR_COPY.main(name) : STAR_COPY.star(name);
   return (
     <button
       type="button"
