@@ -47,6 +47,7 @@ async function shoot(page: Page, name: string) {
     await page.mouse.move(0, 0);
     return skipShots(page, { width: 1280, height: 900 });
   }
+  test.setTimeout(90_000);
   for (const width of [320, 360, 390, 600, 720, 840, 1024, 1199, 1200, 1440]) {
     await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
     for (const scheme of ["light", "dark"] as const) {
@@ -525,6 +526,8 @@ test("Ignorer the 180 € repay, then Annuler restores it (round 2, item 9)", as
   const ignored = await voyageBalance(page, 180000, 0);
   expect(repay(ignored)).toBeNull();
   await expectAccessible(page, "Comptes, ignored");
+  // Focusing the action pauses its normal timeout during the capture sweep.
+  if (shotsDir("p4-web-accounts")) await undo(page).focus();
   await shoot(page, "pending-ignored");
 
   // A loaded empty list gaining its first badge should enter even when

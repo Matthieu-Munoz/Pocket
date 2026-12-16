@@ -226,11 +226,12 @@
 
 @container (width < 21rem) {
   .pots {
-    column-gap: 0.5rem;
+    column-gap: 0.25rem;
+    margin-inline: -0.125rem;
   }
 
-  .potName {
-    font-size: 0.875rem;
+  .graphic {
+    margin-inline: 0.125rem;
   }
 
   .pot b {
@@ -239,8 +240,16 @@
   }
 }
 
-/* Allow room for two complete lines at phone widths and large zoom. */
-@container (width < 20rem) {
+/* Three pots at 320px. Reserve two lines for the label above the
+   aligned balances, then reflow the grid at increased text sizes. */
+@container (width < 22rem) {
+  .potName {
+    font-size: clamp(0.8125rem, 4.52cqi, 0.875rem);
+    letter-spacing: -0.015em;
+  }
+}
+
+@container (width < 18rem) {
   .pots {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

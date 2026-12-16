@@ -299,7 +299,7 @@ No confirmation dialog. The row fades, then collapses ([Delete with undo](06-mot
 - Only end-to-start. Start-to-end does nothing: the left edge is the back gesture's territory, and one direction is easier to learn.
 - The row follows the finger; behind it, `surfaceContainerHighest` with the `delete` icon in `onSurfaceVariant` at the trailing edge. No red.
 - Threshold at 40% of the row's width: past it, the icon scales to 1.2 with `GESTURE_THRESHOLD_ACTIVATE`; back under, `GESTURE_THRESHOLD_DEACTIVATE`. Release past the threshold deletes; release before springs back.
-- Swipe is available in Activity, search results and account history. Not on Home (rows there summarise lines, not transactions) and not on due rows (they have their own actions). Pending transfer rows take the same end-to-start swipe, to ignore rather than delete ([Ignoring a pending transfer](#ignoring-a-pending-transfer)).
+- Swipe deletes a transaction in Activity or search results. The dated rows on Comptes open the transaction. To [ignore a pending transfer](#ignoring-a-pending-transfer), open its slip.
 - Accessibility: every swipeable row exposes a custom action _Supprimer_, so TalkBack and switch users never need the gesture.
 
 **Deleting an automatic entry.** If the deleted transaction was logged by an automatic line, that occurrence doesn't get logged again silently. It comes back as _À valider_ on its line (still counting at the planned amount), so a wrongly logged rent can be re-entered with the right amount or skipped with _Pas ce mois-ci_.
@@ -862,7 +862,7 @@ Nothing moves: the money simply stays where it is. What that means depends on th
 
 For a close's transfer, the closed month's summary keeps the choice and adds, in `bodySmall` `onSurfaceVariant`: _Mis dans la poche Voyage, virement ignoré : l’argent est resté sur le compte courant._ or _Couvert par la poche Voyage, virement ignoré : la poche a gardé son argent._ ([Closed month summary](screens/month-close.md#closed-month-summary)).
 
-The swipe follows [Swipe to delete](#deleting), with a neutral reveal: `surfaceContainerHigh` behind the row, `do_not_disturb_on` and _Ignorer_ in `onSurface`, same 40% threshold and haptics. Never red: ignoring is a choice, not a failure. The web has no swipe; the button is always there, and on Android the row's custom action _Ignorer_ means the gesture is never needed.
+Open a pending slip on Home or Comptes and choose _Ignorer_. TalkBack also offers _Ignorer_ directly on the slip. Only a successful local write removes it. _Annuler_ brings it back.
 
 ### Provision: a yearly bill paid from its pot
 
@@ -1209,6 +1209,6 @@ The owner settled these in December 2026; the sections above already follow them
 18. **Sync status taps and announcements.** A tap on the range-line segment opens _Pas encore envoyées_ only when changes wait in the outbox or failed; otherwise it does nothing (it is text). Announcements are polite, on going offline, back online with the queue sent, and failure; never while sending.
 19. **Closed and future months in the switcher.** Closed is a filled `task_alt` after the name and future is the name in pencil (D38; no status dot), with no _Clôturé_ line in the header; a future month's note _Mois à venir : seulement le plan._ is the content's first line, like _Modifié après clôture_.
 20. **Month ranges.** Home, Activity and Plan go from the first budget month to 12 months ahead; Rapports stops at the current month.
-21. **Archived lines and accounts live behind the overflow menu.** _Lignes archivées_ (Plan) lists them with _Désarchiver_; _Comptes archivés_ is the last row of Comptes, only when there are some (16 December 2026); no collapsed archived section inside a group, so Plan only shows what is in the plan.
+21. **Archived items have their own lists.** Open _Lignes archivées_ from the Plan menu. _Comptes archivés_ is the last row of Comptes and appears only when there are archived accounts or pots. Both offer _Désarchiver_.
 22. **Computed results are pinned above the primary button** ([Computed results](#computed-results)): instalment and set-aside show what they'll create in a live result strip, not after the last field (visual hierarchy audit, P12, X9; 11 December 2026).
 23. **The month close shows its equation.** Step 2 and the closed summary end with how the kind totals, _Hors plan_ and the carries make _Reste du mois_, and _Hors plan_ reads like a kind (_rien de prévu_) (visual hierarchy audit, C3; 11 December 2026).

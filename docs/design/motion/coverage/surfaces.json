@@ -3287,9 +3287,9 @@
       "controls.state.layer"
     ],
     "reason": "The controlled loan body uses the approved result and menu. Its actual reveal and tile press belong to Home’s parts.",
-    "evidence": "Compact browser run exposed a clipped name. Allow two wide columns before falling back to one at extreme zoom. Rerun compact cases.",
+    "evidence": "No movement added. Chromium measured the two-line name with the app font from 288 through 358px of content width. Narrower text areas reflow to two columns or one.",
     "area": "accounts",
-    "digest": "9b7d65a50d14ff68421c8dbd12bd7960457ca07331d563ad2f0bdba10e04f219"
+    "digest": "294e7930318e50292d9fa80d911abb5f91f88bca4677b1553b0c6fd8c33c702c"
   },
   "apps/web/src/ui/accounts/comptes-sections.tsx": {
     "decision": "reuse",

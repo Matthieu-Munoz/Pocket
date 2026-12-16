@@ -270,12 +270,18 @@ async function still(page: Page) {
       new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
     await frame();
     await frame();
-    await Promise.all(
+    // A theme or layout change can replace the transition we just sampled.
+    // Wait for the animations still running on the page on each frame.
+    while (
       document
         .getAnimations()
-        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
-        .map((a) => a.finished.catch(() => null)),
-    );
+        .some(
+          (a) =>
+            a.effect?.getTiming().iterations !== Infinity &&
+            (a.pending || a.playState === "running"),
+        )
+    )
+      await frame();
     await frame();
   });
 }

@@ -227,7 +227,9 @@ test("a remote visibility change is quiet, local changes offer Undo and work wit
   await choice.press("Space");
   await expect(notice).toContainText("Ajouté à l’accueil");
   await expect.poll(() => livretVisible(account.pocketId)).toBe(true);
+  // The outgoing snackbar remains inert in this status region during its fade.
   await notice
+    .locator(":scope > :not([inert])")
     .filter({ hasText: "Ajouté à l’accueil" })
     .getByRole("button", { name: "Annuler" })
     .click();

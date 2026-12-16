@@ -221,7 +221,7 @@ Lines have no icon of their own: a line's avatar is its group's icon (Loyer and 
 
 ## The pocket with a star
 
-Home's star is drawn, not a Material symbol: the pocket glyph with a five-pointed star on its body (`POCKET_STAR` in `@pocket/shared`, cut from `POCKET_GLYPH`), 24 in a 48 target. Retired with the [Comptes redesign](screens/accounts.md#an-accounts-page) (16 December 2026): the choice is _Visible à l’accueil_ in an account's menu, with a `check`. The drawing leaves the code with the old rows.
+The [Comptes redesign](screens/accounts.md#an-accounts-page) retired the star on 16 December 2026. Choose _Visible à l’accueil_ in the account menu. A check shows the current choice. The main account is always on Home.
 
 ## App icon
 
