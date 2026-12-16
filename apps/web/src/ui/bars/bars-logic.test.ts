@@ -2,6 +2,7 @@ import type { MonthKey } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import {
   monthMark,
+  rangeSyncIcon,
   rangeSyncOf,
   reselectAction,
   SWIPE_MIN_PX,
@@ -145,10 +146,19 @@ describe("rangeSyncOf", () => {
   });
 });
 
-it("keeps the compact header stable when the 10px shrink changes the scroll anchor", async () => {
+it("keeps the compact header stable when the 8px shrink changes the scroll anchor", async () => {
   const { compactHeader } = await import("./scroll-flags");
   expect(compactHeader(12, false)).toBe(false);
   expect(compactHeader(13, false)).toBe(true);
-  expect(compactHeader(3, true)).toBe(true);
-  expect(compactHeader(0, true)).toBe(false);
+  // 12 − (66 − 58): the shrink itself can't reopen it.
+  expect(compactHeader(5, true)).toBe(true);
+  expect(compactHeader(4, true)).toBe(false);
+});
+
+describe("rangeSyncIcon (Accueil's compact header)", () => {
+  it("has Android's icon for each state", () => {
+    expect(rangeSyncIcon({ state: "offline", queued: 2 })).toBe("cloud_off");
+    expect(rangeSyncIcon({ state: "sending" })).toBe("sync");
+    expect(rangeSyncIcon({ state: "failed", failed: 1 })).toBe("sync_problem");
+  });
 });

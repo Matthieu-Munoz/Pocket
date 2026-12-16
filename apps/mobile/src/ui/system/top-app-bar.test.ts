@@ -1,10 +1,10 @@
-import { motion } from "@pocket/tokens";
+import { motion, size } from "@pocket/tokens";
 import { describe, expect, it } from "vitest";
 import { themeFor } from "../theme-map";
 import {
   BAR_SPRING,
-  barColors,
   barState,
+  headerEdge,
   scrollIndicatorShown,
 } from "./top-app-bar";
 
@@ -13,7 +13,7 @@ describe("barState", () => {
     expect(barState(0)).toEqual({ scrolled: false });
   });
 
-  it("turns surfaceContainer as soon as content scrolls under it", () => {
+  it("is scrolled as soon as content is under it", () => {
     expect(barState(1)).toEqual({ scrolled: true });
   });
 
@@ -22,16 +22,29 @@ describe("barState", () => {
   });
 });
 
-describe("barColors", () => {
-  it("is surface at rest and surfaceContainer when scrolled", () => {
-    const theme = themeFor("dark");
-    expect(barColors(theme)).toEqual({
-      rest: theme.colors.surface,
-      scrolled: theme.colors.surfaceContainer,
-    });
+// navigation.header.keep-the-page-colour (D47; system-components § The quiet
+// header, everywhere).
+describe("headerEdge", () => {
+  it("is an 18dp fade from the page's colour", () => {
+    for (const scheme of ["light", "dark"] as const)
+      expect(headerEdge(themeFor(scheme))).toEqual({
+        kind: "fade",
+        height: size.headerFade,
+        color: themeFor(scheme).colors.surface,
+      });
+    expect(size.headerFade).toBe(18);
   });
 
-  it("changes on effects.default", () => {
+  it("is a 1dp outline line in high contrast", () => {
+    for (const scheme of ["highContrastLight", "highContrastDark"] as const)
+      expect(headerEdge(themeFor(scheme))).toEqual({
+        kind: "line",
+        height: size.hairline,
+        color: themeFor(scheme).colors.outline,
+      });
+  });
+
+  it("shows on effects.default", () => {
     expect(BAR_SPRING).toBe(motion.expressive.effectsDefault);
   });
 });

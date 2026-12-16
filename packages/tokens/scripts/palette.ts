@@ -146,6 +146,24 @@ export function roles(names: string[]): Record<string, Record<string, string>> {
   return out;
 }
 
+/**
+ * What is gone from a bar or a level: the fill nearly washed out
+ * (docs/design/02-color.md § Object colors). `share` of the fill in `base`.
+ */
+const TRACKS = {
+  light: { base: "#ECEAF6", share: 0.17 },
+  dark: { base: "#181B38", share: 0.14 },
+};
+
+/** `share` of `top` over `base`, channel by channel in sRGB. */
+function mix(top: string, { base, share }: { base: string; share: number }) {
+  const channels = [1, 3, 5].map((i) => {
+    const at = (value: string) => Number.parseInt(value.slice(i, i + 2), 16);
+    return Math.round(at(top) * share + at(base) * (1 - share));
+  });
+  return `#${channels.map((c) => c.toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+}
+
 /** A group color's tokens in light and dark; high contrast refers to them. */
 export function group(i: Input) {
   const at = (tone: number, maxChroma = i.chroma) =>
@@ -161,20 +179,24 @@ export function group(i: Input) {
         tone,
       ),
     );
+  const lightFill = fill(85, 36);
+  const darkFill = fill(35, 28);
   return {
     light: {
       container: at(94, 16),
       onContainer: at(30),
       accent: at(50),
-      fill: fill(85, 36),
+      fill: lightFill,
       onFill: at(25),
+      track: mix(lightFill, TRACKS.light),
     },
     dark: {
       container: at(22, 22),
       onContainer: at(88),
       accent: at(72),
-      fill: fill(35, 28),
+      fill: darkFill,
       onFill: at(92),
+      track: mix(darkFill, TRACKS.dark),
     },
   };
 }
@@ -204,6 +226,8 @@ function main() {
     const g = group(input);
     const ref = (mode: string, r: string) =>
       color(`{color.group.${key}.${mode}.${r}}`);
+    // High contrast: no wash, the page under an outline.
+    const page = color("{color.role.surface}");
     const tokensOf = (m: Record<string, string>) =>
       Object.fromEntries(Object.entries(m).map(([r, v]) => [r, color(v)]));
     c.group[key] = {
@@ -219,6 +243,7 @@ function main() {
         accent: ref("light", "onContainer"),
         fill: ref("light", "fill"),
         onFill: ref("light", "onFill"),
+        track: page,
       },
       darkHighContrast: {
         container: ref("dark", "container"),
@@ -226,6 +251,7 @@ function main() {
         accent: ref("dark", "accent"),
         fill: ref("dark", "fill"),
         onFill: ref("dark", "onFill"),
+        track: page,
       },
     };
   }

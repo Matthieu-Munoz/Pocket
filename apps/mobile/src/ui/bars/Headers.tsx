@@ -2,14 +2,15 @@
 // the dock says where.
 //
 // - Accueil (`HomeHeader`): one 66dp row, the month heading, the capsule
-//   and the actions, easing to 56dp on scroll (name `titleLarge`, no range,
-//   on `spring.effects.default`); two rows above 1.15 font scale.
+//   and the actions, easing to 58dp on scroll (name 21/26, no range but its
+//   sync icon beside the name, on `spring.effects.default`); two rows above
+//   1.15 font scale.
 // - Activité and Plan (`MonthStripHeader`): a 56dp title row (no swipe)
 //   that collapses past 24dp of scroll, its actions with it, over a sticky
 //   month strip whose capsule wraps under the name only when they don't fit.
 // - Comptes (`TitleHeader`): the title with _Soldes au 10 déc._ under it.
 //
-// The container's colour (surface → surfaceContainer) is the `Screen`'s.
+// The page's colour behind them and the fade below are the `Screen`'s.
 import {
   type IsoDate,
   type MonthKey,
@@ -163,7 +164,6 @@ export function HomeHeader({
       canPrevious={h.canPrevious}
       canNext={h.canNext}
       onStep={h.step}
-      raised={scrolled}
     />
   );
   const actionRow = actions ? (
@@ -179,6 +179,8 @@ export function HomeHeader({
       nameScale={nameScale(layout.name)}
       showRange={showRange}
       sync={h.sync.view}
+      // Without the range its sync state stays, as an icon by the name.
+      syncIcon={layout.showRange ? null : h.sync.view}
       onSync={h.sync.open}
       onPress={h.openList}
       onStep={h.step}
@@ -249,7 +251,6 @@ export function MonthStripHeader({
   const reduced = useReducedMotion();
   const h = useMonthHeader(model);
   const collapsed = useScrollState(titleRowCollapsed);
-  const scrolled = useScrollState(scrolledPast);
   // The row's own height, measured while it shows (larger at 200 % text).
   // A shared value, so the animated style's closure never changes (one
   // that does re-runs during render and reads `open`).
@@ -305,7 +306,6 @@ export function MonthStripHeader({
             canPrevious={h.canPrevious}
             canNext={h.canNext}
             onStep={h.step}
-            raised={scrolled}
           />
         </View>
       </View>

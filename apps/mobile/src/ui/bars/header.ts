@@ -12,15 +12,14 @@ export type HomeHeaderLayout = {
   /** The (first) row's minimum height. */
   height: number;
   /** The month name's type role. */
-  name: Extract<TypeRole, "headlineSmall" | "titleLarge">;
+  name: Extract<TypeRole, "headlineSmall" | "headlineSmallCompact">;
   showRange: boolean;
 };
 
 /**
  * Accueil: 66dp with the name in `headlineSmall` and the range under it at
- * rest; 56dp, `titleLarge`, no range once content scrolls under it. Above
- * 1.15 font scale, two rows: name and actions (56dp), then range and
- * capsule.
+ * rest; 58dp, 21/26, no range once content scrolls under it. Above 1.15 font
+ * scale, two rows: name and actions (56dp), then range and capsule.
  */
 export function homeHeaderLayout(i: {
   fontScale: number;
@@ -30,14 +29,14 @@ export function homeHeaderLayout(i: {
     return {
       rows: 2,
       height: size.topAppBarCompact,
-      name: i.scrolled ? "titleLarge" : "headlineSmall",
+      name: i.scrolled ? "headlineSmallCompact" : "headlineSmall",
       showRange: !i.scrolled,
     };
   return i.scrolled
     ? {
         rows: 1,
-        height: size.topAppBarCompact,
-        name: "titleLarge",
+        height: size.monthHeaderCompact,
+        name: "headlineSmallCompact",
         showRange: false,
       }
     : {
@@ -50,11 +49,11 @@ export function homeHeaderLayout(i: {
 
 /**
  * The name is always drawn in `headlineSmall` and scaled to its role, so the
- * move to `titleLarge` on scroll eases with the row (spring.effects.default)
- * instead of jumping: 22 ÷ 24 scrolled, 1 at rest.
+ * move to 21/26 on scroll eases with the row (spring.effects.default)
+ * instead of jumping: 21 ÷ 24 scrolled, 1 at rest.
  */
 export function nameScale(
-  role: Extract<TypeRole, "headlineSmall" | "titleLarge">,
+  role: Extract<TypeRole, "headlineSmall" | "headlineSmallCompact">,
 ): number {
   return typeScale[role].fontSize / typeScale.headlineSmall.fontSize;
 }

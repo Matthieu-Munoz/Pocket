@@ -171,7 +171,7 @@ describe("web CSS", () => {
     const colorNames = [...theme.keys()].filter((n) =>
       n.startsWith("--color-"),
     );
-    expect(colorNames.length).toBe(49 + 27 + 10 * 5);
+    expect(colorNames.length).toBe(49 + 33 + 10 * 6);
     for (const scheme of [dark, hcLight, hcDark]) {
       for (const name of colorNames) expect(scheme.has(name)).toBe(true);
     }
@@ -268,6 +268,157 @@ describe("tokens added by the design-system repass", () => {
 
   it("has a Pocket curve for the loader's turn", () => {
     expect(motion.loader.spin).toBe(1000);
+  });
+});
+
+// Home redesign: 02-color § Object colors, 03-typography § Amount styles,
+// 04-layout § Object sizes.
+describe("Pocket objects", () => {
+  const theme = () => declarations(block("@theme static"));
+
+  it("has the object colors", () => {
+    expect(pocket.light).toMatchObject({
+      slip: "#FFFFFF",
+      slipBehind: "#E7E5F8",
+      slipFar: "#DCD9F2",
+      past: "#2B2F57",
+      onPast: "#FFFFFF",
+      path: "#E0E0FF",
+      pathLine: "#3A47E7",
+    });
+    expect(pocket.dark).toMatchObject({
+      slip: "#252746",
+      slipBehind: "#191C3A",
+      slipFar: "#141733",
+      past: "#1B1F45",
+      onPast: "#FFFFFF",
+      path: "#1B2052",
+      pathLine: "#9AA2FF",
+    });
+    expect(opacity.pathTint).toBe(0.16);
+    expect(theme().get("--color-slip-behind")).toBe("#E7E5F8");
+  });
+
+  it("falls back to roles in high contrast, where objects are outlined", () => {
+    for (const [scheme, paper, past] of [
+      ["highContrastLight", "surfaceContainerLowest", "inverseSurface"],
+      ["highContrastDark", "surfaceContainerHigh", "surfaceContainerHigh"],
+    ] as const) {
+      const roles = colors[scheme];
+      expect(pocket[scheme]).toMatchObject({
+        slip: roles[paper],
+        slipBehind: roles[paper],
+        slipFar: roles[paper],
+        past: roles[past],
+        onPast: "#FFFFFF",
+        path: roles.surface,
+        pathLine: roles.primary,
+      });
+      expect(groups.menthe[scheme].track).toBe(roles.surface);
+    }
+  });
+
+  it("has each group's track", () => {
+    expect(groups.menthe.light.track).toBe("#DFE9EB");
+    expect(groups.menthe.dark.track).toBe("#1B2439");
+    expect(theme().get("--color-group-menthe-track")).toBe("#DFE9EB");
+  });
+
+  it("drops the raised month key: headers keep the page's colour (D47)", () => {
+    expect(pocket.light).not.toHaveProperty("fieldRaised");
+    expect(css).not.toContain("field-raised");
+  });
+
+  it("has the object sizes", () => {
+    expect(corner).toMatchObject({ pocket: 18, slip: 14 });
+    expect(size).toMatchObject({
+      pocketArc: 42,
+      pocketInset: 20,
+      slip: 62,
+      slipTip: 82,
+      slipBehind: 30,
+      pagerDot: 8,
+      pagerDotCurrent: 20,
+      pocketRow: 53,
+      spendingBar: 46,
+      spendingBarGap: 7,
+      barSlant: 5,
+      ticket: 134,
+      ticketWrapped: 124,
+      ticketStub: 56,
+      ticketPerforation: 5,
+      objectGap: 9,
+      pathCard: 176,
+      pathLine: 112,
+      levelCard: 118,
+      level: 12,
+      potPocketWidth: 82,
+      potPocketHeight: 64,
+      secondAction: 52,
+      sectionGap: 22,
+    });
+    expect(theme().get("--radius-pocket")).toBe("1.125rem");
+    expect(theme().get("--spacing-spending-bar")).toBe("2.875rem");
+  });
+
+  it("has the quiet header's sizes and its compact name", () => {
+    expect(size).toMatchObject({ monthHeaderCompact: 58, headerFade: 18 });
+    expect(type.headlineSmallCompact).toEqual({
+      ...type.headlineSmall,
+      fontSize: 21,
+      lineHeight: 26,
+    });
+    expect(theme().get("--spacing-month-header-compact")).toBe("3.625rem");
+    expect(theme().get("--spacing-header-fade")).toBe("1.125rem");
+  });
+
+  it("has Home's figure: 80 over 58, 64 from 1 000 €, 70 on a narrow screen", () => {
+    const { figure, figureLong, figureNarrow } = type.amount;
+    expect([figure, figureLong, figureNarrow].map((s) => s.fontSize)).toEqual([
+      80, 64, 70,
+    ]);
+    for (const s of [figure, figureLong, figureNarrow])
+      expect(s).toMatchObject({
+        lineHeight: 58,
+        fontWeight: 600,
+        fontVariationSettings: '"wdth" 110, "ROND" 100, "opsz" 144',
+        minFontSize: 22,
+      });
+    const { figureCents, figureCentsLong, figureCentsNarrow } = type.amount;
+    expect(
+      [figureCents, figureCentsLong, figureCentsNarrow].map((s) => s.fontSize),
+    ).toEqual([36, 30, 31]);
+    for (const name of ["figure", "figure-long", "figure-narrow"])
+      expect(theme().get(`--text-amount-${name}--letter-spacing`)).toBe(
+        "-0.025em",
+      );
+    expect(theme().get("--text-amount-figure--min-font-size")).toBe("3.5rem");
+    expect(theme().get("--text-amount-figure-cents--font-weight")).toBe("550");
+    expect(theme().get("--text-amount-hero-cents--font-weight")).toBe("550");
+  });
+
+  it("has the objects' own amount sizes, weight 600", () => {
+    const at = (name: keyof typeof type.amount) => {
+      const s = type.amount[name] as {
+        fontSize: number;
+        lineHeight: number;
+        fontWeight: number;
+      };
+      return [s.fontSize, s.lineHeight, s.fontWeight];
+    };
+    expect(at("path")).toEqual([30, 36, 600]);
+    expect(at("opened")).toEqual([26, 30, 600]);
+    expect(at("level")).toEqual([24, 30, 600]);
+    expect(at("pace")).toEqual([23, 28, 600]);
+    expect(at("account")).toEqual([18, 23, 600]);
+    expect(at("ticket")).toEqual([18, 24, 600]);
+    expect(at("pot")).toEqual([17, 23, 600]);
+    expect(type.amount.pace.fontVariationSettings).toBe('"ROND" 60');
+    expect(at("ticketDate")).toEqual([34, 40, 600]);
+    expect(type.amount.ticketDate.fontVariationSettings).toBe(
+      '"wdth" 108, "ROND" 100',
+    );
+    expect(theme().get("--pencil-amount-path-font-weight")).toBe("550");
   });
 });
 

@@ -52,6 +52,17 @@ const TEXT: [Name, Name][] = [
   // The highlighter (02-color § The highlighter; 10-accessibility § Color
   // and contrast): its high-contrast values are a hand-written exception.
   ["onHighlight", "highlight"],
+  // Pocket objects (02-color § Object colors): ink and pencil on paper, on
+  // the slips behind, on the account path's card; white on a past month.
+  ["onSurface", "slip"],
+  ["onSurfaceVariant", "slip"],
+  ["onSurface", "slipBehind"],
+  ["onSurfaceVariant", "slipBehind"],
+  ["onSurface", "slipFar"],
+  ["onSurfaceVariant", "slipFar"],
+  ["onPast", "past"],
+  ["onSurface", "path"],
+  ["onSurfaceVariant", "path"],
 ];
 
 /** Control boundaries and focus indicators: 3:1 (WCAG 1.4.11). */
@@ -60,6 +71,7 @@ const NON_TEXT: [Name, Name][] = [
   ["fieldBorder", "surface"],
   ["primary", "surface"],
   ["primary", "field"],
+  ["pathLine", "path"],
 ];
 
 describe("contrast", () => {
@@ -108,5 +120,44 @@ describe("contrast", () => {
         ).toBeGreaterThanOrEqual(4.5);
       }
     });
+
+    it(`objects in a group color hold ink and pencil (${scheme})`, () => {
+      // A bar's name runs over its level and its track; a level card's name
+      // is ink and its planned balance pencil, on the container.
+      const ink = color(scheme, "onSurface");
+      const pencil = color(scheme, "onSurfaceVariant");
+      for (const [name, g] of Object.entries(groups)) {
+        const c = g[scheme] as Record<string, string>;
+        for (const [what, fg, bg] of [
+          ["ink on track", ink, c.track],
+          ["ink on fill", ink, c.fill],
+          ["ink on container", ink, c.container],
+          ["pencil on container", pencil, c.container],
+        ] as const)
+          expect(
+            contrast(fg, bg as string),
+            `${name} ${what}`,
+          ).toBeGreaterThanOrEqual(4.5);
+      }
+    });
   }
+
+  it("object pairs are as 02-color § Object colors writes them", () => {
+    for (const [fg, bg, light, dark] of [
+      ["onSurface", "slip", 17.1, 11.1],
+      ["onSurfaceVariant", "slipBehind", 7.5, 9.7],
+      ["onSurfaceVariant", "slipFar", 6.8, 10.3],
+      ["onPast", "past", 12.8, 15.8],
+      ["pathLine", "path", 5.0, 6.5],
+    ] as const) {
+      expect(
+        contrast(color("light", fg), color("light", bg)),
+        `${fg} on ${bg}, light`,
+      ).toBeCloseTo(light, 1);
+      expect(
+        contrast(color("dark", fg), color("dark", bg)),
+        `${fg} on ${bg}, dark`,
+      ).toBeCloseTo(dark, 1);
+    }
+  });
 });

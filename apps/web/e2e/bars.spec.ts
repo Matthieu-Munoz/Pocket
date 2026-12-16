@@ -140,15 +140,32 @@ test.describe("compact (375 px)", () => {
     expect(Math.abs((home?.start ?? 0) - 12)).toBeLessThanOrEqual(1);
     await expectAccessible(page, "Home at 375");
 
-    // Content under it: 56 px, the range hidden.
+    // Content under it: 58 px, the range hidden, the page's colour kept
+    // and the fade below it (navigation.header.keep-the-page-colour).
+    const paint = () =>
+      page.locator("header.month-header").evaluate((el) => ({
+        header: getComputedStyle(el).backgroundColor,
+        page: getComputedStyle(document.body).backgroundColor,
+        key: getComputedStyle(
+          el.querySelector('[aria-label="Mois précédent"]') as Element,
+        ).backgroundColor,
+        fade: getComputedStyle(el, "::after").opacity,
+        fadeHeight: getComputedStyle(el, "::after").height,
+      }));
+    const rest = await paint();
+    expect(rest.header).toBe(rest.page);
+    expect(rest.fade).toBe("0");
     await scrollTo(page, 400);
+    await expect
+      .poll(paint)
+      .toEqual({ ...rest, fade: "1", fadeHeight: "18px" });
     await expect(page.locator("header.month-header")).toHaveAttribute(
       "data-compact",
       "",
     );
     await expect
       .poll(async () => (await box(page, "header.month-header")).height)
-      .toBe(56);
+      .toBe(58);
     await expect(
       page
         .locator("header.month-header > div")

@@ -51,14 +51,12 @@ function keys(
   canPrevious: boolean,
   canNext: boolean,
   onStep: (step: -1 | 1) => void = () => {},
-  raised = false,
 ) {
   const tree = render(
     <MonthCapsule
       canPrevious={canPrevious}
       canNext={canNext}
       onStep={onStep}
-      raised={raised}
     />,
   );
   const targets = tree.nodes.filter((n) => n.type === "Pressable");
@@ -96,31 +94,16 @@ describe("MonthCapsule (round 2 § Item 8, two keys)", () => {
     scheme.now = "light";
   });
 
-  // Found on the emulator: in dark, the bar content scrolls under is
-  // surfaceContainer, which is also pocket.field, so the faces vanished.
-  it("lifts the faces to pocket.fieldRaised once content is under the header", () => {
-    scheme.now = "dark";
-    const dark = themeFor("dark");
-    expect(dark.pocket.fieldRaised).not.toBe(dark.colors.surfaceContainer);
-    const atRest = keys(true, true);
-    for (const target of atRest.targets) {
-      expect(face(atRest.tree, target).style.backgroundColor).toBe(
-        dark.pocket.field,
-      );
+  // D47: the header keeps the page's colour, so its keys keep theirs.
+  it("keeps its faces on pocket.field in every scheme, whatever the scroll", () => {
+    for (const name of ["light", "dark"] as const) {
+      scheme.now = name;
+      const { tree, targets } = keys(true, true);
+      for (const target of targets)
+        expect(face(tree, target).style.backgroundColor).toBe(
+          themeFor(name).pocket.field,
+        );
     }
-    const raised = keys(true, false, () => {}, true);
-    const [enabled, disabled] = raised.targets;
-    if (!enabled || !disabled) throw new Error("two keys");
-    expect(face(raised.tree, enabled).style.backgroundColor).toBe(
-      dark.pocket.fieldRaised,
-    );
-    // A disabled key stays flat onSurface 6 %, raised or not.
-    expect(face(raised.tree, disabled).style.backgroundColor).toBe(
-      withOpacity(
-        dark.colors.onSurface,
-        motion.stateLayer.disabledContainer / 2,
-      ),
-    );
   });
 
   it("is two keys in a row 6dp apart, with no capsule, border or divider", () => {

@@ -87,6 +87,12 @@
   font-variation-settings: var(--text-headline-small--font-variation-settings);
 }
 
+@utility text-headline-small-compact {
+  font-variation-settings: var(
+    --text-headline-small-compact--font-variation-settings
+  );
+}
+
 /* Amounts: tabular, lining figures and soft numerals (03-typography § Amount styles). */
 @utility tabular {
   font-feature-settings: "tnum", "lnum";
@@ -1119,14 +1125,47 @@ dialog::backdrop {
   }
 }
 
-/* The compact top app bar fades to surfaceContainer once content is under it
-   (AppBarFlag sets data-scrolled): a toggled state, not scroll-linked. */
-.app-bar-scrolled {
-  transition: background-color var(--duration-effects-default)
-    var(--easing-effects-default);
+/* The quiet header (system-components § The quiet header, everywhere;
+   navigation.header.keep-the-page-colour): every header that sticks keeps
+   the page's colour. Once content is under it (AppBarFlag and ScrollFlags
+   set data-scrolled: a toggled state, not scroll-linked), an 18px fade just
+   below it lets the content pass; an outline line in high contrast. */
+.app-bar-scrolled,
+.month-header {
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: var(--spacing-header-fade);
+    background-image: linear-gradient(var(--color-surface), transparent);
+    opacity: 0;
+    pointer-events: none;
+  }
 
-  &[data-scrolled] {
-    background-color: var(--color-surface-container);
+  &[data-scrolled]::after {
+    opacity: 1;
+  }
+
+  @media (prefers-contrast: more), (forced-colors: active) {
+    &::after {
+      height: 0;
+      border-block-start: var(--spacing-hairline) solid var(--color-outline);
+      background-image: none;
+    }
+  }
+
+  @media (width >= 37.5rem) {
+    &::after {
+      content: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &::after {
+      transition: opacity var(--duration-effects-default)
+        var(--easing-effects-default);
+    }
   }
 }
 
@@ -1252,22 +1291,13 @@ dialog::backdrop {
 }
 
 /* The compact headers (below `medium`, 37.5rem): Accueil's row eases from 66
-   to 56px once content is under it (ScrollFlags sets data-compact), and
-   Accueil's row and the month strip turn surfaceContainer once content
-   scrolls under them (data-scrolled). */
+   to 58px once content is under it (ScrollFlags sets data-compact), at once
+   under reduced motion. */
 @media (width < 37.5rem) {
-  .month-header {
-    transition:
-      min-height var(--duration-standard-spatial-default)
-      var(--easing-standard-spatial-default),
-      background-color var(--duration-effects-default)
-      var(--easing-effects-default);
-
-    @media (prefers-reduced-motion: reduce) {
-      transition-property: background-color;
-    }
-    &[data-scrolled] {
-      background-color: var(--color-surface-container);
+  @media (prefers-reduced-motion: no-preference) {
+    .month-header {
+      transition: min-height var(--duration-standard-spatial-default)
+        var(--easing-standard-spatial-default);
     }
   }
 
