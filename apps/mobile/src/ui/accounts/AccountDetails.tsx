@@ -2,14 +2,8 @@
 // detail, § Loan detail): the small TopAppBar with the name and `more_vert`,
 // the balance in amount.display ink, then the sections. From the local
 // store; every write is a command, offline too (local-first plan, Task RMP1).
-import {
-  ACCOUNTS_COPY,
-  accountRowView,
-  ERROR_MESSAGES,
-  type Id,
-} from "@pocket/shared";
+import { ACCOUNTS_COPY, ERROR_MESSAGES, type Id } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
-import { router } from "expo-router";
 import { type ReactNode, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -24,41 +18,20 @@ import {
   type MenuItem,
   OverflowMenu,
 } from "../plan/OverflowMenu";
-import {
-  localApi as api,
-  usePocketAccounts,
-  usePocketData,
-} from "../plan/pocket-store";
-import { writeErrorMessage } from "../plan/useOnline";
+import { usePocketAccounts, usePocketData } from "../plan/pocket-store";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyText, widenSeparators } from "../pocket/MoneyText";
-import { settle } from "../settle";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
 import { RingPressable } from "../system/RingPressable";
 import { Screen, ScreenScrollView } from "../system/Screen";
-import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { CorrectSheet } from "./AccountSheets";
-import { ArchivedPotRow } from "./ArchivedPots";
-import {
-  type ArchivedAccountEntry,
-  archivedAccountEntries,
-  archivedPotView,
-  unarchivePotSteps,
-} from "./archived-model";
-import { ACCOUNT_ICONS, potAvatar } from "./comptes-model";
+import { backToAccounts as goBack } from "./ArchivedScreen";
 import { loanDetail, potDetail } from "./detail-model";
-import {
-  AccountRowItem,
-  FactRow,
-  HistoryList,
-  PotAvatar,
-  PotBar,
-  SectionTitle,
-} from "./parts";
+import { FactRow, HistoryList, PotAvatar, PotBar, SectionTitle } from "./parts";
 import {
   openEditAccount,
   openEditPot,
@@ -68,10 +41,7 @@ import {
   openTransferFrom,
 } from "./routes";
 
-function goBack() {
-  if (router.canGoBack()) router.back();
-  else router.replace("/accounts");
-}
+export { ArchivedScreen } from "./ArchivedScreen";
 
 /** The detail frame: bar, overflow, scrolling body, the overflow menu. */
 function DetailFrame({
@@ -518,94 +488,6 @@ export function LoanDetailScreen({ id }: { id: Id }) {
         />
       ) : null}
     </>
-  );
-}
-
-// ---- archived ----
-
-/**
- * `/accounts/archived`: archived accounts, muted, each with _Désarchiver_,
- * and archived pots nested under their account (an active account holding
- * one shows as its plain row, without action). A pot of an archived account
- * brings the account back first.
- */
-export function ArchivedScreen() {
-  const { data } = usePocketData(deviceToday());
-  const snackbar = useSnackbar();
-  const [busy, setBusy] = useState<Id | null>(null);
-  const entries = archivedAccountEntries(
-    data?.accounts ?? [],
-    data?.pots ?? [],
-  );
-  const groups = useMemo(
-    () => new Map((data?.groups ?? []).map((g) => [g.id, g])),
-    [data?.groups],
-  );
-  const run = (id: Id, writes: () => Promise<void>) => {
-    setBusy(id);
-    settle(writes(), {
-      failed: (e) => snackbar.show({ message: writeErrorMessage(e) }),
-      always: () => setBusy(null),
-    });
-  };
-  const unarchive = (id: Id) =>
-    run(id, async () => {
-      await api.accountsUnarchive({ params: { id } });
-    });
-  const unarchivePot = (entry: ArchivedAccountEntry, potId: Id) =>
-    run(potId, async () => {
-      for (const step of unarchivePotSteps(entry.account)) {
-        if (step === "account")
-          await api.accountsUnarchive({ params: { id: entry.account.id } });
-        else await api.potsUnarchive({ params: { id: potId } });
-      }
-    });
-  return (
-    <Screen title={ACCOUNTS_COPY.sections.archived} onBack={goBack}>
-      <ScreenScrollView contentContainerStyle={styles.content}>
-        {entries.map((entry) => {
-          const a = entry.account;
-          return (
-            <View key={a.id}>
-              <AccountRowItem
-                muted={entry.archived}
-                item={{
-                  icon: ACCOUNT_ICONS[a.kind],
-                  view: accountRowView(a, { isDefault: false, potCount: 0 }),
-                }}
-                action={
-                  entry.archived ? (
-                    <Button
-                      variant="text"
-                      label={ACCOUNTS_COPY.unarchive}
-                      accessibilityLabel={`${ACCOUNTS_COPY.unarchive} ${a.name}`}
-                      loading={busy === a.id}
-                      onPress={() => unarchive(a.id)}
-                    />
-                  ) : undefined
-                }
-              />
-              {entry.pots.map((pot) => (
-                <ArchivedPotRow
-                  key={pot.id}
-                  pot={pot}
-                  look={potAvatar(pot, data?.lines ?? [], groups)}
-                  action={
-                    <Button
-                      variant="text"
-                      label={ACCOUNTS_COPY.unarchive}
-                      accessibilityLabel={archivedPotView(pot).unarchiveLabel}
-                      loading={busy === pot.id}
-                      onPress={() => unarchivePot(entry, pot.id)}
-                    />
-                  }
-                />
-              ))}
-            </View>
-          );
-        })}
-      </ScreenScrollView>
-    </Screen>
   );
 }
 

@@ -10,6 +10,7 @@ import {
   comptesModel,
   expenseName,
   inAccount,
+  nestedAccountRows,
   POT_TILE_TONES,
   toneColor,
 } from "./comptes-model";
@@ -40,6 +41,20 @@ function local(change?: (b: BootstrapResponse) => void): LocalData {
 function model(data: LocalData = local(), online = true) {
   return comptesModel(data, accountsFrom(data, online), TODAY);
 }
+
+it("supplies setup's nested rows independently of the loans and transfers lists", () => {
+  const data = local();
+  const { accounts, pots } = accountsFrom(data, true);
+  const rows = nestedAccountRows(data, { accounts, pots }, TODAY);
+  const savings = rows.find((row) => row.id === ids.accounts.livretA);
+  expect(savings?.inAccount?.pots.map((p) => p.pot.id)).toEqual(
+    pots.filter((p) => p.accountId === ids.accounts.livretA).map((p) => p.id),
+  );
+  expect(savings?.inAccount?.unassigned?.cents).toBe(20332);
+  expect(plain(savings?.inAccount?.pots[0]?.view.pending)).toBe(
+    "180 € à reprendre",
+  );
+});
 
 describe("comptesModel on the seed", () => {
   it("_Virements à faire_: Billets de train's 180 € from Voyage", () => {

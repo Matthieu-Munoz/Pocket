@@ -336,18 +336,17 @@ export function pendingItem(
   return { id: p.id, pending: p, view, avatar, target, potId: potId ?? null };
 }
 
-/** Comptes' sections from the phone's data. */
-export function comptesModel(
+/** Setup's Poches step uses the account headers, pot rows and remainder
+ * without building loan progress or a list of transfers to confirm. */
+export function nestedAccountRows(
   data: LocalData,
-  acc: AccountsData,
+  acc: Pick<AccountsData, "accounts" | "pots">,
   today: IsoDate,
-): ComptesModel {
-  const { current, input } = currentInput(data, today);
-  const groups = byId(data.groups);
+  { current, input } = currentInput(data, today),
+  groups = byId(data.groups),
+): AccountItem[] {
   const accountsById = byId(data.accounts);
   const defaultId = data.settings.defaultAccountId;
-
-  const pending = acc.pending.map((p) => pendingItem(p, data, current));
 
   const potItem = (pot: PotWithAvailable): PotItem => {
     const pace = potTargetPace(pot, input, today);
@@ -367,7 +366,7 @@ export function comptesModel(
     };
   };
 
-  const accounts = acc.accounts.map((account): AccountItem => {
+  return acc.accounts.map((account): AccountItem => {
     const nested = inAccount(account, acc.pots);
     return {
       id: account.id,
@@ -383,6 +382,19 @@ export function comptesModel(
       },
     };
   });
+}
+
+/** Comptes' sections from the phone's data. */
+export function comptesModel(
+  data: LocalData,
+  acc: AccountsData,
+  today: IsoDate,
+): ComptesModel {
+  const month = currentInput(data, today);
+  const { current, input } = month;
+  const groups = byId(data.groups);
+  const pending = acc.pending.map((p) => pendingItem(p, data, current));
+  const accounts = nestedAccountRows(data, acc, today, month, groups);
 
   const lineAccent = (line: Line | undefined) =>
     (line && groups.get(line.groupId)?.color) ?? null;

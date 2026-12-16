@@ -410,9 +410,9 @@
       "sync.quiet.receive-an-automatic-date-or-list-change"
     ],
     "reason": "Only pot, loan and archived screens remain here. Their existing presentation is unchanged.",
-    "evidence": "Android accounts suite includes prior pot cases and new account route tests. Final removal follows the Home parts.",
+    "evidence": "Android archived row and setup coverage among 114 focused tests. Physical Back and TalkBack pending.",
     "area": "accounts",
-    "digest": "cd9f17c0b106716f36b5b0192bf36bce8d286dd2c0c6debc309c466612bbb72d"
+    "digest": "481154bdf42cbcf5d65942e0a2750d0b95d13ea6b78c28d61fef1c0ada251f96"
   },
   "apps/mobile/src/ui/accounts/AccountForms.tsx": {
     "decision": "reuse",
@@ -3297,5 +3297,17 @@
     "evidence": "Android 81 tests including reader, slips, direct actions, loading, loan link measurement, expansion and Back. Device touch, keyboard and TalkBack pending.",
     "area": "accounts",
     "digest": "7d7703f7229e1d3233a996e5a5009f9a211abcad1e778a0ce0e07c6caf7c9d66"
+  },
+  "apps/mobile/src/ui/accounts/ArchivedScreen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.insert.restore-from-comptes-archives",
+      "controls.button.press",
+      "controls.button.cancel"
+    ],
+    "reason": "Restore the parent first, then its pot. Keep existing press feedback and native Back.",
+    "evidence": "Android archived row and setup coverage among 114 focused tests. Physical Back and TalkBack pending.",
+    "area": "accounts",
+    "digest": "bc25512ea68ca84c7d010757cec24360df680722522d3760edef3052e3c7536d"
   }
 }
