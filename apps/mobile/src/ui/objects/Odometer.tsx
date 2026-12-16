@@ -145,7 +145,8 @@ function DigitColumn({
 const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 const styles = StyleSheet.create({
-  odometer: { flexDirection: "row", alignItems: "flex-end" },
+  // On one baseline, as the still figure: the cents' line is shorter.
+  odometer: { flexDirection: "row", alignItems: "baseline" },
   column: { overflow: "hidden" },
   strip: { position: "absolute", top: 0, left: 0, right: 0 },
   hidden: { opacity: 0 },

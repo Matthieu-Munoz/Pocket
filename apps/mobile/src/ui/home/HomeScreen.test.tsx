@@ -557,7 +557,7 @@ describe("what each part opens (home.md § Interactions)", () => {
     const home = await screen();
     await home.press("Valider Électricité");
     const sheet = await home.find((p) => p.testID === "sheet");
-    await live(() => (sheet?.onClose as () => void)());
+    await live(sheet?.onClose as () => void);
     expect(await home.sheet()).toBeNull();
     expect(await home.labels()).toContain("Électricité, 68 € aujourd’hui");
     await home.unmount();

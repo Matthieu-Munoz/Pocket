@@ -307,7 +307,7 @@ function Subtitle({ text }: { text: string }) {
 }
 
 const styles = StyleSheet.create({
-  take: { paddingHorizontal: space[4], gap: space[3] },
+  take: { paddingHorizontal: space[6], gap: space[3] },
   bars: { marginVertical: -size.spendingBarGap / 2 },
   savings: { marginTop: space[2] },
 });

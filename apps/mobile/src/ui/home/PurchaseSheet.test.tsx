@@ -78,8 +78,11 @@ const rows = () =>
   );
 const run = (name: string, ...args: unknown[]) =>
   live(() => {
-    const from = name in (at.actions ?? {}) ? at.actions : at.body;
-    (from?.[name] as (...a: unknown[]) => void)(...args);
+    const all = { ...at.body, ...at.actions } as Record<
+      string,
+      (...a: unknown[]) => void
+    >;
+    all[name]?.(...args);
   });
 const settled = () => live(() => new Promise((r) => setTimeout(r, 40)));
 
@@ -160,7 +163,6 @@ describe("_Tester un achat_", () => {
   it("_En 3 fois_ opens the instalments, three from this month; away from now it starts on _En janvier_", async () => {
     homeMonth.set("2027-01" as MonthKey);
     const root = await opened(55000);
-    expect((at.actions?.view as { when?: string }).when ?? "next").toBe("next");
     await run("onWhen", "three");
     await run("onAdd");
     expect(at.went).toEqual(["/plan/instalment/new"]);

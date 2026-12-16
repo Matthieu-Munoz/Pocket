@@ -168,6 +168,9 @@ function useFigureFit(view: FigureView) {
   return { base, fit, trying, probe, probeKey: key, measured, setPocket };
 }
 
+/** The rolling cents' line, of their size: their digits with some room. */
+const CENTS_LINE = 1.2;
+
 export function FigureButton({
   view,
   month,
@@ -231,7 +234,11 @@ export function FigureButton({
           from={move.from}
           to={move.to}
           euroStyle={{ ...at.euros, ...roomy }}
-          centsStyle={{ ...at.cents, ...roomy }}
+          // On the euros' baseline, and no taller than their line.
+          centsStyle={{
+            ...at.cents,
+            lineHeight: at.cents.fontSize * CENTS_LINE,
+          }}
           euroLength={figureParts(move.to).euros.length}
         />
       </View>
