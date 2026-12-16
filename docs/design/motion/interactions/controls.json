@@ -88,8 +88,9 @@
     "android": "n/a",
     "origin": "own",
     "implementation": {
-      "web": "unverified"
-    }
+      "web": "partial"
+    },
+    "gap": "Check edge anchors with enlarged French text. Compose interaction still needs device review."
   },
   {
     "id": "controls.tooltip.hold-an-icon-button",
@@ -100,8 +101,9 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "android": "unverified"
-    }
+      "android": "partial"
+    },
+    "gap": "Check edge anchors with enlarged French text. Compose interaction still needs device review."
   },
   {
     "id": "controls.field.focus-type-in-or-clear-a-text-field",

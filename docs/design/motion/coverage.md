@@ -7,8 +7,8 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 318 approved interactions across 18 areas. 62 registered components.
 
-- web — 0 verified, 17 partial, 0 missing, 259 unverified.
-- android — 0 verified, 13 partial, 0 missing, 274 unverified.
+- web — 0 verified, 18 partial, 0 missing, 258 unverified.
+- android — 0 verified, 14 partial, 0 missing, 273 unverified.
 
 ## Outside the backlog
 
@@ -4094,13 +4094,14 @@ Its accessible name appears by the anchor
 
 Fade and scale the hint from the center of the button. Dismiss on leave or Escape.
 
-- web — custom · unverified · [tooltip.tsx](<../../../apps/web/src/ui/system/tooltip.tsx>)
+- web — custom · partial · [tooltip.tsx](<../../../apps/web/src/ui/system/tooltip.tsx>)
 - android — not applicable
 - Reduced — Fade the hint at full size with the same focus behavior.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+- Gap — Check edge anchors with enlarged French text. Compose interaction still needs device review.
 
 <a id="interaction-controls.tooltip.hold-an-icon-button"></a>
 
@@ -4113,12 +4114,13 @@ The label appears without committing the action
 Fade and scale the hint from the center of the button. Dismiss on leave or Escape.
 
 - web — not applicable
-- android — custom · unverified · [Tooltip.tsx](<../../../apps/mobile/src/ui/system/Tooltip.tsx>)
+- android — custom · partial · [Tooltip.tsx](<../../../apps/mobile/src/ui/system/Tooltip.tsx>)
 - Reduced — Fade the hint at full size with the same focus behavior.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
+- Gap — Check edge anchors with enlarged French text. Compose interaction still needs device review.
 
 <a id="interaction-accounts.tooltip.inspect-the-main-account-star"></a>
 

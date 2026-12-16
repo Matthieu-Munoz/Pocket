@@ -1012,8 +1012,8 @@ dialog::backdrop {
     scale: var(--scale-tooltip-enter);
     transition:
       opacity var(--duration-effects-fast) var(--easing-effects-fast),
-      scale var(--duration-spatial-fast) var(--easing-spatial-fast),
-      display var(--duration-spatial-fast);
+      scale var(--duration-exit) var(--easing-exit),
+      display var(--duration-exit);
     transition-behavior: allow-discrete;
 
     @starting-style {
@@ -1024,6 +1024,11 @@ dialog::backdrop {
   :where(.group\/tooltip):hover .pocket-tooltip,
   :where(.group\/tooltip):focus-visible .pocket-tooltip {
     scale: 1;
+    transition-duration:
+      var(--duration-effects-fast), var(--duration-spatial-fast),
+      var(--duration-spatial-fast);
+    transition-timing-function:
+      var(--easing-effects-fast), var(--easing-spatial-fast), linear;
   }
 
   .pocket-arrive {

@@ -1164,9 +1164,12 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/Tooltip.tsx": {
+    "decision": "extend",
+    "ids": ["controls.tooltip.hold-an-icon-button"],
+    "reason": "Reject stale measurements and never reshow a served Compose tooltip on resize. Retain the native long press.",
+    "evidence": "114 container tests passed. Playwright sampled 15 frames of tooltip centering and measured the exit before and after the fix.",
     "area": "controls",
-    "digest": "786e624b4942a8a146597c4d737cb117bac28d660c52ae3fe5b2d6442c807732",
-    "baseline": true
+    "digest": "7049558478949f52315f049a268e9f22008a1fc6ff57d50b03ebd6642745b33f"
   },
   "apps/mobile/src/ui/system/haptic-kinds.ts": {
     "area": "controls",
@@ -1474,15 +1477,11 @@
   },
   "apps/web/src/app/globals.css": {
     "decision": "extend",
-    "ids": [
-      "navigation.dock.switch-between-accueil-activite-plan-and-comptes",
-      "navigation.header.scroll-under-a-top-bar-and-back",
-      "navigation.months.tap-the-month-heading"
-    ],
-    "reason": "Keep hover away from the travelling marker. Use a non-overshooting header spring and remove spatial interpolation with reduced motion.",
-    "evidence": "68 web and 216 Android tests passed, one skipped. Dock transition and reduced motion passed in compact Playwright.",
-    "area": "navigation",
-    "digest": "2e7cd764914ec8de355a255ae85f81cf5f1182c6164b7d9e906ef825dea9e4a2",
+    "ids": ["controls.tooltip.hover-or-focus-an-icon-button"],
+    "reason": "Keep the anchored spring on entry. Give exit its own shorter scale and display duration.",
+    "evidence": "114 container tests passed. Playwright sampled 15 frames of tooltip centering and measured the exit before and after the fix.",
+    "area": "controls",
+    "digest": "c9889f34192ead3120a2262ec18b6a1393f0ce1c22bf5431ff4b4330c2751d2b",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {

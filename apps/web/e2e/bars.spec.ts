@@ -251,6 +251,41 @@ test.describe("compact (375 px)", () => {
     await expect(nav).not.toHaveAttribute("data-travel-seen", "");
   });
 
+  test("dock tooltip stays centred and leaves within the exit budget", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await settle(page);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const link = dock(page).getByRole("link", { name: "Activité" });
+    const tip = link.locator("[data-tooltip]");
+    await link.focus();
+    await expect(tip).toBeVisible();
+    const offsets = await tip.evaluate(async (el) => {
+      const trigger = el.parentElement;
+      if (!trigger) throw Error("missing trigger");
+      const offsets = [];
+      for (let i = 0; i < 15; i++) {
+        await new Promise(requestAnimationFrame);
+        const box = el.getBoundingClientRect(),
+          at = trigger.getBoundingClientRect();
+        offsets.push(box.left + box.width / 2 - at.left - at.width / 2);
+      }
+      return offsets;
+    });
+    expect(offsets.every((n) => Math.abs(n) < 1)).toBe(true);
+    await page.keyboard.press("Tab");
+    const duration = await tip.evaluate((el) =>
+      Math.max(
+        ...getComputedStyle(el)
+          .transitionDuration.split(",")
+          .map((v) => parseFloat(v) * 1000),
+      ),
+    );
+    expect(duration).toBeLessThanOrEqual(150);
+    await expect(tip).toBeHidden();
+  });
+
   test("the dock's reselect: to the top, then Accueil back to now", async ({
     page,
   }) => {

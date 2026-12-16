@@ -44,7 +44,12 @@ export function usePlainTooltip(label: string): {
   const [asks, setAsks] = useState(0);
   const [textWidth, setTextWidth] = useState(0);
   const [shift, setShift] = useState(0);
-  const [ready, setReady] = useState(0);
+  const [ready, setReady] = useState<{
+    request: number;
+    width: number;
+    text: number;
+  } | null>(null);
+  const served = useRef(0);
   const anchor = useRef<ComponentRef<typeof View>>(null);
   const { width: windowWidth } = useWindowDimensions();
   const look = plainTooltipLook(theme);
@@ -56,8 +61,10 @@ export function usePlainTooltip(label: string): {
   // Once the host and the label are laid out (the first long-press mounts
   // them), place the anchor, then show on the next frame so Compose sees it.
   useEffect(() => {
-    if (asks === 0 || textWidth === 0) return;
+    if (asks === served.current || textWidth === 0) return;
+    let live = true;
     anchor.current?.measureInWindow((x, _y, w) => {
+      if (!live || w <= 0) return;
       setShift(
         tooltipShift({
           anchorX: x,
@@ -66,16 +73,28 @@ export function usePlainTooltip(label: string): {
           windowWidth,
         }),
       );
-      setReady((n) => n + 1);
+      setReady({ request: asks, width: windowWidth, text: textWidth });
     });
+    return () => {
+      live = false;
+    };
   }, [asks, textWidth, windowWidth]);
   useEffect(() => {
-    if (ready === 0) return;
+    // A resize or a late measurement must never reopen a dismissed tip.
+    if (
+      !ready ||
+      ready.request !== asks ||
+      ready.width !== windowWidth ||
+      ready.text !== textWidth ||
+      served.current === asks
+    )
+      return;
     const frame = requestAnimationFrame(() => {
+      served.current = asks;
       ref.current?.show().catch(() => {});
     });
     return () => cancelAnimationFrame(frame);
-  }, [ready]);
+  }, [ready, asks, textWidth, windowWidth]);
   const tooltip = armed ? (
     <View
       ref={anchor}
