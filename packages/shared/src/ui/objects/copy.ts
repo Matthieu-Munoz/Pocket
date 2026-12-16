@@ -17,6 +17,8 @@ export const OBJECTS_COPY = {
   askPrice: "Combien coûte-t-il ?",
   addToPlan: "Ajouter au plan",
   alreadyBought: "C’est déjà acheté",
+  /** The bill sheet's one row: what is already right most of the time. */
+  dateAndAccount: "Date et compte",
 } as const;
 
 /** _À faire, 2_: the slips' group, and its hidden heading. */

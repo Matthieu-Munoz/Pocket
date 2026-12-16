@@ -36,7 +36,12 @@ import {
   budgetMonthRange,
   daysLeft,
 } from "../engine/calendar";
-import { dueItems, inputOfMonth, leftToSpend } from "../engine/month";
+import {
+  dueItems,
+  inputOfMonth,
+  leftToSpend,
+  monthParts,
+} from "../engine/month";
 import { potCovered } from "../engine/pots";
 import type { DueItem, MonthInput } from "../engine/types";
 import { idFor } from "../local/ids";
@@ -258,23 +263,54 @@ export function beginPreview(
   return { accounts, lines, early, nextMonth, alreadyCounted };
 }
 
+export type BeginResult = {
+  /** _Reste à dépenser_, signed. */
+  left: Cents;
+  /** What the spending lines still plan: taken off. */
+  planned: Cents;
+  /**
+   * Per pot, what it can cover of the ticked bills it pays: given back, since
+   * each bill's own row shows its full amount.
+   */
+  pots: { id: Id; name: string; amount: Cents }[];
+};
+
 /**
  * _Reste à dépenser_ once this draft is confirmed: the command run in memory,
- * then Home's own formula. Refused (restarted on another device meanwhile),
- * it is the figure Home shows now.
+ * then Home's own formula, with the rows that make the step add up to it
+ * (setup.md § Step 6). `ticked`: each kept line's amount. Refused (restarted
+ * on another device meanwhile), it is the figure Home shows now.
  */
 export function beginResult(
   state: LocalState,
   body: MonthBegin,
   ctx: CommandContext,
-): { left: Cents } {
+  ticked: ReadonlyMap<Id, Cents> = new Map(),
+): BeginResult {
   const out = ledgerOutcome(() => begin(state, body, ctx));
   const after =
     "error" in out ? state : ledgerWithWrites(state, out.writes, ctx);
   const rules = ledgerRules(after);
-  if (rules.length === 0) return { left: 0 };
+  if (rules.length === 0) return { left: 0, planned: 0, pots: [] };
   const input = ledgerMonthInput(after, budgetMonthOf(ctx.today, rules));
-  return { left: leftToSpend(input, ctx.today).forecast };
+  let planned = 0;
+  const covered = new Map<Id, Cents>();
+  for (const { line, counted, remaining } of monthParts(input).lines) {
+    planned += remaining;
+    const amount = ticked.get(line.id);
+    const potId = line.kind === "bill" ? line.paidFromPotId : null;
+    if (potId === null || amount === undefined || amount === counted) continue;
+    covered.set(potId, (covered.get(potId) ?? 0) + amount - counted);
+  }
+  return {
+    left: leftToSpend(input, ctx.today).forecast,
+    planned,
+    pots: [...covered].map(([id, amount]) => ({
+      id,
+      name: input.pots.find((p) => p.id === id)?.name ?? "",
+      amount,
+    })),
+  };
 }
 
 /**

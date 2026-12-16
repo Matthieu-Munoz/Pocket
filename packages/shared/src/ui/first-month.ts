@@ -57,6 +57,10 @@ export const FIRST_MONTH_COPY = {
   alreadyCounted: (month: MonthKey) => `Déjà compté en ${monthWords(month)}`,
   /** The pinned figure. */
   left: "Reste à dépenser aujourd’hui",
+  /** Its label below zero, with no minus sign. */
+  short: "Il manque",
+  /** The last row: what the spending lines still plan. */
+  stillPlanned: "Dépenses au fil du mois, encore prévues",
   begin: "Commencer",
   /** Home's offer (icon `event_repeat`). */
   offerTitle: `Repartir de tes soldes d’aujourd’hui${NARROW_NBSP}?`,
@@ -184,3 +188,9 @@ export function restartOffer(
   const until = budgetMonthRange(budgetMonthOf(today, rules), rules).end;
   return { home: !dismissed, settings: { until } };
 }
+
+/** The step's pinned figure as Home says it: below zero, _Il manque_ and a positive amount. */
+export const beginStrip = (left: Cents): { label: string; amount: Cents } =>
+  left < 0
+    ? { label: FIRST_MONTH_COPY.short, amount: -left }
+    : { label: FIRST_MONTH_COPY.left, amount: left };
