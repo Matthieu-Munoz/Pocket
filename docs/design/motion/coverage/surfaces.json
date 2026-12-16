@@ -3262,9 +3262,9 @@
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
     "reason": "Extend the shared steps with adjustable actions and direct tracking. Yield vertical gestures and never vibrate while reading.",
-    "evidence": "Android 81 tests including reader, slips, direct actions, loading, loan link measurement, expansion and Back. Device touch, keyboard and TalkBack pending.",
+    "evidence": "15 focused reader and pocket tests including the high contrast ring, first and last points and the two readings on a single date. Android navigation unchanged. On-device reading and TalkBack pending.",
     "area": "accounts",
-    "digest": "a2ec9cfc2c38590824aa861f8c1f736865fcef6c9e3fdf3774c3e8ef94312679"
+    "digest": "38250a0b29b2bf05d7fdfac56760ab4def262c41284533b0ec3d89559e24ebc7"
   },
   "apps/mobile/src/ui/accounts/ComptesPocket.tsx": {
     "decision": "reuse",

@@ -1,7 +1,7 @@
 import { addDays, type ComptesView, comptesRead } from "@pocket/shared";
 import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
-import { size } from "@pocket/tokens";
+import { pocket, type Scheme, size, space } from "@pocket/tokens";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { device, flatten } from "@/test/native-host";
@@ -9,6 +9,7 @@ import { drawn, last, motionOff, named, press } from "../objects/testing";
 import { AccountDayReader, useReadingDismissal } from "./AccountDayReader";
 
 const navigation = vi.hoisted(() => ({
+  scheme: "light" as Scheme,
   open: vi.fn(),
   back: vi.fn<() => boolean>(),
 }));
@@ -33,8 +34,7 @@ vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return {
-    useTheme: () =>
-      themeFor(device.fontScale > 1 ? "highContrastDark" : "light"),
+    useTheme: () => themeFor(navigation.scheme),
   };
 });
 vi.mock("../system/useReducedMotion", () => ({
@@ -82,6 +82,7 @@ function Reader({ data = timeline }: { data?: Line }) {
   );
 }
 const chart = () => named(timeline.label);
+const todayX = () => Number(last((p) => p.r === size.lineDot / 2 + 2).cx);
 function send(name: string, event: Record<string, unknown> = {}) {
   return live(() =>
     (chart()[name] as (e: unknown) => unknown)({
@@ -107,6 +108,7 @@ async function setup(data = timeline) {
 beforeEach(() => {
   drawn.length = 0;
   navigation.open.mockClear();
+  navigation.scheme = "light";
   device.fontScale = 1;
   motionOff.current = false;
 });
@@ -116,12 +118,13 @@ it("opens only the leading account button and draws its exact steps with an ink 
   expect(chart().accessibilityRole).toBe("adjustable");
   expect(chart().onPress).toBeUndefined();
   expect(flatten(chart().style).height).toBe(size.accountLine);
-  expect(last((p, t) => t === "Path" && p.strokeWidth === 2.5).d).toMatch(
-    /^M.*H30V/,
-  );
-  expect(last((p, t) => t === "Path" && !!p.strokeDasharray).d).toMatch(
-    /^M30 .*H30V/,
-  );
+  const solid = last((p, t) => t === "Path" && p.strokeWidth === 2.5).d;
+  const planned = last((p, t) => t === "Path" && !!p.strokeDasharray).d;
+  expect(solid).toMatch(/^M0 /);
+  expect(solid).toContain(`H${todayX()}V`);
+  expect(planned).toMatch(/^M[\d.]+ [\d.]+H[\d.]+V.*H300$/);
+  expect(planned).toContain(`M${todayX()} `);
+  expect(planned).toContain(`H${todayX()}V`);
   expect(last((_, t) => t === "Line").strokeOpacity).toBe(0.45);
   expect(value()).toBe("Lecture 1");
   press(named(account.spoken));
@@ -164,9 +167,9 @@ it("pins the nearer height, switches readings on a tie, and frees on another tap
   await tap(30, 112);
   expect(value()).toBe("Lecture 1");
   await root.rerender(<Reader data={sample(timeline, true)} />);
-  await tap(29, 20);
+  await tap(todayX() - 1, 20);
   expect(value()).toBe("Lecture 1");
-  await tap(31, 20);
+  await tap(todayX() + 1, 20);
   expect(value()).toBe("Lecture 2");
   await live(() => expect(navigation.back()).toBe(true));
   expect(value()).toBe("Lecture 1");
@@ -219,6 +222,7 @@ it("supports mouse, calendar weeks, both readings today and TalkBack in reduced 
 
 it("keeps a short planned-only drawing and a full spoken amount even at double text", async () => {
   device.fontScale = 2;
+  navigation.scheme = "highContrastDark";
   const data = sample(timeline, true);
   const root = await setup({
     ...data,
@@ -251,7 +255,66 @@ it("removes a pointer reading on cancellation and keeps today's yellow dot at a 
   expect(value()).toBe("Lecture 1");
   await key("ArrowRight");
   expect(
-    last((p) => p.r === size.lineDot / 2 && p.cx === 30).stroke,
+    last((p) => p.r === size.lineDot / 2 && p.cx === todayX()).stroke,
   ).toBeDefined();
+  await root.unmount();
+});
+
+it.each(["highContrastLight", "highContrastDark"] as const)(
+  "keeps the marker, halo and ink ring inside the line at both ends in %s",
+  async (scheme) => {
+    navigation.scheme = scheme;
+    device.fontScale = 2;
+    const root = await setup();
+    const edge = size.lineDot / 2 + space[1];
+    const verifyMarker = (x: number) => {
+      const halo = last((p) => p.r === edge);
+      expect(halo.cx).toBe(x);
+      expect(Number(halo.cy)).toBeGreaterThanOrEqual(edge);
+      expect(Number(halo.cy)).toBeLessThanOrEqual(size.accountLine - edge);
+      expect(
+        last((p) => p.stroke === pocket[scheme].ink && p.r != null),
+      ).toMatchObject({
+        cx: x,
+        cy: halo.cy,
+        strokeWidth: 2,
+      });
+    };
+    await send("onPointerMove", {
+      pointerType: "mouse",
+      offsetX: edge * 2,
+      offsetY: 20,
+      buttons: 0,
+    });
+    expect(value()).toBe("Lecture 0");
+    verifyMarker(edge);
+    await send("onPointerLeave", { pointerType: "mouse" });
+    await touch("Start", 300 - edge * 2, 60);
+    await touch("End", 300 - edge * 2, 60);
+    expect(value()).toBe("Lecture 11");
+    verifyMarker(300 - edge);
+    await key("Home");
+    verifyMarker(edge);
+    await key("End");
+    verifyMarker(300 - edge);
+    await root.unmount();
+  },
+);
+
+it("uses the same column for both readings when the account opens on its last day", async () => {
+  const root = await setup({
+    ...timeline,
+    todayIndex: 0,
+    points: timeline.points.slice(1, 3),
+    readings: timeline.readings.slice(1, 3),
+    axis: { ...timeline.axis, start: null, end: null },
+  });
+  expect(todayX()).toBe(150);
+  await touch("Start", 149, 52);
+  await touch("End", 149, 52);
+  expect(value()).toBe("Lecture 2");
+  expect(last((p) => p.r === size.lineDot / 2).cx).toBe(150);
+  await send("onAccessibilityAction", { actionName: "decrement" });
+  expect(value()).toBe("Lecture 1");
   await root.unmount();
 });

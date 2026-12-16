@@ -284,16 +284,19 @@ function Day({ line, readerRef, ...account }: Props & { line: Timeline }) {
   const large = stacksAt(fontScale);
   const r = size.lineDot / 2;
   const edge = r + space[1];
-  const left = short ? edge : 0;
-  const right = line.axis.end ? 0 : edge;
+  // Reserve the halo on both sides. Input and markers use these same points.
+  const singleDay = line.points[0]?.day === line.points.at(-1)?.day;
   const scaled = pathScale(line.points, {
-    width: Math.max(0, width - left - right),
+    width: Math.max(0, width - edge * 2),
     height,
     includeZero: true,
     top: large ? edge : space[6] + space[1],
     bottom: edge,
   });
-  const points = scaled.points.map(({ x, y }) => ({ x: x + left, y }));
+  const points = scaled.points.map(({ x, y }) => ({
+    x: singleDay ? width / 2 : x + edge,
+    y,
+  }));
   const current = points[line.todayIndex];
   const end = points.at(-1);
   const { picked, handlers, focused } = useDay(line, points, readerRef);
@@ -301,8 +304,13 @@ function Day({ line, readerRef, ...account }: Props & { line: Timeline }) {
   const reading = picked === null ? undefined : line.readings[at];
   const mark = reading ? points[at] : null;
   const atToday = mark && mark.x === current?.x && mark.y === current.y;
-  const solid = stepPath(points.slice(0, line.todayIndex + 1));
-  const planned = stepPath(points.slice(line.todayIndex));
+  // Extend only the strokes to the edges of the blue pocket.
+  const history = points.slice(0, line.todayIndex + 1);
+  if (history[0]) history[0] = { x: 0, y: history[0].y };
+  const solid = stepPath(history);
+  const planned =
+    stepPath(points.slice(line.todayIndex)) +
+    (line.axis.end ? `H${width}` : "");
   const label = amountTextStyle("path", "planned");
   const axis = line.axis;
   const endText = (
@@ -420,6 +428,16 @@ function Day({ line, readerRef, ...account }: Props & { line: Timeline }) {
                       stroke={atToday ? pocket.heroSwipe : undefined}
                       strokeWidth={atToday ? space[1] : undefined}
                     />
+                    {highContrast && (
+                      <Circle
+                        cx={mark.x}
+                        cy={mark.y}
+                        r={atToday ? r - space[1] / 2 : r}
+                        fill="none"
+                        stroke={pocket.ink}
+                        strokeWidth={2}
+                      />
+                    )}
                   </>
                 )}
               </Svg>
