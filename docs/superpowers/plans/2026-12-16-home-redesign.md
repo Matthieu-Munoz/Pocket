@@ -281,6 +281,10 @@ On the exact commit to ship, in a clean worktree:
 
 Each step waits for the owner's word: push; merge into `main`; back up production; deploy; publish the APK; check production. The web and the APK go out together. Going back means deploying the previous commit: there is no migration to undo.
 
+## Shipped
+
+`98b19e3b`, on the owner's word, 16 December 2026: pushed to `main`, production backed up (`pocket-20261216-191448.sql.gz`), web deployed, APK published (`versionCode` 2098). `/api/health` reports the commit, and the APK downloaded from production matches its record. Home was not opened in production with a real account.
+
 ## Motion report
 
 | Interaction                                          | Decision                                                                                           | Web                  | Android              |
