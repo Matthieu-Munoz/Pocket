@@ -15,23 +15,29 @@
 import { PullToRefreshBox, RNHostView } from "@expo/ui/jetpack-compose";
 import { fillMaxSize } from "@expo/ui/jetpack-compose/modifiers";
 import {
+  type HomePages as AccountPages,
+  accountBreakdown,
+  accountHeroView,
   type BreakdownRow,
   backToNowLabel,
   dueSkippedMessage,
   dueValidatedMessage,
   ERROR_MESSAGES,
   HOME_COPY,
+  HOME_PAGES_COPY,
   homeBundle,
   type Id,
   type IsoDate,
   type LocalState,
   type MonthKey,
   movedMessage,
+  recapRows,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import {
   type ReactElement,
+  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -50,6 +56,7 @@ import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { PhraseBanner, usePhraseBanner } from "@/keys";
 import { useSessionBanner } from "../account/useSessionBanner";
+import { openAccount } from "../accounts/routes";
 import { usePendingDone } from "../accounts/usePendingDone";
 import { usePendingIgnore } from "../accounts/usePendingIgnore";
 import { ACTIVITY_COPY } from "../activity/copy";
@@ -79,6 +86,7 @@ import { withOpacity } from "../theme-map";
 import { bannerSlot } from "./banner-order";
 import { HomeBannerRow } from "./HomeChrome";
 import { HomeHero } from "./HomeHero";
+import { HomePages, RecapRows } from "./HomePages";
 import {
   BreakdownSheet,
   MoveSheetHost,
@@ -198,7 +206,19 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
   // cross-fades on a sync.
   const writeKey = String(useBundle(ownWritesOf) ?? 0);
 
-  const [breakdown, setBreakdown] = useState(false);
+  /** The figure whose detail is open: the month's, or an account page's. */
+  const [breakdown, setBreakdown] = useState<"month" | Id | null>(null);
+  const accountPages =
+    bundle?.kind === "month" && bundle.info.month === month
+      ? bundle.accountPages
+      : null;
+  const detailed = accountPages?.pages.find((a) => a.id === breakdown);
+  const breakdownView =
+    breakdown === "month"
+      ? (model?.breakdown ?? null)
+      : detailed
+        ? accountBreakdown(detailed)
+        : null;
   const [validating, setValidating] = useState<HomeUpcomingRow | null>(null);
   const [menu, setMenu] = useState<HomeUpcomingRow | null>(null);
   const [moving, setMoving] = useState<
@@ -405,7 +425,9 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
                 key={month}
                 model={model}
                 writeKey={writeKey}
-                onDetails={() => model.breakdown && setBreakdown(true)}
+                accountPages={accountPages}
+                onDetails={() => model.breakdown && setBreakdown("month")}
+                onAccountDetails={setBreakdown}
                 onMoveHero={() =>
                   setMoving({
                     lineId: null,
@@ -429,11 +451,11 @@ function HomeMonth({ data, today }: { data: LocalData; today: IsoDate }) {
           </ScreenScrollView>
         </Refreshable>
       </Screen>
-      {breakdown && model?.breakdown ? (
+      {breakdownView ? (
         <BreakdownSheet
-          view={model.breakdown}
+          view={breakdownView}
           onRow={onBreakdownRow}
-          onClose={() => setBreakdown(false)}
+          onClose={() => setBreakdown(null)}
         />
       ) : null}
       {validating ? (
@@ -498,38 +520,91 @@ function errorMessage(e: unknown): string {
 
 function MonthContent({
   model,
+  accountPages,
   writeKey,
   onDetails,
+  onAccountDetails,
   onMoveHero,
   onHeroAction,
   ...rows
 }: {
   model: HomeModel;
+  /** The hero's account pages and recap; null: the one card. */
+  accountPages: AccountPages | null;
   writeKey: string;
   onDetails: () => void;
+  onAccountDetails: (id: Id) => void;
   onMoveHero: () => void;
   onHeroAction: (target: HeroAction["target"]) => void;
 } & MonthRowsActions) {
   const heroButton = heroAction(model.kind, model.month, model.over);
+  /** The month's card, whole or as the recap with its rows. */
+  const heroCard = (recap?: { shown: boolean; rows: ReactNode }) => (
+    <HomeHero
+      hero={model.hero}
+      month={model.month}
+      writeKey={writeKey}
+      onDetails={onDetails}
+      onMove={onMoveHero}
+      action={heroButton?.label ?? null}
+      onAction={() => heroButton && onHeroAction(heroButton.target)}
+      // M1: the same Activity as the line's or Hors plan's row.
+      onContributor={(target) =>
+        target === "unplanned"
+          ? rows.onUnplanned()
+          : rows.onLine(target, model.month)
+      }
+      splashTarget={recap ? null : model.kind === "current"}
+      shown={recap?.shown}
+    >
+      {recap?.rows}
+    </HomeHero>
+  );
   return (
     <MonthFade>
       <View style={styles.heroGap} />
-      <HomeHero
-        hero={model.hero}
-        month={model.month}
-        writeKey={writeKey}
-        onDetails={onDetails}
-        onMove={onMoveHero}
-        action={heroButton?.label ?? null}
-        onAction={() => heroButton && onHeroAction(heroButton.target)}
-        // M1: the same Activity as the line's or Hors plan's row.
-        onContributor={(target) =>
-          target === "unplanned"
-            ? rows.onUnplanned()
-            : rows.onLine(target, model.month)
-        }
-        splashTarget={model.kind === "current"}
-      />
+      {accountPages ? (
+        <HomePages
+          pages={[
+            ...accountPages.pages.map((account, i) => ({
+              key: account.id,
+              name: account.name,
+              content: (shown: boolean) => (
+                <HomeHero
+                  hero={accountHeroView(account)}
+                  month={model.month}
+                  writeKey={writeKey}
+                  // A savings account has no sum to show: its page opens it.
+                  onDetails={() =>
+                    account.kind === "savings"
+                      ? openAccount(account.id)
+                      : onAccountDetails(account.id)
+                  }
+                  onMove={onMoveHero}
+                  splashTarget={i === 0 ? true : null}
+                  shown={shown}
+                />
+              ),
+            })),
+            {
+              key: "recap",
+              name: HOME_PAGES_COPY.recap,
+              content: (shown: boolean) =>
+                heroCard({
+                  shown,
+                  rows: (
+                    <RecapRows
+                      rows={recapRows(accountPages)}
+                      onOpen={openAccount}
+                    />
+                  ),
+                }),
+            },
+          ]}
+        />
+      ) : (
+        heroCard()
+      )}
       <MonthRows model={model} {...rows} />
     </MonthFade>
   );

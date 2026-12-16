@@ -72,6 +72,7 @@ export function homeDataFrom(bundle: HomeBundle): HomeData {
     restart: bundle.restart ? bundle.current : null,
     monthToClose: bundle.monthToClose,
     defaultAccountId: bundle.defaultAccountId,
+    accountPages: bundle.accountPages,
     provisions: bundle.provisions,
     moves: bundle.moves,
   };

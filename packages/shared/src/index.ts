@@ -34,6 +34,7 @@ export * from "./ui/home-pages";
 export * from "./ui/notifications";
 // Lane shared-views (audit round): Plan's bands and the lines not due.
 export * from "./ui/plan-bands";
+export * from "./ui/pocket-star";
 export * from "./ui/subscriptions";
 // Lane apk-update (phase 6): the in-app update's wording (Android).
 export * from "./ui/update";

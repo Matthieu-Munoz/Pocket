@@ -56,14 +56,17 @@ export function useSplashTargets(): Registry | null {
   return useContext(SplashTargetContext);
 }
 
-/** Registers `ref` (a brand surface of `color`) while the screen is mounted. */
+/**
+ * Registers `ref` (a brand surface of `color`) while the screen is mounted;
+ * a null color registers nothing (another card of the screen does).
+ */
 export function useSplashTarget(
   ref: RefObject<ViewInstance | null>,
-  color: string,
+  color: string | null,
 ) {
   const registry = useContext(SplashTargetContext);
   useEffect(() => {
-    if (!registry) return;
+    if (!registry || color === null) return;
     const target = { ref, color };
     registry.set(target);
     return () => registry.clear(target);

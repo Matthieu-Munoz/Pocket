@@ -6,6 +6,7 @@ import {
   HOME_COPY,
   type MonthKey,
   OVER_HERO_HATCH,
+  RECAP_DEPTH,
 } from "@pocket/shared";
 import Link from "next/link";
 import { type CSSProperties, type ReactNode, useId, useRef } from "react";
@@ -280,6 +281,7 @@ export function HeroCard({
   onMove,
   link = null,
   aheadLink = false,
+  children,
   contributorHref = null,
   answer = null,
 }: {
@@ -305,6 +307,8 @@ export function HeroCard({
   onMove: () => void;
   /** A future month: _Voir les mois à venir_ under the figure (home.md § States). */
   aheadLink?: boolean;
+  /** Last on the card: the recap's rows. */
+  children?: ReactNode;
 }) {
   const id = useId();
   const popoverId = `${id}-detail`;
@@ -340,11 +344,20 @@ export function HeroCard({
     <PocketShape
       tone="brand"
       topRadius={16}
+      depth={children ? RECAP_DEPTH : undefined}
       // Centered on compact, as on Android (audit M6); from 600px it starts at
       // the page's edge, like a page title.
       className="flex flex-col items-center px-4 pt-6 pb-14 text-center [container-type:inline-size] medium:items-start medium:px-6 medium:text-start"
     >
-      <h2 className="text-label-large text-on-brand">{view.label}</h2>
+      {view.title ? (
+        // An account's page: its name, then what the figure is.
+        <>
+          <h2 className="text-title-medium text-on-brand">{view.title}</h2>
+          <p className="text-label-large text-brand-pencil">{view.label}</p>
+        </>
+      ) : (
+        <h2 className="text-label-large text-on-brand">{view.label}</h2>
+      )}
       <div className="mt-2" style={{ anchorName: anchor } as CSSProperties}>
         {trigger(figure, view.spoken)}
       </div>
@@ -414,7 +427,14 @@ export function HeroCard({
         </div>
       ) : null}
       {view.status ? (
-        <p className="mt-5 text-body-large text-brand-pencil">{view.status}</p>
+        <p
+          className={cx(
+            view.sentence ? "mt-1" : "mt-5",
+            "text-body-large text-brand-pencil",
+          )}
+        >
+          <MoneyInText text={view.status} />
+        </p>
       ) : null}
       {view.lateChange ? (
         // Opens Activity on what changed (_Ajoutée après clôture_, wave 5d
@@ -463,6 +483,7 @@ export function HeroCard({
           {AHEAD_LINK}
         </Button>
       ) : null}
+      {children}
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>

@@ -102,6 +102,13 @@ export function createLocalApi(source: () => CommandRunner | null) {
         id: a.params.id,
         body: a.body,
       }),
+    /** The star: the account's page on Home. No route had it. */
+    accountsStar: (a: { params: { id: string }; body: { starred: boolean } }) =>
+      run<"account.star">({
+        type: "account.star",
+        id: a.params.id,
+        body: a.body,
+      }),
     accountsCorrect: (a: Args<"accountsCorrect">) =>
       run<"account.correct">({
         type: "account.correct",

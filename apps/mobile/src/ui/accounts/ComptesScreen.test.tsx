@@ -30,6 +30,10 @@ vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 vi.mock("expo-router", () => ({ useIsFocused: () => true }));
+vi.mock("./StarButton", () => ({
+  StarButton: () => null,
+  useStar: () => ({ on: false, label: "", toggle: () => {} }),
+}));
 vi.mock("../plan/pocket-store", async () => {
   const { accountsFrom } = await import("@/data/accounts-data");
   return {

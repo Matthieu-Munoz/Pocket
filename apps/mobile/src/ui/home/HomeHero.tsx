@@ -32,10 +32,17 @@ import {
   type Id,
   type MonthKey,
   OVER_HERO_HATCH,
+  RECAP_DEPTH,
 } from "@pocket/shared";
 import { corner, motion, space, type } from "@pocket/tokens";
 import { useIsFocused } from "expo-router";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   AccessibilityInfo,
   StyleSheet,
@@ -132,6 +139,8 @@ export function HomeHero({
   onAction,
   onContributor,
   splashTarget,
+  shown: onScreen = true,
+  children,
 }: {
   hero: HeroView;
   month: MonthKey;
@@ -150,15 +159,22 @@ export function HomeHero({
    * or on hors plan, for the month.
    */
   onContributor?: (target: Id | "unplanned") => void;
-  /** Register the card as the splash's exit target. */
-  splashTarget: boolean;
+  /** Register the card as the splash's exit target; null: another page's card is. */
+  splashTarget: boolean | null;
+  /** Among Home's pages, the one on screen: only it says its new value. */
+  shown?: boolean;
+  /** Last on the card: the recap's rows. */
+  children?: ReactNode;
 }) {
   const theme = useTheme();
   const { pocket } = theme;
   const reduced = useReducedMotion();
   const focused = useIsFocused();
   const card = useRef<ViewInstance | null>(null);
-  useSplashTarget(card, splashTarget ? pocket.brand : "transparent");
+  useSplashTarget(
+    card,
+    splashTarget === null ? null : splashTarget ? pocket.brand : "transparent",
+  );
 
   // ---- what changed ----
   const state: HeroState = { month, amount: hero.amount, key: writeKey };
@@ -179,7 +195,7 @@ export function HomeHero({
     const from = before?.text ?? hero.text;
     shown.current = { state, text: hero.text };
     if (change === "none") return;
-    if (before && before.state.amount !== hero.amount)
+    if (onScreen && before && before.state.amount !== hero.amount)
       AccessibilityInfo.announceForAccessibility(hero.spoken);
     const kind = change === "roll" && !reduced ? "roll" : "fade";
     if (!focused) {
@@ -344,7 +360,12 @@ export function HomeHero({
   const sentenceStyle = textStyle("bodyLarge");
 
   return (
-    <PocketShape tone="brand" topRadius={corner.large} style={styles.card}>
+    <PocketShape
+      tone="brand"
+      topRadius={corner.large}
+      depth={children ? RECAP_DEPTH : undefined}
+      style={styles.card}
+    >
       <View
         ref={card}
         collapsable={false}
@@ -384,9 +405,25 @@ export function HomeHero({
           onPress={() => onDetails("figure")}
           style={styles.figureButton}
         >
+          {hero.title ? (
+            // An account's page: its name, then what the figure is.
+            <Text
+              accessibilityRole="header"
+              style={[
+                textStyle("titleMedium"),
+                styles.centered,
+                { color: pocket.onBrand },
+              ]}
+            >
+              {hero.title}
+            </Text>
+          ) : null}
           <Text
-            accessibilityRole="header"
-            style={[textStyle("labelLarge"), { color: pocket.onBrand }]}
+            accessibilityRole={hero.title ? undefined : "header"}
+            style={[
+              textStyle("labelLarge"),
+              { color: hero.title ? pocket.brandPencil : pocket.onBrand },
+            ]}
           >
             {hero.label}
           </Text>
@@ -464,7 +501,7 @@ export function HomeHero({
         {/* Both in the figure's label already: no stops of their own. */}
         {hero.status ? (
           <Text importantForAccessibility="no" style={brandText("bodyLarge")}>
-            {hero.status}
+            {widenSeparators(hero.status, sentenceStyle)}
           </Text>
         ) : null}
         {hero.lateChange ? (
@@ -516,6 +553,7 @@ export function HomeHero({
             />
           </View>
         ) : null}
+        {children}
       </View>
     </PocketShape>
   );

@@ -13,6 +13,8 @@ export const HOME_PAGES_COPY = {
   recap: "Récap",
   /** Over the recap's rows: they don't add up to _Reste à dépenser_. */
   recapRows: "Reste par compte",
+  /** A savings page's figure, on the phone. */
+  open: "Ouvrir le compte",
   pages: "Comptes de l’accueil",
   previous: "Page précédente",
   next: "Page suivante",
@@ -21,6 +23,12 @@ export const HOME_PAGES_COPY = {
   /** The main account's star: always on. */
   starMain: (name: string) => `${name} est toujours à l’accueil`,
 } as const;
+
+/**
+ * The recap card's curve, dp and px: a quarter of its height, as the other
+ * cards', would cut into its last row.
+ */
+export const RECAP_DEPTH = 64;
 
 const EVERYDAY: readonly AccountKind[] = ["current", "cash", "mealVoucher"];
 const ALWAYS = { centsMode: "always" } as const;
@@ -86,6 +94,7 @@ export function accountHeroView(account: HomeAccount): HeroView {
       amount,
       text: formatMoney(amount, ALWAYS),
       look: lookOf(amount),
+      hint: HOME_PAGES_COPY.open,
       spoken: `${name}, solde${NBSP}: ${spokenMoney(amount)}.`,
     };
   }

@@ -48,7 +48,11 @@ import { IconButton } from "../system/IconButton";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useTheme } from "../theme";
 import { PendingSheet } from "./AccountSheets";
-import { comptesModel, type PendingItem } from "./comptes-model";
+import {
+  type AccountItem,
+  comptesModel,
+  type PendingItem,
+} from "./comptes-model";
 import {
   AccountRowItem,
   LoanRowItem,
@@ -69,6 +73,7 @@ import {
   openPot,
   showPendingRequest,
 } from "./routes";
+import { useStar } from "./StarButton";
 import { usePendingDone } from "./usePendingDone";
 import { usePendingIgnore } from "./usePendingIgnore";
 
@@ -197,9 +202,9 @@ export function ComptesScreen() {
             <SectionTitle>{ACCOUNTS_COPY.sections.accounts}</SectionTitle>
             {model.accounts.map((item) => (
               <View key={item.id}>
-                <AccountRowItem
+                <StarredRow
                   item={item}
-                  onPress={() => openAccount(item.id)}
+                  main={item.id === data?.settings.defaultAccountId}
                 />
                 {item.inAccount ? (
                   // The account's parts: a list inside its item, so the
@@ -377,6 +382,17 @@ function ComptesSkeleton() {
         {row("loan")}
       </View>
     </View>
+  );
+}
+
+/** An account's row with its star (accounts.md § The star). */
+function StarredRow({ item, main }: { item: AccountItem; main: boolean }) {
+  return (
+    <AccountRowItem
+      item={item}
+      star={useStar(item.account, main)}
+      onPress={() => openAccount(item.id)}
+    />
   );
 }
 

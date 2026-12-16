@@ -45,6 +45,10 @@ vi.mock("react-native-svg", () => {
     Rect: Nothing,
   };
 });
+vi.mock("./StarButton", () => ({
+  StarButton: () => null,
+  useStar: () => ({ on: false, label: "", toggle: () => {} }),
+}));
 vi.mock("../activity/DayHeader", () => ({ DayHeader: () => null }));
 vi.mock("../activity/TransactionRow", () => ({ TransactionRow: () => null }));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));

@@ -4,6 +4,7 @@
 // store; every write is a command, offline too (local-first plan, Task RMP1).
 import {
   ACCOUNTS_COPY,
+  type Account,
   accountRowView,
   type Cents,
   ERROR_MESSAGES,
@@ -69,6 +70,7 @@ import {
   openTransaction,
   openTransferFrom,
 } from "./routes";
+import { StarButton, useStar } from "./StarButton";
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -79,10 +81,13 @@ function goBack() {
 function DetailFrame({
   title,
   menu,
+  star,
   children,
 }: {
   title: string;
   menu: MenuItem[];
+  /** An account's star, before the menu. */
+  star?: ReactNode;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
@@ -93,13 +98,16 @@ function DetailFrame({
         title={title}
         onBack={goBack}
         actions={
-          menu.length > 0 ? (
-            <IconButton
-              icon="more_vert"
-              label={PLAN_COPY.moreActions}
-              onPress={() => setOpen(true)}
-            />
-          ) : null
+          <>
+            {star}
+            {menu.length > 0 ? (
+              <IconButton
+                icon="more_vert"
+                label={PLAN_COPY.moreActions}
+                onPress={() => setOpen(true)}
+              />
+            ) : null}
+          </>
         }
       >
         <ScreenScrollView contentContainerStyle={styles.content}>
@@ -167,6 +175,10 @@ function Hero({
   );
 }
 
+function AccountStar(props: { account: Account; main: boolean }) {
+  return <StarButton star={useStar(props.account, props.main)} />;
+}
+
 /** Archive with undo (_Compte archivé_, _Annuler_). */
 function useArchive() {
   const snackbar = useSnackbar();
@@ -219,7 +231,18 @@ export function AccountDetailScreen({ id }: { id: Id }) {
       ];
   return (
     <>
-      <DetailFrame title={account.name} menu={menu}>
+      <DetailFrame
+        title={account.name}
+        menu={menu}
+        star={
+          archived ? null : (
+            <AccountStar
+              account={account}
+              main={data.settings.defaultAccountId === id}
+            />
+          )
+        }
+      >
         <Hero
           cents={account.balance}
           caption={

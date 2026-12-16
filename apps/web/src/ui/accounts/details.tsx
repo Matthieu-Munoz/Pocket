@@ -30,9 +30,12 @@ function DetailHeader({
   title,
   headingId,
   menu,
+  star,
   onBack,
 }: {
   title: string;
+  /** An account's star, before the menu. */
+  star?: ReactNode;
   headingId: string;
   menu: readonly MenuItem[];
   onBack: () => void;
@@ -48,6 +51,7 @@ function DetailHeader({
       >
         {title}
       </h2>
+      {star}
       {menu.length > 0 ? (
         <span className={cx("-me-3", TOOLTIPS_END)}>
           <Menu items={menu} label={`Plus d’actions pour ${title}`} />
@@ -214,7 +218,9 @@ export function AccountDetailPane({
   onCorrect,
   onEdit,
   onArchive,
+  star,
 }: {
+  star: ReactNode;
   detail: AccountDetail;
   ctx: DetailContext;
   onCorrect: () => void;
@@ -226,6 +232,7 @@ export function AccountDetailPane({
     <>
       <DetailHeader
         title={account.name}
+        star={star}
         headingId={ctx.headingId}
         onBack={ctx.onBack}
         menu={[

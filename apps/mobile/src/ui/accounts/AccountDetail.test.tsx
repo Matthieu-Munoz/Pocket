@@ -25,6 +25,10 @@ vi.mock("react-native-safe-area-context", () => ({
 vi.mock("expo-router", () => ({
   router: { back: () => {}, canGoBack: () => true, replace: () => {} },
 }));
+vi.mock("./StarButton", () => ({
+  StarButton: () => null,
+  useStar: () => ({ on: false, label: "", toggle: () => {} }),
+}));
 vi.mock("../plan/pocket-store", async () => {
   const { accountsFrom } = await import("@/data/accounts-data");
   return {

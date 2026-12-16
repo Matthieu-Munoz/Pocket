@@ -260,7 +260,10 @@ export function AccountRow({
   item,
   selected = false,
   menu = [],
+  star,
 }: {
+  /** _À l’accueil_: a stop of its own after the row's link, always shown. */
+  star?: ReactNode;
   item: AccountItem;
   selected?: boolean;
   menu?: readonly MenuItem[];
@@ -301,6 +304,12 @@ export function AccountRow({
           />
         </span>
       </span>
+      {star ? (
+        // At 200 % on a phone it is on the account's page only.
+        <span className={cx(TOOLTIPS_END, "-mx-3 max-[18.75rem]:hidden")}>
+          {star}
+        </span>
+      ) : null}
       {menu.length > 0 ? (
         // Its tooltip opens end-aligned so it never spills past the window.
         <span

@@ -57,6 +57,7 @@ import {
   NoPots,
 } from "./parts";
 import { PendingDialog, PendingRow, usePendingActions } from "./pending";
+import { StarButton } from "./star-button";
 
 function SectionHeading({
   id,
@@ -177,6 +178,14 @@ export function AccountsScreen({
   } | null>(null);
   const [archivedOpen, setArchivedOpen] = useState(false);
 
+  const star = (account: AccountWithBalance) => async (starred: boolean) => {
+    try {
+      await run({ type: "account.star", id: account.id, body: { starred } });
+    } catch (error) {
+      snackbar.show(apiErrorMessage(error));
+    }
+  };
+
   const archive = async (account: AccountWithBalance) => {
     try {
       await run({ type: "account.archive", id: account.id });
@@ -290,6 +299,14 @@ export function AccountsScreen({
             setAccountSheet({ mode: "edit", account: d.item.account })
           }
           onArchive={() => void archive(d.item.account)}
+          star={
+            <StarButton
+              name={d.item.account.name}
+              starred={d.item.account.starred}
+              main={d.item.account.id === data.defaultAccountId}
+              onChange={star(d.item.account)}
+            />
+          }
         />
       );
   } else if (selection?.kind === "pot") {
@@ -389,6 +406,14 @@ export function AccountsScreen({
                     item={item}
                     selected={item.account.id === selectedId}
                     menu={rowMenu(item.account)}
+                    star={
+                      <StarButton
+                        name={item.account.name}
+                        starred={item.account.starred}
+                        main={item.account.id === data.defaultAccountId}
+                        onChange={star(item.account)}
+                      />
+                    }
                   />
                   {item.pots.length > 0 ? (
                     <NestedPots

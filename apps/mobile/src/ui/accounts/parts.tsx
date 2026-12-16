@@ -50,6 +50,7 @@ import {
   type UnassignedRow,
 } from "./comptes-model";
 import type { HistoryDay } from "./detail-model";
+import { StarButton, type useStar } from "./StarButton";
 
 const BAR = size.progressBar;
 const SPRING = springFor(motion.standard.spatialDefault);
@@ -461,7 +462,10 @@ export function AccountRowItem({
   action,
   muted,
   header = false,
+  star,
 }: {
+  /** _À l’accueil_, before the balance; TalkBack has it as the row's action. */
+  star?: ReturnType<typeof useStar>;
   item: Pick<AccountItem, "view" | "icon">;
   onPress?: () => void;
   /**
@@ -494,6 +498,7 @@ export function AccountRowItem({
           >
             {view.name}
           </Text>
+          {star ? <StarButton star={star} style={styles.rowStar} /> : null}
           <Money
             text={view.balance}
             style={[
@@ -535,6 +540,12 @@ export function AccountRowItem({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={view.spoken}
+      accessibilityActions={
+        star ? [{ name: "toggleHome", label: star.label }] : undefined
+      }
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === "toggleHome") star?.toggle();
+      }}
       onPress={onPress}
       {...ripple}
       style={[styles.row, styles.rowInner]}
@@ -1155,6 +1166,8 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     columnGap: space[2],
   },
+  // A 48dp target in a line of text: it doesn't make the row taller.
+  rowStar: { marginVertical: -space[3] },
   splitName: { flexGrow: 1, flexShrink: 1, flexBasis: 0, maxWidth: "100%" },
   grow: { flex: 1, minWidth: 0 },
   loanBody: { gap: space[2] },

@@ -1,23 +1,27 @@
 "use client";
 
 import {
+  accountBreakdown,
+  accountHeroView,
   breakdownRows,
   type DueItem,
   dueSkippedMessage,
   dueValidatedMessage,
   FIRST_MONTH_COPY,
   HOME_COPY,
+  HOME_PAGES_COPY,
   heroView,
   type Id,
   type Line,
   lineProgressView,
   type MonthKey,
   mayHaveLanded,
+  recapRows,
   unplannedView,
   upcomingView,
 } from "@pocket/shared";
 import Link from "next/link";
-import { useEffect, useReducer, useState } from "react";
+import { type ReactNode, useEffect, useReducer, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { lineActivityHref, unplannedActivityHref } from "@/ui/activity/links";
 import { RowAvatarView } from "@/ui/activity/row-avatar";
@@ -35,6 +39,7 @@ import { HeroCard } from "./hero-card";
 import { HomeBanner } from "./home-banner";
 import { HERO_MOVE, type HomeMonth } from "./home-data";
 import { HomeLineRow, ROW_TARGET } from "./home-line-row";
+import { HomePages, RecapRows } from "./home-pages";
 import {
   heroContributorHref,
   heroVoice,
@@ -138,18 +143,23 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     : named
       ? heroContributorHref(named, month)
       : null;
-  // The hero's live region: the new figure after the user's own change only.
-  const [voice, hear] = useReducer(
-    heroVoice,
-    heroVoiceStart(month, hero.spoken),
-  );
+  // The hero's pages (home.md § Account pages): the accounts', then the recap.
+  const { accountPages } = data;
+  const [pageIndex, setPageIndex] = useState(0);
+  const pageAccount = accountPages?.pages[pageIndex];
+  const spoken = pageAccount
+    ? accountHeroView(pageAccount).spoken
+    : hero.spoken;
+  // The hero's live region: the new figure after the user's own change only,
+  // of the page shown.
+  const [voice, hear] = useReducer(heroVoice, heroVoiceStart(month, spoken));
   // Before each write: the store's new figures may land before the write's
   // promise settles. A refused write takes it back (`unchanged`).
   const changed = () => hear({ kind: "changed" });
   const unchanged = () => hear({ kind: "answered" });
   useEffect(() => {
-    hear({ kind: "shown", month, text: hero.spoken });
-  }, [month, hero.spoken]);
+    hear({ kind: "shown", month, text: spoken });
+  }, [month, spoken]);
   // Each server answer (a new `summary`), after `shown` above has seen it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: fires per answer
   useEffect(() => {
@@ -184,6 +194,22 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     kind === "current" || kind === "pastOpen"
       ? breakdownRows(summary.figures, month, { kind, rules: data.rules })
       : null;
+  /** The month's card, whole or as the recap with its rows. */
+  const heroCard = (rows?: ReactNode) => (
+    <HeroCard
+      view={hero}
+      breakdown={breakdown}
+      month={month}
+      announcement={pageAccount ? "" : voice.said}
+      answer={summary}
+      onMove={() => openMove(HERO_MOVE)}
+      link={closeHeroLink(kind, month, data.monthOver)}
+      aheadLink={kind === "future"}
+      contributorHref={contributorHref}
+    >
+      {rows}
+    </HeroCard>
+  );
   const upcoming = kind === "closed" ? [] : upcomingItems(summary.due);
   const unplanned = unplannedView(summary.unplanned);
 
@@ -350,17 +376,37 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
 
       <div className="mt-2 flex flex-col gap-8 medium:mt-0 min-[68.75rem]:grid min-[68.75rem]:grid-cols-[minmax(0,40rem)_22.5rem] min-[68.75rem]:items-start large:grid-cols-[minmax(0,40rem)_25rem]">
         <div className="@container/main flex min-w-0 flex-col gap-8">
-          <HeroCard
-            view={hero}
-            breakdown={breakdown}
-            month={month}
-            announcement={voice.said}
-            answer={summary}
-            onMove={() => openMove(HERO_MOVE)}
-            link={closeHeroLink(kind, month, data.monthOver)}
-            aheadLink={kind === "future"}
-            contributorHref={contributorHref}
-          />
+          {accountPages ? (
+            <HomePages
+              index={pageIndex}
+              onIndex={setPageIndex}
+              pages={[
+                ...accountPages.pages.map((account, i) => ({
+                  key: account.id,
+                  name: account.name,
+                  content: (
+                    <HeroCard
+                      view={accountHeroView(account)}
+                      breakdown={accountBreakdown(account)}
+                      month={month}
+                      announcement={i === pageIndex ? voice.said : ""}
+                      answer={summary}
+                      onMove={() => {}}
+                    />
+                  ),
+                })),
+                {
+                  key: "recap",
+                  name: HOME_PAGES_COPY.recap,
+                  content: heroCard(
+                    <RecapRows rows={recapRows(accountPages)} />,
+                  ),
+                },
+              ]}
+            />
+          ) : (
+            heroCard()
+          )}
 
           <section aria-labelledby={linesId}>
             <SectionTitle id={linesId}>{HOME_COPY.sections.lines}</SectionTitle>
