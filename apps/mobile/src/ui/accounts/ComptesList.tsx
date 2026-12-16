@@ -35,9 +35,11 @@ import { retryOpen, usePocketData } from "../plan/pocket-store";
 import { EmptyState } from "../pocket/EmptyState";
 import { Button } from "../system/Button";
 import { Screen, ScreenScrollView } from "../system/Screen";
+import { type ReaderRef, useReadingDismissal } from "./AccountDayReader";
 import { AccountSheet, type AccountSheetRequest } from "./AccountSheet";
 import { type PendingSaved, useAccountSave } from "./account-sheet-save";
 import { ComptesSections, type ComptesSectionsProps } from "./ComptesSections";
+import { RepaymentBar } from "./RepaymentBar";
 import {
   openArchived,
   openEditAccount,
@@ -53,18 +55,14 @@ export type ListPocketProps = {
   onSaved: PendingSaved;
   saved: { id: Id; action: "done" | "ignore" } | null;
 };
-type ListProps = Pick<ComptesSectionsProps, "renderPot" | "renderBar"> & {
-  renderPocket: (p: ListPocketProps) => ReactNode;
+type ListProps = Pick<ComptesSectionsProps, "renderPot"> & {
+  renderPocket: (p: ListPocketProps & { readerRef: ReaderRef }) => ReactNode;
   loading: ReactNode;
 };
 type Archive = NonNullable<ReturnType<typeof archiveChoice>>;
 
-export function ComptesList({
-  renderPot,
-  renderBar,
-  renderPocket,
-  loading,
-}: ListProps) {
+export function ComptesList({ renderPot, renderPocket, loading }: ListProps) {
+  const { readerRef, onStartShouldSetResponderCapture } = useReadingDismissal();
   const { top } = useSafeAreaInsets();
   const today = deviceToday();
   const { data, failed } = usePocketData(today);
@@ -152,7 +150,10 @@ export function ComptesList({
     />
   );
   return (
-    <GestureHandlerRootView style={styles.screen}>
+    <GestureHandlerRootView
+      style={styles.screen}
+      onStartShouldSetResponderCapture={onStartShouldSetResponderCapture}
+    >
       <Screen header={header} tab="accounts">
         {page && view ? (
           <ScreenScrollView
@@ -162,6 +163,7 @@ export function ComptesList({
             contentContainerStyle={styles.content}
           >
             {renderPocket({
+              readerRef,
               view,
               onSheet: setSheet,
               onSaved,
@@ -183,7 +185,7 @@ export function ComptesList({
                 setAsk(archiveChoice(page.bundle, "loan", id))
               }
               renderPot={renderPot}
-              renderBar={renderBar}
+              renderBar={(props) => <RepaymentBar {...props} scroll={scroll} />}
             />
             {remove.error ? (
               <FormError

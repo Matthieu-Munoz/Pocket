@@ -1,0 +1,257 @@
+import { addDays, type ComptesView, comptesRead } from "@pocket/shared";
+import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
+import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
+import { size } from "@pocket/tokens";
+import { beforeEach, expect, it, vi } from "vitest";
+import { live, mount } from "@/test/live-render";
+import { device, flatten } from "@/test/native-host";
+import { drawn, last, motionOff, named, press } from "../objects/testing";
+import { AccountDayReader, useReadingDismissal } from "./AccountDayReader";
+
+const navigation = vi.hoisted(() => ({
+  open: vi.fn(),
+  back: vi.fn<() => boolean>(),
+}));
+vi.mock("expo-router", async () => {
+  const { useEffect } = await import("react");
+  return { useFocusEffect: (fn: () => () => void) => useEffect(fn, [fn]) };
+});
+vi.mock("react-native", async () => ({
+  ...(await import("../objects/testing")).reactNative,
+  BackHandler: {
+    addEventListener: (_: string, handle: () => boolean) => {
+      navigation.back.mockImplementation(handle);
+      return { remove: () => navigation.back.mockReset() };
+    },
+  },
+}));
+vi.mock("react-native-svg", async () => {
+  const { svg, reactNative } = await import("../objects/testing");
+  return { ...svg, Circle: reactNative.View };
+});
+vi.mock("../system/Icon", () => ({ Icon: () => null }));
+vi.mock("../theme", async () => {
+  const { themeFor } = await import("../theme-map");
+  return {
+    useTheme: () =>
+      themeFor(device.fontScale > 1 ? "highContrastDark" : "light"),
+  };
+});
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => motionOff.current,
+}));
+
+const view = comptesRead(stateFromWorld(W), W.today);
+const lead = view.everyday.lead;
+const line = view.line;
+if (!line || !lead) throw Error("missing main account");
+const account = lead;
+type Line = NonNullable<ComptesView["line"]>;
+function sample(original: Line, coincident = false): Line {
+  const points = [-1, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((delta, i) => ({
+    day: addDays(W.today, delta),
+    balance: i < 2 || coincident ? 100 : -100,
+    real: i < 2,
+    items: [],
+    undated: 0,
+  }));
+  return {
+    ...original,
+    points,
+    todayIndex: 1,
+    readings: points.map(({ real }, i) => ({
+      title: `Jour ${i}`,
+      amount: i < 2 ? "1,00 €" : "−1,00 €",
+      planned: !real,
+      detail: `Détail ${i}`,
+      spoken: `Lecture ${i}`,
+    })),
+  };
+}
+const timeline = sample(line);
+let dismiss: ReturnType<typeof useReadingDismissal>;
+function Reader({ data = timeline }: { data?: Line }) {
+  dismiss = useReadingDismissal();
+  return (
+    <AccountDayReader
+      lead={account}
+      line={data}
+      onPress={navigation.open}
+      readerRef={dismiss.readerRef}
+    />
+  );
+}
+const chart = () => named(timeline.label);
+function send(name: string, event: Record<string, unknown> = {}) {
+  return live(() =>
+    (chart()[name] as (e: unknown) => unknown)({
+      nativeEvent: event,
+      preventDefault: vi.fn(),
+      stopPropagation: vi.fn(),
+    }),
+  );
+}
+const touch = (name: string, x: number, y: number) =>
+  send(`onTouch${name}`, {
+    locationX: x,
+    locationY: y,
+    touches: name === "End" ? [] : [{}],
+  });
+const key = (key: string) => send("onKeyDown", { key });
+const value = () => (chart().accessibilityValue as { text: string }).text;
+async function setup(data = timeline) {
+  const root = await mount(<Reader data={data} />);
+  await send("onLayout", { layout: { width: 300 } });
+  return root;
+}
+beforeEach(() => {
+  drawn.length = 0;
+  navigation.open.mockClear();
+  device.fontScale = 1;
+  motionOff.current = false;
+});
+
+it("opens only the leading account button and draws its exact steps with an ink and pencil path", async () => {
+  const root = await setup();
+  expect(chart().accessibilityRole).toBe("adjustable");
+  expect(chart().onPress).toBeUndefined();
+  expect(flatten(chart().style).height).toBe(size.accountLine);
+  expect(last((p, t) => t === "Path" && p.strokeWidth === 2.5).d).toMatch(
+    /^M.*H30V/,
+  );
+  expect(last((p, t) => t === "Path" && !!p.strokeDasharray).d).toMatch(
+    /^M30 .*H30V/,
+  );
+  expect(last((_, t) => t === "Line").strokeOpacity).toBe(0.45);
+  expect(value()).toBe("Lecture 1");
+  press(named(account.spoken));
+  expect(navigation.open).toHaveBeenCalledOnce();
+  await root.unmount();
+});
+
+it("reads at six sideways, releases and cancels immediately, and never takes a vertical drag", async () => {
+  const root = await setup();
+  await touch("Start", 47, 20);
+  await touch("Move", 52, 20);
+  expect(value()).toBe("Lecture 1");
+  await touch("Move", 53, 22);
+  expect(value()).toBe("Lecture 3");
+  await touch("Move", 60, 55);
+  expect(value()).toBe("Lecture 3");
+  await touch("End", 60, 55);
+  expect(value()).toBe("Lecture 1");
+  await touch("Start", 1, 15);
+  await touch("Move", 7, 21);
+  await touch("Move", 180, 20);
+  expect(value()).toBe("Lecture 1");
+  await touch("End", 1, 15);
+  await touch("Start", 120, 20);
+  await touch("Move", 126, 20);
+  expect(value()).toBe("Lecture 5");
+  await send("onTouchCancel");
+  expect(value()).toBe("Lecture 1");
+  await root.unmount();
+});
+
+it("pins the nearer height, switches readings on a tie, and frees on another tap, Back or an outside press", async () => {
+  const root = await setup();
+  async function tap(x: number, y: number) {
+    await touch("Start", x, y);
+    await touch("End", x, y);
+  }
+  await tap(30, 112);
+  expect(value()).toBe("Lecture 2");
+  await tap(30, 112);
+  expect(value()).toBe("Lecture 1");
+  await root.rerender(<Reader data={sample(timeline, true)} />);
+  await tap(29, 20);
+  expect(value()).toBe("Lecture 1");
+  await tap(31, 20);
+  expect(value()).toBe("Lecture 2");
+  await live(() => expect(navigation.back()).toBe(true));
+  expect(value()).toBe("Lecture 1");
+  await tap(120, 50);
+  await live(() =>
+    expect(
+      dismiss.onStartShouldSetResponderCapture({ target: 4 } as never),
+    ).toBe(false),
+  );
+  expect(value()).toBe("Lecture 1");
+  await root.unmount();
+});
+
+it("supports mouse, calendar weeks, both readings today and TalkBack in reduced motion", async () => {
+  motionOff.current = true;
+  const root = await setup();
+  await send("onPointerMove", {
+    pointerType: "mouse",
+    offsetX: 60,
+    offsetY: 36,
+    buttons: 0,
+  });
+  expect(value()).toBe("Lecture 3");
+  await send("onPointerLeave", { pointerType: "mouse" });
+  expect(value()).toBe("Lecture 1");
+  await key("ArrowRight");
+  expect(value()).toBe("Lecture 2");
+  await key("ArrowLeft");
+  expect(value()).toBe("Lecture 1");
+  await key("PageUp");
+  expect(value()).toBe("Lecture 9");
+  await key("PageDown");
+  expect(value()).toBe("Lecture 1");
+  await key("End");
+  expect(value()).toBe("Lecture 11");
+  await key("Home");
+  expect(value()).toBe("Lecture 0");
+  await key("Escape");
+  expect(value()).toBe("Lecture 1");
+  await send("onAccessibilityAction", { actionName: "increment" });
+  expect(value()).toBe("Lecture 2");
+  await send("onAccessibilityAction", { actionName: "decrement" });
+  expect(value()).toBe("Lecture 1");
+  await key("End");
+  await send("onBlur");
+  expect(value()).toBe("Lecture 1");
+  expect(navigation.open).not.toHaveBeenCalled();
+  await root.unmount();
+});
+
+it("keeps a short planned-only drawing and a full spoken amount even at double text", async () => {
+  device.fontScale = 2;
+  const data = sample(timeline, true);
+  const root = await setup({
+    ...data,
+    todayIndex: 0,
+    points: data.points.slice(1),
+    readings: data.readings.slice(1),
+    axis: { ...data.axis, start: null },
+  });
+  expect(flatten(chart().style).height).toBe(size.accountLineShort);
+  expect(
+    drawn.some(
+      ({ type, props }) => type === "Path" && props.strokeWidth === 2.5,
+    ),
+  ).toBe(false);
+  expect(drawn.some(({ type }) => type === "Line")).toBe(false);
+  await key("End");
+  expect(value()).toBe("Lecture 11");
+  await root.unmount();
+});
+
+it("removes a pointer reading on cancellation and keeps today's yellow dot at a coincident point", async () => {
+  const root = await setup(sample(timeline, true));
+  await send("onPointerMove", {
+    pointerType: "mouse",
+    offsetX: 60,
+    offsetY: 36,
+    buttons: 0,
+  });
+  await send("onPointerCancel");
+  expect(value()).toBe("Lecture 1");
+  await key("ArrowRight");
+  expect(
+    last((p) => p.r === size.lineDot / 2 && p.cx === 30).stroke,
+  ).toBeDefined();
+  await root.unmount();
+});

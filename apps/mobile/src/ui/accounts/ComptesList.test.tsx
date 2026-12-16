@@ -132,6 +132,13 @@ vi.mock("./routes", () => ({
   openNewAccount: host.create,
   openNewPot: host.more,
 }));
+vi.mock("./RepaymentBar", () => ({ RepaymentBar: () => null }));
+vi.mock("./AccountDayReader", () => ({
+  useReadingDismissal: () => ({
+    readerRef: { current: null },
+    onStartShouldSetResponderCapture: () => false,
+  }),
+}));
 let root: Live;
 let pocket: ListPocketProps;
 beforeEach(() => {
@@ -147,7 +154,6 @@ async function render() {
   root = await mount(
     <ComptesList
       renderPot={() => null}
-      renderBar={() => null}
       renderPocket={(p) => {
         pocket = p;
         return null;
@@ -228,7 +234,6 @@ it("releases Back when sync removes the expanded loan", async () => {
   await root.rerender(
     <ComptesList
       renderPot={() => null}
-      renderBar={() => null}
       renderPocket={() => null}
       loading={null}
     />,

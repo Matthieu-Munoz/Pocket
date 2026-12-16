@@ -3154,12 +3154,13 @@
       "controls.button.press",
       "controls.button.cancel",
       "controls.snack.undo-a-recent-change",
-      "controls.retry.retry-a-failed-request"
+      "controls.retry.retry-a-failed-request",
+      "accounts.line.read-a-day"
     ],
     "reason": "Use the native menu and confirmation. A loan captures Back only when the page is focused and no dialog is open.",
-    "evidence": "18 list and section tests include releasing Back when a remote archive removes the open loan. Physical Back unverified.",
+    "evidence": "Android 81 tests including reader, slips, direct actions, loading, loan link measurement, expansion and Back. Device touch, keyboard and TalkBack pending.",
     "area": "accounts",
-    "digest": "701824db8aa895dda689a6cb2365d11d94dc8292273eb15f20d21e5370a60160"
+    "digest": "1fb5a431bd6706e996f9be9deddab162b6e5fa503909ff182631821529c5c30e"
   },
   "apps/mobile/src/ui/accounts/ComptesSavings.tsx": {
     "decision": "reuse",
@@ -3198,9 +3199,9 @@
       "controls.result.update"
     ],
     "reason": "Keep a trial with its payment. Use the existing segmented controls, result, menu and history. The caller supplies the expanding bar.",
-    "evidence": "18 section and list tests include the À venir handoff. Integrated movement and hardware pending.",
+    "evidence": "Android 81 tests including reader, slips, direct actions, loading, loan link measurement, expansion and Back. Device touch, keyboard and TalkBack pending.",
     "area": "accounts",
-    "digest": "a7a765537e8d3a3259143ddae04e01bbf8ed51c067a192afe212b8a0a536a441"
+    "digest": "0c5268d4bf621c8a4391a774131e562a8cb51501b677eac76e7f17fd67feac80"
   },
   "apps/web/src/ui/accounts/account-day-reader.module.css": {
     "decision": "extend",
@@ -3253,5 +3254,48 @@
     "evidence": "Web 16 reader, pocket and screen tests and isolated Chromium. Hb rows still need link semantics and label alignment, and the sheet needs a completion hook.",
     "area": "accounts",
     "digest": "052efb71dc879f1eb15e6cc8a22115b614934fde4a92bf8d3d3ba65d89e5c6d2"
+  },
+  "apps/mobile/src/ui/accounts/AccountDayReader.tsx": {
+    "decision": "extend",
+    "ids": [
+      "accounts.line.read-a-day",
+      "accounts.detail.open-an-account-savings-pocket-or-loan"
+    ],
+    "reason": "Extend the shared steps with adjustable actions and direct tracking. Yield vertical gestures and never vibrate while reading.",
+    "evidence": "Android 81 tests including reader, slips, direct actions, loading, loan link measurement, expansion and Back. Device touch, keyboard and TalkBack pending.",
+    "area": "accounts",
+    "digest": "a2ec9cfc2c38590824aa861f8c1f736865fcef6c9e3fdf3774c3e8ef94312679"
+  },
+  "apps/mobile/src/ui/accounts/ComptesPocket.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.ink.cest-fait",
+      "accounts.sheet.review-a-pending-transfer",
+      "accounts.add.start-virement-from-an-account",
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "controls.button.press",
+      "controls.button.cancel",
+      "accounts.remove.ignorer-and-undo-a-transfer"
+    ],
+    "reason": "Use home.slips.put-away and home.slips.bring-forward in the shared stack. Sheet completion requires the shared stack hook.",
+    "evidence": "Android 81 tests including reader, slips, direct actions, loading, loan link measurement, expansion and Back. Device touch, keyboard and TalkBack pending.",
+    "area": "accounts",
+    "digest": "4586e1d2a1c04f0f963c4cdc61b988da14b57686a8309adc146987ec8eecd257"
+  },
+  "apps/mobile/src/ui/accounts/ComptesSkeleton.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.skeleton.wait-for-a-list"],
+    "reason": "Keep the Pocket loading blocks still and announce the loading state once.",
+    "evidence": "Android 81 tests including reader, slips, direct actions, loading, loan link measurement, expansion and Back. Device touch, keyboard and TalkBack pending.",
+    "area": "accounts",
+    "digest": "2412ca5c22b6dc49c3d6d66b5d9c696a1361867be3347a01d180473c32e1699d"
+  },
+  "apps/mobile/src/ui/accounts/RepaymentBar.tsx": {
+    "decision": "reuse",
+    "ids": ["accounts.loan.open-in-place"],
+    "reason": "Use home.lines.open with the shared SpendingBar and Unfold. Only a direct link scrolls to the loan.",
+    "evidence": "Android 81 tests including reader, slips, direct actions, loading, loan link measurement, expansion and Back. Device touch, keyboard and TalkBack pending.",
+    "area": "accounts",
+    "digest": "7d7703f7229e1d3233a996e5a5009f9a211abcad1e778a0ce0e07c6caf7c9d66"
   }
 }

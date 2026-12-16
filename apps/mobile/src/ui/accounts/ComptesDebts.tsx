@@ -206,11 +206,9 @@ function Trial({ row }: { row: Debt }) {
 }
 
 const styles = StyleSheet.create({
-  list: { gap: space[2] },
+  list: { marginVertical: -size.spendingBarGap / 2 },
   panel: {
     gap: space[2],
-    paddingHorizontal: space[3],
-    paddingVertical: space[3],
   },
   words: { ...textStyle("bodyMedium"), fontSize: 15, lineHeight: 22 },
   actions: {
