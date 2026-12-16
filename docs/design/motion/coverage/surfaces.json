@@ -1594,15 +1594,17 @@
   "apps/web/src/app/globals.css": {
     "decision": "reuse",
     "ids": [
-      "controls.button.cancel",
+      "recovery.skeleton.open-tes-12-mots",
+      "controls.arrival.open-a-new-destination",
       "controls.button.press",
-      "controls.pending.submit-a-slow-request",
-      "controls.disabled.try-an-unavailable-action"
+      "controls.button.cancel",
+      "controls.disabled.try-an-unavailable-action",
+      "controls.pending.submit-a-slow-request"
     ],
-    "reason": "Share pending slot styles and read generated clock values. Keep live announcements and stationary targets.",
-    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
+    "reason": "Keep press, hit area and loading behavior. Restrict the opacity exception to the live recovery action row. Preserve all other screen arrivals.",
+    "evidence": "Recovery contrast failed in the full run. Eight focused Playwright cases passed after scoping the action arrival, including both motion settings and Axe.",
     "area": "controls",
-    "digest": "1c50501e810288d1715ac99ac1ab289e2b03bcc1258dd54ae52801e8c79046c8",
+    "digest": "eb3952656a14d7188e672140b4573c66a6c6951833ee668504d5efb31658bba8",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -1757,9 +1759,17 @@
     "baseline": true
   },
   "apps/web/src/keys/phrase.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "recovery.skeleton.open-tes-12-mots",
+      "recovery.next.cest-note",
+      "recovery.download.imprimer-le-kit-de-recuperation",
+      "controls.arrival.open-a-new-destination"
+    ],
+    "reason": "Keep recovery actions at full contrast while the grid arrives. Preserve the existing rise only for full motion, with no delay to actions or focus.",
+    "evidence": "Recovery Axe failure at 2.85 to 1 in the full run. Focused production build passed all eight cases, including Axe, both arrival settings, heading focus and setup navigation.",
     "area": "recovery",
-    "digest": "0100e550ce5122fd190d1b1e05c6e0a38271fa4e421efc05d63074f8fdecb214",
-    "baseline": true
+    "digest": "8bbdaf74d9ffe795785e82f5b22c4540d43fe767eef088efd348bcd39876dd47"
   },
   "apps/web/src/keys/qr-code.tsx": {
     "area": "devices",
