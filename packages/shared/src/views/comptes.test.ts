@@ -267,3 +267,40 @@ it("previews real Home selection for the star, including a card with no row and 
   });
   expect(fallback.detail).toMatchObject({ visibility: null });
 });
+
+it("provides Home’s row icons and pot levels without Home’s second figure or pot limit", () => {
+  const home = homeBundle(state, { today: W.today });
+  if (home.kind !== "month") throw Error("missing Home");
+  const objects = homeObjects(state, home, 50785);
+  const view = comptesRead(state, W.today);
+  expect(view.line?.axis).toEqual({
+    start: "1er déc.",
+    today: "aujourd’hui",
+    end: "4 janv.",
+    planned: "1 253,60 €",
+  });
+  const rows = [view.everyday.lead, ...view.everyday.others];
+  for (const row of objects.accounts?.rows ?? []) {
+    expect(rows.find((r) => r?.id === row.id)).toMatchObject({
+      name: row.name,
+      icon: row.icon,
+      today: row.today,
+      planned: null,
+      until: null,
+    });
+  }
+  for (const tile of objects.pots?.pots ?? []) {
+    const pot = view.savings.accounts
+      .flatMap((a) => a.pots)
+      .find((p) => p.id === tile.id);
+    expect(pot?.tile).toMatchObject({
+      color: tile.color,
+      icon: tile.icon,
+      level: tile.level,
+      amount: tile.amount,
+      goal: pot?.fact,
+      spoken: pot?.spoken,
+    });
+    expect(pot?.tile).not.toHaveProperty("laterLevel");
+  }
+});

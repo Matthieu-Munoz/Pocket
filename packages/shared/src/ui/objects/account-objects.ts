@@ -50,6 +50,21 @@ export type PocketAccountRow = {
   spoken: string;
 };
 
+/** The shared first amount and icon, with no second figure on Comptes. */
+export function todayAccountRow(
+  a: Pick<ObjectAccount, "id" | "kind" | "name" | "balance">,
+): PocketAccountRow {
+  return {
+    id: a.id,
+    name: a.name,
+    icon: LOOK[a.kind].icon,
+    today: exact(a.balance),
+    planned: null,
+    until: null,
+    spoken: `${a.name}, ${spokenMoney(a.balance)}`,
+  };
+}
+
 export type LevelCardView = {
   id: Id;
   name: string;
@@ -117,10 +132,7 @@ export function accountObjects(input: {
   return {
     mainId: main.id,
     rows: rows.map((a) => ({
-      id: a.id,
-      name: a.name,
-      icon: LOOK[a.kind].icon,
-      today: exact(a.balance),
+      ...todayAccountRow(a),
       planned: exact(a.planned),
       until: ownEnd(a, monthEnd),
       spoken: `${a.name}, ${spokenMoney(a.balance)} aujourd’hui, ${spokenPlanned(a)}`,

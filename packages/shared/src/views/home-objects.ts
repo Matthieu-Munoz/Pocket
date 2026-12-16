@@ -1,7 +1,6 @@
 // Home's objects (docs/design/components/pocket-objects.md) from the local
 // state: what `ui/objects` draws, gathered once for both apps. Pure.
 
-import type { GroupColor } from "../domain/groups";
 import type { Cents, Id } from "../domain/primitives";
 import { accountsLeft } from "../engine/account-left";
 import { accountPath } from "../engine/account-path";
@@ -24,6 +23,7 @@ import {
   type FigureView,
   figureView,
   type ObjectAccount,
+  potColor,
   potsView,
   type SlipFacts,
   type SpendingBarsInput,
@@ -237,12 +237,4 @@ function potsOf(home: HomeMonth, input: MonthInput) {
       goal: potTargetPace(pot, input, home.today).targetAmount,
     })),
   );
-}
-
-/** The group of the line that fills the pot, as on Comptes. */
-function potColor(id: Id, { lines, groups }: HomeMonth): GroupColor {
-  const line = lines.find(
-    (l) => l.kind === "savings" && l.potId === id && l.archivedAt === null,
-  );
-  return groups.find((g) => g.id === line?.groupId)?.color ?? "mimosa";
 }

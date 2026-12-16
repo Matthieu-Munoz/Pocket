@@ -15,7 +15,10 @@ import { formatDayMonth } from "../../format/dates";
 import { formatMoney, spokenMoney } from "../../format/money";
 import type { AccountsBundle } from "../../views/accounts";
 import { ACCOUNTS_COPY, comptesBadge } from "../accounts";
-import { homeAccountSelection } from "../objects/account-objects";
+import {
+  homeAccountSelection,
+  todayAccountRow,
+} from "../objects/account-objects";
 import {
   checkedDate,
   datedHistory,
@@ -70,14 +73,14 @@ function total(amount: Cents) {
   return { amount, text: formatMoney(amount), spoken: spokenMoney(amount) };
 }
 
-function accountRow({ id, kind, name, balance }: AccountWithBalance) {
+function accountRow(account: AccountWithBalance) {
+  const row = todayAccountRow(account);
   return {
-    id,
-    kind,
-    name,
-    balance,
-    amount: formatMoney(balance, { centsMode: "always" }),
-    spoken: `${name}, ${spokenMoney(balance)}. Ouvrir le compte`,
+    ...row,
+    kind: account.kind,
+    balance: account.balance,
+    amount: row.today,
+    spoken: `${row.spoken}. Ouvrir le compte`,
   };
 }
 
@@ -97,6 +100,16 @@ function overviewLine(
   );
   return {
     ...timeline,
+    axis: {
+      start:
+        timeline.todayIndex > 0 && timeline.points[0]
+          ? formatDayMonth(timeline.points[0].day)
+          : null,
+      today: "aujourd’hui",
+      end:
+        timeline.end.day === b.today ? null : formatDayMonth(timeline.end.day),
+      planned: formatMoney(timeline.end.balance, { centsMode: "always" }),
+    },
     label: `${account.name}, jour par jour`,
     readings: timeline.points.map((p) => dayReading(p, b.today)),
   };

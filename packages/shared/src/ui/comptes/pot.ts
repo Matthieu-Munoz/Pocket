@@ -10,6 +10,7 @@ import { type PotPlan, potPlan } from "../../engine/comptes-pot";
 import type { MonthInput, PotWithBalance } from "../../engine/types";
 import { formatMonth, monthName } from "../../format/dates";
 import { formatMoney, spokenMoney } from "../../format/money";
+import { filledPocket, pocketLevel, potColor } from "../objects/pots";
 import { withDe } from "../schedule";
 
 function when(month: MonthKey, current: MonthKey) {
@@ -116,11 +117,19 @@ export function potView(
   const { targetAmount: target, targetMonth, fromBill } = plan.pace;
   const { balance, owedBack, id, accountId, name, icon } = pot;
   const { reached } = plan;
-  const fill = (amount: Cents) =>
-    amount <= 0 ? 0 : target === null ? 1 : Math.min(1, amount / target);
-  const level = fill(balance);
+  const pocket = filledPocket({
+    id,
+    name,
+    icon,
+    color: potColor(id, input),
+    balance,
+    goal: target,
+  });
+  const level = pocket.level;
   const projected =
-    plan.result?.kind === "projected" ? fill(plan.result.amount) : null;
+    plan.result?.kind === "projected"
+      ? pocketLevel(plan.result.amount, target)
+      : null;
   const laterLevel =
     target !== null && projected !== null && projected > level
       ? projected
@@ -130,18 +139,13 @@ export function potView(
     (sum, line) => (line.frequency === "monthly" ? sum + line.amount : sum),
     0,
   );
-  const fact = reached
-    ? "objectif atteint"
-    : (goal ??
-      (monthly > 0
-        ? `${formatMoney(monthly, { sign: "ledger" })} par mois`
-        : "sans objectif"));
-  const spokenFact =
-    target !== null && !reached
-      ? ` sur ${spokenMoney(target)}`
-      : target === null && monthly > 0
-        ? `, ${spokenMoney(monthly, { sign: "ledger" })} par mois`
-        : `, ${fact}`;
+  const monthlyFact = target === null && monthly > 0;
+  const fact = monthlyFact
+    ? `${formatMoney(monthly, { sign: "ledger" })} par mois`
+    : pocket.goal;
+  const spoken = monthlyFact
+    ? `Poche ${name}, ${spokenMoney(balance)}, ${spokenMoney(monthly, { sign: "ledger" })} par mois`
+    : `Poche ${pocket.spoken}`;
   const billName =
     fromBill === null ? null : input.lines.find((l) => l.id === fromBill)?.name;
   const bill = (money: Money) =>
@@ -156,13 +160,14 @@ export function potView(
     accountId,
     name,
     icon,
-    balance: formatMoney(balance),
+    balance: pocket.amount,
+    tile: { ...pocket, goal: fact, spoken },
     goal,
     fact,
     level,
     laterLevel,
     reached,
-    spoken: `Poche ${name}, ${spokenMoney(balance)}${spokenFact}`,
+    spoken,
     owed: owedBack > 0 ? `dont ${formatMoney(owedBack)} à reprendre` : null,
     owedSpoken:
       owedBack > 0 ? `dont ${spokenMoney(owedBack)} à reprendre` : null,

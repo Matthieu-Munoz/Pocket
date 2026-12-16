@@ -1,7 +1,9 @@
 // The pots as small pockets, filled up to their goal
 // (docs/design/components/pocket-objects.md § Filled pocket).
+
 import type { GroupColor } from "../../domain/groups";
 import type { Cents, Id } from "../../domain/primitives";
+import type { MonthInput } from "../../engine/types";
 import { formatMoney, spokenMoney } from "../../format/money";
 
 export type ObjectPot = {
@@ -43,7 +45,21 @@ export function potsView(pots: readonly ObjectPot[]): {
   };
 }
 
-function filledPocket(pot: ObjectPot): FilledPocketView {
+export function potColor(
+  id: Id,
+  { lines, groups }: Pick<MonthInput, "groups" | "lines">,
+): GroupColor {
+  const line = lines.find(
+    (l) => l.kind === "savings" && l.potId === id && l.archivedAt === null,
+  );
+  return groups.find((g) => g.id === line?.groupId)?.color ?? "mimosa";
+}
+
+export function pocketLevel(balance: Cents, goal: Cents | null) {
+  return balance <= 0 ? 0 : goal === null ? 1 : Math.min(1, balance / goal);
+}
+
+export function filledPocket(pot: ObjectPot): FilledPocketView {
   const { id, name, icon, color, balance, goal } = pot;
   const reached = goal !== null && balance >= goal;
   const words =
@@ -59,7 +75,7 @@ function filledPocket(pot: ObjectPot): FilledPocketView {
     color,
     amount: formatMoney(balance),
     goal: words,
-    level: balance <= 0 ? 0 : goal === null ? 1 : Math.min(1, balance / goal),
+    level: pocketLevel(balance, goal),
     spoken: `${name}, ${spokenMoney(balance)}${
       goal === null || reached ? `, ${words}` : ` sur ${spokenMoney(goal)}`
     }`,
