@@ -833,3 +833,36 @@ async function expectPlanUsable(page: Page) {
   await button.click({ timeout: 5_000 });
   await expect(page.getByLabel("Nom", { exact: true })).toBeVisible();
 }
+
+for (const reduced of [false, true])
+  test(`rapid correction keeps the latest amount visible and focused, reduced motion ${reduced}`, async ({
+    app: page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 840 });
+    await page.emulateMedia({
+      reducedMotion: reduced ? "reduce" : "no-preference",
+      colorScheme: reduced ? "dark" : "light",
+    });
+    const dialog = await openAdd(page);
+    const field = dialog.getByRole("textbox", { name: /^Montant/ });
+
+    await page.keyboard.type("4,20");
+    await expect(field).toHaveValue("4,20");
+    await page.keyboard.press("Backspace");
+    await expect(field).toHaveValue("4,2");
+    await page.keyboard.type("5");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type("0");
+    await expect(field).toHaveValue("4,20");
+    await expect(field).toBeFocused();
+    await expect
+      .poll(() =>
+        field.evaluate((n) => getComputedStyle(n).webkitTextFillColor),
+      )
+      .not.toBe("rgba(0, 0, 0, 0)");
+    await expect(dialog.locator("[inert][aria-hidden=true]")).toHaveCount(0);
+
+    await page.keyboard.press("Tab");
+    await expect(search(dialog)).toBeFocused();
+    await expect(field).toHaveValue("4,20");
+  });

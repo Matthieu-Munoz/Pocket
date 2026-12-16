@@ -1866,10 +1866,10 @@
       "accounts.ink.cest-fait",
       "accounts.remove.ignorer-and-undo-a-transfer"
     ],
-    "reason": "Keep the inert row while saving, commit ink after success and clear the token-timed hold on undo. Keep actions and live data independent of presentation.",
-    "evidence": "346 Android and 192 web account and Home tests passed, with one Android skip. All 17 Accounts and first-load Playwright tests passed. Typechecks passed. Physical haptic and TalkBack review remain.",
+    "reason": "Keep the committed row visible for the full quiet fade and clear it immediately on Undo. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "accounts",
-    "digest": "99be2f01593475b887eac481bcce8d81bcc2025bfd4d6001b3e3d4e2d29134f7"
+    "digest": "f49bd5c219081ad78cc23b455d47041df4d0ca687a934e90d82d8d79af2969ac"
   },
   "apps/web/src/ui/accounts/star-button.tsx": {
     "decision": "reuse",
@@ -2079,18 +2079,18 @@
       "check-in.finish.terminer-the-weekly-review",
       "controls.retry.retry-a-failed-request"
     ],
-    "reason": "Keep the assignment undo window and read the row collapse duration when it starts.",
-    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
+    "reason": "Keep the assignment undo window and read the row collapse duration when it starts. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "check-in",
-    "digest": "c251410dc002098d9a5d707416fbbd07a87072ce4e9524d068d76034730bc136"
+    "digest": "bcbef8b466fa09c73cd3bc8c90c4921db2901d628707dfff233db389bccec006"
   },
   "apps/web/src/ui/close/close-loading.tsx": {
     "decision": "reuse",
     "ids": ["close.loading"],
-    "reason": "Read the large loader period from the same generated token as the CSS spin. Preserve the reduced static shape.",
-    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
+    "reason": "Read the large loader period from the same generated token as the CSS spin. Preserve the reduced static shape. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "close",
-    "digest": "7a22f7357e413a7b3873ab920f33d1f4e6bdfc4a726cfc3a05528b78f0b36929",
+    "digest": "5025118945ad1a10b76eab0469873617665e0cbaec0ab4ace59cd5af845e50cc",
     "legacy": ["animation-delay:2s"]
   },
   "apps/web/src/ui/close/close-screen.tsx": {
@@ -2475,10 +2475,10 @@
       "controls.pending.submit-a-slow-request",
       "controls.disabled.try-an-unavailable-action"
     ],
-    "reason": "Share pending slot styles and read generated clock values. Keep live announcements and stationary targets.",
-    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
+    "reason": "Share pending slot styles and read generated clock values. Keep live announcements and stationary targets. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "controls",
-    "digest": "74a571a9d1f2b6984a74630e2ad39c97e90111eaddb7b85f8a50d97b9d605123"
+    "digest": "ff1b1445c3420f3b772ccec667b2bbd7f65b58c5a1ead961fd8fdfccbaa06315"
   },
   "apps/web/src/ui/system/checkbox.tsx": {
     "area": "controls",
@@ -2576,12 +2576,12 @@
     "baseline": true
   },
   "apps/web/src/ui/system/row-fades.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": ["sync.quiet.receive-an-automatic-date-or-list-change"],
-    "reason": "Retire an inert outgoing copy when its row returns, scope changes or the parent unmounts. Retain the passive fade.",
-    "evidence": "333 focused Activity and gesture tests passed. A second contact in a move batch failed before the fix. Emulator baseline gesture run retained records, clock and selected screen.",
-    "area": "controls",
-    "digest": "5661c128d3d3aed3cacd36cbb2d73f6f92e845123a7ed1472a92ca7742e3d9d7"
+    "reason": "Keep incoming and outgoing remote rows on the standard opacity curve with no travel. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
+    "area": "sync",
+    "digest": "d2c3805f25f1e03159dd53510b3358cdf4e5f9f14fc4fdda206be8fa790aaf29"
   },
   "apps/web/src/ui/system/screen-arrival-logic.ts": {
     "area": "controls",
@@ -2624,10 +2624,10 @@
   "apps/web/src/ui/system/snackbar.tsx": {
     "decision": "reuse",
     "ids": ["controls.snack.undo-a-recent-change"],
-    "reason": "Keep the snackbar lifetime, queue, focus pause and exit clock. Consume the generated CSS exit duration.",
-    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
+    "reason": "Keep the snackbar lifetime, queue, focus pause and exit clock. Consume the generated CSS exit duration. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "controls",
-    "digest": "12f63596ee1bd43c6556da03c16e308569e980427140b6c98e628bbeb17ecea2"
+    "digest": "1e491354932f6a8b864fb5992bf488782b28204a1cbb25670fe59c4143bfa51a"
   },
   "apps/web/src/ui/system/switch.tsx": {
     "decision": "extend",
@@ -2732,17 +2732,25 @@
       "reports.month.change-the-breakdown-month",
       "reports.segment.switch-between-six-and-twelve-months"
     ],
-    "reason": "Read chart timing and stagger from generated CSS. Preserve the measured start, plan boundary and reduced cancellation.",
-    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
+    "reason": "Read chart timing and stagger from generated CSS. Preserve the measured start, plan boundary and reduced cancellation. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "reports",
-    "digest": "d23459ce59a2fc745964d4179c4c90853051d3d6db798e48b5081f500d052e7e"
+    "digest": "d6be7a7a44d3f003b5197134a661b868924fc71013ef65feb3260c3b0049a142"
   },
   "apps/web/src/ui/system/web-motion.ts": {
     "decision": "reuse",
     "ids": ["controls.result.update"],
-    "reason": "Read generated CSS curves once for WAAPI. Keep the existing in-place fade without bundling the native theme.",
-    "evidence": "First-load regression reproduced then all eight production JavaScript budgets passed. 544 web and 47 token tests passed. Chromium validated fixed width and edge activation with normal and reduced motion. Complete visual review pending.",
+    "reason": "Read generated CSS curves once for WAAPI. Keep the existing in-place fade without bundling the native theme. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
     "area": "controls",
-    "digest": "cf587123597fc1bc322c1985b622bd0a483c9741b6581b91ae95ffbe5c6f37db"
+    "digest": "f88cac55088919690ea3eaacd6747aa873f8597cc7a205795eafdf6a160534a4"
+  },
+  "apps/web/src/ui/system/motion-clock.ts": {
+    "decision": "reuse",
+    "ids": ["controls.result.update"],
+    "reason": "Read generated CSS curves once for WAAPI. Keep the existing in-place fade without bundling the native theme. Convert CSS seconds and milliseconds to JS milliseconds.",
+    "evidence": "Measured the production chart at 140.193 ms before the fix. Five unit cases and 12 production Chromium tests passed, including a 333 ms final bar, no reduced arrival, rapid draft reversal and all eight route budgets. Spoken review pending.",
+    "area": "controls",
+    "digest": "bf3d9231d49986bd255557c9c45eae398949b3e020842cc1a590faa629860bd8"
   }
 }

@@ -17,8 +17,8 @@ import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { MoneyField } from "@/ui/system/money-field";
+import { clockValue } from "@/ui/system/motion-clock";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { clockValue } from "@/ui/system/web-motion";
 import type { PendingAvatar, PendingItem, PendingLook } from "./accounts-view";
 import { AccountAvatar, PotAvatar } from "./parts";
 

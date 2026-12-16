@@ -1,3 +1,5 @@
+import { clockValue } from "./motion-clock";
+
 // Use the browser's generated tokens without shipping a second copy of
 // the curves in route JS. Scheme changes leave the timings unchanged.
 const values: Record<string, string> = {};
@@ -6,9 +8,6 @@ function token(key: string) {
     .getPropertyValue(key)
     .trim();
   return values[key];
-}
-export function clockValue(key: string) {
-  return typeof document === "undefined" ? 0 : Number.parseFloat(token(key));
 }
 export function webSpring(
   name:

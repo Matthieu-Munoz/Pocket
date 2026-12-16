@@ -53,9 +53,9 @@ import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
 import { MoneyField } from "@/ui/system/money-field";
+import { clockValue } from "@/ui/system/motion-clock";
 import { nextIndex } from "@/ui/system/segmented-logic";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { clockValue } from "@/ui/system/web-motion";
 import { CheckInLoading } from "./checkin-loading";
 import {
   type AssignedPhase,

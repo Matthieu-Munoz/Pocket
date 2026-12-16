@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { clockValue } from "@/ui/system/web-motion";
+import { clockValue } from "@/ui/system/motion-clock";
 import { CLOSE_TEXT } from "./close-copy";
 
 // All silhouettes share the same vertices so the browser can interpolate

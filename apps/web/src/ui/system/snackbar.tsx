@@ -11,7 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { clockValue } from "@/ui/system/web-motion";
+import { clockValue } from "@/ui/system/motion-clock";
 import {
   type SnackbarAction,
   SnackbarClock,

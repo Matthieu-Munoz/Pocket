@@ -7,6 +7,7 @@ import { useOnline } from "@/ui/pocket/use-online";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 import type { IconName } from "./icon-names";
+import { clockValue } from "./motion-clock";
 import { pressClasses } from "./press";
 import { usePressKey } from "./press-key";
 import { ButtonProgress } from "./progress";
@@ -241,11 +242,7 @@ export function Button({
             },
             {
               pseudoElement: "::after",
-              duration: Number.parseFloat(
-                getComputedStyle(face).getPropertyValue(
-                  "--duration-effects-default",
-                ),
-              ),
+              duration: clockValue("--duration-effects-default"),
             },
           );
         }

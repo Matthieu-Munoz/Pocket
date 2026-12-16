@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
+import { clockValue } from "@/ui/system/motion-clock";
 import { cameBack } from "@/ui/system/screen-arrival-logic";
-import { clockValue, webSpring } from "@/ui/system/web-motion";
+import { webSpring } from "@/ui/system/web-motion";
 import type { ReportsPage } from "./reports-view";
 
 type Selection = Pick<ReportsPage, "month" | "groupsMonth" | "range">;
@@ -127,17 +128,14 @@ export function useReportMotion(page: ReportsPage | null) {
       };
     };
     const { duration, easing } = webSpring("standard-spatial-default");
+    const last = clockValue("--stagger-cap") - 1;
+    const step = change === "enter" ? clockValue("--stagger-list") : 0;
     for (const { node, from, to, visible } of updates) {
       plays.get(node)?.cancel();
       plays.delete(node);
       // Static plan marks appear at their value. Only real amounts grow.
       if (!visible || (!from && node.dataset.bar === "")) continue;
-      const index = Math.min(
-        Number(node.dataset.bar),
-        clockValue("--stagger-cap") - 1,
-      );
-      const delay =
-        change === "enter" ? index * clockValue("--stagger-list") : 0;
+      const delay = Math.min(Number(node.dataset.bar), last) * step;
       track(
         node,
         node.animate([frame(to, from), frame(to, to)], {
