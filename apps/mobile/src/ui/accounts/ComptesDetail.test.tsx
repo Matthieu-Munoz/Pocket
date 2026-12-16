@@ -1,10 +1,12 @@
 import {
   ACCOUNTS_COPY,
+  type AccountCorrectResponse,
   type CommandInput,
   type ComptesPot,
   type LocalState,
   newId,
   runCommand,
+  spokenMoney,
 } from "@pocket/shared";
 import {
   exampleWorld as W,
@@ -16,10 +18,13 @@ import {
   stateFromRecords,
   stateFromWorld,
 } from "@pocket/shared/fixtures/state-from-world";
+import { motion } from "@pocket/tokens";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import AccountRoute from "@/app/accounts/[id]/index";
 import { type Live, live, mount } from "@/test/live-render";
+import { device, flatten } from "@/test/native-host";
+import { drawn, motionOff } from "../objects/testing";
 import type { AccountSheetRequest } from "./AccountSheet";
 import { ComptesDetail } from "./ComptesDetail";
 
@@ -39,6 +44,8 @@ type Control = {
   message?: string;
   children?: ReactNode;
   request?: AccountSheetRequest;
+  onClose: () => void;
+  onCorrected: (result: AccountCorrectResponse) => void;
   checked?: boolean;
 };
 const ui = vi.hoisted(() => {
@@ -63,8 +70,25 @@ const ui = vi.hoisted(() => {
     focused: true,
     onBack: null as (() => boolean) | null,
     say: vi.fn(),
+    roll: vi.fn(),
     state: null as LocalState | null,
     pot: null as ComptesPot | null,
+  };
+});
+vi.mock("react-native-reanimated", () =>
+  import("../objects/testing").then((m) => m.reanimated()),
+);
+vi.mock("../system/useReducedMotion", () => ({
+  useReducedMotion: () => motionOff.current,
+}));
+vi.mock("../objects/Odometer", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../objects/Odometer")>();
+  return {
+    ...real,
+    Odometer: (props: Parameters<typeof real.Odometer>[0]) => {
+      ui.roll(props);
+      return <real.Odometer {...props} />;
+    },
   };
 });
 vi.mock("react-native", async () => ({
@@ -180,6 +204,9 @@ function write(cmd: CommandInput) {
 let view: Live | undefined;
 beforeEach(() => {
   vi.clearAllMocks();
+  drawn.length = 0;
+  motionOff.current = false;
+  device.fontScale = 1;
   ui.controls.clear();
   ui.pot = null;
   ui.focused = true;
@@ -651,4 +678,114 @@ it("reads the exact over-balance and offers no allocation when funds run short",
   view = await mount(<ComptesDetail kind="account" id={bank} />);
   const notice = control(ACCOUNTS_COPY.potsOverSpoken(2000));
   expect(notice.onPress).toBeUndefined();
+});
+
+async function correct(balance: number, stale = false) {
+  view = await mount(<ComptesDetail kind="account" id={main} />);
+  expect(ui.roll).not.toHaveBeenCalled();
+  expect(ui.say).not.toHaveBeenCalled();
+  await live(() => press("Corriger le solde"));
+  const result = runCommand<"account.correct">(
+    required(ui.state),
+    { type: "account.correct", id: main, body: { balance } },
+    ctx,
+  );
+  if ("error" in result) throw Error(result.message);
+  const transaction = required(result.result.transaction);
+  ui.state = stateFromWorld({
+    ...W,
+    transactions: [...W.transactions, transaction],
+  });
+  await view.rerender(<ComptesDetail kind="account" id={main} />);
+  // The write reached readers before the native close. No travel or speech yet.
+  expect(ui.roll).not.toHaveBeenCalled();
+  expect(ui.say).not.toHaveBeenCalled();
+  await live(() => {
+    const sheet = control("sheet");
+    sheet.onCorrected(
+      stale
+        ? { ...result.result, transaction: { ...transaction, id: newId() } }
+        : result.result,
+    );
+    sheet.onClose();
+  });
+}
+
+it("rolls the live adjustment once after close, then quiets a remote interruption without replaying it", async () => {
+  await correct(138219);
+  expect(ui.roll).toHaveBeenCalledWith(
+    expect.objectContaining({
+      from: "1 482,35 €",
+      to: "1 382,19 €",
+      euroLength: 5,
+      euroStyle: expect.objectContaining({
+        fontSize: 48,
+        fontFamily: "PocketHero-SemiBold",
+      }),
+      centsStyle: expect.objectContaining({ fontSize: 26 }),
+    }),
+  );
+  expect(ui.say).toHaveBeenCalledExactlyOnceWith(spokenMoney(138219));
+  ui.roll.mockClear();
+  ui.say.mockClear();
+  drawn.length = 0;
+  ui.state = stateFromWorld(W);
+  await view?.rerender(<ComptesDetail kind="account" id={main} />);
+  expect(ui.roll).not.toHaveBeenCalled();
+  expect(
+    drawn.some((d) => d.type === "Animated.View" && d.props.entering),
+  ).toBe(true);
+  expect(ui.say).toHaveBeenCalledExactlyOnceWith(spokenMoney(148235));
+  await view?.rerender(<ComptesDetail kind="account" id={main} />);
+  expect(ui.say).toHaveBeenCalledOnce();
+});
+
+it.each(["stale", "crossing zero", "large text", "reduced", "off screen"])(
+  "keeps the exact figure without wheels for %s",
+  async (reason) => {
+    motionOff.current = reason === "reduced";
+    ui.focused = reason !== "off screen";
+    device.fontScale = reason === "large text" ? 2 : 1;
+    await correct(
+      reason === "crossing zero" ? -100 : 12400,
+      reason === "stale",
+    );
+    expect(ui.roll).not.toHaveBeenCalled();
+    if (reason === "off screen" || reason === "reduced")
+      expect(
+        drawn.some((d) => d.type === "Animated.View" && d.props.entering),
+      ).toBe(false);
+    if (reason === "off screen") expect(ui.say).not.toHaveBeenCalled();
+  },
+);
+
+it("stops immediately when motion is reduced and does not replay", async () => {
+  vi.useFakeTimers();
+  await correct(125500);
+  expect(ui.roll).toHaveBeenCalled();
+  ui.roll.mockClear();
+  motionOff.current = true;
+  await view?.rerender(<ComptesDetail kind="account" id={main} />);
+  motionOff.current = false;
+  await view?.rerender(<ComptesDetail kind="account" id={main} />);
+  await live(() => vi.runOnlyPendingTimers());
+  expect(ui.roll).not.toHaveBeenCalled();
+  expect(ui.say).toHaveBeenCalledOnce();
+});
+
+it("uncovers the exact static text by the end of the balance budget", async () => {
+  vi.useFakeTimers();
+  await correct(150000);
+  const hidden = () =>
+    flatten(
+      drawn.findLast(
+        ({ type, props }) =>
+          type === "Animated.View" &&
+          props.importantForAccessibility === "no-hide-descendants",
+      )?.props.style,
+    ).opacity;
+  expect(hidden()).toBe(0);
+  await live(() => vi.advanceTimersByTime(motion.budget.balance));
+  expect(hidden()).toBeUndefined();
+  expect(ui.say).toHaveBeenCalledExactlyOnceWith(spokenMoney(150000));
 });

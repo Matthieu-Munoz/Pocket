@@ -14,7 +14,10 @@
   },
   {
     "id": "home.balance.local",
-    "owners": { "web": "apps/web/src/ui/accounts/account-balance.tsx" },
+    "owners": {
+      "web": "apps/web/src/ui/accounts/account-balance.tsx",
+      "android": "apps/mobile/src/ui/accounts/AccountBalance.tsx"
+    },
     "preview": "balance",
     "action": "Log a new expense from Home",
     "outcome": "Available funds and the remaining plan both update. Only a changed forecast rolls.",

@@ -1,17 +1,20 @@
 import {
   COMPTES_COPY as copy,
   MINUS,
+  NARROW_NBSP,
+  NBSP,
   parseMoney,
   spokenMoney,
 } from "@pocket/shared";
 import { corner, size, space, type as typography } from "@pocket/tokens";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { ADD_COPY } from "../add/copy";
 import { typedAmountText } from "../add/keypad-input";
 import { createSettler, SETTLE_MS } from "../pocket/result-strip";
 import { Icon } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
+import { sheetWidth } from "../system/keyboard";
 import { PressBase } from "../system/PressBase";
 import { useTheme } from "../theme";
 import type { SheetKey } from "./account-sheet-model";
@@ -20,6 +23,19 @@ type Controls = {
   onKey: (key: SheetKey) => void;
   disabled: boolean;
 };
+
+// PocketHero-SemiBold with tabular digits, rounded up in em. Minus, €
+// and every digit share one advance. Leave space for Android pixel rounding.
+function amountEm(figure: string) {
+  let em = 0;
+  for (const glyph of figure) {
+    if (glyph === NARROW_NBSP) em += 0.12;
+    else if (glyph === NBSP) em += 0.22;
+    else if (glyph === ",") em += 0.38;
+    else em += 0.75;
+  }
+  return em;
+}
 
 export function AccountSheetAmount({
   text,
@@ -39,9 +55,26 @@ export function AccountSheetAmount({
     speech.push(spoken);
     return speech.cancel;
   }, [spoken]);
-  const number = typedAmountText(text.replace(/^-/, ""));
+  const { width, fontScale } = useWindowDimensions();
+  const figure =
+    (text.startsWith("-") ? MINUS : "") +
+    typedAmountText(text.replace(/^-/, ""));
   const scale =
     text.length > 6 ? typography.amount.balanceNarrow : typography.amount.entry;
+  // Give up the sign button's matching spacer first. Only the space left
+  // caps native font scaling, so a short entry can still grow with the user.
+  const signWidth = signed ? size.touchTarget : 0;
+  const room = sheetWidth(width) - 2 * space[4] - signWidth - space[2];
+  const em = amountEm(figure);
+  const marginEnd = Math.max(
+    0,
+    Math.min(signWidth, room - Math.ceil(em * scale.fontSize * fontScale)),
+  );
+  const limit = Math.max(
+    typography.amount.title.fontSize,
+    Math.floor((room - marginEnd) / em),
+  );
+  const fontSize = Math.min(scale.fontSize, limit);
   return (
     <View style={styles.figureRow}>
       {signed ? (
@@ -56,24 +89,24 @@ export function AccountSheetAmount({
         accessible
         accessibilityLabel={label}
         accessibilityLiveRegion="polite"
-        style={styles.label}
+        style={[styles.label, { marginEnd }]}
       >
         <Text
           importantForAccessibility="no"
+          maxFontSizeMultiplier={limit / fontSize}
           style={[
             styles.amount,
             {
               color: text ? pocket.ink : pocket.pencil,
-              fontSize: scale.fontSize,
-              lineHeight: scale.lineHeight,
+              fontSize,
+              // Keep the sheet stable while the user is typing quickly.
+              lineHeight: typography.amount.entry.lineHeight,
             },
           ]}
         >
-          {text.startsWith("-") ? MINUS : ""}
-          {number}
+          {figure}
         </Text>
       </View>
-      {signed ? <View style={styles.spacer} /> : null}
     </View>
   );
 }
@@ -138,7 +171,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontVariant: ["tabular-nums"],
   },
-  spacer: { width: size.touchTarget },
   pad: { gap: space[2] },
   row: { flexDirection: "row", gap: space[2] },
   key: { flex: 1 },

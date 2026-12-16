@@ -1,4 +1,5 @@
 import {
+  type AccountCorrectResponse,
   COMPTES_COPY as copy,
   correctionSaved,
   type Id,
@@ -47,6 +48,7 @@ type Props = {
   request: AccountSheetRequest;
   onClose: () => void;
   onPendingSaved?: PendingSaved;
+  onCorrected?: (receipt: AccountCorrectResponse) => void;
 };
 
 export function AccountSheet(props: Props) {
@@ -58,7 +60,8 @@ export function AccountSheet(props: Props) {
   return <Editor key={key} {...props} />;
 }
 
-function Editor({ request, onClose, onPendingSaved }: Props) {
+function Editor({ request, onClose, onPendingSaved, onCorrected }: Props) {
+  const correction = useRef<AccountCorrectResponse | null>(null);
   const { colors } = useTheme();
   const snackbar = useSnackbar();
   const { height, fontScale } = useWindowDimensions();
@@ -85,7 +88,11 @@ function Editor({ request, onClose, onPendingSaved }: Props) {
     if (leaving.current) return;
     leaving.current = true;
     setClosing(true);
-    leaveAfterSave.current?.(onClose);
+    leaveAfterSave.current?.(() => {
+      // The detail should settle only after the native sheet has left.
+      if (correction.current?.transaction) onCorrected?.(correction.current);
+      onClose();
+    });
   }
 
   const pending = usePendingTransfer(
@@ -129,6 +136,7 @@ function Editor({ request, onClose, onPendingSaved }: Props) {
         if (!current.command) return null;
         accept(current);
         const result = await runOn<"account.correct">(store, current.command);
+        correction.current = result;
         return correctionSaved(result);
       }
       const choice =
@@ -313,7 +321,24 @@ function Editor({ request, onClose, onPendingSaved }: Props) {
                   />
                 </>
               ) : null}
-              {view.hint ? (
+              {/* A cleared balance has no result. Reserve its lines so the
+                  sheet stays under the user's fingers on the next key. */}
+              {view.kind === "correct" ? (
+                <View
+                  style={{
+                    minHeight:
+                      space[1] +
+                      (stacksAt(fontScale) ? 3 : 2) *
+                        Math.ceil(
+                          textStyle("bodyMedium").lineHeight * fontScale,
+                        ),
+                  }}
+                >
+                  {view.hint ? (
+                    <ResultStrip kind="real" sentence={view.hint} />
+                  ) : null}
+                </View>
+              ) : view.hint ? (
                 <ResultStrip
                   kind={
                     view.kind === "transfer" && view.valid ? "planned" : "real"

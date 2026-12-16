@@ -47,6 +47,7 @@ const ui = vi.hoisted(() => {
   };
   return {
     controls,
+    reservation: vi.fn(),
     words: new Set<string>(),
     spoken: new Set<string>(),
     record,
@@ -55,6 +56,7 @@ const ui = vi.hoisted(() => {
     cue: vi.fn(),
     close: vi.fn(),
     saved: vi.fn(),
+    corrected: vi.fn(),
     state: null as LocalState | null,
     get current() {
       if (!this.state) throw Error("missing fixture");
@@ -66,7 +68,12 @@ vi.mock("react-native", async () => {
   const { reactNative } = await import("@/test/native-host");
   return {
     ...reactNative,
-    View: ({ children, accessibilityLabel }: Props) => {
+    View: ({
+      children,
+      accessibilityLabel,
+      style,
+    }: Props & { style?: { minHeight?: number } }) => {
+      if (style?.minHeight) ui.reservation(style.minHeight, children == null);
       if (accessibilityLabel) ui.spoken.add(accessibilityLabel);
       return children;
     },
@@ -167,6 +174,7 @@ function sheet(request: AccountSheetRequest) {
       request={request}
       onClose={ui.close}
       onPendingSaved={ui.saved}
+      onCorrected={ui.corrected}
     />
   );
 }
@@ -221,6 +229,7 @@ it.each<[AccountSheetRequest, string, string, string]>([
       expect(control("error").message).toBe("Refus");
       expect(ui.close).not.toHaveBeenCalled();
       expect(ui.saved).not.toHaveBeenCalled();
+      expect(ui.corrected).not.toHaveBeenCalled();
       expect(ui.cue).not.toHaveBeenCalledWith("confirm");
       await live(() => control("error").onRetry());
       if (first.body && command !== "transfer.done")
@@ -234,6 +243,18 @@ it.each<[AccountSheetRequest, string, string, string]>([
           action === "Ignorer" ? "ignore" : "done",
         );
       const snackbar = ui.show.mock.calls[0]?.[0];
+      if (request.kind === "correct") {
+        expect(ui.corrected).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            account: expect.objectContaining({ id: main, balance: 200 }),
+            transaction: expect.objectContaining({
+              accountId: main,
+              type: "adjustment",
+              amount: 200 - 148235,
+            }),
+          }),
+        );
+      } else expect(ui.corrected).not.toHaveBeenCalled();
       ui.run.mockResolvedValueOnce({ result: {} });
       await live(() => snackbar.action.onPress());
       expect(ui.run.mock.calls[2]?.[0]).toMatchObject({ type: undo });
@@ -252,6 +273,7 @@ it("checks an unchanged loan and never offers undo for a verification", async ()
     body: { balance: 324000 },
   });
   expect(ui.show.mock.calls[0]?.[0].action).toBeUndefined();
+  expect(ui.corrected).not.toHaveBeenCalled();
   await view.unmount();
 });
 
@@ -635,3 +657,28 @@ it("keeps a transfer slip if its visible amount was superseded", async () => {
   expect(ui.cue).not.toHaveBeenCalled();
   await screen.unmount();
 });
+
+it.each([1, 2])(
+  "keeps space for a correction result when the field is cleared at %i×",
+  async (fontScale) => {
+    const scale = device.fontScale;
+    device.fontScale = fontScale;
+    const app = await mount(sheet({ kind: "correct", id: main }));
+    try {
+      const room = ui.reservation.mock.calls.at(-1)?.[0];
+      expect(room).toBeGreaterThanOrEqual(2 * 20 * fontScale);
+      ui.reservation.mockClear();
+      ui.controls.delete("result");
+      await live(() => press("Effacer"));
+      expect(ui.reservation).toHaveBeenCalledWith(room, true);
+      expect(ui.controls.has("result")).toBe(false);
+      ui.reservation.mockClear();
+      await live(() => press("9"));
+      expect(ui.reservation).toHaveBeenCalledWith(room, false);
+      expect(control("result").sentence).toContain("Ajustement");
+    } finally {
+      device.fontScale = scale;
+      await app.unmount();
+    }
+  },
+);

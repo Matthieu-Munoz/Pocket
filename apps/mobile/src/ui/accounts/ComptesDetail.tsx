@@ -1,4 +1,5 @@
 import {
+  type AccountCorrectResponse,
   type ComptesPot,
   type ComptesView,
   comptesPage,
@@ -7,10 +8,9 @@ import {
   HOME_COPY,
   type Id,
   type LocalState,
-  spokenMoney,
   transferStart,
 } from "@pocket/shared";
-import { size, space, type as typography } from "@pocket/tokens";
+import { size, space } from "@pocket/tokens";
 import { router, useFocusEffect, useIsFocused } from "expo-router";
 import {
   type ReactNode,
@@ -31,12 +31,12 @@ import { FormError } from "../plan/FormError";
 import { ConfirmDialog } from "../plan/PlanDialogs";
 import { retryOpen } from "../plan/pocket-store";
 import { EmptyState } from "../pocket/EmptyState";
-import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { IconButton } from "../system/IconButton";
 import { Screen, ScreenScrollView } from "../system/Screen";
 import { useSnackbar } from "../system/snackbar";
 import { useTheme } from "../theme";
+import { AccountBalance } from "./AccountBalance";
 import { AccountSheet, type AccountSheetRequest } from "./AccountSheet";
 import { useAccountSave } from "./account-sheet-save";
 import { ComptesDetailMenu, type DetailMenuItem } from "./ComptesDetailMenu";
@@ -80,6 +80,9 @@ function Page(props: Props) {
   const detail = page?.view.detail;
   const [menu, setMenu] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [correction, setCorrection] = useState<AccountCorrectResponse | null>(
+    null,
+  );
   const [request, setRequest] = useState<AccountSheetRequest | null>(null);
   const leaving = useRef(false);
   const { pot, step, cancel, latest } = usePotTrial(page);
@@ -229,6 +232,15 @@ function Page(props: Props) {
             {detail.kind === "account" ? (
               <AccountContent
                 detail={detail}
+                balance={
+                  <AccountBalance
+                    account={detail.account}
+                    input={page.input}
+                    focused={focused}
+                    covered={request?.kind === "correct"}
+                    correction={correction}
+                  />
+                }
                 onAllocate={() => setRequest({ kind: "allocate", id })}
                 onCorrect={() => setRequest({ kind: "correct", id })}
                 onTransfer={transfer ? send : undefined}
@@ -288,7 +300,11 @@ function Page(props: Props) {
         />
       ) : null}
       {request ? (
-        <AccountSheet request={request} onClose={() => setRequest(null)} />
+        <AccountSheet
+          request={request}
+          onCorrected={setCorrection}
+          onClose={() => setRequest(null)}
+        />
       ) : null}
     </GestureHandlerRootView>
   );
@@ -296,12 +312,14 @@ function Page(props: Props) {
 
 function AccountContent({
   detail,
+  balance,
   onCorrect,
   onAllocate,
   onTransfer,
   busy,
 }: {
   detail: Account;
+  balance: ReactNode;
   onCorrect: () => void;
   onAllocate: () => void;
   onTransfer: (() => void) | undefined;
@@ -309,19 +327,10 @@ function AccountContent({
 }) {
   const { pocket } = useTheme();
   const { account, checked, savings } = detail;
-  const [euros, cents] = account.amount.split(",");
   return (
     <>
       <View>
-        <Text
-          accessibilityLabel={spokenMoney(account.balance)}
-          style={[styles.figure, { color: pocket.ink }]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-        >
-          {widenSeparators(euros ?? "", styles.figure)}
-          {cents ? <Text style={styles.cents}>{`,${cents}`}</Text> : null}
-        </Text>
+        {balance}
         {checked ? (
           <Text style={[textStyle("bodyMedium"), { color: pocket.pencil }]}>
             {checked}
@@ -394,16 +403,5 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-  },
-  figure: {
-    fontFamily: "PocketHero-SemiBold",
-    fontVariant: ["tabular-nums"],
-    fontSize: typography.amount.balance.fontSize,
-    lineHeight: typography.amount.balance.lineHeight,
-    letterSpacing: typography.amount.balance.letterSpacing,
-  },
-  cents: {
-    fontSize: typography.amount.balanceCents.fontSize,
-    letterSpacing: typography.amount.balanceCents.letterSpacing,
   },
 });

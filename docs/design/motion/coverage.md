@@ -4438,7 +4438,7 @@ Available funds and the remaining plan both update. Only a changed forecast roll
 The in-plan Courses fixture keeps the forecast at 507,85 €. Preserve Undo on Home.
 
 - web — custom · partial · [account-balance.tsx](<../../../apps/web/src/ui/accounts/account-balance.tsx>) · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [hero-card.tsx](<../../../apps/web/src/ui/home/hero-card.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
-- android — custom · partial · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
+- android — custom · partial · [AccountBalance.tsx](<../../../apps/mobile/src/ui/accounts/AccountBalance.tsx>) · [HomeHero.tsx](<../../../apps/mobile/src/ui/home/HomeHero.tsx>) · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Cross-fade the amount. Set swipe and fill to final sizes immediately.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
@@ -5628,7 +5628,7 @@ The affected amount updates in place
 Cross-fade changed figures in place. Background changes never roll digits or replay arrival.
 
 - web — custom · unverified · [account-balance.tsx](<../../../apps/web/src/ui/accounts/account-balance.tsx>) · [month-header.tsx](<../../../apps/web/src/ui/bars/month-header.tsx>) · [money-text.tsx](<../../../apps/web/src/ui/pocket/money-text.tsx>) · [result-strip.tsx](<../../../apps/web/src/ui/pocket/result-strip.tsx>) · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [day-header.tsx](<../../../apps/web/src/ui/activity/day-header.tsx>) · [details.tsx](<../../../apps/web/src/ui/accounts/details.tsx>) · [sync-section.tsx](<../../../apps/web/src/keys/sync-section.tsx>)
-- android — custom · unverified · [useRelayRangeSync.tsx](<../../../apps/mobile/src/ui/sync/useRelayRangeSync.tsx>) · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [ResultStrip.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
+- android — custom · unverified · [AccountBalance.tsx](<../../../apps/mobile/src/ui/accounts/AccountBalance.tsx>) · [useRelayRangeSync.tsx](<../../../apps/mobile/src/ui/sync/useRelayRangeSync.tsx>) · [MoneyText.tsx](<../../../apps/mobile/src/ui/pocket/MoneyText.tsx>) · [ResultStrip.tsx](<../../../apps/mobile/src/ui/pocket/ResultStrip.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [DayHeader.tsx](<../../../apps/mobile/src/ui/activity/DayHeader.tsx>) · [AccountDetails.tsx](<../../../apps/mobile/src/ui/accounts/AccountDetails.tsx>) · [RelaySyncSheet.tsx](<../../../apps/mobile/src/ui/sync/RelaySyncSheet.tsx>)
 - Reduced — Keep the in-place opacity fade only. No arrival or reward.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none

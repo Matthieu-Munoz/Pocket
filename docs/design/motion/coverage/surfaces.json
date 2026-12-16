@@ -2996,9 +2996,9 @@
       "controls.button.cancel"
     ],
     "reason": "Reuse sheets, field selection and computed feedback. Confirm haptics only after save.",
-    "evidence": "42 tests across drawers, sheet and InfoSheet cover large text, failed prefill and sync on retry. Device checks pending.",
+    "evidence": "88 correction, detail and shared digit tests. Android 17 emulator verified the earlier release plus amount and result spacing fixes, 320/360/390 dp at 100% and 200%, and four rapid eight-tap entries after clearing. Device roll and TalkBack pending.",
     "area": "accounts",
-    "digest": "f35b86e1d763eac1328bbde1d6482ef9122a8e9e715b3470baec1c802f4df9e4"
+    "digest": "a67c29af317574f923eeb248e7699468b7d6e0a32fdc0c035987e9719b1d9dd3"
   },
   "apps/mobile/src/ui/accounts/AccountSheetKeys.tsx": {
     "decision": "reuse",
@@ -3008,9 +3008,9 @@
       "controls.state.layer"
     ],
     "reason": "Use the common key press treatment for the three column calculator.",
-    "evidence": "42 tests across drawers, InfoSheet and calculator check untruncated amounts. TalkBack still open.",
+    "evidence": "88 correction, detail and shared digit tests. Android 17 emulator verified the earlier release plus amount and result spacing fixes, 320/360/390 dp at 100% and 200%, and four rapid eight-tap entries after clearing. Device roll and TalkBack pending.",
     "area": "accounts",
-    "digest": "d53b30ad9d6372a962e43bfe68af605a3805d71a14d3ed09ff0aacf22f7ec1de"
+    "digest": "daf4e49d509a487b54b382a7c9f4ef0fcd52f6f9b2690eaf53683f6d3bcf1446"
   },
   "apps/mobile/src/ui/accounts/account-sheet-save.ts": {
     "decision": "reuse",
@@ -3124,9 +3124,9 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "Keep trials local and announce the saved value only after success. Level motion belongs to Home’s filled pocket.",
-    "evidence": "Android suite covers the account route, savings overage spoken label and accessible loose allocation. Device feedback remains open.",
+    "evidence": "88 correction, detail and shared digit tests. Android 17 emulator verified the earlier release plus amount and result spacing fixes, 320/360/390 dp at 100% and 200%, and four rapid eight-tap entries after clearing. Device roll and TalkBack pending.",
     "area": "accounts",
-    "digest": "e1dbab90231cc9cfb1b325bce81ca7a22f28b0d990f4adffe652d52306e8a3cc"
+    "digest": "12d7e5fe594d0d85270c82b4ce22ac1d88d53e2a0412431ff10c1af06499feaf"
   },
   "apps/mobile/src/ui/accounts/PotEditor.tsx": {
     "decision": "reuse",
@@ -3317,5 +3317,13 @@
     "evidence": "22 web correction, detail and composition tests. Isolated Chromium on the example showed the local digit roll after closing, only a fade on sync, and neither under reduced motion.",
     "area": "accounts",
     "digest": "023ec2967c1b98d9381d7e10ca618725eed1b5f0b4cf23878281c9834f845a87"
+  },
+  "apps/mobile/src/ui/accounts/AccountBalance.tsx": {
+    "decision": "reuse",
+    "ids": ["home.balance.local", "sync.remote.edit"],
+    "reason": "Play the shared odometer only for this account’s live adjustment. Keep sync and sign changes quiet. Set final positions under reduced motion.",
+    "evidence": "88 correction, detail and shared digit tests. Android 17 emulator verified the earlier release plus amount and result spacing fixes, 320/360/390 dp at 100% and 200%, and four rapid eight-tap entries after clearing. Device roll and TalkBack pending.",
+    "area": "accounts",
+    "digest": "2897fd3dd9a43f9c50b37edfb26e5d70410ccb1e433b5cac93f535448c0212d3"
   }
 }
