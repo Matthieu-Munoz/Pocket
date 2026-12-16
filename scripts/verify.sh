@@ -87,6 +87,9 @@ step "Typecheck"
 pnpm typecheck
 
 step "Build web"
+# Turbo restores a cached build over what is there: an earlier run's E2E build,
+# which keeps /kit and the example world, would still show in the check below.
+rm -rf apps/web/.next/static apps/web/.next/server
 pnpm build
 
 step "No dev door in the web's production build"
