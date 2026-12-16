@@ -71,7 +71,7 @@ The quiet header is a change to an existing part: [Top app bars](system-componen
 
 **Motion.** `home.pocket.turn-the-page`: the whole page follows the finger and lands; the pocket, its dots' place and everything outside hold still. Reduced motion: the page changes at once.
 
-**Accessibility.** The dots are a group named _Pages de la poche_; each is a button, _Comptes, page 2 sur 2_, the current one marked as current. On Android the pager also answers TalkBack's scroll gestures, and the page change is announced by its name. At large text both pages grow and the pocket keeps the taller height.
+**Accessibility.** The dots are a group named _Pages de la poche_; each is a button, _Comptes, page 2 sur 2_, the current one marked as current. With TalkBack on, the pocket doesn't scroll, only the dots turn the page: TalkBack scrolls what it has read to the end of, and went past the accounts. The page change is announced by its name. At large text both pages grow and the pocket keeps the taller height.
 
 **Platform.** Web: a native scroll-snap row (`scroll-snap-stop: always`), `inert` on the hidden page. Android: a horizontal paged `ScrollView` inside the pocket's clip, as Home's account pages already do; height measured from both pages before the first paint.
 

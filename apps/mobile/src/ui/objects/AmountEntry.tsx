@@ -109,6 +109,19 @@ export function AmountEntry({
       >
         {/* A new display size: a new input, as `TextField`'s (MK-P7). */}
         <View key={scale} style={styles.line}>
+          {/* Empty: our own 0. Android draws a placeholder without the line
+              height, so this tall figure sat higher than its € and was cut;
+              the input keeps an unseen one, which gives it its baseline. */}
+          {text ? null : (
+            <Text
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
+              pointerEvents="none"
+              style={[figure, styles.empty, { color: pocket.pencilLine }]}
+            >
+              0
+            </Text>
+          )}
           <TextInput
             ref={input}
             value={text}
@@ -116,11 +129,14 @@ export function AmountEntry({
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             autoFocus={focused}
-            selectTextOnFocus
+            // Only until it has the focus: React Native selects once more at
+            // the next layout, and a digit typed widens the input, so the
+            // second digit would replace the first.
+            selectTextOnFocus={!focused}
             keyboardType={amountKeyboard(false)}
             returnKeyType="done"
             placeholder="0"
-            placeholderTextColor={pocket.pencilLine}
+            placeholderTextColor="transparent"
             cursorColor={colors.primary}
             selectionColor={selectionColor(theme)}
             selectionHandleColor={colors.primary}
@@ -189,6 +205,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: space[2],
   },
+  empty: { position: "absolute", top: 0, left: 0 },
   input: {
     minHeight: size.touchTarget,
     margin: 0,

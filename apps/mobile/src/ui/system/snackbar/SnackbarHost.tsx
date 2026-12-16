@@ -63,6 +63,7 @@ import { useSessionStore } from "../../session-store";
 import { settle } from "../../settle";
 import { useTheme } from "../../theme";
 import { PocketHost } from "../PocketHost";
+import { useScreenReader } from "../useScreenReader";
 import {
   bezierPoints,
   dismissOnScreenChange,
@@ -116,27 +117,6 @@ const EXIT = {
 function recommended(ms: number): Promise<number> {
   if (Platform.OS !== "android") return Promise.resolve(ms);
   return AccessibilityInfo.getRecommendedTimeoutMillis(ms).catch(() => ms);
-}
-
-function useScreenReader(): boolean {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isScreenReaderEnabled()
-      .then((v) => {
-        if (live) setOn(v);
-      })
-      .catch(() => {});
-    const sub = AccessibilityInfo.addEventListener(
-      "screenReaderChanged",
-      setOn,
-    );
-    return () => {
-      live = false;
-      sub.remove();
-    };
-  }, []);
-  return on;
 }
 
 export function SnackbarHost({ children }: { children: ReactNode }) {

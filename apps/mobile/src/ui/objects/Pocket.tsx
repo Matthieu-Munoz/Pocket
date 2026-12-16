@@ -39,6 +39,7 @@ import type { ViewInstance } from "../splash/target";
 import { ScrollPress } from "../system/Pressable";
 import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
+import { useScreenReader } from "../system/useScreenReader";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { type PocketMonth, PocketMonthContext, usePocketInk } from "./tone";
@@ -171,6 +172,7 @@ function PocketBody({
 
 function Pages({ pages }: { pages: readonly PocketPage[] }) {
   const reduced = useReducedMotion();
+  const reader = useScreenReader();
   const window = useWindowDimensions();
   const [width, setWidth] = useState(window.width - 2 * space[4]);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -187,7 +189,7 @@ function Pages({ pages }: { pages: readonly PocketPage[] }) {
   };
   const go = (to: number) => {
     if (to === current) return;
-    goal.current = to;
+    goal.current = reader ? null : to;
     turn(to);
     scroller.current?.scrollTo({ x: to * width, animated: !reduced });
   };
@@ -206,7 +208,7 @@ function Pages({ pages }: { pages: readonly PocketPage[] }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: on a new width only
   useEffect(() => {
     scroller.current?.scrollTo({ x: current * width, animated: false });
-  }, [width]);
+  }, [width, reader]);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { x } = e.nativeEvent.contentOffset;
     if (goal.current !== null) {
@@ -215,36 +217,54 @@ function Pages({ pages }: { pages: readonly PocketPage[] }) {
     }
     turn(pageAt(x, width, pages.length));
   };
+  const drawn = pages.map((page, i) => (
+    <View
+      key={page.key}
+      style={{ width }}
+      importantForAccessibility={i === current ? "auto" : "no-hide-descendants"}
+    >
+      {page.content}
+    </View>
+  ));
   return (
     <>
-      <ScrollPress>
-        <ScrollView
-          ref={scroller}
-          horizontal
-          pagingEnabled
-          nestedScrollEnabled
-          showsHorizontalScrollIndicator={false}
-          overScrollMode="never"
+      {reader ? (
+        // TalkBack scrolls whatever can scroll once it has read to its end:
+        // it turned the page and went on after it, past the accounts. Nothing
+        // scrolls here for it, and the dots turn the page.
+        <View
           onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-          onScrollBeginDrag={() => {
-            goal.current = null;
-          }}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
+          style={styles.still}
         >
-          {pages.map((page, i) => (
-            <View
-              key={page.key}
-              style={{ width }}
-              importantForAccessibility={
-                i === current ? "auto" : "no-hide-descendants"
-              }
-            >
-              {page.content}
-            </View>
-          ))}
-        </ScrollView>
-      </ScrollPress>
+          <View
+            style={[
+              styles.row,
+              { transform: [{ translateX: -current * width }] },
+            ]}
+          >
+            {drawn}
+          </View>
+        </View>
+      ) : (
+        <ScrollPress>
+          <ScrollView
+            ref={scroller}
+            horizontal
+            pagingEnabled
+            nestedScrollEnabled
+            showsHorizontalScrollIndicator={false}
+            overScrollMode="never"
+            onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+            onScrollBeginDrag={() => {
+              goal.current = null;
+            }}
+            onScroll={onScroll}
+            scrollEventThrottle={16}
+          >
+            {drawn}
+          </ScrollView>
+        </ScrollPress>
+      )}
       <View accessibilityLabel={OBJECTS_COPY.pages} style={styles.dots}>
         {pages.map((page, i) => (
           <Dot
@@ -347,6 +367,8 @@ export function PocketSkeleton() {
 }
 
 const styles = StyleSheet.create({
+  still: { overflow: "hidden" },
+  row: { flexDirection: "row" },
   body: { paddingBottom: space[10] },
   page: { overflow: "hidden" },
   // 44 high, 38 of them over the room under the last row.

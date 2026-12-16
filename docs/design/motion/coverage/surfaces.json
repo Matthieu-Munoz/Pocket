@@ -1464,9 +1464,12 @@
     "digest": "007ec22afb7514ae65788467e74f940411cc861ea29469e5b46b46f6a73438d8"
   },
   "apps/mobile/src/ui/system/snackbar/SnackbarHost.tsx": {
+    "decision": "unchanged",
+    "ids": ["controls.state.layer"],
+    "reason": "Imports, words or shared helpers only; no motion changed",
+    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
     "area": "controls",
-    "digest": "40169362e7182906a43f338f46be27b630508b1f02fd3fd5b116a99c9888d374",
-    "baseline": true
+    "digest": "bdfdb3ba2b6c66c48fcbeaf0759e993000f70e174dde760929720c05c074687c"
   },
   "apps/mobile/src/ui/system/snackbar/index.ts": {
     "area": "controls",
@@ -3640,12 +3643,12 @@
     "digest": "78c7bb9c8b43273f606cbe6e475053a73e529b5ca568a1539f510098bd2f0045"
   },
   "apps/mobile/src/ui/objects/Pocket.tsx": {
-    "decision": "reuse",
+    "decision": "extend",
     "ids": ["home.pocket.turn-the-page"],
-    "reason": "Keep the existing turn on Home and use a still surface without dots for one Comptes page.",
-    "evidence": "Android integration tests passed for navigation, pending, failed and interrupted saves, retry, sync, removal and reduced motion. Device checks pending.",
+    "reason": "Home keeps the approved page turn. The dots select the page directly for a screen reader. A single Comptes page stays still, without dots, and can format its concluding amount.",
+    "evidence": "Home’s Vitest component and emulator pass at f7c37a48 and the single-page Comptes tests. Reviewed the combined Pocket.tsx branches. Physical TalkBack and haptics remain unchecked.",
     "area": "controls",
-    "digest": "b62fa34817d59154144a507245e13b23b41d371b1f884b7169e889c40f0c0662"
+    "digest": "8441b49ce4bbb68b629ff36e189516bf951065cc609f08da84c800a338862230"
   },
   "apps/mobile/src/ui/objects/PocketAccountRows.tsx": {
     "decision": "reuse",
@@ -3741,9 +3744,9 @@
       "controls.validate.submit-missing-or-invalid-values"
     ],
     "reason": "A text field without a box: the focus line shows at once, typing is still",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "evidence": "AmountEntry, ValidateSheet and PurchaseSheet Vitest tests; release build on an emulator, screenshots in /private/tmp/pocket-shots/home-android-final. Typing with TalkBack and a physical phone not checked.",
     "area": "controls",
-    "digest": "2a036fe6d30988c5ccb314cb98ac3b1ca1e178ca01915b78eba76f32267e2205"
+    "digest": "8a9be7f603bea912a0b419e34307c0d00269d3fb2d5eba96c76619c841081917"
   },
   "apps/mobile/src/ui/objects/FadedHatch.tsx": {
     "decision": "unchanged",
@@ -3781,9 +3784,9 @@
     "decision": "extend",
     "ids": ["home.objects.press"],
     "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "evidence": "Vitest component tests; release build on an emulator at 100, 130 and 200 % text, screenshots in /private/tmp/pocket-shots/home-android-final; TalkBack focus order seen. Physical phone not checked.",
     "area": "controls",
-    "digest": "2ab112a5eb94147f1c26d006d6c33e59d7c1210517def3780e047a452c5f9512"
+    "digest": "d71508be995b89957363fad45fab22bbabb42499da50640ba11fc16bce8a98fe"
   },
   "apps/mobile/src/ui/objects/Odometer.tsx": {
     "decision": "extend",
@@ -3824,9 +3827,9 @@
     "decision": "extend",
     "ids": ["home.lines.open", "home.bar.record-spending-against-a-line"],
     "reason": "The approved opening under its bar; the level keeps its spring",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "evidence": "Vitest component tests; release build on an emulator at 100, 130 and 200 % text, screenshots in /private/tmp/pocket-shots/home-android-final; TalkBack focus order seen. Physical phone not checked.",
     "area": "controls",
-    "digest": "abfba104128ad68a16808c588009eb414090ce16acc1eeb10dd68f68c32d15b9"
+    "digest": "38c4855e85f43f8d29e7e59a0b957b82630c821e9fa522d543d1fba880ab98e2"
   },
   "apps/mobile/src/ui/objects/Ticket.tsx": {
     "decision": "extend",

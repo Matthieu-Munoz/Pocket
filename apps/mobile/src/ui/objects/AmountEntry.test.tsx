@@ -58,6 +58,15 @@ it("a filled amount is selected on focus, and typing gives its cents or why not"
   await root.unmount();
 });
 
+it("selects only until it has the focus: a second digit never replaces the first", async () => {
+  const root = await mount(entry(true));
+  await live(() => (field().onFocus as () => void)());
+  expect(field().selectTextOnFocus).toBe(false);
+  await live(() => (field().onBlur as () => void)());
+  expect(field().selectTextOnFocus).toBe(true);
+  await root.unmount();
+});
+
 it("is slanted while only tried, upright once real", async () => {
   const font = async (ink: boolean) => {
     const root = await mount(entry(ink));
