@@ -263,7 +263,7 @@ _Hors plan_ opens on its total and its expenses.
 
 - It starts at today's real balance and ends **exactly** on the planned one, the same figure as the pocket's second page.
 - Dated payments and income drop or rise on their day. What has no day (what's left of the lines, undated items) goes down evenly over the days after today; the last day takes the cents left by rounding. A transfer to make counts tomorrow.
-- Something due today or overdue counts today: the line starts on the real balance, then steps down at the same place. On the month's last day everything left does.
+- Today has a real point and, when something lands today or today ends the account’s month, a second point with `real: false` at the same x coordinate. The second includes today’s and overdue items, and on the last day everything left. Comptes reads them separately by point index.
 - If it passes below zero before the end, a zero line appears with the sentence _Sous zéro le 28 décembre_, in ink. No red.
 - Steps, not a curve: money moves on a day.
 
@@ -359,7 +359,7 @@ Seven uses of the parts above, from the [Comptes redesign](../../superpowers/spe
 
 ## Account line
 
-The [account path](#account-path), with its past and a way to read it. It is drawn on the pocket's blue, not on a card.
+Comptes extends Home’s card [account path](#account-path) with its past, the blue-pocket treatment and a way to read it. It is drawn on the pocket's blue, not on a card.
 
 ```
  Compte courant                         ›   name and balance: one button
@@ -385,7 +385,7 @@ The [account path](#account-path), with its past and a way to read it. It is dra
 | Keyboard    | ← → a day, Page a week, Home and End               | Escape, or leaving the line                |
 | TalkBack    | Swipe up or down: a day                            | Moving on                                  |
 
-**Rules.** The text block above the line keeps its height while reading, so nothing moves under the finger. A point is always an amount the app can justify: no smoothing, no trend.
+**Rules.** When today has two points, touch and mouse use the nearer height at the shared x. If they coincide, the left and right halves of today’s hit area give the real and planned reading respectively. Keyboard and adjustable actions reach both. Page skips seven calendar days. The text block above the line keeps its height while reading, so nothing moves under the finger. A point is always an amount the app can justify: no smoothing, no trend.
 
 **Motion.** `accounts.line.read-a-day`. **Accessibility.** One slider, its value the day, the balance and the movements. On Android an adjustable element with the increment and decrement actions.
 
@@ -398,7 +398,7 @@ A [filled pocket](#filled-pocket) with a second, paler level above the first: wh
 - Colour: 45 % of the pot's `fill` in its `container`. In high contrast, the same area with a 1.5 ink top edge. Drawn behind the real level, only when it is higher.
 - Only on the pot's own page, where the amount can be changed. In a list a pot shows what it holds.
 - Size on that page: 116 high, its icon 28.
-- **Reached:** full, with a small yellow lid above its mouth and _objectif atteint_. Also in the list. It is a state, not a celebration: it doesn't move. This is the second yellow the rules allow, because it marks something that just became true, and the words carry it.
+- **Reached:** full. Comptes opts into a small yellow lid above its mouth and _objectif atteint_. Also in the list. It is a state, not a celebration: it doesn't move. The lid defaults off on Home and elsewhere. This is the second yellow the rules allow, because it marks something that just became true, and the words carry it.
 - **Motion.** `accounts.pot.change-the-monthly-amount`. **Accessibility.** The level is decoration; the sentence beside the stepper says it: _2 820 euros en juin_.
 
 ## Repaid bar

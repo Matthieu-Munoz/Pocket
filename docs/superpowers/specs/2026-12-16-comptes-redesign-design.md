@@ -63,7 +63,7 @@ It is the stored `checkedOn`. Correcting a balance sets it today, and so does pr
 
 **The planned part** is Home's account path, to the end of the account's own month. A joint account on its own month ends on its own day and says so on the axis. The last point is `accountsLeft` to the cent, the same figure as on Home.
 
-**Joining the two.** Today is the real balance. What is due today or overdue counts in the next point, so tomorrow's reading lists it. On the month's last day the planned point sits on the same day and reads _Prévu au 4 janv._
+**Joining the two.** Today starts with the real balance. When something lands today (including overdue items), or today ends the account's month, Home returns a second point for today with `real: false`. Read it separately as _Prévu au 10 déc._, or _Prévu au 4 janv._ on that last day. Keep both at today's x coordinate.
 
 **Undated money** (what the plan still has to spend) goes down evenly. A day with nothing dated reads _Dépenses du plan_.
 
@@ -75,6 +75,7 @@ A slip, in front of the others, when a planned day goes **strictly below zero** 
 
 | State                | Title                       | Detail                 | Button  |
 | -------------------- | --------------------------- | ---------------------- | ------- |
+| Planned today        | _Compte courant trop juste_ | _dès aujourd’hui_      | _Virer_ |
 | A planned day        | _Compte courant trop juste_ | _à partir du 12 déc._  | _Virer_ |
 | Already below        | _Compte courant sous zéro_  | _32,10 € de découvert_ | _Virer_ |
 | Nothing to take from | either title                | the same               | _Voir_  |
@@ -173,7 +174,7 @@ Approved by the owner on 16 December 2026: "Update motions etc. The goal of the 
 | `accounts.ink.cest-fait` (changed)                                                | The slip goes into the pocket. The same part and movement as `home.slips.put-away`               |
 | `accounts.loan.open-in-place` (changed, from the loan part of the detail's entry) | The details open under the bar, like `home.lines.open`                                           |
 
-Opening an account or a pot stays as approved. The approval covers these uses on Comptes, not Home's own entries. The slip and the opening bar are Home's parts: they are built once, by Home, after Home's approval.
+Opening an account or a pot stays as approved. The owner separately approved Home’s seven motions on 16 December 2026 (`1fe1c1bd`). Home builds the shared slip and opening bar once. Comptes adds the blue-pocket rendering to Home’s card path and opts into the still yellow lid on a reached pot. Home leaves it off.
 
 Retired with what they moved: `accounts.star.toggle`, `accounts.tooltip.inspect-the-main-account-star`, `accounts.snack.press-the-main-account-star`, `accounts.swipe.swipe-a-pending-transfer-to-ignore-it`, `accounts.bar.review-a-pockets-savings-target`, `accounts.detail.changer-lepargne-or-modifier-la-mensualite` (its loan half lives in the menu). They stay approved until the screens that replace them are merged, since today's code still uses them.
 

@@ -315,6 +315,7 @@ Locked with the owner on 16 December 2026; behaviour in [screens/accounts.md](sc
 
 | Slip               | Title                       | Detail                                               | Button          |
 | ------------------ | --------------------------- | ---------------------------------------------------- | --------------- |
+| Planned today      | _Compte courant trop juste_ | _dès aujourd’hui_                                    | _Virer_, _Voir_ |
 | Going below zero   | _Compte courant trop juste_ | _à partir du 12 déc._; tomorrow _à partir de demain_ | _Virer_, _Voir_ |
 | Already below zero | _Compte courant sous zéro_  | _32,10 € de découvert_                               | _Virer_, _Voir_ |
 
@@ -323,7 +324,7 @@ Locked with the owner on 16 December 2026; behaviour in [screens/accounts.md](sc
 | Where               | Copy                                                                                                                  |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | The axis            | _10 nov._, _aujourd’hui_, _4 janv._                                                                                   |
-| Reading a day       | _Samedi 5 décembre_, _Hier_, _Demain_; the last planned point on the month's last day _Prévu au 4 janv._              |
+| Reading a day       | _Samedi 5 décembre_, _Hier_, _Demain_; today’s second point _Prévu au 10 déc._, including on the month’s last day _Prévu au 4 janv._              |
 | What moved          | _Salaire +2 400 €, Loyer −780 € et 2 de plus_; _Aucun mouvement_; a planned day with nothing dated _Dépenses du plan_ |
 | The total           | _1 665,85 € en tout_                                                                                                  |
 | No everyday account | _Ajouter un compte_                                                                                                   |

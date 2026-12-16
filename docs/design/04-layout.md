@@ -94,6 +94,8 @@ For [Pocket objects](components/pocket-objects.md). Heights are minimums; they g
 
 ### Sizes Comptes added
 
+The names below are proposed until Home’s tokens merge. Reuse matching tokens first.
+
 | Object                     | Size                                                            | Token                                                                        |
 | -------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | Account line               | 116, 64 with no past; its axis 26; today's dot 14 with a 4 ring | `size.accountLine`, `size.accountLineShort`, `size.lineAxis`, `size.lineDot` |

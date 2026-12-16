@@ -13,7 +13,7 @@ The example data is listed in [README.md](README.md#example-data). Locked by the
 | Comptes                                   | `/(tabs)/accounts`                                      | `/accounts`            |
 | Account                                   | `/accounts/[id]`                                        | `/accounts/[id]`       |
 | Pot                                       | `/pots/[id]`                                            | `/accounts/pots/[id]`  |
-| A loan, open in its place                 | `/(tabs)/accounts?loan=[id]`; `/loans/[id]` leads there | `/accounts/loans/[id]` |
+| A loan, open in its place                 | `/accounts?loan=[id]` (new), from `/loans/[id]` | `/accounts/loans/[id]` |
 | Archived accounts                         | `/accounts/archived`                                    | dialog                 |
 | New or edit account, pot, loan            | `/accounts/new?type=…`, `/pots/new`, `…/edit`           | dialog                 |
 | Correct a balance, transfer, sort savings | sheet                                                   | dialog                 |
@@ -90,6 +90,7 @@ Only what concerns the accounts. The other slips stay on Home.
 
 | Slip                | Title                       | Detail                 | Button       | Pressing its text                                                         |
 | ------------------- | --------------------------- | ---------------------- | ------------ | ------------------------------------------------------------------------- |
+| Planned today       | _Compte courant trop juste_ | _dès aujourd’hui_      | _Virer_      | The account |
 | Going below zero    | _Compte courant trop juste_ | _à partir du 12 déc._  | _Virer_      | The account                                                               |
 | Already below zero  | _Compte courant sous zéro_  | _32,10 € de découvert_ | _Virer_      | The account                                                               |
 | Transfer from a pot | _Reprendre 180 €_           | _de la poche Voyage_   | _C’est fait_ | Its sheet: where from, where to, why, since when; _C’est fait_, _Ignorer_ |
@@ -107,8 +108,9 @@ _Virer_ opens _Virement_ filled in: the deepest shortfall rounded up to 50 €, 
 
 ## The pocket
 
-- **One account leads**: the main one when it is everyday money, else the first everyday account. Its name, its balance today and its line open its page, except the line itself, which reads a day.
+- **One account leads**: the main one when it is everyday money, else the first everyday account. Its name and balance open its page. Only the line reads a day.
 - **The line** runs from 30 days ago (or the account's first day) to the end of the account's own month. [Account line](../components/pocket-objects.md#account-line) says how it is drawn and read.
+- **Today** has a real point, then a planned one when something lands today or the account’s month ends today. A negative second point with a nonnegative real balance warns _dès aujourd’hui_.
 - **The others** are plain rows: icon, name, balance. Every amount with its cents, so they line up.
 - **_1 665,85 € en tout_** adds every everyday account. It is absent with one account.
 - A main account that is a savings account stays in _Épargne_. No everyday account: the pocket holds _Ajouter un compte_.
@@ -256,7 +258,7 @@ New or edit: full screen on Android, a dialog on the web. _Nom_, the balance tod
 | A confirmed transfer                  | `accounts.ink.cest-fait`, as `home.slips.put-away`       | Approved for Comptes, 16 December |
 | A loan                                | `accounts.loan.open-in-place`, as `home.lines.open`      | Approved for Comptes, 16 December |
 | An account or a pot opening           | `accounts.detail.open-an-account-savings-pocket-or-loan` | Approved                          |
-| A slip brought forward, a pot pressed | `home.slips.bring-forward`, `home.objects.press`         | Home's, waiting for its approval  |
+| A slip brought forward, a pot pressed | `home.slips.bring-forward`, `home.objects.press`         | Approved, 16 December 2026  |
 | A balance, after a correction         | `home.balance.local`                                     | Approved                          |
 
 With reduced motion every change is immediate. Haptics: `CONFIRM` on _C’est fait_, _Garder_ and a saved sheet; none while reading the line.

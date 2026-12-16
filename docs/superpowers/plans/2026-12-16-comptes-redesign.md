@@ -1,0 +1,93 @@
+# Comptes redesign Implementation Plan
+
+> **For agentic workers:** use the executing-plans skill, one writer in the existing Comptes worktree, with independent read-only review. Steps use checkbox (`- [ ]`) syntax for tracking. Follow [phase ownership](../phase-sessions.md) with the owner's local-only handoff.
+
+**Goal** — Answer where money is today, where it will be at month end and what remains to repay, from 320 to 1440 on web and Android.
+
+**Architecture** — Read the local store once. Shared functions extend Home’s path and the existing savings and debt engines. Both apps draw the same formatted views with Home’s parts. Editors send existing commands after explicit confirmation.
+
+**Tech stack** — TypeScript 6, Vitest, Next.js 16, Expo 58, Playwright. No new data, migration, service or dependency.
+
+**Spec** — Read the [decisions and seven prototype differences](../specs/2026-12-16-comptes-redesign-design.md), [screen and state tables](../../design/screens/accounts.md), [parts](../../design/components/pocket-objects.md#added-by-comptes), [composition](../../design/12-composition.md#what-comptes-added) and [locked prototype](../../design/prototypes/README.md#comptes).
+
+## What this phase takes and hands on
+
+- Phase 4 owns the balance, owed back, instalment and loan formulas. Phase 5’s milestones remain the check on dates. The local-first phase and phase 7 give us local commands, read scopes, offline writes, recovery and replay. No production data.
+- Owner rounds 3 and 4 give accounts their own month, the opening that can hold a payment, the list of rows a line counts and scroll cancellation. Preserve all four. Keep the two-write retry for a change of month start.
+- [Home](2026-12-16-home-redesign.md) owns the forecast, order of its three rows and four cards, account path, drawing scale, slips, pocket, bars and pots. The owner approved its seven motions on 16 December (`1fe1c1bd`). Comptes adds the blue treatment, past and reader, optional later level and optional still yellow lid. Both options default off. No Home change of appearance.
+- Hand on a total heading, dated rows and detail header. Other screens can reuse them after their own lock.
+
+## Global constraints
+
+- [Roadmap](2026-12-08-v1-roadmap.md#global-constraints) applies. Integer cents, Paris civil days, exact month boundaries, [French copy](../../design/09-content.md#comptes) and spoken labels via shared only. Keep the deployed shell and page-coloured sticky header. No bottom seam, shadow or invisible press area. Only Home’s forecast is _Reste à dépenser_.
+- Run `graphify query "<question>"` before source exploration, including every reader. Read platform AGENTS and matching framework guides before platform code. Use pocket-motion, motion:find, the offline library and the [evidence protocol](../../design/motion/references/review.md). Additional motion waits for the owner.
+- Before **each** wave inspect the Home branch log, status table and outcomes. Merge only that branch into this worktree. Regenerate motion outputs after every merge. No lane file changes until its merge is recorded. Keep the main checkout and other worktrees untouched.
+- For each task below, add the named assertions to the adjacent test first, run it and observe the expected failure, implement, rerun green, then commit locally. Shared command `pnpm --filter @pocket/shared exec vitest run src/engine/comptes src/ui/comptes src/views/comptes`. Substitute web or mobile and the affected UI test paths for components. Run `scripts/swarm/check.sh` with affected packages after integration. Local CI only. No environment files.
+
+## Review focus
+
+1. A cent lost at the join between real and projected today, on an account’s last day, on first use or on a month different from the budget. A1 and A4.
+2. A false warning at zero, wrong source after obligations, or partial transfer presented as a cure. A2.
+3. Paid or overridden savings, unknown loan start, one payment left, a disagreement with Plan, and the last uneven split payment. A3.
+4. Save fails, is tapped twice or races a remote deletion while editing. C1–C3.
+5. Scroll steals the day reader, Back consumes the wrong route, or a spoken value hides a planned point. B1 and C2.
+
+## Waves and exclusive ownership
+
+| Wave | Lane | Files owned |
+| --- | --- | --- |
+| A | path and warning | New `packages/shared/src/engine/comptes-{path,warning}.ts` and tests |
+| A | savings and debts | New `engine/comptes-{pot,debt}.ts` and tests |
+| A | read views | New `ui/comptes/*.ts`, `views/comptes.ts` and tests, outside Home’s barrels and `ui/objects` |
+| B after Hb | integration | Comptes additions to `docs/design/tokens.json`, `packages/tokens` generators, generated files and tests, shared barrels and path adapter only after Ha. Update proposed names in 04-layout and pocket-objects against the merged parts |
+| B after Hb | web-parts then android-parts | Each platform’s `src/ui/objects` and tests, kit examples, on its own platform only |
+| C | web | `apps/web/src/ui/accounts/**`, `app/(app)/accounts/**`, activity links and transaction handoff. E2E and Plan prefill only after Hc |
+| C | Android | `apps/mobile/src/ui/accounts/**`, `app/(tabs)/accounts.tsx`, `app/loans/[id].tsx`, `ui/activity/{routes,session,ActivityScreen}.*` and tests. Plan prefill and setup only after Hc |
+| C after Hc | cleanup | `packages/shared/src/ui/accounts.ts`, shared copy consumers, setup and check-in copy, obsolete exports and tests after both screens land |
+| All | integration writer | Plan, design docs, catalogue, evidence, generated references and gate |
+
+## Wave A — shared logic, new files only
+
+- [ ] **A1** Test `accountPast(account, rows, today)` with 0, 3 and 30 previous days, deleted and before-Pocket rows, transfers both ways, adjustments and the starting day. Use `accountBalance` and `input.history ?? input.transactions` so held rows still move the balance. Join strictly before Home’s first point. Consume Home’s structural point contract until Ha. Never synthesize a forecast. Test two points at the same date, real then planned, due and overdue today and last-day undated cents. Keep point identity by index. Dated rows followed by the undated sum must reconcile exactly.
+- [ ] **A2** Test `accountWarnings(bundle, paths)` with 0, −1, −5000 and −5001 cents, already below, planned today (_dès aujourd’hui_), tomorrow and own month end. Current accounts only, main first, deepest gap rounded up by 5000. Rank available pots without a goal, loose savings, goal pots, bill pots, then another current account with positive room throughout. Largest first within each group, stable ties. Test no source, largest partial source and the actual uncovered gap. Limit each source to real funds, reserve owed money and leave at least one cent in the other current account. Test that withdrawing from a bill pot can reduce cover. Re-read the destination path with the hypothetical transfer before reporting its end and uncovered shortfall. Keep badge and transfers separate. Test a same-account allocation with null origin pot, a destination pot in that account and a positive amount no greater than loose savings.
+- [ ] **A3** Test `potPlan(pot, input, today, draft?)` against `potTargetPace`. Exactly one live monthly line, next tens from 1000 cents, 200 → 230, paid month, override, target rounded up to whole euros, no target month (+6), passed goal, bill, zero and several lines. Preview by changing only that line in a copy. Use the first eligible unsatisfied month. For _Viser_ isolate adjustable payments by comparing two projected amounts. Fixed overrides stay fixed, no adjustable payment means no shortcut, and the smallest whole-euro amount at or above the 10 € floor must actually reach the target. For a passed target reconstruct the amount at its month end. Test `debtRows(bundle, input)` against `loanProgress` and `instalmentProgress`. Unknown total gives no level, paid gives full. Compare to `milestones` on a payment override. Read actual scheduled amounts as À venir does and continue the schedule beyond a prematurely ended line. Trials add 5000 or 10000 on a live monthly payment and use the same schedule. No trial for one payment, no payment or split purchase. Show a discrepancy above one month.
+- [ ] **A4** Test `comptesView(bundle, input, paths)` and `comptesRead(state, today, ...)` on the example and own-month fixtures. Use `accountsBundle`, `monthInputWithRules`, history and Home’s supplied paths. Test main savings, no everyday account, one everyday account, negatives, archived rows, seven pots, one total per kind, no pot double-counting, split debt included. Produce ready labels, actions, checked dates, ten past movements, upcoming rows, warnings, trial results and spoken values. Use Home’s actual selection for visibility feedback at integration. The adapter after Ha checks every path end against `accountsLeft` on real fixtures.
+
+## Wave B — options on the merged parts
+
+- [ ] **B1** Test the single-page pocket without dots, blank arc inert, optional conclusion, optional second account amount. Extend the shared path with a blue rendering, direct marker and stable text. Test 6 sideways against vertical scroll, release/cancel, tap to keep, outside press, Escape, hover, arrows, Page by seven calendar days, Home/End, adjustable actions and today’s two readings. At today’s shared x select the nearest y, with the two halves of the hit band breaking a tie. Step through both points by keyboard and adjustable actions. Check 116/64 heights, zero rule, high contrast and large text. Preserve Home’s card.
+- [ ] **B2** Test the projected pot behind the real fill, only when higher, retarget in 250 ms, immediate under reduced motion. Check the lid only on opted-in reached pots. Reuse the opening bar with repaid level or an outline and right-hand month. Add total heading, dated rows and detail header, with minimum targets, day grouping and no action on coming rows. Test all defaults on Home.
+- [ ] **B3** Verify token names against the merged generator, add only missing sizes and duration, regenerate and check contrast. Register final owners, host paths and tests before receipts.
+
+## Wave C — both screens, then removal
+
+- [ ] **C1** Replace both list and detail compositions. Test the screen’s entire States table, all slip orders, _Ajouter_, archives, visible-on-Home menu except main, savings by account, all pots and split purchases. At 600–1199 cap at 540. At 1200 show a 420 list, gap 64 and persistent detail with current item. Verify the default address remains unchanged. One loan open at a time. Test `account.star` with `{starred}` for savings too. Retain the choice beyond both Home limits and show the full snackbar only when neither list admits the account.
+- [ ] **C2** Test reload, history, focus and Back. Preserve `/accounts#virements`, `pending=<id>`, `section=virements` and Android’s existing session request. Promote a requested slip from overflow, fall back to the top when gone. Keep both old loan paths. Android’s `ui/accounts/routes.ts` uses `/accounts`, so add a consumed-once `loan` parameter there. Keep `/ahead#pot-…` and `/ahead#loan-…`. Open a past transaction (`tx` on web), and Activité across all periods filtered by `account`, `pot` or `line` on web via `ui/activity/query.ts`. Android needs a handoff to existing search session filters. Restore the previous search on return.
+- [ ] **C3** Test an unresolved save, two taps, refusal with draft retained and retry, success then undo, offline and remote deletion in every sheet and the stepper. Use `account.correct` even unchanged, `line.patch` only on _Garder_, and `transaction.upsert` dated today. Recheck loose funds, active endpoints and membership on the latest state before saving. Use `transfer.done` only for a pending transfer, retain its existing ignore command. Show the bank reminder only for warnings. Preserve Add, Plan, archive/restore and the account-month retry.
+- [ ] **C4** Preserve web setup’s `ui/plan/pot-tile.tsx` and Android setup’s nested rows imported from `accounts/parts.tsx` and `comptes-model.ts`. Move still-used rows before deleting the rest. Replace obsolete strings including check-in and setup as in 09-content. Remove old page, star and swipe code. Check consumers, links, tests, owners and removal receipts. Retire only the six entries listed in the spec after both replacements merge.
+
+## Gate
+
+- [ ] On one clean candidate with Home and production motion integrated run `pnpm verify --docker`, `pnpm motion:check`, `pnpm motion:test`, `pnpm motion:impact --base main`. Keep gate evidence outside the candidate so its hash stays exact.
+- [ ] Compare every state beside the lock at 320, 360, 390, 600, 720, 1024, 1199, 1200 and 1440, light/dark, full/reduced, large text to 200%, high contrast, keyboard and accessibility. Run local Playwright and Android release checks. Lock with `mkdir /private/tmp/pocket-emulator.lock`, release only our lock. Name missing Safari, real phone, TalkBack, VoiceOver, predictive Back and physical haptic evidence. Supply a local phone build if possible.
+
+## Ship
+
+Stop before anything leaves the machine. Only with the owner’s explicit word and Home release agreement may the joint candidate proceed to push, main integration, backup, web deployment, APK publication and production checks. No migration. Keep the prior joint release available for rollback.
+
+## Motion report
+
+| ID | Decision | Web | Android |
+| --- | --- | --- | --- |
+| `accounts.line.read-a-day` | Direct tracking, return on drag release, pin on tap | missing | missing |
+| `accounts.pot.change-the-monthly-amount` | 250 ms, immediate reduced | missing | missing |
+| `accounts.ink.cest-fait` | Use `home.slips.put-away` after success | missing | missing |
+| `accounts.loan.open-in-place` | Use `home.lines.open` | missing | missing |
+| `accounts.detail.open-an-account-savings-pocket-or-loan` | Account and pot only | existing custom | native |
+| `home.objects.press`, `home.slips.bring-forward`, `home.balance.local` | Reuse approved owners | pending | pending |
+
+The owner approved all four Comptes uses on 16 December 2026. Reduced changes are immediate. Preserve native dialogs, focus and Back. Loading blocks, lid, passive rows and remote feedback stay free of new movement. Android CONFIRM once on a successful save, none while reading. No web haptics. Recheck all applicable IDs per surface with `motion:find`, record impact and `motion:record` including deletions, regenerate and rerun checks. No verification from previews alone.
+
+## Outcome before wave A
+
+`debfa99d` merged Home through `0aaabdb4` and the locked folder from `556f9f50` with the README notes restored. Both prototypes passed local Chrome behaviour and screenshot runs with network blocked and local substitute fonts, including Home’s pager and hit zones. `2c92df1e` recorded the motions. Build, check and test passed (21 tests, 79 specimens, 329 links, four flows, offline axe, full and reduced). Impact against main reported no affected surfaces. No app or device evidence yet.
