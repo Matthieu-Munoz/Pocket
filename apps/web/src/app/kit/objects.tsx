@@ -429,7 +429,9 @@ function SyncedFigure({ data }: { data: ObjectsData }) {
                   month={data.month}
                   onOpen={() => {}}
                 />
-                {data.figure.pace ? <PaceRow view={data.figure.pace} /> : null}
+                {data.figure.pace ? (
+                  <PaceRow view={data.figure.pace} onOpen={() => {}} />
+                ) : null}
               </>
             ),
           },
