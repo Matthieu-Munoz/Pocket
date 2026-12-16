@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Id, IsoDate, MonthKey } from "../domain/primitives";
+import { leftToSpend } from "../engine/month";
 import { exampleWorld as W, exampleIds as X } from "../fixtures/example-world";
+import { buildMonthInput } from "../fixtures/month-input";
 import { ownMonthWorld } from "../fixtures/own-month";
 import { unplannedView, upcomingView } from "../ui/home";
+import { homeForecast } from "../ui/home-forecast";
 import { accountBreakdown } from "../ui/home-pages";
 import { homeBundle } from "./home";
 import { TestStore, txRow } from "./testing";
@@ -31,14 +34,51 @@ function spend(lineId: Id | null, amount = 1000, accountId = main) {
   return read(s);
 }
 describe("Home's current plan", () => {
+  it("spreads the full 800 € over ten days, with four days through Sunday", () => {
+    const { summary } = read();
+    const input = buildMonthInput(W, summary.month);
+    input.range = { ...input.range, end: "2026-12-19" as IsoDate, days: 15 };
+    const carry = input.carried.find(
+      (c) => c.intoMonth === summary.month && c.reason === "lateChange",
+    );
+    if (!carry) throw Error("missing December carry");
+    input.carried = [
+      {
+        ...carry,
+        amount: 80000 - leftToSpend({ ...input, carried: [] }, day).leftToSpend,
+      },
+    ];
+    const figures = leftToSpend(input, day);
+    const groceries = summary.lines.find((l) => l.lineId === X.lines.courses);
+    if (!groceries) throw Error("missing groceries");
+    const f = homeForecast(
+      input,
+      {
+        ...summary,
+        range: input.range,
+        figures,
+        monthLines: [{ ...groceries, planned: groceries.spent + 30000 }],
+      },
+      main,
+      false,
+    );
+    expect(f).toMatchObject({
+      available: 80000,
+      remaining: 30000,
+      hero: { amount: 50000, summary: { perDay: "80,00 €", week: "320,00 €" } },
+      paceLabel: "En utilisant tout le budget sur 10 jours",
+    });
+  });
   it("shows all three distinct amounts, and reconciles every breakdown", () => {
     const { forecast: f, accountPages } = read();
     expect(f).toMatchObject({
       available: 78565,
       remaining: 27780,
+      calculation: "785,65 € disponibles − 277,80 € prévus",
+      paceLabel: "En utilisant tout le budget sur 26 jours",
       hero: {
         amount: 50785,
-        label: "Reste prévu au 4 janvier",
+        label: "Au 4 janvier si tu suis le plan",
         summary: { perDay: "30,21 €", week: "120,86 €" },
       },
       adjust: false,
@@ -67,6 +107,45 @@ describe("Home's current plan", () => {
             row.amount,
           );
     }
+  });
+  it("keeps the subtraction on the forecast and explains the full-pool pace separately", () => {
+    const f = read().forecast;
+    expect(f.hero.spoken).toContain(
+      "785 euros 65 disponibles moins 277 euros 80 prévus",
+    );
+    expect(f.hero.summary?.spoken).toContain(f.paceLabel);
+    expect(f.breakdown.note).toMatch(/revenus.*attente/i);
+    expect(f.breakdown.note).toContain("déjà déduites");
+    expect(f.breakdown.note).toContain("suis ton plan");
+  });
+  it("does not repeat zeroes or the same available and planned amount", () => {
+    const f = spend(null, 50785).forecast;
+    expect(f.hero.sentence).toBe("Ton plan utilise tout le budget.");
+    expect(f.calculation.match(/277,80/g)).toHaveLength(1);
+    expect(f.hero.summary?.perDay).toBe("10,68 €");
+    const empty = spend(null, 78565).forecast;
+    expect(empty.hero.summary).toBeNull();
+    expect(empty.paceLabel).toBe("Il ne reste rien à dépenser.");
+    expect(empty.calculation).toContain("277,80 € encore prévus");
+  });
+  it("when the plan is spent, available and forecast coincide", () => {
+    const s = store();
+    for (const [i, r] of read().summary.lines.entries()) {
+      if (r.planned <= r.spent) continue;
+      s.put(
+        "transaction",
+        txRow({
+          id: ("0193a5b2-7c00-7000-8000-0000000e000" + i) as Id,
+          accountId: main,
+          amount: r.planned - r.spent,
+          date: day,
+          lineId: r.lineId,
+        }),
+      );
+    }
+    const f = read(s).forecast;
+    expect(f.available).toBe(f.hero.amount);
+    expect(f.calculation).toBe("Tout ce qui reste est disponible.");
   });
   it("only spending beyond the remaining plan lowers the forecast", () => {
     expect(spend(X.lines.carburant).forecast).toMatchObject({
@@ -110,15 +189,21 @@ describe("Home's current plan", () => {
         ?.children?.some((r) => r.target === "override"),
     ).toBe(true);
     const over = spend(null, 90000).forecast;
-    expect(over.availableText).toBe("Budget dépassé de 114,35 €");
+    expect(over.calculation).toMatch(
+      /^Budget dépassé de 114,35.€.*277,80.€ encore prévus/,
+    );
+    expect(over.paceLabel).toBe("Il ne reste rien à dépenser.");
+    expect(over.breakdown).toMatchObject({
+      contributor: { spoken: "Tu as dépensé 942 euros 50 hors plan" },
+      move: 11435,
+    });
     expect(over.hero).toMatchObject({
       amount: -39215,
-      sentence:
-        "Il manque 392,15 € pour tenir le plan. Tu as dépensé 942,50 € hors plan.",
-      contributor: { spoken: "Tu as dépensé 942 euros 50 hors plan" },
-      button: "move",
+      sentence: "Il manque 392,15 € pour tenir le plan.",
+      contributor: null,
+      button: null,
       shortfall: 11435,
-      summary: { perDay: "0,00 €", week: "0,00 €" },
+      summary: null,
     });
   });
   it("charges remaining plan to the line account, even if another account paid", () => {

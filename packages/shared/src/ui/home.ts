@@ -74,6 +74,10 @@ export const HOME_COPY = {
   undo: "Annuler",
   backToToday: "Revenir à ce mois-ci",
   details: "Voir le détail",
+  accounts: "Comptes",
+  allAccounts: "Voir tous les comptes",
+  upcomingNote:
+    "Les opérations de ce mois sont déjà prises en compte dans le reste prévu.",
   breakdownTitle: "D’où vient ce chiffre",
   amountRequired: "Indique un montant",
   onlineOnly: "Disponible en ligne",
@@ -466,6 +470,10 @@ export type BreakdownRow = {
 };
 
 export type BreakdownView = {
+  /** Secondary actions on the budget calculation and account recap only. */
+  contributor?: HeroContributor;
+  move?: Cents;
+  accounts?: boolean;
   note?: string;
   title: string;
   rows: BreakdownRow[];
@@ -577,6 +585,8 @@ export function breakdownRows(
 // ---- line rows ----
 
 export type LineProgressContext = {
+  /** Only Home leads with room. Activity and Check-in show spending first. */
+  home?: boolean;
   kind: HomeMonthKind;
   month: MonthKey;
   /**
@@ -596,6 +606,8 @@ function otherMonth(
 }
 
 export type LineProgressView = {
+  /** Primary figure for the current period. The bar still tracks actual spending. */
+  remaining?: { text: string; tone: "over" | "calm" };
   name: string;
   /**
    * The trailing figure: real (ink) this week for a weekly line in the
@@ -694,24 +706,51 @@ export function lineProgressView(
       : { text: formatMoney(lead.spent, MONEY_ALWAYS), kind: "real" as const };
 
   const monthOver = progress.spent - progress.planned;
+  const room = lead.planned - lead.spent;
+  const overAmount = week && week.over > 0 ? week.over : monthOver;
+  const current = ctx.home && ctx.kind === "current";
+  const exhausted =
+    lead.planned === 0 && lead.spent === 0
+      ? "Rien de prévu ce mois-ci"
+      : "Tout est dépensé";
+  let remaining: LineProgressView["remaining"];
   let sentence: LineProgressView["sentence"] = null;
-  let overAmount = 0;
-  if (week && week.over > 0) {
+  if (current) {
+    remaining =
+      room < 0
+        ? { text: `${formatMoney(-room)} de dépassement`, tone: "over" }
+        : {
+            text:
+              room === 0
+                ? exhausted
+                : `${formatMoney(room)} restant${singular(room) ? "" : "s"}`,
+            tone: "calm",
+          };
+    if (week && monthOver < 0 && -monthOver < room) {
+      sentence = {
+        text: `Il reste ${formatMoney(-monthOver)} pour le mois`,
+        tone: "calm",
+      };
+    } else if (week && monthOver >= 0 && room > 0) {
+      sentence = {
+        text: monthOver
+          ? `Budget du mois dépassé de ${formatMoney(monthOver)}`
+          : "Budget du mois épuisé",
+        tone: "over",
+      };
+    }
+  } else if (week && week.over > 0) {
     sentence = {
       text: `${formatMoney(week.over)} de plus cette semaine`,
       tone: "over",
     };
-    overAmount = week.over;
   } else if (monthOver > 0) {
     sentence = {
       text: `${formatMoney(monthOver)} de plus que prévu`,
       tone: "over",
     };
-    overAmount = monthOver;
-  } else if (lead.planned === 0 && lead.spent === 0) {
-    sentence = { text: "Rien de prévu ce mois-ci", tone: "calm" };
-  } else if (lead.planned > 0 && lead.spent === lead.planned) {
-    sentence = { text: "Tout est dépensé", tone: "calm" };
+  } else if (room === 0) {
+    sentence = { text: exhausted, tone: "calm" };
   }
 
   // _80 euros dépensés sur 60 prévus_, _rien dépensé sur 25 euros prévus_;
@@ -741,8 +780,17 @@ export function lineProgressView(
     spoken = `${said}, ${head}${spokenCarried}${tail(progress.spent, progress.planned, "de plus que prévu")}.`;
   }
 
+  if (current && week && sentence) {
+    spoken +=
+      monthOver < 0
+        ? ` Il reste ${spokenMoney(-monthOver)} pour le mois.`
+        : monthOver > 0
+          ? ` Budget du mois dépassé de ${spokenMoney(monthOver)}.`
+          : " Budget du mois épuisé.";
+  }
   return {
     name,
+    remaining,
     trailing,
     plan: `sur ${formatMoney(lead.planned)}`,
     rollover: !week && carried > 0,
@@ -757,7 +805,7 @@ export function lineProgressView(
       : null,
     carriedNote,
     sentence,
-    overTag: overTag(lead.spent - lead.planned),
+    overTag: current ? null : overTag(-room),
     bar: week
       ? { spent: week.spent, planned: week.planned, carried: 0 }
       : {

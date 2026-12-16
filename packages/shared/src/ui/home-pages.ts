@@ -1,6 +1,6 @@
 // Home's account pages (docs/design/screens/home.md § Account pages): which
 // accounts have one, and the words of a page, its breakdown and the recap's
-// rows. Both apps show them below the budget.
+// rows. Both apps show them inside the Pocket.
 import type { Account, AccountKind } from "../domain/accounts";
 import type { Cents, Id, IsoDate } from "../domain/primitives";
 import type { AccountLeft } from "../engine/account-left";
@@ -72,7 +72,8 @@ export function accountHeroView(account: HomeAccount): HeroView {
     name,
     until,
   } = account;
-  const label = "Prévu au " + dayWords(until);
+  const label = "Solde prévu au " + dayWords(until);
+  const warning = amount < 0 ? "Solde négatif prévu" : null;
   return {
     title: name,
     label,
@@ -81,13 +82,13 @@ export function accountHeroView(account: HomeAccount): HeroView {
     look: "ink",
     status: "Solde " + formatMoney(balance, ALWAYS),
     summary: null,
-    sentence: null,
+    sentence: warning,
     lateChange: null,
     button: null,
     shortfall: 0,
     hint: HOME_COPY.details,
     contributor: null,
-    spoken: `${name}, solde${NBSP}: ${spokenMoney(balance)}. Prévu au ${dayWords(until)}${NBSP}: ${spokenMoney(amount)}.`,
+    spoken: `${name}, solde${NBSP}: ${spokenMoney(balance)}. ${label}${NBSP}: ${spokenMoney(amount)}.${warning ? " " + warning + "." : ""}`,
   };
 }
 
@@ -170,20 +171,22 @@ export function accountsBreakdown(accounts: HomePages): BreakdownView {
     ...accounts.pages.filter((a) => a.kind === "savings"),
   ];
   return {
-    title: "Comptes de l’accueil",
-    rows: all.map((a) =>
-      figureRow(
+    title: HOME_PAGES_COPY.pages,
+    accounts: true,
+    rows: all.map((a) => {
+      const view = accountHeroView(a);
+      return figureRow(
         "entry",
-        a.name + " · " + accountHeroView(a).label,
+        `${a.name} · ${view.status} · ${view.label}`,
         a.figures.left,
         {
           accountId: a.id,
           target: "account",
-          text: accountHeroView(a).text,
-          spoken: accountHeroView(a).spoken,
+          text: view.text,
+          spoken: view.spoken,
         },
-      ),
-    ),
+      );
+    }),
     perDay: null,
     week: null,
     note: "Les soldes incluent l’argent des mois précédents. Leur total peut donc différer du budget du mois.",

@@ -160,12 +160,23 @@ describe("the words", () => {
     const view = accountHeroView(a);
     expect(view).toMatchObject({
       title: "Compte courant",
-      label: "Prévu au 4 janvier",
+      label: "Solde prévu au 4 janvier",
       look: "ink",
       amount: 125360,
     });
+    const recap = accountsBreakdown({ pages: [a], recap: [a] });
+    expect(recap.accounts).toBe(true);
+    expect(recap.rows[0]?.label).toMatch(
+      /Solde 1.482,35.€.*Solde prévu au 4 janvier/,
+    );
+    const negative = accountHeroView({
+      ...a,
+      figures: { ...a.figures, left: -2800 },
+    });
+    expect(negative.sentence).toBe("Solde négatif prévu");
+    expect(negative.spoken).toContain("Solde négatif prévu");
     expect(view.status).toMatch(/^Solde 1.482,35.€$/);
-    expect(view.spoken).toContain("Prévu au 4 janvier");
+    expect(view.spoken).toContain("Solde prévu au 4 janvier");
     expect(
       accountHeroView({ ...a, figures: { ...a.figures, left: -2800 } }).text,
     ).toMatch(/^−28,00.€$/);

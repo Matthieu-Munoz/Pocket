@@ -503,12 +503,13 @@ describe("breakdownRows (D’où vient ce chiffre)", () => {
 });
 
 describe("lineProgressView (Line row, Line progress)", () => {
-  const ctx = { kind: "current" as const, month: DEC };
+  const ctx = { kind: "current" as const, month: DEC, home: true };
 
   it("weekly line: the week leads, the month underneath", () => {
     const v = lineProgressView(progressOf(L.courses), line(L.courses), ctx);
     expect(v).toMatchObject({
       name: "Courses",
+      remaining: { text: `13${NB}€ restants`, tone: "calm" },
       trailing: { text: `22,00${NB}€`, kind: "real" },
       plan: `sur 35${NB}€`,
       rollover: false,
@@ -535,8 +536,9 @@ describe("lineProgressView (Line row, Line progress)", () => {
       plan: `sur 60${NB}€`,
       weekLabel: null,
       monthLine: null,
-      sentence: { text: `20${NB}€ de plus que prévu`, tone: "over" },
-      overTag: `+20${NB}€`,
+      remaining: { text: `20${NB}€ de dépassement`, tone: "over" },
+      sentence: null,
+      overTag: null,
       move: 2000,
       bar: { spent: 8000, planned: 6000, carried: 0 },
     });
@@ -596,7 +598,7 @@ describe("lineProgressView (Line row, Line progress)", () => {
   it("exactly on plan: Tout est dépensé", () => {
     const p: LineProgress = { ...progressOf(L.sorties), spent: 6000, over: 0 };
     const v = lineProgressView(p, line(L.sorties), ctx);
-    expect(v.sentence).toEqual({ text: "Tout est dépensé", tone: "calm" });
+    expect(v.remaining).toEqual({ text: "Tout est dépensé", tone: "calm" });
     expect(v.overTag).toBeNull();
     expect(v.move).toBeNull();
     expect(v.spoken).toBe(
@@ -612,12 +614,11 @@ describe("lineProgressView (Line row, Line progress)", () => {
       week: base.week && { ...base.week, spent: 4300, over: 800 },
     };
     const v = lineProgressView(p, line(L.courses), ctx);
-    expect(v.sentence).toEqual({
-      text: `8${NB}€ de plus cette semaine`,
+    expect(v.remaining).toEqual({
+      text: `8${NB}€ de dépassement`,
       tone: "over",
     });
-    // The tag says the week's overspend, before the week's _sur 35 €_.
-    expect(v.overTag).toBe(`+8${NB}€`);
+    expect(v.overTag).toBeNull();
     expect(v.plan).toBe(`sur 35${NB}€`);
     expect(v.move).toBe(800);
     expect(v.spoken).toBe(
@@ -631,7 +632,7 @@ describe("lineProgressView (Line row, Line progress)", () => {
       planned: 0,
     };
     const empty = lineProgressView(p, line(L.coiffeur), ctx);
-    expect(empty.sentence).toEqual({
+    expect(empty.remaining).toEqual({
       text: "Rien de prévu ce mois-ci",
       tone: "calm",
     });
@@ -642,12 +643,49 @@ describe("lineProgressView (Line row, Line progress)", () => {
       line(L.coiffeur),
       ctx,
     );
-    expect(spent.sentence?.text).toBe(`38${NB}€ de plus que prévu`);
-    expect(spent.overTag).toBe(`+38${NB}€`);
+    expect(spent.remaining?.text).toBe(`38${NB}€ de dépassement`);
+    expect(spent.overTag).toBeNull();
     expect(spent.plan).toBe(`sur 0${NB}€`);
     expect(spent.move).toBe(3800);
   });
 
+  it("leaves Activity and Check-in progress unchanged", () => {
+    const v = lineProgressView(progressOf(L.sorties), line(L.sorties), {
+      kind: "current",
+      month: DEC,
+    });
+    expect(v.remaining).toBeUndefined();
+    expect(v.sentence?.text).toBe(`20${NB}€ de plus que prévu`);
+    expect(v.overTag).toBe(`+20${NB}€`);
+  });
+  it("points out the lower monthly remainder on a weekly line", () => {
+    const base = progressOf(L.courses);
+    const v = lineProgressView(
+      { ...base, spent: base.planned - 500 },
+      line(L.courses),
+      ctx,
+    );
+    expect(v.sentence?.text).toBe(`Il reste 5${NB}€ pour le mois`);
+    expect(v.spoken).toContain("Il reste 5 euros pour le mois");
+  });
+  it("flags a spent monthly allowance even if there is weekly room", () => {
+    const base = progressOf(L.courses);
+    const v = lineProgressView(
+      { ...base, spent: base.planned },
+      line(L.courses),
+      ctx,
+    );
+    expect(v.remaining?.text).toBe(`13${NB}€ restants`);
+    expect(v.sentence?.text).toBe("Budget du mois épuisé");
+    expect(v.spoken).toContain("Budget du mois épuisé");
+    const over = lineProgressView(
+      { ...base, spent: base.planned + 300 },
+      line(L.courses),
+      ctx,
+    );
+    expect(over.sentence?.text).toBe(`Budget du mois dépassé de 3${NB}€`);
+    expect(over.move).toBe(300);
+  });
   it("closed month: final values, no move", () => {
     const v = lineProgressView(progressOf(L.sorties), line(L.sorties), {
       kind: "closed",

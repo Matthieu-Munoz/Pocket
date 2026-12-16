@@ -29,8 +29,8 @@ export type HomeForecast = {
   hero: HeroView;
   breakdown: BreakdownView;
   pace: BreakdownView;
-  availableText: string;
-  remainingText: string;
+  calculation: string;
+  paceLabel: string;
   adjust: boolean;
   weekLabel: string;
   dayLabel: string;
@@ -164,9 +164,11 @@ function explain(
     perDay: null,
     week: null,
   };
+  breakdown.note =
+    "Les revenus en attente sont inclus. Les factures et l’épargne sont déjà déduites. Pour garder le reste prévu, suis ton plan.";
   if (missing)
-    breakdown.note =
-      "Les lignes sans compte restent dans le budget. Choisis leur compte dans le plan.";
+    breakdown.note +=
+      " Les lignes sans compte restent dans le budget. Choisis leur compte dans le plan.";
   return {
     breakdown,
     adjust: amount < 0 && children.some((r) => r.target === "override"),
@@ -196,14 +198,25 @@ export function homeForecast(
   const pool = heroView(base);
   const label = `Reste prévu au ${dayWords(range.end)}`;
   const days = f.daysLeft === 1 ? "1 jour" : `${f.daysLeft} jours`;
-  const availableText =
-    available < 0
-      ? `Budget dépassé de ${formatMoney(-available, always)}`
-      : `${formatMoney(available, always)} à répartir sur ${days}`;
-  const remainingText =
-    (available > 0 && amount >= 0 ? "dont " : "") +
-    formatMoney(remaining, always) +
-    " encore prévus";
+  const paceLabel =
+    available <= 0
+      ? "Il ne reste rien à dépenser."
+      : `En utilisant tout le budget sur ${days}`;
+  function calculation(spoken: boolean) {
+    const money = spoken ? spokenMoney : (n: Cents) => formatMoney(n, always);
+    const planned = remaining < 200 ? "prévu" : "prévus";
+    const stillPlanned = `${money(remaining)} encore ${planned}`;
+    if (available < 0)
+      return (
+        `Budget dépassé de ${money(-available)}` +
+        (remaining ? `. ${stillPlanned}` : "")
+      );
+    if (available === 0) return remaining ? stillPlanned : "";
+    if (!remaining) return "Tout ce qui reste est disponible.";
+    if (!amount) return stillPlanned;
+    const minus = spoken ? "moins" : "−";
+    return `${money(available)} disponible${available < 200 ? "" : "s"} ${minus} ${money(remaining)} ${planned}`;
+  }
   const weekLabel =
     range.end < weekOf(today).end
       ? `jusqu’au ${dayWords(range.end)}`
@@ -217,35 +230,39 @@ export function homeForecast(
     if (amount > 0) return "Si tu suis ton plan.";
     return `Il manque ${money(-amount)} pour tenir le plan.`;
   };
-  // The actual deficit belongs to the pace block. The highlighted figure
-  // and its explanation refer only to the end of the month.
-  const contributor =
-    available < 0
-      ? biggestContributor(base, `${outcome(formatMoney)} `, "Tu as dépensé")
-      : null;
-  const sentence =
-    amount > 0
-      ? null
-      : contributor
-        ? `${contributor.lead}${contributor.text}.`
-        : outcome(formatMoney);
-  const spoken =
-    outcome(spokenMoney) + (contributor ? ` ${contributor.spoken}.` : "");
+  const details = explain(
+    input,
+    summary,
+    planned,
+    available,
+    amount,
+    label,
+    mainId,
+  );
+  if (available < 0) {
+    const contributor = biggestContributor(base, "", "Tu as dépensé");
+    if (contributor) details.breakdown.contributor = contributor;
+    if (canMove && pool.button) details.breakdown.move = pool.shortfall;
+  }
   const hero: HeroView = {
     ...pool,
-    label,
+    label: amount > 0 ? `Au ${dayWords(range.end)} si tu suis le plan` : label,
     amount,
     text: formatMoney(amount, always),
     look: amount > 0 ? "swipe" : amount < 0 ? "over" : "ink",
-    sentence,
-    contributor,
-    button: canMove ? pool.button : null,
-    spoken: `${label}${NBSP}: ${spokenMoney(amount)}. ${spoken}`,
-    summary: {
-      perDay: formatMoney(f.perDay, always),
-      week,
-      spoken: `${available < 0 ? "Budget dépassé de " + spokenMoney(-available) : spokenMoney(available) + " à répartir sur " + days}. ${spokenMoney(remaining)} encore prévus. ${division}`,
-    },
+    sentence: amount > 0 ? null : outcome(formatMoney),
+    contributor: null,
+    button: null,
+    spoken:
+      `${label}${NBSP}: ${spokenMoney(amount)}. ${outcome(spokenMoney)} ${calculation(true)}`.trim(),
+    summary:
+      available > 0
+        ? {
+            perDay: formatMoney(f.perDay, always),
+            week,
+            spoken: `${paceLabel}. ${division}`,
+          }
+        : null,
   };
   const pace: BreakdownView = {
     title: "Ton rythme de dépense",
@@ -277,11 +294,11 @@ export function homeForecast(
     available,
     remaining,
     hero,
-    availableText,
-    remainingText,
+    calculation: calculation(false),
+    paceLabel,
     weekLabel,
     dayLabel,
     pace,
-    ...explain(input, summary, planned, available, amount, label, mainId),
+    ...details,
   };
 }
