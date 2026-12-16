@@ -2975,9 +2975,9 @@
       "controls.menu.open-more-actions"
     ],
     "reason": "Keep dated rows still. Reuse press, result, detail navigation and the More menu. Projected level belongs to the filled pocket.",
-    "evidence": "Web tests exercise nested return, history and loan URLs. Offline Chrome layout and stepper checks at 320–1440, app navigation and screen reader pending.",
+    "evidence": "Comptes detail and sheet tests, offline Playwright corrected balance, keyboard focus, WCAG axe and accessibility tree at phone width. Full app and assistive technology still open.",
     "area": "accounts",
-    "digest": "75e078760e046267b56e59193d1a7ff7261c79fabf7e05b3a1d87eabe2267091"
+    "digest": "ed0d20f76ddaeacfdbb9f9f3d51bc363ae5baa1e6ebd7b6ae92302afb689d27a"
   },
   "apps/mobile/src/ui/accounts/AccountSheet.tsx": {
     "decision": "reuse",
@@ -3049,9 +3049,9 @@
       "controls.state.layer"
     ],
     "reason": "The controlled loan body uses the approved result and menu. Its actual reveal and tile press belong to Home’s parts.",
-    "evidence": "Web component and command tests. Offline Chromium with example data checked focus, correction retry, trial and undo, 320–1440 light and dark at 100% and 200%. Home drawings pending.",
+    "evidence": "Comptes sections rendered with single French spoken labels, current account and pot link assertions. WCAG axe on isolated detail pages. Integrated list checks pending Home parts.",
     "area": "accounts",
-    "digest": "744429b691cb7fc765d93c9e0685e3fe5b87602d0b089e1a4e66506dfcb580bb"
+    "digest": "779fd75bf99d9e141f0e22563304ed02188eae13c4e2fa7bbf8a82ddd03dedbd"
   },
   "apps/web/src/ui/accounts/comptes-screen.module.css": {
     "decision": "reuse",

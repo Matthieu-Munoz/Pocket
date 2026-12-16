@@ -82,16 +82,20 @@ function SavingsLink({
     <Link
       href={accountHref(account.id)}
       aria-current={current ? "page" : undefined}
-      aria-label={total ? `${copy.savings}, ${account.spoken}` : account.spoken}
       className={cx(total ? styles.heading : styles.row, "state-layer")}
     >
+      <span className="sr-only">
+        {total ? `${copy.savings}, ${account.spoken}` : account.spoken}
+      </span>
       {total ? (
-        <span>{copy.savings}</span>
+        <span aria-hidden>{copy.savings}</span>
       ) : (
         <Icon name={account.icon as IconName} size={20} />
       )}
-      <span className={styles.name}>{account.name}</span>
-      <span className={styles.sum}>
+      <span aria-hidden className={styles.name}>
+        {account.name}
+      </span>
+      <span aria-hidden className={styles.sum}>
         <MoneyInText text={total ?? account.amount} />
       </span>
       <Icon name="chevron_right" size={20} className={styles.chevron} />
@@ -178,17 +182,19 @@ function SavingsSection({
                       ? "page"
                       : undefined
                   }
-                  aria-label={pot.spoken}
                   className={cx(styles.pot, "state-layer")}
                 >
+                  <span className="sr-only">{pot.spoken}</span>
                   <span className={styles.graphic} aria-hidden>
                     {drawPot(pot)}
                   </span>
-                  <span className={styles.potName}>{pot.name}</span>
-                  <b>
+                  <span aria-hidden className={styles.potName}>
+                    {pot.name}
+                  </span>
+                  <b aria-hidden>
                     <MoneyInText text={pot.balance} />
                   </b>
-                  <span className={styles.fact}>
+                  <span aria-hidden className={styles.fact}>
                     <MoneyInText text={pot.fact} />
                   </span>
                 </Link>

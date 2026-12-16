@@ -82,7 +82,9 @@ it("makes the only savings account the heading, then offers its pots and loose m
   expect(html.match(new RegExp(`href="/accounts/${bank}"`, "g"))).toHaveLength(
     1,
   );
-  expect(html).toContain(`aria-label="Épargne, ${account.spoken}"`);
+  expect(html).toContain(
+    `<span class="sr-only">Épargne, ${account.spoken}</span>`,
+  );
   expect(html).toContain('aria-current="page"');
   expect(html).toContain('data-level="0.6"');
   expect(html).toContain(required(account.pots[0]).spoken);

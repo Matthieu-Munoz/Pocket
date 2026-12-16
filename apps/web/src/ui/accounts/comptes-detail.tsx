@@ -59,11 +59,19 @@ export function DatedRows({
     <ul className={styles.dated}>
       {rows.map((row) => {
         const same = row.day !== null && row.dayLabel === null;
+        // A grouped row still needs its day in speech. Read the amount with
+        // its sign in French, while keeping only one copy exposed to AT.
         const content = (
           <>
-            <span className={styles.date}>{row.dayLabel}</span>
-            <span className={styles.name}>{row.label}</span>
+            <span className="sr-only">{row.spoken}</span>
+            <span aria-hidden className={styles.date}>
+              {row.dayLabel}
+            </span>
+            <span aria-hidden className={styles.name}>
+              {row.label}
+            </span>
             <span
+              aria-hidden
               className={cx(styles.amount, subject ? "num-ink" : "num-pencil")}
             >
               {row.amountLabel}
@@ -77,17 +85,11 @@ export function DatedRows({
               <Link
                 href={accountActivity(subject, row.id)}
                 className={cx(classes, "state-layer")}
-                aria-label={row.spoken}
               >
                 {content}
               </Link>
             ) : (
-              <div className={classes}>
-                <span className="sr-only">{row.spoken}</span>
-                <div aria-hidden className="contents">
-                  {content}
-                </div>
-              </div>
+              <div className={classes}>{content}</div>
             )}
           </li>
         );
@@ -389,13 +391,13 @@ function PotBody({
           {editor?.aim ? (
             <Button
               variant="text"
-              aria-label={editor.aim.spoken}
               onClick={() => {
                 edit(editor.aim?.amount);
                 focusStep();
               }}
             >
-              {editor.aim.label}
+              <span className="sr-only">{editor.aim.spoken}</span>
+              <span aria-hidden>{editor.aim.label}</span>
             </Button>
           ) : null}
         </div>
@@ -435,10 +437,12 @@ function PotBody({
           className={cx(styles.link, styles.rule, "state-layer")}
           href={`/plan?line=${line.lineId}`}
           key={line.lineId}
-          aria-label={line.spoken}
         >
-          {line.name}
-          <b className="num-pencil">{line.amount}</b>
+          <span className="sr-only">{line.spoken}</span>
+          <span aria-hidden>{line.name}</span>
+          <b aria-hidden className="num-pencil">
+            {line.amount}
+          </b>
         </Link>
       ))}
       {pay ? (
