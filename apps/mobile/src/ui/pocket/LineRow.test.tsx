@@ -53,7 +53,7 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 
-const { LineRow } = await import("./HomeRows");
+const { LineRow } = await import("./BudgetRows");
 const { themeFor } = await import("../theme-map");
 const light = themeFor("light");
 

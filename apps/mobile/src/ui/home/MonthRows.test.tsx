@@ -1,11 +1,10 @@
-// Home's _Hors plan_ row (pocket-components § Line row, Unplanned variant):
-// the same dashed avatar Activity draws for an operation with no line, with
-// `more_horiz` (the row totals many operations, so no one's emoji), one
-// focus stop speaking its sentence.
+// The month's rows on Home: their order, and a line in another month than the
+// one shown.
 import { HOME_COPY } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
+import type { HomeUpcomingRow } from "./home-model";
 
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -40,13 +39,12 @@ vi.mock("../pocket/EmptyState", async () => {
 vi.mock("expo-router", () => ({ router: {} }));
 vi.mock("../system/haptics", () => ({ haptic: () => {} }));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
-vi.mock("./LineBar", () => ({ LineBar: () => null }));
+vi.mock("../pocket/LineBar", () => ({ LineBar: () => null }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");
   return { useTheme: () => themeFor("light") };
 });
 
-const { UnplannedRow, UpcomingRow } = await import("./HomeRows");
 const { MonthRows } = await import("./MonthRows");
 
 const upcoming = {
@@ -66,57 +64,10 @@ const upcoming = {
     validateLabel: "Valider",
     validateSpoken: "Valider Électricité",
   },
-} as unknown as Parameters<typeof UpcomingRow>[0]["row"];
+} as unknown as HomeUpcomingRow;
 
 afterEach(() => {
   device.fontScale = 1;
-});
-
-describe("UpcomingRow's _Valider_ (audit M2)", () => {
-  const row = () =>
-    render(
-      (
-        <UpcomingRow
-          row={upcoming}
-          onPress={() => {}}
-          onLongPress={() => {}}
-          onValidate={() => {}}
-        />
-      ) as ReactNode,
-    );
-  const slot = (tree: ReturnType<typeof render>) => {
-    const node = tree.nodes.find((n) => n.props.testID === "upcoming-validate");
-    if (!node) throw new Error("no _Valider_");
-    return node;
-  };
-
-  it("ends the meta line: the row keeps the others' height", () => {
-    const tree = row();
-    const pressable = tree.nodes.find(
-      (n) => n.props.accessibilityLabel === upcoming.spoken,
-    );
-    expect(pressable?.style.minHeight).toBe(72);
-    const line = tree.parentOf(slot(tree));
-    expect(line.style.flexDirection).toBe("row");
-    expect(
-      tree.commonParent(tree.text("À valider"), tree.text("Valider")).id,
-    ).toBe(line.id);
-    // 48dp less what reaches over the lines around: the 20dp meta line's.
-    const { marginTop, marginBottom } = slot(tree).style as {
-      marginTop: number;
-      marginBottom: number;
-    };
-    expect(48 + marginTop + marginBottom).toBeLessThanOrEqual(22);
-    // Inside the row (its 12dp padding): Android loses a touch outside it.
-    expect(-marginBottom).toBeLessThanOrEqual(12);
-  });
-
-  it("from 130 % text it takes its own line", () => {
-    device.fontScale = 2;
-    const tree = row();
-    expect(slot(tree).style.marginTop).toBeUndefined();
-    expect(tree.parentOf(slot(tree)).style.flexDirection).toBeUndefined();
-  });
 });
 
 describe("the month's rows (audit M3)", () => {
@@ -229,31 +180,5 @@ describe("a line in another month than the one shown (owner round 3, §4)", () =
     if (!pressable) throw new Error("no row");
     (pressable.props.onPress as () => void)();
     expect(opened).toEqual([["courses", "2027-01"]]);
-  });
-});
-
-describe("UnplannedRow", () => {
-  it("draws Activity's dashed avatar, the label, the total and the count", () => {
-    const tree = render(
-      <UnplannedRow
-        view={{
-          label: "Hors plan",
-          amount: "42,50 €",
-          meta: "3 dépenses",
-          spoken: "Hors plan, 42 euros 50, 3 dépenses.",
-          visible: true,
-        }}
-        onPress={() => {}}
-      />,
-    );
-    const avatar = tree.nodes.find((n) => n.props.testID === "avatar");
-    expect(avatar?.props.avatar).toEqual({ kind: "unplanned", emoji: null });
-    expect(tree.text("Hors plan")).toBeDefined();
-    expect(tree.text("42,50 €")).toBeDefined();
-    expect(tree.text("3 dépenses")).toBeDefined();
-    const row = tree.nodes.find((n) => n.props.accessibilityRole === "button");
-    expect(row?.props.accessibilityLabel).toBe(
-      "Hors plan, 42 euros 50, 3 dépenses.",
-    );
   });
 });

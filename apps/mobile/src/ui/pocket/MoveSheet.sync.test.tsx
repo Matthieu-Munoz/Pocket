@@ -31,10 +31,10 @@ import {
 } from "@/data/test-fixtures";
 import { applyQueue, type LocalData } from "@/data/view";
 import { live, mount } from "@/test/live-render";
-import type { SheetMove } from "./HomeSheets";
-import { homeContext } from "./home-model";
-import { localDataOf } from "./local-data";
-import { type WorldStore, worldStore } from "./test-store";
+import { homeContext } from "../home/home-model";
+import { localDataOf } from "../home/local-data";
+import { type WorldStore, worldStore } from "../home/test-store";
+import type { SheetMove } from "./MoveSheet";
 
 type Props = Record<string, unknown>;
 const seen = vi.hoisted(() => ({
@@ -120,7 +120,7 @@ vi.mock("../system/PocketHost", () => ({
   PocketHost: ({ children }: { children: ReactNode }) => children,
 }));
 
-const { MoveSheet, MoveSheetHost } = await import("./HomeSheets");
+const { MoveSheet, MoveSheetHost } = await import("./MoveSheet");
 
 const DEC = month("2026-12");
 const TODAY = date("2026-12-10");

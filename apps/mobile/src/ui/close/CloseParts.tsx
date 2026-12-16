@@ -14,10 +14,10 @@ import type {
 import Animated, { ReduceMotion, withSpring } from "react-native-reanimated";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textStyle } from "../fonts";
-import { OverTag } from "../home/Overspend";
 import { springFor } from "../motion";
 import { GroupAvatar } from "../plan/GroupAvatar";
 import { widenSeparators } from "../pocket/MoneyText";
+import { OverTag } from "../pocket/Overspend";
 import { Button } from "../system/Button";
 import { Icon } from "../system/Icon";
 import { Pressable } from "../system/Pressable";
@@ -184,7 +184,7 @@ function useRowTop() {
     : styles.rowTop;
 }
 
-/** The pressed state layer of the app's tappable rows (HomeRows, ComingMonthRow). */
+/** The pressed state layer of the app's tappable rows (BudgetRows, ComingMonthRow). */
 function useRowPress() {
   const theme = useTheme();
   return {

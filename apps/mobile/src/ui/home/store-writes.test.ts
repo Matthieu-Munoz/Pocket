@@ -27,8 +27,8 @@ import {
   testDb,
 } from "@/data/local-store/test-support";
 import { upsertBody } from "@/data/test-fixtures";
+import { type HeroState, heroChange } from "../objects/roll";
 import { createWrites, type Writes } from "./store-writes";
-import { type HeroState, heroChange } from "./visuals";
 
 vi.mock("@/data/local-store", () => ({}));
 

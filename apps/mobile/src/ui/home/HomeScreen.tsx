@@ -69,6 +69,8 @@ import { OverflowMenu } from "../plan/OverflowMenu";
 import { OverrideSheet } from "../plan/OverrideSheet";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
 import { EmptyState } from "../pocket/EmptyState";
+import { MoveSheetHost, type SheetMove } from "../pocket/MoveSheet";
+import { ValidateSheet } from "../pocket/ValidateSheet";
 import { useSessionStore } from "../session-store";
 import { SETTINGS_COPY } from "../settings/copy";
 import { settle } from "../settle";
@@ -86,12 +88,7 @@ import { bannerSlot } from "./banner-order";
 import { HomeBannerRow } from "./HomeChrome";
 import { HomeHero } from "./HomeHero";
 import { AccountSection } from "./HomePages";
-import {
-  BreakdownSheet,
-  MoveSheetHost,
-  type SheetMove,
-  ValidateSheet,
-} from "./HomeSheets";
+import { BreakdownSheet } from "./HomeSheets";
 import {
   type BannersDismissed,
   dismissBanner,

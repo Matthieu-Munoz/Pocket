@@ -63,8 +63,10 @@ import Animated, {
 import { textStyle } from "../fonts";
 import { boxNow } from "../layout-now";
 import { springFor, springLayout } from "../motion";
+import { type HeroState, heroChange, rollColumns } from "../objects/roll";
 import { swipeReveal } from "../pocket/highlight";
 import { widenSeparators } from "../pocket/MoneyText";
+import { Hatch } from "../pocket/Overspend";
 import { NNBSP, separatorSpacing } from "../pocket/separator";
 import { useSplashTarget, type ViewInstance } from "../splash/target";
 import { Button } from "../system/Button";
@@ -75,8 +77,6 @@ import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
 import { fitSize, heroPartsOf } from "./hero-parts";
-import { Hatch } from "./Overspend";
-import { type HeroState, heroChange, rollColumns } from "./visuals";
 
 const HERO = type.amount.hero;
 const CENTS = type.amount.heroCents;

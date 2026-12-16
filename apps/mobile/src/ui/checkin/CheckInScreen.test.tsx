@@ -155,7 +155,7 @@ vi.mock("../activity/TransactionRow", async () => {
     ),
   };
 });
-vi.mock("../home/HomeRows", async () => {
+vi.mock("../pocket/BudgetRows", async () => {
   const { Pressable, Text } = await import("@/test/native-host");
   return {
     LineRow: (p: {
