@@ -1,7 +1,7 @@
 // The pocket's second page (pocket-objects § Account rows in the pocket): up
 // to three accounts, today's balance over the planned one. Each row opens its
 // account's sheet. From 130 % text the amounts go under the name.
-import { OBJECTS_COPY, type PocketAccountRow } from "@pocket/shared";
+import { type Id, OBJECTS_COPY, type PocketAccountRow } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { stacksAt } from "../font-scale";
@@ -16,7 +16,7 @@ export type PocketAccountRowsProps = {
   rows: readonly PocketAccountRow[];
   /** _aujourd’hui, puis au 4 janv._: what the two amounts are. */
   note: string | null;
-  onAccount: (id: string) => void;
+  onAccount: (id: Id) => void;
 };
 
 export function PocketAccountRows({

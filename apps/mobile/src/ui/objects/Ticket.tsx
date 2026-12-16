@@ -1,0 +1,338 @@
+// A dated payment as something torn off on its day (pocket-objects § Ticket):
+// the day on a stub in its group's colour, the name and the amount under the
+// perforation. Payments of one day are one strip. The row scrolls sideways
+// and ends on an outlined ticket that opens the months to come. Pressed, a
+// ticket shows its ripple and stays in place (`home.objects.press`).
+import {
+  OBJECTS_COPY,
+  type TicketDay,
+  type TicketsView,
+  type TicketView,
+} from "@pocket/shared";
+import { corner, motion, size, space, type } from "@pocket/tokens";
+import { useState } from "react";
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import Svg, { Line } from "react-native-svg";
+import { amountTextStyle, textStyle } from "../fonts";
+import { widenSeparators } from "../pocket/MoneyText";
+import { Icon, type SymbolName } from "../system/Icon";
+import { ScrollPress } from "../system/Pressable";
+import { RingPressable } from "../system/RingPressable";
+import { useTheme } from "../theme";
+import { withOpacity } from "../theme-map";
+
+const ICON = 22;
+const STATUS_ICON = 15;
+const HOLE = size.ticketPerforation;
+
+export type TicketsProps = {
+  view: TicketsView;
+  onTicket: (ticket: TicketView) => void;
+  /** _Voir les mois à venir_. */
+  onAll: () => void;
+  /** How far the row reaches past the page's own margins. */
+  bleed?: number;
+};
+
+export function Tickets({
+  view,
+  onTicket,
+  onAll,
+  bleed = space[4],
+}: TicketsProps) {
+  const { colors, pocket } = useTheme();
+  const width = useTicketWidth();
+  return (
+    <View style={styles.tickets}>
+      {view.nothing ? (
+        <Text style={[textStyle("bodyLarge"), { color: pocket.pencil }]}>
+          {view.nothing}
+        </Text>
+      ) : null}
+      <ScrollPress>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ marginHorizontal: -bleed }}
+          contentContainerStyle={[styles.row, { paddingHorizontal: bleed }]}
+        >
+          {view.days.map((day) => (
+            <Day key={day.day} day={day} onTicket={onTicket} />
+          ))}
+          <RingPressable
+            ring={{ radius: corner.medium, inside: true }}
+            accessibilityRole="button"
+            accessibilityLabel={OBJECTS_COPY.allMonths}
+            android_ripple={ripple(colors.primary)}
+            onPress={onAll}
+            style={[
+              styles.ticket,
+              styles.all,
+              { width },
+              { borderColor: colors.outlineVariant },
+            ]}
+          >
+            <Icon name="calendar_view_month" color={colors.primary} />
+            <Text
+              style={[
+                textStyle("labelLarge"),
+                styles.allText,
+                { color: colors.primary },
+              ]}
+            >
+              {OBJECTS_COPY.allMonths}
+            </Text>
+          </RingPressable>
+        </ScrollView>
+      </ScrollPress>
+    </View>
+  );
+}
+
+/** A ticket is as much wider as the text is larger: its day stays on one line. */
+const useTicketWidth = () =>
+  size.ticket * Math.max(1, useWindowDimensions().fontScale);
+
+const ripple = (color: string) => ({
+  color: withOpacity(color, motion.stateLayer.pressed),
+  foreground: true,
+});
+
+function Day({
+  day,
+  onTicket,
+}: {
+  day: TicketDay;
+  onTicket: (ticket: TicketView) => void;
+}) {
+  return (
+    <View style={styles.day}>
+      {day.tickets.map((ticket, i) => (
+        <Ticket
+          key={ticket.id}
+          view={ticket}
+          date={i === 0 ? day : null}
+          first={i === 0}
+          last={i === day.tickets.length - 1}
+          onPress={() => onTicket(ticket)}
+        />
+      ))}
+    </View>
+  );
+}
+
+export type TicketProps = {
+  view: TicketView;
+  /** On the stub; null on a day's next tickets. */
+  date: Pick<TicketDay, "number" | "weekday" | "month"> | null;
+  /** Its place in the day's strip: only the strip's ends are round. */
+  first?: boolean;
+  last?: boolean;
+  onPress: () => void;
+};
+
+export function Ticket({
+  view,
+  date,
+  first = true,
+  last = true,
+  onPress,
+}: TicketProps) {
+  const theme = useTheme();
+  const { colors, pocket, highContrast } = theme;
+  const group = theme.group(view.color);
+  const amount = amountTextStyle("ticket", "planned");
+  const width = useTicketWidth();
+  const [stub, setStub] = useState<number>(size.ticketStub);
+  return (
+    <RingPressable
+      ring={{ radius: corner.medium, inside: true }}
+      accessibilityRole="button"
+      accessibilityLabel={view.spoken}
+      android_ripple={ripple(colors.onSurface)}
+      onPress={onPress}
+      style={[
+        styles.ticket,
+        { width, backgroundColor: pocket.slip },
+        !first && styles.joinedStart,
+        !last && styles.joinedEnd,
+        highContrast && {
+          borderWidth: size.fieldBorder,
+          borderColor: pocket.pencilLine,
+        },
+      ]}
+    >
+      <View
+        onLayout={(e) => setStub(e.nativeEvent.layout.height)}
+        style={[styles.stub, { backgroundColor: group.fill }]}
+      >
+        {date ? (
+          <>
+            <Text style={[styles.number, { color: group.onFill }]}>
+              {date.number}
+            </Text>
+            <Text
+              style={[
+                textStyle("labelLarge"),
+                styles.weekday,
+                { color: group.onFill },
+              ]}
+            >
+              {date.month ?? date.weekday}
+            </Text>
+          </>
+        ) : null}
+        <View style={styles.icon}>
+          <Icon
+            name={view.icon as SymbolName}
+            size={ICON}
+            color={group.onFill}
+          />
+        </View>
+      </View>
+      <View style={styles.body}>
+        <Text
+          style={[
+            textStyle("bodyLarge"),
+            styles.name,
+            { color: colors.onSurface },
+          ]}
+        >
+          {view.name}
+        </Text>
+        <Text style={[amount, { color: pocket.pencil }]}>
+          {widenSeparators(view.amount, amount)}
+        </Text>
+        <View style={styles.status}>
+          <Icon
+            name={view.statusIcon}
+            size={STATUS_ICON}
+            color={pocket.pencil}
+          />
+          <Text
+            style={[
+              textStyle("bodyMedium"),
+              styles.statusText,
+              { color: pocket.pencil },
+            ]}
+          >
+            {view.status}
+          </Text>
+        </View>
+      </View>
+      <View
+        pointerEvents="none"
+        importantForAccessibility="no-hide-descendants"
+        style={StyleSheet.absoluteFill}
+      >
+        {first ? (
+          <Hole side="left" at={stub} />
+        ) : (
+          <Tear color={colors.surface} />
+        )}
+        {last ? <Hole side="right" at={stub} /> : null}
+      </View>
+    </RingPressable>
+  );
+}
+
+/** Half a circle in the page's colour, where the stub meets the body. */
+function Hole({ side, at }: { side: "left" | "right"; at: number }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={[
+        styles.hole,
+        {
+          [side]: -HOLE,
+          top: at - HOLE,
+          backgroundColor: colors.surface,
+        },
+      ]}
+    />
+  );
+}
+
+/** Between two tickets of one day. */
+function Tear({ color }: { color: string }) {
+  return (
+    <View style={styles.tear}>
+      <Svg width="100%" height="100%">
+        <Line
+          x1={0}
+          y1={0}
+          x2={0}
+          y2="100%"
+          stroke={color}
+          strokeWidth={4}
+          strokeDasharray={[4, 4]}
+        />
+      </Svg>
+    </View>
+  );
+}
+
+const DATE = type.amount.ticketDate;
+
+const styles = StyleSheet.create({
+  tickets: { gap: space[2] },
+  row: { gap: size.objectGap, paddingVertical: space.half },
+  day: { flexDirection: "row" },
+  ticket: {
+    borderRadius: corner.medium,
+    overflow: "hidden",
+  },
+  joinedStart: { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 },
+  joinedEnd: { borderTopRightRadius: 0, borderBottomRightRadius: 0 },
+  stub: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    minHeight: size.ticketStub,
+    paddingHorizontal: space[3],
+  },
+  number: {
+    fontFamily: "PocketHero-SemiBold",
+    fontSize: DATE.fontSize,
+    lineHeight: DATE.lineHeight,
+    letterSpacing: DATE.letterSpacing,
+  },
+  weekday: { alignSelf: "flex-end", marginBottom: 13, lineHeight: 18 },
+  icon: { marginLeft: "auto", opacity: 0.8 },
+  body: {
+    flexGrow: 1,
+    minHeight: 104,
+    padding: space[3],
+  },
+  name: { flexGrow: 1, fontSize: 15, lineHeight: 19 },
+  status: { flexDirection: "row", alignItems: "center", gap: 3 },
+  statusText: { flexShrink: 1, fontSize: 13, lineHeight: 17 },
+  hole: {
+    position: "absolute",
+    width: 2 * HOLE,
+    height: 2 * HOLE,
+    borderRadius: HOLE,
+  },
+  tear: {
+    position: "absolute",
+    left: 0,
+    top: 10,
+    bottom: 10,
+    width: space.half,
+  },
+  all: {
+    minHeight: 160,
+    borderWidth: size.fieldBorder,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space["1half"],
+    padding: space[3],
+  },
+  allText: { fontSize: 15, textAlign: "center" },
+});

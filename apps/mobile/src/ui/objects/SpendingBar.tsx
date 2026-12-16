@@ -68,6 +68,8 @@ export type SpendingBarProps = {
   open: boolean;
   onToggle: () => void;
   onAction: (action: BarAction) => void;
+  /** Another content under the bar than the line's own panel. */
+  children?: ReactNode;
 };
 
 export function SpendingBar({
@@ -75,6 +77,7 @@ export function SpendingBar({
   open,
   onToggle,
   onAction,
+  children,
 }: SpendingBarProps) {
   const theme = useTheme();
   const group = theme.group(view.color);
@@ -103,26 +106,31 @@ export function SpendingBar({
         ) : null
       }
     >
-      <Sentence parts={sentence} />
-      {second ? <Sentence parts={second} second /> : null}
-      {history ? <History history={history} color={group.fill} /> : null}
-      {actions.length > 0 ? (
-        <View style={styles.actions}>
-          {actions.map((action) => (
-            <Button
-              key={action.kind}
-              variant={
-                action.kind === "cover" || (action.kind === "add" && !covers)
-                  ? "tonal"
-                  : "text"
-              }
-              label={action.label}
-              accessibilityLabel={`${action.label}, ${view.name}`}
-              onPress={() => onAction(action)}
-            />
-          ))}
-        </View>
-      ) : null}
+      {children ?? (
+        <>
+          <Sentence parts={sentence} />
+          {second ? <Sentence parts={second} second /> : null}
+          {history ? <History history={history} color={group.fill} /> : null}
+          {actions.length > 0 ? (
+            <View style={styles.actions}>
+              {actions.map((action) => (
+                <Button
+                  key={action.kind}
+                  variant={
+                    action.kind === "cover" ||
+                    (action.kind === "add" && !covers)
+                      ? "tonal"
+                      : "text"
+                  }
+                  label={action.label}
+                  accessibilityLabel={`${action.label}, ${view.name}`}
+                  onPress={() => onAction(action)}
+                />
+              ))}
+            </View>
+          ) : null}
+        </>
+      )}
     </Bar>
   );
 }

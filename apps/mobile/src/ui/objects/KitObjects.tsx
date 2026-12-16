@@ -2,13 +2,20 @@
 // (Thursday 10 December 2026). A developer page: its words are the views'
 // examples from docs/design/09-content.md.
 import {
+  type AccountPathView,
   type BarView,
   type FigureView,
+  type FilledPocketView,
   type Id,
+  type IsoDate,
+  type LevelCardView,
+  type MonthKey,
   type PaceView,
   type PocketAccountRow,
   type SlipView,
   stackSlips,
+  type TicketsView,
+  type TicketView,
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { type ReactNode, useState } from "react";
@@ -16,12 +23,16 @@ import { StyleSheet, Text, View } from "react-native";
 import { textStyle } from "../fonts";
 import { useTheme } from "../theme";
 import {
+  AccountPath,
   FigureButton,
+  FilledPockets,
+  LevelCards,
   PaceRow,
   Pocket,
   PocketAccountRows,
   SlipStack,
   SpendingBars,
+  Tickets,
 } from ".";
 
 const noop = () => {};
@@ -351,6 +362,176 @@ function BarsEntry() {
   );
 }
 
+const ticket = (
+  name: string,
+  icon: string,
+  color: TicketView["color"],
+  amount: string,
+  automatic = true,
+): TicketView => ({
+  id: name,
+  lineId: name as Id,
+  month: "2026-12" as MonthKey,
+  name,
+  icon,
+  color,
+  amount,
+  status: automatic ? "automatique" : "à valider",
+  statusIcon: automatic ? "bolt" : "schedule",
+  spoken: `${name}, ${amount}, ${automatic ? "automatique" : "à valider"}`,
+  sheet: { title: name, day: "mardi 15 décembre", account: null, choices: [] },
+});
+const day = (
+  number: string,
+  weekday: string,
+  tickets: TicketView[],
+  month: string | null = null,
+) => ({ day: number as IsoDate, number, weekday, month, tickets });
+const TICKETS: TicketsView = {
+  days: [
+    day("12", "sam.", [
+      ticket("Téléphone", "subscriptions", "lilas", "15,99 €"),
+    ]),
+    day("15", "mar.", [
+      ticket("Netflix", "subscriptions", "lilas", "13,49 €"),
+      ticket("Prêt étudiant", "request_quote", "ardoise", "95 €"),
+    ]),
+    day("28", "lun.", [ticket("Salaire", "payments", "menthe", "+2 400 €")]),
+    day(
+      "2",
+      "sam.",
+      [ticket("Loyer", "home", "bleuet", "820 €", false)],
+      "janv.",
+    ),
+  ],
+  count: 5,
+  all: "Tout afficher (5)",
+  nothing: null,
+};
+
+function TicketsEntry() {
+  return (
+    <Entry title="Tickets">
+      <Tickets view={TICKETS} onTicket={noop} onAll={noop} />
+      <Tickets
+        view={{
+          ...TICKETS,
+          days: [],
+          nothing: "Plus rien à venir avant le 4 janvier",
+        }}
+        onTicket={noop}
+        onAll={noop}
+      />
+    </Entry>
+  );
+}
+
+const DAYS = Array.from({ length: 27 }, (_, i) =>
+  new Date(Date.UTC(2026, 11, 9 + i)).toISOString().slice(0, 10),
+);
+const path = (balances: number[], low: string | null): AccountPathView => ({
+  id: "cc" as Id,
+  name: "Compte courant",
+  icon: "account_balance",
+  planned: low ? "−80,00 €" : "1 253,60 €",
+  from: "aujourd’hui",
+  to: "4 janv.",
+  belowZero: low,
+  spoken: "Compte courant, 1 253 euros 60 prévus au 4 janvier",
+  points: balances.map((balance, i) => ({
+    day: (DAYS[i] ?? "2027-01-04") as IsoDate,
+    balance,
+    real: i === 0,
+    items: [],
+    undated: 0,
+  })),
+});
+const STEPS = DAYS.map(
+  (_, i) =>
+    148235 +
+    (i >= 2 ? 18000 : -6800 * Math.min(i, 1)) -
+    (i >= 6 ? 12448 : 0) -
+    (i >= 19 ? 5900 : 0) -
+    i * 780,
+);
+const card = (
+  name: string,
+  icon: string,
+  color: LevelCardView["color"],
+  planned: string,
+  level: number | null,
+  wide = false,
+): LevelCardView => ({
+  id: name as Id,
+  name,
+  icon,
+  color,
+  planned,
+  until: null,
+  level,
+  below: level === null,
+  wide,
+  spoken: `${name}, ${planned} prévus au 4 janvier`,
+});
+const pot = (
+  name: string,
+  icon: string,
+  amount: string,
+  goal: string,
+  level: number,
+): FilledPocketView => ({
+  id: name as Id,
+  name,
+  icon,
+  color: "mimosa",
+  amount,
+  goal,
+  level,
+  spoken: `${name}, ${amount} ${goal}`,
+});
+const POTS = [
+  pot("Voyage", "flight", "1 800 €", "sur 3 000 €", 0.6),
+  pot("Épargne", "savings", "4 080 €", "sans objectif", 1),
+  pot("Assurance auto", "directions_car", "116,68 €", "sur 350 €", 0.33),
+  pot("Noël", "redeem", "0 €", "sur 200 €", 0),
+];
+
+function AccountsEntry() {
+  return (
+    <Entry title="AccountPath, LevelCards, FilledPockets">
+      <AccountPath view={path(STEPS, null)} onPress={noop} />
+      <AccountPath
+        view={path(
+          STEPS.map((b) => b - 110000),
+          "Sous zéro le 28 décembre",
+        )}
+        onPress={noop}
+      />
+      <LevelCards
+        cards={[
+          card("Titres-resto", "restaurant", "menthe", "52,80 €", 0.37),
+          card("Espèces", "payments", "olive", "40 €", 1),
+          card(
+            "Compte joint",
+            "account_balance",
+            "bleuet",
+            "−35 €",
+            null,
+            true,
+          ),
+        ]}
+        onCard={noop}
+      />
+      <FilledPockets
+        pots={POTS}
+        all="Toutes les poches (9)"
+        onPot={noop}
+        onAll={noop}
+      />
+    </Entry>
+  );
+}
+
 /** Every object, each in its states. */
 export function KitObjects() {
   return (
@@ -358,6 +539,8 @@ export function KitObjects() {
       <PocketEntry />
       <SlipsEntry />
       <BarsEntry />
+      <TicketsEntry />
+      <AccountsEntry />
     </View>
   );
 }
