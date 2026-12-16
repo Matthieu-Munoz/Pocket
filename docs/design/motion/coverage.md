@@ -7,8 +7,8 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 326 approved interactions across 18 areas. 69 registered components.
 
-- web — 0 verified, 51 partial, 7 missing, 226 unverified.
-- android — 0 verified, 44 partial, 7 missing, 244 unverified.
+- web — 0 verified, 52 partial, 6 missing, 226 unverified.
+- android — 0 verified, 45 partial, 6 missing, 244 unverified.
 
 ## Outside the backlog
 
@@ -3416,14 +3416,14 @@ The heading compacts, the header keeps the page's colour and the content fades u
 
 Every header of the app, web and Android. Replaces navigation.header.scroll-under-a-top-bar-and-back on approval.
 
-- web — custom · missing · [top-app-bar.tsx](<../../../apps/web/src/ui/system/top-app-bar.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
-- android — custom · missing · [Headers.tsx](<../../../apps/mobile/src/ui/bars/Headers.tsx>) · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
+- web — custom · partial · [top-app-bar.tsx](<../../../apps/web/src/ui/system/top-app-bar.tsx>) · [navigation-shell.tsx](<../../../apps/web/src/ui/system/navigation-shell.tsx>)
+- android — custom · partial · [Headers.tsx](<../../../apps/mobile/src/ui/bars/Headers.tsx>) · [BottomChrome.tsx](<../../../apps/mobile/src/ui/bars/BottomChrome.tsx>)
 - Reduced — Set the final height and the fade at the scroll threshold.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [bars.spec.ts](<../../../apps/web/e2e/bars.spec.ts>) · [Dock.test.tsx](<../../../apps/mobile/src/ui/bars/Dock.test.tsx>)
-- Gap — Approved by the owner on 16 December 2026 (Home redesign). Not built yet.
+- Gap — Built on 16 December 2026. Seen on the emulator for the tabs, an account and Réglages in light. Not captured: a scrolled budget line, an account in dark, the fade in movement, TalkBack and a physical phone.
 
 <a id="sample-dialog"></a>
 

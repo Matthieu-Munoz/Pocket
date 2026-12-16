@@ -1,0 +1,136 @@
+// The pocket's first page: the month's one figure, in every state
+// (docs/design/components/pocket-objects.md § Figure button).
+import type { LeftToSpend, MonthSummary } from "../../api/months";
+import type { Cents, Id } from "../../domain/primitives";
+import { addMonths } from "../../engine/calendar";
+import { formatMoney, NBSP, spokenMoney } from "../../format/money";
+import type { HomeMonthKind } from "../home";
+import type { PaceView } from "../home-forecast";
+import { dayWords, exact, monthWord } from "./words";
+
+/**
+ * swipe: ink on the yellow stroke; plain: white, no stroke (zero); short: on
+ * the hatched, outlined stroke; pencil: planned; past: white on the night pocket.
+ */
+export type FigureLook = "swipe" | "plain" | "short" | "pencil" | "past";
+
+export type FigureView = {
+  /** _Reste à dépenser_, _Il manque_, _Reste prévu_, _Il restait_… */
+  label: string;
+  /** Signed. */
+  amount: Cents;
+  /** _507,85 €_, cents always, never a minus: the label carries it. */
+  text: string;
+  look: FigureLook;
+  /** Under it when the pace isn't: _Ton plan utilise tout le budget._; a past month's outcome. */
+  under: string[];
+  pace: PaceView | null;
+  /** What a press opens; null: text, not a button. */
+  opens: "rest" | "close" | null;
+  spoken: string;
+};
+
+export type FigureInput = Pick<
+  MonthSummary,
+  "month" | "range" | "close" | "lateChange" | "plannedMargin"
+> & {
+  kind: HomeMonthKind;
+  figures: Pick<LeftToSpend, "forecast" | "leftToSpend">;
+  pots: readonly { id: Id; name: string }[];
+  pace: PaceView | null;
+};
+
+export function figureView(input: FigureInput): FigureView {
+  const { kind, figures, pace } = input;
+  const of = (amount: Cents, view: Omit<FigureView, "amount" | "text">) => ({
+    amount,
+    text: exact(Math.abs(amount)),
+    ...view,
+  });
+  const say = (label: string, amount: Cents, planned = false) =>
+    `${label} ${spokenMoney(Math.abs(amount), { planned })}.`;
+
+  if (kind === "future") {
+    const amount = input.plannedMargin;
+    const label = amount < 0 ? "Il manquerait" : "Reste prévu";
+    return of(amount, {
+      label,
+      look: "pencil",
+      under: [],
+      pace,
+      opens: null,
+      spoken: say(label, amount, true),
+    });
+  }
+
+  if (kind !== "current") {
+    const closed = kind === "closed";
+    const amount =
+      (closed ? input.close?.snapshot.leftover : undefined) ??
+      figures.leftToSpend;
+    const label = amount < 0 ? "Il a manqué" : "Il restait";
+    const under = closed ? outcomeOf(input, amount) : [];
+    return of(amount, {
+      label,
+      look: "past",
+      under: under.map((u) => u.text),
+      pace: null,
+      opens: closed && input.close ? "close" : null,
+      spoken: [say(label, amount), ...under.map((u) => `${u.spoken}.`)].join(
+        " ",
+      ),
+    });
+  }
+
+  const amount = figures.forecast;
+  const open = "Voir le calcul.";
+  if (amount < 0) {
+    return of(amount, {
+      label: "Il manque",
+      look: "short",
+      under: [`pour tenir ton plan jusqu’au ${dayWords(input.range.end)}`],
+      pace: null,
+      opens: "rest",
+      spoken: `${say("Il manque", amount)} ${open}`,
+    });
+  }
+  const label = "Reste à dépenser";
+  return of(amount, {
+    label,
+    look: amount === 0 ? "plain" : "swipe",
+    under: amount === 0 ? ["Ton plan utilise tout le budget."] : [],
+    pace: amount === 0 ? null : pace,
+    opens: "rest",
+    spoken: `${label}, ${spokenMoney(amount)}. ${open}`,
+  });
+}
+
+/** Where a closed month's leftover went, then what changed since. */
+function outcomeOf(
+  input: FigureInput,
+  amount: Cents,
+): { text: string; spoken: string }[] {
+  const lines: { text: string; spoken: string }[] = [];
+  const choice = input.close?.leftoverChoice ?? null;
+  if (choice && amount !== 0) {
+    const pot =
+      choice.kind === "carry"
+        ? null
+        : input.pots.find((p) => p.id === choice.potId);
+    const text =
+      choice.kind === "carry"
+        ? `Gardés pour ${monthWord(addMonths(input.month, 1))}`
+        : pot
+          ? `${amount < 0 ? "Couverts par" : "Partis dans"} la poche ${pot.name}`
+          : null;
+    if (text) lines.push({ text, spoken: text });
+  }
+  if (input.lateChange) {
+    const changed = `Modifié après clôture${NBSP}: `;
+    lines.push({
+      text: changed + formatMoney(input.lateChange, { sign: "ledger" }),
+      spoken: changed + spokenMoney(input.lateChange, { sign: "ledger" }),
+    });
+  }
+  return lines;
+}

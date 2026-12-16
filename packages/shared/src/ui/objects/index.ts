@@ -3,6 +3,7 @@
 // formatted, spoken names and an action as data. Pure.
 export * from "./account-objects";
 export * from "./copy";
+export * from "./figure";
 export * from "./pots";
 export * from "./purchase";
 export * from "./slips";

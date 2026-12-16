@@ -291,12 +291,12 @@
     "android": "custom",
     "status": "approved",
     "implementation": {
-      "web": "missing",
-      "android": "missing"
+      "web": "partial",
+      "android": "partial"
     },
     "components": ["TopAppBars"],
     "context": "Every header of the app, web and Android. Replaces navigation.header.scroll-under-a-top-bar-and-back on approval.",
-    "gap": "Approved by the owner on 16 December 2026 (Home redesign). Not built yet."
+    "gap": "Built on 16 December 2026. Seen on the emulator for the tabs, an account and Réglages in light. Not captured: a scrolled budget line, an account in dark, the fade in movement, TalkBack and a physical phone."
   },
   {
     "id": "navigation.add.second-action",
