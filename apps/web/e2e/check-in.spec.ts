@@ -515,7 +515,7 @@ test("Terminer marks the week done: back to Home, the banner gone; Fermer once d
   await expect(page).toHaveURL(/\/$/);
   await expect(
     page.getByRole("heading", {
-      name: "Reste prévu au 4 janvier",
+      name: "Au 4 janvier si tu suis le plan",
       exact: true,
     }),
   ).toBeVisible();

@@ -23,8 +23,8 @@
 //   a 55 % outline, and the sentence turns `pocket.onBrand` 600 (round 2,
 //   item 7).
 // - The label and figure are one button (_Voir le détail_) for the
-//   breakdown; per day and this week a second one, read after it. The only
-//   button on the card is a text button in `pocket.onBrand`.
+//   breakdown; per day and this week a second one, read after it. The
+//   accounts are below both, inside the same splash target.
 // - The card registers itself as the splash's exit target.
 import {
   type HeroView,
@@ -34,9 +34,15 @@ import {
   type MonthKey,
   OVER_HERO_HATCH,
 } from "@pocket/shared";
-import { corner, motion, space, type } from "@pocket/tokens";
+import { corner, motion, size, space, type } from "@pocket/tokens";
 import { useIsFocused } from "expo-router";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactElement,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   AccessibilityInfo,
   StyleSheet,
@@ -62,6 +68,7 @@ import { widenSeparators } from "../pocket/MoneyText";
 import { NNBSP, separatorSpacing } from "../pocket/separator";
 import { useSplashTarget, type ViewInstance } from "../splash/target";
 import { Button } from "../system/Button";
+import { Icon } from "../system/Icon";
 import { PocketShape } from "../system/PocketShape";
 import { RingPressable } from "../system/RingPressable";
 import { useReducedMotion } from "../system/useReducedMotion";
@@ -134,7 +141,9 @@ export function HomeHero({
   onContributor,
   splashTarget,
   forecast,
+  accounts,
 }: {
+  accounts?: ReactElement | null;
   hero: HeroView;
   month: MonthKey;
   /** Changes with each write made on the phone (it rolls the figure). */
@@ -156,7 +165,7 @@ export function HomeHero({
   splashTarget: boolean | null;
   forecast?: Pick<
     HomeForecast,
-    "availableText" | "remainingText" | "dayLabel" | "weekLabel"
+    "calculation" | "paceLabel" | "dayLabel" | "weekLabel"
   > | null;
 }) {
   const theme = useTheme();
@@ -174,9 +183,9 @@ export function HomeHero({
   const shown = useRef<{
     state: HeroState;
     text: string;
-    available?: string;
+    calculation?: string;
   } | null>(null);
-  const available = forecast?.availableText;
+  const calculation = forecast?.calculation;
   const [paceId, setPaceId] = useState(0);
   const pendingPace = useRef(false);
   const [motionState, setMotion] = useState<{
@@ -193,11 +202,16 @@ export function HomeHero({
     const before = shown.current;
     const change = heroChange(before?.state ?? null, state);
     const from = before?.text ?? hero.text;
-    shown.current = { state, text: hero.text, available };
+    shown.current = { state, text: hero.text, calculation };
     // A planned purchase reduces both available and remaining amounts.
     // Play their fade on return from Add, even if the forecast stayed flat.
     if (change === "none") {
-      if (!focused && before && available && before.available !== available)
+      if (
+        !focused &&
+        before &&
+        calculation !== undefined &&
+        before.calculation !== calculation
+      )
         pendingPace.current = true;
       return;
     }
@@ -212,20 +226,20 @@ export function HomeHero({
       return;
     }
     setMotion((m) => ({ kind, from, id: m.id + 1 }));
-  }, [hero.text, hero.amount, month, writeKey, available]);
+  }, [hero.text, hero.amount, month, writeKey, calculation]);
 
   useEffect(() => {
     if (focused && pendingPace.current) {
       pendingPace.current = false;
-      if (hero.summary)
-        AccessibilityInfo.announceForAccessibility(hero.summary.spoken);
+      const spoken = hero.summary?.spoken ?? forecast?.paceLabel;
+      if (spoken) AccessibilityInfo.announceForAccessibility(spoken);
       setPaceId((id) => id + 1);
     }
     if (!focused || pending.current === null) return;
     const kind = pending.current;
     pending.current = null;
     setMotion((m) => ({ kind, from: m.from, id: m.id + 1 }));
-  }, [focused, hero.summary]);
+  }, [focused, hero.summary, forecast?.paceLabel]);
 
   useEffect(() => {
     if (motionState.kind !== "roll") return;
@@ -376,13 +390,16 @@ export function HomeHero({
     <PocketShape
       tone="brand"
       topRadius={corner.large}
-      depth={forecast ? space[12] : undefined}
+      depth={forecast || accounts ? space[8] : undefined}
       style={styles.card}
     >
       <View
         ref={card}
         collapsable={false}
-        style={[styles.content, forecast && styles.forecastContent]}
+        style={[
+          styles.content,
+          (forecast || accounts) && styles.forecastContent,
+        ]}
         onLayout={(e) => setContent(e.nativeEvent.layout.width - 2 * space[4])}
       >
         {/* Measures the figure at its size, unseen, for shrink-to-fit: on
@@ -435,6 +452,7 @@ export function HomeHero({
             accessibilityRole={hero.title ? undefined : "header"}
             style={[
               textStyle("labelLarge"),
+              styles.centered,
               { color: hero.title ? pocket.brandPencil : pocket.onBrand },
             ]}
           >
@@ -479,12 +497,39 @@ export function HomeHero({
             ) : null}
             {figure}
           </Animated.View>
+          {forecast ? (
+            <>
+              {forecast.calculation ? (
+                <Animated.Text
+                  key={forecast.calculation}
+                  entering={FADE_IN}
+                  style={brandText("bodyMedium")}
+                >
+                  {widenSeparators(
+                    forecast.calculation,
+                    textStyle("bodyMedium"),
+                  )}
+                </Animated.Text>
+              ) : null}
+              <View style={styles.detail}>
+                <Text
+                  style={[
+                    textStyle("labelLarge"),
+                    styles.centered,
+                    { color: pocket.onBrand, flexShrink: 1 },
+                  ]}
+                >
+                  {HOME_COPY.details}
+                </Text>
+                <Icon
+                  name="chevron_right"
+                  size={size.iconInline}
+                  color={pocket.onBrand}
+                />
+              </View>
+            </>
+          ) : null}
         </RingPressable>
-        {forecast && hero.amount >= 0 ? (
-          <Text importantForAccessibility="no" style={brandText("bodyMedium")}>
-            Si tu suis ton plan
-          </Text>
-        ) : null}
         {hero.sentence ? (
           <Text
             // The figure's label says the plain sentence (MT-A1); one with
@@ -531,36 +576,20 @@ export function HomeHero({
           <RingPressable
             ring={{ radius: corner.medium, color: pocket.onBrand }}
             accessibilityRole="button"
-            accessibilityLabel={
-              hero.summary?.spoken ??
-              [available, forecast?.remainingText].join(". ")
-            }
+            accessibilityLabel={hero.summary?.spoken ?? forecast?.paceLabel}
             accessibilityLiveRegion={forecast && focused ? "polite" : "none"}
             accessibilityHint={hero.hint}
             onPress={() => onDetails("division")}
             style={forecast ? styles.pace : undefined}
           >
             {forecast ? (
-              <Animated.View
-                key={`${available}-${forecast.remainingText}-${paceId}`}
+              <Animated.Text
+                key={`${forecast.paceLabel}-${paceId}`}
                 entering={FADE_IN}
+                style={brandText("bodyMedium")}
               >
-                <Text
-                  style={[
-                    brandText("bodyLarge"),
-                    styles.semiBold,
-                    { color: pocket.onBrand },
-                  ]}
-                >
-                  {widenSeparators(forecast.availableText, sentenceStyle)}
-                </Text>
-                <Text style={brandText("bodyMedium")}>
-                  {widenSeparators(
-                    forecast.remainingText,
-                    textStyle("bodyMedium"),
-                  )}
-                </Text>
-              </Animated.View>
+                {widenSeparators(forecast.paceLabel, textStyle("bodyMedium"))}
+              </Animated.Text>
             ) : null}
             {hero.summary ? (
               <View style={styles.summary}>
@@ -602,6 +631,7 @@ export function HomeHero({
             />
           </View>
         ) : null}
+        {accounts}
       </View>
     </PocketShape>
   );
@@ -631,11 +661,17 @@ function SummaryFigure({
       <Animated.Text
         key={`${figure}-${id}`}
         entering={FADE_IN}
-        style={[figureStyle, { color: pocket.onBrand }]}
+        style={[figureStyle, styles.centered, { color: pocket.onBrand }]}
       >
         {widenSeparators(figure, figureStyle)}
       </Animated.Text>
-      <Text style={[textStyle("bodyMedium"), { color: pocket.brandPencil }]}>
+      <Text
+        style={[
+          textStyle("bodyMedium"),
+          styles.centered,
+          { color: pocket.brandPencil },
+        ]}
+      >
         {label}
       </Text>
     </View>
@@ -760,13 +796,19 @@ const styles = StyleSheet.create({
     paddingBottom: space[12],
     paddingHorizontal: space[4],
   },
-  forecastContent: { paddingTop: space[4], paddingBottom: space[10] },
+  forecastContent: { paddingTop: space[4], paddingBottom: space[8] },
   forecastFigure: { marginBottom: space[2] },
   pace: {
     marginTop: space[3],
-    gap: space[3],
+    justifyContent: "center",
+    gap: space[1],
     alignSelf: "stretch",
     minHeight: 48,
+  },
+  detail: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
   },
   figureButton: { alignItems: "center", minHeight: 48 },
   figure: {

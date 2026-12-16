@@ -28,20 +28,10 @@ vi.mock("react-native", () =>
     },
   })),
 );
-vi.mock("react-native-reanimated", async () => {
-  const { View } = await import("@/test/native-host");
-  return {
-    default: { View },
-    useAnimatedStyle: () => ({}),
-    useSharedValue: (value: unknown) => ({ get: () => value, set: () => {} }),
-    withSpring: (value: unknown) => value,
-  };
-});
-vi.mock("expo-router", () => ({ useIsFocused: () => true }));
-vi.mock("../motion", () => ({ springFor: () => ({}) }));
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => false,
 }));
+vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../system/Pressable", async () => {
   const { Pressable } = await import("@/test/native-host");
   return {
@@ -152,7 +142,13 @@ it("keeps the recap and pager on one wrapping row, with the account opening its 
       pages={{
         pages: [
           account,
-          { ...account, id: "b" as Id, name: "Épargne", kind: "savings" },
+          {
+            ...account,
+            id: "b" as Id,
+            name: "Épargne",
+            kind: "savings",
+            figures: { ...account.figures, left: -100 },
+          },
         ],
         recap: [account],
       }}
@@ -171,17 +167,36 @@ it("keeps the recap and pager on one wrapping row, with the account opening its 
     expect.arrayContaining([
       "Solde",
       "220,00 €",
-      "Prévu au 4 janvier",
+      "Solde prévu au 4 janvier",
+      "Solde négatif prévu",
       "160,00 €",
     ]),
   );
-  const all = tree.text("Voir tous les comptes");
+  const amounts = tree.nodes.find((n) =>
+    String(n.props.accessibilityLabel).startsWith("Courant, solde"),
+  );
+  if (!amounts) throw Error("missing balance detail");
+  (amounts.props.onPress as () => void)();
+  expect(target).toBe("a");
+  expect(tree.parentOf(amounts).props.importantForAccessibility).toBe("auto");
+  const savings = tree.nodes.find((n) =>
+    String(n.props.accessibilityLabel).startsWith("Épargne, solde"),
+  );
+  if (!savings) throw Error("missing inactive page");
+  expect(tree.parentOf(savings).props.importantForAccessibility).toBe(
+    "no-hide-descendants",
+  );
+  const all = tree.text("Comptes");
+  expect(tree.parentOf(all).props.accessibilityLabel).toBe(
+    "Comptes de l’accueil",
+  );
   (tree.parentOf(all).props.onPress as () => void)();
   expect(target).toBe("all");
   const pager = tree.nodes.find(
     (n) => n.props.accessibilityRole === "adjustable",
   );
   if (!pager) throw Error("missing account pager");
+  expect(tree.commonParent(card, all)).toBe(tree.commonParent(pager, all));
   expect(tree.commonParent(pager, all).style).toMatchObject({
     flexDirection: "row",
     flexWrap: "wrap",

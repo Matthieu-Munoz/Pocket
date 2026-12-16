@@ -51,3 +51,34 @@ it("Ajuster le plan exposes adjustments straight away, the regular detail starts
   expect(render(false)).not.toContain("Ajuster Courses");
   expect(render(true)).toMatch(/<button[^>]*aria-label="Ajuster Courses"/);
 });
+
+it("keeps the contributor and move action in the deficit breakdown", () => {
+  const view = {
+    ...breakdown,
+    move: 4800,
+    contributor: {
+      lead: "48 € de plus, ",
+      text: "dont 20 € hors plan",
+      spoken: "dont 20 euros hors plan",
+      target: "unplanned" as const,
+    },
+  };
+  const html = renderToStaticMarkup(
+    <BreakdownRows view={view} month={month} onMove={() => {}} />,
+  );
+  expect(html).toContain(
+    'href="/activity?month=2026-12&amp;period=counted&amp;unplanned=1"',
+  );
+  expect(html).toContain("dont 20 euros hors plan");
+  expect(html).toContain("Prendre sur une autre ligne");
+});
+
+it("links to all accounts from the recap alone", () => {
+  const view = { ...breakdown, accounts: true };
+  const html = renderToStaticMarkup(
+    <BreakdownRows view={view} month={month} />,
+  );
+  expect(html).toContain('href="/accounts"');
+  expect(html).toContain("Voir tous les comptes");
+  expect(render(false)).not.toContain('href="/accounts"');
+});

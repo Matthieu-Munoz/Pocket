@@ -54,6 +54,7 @@ vi.mock("react-native-svg", async () => {
 });
 const focus = vi.hoisted(() => ({ active: true }));
 vi.mock("expo-router", () => ({ useIsFocused: () => focus.active }));
+vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../splash/target", () => ({ useSplashTarget: () => {} }));
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => false,
@@ -452,8 +453,8 @@ describe("the hero's thousands separator", () => {
 it("keeps the forecast and the pace separate, including the amount still planned", () => {
   const details: string[] = [];
   const forecast = {
-    availableText: "785,65 € à répartir sur 26 jours",
-    remainingText: "dont 277,80 € encore prévus",
+    calculation: "785,65 € disponibles − 277,80 € prévus",
+    paceLabel: "En utilisant tout le budget sur 26 jours",
     dayLabel: "par jour",
     weekLabel: "jusqu’à dimanche",
     adjust: false,
@@ -462,7 +463,7 @@ it("keeps the forecast and the pace separate, including the amount still planned
     <HomeHero
       hero={{
         ...hero,
-        label: "Reste prévu au 4 janvier",
+        label: "Au 4 janvier si tu suis le plan",
         text: "507,85 €",
         amount: 50785,
       }}
@@ -476,12 +477,20 @@ it("keeps the forecast and the pace separate, including the amount still planned
   );
   expect(tree.nodes.map((n) => n.text)).toEqual(
     expect.arrayContaining([
-      "Si tu suis ton plan",
-      forecast.availableText,
-      forecast.remainingText,
+      "Au 4 janvier si tu suis le plan",
+      forecast.calculation,
+      "Voir le détail",
+      forecast.paceLabel,
       forecast.weekLabel,
     ]),
   );
+  expect(tree.nodes.some((n) => n.text === "Si tu suis ton plan")).toBe(false);
+  expect(
+    tree.commonParent(
+      tree.text("Voir le détail"),
+      tree.text(forecast.calculation),
+    ).props.accessibilityLabel,
+  ).toBe(hero.spoken);
   for (const spoken of [hero.spoken, hero.summary?.spoken]) {
     const button = tree.nodes.find(
       (n) => n.props.accessibilityLabel === spoken,
@@ -503,8 +512,8 @@ it("on returning from a planned purchase announces the changed budget when the f
       }}
       month={"2026-12" as MonthKey}
       forecast={{
-        availableText: available,
-        remainingText: "dont 267,80 € encore prévus",
+        calculation: available,
+        paceLabel: "En utilisant tout le budget sur 26 jours",
         weekLabel: "jusqu’à dimanche",
         dayLabel: "par jour",
       }}
@@ -526,4 +535,30 @@ it("on returning from a planned purchase announces the changed budget when the f
     await root.unmount();
     announce.mockRestore();
   }
+});
+
+it("shows only the pace caption when there is no money left to divide", () => {
+  const details = vi.fn();
+  const paceLabel = "Il ne reste rien à dépenser.";
+  const tree = render(
+    <HomeHero
+      hero={{ ...hero, amount: 0, text: "0 €", look: "ink", summary: null }}
+      forecast={{
+        calculation: "",
+        paceLabel,
+        dayLabel: "par jour",
+        weekLabel: "jusqu’à dimanche",
+      }}
+      month={"2026-12" as MonthKey}
+      writeKey="k"
+      onDetails={details}
+      onMove={() => {}}
+      splashTarget
+    />,
+  );
+  expect(tree.nodes.some((n) => n.text === "par jour")).toBe(false);
+  const pace = tree.parentOf(tree.text(paceLabel));
+  expect(pace.props.accessibilityLabel).toBe(paceLabel);
+  (pace.props.onPress as () => void)();
+  expect(details).toHaveBeenCalledWith("division");
 });

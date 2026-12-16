@@ -19,3 +19,12 @@ it("the words, a failed sync, the session, the restart, then the month's own", (
   expect(bannerSlot({ ...none, banner: "checkIn" })).toBe("banner");
   expect(bannerSlot(none)).toBeNull();
 });
+
+it("positions only pending transfers below the pocket when their turn comes", () => {
+  expect(bannerSlot({ ...none, banner: "pendingTransfers" })).toBe(
+    "belowPocket",
+  );
+  expect(
+    bannerSlot({ ...none, banner: "pendingTransfers", session: true }),
+  ).toBe("session");
+});

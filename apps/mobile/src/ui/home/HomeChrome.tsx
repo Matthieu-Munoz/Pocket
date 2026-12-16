@@ -7,16 +7,11 @@
 // line. The month title moved to the header (`ui/bars/Headers.tsx`, bars spec
 // § Header, Accueil).
 //
-// The pending transfers' banner takes the pending row's look instead (owner
-// round 2, item 9; home.md § The pending-transfers banner): the dashed
-// `pocket.pencilLine` outline, `corner.large`, the page showing through. One
-// transfer: its source avatar, the sentence, the row's why, and the row's
-// _Ignorer_ and _C’est fait_ as text buttons, spoken as the row with its
-// custom actions. Several: _2 virements à faire · 306,40 €_, the total in
-// pencil, and _Voir_.
+// Transfers sit below the pocket. Reveal the actions in place, keeping
+// the summary reachable as a single button with TalkBack custom actions.
 import type { HomeBanner as Banner } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
-import type { ReactNode } from "react";
+import { useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { PendingItem } from "../accounts/comptes-model";
 import { PendingOutline, SourceAvatar, useBox } from "../accounts/parts";
@@ -26,20 +21,13 @@ import { widenSeparators } from "../pocket/MoneyText";
 import { Button } from "../system/Button";
 import { Icon, type SymbolName } from "../system/Icon";
 import { IconButton } from "../system/IconButton";
+import { RingPressable } from "../system/RingPressable";
 import { useTheme } from "../theme";
 import { BANNER_LINES, useTallWords } from "./tall-words";
 
 /** ✕'s label, and its custom action on the one-transfer banner. */
 const CLOSE = "Fermer";
-export function HomeBannerRow({
-  banner,
-  row = null,
-  confirming = false,
-  onAction,
-  onClose,
-  onDone,
-  onIgnore,
-}: {
+type BannerProps = {
   banner: Banner;
   /** The one pending transfer, as its row reads: settled on the banner. */
   row?: PendingItem | null;
@@ -49,39 +37,152 @@ export function HomeBannerRow({
   onClose: () => void;
   onDone?: () => void;
   onIgnore?: () => void;
-}) {
-  const theme = useTheme();
-  const muted = theme.colors.onSurfaceVariant;
+};
+
+export function HomeBannerRow(props: BannerProps) {
+  if (props.banner.kind === "pendingTransfers")
+    return <TransferReminder {...props} />;
+  return <BannerLine {...props} />;
+}
+
+function TransferReminder({
+  banner,
+  row,
+  confirming = false,
+  onAction,
+  onClose,
+  onDone,
+  onIgnore,
+}: BannerProps) {
+  const { colors, pocket } = useTheme();
   const [box, onLayout] = useBox();
-  const large = stacksAt(useWindowDimensions().fontScale);
-  const pending = banner.pending ?? null;
-  const total = pending?.total ?? null;
-  const look = pending
-    ? undefined
-    : { backgroundColor: theme.colors.surfaceContainerLow };
-  const words: ReactNode = [
-    widenSeparators(
-      total ? `${banner.headline} · ` : banner.headline,
-      textStyle("bodyLarge"),
-    ),
-    total ? (
-      <Text
-        key="total"
+  const [expanded, setExpanded] = useState(false);
+  const total = banner.pending?.total;
+  const view = row?.view;
+  const planned = amountTextStyle("small", "planned");
+  const label = textStyle("bodyMedium");
+  return (
+    <View style={styles.reminder} onLayout={onLayout}>
+      {expanded || confirming ? (
+        <PendingOutline box={box} radius={corner.large} solid={confirming} />
+      ) : null}
+      <RingPressable
+        accessible
+        accessibilityRole="button"
+        ring={{ radius: corner.large, inside: true }}
+        accessibilityState={{ expanded }}
+        accessibilityLabel={
+          view?.spoken ?? banner.pending?.spoken ?? banner.headline
+        }
+        accessibilityActions={[
+          ...(view && !confirming
+            ? [
+                { name: "done", label: view.doneLabel },
+                { name: "ignore", label: view.ignoreLabel },
+              ]
+            : []),
+          { name: "dismiss", label: CLOSE },
+        ]}
+        onAccessibilityAction={(e) => {
+          const name = e.nativeEvent.actionName;
+          if (name === "done" && !confirming) onDone?.();
+          if (name === "ignore" && !confirming) onIgnore?.();
+          if (name === "dismiss") onClose();
+        }}
+        onPress={() => setExpanded((value) => !value)}
         style={[
-          amountTextStyle("body", "planned"),
-          { color: theme.pocket.pencil },
+          styles.reminderToggle,
+          (expanded || confirming) && styles.inset,
         ]}
       >
-        {widenSeparators(total.text, amountTextStyle("body", "planned"))}
-      </Text>
-    ) : null,
-  ];
+        {row ? (
+          <SourceAvatar look={row.avatar} box={size.avatarDense} />
+        ) : (
+          <Icon
+            name={banner.icon as SymbolName}
+            color={colors.onSurfaceVariant}
+          />
+        )}
+        <Text style={[label, styles.reminderText, { color: colors.onSurface }]}>
+          {widenSeparators(
+            total ? `${banner.headline} · ` : banner.headline,
+            label,
+          )}
+          {total ? (
+            <Text style={[planned, { color: pocket.pencil }]}>
+              {widenSeparators(total.text, planned)}
+            </Text>
+          ) : null}
+        </Text>
+        <Icon
+          name={expanded ? "expand_less" : "expand_more"}
+          color={colors.onSurfaceVariant}
+        />
+      </RingPressable>
+      {expanded ? (
+        <>
+          {view?.why ? (
+            <Text
+              importantForAccessibility="no"
+              style={[
+                textStyle("bodySmall"),
+                styles.why,
+                { color: colors.onSurfaceVariant },
+              ]}
+            >
+              {view.why}
+            </Text>
+          ) : null}
+          <View style={styles.bannerActions}>
+            <IconButton
+              icon="close"
+              label={CLOSE}
+              onPress={onClose}
+              color={colors.onSurfaceVariant}
+            />
+            {view ? (
+              <>
+                <Button
+                  variant="text"
+                  tone="muted"
+                  label={view.ignoreLabel}
+                  disabled={confirming}
+                  onPress={() => onIgnore?.()}
+                />
+                <Button
+                  variant="text"
+                  label={view.doneLabel}
+                  disabled={confirming}
+                  onPress={() => onDone?.()}
+                />
+              </>
+            ) : (
+              <Button
+                variant="text"
+                label={banner.action}
+                accessibilityLabel={banner.actionLabel}
+                onPress={onAction}
+              />
+            )}
+          </View>
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+function BannerLine({ banner, onAction, onClose }: BannerProps) {
+  const theme = useTheme();
+  const muted = theme.colors.onSurfaceVariant;
+  const large = stacksAt(useWindowDimensions().fontScale);
+  const look = { backgroundColor: theme.colors.surfaceContainerLow };
+  const words = widenSeparators(banner.headline, textStyle("bodyLarge"));
   const {
     tall,
     action: actionBox,
     copy,
   } = useTallWords(words, {
-    off: large || row !== null,
+    off: large,
     trailing: size.touchTarget,
   });
   const stacked = large || tall;
@@ -89,71 +190,9 @@ export function HomeBannerRow({
     <IconButton icon="close" label={CLOSE} onPress={onClose} color={muted} />
   );
 
-  if (row) {
-    const { view } = row;
-    return (
-      <View
-        accessible
-        accessibilityRole="summary"
-        accessibilityLabel={view.spoken}
-        accessibilityActions={[
-          { name: "done", label: view.doneLabel },
-          { name: "ignore", label: view.ignoreLabel },
-          { name: "dismiss", label: CLOSE },
-        ]}
-        onAccessibilityAction={(e) => {
-          const name = e.nativeEvent.actionName;
-          if (name === "done") onDone?.();
-          if (name === "ignore") onIgnore?.();
-          if (name === "dismiss") onClose();
-        }}
-        onLayout={onLayout}
-        style={styles.banner}
-      >
-        <PendingOutline box={box} radius={corner.large} solid={confirming} />
-        <View style={styles.bannerTop}>
-          <View style={styles.bannerAvatar}>
-            <SourceAvatar look={row.avatar} box={size.avatarDense} />
-          </View>
-          <View style={styles.bannerText}>
-            <Text
-              style={[
-                textStyle("bodyLarge"),
-                { color: theme.colors.onSurface },
-              ]}
-            >
-              {widenSeparators(banner.headline, textStyle("bodyLarge"))}
-            </Text>
-            {large ? (
-              <Text style={[textStyle("bodySmall"), { color: muted }]}>
-                {view.why}
-              </Text>
-            ) : null}
-          </View>
-          {closeButton}
-        </View>
-        <View style={styles.bannerActions}>
-          <Button
-            variant="text"
-            tone="muted"
-            label={view.ignoreLabel}
-            disabled={confirming}
-            onPress={() => onIgnore?.()}
-          />
-          <Button
-            variant="text"
-            label={view.doneLabel}
-            disabled={confirming}
-            onPress={() => onDone?.()}
-          />
-        </View>
-      </View>
-    );
-  }
-
   // The headline and its line are one stop (the 7c walk: the banner's label
   // then its headline said the headline twice); ✕ and the action follow.
-  const spoken = [pending?.spoken ?? banner.headline, banner.supporting]
+  const spoken = [banner.headline, banner.supporting]
     .filter(Boolean)
     .join(". ");
   const action = (
@@ -169,12 +208,8 @@ export function HomeBannerRow({
   return (
     <View
       accessibilityRole="summary"
-      onLayout={pending ? onLayout : undefined}
       style={[styles.banner, stacked ? null : styles.bannerOneRow, look]}
     >
-      {pending ? (
-        <PendingOutline box={box} radius={corner.large} solid={false} />
-      ) : null}
       <View
         testID="banner-line"
         style={stacked ? styles.bannerTop : styles.bannerLine}
@@ -221,8 +256,17 @@ const styles = StyleSheet.create({
   },
   bannerTop: { flexDirection: "row", alignItems: "flex-start", gap: space[4] },
   bannerIcon: { paddingTop: space[2] },
-  // The 32dp avatar sits in the 24dp icon's place, its centre on the headline.
-  bannerAvatar: { paddingTop: space[1] },
+  reminder: { marginHorizontal: space[4], marginTop: space[2] },
+  reminderToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: size.touchTarget,
+    paddingVertical: space[1],
+    gap: space[2],
+  },
+  inset: { paddingHorizontal: space[3] },
+  reminderText: { flex: 1 },
+  why: { paddingHorizontal: space[4] },
   bannerText: { flex: 1, paddingTop: space[2], gap: space[1] },
   bannerAction: { alignItems: "flex-end" },
   // The label's own width in both layouts: the copy's room is counted on it.
@@ -237,6 +281,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "flex-end",
+    paddingHorizontal: space[2],
     alignItems: "center",
     gap: space[2],
   },

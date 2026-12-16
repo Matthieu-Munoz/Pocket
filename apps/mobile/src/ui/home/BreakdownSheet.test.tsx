@@ -6,6 +6,16 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
 
+vi.mock("../system/Button", async () => {
+  const { Pressable, Text } = await import("@/test/native-host");
+  return {
+    Button: ({ label, onPress }: { label: string; onPress: () => void }) => (
+      <Pressable onPress={onPress}>
+        <Text>{label}</Text>
+      </Pressable>
+    ),
+  };
+});
 vi.mock("@/data/local-store/device", () => ({
   localController: () => null,
   setLocalSession: () => {},
@@ -138,4 +148,52 @@ it("exposes the remaining lines on adjustment and links to the previous close", 
     ).toBe("button");
   }
   expect(expanded.nodes.some((n) => n.text === sheet.note)).toBe(true);
+});
+
+it("closes the accounts recap before navigating to the full list", async () => {
+  const actions: string[] = [];
+  const tree = render(
+    <BreakdownSheet
+      view={{ ...view, accounts: true }}
+      onRow={() => {}}
+      onClose={() => actions.push("close")}
+      onAccounts={() => actions.push("accounts")}
+    />,
+  );
+  (
+    tree.parentOf(tree.text("Voir tous les comptes")).props
+      .onPress as () => void
+  )();
+  await vi.waitFor(() => expect(actions).toEqual(["close", "accounts"]));
+});
+
+it("opens the contributor and move from the deficit breakdown", async () => {
+  const sent: unknown[] = [];
+  const tree = render(
+    <BreakdownSheet
+      view={{
+        ...view,
+        contributor: {
+          lead: "",
+          target: "unplanned",
+          text: "Tu as dépensé 40 € hors plan",
+          spoken: "Tu as dépensé 40 euros hors plan",
+        },
+        move: 1000,
+      }}
+      onRow={() => {}}
+      onClose={() => sent.push("close")}
+      onContributor={(id) => sent.push(id)}
+      onMove={(amount) => sent.push(amount)}
+    />,
+  );
+  for (const name of [
+    "Tu as dépensé 40 € hors plan",
+    "Prendre sur une autre ligne",
+  ]) {
+    (tree.parentOf(tree.text(name)).props.onPress as () => void)();
+  }
+  await vi.waitFor(() =>
+    expect(sent).toEqual(["close", "unplanned", "close", 1000]),
+  );
 });

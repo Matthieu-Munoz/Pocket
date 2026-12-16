@@ -1,8 +1,6 @@
 # Home (Accueil)
 
-**Answers:** how much can I still spend this month?
-
-Home answers two questions at a glance. What will remain if I follow my plan, and how much can I spend today or through the end of this week? The budget stays in place while the accounts below it scroll.
+**What will remain if I follow the plan?** The budget forecast leads. The pace shows how quickly the whole available pool would be used. The dated balance of each account is a separate projection inside the same blue Pocket. Swiping changes only the account.
 
 Routes: Android `/(tabs)/index`, web `/`. Both accept `?month=2026-11` to show another budget month.
 
@@ -19,7 +17,7 @@ The example data used in every wireframe in this folder is listed in [README.md]
 
 ## Android layout
 
-360dp phone, current month, one pending transfer (so the pending-transfers banner shows; novembre is already closed).
+390dp phone, current month with one pending transfer. The whole Courses row fits above the dock at default type size.
 
 ```
 ┌──────────────────────────────────────────┐
@@ -27,58 +25,43 @@ The example data used in every wireframe in this folder is listed in [README.md]
 │  5 déc. → 4 janv.                        │ (no highlighter: the hero has it), range
 │                                          │ line, month capsule, settings
 ├──────────────────────────────────────────┤
-│ ┌──────────────────────────────────────┐ │
-│ │ ◌  180 € à reprendre de    Voir   ✕  │ │ Home banner (one at a time): pending
-│ │    la poche Voyage                   │ │ transfers, priority 7; two lines at most,
-│ │                                      │ │ the text button beside close
-│ └──────────────────────────────────────┘ │
-│                                          │
-│ ╭──────────────────────────────────────╮ │ hero card: Encre pocket
-│ │       Reste prévu au 4 janvier      │ │ labelLarge, onBrand
-│ │      ╱▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔╲      │ │ yellow swipe (pocket.heroSwipe),
-│ │      ▕       507,85 €          ▏     │ │ tilted −2°, digits in ink
-│ │      ╲▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁╱      │ │ (pocket.onHeroSwipe), amount.hero
-│ │           Si tu suis ton plan        │ │
-│ │      785,65 € à répartir sur 26 jours│ │
-│ │      dont 277,80 € encore prévus     │ │
-│ │    30,21 €            120,86 €       │ │ amount.title, onBrand
-│ │    par jour           jusqu’à dimanche│ │ bodyMedium, brandPencil
-│  ╲                                    ╱  │ the pocket's shallow arc
+│ ╭──────────────────────────────────────╮ │
+│ │   Au 4 janvier si tu suis le plan    │ │
+│ │          ╱▔▔▔▔▔▔▔▔▔▔▔▔▔▔╲            │ │ yellow swipe, tilted −2°
+│ │          ▕   507,85 €   ▏            │ │
+│ │          ╲▁▁▁▁▁▁▁▁▁▁▁▁▁▁╱            │ │
+│ │ 785,65 € disponibles − 277,80 € prévus│ │
+│ │           Voir le détail ›           │ │ opens the budget calculation
+│ │                                      │ │
+│ │ En utilisant tout le budget sur 26 jours│
+│ │      30,21 €          120,86 €       │ │ opens the pace calculation
+│ │      par jour      jusqu’à dimanche  │ │
+│ │ ──────────────────────────────────── │ │
+│ │ Compte courant     ● ○    Comptes ›  │ │ dots only with starred accounts
+│ │ Solde         Solde prévu au 4 janvier│ │
+│ │ 1 482,35 €                1 253,60 € │ │
+│  ╲                                    ╱  │
 │    ╲________________________________╱    │
-│  Compte courant                       ›  │ account strip
-│  Solde                Prévu au 4 janvier │
-│  1 482,35 €                   1 253,60 € │
-│          Voir tous les comptes           │
+│  ✈ 180 € à reprendre de la poche Voyage ˅ │
 │                                          │
-│  Dépenses au fil du mois                 │ titleMedium
-│                                          │
-│  (◎) Courses                 22,00 €     │ weekly line: this week first
-│      Cette semaine           sur 35 €    │
+│  Dépenses au fil du mois                 │
+│  (◎) Courses               13 € restants │
+│      Cette semaine      22,00 € sur 35 € │
 │      ▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░               │
-│      64,30 € sur 155 € ce mois-ci        │ bodySmall, pencil for 155 €
-│                                          │
-│  (◎) Sorties                 80,00 €     │
-│                      [+20 €] sur 60 €    │ the +20 € tag before the plan
-│      ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓┃▐////▌        │ taller plan mark, then the ink hatch,
-│      ▨ 20 € de plus que prévu            │ bulging past the bar; the sentence in
-│      Prendre sur une autre ligne         │ ink, weight 600, after a hatch swatch
-│                                          │
-│  (◎) Carburant               50,00 €     │
-│                              sur 80 €    │
-│      ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░             │
-│                                          │
-│  (◎) Cadeaux                 45,00 €     │
-│                           sur 150 € ⟲    │ rollover: redo icon after the plan
-│      dont 30 € reportés de novembre      │
-│  (◎) Animaux                 12,90 €     │
-│                              sur 40 €    │
-│  (◎) Coiffeur          Rien dépensé      │
-│                              sur 25 €    │
+│      64,30 € sur 155 € ce mois-ci        │
+│  (◎) Carburant             30 € restants │
+│                         50,00 € sur 80 € │
+│  (◎) Sorties        20 € de dépassement  │
+│                         80,00 € sur 60 € │
+│      ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓┃▐////▌        │
+│      Prendre sur une autre ligne         │
+│  …                                       │
+
 │  ┊…┊ Hors plan               42,50 €     │ unplanned line row, ink, no chevron: the
 │      3 dépenses                          │ section's last row
 │                                          │
 │  À venir ce mois-ci                      │ titleMedium
-│                                          │
+│  Opérations du mois déjà prises en compte│
 │  ┊◎┊ Électricité              68 €       │ dashed ring on the avatar, pencil amount
 │      À valider ◷, aujourd’hui  Valider   │ text button at the end of the meta line
 │  (◎) Téléphone             15,99 €       │
@@ -99,9 +82,10 @@ The example data used in every wireframe in this folder is listed in [README.md]
 
 Notes:
 
-- The hero card is the screen's one brand surface ([Hero amount](../components/pocket-components.md#hero-amount)); its content is centered (see [04-layout.md](../04-layout.md#alignment)). The cents `,85 €` are `amount.heroCents`, half size, baseline-aligned, on the swipe in `pocket.onHeroSwipe` like the euros.
-- Weekly lines lead with this week's spending against the weekly amount; the month figure sits underneath in `bodySmall`. Monthly lines show the month only.
-- A line whose account is in another month than the one shown (its own _Début du mois_, [accounts.md](accounts.md#account-form)) shows that month: its figures, its tap and its move are that month’s, and its meta names it, after the week when there is one (_Cette semaine · janvier_, _Janvier_; wide web drops the week, never the month). A due item of another month ends its meta with it (_Prévu le 2, à valider · janvier_), and one of the month before still to validate stays. The hero, its days and its figures stay the budget month’s. With no account setting nothing names a month. The meta wraps, never cut.
+- The [hero amount](../components/pocket-components.md#hero-amount) is centered above the subtraction. Reserve the highlighter for a positive forecast. Day and week use the title amount scale. Account amounts use body size, with the projected balance in pencil.
+- Current lines lead with what remains or one overage, above spending against plan. Keep the progress bar, carry and weekly/monthly context. If weekly room exceeds monthly room, state the tighter monthly limit. Keep final and future values on other months.
+
+- A line whose account is in another month than the one shown (its own _Début du mois_, [accounts.md](accounts.md#account-form)) shows that month: its figures, its tap and its move are that month’s, and its meta names it, after the week when there is one (_Cette semaine · janvier_, _Janvier_; wide web keeps the week and month). A due item of another month ends its meta with it (_Prévu le 2, à valider · janvier_), and one of the month before still to validate stays. The hero, its days and its figures stay the budget month’s. With no account setting nothing names a month. The meta wraps, never cut.
 - Spending lines appear in plan order (group order, then line order in the group), never re-sorted by how full they are. A stable order lets the eye find _Courses_ in the same place every time.
 - Group headers are not shown on Home: there are rarely more than ten spending lines, and each row's avatar already carries the group color and icon.
 - The [Add button](../components/pocket-controls.md#add-button) is the 56dp brand pocket beside the dock, never extended, and doesn't fold on scroll ([Add beside the dock](../components/system-components.md#add-beside-the-dock)). The list ends with the dock's bottom padding, so the last row clears the dock by 24dp ([04-layout.md](../04-layout.md#android-compact-window)).
@@ -125,50 +109,35 @@ Notes:
 Expanded web, drawn at 1440px (large), following [Home on expanded web](../04-layout.md#home-on-expanded-web).
 
 ```
-┌──────────────┬──────────────────────────────────────────────────────────────────────┐
-│ ⌓ pocket     │                                                                      │ sidebar header: mark + wordmark in Encre
-│ [+ Ajouter]  │  Décembre                                                ( ‹ │ › )   │ the Add button (wide pocket); page header: month heading (headlineLarge) + capsule
-│              │  5 déc. → 4 janv.                                                    │
-│ ⌂ Accueil    │  ┌────────────────────────────────────────────────────────────────┐  │
-│ ▤ Activité   │  │ ◌  180 € à reprendre de la poche Voyage            Voir    ✕   │  │ banner, full width: pending transfers
-│ ✎ Plan       │  └────────────────────────────────────────────────────────────────┘  │
-│ ▦ À venir    │                                                                      │
-│ ▣ Comptes    │  ┌──── main, max 640 ─────────────────────┐   ┌──── side 400 ──────┐ │
-│ ▥ Rapports   │  │╭──────────────────────────────────────╮│   │ À venir ce mois-ci │ │
-│ ↻ Abonnements│  ││ Reste prévu au 4 janvier              ││   │                    │ │
-│              │  ││ ▕▔▔ 507,85 € ▔▔▏        (hero 88px)  ││   │ Électricité   68 € │ │
-│              │  ││ 785,65 € à répartir sur 26 jours      ││   │                    │ │
-│              │  ││ dont 277,80 € encore prévus           ││   │                    │ │
-│              │  ││ 30,21 € / jour · 120,86 € à dimanche ││   │ À valider   Valider│ │
-│              │  │ ╲____________________________________╱ │   │ Téléphone  15,99 € │ │
-│              │  │ Compte courant                       ›  │   │ Le 12, automatique↯│ │
-│              │  │ Solde 1 482,35 €    Prévu 1 253,60 €    │   │ Netflix    13,49 € │ │
-│              │  │ Dépenses au fil du mois                │   │ Le 15, automatique↯│ │
-│              │  │ Courses  ▓▓▓▓▓▓▓░░░░  22,00 € sur 35 € │   │ Prêt étudiant 95 € │ │
-│              │  │          64,30 € sur 155 € ce mois-ci  │   │ Le 15, automatique↯│ │
-│              │  │ Sorties  ▓▓▓▓▓▓▓▓▓│// 80,00 € sur 60 € │   │ Provision  29,17 € │ │
-│              │  │          20 € de plus que prévu        │   │ Le 28       Valider│ │
-│              │  │          Prendre sur une autre ligne   │   └────────────────────┘ │
-│              │  │ Carburant ▓▓▓▓▓░░░░░  50,00 € sur 80 € │                          │
-│              │  │ Cadeaux  ▓▓░░░░░░░ 45,00 € sur 150 € ⟲ │                          │
-│              │  │ Animaux  ▓▓▓░░░░░░░  12,90 € sur 40 €  │                          │
-│              │  │ Coiffeur ░░░░░░░░░░  Rien dépensé      │                          │
-│              │  │ Hors plan, 3 dépenses          42,50 € │                          │
-│              │  └────────────────────────────────────────┘                          │
-│ ✻ Réglages   │                                                                      │
-└──────────────┴──────────────────────────────────────────────────────────────────────┘
+             Décembre                                       ‹   ›
+             5 déc. → 4 janv.
+             ╭─────────────────────────────────────────╮   À venir ce mois-ci
+             │ Au 4 janvier si tu suis le plan         │   Les opérations de ce mois sont
+             │     507,85 €         En utilisant tout  │   déjà prises en compte dans
+             │                      le budget sur      │   le reste prévu.
+             │ 785,65 € disponibles  26 jours          │
+             │ − 277,80 € prévus    30,21 € par jour   │   Électricité      68 €  Valider
+             │ Voir le détail ›     120,86 € …         │   Téléphone      15,99 €
+             │ ─────────────────────────────────────── │   Netflix        13,49 €
+             │ Compte courant              Comptes ›   │   …
+             │ Solde          Solde prévu au 4 janvier │
+             │ 1 482,35 €                   1 253,60 € │
+               ╲_____________________________________╱
+             ✈ 180 € à reprendre de la poche Voyage  ˅
+             Dépenses au fil du mois
+             Courses                         13 € restants
+             Cette semaine                22,00 € sur 35 €
 ```
 
-- The hero card's content starts at the left from 600px, like a page title; under 600px it is centered, as on Android. Per day and this week sit on one line under the figure, inside the card.
-- Line rows on web put the progress bar inline between the name and the amounts (one row per line, 48px), because the width allows it.
+- Size the layout to the Pocket’s width. Use adjacent forecast and pace columns where both fit, otherwise stack and center them. The account spans the width above the arc.
+- The spending bar moves inline on wide rows. Keep the weekly period visible at every width.
 - The pane boxes in the wireframe are layout regions, not cards: no border, no shadow, no fill.
 - **Side pane width:** 400px from 1200px (large, as drawn), 360px from 1100 to 1199px.
 - **Bar placement:** the inline bar needs a main column of 600px or more, so a window of about 1344px with the 400px side pane. At 1280px the main column is 536px (1280 − 248 sidebar − 2 × 32 padding − 32 gap − 400), so line rows put the bar under the name.
 - **Below 1100px:** the side pane (_À venir ce mois-ci_) moves under the main column.
 - **_Hors plan_** is the last row of _Dépenses au fil du mois_, at every width: it is spending and it counts in the hero, so it isn't in the side pane.
 - **The month's name** has no highlighter swipe on Home: the hero's is the screen's one swipe. Activité and Plan keep it on the month strip.
-- **_Valider_** sits under the amount on the meta line, at that line's height, so every _À venir_ row has the same rhythm. Its target stays 48px.
-- **Banner under 600px:** two lines at most. The action sits beside `close`; with one transfer, _Ignorer_ and _C’est fait_ sit between its sentence and `close`, the sentence in `bodyMedium` and without the avatar (it names the pot), and they go under it when the sentence wouldn't fit in two lines beside them (a longer pot name or amount, a narrow window, large text), so the pot's name isn't cut to make room. The supporting line (the transfer's _Pour …_, the check-in's figures) shows from 600px and is still read out, except the transfer's reason, which is in the region's label.
+- At compact widths, wrap long transfer reminders. Expanding one reveals its actions without moving the Pocket.
 - **Medium (600 to 839px):** navigation rail, one column max 640px, Android order. The rail's Add button opens Add as a dialog.
 - **Compact (< 600px):** identical to Android: the same header with the `settings` icon, the navigation dock, the 56dp Add button beside it and the back-to-now accessory; Add opens full screen.
 - **Medium and up:** the page header is the month heading in `headlineLarge` with the range under it in `bodyMedium` and the month capsule at the end of its row; away from the current month the row ends with the text button _Revenir à décembre_ ([bars spec](../../superpowers/specs/2026-12-09-bars-design.md#web)).
@@ -179,14 +148,12 @@ The restart's offer (_Repartir de tes soldes d’aujourd’hui ?_) takes the ban
 
 ## Content hierarchy
 
-1. **Banner** (only when one applies): above the hero because it's time-bound and short, but visually quiet (no highlighter, no color fill beyond `surfaceContainerLow`) so the hero card stays the biggest and brightest thing.
-2. **Reste prévu au [date]** is the only highlighted amount. It tells the owner what remains after planned spending. A shortfall names the gap and offers the relevant action.
-3. **Spending pace and accounts.** Show the available pool, the part still planned and the daily and weekly pace. A smaller section below holds each account's balance and projection.
-4. **Dépenses au fil du mois**: where the variable money goes. These lines are what the owner can still influence this month, so they come before the fixed items.
-5. **À venir ce mois-ci**: bills, income and savings still due. Fixed, mostly automatic, so they come after the lines the owner controls.
-6. **Hors plan**: one row with the total. Small, but it still counts in the hero; it closes _Dépenses au fil du mois_, so it reads as spending (audit M3).
-
-Planned figures (_sur 35 €_, upcoming amounts) are pencil; real figures (_22,00 €_) are ink. Real comes first in every pair.
+1. Urgent notices, when present, retain their priority above the Pocket.
+2. The dated forecast, condition and subtraction explain the highlighted amount. Tap the amount or _Voir le détail_ to reconcile it.
+3. _En utilisant tout le budget sur 26 jours_ describes a separate scenario. A tap opens the pace explanation. Following the plan preserves the forecast.
+4. The account row shares the blue surface, separated by one rule. The current balance is ink, the projected balance is pencil. Allow reflow with larger text.
+5. The pending transfer reminder follows the Pocket. Then come spending lines in plan order and _Hors plan_.
+6. _À venir ce mois-ci_ explains that this month’s scheduled amounts already count. A different cycle is named on the item. On wide screens this list sits beside the Pocket.
 
 ## Components
 
@@ -210,11 +177,12 @@ Planned figures (_sur 35 €_, upcoming amounts) are pencil; real figures (_22,0
 
 ## Account pages
 
-The current budget stays visible above the account strip. Neither the spending pace nor the lists below change when the user swipes.
+The account pager sits inside the Pocket. The budget and spending lists stay fixed when the account changes.
 
 - Main account first, then starred accounts in list order. Without a main account, start with the first everyday account or the first active non-loan account. With one page, omit paging controls. With no eligible accounts, keep the budget alone.
-- Show the name, _Solde_ and _Prévu au [date]_ for each account, including savings. Tap the account to open its [calculation](../../spec/02-concepts.md#left-on-an-account). Tap _Solde_ there to open the account.
-- _Voir tous les comptes_ opens a separate recap of everyday accounts and savings on Home. Each row opens the account. There is no total.
+- Show the name, _Solde_ and _Solde prévu au [date]_ for each account, including savings. Negative projections also say _Solde négatif prévu_. Tap the figures for the calculation and its _Solde_ for the account.
+- _Comptes_ opens a recap of everyday accounts and savings featured on Home, showing balances and dated forecasts without a total. Each row opens the account. _Voir tous les comptes_ opens the full Accounts screen.
+
 - Swipe or use dots. The web also supports arrows and keyboard navigation. Only the visible account is reachable. Android exposes one adjustable paging control. Preserve the selected account by id through reordering.
 - Past and future months keep their own summary without the account strip.
 
@@ -244,7 +212,7 @@ Rollover lines show their carried amount in the plan figure (_sur 150 €_ for C
 
 ## Banners
 
-At most one banner at a time, above the hero. When several apply, the highest in this list wins; the others wait (and are reachable from their own screens).
+At most one banner at a time, above the hero except for pending transfers. When several apply, the highest in this list wins; the others wait (and are reachable from their own screens).
 
 | Priority | Banner            | Shows when                                                                                                         | Copy                                                                                        | Action →                                                                                       |
 | -------- | ----------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -268,7 +236,7 @@ Rules:
 
 ### The pending-transfers banner, after Phase 5
 
-Approved in owner round 2 (item 9) and built on both apps once Phase 5 was in `main`; it replaces the row above's look and its _Voir_ for one transfer. The banner takes the [Pending transfer row](../components/pocket-components.md#pending-transfer-row)'s look instead of the neutral container: the 1.5dp dashed `pocket.pencilLine` outline, `corner.large`, the page showing through, so it reads as money still to move, not as an alert. Same place and priority as above; its `close` stays at the headline's end, as on every banner (the sketch leaves it out).
+A collapsed reminder follows the Pocket. Tap to reveal the actions below. Collapsing never settles, ignores or dismisses a transfer.
 
 ```
 One transfer                                   Two or more
@@ -283,7 +251,7 @@ One transfer                                   Two or more
 
 - **One transfer:** the source's avatar (dense, 32dp) in place of the icon; the existing sentence as the headline (_180 € à reprendre de la poche Voyage_, also for a `coverFromPot`; for a `leftoverToPot`, _126,40 € à mettre dans la poche Voyage_); the row's why line under it (`bodySmall`, `onSurfaceVariant`); then the row's two actions as **text buttons**, _Ignorer_ (`onSurfaceVariant`) and _C’est fait_ (`primary`), so it is settled without leaving Home. They behave as on the row ([Ignoring a pending transfer](../patterns.md#ignoring-a-pending-transfer)), with the same snackbars.
 - **Two or more:** `pending`, _2 virements à faire · 306,40 €_ (the total in pencil), and _Voir_, which opens Comptes on the _Virements à faire_ section.
-- Spoken: a region read before the hero. With one transfer it is labelled as its row is (_Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, pour Billets de train, depuis le 1er décembre._); on the web _Ignorer_ and _C’est fait_ are its own buttons, on Android the banner is one stop with the custom actions _C’est fait_, _Ignorer_ and _Fermer_. With several: _2 virements à faire, 306 euros 40 prévus_.
+- Spoken: a region read after the accounts. With one transfer it is labelled as its row is (_Virement à faire, 180 euros prévus, de la poche Voyage vers le compte courant, pour Billets de train, depuis le 1er décembre._); on the web _Ignorer_ and _C’est fait_ are its own buttons, on Android the banner is one stop with the custom actions _C’est fait_, _Ignorer_ and _Fermer_. With several: _2 virements à faire, 306 euros 40 prévus_.
 - Offline, _Ignorer_ and _C’est fait_ work as on the row, on both apps: saved on the device and sent later (local-first).
 
 ### Starting again from today's balances
@@ -316,9 +284,11 @@ Owner round 4, [design § 1.5](../../superpowers/specs/2026-12-15-owner-round-4-
 | **Nothing left due**               | _À venir ce mois-ci_ shows _Tout est passé ce mois-ci_ in `bodyMedium`, no action.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | **No hors plan**                   | Hide only if both count and amount are zero. A refund alone still appears.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | **First month**                    | Same layout. It starts from the balances of setup’s last step ([setup.md § Step 6](setup.md#step-6-what-is-still-to-come)): the breakdown sheet’s first row is _Sur tes comptes au 15 décembre_, where a usual month has _Revenus attendus_ (which then shows only when not 0): 1 200 € − 116 € = 1 084 €. A line from before the start is nowhere: not in À venir, not in the breakdown. A first month set up before that step existed keeps _Revenus attendus_ first and its before-Pocket entries under _Dont avant Pocket_.                                                                                                                                                |
-| **Overspent line**                 | Row shows the overspend segment past a taller plan mark (the ink hatch, 10dp on the 6dp bar), the tag `+20 €` before _sur 60 €_, _20 € de plus que prévu_ in ink at weight 600 after a hatch swatch, and _Prendre sur une autre ligne_ ([Line row](../components/pocket-components.md#line-row)). Weekly line over its week: `+8 €` before _sur 35 €_ and _8 € de plus cette semaine_. Zero plan: the whole bar is the segment, `+38 €` before _sur 0 €_. No color change on the group avatar, the fill or the amount; no red.                                                                                                                                                 |
+| **Overspent line** | Show one _20 € de dépassement_, the spent and planned amounts, a hatched bar and the eligible move action. |
 | **Zero forecast**                  | _Ton plan utilise tout le budget._ The pace still uses any money left to spend.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| **Negative forecast**              | Show a signed, hatched amount and _Il manque 92,15 € pour tenir le plan._ Offer _Ajuster le plan_ for editable remaining lines. If the pool itself is negative, explain its separate shortfall, show zero pace and offer a move only when savings are available. Cap the move at the smaller of the pool deficit and the savings line’s room.                                                                                                                                                                                                                                                                                                                                  |
+| **Negative forecast** | Use a signed, hatched amount and _Il manque 92,15 € pour tenir le plan._ Offer _Ajuster le plan_ for this month’s editable lines. A positive pool retains its full-budget pace. Show a separate current overspend if applicable. Keep the contributor link and eligible move from savings in the breakdown. |
+| **No available budget** | _Il ne reste rien à dépenser._ replaces both pace amounts. |
+| **No remaining flexible plan** | _Tout ce qui reste est disponible._ replaces subtraction of zero when the pool is positive. |
 | **Last day of the month**          | _Aujourd’hui_ shows the entire nonnegative pool. Omit the weekly duplicate.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | **Closed past month**              | Hero label becomes _Reste du mois_, figure is the snapshot leftover in `pocket.onBrand`, no swipe, no per day / this week. A status line under it: _Clôturé, envoyé à la poche Voyage_ (or _gardé pour décembre_). Lines show final real vs planned. À venir is replaced by nothing (all settled). If changed after close: `edit_calendar` _Modifié après clôture : −12 €_. Under the status line, inside the card, the text button _Voir la clôture_ (`pocket.onBrand` label) → month close summary.                                                                                                                                                                          |
 | **Past month not closed**          | Show _Reste à dépenser_ as of its last day, without the swipe (it marks the current month only): the figure in `pocket.onBrand` on the card. In place of per day / this week, inside the card, the text button _Clôturer novembre_ (`pocket.onBrand` label; never a primary pill on the brand card, [Hero amount](../components/pocket-components.md#hero-amount)) → [month-close.md](month-close.md). Negative: the figure with its real minus on the hatched swipe, the sentence _48 € de plus que le plan en novembre._ (weight 600, `pocket.onBrand`) above the button, and only _Clôturer novembre_ (the month close covers the overspend, so one button stays the rule). |
@@ -332,7 +302,7 @@ Owner round 4, [design § 1.5](../../superpowers/specs/2026-12-15-owner-round-4-
 | Target                                | Gesture                                          | Result                                                                                                                                                                                                                                                                                                                                                                             |
 | ------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Hero                                  | Tap                                              | _D’où vient ce chiffre_ reconciles the opening, income, carries, commitments, actual spending, available subtotal, remaining plan and forecast. Expand to see dates, amounts and accounts. Carry entries open the close of their own source month. _Ajuster le plan_ starts with remaining lines expanded. An editable line opens a change for that month only, committed on save. |
-| Hero sentence's named part (negative) | Tap                                              | Activity filtered on that line, or on hors plan, for the month (the same filter as the line row's or the _Hors plan_ row's tap).                                                                                                                                                                                                                                                   |
+| Contributor in the breakdown          | Tap                                              | Activity filtered on that line, or on hors plan, for the month (the same filter as the line row's or the _Hors plan_ row's tap).                                                                                                                                                                                                                                                   |
 | Per day / this week                   | Tap                                              | Open _Ton rythme de dépense_ with the available total, days counted and why the pace includes planned spending.                                                                                                                                                                                                                                                                    |
 | Month capsule chevrons                | Tap                                              | Previous / next budget month (shared axis X, `SEGMENT_TICK`). Range: first month after setup to 12 months ahead.                                                                                                                                                                                                                                                                   |
 | Month heading                         | Tap                                              | The month list (_Choisir un mois_; bottom sheet, popover listbox on web medium and up), with _Clôturé_, _À venir_, _En cours_ in words; _Revenir à ce mois-ci_ at the top when away from the current month.                                                                                                                                                                        |
@@ -366,8 +336,8 @@ Haptics: `CONFIRM` on _Valider_, `SEGMENT_TICK` on month switch.
 ## Accessibility
 
 - Heading structure: page title is the month (h1 on web, _Décembre_ announced as heading on Android), then h2 for _Reste prévu au [date]_ block (visually it's a label), _Dépenses au fil du mois_ (_Hors plan_ is its last row) and _À venir ce mois-ci_. Banner is a `region` with its own label, announced before the hero.
-- Reading order: the month heading (with the sync segment when there is one), banner, hero, per day, this week, account strip, lines, hors plan, upcoming, the back-to-now accessory when shown, the dock, then the Add button.
-- Announce the forecast with its date, signed amount and condition or shortfall. Read the available pool, remaining plan and pace together. Each account names its own balance and dated forecast.
+- Reading order follows the month, priority notice, forecast with subtraction, pace, active account, pending transfer, lines, hors plan, upcoming, back-to-now accessory, dock and Add.
+- Announce the forecast with its date, signed amount and condition or shortfall. Read the subtraction with the forecast, then the full-budget qualifier with the pace. Each account names its own balance and dated forecast.
 - Hero is a button (_Voir le détail_) for the breakdown.
 - Line row labels, as in [Line row](../components/pocket-components.md#line-row): _Courses, cette semaine 22 euros dépensés sur 35 prévus, reste 13 euros. Ce mois-ci 64 euros 30 sur 155 prévus._ Overspent: _Sorties, 80 euros dépensés sur 60 prévus, 20 euros de plus que prévu._ Rollover: _Cadeaux, 45 euros dépensés sur 150 prévus, dont 30 reportés de novembre, reste 105 euros._
 - A line or a due item in another month says it after its name: _Courses, janvier, cette semaine 20 euros dépensés sur 35 prévus, …_, _Titres-restaurant, janvier, 180 euros prévus, …_.

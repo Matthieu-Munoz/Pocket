@@ -79,7 +79,10 @@ export function MonthRows({
   }
   if (model.showUpcoming) {
     items.push(
-      <SectionTitle key="upcoming-title">
+      <SectionTitle
+        key="upcoming-title"
+        note={model.kind === "current" ? HOME_COPY.upcomingNote : undefined}
+      >
         {HOME_COPY.sections.upcoming}
       </SectionTitle>,
     );

@@ -422,7 +422,7 @@ const HOME: Opening[] = [
     name: "accounts-recap",
     url: "/",
     open: async (page) => {
-      await button(page, "Voir tous les comptes").click();
+      await button(page, "Comptes de l’accueil").click();
       return dialogOf(page);
     },
   },

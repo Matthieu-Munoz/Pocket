@@ -41,6 +41,19 @@ vi.mock("react-native", async () => {
     },
   };
 });
+const controls = vi.hoisted(() => ({
+  trigger: null as Host | null,
+  buttons: [] as Host[],
+}));
+vi.mock("../system/RingPressable", async () => {
+  const { Pressable } = await import("@/test/native-host");
+  return {
+    RingPressable: (props: Host) => {
+      controls.trigger = props;
+      return <Pressable {...props} />;
+    },
+  };
+});
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../system/IconButton", async () => {
   const { Pressable } = await import("@/test/native-host");
@@ -53,11 +66,14 @@ vi.mock("../system/IconButton", async () => {
 vi.mock("../system/Button", async () => {
   const { Pressable, Text } = await import("@/test/native-host");
   return {
-    Button: ({ label, ...props }: { label: string }) => (
-      <Pressable {...props}>
-        <Text>{label}</Text>
-      </Pressable>
-    ),
+    Button: ({ label, ...props }: { label: string }) => {
+      controls.buttons.push({ label, ...props });
+      return (
+        <Pressable {...props}>
+          <Text>{label}</Text>
+        </Pressable>
+      );
+    },
   };
 });
 /** The outline and the avatar, recorded: what the banner asks of them. */
@@ -169,9 +185,6 @@ describe("a banner's words take two lines at most (audit M4)", () => {
     expect(
       tree.text("Novembre est terminé").props.numberOfLines,
     ).toBeUndefined();
-    const { colors } = themeFor("light");
-    const one = banner({ row });
-    expect(one.text(row.view.why).style.color).toBe(colors.onSurfaceVariant);
   });
 });
 
@@ -254,33 +267,48 @@ describe("a headline that needs more than two lines beside its action", () => {
 });
 
 describe("the pending transfers' banner, one transfer", () => {
-  it("its source avatar, the sentence, then Ignorer and C’est fait", () => {
-    drawn.avatar = null;
+  it("starts compact and the same button expands and collapses the actions", async () => {
     const tree = banner({ row });
-    // Its buttons are under it already: a long pot's name is never cut.
-    expect(tree.text(one.headline).props.numberOfLines).toBeUndefined();
-    expect(texts(tree)).toEqual([
-      `180${NB}€ à reprendre de la poche Voyage`,
-      "Ignorer",
-      "C’est fait",
-    ]);
+    expect(texts(tree)).toEqual([one.headline]);
     expect(drawn.avatar).toMatchObject({ look: row.avatar, box: 32 });
-    // Text buttons, as on the row but not tonal: _Ignorer_ muted.
-    const ignore = tree.parentOf(tree.text("Ignorer"));
-    const done = tree.parentOf(tree.text("C’est fait"));
-    expect(ignore.props).toMatchObject({ variant: "text", tone: "muted" });
-    expect(done.props).toMatchObject({ variant: "text" });
-    expect(done.props.tone).toBeUndefined();
-    expect(texts(tree)).not.toContain("Voir");
+    controls.buttons = [];
+    const root = await mount(
+      <HomeBannerRow banner={one} row={row} onAction={noop} onClose={noop} />,
+    );
+    try {
+      const toggle = () =>
+        live(() => {
+          if (!controls.trigger) throw Error("missing toggle");
+          (controls.trigger.onPress as () => void)();
+        });
+      expect(controls.trigger?.accessibilityState).toEqual({ expanded: false });
+      await toggle();
+      expect(drawn.outline).toMatchObject({
+        radius: corner.large,
+        solid: false,
+      });
+      expect(controls.trigger?.accessibilityState).toEqual({ expanded: true });
+      expect(controls.buttons).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            label: "Ignorer",
+            variant: "text",
+            tone: "muted",
+          }),
+          expect.objectContaining({ label: "C’est fait", variant: "text" }),
+        ]),
+      );
+      await toggle();
+      expect(controls.trigger?.accessibilityState).toEqual({ expanded: false });
+    } finally {
+      await root.unmount();
+    }
   });
 
-  it("the row's look: dashed pencil outline, corner.large, the page showing through", () => {
+  it("shows no outline while collapsed and a solid one while confirming", () => {
     drawn.outline = null;
     const tree = banner({ row });
-    expect(drawn.outline).toMatchObject({
-      radius: corner.large,
-      solid: false,
-    });
+    expect(drawn.outline).toBeNull();
     const container = tree.nodes.find(
       (n) => n.props.accessibilityLabel === row.view.spoken,
     );
@@ -314,21 +342,44 @@ describe("the pending transfers' banner, one transfer", () => {
 
   it("C’est fait waits while it is being confirmed", () => {
     const tree = banner({ row, confirming: true });
-    expect(tree.parentOf(tree.text("C’est fait")).props.disabled).toBe(true);
-    expect(tree.parentOf(tree.text("Ignorer")).props.disabled).toBe(true);
+    expect(
+      tree.nodes.find((n) => n.props.accessibilityLabel === row.view.spoken)
+        ?.props.accessibilityActions,
+    ).toEqual([{ name: "dismiss", label: "Fermer" }]);
   });
 });
 
 describe("the pending transfers' banner, several", () => {
-  it("the count, then the total in pencil, and Voir; spoken with prévus", () => {
+  it("reveals Voir without triggering it, then opens the list on press", async () => {
+    controls.buttons = [];
+    const onAction = vi.fn();
+    const root = await mount(
+      <HomeBannerRow banner={several} onAction={onAction} onClose={noop} />,
+    );
+    try {
+      await live(() => {
+        if (!controls.trigger) throw Error("missing toggle");
+        (controls.trigger.onPress as () => void)();
+      });
+      const action = controls.buttons.find((button) => button.label === "Voir");
+      if (!action) throw Error("missing Voir action");
+      expect(onAction).not.toHaveBeenCalled();
+      (action.onPress as () => void)();
+      expect(onAction).toHaveBeenCalledTimes(1);
+    } finally {
+      await root.unmount();
+    }
+  });
+
+  it("the count, then the total in pencil; spoken with prévus", () => {
     drawn.outline = null;
     const tree = banner({ banner: several });
     const { pocket } = themeFor("light");
     const total = tree.text(`306,40${NB}€`);
     expect(total.style.color).toBe(pocket.pencil);
     expect(tree.parentOf(total).text).toBe("2 virements à faire · ");
-    expect(texts(tree)).toContain("Voir");
-    expect(drawn.outline).toMatchObject({ radius: corner.large });
+    expect(texts(tree)).not.toContain("Voir");
+    expect(drawn.outline).toBeNull();
     const spoken = tree.nodes.filter(
       (n) =>
         n.props.accessibilityLabel ===

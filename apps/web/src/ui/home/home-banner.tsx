@@ -10,7 +10,7 @@ import {
   type PendingTransfer,
   pendingTransfersKey,
 } from "@pocket/shared";
-import { useId, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useId, useState, useSyncExternalStore } from "react";
 import type { PendingLook } from "@/ui/accounts/accounts-view";
 import { PendingRowAvatar, usePendingActions } from "@/ui/accounts/pending";
 import { checkInBannerTarget } from "@/ui/checkin/checkin-view";
@@ -20,7 +20,7 @@ import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
 import { IconButton } from "@/ui/system/icon-button";
-import { bannerShown, twoLines } from "./home-view";
+import { bannerShown } from "./home-view";
 
 /**
  * What ✕ closed: the pending transfers' set (`pendingTransfersKey`, kept
@@ -93,26 +93,65 @@ function useClosing() {
   return { closing, close };
 }
 
-type TaskBannerProps = Parameters<typeof TaskBanner>[0];
-
-/**
- * Home's one banner: the restart's offer while the first month can still
- * start from today's balances (`restart`, that month; owner round 4, design
- * §1.5), until _Plus tard_ on this device; else the month's own.
- */
+/** Show only the highest-priority task, keeping the Pocket mounted in the
+ * same position as reminders are dismissed or completed. */
 export function HomeBanner({
+  children,
   restart = null,
-  ...tasks
-}: TaskBannerProps & { restart?: MonthKey | null }) {
+  pending,
+  pots,
+  monthToClose = null,
+  checkIn = null,
+  one,
+  today,
+}: {
+  restart?: MonthKey | null;
+  children?: ReactNode;
+  /** Live and undone. */
+  pending: PendingTransfer[];
+  pots: { id: Id; name: string }[];
+  /** The earliest past month not closed (Phase 5): _Novembre est terminé_. */
+  monthToClose?: MonthKey | null;
+  /** The month summary's `checkIn` while the week's check-in is due (Phase 6). */
+  checkIn?: CheckInBanner | null;
+  /** The one pending transfer's row (load-home), null unless exactly one. */
+  one: PendingLook | null;
+  /** _C’est fait_ records the transfer today. */
+  today: IsoDate;
+}) {
   const dismissed = useSyncExternalStore(
     subscribe,
     () => readDismissed("restart"),
     () => UNKNOWN,
   );
-  return restart !== null && dismissed !== restart ? (
-    <RestartBanner month={restart} unknown={dismissed === UNKNOWN} />
-  ) : (
-    <TaskBanner {...tasks} />
+  const banner = bannerFor({
+    syncFailed: 0,
+    monthToClose,
+    checkIn: checkIn ? { spent: checkIn.spent } : null,
+    pendingTransfers: pending,
+    pots,
+  });
+  const task = banner ? (
+    <TaskBanner
+      banner={banner}
+      pending={pending}
+      monthToClose={monthToClose}
+      checkIn={checkIn}
+      one={one}
+      today={today}
+    />
+  ) : null;
+  const offer = restart !== null && dismissed !== restart;
+  return (
+    <>
+      {offer ? (
+        <RestartBanner month={restart} unknown={dismissed === UNKNOWN} />
+      ) : !banner?.pending ? (
+        task
+      ) : null}
+      {children}
+      {!offer && banner?.pending ? task : null}
+    </>
   );
 }
 
@@ -173,66 +212,28 @@ const bannerClass = (unknown: boolean, gone: boolean) =>
     gone ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
   );
 
-/**
- * The month's banner (pocket-components § Home banner; home.md § Banners): on the
- * web the month to close (_Novembre est terminé_, _Clôturer_ → its close,
- * ✕ hides it for the session), the week's check-in (_Le point de la
- * semaine_, _189 € dépensés cette semaine._, _Faire le point_ → the check-in,
- * ✕ hides that week's for the session; Phase 6) and the pending transfers'
- * one, ✕ hiding it until the set changes; no queue. A region named by its
- * headline, before the hero.
- *
- * The pending transfers' banner takes the pending row's look, the dashed
- * `pocket.pencilLine` outline (owner round 2, item 9; home.md § The
- * pending-transfers banner): one transfer shows its source avatar, _180 € à
- * reprendre de la poche Voyage_, the row's why and the row's _Ignorer_ and
- * _C’est fait_ as text buttons (the same delete and restore, the same
- * _C’est fait_ as Comptes), named by the row's spoken label; several read
- * _2 virements à faire · 306,40 €_ (the total in pencil), _Voir_ → Comptes'
- * _Virements à faire_.
- *
- * At compact its words take two lines at most (audit M4): the actions sit
- * beside the close button, and the second line waits for 600px, as does one
- * transfer's avatar. Its two actions go under its sentence when the sentence
- * wouldn't fit in two lines beside them (a longer pot name or amount, a
- * narrow window, large text): the pot's name is never cut to make room.
- */
+/** Urgent banners precede the Pocket. A transfer is a reminder below it,
+ * with the same actions as the pending row once the user opens it. */
 function TaskBanner({
+  banner,
   pending,
-  pots,
-  monthToClose = null,
-  checkIn = null,
+  monthToClose,
+  checkIn,
   one,
   today,
 }: {
-  /** Live and undone. */
+  banner: NonNullable<ReturnType<typeof bannerFor>>;
   pending: PendingTransfer[];
-  pots: { id: Id; name: string }[];
-  /** The earliest past month not closed (Phase 5): _Novembre est terminé_. */
-  monthToClose?: MonthKey | null;
-  /** The month summary's `checkIn` while the week's check-in is due (Phase 6). */
-  checkIn?: CheckInBanner | null;
-  /** The one pending transfer's row (load-home), null unless exactly one. */
+  monthToClose: MonthKey | null;
+  checkIn: CheckInBanner | null;
   one: PendingLook | null;
-  /** _C’est fait_ records the transfer today. */
   today: IsoDate;
 }) {
   const id = useId();
-  const banner = bannerFor({
-    syncFailed: 0,
-    monthToClose,
-    checkIn: checkIn ? { spent: checkIn.spent } : null,
-    pendingTransfers: pending,
-    pots,
-  });
   const target =
-    banner?.kind === "checkIn" && checkIn
+    banner.kind === "checkIn" && checkIn
       ? checkInBannerTarget(checkIn.week)
-      : bannerTarget(
-          banner?.kind ?? "pendingTransfers",
-          monthToClose,
-          pendingTransfersKey(pending),
-        );
+      : bannerTarget(banner.kind, monthToClose, pendingTransfersKey(pending));
   const dismissed = useSyncExternalStore(
     subscribe,
     () => readDismissed(target.storage),
@@ -240,8 +241,9 @@ function TaskBanner({
   );
   const { closing, close } = useClosing();
   const actions = usePendingActions({ today, pending });
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const unknown = dismissed === UNKNOWN;
-  if (!banner || (!unknown && !bannerShown(target.key, dismissed))) {
+  if (!unknown && !bannerShown(target.key, dismissed)) {
     return null;
   }
   const look =
@@ -257,65 +259,69 @@ function TaskBanner({
       onClick={() => close(target.storage, target.key)}
     />
   );
-  const total = banner.pending?.total ?? null;
-  return (
-    <div className={bannerClass(unknown, gone)}>
-      <section
-        aria-labelledby={id}
-        className="min-h-0 overflow-hidden"
-        inert={gone}
-      >
-        {/* The hero's spacing counts from the banner's bottom; it collapses with it. */}
-        <div className="pb-6">
+  if (banner.pending) {
+    const { total, spoken } = banner.pending;
+    const expanded = target.key === expandedKey;
+    return (
+      <div className={bannerClass(unknown, gone)}>
+        <section
+          aria-label={look?.view.spoken ?? spoken}
+          className="min-h-0 overflow-hidden"
+          inert={gone}
+        >
           <div
             className={cx(
-              "mt-2 flex min-h-18 gap-2 rounded-large py-3 ps-4 pe-2 medium:mt-0 medium:gap-4",
-              look ? "items-start" : "items-center",
-              banner.pending
-                ? cx(
-                    // The pending row's look: money still to move, not an alert.
-                    "border-[1.5px] motion-safe:transition-colors motion-safe:duration-(--duration-effects-default)",
-                    settled === "done"
-                      ? "border-solid border-ink"
-                      : "border-dashed border-pencil-line",
-                  )
-                : "bg-surface-container-low",
+              "mt-3 rounded-large border-[1.5px] motion-safe:transition-colors motion-safe:duration-(--duration-effects-default)",
+              !expanded
+                ? "border-transparent"
+                : settled === "done"
+                  ? "border-solid border-ink"
+                  : "border-dashed border-pencil-line",
             )}
           >
-            {look ? (
-              <>
-                {/* Under 600px its width goes to the words, which name the pot. */}
-                <span aria-hidden className="shrink-0 pt-1 max-medium:hidden">
-                  <PendingRowAvatar avatar={look.avatar} />
+            <h2 id={id} className="text-body-medium text-on-surface">
+              <button
+                type="button"
+                aria-expanded={expanded}
+                aria-controls={`${id}-actions`}
+                className="state-layer flex min-h-touch-target w-full items-center gap-2 rounded-large px-2 py-1 text-start text-on-surface-variant focus-visible:-outline-offset-2"
+                onClick={() => setExpandedKey(expanded ? null : target.key)}
+              >
+                <Icon
+                  name="swap_horiz"
+                  size={20}
+                  className="shrink-0 text-on-surface-variant"
+                />
+                <span className="min-w-0 flex-1 wrap-anywhere">
+                  {banner.headline}
+                  {total ? (
+                    <>
+                      {" "}
+                      · <MoneyText cents={total.cents} style="pencil" inRow />
+                    </>
+                  ) : null}
                 </span>
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-1 medium:gap-x-4 medium:pt-2">
-                  <div className="flex min-w-0 max-w-full flex-auto flex-col medium:min-w-[min(100%,16rem)] medium:flex-1">
-                    {/* As wide as the sentence on two lines, unseen: under 600px
-                        this alone sizes the column, so the actions wrap when
-                        the sentence needs their room. */}
-                    <span
-                      aria-hidden
-                      data-lines={twoLines(banner.headline)}
-                      className="invisible block h-0 overflow-hidden whitespace-pre text-body-medium before:content-[attr(data-lines)] medium:hidden"
-                    />
-                    <h2
-                      id={id}
-                      className="max-[18.75rem]:line-clamp-none line-clamp-2 w-0 min-w-full text-body-medium text-on-surface medium:line-clamp-none medium:w-auto medium:min-w-0 medium:text-body-large"
-                    >
-                      <span aria-hidden>{banner.headline}</span>
-                      <span className="sr-only">{look.view.spoken}</span>
-                    </h2>
-                    <p
-                      aria-hidden
-                      className="text-body-small text-on-surface-variant max-medium:hidden"
-                    >
-                      {look.view.why}
-                    </p>
-                  </div>
-                  <div className="ms-auto flex flex-wrap items-center justify-end medium:gap-2">
+                <Icon
+                  name={expanded ? "expand_less" : "expand_more"}
+                  size={20}
+                  className="shrink-0 text-on-surface-variant"
+                />
+              </button>
+            </h2>
+            <div id={`${id}-actions`} hidden={!expanded}>
+              {look ? (
+                <div className="flex items-center gap-3 px-3">
+                  <PendingRowAvatar avatar={look.avatar} />
+                  <p className="min-w-0 text-body-medium text-on-surface-variant wrap-anywhere">
+                    {look.view.why}
+                  </p>
+                </div>
+              ) : null}
+              <div className="flex flex-wrap items-center justify-end gap-x-1 p-1">
+                {look ? (
+                  <>
                     <Button
                       variant="text"
-                      className="max-medium:px-2!"
                       tone="muted"
                       writes
                       disabled={settled === "done"}
@@ -327,61 +333,70 @@ function TaskBanner({
                     </Button>
                     <Button
                       variant="text"
-                      className="max-medium:px-2!"
                       writes
                       disabled={settled === "done"}
                       onClick={() => void actions.done(look)}
                     >
                       {look.view.doneLabel}
                     </Button>
-                  </div>
-                </div>
-                {closeButton}
-              </>
-            ) : (
-              <>
-                <Icon
-                  name={banner.icon}
-                  className="shrink-0 text-on-surface-variant"
-                />
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <h2
-                    id={id}
-                    className="max-[18.75rem]:line-clamp-none line-clamp-2 text-body-large text-on-surface medium:line-clamp-none"
+                  </>
+                ) : (
+                  <Button
+                    variant="text"
+                    href={target.href}
+                    aria-label={banner.actionLabel}
                   >
-                    {total && banner.pending ? (
-                      <>
-                        <span aria-hidden>
-                          {banner.headline} ·{" "}
-                          <MoneyText cents={total.cents} style="pencil" inRow />
-                        </span>
-                        <span className="sr-only">{banner.pending.spoken}</span>
-                      </>
-                    ) : (
-                      banner.headline
-                    )}
-                  </h2>
-                  {banner.supporting ? (
-                    <p className="text-body-medium text-on-surface-variant max-medium:sr-only">
-                      {banner.supporting}
-                    </p>
-                  ) : null}
-                </div>
-                <Button
-                  variant="text"
-                  className="max-medium:px-2!"
-                  href={target.href}
-                  aria-label={
-                    banner.actionLabel === banner.action
-                      ? undefined
-                      : banner.actionLabel
-                  }
-                >
-                  {banner.action}
-                </Button>
+                    {banner.action}
+                  </Button>
+                )}
                 {closeButton}
-              </>
-            )}
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <div className={bannerClass(unknown, gone)}>
+      <section
+        aria-labelledby={id}
+        className="min-h-0 overflow-hidden"
+        inert={gone}
+      >
+        <div className="pb-6">
+          <div className="mt-2 flex min-h-18 items-center gap-2 rounded-large bg-surface-container-low py-3 ps-4 pe-2 medium:mt-0 medium:gap-4">
+            <Icon
+              name={banner.icon}
+              className="shrink-0 text-on-surface-variant"
+            />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <h2
+                id={id}
+                className="max-[18.75rem]:line-clamp-none line-clamp-2 text-body-large text-on-surface medium:line-clamp-none"
+              >
+                {banner.headline}
+              </h2>
+              {banner.supporting ? (
+                <p className="text-body-medium text-on-surface-variant max-medium:sr-only">
+                  {banner.supporting}
+                </p>
+              ) : null}
+            </div>
+            <Button
+              variant="text"
+              className="max-medium:px-2!"
+              href={target.href}
+              aria-label={
+                banner.actionLabel === banner.action
+                  ? undefined
+                  : banner.actionLabel
+              }
+            >
+              {banner.action}
+            </Button>
+            {closeButton}
           </div>
         </div>
       </section>

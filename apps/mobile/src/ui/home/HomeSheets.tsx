@@ -42,9 +42,10 @@ import { GroupAvatar } from "../plan/GroupAvatar";
 import { writeErrorMessage } from "../plan/useOnline";
 import { widenSeparators } from "../pocket/MoneyText";
 import { AmountField } from "../system/AmountField";
+import { Button } from "../system/Button";
 import { DateField } from "../system/DateField";
 import { Icon } from "../system/Icon";
-import { InfoSheet } from "../system/InfoSheet";
+import { type CloseSheet, InfoSheet } from "../system/InfoSheet";
 import { Pressable } from "../system/Pressable";
 import { RadioGroup } from "../system/RadioGroup";
 import { SelectField } from "../system/SelectField";
@@ -65,17 +66,44 @@ export function BreakdownSheet({
   view,
   adjust = false,
   onRow,
+  onContributor,
+  onMove,
+  onAccounts,
   onClose,
 }: {
   view: BreakdownView;
   adjust?: boolean;
   onRow: (row: BreakdownRow) => void;
+  onContributor?: (id: Id | "unplanned") => void;
+  onMove?: (amount: Cents) => void;
+  onAccounts?: () => void;
   onClose: () => void;
 }) {
   const { colors } = useTheme();
   const stacked = stacksAt(useWindowDimensions().fontScale);
+  const { contributor, move } = view;
+  const afterClose = (close: CloseSheet, action: () => void) =>
+    close(() => {
+      onClose();
+      action();
+    });
   return (
-    <InfoSheet title={view.title} onClose={onClose}>
+    <InfoSheet
+      title={view.title}
+      onClose={onClose}
+      footer={
+        view.accounts && onAccounts
+          ? (close) => (
+              <Button
+                variant="primary"
+                fullWidth
+                label={HOME_COPY.allAccounts}
+                onPress={() => afterClose(close, onAccounts)}
+              />
+            )
+          : undefined
+      }
+    >
       {(close) => (
         <>
           {view.rows.map((row, index) => (
@@ -84,12 +112,7 @@ export function BreakdownSheet({
               row={row}
               stacked={stacked}
               initial={adjust && row.key === "remaining"}
-              onSelect={(selected) =>
-                close(() => {
-                  onClose();
-                  onRow(selected);
-                })
-              }
+              onSelect={(selected) => afterClose(close, () => onRow(selected))}
             />
           ))}
           {[view.perDay, view.week, view.note].map((note) =>
@@ -106,6 +129,33 @@ export function BreakdownSheet({
               </Text>
             ) : null,
           )}
+          {contributor && onContributor ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={contributor.spoken}
+              onPress={() =>
+                afterClose(close, () => onContributor(contributor.target))
+              }
+              style={styles.row}
+            >
+              <Text
+                style={[
+                  textStyle("bodyLarge"),
+                  styles.shrink,
+                  { color: colors.primary },
+                ]}
+              >
+                {widenSeparators(contributor.text, textStyle("bodyLarge"))}
+              </Text>
+            </Pressable>
+          ) : null}
+          {move && onMove ? (
+            <Button
+              variant="text"
+              label={HOME_COPY.move}
+              onPress={() => afterClose(close, () => onMove(move))}
+            />
+          ) : null}
         </>
       )}
     </InfoSheet>

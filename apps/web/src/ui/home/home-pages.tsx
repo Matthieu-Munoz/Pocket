@@ -3,64 +3,65 @@
 import {
   accountHeroView,
   formatMoney,
+  HOME_COPY,
   HOME_PAGES_COPY,
   type HomeAccount,
   type Id,
 } from "@pocket/shared";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/ui/system/button";
 import { CrossFade } from "@/ui/system/cross-fade";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
-import { IconButton } from "@/ui/system/icon-button";
 
 function AccountButton({
   account,
+  pair,
   onOpen,
 }: {
   account: HomeAccount;
+  pair: boolean;
   onOpen: () => void;
 }) {
   const view = accountHeroView(account);
   return (
     <button
       type="button"
-      className="state-layer flex w-full flex-col gap-1 rounded-medium px-3 py-2 text-start focus-visible:-outline-offset-2"
+      className={cx(
+        "state-layer block w-full rounded-medium text-start focus-visible:-outline-offset-2 focus-visible:outline-on-brand",
+        pair && "@min-[20rem]/pocket:pb-2",
+      )}
       aria-description={view.hint}
       aria-haspopup="dialog"
       onClick={onOpen}
     >
-      <span className="flex w-full items-center justify-between gap-2 text-title-medium">
-        <span className="min-w-0 wrap-anywhere">{account.name}</span>
-        <Icon
-          name="chevron_right"
-          size={20}
-          className="text-on-surface-variant"
-        />
+      <span
+        className={cx(
+          "flex min-h-touch-target items-center pe-24 text-title-small wrap-anywhere @max-[13rem]/pocket:pe-0",
+          pair && "@min-[20rem]/pocket:pe-52",
+        )}
+      >
+        {account.name}
       </span>
-      <span className="flex w-full flex-wrap gap-x-4 gap-y-1">
-        <span className="flex flex-1 flex-col">
-          <span className="text-body-medium text-on-surface-variant">
-            {HOME_PAGES_COPY.balance}
-          </span>
-          <span className="text-amount-body num-ink whitespace-nowrap">
-            <CrossFade
-              quiet
-              text={formatMoney(account.figures.balance, {
-                centsMode: "always",
-              })}
-            />
-          </span>
+      <span className="grid gap-x-3 text-body-medium text-brand-pencil @min-[15rem]/pocket:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @min-[22rem]/pocket:grid-cols-2">
+        <span className="self-end">{HOME_PAGES_COPY.balance}</span>
+        <span className="text-amount-body num-ink text-on-brand wrap-anywhere whitespace-normal @min-[15rem]/pocket:row-start-2">
+          <CrossFade
+            quiet
+            align="start"
+            text={formatMoney(account.figures.balance, { centsMode: "always" })}
+          />
         </span>
-        <span className="flex flex-1 flex-col">
-          <span className="text-body-medium text-on-surface-variant">
-            {view.label}
-          </span>
-          <span className="text-amount-body num-pencil whitespace-nowrap">
-            <CrossFade quiet text={view.text} />
-          </span>
+        <span className="self-end @max-[15rem]/pocket:mt-2">{view.label}</span>
+        <span className="text-amount-body num-pencil wrap-anywhere whitespace-normal">
+          <CrossFade quiet align="start" text={view.text} />
         </span>
       </span>
+      {view.sentence ? (
+        <span className="mt-1 flex items-center gap-1 text-label-large text-on-brand">
+          <Icon name="warning" size={18} />
+          {view.sentence}
+        </span>
+      ) : null}
     </button>
   );
 }
@@ -136,7 +137,7 @@ export function HomePages({
   return (
     <section
       aria-label={HOME_PAGES_COPY.pages}
-      className="rounded-large bg-surface-container px-1 pt-1 pb-1 text-on-surface"
+      className="relative mt-2 w-full border-t border-on-brand/25 text-on-brand"
     >
       <div
         ref={scroller}
@@ -160,72 +161,86 @@ export function HomePages({
             inert={i !== at}
             className="w-full shrink-0 snap-start snap-always"
           >
-            <AccountButton account={page} onOpen={() => onOpen(page.id)} />
+            <AccountButton
+              account={page}
+              pair={pages.length === 2}
+              onOpen={() => onOpen(page.id)}
+            />
           </div>
         ))}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-2 px-1">
-        {pages.length > 1 ? (
-          <div className="flex min-w-0 items-center justify-center">
-            <IconButton
-              icon="chevron_left"
-              label={HOME_PAGES_COPY.previous}
-              disabled={dot === 0}
-              onClick={() => go(dot - 1)}
-              className="max-[18.75rem]:hidden"
-            />
-            <ul className="flex flex-wrap justify-center">
-              {pages.map((page, i) => (
-                <li key={page.id}>
-                  <button
-                    type="button"
-                    aria-label={`${page.name}, page ${i + 1} sur ${pages.length}`}
-                    aria-current={i === dot ? "page" : undefined}
-                    onClick={() => go(i)}
-                    onKeyDown={(e) => {
-                      const step =
-                        e.key === "ArrowRight"
-                          ? 1
-                          : e.key === "ArrowLeft"
-                            ? -1
-                            : 0;
-                      const to = i + step;
-                      if (step === 0 || to < 0 || to >= pages.length) return;
-                      e.preventDefault();
-                      go(to);
-                      const dots = e.currentTarget.closest("ul");
-                      dots?.querySelectorAll("button")[to]?.focus();
-                    }}
-                    className="state-layer flex h-touch-target w-8 items-center justify-center rounded-full"
-                  >
-                    <span
-                      className={cx(
-                        "h-2 rounded-full transition-[width] motion-reduce:transition-none",
-                        i === dot ? "w-5 bg-primary" : "w-2 bg-outline",
-                      )}
-                    />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <IconButton
-              icon="chevron_right"
-              label={HOME_PAGES_COPY.next}
-              disabled={dot === pages.length - 1}
-              onClick={() => go(dot + 1)}
-              className="max-[18.75rem]:hidden"
-            />
-          </div>
-        ) : null}
-        <Button
-          className="ms-auto"
-          variant="text"
-          aria-haspopup="dialog"
-          onClick={onRecap}
+      {pages.length > 1 ? (
+        <div
+          className={cx(
+            "flex min-w-0 items-center justify-center",
+            pages.length === 2 &&
+              "@min-[20rem]/pocket:absolute @min-[20rem]/pocket:top-0 @min-[20rem]/pocket:end-22",
+          )}
         >
-          Voir tous les comptes
-        </Button>
-      </div>
+          <button
+            type="button"
+            aria-label={HOME_PAGES_COPY.previous}
+            disabled={dot === 0}
+            onClick={() => go(dot - 1)}
+            className="state-layer flex h-touch-target w-8 shrink-0 items-center justify-center rounded-full focus-visible:outline-on-brand disabled:opacity-40 @max-[8rem]/pocket:hidden"
+          >
+            <Icon name="chevron_left" size={20} />
+          </button>
+          <ul className="flex flex-wrap justify-center">
+            {pages.map((page, i) => (
+              <li key={page.id}>
+                <button
+                  type="button"
+                  aria-label={`${page.name}, page ${i + 1} sur ${pages.length}`}
+                  aria-current={i === dot ? "page" : undefined}
+                  onClick={() => go(i)}
+                  onKeyDown={(e) => {
+                    const step =
+                      e.key === "ArrowRight"
+                        ? 1
+                        : e.key === "ArrowLeft"
+                          ? -1
+                          : 0;
+                    const to = i + step;
+                    if (step === 0 || to < 0 || to >= pages.length) return;
+                    e.preventDefault();
+                    go(to);
+                    const dots = e.currentTarget.closest("ul");
+                    dots?.querySelectorAll("button")[to]?.focus();
+                  }}
+                  className="state-layer flex h-touch-target w-6 items-center justify-center rounded-full focus-visible:outline-on-brand"
+                >
+                  <span
+                    className={cx(
+                      "h-2 rounded-full transition-[width] motion-reduce:transition-none",
+                      i === dot ? "w-4 bg-on-brand" : "w-2 bg-on-brand/50",
+                    )}
+                  />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            aria-label={HOME_PAGES_COPY.next}
+            disabled={dot === pages.length - 1}
+            onClick={() => go(dot + 1)}
+            className="state-layer flex h-touch-target w-8 shrink-0 items-center justify-center rounded-full focus-visible:outline-on-brand disabled:opacity-40 @max-[8rem]/pocket:hidden"
+          >
+            <Icon name="chevron_right" size={20} />
+          </button>
+        </div>
+      ) : null}
+      <button
+        type="button"
+        className="state-layer flex min-h-touch-target items-center rounded-medium text-label-large focus-visible:outline-on-brand @min-[13rem]/pocket:absolute @min-[13rem]/pocket:top-0 @min-[13rem]/pocket:end-0 @max-[13rem]/pocket:ms-auto"
+        aria-haspopup="dialog"
+        aria-label={HOME_PAGES_COPY.pages}
+        onClick={onRecap}
+      >
+        {HOME_COPY.accounts}
+        <Icon name="chevron_right" size={18} />
+      </button>
     </section>
   );
 }

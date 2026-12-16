@@ -3,8 +3,8 @@
 // Each row is one focus stop speaking the home-shared sentence; its action
 // (_Prendre sur une autre ligne_, _Valider_) is its own target and a
 // TalkBack custom action. Real figures are ink, planned ones pencil; no
-// colour change when over: the hatch, the plan mark, the `+20 €` tag and
-// the sentence say it (round 2, item 7).
+// colour change when over: the hatch and the amount say it. In the
+// current month lead with what is left, then show actual vs planned.
 import {
   type Group,
   HOME_COPY,
@@ -107,8 +107,10 @@ export function LineRow({
     ? theme.group(row.group.color).accent
     : theme.colors.primary;
   const muted = theme.colors.onSurfaceVariant;
+  const remaining = view.remaining;
+  const stacked = stacksAt(useWindowDimensions().fontScale);
   const trailingStyle = amountTextStyle(
-    "body",
+    remaining ? "small" : "body",
     view.trailing.kind === "planned" ? "planned" : "real",
   );
   const trailing =
@@ -150,8 +152,10 @@ export function LineRow({
     >
       <Avatar group={row.group} />
       <View style={styles.text}>
-        <View style={rowTop.top}>
-          <View style={rowTop.name}>
+        <View style={[rowTop.top, remaining && !stacked && styles.wrap]}>
+          <View
+            style={remaining && !stacked ? styles.currentName : rowTop.name}
+          >
             <Text
               style={[
                 textStyle("bodyLarge"),
@@ -166,20 +170,44 @@ export function LineRow({
               </Text>
             ) : null}
           </View>
-          <View style={rowTop.amounts}>
-            {trailing}
+          <View style={[rowTop.amounts, remaining && styles.currentAmounts]}>
+            {remaining ? (
+              <Text
+                style={[
+                  textStyle("titleMedium"),
+                  !stacked && styles.alignEnd,
+                  {
+                    color:
+                      remaining.tone === "over"
+                        ? theme.pocket.over
+                        : theme.pocket.ink,
+                  },
+                ]}
+              >
+                {widenSeparators(remaining.text, textStyle("titleMedium"))}
+              </Text>
+            ) : (
+              trailing
+            )}
             {view.plan ? (
-              <View style={styles.planRow}>
+              <View
+                style={[
+                  styles.planRow,
+                  remaining && styles.wrap,
+                  remaining && !stacked && styles.spent,
+                ]}
+              >
+                {remaining ? trailing : null}
                 {view.overTag ? (
                   // `+20 €` before _sur 60 €_ (round 2, item 7): not spoken
                   // on its own, the row's label says it.
                   <OverTag text={view.overTag} />
                 ) : null}
                 <Text
-                  numberOfLines={1}
+                  numberOfLines={remaining ? undefined : 1}
                   style={[
                     amountTextStyle("small", "planned"),
-                    styles.noShrink,
+                    remaining ? styles.currentAmounts : styles.noShrink,
                     { color: theme.pocket.pencil },
                   ]}
                 >
@@ -413,19 +441,30 @@ export function UnplannedRow({
 }
 
 /** A section title (`titleMedium`, a heading for TalkBack). */
-export function SectionTitle({ children }: { children: ReactNode }) {
+export function SectionTitle({
+  children,
+  note,
+}: {
+  children: ReactNode;
+  note?: string;
+}) {
   const { colors } = useTheme();
   return (
-    <Text
-      accessibilityRole="header"
-      style={[
-        textStyle("titleMedium"),
-        styles.section,
-        { color: colors.onSurface },
-      ]}
-    >
-      {children}
-    </Text>
+    <View style={styles.section}>
+      <Text
+        accessibilityRole="header"
+        style={[textStyle("titleMedium"), { color: colors.onSurface }]}
+      >
+        {children}
+      </Text>
+      {note ? (
+        <Text
+          style={[textStyle("bodyMedium"), { color: colors.onSurfaceVariant }]}
+        >
+          {note}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 
@@ -454,6 +493,11 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: space[1] },
   top: { flexDirection: "row", alignItems: "flex-start", gap: space[2] },
   nameColumn: { flex: 1 },
+  currentName: { flexGrow: 1, flexBasis: 96 },
+  currentAmounts: { maxWidth: "100%" },
+  alignEnd: { textAlign: "right" },
+  wrap: { flexWrap: "wrap" },
+  spent: { justifyContent: "flex-end" },
   topStacked: { flexDirection: "column", gap: 0 },
   amountsStacked: { alignItems: "flex-start" },
   amounts: { alignItems: "flex-end", flexShrink: 0 },
@@ -477,7 +521,8 @@ const styles = StyleSheet.create({
   validateStacked: { alignItems: "flex-end", marginEnd: -space[4] },
   section: {
     paddingHorizontal: space[4],
-    paddingTop: space[6],
-    paddingBottom: space[2],
+    paddingTop: space[4],
+    gap: space[1],
+    paddingBottom: space[1],
   },
 });

@@ -66,12 +66,23 @@ const banner = (page: Page) =>
     name: /à reprendre de la poche|virements? à faire/i,
   });
 
+async function expandTransfers(banner: Locator) {
+  const toggle = banner.getByRole("button", { expanded: false });
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  await expect(banner.getByRole("button", { expanded: true })).toBeVisible();
+}
+
 test("one transfer is settled on the banner: Ignorer and C’est fait, each undone (round 2, item 9)", async ({
   page,
 }) => {
   await page.goto("/");
   const one = banner(page);
   await expect(one).toContainText("180 € à reprendre de la poche Voyage");
+  await expect(
+    one.getByRole("button", { name: /Ignorer|C’est fait|Fermer/ }),
+  ).toHaveCount(0);
+  await expandTransfers(one);
   await expect(one).toContainText(
     "Pour Billets de train, payé avec la poche · depuis le 1er déc.",
   );
@@ -102,6 +113,7 @@ test("one transfer is settled on the banner: Ignorer and C’est fait, each undo
   );
 
   // C’est fait records it today; Annuler deletes that transfer.
+  await expandTransfers(banner(page));
   await banner(page).getByRole("button", { name: "C’est fait" }).click();
   await expect(snackbar(page)).toContainText("Virement noté");
   await expect(banner(page)).toHaveCount(0);
@@ -116,6 +128,7 @@ test("✕ closes the banner until the pending transfers change", async ({
 }) => {
   await page.goto("/");
   await expect(banner(page)).toBeVisible();
+  await expandTransfers(banner(page));
   await banner(page).getByRole("button", { name: "Fermer" }).click();
   await expect(banner(page)).toHaveCount(0);
   await page.reload();
@@ -175,6 +188,8 @@ test("two transfers: counted with their total in pencil, Voir opens Comptes' Vir
     name: "2 virements à faire, 296 euros 68 prévus",
   });
   await expect(several).toContainText("2 virements à faire · 296,68 €");
+  await expect(several.getByRole("link", { name: /Voir/ })).toHaveCount(0);
+  await expandTransfers(several);
   await expect(several.getByRole("button", { name: "Ignorer" })).toHaveCount(0);
   await expectAccessible(page, "Home, two pending transfers");
   await shoot(page, "home-banner-several");

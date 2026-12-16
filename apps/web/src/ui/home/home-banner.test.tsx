@@ -2,7 +2,7 @@
 // ✕ closed, so it keeps the banner's room, invisible, and the page doesn't
 // jump when the browser shows it (a click aimed at the hero before then
 // landed on the banner). Owner round 2, item 9: the pending transfers' banner
-// takes the pending row's dashed outline; one transfer is settled on it
+// is a compact disclosure; one transfer is settled on it
 // (_Ignorer_, _C’est fait_), several are counted with their total and _Voir_.
 import type { Id, IsoDate, MonthKey, PendingTransfer } from "@pocket/shared";
 import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
@@ -68,6 +68,19 @@ describe("HomeBanner on the server", () => {
     expect(html).toMatch(/^<div class="[^"]*\binvisible\b/);
   });
 
+  it("puts the transfer after the pocket and urgent banners first", () => {
+    const props = { children: <div>Pocket</div> };
+    const transfer = render(props);
+    expect(transfer.indexOf("Pocket")).toBeGreaterThan(-1);
+    expect(transfer.indexOf("Pocket")).toBeLessThan(
+      transfer.indexOf("à reprendre"),
+    );
+    const urgent = render({ ...props, monthToClose: "2026-11" as MonthKey });
+    expect(urgent.indexOf("Novembre est terminé")).toBeLessThan(
+      urgent.indexOf("Pocket"),
+    );
+  });
+
   it("the month to close too, on its quiet container", () => {
     const html = render({
       pending: [],
@@ -99,13 +112,14 @@ describe("HomeBanner on the server", () => {
 describe("the pending transfers' banner (owner round 2, item 9)", () => {
   it("one transfer: the row's look, its source avatar, why and its two text buttons", () => {
     const html = render();
-    expect(html).toContain("border-dashed border-pencil-line");
+    expect(html).not.toContain("border-dashed");
     expect(html).not.toContain("bg-surface-container-low");
     expect(text(html)).toContain(
       "180 € à reprendre de la poche Voyage Pour Billets de train, payé avec la poche · depuis le 1er déc.",
     );
-    // Named like the row, before the hero; settled without leaving Home.
-    expect(html).toContain(`<span class="sr-only">${one.view.spoken}</span>`);
+    expect(html).toMatch(/<button[^>]*aria-expanded="false"/);
+    expect(html).toMatch(/<div[^>]*hidden=""[^>]*>.*Ignorer/);
+    expect(html).toContain(`aria-label="${one.view.spoken}"`);
     expect(text(html)).toMatch(/Ignorer C’est fait/);
     expect(html).not.toContain(">Voir<");
     expect(html).toContain('aria-label="Fermer"');
@@ -122,11 +136,11 @@ describe("the pending transfers' banner (owner round 2, item 9)", () => {
 
   it("two or more: counted, the total in pencil, and Voir to Comptes", () => {
     const html = render({ pending: [repay, leftover], one: null });
-    expect(html).toContain("border-dashed border-pencil-line");
+    expect(html).not.toContain("border-dashed");
     expect(text(html)).toContain("2 virements à faire · 306,40 €");
     expect(html).toMatch(/num-pencil[^"]*"[^>]*>306,40/);
     expect(html).toContain(
-      '<span class="sr-only">2 virements à faire, 306 euros 40 prévus</span>',
+      'aria-label="2 virements à faire, 306 euros 40 prévus"',
     );
     expect(html).toContain('href="/accounts#virements"');
     expect(text(html)).not.toContain("Ignorer");
@@ -151,8 +165,6 @@ describe("the check-in banner (Phase 6, Task WC2; home.md § Banners, priority 3
     expect(html).toMatch(/line-clamp-2[^>]*>Le point de la semaine</);
     // The supporting line shows from 600px; below it is only read.
     expect(html).toMatch(/max-medium:sr-only[^>]*>189.€ dépensés/);
-    const pending = render();
-    expect(pending).toMatch(/max-medium:hidden[^>]*>Pour Billets de train/);
   });
 
   it("the month to close comes first", () => {

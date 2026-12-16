@@ -74,11 +74,14 @@ function spendElsewhere(pocketId: string, id: string, amount: number) {
   );
 }
 
-/** The hero card: its label is the card's heading. */
-function hero(page: Page, label = "Reste prévu au 4 janvier"): Locator {
-  return page
-    .getByRole("heading", { name: label, exact: true })
-    .locator("xpath=..");
+/** Current Home has a forecast and pace. Other months keep their single card. */
+function hero(page: Page, label?: string): Locator {
+  const card = page.getByTestId("home-hero").locator("..");
+  return label
+    ? card.filter({
+        has: page.getByRole("heading", { name: label, exact: true }),
+      })
+    : card;
 }
 
 /** Available before reserving the remainder of each flexible line. */
@@ -128,17 +131,43 @@ function snackbar(page: Page): Locator {
 test("the golden figures for décembre", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/Accueil/);
-  await expect(homeForecast(page)).toContainText("507,85 €");
-  await expectAvailable(page, "785,65 € à répartir sur 26 jours");
-  await expect(hero(page)).toContainText("dont 277,80 € encore prévus");
-  await expect(hero(page)).toContainText("30,21 €");
-  await expect(hero(page)).toContainText("120,86 €");
+  const forecast = homeForecast(page);
+  await expect(forecast).toContainText("507,85 €");
+  await expect(hero(page)).toContainText("Au 4 janvier si tu suis le plan");
+  await expect(forecast).toHaveAccessibleName(
+    /Reste prévu au 4 janvier\s: 507 euros 85.*785 euros 65 disponibles moins 277 euros 80 prévus/,
+  );
+  await expect(homeAvailable(page)).toHaveText(
+    "785,65 € disponibles − 277,80 € prévus",
+  );
+  const pace = hero(page).getByRole("button", {
+    name: /En utilisant tout le budget sur 26 jours.*30 euros 21 par jour/,
+  });
+  await expect(pace).toContainText("En utilisant tout le budget sur 26 jours");
+  await expect(pace).toContainText("30,21 €");
+  await expect(pace).toContainText("120,86 €");
   await expect(
     page.getByRole("heading", { name: "Dépenses au fil du mois" }),
   ).toBeVisible();
-  await expect(row(page, "Dépenses au fil du mois", "Sorties")).toContainText(
-    "20 € de plus que prévu",
+  const courses = row(page, "Dépenses au fil du mois", "Courses");
+  await expect(courses.getByTestId("line-remaining")).toHaveText(
+    "13 € restants",
   );
+  await expect(courses).toContainText("Cette semaine");
+  await expect(courses.getByTestId("line-spent")).toHaveText("22,00 €");
+  const size = (amount: Locator) =>
+    amount.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+  expect(await size(courses.getByTestId("line-remaining"))).toBeGreaterThan(
+    await size(courses.getByTestId("line-spent")),
+  );
+  await expect(courses).toContainText("sur 35 €");
+  await expect(courses).toContainText("64,30 € sur 155 € ce mois-ci");
+  const sorties = row(page, "Dépenses au fil du mois", "Sorties");
+  await expect(sorties.getByTestId("line-remaining")).toHaveText(
+    "20 € de dépassement",
+  );
+  expect((await sorties.textContent())?.match(/20\s*€/g)).toHaveLength(1);
+  await expect(sorties).not.toContainText("+20 €");
   await expect(row(page, "Dépenses au fil du mois", "Cadeaux")).toContainText(
     "dont 30 € reportés de novembre",
   );
@@ -157,6 +186,55 @@ test("the golden figures for décembre", async ({ page }) => {
   );
   await expectAccessible(page, "Home, décembre");
   await shoot(page, "current");
+});
+
+test.describe("weekly spending constrained by the month", () => {
+  // 133 € last Sunday and 22 € this week use all 155 € of December.
+  test.use({
+    seed: {
+      ...exampleWorld,
+      transactions: exampleWorld.transactions.map((transaction) =>
+        transaction.id === exampleIds.transactions.coursesDimanche
+          ? { ...transaction, amount: 13300 }
+          : transaction,
+      ),
+    },
+  });
+  test("weekly room does not hide an exhausted monthly budget", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const courses = row(page, "Dépenses au fil du mois", "Courses");
+    await expect(courses).toContainText("13 € restants");
+    await expect(courses.getByText("Budget du mois épuisé")).toBeVisible();
+    await expect(courses.getByRole("link")).toHaveAccessibleName(
+      /Budget du mois épuisé/,
+    );
+  });
+});
+
+test("the first spending row clears the phone dock and starts above the desktop fold", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const first = page
+    .getByRole("region", { name: "Dépenses au fil du mois" })
+    .getByRole("listitem")
+    .first();
+  await expect(first).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const dock = await page.locator("nav.pocket-dock").boundingBox();
+  const phone = await first.boundingBox();
+  if (!dock || !phone) throw new Error("Missing dock or spending row");
+  expect(phone.y).toBeGreaterThanOrEqual(0);
+  expect(phone.y + phone.height).toBeLessThanOrEqual(dock.y);
+  const dir = shotsDir("p3-web-home");
+  if (dir) await page.screenshot({ path: `${dir}/fold-390.png` });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(first).toBeInViewport();
+  if (dir) await page.screenshot({ path: `${dir}/fold-1280.png` });
 });
 
 /**
@@ -254,8 +332,8 @@ function sectionAmounts(page: Page) {
     amount: row(page, section, name).getByText(text, { exact: true }),
   });
   return [
-    amount("Dépenses au fil du mois", "Courses", "22,00 €"),
-    amount("Dépenses au fil du mois", "Coiffeur", "Rien dépensé"),
+    amount("Dépenses au fil du mois", "Courses", "13 € restants"),
+    amount("Dépenses au fil du mois", "Coiffeur", "25 € restants"),
     amount("À venir ce mois-ci", "Électricité", "68 €"),
     amount("À venir ce mois-ci", "Téléphone", "15,99 €"),
     amount("Dépenses au fil du mois", "Hors plan", "42,50 €"),
@@ -296,42 +374,29 @@ test("a row with Valider is as tall as the others (audit M2)", async ({
   }
 });
 
-test("the one-transfer banner takes two lines at most at 390px, its actions beside its title and its close button (audit M4)", async ({
+test("the compact transfer reminder follows the accounts and opens its actions on tap", async ({
   page,
 }) => {
-  // Measured at rest: not while the page arrives.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const banner = page.getByRole("region", { name: /^Virement à faire/ });
-  const boxOf = async (locator: Locator) => {
-    const box = await locator.boundingBox();
-    if (!box) throw new Error("not drawn");
-    return { ...box, end: box.x + box.width, middle: box.y + box.height / 2 };
-  };
-  const heading = banner.getByRole("heading");
-  await expect(heading).toBeVisible();
-  // Whole, not cut: the pot's name shows.
-  expect(
-    await heading.evaluate((el) => el.scrollHeight - el.clientHeight),
-  ).toBeLessThanOrEqual(1);
-  const title = await boxOf(heading);
-  const ignore = await boxOf(banner.getByRole("button", { name: "Ignorer" }));
-  const done = await boxOf(banner.getByRole("button", { name: "C’est fait" }));
-  const close = await boxOf(banner.getByRole("button", { name: "Fermer" }));
-  expect(title.height).toBeLessThanOrEqual(48);
-  // One row: the title, Ignorer, C’est fait, ✕, none over the next.
-  for (const [a, b] of [
-    [title, ignore],
-    [ignore, done],
-    [done, close],
-  ] as const) {
-    expect(a.end).toBeLessThanOrEqual(b.x + 1);
-    expect(Math.abs(a.middle - b.middle)).toBeLessThanOrEqual(4);
-  }
-  // The banner is as tall as two lines of words (72px), no more.
-  const outline = await boxOf(banner.locator("> div > div").first());
-  expect(outline.height).toBeLessThanOrEqual(73);
+  const toggle = banner.getByRole("button", { name: /180.*Voyage/ });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  const actions = banner.getByRole("button", {
+    name: /Ignorer|C’est fait|Fermer/,
+  });
+  await expect(actions).toHaveCount(0);
+  const accounts = await page.getByTestId("home-pages").boundingBox();
+  const compact = await banner.boundingBox();
+  if (!accounts || !compact) throw new Error("Missing accounts or reminder");
+  expect(compact.y).toBeGreaterThanOrEqual(accounts.y + accounts.height);
+  expect(compact.height).toBeLessThanOrEqual(73);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(actions).toHaveCount(3);
+  await toggle.click();
+  await expect(actions).toHaveCount(0);
 });
 
 /** The example world with one transfer to do, of `amount`, its pot named `pot`. */
@@ -378,33 +443,40 @@ for (const [kind, amount, pot, sentence] of [
       page,
     }) => {
       const banner = page.getByRole("region", { name: /^Virement à faire/ });
-      const heading = banner.getByRole("heading");
+      const heading = banner.getByRole("button", { expanded: false });
+      const headline = heading.getByText(sentence, { exact: true });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto("/");
-      await expect(heading).toContainText(pot);
+      await expect(heading).toContainText(sentence);
       for (const width of [360, 375, 390, 412, 480, 599]) {
         await page.setViewportSize({ width, height: 844 });
-        const drawn = await heading.evaluate((el) => ({
+        const drawn = await headline.evaluate((el) => ({
+          lines:
+            el.clientHeight /
+            Number.parseFloat(getComputedStyle(el).lineHeight),
           cut: el.scrollHeight - el.clientHeight,
-          height: el.clientHeight,
+          width: el.scrollWidth - el.clientWidth,
         }));
+        expect(drawn.lines, `two lines at ${width}`).toBeLessThanOrEqual(2);
         expect(drawn.cut, `cut at ${width}`).toBeLessThanOrEqual(1);
-        expect(drawn.height, `two lines at ${width}`).toBeLessThanOrEqual(41);
+        expect(drawn.width, `wide at ${width}`).toBeLessThanOrEqual(1);
       }
       await page.setViewportSize({ width: 390, height: 844 });
+      await heading.click();
       const [title, ignore, done, close] = await Promise.all([
-        heading.boundingBox(),
+        banner.getByRole("button", { expanded: true }).boundingBox(),
         banner.getByRole("button", { name: "Ignorer" }).boundingBox(),
         banner.getByRole("button", { name: "C’est fait" }).boundingBox(),
         banner.getByRole("button", { name: "Fermer" }).boundingBox(),
       ]);
       if (!title || !ignore || !done || !close) throw new Error("not drawn");
-      // Under the sentence, on one row, the close button still at its end.
+      // Under the sentence, on one row, with room for all three actions.
       expect(ignore.y).toBeGreaterThanOrEqual(title.y + title.height);
       expect(done.y).toBeCloseTo(ignore.y, 0);
-      expect(title.x + title.width).toBeLessThanOrEqual(close.x + 1);
-      expect(close.y).toBeLessThan(ignore.y);
+      expect(ignore.x + ignore.width).toBeLessThanOrEqual(done.x + 1);
+      expect(done.x + done.width).toBeLessThanOrEqual(close.x + 1);
+      expect(close.x + close.width).toBeLessThanOrEqual(390);
       await expectAccessible(page, `Home, ${sentence}`);
       await shoot(page, `banner-${kind}-${amount}`);
     });
@@ -501,7 +573,7 @@ test.describe("on a touch screen", () => {
   });
 });
 
-test("the summary figures: two columns at 390, one line from 600", async ({
+test("daily and weekly pace share a row, below the forecast on phones, beside it on desktop", async ({
   page,
 }) => {
   await page.goto("/");
@@ -514,12 +586,16 @@ test("the summary figures: two columns at 390, one line from 600", async ({
 
   await page.setViewportSize({ width: 390, height: 844 });
   const cardBox = await card.boundingBox();
+  const calculation = await homeForecast(page).boundingBox();
   const [perDay, perDayLabel, week, weekLabel] = await Promise.all([
     box("30,21 €"),
     box("par jour"),
     box("120,86 €"),
     box("jusqu’à dimanche"),
   ]);
+  expect(perDay.y).toBeGreaterThanOrEqual(
+    (calculation?.y ?? Infinity) + (calculation?.height ?? 0),
+  );
   // Figure above label, centered on each other, in two equal columns.
   const middle = (b: { x: number; width: number }) => b.x + b.width / 2;
   expect(perDayLabel.y).toBeGreaterThanOrEqual(perDay.y + perDay.height - 1);
@@ -543,8 +619,12 @@ test("the summary figures: two columns at 390, one line from 600", async ({
     box("par jour"),
     box("120,86 €"),
   ]);
-  // One line: each label after its figure.
-  expect(wideDayLabel.x).toBeGreaterThan(wideDay.x + wideDay.width);
+  const forecast = await homeForecast(page).boundingBox();
+  expect(wideDay.x).toBeGreaterThan(
+    (forecast?.x ?? Infinity) + (forecast?.width ?? 0),
+  );
+  expect(wideDayLabel.y).toBeGreaterThanOrEqual(wideDay.y + wideDay.height - 1);
+  expect(middle(wideDayLabel)).toBeCloseTo(middle(wideDay), 0);
   expect(wideWeek.y).toBeCloseTo(wideDay.y, 0);
   await page.setViewportSize({ width: 1280, height: 900 });
 });
@@ -565,8 +645,7 @@ test("a purchase within the plan lowers both available and reserved money, leavi
     .getByRole("option", { name: /^Courses, .*enregistrer$/ })
     .click();
   await expect(page).toHaveURL("/");
-  await expectAvailable(page, "775,65 €");
-  await expect(hero(page)).toContainText("dont 267,80 € encore prévus");
+  await expectAvailable(page, "775,65 € disponibles − 267,80 € prévus");
   await expect(homeForecast(page)).toContainText("507,85 €");
 });
 
@@ -746,7 +825,7 @@ async function expectSettingsOnSwitcherRow(page: Page) {
 
 test("D’où vient ce chiffre", async ({ page }) => {
   await page.goto("/");
-  await homeForecast(page).click();
+  await homeForecast(page).getByText("Voir le détail").click();
   const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
   await expect(detail).toBeVisible();
   const part = (name: string) =>
@@ -953,7 +1032,10 @@ test("move 20 € from Cadeaux to Sorties, then Annuler", async ({ page }) => {
     "20 € pris sur Cadeaux pour Sorties",
   );
   await expect(sorties).toContainText("sur 80 €");
-  await expect(sorties).not.toContainText("de plus que prévu");
+  await expect(sorties.getByTestId("line-remaining")).toHaveText(
+    "Tout est dépensé",
+  );
+  await expect(sorties).not.toContainText("de dépassement");
   await expect(row(page, "Dépenses au fil du mois", "Cadeaux")).toContainText(
     "sur 130 €",
   );
@@ -1197,8 +1279,7 @@ test("a forecast deficit opens the remaining lines and a December-only override"
   await expect(editor).toBeHidden();
   await expect(detail).toBeHidden();
   await expect(homeForecast(page)).toContainText("7,85 €");
-  await expectAvailable(page, "185,65 €");
-  await expect(card).toContainText("dont 177,80 € encore prévus");
+  await expectAvailable(page, "185,65 € disponibles − 177,80 € prévus");
   await expect(adjust).toHaveCount(0);
   await expect(row(page, "Dépenses au fil du mois", "Cadeaux")).toContainText(
     "sur 50 €",
@@ -1216,7 +1297,8 @@ test("zero forecast, then zero and negative available budget", async ({
   await page.goto("/");
   await expect(homeForecast(page)).toContainText("0,00 €");
   await expectAvailable(page, "277,80 €");
-  const card = hero(page);
+  const card = hero(page, "Reste prévu au 4 janvier");
+  await page.setViewportSize({ width: 390, height: 844 });
   const sentence = await card
     .locator("p", { hasText: "Ton plan utilise tout le budget." })
     .boundingBox();
@@ -1230,25 +1312,32 @@ test("zero forecast, then zero and negative available budget", async ({
   await spendElsewhere(account.pocketId, id, 78565);
   await page.reload();
   await expect(homeForecast(page)).toContainText("−277,80 €");
-  await expectAvailable(page, "0,00 €");
-  for (const label of ["par jour", "jusqu’à dimanche"]) {
-    await expect(
-      card.getByText(label, { exact: true }).locator("xpath=.."),
-    ).toContainText("0,00 €");
-  }
+  await expectAvailable(page, "277,80 € encore prévus");
+  await expect(card).toContainText("Il ne reste rien à dépenser.");
+  await expect(card.getByText(/^(par jour|jusqu’à dimanche)$/)).toHaveCount(0);
 
   // The available budget itself is negative: a move covers that amount.
   await spendElsewhere(account.pocketId, id, 79565);
   await page.reload();
   await expect(homeForecast(page)).toContainText("−287,80 €");
-  const take = card.getByRole("button", {
-    name: "Prendre sur une autre ligne",
-  });
-  await expect(take).toBeVisible();
+  await expect(card).toContainText("Il ne reste rien à dépenser.");
+  await expect(card.getByText(/^(par jour|jusqu’à dimanche)$/)).toHaveCount(0);
+  await expect(
+    card.getByRole("button", { name: "Prendre sur une autre ligne" }),
+  ).toHaveCount(0);
   await expectAccessible(page, "Home, negative");
   await shoot(page, "negative");
+  await homeForecast(page).click();
+  const take = page
+    .getByRole("dialog", { name: "D’où vient ce chiffre" })
+    .getByRole("button", {
+      name: "Prendre sur une autre ligne",
+    });
+  await expect(take).toBeVisible();
   await take.click();
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("dialog", {
+    name: "Prendre sur une autre ligne",
+  });
   await expect(dialog.getByLabel("Montant")).toHaveValue("10");
   await dialog.getByLabel("Montant").fill("25");
   await expect(dialog).toContainText(
@@ -1258,13 +1347,11 @@ test("zero forecast, then zero and negative available budget", async ({
     .getByRole("button", { name: "Prendre 10 € sur la provision" })
     .click();
   await expect(homeForecast(page)).toContainText("−277,80 €");
-  await expectAvailable(page, "0,00 €");
+  await expect(card).toContainText("Il ne reste rien à dépenser.");
+  await expectAvailable(page, "277,80 € encore prévus");
 });
 
-// Audit round, lane web-months, Task WM2 (M1): the negative hero names its
-// biggest contributor, and that part opens Activity on it (home.md § States,
-// Negative; the round's seed figures).
-test("negative: the hero names hors plan and links to it", async ({
+test("negative: the forecast detail names hors plan and links to it", async ({
   page,
   account,
 }) => {
@@ -1277,15 +1364,12 @@ test("negative: the hero names hors plan and links to it", async ({
   await page.goto("/");
   await expect(homeForecast(page)).toContainText("−392,15 €");
   const card = hero(page);
-  // The drawn words (the link's spoken words follow them in the text).
-  await expect(
-    card.locator("p", { hasText: "Il manque 392,15" }),
-  ).toContainText(
-    "Il manque 392,15 € pour tenir le plan. Tu as dépensé 942,50 € hors plan",
-  );
+  await expect(card).toContainText("Il manque 392,15 € pour tenir le plan.");
   await expect(card).toContainText("Budget dépassé de 114,35 €");
-  // The named part: its own focus stop, spoken as the shared words say.
-  const link = card.getByRole("link", {
+  await expect(card).not.toContainText("942,50 € hors plan");
+  await homeForecast(page).click();
+  const detail = page.getByRole("dialog", { name: "D’où vient ce chiffre" });
+  const link = detail.getByRole("link", {
     name: "Tu as dépensé 942 euros 50 hors plan",
   });
   await expect(link).toBeVisible();
@@ -1383,7 +1467,7 @@ test("nothing scrolls sideways at 390", async ({ page }) => {
         url === "/?month=2026-11"
           ? "Reste du mois"
           : url === "/"
-            ? "Reste prévu au 4 janvier"
+            ? undefined
             : "Marge prévue",
       ),
     ).toBeVisible();

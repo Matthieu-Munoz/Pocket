@@ -2,6 +2,7 @@
 // the same dashed avatar Activity draws for an operation with no line, with
 // `more_horiz` (the row totals many operations, so no one's emoji), one
 // focus stop speaking its sentence.
+import { HOME_COPY } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
@@ -120,6 +121,7 @@ describe("UpcomingRow's _Valider_ (audit M2)", () => {
 
 describe("the month's rows (audit M3)", () => {
   const model = {
+    kind: "current",
     noLines: true,
     lines: [],
     showUpcoming: true,
@@ -149,6 +151,7 @@ describe("the month's rows (audit M3)", () => {
         />
       ) as ReactNode,
     );
+    expect(tree.text(HOME_COPY.upcomingNote)).toBeDefined();
     const order = tree.nodes
       .map((n) => n.text)
       .filter((t) =>

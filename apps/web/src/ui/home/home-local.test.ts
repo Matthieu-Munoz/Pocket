@@ -17,10 +17,8 @@ describe("homeDataFrom", () => {
     expect(data.info.month).toBe("2026-12");
     expect(data.current).toBe("2026-12");
     expect(data.forecast?.hero.amount).toBe(50785);
-    expect(data.forecast?.availableText).toMatch(
-      /785,65.€ à répartir sur 26 jours/,
-    );
-    expect(data.forecast?.remainingText).toMatch(/277,80.€ encore prévus/);
+    expect(data.forecast?.calculation).toMatch(/785,65.€.*−.*277,80.€/);
+    expect(data.forecast?.paceLabel).toContain("26 jours");
     // No loan takes a validated item.
     const kinds = new Map(exampleWorld.accounts.map((a) => [a.id, a.kind]));
     expect(data.accounts.length).toBeGreaterThan(0);

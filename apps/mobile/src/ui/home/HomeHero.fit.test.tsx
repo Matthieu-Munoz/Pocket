@@ -80,6 +80,7 @@ vi.mock("react-native-svg", () => ({
   Rect: () => null,
 }));
 vi.mock("expo-router", () => ({ useIsFocused: () => true }));
+vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../splash/target", () => ({ useSplashTarget: () => {} }));
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => false,

@@ -276,6 +276,7 @@ export function homeModel(
       group: groupOf(line),
       month: progress.month,
       view: lineProgressView(progress, line, {
+        home: true,
         kind: lineMonthKind(
           line,
           monthInfoOf(progress.month, ctx),

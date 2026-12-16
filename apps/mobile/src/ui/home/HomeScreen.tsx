@@ -4,7 +4,7 @@
 // the current month the accessory above the dock (_Revenir à décembre_)
 // brings it back, as does a second tap on Accueil from the top. Then the
 // banner (the 12 words first, sync failed, the month to close, the
-// check-in, then the pending transfers), the hero, _Dépenses au fil du mois_ closed
+// check-in), the hero, the pending transfers, _Dépenses au fil du mois_ closed
 // by _Hors plan_, _À venir ce mois-ci_, pull to refresh. Add is the dock's.
 //
 // Figures (local-first, Task RMT1): every month comes from the engine over
@@ -376,6 +376,23 @@ function HomeMonth({
       setOverride({ lineId: row.lineId, month: targetMonth });
   };
 
+  const reminder =
+    slot === "belowPocket" && banner ? (
+      <HomeBannerRow
+        key={bannerRow?.id ?? "transfers"}
+        banner={banner}
+        row={bannerRow}
+        confirming={
+          bannerRow !== null && pendingDone.confirming.has(bannerRow.id)
+        }
+        onDone={() => bannerRow && pendingDone.done(bannerRow.id)}
+        onIgnore={() => bannerRow && pendingIgnore.ignore(bannerRow)}
+        onAction={openPendingTransfers}
+        onClose={() => {
+          if (shown) setBannerDismissed((d) => dismissBanner(d, shown));
+        }}
+      />
+    ) : null;
   const another = month !== bounds.current;
   const backToNow = () => setPicked(null);
   useBackToNow(
@@ -431,23 +448,15 @@ function HomeMonth({
                 onLater={restart.later}
                 onRestart={() => router.push("/setup/already")}
               />
-            ) : banner ? (
+            ) : slot === "banner" && banner ? (
               <HomeBannerRow
                 banner={banner}
-                row={bannerRow}
-                confirming={
-                  bannerRow !== null && pendingDone.confirming.has(bannerRow.id)
-                }
-                onDone={() => bannerRow && pendingDone.done(bannerRow.id)}
-                onIgnore={() => bannerRow && pendingIgnore.ignore(bannerRow)}
                 onAction={() =>
-                  banner.kind === "pendingTransfers"
-                    ? openPendingTransfers()
-                    : banner.kind === "monthToClose" && shown?.month
-                      ? openClose(shown.month)
-                      : banner.kind === "checkIn"
-                        ? router.push("/check-in")
-                        : settle(syncLocalNow())
+                  banner.kind === "monthToClose" && shown?.month
+                    ? openClose(shown.month)
+                    : banner.kind === "checkIn"
+                      ? router.push("/check-in")
+                      : settle(syncLocalNow())
                 }
                 onClose={() => {
                   if (shown) setBannerDismissed((d) => dismissBanner(d, shown));
@@ -461,6 +470,7 @@ function HomeMonth({
                 writeKey={writeKey}
                 accountPages={accountPages}
                 forecast={forecast}
+                reminder={reminder}
                 onDetails={setBreakdown}
                 onMoveHero={() =>
                   setMoving({
@@ -490,6 +500,9 @@ function HomeMonth({
           view={breakdownView}
           adjust={breakdown === "adjustPlan"}
           onRow={onBreakdownRow}
+          onAccounts={() => router.navigate("/accounts")}
+          onContributor={(target) => openLine(target)}
+          onMove={(amount) => setMoving({ lineId: null, amount, month })}
           onClose={() => setBreakdown(null)}
         />
       ) : null}
@@ -573,6 +586,7 @@ function errorMessage(e: unknown): string {
 function MonthContent({
   model,
   accountPages,
+  reminder,
   writeKey,
   onDetails,
   forecast,
@@ -583,6 +597,7 @@ function MonthContent({
   model: HomeModel;
   forecast: HomeForecast | null;
   accountPages: AccountPages | null;
+  reminder: ReactElement | null;
   writeKey: string;
   onDetails: (detail: Detail) => void;
   onMoveHero: () => void;
@@ -612,14 +627,17 @@ function MonthContent({
             : rows.onLine(target, model.month)
         }
         splashTarget={model.kind === "current"}
+        accounts={
+          accountPages ? (
+            <AccountSection
+              pages={accountPages}
+              onAccount={onDetails}
+              onAll={() => onDetails("accounts")}
+            />
+          ) : null
+        }
       />
-      {accountPages ? (
-        <AccountSection
-          pages={accountPages}
-          onAccount={onDetails}
-          onAll={() => onDetails("accounts")}
-        />
-      ) : null}
+      {reminder}
       <MonthRows model={model} {...rows} />
     </MonthFade>
   );

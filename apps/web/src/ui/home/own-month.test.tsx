@@ -4,6 +4,7 @@
 import {
   activityBundle,
   addBundle,
+  HOME_COPY,
   homeBundle,
   type Id,
   type IsoDate,
@@ -38,7 +39,9 @@ import {
 } from "@/ui/add/draft";
 import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { SnackbarProvider } from "@/ui/system/snackbar";
+import { BreakdownRows } from "./breakdown";
 import { homeDataFrom } from "./home-local";
+import { HomePages } from "./home-pages";
 import { HomeScreen } from "./home-screen";
 
 vi.mock("next/navigation", () => ({
@@ -86,24 +89,47 @@ describe("Home, still décembre", () => {
   const html = home(2);
 
   it("keeps the forecast above accounts with one highlight and a separate recap", () => {
-    const budget = html.indexOf("Reste prévu au 4 janvier");
+    const budget = html.indexOf("Au 4 janvier si tu suis le plan");
     const accounts = html.indexOf("Comptes de l’accueil");
     expect(budget).toBeGreaterThan(-1);
     expect(accounts).toBeGreaterThan(budget);
-    expect(html).toContain("Si tu suis ton plan");
-    expect(html).toContain("à répartir sur");
-    expect(html).toContain("encore prévus");
-    expect(html.slice(accounts)).toContain("Solde");
-    expect(html.slice(accounts)).toContain("Prévu au");
-    expect(html.slice(accounts)).toContain("Voir tous les comptes");
+    expect(html).not.toContain(">Si tu suis ton plan<");
+    expect(html).toContain(">Voir le détail<");
+    expect(html).toContain("En utilisant tout le budget");
+    expect(html).toContain(HOME_COPY.upcomingNote);
+    const pocket = html.slice(budget, html.indexOf("Dépenses au fil du mois"));
+    expect(pocket).toContain("Solde prévu au");
+    expect(pocket).toContain('aria-label="Comptes de l’accueil"');
+    expect(pocket).toContain(">Comptes<");
+    expect(pocket).not.toContain("bg-surface-container");
     expect(html.match(/bg-hero-swipe/g)).toHaveLength(1);
+  });
+
+  it("shows a negative forecast warning alongside the account's own date", () => {
+    const bundle = homeBundle(stateOf(2), { today: THIRD });
+    const account = bundle.kind === "month" && bundle.accountPages?.pages[0];
+    if (!account) throw new Error("account");
+    const page = renderToStaticMarkup(
+      <HomePages
+        pages={[
+          {
+            ...account,
+            until: "2027-02-01" as IsoDate,
+            figures: { ...account.figures, left: -5000 },
+          },
+        ]}
+        onOpen={() => {}}
+        onRecap={() => {}}
+      />,
+    );
+    expect(page).toContain("Solde prévu au 1er février");
+    expect(page).toContain("Solde négatif prévu");
+    expect(page).not.toContain("Page suivante");
   });
 
   it("Courses has janvier's figures, and says janvier, seen and heard", () => {
     const row = rowOf(html, "Courses, janvier, cette semaine");
     expect(row).toContain("Cette semaine · janvier");
-    // Wide: the week isn't said there, the month is.
-    expect(row).toContain(">Janvier<");
     expect(row).toContain("Ce mois-ci 20 euros sur 140 prévus");
     expect(html).not.toContain("Sorties, janvier");
   });
@@ -125,11 +151,33 @@ describe("Home, still décembre", () => {
     expect(row).toContain(`href="/plan?month=2027-01&amp;line=${TITRES}"`);
   });
 
-  it("over in décembre, the hero's part opens the line's own décembre", () => {
+  it("over in décembre, the forecast detail opens the line's own décembre", () => {
+    const bundle = homeBundle(
+      stateOf(2, [
+        ownMonthExpense({ date: "2026-12-30" as IsoDate, amount: 140000 }),
+      ]),
+      { today: THIRD },
+    );
+    if (bundle.kind !== "month" || !bundle.forecast)
+      throw new Error("forecast");
     const over = home(2, [
       ownMonthExpense({ date: "2026-12-30" as IsoDate, amount: 140000 }),
     ]);
-    expect(over).toContain(
+    const pocket = over.slice(
+      over.indexOf('data-testid="home-hero"'),
+      over.indexOf('data-testid="home-pages"'),
+    );
+    expect(pocket).toContain("Il ne reste rien à dépenser.");
+    expect(pocket).not.toContain(">par jour<");
+    expect(pocket).not.toContain(HOME_COPY.move);
+    expect(pocket).not.toContain("href=");
+    const detail = renderToStaticMarkup(
+      <BreakdownRows
+        view={bundle.forecast.breakdown}
+        month={bundle.info.month}
+      />,
+    );
+    expect(detail).toContain(
       `href="/activity?month=2026-12&amp;period=counted&amp;line=${COURSES}"`,
     );
   });

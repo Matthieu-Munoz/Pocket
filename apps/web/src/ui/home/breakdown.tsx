@@ -1,14 +1,22 @@
 "use client";
 
-import type { BreakdownRow, BreakdownView, Id, MonthKey } from "@pocket/shared";
+import {
+  type BreakdownRow,
+  type BreakdownView,
+  HOME_COPY,
+  type Id,
+  type MonthKey,
+} from "@pocket/shared";
 import Link from "next/link";
 import { useState } from "react";
 import { accountHref } from "@/ui/accounts/accounts-view";
 import { lineActivityHref } from "@/ui/activity/links";
 import { heroBreakdownHref } from "@/ui/close/close-view";
 import { MoneyInText } from "@/ui/pocket/money-text";
+import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
+import { heroContributorHref } from "./home-view";
 
 type Override = (line: Id, month: MonthKey) => void;
 
@@ -84,7 +92,7 @@ function Row({
         <span
           aria-hidden
           className={cx(
-            "grow basis-[min-content] text-start",
+            "grow basis-[min-content] text-start wrap-anywhere",
             total ? "text-title-small" : "text-body-medium",
             (edit || toggle) && "text-primary",
           )}
@@ -123,12 +131,15 @@ export function BreakdownRows({
   month,
   adjust,
   onOverride,
+  onMove,
 }: {
+  onMove?: () => void;
   view: BreakdownView;
   month: MonthKey;
   adjust?: boolean;
   onOverride?: Override;
 }) {
+  const { contributor } = view;
   return (
     <>
       <ul className="flex flex-col">
@@ -145,6 +156,31 @@ export function BreakdownRows({
           );
         })}
       </ul>
+      {contributor ? (
+        <p className="mt-2 px-2 text-body-medium">
+          <MoneyInText text={contributor.lead} />
+          <Link
+            href={heroContributorHref(contributor.target, month)}
+            className="rounded-small text-primary underline underline-offset-2"
+          >
+            <span aria-hidden>
+              <MoneyInText text={contributor.text} />
+            </span>
+            <span className="sr-only">{contributor.spoken}</span>
+          </Link>
+          .
+        </p>
+      ) : null}
+      {view.move && onMove ? (
+        <Button
+          variant="text"
+          icon="swap_vert"
+          aria-haspopup="dialog"
+          onClick={onMove}
+        >
+          {HOME_COPY.move}
+        </Button>
+      ) : null}
       {view.perDay || view.week || view.note ? (
         <div className="mt-2 flex flex-col gap-1 px-2 text-body-medium text-on-surface-variant">
           {view.perDay ? (
@@ -163,6 +199,11 @@ export function BreakdownRows({
             </p>
           ) : null}
         </div>
+      ) : null}
+      {view.accounts ? (
+        <Button variant="text" href="/accounts" className="mt-2">
+          {HOME_COPY.allAccounts}
+        </Button>
       ) : null}
     </>
   );

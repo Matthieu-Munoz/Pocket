@@ -41,17 +41,14 @@ describe("HeroCard's alignment (audit M6)", () => {
       breakdown={null}
       month={NOVEMBER}
       announcement=""
-      onMove={() => {}}
     />,
   );
 
-  it("is centered on compact web, as on Android, and starts at the edge from 600px", () => {
+  it("keeps pace amounts centered above their labels", () => {
     expect(html).toMatch(/items-center[^"]*text-center[^"]*medium:items-start/);
     expect(html).toMatch(/medium:text-start/);
     // Each figure over its label, centered in its column.
-    expect(html).toMatch(
-      /items-center[^"]*medium:flex-row[^"]*"><span[^>]*>30,21/,
-    );
+    expect(html).toMatch(/items-center"><span[^>]*>30,21/);
   });
 });
 
@@ -62,7 +59,6 @@ describe("HeroCard's Modifié après clôture link (pocket-controls § On a bran
       breakdown={null}
       month={NOVEMBER}
       announcement=""
-      onMove={() => {}}
       link={{ label: "Voir la clôture", href: "/close/2026-11" }}
     />,
   );

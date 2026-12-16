@@ -42,7 +42,6 @@ import { HERO_MOVE, type HomeMonth } from "./home-data";
 import { HomeLineRow, ROW_TARGET } from "./home-line-row";
 import { HomePages } from "./home-pages";
 import {
-  heroContributorHref,
   heroVoice,
   heroVoiceStart,
   homeHref,
@@ -126,8 +125,6 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const groupOf = (groupId: Id | undefined) =>
     data.groups.find((g) => g.id === groupId);
   const provisions = new Set(data.provisions);
-  // The lines' names: a negative current month names its biggest
-  // contributor (`summary.lines` and `summary.unplanned` come with it, M1).
   const lineHref = (line: Line, of: MonthKey) =>
     lineActivityHref(line.id as Id, of);
   const { forecast, accountPages } = data;
@@ -139,14 +136,6 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
       pots: data.pots,
       lineNames: data.lines,
     });
-  const named = hero.contributor?.target;
-  const namedLine =
-    named && named !== "unplanned" ? lineOf(named as Id) : undefined;
-  const contributorHref = namedLine
-    ? lineHref(namedLine, month)
-    : named
-      ? heroContributorHref(named, month)
-      : null;
   // A planned purchase can leave the forecast unchanged and still reduce
   // today's available amount. Include the pace in the live announcement.
   const spoken =
@@ -380,19 +369,17 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         }
       />
 
-      <HomeBanner
-        restart={data.restart}
-        pending={data.pendingTransfers}
-        pots={data.pots}
-        monthToClose={data.monthToClose}
-        checkIn={summary.checkIn}
-        one={data.pendingOne}
-        today={data.today}
-      />
-
       <div className="mt-2 flex flex-col gap-8 medium:mt-0 min-[68.75rem]:grid min-[68.75rem]:grid-cols-[minmax(0,40rem)_22.5rem] min-[68.75rem]:items-start large:grid-cols-[minmax(0,40rem)_25rem]">
-        <div className="@container/main flex min-w-0 flex-col gap-8">
-          <div className="flex flex-col gap-3">
+        <div className="@container/main min-w-0">
+          <HomeBanner
+            restart={data.restart}
+            pending={data.pendingTransfers}
+            pots={data.pots}
+            monthToClose={data.monthToClose}
+            checkIn={summary.checkIn}
+            one={data.pendingOne}
+            today={data.today}
+          >
             <HeroCard
               view={hero}
               forecast={forecast}
@@ -401,21 +388,21 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
               announcement={voice.said}
               answer={summary}
               onDetail={setDetail}
-              onMove={() => openMove(HERO_MOVE)}
               link={closeHeroLink(kind, month, data.monthOver)}
               aheadLink={kind === "future"}
-              contributorHref={contributorHref}
+              accounts={
+                accountPages ? (
+                  <HomePages
+                    pages={accountPages.pages}
+                    onOpen={(accountId) => setDetail({ accountId })}
+                    onRecap={() => setDetail("accounts")}
+                  />
+                ) : null
+              }
             />
-            {accountPages ? (
-              <HomePages
-                pages={accountPages.pages}
-                onOpen={(accountId) => setDetail({ accountId })}
-                onRecap={() => setDetail("accounts")}
-              />
-            ) : null}
-          </div>
+          </HomeBanner>
 
-          <section aria-labelledby={linesId}>
+          <section aria-labelledby={linesId} className="mt-5">
             <SectionTitle id={linesId}>{HOME_COPY.sections.lines}</SectionTitle>
             {summary.lines.length > 0 || unplanned.visible ? (
               <ul className="-mx-4 flex flex-col gap-2">
@@ -423,6 +410,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
                   const line = lineOf(progress.lineId as Id);
                   if (!line) return null;
                   const view = lineProgressView(progress, line, {
+                    home: true,
                     kind: data.lineKinds[progress.lineId as Id] ?? kind,
                     month: progress.month,
                     shown: month,
@@ -476,6 +464,11 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
               <SectionTitle id={upcomingId}>
                 {HOME_COPY.sections.upcoming}
               </SectionTitle>
+              {kind === "current" && upcoming.length > 0 ? (
+                <p className="pb-2 text-body-medium text-on-surface-variant">
+                  {HOME_COPY.upcomingNote}
+                </p>
+              ) : null}
               {upcoming.length > 0 ? (
                 <ul className="-mx-4 flex flex-col">
                   {upcoming.map((item) => {
@@ -550,6 +543,10 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
             view={detailView}
             month={month}
             adjust={detail === "adjust"}
+            onMove={() => {
+              closeDetail();
+              openMove(HERO_MOVE);
+            }}
             onOverride={(lineId, month) => {
               const line = lineOf(lineId);
               if (line) setOverride({ line, month });

@@ -47,6 +47,7 @@ const seen = vi.hoisted(() => ({
 }));
 
 // `useBundle` as the app runs it, on a real store holding the example world.
+vi.mock("../system/Button", () => ({ Button: () => null }));
 vi.mock("@/data/local-store/device", () => ({
   localController: () => {
     if (!seen.world) throw new Error("no store");

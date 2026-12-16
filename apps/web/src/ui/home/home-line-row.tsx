@@ -27,7 +27,35 @@ export const ROW_TARGET =
  * item 7): `amount.small` weight 600 `pocket.over` on `surfaceContainerHigh`.
  */
 function Trailing({ view, scope }: { view: LineProgressView; scope: string }) {
-  const { trailing } = view;
+  const { remaining, trailing } = view;
+  if (remaining) {
+    return (
+      <span className="flex flex-col items-end text-end @max-[17.5rem]/row:items-start @max-[17.5rem]/row:text-start">
+        <span
+          data-testid="line-remaining"
+          className={cx(
+            "text-title-medium tabular wrap-anywhere",
+            remaining.tone === "over" ? "text-over" : "text-ink",
+          )}
+        >
+          <CrossFade text={remaining.text} scope={scope} />
+        </span>
+        <span className="flex flex-wrap items-center justify-end gap-x-1 text-body-medium text-on-surface-variant @max-[17.5rem]/row:justify-start">
+          <span data-testid="line-spent" className="tabular wrap-anywhere">
+            <CrossFade text={trailing.text} scope={scope} />
+          </span>
+          {view.plan ? (
+            <span className="num-pencil text-pencil wrap-anywhere whitespace-normal">
+              <CrossFade text={view.plan} scope={scope} />
+            </span>
+          ) : null}
+          {view.rollover ? (
+            <Icon name="redo" size={18} className="text-pencil" />
+          ) : null}
+        </span>
+      </span>
+    );
+  }
   return (
     <span className="flex flex-col items-end text-end max-[18.75rem]:items-start max-[18.75rem]:text-start">
       <span
@@ -87,8 +115,7 @@ export function HomeLineRow({
 }) {
   const bar = view.bar;
   const meta = lineRowMeta(view);
-  // Wide, the bar's row has no room for the week's words: the month alone.
-  const wideMeta = lineRowMeta(view, { week: false });
+
   const notes = [
     view.monthLine ? (
       <span key="month" className="text-body-small text-on-surface-variant">
@@ -146,20 +173,15 @@ export function HomeLineRow({
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div
             aria-hidden
-            className="grid grid-cols-[minmax(0,1fr)_auto] max-[24.375rem]:grid-cols-[minmax(6rem,1fr)_fit-content(60%)] @max-[17.5rem]/row:grid-cols-[minmax(0,1fr)] items-start gap-x-4 gap-y-2 @min-[37.5rem]/main:grid-cols-[minmax(10rem,12.5rem)_minmax(7.5rem,1fr)_10rem] @min-[37.5rem]/main:items-center"
+            className="pointer-events-none grid grid-cols-[minmax(0,1fr)_fit-content(60%)] @max-[17.5rem]/row:grid-cols-[minmax(0,1fr)] items-start gap-x-4 gap-y-2 @min-[37.5rem]/main:grid-cols-[minmax(10rem,12.5rem)_minmax(7.5rem,1fr)_11rem] @min-[37.5rem]/main:items-center"
           >
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-body-large text-on-surface max-[24.375rem]:whitespace-normal max-[24.375rem]:wrap-break-word">
                 {line.name}
               </span>
               {meta ? (
-                <span className="text-body-medium text-on-surface-variant @min-[37.5rem]/main:hidden">
+                <span className="text-body-medium text-on-surface-variant">
                   {meta}
-                </span>
-              ) : null}
-              {wideMeta ? (
-                <span className="hidden text-body-medium text-on-surface-variant @min-[37.5rem]/main:inline">
-                  {wideMeta}
                 </span>
               ) : null}
             </span>
@@ -177,7 +199,10 @@ export function HomeLineRow({
             </span>
           </div>
           {notes.length > 0 ? (
-            <div aria-hidden className="flex flex-col gap-0.5">
+            <div
+              aria-hidden
+              className="pointer-events-none flex flex-col gap-0.5"
+            >
               {notes}
             </div>
           ) : null}

@@ -67,7 +67,7 @@ test("the budget stays above the main account, with a separate everyday account 
   const main = accounts.getByRole("button", { name: /^Compte courant/ });
   await expect(main).toContainText("Solde");
   await expect(main).toContainText("1 482,35 €");
-  await expect(main).toContainText("Prévu au 4 janvier");
+  await expect(main).toContainText("Solde prévu au 4 janvier");
   await expect(main).toContainText("1 253,60 €");
   const [budgetBox, accountsBox] = await Promise.all([
     forecast.boundingBox(),
@@ -88,9 +88,9 @@ test("the budget stays above the main account, with a separate everyday account 
   await page.keyboard.press("Escape");
   await expect(detail).toBeHidden();
 
-  await page.getByRole("button", { name: "Voir tous les comptes" }).click();
+  await page.getByRole("button", { name: "Comptes de l’accueil" }).click();
   const recap = page.getByRole("dialog");
-  await expect(recap.getByRole("link")).toHaveCount(3);
+  await expect(recap.getByRole("listitem")).toHaveCount(3);
   await expect(
     recap.getByRole("link", { name: /^Compte courant/ }),
   ).toBeVisible();
@@ -105,9 +105,48 @@ test("the budget stays above the main account, with a separate everyday account 
   ).toContainText("40,00 €");
   await expectAccessible(page, "Home, all accounts");
   await shoot(page, "pages-recap");
+  await expect(
+    recap.getByRole("link", { name: "Voir tous les comptes" }),
+  ).toHaveAttribute("href", "/accounts");
   await cash.click();
   await expect(page).toHaveURL(`/accounts/${exampleIds.accounts.especes}`);
 });
+
+test("the accounts recap opens all accounts", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Comptes de l’accueil" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("link", { name: "Voir tous les comptes" })
+    .click();
+  await expect(page).toHaveURL("/accounts");
+});
+
+/** Touch scroll the account strip in Chromium, without clicking its dots. */
+async function swipeAccounts(page: Page) {
+  const box = await page.getByTestId("home-pages").boundingBox();
+  if (!box) throw new Error("Missing account strip");
+  const session = await page.context().newCDPSession(page);
+  try {
+    for (let i = 0; i <= 8; i++) {
+      await session.send("Input.dispatchTouchEvent", {
+        type: i === 0 ? "touchStart" : "touchMove",
+        touchPoints: [
+          {
+            x: box.x + box.width * (0.9 - i / 10),
+            y: box.y + box.height * 0.75,
+          },
+        ],
+      });
+    }
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+  } finally {
+    await session.detach();
+  }
+}
 
 test("a star adds the account's page, and takes it away", async ({ page }) => {
   await page.goto("/accounts");
@@ -144,7 +183,7 @@ test("a star adds the account's page, and takes it away", async ({ page }) => {
   const savings = page
     .getByTestId("home-pages")
     .getByRole("button", { name: /^Livret A/ });
-  await expect(savings).toContainText("Prévu au 4 janvier");
+  await expect(savings).toContainText("Solde prévu au 4 janvier");
   await expect(savings).toContainText("6 049,17 €");
   await expect(forecast).toBeVisible();
   await expect(forecast).toContainText("507,85 €");
@@ -155,6 +194,22 @@ test("a star adds the account's page, and takes it away", async ({ page }) => {
   await expect(second).toHaveAttribute("aria-current", "page");
   await expectPage(page, 1);
   await expectAccessible(page, "Home, starred account");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expectPage(page, 0);
+  await page.evaluate(() => document.fonts.ready);
+  const fixed = page.getByTestId("home-hero");
+  const position = await fixed.boundingBox();
+  await swipeAccounts(page);
+  await expectPage(page, 1);
+  await expect(second).toHaveAttribute("aria-current", "page");
+  await expect(savings).toContainText("6 049,17 €");
+  await expect(forecast).toContainText("507,85 €");
+  expect(await fixed.boundingBox()).toEqual(position);
+  await expect(page).toHaveURL("/");
+  await shoot(page, "pages-swipe");
 
   await page.goto("/accounts");
   await star.click();

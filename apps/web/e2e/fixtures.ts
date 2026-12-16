@@ -296,10 +296,7 @@ export function homeForecast(page: Page): Locator {
 
 /** The amount available before reserving what's still planned on each line. */
 export function homeAvailable(page: Page): Locator {
-  return page
-    .getByRole("heading", { name: /^Reste prévu au / })
-    .locator("xpath=..")
-    .getByText(/€\s+à répartir/);
+  return page.getByTestId("home-calculation");
 }
 
 export async function availableCents(page: Page): Promise<number> {
