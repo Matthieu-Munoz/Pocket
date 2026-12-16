@@ -3060,9 +3060,9 @@
       "controls.validate.submit-missing-or-invalid-values"
     ],
     "reason": "A text field without a box: the focus line shows at once, typing is still",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "evidence": "AmountEntry, ValidateSheet and PurchaseSheet Vitest tests; release build on an emulator, screenshots in /private/tmp/pocket-shots/home-android-final. Typing with TalkBack and a physical phone not checked.",
     "area": "controls",
-    "digest": "2a036fe6d30988c5ccb314cb98ac3b1ca1e178ca01915b78eba76f32267e2205"
+    "digest": "8a9be7f603bea912a0b419e34307c0d00269d3fb2d5eba96c76619c841081917"
   },
   "apps/mobile/src/ui/objects/FadedHatch.tsx": {
     "decision": "unchanged",
@@ -3108,9 +3108,9 @@
     "decision": "extend",
     "ids": ["home.objects.press"],
     "reason": "The approved press: the object gives a little under the finger and settles; levels and paths are still",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "evidence": "Vitest component tests; release build on an emulator at 100, 130 and 200 % text, screenshots in /private/tmp/pocket-shots/home-android-final; TalkBack focus order seen. Physical phone not checked.",
     "area": "controls",
-    "digest": "2ab112a5eb94147f1c26d006d6c33e59d7c1210517def3780e047a452c5f9512"
+    "digest": "d71508be995b89957363fad45fab22bbabb42499da50640ba11fc16bce8a98fe"
   },
   "apps/mobile/src/ui/objects/Odometer.tsx": {
     "decision": "extend",
@@ -3132,9 +3132,9 @@
     "decision": "extend",
     "ids": ["home.pocket.turn-the-page"],
     "reason": "The approved page turn: drag, dots and arrow keys; the pocket and what is under it stay still",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "evidence": "Vitest component tests; release build on an emulator, full and reduced, /private/tmp/pocket-shots/home-android-final/50-reduced-motion.mp4. Open gap: TalkBack's next skips page two's rows (/private/tmp/pocket-shots/home-android-final/80-talkback-pocket-skips-page-2.png). Physical phone not checked.",
     "area": "controls",
-    "digest": "31da6b98a9676bcb1827f4271eea2795784a5f90b578c6a061176d84c5508608"
+    "digest": "1d2132e31dc2955e75abf23c142ec2e3098cfb0897c238decc79ecbf144eb619"
   },
   "apps/mobile/src/ui/objects/PocketAccountRows.tsx": {
     "decision": "extend",
@@ -3175,9 +3175,9 @@
     "decision": "extend",
     "ids": ["home.lines.open", "home.bar.record-spending-against-a-line"],
     "reason": "The approved opening under its bar; the level keeps its spring",
-    "evidence": "Vitest component tests; emulator screenshots in /private/tmp/pocket-shots/home-android. TalkBack and a physical phone not checked.",
+    "evidence": "Vitest component tests; release build on an emulator at 100, 130 and 200 % text, screenshots in /private/tmp/pocket-shots/home-android-final; TalkBack focus order seen. Physical phone not checked.",
     "area": "controls",
-    "digest": "abfba104128ad68a16808c588009eb414090ce16acc1eeb10dd68f68c32d15b9"
+    "digest": "38c4855e85f43f8d29e7e59a0b957b82630c821e9fa522d543d1fba880ab98e2"
   },
   "apps/mobile/src/ui/objects/Ticket.tsx": {
     "decision": "extend",

@@ -26,7 +26,14 @@ export type HostNode = {
 };
 
 /** What `useWindowDimensions` answers; tests set `fontScale`. */
-export const device = { width: 360, height: 780, fontScale: 1, scale: 3 };
+export const device = {
+  width: 360,
+  height: 780,
+  fontScale: 1,
+  scale: 3,
+  /** TalkBack. */
+  reader: false,
+};
 
 let nodes: HostNode[] = [];
 let nextId = 0;
@@ -111,6 +118,7 @@ export const reactNative = {
   useColorScheme: () => "light",
   AccessibilityInfo: {
     announceForAccessibility: () => {},
+    isScreenReaderEnabled: () => Promise.resolve(device.reader),
     addEventListener: () => ({ remove() {} }),
   },
 };

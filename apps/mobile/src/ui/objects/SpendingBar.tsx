@@ -316,6 +316,7 @@ function Bar({
                   ? pencilTextStyle("titleMedium")
                   : textStyle("titleMedium"),
                 styles.name,
+                large && styles.nameAbove,
                 { color: pencil ? pocket.pencil : colors.onSurface },
               ]}
             >
@@ -482,6 +483,8 @@ const styles = StyleSheet.create({
   line: { flex: 1, flexDirection: "row", alignItems: "center", gap: 11 },
   // From 130 % text the state goes under the name, so neither breaks a word.
   lines: { flex: 1 },
+  // As tall as its text: grown, it sat higher than its icon.
+  nameAbove: { flexGrow: 0 },
   end: { flexShrink: 1, fontSize: 15, lineHeight: 20, textAlign: "right" },
   endUnder: { fontSize: 15, lineHeight: 20 },
   // The panel's paper, behind the bar's bottom corners.

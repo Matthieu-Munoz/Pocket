@@ -24,14 +24,19 @@ export function LevelCards({ cards, onCard }: LevelCardsProps) {
   const one = stacksAt(useWindowDimensions().fontScale);
   return (
     <View style={styles.cards}>
-      {cards.map((card) => (
-        <LevelCard
-          key={card.id}
-          view={card}
-          wide={one || card.wide}
-          onPress={() => onCard(card.id)}
-        />
-      ))}
+      {cards.map((card) => {
+        const wide = one || card.wide;
+        return (
+          <LevelCard
+            // Mounted again at its other width: Android kept the old basis
+            // when the text size changed with Home open.
+            key={`${card.id}-${wide}`}
+            view={card}
+            wide={wide}
+            onPress={() => onCard(card.id)}
+          />
+        );
+      })}
     </View>
   );
 }

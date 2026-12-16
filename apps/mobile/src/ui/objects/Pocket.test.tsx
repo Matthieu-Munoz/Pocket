@@ -77,6 +77,7 @@ beforeEach(() => {
   motionOff.current = false;
   device.fontScale = 1;
   device.width = 360;
+  device.reader = false;
 });
 
 describe("the pocket's pages", () => {
@@ -120,6 +121,21 @@ describe("the pocket's pages", () => {
     expect(named("Comptes, page 2 sur 2").accessibilityState).toEqual({
       selected: true,
     });
+    await root.unmount();
+  });
+
+  it("with TalkBack, nothing scrolls on its way: the dots turn the page", async () => {
+    device.reader = true;
+    const root = await mount(<Pocket pages={pages} />);
+    await live(() => {});
+    const before = drawn.length;
+    await live(() => press(named("Comptes, page 2 sur 2")));
+    expect(drawn.slice(before).some((d) => d.type === "ScrollView")).toBe(
+      false,
+    );
+    const moved = last((p) => Array.isArray(flatten(p.style).transform));
+    expect(flatten(moved.style).transform).toEqual([{ translateX: -328 }]);
+    expect(spokenOut).toEqual(["Comptes, page 2 sur 2"]);
     await root.unmount();
   });
 
