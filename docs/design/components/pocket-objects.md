@@ -15,10 +15,10 @@ How to read a section:
 
 | Part                                                      | Answers                                        | Web and Android owner (planned)                        |
 | --------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------ |
-| [Pocket with pages](#pocket-with-pages)                   | What holds my money this month?                | `ui/objects/pocket-pager` · `ui/objects/PocketPager`   |
+| [Pocket with pages](#pocket-with-pages)                   | What holds my money this month?                | `ui/objects/pocket-pager` · `ui/objects/Pocket`        |
 | [Figure button](#figure-button)                           | How much?                                      | `ui/objects/figure` · `ui/objects/Figure`              |
 | [Pace row](#pace-row)                                     | How much a day?                                | `ui/objects/pace-row` · `ui/objects/PaceRow`           |
-| [Account rows in the pocket](#account-rows-in-the-pocket) | What is in each account, today and then?       | `ui/objects/pocket-account-row` · `PocketAccountRow`   |
+| [Account rows in the pocket](#account-rows-in-the-pocket) | What is in each account, today and then?       | `ui/objects/pocket-account-row` · `PocketAccountRows`  |
 | [Slip](#slip)                                             | What do I have to do? What should I know once? | `ui/objects/slip-stack` · `ui/objects/SlipStack`       |
 | [Spending bar](#spending-bar)                             | What is left on each line?                     | `ui/objects/spending-bar` · `ui/objects/SpendingBar`   |
 | [Ticket](#ticket)                                         | What falls on which day?                       | `ui/objects/ticket` · `ui/objects/Ticket`              |

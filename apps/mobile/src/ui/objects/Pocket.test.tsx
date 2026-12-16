@@ -261,7 +261,7 @@ describe("the figure", () => {
     const root = await mount(at(view, "0"));
     await root.rerender(at(view, "1"));
     expect(spokenOut).toEqual([]);
-    const next = { ...view, amount: 49785, text: "497,85 €", spoken: "497" };
+    const next = { ...view, amount: 49785, text: "497,85 €", announced: "497" };
     await root.rerender(at(next, "2"));
     expect(spokenOut).toEqual(["497"]);
     await root.unmount();
