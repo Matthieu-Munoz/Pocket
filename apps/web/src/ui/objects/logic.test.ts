@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { stepsOf } from "./account-path";
 import { figureParts } from "./figure";
 import { draggedTo, keyPage, pageAt } from "./pager-logic";
-import { orderSlips } from "./slip-logic";
+import { orderSlips, slipAfter } from "./slip-logic";
 import { daysInTwoRows } from "./ticket-rows";
 
 describe("the pocket's pages", () => {
@@ -28,15 +28,23 @@ describe("the pocket's pages", () => {
 
 describe("the slips' order", () => {
   const all = [{ id: "a" }, { id: "b" }, { id: "c" }];
-  const ids = (first: string | null, done: string | null) =>
+  const ids = (first: string | null, ...done: string[]) =>
     orderSlips(all, first, done).map((s) => s.id);
   it("the one brought forward leads, the rest keep theirs", () => {
-    expect(ids(null, null)).toEqual(["a", "b", "c"]);
-    expect(ids("c", null)).toEqual(["c", "a", "b"]);
-    expect(ids("gone", null)).toEqual(["a", "b", "c"]);
+    expect(ids(null)).toEqual(["a", "b", "c"]);
+    expect(ids("c")).toEqual(["c", "a", "b"]);
+    expect(ids("gone")).toEqual(["a", "b", "c"]);
   });
-  it("the one put away isn't drawn again", () => {
+  it("the ones put away aren't drawn again", () => {
     expect(ids("c", "c")).toEqual(["a", "b"]);
+    expect(ids(null, "a", "b")).toEqual(["c"]);
+  });
+  it("the focus goes to the one that followed, else the one before", () => {
+    const order = ["a", "b", "c"];
+    expect(slipAfter(order, "b", ["a", "c"])).toBe("c");
+    expect(slipAfter(order, "c", ["a", "b"])).toBe("b");
+    expect(slipAfter(order, "a", ["c"])).toBe("c");
+    expect(slipAfter(order, "a", [])).toBeNull();
   });
 });
 

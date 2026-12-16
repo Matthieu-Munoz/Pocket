@@ -85,7 +85,7 @@
   /* The figure's size (--figure) steps down until the stroke fits the
      pocket: the whole text while it can, the euros alone at the floor (the
      cents then go under them). --euros and --cents are their widths in em. */
-  .obj-swipe {
+  .obj-sized {
     --room: calc(100cqi - 4.875rem);
     --cents-ratio: 0.45;
     --full: var(--text-amount-figure);
@@ -101,6 +101,9 @@
         max(var(--euros), var(--cents) * var(--cents-ratio))
       )
     );
+  }
+
+  .obj-swipe {
     position: relative;
     isolation: isolate;
     display: flex;
@@ -111,13 +114,13 @@
     padding: 1.0625rem 1.25rem;
   }
 
-  .obj-swipe[data-long] {
+  .obj-sized[data-long] {
     --cents-ratio: 0.469;
     --full: var(--text-amount-figure-long);
   }
 
   @container pocket (width < 19.875rem) {
-    .obj-swipe:not([data-long]) {
+    .obj-sized:not([data-long]) {
       --cents-ratio: 0.443;
       --full: var(--text-amount-figure-narrow);
     }

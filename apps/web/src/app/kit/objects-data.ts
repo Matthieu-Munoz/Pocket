@@ -67,6 +67,8 @@ export function objectsData() {
     manySlips: now.stack([], { forecast: -5215 }),
     tips: now.stack([]).filter((s) => s.id.startsWith("tip")),
     long: figure(1_234_567),
+    small: figure(5215),
+    thousand: figure(101_200),
     short: figure(-5215),
     zero: figure(0),
     future: next.objects,

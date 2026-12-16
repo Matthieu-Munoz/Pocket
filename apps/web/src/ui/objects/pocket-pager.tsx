@@ -114,17 +114,25 @@ function Pages({ pages }: { pages: readonly PocketPage[] }) {
     going.current = null;
   };
 
-  // The pocket turned or grew: its page stays the one shown.
+  // The pocket got wider or narrower: its page stays the one shown. Nothing
+  // else may scroll the row while a finger holds it: not a page that became
+  // the one shown, nor a pocket that only grew taller.
+  const current = useRef(page);
+  useEffect(() => {
+    current.current = page;
+  }, [page]);
   useEffect(() => {
     const el = row.current;
     if (!el) return;
+    let width = el.clientWidth;
     const observer = new ResizeObserver(() => {
-      if (going.current === null)
-        el.scrollTo({ left: page * el.clientWidth, behavior: "instant" });
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      el.scrollTo({ left: current.current * width, behavior: "instant" });
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [page]);
+  }, []);
 
   const stopDrag = useRef<(() => void) | null>(null);
   useEffect(() => () => stopDrag.current?.(), []);

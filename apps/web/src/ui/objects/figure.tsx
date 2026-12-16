@@ -23,8 +23,17 @@ const widthOf = (text: string) =>
     0,
   );
 
-/** From 1 000 € up, one size down. */
-const LONG = 100_000;
+/** What a figure's size is computed from (`.obj-sized`): from 1 000 € up, one size down. */
+function sizedBy(text: string) {
+  const { euros, cents } = figureParts(text);
+  return {
+    "data-long": euros.replace(/\D/g, "").length > 3 || undefined,
+    style: {
+      "--euros": widthOf(euros).toFixed(2),
+      "--cents": widthOf(cents).toFixed(2),
+    } as CSSProperties,
+  };
+}
 
 function Digits({
   text,
@@ -104,7 +113,7 @@ export function FigureButton({
   });
   const handoff = useDigitHandoff();
   const swipe = motion?.kind === "roll" ? motion.swipe : null;
-  const { euros, cents } = figureParts(text);
+  const sized = sizedBy(text);
   // Past: where it went is part of the spoken name.
   const said = look === "past";
 
@@ -113,16 +122,15 @@ export function FigureButton({
       ref={box}
       aria-hidden
       data-motion={motion?.kind}
-      data-long={Math.abs(view.amount) >= LONG || undefined}
+      data-long={sized["data-long"]}
       className={cx(
-        "obj-swipe",
+        "obj-swipe obj-sized",
         look === "swipe" && "text-on-hero-swipe",
         look === "pencil" && "text-pencil",
       )}
       style={
         {
-          "--euros": widthOf(euros).toFixed(2),
-          "--cents": widthOf(cents).toFixed(2),
+          ...sized.style,
           // Saved from a sheet over the page: the roll starts once it has left.
           ...(motion && waits && { "--roll-delay": "var(--duration-exit)" }),
         } as CSSProperties
@@ -158,7 +166,13 @@ export function FigureButton({
       ) : null}
       {motion?.kind === "fade" ? (
         <span className="relative min-w-0">
-          <span data-last="" className="m-crossfade-out absolute inset-0">
+          {/* Where it was and at its own size, whatever the new one's width:
+              always one line, so it never reaches what is under the stroke. */}
+          <span
+            {...sizedBy(motion.from)}
+            data-last=""
+            className="obj-sized m-crossfade-out absolute start-0 top-0 w-max *:flex-nowrap"
+          >
             <Digits text={motion.from} />
           </span>
           <span className="m-crossfade block">

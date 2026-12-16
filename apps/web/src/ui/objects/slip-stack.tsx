@@ -19,7 +19,7 @@ import { apiErrorMessage } from "@/lib/api";
 import { Button } from "@/ui/system/button";
 import { clockValue } from "@/ui/system/motion-clock";
 import { webSpring } from "@/ui/system/web-motion";
-import { orderSlips } from "./slip-logic";
+import { orderSlips, slipAfter } from "./slip-logic";
 
 /**
  * What a slip's button does. A promise: the slip waits for it, `true` puts
@@ -42,7 +42,7 @@ function useSlipAct<T extends SlipView>(onAct: SlipAct<T>) {
       mounted.current = false;
     };
   }, []);
-  const act = async (slip: T, putAway?: () => Promise<void>) => {
+  const act = async (slip: T, putAway: () => Promise<void> | void) => {
     if (running.current !== null) return;
     running.current = slip.id;
     try {
@@ -50,7 +50,7 @@ function useSlipAct<T extends SlipView>(onAct: SlipAct<T>) {
       if (!answer) return;
       setError(null);
       setBusy(slip.id);
-      if ((await answer) && mounted.current) await putAway?.();
+      if ((await answer) && mounted.current) await putAway();
     } catch (cause) {
       setError({ id: slip.id, text: apiErrorMessage(cause) });
     } finally {
@@ -59,6 +59,18 @@ function useSlipAct<T extends SlipView>(onAct: SlipAct<T>) {
     }
   };
   return { act, busy, error };
+}
+
+/**
+ * The slips saved here that their list still has: they are never drawn, nor
+ * pressed, a second time. Gone from the list, one is forgotten: an _Annuler_
+ * may bring it back.
+ */
+function useDone(slips: readonly SlipView[]) {
+  const [done, setDone] = useState<readonly string[]>([]);
+  const kept = done.filter((id) => slips.some((s) => s.id === id));
+  if (kept.length < done.length) setDone(kept);
+  return [kept, (id: string) => setDone((ids) => [...ids, id])] as const;
 }
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -96,12 +108,10 @@ export function SlipStack<T extends SlipView>({
   const titleId = useId();
   const root = useRef<HTMLDivElement>(null);
   const [first, setFirst] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useDone(slips);
   // While one is being done the stack holds still, whatever the list says.
   const [held, setHeld] = useState<T[] | null>(null);
   const { act, busy, error } = useSlipAct(onAct);
-  // Gone from the list: an _Annuler_ may bring it back.
-  if (done !== null && !slips.some((s) => s.id === done)) setDone(null);
 
   const list = held ?? orderSlips(slips, first, done);
   const { front, behind, rest } = stackSlips(list);
@@ -242,7 +252,11 @@ export function SlipStack<T extends SlipView>({
   );
 }
 
-/** The inside of _À faire_: every slip in its order, each with its button. */
+/**
+ * The inside of _À faire_: every slip in its order, each with its button.
+ * Saved, a slip leaves at once, and the focus goes to the next one's button.
+ * None left: the sheet is the screen's to close.
+ */
 export function SlipList<T extends SlipView>({
   slips,
   onAct,
@@ -252,12 +266,38 @@ export function SlipList<T extends SlipView>({
   onAct: SlipAct<T>;
   asks?: (slip: T) => boolean;
 }) {
+  const root = useRef<HTMLUListElement>(null);
   const { act, busy, error } = useSlipAct(onAct);
+  const [done, setDone] = useDone(slips);
+  const list = orderSlips(slips, null, done);
+  const ids = list.map((slip) => slip.id);
+
+  // The slip just saved and the list it was in, until it is drawn without it.
+  const left = useRef<{ id: string; order: string[] } | null>(null);
+  useLayoutEffect(() => {
+    const from = left.current;
+    if (!from || ids.includes(from.id)) return;
+    left.current = null;
+    // Already on another slip: it stays there.
+    if (root.current?.contains(document.activeElement)) return;
+    const next = slipAfter(from.order, from.id, ids);
+    if (next === null) return;
+    root.current
+      ?.querySelector<HTMLElement>(`[data-slip="${CSS.escape(next)}"] button`)
+      ?.focus();
+  });
+  const press = (slip: T) =>
+    act(slip, () => {
+      left.current = { id: slip.id, order: ids };
+      setDone(slip.id);
+    });
+
   return (
-    <ul className="divide-y divide-outline-variant text-on-surface">
-      {slips.map((slip) => (
+    <ul ref={root} className="divide-y divide-outline-variant text-on-surface">
+      {list.map((slip) => (
         <li
           key={slip.id}
+          data-slip={slip.id}
           className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3"
         >
           <div className="min-w-0 flex-1 basis-40 wrap-anywhere">
@@ -276,7 +316,7 @@ export function SlipList<T extends SlipView>({
             variant="tonal"
             aria-label={slip.spoken}
             loading={busy === slip.id && !asks?.(slip)}
-            onClick={() => void act(slip)}
+            onClick={() => void press(slip)}
           >
             {slip.button}
           </Button>

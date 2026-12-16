@@ -70,6 +70,7 @@ export function ObjectsSections({ data }: { data: ObjectsData }) {
   };
   const [slips, setSlips] = useState<SlipView[]>(data.slips);
   const [save, setSave] = useState<Save>("saves");
+  const [todo, setTodo] = useState<SlipView[]>(data.manySlips);
   const [saves, setSaves] = useState(0);
   const figure = useRef<HTMLButtonElement>(null);
   const pace = data.figure.pace;
@@ -82,6 +83,16 @@ export function ObjectsSections({ data }: { data: ObjectsData }) {
     await later(save === "slow" ? 900 : 120);
     if (save === "fails") throw new Error("kit");
     setSlips((all) => all.filter((s) => s.id !== slip.id));
+    return true;
+  };
+  // A list that hears of the save a moment after it succeeded.
+  const actLate = async (slip: SlipView) => {
+    setSaves((n) => n + 1);
+    await later(20);
+    setTimeout(
+      () => setTodo((all) => all.filter((s) => s.id !== slip.id)),
+      600,
+    );
     return true;
   };
   const shown = open ?? last;
@@ -323,10 +334,14 @@ export function ObjectsSections({ data }: { data: ObjectsData }) {
           </div>
         </Case>
       ) : null}
+      {/* Last: the figure on screen before a change is the last one drawn. */}
+      <Case name="FigureButton, synced">
+        <SyncedFigure data={data} />
+      </Case>
       <ObjectSheet
         open={open !== null}
         onClose={() => setOpen(null)}
-        title={titleOf(shown, slips.length, data)}
+        title={titleOf(shown, todo.length, data)}
       >
         {shown?.kind === "rest" && data.breakdown ? (
           <RestSheet view={data.breakdown} />
@@ -344,7 +359,7 @@ export function ObjectsSections({ data }: { data: ObjectsData }) {
           <SlipDetail slip={shown.slip} onChoose={() => setOpen(null)} />
         ) : null}
         {shown?.kind === "todo" ? (
-          <SlipList slips={data.manySlips} onAct={() => undefined} />
+          <SlipList slips={todo} onAct={actLate} />
         ) : null}
       </ObjectSheet>
     </>
@@ -389,6 +404,51 @@ function titleOf(open: Open, count: number, data: ObjectsData): string {
     default:
       return data.breakdown?.title ?? "";
   }
+}
+
+/** Its figure changes as a sync changes it: without the person's own change. */
+function SyncedFigure({ data }: { data: ObjectsData }) {
+  const [name, setName] = useState<keyof typeof views>("figure");
+  const views = {
+    figure: data.figure,
+    "two digits": data.small,
+    "four digits": data.thousand,
+  };
+  const view = views[name];
+  return (
+    <>
+      <Pocket
+        pages={[
+          {
+            id: "rest",
+            name: view.label,
+            content: (
+              <>
+                <FigureButton
+                  view={view}
+                  month={data.month}
+                  onOpen={() => {}}
+                />
+                {data.figure.pace ? <PaceRow view={data.figure.pace} /> : null}
+              </>
+            ),
+          },
+        ]}
+      />
+      <div className="mt-3 flex flex-wrap gap-2">
+        {(Object.keys(views) as (keyof typeof views)[]).map((way) => (
+          <Button
+            key={way}
+            variant="text"
+            aria-pressed={name === way}
+            onClick={() => setName(way)}
+          >
+            {way}
+          </Button>
+        ))}
+      </div>
+    </>
+  );
 }
 
 function ReadDay({
