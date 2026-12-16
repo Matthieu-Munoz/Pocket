@@ -19,6 +19,7 @@ import {
   makeMonthKey,
   parseMonthKey,
 } from "@pocket/shared";
+import { CHOOSE_GROUP } from "./copy";
 
 export type LineForm = {
   name: string;
@@ -254,6 +255,8 @@ export function validateLineForm(
   ) {
     errors.dueDay = "Choisis un jour entre 1 et 31";
   }
+  // A purchase tested from Home comes with no group (purchase-prefill.ts).
+  if (form.groupId === "") errors.groupId = CHOOSE_GROUP;
   const issues: { path?: PropertyKey[]; message?: string }[] = [];
   const parsed = lineCreateSchema.safeParse(body);
   if (!parsed.success) issues.push(...parsed.error.issues);

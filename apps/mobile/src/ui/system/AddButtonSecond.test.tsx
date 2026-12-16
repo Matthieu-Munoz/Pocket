@@ -44,6 +44,7 @@ vi.mock("../activity/routes", () => ({ openAdd: () => added() }));
 vi.mock("../bars/BackToNowAccessory", () => ({
   BackToNowAccessory: () => null,
 }));
+vi.mock("../home/PurchaseSheet", () => ({ PurchaseHost: () => null }));
 vi.mock("../bars/Dock", () => ({ Dock: () => null }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");

@@ -46,6 +46,7 @@ import { DiscardDialog } from "../add/sheets";
 import { textStyle } from "../fonts";
 import { EmptyState } from "../pocket/EmptyState";
 import { MoneyText } from "../pocket/MoneyText";
+import { addedToPlanMessage } from "../pocket/sheet-copy";
 import { useSharedMonth } from "../shared-month";
 import { subscriptionsRoute } from "../subscriptions/row-tap";
 import { BottomBar } from "../system/BottomBar";
@@ -113,6 +114,7 @@ import {
   rulesOrDefault,
 } from "./plan-data";
 import { localApi as api, usePlanBundle, usePocketData } from "./pocket-store";
+import { onceForm, purchasePrefill } from "./purchase-prefill";
 import { offersSetAside } from "./set-aside-form";
 import { writeErrorMessage } from "./useOnline";
 
@@ -220,7 +222,12 @@ function LineEditor({
     ? data.groups.find((g) => g.id === line.groupId && g.archivedAt === null)
     : undefined;
 
-  const [start] = useState(() => initialForm(data, line, groupId, current));
+  // A purchase tested from Home (_Ajouter au plan_): its price and its month.
+  const [bought] = useState(() => (line ? null : purchasePrefill.get("once")));
+  useEffect(() => purchasePrefill.done, []);
+  const [start] = useState(() =>
+    bought ? onceForm(bought) : initialForm(data, line, groupId, current),
+  );
   const [form, setForm] = useState(start);
   const [errors, setErrors] = useState<LineErrors>({});
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -369,6 +376,18 @@ function LineEditor({
       // re-rendered it for a frame or two (fields on, the scope's radios
       // over _Fréquence_) before the pop.
       await writeThenLeave(write, leave, refreshBehind);
+      if (bought)
+        snackbar.show({
+          message: addedToPlanMessage(bought.month, current),
+          action: {
+            label: C.undo,
+            onPress: () => {
+              api
+                .linesDelete({ params: { id: newLineId } })
+                .catch((e) => snackbar.show({ message: writeErrorMessage(e) }));
+            },
+          },
+        });
     } catch (error) {
       setFormError(writeErrorMessage(error));
       setSaving(false);

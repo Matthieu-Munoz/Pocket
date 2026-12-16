@@ -3,6 +3,7 @@
 // close, the check-in, the coming months, Activité and Add.
 import {
   homeBundle,
+  homeObjects,
   type Id,
   type IsoDate,
   type MonthBegin,
@@ -27,7 +28,6 @@ import {
 } from "../close/close-model";
 import { planContextOf, planView } from "../plan/plan-data";
 import { type FirstMonthStore, firstMonthStore } from "./first-month-store";
-import { homeContext, homeModel } from "./home-model";
 import { localDataOf } from "./local-data";
 
 const d = (date: string) => date as IsoDate;
@@ -40,7 +40,8 @@ const dataOf = (s: FirstMonthStore, today: IsoDate) =>
 function home(s: FirstMonthStore, today: IsoDate) {
   const bundle = homeBundle(s.store.state, { today });
   if (bundle.kind !== "month") throw new Error("setup");
-  return homeModel(bundle.summary, homeContext(dataOf(s, today), today));
+  const { forecast } = bundle.summary.figures;
+  return { ...bundle, objects: homeObjects(s.store.state, bundle, forecast) };
 }
 function plan(s: FirstMonthStore, today: IsoDate, month = DEC) {
   const bundle = planBundle(s.store.state, { today, month });
@@ -81,27 +82,38 @@ const noted = (date: string, lineId: Id) => ({
 const ROW = "01939a00-0000-7000-8000-00000000f001";
 const LATE = "01939a00-0000-7000-8000-00000000f002";
 
-const breakdown = (s: FirstMonthStore, today: IsoDate) =>
-  home(s, today).breakdown?.rows.map((r) => [r.label, r.amount + 0]);
+/** _D’où vient ton reste_: what the month started from, then the figure. */
+const breakdown = (s: FirstMonthStore, today: IsoDate) => {
+  const { breakdown: rest } = home(s, today);
+  const [planned] = rest?.rows ?? [];
+  return [
+    ...(planned?.details ?? []).map((r) => [r.label, plain(r.text)]),
+    [rest?.total.label, plain(rest?.total.text ?? "")],
+  ];
+};
 
 describe("Home (§7)", () => {
-  it("the 15th: from 1 200 € on the accounts to 1 084 €, no ignored line", async () => {
+  it("the 15th: from 1 200 € on the accounts to 881 €, no ignored line", async () => {
     const today = d("2026-12-15");
     const s = await begun("2026-12-15");
     const model = home(s, today);
-    expect(model.hero.amount).toBe(108400);
+    expect(model.objects.figure.amount).toBe(88100);
     expect(breakdown(s, today)).toEqual([
-      ["Sur tes comptes au 15 décembre", 120000],
-      ["Dépenses à date fixe et épargne", -11600],
-      ["Déjà dépensé", 0],
-      ["Reste à dépenser", 108400],
+      ["Sur tes comptes au 15 décembre", "+1 200 €"],
+      ["Dépenses à date fixe", "−16 €"],
+      ["Épargne", "−100 €"],
+      ["Dépenses au fil du mois", "−203 €"],
+      ["Reste à dépenser", "881,00 €"],
     ]);
-    expect(model.upcoming.map((u) => u.line.name)).toEqual([
-      "Téléphone",
-      "Épargne",
-    ]);
+    expect(
+      model.objects.tickets?.days.flatMap((day) =>
+        day.tickets.map((t) => t.name),
+      ),
+    ).toEqual(["Téléphone", "Épargne"]);
     // Courses: 21 of 31 days.
-    expect(model.lines.map((l) => l.line.name)).toEqual(["Courses"]);
+    expect(model.objects.lines.bars.map((bar) => bar.name)).toEqual([
+      "Courses",
+    ]);
   });
 
   it("the 5th, the first day: the whole month", async () => {
@@ -110,11 +122,12 @@ describe("Home (§7)", () => {
       kept: [w.ids.salaire, w.ids.loyer, w.ids.telephone, w.ids.epargne],
     }));
     expect(breakdown(s, today)).toEqual([
-      ["Sur tes comptes au 5 décembre", 120000],
-      ["Revenus attendus", 240000],
-      ["Dépenses à date fixe et épargne", -89600],
-      ["Déjà dépensé", 0],
-      ["Reste à dépenser", 270400],
+      ["Sur tes comptes au 5 décembre", "+1 200 €"],
+      ["Revenus prévus", "+2 400 €"],
+      ["Dépenses à date fixe", "−796 €"],
+      ["Épargne", "−100 €"],
+      ["Dépenses au fil du mois", "−300 €"],
+      ["Reste à dépenser", "2 404,00 €"],
     ]);
   });
 
@@ -122,12 +135,11 @@ describe("Home (§7)", () => {
     const today = d("2027-01-04");
     const s = await begun("2027-01-04");
     expect(breakdown(s, today)).toEqual([
-      ["Sur tes comptes au 4 janvier", 120000],
-      ["Dépenses à date fixe et épargne", 0],
-      ["Déjà dépensé", 0],
-      ["Reste à dépenser", 120000],
+      ["Sur tes comptes au 4 janvier", "+1 200 €"],
+      ["Dépenses au fil du mois", "−10 €"],
+      ["Reste à dépenser", "1 190,00 €"],
     ]);
-    expect(home(s, today).nothingDue).toBe(true);
+    expect(home(s, today).objects.tickets?.days).toEqual([]);
   });
 
   it("31 December then 4 January: the same opening, less what was spent", async () => {
@@ -136,10 +148,10 @@ describe("Home (§7)", () => {
     s.setToday(d("2027-01-04"));
     await addRow(s, ROW, { amount: 4250, date: d("2027-01-04") });
     expect(breakdown(s, d("2027-01-04"))).toEqual([
-      ["Sur tes comptes au 31 décembre", 120000],
-      ["Dépenses à date fixe et épargne", 0],
-      ["Déjà dépensé", -4250],
-      ["Reste à dépenser", 115750],
+      ["Sur tes comptes au 31 décembre", "+1 200 €"],
+      ["Dépenses au fil du mois", "−48 €"],
+      // The 42,50 € was planned: it doesn't move what is left.
+      ["Reste à dépenser", "1 152,00 €"],
     ]);
     // The next month is an ordinary one.
     expect(plan(s, d("2027-01-04"), JAN).summary).toEqual({
@@ -440,7 +452,7 @@ describe("a row from before the start", () => {
     const s = await begun("2026-12-15");
     const data = dataOf(s, today);
     const courses = () =>
-      home(s, today).lines.find((l) => l.line.id === s.ids.courses);
+      home(s, today).summary.lines.find((l) => l.lineId === s.ids.courses);
     const before = courses();
     /** The row as Add's message reads it, before the save. */
     const typed = (date: string) =>

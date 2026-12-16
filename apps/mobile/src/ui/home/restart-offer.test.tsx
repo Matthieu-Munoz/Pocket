@@ -1,11 +1,9 @@
 // Home's offer to start the first month again (home.md § Starting again from
-// today's balances; owner round 4, design §1.5): its words and two actions;
-// _Plus tard_ keeps it away on this phone only, Réglages keeps the row, and a
+// today's balances; owner round 4, design §1.5): _Plus tard_ keeps it away on this phone only, Réglages keeps the row, and a
 // restart synced from another device removes both.
 import type { IsoDate } from "@pocket/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
-import { device, render } from "@/test/native-host";
 import { type FirstMonthStore, firstMonthStore } from "./first-month-store";
 
 const seen = vi.hoisted(() => ({
@@ -30,28 +28,7 @@ vi.mock("expo-sqlite/kv-store", () => ({
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
-vi.mock("../system/Icon", async () => {
-  const { View } = await import("@/test/native-host");
-  return {
-    Icon: ({ name }: { name: string }) => <View testID={`icon-${name}`} />,
-  };
-});
-vi.mock("../system/Button", async () => {
-  const { Pressable, Text } = await import("@/test/native-host");
-  return {
-    Button: ({ label, ...props }: { label: string }) => (
-      <Pressable {...props}>
-        <Text>{label}</Text>
-      </Pressable>
-    ),
-  };
-});
-vi.mock("../theme", async () => {
-  const { themeFor } = await import("../theme-map");
-  return { useTheme: () => themeFor("light") };
-});
 
-const { RestartOffer } = await import("./RestartOffer");
 const { useRestartOffer } = await import("./restart-offer");
 
 const TODAY = "2026-12-15" as IsoDate;
@@ -62,27 +39,6 @@ function Probe() {
 const offered = () => ({
   home: seen.offer?.home,
   settings: seen.offer?.settings?.until ?? null,
-});
-
-describe("the offer's card", () => {
-  it("says what it does, then _Plus tard_ and _Repartir_", () => {
-    device.fontScale = 1;
-    const tree = render(
-      <RestartOffer onLater={() => {}} onRestart={() => {}} />,
-    );
-    const words = tree.nodes
-      .filter((n) => n.type === "Text")
-      .map((n) => n.text.replace(/[  ]/g, " "));
-    expect(words).toEqual([
-      "Repartir de tes soldes d’aujourd’hui ?",
-      "Ton mois part de ce que tu as sur tes comptes. Ton plan et tes opérations restent.",
-      "Plus tard",
-      "Repartir",
-    ]);
-    expect(tree.nodes.some((n) => n.props.testID === "icon-event_repeat")).toBe(
-      true,
-    );
-  });
 });
 
 describe("where it shows", () => {

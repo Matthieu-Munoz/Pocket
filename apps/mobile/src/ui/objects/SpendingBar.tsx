@@ -7,6 +7,7 @@ import type {
   BarHistory,
   BarText,
   BarView,
+  GroupColor,
   UnplannedBarView,
 } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
@@ -138,6 +139,48 @@ export function SpendingBar({
   );
 }
 
+export type SourceBarProps = {
+  name: string;
+  icon: string;
+  color: GroupColor;
+  /** What is left of the line, 0 to 1. */
+  level: number;
+  /** At the end: here the amount is the choice. */
+  amount: string;
+  spoken: string;
+  disabled?: boolean;
+  onPress: () => void;
+};
+
+/** A line to take money from: the bar, pressed once (Move money sheet). */
+export function SourceBar({
+  name,
+  icon,
+  color,
+  level,
+  amount,
+  spoken,
+  disabled,
+  onPress,
+}: SourceBarProps) {
+  const theme = useTheme();
+  const group = theme.group(color);
+  return (
+    <Bar
+      name={name}
+      icon={icon}
+      end={amount}
+      money
+      spoken={spoken}
+      outline={theme.highContrast}
+      track={group.track}
+      disabled={disabled}
+      onToggle={onPress}
+      fill={<SlantedLevel level={level} color={group.fill} />}
+    />
+  );
+}
+
 function UnplannedBar({
   view,
   open,
@@ -189,6 +232,8 @@ function Bar({
   spoken,
   open,
   onToggle,
+  disabled,
+  money = false,
   track,
   fill,
   outline = false,
@@ -199,13 +244,17 @@ function Bar({
   icon: string;
   end: string | null;
   spoken: string;
-  open: boolean;
+  /** Absent: the bar is only pressed, nothing opens under it. */
+  open?: boolean;
   onToggle: () => void;
+  disabled?: boolean;
+  /** `end` is an amount. */
+  money?: boolean;
   track?: string;
   fill?: ReactNode;
   outline?: boolean;
   pencil?: boolean;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   const { colors, pocket, highContrast } = useTheme();
   const large = stacksAt(useWindowDimensions().fontScale);
@@ -216,7 +265,8 @@ function Bar({
         ring={{ radius: corner.small, inside: true }}
         accessibilityRole="button"
         accessibilityLabel={spoken}
-        accessibilityState={{ expanded: open }}
+        accessibilityState={open === undefined ? undefined : { expanded: open }}
+        disabled={disabled}
         onPress={onToggle}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
@@ -272,24 +322,30 @@ function Bar({
             {end ? (
               <Text
                 style={[
-                  textStyle("bodyLarge"),
+                  money
+                    ? amountTextStyle("body", "real")
+                    : textStyle("bodyLarge"),
                   large ? styles.endUnder : styles.end,
-                  { color: pocket.pencil },
+                  { color: money ? colors.onSurface : pocket.pencil },
                 ]}
               >
-                {end}
+                {money
+                  ? widenSeparators(end, amountTextStyle("body", "real"))
+                  : end}
               </Text>
             ) : null}
           </View>
         </View>
       </RingPressable>
-      <View style={styles.under}>
-        <Unfold open={open}>
-          <View style={[styles.panel, { backgroundColor: pocket.slip }]}>
-            {children}
-          </View>
-        </Unfold>
-      </View>
+      {open === undefined ? null : (
+        <View style={styles.under}>
+          <Unfold open={open}>
+            <View style={[styles.panel, { backgroundColor: pocket.slip }]}>
+              {children}
+            </View>
+          </Unfold>
+        </View>
+      )}
     </View>
   );
 }

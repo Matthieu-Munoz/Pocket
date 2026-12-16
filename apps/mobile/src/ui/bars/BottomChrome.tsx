@@ -6,8 +6,8 @@
 // focused month tab is away from the current month. Pushed routes sit on
 // the root stack, above all of this. Add always opens a new expense (B3) and
 // comes after the dock in the focus order. Held, it offers _Tester un achat_
-// wherever it stands, once a screen has registered what that opens
-// (`testPurchase`): the page pales behind, under the dock and Add.
+// wherever it stands (`PurchaseHost`, mounted here so every tab has it): the
+// page pales behind, under the dock and Add. Before setup Home has no Add.
 
 import { OBJECTS_COPY } from "@pocket/shared";
 import { size, space } from "@pocket/tokens";
@@ -17,6 +17,8 @@ import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { openAdd } from "../activity/routes";
+import { PurchaseHost } from "../home/PurchaseSheet";
+import { beforeSetup } from "../home/purchase";
 import { useSessionStore } from "../session-store";
 import { AddButton } from "../system/AddButton";
 import {
@@ -49,11 +51,16 @@ const ADD_LABEL = "Ajouter une dépense";
 const isTab = (name: string): name is TabName =>
   DOCK_TABS.some((t) => t.name === name);
 
-export function BottomChrome({
-  state,
-  emitter,
-  navigateToTab,
-}: BottomTabBarProps) {
+export function BottomChrome(props: BottomTabBarProps) {
+  return (
+    <>
+      <Chrome {...props} />
+      <PurchaseHost />
+    </>
+  );
+}
+
+function Chrome({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const [chrome] = useSessionStore(tabChrome);
   const route = state.routes[state.index];
@@ -65,6 +72,7 @@ export function BottomChrome({
   useEffect(() => () => focusedTab.set(null), []);
 
   const [test] = useSessionStore(testPurchase);
+  const [unset] = useSessionStore(beforeSetup);
   const second = useSecondAction(
     useMemo(
       () =>
@@ -119,7 +127,11 @@ export function BottomChrome({
             <Dock selected={current} onPress={press} />
           </View>
         }
-        add={<AddButton label={ADD_LABEL} onPress={openAdd} second={second} />}
+        add={
+          unset && current === "index" ? null : (
+            <AddButton label={ADD_LABEL} onPress={openAdd} second={second} />
+          )
+        }
         addBox={{ bottom: addBottom(insets.bottom), right: space[4] }}
       />
     </View>

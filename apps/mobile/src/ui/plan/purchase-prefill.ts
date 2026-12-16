@@ -1,0 +1,101 @@
+// _Ajouter au plan_, from _Tester un achat_ (home.md § Testing a purchase):
+// what was tested opens the plan's own form filled in, where a name and a
+// group are left to give, and the save is told with _Annuler_ on the screen
+// it goes back to. Kept for that one form: it takes it as it opens.
+import {
+  budgetMonthOf,
+  type Cents,
+  type Id,
+  type IsoDate,
+  type MonthKey,
+  type MonthStartRule,
+  parseIsoDate,
+} from "@pocket/shared";
+import { router } from "expo-router";
+import { sessionStore } from "../session-store";
+import type { InstalmentForm } from "./instalment-form";
+import { emptyLineForm, type LineForm } from "./line-form";
+
+export type PurchasePrefill =
+  /** _Maintenant_, _En janvier_: once, in that month. */
+  | { kind: "once"; amount: Cents; month: MonthKey; accountId: Id | null }
+  /** _En 3 fois_: from this month, on today's day. */
+  | {
+      kind: "three";
+      amount: Cents;
+      today: IsoDate;
+      month: MonthKey;
+      accountId: Id | null;
+    };
+
+const waiting = sessionStore<PurchasePrefill | null>(null);
+
+/** What `when` adds, with today's budget month and the one after. */
+export function prefillOf(
+  when: "now" | "three" | "next",
+  i: {
+    amount: Cents;
+    today: IsoDate;
+    rules: readonly MonthStartRule[];
+    next: MonthKey;
+    accountId: Id | null;
+  },
+): PurchasePrefill {
+  const { amount, today, accountId } = i;
+  const month = budgetMonthOf(today, [...i.rules]);
+  return when === "three"
+    ? { kind: "three", amount, today, month, accountId }
+    : {
+        kind: "once",
+        amount,
+        month: when === "next" ? i.next : month,
+        accountId,
+      };
+}
+
+/** Opens the form `fill` is for. */
+export function openPrefilled(fill: PurchasePrefill): void {
+  waiting.set(fill);
+  if (fill.kind === "three") router.push("/plan/instalment/new");
+  else router.push({ pathname: "/plan/line/[id]", params: { id: "new" } });
+}
+
+/** The prefill of the form that opens; read as it mounts, then let go. */
+export const purchasePrefill = {
+  get: <K extends PurchasePrefill["kind"]>(kind: K) => {
+    const fill = waiting.get();
+    return fill?.kind === kind
+      ? (fill as Extract<PurchasePrefill, { kind: K }>)
+      : null;
+  },
+  done: () => waiting.set(null),
+};
+
+/** A line of _Dépenses au fil du mois_, _Une seule fois_; no group yet. */
+export function onceForm(fill: Extract<PurchasePrefill, { kind: "once" }>) {
+  return {
+    ...emptyLineForm({
+      groupId: "",
+      kind: "spending",
+      startMonth: fill.month,
+      defaultAccountId: fill.accountId,
+    }),
+    amount: fill.amount,
+    frequency: "once",
+  } satisfies LineForm;
+}
+
+/** Three payments from this month, on today's day. */
+export function threeForm(
+  start: InstalmentForm,
+  fill: Extract<PurchasePrefill, { kind: "three" }>,
+): InstalmentForm {
+  return {
+    ...start,
+    total: fill.amount,
+    count: "3",
+    firstMonth: fill.month,
+    dueDay: String(parseIsoDate(fill.today)[2]),
+    accountId: fill.accountId ?? start.accountId,
+  };
+}
