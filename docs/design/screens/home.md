@@ -203,7 +203,7 @@ Planned figures (_sur 35 €_, upcoming amounts) are pencil; real figures (_22,0
 
 On the current month the hero card is pages (owner, 16 December 2026; [design](../../superpowers/specs/2026-12-16-home-account-pages-design.md)):
 
-1. **The main account** (the default one), always first. Home opens on it.
+1. **The main account** (the default one), always first. Home opens on it, also when you come back from another screen.
 2. **Each starred account**, in Comptes' order ([The star](accounts.md#the-star)).
 3. **The recap:** the hero card as described above, then _Reste par compte_ and one row for each active current, cash and meal-voucher account, starred or not. A row opens the account. Savings and loans are never in it.
 

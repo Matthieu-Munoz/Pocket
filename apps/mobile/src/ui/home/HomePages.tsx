@@ -4,6 +4,7 @@
 // page don't start below the taller recap. Only the page shown is read.
 import { HOME_PAGES_COPY, type Id, type RecapRow } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
+import { useIsFocused } from "expo-router";
 import {
   type ComponentRef,
   type ReactNode,
@@ -75,6 +76,14 @@ export function HomePages({ pages }: { pages: readonly HomePage[] }) {
     scroller.current?.scrollTo({ x: to * width, animated: !reduced });
     setIndex(to);
   };
+
+  // Home left (another tab, an account, Add): back on the main account, unseen.
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (focused) return;
+    scroller.current?.scrollTo({ x: 0, animated: false });
+    setIndex(0);
+  }, [focused]);
 
   // Another width (a fold, a rotation) or an account gone: still on the page.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only those two move it

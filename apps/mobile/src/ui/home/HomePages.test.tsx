@@ -19,6 +19,7 @@ vi.mock("react-native-reanimated", async () => {
     withSpring: (value: unknown) => value,
   };
 });
+vi.mock("expo-router", () => ({ useIsFocused: () => true }));
 vi.mock("../motion", () => ({ springFor: () => ({}) }));
 vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => false,

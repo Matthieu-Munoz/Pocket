@@ -498,7 +498,11 @@ export function AccountRowItem({
           >
             {view.name}
           </Text>
-          {star ? <StarButton star={star} style={styles.rowStar} /> : null}
+          {star ? (
+            <View style={styles.rowStar}>
+              <StarButton star={star} style={styles.rowStarTarget} />
+            </View>
+          ) : null}
           <Money
             text={view.balance}
             style={[
@@ -1166,8 +1170,13 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     columnGap: space[2],
   },
-  // A 48dp target in a line of text: it doesn't make the row taller.
-  rowStar: { marginVertical: -space[3] },
+  // A 48dp target centered over the name's line: it doesn't make the row taller.
+  rowStar: { width: size.touchTarget, minHeight: 24, alignSelf: "stretch" },
+  rowStarTarget: {
+    position: "absolute",
+    top: "50%",
+    marginTop: -size.touchTarget / 2,
+  },
   splitName: { flexGrow: 1, flexShrink: 1, flexBasis: 0, maxWidth: "100%" },
   grow: { flex: 1, minWidth: 0 },
   loanBody: { gap: space[2] },
