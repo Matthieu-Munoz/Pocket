@@ -69,17 +69,27 @@ The motion catalogue belongs to this session. Each lane reports its evidence; th
 
 For anyone building on this branch, Comptes first (`claude/comptes-redesign-f83f1e`, continued in Codex). A wave counts as merged only when this table says so and gives its commit on `claude/home-redesign-3ef9ec`. Until then, leave its lanes' files alone.
 
-| Wave | State                     | Commit     | What others can use                                                                                                                                   |
-| ---- | ------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ha   | Merged on 16 December     | `4eef8a1a` | Every view in `packages/shared/src/ui/objects` (with `figureView`), `accountPath` and `pathScale`, `homeObjects`, the object tokens, the quiet header |
-| Hb   | Merged on 16 December     | `fb8de3a5` | The parts on both platforms, in each app's `ui/objects`, with their kit page; the second action on +                                                  |
-| Hc   | Running since 16 December | —          | Home is being assembled; the home lanes also finish small points in `ui/objects`                                                                      |
+| Wave | State                 | Commit     | What others can use                                                                                                                                   |
+| ---- | --------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ha   | Merged on 16 December | `4eef8a1a` | Every view in `packages/shared/src/ui/objects` (with `figureView`), `accountPath` and `pathScale`, `homeObjects`, the object tokens, the quiet header |
+| Hb   | Merged on 16 December | `fb8de3a5` | The parts on both platforms, in each app's `ui/objects`, with their kit page; the second action on +                                                  |
+| Hc   | Merged on 16 December | `a5156512` | Home itself on both platforms; the sheets in `ui/objects`; setup, check-in, À venir and the stress script on the one figure                           |
 
 The interfaces under _Decisions_ (the path's types, _Room for Comptes_) are what the lanes are building. If a merged wave differs from them, it is written here.
 
 **Changed since the plan:** the production motion work was merged into `main` on its own, so Home no longer ships it. `figureView` was added at the merge: the plan had no shared view for the pocket's first page.
 
-In wave Hc, `ui/objects/**`, `ui/pocket/**` and the Add button's files belong to **web-home** and **android-home**, not to consumers: Home's sheets live there.
+After Hc the session finished the reviews' points and removed the old Home: `heroView`, `breakdownRows`, `homeForecast`, `bannerFor`, the account pages' views and their copy are gone from `@pocket/shared`. Use `homeObjects` and `figureView`.
+
+## Outcome
+
+**Built.** Home on web and Android with its slips, its two-page pocket, lines that open in place, tickets, account paths, level cards, pots and _Tester un achat_. The parts are in each app's `ui/objects`, their figures, words and spoken names in `packages/shared/src/ui/objects`, and their rules in [pocket-objects.md](../../design/components/pocket-objects.md) and [12-composition.md](../../design/12-composition.md). The quiet header and the one _Reste à dépenser_ are on every screen that had them.
+
+**Changed on the way.**
+
+- A closed month's bars read the figures frozen at the close, as the pocket above them does. A later change is said once, by _Modifié après clôture_.
+- Setup's last step lists what a pot pays (_Payé avec la poche Épargne générale_, _+16 €_) and what the spending lines still plan, so its rows add up to its figure. With only that left to come, the step shows no help sentence.
+- Android: the second action answers a hold and TalkBack's action only. React Native's hover and key events are off.
 
 **For the gate:** two JavaScript budgets in `first-load.spec.ts` are over by less than 0.2 kB (`/confidentialite`, `/reports`), because they had 69 and 10 bytes left. They are set again once, after wave Hc, from the final weights.
 
