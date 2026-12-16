@@ -9,6 +9,7 @@ build/
 .turbo/
 *.tsbuildinfo
 coverage/
+!docs/design/motion/coverage/
 
 # env files (commit only the *.example ones)
 .env
