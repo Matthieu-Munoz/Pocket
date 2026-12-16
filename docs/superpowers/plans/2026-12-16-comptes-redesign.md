@@ -1,6 +1,6 @@
 # Comptes redesign Implementation Plan
 
-> **For agentic workers:** use the executing-plans skill, one writer in the existing Comptes worktree, with independent read-only review. Steps use checkbox (`- [ ]`) syntax for tracking. Follow [phase ownership](../phase-sessions.md) with the owner's local-only handoff.
+> **For agentic workers:** use the executing-plans skill, one integration writer in the Comptes worktree, with independent review and exclusive scopes for delegated changes. Steps use checkbox (`- [ ]`) syntax for tracking. Follow [phase ownership](../phase-sessions.md) with the owner's local-only handoff.
 
 **Goal** — Answer where money is today, where it will be at month end and what remains to repay, from 320 to 1440 on web and Android.
 
@@ -81,10 +81,10 @@ Stop before anything leaves the machine. Only with the owner’s explicit word a
 
 | ID                                                                     | Decision                                            | Web             | Android |
 | ---------------------------------------------------------------------- | --------------------------------------------------- | --------------- | ------- |
-| `accounts.line.read-a-day`                                             | Direct tracking, return on drag release, pin on tap | missing         | missing |
-| `accounts.pot.change-the-monthly-amount`                               | 250 ms, immediate reduced                           | missing         | missing |
-| `accounts.ink.cest-fait`                                               | Use `home.slips.put-away` after success             | missing         | missing |
-| `accounts.loan.open-in-place`                                          | Use `home.lines.open`                               | missing         | missing |
+| `accounts.line.read-a-day`                                             | Direct tracking, return on drag release, pin on tap | pending Hb      | pending Hb |
+| `accounts.pot.change-the-monthly-amount`                               | 250 ms, immediate reduced                           | pending Hb      | pending Hb |
+| `accounts.ink.cest-fait`                                               | Use `home.slips.put-away` after success             | pending Hb      | pending Hb |
+| `accounts.loan.open-in-place`                                          | Use `home.lines.open`                               | pending Hb      | pending Hb |
 | `accounts.detail.open-an-account-savings-pocket-or-loan`               | Account and pot only                                | existing custom | native  |
 | `home.objects.press`, `home.slips.bring-forward`, `home.balance.local` | Reuse approved owners                               | pending         | pending |
 
@@ -107,10 +107,21 @@ Home’s last recorded outcome at `0aaabdb4` has Ha running and Hb waiting. Test
 
 ## Outcome after Ha
 
-Home’s table records Ha at `4eef8a1a`. Merged through `f77ea2ad`. Hb is running and Hc is waiting. The owner asked to continue through the full plan. Build C2 and C3 and the parts of C1 that can be tested independently now. Keep the existing screens active until both platforms can compose Home’s actual drawings. Reserve B1 and the object extensions in B2 for Hb.
+Home’s table records Ha at `4eef8a1a`. Merged through `f77ea2ad`. Hb is running and Hc is waiting. The owner asked to continue through the full plan. Build C2 and C3 and the parts of C1 that can be tested independently now. Keep the old lists active until both platforms can compose Home’s actual drawings. The self-contained Android account detail can ship in the worktree first. Reserve B1 and the object extensions in B2 for Hb.
 
 - `83afb57a`, `9aee9d6c`, `cb8538b0` and `fbf288b4` use the real paths, transfers, limited Home selection and filled pockets. Reviewed backdated expenses and same-name pots. The last day and a second reading below zero today have coverage.
 - `98db9b8c`, `064591df`, `24e686b5`, `a19ad698`, `93770c30` and `80f7545b` connect forms, previews and undo to a local snapshot. 99 focused shared tests passed before the last wording additions.
 - B3 in `ae07b54e` generated dimensions, amounts and the projected level duration. 62 token tests passed. Check the actual drawings for contrast in B1 and B2.
 - `e53953e5` and `eb4e132a` preserve pending IDs and filtered history. Android opens an isolated search so returning leaves the prior filters alone. Device Back still needs review.
 - `37a029d4` and `c5411d03` add web sheets, dated rows and account and pot details. 117 focused web tests passed. Receipts cover inherited controls and native navigation. The drawings, list wiring, remote changes in a live screen, visual checks and the joint gate remain open.
+
+## Outcome before Hb
+
+Home’s integration branch is still at `f77ea2ad`. Neither platform’s drawing lane is released. The four new or changed motions are approved. Only the offline previews and shared reader logic have been checked for those uses.
+
+- **B1 and B2** — `26e50b83` distinguishes a tap from reading and scrolling, handles the two points today, and steps by calendar week. The shared scale can include zero. Defaults stay as on Home. The total headings, dated rows and detail headers are in both clients. The drawings, their animation and the press areas still need Hb.
+- **C1** — `20dba229`, `bac79f4f`, `a24a7931`, `fba2b984` and `1296ed6c` compose the lists and details with callbacks for the actual drawings. `0694d385` switches Android’s account route. Both lists, pot artwork, bar opening, loading shapes and pending slip actions still await integration.
+- **C2** — `8797e5cd`, `65870c88` and `dbecb979` resolve loan links, clear removed loans, and restore web focus and scroll on return. Real route and device Back checks remain open.
+- **C3** — `6abdd6d3`, `e1bbc87e`, `b807a461`, `c0d6f60c`, `0cc229da` and `8893db71` handle retry, busy sheets, stale edits, optional amounts and the first savings account. Undo checks the latest local version before dispatch. The existing store cannot check again atomically against a write already queued. Plan prefill and app-wide cleanup await Hc.
+- **Web evidence** — `277134ce` and `b48de597` address large text and spoken amounts. An offline Chromium harness rendered real components on synthetic local data with stubbed navigation, local fonts and no Home artwork. Widths 320–1440, light and dark, 100% and 200% text, keyboard, retry, undo and a remote change were exercised. Axe reported no violations on seven detail and sheet states at 390 light, 320 dark at 200% and 1440 light. This does not cover the integrated app or a screen reader.
+- **Checkpoint** — At clean `277134ce`, the local swarm check passed with 9,104 tests and two skips. Motion impact required evidence for 46 surfaces and passed. Full joint verification waits for Home.
