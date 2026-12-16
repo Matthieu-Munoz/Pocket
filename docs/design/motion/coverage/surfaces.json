@@ -3434,9 +3434,9 @@
       "controls.button.cancel"
     ],
     "reason": "Use the current object press handling on one accessible target per savings account and pot.",
-    "evidence": "13 Android section tests cover savings, totals and trial states. Pending shared artwork and physical focus.",
+    "evidence": "ComptesSections.test.tsx checks bottom alignment and two lines of space at regular and enlarged font scales. The still level and optional lid are unchanged.",
     "area": "accounts",
-    "digest": "8b748faa2118988455f154aabbfa8c4fa6e53e5c21d5dccc3fb1c6136509a5e1"
+    "digest": "e01a6389339b5db3b2985f739435afd3c02e61c03233d7e9eb782046adede4a4"
   },
   "apps/mobile/src/ui/accounts/ComptesSections.tsx": {
     "decision": "reuse",
@@ -3529,9 +3529,9 @@
       "accounts.detail.open-an-account-savings-pocket-or-loan"
     ],
     "reason": "Extend the shared steps with adjustable actions and direct tracking. Yield vertical gestures and never vibrate while reading.",
-    "evidence": "15 focused reader and pocket tests including the high contrast ring, first and last points and the two readings on a single date. Android navigation unchanged. On-device reading and TalkBack pending.",
+    "evidence": "AccountDayReader.test.tsx confirms the 16 dp end label and clamped tag after observing a three-line axis on the Android 390 dp emulator. Drag, tap, cancel and Back tests passed.",
     "area": "accounts",
-    "digest": "38250a0b29b2bf05d7fdfac56760ab4def262c41284533b0ec3d89559e24ebc7"
+    "digest": "855b8abbc634663214dece3ebfd83def5ad7e1a9e2e1ac7e4a40b47c79014968"
   },
   "apps/mobile/src/ui/accounts/ComptesPocket.tsx": {
     "decision": "reuse",

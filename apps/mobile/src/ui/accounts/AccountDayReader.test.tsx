@@ -318,3 +318,23 @@ it("uses the same column for both readings when the account opens on its last da
   expect(value()).toBe("Lecture 1");
   await root.unmount();
 });
+
+it("keeps the forecast at 16 dp and moves the pill inside a single axis row", async () => {
+  const root = await setup(timeline);
+  const pill = () =>
+    last((p, t) => t === "Text" && p.children === timeline.axis.today);
+  await live(() =>
+    (pill().onLayout as (event: unknown) => void)({
+      nativeEvent: { layout: { width: 90 } },
+    }),
+  );
+  const forecast = last(
+    (p, t) => t === "Text" && flatten(p.style).textAlign === "right",
+  );
+  expect(flatten(forecast.style).fontSize).toBe(16);
+  expect(flatten(pill().style)).toMatchObject({
+    position: "absolute",
+    left: 80,
+  });
+  await root.unmount();
+});

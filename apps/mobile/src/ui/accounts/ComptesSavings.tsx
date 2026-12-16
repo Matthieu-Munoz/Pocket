@@ -115,6 +115,10 @@ function PotGrid({
               style={[
                 styles.label,
                 styles.center,
+                columns > 1 && {
+                  minHeight: 2 * textStyle("bodyMedium").lineHeight * fontScale,
+                  textAlignVertical: "bottom",
+                },
                 { color: pocket.ink },
                 narrow && textStyle("bodyMedium"),
               ]}

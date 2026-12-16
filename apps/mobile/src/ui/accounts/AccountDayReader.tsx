@@ -311,7 +311,7 @@ function Day({ line, readerRef, ...account }: Props & { line: Timeline }) {
   const planned =
     stepPath(points.slice(line.todayIndex)) +
     (line.axis.end ? `H${width}` : "");
-  const label = amountTextStyle("path", "planned");
+  const label = amountTextStyle("body", "planned");
   const axis = line.axis;
   const endText = (
     <Text style={[label, styles.end, { color: pocket.onBrand }]}>
@@ -499,13 +499,13 @@ function Axis({
     { color: pocket.brandPencil },
   ];
   const edge = space[5];
-  const x = Math.max(edge, Math.min(width - edge - pill, todayX - pill / 2));
-  const stack =
-    stacksAt(fontScale) ||
-    (width > 0 &&
-      pill > 0 &&
-      ((axis.start && x < edge + 60 * fontScale) ||
-        (axis.end && x + pill > width - edge - 60 * fontScale)));
+  // Near either end, move the tag just clear of the date. Only stack
+  // when there isn't space for all three labels side by side.
+  const room = 60 * fontScale;
+  const left = edge + (axis.start ? room : 0);
+  const right = width - edge - pill - (axis.end ? room : 0);
+  const x = Math.max(left, Math.min(right, todayX - pill / 2));
+  const stack = stacksAt(fontScale) || (width > 0 && pill > 0 && right < left);
   return (
     <View style={stack ? styles.stack : styles.axis}>
       {axis.start ? <Text style={label}>{axis.start}</Text> : <View />}

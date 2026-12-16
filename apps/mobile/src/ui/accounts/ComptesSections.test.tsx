@@ -188,6 +188,11 @@ it.each([
     tree.commonParent(a, tree.text(`Voyage ${count}`)).style.flexDirection,
   ).not.toBe("row");
   expect(a.props.numberOfLines).toBe(2);
+  if (count > 1)
+    expect(a.style).toMatchObject({
+      minHeight: 40 * scale,
+      textAlignVertical: "bottom",
+    });
 });
 
 it("keeps the empty state attached to the right account and excludes overspent pots from Répartir", () => {
