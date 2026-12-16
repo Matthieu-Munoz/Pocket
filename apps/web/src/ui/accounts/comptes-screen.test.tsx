@@ -28,14 +28,6 @@ function render(selection: Selection = null) {
         <ComptesScreen
           request={read}
           renderPocket={({ view }) => <span>{view.everyday.lead?.name}</span>}
-          renderBar={({ row, open, children }) => (
-            <div>
-              <button type="button" aria-expanded={open}>
-                {row.name}
-              </button>
-              {open ? children : null}
-            </div>
-          )}
           drawPot={(pot) => <div data-pot={pot.id} />}
         />
       </SnackbarProvider>
@@ -67,9 +59,15 @@ it("keeps a default wide detail and orders the pocket, savings, loans and detail
 });
 it("links an old loan address to an expanded bar without replacing the lead detail", () => {
   const html = render({ kind: "loan", id: X.accounts.pretAuto });
-  expect(html).toContain('aria-expanded="true">Prêt auto');
+  expect(html).toMatch(
+    /aria-expanded="true"[^>]+aria-label="Prêt auto, reste 3240 euros/,
+  );
+  expect(html).toContain("obj-bar");
+  expect(html).toContain('data-bar-level=""');
+  expect(html).toContain("mars 2028");
+  expect(html).toContain('class="obj-panel" data-open="true"');
   expect(html).toContain(`/ahead#loan-${X.accounts.pretAuto}`);
-  expect(html).toContain('aria-expanded="false">Prêt étudiant');
+  expect(html).toMatch(/aria-expanded="false"[^>]+aria-label="Prêt étudiant/);
   expect(html).toContain("Corriger le solde");
   expect(html).not.toContain('data-detail="true"');
 });

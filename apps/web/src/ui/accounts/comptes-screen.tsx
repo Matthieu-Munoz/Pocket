@@ -13,6 +13,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { ComptesRequest } from "@/app/(app)/accounts/comptes-request";
 import { apiErrorMessage } from "@/lib/api";
 import { TitleHeader } from "@/ui/bars/month-header";
+import { SpendingBar } from "@/ui/objects/spending-bar";
 import { useDialogGuard } from "@/ui/plan/form-feedback";
 import { useRun } from "@/ui/plan/local-data";
 import { Button } from "@/ui/system/button";
@@ -28,7 +29,7 @@ import { PENDING_ANCHOR } from "./accounts-view";
 import { ComptesDetail } from "./comptes-detail";
 import { useComptesReturn } from "./comptes-return";
 import styles from "./comptes-screen.module.css";
-import { type ComptesBarProps, ComptesSections } from "./comptes-sections";
+import { ComptesSections } from "./comptes-sections";
 import { useRequiredWrite } from "./comptes-write";
 import {
   AccountDialog,
@@ -46,18 +47,12 @@ export type ComptesPocketProps = {
 type Props = {
   request: ComptesRequest;
   renderPocket: (props: ComptesPocketProps) => ReactNode;
-  renderBar: (props: ComptesBarProps) => ReactNode;
   drawPot: (pot: ComptesPot, detail: boolean) => ReactNode;
 };
 
 type Archive = NonNullable<ReturnType<typeof archiveChoice>>;
 
-export function ComptesScreen({
-  request,
-  renderPocket,
-  drawPot,
-  renderBar,
-}: Props) {
+export function ComptesScreen({ request, renderPocket, drawPot }: Props) {
   const { page, loan, detail, missing } = request;
   const { view, bundle } = page;
   const router = useRouter();
@@ -191,7 +186,11 @@ export function ComptesScreen({
             onEditLoan={(id) => edit({ kind: "account", id })}
             onDeleteLoan={(id) => ask("loan", id)}
             drawPot={(p) => drawPot(p, false)}
-            renderBar={renderBar}
+            renderBar={({ row, open, onToggle, children }) => (
+              <SpendingBar bar={row.bar} open={open} onToggle={onToggle}>
+                {children}
+              </SpendingBar>
+            )}
           />
           {view.archives ? (
             <Button

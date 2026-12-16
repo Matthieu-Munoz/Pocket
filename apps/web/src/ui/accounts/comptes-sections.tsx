@@ -378,7 +378,7 @@ export function ComptesSections(props: ComptesSectionsProps) {
       {debts && (
         <section aria-labelledby={title} className={styles.section}>
           <TotalHeading id={title} title={copy.loans} total={debts.total} />
-          <ul className={styles.bars}>
+          <ul className={cx("@container/bars", styles.bars)}>
             {debts.rows.map((row) => (
               <li key={row.id} ref={target === row.id ? linked : undefined}>
                 {renderBar({
@@ -387,6 +387,7 @@ export function ComptesSections(props: ComptesSectionsProps) {
                   onToggle: () => onToggleLoan(row.id),
                   children: (
                     <DebtPanel
+                      key={openLoan === row.id ? "open" : "closed"}
                       row={row}
                       onEditLoan={props.onEditLoan}
                       onDeleteLoan={props.onDeleteLoan}

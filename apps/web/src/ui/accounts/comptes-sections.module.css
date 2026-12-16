@@ -180,6 +180,15 @@
   font-size: 1rem;
 }
 
+.bars
+  button[aria-expanded]:is([data-track], [data-outline])
+  > span:last-child
+  > span
+  + span {
+  color: var(--color-on-surface);
+  line-height: 1.25rem;
+}
+
 .bars {
   display: grid;
   gap: var(--spacing-spending-bar-gap);
@@ -187,7 +196,7 @@
 }
 
 .panel {
-  padding: 0.875rem 0.875rem 1rem 0.75rem;
+  overflow-wrap: anywhere;
 }
 
 .remaining b {

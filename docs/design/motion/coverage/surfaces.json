@@ -3033,9 +3033,9 @@
       "controls.state.layer"
     ],
     "reason": "The controlled loan body uses the approved result and menu. Its actual reveal and tile press belong to Home’s parts.",
-    "evidence": "11 focused web tests cover totals, savings, split payments, loan trials and linked rows. Pending real bar, hover and device checks.",
+    "evidence": "15 web screen and section tests. Hb SpendingBar renders the selected loan open, other loans collapsed, with dates, spoken balance and linked actions. Browser positioning still under review.",
     "area": "accounts",
-    "digest": "a31c895e73e4a1241fb60c3f0b9c08f0f46cd014d40ab9df8f65456b40577983"
+    "digest": "f077c46fecb2f361c8897e25217ef3156664476314818d6a28bc109e937e3c92"
   },
   "apps/web/src/ui/accounts/comptes-sections.tsx": {
     "decision": "reuse",
@@ -3049,9 +3049,9 @@
       "controls.state.layer"
     ],
     "reason": "The controlled loan body uses the approved result and menu. Its actual reveal and tile press belong to Home’s parts.",
-    "evidence": "Comptes sections rendered with single French spoken labels, current account and pot link assertions. WCAG axe on isolated detail pages. Integrated list checks pending Home parts.",
+    "evidence": "15 web screen and section tests. Hb SpendingBar renders the selected loan open, other loans collapsed, with dates, spoken balance and linked actions. Browser positioning still under review.",
     "area": "accounts",
-    "digest": "779fd75bf99d9e141f0e22563304ed02188eae13c4e2fa7bbf8a82ddd03dedbd"
+    "digest": "7f119410d5a2def8c2ee9179b3822cd21cc79197e081001a9a16ad79d05f7261"
   },
   "apps/web/src/ui/accounts/comptes-screen.module.css": {
     "decision": "reuse",
@@ -3083,9 +3083,9 @@
       "controls.button.cancel"
     ],
     "reason": "Keep the header menu, dialogs and existing undo. Select details without moving the default address.",
-    "evidence": "Web tests exercise nested return, history and loan URLs. Offline Chrome layout and stepper checks at 320–1440, app navigation and screen reader pending.",
+    "evidence": "15 web screen and section tests. Hb SpendingBar renders the selected loan open, other loans collapsed, with dates, spoken balance and linked actions. Browser positioning still under review.",
     "area": "accounts",
-    "digest": "a09296425d7546d6c19ef89239e496528aeca4fe5f1d486f3d6601c6b413f45c"
+    "digest": "432c38b8cd9f033831013fb888aff93fd4feb9427102f342d0395af758d10d94"
   },
   "apps/mobile/src/ui/accounts/DatedRows.tsx": {
     "decision": "native",
