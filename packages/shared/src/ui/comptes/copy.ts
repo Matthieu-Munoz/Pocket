@@ -1,3 +1,4 @@
+import { CONFLICT_MESSAGES } from "../../api/errors";
 import { ACCOUNTS_COPY } from "../accounts";
 
 /** Locked labels in 09-content § Comptes. */
@@ -37,7 +38,7 @@ export const COMPTES_COPY = {
   decrease: "Diminuer le montant mensuel",
   increase: "Augmenter le montant mensuel",
   changedLine: "Cette ligne a changé sur un autre appareil",
-  changedRecord: "Impossible d’annuler, les données ont changé.",
+  changedRecord: CONFLICT_MESSAGES.changedRecord,
   monthsAhead: "Les mois à venir",
   goneLine: "Cette ligne n’existe plus",
   gonePot: "Cette poche n’existe plus",

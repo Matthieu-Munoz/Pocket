@@ -170,6 +170,7 @@ export const VALIDATION_MESSAGES = {
 
 /** 409 `conflict` messages (09-content § Errors, the API-only rows). */
 export const CONFLICT_MESSAGES = {
+  changedRecord: "Impossible d’annuler, les données ont changé.",
   groupHasLines: "Ce groupe a encore des lignes",
   potNeedsSavingsAccount: "Une poche doit être dans un compte épargne",
   /** A write that needs the budget months before setup has chosen a start day. */

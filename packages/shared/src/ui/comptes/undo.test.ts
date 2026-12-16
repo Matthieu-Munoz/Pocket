@@ -66,3 +66,25 @@ it("ignores unrelated edits, rejects a newer account or pot and a missing record
     })(store.state),
   ).toBe(copy.changedRecord);
 });
+it("checks again when the local queue reaches Undo", () => {
+  const store = new TestStore(W, W.today);
+  const transactionId = store.ctx.newId();
+  store.ok({
+    type: "transfer.done",
+    id,
+    body: { transactionId, date: W.today },
+  });
+  const undo = { type: "transaction.delete" as const, id: transactionId };
+  const check = accountUndoCheck(store.state, undo, id);
+  const queued = { ...undo, ...check.guard };
+  expect(check(store.state)).toBeNull();
+  store.put("transaction", {
+    ...store.get("transaction", transactionId),
+    description: "modifié",
+  });
+  expect(store.run(queued)).toMatchObject({
+    error: "conflict",
+    message: copy.changedRecord,
+  });
+  expect(store.get("transaction", transactionId)?.description).toBe("modifié");
+});

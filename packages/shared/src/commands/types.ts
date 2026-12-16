@@ -89,6 +89,28 @@ const command = <T extends string, S extends z.ZodRawShape>(
 ) => z.object({ type: z.literal(type), ...shape });
 
 const id = { id: idSchema };
+// Optional preconditions for Undo. These travel with the local command
+// across tabs, never with a stored record or a relay write.
+const reversible = {
+  ...id,
+  ifUnchanged: z
+    .array(
+      z.object({
+        kind: z.enum([
+          "account",
+          "pot",
+          "transaction",
+          "pendingTransfer",
+          "line",
+        ]),
+        id: idSchema,
+        revision: z.string(),
+      }),
+    )
+    .min(1)
+    .max(2)
+    .optional(),
+};
 
 /** Every command, parsed by the store before it runs (a failure is `invalid`). */
 export const commandSchema = z.discriminatedUnion("type", [
@@ -102,14 +124,14 @@ export const commandSchema = z.discriminatedUnion("type", [
   command("account.create", { body: accountCreateSchema }),
   command("account.patch", { ...id, body: accountPatchSchema }),
   command("account.archive", id),
-  command("account.unarchive", id),
+  command("account.unarchive", reversible),
   command("account.correct", { ...id, body: accountCorrectRequestSchema }),
 
   // pots (pots.ts)
   command("pot.create", { body: potCreateSchema }),
   command("pot.patch", { ...id, body: potPatchSchema }),
   command("pot.archive", id),
-  command("pot.unarchive", id),
+  command("pot.unarchive", reversible),
 
   // groups (groups.ts)
   command("group.create", { body: groupCreateSchema }),
@@ -120,7 +142,7 @@ export const commandSchema = z.discriminatedUnion("type", [
 
   // lines and month overrides (lines.ts, overrides.ts, instalment.ts, set-aside.ts)
   command("line.create", { body: lineCreateSchema }),
-  command("line.patch", { ...id, body: linePatchSchema }),
+  command("line.patch", { ...reversible, body: linePatchSchema }),
   command("line.delete", id),
   command("line.archive", id),
   command("line.unarchive", id),
@@ -135,7 +157,7 @@ export const commandSchema = z.discriminatedUnion("type", [
 
   // transactions (transactions.ts), due items (due.ts), move money (move.ts)
   command("transaction.upsert", { ...id, body: transactionUpsertSchema }),
-  command("transaction.delete", id),
+  command("transaction.delete", reversible),
   command("transaction.restore", id),
   command("due.validate", { body: dueValidateRequestSchema }),
   command("due.skip", { body: dueSkipRequestSchema }),
@@ -145,7 +167,7 @@ export const commandSchema = z.discriminatedUnion("type", [
   command("transfer.done", { ...id, body: pendingTransferDoneSchema }),
   command("transfer.update", { ...id, body: pendingTransferPatchSchema }),
   command("transfer.delete", id),
-  command("transfer.restore", id),
+  command("transfer.restore", reversible),
 
   // close (close.ts)
   command("month.close", { month: monthKeySchema, body: closeRequestSchema }),
@@ -162,7 +184,10 @@ export const commandSchema = z.discriminatedUnion("type", [
   }),
 
   /** The star: the account's page on Home (accounts.ts). */
-  command("account.star", { ...id, body: z.object({ starred: z.boolean() }) }),
+  command("account.star", {
+    ...reversible,
+    body: z.object({ starred: z.boolean() }),
+  }),
 
   // newer than the web services too (first-month.ts)
   /** _Commencer_, at the end of setup; _Repartir d’aujourd’hui_, in the first month. */

@@ -1,8 +1,9 @@
 import type { Id } from "../../domain/primitives";
-import type { LocalState, RecordKind } from "../../local/types";
+import type { LocalState } from "../../local/types";
 import { COMPTES_COPY as copy } from "./copy";
 
 const kindOf = {
+  "line.patch": "line",
   "transaction.delete": "transaction",
   "transfer.restore": "pendingTransfer",
   "account.star": "account",
@@ -18,10 +19,10 @@ export function accountUndoCheck(
   undo: { type: keyof typeof kindOf; id: Id },
   pendingId?: Id,
 ) {
-  const watch = (kind: RecordKind, id: Id) => ({
+  const watch = (kind: (typeof kindOf)[keyof typeof kindOf], id: Id) => ({
     kind,
     id,
-    revision: state.record(kind, id)?.hlc,
+    revision: state.record(kind, id)?.hlc ?? "",
   });
   const targets = [watch(kindOf[undo.type], undo.id)];
   if (undo.type === "transfer.restore") {
@@ -30,7 +31,7 @@ export function accountUndoCheck(
     if (source) targets.push(watch("transaction", source));
   }
   if (pendingId) targets.push(watch("pendingTransfer", pendingId));
-  return (latest: LocalState) => {
+  const check = (latest: LocalState) => {
     if (
       pendingId &&
       latest.get("pendingTransfer", pendingId)?.transferTransactionId !==
@@ -44,4 +45,5 @@ export function accountUndoCheck(
       ? null
       : copy.changedRecord;
   };
+  return Object.assign(check, { guard: { ifUnchanged: targets } });
 }

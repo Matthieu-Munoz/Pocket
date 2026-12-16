@@ -2,7 +2,7 @@
 // type. Pure: what it returns is the records to write; the store stamps,
 // seals and persists them. Every command's rule is registered here, so the
 // lanes only fill their files.
-import { ERROR_MESSAGES } from "../api/errors";
+import { CONFLICT_MESSAGES, ERROR_MESSAGES } from "../api/errors";
 import type { LocalState } from "../local/types";
 import { accountMonthCommands } from "./account-month";
 import { accountCommands } from "./accounts";
@@ -81,6 +81,15 @@ export function runCommand<T extends CommandType>(
       message: parsed.error.issues[0]?.message ?? ERROR_MESSAGES.invalid,
     };
   }
+  // Check under the same queue as the write. A prior queued edit may have
+  // landed since the snackbar checked its snapshot.
+  if (
+    "ifUnchanged" in parsed.data &&
+    parsed.data.ifUnchanged?.some(
+      ({ kind, id, revision }) => state.record(kind, id)?.hlc !== revision,
+    )
+  )
+    return { error: "conflict", message: CONFLICT_MESSAGES.changedRecord };
   // The parsed type is T: the schema keeps the discriminant as given.
   const handler = COMMAND_HANDLERS[
     parsed.data.type
