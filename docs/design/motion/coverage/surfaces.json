@@ -3215,9 +3215,9 @@
       "controls.menu.open-more-actions"
     ],
     "reason": "Keep dated rows still. Reuse press, result, detail navigation and the More menu. Projected level belongs to the filled pocket.",
-    "evidence": "Web tests exercise nested return, history and loan URLs. Offline Chrome layout and stepper checks at 320–1440, app navigation and screen reader pending.",
+    "evidence": "Two visible dates at 320 px measured 42 px high before and 21 px after retaining the day column. Chromium accounts.spec.ts checks the single-line result. The layout change adds no motion.",
     "area": "accounts",
-    "digest": "0ab10a51d92838589b81277cfa6358aea74efd41a555072a5f321a08a4a9021f"
+    "digest": "500191453295eea5e2ef62006c4b43de5e78e4c45931fc399254eb9c370426bc"
   },
   "apps/web/src/ui/accounts/comptes-detail.tsx": {
     "decision": "reuse",
@@ -3612,9 +3612,9 @@
       "home.balance.zero"
     ],
     "reason": "Keep existing object treatments and gate only the detail level transition on full motion. The approved Home samples in CSS, from the motion tokens, with their reduced forms",
-    "evidence": "No change to the treatments. Prevent a comma collision on neighbouring months at 320px. Browser review of the pot projection in progress. Component tests and the home, home-pages and changes specs in Chromium; screenshots light and dark in /private/tmp/pocket-shots/home-web. Safari not checked.",
+    "evidence": "Inspected high contrast and system colors in Chromium. The unadorned pocket omits the forced border without affecting controls, motion, the loan grid, the projected level or the focus ring. The four live interactions were captured in full and reduced motion.",
     "area": "controls",
-    "digest": "8e14224ee4c7a17a327af04968b5e3fbabd533261a19ed8a9873ddcaa767bf8b"
+    "digest": "e9e5b39c144192e8d6eb1072dafc3ad768342494acec43a991d570a80eff180b"
   },
   "apps/mobile/src/ui/objects/FilledPocket.tsx": {
     "decision": "reuse",

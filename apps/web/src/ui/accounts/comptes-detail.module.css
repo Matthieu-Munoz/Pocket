@@ -201,7 +201,8 @@ a.row {
 }
 @container (max-width: 20rem) {
   .row {
-    grid-template-columns: 4.375rem minmax(0, 1fr) auto;
+    /* Keep the day column wide enough for aujourd’hui. */
+    column-gap: 0.3125rem;
   }
   .pot {
     grid-template-columns: min(42%, 7.375rem) minmax(0, 1fr);

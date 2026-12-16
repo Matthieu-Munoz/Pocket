@@ -806,7 +806,7 @@
   }
 
   @media (forced-colors: active) {
-    .obj-front,
+    /* Keep the pocket’s bottom arc bare, including in system colours. */
     .obj-slip,
     .obj-slip-behind,
     .obj-bar,

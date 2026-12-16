@@ -880,3 +880,42 @@ test("a debit due today puts the account below zero and proposes a transfer", as
   await expect(dialog).toContainText("21,25 €");
   await expectAccessible(page, "Comptes, debit due today");
 });
+
+test("dates fit on one line at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto(`/accounts/${exampleIds.accounts.compteCourant}`);
+  const dates = section(page, "Compte courant").getByText("aujourd’hui", {
+    exact: true,
+  });
+  await expect(dates).toHaveCount(2);
+  await page.evaluate(() => document.fonts.ready);
+  expect(
+    await dates.evaluateAll((nodes) =>
+      nodes.every(
+        (node) =>
+          node.getBoundingClientRect().height <=
+          parseFloat(getComputedStyle(node).lineHeight) + 1,
+      ),
+    ),
+  ).toBe(true);
+});
+
+test("forced colors keep the pocket arc bare and the day reader visible", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/accounts");
+  const reader = main(page).getByRole("slider", {
+    name: "Compte courant, jour par jour",
+  });
+  await reader.press("ArrowRight");
+  await expect(reader).toBeFocused();
+  await expect(reader).toHaveAttribute(
+    "aria-valuetext",
+    /^Prévu au 10 déc\., 1414 euros 35/,
+  );
+  await expect(main(page).locator(".obj-front")).toHaveCSS(
+    "border-bottom-width",
+    "0px",
+  );
+});

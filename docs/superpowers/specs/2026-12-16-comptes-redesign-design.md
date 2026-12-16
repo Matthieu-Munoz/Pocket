@@ -176,7 +176,7 @@ Approved by the owner on 16 December 2026: "Update motions etc. The goal of the 
 
 Opening an account or a pot stays as approved. The owner separately approved Home’s seven motions on 16 December 2026 (`1fe1c1bd`). Home builds the shared slip and opening bar once. Comptes adds the blue-pocket rendering to Home’s card path and opts into the still yellow lid on a reached pot. Home leaves it off.
 
-Retired with what they moved: `accounts.star.toggle`, `accounts.tooltip.inspect-the-main-account-star`, `accounts.snack.press-the-main-account-star`, `accounts.swipe.swipe-a-pending-transfer-to-ignore-it`, `accounts.bar.review-a-pockets-savings-target`, `accounts.detail.changer-lepargne-or-modifier-la-mensualite` (its loan half lives in the menu). They stay approved until the screens that replace them are merged, since today's code still uses them.
+Retired with what they moved: `accounts.star.toggle`, `accounts.tooltip.inspect-the-main-account-star`, `accounts.snack.press-the-main-account-star`, `accounts.swipe.swipe-a-pending-transfer-to-ignore-it`, `accounts.bar.review-a-pockets-savings-target`, `accounts.detail.changer-lepargne-or-modifier-la-mensualite` (its loan half lives in the menu). The old screens and these six entries were removed together in `f82985f9` after both replacements landed.
 
 ## Where the build will differ from the prototype
 
