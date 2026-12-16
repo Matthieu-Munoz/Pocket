@@ -324,6 +324,29 @@
   --press-base: var(--color-press-base-key);
 }
 
+/* Only when the live count rises from zero after the store opens. */
+.badge-arriving {
+  animation: pocket-badge-in var(--duration-effects-default)
+    var(--easing-effects-default);
+}
+@keyframes pocket-badge-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .badge-arriving {
+    animation: pocket-badge-in var(--duration-spatial-fast)
+      var(--easing-spatial-fast);
+  }
+  @keyframes pocket-badge-in {
+    from {
+      opacity: 0;
+      scale: 0.75;
+    }
+  }
+}
+
 /* Down and back up with the fast spatial spring, standard scheme (no overshoot). */
 @utility press-animate {
   @media (prefers-reduced-motion: no-preference) {

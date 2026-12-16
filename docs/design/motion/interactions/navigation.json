@@ -206,7 +206,7 @@
       "web": "partial",
       "android": "partial"
     },
-    "gap": "Verify the first post-load badge and rapid count changes in a live session."
+    "gap": "Web Undo covers the first restored badge. Check rapid count bursts, large text and physical Android arrival."
   },
   {
     "id": "navigation.detail.reselect-a-tab-from-an-open-detail",

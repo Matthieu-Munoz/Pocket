@@ -379,10 +379,26 @@ test("Ignorer the 180 € repay, then Annuler restores it (round 2, item 9)", as
   await expectAccessible(page, "Comptes, ignored");
   await shoot(page, "pending-ignored");
 
+  // A loaded empty list gaining its first badge should enter even when
+  // the screenshot helper leaves the browser in reduced motion.
+  await page.evaluate(() => {
+    document.addEventListener("animationstart", (event) => {
+      if (
+        event.animationName === "pocket-badge-in" &&
+        event.target instanceof HTMLElement
+      )
+        event.target.dataset.entered = "true";
+    });
+  });
+
   await snackbar(page).getByRole("button", { name: "Annuler" }).click();
   await expect(pendingRow(page, "180 €")).toBeVisible();
   await expect(potRow(page, "Voyage")).toContainText("180 € à reprendre");
   await expect(comptesLink(page, 1)).toBeVisible();
+  await expect(page.locator("[data-badge]:visible").first()).toHaveAttribute(
+    "data-entered",
+    "true",
+  );
   // Restored exactly as it was before Ignorer.
   expect(repay(await relayState(page))).toEqual(start);
   await expectAccessible(page, "Comptes, ignore undone");

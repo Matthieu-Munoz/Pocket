@@ -1519,11 +1519,11 @@
   },
   "apps/web/src/app/globals.css": {
     "decision": "extend",
-    "ids": ["home.balance.local", "home.balance.zero"],
-    "reason": "Keep only committed figures selectable. Retarget running columns by place. End motion when hidden or reduced. Include stagger in the shared ceiling.",
-    "evidence": "19 token, 29 web and 57 Android unit tests passed. Playwright checked own, remote, reduced, interrupted and unchanged forecast paths (3 passed).",
-    "area": "home",
-    "digest": "ba33047a34ecaf98ed7dfef6132d98dbbb5db6cbc531a5483d7581550c27c1a9",
+    "ids": ["navigation.badge.receive-a-pending-transfer-count"],
+    "reason": "Enter only on empty to positive after hydration. The shared CSS spring owns scale and fades in place under reduced motion. Clean up when the count changes.",
+    "evidence": "Production Activity exceeded the 437 kB limit by 32 bytes. Moving entry to CSS restored compliance. All eight first-load tests, badge restore and failed offline resend passed.",
+    "area": "navigation",
+    "digest": "c8968eafb11738a23aa3b5ba66cf08eed396db9a4413974de3ef15325b507b4f",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -1950,10 +1950,10 @@
   "apps/web/src/ui/bars/pending-badge.tsx": {
     "decision": "extend",
     "ids": ["navigation.badge.receive-a-pending-transfer-count"],
-    "reason": "Enter only on loaded empty to positive. Leave initial hydration quiet. Changing counts still reuse the bounded opacity treatment.",
-    "evidence": "Inspect first arrival and reversal in all three web navigation layouts. Integration checks pending.",
+    "reason": "Enter only on empty to positive after hydration. The shared CSS spring owns scale and fades in place under reduced motion. Clean up when the count changes.",
+    "evidence": "Production Activity exceeded the 437 kB limit by 32 bytes. Moving entry to CSS restored compliance. All eight first-load tests, badge restore and failed offline resend passed.",
     "area": "navigation",
-    "digest": "0427cfe0a9da8f6aa8854981d9e15b5f678fcf9d0004a4452995c34614d5609d"
+    "digest": "1622d196108296a4d0a6e20e863533acd3491bf8e3cb95b06d85ef8ce732d9e1"
   },
   "apps/web/src/ui/bars/scroll-flags.tsx": {
     "decision": "extend",

@@ -726,7 +726,7 @@ Bring the first badge in from its center. Cross-fade later count changes without
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [bars.spec.ts](<../../../apps/web/e2e/bars.spec.ts>) · [Dock.test.tsx](<../../../apps/mobile/src/ui/bars/Dock.test.tsx>)
-- Gap — Verify the first post-load badge and rapid count changes in a live session.
+- Gap — Web Undo covers the first restored badge. Check rapid count bursts, large text and physical Android arrival.
 
 <a id="interaction-home.badge.open-pending-transfers"></a>
 

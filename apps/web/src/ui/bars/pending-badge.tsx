@@ -7,7 +7,6 @@ import {
   listPendingTransfersOf,
   type PendingTransfer,
 } from "@pocket/shared";
-import { motion } from "@pocket/tokens";
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { cx } from "@/ui/system/cx";
 import { useValueFade } from "../system/use-value-motion";
@@ -65,29 +64,10 @@ export function usePendingBadge(): ComptesBadge | null {
     const enter = previous.current === 0 && !!count;
     previous.current = count;
     if (!enter) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const nodes = document.querySelectorAll<HTMLElement>("[data-badge]");
-    const animations = Array.from(nodes, (node) => {
-      const { duration, easing } = reduced.matches
-        ? motion.web.effectsDefault
-        : motion.web.spatialFast;
-      return node.animate(
-        reduced.matches
-          ? [{ opacity: 0 }, { opacity: 1 }]
-          : [
-              { opacity: 0, scale: 0.75 },
-              { opacity: 1, scale: 1 },
-            ],
-        { duration, easing },
-      );
-    });
-    const cancel = () => {
-      for (const animation of animations) animation.cancel();
-    };
-    reduced.addEventListener("change", cancel);
+    const nodes = document.querySelectorAll("[data-badge]");
+    for (const node of nodes) node.classList.add("badge-arriving");
     return () => {
-      reduced.removeEventListener("change", cancel);
-      cancel();
+      for (const node of nodes) node.classList.remove("badge-arriving");
     };
   }, [count]);
   if (list === null) return null;

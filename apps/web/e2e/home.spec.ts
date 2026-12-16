@@ -1592,3 +1592,51 @@ test("Quick Add updates available funds without rolling an unchanged forecast, t
   await expect(page.locator("[data-motion]")).toHaveCount(0);
   expect((await played()).rolled).toBe(0);
 });
+
+test("an offline expense survives a failed send and reconnect without a second reward", async ({
+  page,
+  account,
+  context,
+}) => {
+  await page.goto("/");
+  await expectAvailable(page, "785,65 €");
+  const played = await watchHero(page);
+  await page
+    .getByRole("link", { name: "Ajouter une dépense" })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await expect(page.getByRole("textbox", { name: /^Montant/ })).toBeFocused();
+  await context.setOffline(true);
+  await page.keyboard.type("4,44");
+  await page.getByRole("option", { name: /^Sans nom, hors plan/ }).click();
+  await expect(
+    page.getByText("Enregistrée dans ce navigateur. Envoi dès que possible."),
+  ).toBeVisible();
+  await expectAvailable(page, "781,21 €");
+  await expect(homeForecast(page)).toContainText("503,41 €");
+  await expect.poll(async () => (await played()).rolled).toBeGreaterThan(0);
+  await expect(page.locator("[data-motion]")).toHaveCount(0);
+  const rolls = (await played()).rolled;
+  const copies = async () =>
+    (await relayState(account.pocketId))
+      .all("transaction")
+      .filter((t) => t.amount === 444 && t.deletedAt === null).length;
+  expect(await copies()).toBe(0);
+  let failures = 0;
+  const endpoint = "**/api/sync/changes*";
+  await page.route(endpoint, (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    failures++;
+    return route.fulfill({ status: 503, body: "" });
+  });
+  await context.setOffline(false);
+  await expect.poll(() => failures).toBeGreaterThan(0);
+  expect(await copies()).toBe(0);
+  await expectAvailable(page, "781,21 €");
+  await page.unroute(endpoint);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect.poll(copies, { timeout: 15000 }).toBe(1);
+  await expect(homeForecast(page)).toContainText("503,41 €");
+  expect((await played()).rolled).toBe(rolls);
+});
