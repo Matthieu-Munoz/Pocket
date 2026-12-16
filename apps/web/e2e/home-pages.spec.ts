@@ -13,6 +13,24 @@ async function shoot(page: Page, name: string) {
   if (dir) await page.screenshot({ path: `${dir}/${name}.png` });
 }
 
+/**
+ * The pager rests on this page, the only one that can be reached. Not
+ * `toBeInViewport`: on a slow load Playwright scrolls the window to click a
+ * dot, and the card's title can end above the screen.
+ */
+async function expectPage(page: Page, index: number) {
+  await expect
+    .poll(() =>
+      page.getByTestId("home-pages").evaluate((box) => ({
+        at: box.scrollLeft / box.clientWidth,
+        reached: [...box.children].flatMap((el, i) =>
+          el.hasAttribute("inert") ? [] : [i],
+        ),
+      })),
+    )
+    .toEqual({ at: index, reached: [index] });
+}
+
 test("opens on the main account, the recap holds today's card", async ({
   page,
 }) => {
@@ -41,7 +59,8 @@ test("opens on the main account, the recap holds today's card", async ({
   await page.getByRole("button", { name: "Récap, page 2 sur 2" }).click();
   await expect(
     page.getByRole("button", { name: /^Reste à dépenser : 785 euros 65/ }),
-  ).toBeInViewport();
+  ).toBeVisible();
+  await expectPage(page, 1);
   const cash = page.getByRole("link", { name: "Espèces, reste 40 euros." });
   await expect(cash).toBeVisible();
   await expectAccessible(page, "home");
@@ -79,9 +98,10 @@ test("a star adds the account's page, and takes it away", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Récap, page 3 sur 3" }),
   ).toBeVisible();
+  await expectPage(page, 1);
   await expect(
     page.getByRole("heading", { name: "Livret A", level: 2 }),
-  ).toBeInViewport();
+  ).toBeVisible();
 
   await page.goto("/accounts");
   await star.click();
