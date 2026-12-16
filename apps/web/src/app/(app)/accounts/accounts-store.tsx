@@ -1,40 +1,48 @@
 "use client";
-
-import { notFound } from "next/navigation";
-import { useRef } from "react";
-import { AccountsScreen } from "@/ui/accounts/accounts-screen";
+import type { ComptesPot } from "@pocket/shared";
+import { useSearchParams } from "next/navigation";
 import type { Selection } from "@/ui/accounts/accounts-view";
+import { requestedPending } from "@/ui/accounts/comptes-links";
+import { ComptesPocket } from "@/ui/accounts/comptes-pocket";
+import { ComptesScreen } from "@/ui/accounts/comptes-screen";
+import { PocketDrawing } from "@/ui/objects/filled-pocket";
 import { useLoadedBundle, useLocalToday } from "@/ui/plan/local-data";
-import { accountsScreenData } from "./accounts-data";
 import { AccountsSkeleton } from "./accounts-skeleton";
+import { readComptes } from "./comptes-request";
 
-/**
- * Comptes from the local store: the skeleton until it can be read. A detail
- * whose subject isn't there goes to the not-found page; one archived or deleted while shown
- * (its screen is moving back to the list) shows the list meanwhile.
- */
+function drawPot(pot: ComptesPot, detail: boolean) {
+  return (
+    <PocketDrawing
+      pot={
+        detail
+          ? { ...pot.tile, laterLevel: pot.laterLevel ?? undefined }
+          : pot.tile
+      }
+      size={detail ? "detail" : "tile"}
+      lid={pot.reached}
+    />
+  );
+}
+
+/** One store snapshot drives the list and the detail at every width. */
 export function AccountsFromStore({ selection }: { selection: Selection }) {
   const today = useLocalToday();
   const kind = selection?.kind;
   const id = selection?.id;
-  const read = useLoadedBundle(
+  const search = useSearchParams();
+  const pending = search ? requestedPending(search) : undefined;
+  const request = useLoadedBundle(
     (state) =>
-      accountsScreenData(state, {
-        today,
-        selection: kind && id ? { kind, id } : null,
-      }),
-    [today, kind, id],
+      readComptes(state, today, kind && id ? { kind, id } : null, pending),
+    [today, kind, id, pending],
   );
-  const seen = useRef<string | null>(null);
-  if (!read) return <AccountsSkeleton />;
-  const key = kind && id ? `${kind}:${id}` : null;
-  if (read.exists) seen.current = key;
-  else if (seen.current !== key) notFound();
-  return (
-    <AccountsScreen
-      data={read.data}
-      selection={read.exists ? selection : null}
-      history={read.history}
+  return request ? (
+    <ComptesScreen
+      request={request}
+      renderPocket={(p) => <ComptesPocket {...p} />}
+      drawPot={drawPot}
     />
+  ) : (
+    <AccountsSkeleton />
   );
 }

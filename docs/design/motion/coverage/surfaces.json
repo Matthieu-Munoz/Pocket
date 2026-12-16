@@ -1440,9 +1440,18 @@
     "baseline": true
   },
   "apps/web/src/app/(app)/accounts/accounts-route.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "accounts.line.read-a-day",
+      "accounts.loan.open-in-place",
+      "accounts.ink.cest-fait",
+      "accounts.pot.change-the-monthly-amount"
+    ],
+    "reason": "Use approved list and detail controls, a still loading shell and native routes.",
+    "evidence": "220 web tests, 12 signed-in Chromium scenarios including the Voyage estimate, reached goal and Undo. Shared artwork and reduced-motion CSS checked. Timed reversal, Safari and physical phone pending.",
     "area": "accounts",
-    "digest": "c5a89ed9810bd818b057df5d0d7dec88d3d858dafecf40802e2d21daf071d63b",
-    "baseline": true
+    "digest": "6a0c9de08ce8bcce609d6a404a33e9faac70313eda25f47ae02cb8658854093f"
   },
   "apps/web/src/app/(app)/accounts/accounts-skeleton.tsx": {
     "decision": "reuse",
@@ -1453,9 +1462,18 @@
     "digest": "71286b3cce40881fe6bb154f7041e161c9ace5e6a9c6812e77ccb9f7e37ea35f"
   },
   "apps/web/src/app/(app)/accounts/accounts-store.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "accounts.detail.open-an-account-savings-pocket-or-loan",
+      "accounts.line.read-a-day",
+      "accounts.loan.open-in-place",
+      "accounts.ink.cest-fait",
+      "accounts.pot.change-the-monthly-amount"
+    ],
+    "reason": "Use approved list and detail controls, a still loading shell and native routes.",
+    "evidence": "220 web tests, 12 signed-in Chromium scenarios including the Voyage estimate, reached goal and Undo. Shared artwork and reduced-motion CSS checked. Timed reversal, Safari and physical phone pending.",
     "area": "accounts",
-    "digest": "39ed8096a2eaea6461e7351d00fe3fbe98b02ab6f7c514d6d1a45bc603458ce8",
-    "baseline": true
+    "digest": "5f6f532cbf221efb2be53fb7299d540d185cdd550015fe950c3627ee30130274"
   },
   "apps/web/src/app/(app)/accounts/loans/[id]/page.tsx": {
     "area": "accounts",
@@ -3076,9 +3094,9 @@
       "controls.state.layer"
     ],
     "reason": "The controlled loan body uses the approved result and menu. Its actual reveal and tile press belong to Home’s parts.",
-    "evidence": "15 web screen and section tests. Hb SpendingBar renders the selected loan open, other loans collapsed, with dates, spoken balance and linked actions. Browser positioning still under review.",
+    "evidence": "220 web tests, 12 signed-in Chromium scenarios including the Voyage estimate, reached goal and Undo. Shared artwork and reduced-motion CSS checked. Timed reversal, Safari and physical phone pending.",
     "area": "accounts",
-    "digest": "7f119410d5a2def8c2ee9179b3822cd21cc79197e081001a9a16ad79d05f7261"
+    "digest": "fb657aefb9aafd22e4ad54be2d48e1f98655953ed3699314d4b92cb4c0e31589"
   },
   "apps/web/src/ui/accounts/comptes-screen.module.css": {
     "decision": "reuse",
@@ -3349,5 +3367,27 @@
     "evidence": "88 correction, detail and shared digit tests. Android 17 emulator verified the earlier release plus amount and result spacing fixes, 320/360/390 dp at 100% and 200%, and four rapid eight-tap entries after clearing. Device roll and TalkBack pending.",
     "area": "accounts",
     "digest": "2897fd3dd9a43f9c50b37edfb26e5d70410ccb1e433b5cac93f535448c0212d3"
+  },
+  "apps/web/src/ui/objects/filled-pocket.tsx": {
+    "decision": "reuse",
+    "ids": ["home.objects.press", "accounts.pot.change-the-monthly-amount"],
+    "reason": "Use the shared pocket drawing for Home and Comptes. The yellow lid is static and opt-in. Only a higher projected level shows.",
+    "evidence": "220 web tests, 12 signed-in Chromium scenarios including the Voyage estimate, reached goal and Undo. Shared artwork and reduced-motion CSS checked. Timed reversal, Safari and physical phone pending.",
+    "area": "controls",
+    "digest": "e8cce2c98b98797f63c98c4718bb2b24963935c391d11ed73aa098c9cff73602"
+  },
+  "apps/web/src/ui/objects/objects.css": {
+    "decision": "reuse",
+    "ids": [
+      "home.objects.press",
+      "home.lines.open",
+      "home.slips.put-away",
+      "home.slips.bring-forward",
+      "accounts.pot.change-the-monthly-amount"
+    ],
+    "reason": "Keep existing object treatments and gate only the detail level transition on full motion.",
+    "evidence": "220 web tests, 12 signed-in Chromium scenarios including the Voyage estimate, reached goal and Undo. Shared artwork and reduced-motion CSS checked. Timed reversal, Safari and physical phone pending.",
+    "area": "controls",
+    "digest": "d805e2e1a7dfe7acb6b9b693d5059ba0e9e37c583564b5bec41438fef9bce6d9"
   }
 }

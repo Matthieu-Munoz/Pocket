@@ -17,6 +17,7 @@ import {
   PaymentSheet,
   Pocket,
   PocketAccountRows,
+  PocketDrawing,
   PurchaseSheet,
   RestSheet,
   SlipStack,
@@ -266,4 +267,25 @@ describe("the sheets' insides", () => {
     expect(out.match(/disabled=""/g)).toHaveLength(2);
     expect(out.match(/role="radio"/g)).toHaveLength(3);
   });
+});
+it("shares pot artwork without putting another control inside the tile", () => {
+  const [pot] = pots.pots;
+  if (!pot) throw Error("no pot");
+  const trial = { ...pot, level: 0.5, laterLevel: 0.8 };
+  const tile = html(<PocketDrawing pot={trial} size="tile" />);
+  expect(tile).toContain('data-pot-size="tile"');
+  expect(tile).not.toMatch(/<button|<a |obj-pot-(later|lid)/);
+  const page = html(<PocketDrawing pot={trial} size="detail" />);
+  expect(page).toContain('data-pot-size="detail"');
+  expect(page).toMatch(/obj-pot-later" style="block-size:80%/);
+  expect(page).toMatch(/obj-pot-level" style="block-size:50%/);
+  expect(
+    html(<PocketDrawing pot={{ ...trial, laterLevel: 0.4 }} size="detail" />),
+  ).not.toContain("block-size:40%");
+  expect(
+    html(<PocketDrawing pot={{ ...pot, level: 1 }} size="tile" />),
+  ).not.toContain("obj-pot-lid");
+  expect(
+    html(<PocketDrawing pot={{ ...pot, level: 1 }} size="tile" lid />),
+  ).toContain("obj-pot-lid");
 });

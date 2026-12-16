@@ -485,14 +485,40 @@
     position: absolute;
     z-index: -2;
     inset: auto 0 0;
-    border-block-start: 2px dashed var(--accent);
-    background-color: color-mix(in srgb, var(--fill) 45%, transparent);
+    background-color: color-mix(in srgb, var(--fill) 45%, var(--box));
   }
-
+  .obj-pot[data-pot-size="tile"],
+  .obj-pot[data-pot-size="detail"] {
+    inline-size: 100%;
+    block-size: min(84px, 5.25rem);
+    border-radius: 12px 12px 50% 50% / 12px 12px 30px 30px;
+  }
+  .obj-pot[data-pot-size="detail"] {
+    block-size: min(116px, var(--spacing-pot-page));
+    border-radius: 16px 16px 50% 50% / 16px 16px 40px 40px;
+  }
+  .obj-pot[data-pot-size="tile"] > .icon,
+  .obj-pot[data-pot-size="detail"] > .icon {
+    position: absolute;
+    bottom: 4px;
+    z-index: 1;
+  }
+  .obj-pot[data-pot-size="detail"] > .icon {
+    bottom: 9px;
+  }
+  .obj-pot[data-lid] {
+    overflow: visible;
+  }
+  .obj-pot[data-lid] > .obj-pot-level,
+  .obj-pot[data-lid] > .obj-pot-later {
+    border-radius: inherit;
+  }
   .obj-pot-lid {
     position: absolute;
-    inset: 0 0 auto;
-    block-size: 0.5rem;
+    inset: -9px 4% auto;
+    block-size: min(7px, var(--spacing-pot-lid));
+    border-radius: var(--radius-full);
+    transform: rotate(-2deg);
     background-color: var(--color-hero-swipe);
   }
 
@@ -651,6 +677,12 @@
       translate: 0 0;
     }
 
+    /* accounts.pot.change-the-monthly-amount. Retarget from the current fill. */
+    .obj-pot[data-pot-size="detail"] > .obj-pot-later {
+      transition: block-size var(--duration-pot-projection)
+        var(--easing-effects-default-fallback);
+    }
+
     /* home.lines.open: the height, then the words. */
     .obj-panel {
       transition:
@@ -745,6 +777,9 @@
 
   /* ---- High contrast (02-color § Object colors) ---- */
   @media (prefers-contrast: more) {
+    .obj-pot-later {
+      box-shadow: inset 0 1.5px var(--color-on-surface);
+    }
     .obj-front[data-look="past"],
     .obj-slip-behind,
     .obj-path,
@@ -784,6 +819,7 @@
 
     .obj-level,
     .obj-pot-level,
+    .obj-pot-later,
     .obj-stroke {
       forced-color-adjust: none;
     }

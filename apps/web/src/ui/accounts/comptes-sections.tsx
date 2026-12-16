@@ -182,7 +182,7 @@ function SavingsSection({
                       ? "page"
                       : undefined
                   }
-                  className={cx(styles.pot, "state-layer")}
+                  className={cx(styles.pot, "obj-object active:brightness-95")}
                 >
                   <span className="sr-only">{pot.spoken}</span>
                   <span className={styles.graphic} aria-hidden>
