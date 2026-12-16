@@ -5,6 +5,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { device, render } from "@/test/native-host";
 
+const interpolate = vi.hoisted(() =>
+  vi.fn((t: number, _: number[], colors: string[]) => colors[t]),
+);
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
 );
@@ -13,7 +16,8 @@ vi.mock("react-native-reanimated", async () => {
   return {
     default: { View, Text },
     ReduceMotion: { Never: "never" },
-    useAnimatedStyle: () => ({}),
+    interpolateColor: interpolate,
+    useAnimatedStyle: (read: () => unknown) => read(),
     useSharedValue: (value: unknown) => ({ value }),
     withSpring: (value: unknown) => value,
   };
@@ -56,5 +60,17 @@ describe.each([1, 2])("A switch row at font scale %s", (fontScale) => {
       (n) => n.parent === row.id && n.id !== text.id,
     );
     expect(track?.style.flexShrink).toBe(0);
+    // Only the animated track owns the colours. A static View flashes the
+    // target colour before the thumb has moved.
+    expect(interpolate).toHaveBeenCalledWith(
+      0,
+      [0, 1],
+      [track?.style.backgroundColor, expect.any(String)],
+    );
+    expect(interpolate).toHaveBeenCalledWith(
+      0,
+      [0, 1],
+      [track?.style.borderColor, expect.any(String)],
+    );
   });
 });

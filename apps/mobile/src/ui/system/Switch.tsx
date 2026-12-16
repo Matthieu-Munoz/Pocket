@@ -8,6 +8,7 @@ import { corner, motion, size, space } from "@pocket/tokens";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
+  interpolateColor,
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
@@ -68,6 +69,23 @@ export function Switch({
   }, [icon.opacity, iconOpacity]);
   const iconStyle = useAnimatedStyle(() => ({ opacity: iconOpacity.value }));
 
+  // One colour clock keeps the border, track and thumb in phase even
+  // if the toggle is reversed before the size spring settles.
+  const off = switchLook(false, disabled, theme);
+  const on = switchLook(true, disabled, theme);
+  const trackStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
+      iconOpacity.value,
+      [0, 1],
+      [off.track, on.track],
+    ),
+    borderColor: interpolateColor(
+      iconOpacity.value,
+      [0, 1],
+      [off.trackBorder ?? off.track, on.trackBorder ?? on.track],
+    ),
+  }));
+
   const left = useSharedValue(thumb.left);
   const top = useSharedValue(thumb.top);
   const box = useSharedValue(thumb.size);
@@ -78,6 +96,11 @@ export function Switch({
     box.value = go(thumb.size);
   }, [thumb.left, thumb.top, thumb.size, reducedMotion, left, top, box]);
   const thumbStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
+      iconOpacity.value,
+      [0, 1],
+      [off.thumb, on.thumb],
+    ),
     left: left.value,
     top: top.value,
     width: box.value,
@@ -121,23 +144,13 @@ export function Switch({
           </Text>
         ) : null}
       </View>
-      <View
-        style={[
-          styles.track,
-          {
-            backgroundColor: look.track,
-            borderColor: look.trackBorder ?? look.track,
-          },
-        ]}
-      >
-        <Animated.View
-          style={[styles.thumb, { backgroundColor: look.thumb }, thumbStyle]}
-        >
+      <Animated.View style={[styles.track, trackStyle]}>
+        <Animated.View style={[styles.thumb, thumbStyle]}>
           <Animated.View style={iconStyle}>
             <Icon name="check" size={size.switchIcon} color={icon.tint} />
           </Animated.View>
         </Animated.View>
-      </View>
+      </Animated.View>
     </RingPressable>
   );
 }

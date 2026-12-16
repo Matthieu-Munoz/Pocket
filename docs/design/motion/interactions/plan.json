@@ -8,8 +8,9 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "android": "unverified"
-    }
+      "android": "partial"
+    },
+    "gap": "Adaptive controls retain their original bounds. Physical haptics and high contrast device review remain open."
   },
   {
     "id": "plan.expand.open-or-collapse-a-group",
@@ -113,9 +114,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Adaptive controls retain their original bounds. Physical haptics and high contrast device review remain open."
   },
   {
     "id": "plan.select.assign-a-saving-or-payment-pocket",

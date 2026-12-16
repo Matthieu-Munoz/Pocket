@@ -1125,9 +1125,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/SegmentedButtons.tsx": {
+    "decision": "extend",
+    "ids": [
+      "add.segment.choose-depense-revenu-or-virement",
+      "plan.segment.switch-lignes-and-a-venir"
+    ],
+    "reason": "Cap check slot travel while allowing the mark to settle. Retain stacked adaptive options and snap spatial properties under reduced motion.",
+    "evidence": "Segment and selection tests passed. Check the selection at enlarged text and rapid reversals.",
     "area": "controls",
-    "digest": "258aecb4653b793b2a8370fd1f0bc972d364f50ae8d6574644db02559ffe9357",
-    "baseline": true
+    "digest": "7264279f8d189465fbd52aeb89a3d6fe94d266bb38e5e06e8521c1a3c4e57aef"
   },
   "apps/mobile/src/ui/system/SelectField.tsx": {
     "area": "controls",
@@ -1135,9 +1141,15 @@
     "baseline": true
   },
   "apps/mobile/src/ui/system/Switch.tsx": {
+    "decision": "extend",
+    "ids": [
+      "add.toggle.mark-a-reimbursement",
+      "plan.toggle.enable-automatic-logging-subscription-or-rollover"
+    ],
+    "reason": "Use one colour transition for track, outline, thumb and mark. Ignore disabled press expansion. Retain the native semantic haptic.",
+    "evidence": "Switch regression failed before interpolation. 85 focused control tests passed.",
     "area": "controls",
-    "digest": "ba26f6d5cd51cb86a3a9ae654c2f4848ecd7c789863c3ce0b9cfe283ab082f7a",
-    "baseline": true
+    "digest": "3527f4827d2b392c992db6c734719355a0e8605b4a1df2bc2d920c998807fc07"
   },
   "apps/mobile/src/ui/system/TextField.tsx": {
     "area": "controls",
@@ -2320,9 +2332,12 @@
     "baseline": true
   },
   "apps/web/src/ui/system/segmented-buttons.tsx": {
+    "decision": "extend",
+    "ids": ["add.segment.choose-depense-revenu-or-virement"],
+    "reason": "Cap check slot travel while allowing the mark to settle. Retain stacked adaptive options and snap spatial properties under reduced motion.",
+    "evidence": "Segment and selection tests passed. Check the selection at enlarged text and rapid reversals.",
     "area": "controls",
-    "digest": "e2e7af561fbaa50a11b7a8fa85a04f02efeb1f8d459dbea03c914d051dea9b1f",
-    "baseline": true
+    "digest": "d512e0349980acbbfa21a3bbb1ab68c004b438311b73f2382c0a53e3968a190f"
   },
   "apps/web/src/ui/system/select.tsx": {
     "area": "controls",
@@ -2340,9 +2355,15 @@
     "baseline": true
   },
   "apps/web/src/ui/system/switch.tsx": {
+    "decision": "extend",
+    "ids": [
+      "add.toggle.mark-a-reimbursement",
+      "plan.toggle.enable-automatic-logging-subscription-or-rollover"
+    ],
+    "reason": "Use one colour transition for track, outline, thumb and mark. Ignore disabled press expansion. Retain the native semantic haptic.",
+    "evidence": "Switch regression failed before interpolation. 85 focused control tests passed.",
     "area": "controls",
-    "digest": "eed86d33ceeb9bea76c52b96cbc40c0e6d57abe2364beefbe2f96b472fa0f2a2",
-    "baseline": true
+    "digest": "08f5cb9868e478728c030f128979f454e4a12d64ba773e665db23f75354df205"
   },
   "apps/web/src/ui/system/text-field.tsx": {
     "area": "controls",

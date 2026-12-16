@@ -37,9 +37,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Adaptive controls retain their original bounds. Physical haptics and high contrast device review remain open."
   },
   {
     "id": "add.keypad.enter-digits-comma-or-double-zero",
@@ -325,9 +326,10 @@
     "android": "custom",
     "origin": "own",
     "implementation": {
-      "web": "unverified",
-      "android": "unverified"
-    }
+      "web": "partial",
+      "android": "partial"
+    },
+    "gap": "Adaptive controls retain their original bounds. Physical haptics and high contrast device review remain open."
   },
   {
     "id": "add.select.choose-paye-avec-la-poche",

@@ -80,10 +80,10 @@ export function Switch({
             28px around the same centre. */}
         <span
           className={cx(
-            "switch-thumb relative flex items-center justify-center rounded-full group-active/switch:size-7",
+            "switch-thumb relative flex items-center justify-center rounded-full group-[:active:enabled]/switch:size-7",
             checked
-              ? "size-6 translate-x-[1.375rem] group-active/switch:translate-x-5"
-              : "size-4 translate-x-1.5 group-active/switch:translate-x-0",
+              ? "size-6 translate-x-[1.375rem] group-[:active:enabled]/switch:translate-x-5"
+              : "size-4 translate-x-1.5 group-[:active:enabled]/switch:translate-x-0",
             disabled
               ? "bg-on-surface/38 text-surface"
               : checked
@@ -96,7 +96,7 @@ export function Switch({
           <span
             aria-hidden
             className={cx(
-              "pointer-events-none absolute top-1/2 left-1/2 size-button -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast) group-hover/switch:opacity-(--state-layer-hover) group-focus-visible/switch:opacity-(--state-layer-focus) group-active/switch:opacity-(--state-layer-pressed) group-disabled/switch:hidden",
+              "pointer-events-none absolute top-1/2 left-1/2 size-button -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 transition-[opacity,background-color] duration-(--duration-effects-fast) ease-(--easing-effects-fast) group-hover/switch:opacity-(--state-layer-hover) group-focus-visible/switch:opacity-(--state-layer-focus) group-active/switch:opacity-(--state-layer-pressed) group-disabled/switch:hidden",
               checked ? "bg-primary" : "bg-on-surface",
             )}
           />

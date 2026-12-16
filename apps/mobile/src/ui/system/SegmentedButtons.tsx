@@ -219,18 +219,22 @@ function Segment<V extends string>({
         ? selected
           ? size.iconInline
           : 0
-        : Math.max(0, check.value) * size.iconInline,
+        : Math.min(1, Math.max(0, check.value)) * size.iconInline,
     marginRight: option.icon
       ? space[2]
       : reducedMotion
         ? selected
           ? space[2]
           : 0
-        : Math.max(0, check.value) * space[2],
+        : Math.min(1, Math.max(0, check.value)) * space[2],
   }));
   const checkIn = useAnimatedStyle(() => ({
     opacity: Math.min(1, Math.max(0, check.value)),
-    transform: [{ scale: reducedMotion ? 1 : Math.max(0, check.value) }],
+    // Let the check settle past the target, never the measured slot.
+    transform: [
+      { scale: reducedMotion ? 1 : Math.max(0, check.value) },
+      { rotate: `${reducedMotion ? 0 : (check.value - 1) * 12}deg` as const },
+    ],
   }));
   const iconOut = useAnimatedStyle(() => ({
     opacity: 1 - Math.min(1, Math.max(0, check.value)),

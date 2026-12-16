@@ -181,8 +181,9 @@ export function SegmentedButtons<V extends string>({
                     size={18}
                     filled
                     className={cx(
-                      "me-2 transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
-                      !checked && "opacity-0",
+                      "me-2 transition-opacity duration-(--duration-effects-fast) ease-(--easing-effects-fast) motion-safe:transition-[opacity,scale,rotate] motion-safe:duration-(--duration-spatial-fast) motion-safe:ease-(--easing-spatial-fast)",
+                      !checked &&
+                        "opacity-0 motion-safe:scale-75 motion-safe:-rotate-12",
                     )}
                   />
                 </span>

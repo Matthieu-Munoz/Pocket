@@ -7,8 +7,8 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 318 approved interactions across 18 areas. 62 registered components.
 
-- web — 0 verified, 7 partial, 0 missing, 269 unverified.
-- android — 0 verified, 6 partial, 0 missing, 281 unverified.
+- web — 0 verified, 10 partial, 0 missing, 266 unverified.
+- android — 0 verified, 10 partial, 0 missing, 277 unverified.
 
 ## Outside the backlog
 
@@ -829,13 +829,14 @@ The entry is counted as a refund
 
 Stretch the thumb during contact. A short spring carries the thumb to its new side.
 
-- web — custom · unverified · [switch.tsx](<../../../apps/web/src/ui/system/switch.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
-- android — custom · unverified · [Switch.tsx](<../../../apps/mobile/src/ui/system/Switch.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
+- web — custom · partial · [switch.tsx](<../../../apps/web/src/ui/system/switch.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
+- android — custom · partial · [Switch.tsx](<../../../apps/mobile/src/ui/system/Switch.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Jump the thumb, cross-fade the track and icon.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — TOGGLE_ON / TOGGLE_OFF
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
+- Gap — Adaptive controls retain their original bounds. Physical haptics and high contrast device review remain open.
 
 <a id="interaction-plan.toggle.enable-automatic-logging-subscription-or-rollover"></a>
 
@@ -847,13 +848,14 @@ The relevant rule is set
 
 Stretch the thumb during contact. A short spring carries the thumb to its new side.
 
-- web — custom · unverified · [switch.tsx](<../../../apps/web/src/ui/system/switch.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
-- android — custom · unverified · [Switch.tsx](<../../../apps/mobile/src/ui/system/Switch.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- web — custom · partial · [switch.tsx](<../../../apps/web/src/ui/system/switch.tsx>) · [plan-screen.tsx](<../../../apps/web/src/app/(app)/plan/plan-screen.tsx>)
+- android — custom · partial · [Switch.tsx](<../../../apps/mobile/src/ui/system/Switch.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — Jump the thumb, cross-fade the track and icon.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — TOGGLE_ON / TOGGLE_OFF
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Gap — Adaptive controls retain their original bounds. Physical haptics and high contrast device review remain open.
 
 <a id="interaction-accounts.toggle.set-the-default-account"></a>
 
@@ -1197,13 +1199,14 @@ The type and applicable options change
 
 The blue pill stretches into place. The label shifts aside as a check draws in beside it.
 
-- web — custom · unverified · [segmented-buttons.tsx](<../../../apps/web/src/ui/system/segmented-buttons.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
-- android — custom · unverified · [SegmentedButtons.tsx](<../../../apps/mobile/src/ui/system/SegmentedButtons.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
+- web — custom · partial · [segmented-buttons.tsx](<../../../apps/web/src/ui/system/segmented-buttons.tsx>) · [add-screen.tsx](<../../../apps/web/src/ui/add/add-screen.tsx>)
+- android — custom · partial · [SegmentedButtons.tsx](<../../../apps/mobile/src/ui/system/SegmentedButtons.tsx>) · [AddScreen.tsx](<../../../apps/mobile/src/ui/add/AddScreen.tsx>)
 - Reduced — Swap selection without stretching or moving the highlight. Fade the check.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [add.spec.ts](<../../../apps/web/e2e/add.spec.ts>) · [AddScreen.sync.test.tsx](<../../../apps/mobile/src/ui/add/AddScreen.sync.test.tsx>)
+- Gap — Adaptive controls retain their original bounds. Physical haptics and high contrast device review remain open.
 
 <a id="interaction-plan.segment.switch-lignes-and-a-venir"></a>
 
@@ -1216,12 +1219,13 @@ The selected view replaces the previous one
 The blue pill stretches into place. The label shifts aside as a check draws in beside it.
 
 - web — not applicable
-- android — custom · unverified · [SegmentedButtons.tsx](<../../../apps/mobile/src/ui/system/SegmentedButtons.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
+- android — custom · partial · [SegmentedButtons.tsx](<../../../apps/mobile/src/ui/system/SegmentedButtons.tsx>) · [PlanScreen.tsx](<../../../apps/mobile/src/ui/plan/PlanScreen.tsx>)
 - Reduced — Swap selection without stretching or moving the highlight. Fade the check.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [plan.spec.ts](<../../../apps/web/e2e/plan.spec.ts>) · [PlanLineRow.test.tsx](<../../../apps/mobile/src/ui/plan/PlanLineRow.test.tsx>)
+- Gap — Adaptive controls retain their original bounds. Physical haptics and high contrast device review remain open.
 
 <a id="interaction-plan.segment.choose-a-date-fixe-or-au-fil-du-mois"></a>
 
