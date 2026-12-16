@@ -59,6 +59,12 @@ export function accountPast(
   return points;
 }
 
+export function upcomingItems(path: AccountForecast) {
+  return path.points.flatMap((p) =>
+    p.real ? [] : p.items.map((item) => ({ ...item, day: p.day })),
+  );
+}
+
 export function accountTimeline(
   account: Account,
   rows: Transaction[],
@@ -81,9 +87,7 @@ export function accountTimeline(
   return {
     todayIndex: past.length,
     points: [...past, actual, ...planned],
-    upcoming: planned.flatMap((p) =>
-      p.items.map((item) => ({ ...item, day: p.day })),
-    ),
+    upcoming: upcomingItems(path),
     undated: path.undated,
     end: planned.at(-1) ?? actual,
   };
