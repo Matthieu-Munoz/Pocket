@@ -34,13 +34,8 @@ import {
   expectStackedRows,
   shoot,
 } from "./close-kit";
-import {
-  availableCents,
-  checkByKeys,
-  homePocket as hero,
-  pressTo,
-  tabTo,
-} from "./fixtures";
+import { forecastCents } from "./figures";
+import { checkByKeys, homePocket as hero, pressTo, tabTo } from "./fixtures";
 import {
   expect,
   expectAccessible,
@@ -63,9 +58,9 @@ test.use({
   },
 });
 
-async function decemberAvailable(page: Page): Promise<number> {
+async function decemberForecast(page: Page): Promise<number> {
   await page.goto("/");
-  return availableCents(page);
+  return forecastCents(page);
 }
 
 function snackbar(page: Page): Locator {
@@ -476,7 +471,7 @@ test("reopen and close again: the undone transfer goes, only the difference is c
   store,
 }) => {
   const pending = await pendingCount(page, store.pocketId);
-  const before = await decemberAvailable(page);
+  const before = await decemberForecast(page);
 
   await page.goto(NOV);
   await reopen(page, undefined, true);
@@ -567,7 +562,7 @@ test("reopen and close again: the undone transfer goes, only the difference is c
   await expect(page).toHaveURL(/\/$/);
   expect(await pendingCount(page, store.pocketId)).toBe(pending - 1);
   // Kept for décembre: Reste à dépenser rises by the difference.
-  expect(await decemberAvailable(page)).toBe(before + 225040);
+  expect(await decemberForecast(page)).toBe(before + 225040);
 
   await page.goto(NOV);
   await expect(
@@ -579,7 +574,7 @@ test("a 12 € expense dated 3 décembre, added after the close", async ({
   page,
   store,
 }) => {
-  const before = await decemberAvailable(page);
+  const before = await decemberForecast(page);
   // Added on another device.
   await runOnRelay(
     store.pocketId,
@@ -607,5 +602,5 @@ test("a 12 € expense dated 3 décembre, added after the close", async ({
   await shoot(page, "summary-late-change");
 
   // Carried into décembre: its Reste à dépenser moves by −12 €.
-  expect(await decemberAvailable(page)).toBe(before - 1200);
+  expect(await decemberForecast(page)).toBe(before - 1200);
 });

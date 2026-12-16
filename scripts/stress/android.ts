@@ -604,13 +604,13 @@ async function compare(
 /** The month capsule's back arrow (mobile `PLAN_COPY.previousMonth`). */
 const PREVIOUS_MONTH = "Mois précédent";
 
-/** A month to read on Home: its key, its name in the hero (null: the current month). */
+/** A month to read on Home: its key, its name in the header (null: the current month). */
 type MonthToRead = { month: string; key: string; name: string | null };
 
 /**
  * What the relay's records say each app must show, to the cent: Home's
  * hero for every budget month from the first to the current one (a closed
- * month's leftover, a past open month's pool or today's forecast),
+ * month's leftover, a past open month's pool, _Reste à dépenser_ today),
  * and on Comptes every live account's balance, every live
  * loan's _reste à payer_ (unsigned, as shown) and every live pot's balance.
  */
@@ -631,18 +631,12 @@ function truthOf(
     const s = shared.monthSummaryOf(state, m.month, today);
     if (!s) continue;
     const key = `month ${m.month}`;
-    // Reconcile the current forecast independently of the Home view.
-    const remaining = m.current
-      ? (s.monthLines ?? s.lines).reduce(
-          (sum: number, line: { planned: number; spent: number }) =>
-            sum + Math.max(0, line.planned - line.spent),
-          0,
-        )
-      : 0;
     truth[key] =
       m.status === "closed" && s.close
         ? s.close.snapshot.leftover
-        : s.figures.leftToSpend - remaining;
+        : m.current
+          ? s.figures.forecast
+          : s.figures.leftToSpend;
     months.push({
       month: m.month,
       key,

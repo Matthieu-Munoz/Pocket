@@ -22,6 +22,7 @@ import { size, space } from "@pocket/tokens";
 import { type ReactNode, useCallback, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { correctedNow } from "@/data/today";
+import { potChipLabel } from "../../add/pot-payment";
 import { stacksAt } from "../../font-scale";
 import { textStyle } from "../../fonts";
 import { PLAN_COPY } from "../../plan/copy";
@@ -41,11 +42,13 @@ import {
   type BeginDraft,
   balanceOf,
   beginBody,
+  beginStrip,
   beginTotal,
   emptyDraft,
   isReceived,
   isTicked,
   lineText,
+  otherRows,
   receivedAmount,
   withEntry,
 } from "../begin";
@@ -78,14 +81,19 @@ export function BeginStep() {
       const step = beginPreview(state, today, now);
       const body = beginBody(step, draft);
       const ctx = { today, now, deviceId: PREVIEW_DEVICE, newId };
-      return { step, body, left: beginResult(state, body, ctx).left };
+      return {
+        step,
+        body,
+        left: beginResult(state, body, ctx).left,
+        others: otherRows(state, step, draft, ctx),
+      };
     },
     [today, draft],
   );
   const view = useStoreView(build);
   const saving = busy !== null;
   if (!view) return null;
-  const { step, body, left } = view;
+  const { step, body, left, others } = view;
   const failed = (error: unknown) =>
     snackbar.show({ message: writeErrorMessage(error) });
   const sayRestarted = () =>
@@ -105,12 +113,7 @@ export function BeginStep() {
       errorBox={errorBox}
       bottom={
         <>
-          <ResultStrip
-            label={F.left}
-            amount={left}
-            kind="real"
-            size="display"
-          />
+          <ResultStrip {...beginStrip(left)} kind="real" size="display" />
           <StepButtons
             busy={busy}
             label={restart ? F.restart : undefined}
@@ -161,7 +164,7 @@ export function BeginStep() {
           />
         )}
       </View>
-      {step.lines.length > 0 ? (
+      {step.lines.length > 0 || others.planned > 0 ? (
         <View style={styles.list}>
           {step.lines.map((l) => {
             const ticked = isTicked(l, draft);
@@ -193,6 +196,25 @@ export function BeginStep() {
               />
             );
           })}
+          {/* Not lines to tick: what Home counts too, so the rows add up to
+              the pinned figure. */}
+          {others.pots.map((pot) => (
+            <Figure
+              key={pot.id}
+              name={potChipLabel(pot.name)}
+              cents={pot.amount}
+              signed
+              planned
+            />
+          ))}
+          {others.planned > 0 ? (
+            <Figure
+              name={C.stillPlanned}
+              cents={-others.planned}
+              signed
+              planned
+            />
+          ) : null}
         </View>
       ) : null}
       {step.early.length > 0 ? (
@@ -249,18 +271,21 @@ export function BeginStep() {
   );
 }
 
-/** The total, an account's balance, what January already counts: one stop, then its `✎`. */
+/** The total, an account's balance, what January already counts, a pot pays or the lines still plan: one stop, then its `✎`. */
 function Figure({
   name,
   cents,
   heading = false,
   signed = false,
+  planned = false,
   action,
 }: {
   name: string;
   cents: Cents;
   heading?: boolean;
   signed?: boolean;
+  /** Pencil, and said _prévus_. */
+  planned?: boolean;
   action?: ReactNode;
 }) {
   const { colors } = useTheme();
@@ -271,7 +296,7 @@ function Figure({
     <View style={styles.row}>
       <View
         accessible
-        accessibilityLabel={`${name}, ${spokenMoney(cents, { sign })}`}
+        accessibilityLabel={`${name}, ${spokenMoney(cents, { sign, planned })}`}
         style={[styles.figure, stacked ? styles.stacked : null]}
       >
         <Text
@@ -283,7 +308,12 @@ function Figure({
         >
           {name}
         </Text>
-        <MoneyText cents={cents} kind="real" sign={sign} strong={heading} />
+        <MoneyText
+          cents={cents}
+          kind={planned ? "planned" : "real"}
+          sign={sign}
+          strong={heading}
+        />
       </View>
       {action ?? <View style={styles.noAction} />}
     </View>

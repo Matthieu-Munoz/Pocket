@@ -1,5 +1,6 @@
 // node --test scripts/stress/core.test.ts
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import { describe, it } from "node:test";
 import {
   CLOCK_PLAN,
@@ -28,6 +29,27 @@ import {
   WEIGHTS,
   type WriteLog,
 } from "./core.ts";
+
+// The shared package's sources import each other without an extension.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    try {
+      return nextResolve(specifier, context);
+    } catch (error) {
+      if (!specifier.startsWith(".")) throw error;
+      for (const suffix of [".ts", "/index.ts"]) {
+        try {
+          return nextResolve(`${specifier}${suffix}`, context);
+        } catch {}
+      }
+      throw error;
+    }
+  },
+});
+// What both apps' Home says: the heading's label and the figure's.
+const { figureView, monthSwitcherText } = await import(
+  "../../packages/shared/src/index.ts"
+);
 
 describe("the plan", () => {
   it("is the same for the same seed, and uses every action", () => {
@@ -266,13 +288,13 @@ describe("the verdict", () => {
   it("lists the figures that differ, to the cent", () => {
     assert.deepEqual(
       differences(
-        { "leftToSpend 2026-12": 78_565, "account a": 100 },
-        { "leftToSpend 2026-12": 78_564, "account b": 5 },
+        { "month 2026-12": 78_565, "account a": 100 },
+        { "month 2026-12": 78_564, "account b": 5 },
       ),
       [
         { name: "account a", truth: 100, seen: null },
         { name: "account b", truth: null, seen: 5 },
-        { name: "leftToSpend 2026-12", truth: 78_565, seen: 78_564 },
+        { name: "month 2026-12", truth: 78_565, seen: 78_564 },
       ],
     );
   });
@@ -346,7 +368,7 @@ describe("the figures the apps show, read to the cent", () => {
     "Livret A, épargne, 2 poches, solde 1234 euros 10.",
     "Poche Voyage, 850 euros, objectif 1200 euros en juin.",
     "Prêt auto, reste à payer 3240 euros, 216 euros par mois, fin en mars 2028.",
-    "Reste prévu au 4 janvier : 507 euros 85. Si tu suis ton plan.",
+    "Reste à dépenser 507 euros 85. Voir le calcul.",
   ];
 
   it("reads each balance from its own row, never from another row's figure", () => {
@@ -384,27 +406,62 @@ describe("the figures the apps show, read to the cent", () => {
     );
   });
 
-  it("reads the hero of the month shown to the cent, and only that month's", () => {
-    assert.equal(
-      heroFigure(
-        [
-          ...labels,
-          "Compte courant, solde : 1482 euros 35. Prévu au 4 janvier : 1253 euros 60.",
-        ],
-        null,
-      ),
-      50_785,
+  type Heading = Parameters<typeof monthSwitcherText>[3];
+  type Figure = Parameters<typeof figureView>[0];
+  const rules = [{ fromMonth: "2025-01", startDay: 5 }];
+  /** Home's labels for a month, as both apps build them on 13 December. */
+  const home = (
+    month: string,
+    kind: Figure["kind"],
+    cents: number,
+    heading: Heading = {},
+    close: unknown = null,
+  ) => [
+    "Mois précédent",
+    monthSwitcherText(month, "2026-12-13", rules, heading).spoken,
+    "Reste à dépenser",
+    figureView({
+      kind,
+      month,
+      range: { start: `${month}-05`, end: "2027-01-04" },
+      figures: { forecast: cents, leftToSpend: cents },
+      plannedMargin: 58_235,
+      close,
+      lateChange: heading?.lateChange ?? null,
+      pots: [{ id: "p", name: "Voyage" }],
+      pace: null,
+    } as unknown as Figure).spoken,
+    "19 euros 53 par jour, 78 euros 13 jusqu’à dimanche. Voir ton rythme.",
+  ];
+
+  it("reads Home's figure for the current month, above, at and below zero", () => {
+    const december = home("2026-12", "current", 50_785);
+    // The words themselves, so a change of copy shows here.
+    assert.deepEqual(
+      december.slice(1, 4).map((s) => s.replace(/\s/g, " ")),
+      [
+        "Décembre, du 5 décembre au 4 janvier, en cours. Choisir un mois.",
+        "Reste à dépenser",
+        "Reste à dépenser, 507 euros 85. Voir le calcul.",
+      ],
     );
-    assert.equal(
-      heroFigure(["Reste prévu au 1er août : moins 92 euros 15."], null),
-      -9215,
-    );
-    const october = [
-      "Reste à dépenser en octobre : 412 euros 37.",
-      "Mois précédent",
-    ];
+    assert.equal(heroFigure(december, null), 50_785);
+    assert.equal(heroFigure(home("2026-12", "current", 0), null), 0);
+    // Short: the label carries the minus.
+    assert.equal(heroFigure(home("2026-12", "current", -5215), null), -5215);
+    for (const status of ["hors ligne", "hors ligne · 2 en attente", "envoi…"])
+      assert.equal(
+        heroFigure(home("2026-12", "current", 50_785, { status }), null),
+        50_785,
+      );
+  });
+
+  it("reads a past month's figure, to the cent, and only that month's", () => {
+    const october = home("2026-10", "pastOpen", 41_237);
     assert.equal(heroFigure(october, "octobre"), 41_237);
+    // Still on October: neither November's figure nor the current month's.
     assert.equal(heroFigure(october, "novembre"), null);
+    assert.equal(heroFigure(october, null), null);
     // 49 cents off is off: no rounding to the euro.
     assert.deepEqual(
       differences(
@@ -413,18 +470,24 @@ describe("the figures the apps show, read to the cent", () => {
       ),
       [{ name: "month 2026-10", truth: 41_286, seen: 41_237 }],
     );
-    assert.equal(
-      heroFigure(
-        [
-          "Reste du mois de novembre : 120 euros 04. Clôturé, envoyé à la poche Voyage.",
-        ],
-        "novembre",
-      ),
+    const november = home(
+      "2026-11",
+      "closed",
       12_004,
+      { closed: true, lateChange: -1200 },
+      {
+        snapshot: { leftover: 12_004 },
+        leftoverChoice: { kind: "pot", potId: "p" },
+      },
     );
-    assert.equal(
-      heroFigure(["Reste du mois d’août : moins 3 euros 50. Clôturé."], "août"),
-      -350,
+    assert.equal(heroFigure(november, "novembre"), 12_004);
+    const august = home("2025-08", "pastOpen", -350);
+    assert.equal(heroFigure(august, "août"), -350);
+    // Two figures on the screen that disagree: no figure.
+    assert.ok(
+      Number.isNaN(
+        heroFigure([...october, "Il restait 12 euros."], "octobre") as number,
+      ),
     );
   });
 });

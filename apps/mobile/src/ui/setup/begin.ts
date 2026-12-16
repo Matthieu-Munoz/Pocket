@@ -5,13 +5,23 @@
 // figure, date and tick comes from packages/shared.
 import {
   type BeginStep,
+  budgetMonthOf,
   type Cents,
+  type CommandContext,
   dayLabel,
+  FIRST_MONTH_COPY,
   type Id,
   type IsoDate,
+  type LocalState,
+  ledgerRules,
+  ledgerWithWrites,
   type MonthBegin,
+  monthInputFor,
+  monthParts,
   parseIsoDate,
+  runCommand,
 } from "@pocket/shared";
+import { SETUP_COPY } from "./copy";
 
 export type BeginDraft = {
   /** Balances corrected in place. */
@@ -74,6 +84,62 @@ export function beginBody(step: BeginStep, draft: BeginDraft): MonthBegin {
       .map((e) => ({ lineId: e.lineId, amount: receivedAmount(e, draft) })),
   };
 }
+
+/** What the figure counts besides the balances and the ticked lines: the step's last rows. */
+export type OtherRows = {
+  /** What the spending lines still plan: taken off. */
+  planned: Cents;
+  /**
+   * Per pot, what it can cover of the ticked bills it pays: given back, since
+   * each bill's own row shows its full amount.
+   */
+  pots: { id: Id; name: string; amount: Cents }[];
+};
+
+/**
+ * The rows that make the step add up to its pinned figure, once this draft is
+ * confirmed (setup.md § Step 6), in the month's own reading (`monthParts`).
+ */
+export function otherRows(
+  state: LocalState,
+  step: BeginStep,
+  draft: BeginDraft,
+  ctx: CommandContext,
+): OtherRows {
+  const body = beginBody(step, draft);
+  const out = runCommand(state, { type: "month.begin", body }, ctx);
+  const after =
+    "error" in out ? state : ledgerWithWrites(state, out.writes, ctx);
+  const rules = ledgerRules(after);
+  if (rules.length === 0) return { planned: 0, pots: [] };
+  const input = monthInputFor(after, budgetMonthOf(ctx.today, rules));
+  const ticked = new Map(
+    step.lines
+      .filter((l) => isTicked(l, draft))
+      .map((l) => [l.lineId, amountOf(l, draft)]),
+  );
+  let planned = 0;
+  const covered = new Map<Id, Cents>();
+  for (const { line, counted, remaining } of monthParts(input).lines) {
+    planned += remaining;
+    const amount = ticked.get(line.id);
+    const potId = line.kind === "bill" ? line.paidFromPotId : null;
+    if (potId === null || amount === undefined || amount === counted) continue;
+    covered.set(potId, (covered.get(potId) ?? 0) + amount - counted);
+  }
+  const pots = [...covered].map(([id, amount]) => ({
+    id,
+    name: input.pots.find((p) => p.id === id)?.name ?? "",
+    amount,
+  }));
+  return { planned, pots };
+}
+
+/** The pinned figure as Home says it: below zero, _Il manque_ and a positive amount. */
+export const beginStrip = (left: Cents): { label: string; amount: Cents } =>
+  left < 0
+    ? { label: SETUP_COPY.short, amount: -left }
+    : { label: FIRST_MONTH_COPY.left, amount: left };
 
 /** The map with one more entry. */
 export const withEntry = <T>(

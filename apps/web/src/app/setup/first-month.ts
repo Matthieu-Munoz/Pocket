@@ -3,16 +3,23 @@
 // body of `month.begin` it makes. The lines, the dates and the pinned figure
 // are the shared ones (`beginPreview`, `beginResult`). Pure.
 import {
+  budgetMonthOf,
   type Cents,
   dayLabel,
+  FIRST_MONTH_COPY,
   type Id,
   type IsoDate,
   type IsoDateTime,
   type LineKind,
   type LocalState,
+  ledgerRules,
+  ledgerWithWrites,
   type MonthBegin,
+  monthInputFor,
+  monthParts,
   newId,
   parseIsoDate,
+  runCommand,
   spokenMoney,
 } from "@pocket/shared";
 import { type BeginStep, beginPreview, beginResult } from "@/lib/first-month";
@@ -137,6 +144,68 @@ export const beginFigure = (
 ): Cents =>
   // Run in memory only: the device is never stored.
   beginResult(state, body, { today, now, deviceId: newId(), newId }).left;
+
+/** 09-content § Starting from today's balances. */
+export const STILL_PLANNED = "Dépenses au fil du mois, encore prévues";
+
+/** What the figure counts besides the balances and the ticked lines: the step's last rows. */
+export type OtherRows = {
+  /** What the spending lines still plan: taken off. */
+  planned: Cents;
+  /**
+   * Per pot, what it can cover of the ticked bills it pays: given back, since
+   * each bill's own row shows its full amount.
+   */
+  pots: { id: Id; name: string; amount: Cents }[];
+};
+
+/**
+ * The rows that make the step add up to its pinned figure, once this draft is
+ * confirmed (setup.md § Step 6), in the month's own reading (`monthParts`).
+ */
+export function otherRows(
+  state: LocalState,
+  step: BeginStep,
+  draft: BeginDraft,
+  today: IsoDate,
+  now: IsoDateTime,
+): OtherRows {
+  // Run in memory only: the device is never stored.
+  const ctx = { today, now, deviceId: newId(), newId };
+  const body = beginBody(step, draft);
+  const out = runCommand(state, { type: "month.begin", body }, ctx);
+  const after =
+    "error" in out ? state : ledgerWithWrites(state, out.writes, ctx);
+  const rules = ledgerRules(after);
+  if (rules.length === 0) return { planned: 0, pots: [] };
+  const input = monthInputFor(after, budgetMonthOf(today, rules));
+  const ticked = new Map(
+    step.lines
+      .filter((l) => isTicked(l, draft))
+      .map((l) => [l.lineId, amountOf(l, draft)]),
+  );
+  let planned = 0;
+  const covered = new Map<Id, Cents>();
+  for (const { line, counted, remaining } of monthParts(input).lines) {
+    planned += remaining;
+    const amount = ticked.get(line.id);
+    const potId = line.kind === "bill" ? line.paidFromPotId : null;
+    if (potId === null || amount === undefined || amount === counted) continue;
+    covered.set(potId, (covered.get(potId) ?? 0) + amount - counted);
+  }
+  const pots = [...covered].map(([id, amount]) => ({
+    id,
+    name: input.pots.find((p) => p.id === id)?.name ?? "",
+    amount,
+  }));
+  return { planned, pots };
+}
+
+/** The pinned figure as Home says it: below zero, _Il manque_ and a positive amount. */
+export const beginStrip = (left: Cents): { label: string; amount: Cents } =>
+  left < 0
+    ? { label: "Il manque", amount: -left }
+    : { label: FIRST_MONTH_COPY.left, amount: left };
 
 /** _le 20_, _le 1er_: each day comes once in a budget month. */
 export const lineWhen = ({ dueDate }: { dueDate: IsoDate }): string =>

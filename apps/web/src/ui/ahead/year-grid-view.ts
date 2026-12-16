@@ -38,6 +38,7 @@ export const GRID_COPY = {
   changed: "Modifié après clôture",
   leftover: "Reste du mois",
   leftToSpend: "Reste à dépenser",
+  short: "Il manque",
   margin: "Marge prévue",
 } as const;
 
@@ -430,15 +431,22 @@ function totalCell(c: YearGridColumn, currentYear: number): GridCell {
       href: `/close/${c.month}`,
     };
   }
+  // Home's figure and words: below zero, _Il manque_ and a positive amount.
+  const short = c.status === "current" && c.endOfMonthActual < 0;
   const name =
-    c.status === "closed" ? GRID_COPY.leftover : GRID_COPY.leftToSpend;
+    c.status === "closed"
+      ? GRID_COPY.leftover
+      : short
+        ? GRID_COPY.short
+        : GRID_COPY.leftToSpend;
+  const said = short ? -c.endOfMonthActual : c.endOfMonthActual;
   return {
     ...base,
     actual: euro(c.endOfMonthActual),
     future: false,
     toClose: false,
-    tooltip: [`${name} ${formatMoney(c.endOfMonthActual)}`, planned],
-    label: `${where}, ${name.toLocaleLowerCase("fr-FR")} ${spokenMoney(c.endOfMonthActual)}, ${spokenPlanned}`,
+    tooltip: [`${name} ${formatMoney(said)}`, planned],
+    label: `${where}, ${name.toLocaleLowerCase("fr-FR")} ${spokenMoney(said)}, ${spokenPlanned}`,
   };
 }
 
