@@ -87,7 +87,10 @@ step "Typecheck"
 pnpm typecheck
 
 step "Build web"
-pnpm build
+# E2E uses the same .next directory with a different kit build. A Turbo
+# cache hit can leave chunks from that build beside the restored files.
+# Let Next rebuild its production output before scanning the entire tree.
+pnpm build --force
 
 step "No dev door in the web's production build"
 # As the Android bundle's check below (Phase 7, S3): the crypto self-test and
