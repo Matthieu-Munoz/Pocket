@@ -428,7 +428,10 @@ test.describe("the restart of a first month under way", () => {
     await expect(pinned(page)).toContainText("881,00 €");
     await expectAccessible(page, "the restart's step");
     await shoot(page, "restart-step");
-    await page.getByRole("button", { name: "Repartir d’aujourd’hui" }).click();
+    // Exact: Home, kept under the step, has the slip _Repartir d’aujourd’hui ?_.
+    await page
+      .getByRole("button", { name: "Repartir d’aujourd’hui", exact: true })
+      .click();
     await expect(page).toHaveURL("/");
     await expect(homeForecast(page)).toContainText("881,00 €");
     await expect(page.getByText("Ton mois part d’aujourd’hui")).toBeVisible();
@@ -491,7 +494,10 @@ test.describe("the restart of a first month under way", () => {
   };
   const restart = async (page: Page, figure: string) => {
     await expect(pinned(page)).toContainText(figure);
-    await page.getByRole("button", { name: "Repartir d’aujourd’hui" }).click();
+    // Exact: Home, kept under the step, has the slip _Repartir d’aujourd’hui ?_.
+    await page
+      .getByRole("button", { name: "Repartir d’aujourd’hui", exact: true })
+      .click();
     await expect(page).toHaveURL("/");
     await expect(homeForecast(page)).toContainText(figure);
   };
